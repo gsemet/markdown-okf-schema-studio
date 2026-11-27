@@ -4,6 +4,9 @@
 
 - The published site has a **Videos** page with every feature clip and the one-minute demo, each shown as a
   picture that plays on a click, and the README shows five features as GIFs (CR-522 pages-video-gallery, PR #555)
+- A Mermaid or PlantUML diagram or a chart that draws no longer has a source section under it, in the preview
+  and in the HTML export; a figure that fails to render still shows its source, closed, under its message
+  (CR-521 remove-diagram-source-disclosure)
 
 ## 1.13.0 - 2026-11-27
 
