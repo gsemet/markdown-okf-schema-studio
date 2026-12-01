@@ -65,6 +65,25 @@ const FAILED: ReadonlyArray<readonly [name: string, source: string[]]> = [
   ["YAML that does not parse, with a style document background", yaml(...STYLE_BACKGROUND, ...BAD_YAML)],
   ["a line that is not PlantUML, with a style document background and a title", uml(...STYLE_BACKGROUND, "title T", "Alice -> -> Bob")],
   ["a diagram kind the engine does not support, under !theme blueprint with a title", ["!theme blueprint", "@startmath", "title T", "((((", "@endmath"]],
+  // The engine reads the kind from the start of the word after @start, in any case: whatever follows
+  // it (a digit, a letter, `_`, another kind's name) keeps the kind. It skips characters up to U+0020
+  // and a no-break space before @start.
+  ["JSON that does not parse, after @startjson5", ["@startjson5", BAD_JSON, "@endjson"]],
+  ["JSON that does not parse, after @startjsonc", ["@startjsonc", BAD_JSON, "@endjson"]],
+  ["JSON that does not parse, after @startJSON5, with no end line", ["@startJSON5", BAD_JSON]],
+  ["JSON that does not parse, after @startjsonyaml", ["@startjsonyaml", BAD_JSON, "@endjson"]],
+  ["JSON that does not parse, after @startjson_x with a title", ["@startjson_x", "title Data", BAD_JSON, "@endjson"]],
+  ["JSON that does not parse, after a tab and @startjson5", ["' tab", "\t@startjson5", BAD_JSON, "@endjson"]],
+  ["JSON that does not parse, after a no-break space and @startjson", ["!theme blueprint", " @startjson", BAD_JSON, "@endjson"]],
+  ["YAML that does not parse, after @startyaml5", ["@startyaml5", ...BAD_YAML, "@endyaml"]],
+  ["YAML that does not parse, after @startyamlc under !theme blueprint", ["@startyamlc", "!theme blueprint", ...BAD_YAML, "@endyaml"]],
+  ["YAML that does not parse, after @startyaml_x", ["@startyaml_x", ...BAD_YAML, "@endyaml"]],
+  ["an EBNF rule that fails, after @startebnf2", ["@startebnf2", 'a = [ "x" ;', "@endebnf"]],
+  ["an EBNF rule that fails, after @startebnfx", ["@startebnfx", 'a = [ "x" ;', "@endebnf"]],
+  ["an EBNF rule that fails, after @startEBNF123 under !theme blueprint", ["!theme blueprint", "@startEBNF123", 'a = [ "x" ;', "@endebnf"]],
+  // The engine finds the start line before it reads comments: one inside a /' '/ comment counts.
+  ["JSON that does not parse, after @startjson5 inside a /' '/ comment of several lines", ["/'", "@startjson5", "'/", BAD_JSON]],
+  ["YAML that does not parse, after @startyamlx inside a /' '/ comment of several lines", ["/' note", "@startyamlx", "'/", ...BAD_YAML]],
 ];
 
 const DRAWN: ReadonlyArray<readonly [name: string, source: string[]]> = [
@@ -98,6 +117,12 @@ const DRAWN: ReadonlyArray<readonly [name: string, source: string[]]> = [
   ["a boxless WBS root that is the banner", ["@startwbs", "*_ [From textarea (line 3) ]", "@endwbs"]],
   ["a creole text that is the unsupported message",
     ["@startcreole", "Diagram not supported by this release of PlantUML", "Sorry, but the following directive", "@endcreole"]],
+  // Drawn diagrams under a suffixed start word.
+  ["a JSON value that is the JSON message, after @startjson5", ["@startjson5", JSON.stringify({ a: JSON_MESSAGE }), "@endjson"]],
+  ["a YAML title that is the YAML message, after @startyamlx", ["@startyamlx", "title Your data does not sound like YAML data", "a: 1", "@endyaml"]],
+  ["an EBNF terminal that says Syntax error!, after @startebnf2", ["@startebnf2", 'a = "Syntax error!" ;', "@endebnf"]],
+  ["a sequence after @startuml5", ["@startuml5", "Alice -> Bob", "@enduml"]],
+  ["a salt text that is the JSON message, after @startsalt5", ["@startsalt5", "{", JSON_MESSAGE, "}", "@endsalt"]],
 ];
 
 const DOCUMENT = ["# Diagrams", "", ...[...FAILED, ...DRAWN].flatMap(([, source]) => ["```plantuml", ...source, "```", ""])].join("\n");

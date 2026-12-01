@@ -151,13 +151,13 @@ function clearChildren(element: HTMLElement): void {
  * - any diagram: the "[From ... (line N) ]" banner over the lines it read;
  * - an unknown `@start` kind: "Diagram not supported by this release of PlantUML" then "Sorry, but
  *   the following directive";
- * - `@startjson` / `@startyaml`: "Your data does not sound like JSON data" (or YAML);
- * - `@startebnf`: "Syntax error!", once for each rule it cannot read.
+ * - a JSON or YAML diagram: "Your data does not sound like JSON data" (or YAML);
+ * - an EBNF diagram: "Syntax error!", once for each rule it cannot read.
  * The picture may hold more than its message (a title, a background, a theme's shapes), so where the
  * message sits is not read. The source may write the same words (a title, a label, a JSON value), so
  * a figure failed when its picture writes a message more often than its source does. PlantUML
- * comments draw nothing, so their words do not count. The kind is the first `@start` line of the
- * source outside a comment. Known misses and false alarms: SwRS DIAG-032, "Known issues".
+ * comments draw nothing, so their words do not count. The kind is read from the start line as the
+ * engine reads it (see `startWord`). Known misses and false alarms: SwRS DIAG-032, "Known issues".
  */
 const ENGINE_MESSAGES: ReadonlyArray<{ kind?: string; message: RegExp }> = [
   { message: /\[From[^[\]]*\(line\d+\)\]/gu },
@@ -167,8 +167,30 @@ const ENGINE_MESSAGES: ReadonlyArray<{ kind?: string; message: RegExp }> = [
   { kind: "ebnf", message: /Syntaxerror!/gu },
 ];
 const PLANTUML_COMMENT = /\/'[\s\S]*?'\/|^[ \t]*'.*$/gmu;
-const FIRST_START = /^[ \t]*@start(\w*)/mu;
 const SVG_TEXT = /<text\b[^>]*>([^<]*)<\/text>/gu;
+const START = "@start";
+const NO_BREAK_SPACE = 0xa0;
+
+/**
+ * What follows `@start` on the first start line, lower-cased, or undefined without one. As the
+ * engine reads it: a start line is `@start` in lower case after any characters up to U+0020 or a
+ * no-break space; the kind is the word it begins with, whatever follows (`@startjson5`,
+ * `@startJSONc` and `@startjson(id=a)` are JSON); `\start` and `@START` are not start lines. The
+ * engine finds it before it reads comments, so a start line inside a `/' '/` comment of several
+ * lines counts; a `'` or one-line `/' '/` comment line does not begin with `@start`.
+ */
+function startWord(source: string): string | undefined {
+  for (const line of source.split(/\r\n|\r|\n/u)) {
+    let at = 0;
+    while (at < line.length && (line.charCodeAt(at) <= 0x20 || line.charCodeAt(at) === NO_BREAK_SPACE)) {
+      at += 1;
+    }
+    if (line.startsWith(START, at)) {
+      return line.slice(at + START.length).toLowerCase();
+    }
+  }
+  return undefined;
+}
 
 function countMessage(text: string, message: RegExp): number {
   return text.match(message)?.length ?? 0;
@@ -176,10 +198,10 @@ function countMessage(text: string, message: RegExp): number {
 
 function isEngineErrorPicture(svg: string, source: string): boolean {
   const written = source.replace(PLANTUML_COMMENT, "");
-  const kind = FIRST_START.exec(written)?.[1]?.toLowerCase();
+  const word = startWord(source);
   const compactWritten = written.replace(/\s+/gu, "");
   const compactDrawn = Array.from(svg.matchAll(SVG_TEXT), (match) => match[1]).join("").replace(/\s+/gu, "");
-  return ENGINE_MESSAGES.some((entry) => (entry.kind === undefined || entry.kind === kind)
+  return ENGINE_MESSAGES.some((entry) => (entry.kind === undefined || word?.startsWith(entry.kind) === true)
     && countMessage(compactDrawn, entry.message) > countMessage(compactWritten, entry.message));
 }
 
