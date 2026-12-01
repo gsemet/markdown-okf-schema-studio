@@ -146,47 +146,41 @@ function clearChildren(element: HTMLElement): void {
 
 /**
  * The engine also answers a source it cannot draw through its success callback, with a picture that
- * says why: the lines it read under a "[From ... (line N) ]" banner (a rectangle, or a polygon in a
- * hand-drawn style), "Your data does not sound like JSON data" (or YAML), or "Diagram not supported
- * by this release of PlantUML". Each form starts at the root of the SVG, where a drawn diagram puts
- * its own shapes, so a diagram that writes these words does not match.
+ * says why. Each such picture writes one of these messages (spaces removed, as the engine may wrap
+ * or split a text):
+ * - any diagram: the "[From ... (line N) ]" banner over the lines it read;
+ * - an unknown `@start` kind: "Diagram not supported by this release of PlantUML" then "Sorry, but
+ *   the following directive";
+ * - `@startjson` / `@startyaml`: "Your data does not sound like JSON data" (or YAML);
+ * - `@startebnf`: "Syntax error!", once for each rule it cannot read.
+ * The picture may hold more than its message (a title, a background, a theme's shapes), so where the
+ * message sits is not read. The source may write the same words (a title, a label, a JSON value), so
+ * a figure failed when its picture writes a message more often than its source does. PlantUML
+ * comments draw nothing, so their words do not count. The kind is the first `@start` line of the
+ * source outside a comment. Known misses and false alarms: SwRS DIAG-032, "Known issues".
  */
-const ENGINE_ERROR_PICTURE = new RegExp(
-  "^<svg\\b[^>]*><defs/><g>(?:"
-  + "(?:<text\\b[^>]*>[^<]*</text>)*<(?:rect|polygon)\\b[^>]*\\bfill=\"#33FF02\"[^>]*/>"
-  + "<text\\b[^>]*>\\[From [^<]*\\(line \\d+\\)[^<]*\\]</text>"
-  + "|<text\\b[^>]*>(?:Your data does not sound like (?:JSON|YAML) data"
-  + "|Diagram not supported by this release of PlantUML)</text>"
-  + ")",
-  "u",
-);
-
-/**
- * An EBNF grammar the engine cannot read is drawn too, with a "Syntax error!" line for each rule it
- * cannot read. The source may write those words itself (a comment, a title, a terminal), so an EBNF
- * figure failed when its picture writes them more often than its source does. PlantUML comments
- * draw nothing, so their words do not count; spaces are ignored on both sides, as the engine may
- * wrap or split a text.
- */
-const SYNTAX_ERROR = "Syntaxerror!";
+const ENGINE_MESSAGES: ReadonlyArray<{ kind?: string; message: RegExp }> = [
+  { message: /\[From[^[\]]*\(line\d+\)\]/gu },
+  { message: /DiagramnotsupportedbythisreleaseofPlantUMLSorry,butthefollowingdirective/gu },
+  { kind: "json", message: /YourdatadoesnotsoundlikeJSONdata/gu },
+  { kind: "yaml", message: /YourdatadoesnotsoundlikeYAMLdata/gu },
+  { kind: "ebnf", message: /Syntaxerror!/gu },
+];
 const PLANTUML_COMMENT = /\/'[\s\S]*?'\/|^[ \t]*'.*$/gmu;
 const FIRST_START = /^[ \t]*@start(\w*)/mu;
 const SVG_TEXT = /<text\b[^>]*>([^<]*)<\/text>/gu;
 
-function countSyntaxError(text: string): number {
-  return text.replace(/\s+/gu, "").split(SYNTAX_ERROR).length - 1;
+function countMessage(text: string, message: RegExp): number {
+  return text.match(message)?.length ?? 0;
 }
 
 function isEngineErrorPicture(svg: string, source: string): boolean {
-  if (ENGINE_ERROR_PICTURE.test(svg)) {
-    return true;
-  }
   const written = source.replace(PLANTUML_COMMENT, "");
-  if (FIRST_START.exec(written)?.[1]?.toLowerCase() !== "ebnf") {
-    return false;
-  }
-  const drawn = Array.from(svg.matchAll(SVG_TEXT), (match) => match[1]).join("");
-  return countSyntaxError(drawn) > countSyntaxError(written);
+  const kind = FIRST_START.exec(written)?.[1]?.toLowerCase();
+  const compactWritten = written.replace(/\s+/gu, "");
+  const compactDrawn = Array.from(svg.matchAll(SVG_TEXT), (match) => match[1]).join("").replace(/\s+/gu, "");
+  return ENGINE_MESSAGES.some((entry) => (entry.kind === undefined || entry.kind === kind)
+    && countMessage(compactDrawn, entry.message) > countMessage(compactWritten, entry.message));
 }
 
 // @implements_req SwRS-MDOKFSTUDIO-DIAG-032

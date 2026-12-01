@@ -18,6 +18,12 @@ import { openPreviewPage } from "./chartPage";
 
 const uml = (...lines: string[]): string[] => ["@startuml", ...lines, "@enduml"];
 const ebnf = (...lines: string[]): string[] => ["@startebnf", ...lines, "@endebnf"];
+const json = (...lines: string[]): string[] => ["@startjson", ...lines, "@endjson"];
+const yaml = (...lines: string[]): string[] => ["@startyaml", ...lines, "@endyaml"];
+const BAD_JSON = "[1, 2,, ]";
+const BAD_YAML = ["	- : : :", "  x"];
+const STYLE_BACKGROUND = ["<style>", "document { BackGroundColor #EEEEFF }", "</style>"];
+const JSON_MESSAGE = "Your data does not sound like JSON data";
 
 const FAILED: ReadonlyArray<readonly [name: string, source: string[]]> = [
   ["a line that is not PlantUML", uml("Alice -> Bob: hello", "this is not plantuml ((( ###")],
@@ -47,6 +53,18 @@ const FAILED: ReadonlyArray<readonly [name: string, source: string[]]> = [
   ["an EBNF comment that says Syntax error! under sketchy-outline, then a rule that fails",
     ebnf("!theme sketchy-outline", "(* Syntax error! *)", 'a = [ "x" ;')],
   ["a line that is not PlantUML under sketchy-outline", uml("!theme sketchy-outline", "Alice -> -> Bob")],
+  // The picture holds more than its message: a title, a theme's or a style's background.
+  ["JSON that does not parse, with a title", json("title Data", BAD_JSON)],
+  ["JSON that does not parse, under !theme blueprint", json("!theme blueprint", BAD_JSON)],
+  ["JSON that does not parse, with a style document background", json(...STYLE_BACKGROUND, BAD_JSON)],
+  ["JSON that does not parse, with !theme blueprint before @startjson, a title, a header and a legend",
+    ["!theme blueprint", ...json("title Data", "header H", "legend", "L", "endlegend", BAD_JSON)]],
+  ["JSON that does not parse, with a title that says its message", json(`title ${JSON_MESSAGE}`, BAD_JSON)],
+  ["YAML that does not parse, with a title", yaml("title Data", ...BAD_YAML)],
+  ["YAML that does not parse, under !theme blueprint", yaml("!theme blueprint", ...BAD_YAML)],
+  ["YAML that does not parse, with a style document background", yaml(...STYLE_BACKGROUND, ...BAD_YAML)],
+  ["a line that is not PlantUML, with a style document background and a title", uml(...STYLE_BACKGROUND, "title T", "Alice -> -> Bob")],
+  ["a diagram kind the engine does not support, under !theme blueprint with a title", ["!theme blueprint", "@startmath", "title T", "((((", "@endmath"]],
 ];
 
 const DRAWN: ReadonlyArray<readonly [name: string, source: string[]]> = [
@@ -72,6 +90,14 @@ const DRAWN: ReadonlyArray<readonly [name: string, source: string[]]> = [
   ["an EBNF comment that says Syntax error! under skinparam handwritten", ebnf("skinparam handwritten true", "(* Syntax error! *)", 'a = "x" ;')],
   ["an EBNF mainframe that says Syntax error!", ebnf("mainframe Syntax error!", 'a = "x" ;')],
   ["an EBNF special sequence that says Syntax error!", ebnf("a = ? Syntax error! ? ;")],
+  // A drawn picture that writes another engine message.
+  ["a JSON value that is the JSON message", json(JSON.stringify({ a: JSON_MESSAGE }))],
+  ["a JSON title that is the JSON message", json(`title ${JSON_MESSAGE}`, '{"a": 1}')],
+  ["a salt text that is the JSON message", ["@startsalt", "{", JSON_MESSAGE, "}", "@endsalt"]],
+  ["a boxless mind map root that is the JSON message", ["@startmindmap", `*_ ${JSON_MESSAGE}`, "@endmindmap"]],
+  ["a boxless WBS root that is the banner", ["@startwbs", "*_ [From textarea (line 3) ]", "@endwbs"]],
+  ["a creole text that is the unsupported message",
+    ["@startcreole", "Diagram not supported by this release of PlantUML", "Sorry, but the following directive", "@endcreole"]],
 ];
 
 const DOCUMENT = ["# Diagrams", "", ...[...FAILED, ...DRAWN].flatMap(([, source]) => ["```plantuml", ...source, "```", ""])].join("\n");
