@@ -1,8 +1,9 @@
 /**
  * The chart runtime of the preview page (bundled by esbuild into `out/bundle/vegaPreview.js`, like
  * Mermaid). The host adds this script only to a page that has a chart figure, so the Vega runtime
- * costs nothing on any other page. The page's Content Security Policy is unchanged: no eval (see
- * `vegaChart.ts`), no network (`connect-src 'none'`), a plain script from the extension.
+ * costs nothing on any other page. The page's Content Security Policy is unchanged: no
+ * string-to-code evaluation (see `vegaChart.ts`), no network (`connect-src 'none'`), a plain script
+ * from the extension.
  */
 import type { View } from "vega";
 
