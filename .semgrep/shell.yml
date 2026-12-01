@@ -1,0 +1,17 @@
+# Rules of `just security-scan` for shell commands, wherever a repository file holds them: shell
+# scripts, the justfile, YAML workflows, Dockerfiles. ERROR blocks the scan. A deliberate line is
+# excepted where it stands: `# nosemgrep: <rule-id> -- <reason>`.
+rules:
+  - id: shell-download-piped-to-shell
+    languages: [regex]
+    severity: ERROR
+    message: A download piped into a shell runs unverified code. Pin the tool in a lock file.
+    paths:
+      include:
+        - "*.sh"
+        - "*.bash"
+        - "*.yml"
+        - "*.yaml"
+        - justfile
+        - Dockerfile
+    pattern-regex: '\b(curl|wget)\b[^|\n]*\|\s*(sudo\s+(-\S+\s+)*)?(ba|da|z|k)?sh\b'

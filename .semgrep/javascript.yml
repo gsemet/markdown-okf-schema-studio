@@ -1,0 +1,108 @@
+# Rules of `just security-scan` for JavaScript and TypeScript (.js, .mjs, .cjs, .jsx, .ts, .tsx).
+# ERROR blocks the scan; WARNING and INFO are reported only. A deliberate line is excepted where it
+# stands: `// nosemgrep: <rule-id> -- <reason>`.
+rules:
+  - id: js-eval
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: eval runs a string as code. Parse the data, or call the function directly.
+    pattern-either:
+      - pattern: eval(...)
+      - pattern: globalThis.eval(...)
+      - pattern: window.eval(...)
+
+  - id: js-new-function
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: new Function runs a string as code. Write the function in the source.
+    pattern-either:
+      - pattern: new Function(...)
+      - pattern: Function(...)
+
+  - id: js-string-timer
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: A timer given a string runs it as code. Pass a function.
+    # The patterns name the first argument itself: a string literal, a template or an addition (a
+    # concatenation: an addition is never a function). A string inside a callback is not a match.
+    pattern-either:
+      - pattern: setTimeout("...", ...)
+      - pattern: setTimeout(`...`, ...)
+      - pattern: setTimeout($LEFT + $RIGHT, ...)
+      - pattern: setInterval("...", ...)
+      - pattern: setInterval(`...`, ...)
+      - pattern: setInterval($LEFT + $RIGHT, ...)
+      - pattern: $HOST.setTimeout("...", ...)
+      - pattern: $HOST.setTimeout(`...`, ...)
+      - pattern: $HOST.setTimeout($LEFT + $RIGHT, ...)
+      - pattern: $HOST.setInterval("...", ...)
+      - pattern: $HOST.setInterval(`...`, ...)
+      - pattern: $HOST.setInterval($LEFT + $RIGHT, ...)
+
+  - id: js-shell-command
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: exec runs its command through a shell. Use execFile or spawn with an argument list.
+    patterns:
+      - pattern-either:
+          # semgrep resolves an `import` of child_process or node:child_process, and a plain
+          # `require("child_process")` held in a name, to these two names.
+          - pattern: child_process.exec($COMMAND, ...)
+          - pattern: child_process.execSync($COMMAND, ...)
+          # The forms it does not resolve: a default import, a `require` used in place, and a
+          # `require` of node:child_process.
+          - pattern: require("child_process").exec($COMMAND, ...)
+          - pattern: require("child_process").execSync($COMMAND, ...)
+          - pattern: require("node:child_process").exec($COMMAND, ...)
+          - pattern: require("node:child_process").execSync($COMMAND, ...)
+          - patterns:
+              - pattern-either:
+                  - pattern-inside: |
+                      $MODULE = require("node:child_process");
+                      ...
+                  - pattern-inside: |
+                      import $MODULE from "node:child_process";
+                      ...
+                  - pattern-inside: |
+                      import $MODULE from "child_process";
+                      ...
+              - pattern-either:
+                  - pattern: $MODULE.exec($COMMAND, ...)
+                  - pattern: $MODULE.execSync($COMMAND, ...)
+          - patterns:
+              - pattern-inside: |
+                  const {..., exec, ...} = require("node:child_process");
+                  ...
+              - pattern: exec($COMMAND, ...)
+          - patterns:
+              - pattern-inside: |
+                  const {..., execSync, ...} = require("node:child_process");
+                  ...
+              - pattern: execSync($COMMAND, ...)
+          - patterns:
+              - pattern-inside: |
+                  const {..., exec: $RUN, ...} = require("node:child_process");
+                  ...
+              - pattern: $RUN($COMMAND, ...)
+          - patterns:
+              - pattern-inside: |
+                  const {..., execSync: $RUN, ...} = require("node:child_process");
+                  ...
+              - pattern: $RUN($COMMAND, ...)
+      # A command written out in full is not built from data.
+      - pattern-not: $RUNNER("...", ...)
+      - pattern-not: $OWNER.$METHOD("...", ...)
+
+  - id: js-page-html-write
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: HTML written into the page. Check that every part of it is escaped or sanitised.
+    paths:
+      include:
+        - /src/page
+    pattern-either:
+      - pattern: $ELEMENT.innerHTML = $HTML
+      - pattern: $ELEMENT.outerHTML = $HTML
+      - pattern: $ELEMENT.innerHTML += $HTML
+      - pattern: $ELEMENT.insertAdjacentHTML(...)
+      - pattern: document.write(...)

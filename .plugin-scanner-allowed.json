@@ -1,0 +1,24 @@
+{
+  "allowed": [
+    {
+      "file": "esbuild.mjs",
+      "rule": "DANGEROUS_DYNAMIC_EXECUTION",
+      "reason": "Build-time new Function that runs the page assets module esbuild just bundled from src/; never shipped."
+    },
+    {
+      "file": "test/build/test_workflows.py",
+      "rule": "DANGEROUS_DYNAMIC_EXECUTION",
+      "reason": "eval of a workflow condition of this repository in the test's own expression evaluator."
+    },
+    {
+      "file": "test/page/modules/vegaChart.test.ts",
+      "rule": "DANGEROUS_DYNAMIC_EXECUTION",
+      "reason": "The test calls new Function to check that the guard refuses it."
+    },
+    {
+      "file": "test/visual/capture_final_checks.py",
+      "rule": "DANGEROUS_DYNAMIC_EXECUTION",
+      "reason": "new Function in a script that the visual check runs in the page, on expressions written in the repository's own checks."
+    }
+  ]
+}

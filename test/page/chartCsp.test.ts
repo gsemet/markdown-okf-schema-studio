@@ -62,7 +62,7 @@ test("a Vega-Lite and a Vega chart are drawn under the page's Content Security P
     assert.deepEqual(problems, [], "no console error and no uncaught exception");
 
     // The control: this page really refuses code built from a string, and the detector sees it.
-    await page.evaluate(() => { setTimeout("window.__evalRan = true", 0); });
+    await page.evaluate(() => { setTimeout("window.__evalRan = true", 0); }); // nosemgrep: js-string-timer -- the control of this test: the page's Content Security Policy refuses it
     await page.waitForFunction(() => (window as unknown as { __violations: string[] }).__violations.length > 0, undefined, { timeout: 5_000 });
     assert.equal(await page.evaluate(() => (window as unknown as { __evalRan?: boolean }).__evalRan), undefined);
     assert.match((await page.evaluate(() => (window as unknown as { __violations: string[] }).__violations))[0]!, /^script-src/u);
