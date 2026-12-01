@@ -25,8 +25,10 @@ const LOADED_BUNDLES = [
   "mermaidPreview.js",
   "vegaPreview.js",
   "plantumlPreview.js",
+  "excalidrawPreview.js",
   "katex/katex.min.css",
   "plantuml/LICENSE",
+  "excalidraw/LICENSE",
 ];
 
 /** Files a build or a test run leaves under `out/`, which no package may hold. */
@@ -80,6 +82,19 @@ function assertExactEngine(): void {
     "the installed PlantUML engine is not the pinned one");
 }
 
+/** The Excalidraw drawer and the React it runs on: each pinned to one exact version, and that version installed. */
+function assertExactExcalidraw(): void {
+  const manifest = JSON.parse(readText("package.json")) as {
+    dependencies?: Record<string, string>;
+    devDependencies?: Record<string, string>;
+  };
+  const pins = { ...manifest.dependencies, ...manifest.devDependencies };
+  for (const name of ["@excalidraw/excalidraw", "react", "react-dom"]) {
+    assert.match(pins[name] ?? "", /^\d+\.\d+\.\d+$/u, `${name} is not pinned to one exact version: "${pins[name]}"`);
+    assert.equal(lockedPackages("node_modules", ".package-lock.json")[`node_modules/${name}`]?.version, pins[name], `the installed ${name} is not the pinned one`);
+  }
+}
+
 /** The files below `folder` of `root`, as the forward-slash paths the packaging tool prints. */
 function filesUnder(root: string, folder: string): string[] {
   return fs.readdirSync(path.join(root, folder), { recursive: true, encoding: "utf8" })
@@ -104,9 +119,11 @@ function buildBundles(directory: string): void {
 // source maps.
 // @tests_req SwRS-MDOKFSTUDIO-TRUST-092#S1
 // @tests_req SwRS-MDOKFSTUDIO-TRUST-092#S2
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-131#S3
 test("the bundle step writes the files the preview loads and the package keeps them", async () => {
   assertPinnedInstall();
   assertExactEngine();
+  assertExactExcalidraw();
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), "studio-built-package-"));
   try {
     buildBundles(directory);
@@ -122,6 +139,14 @@ test("the bundle step writes the files the preview loads and the package keeps t
       readText("node_modules", "@plantuml", "core", "LICENSE"),
       "the bundle does not carry the licence of the installed PlantUML engine",
     );
+
+    const licence = fs.readFileSync(path.join(directory, "out", "bundle", "excalidraw", "LICENSE"), "utf8");
+    for (const notice of ["Excalidraw", "Excalifont", "Virgil", "Cascadia Code", "Liberation Sans", "Nunito", "Lilita One", "Comic Shanns", "SIL OPEN FONT LICENSE", "MIT License", "==== react ====", "==== react-dom ===="]) {
+      assert.ok(licence.includes(notice), `the Excalidraw licence file does not name ${notice}`);
+    }
+    const drawer = fs.readFileSync(path.join(directory, "out", "bundle", "excalidrawPreview.js"), "utf8");
+    assert.ok(drawer.length < 3 * 1024 * 1024, `the Excalidraw drawer is ${drawer.length} bytes, over the 3 MiB stop limit`);
+    assert.doesNotMatch(drawer, /^import |^export \{/mu, "the drawer is a classic script, not a module");
 
     for (const leftover of LEFTOVERS) {
       fs.mkdirSync(path.dirname(path.join(directory, leftover)), { recursive: true });

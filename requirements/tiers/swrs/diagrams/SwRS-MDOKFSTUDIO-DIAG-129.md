@@ -6,8 +6,9 @@ title: A diagram renderer script loads only when the page holds a figure of its
   engine
 description: When the rendered content holds a diagram or chart figure, the
   extension SHALL add the script of that engine to the page once, with the page
-  nonce, and SHALL add no script of an engine whose figure the page does not
-  hold.
+  nonce, as the registry of diagram kinds says (markers, script type and load
+  condition), and SHALL add no script of an engine whose figure the page does
+  not hold.
 project: markdown-okf-schema-studio
 scope: diagrams
 req_lifecycle: proposed
@@ -30,6 +31,7 @@ implemented_in_files:
 - src/session/webview.ts
 tested_in_files:
 - test/session/diagReq.chart.requirements.test.ts
+- test/session/excalidrawScript.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -37,7 +39,7 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the rendered content holds a diagram or chart figure, the extension SHALL add the script of that engine to the page once, with the page nonce, and SHALL add no script of an engine whose figure the page does not hold.
+When the rendered content holds a diagram or chart figure, the extension SHALL add the script of that engine to the page once, with the page nonce, as the registry of diagram kinds says (markers, script type and load condition), and SHALL add no script of an engine whose figure the page does not hold.
 
 ### Scenario S1 (nominal): The script of an engine follows its figure
 
@@ -45,6 +47,7 @@ When the rendered content holds a diagram or chart figure, the extension SHALL a
 | --- | --- |
 | a Mermaid figure (class myst-mermaid-figure) | the page HTML holds one script tag with the page nonce, the bundle URL of mermaidPreview.js and the attribute data-sphinx-preview-mermaid |
 | a PlantUML figure, with the built-in engine | one script tag with the page nonce, the bundle URL of plantumlPreview.js and the attribute data-sphinx-preview-plantuml |
+| an Excalidraw figure, from a fence, a directive or an image link (data-diagram-kind="excalidraw") | one classic script tag with the page nonce, the bundle URL of excalidrawPreview.js and the attribute data-sphinx-preview-excalidraw |
 | a chart figure (class myst-vega-figure) | one script tag with the page nonce, the source vegaPreview.js of the extension bundle and the attribute data-sphinx-preview-vega |
 | several figures of one engine | the script of that engine appears once |
 | figures of two engines | each of the two scripts appears once |
@@ -71,6 +74,8 @@ When the rendered content holds a diagram or chart figure, the extension SHALL a
 ### Verification notes
 
 - Method: test/core/preview/contentPatch.test.ts (the renderer script loads only with a Mermaid figure, the shell key differs when a figure appears or disappears)
+- Method: test/session/excalidrawScript.test.ts (the Excalidraw script follows a fence, a directive or an image link, once, and is absent without one)
+- Method: test/session/diagramScripts.test.ts (the registry rules: markers, script type, load condition, a shared bundle)
 - Method: test/session/diagReq.chart.requirements.test.ts (the chart script is added once with the nonce and only with a chart)
 - Method: test/session/diagReq.webview.requirements.test.ts (the built-in PlantUML script is added once with the page nonce, only for the built-in engine and a figure)
 - Method: test/integration/projectFeatures.test.ts (script tag and bundle folder resource root exist)

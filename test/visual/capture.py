@@ -43,6 +43,7 @@ from capture_support import (
   VISUAL_SCREENSHOT_DIR,
   count_admonitions,
   count_chart_blocks,
+  count_excalidraw_blocks,
   count_context_tags,
   count_figures,
   count_mermaid_blocks,
@@ -211,6 +212,15 @@ def run_scenario(page: Page, scenario: dict, failures: list[Failure], result: di
       "expected => { const diagrams = [...document.querySelectorAll('.myst-plantuml-diagram')]; "
       "return diagrams.length === expected && diagrams.every(diagram => diagram.dataset.renderState); }",
       arg=expected_plantuml,
+    )
+  expected_excalidraw = count_excalidraw_blocks(scenario["fixture"])
+  if expected_excalidraw:
+    # The Excalidraw drawer draws in the page after load; wait until every drawing is in a settled state.
+    page.wait_for_function(
+      "expected => { const drawings = [...document.querySelectorAll('.myst-excalidraw-diagram')]; "
+      "return drawings.length === expected && drawings.every(drawing => drawing.dataset.renderState === 'rendered' || drawing.dataset.renderState === 'error'); }",
+      arg=expected_excalidraw,
+      timeout=60000,
     )
   expected_charts = count_chart_blocks(scenario["fixture"])
   if expected_charts:

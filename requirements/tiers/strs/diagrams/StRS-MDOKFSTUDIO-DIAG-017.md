@@ -1,0 +1,107 @@
+---
+type: StRS
+id: StRS-MDOKFSTUDIO-DIAG-017
+uuid: ff6466dd-77f9-401a-93e9-2f68d23c0ebd
+title: A writer shows a diagram kept in its own file
+description: When a document names a diagram file in a directive or an image
+  link, the Studio SHALL draw the file in the page with the shared options, tell
+  the writer why a file is not read, redraw it when the file changes, and open
+  the file from a click.
+project: markdown-okf-schema-studio
+scope: diagrams
+req_lifecycle: proposed
+status: stable
+origin: native
+tier: StRS
+derives_from: []
+depends_on:
+- SwRS-MDOKFSTUDIO-DIAG-129
+scenarios:
+- id: S1
+  title: Show a diagram from a file
+- id: S2
+  title: Change what the figure looks like
+- id: S3
+  title: Find the file again
+user_need: A writer keeps a diagram in its own file and shows it in the document
+  like a picture, with the options of a figure, and finds the file again from
+  the page.
+derived_by:
+- SwRS-MDOKFSTUDIO-DIAG-134
+- SwRS-MDOKFSTUDIO-DIAG-135
+- SwRS-MDOKFSTUDIO-DIAG-136
+- SwRS-MDOKFSTUDIO-DIAG-137
+default_owner_email: gaetan@xeberon.net
+---
+
+## A writer shows a diagram kept in its own file
+
+### Normative behavior
+
+When a document names a diagram file in a directive or an image link, the Studio SHALL draw the file in the page with the shared options, tell the writer why a file is not read, redraw it when the file changes, and open the file from a click.
+
+### Preserved stakeholder intent
+
+A writer keeps a diagram in its own file and shows it in the document as a picture: by a directive or an image link, with the options of a figure, a clear message when the file is not read, the figure drawn again when the file changes, and a click that leads back to the file.
+
+### Rationale and constraints
+
+- The rules are shared by every diagram kind; a kind adds a row to the tables of its requirements (the first is Excalidraw).
+- A file is read under the include rules: the workspace (the document's folder in Restricted Mode), a size limit and a budget per render.
+- An image link is drawn only when it stands alone in its paragraph; elsewhere it stays a link.
+
+### Use case diagram
+
+```mermaid
+sequenceDiagram
+    actor W as Writer
+    participant P as Preview page
+    participant F as Diagram file
+    W->>P: writes a directive or an image link to a diagram file
+    P->>F: read the file from the allowed folders
+    alt file read
+        P-->>W: the diagram, as a figure with the chosen options
+    else refused or missing
+        P-->>W: one text that says why
+    end
+    W->>F: changes the file
+    P-->>W: the figure is drawn again
+    W->>P: clicks the diagram
+    P-->>W: the file opens
+```
+
+### Main paths
+
+#### Path S1: Show a diagram from a file
+
+1. A document holds a directive with a path, or an image link to a diagram file
+   - SwRS-MDOKFSTUDIO-DIAG-134: the file is drawn as a figure; the rules for an image link in a paragraph, a figure and a sentence
+   - Option SwRS-MDOKFSTUDIO-DIAG-136 (refusal): a file outside the folders, missing or too large shows one text for the reason
+2. The file changes or is created
+   - SwRS-MDOKFSTUDIO-DIAG-136: the figure is drawn again with the new text
+
+#### Path S2: Change what the figure looks like
+
+1. The writer adds options to the directive
+   - SwRS-MDOKFSTUDIO-DIAG-135: alt, width, align, caption, label and the options of the kind
+2. The figure floats
+   - SwRS-MDOKFSTUDIO-DIAG-135: the figure takes the width and the picture fills it
+
+#### Path S3: Find the file again
+
+1. The writer clicks the diagram
+   - SwRS-MDOKFSTUDIO-DIAG-137: the file opens; in edit mode a plain click opens the source editor
+
+<!-- okf:links:start -->
+### Links
+
+<!-- Generated from the frontmatter relations; edit them instead. -->
+
+- Derived by:
+  - [SwRS-MDOKFSTUDIO-DIAG-134](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-134.md): A diagram directive with a path and an image link draw a diagram file
+  - [SwRS-MDOKFSTUDIO-DIAG-135](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-135.md): A diagram has the shared options and the options of its kind
+  - [SwRS-MDOKFSTUDIO-DIAG-136](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-136.md): A diagram file is read under the include rules and a changed file redraws
+  - [SwRS-MDOKFSTUDIO-DIAG-137](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-137.md): A click on a diagram read from a file opens the file
+- Depends on:
+  - [SwRS-MDOKFSTUDIO-DIAG-129](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-129.md): A diagram renderer script loads only when the page holds a figure of its engine
+<!-- okf:links:end -->

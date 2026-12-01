@@ -286,6 +286,23 @@ test("a diagram file of an included document is read next to that document", asy
   assert.ok([...result.stage.dependencies].includes(path.join(workspace.docs, "sub", "inner.sketch")));
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-134#S3
+test("the link of a diagram file of an included document leads, from the previewed document, to the file its text was read from", async () => {
+  const files = {
+    ...FILES,
+    "sub/deeper/part.md": "![deep](../inner.sketch)\n\n```{sketch} leaf.sketch\n```\n",
+    "sub/deeper/leaf.sketch": "LEAF",
+    "sub/up.md": "```{include} deeper/part.md\n```\n",
+  };
+  const { html } = await renderWithKinds("```{include} sub/part.md\n```\n\n```{include} sub/up.md\n```\n\n```{sketch} a.sketch\n```\n", { files });
+  assert.deepEqual(findElements(html, (element) => hasClass(element, "myst-diagram-file")).map((element) => attribute(element, "href")), [
+    "sub/inner.sketch",
+    "sub/inner.sketch",
+    "sub/deeper/leaf.sketch",
+    "a.sketch",
+  ]);
+});
+
 test("a diagram inside a nested container is drawn too", async () => {
   const { html } = await renderWithKinds("````{note}\n```sketch\nn\n```\n````\n\n- item\n\n  ```sketch\n  l\n  ```\n");
   assert.deepEqual(diagrams(html).map((element) => textContent(element)), ["n", "l"]);

@@ -101,6 +101,8 @@ const SYNTAXES: Row[] = [
   { syntax: "mermaid fence", slash: "mermaid", mode: "gfm" },
   { syntax: "plantuml fence", slash: "plantuml", mode: "full" },
   { syntax: "{uml} file.puml", exception: "Includes a .puml file the writer names; the image picker lists images only, so a file entry needs its own picker." },
+  { syntax: "excalidraw fence", exception: "The scene is the JSON the Excalidraw editor saves, pasted or kept in a file; an empty template would draw nothing." },
+  { syntax: "{excalidraw} file.excalidraw", exception: "Names an Excalidraw file the writer keeps; the image picker lists images only, so a file entry needs its own picker." },
   // Charts
   { syntax: "vega-lite fence", slash: "vegaLite", mode: "full" },
   { syntax: "vega fence", slash: "vega", mode: "full" },
@@ -163,7 +165,7 @@ test("CR 248: every directive and fence language of the writing skill is in the 
   for (const expected of ["card", "grid", "tab-set", "figure", "list-table", "uml", "contents", "versionadded"]) {
     assert.ok(directives.includes(expected), "the skill table names {" + expected + "}");
   }
-  assert.deepEqual(fences.sort(), ["mermaid", "plantuml", "vega", "vega-lite"]);
+  assert.deepEqual(fences.sort(), ["excalidraw", "mermaid", "plantuml", "vega", "vega-lite"]);
   for (const name of directives) {
     assert.ok(named.includes("{" + name + "}"), "{" + name + "} has a row");
   }

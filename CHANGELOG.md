@@ -5,6 +5,10 @@
 - On the published site, tables take the full width with their headers on the left, How we ship shows the
   steps of a release, How we test has a simpler table and calls its simulated level the simulated VS Code host,
   and the Requirements home shows where `@tests_req` and `@accepts_req` sit (CR-531 site, PR #563)
+- An Excalidraw drawing is drawn natively in the preview, in the colours of the theme and with its own fonts, from an
+  `excalidraw` fence, a `{excalidraw} file.excalidraw` directive or an image link to the file, and a click on a drawing
+  of a file opens the file; a common renderer for diagram kinds carries it
+  (CR-527 diagrams-native, PR #561, issue #557)
 - A PlantUML diagram read from a `.puml` file, or written in a document pulled in by `{include}`, draws its
   `!include` files with the built-in engine, where it showed `could not be read`
   (CR-526 include-fix, PR #560, issue #557)

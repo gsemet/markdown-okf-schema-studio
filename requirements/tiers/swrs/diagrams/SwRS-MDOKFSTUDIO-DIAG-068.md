@@ -40,6 +40,7 @@ exemption_reason:
 derived_by: []
 implemented_in_files:
 - src/core/render/diagramFiles.ts
+- src/core/render/diagramRefusal.ts
 - src/core/render/mystNormalize.ts
 tested_in_files:
 - test/core/render/diagReq.pipeline.requirements.test.ts
@@ -130,6 +131,7 @@ A diagram that comes from an included document or from a {uml} file resolves its
 - SwRS-MDOKFSTUDIO-DIAG-054: the include rules that a diagram file follows
 - SwRS-MDOKFSTUDIO-DIAG-046: how the page asks for the include files of a diagram
 - SwRS-MDOKFSTUDIO-DIAG-053: the host watch of include files
+- SwRS-MDOKFSTUDIO-DIAG-136: the same refusal texts for the other diagram kinds, from one shared module (the texts of this requirement are unchanged)
 
 ### Verification notes
 

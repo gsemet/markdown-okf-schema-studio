@@ -10,6 +10,8 @@ type Refusal = Exclude<BoundedTextRead, { ok: true }>["refusal"];
 
 const MAX_FILE_MIB = Math.round(MAX_INCLUDED_FILE_BYTES / (1024 * 1024));
 
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-136
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-068
 /** Why a local diagram file is not read, for the preview message. */
 export function describeDiagramFileRefusal(label: string, request: string, refusal: Refusal): string {
   // An absolute path is refused for being absolute, whatever the policy saw first: a Windows

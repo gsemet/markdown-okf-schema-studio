@@ -1,5 +1,7 @@
 import { fileURLToPath } from "node:url";
 
+import { excalidrawStubPlugin } from "./excalidraw-bundle.mjs";
+
 /**
  * The esbuild options of the preview page runtime (`out/bundle/preview.js`), shared by the bundle
  * step (`esbuild.mjs`) and the unit-test harness, which builds the same page without minifying it.
@@ -104,6 +106,39 @@ export function mermaidBundleOptions({ minify = true } = {}) {
     target: "es2022",
     format: "esm",
     minify,
+    logLevel: "info",
+  };
+}
+
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-131
+/**
+ * The Excalidraw drawer of the page (`out/bundle/excalidrawPreview.js`): a classic script with the
+ * Excalidraw package and React (only `restore` and `exportToSvg` run; no editor is mounted) and the
+ * woff2 fonts as base64, loaded only on a page with an Excalidraw figure. The stub plugin removes
+ * what the export never needs and what the page's policy refuses (see `excalidraw-bundle.mjs`).
+ *
+ * @param {{ minify?: boolean; entry?: string; outfile?: string; metafile?: boolean }} [options]
+ * @returns {import("esbuild").BuildOptions}
+ */
+export function excalidrawBundleOptions({
+  minify = true,
+  entry = "src/page/modules/excalidrawPreview.ts",
+  outfile = "out/bundle/excalidrawPreview.js",
+  metafile = false,
+} = {}) {
+  return {
+    entryPoints: [entry],
+    outfile,
+    bundle: true,
+    platform: "browser",
+    target: "es2020",
+    format: "iife",
+    minify,
+    metafile,
+    conditions: ["production"],
+    define: { "process.env.NODE_ENV": '"production"' },
+    loader: { ".woff2": "base64" },
+    plugins: [excalidrawStubPlugin()],
     logLevel: "info",
   };
 }
