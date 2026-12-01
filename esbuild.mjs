@@ -89,7 +89,7 @@ const pageAssets = await build({
   logLevel: "info",
 });
 const pageAssetsModule = { exports: {} };
-new Function("module", "exports", "require", pageAssets.outputFiles[0].text)(pageAssetsModule, pageAssetsModule.exports, require);
+new Function("module", "exports", "require", pageAssets.outputFiles[0].text)(pageAssetsModule, pageAssetsModule.exports, require); // nosemgrep: js-new-function -- build time only: runs the page assets module esbuild just bundled from src/; never shipped
 mkdirSync("out/bundle", { recursive: true });
 writeFileSync("out/bundle/preview.css", pageAssetsModule.exports.previewStylesheet(), "utf8");
 

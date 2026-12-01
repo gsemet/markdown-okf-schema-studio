@@ -15,6 +15,11 @@ docs = [
   "pytest>=9.2.0",
   "sphinx>=8.1.3",
 ]
+# The security scan (`just security-scan`). The two groups cannot share an environment (their mcp and
+# jsonschema pins conflict, see `[tool.uv] conflicts`), so each is synced alone into its own
+# environment nested in .venv/: .venv/security and .venv/plugin-scanner.
+security = ["detect-secrets==1.5.0", "semgrep==1.187.0", "pytest>=9.2.0"]
+plugin-scanner = ["plugin-scanner==3.61.0"]
 
 [tool.commitizen]
 name = "cz_conventional_commits"
@@ -38,6 +43,7 @@ constraint-dependencies = [
   "soupsieve>=2.9.0",
   "urllib3>=2.8.0",
 ]
+conflicts = [[{ group = "security" }, { group = "plugin-scanner" }]]
 
 [[tool.uv.index]]
 name = "pypi"

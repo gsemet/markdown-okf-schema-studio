@@ -1,0 +1,3 @@
+# Scope of the semgrep step of `just security-scan`: every tracked file, test/ and tests/ included.
+# This file replaces semgrep's default ignore list, which skips test/, tests/, build/, dist/,
+# vendor/ and *.min.js. It holds no pattern; a pattern added here needs a comment line saying why.

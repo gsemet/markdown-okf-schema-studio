@@ -80,7 +80,7 @@ test("charts with expressions draw with eval and new Function refused (the inter
     marks: [{ type: "symbol", from: { data: "t" }, encode: { enter: { y: { scale: "y", field: "d" }, size: { signal: "w + 10" } } } }],
   };
   await withoutEval(async () => {
-    assert.throws(() => new Function("return 1"), EvalError, "the guard refuses new Function");
+    assert.throws(() => new Function("return 1"), EvalError, "the guard refuses new Function"); // nosemgrep: js-new-function -- the test checks that the guard refuses it
     assert.match(await drawChart("vega-lite", JSON.stringify(withExpressions), LIGHT), /^<svg/u);
     assert.match(await drawChart("vega", JSON.stringify(vegaWithSignal), LIGHT), /^<svg/u);
   });
