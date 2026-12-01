@@ -13,7 +13,7 @@ import {
 import { needsSymlinks } from "../shared/symlinks";
 import { createNodeFileSystem } from "../../src/node-services/nodeFileSystem";
 
-const SECRET = "PRIVATE-KEY-MATERIAL";
+const HOME_MARKER = "home-folder-marker-text";
 /** What the restricted-root diagnostic says about the folder of the document. */
 const NAMES_HOME_FOLDER = /is in your home folder\b/u;
 const savedHome = { HOME: process.env.HOME, USERPROFILE: process.env.USERPROFILE };
@@ -25,10 +25,10 @@ beforeEach(() => {
   home = path.join(sandbox, "home");
   fs.mkdirSync(path.join(home, ".ssh"), { recursive: true });
   fs.mkdirSync(path.join(home, "project", ".agents"), { recursive: true });
-  fs.writeFileSync(path.join(home, ".ssh", "id_rsa"), SECRET);
+  fs.writeFileSync(path.join(home, ".ssh", "id_rsa"), HOME_MARKER);
   fs.writeFileSync(path.join(home, "part.md"), "Included part\n");
   fs.writeFileSync(path.join(home, "project", "part.md"), "Included part\n");
-  fs.writeFileSync(path.join(home, "project", ".agents", "rule.md"), `${SECRET}\n`);
+  fs.writeFileSync(path.join(home, "project", ".agents", "rule.md"), `${HOME_MARKER}\n`);
   fs.writeFileSync(path.join(home, "project", "image.png"), "png");
   process.env.HOME = home;
   process.env.USERPROFILE = home;
@@ -104,7 +104,7 @@ async function render(text: string, documentDirectory: string, restrictedReads: 
 // @tests_req SwRS-MDOKFSTUDIO-TRUST-002#S4
 test("an include of a document in the home folder is refused with a diagnostic", async () => {
   const result = await render("```{include} .ssh/id_rsa\n```\n\n```{include} part.md\n```\n", home, true);
-  assert.equal(result.html.includes(SECRET), false);
+  assert.equal(result.html.includes(HOME_MARKER), false);
   assert.equal(result.html.includes("Included part"), false);
   assert.match(result.diagnostics.find((entry) => entry.code === "restricted-root")?.message ?? "", NAMES_HOME_FOLDER);
 });
@@ -115,7 +115,7 @@ test("a restricted-reads preview includes a plain file but not a dot-directory f
   const project = path.join(home, "project");
   const result = await render("```{include} part.md\n```\n\n```{include} .agents/rule.md\n```\n", project, true);
   assert.ok(result.html.includes("Included part"));
-  assert.equal(result.html.includes(SECRET), false);
+  assert.equal(result.html.includes(HOME_MARKER), false);
   assert.ok(result.diagnostics.some((entry) => entry.code === "hidden-path"));
 });
 
@@ -123,7 +123,7 @@ test("a restricted-reads preview includes a plain file but not a dot-directory f
 test("a trusted workspace still includes from a dot-directory", async () => {
   const project = path.join(home, "project");
   const result = await render("```{include} .agents/rule.md\n```\n", project, false);
-  assert.ok(result.html.includes(SECRET));
+  assert.ok(result.html.includes(HOME_MARKER));
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-TRUST-002#S3
@@ -132,7 +132,7 @@ test("a standalone file (no workspace root) includes a plain sibling, refuses do
   const sub = path.join(project, "sub");
   fs.mkdirSync(path.join(sub, ".hidden"), { recursive: true });
   fs.writeFileSync(path.join(sub, "doc.md"), "doc\n");
-  fs.writeFileSync(path.join(sub, ".hidden", "rule.md"), `${SECRET}\n`);
+  fs.writeFileSync(path.join(sub, ".hidden", "rule.md"), `${HOME_MARKER}\n`);
   // The production root: a file outside every workspace folder has its own folder as resource root.
   const standalone = createPreviewResourcePolicy(createNodeFileSystem(), sub, sub, true);
   assert.equal((await readBoundedText(standalone, "doc.md", sub)).ok, true);

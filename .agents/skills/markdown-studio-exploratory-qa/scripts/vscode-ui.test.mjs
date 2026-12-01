@@ -15,6 +15,7 @@ import {
 } from "./vscode-ui.mjs";
 
 const startMarker = "Fri Oct  2 20:23:46 2026";
+const FIXTURE_OWNER = "fixture-owner";
 
 function processRow(pid, pgid, marker = startMarker, command = "code --owned") {
   return `${pid} ${pgid} ${marker} ${command}\n`;
@@ -52,7 +53,7 @@ function sessionWithIdentity(overrides = {}) {
 
 function createOwnedInstance(runDirectory, processState = {}) {
   const instanceDirectory = fs.mkdtempSync(path.join(os.tmpdir(), "msqa-"));
-  const ownerToken = "owner-token";
+  const ownerToken = FIXTURE_OWNER;
   fs.writeFileSync(path.join(instanceDirectory, ".msqa-owner.json"), `${JSON.stringify({
     version: 1,
     ownerToken,

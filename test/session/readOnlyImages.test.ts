@@ -14,7 +14,7 @@ import { buildPreviewWebviewHtml } from "../../src/session/webview";
 import { fakeAssetResolver } from "../shared/fakeAssets";
 import { createNodeFileSystem } from "../../src/node-services/nodeFileSystem";
 
-const SECRET = "PRIVATE-KEY-MATERIAL";
+const HOME_MARKER = "home-folder-marker-text";
 const NAME = "Screenshot 2022-09-09 at 10.49.17.png";
 const saved = { HOME: process.env.HOME, USERPROFILE: process.env.USERPROFILE };
 let sandbox = "";
@@ -38,7 +38,7 @@ beforeEach(() => {
   ]) {
     fs.writeFileSync(file, "png");
   }
-  fs.writeFileSync(path.join(home, "docs", "part.md"), `${SECRET}\n`);
+  fs.writeFileSync(path.join(home, "docs", "part.md"), `${HOME_MARKER}\n`);
   process.env.HOME = home;
   process.env.USERPROFILE = home;
 });
@@ -114,7 +114,7 @@ test("a restricted-reads preview reaches the images of the workspace root, not i
   fs.mkdirSync(path.join(sandbox, "ws", "images"), { recursive: true });
   fs.writeFileSync(path.join(sandbox, "ws", "images", NAME), "png");
   fs.writeFileSync(path.join(sandbox, "ws", "images", "data.csv"), "a,b");
-  fs.writeFileSync(path.join(sandbox, "ws", "images", "part.md"), `${SECRET}\n`);
+  fs.writeFileSync(path.join(sandbox, "ws", "images", "part.md"), `${HOME_MARKER}\n`);
   const text = [
     `![a](../../images/${NAME.replaceAll(" ", "%20")})`,
     "```{include} ../../images/part.md\n```",
@@ -125,7 +125,7 @@ test("a restricted-reads preview reaches the images of the workspace root, not i
     path.join(sandbox, "ws"),
   );
   assert.ok(html.includes(path.join(sandbox, "ws", "images", NAME)), "the image of the workspace root");
-  assert.equal(html.includes(SECRET), false);
+  assert.equal(html.includes(HOME_MARKER), false);
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-TRUST-002#S2
@@ -170,7 +170,7 @@ test("a link named .png that leads to another kind of file is not served from th
 });
 
 test("a restricted-reads preview still refuses an include in the home folder", async () => {
-  fs.writeFileSync(path.join(home, "part.md"), `${SECRET}\n`);
+  fs.writeFileSync(path.join(home, "part.md"), `${HOME_MARKER}\n`);
   const inHome = await page("```{include} part.md\n```\n", home);
-  assert.equal(inHome.includes(SECRET), false);
+  assert.equal(inHome.includes(HOME_MARKER), false);
 });
