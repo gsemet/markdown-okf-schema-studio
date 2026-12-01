@@ -2,6 +2,14 @@
 
 ## 2026-12-01
 
+### The host serves the includes of a diagram from the base its render wrote (CR-526)
+
+Reason: CR-526, issue 557, a bug: the gate of an include request refused the include bases SwRS-MDOKFSTUDIO-DIAG-068 S8 writes, so a `!include` of a `{uml}` file diagram or of a diagram in an included document showed `could not be read`. Both requirements are `proposed`; no approved requirement changes.
+
+- Changed: a `from` is served when it is an id the host gave in an answer of this document or an include base written by a render of this document that the preview applied, since the preview last followed another document; both share the 1024 remembered ids and are cleared together (SwRS-MDOKFSTUDIO-DIAG-053 S3, S8; SwRS-MDOKFSTUDIO-DIAG-068 S8).
+- Added: the Known issue on a render that writes more than 1024 distinct include bases (SwRS-MDOKFSTUDIO-DIAG-053).
+- Verification: the new tests named in the two requirements' verification notes fail on the sources before the fix and pass after it.
+
 ### Two statements on a failed PlantUML figure follow the page (CR-521)
 
 Reason: CR-521, a further verification found two statements of the proposed SwRS-MDOKFSTUDIO-DIAG-032 that the page does not bear out. No behaviour and no approved requirement changes.

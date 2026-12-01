@@ -379,6 +379,8 @@ interface RenderState {
   readonly mystParse: MystEngine["mystParse"];
   readonly diagnostics: RenderDiagnostic[];
   readonly dependencies: Set<string>;
+  /** The PlantUML include bases written to the HTML (`data-plantuml-base`). */
+  readonly plantUmlBases: Set<string>;
   /**
    * Lines of frontmatter removed before parsing: the tree's lines are shifted back by this much.
    */
@@ -534,7 +536,11 @@ const TREE_PASSES: ReadonlyArray<RenderPass<RenderState>> = [
     name: "box source lines",
     run: (state) => mapBoxSourceLines(state.ast, state.source.split(/\r\n|\r|\n/u), state.htmlTagLines),
   },
-  { name: "normalize nodes", run: (state) => walk(state.ast, state.diagnostics) },
+  {
+    // @implements_req SwRS-MDOKFSTUDIO-DIAG-053
+    name: "normalize nodes",
+    run: (state) => walk(state.ast, state.diagnostics, state.plantUmlBases),
+  },
   {
     name: "table alignments",
     run: (state) => {
@@ -586,6 +592,7 @@ export async function renderMyst(
     mystParse,
     diagnostics: [],
     dependencies: new Set<string>(),
+    plantUmlBases: new Set<string>(),
     lineOffset,
     parsedText,
     alerts,
@@ -608,6 +615,7 @@ export async function renderMyst(
     html,
     diagnostics: state.diagnostics,
     dependencies: [...state.dependencies],
+    plantUmlBases: [...state.plantUmlBases],
   };
 }
 

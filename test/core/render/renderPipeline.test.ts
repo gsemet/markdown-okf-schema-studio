@@ -160,6 +160,7 @@ test("the host's source renderer gets plain data and the signal, and its cancell
         html: "<p>From the worker</p>",
         diagnostics: [{ code: "myst-diagnostic", severity: "warning", message: "m", file: input.documentPath }],
         dependencies: ["/workspace/included.md"],
+        plantUmlBases: ["/workspace/included.md"],
       };
     },
   }));
@@ -169,6 +170,7 @@ test("the host's source renderer gets plain data and the signal, and its cancell
   assert.equal(seen[1], controller.signal);
   assert.equal(result.html, "<p>From the worker</p>");
   assert.deepEqual(result.stage.dependencies, ["/workspace/included.md"]);
+  assert.deepEqual(result.stage.plantUmlBases, ["/workspace/included.md"]);
   assert.equal(result.diagnostics.length, 1);
   await assert.rejects(renderPreviewDocument(options({
     signal: controller.signal,

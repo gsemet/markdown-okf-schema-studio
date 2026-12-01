@@ -1,7 +1,8 @@
 /**
  * Requirement tests of the PlantUML controller and its host gates: the include request gate, the
- * answer of an include request, the clearing of the include watch on a document switch, and the
- * application of the host's diagrams. The controller runs against recording fakes of the manager.
+ * answer of an include request, the clearing of the include watch on a document switch, the include
+ * bases a shown render adds, and the application of the host's diagrams. The controller runs against
+ * recording fakes of the manager.
  */
 import * as assert from "node:assert/strict";
 import * as fs from "node:fs";
@@ -11,7 +12,10 @@ import { test } from "node:test";
 
 import type { PageToHostMessage } from "../../src/core/protocol/pageToHost";
 import { createNodeFileSystem } from "../../src/node-services/nodeFileSystem";
+import { nodeSchemaFiles } from "../../src/node-services/schemaFiles";
 import { PlantUmlIncludeWatch } from "../../src/core/render/plantUmlIncludes";
+import { renderPreviewDocument, type RenderResult, type RenderStage } from "../../src/core/render/renderPipeline";
+import { fakeAssetResolver } from "../shared/fakeAssets";
 import { PageMessageDispatcher } from "../../src/session/pageMessages";
 import { PlantUmlController } from "../../src/session/features/plantUml";
 import { HostRequestController } from "../../src/session/features/hostRequests";
@@ -145,11 +149,215 @@ test("the include watch is emptied when the preview follows another document", (
     switchDocument(session: PreviewSession, document: unknown): void;
   }).switchDocument;
 
+  session.plantUml.issuedIds.remember("/notes/issued.puml");
+  new PlantUmlController(manager as never)
+    .rememberRenderBases(session, { plantUmlBases: ["/notes/flow.puml"] } as unknown as RenderStage);
+  assert.equal(session.plantUml.issuedIds.size, 2);
+
   switchDocument.call(manager, session, { id: "file:///notes/two.md", path: "/notes/two.md" });
 
   assert.equal(session.documentUri, "file:///notes/two.md");
   assert.equal(includeWatch.size, 0);
   assert.equal(includeWatch.has("/notes/included.puml"), false);
+  assert.equal(session.plantUml.issuedIds.size, 0, "the issued ids and the render bases are forgotten");
+});
+
+/** A real render of `text` as `documentPath`, with the bundled PlantUML engine. */
+function renderDocument(root: string, documentPath: string, text: string): Promise<RenderResult> {
+  return renderPreviewDocument({
+    files: createNodeFileSystem(),
+    document: { uri: { scheme: "file", fsPath: documentPath }, languageId: "markdown", version: 1, getText: () => text },
+    workspaceRoot: root,
+    requestId: 9,
+    isWorkspaceTrusted: () => true,
+    allowUntrusted: true,
+    plantUmlEngine: "builtin",
+  });
+}
+
+function writeFiles(root: string, files: Record<string, string>): void {
+  for (const [name, text] of Object.entries(files)) {
+    fs.mkdirSync(path.dirname(path.join(root, name)), { recursive: true });
+    fs.writeFileSync(path.join(root, name), text);
+  }
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-053#S3
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-053#S8
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-068#S8
+test("the includes of a {uml} file and of an included document's fence are served from the bases of the render", async () => {
+  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "diag-req-include-base-")));
+  try {
+    writeFiles(root, {
+      "diagrams/flow.puml": "@startuml\n!include parts/style.iuml\nA -> B\n@enduml\n",
+      "diagrams/parts/style.iuml": "!include colors.iuml\nskinparam shadowing false\n",
+      "diagrams/parts/colors.iuml": "skinparam ArrowColor red\n",
+      "sub/part.md": "```{uml} inner.puml\n```\n\n```plantuml\n!include local.iuml\nA -> B\n```\n",
+      "sub/inner.puml": "@startuml\nX -> Y\n@enduml\n",
+      "sub/local.iuml": "skinparam monochrome true\n",
+    });
+    const documentPath = path.join(root, "page.md");
+    const result = await renderDocument(root, documentPath,
+      "```{uml} diagrams/flow.puml\n```\n\n```{include} sub/part.md\n```\n");
+    const posted: Array<Record<string, unknown>> = [];
+    const preview = {
+      workspaceRoot: root,
+      plantUml: { includeWatch: new PlantUmlIncludeWatch(), issuedIds: new PlantUmlIncludeWatch() },
+      plantUmlEngineSettings: { useJar: false },
+      postToPage: (message: Record<string, unknown>) => { posted.push(message); return Promise.resolve(true); },
+    } as unknown as PreviewSession;
+    const requests = Object.assign(Object.create(HostRequestController.prototype) as HostRequestController, {
+      manager: { host: { logger: createMemoryLogger(), capabilities: { processes: true } } },
+    });
+    const manager = {
+      host: { logger: createMemoryLogger(), capabilities: { processes: true }, workspace: { trusted: true }, files: createNodeFileSystem() },
+      activePathOf: () => documentPath,
+      canonicalPath: (value: string) => value,
+      requests,
+    };
+    let handler: ((message: unknown, preview: PreviewSession) => unknown) | undefined;
+    const controller = new PlantUmlController(manager as never);
+    controller.register({ on: (_type: string, callback: typeof handler) => { handler = callback; } } as never);
+    const ask = async (name: string, from: string): Promise<Record<string, unknown>> => {
+      await handler!({
+        type: "previewPlantUmlInclude", documentId: DOCUMENT, revision: 4, requestId: 9, path: name, from, editId: "e1",
+      }, preview);
+      return posted.at(-1)!;
+    };
+    const flow = path.join(root, "diagrams", "flow.puml");
+    const part = path.join(root, "sub", "part.md");
+    const refusal = "PlantUML file parts/style.iuml could not be read.";
+
+    controller.rememberRenderBases(preview, result.stage);
+
+    const style = await ask("parts/style.iuml", flow);
+    assert.equal(style.ok, true, `the {uml} file is a base: ${String(style.reason)}`);
+    assert.equal(style.text, "!include colors.iuml\nskinparam shadowing false\n");
+    const colors = await ask("colors.iuml", style.id as string);
+    assert.equal(colors.ok, true, `a nested include is served: ${String(colors.reason)}`);
+    assert.equal(colors.text, "skinparam ArrowColor red\n");
+    const local = await ask("local.iuml", part);
+    assert.equal(local.ok, true, `the included document is a base: ${String(local.reason)}`);
+    assert.equal(local.text, "skinparam monochrome true\n");
+    const invented = await ask("parts/style.iuml", path.join(root, "diagrams", "other.puml"));
+    assert.deepEqual([invented.ok, invented.reason], [false, refusal], "an invented from is refused");
+
+    for (let index = 0; index < 1024; index += 1) {
+      preview.plantUml.issuedIds.remember(path.join(root, `other-${index}.puml`));
+    }
+    const dropped = await ask("parts/style.iuml", flow);
+    assert.deepEqual([dropped.ok, dropped.reason], [false, refusal], "a dropped base is refused");
+    controller.rememberRenderBases(preview, result.stage);
+    assert.equal((await ask("parts/style.iuml", flow)).ok, true, "a render applied again brings its base back");
+    result.stage.dispose();
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+/**
+ * A finished render of a `{uml}` file diagram and a `RenderingController` that can show it:
+ * `shown` records, for each page given to the webview, whether the render's bases were accepted by
+ * then; `duringPageBuild.run` runs once, at the first file lookup of the show (its last wait).
+ */
+async function showFixture(root: string) {
+  writeFiles(root, { "flow.puml": "@startuml\nA -> B\n@enduml\n", "image.png": "png" });
+  const documentPath = path.join(root, "doc.md");
+  const result = await renderDocument(root, documentPath, "```{uml} flow.puml\n```\n\n![image](image.png)\n");
+  const identity = result.stage.activeDocumentIdentity;
+  const nodeFiles = createNodeFileSystem();
+  const duringPageBuild: { run?: () => void } = {};
+  const files = new Proxy(nodeFiles, {
+    get: (target, key) => {
+      const member = Reflect.get(target, key) as unknown;
+      return typeof member !== "function" ? member : (...args: unknown[]): unknown => {
+        const run = duringPageBuild.run;
+        duringPageBuild.run = undefined;
+        run?.();
+        return Reflect.apply(member, target, args);
+      };
+    },
+  });
+  const preview = {
+    disposed: false,
+    documentUri: identity,
+    restrictedReads: false,
+    workspaceRoot: root,
+    plantUml: { includeWatch: new PlantUmlIncludeWatch(), issuedIds: new PlantUmlIncludeWatch() },
+    configuration: { incrementalUpdates: false },
+    frontmatterConfiguration: {},
+    frontmatter: {},
+    sessionRoots: [],
+    page: { resourceRoots: [] },
+    probe: { renderedStages: 0 },
+    webview: { html: "", nonce: "" },
+    panel: {
+      assets: fakeAssetResolver({ cspSource: "vscode-webview://csp", url: (file) => `webview://${file}` }),
+      setResourceRoots: () => undefined,
+    },
+  } as unknown as PreviewSession;
+  const manager = {
+    has: () => true,
+    host: { schemaFiles: nodeSchemaFiles, files, documents: { idOf: () => undefined } },
+    scroll: { initialAnchorLine: () => undefined, takePendingPin: () => undefined, visibleEditorFor: () => undefined },
+    choices: { initialPaletteMode: () => "auto" },
+    previewTitle: () => "doc",
+    frontmatter: { setState: () => undefined },
+    diagnostics: { publish: () => undefined },
+    incoming: { schedule: () => undefined },
+    comments: { schedule: () => undefined },
+    plantUml: Object.assign(new PlantUmlController({} as never), { scheduleDeferredWork: () => undefined }),
+  };
+  const shown: boolean[] = [];
+  const controller = Object.assign(new RenderingController(manager as never), {
+    runtimeContext: () => ({ documentId: identity, revision: 1, requestId: 9, activeSourceFile: documentPath }),
+    clearPendingOverlay: () => undefined,
+    assignWebviewHtml: () => {
+      shown.push(result.stage.plantUmlBases.every((base) => preview.plantUml.issuedIds.has(base)));
+    },
+  });
+  return { controller, preview, result, shown, duringPageBuild };
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-053#S3
+test("a show accepts the include bases of its render before it gives the page the content", async () => {
+  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "diag-req-show-base-")));
+  try {
+    const { controller, preview, result, shown } = await showFixture(root);
+    assert.deepEqual(result.stage.plantUmlBases, [path.join(root, "flow.puml")]);
+
+    await controller.updatePreview(preview, result);
+
+    assert.deepEqual(shown, [true], "the page's first include request already names an accepted base");
+    result.stage.dispose();
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-053#S3
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-053#S8
+test("a render the preview drops, after a switch during the show, leaves no include base", async () => {
+  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "diag-req-show-switch-")));
+  try {
+    const { controller, preview, result, shown, duringPageBuild } = await showFixture(root);
+    assert.deepEqual(result.stage.plantUmlBases, [path.join(root, "flow.puml")], "the render to drop has a base");
+    let acceptedBeforeSwitch: number | undefined;
+    duringPageBuild.run = () => {
+      acceptedBeforeSwitch = preview.plantUml.issuedIds.size;
+      // What a document switch does to the session while the show waits.
+      (preview as { documentUri: string }).documentUri = "file:///notes/other.md";
+      preview.plantUml.issuedIds.clear();
+    };
+
+    await controller.updatePreview(preview, result);
+
+    assert.equal(acceptedBeforeSwitch, 0, "no base is accepted before the page is built");
+    assert.deepEqual(shown, [], "the show is dropped");
+    assert.equal(preview.plantUml.issuedIds.size, 0, "none of the dropped render's bases is accepted");
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
 });
 
 function applyFixture(current: boolean): {

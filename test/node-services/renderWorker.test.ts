@@ -47,9 +47,10 @@ function watchEventLoop(): () => number {
 
 // @tests_req SwRS-MDOKFSTUDIO-LIFE-004#S2
 // @tests_req SwRS-MDOKFSTUDIO-LIFE-004#S3
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-053#S3
 test("renders in a worker thread, with the output of the in-process render", async (context) => {
   const root = workspace(context);
-  fs.writeFileSync(path.join(root, "part.md"), "Included *text*.\n");
+  fs.writeFileSync(path.join(root, "part.md"), "Included *text*.\n\n```plantuml\nA -> B\n```\n");
   const renderer = createWorkerRenderer();
   context.after(() => renderer.dispose());
   const source = input(root, "# Title\n\n```{include} part.md\n```\n\n:::{note}\nBody\n:::\n");
@@ -59,6 +60,8 @@ test("renders in a worker thread, with the output of the in-process render", asy
   assert.equal(typeof workerMs, "number");
   assert.equal(typeof inProcessMs, "number");
   assert.match(fromWorker.html, /Included/u);
+  assert.deepEqual(fromWorker.plantUmlBases, [path.join(fs.realpathSync(root), "part.md")],
+    "the include bases cross the worker");
   const stats = renderer.stats();
   assert.equal(stats.workerRenders, 1);
   assert.equal(stats.fallbackRenders, 0);
@@ -197,7 +200,7 @@ parentPort.on("message", (message) => {
   setTimeout(() => parentPort.postMessage({
     type: "done",
     id: message.id,
-    output: { html: received.join(","), diagnostics: [], dependencies: [] },
+    output: { html: received.join(","), diagnostics: [], dependencies: [], plantUmlBases: [] },
     threadId: 1,
   }), delay);
 });
@@ -206,7 +209,7 @@ setTimeout(() => parentPort.postMessage({ type: "ready" }), ${readyMs});
   return scriptPath;
 }
 
-const inProcessStub = async (source: SourceRenderInput) => ({ html: `in-process:${source.text}`, diagnostics: [], dependencies: [] });
+const inProcessStub = async (source: SourceRenderInput) => ({ html: `in-process:${source.text}`, diagnostics: [], dependencies: [], plantUmlBases: [] });
 
 // @tests_req SwRS-MDOKFSTUDIO-LIFE-004#S2
 test("a ready worker that dies during a render fails that render; three deaths in a row fall back", async (context) => {

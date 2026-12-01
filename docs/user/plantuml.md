@@ -28,10 +28,10 @@ the document's folder and below in Restricted Mode), at most 5 MiB. A missing fi
 outside those folders shows a message instead of the diagram.
 
 Local `!include`, `!include_many`, `!include_once` and `!includesub` files are read the same way.
-A top-level include is relative to the document (or to the `.puml` file of a `{uml}` diagram), a
-nested include to the file that contains it. A diagram reads at most 64 files, 8 levels deep,
-1 MiB of text in all, and an include cycle stops with a message. The preview draws a diagram again
-when one of its files changes on disk.
+A top-level include is relative to the document, to the `.puml` file of a `{uml}` diagram, or to
+the included document a diagram sits in (`{include}`); a nested include is relative to the file that
+contains it. A diagram reads at most 64 files, 8 levels deep, 1 MiB of text in all, and an include
+cycle stops with a message. The preview draws a diagram again when one of its files changes on disk.
 
 The built-in engine loads no URL and no library: a diagram with a URL include (`!includeurl`,
 `!include https://...`), the standard library (`!include <C4/C4_Context>`), `!includedef`,

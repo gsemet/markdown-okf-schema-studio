@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- A PlantUML diagram read from a `.puml` file, or written in a document pulled in by `{include}`, draws its
+  `!include` files with the built-in engine, where it showed `could not be read`
+  (CR-526 include-fix, PR #<n>, issue #557)
 - The published site has a **Videos** page with every feature clip and the one-minute demo, each shown as a
   picture that plays on a click, and the README shows five features as GIFs (CR-522 pages-video-gallery, PR #555)
 - A Mermaid or PlantUML diagram or a chart that draws no longer has a source section under it, in the preview

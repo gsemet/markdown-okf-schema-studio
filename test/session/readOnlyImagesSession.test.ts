@@ -63,7 +63,7 @@ async function show(options: { renderedHtml?: string } = {}): Promise<{
     allowUntrusted: true,
     plantUmlEngine: "builtin",
     ...(options.renderedHtml === undefined ? {} : {
-      renderSource: async () => ({ html: options.renderedHtml!, diagnostics: [], dependencies: [], renderMs: 0 }),
+      renderSource: async () => ({ html: options.renderedHtml!, diagnostics: [], dependencies: [], plantUmlBases: [], renderMs: 0 }),
     }),
   });
   const identity = result.stage.activeDocumentIdentity;

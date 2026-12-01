@@ -45,6 +45,7 @@ tested_in_files:
 - test/core/render/diagReq.pipeline.requirements.test.ts
 - test/core/render/plantUmlFile.test.ts
 - test/page/modules/plantumlDiagram.test.ts
+- test/session/diagReq.plantuml.requirements.test.ts
 - test/visual/scenarioAssertions.ts
 - test/visual/scenarioDefinitions2.ts
 default_owner_email: gaetan@xeberon.net
@@ -112,7 +113,7 @@ The refusal message replaces the diagram, no diagram figure is produced and one 
 | {plantuml} with no argument and no body | no such message; the diagram is an empty figure |
 
 ### Scenario S8 (nominal): Include base of nested diagrams
-A diagram that comes from an included document or from a {uml} file resolves its !include lines next to that file.
+A diagram that comes from an included document or from a {uml} file resolves its !include lines next to that file. The host serves the top-level `!include` lines of such a diagram from that base (SwRS-MDOKFSTUDIO-DIAG-053 S3).
 
 | Input | Outcome |
 | --- | --- |
@@ -136,6 +137,8 @@ A diagram that comes from an included document or from a {uml} file resolves its
 - Method: test/core/render/plantUmlFile.test.ts `a diagram file larger than 5 MiB is refused with a message and one warning; a file of exactly 5 MiB is read` (files that are not read: the too-large row, with its boundary).
 - Method: test/core/render/diagReq.pipeline.requirements.test.ts (`after the include budget is exhausted every remaining diagram file shows the budget message, with one warning`: budget scenario).
 - Method: test/page/modules/plantumlDiagram.test.ts (the top-level includes of a {uml} diagram file resolve next to that file: include base scenario).
+- Method: test/session/diagReq.plantuml.requirements.test.ts (`the includes of a {uml} file and of an included document's fence are served from the bases of the render`: include base scenario, the host serves the includes from the base).
+- Method: test/core/render/plantUmlFile.test.ts (`a render lists the include bases it wrote: a {uml} file and the diagrams of an included document`: include base scenario, with the document's own fence).
 - Method: test/visual/scenarioDefinitions2.ts (visual scenarios diagrams v13 and v14: two pictures, no network, file diagram scenario).
 - Criteria: File text appears as diagram and source (with useJar the JAR receives the file text); an inline body keeps its own text; dependencies list exactly the files read; message, warning and no diagram figure for a refusal; the message uses the PlantUML error style and the missing path is watched; only {uml} gets the empty-directive message; the base attribute names the right file.
 

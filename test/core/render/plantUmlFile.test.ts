@@ -5,7 +5,7 @@ import * as path from "node:path";
 import { test } from "node:test";
 
 import { renderMyst } from "../../../src/core/render/mystRenderer";
-import { renderPreviewDocument, type PreviewDocument } from "../../../src/core/render/renderPipeline";
+import { renderPreviewDocument, renderPreviewSource, type PreviewDocument } from "../../../src/core/render/renderPipeline";
 import { fakeRunner, nodeFiles } from "./plantUmlFakes";
 import { attribute, findElement, findElements, hasClass, parseHtml, textContent } from "./dom";
 import { createNodeFileSystem } from "../../../src/node-services/nodeFileSystem";
@@ -126,6 +126,42 @@ test("in an included document, {uml} resolves next to it and inline diagrams tak
   assert.equal(textContent(file).trim(), "@startuml\nX -> Y\n@enduml");
   assert.equal(attribute(file, "data-plantuml-base"), path.join(docs, "sub", "inner.puml"));
   assert.equal(attribute(inline, "data-plantuml-base"), path.join(docs, "sub", "part.md"));
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-053#S3
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-068#S8
+test("a render lists the include bases it wrote: a {uml} file and the diagrams of an included document", async () => {
+  const { workspaceRoot, docs } = workspace();
+  const result = await renderPreviewSource({
+    text: "```{uml} diagrams/flow.puml\n```\n\n```{include} sub/part.md\n```\n\n"
+      + "```plantuml\n!include styles.puml\nA -> B\n```\n",
+    documentPath: path.join(docs, "page.md"),
+    workspaceRoot,
+    restrictedReads: false,
+  }, createNodeFileSystem());
+  const found = diagrams(parseHtml(result.html));
+  assert.equal(found.length, 4);
+  const written = found.map((diagram) => attribute(diagram, "data-plantuml-base")).filter((base) => base !== undefined);
+  assert.deepEqual([...result.plantUmlBases].sort(), [...new Set(written)].sort(), "the list is what the HTML holds");
+  assert.deepEqual([...result.plantUmlBases].sort(), [
+    path.join(docs, "diagrams", "flow.puml"),
+    path.join(docs, "sub", "inner.puml"),
+    path.join(docs, "sub", "part.md"),
+  ].sort(), "the document's own fence adds none");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-053#S3
+test("raw HTML of the document adds no include base", async () => {
+  const { workspaceRoot, docs, root } = workspace();
+  const forged = path.join(root, "outside", "x.puml");
+  const result = await renderPreviewSource({
+    text: `<div class="myst-plantuml-diagram" data-plantuml-base="${forged}">!include x.puml</div>\n\n`
+      + `Text <span data-plantuml-base="${forged}">inline</span>.\n`,
+    documentPath: path.join(docs, "page.md"),
+    workspaceRoot,
+    restrictedReads: false,
+  }, createNodeFileSystem());
+  assert.deepEqual(result.plantUmlBases, []);
 });
 
 test("without a readDiagramFile hook the {include} resolver reads the file", async () => {
