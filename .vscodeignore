@@ -48,3 +48,10 @@ docs/releases-notes/**
 plugin.json
 .claude-plugin/**
 .agents/plugins/**
+.codex-plugin/**
+.codexignore
+.semgrep/**
+.semgrepignore
+.secrets.baseline
+.plugin-scanner-allowed.json
+out/security/**

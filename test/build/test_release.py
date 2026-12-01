@@ -15,7 +15,7 @@ import pytest
 # @tests_req SwRS-MDOKFSTUDIO-CORE-075#S1
 
 ROOT = Path(__file__).resolve().parents[2]
-PLUGIN_MANIFESTS = ("plugin.json", ".claude-plugin/plugin.json")
+PLUGIN_MANIFESTS = ("plugin.json", ".claude-plugin/plugin.json", ".codex-plugin/plugin.json")
 PLUGIN_CATALOGS = (".github/plugin/marketplace.json",)
 
 
@@ -137,8 +137,8 @@ def repository(tmp_path: Path) -> Path:
             }
         )
     )
-    (tmp_path / ".claude-plugin").mkdir()
     for name in PLUGIN_MANIFESTS:
+        (tmp_path / name).parent.mkdir(exist_ok=True)
         (tmp_path / name).write_text(json.dumps({"name": "demo", "version": "0.2.0"}))
     for name in PLUGIN_CATALOGS:
         (tmp_path / name).parent.mkdir(parents=True)
