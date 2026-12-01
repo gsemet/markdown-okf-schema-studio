@@ -16,7 +16,14 @@ A scene written in the document, in a fence (the scene is the JSON the Excalidra
 
 ````markdown
 ```excalidraw
-{"type": "excalidraw", "version": 2, "elements": []}
+{
+  "type": "excalidraw",
+  "version": 2,
+  "elements": [
+    {"id": "box", "type": "rectangle", "x": 0, "y": 0, "width": 200, "height": 60, "backgroundColor": "#a5d8ff", "fillStyle": "solid", "roundness": {"type": 3}},
+    {"id": "label", "type": "text", "x": 50, "y": 17, "width": 100, "height": 25, "text": "Review", "originalText": "Review", "fontSize": 20, "fontFamily": 5}
+  ]
+}
 ```
 ````
 

@@ -53,6 +53,7 @@ function click(harness: RuntimeHarness, target: RuntimeElement, extra: Record<st
   });
 }
 
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-137#S1
 test("reading mode: a click on a diagram of a file form follows the link to its file", () => {
   for (const drawn of [false, true]) {
     const { harness, target } = withDiagram(false, drawn);
@@ -62,6 +63,7 @@ test("reading mode: a click on a diagram of a file form follows the link to its 
   }
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-137#S2
 test("edit mode: a plain click on a diagram of a file form edits its block and follows nothing", () => {
   for (const drawn of [false, true]) {
     const { harness, target } = withDiagram(true, drawn);
@@ -71,6 +73,7 @@ test("edit mode: a plain click on a diagram of a file form edits its block and f
   }
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-137#S2
 test("edit mode: Cmd click and Ctrl click on a diagram of a file form follow the link and open no editor", () => {
   for (const modifier of [{ metaKey: true }, { ctrlKey: true }]) {
     for (const drawn of [false, true]) {

@@ -131,6 +131,7 @@ test("a drawer queued before the runtime is taken up, and the alternative text f
 });
 
 // A kind's own option reaches `draw` and is part of the key a drawing is kept under.
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-135#S1
 test("the kind's options reach draw and change the cache key; a same key draws once", async () => {
   const { window, run, figure } = setup();
   const bold = figure("sketch", "SRC", { "data-diagram-options": '{"style":"bold"}' });

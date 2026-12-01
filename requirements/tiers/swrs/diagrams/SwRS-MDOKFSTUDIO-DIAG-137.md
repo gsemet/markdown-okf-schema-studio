@@ -25,6 +25,7 @@ derived_by: []
 implemented_in_files:
 - src/core/render/diagramFigures.ts
 tested_in_files:
+- test/page/diagramFileClick.test.ts
 - test/page/excalidrawClick.test.ts
 default_owner_email: gaetan@xeberon.net
 ---

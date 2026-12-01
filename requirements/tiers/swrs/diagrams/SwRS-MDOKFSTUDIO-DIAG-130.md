@@ -26,6 +26,7 @@ implemented_in_files:
 - src/core/render/diagramFigures.ts
 tested_in_files:
 - test/core/render/excalidrawForms.test.ts
+- test/page/excalidrawPage.test.ts
 - test/visual/excalidrawScenarios.ts
 default_owner_email: gaetan@xeberon.net
 ---
