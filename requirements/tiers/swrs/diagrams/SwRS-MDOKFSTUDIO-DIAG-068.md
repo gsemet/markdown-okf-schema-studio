@@ -39,8 +39,8 @@ annotation_exemption: false
 exemption_reason:
 derived_by: []
 implemented_in_files:
+- src/core/render/diagramFiles.ts
 - src/core/render/mystNormalize.ts
-- src/core/render/mystRenderer.ts
 tested_in_files:
 - test/core/render/diagReq.pipeline.requirements.test.ts
 - test/core/render/plantUmlFile.test.ts

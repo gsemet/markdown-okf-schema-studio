@@ -7,6 +7,7 @@
 
 import { ADMONITION_TITLES } from "../directives/admonition";
 import { chartKindOf, type ChartFiles } from "./chartData";
+import { emptyDiagramDirectiveText, unreadDiagramFileText } from "./diagramRefusal";
 import { OKF_WIDTH } from "../directives/figure";
 import { directiveNamed } from "../directives/registry";
 import {
@@ -191,9 +192,9 @@ const NODE_RULES: readonly NodeRule[] = [
       const fileError = typeof node.data?.plantUmlFileError === "string"
         ? node.data.plantUmlFileError
         : fileRequest && typeof node.data?.plantUmlFile !== "string"
-          ? `PlantUML file ${fileRequest} could not be read.`
+          ? unreadDiagramFileText("PlantUML", fileRequest)
           : node.type === "mystDirective" && node.name?.toLowerCase() === "uml" && !(node.value ?? "").trim()
-            ? "The {uml} directive needs a diagram file path or a diagram body."
+            ? emptyDiagramDirectiveText("uml")
             : undefined;
       if (fileError !== undefined) {
         if (typeof node.data?.plantUmlFileError !== "string") {
@@ -595,7 +596,7 @@ function isFigureAlignment(value: unknown): value is "left" | "center" | "right"
  * A MyST figure or image size: a plain length becomes `data-okf-width` (the page script applies
  * it, since inline styles are blocked); anything else, and an unknown alignment, is dropped.
  */
-function normalizeImageSize(node: MystNode): void {
+export function normalizeImageSize(node: MystNode): void {
   const image = node as MystNode & { width?: unknown };
   const width = typeof image.width === "string" ? image.width.trim() : undefined;
   delete image.width;

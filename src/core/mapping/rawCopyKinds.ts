@@ -14,7 +14,10 @@ import type { ChromeProbe } from "../export/chromeMarks";
 export const RAW_COPY_PLACEHOLDER = "";
 
 const ATOMIC_BLOCK_CLASSES = [
-  "myst-mermaid-figure", "myst-mermaid-diagram", "myst-plantuml-diagram", "myst-vega-diagram", "okf-toc", "math-display",
+  "myst-mermaid-figure", "myst-mermaid-diagram", "myst-plantuml-diagram", "myst-vega-diagram",
+  // Every registered diagram kind (`render/diagramFigures.ts`).
+  "myst-diagram-figure", "myst-diagram",
+  "okf-toc", "math-display",
 ];
 
 const ATOMIC_INLINE_CLASSES = ["math-inline", "myst-cite-group", "role"];

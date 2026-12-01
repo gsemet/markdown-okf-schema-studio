@@ -108,7 +108,7 @@ export function installWidthMode(
 
   const eligibleWrappers = (content: HTMLElement): Element[] => {
     const wrappers: Element[] = [];
-    for (const element of Array.from(content.querySelectorAll("table, figure, img, pre, .myst-mermaid-diagram"))) {
+    for (const element of Array.from(content.querySelectorAll("table, figure, img, pre, .myst-mermaid-diagram, .myst-diagram"))) {
       const wrapper = wrapperOf(element, content);
       if (!wrapper || wrappers.includes(wrapper)) continue;
       // A figure sized in %, em or rem asks for a size relative to the column: it never breaks out.
@@ -413,7 +413,7 @@ export function installWidthMode(
         let top = node as Element | null;
         while (top && top.parentElement !== content) top = top.parentElement;
         if (!top) return false;
-        if (top.matches?.("table, figure, img, pre, .myst-mermaid-diagram") ?? true) return true;
+        if (top.matches?.("table, figure, img, pre, .myst-mermaid-diagram, .myst-diagram") ?? true) return true;
         return top.tagName === "P" && Boolean(top.querySelector?.("img"));
       };
       new MutationObserver((records) => {

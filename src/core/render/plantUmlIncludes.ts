@@ -13,40 +13,8 @@
  */
 import * as path from "../path/hostPath";
 
-import {
-  type BoundedTextRead,
-  createPreviewResourcePolicy,
-  type PolicyFiles,
-  MAX_INCLUDED_FILE_BYTES,
-  readBoundedText,
-} from "../security/resource-policy";
-
-type Refusal = Exclude<BoundedTextRead, { ok: true }>["refusal"];
-
-const MAX_FILE_MIB = Math.round(MAX_INCLUDED_FILE_BYTES / (1024 * 1024));
-
-/** Why a local PlantUML file is not read, for the preview message. */
-export function describePlantUmlFileRefusal(request: string, refusal: Refusal): string {
-  // An absolute path is refused for being absolute, whatever the policy saw first: a Windows
-  // drive path looks like a scheme (C:) and its backslashes like an undecodable path.
-  if (path.isAbsolute(request)) {
-    return `PlantUML file ${request} must be a relative path to a local file.`;
-  }
-  switch (refusal) {
-    case "missing-resource":
-      return `PlantUML file not found: ${request}.`;
-    case "resource-outside-root":
-    case "symlink-escape":
-      return `PlantUML file ${request} is outside the folders the preview reads `
-        + "(the workspace, or only the document's folder in Restricted Mode).";
-    case "blocked-resource-scheme":
-      return `PlantUML file ${request} must be a relative path to a local file.`;
-    case "too-large":
-      return `PlantUML file ${request} is larger than the ${MAX_FILE_MIB} MiB preview limit.`;
-    default:
-      return `PlantUML file ${request} could not be read.`;
-  }
-}
+import { createPreviewResourcePolicy, type PolicyFiles, readBoundedText } from "../security/resource-policy";
+import { describeDiagramFileRefusal, unreadDiagramFileText } from "./diagramRefusal";
 
 export interface PlantUmlIncludeRequest {
   /** The file the directive names, as the engine passes it (variables expanded, selector removed). */
@@ -98,7 +66,7 @@ export async function resolvePlantUmlInclude(
     };
   }
   if (request.from !== null && !path.isAbsolute(request.from)) {
-    return { ok: false, reason: `PlantUML file ${name} could not be read.` };
+    return { ok: false, reason: unreadDiagramFileText("PlantUML", name) };
   }
   const documentDirectory = path.dirname(path.resolve(scope.documentPath));
   // Restricted Mode: the document's folder and below only, whatever the workspace is.
@@ -113,7 +81,7 @@ export async function resolvePlantUmlInclude(
   if (!read.ok) {
     return {
       ok: false,
-      reason: describePlantUmlFileRefusal(name, read.refusal),
+      reason: describeDiagramFileRefusal("PlantUML", name, read.refusal),
       ...(read.candidate ? { watch: read.candidate } : {}),
     };
   }

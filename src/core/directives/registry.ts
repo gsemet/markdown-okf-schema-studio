@@ -5,7 +5,9 @@
  * Pure module: no host API, no DOM, no Node built-ins.
  */
 
+import { diagramKinds } from "../render/diagramKinds";
 import { ADMONITION_DIRECTIVE } from "./admonition";
+import { DIAGRAM_DIRECTIVE } from "./diagram";
 import type { DirectiveAttributeRule, MystDirectiveDescriptor } from "./directive";
 import { FIGURE_DIRECTIVE } from "./figure";
 import { TABLES_DIRECTIVE } from "./tables";
@@ -15,6 +17,7 @@ export const MYST_DIRECTIVES: readonly MystDirectiveDescriptor[] = [
   ADMONITION_DIRECTIVE,
   FIGURE_DIRECTIVE,
   TABLES_DIRECTIVE,
+  DIAGRAM_DIRECTIVE,
 ];
 
 /** The `data-*` attributes the sanitizer handles itself: no plug-in rule may replace its handling. */
@@ -29,30 +32,49 @@ export function directiveAttributeAllowed(attribute: string): boolean {
   return attribute.startsWith("data-") && !SANITIZER_DATA_ATTRIBUTES.has(attribute);
 }
 
-const BY_NAME = new Map<string, MystDirectiveDescriptor>();
-const ATTRIBUTE_RULES = new Map<string, DirectiveAttributeRule>();
-for (const directive of MYST_DIRECTIVES) {
-  for (const name of directive.names) {
-    if (BY_NAME.has(name)) throw new Error(`Directive {${name}} is registered twice.`);
-    BY_NAME.set(name, directive);
-  }
-  for (const [attribute, rule] of Object.entries(directive.attributes ?? {})) {
-    if (!directiveAttributeAllowed(attribute)) {
-      throw new Error(`Directive rule for ${attribute}: plug-in attribute rules are for data-* attributes only.`);
+interface DirectiveTables {
+  /** The diagram kinds the tables were built with: the diagram plug-in's lists follow them. */
+  readonly kinds: ReturnType<typeof diagramKinds>;
+  readonly byName: ReadonlyMap<string, MystDirectiveDescriptor>;
+  readonly attributeRules: ReadonlyMap<string, DirectiveAttributeRule>;
+}
+
+/** The lookup tables of the plug-ins; a name or a rule two of them claim is an error. */
+function buildTables(): DirectiveTables {
+  const byName = new Map<string, MystDirectiveDescriptor>();
+  const attributeRules = new Map<string, DirectiveAttributeRule>();
+  for (const directive of MYST_DIRECTIVES) {
+    for (const name of directive.names) {
+      if (byName.has(name)) throw new Error(`Directive {${name}} is registered twice.`);
+      byName.set(name, directive);
     }
-    if (ATTRIBUTE_RULES.has(attribute)) throw new Error(`Attribute ${attribute} has two directive rules.`);
-    ATTRIBUTE_RULES.set(attribute, rule);
+    for (const [attribute, rule] of Object.entries(directive.attributes ?? {})) {
+      if (!directiveAttributeAllowed(attribute)) {
+        throw new Error(`Directive rule for ${attribute}: plug-in attribute rules are for data-* attributes only.`);
+      }
+      if (attributeRules.has(attribute)) throw new Error(`Attribute ${attribute} has two directive rules.`);
+      attributeRules.set(attribute, rule);
+    }
   }
+  return { kinds: diagramKinds(), byName, attributeRules };
+}
+
+// Built at load, so that a wrong registration fails at once.
+let built = buildTables();
+
+function tables(): DirectiveTables {
+  if (built.kinds !== diagramKinds()) built = buildTables();
+  return built;
 }
 
 /** The plug-in of a directive name (exact, as written after `{`), or `undefined`. */
 export function directiveNamed(name: string | undefined): MystDirectiveDescriptor | undefined {
-  return name === undefined ? undefined : BY_NAME.get(name);
+  return name === undefined ? undefined : tables().byName.get(name);
 }
 
 /** The sanitizer rule of an attribute (lower-case name) a directive writes, or `undefined`. */
 export function directiveAttributeRule(attribute: string): DirectiveAttributeRule | undefined {
-  return ATTRIBUTE_RULES.get(attribute);
+  return tables().attributeRules.get(attribute);
 }
 
 /** The stylesheet rules of a plug-in, by id ("" when it has none or is unknown). */

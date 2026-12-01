@@ -3,7 +3,9 @@ import { test } from "node:test";
 
 import { rawMarkdownForSelection } from "../../../src/core/mapping/rawCopy";
 import { balanceRawCut, type ResolvedRawEdge } from "../../../src/core/mapping/rawCopyEdges";
+import { useDiagramKindsForTest } from "../../../src/core/render/diagramKinds";
 import { hasClass } from "../render/dom";
+import { SKETCH_KIND } from "../render/diagramKindFakes";
 import { copyAll, copyRaw, pageOf, previewHtml, renderPage } from "./rawCopyFrames";
 
 // @tests_req SwRS-MDOKFSTUDIO-BLOCK-273#S1
@@ -152,6 +154,20 @@ test("a generated or included block is copied whole whichever part the selection
   assert.equal(copyRaw(page, { element: isDiagram, at: "before" }, { text: "Tail." }), diagram + "\n\n{contents}\n\n[TOC]\n\n");
   const withHeading = await renderPage("# Head\n\n[TOC]\n\nTail.\n");
   assert.equal(copyRaw(withHeading, { text: "Head", nth: 1, offset: 1 }, { text: "Tail.", offset: "end" }), "[TOC]\n\nTail.");
+});
+
+test("a registered kind's directive is copied whole and its body is read as raw text", async () => {
+  const restore = useDiagramKindsForTest([SKETCH_KIND]);
+  try {
+    const source = ["Lead.", "", "```{sketch}", "{\"a\": 1}", "```", "", "Tail.", ""].join("\n");
+    const page = await renderPage(source);
+    const diagram = "```{sketch}\n{\"a\": 1}\n```";
+    const isDiagram = (element: Parameters<typeof hasClass>[0]): boolean => hasClass(element, "myst-diagram");
+    assert.equal(copyRaw(page, { text: "Lead." }, { element: isDiagram, at: "after" }), "Lead.\n\n" + diagram);
+    assert.equal(copyRaw(page, { element: isDiagram, at: "before" }, { text: "Tail.", offset: "end" }), diagram + "\n\nTail.");
+  } finally {
+    restore();
+  }
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-BLOCK-274#S1

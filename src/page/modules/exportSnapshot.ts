@@ -11,7 +11,7 @@ import { STUDIO_TOKEN_PREFIX, THEME_TOKEN_NAMES } from "../../core/preview/theme
 import type { HostRequestSettings, HostResult } from "./hostRequests";
 
 /** The diagram containers whose render state tells when they are done. */
-const DIAGRAM_SELECTOR = ".myst-mermaid-diagram, .myst-vega-diagram, .myst-plantuml-diagram";
+const DIAGRAM_SELECTOR = ".myst-mermaid-diagram, .myst-vega-diagram, .myst-plantuml-diagram, .myst-diagram";
 
 /** How long the export waits for diagrams still drawing before it takes the page as it is. */
 export const EXPORT_DIAGRAM_WAIT_MS = 10_000;

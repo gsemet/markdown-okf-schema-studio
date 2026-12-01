@@ -213,9 +213,9 @@ export class RuntimeElement {
       }
       if (selector === ".myst-code-line") return element.className.split(" ").includes("myst-code-line");
       if (selector === ".myst-tab-set" || selector === ".myst-tab") return hasClass(element, selector.slice(1));
-      if (selector === "table, figure, img, pre, .myst-mermaid-diagram") {
+      if (selector === "table, figure, img, pre, .myst-mermaid-diagram, .myst-diagram") {
         return ["TABLE", "FIGURE", "IMG", "PRE"].includes(element.tagName)
-          || element.className.split(" ").includes("myst-mermaid-diagram");
+          || element.className.split(" ").some((name) => name === "myst-mermaid-diagram" || name === "myst-diagram");
       }
       return false;
     };
@@ -1043,7 +1043,7 @@ export function createRuntimeHarness(configuration: Partial<{
       return true;
     },
     querySelectorAll: (selector: string): RuntimeElement[] => (
-      selector === ".myst-mermaid-diagram, .myst-vega-diagram, .myst-plantuml-diagram" ? diagrams
+      selector === ".myst-mermaid-diagram, .myst-vega-diagram, .myst-plantuml-diagram, .myst-diagram" ? diagrams
         : selector === ".myst-tab-set" ? tabSets
         : selector === "img" ? [image]
         : selector === "input.myst-checkbox" ? [checkbox]

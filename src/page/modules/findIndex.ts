@@ -48,8 +48,8 @@ const BLOCK_TAGS = new Set([
 const SKIPPED_TAGS = new Set(["SCRIPT", "STYLE", "TEMPLATE", "NOSCRIPT", "BUTTON", "INPUT", "TEXTAREA", "SELECT"]);
 const SKIPPED_SELECTOR = ".katex-mathml, .okf-comment, .myst-checkbox-refusal, .myst-vega-view, [data-sphinx-preview-find], "
   + "[data-find-ignore], [aria-hidden='true']";
-/** The source panels under the Mermaid, PlantUML and chart figures. */
-const SOURCE_PANEL_SELECTOR = ".myst-mermaid-source, .myst-plantuml-source, .myst-vega-source";
+/** The source panels under the Mermaid, PlantUML, chart and registered-kind figures. */
+const SOURCE_PANEL_SELECTOR = ".myst-mermaid-source, .myst-plantuml-source, .myst-vega-source, .myst-diagram-source";
 const FAILED_RENDER_STATES = new Set(["error", "unavailable"]);
 
 const isSpace = (character: string): boolean => /\s/u.test(character);
@@ -64,7 +64,11 @@ const isSpace = (character: string): boolean => /\s/u.test(character);
 function isHiddenSourcePanel(element: Element): boolean {
   if (element.matches?.(SOURCE_PANEL_SELECTOR) !== true) return false;
   for (let node = element.previousSibling; node; node = node.previousSibling) {
-    const state = (node as Element).getAttribute?.("data-render-state");
+    const sibling = node as Element;
+    // The diagram of a file form sits inside the link to its file, which comes before the panel.
+    const state = sibling.getAttribute?.("data-render-state")
+      ?? (sibling.matches?.(".myst-diagram-file")
+        ? sibling.querySelector?.(".myst-diagram")?.getAttribute("data-render-state") : undefined);
     if (FAILED_RENDER_STATES.has(state ?? "")) return false;
   }
   return true;

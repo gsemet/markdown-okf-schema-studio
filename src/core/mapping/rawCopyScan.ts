@@ -6,6 +6,7 @@
  * before the text. Pure module: no DOM and no host API.
  */
 
+import { diagramKindOfDirective } from "../render/diagramKinds";
 import { listItemIndentOfLine, startsWithListMarker } from "./listMarker";
 
 export type RawNodeKind =
@@ -360,7 +361,8 @@ export function scanSource(source: string): RawScan {
       const fence = FENCE.exec(body);
       if (fence && !(fence[1]![0] === "`" && fence[2]!.includes("`"))) {
         const directive = /^\{([^}\s]+)\}/u.exec(fence[2]!.trim());
-        const container = fence[1]![0] === ":" || (directive !== undefined && directive !== null && !RAW_DIRECTIVES.has(directive[1]!));
+        const container = fence[1]![0] === ":" || (directive !== undefined && directive !== null && !RAW_DIRECTIVES.has(directive[1]!)
+          && diagramKindOfDirective(directive[1]) === undefined);
         const node = create(container ? "fence" : "code", index, {
           openLines: 1, fenceChar: fence[1]![0]!, fenceLength: fence[1]!.length, indent: lead.columns,
           options: directive !== null, raw: !container && directive !== null,

@@ -1,0 +1,184 @@
+/**
+ * The page runtime of the diagram kinds the common renderer draws (`ownPageModule: false`): a
+ * kind's bundle hands over one `draw` function, and this module does the rest — finds the diagrams,
+ * draws them in a queue, keeps the drawings by source and theme, shows each as an image, shows the
+ * error or the missing renderer in place, and sizes the drawing.
+ */
+import { type DiagramKindDescriptor, diagramKinds } from "../../core/render/diagramKinds";
+import { applyFigureSizes } from "./figureSizes";
+import { createMermaidCache } from "./mermaidCache";
+import { isDarkBackground } from "./plantumlDiagram";
+
+/** What a drawing is asked for. */
+export interface DiagramDrawOptions {
+  readonly dark: boolean;
+  /** The kind's own options the writer gave ({} if none). */
+  readonly options: Readonly<Record<string, string>>;
+}
+
+/**
+ * What a kind's bundle registers, whatever the load order:
+ * `(globalThis.studioDiagramDrawers ??= []).push(drawer)`.
+ */
+export interface DiagramDrawer {
+  /** The descriptor id. */
+  readonly kind: string;
+  /** A complete SVG document of the source. */
+  draw(source: string, options: DiagramDrawOptions): Promise<string>;
+}
+
+type DrawerHost = Window & typeof globalThis & { studioDiagramDrawers?: DiagramDrawer[] };
+
+/** Gives the drawn element (an `img` or an inline `svg`) the width its diagram asked for. */
+export function sizeDrawnDiagram(diagram: Element, drawn: Element): void {
+  const width = diagram.getAttribute("data-okf-width");
+  if (width !== null) drawn.setAttribute("data-okf-width", width);
+  applyFigureSizes(diagram.ownerDocument);
+}
+
+/** Replaces what the diagram element holds and says in which state that leaves it. */
+function show(diagram: Element, content: Element, state: "rendered" | "error" | "unavailable"): void {
+  diagram.textContent = "";
+  diagram.appendChild(content);
+  diagram.setAttribute("data-render-state", state);
+}
+
+function showImage(diagram: Element, source: string): void {
+  const image = diagram.ownerDocument.createElement("img");
+  image.setAttribute("class", "myst-diagram-image");
+  image.setAttribute("alt", diagram.getAttribute("data-diagram-alt") || diagram.getAttribute("aria-label") || "");
+  image.setAttribute("src", source);
+  show(diagram, image, "rendered");
+  sizeDrawnDiagram(diagram, image);
+}
+
+function showProblem(diagram: Element, state: "error" | "unavailable", text: string, reason?: string): void {
+  const document = diagram.ownerDocument;
+  const create = (tag: string, content?: string, className?: string): Element => {
+    const element = document.createElement(tag);
+    if (className) element.setAttribute("class", className);
+    if (content !== undefined) element.textContent = content;
+    return element;
+  };
+  const box = create("div", undefined, "myst-diagram-error");
+  box.appendChild(create("p", text));
+  if (reason !== undefined) {
+    const details = create("details", undefined, "myst-diagram-error-details");
+    details.appendChild(create("summary", "Show the error"));
+    details.appendChild(create("pre", reason));
+    box.appendChild(details);
+  }
+  show(diagram, box, state);
+}
+
+/**
+ * Draws the diagrams of `kinds` that have no page module of their own, now and after every content
+ * update and theme change. Does nothing when there is no such kind.
+ */
+export function installDiagramRuntime(
+  document: Document,
+  window: Window & typeof globalThis,
+  kinds: readonly DiagramKindDescriptor[] = diagramKinds(),
+): void {
+  const drawn = kinds.filter((kind) => !kind.ownPageModule);
+  if (drawn.length === 0) return;
+  const drawers = new Map<string, DiagramDrawer>();
+  // The kinds whose renderer did not come: their diagrams say so until a drawer registers.
+  const missing = new Set<string>();
+  // One queue per kind: a slow renderer holds back its own kind only.
+  const queues = new Map<string, Promise<void>>();
+  const sources = new WeakMap<Element, string>();
+  const drawnKeys = new WeakMap<Element, string>();
+  const drawings = createMermaidCache();
+
+  const draw = async (kind: DiagramKindDescriptor, diagram: Element): Promise<void> => {
+    const drawer = drawers.get(kind.id);
+    if (!drawer) {
+      if (missing.has(kind.id) && diagram.getAttribute("data-render-state") === "pending") {
+        showProblem(diagram, "unavailable",
+          `The ${kind.label} renderer is not available. Its source remains available below.`);
+      }
+      return;
+    }
+    const source = sources.get(diagram) ?? diagram.textContent ?? "";
+    sources.set(diagram, source);
+    const dark = isDarkBackground(window.getComputedStyle(document.body).backgroundColor);
+    const options = diagram.getAttribute("data-diagram-options") ?? "";
+    const key = JSON.stringify([kind.id, dark, options, source]);
+    const plan = drawings.plan(drawnKeys.get(diagram), key);
+    if (plan.action === "keep") return;
+    drawnKeys.set(diagram, key);
+    if (plan.action === "reuse") {
+      showImage(diagram, plan.image);
+      return;
+    }
+    try {
+      const svg = await drawer.draw(source, {
+        dark,
+        options: JSON.parse(options || "{}") as Record<string, string>,
+      });
+      const image = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+      drawings.store(key, image);
+      showImage(diagram, image);
+    } catch (error) {
+      showProblem(diagram, "error", `Unable to render ${kind.label} diagram. Its source remains available below.`,
+        error instanceof Error ? error.message : String(error));
+    }
+  };
+
+  const queueDraws = (kind: DiagramKindDescriptor): void => {
+    const diagrams = Array.from(document.querySelectorAll(".myst-diagram"))
+      .filter((diagram) => diagram.getAttribute("data-diagram-kind") === kind.id);
+    for (const diagram of diagrams) {
+      if (!diagram.hasAttribute("data-render-state")) {
+        // Kept before anything replaces the element's text.
+        sources.set(diagram, diagram.textContent ?? "");
+        diagram.setAttribute("data-render-state", "pending");
+      } else if (diagram.getAttribute("data-render-state") === "unavailable" && drawers.has(kind.id)) {
+        diagram.setAttribute("data-render-state", "pending");
+      }
+      queues.set(kind.id, (queues.get(kind.id) ?? Promise.resolve()).then(() => draw(kind, diagram)));
+    }
+  };
+  const queueAll = (): void => drawn.forEach(queueDraws);
+
+  const markMissing = (kind: DiagramKindDescriptor): void => {
+    if (drawers.has(kind.id)) return;
+    missing.add(kind.id);
+    queueDraws(kind);
+  };
+
+  const register = (drawer: DiagramDrawer): void => {
+    drawers.set(drawer.kind, drawer);
+    const kind = drawn.find((candidate) => candidate.id === drawer.kind);
+    if (kind) queueDraws(kind);
+  };
+
+  const queued = ((window as DrawerHost).studioDiagramDrawers ??= []);
+  queued.splice(0).forEach(register);
+  queued.push = (...added) => {
+    added.forEach(register);
+    return 0;
+  };
+  queueAll();
+
+  // A renderer that cannot come is told by an event, never by a delay: its script failed to load,
+  // or the page finished loading (every script has run) without its drawer.
+  const scripts = Array.from(document.querySelectorAll("script"));
+  for (const kind of drawn) {
+    const attribute = kind.script?.attribute;
+    if (attribute === undefined) continue;
+    scripts.filter((script) => script.hasAttribute(attribute))
+      .forEach((script) => script.addEventListener("error", () => markMissing(kind)));
+  }
+  if (document.readyState === "complete") drawn.forEach(markMissing);
+  else window.addEventListener("load", () => drawn.forEach(markMissing));
+
+  document.addEventListener("studio:content-replaced", queueAll);
+  const themeObserver = new window.MutationObserver(queueAll);
+  themeObserver.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ["data-sphinx-preview-theme-mode", "data-sphinx-preview-theme", "class", "style"],
+  });
+  themeObserver.observe(document.body, { attributes: true, attributeFilter: ["class", "style"] });
+}

@@ -109,3 +109,29 @@ test("the source panel of a failed figure is searched, and only that one", () =>
     }
   }
 });
+
+/** A figure of a registered diagram kind: the diagram (inside a link to its file in the file form), then its source panel. */
+const diagramFigure = (state: string | undefined, fileForm: boolean): FakeElement => {
+  const diagram = el("div", ["sketch picture"], {
+    class: "myst-diagram myst-sketch-diagram",
+    ...(state === undefined ? {} : { "data-render-state": state }),
+  });
+  return el("figure", [
+    fileForm ? el("a", [diagram], { class: "myst-diagram-file", href: "a.sketch" }) : diagram,
+    "\n",
+    el("details", [el("summary", ["Source"]), el("pre", [el("code", ["sketch words"])])], { class: "myst-diagram-source myst-sketch-source" }),
+  ], { class: "myst-diagram-figure myst-sketch-figure" });
+};
+
+test("the source panel of a registered kind's figure follows the state of its diagram, in both forms", () => {
+  for (const fileForm of [false, true]) {
+    for (const state of ["rendered", undefined, "pending"]) {
+      const blocks = collectTextBlocks(el("main", [diagramFigure(state, fileForm)]) as never);
+      assert.equal(findInBlocks(blocks, pattern("sketch words"), 10).length, 0, `${fileForm} ${state ?? "none"}`);
+    }
+    for (const state of ["error", "unavailable"]) {
+      const blocks = collectTextBlocks(el("main", [diagramFigure("rendered", fileForm), diagramFigure(state, fileForm)]) as never);
+      assert.equal(findInBlocks(blocks, pattern("sketch words"), 10).length, 1, `${fileForm} ${state}`);
+    }
+  }
+});

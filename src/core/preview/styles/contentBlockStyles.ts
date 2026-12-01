@@ -467,6 +467,8 @@ html[data-sphinx-preview-theme-mode="white"] #sphinx-myst-preview-content :not(p
   font-style: italic;
 }
 
+${directiveStyle("diagram")}
+
 @media (forced-colors: active) {
   #sphinx-myst-preview-content .myst-diff-line-addition {
     border-inline-start-color: Highlight;

@@ -60,6 +60,7 @@ import { installCommentCompose } from "./modules/commentCompose";
 import { installCommentThreads } from "./modules/commentThreads";
 import { installCommentsToggle } from "./modules/commentsToggle";
 import { installContentMorph, morphKey, planKeyedMorph } from "./modules/contentMorph";
+import { installDiagramRuntime } from "./modules/diagramRuntime";
 import { createEditActions } from "./modules/editActions";
 import { createCodeBlockTools } from "./modules/codeBlockDirective";
 import { createFigureTools } from "./modules/figureDirective";
@@ -135,6 +136,8 @@ export function startPreviewRuntime(context: PreviewRuntimeContext, transport: H
   const hostMessages = pageHostMessages.router;
   const bus = createPageBus<PageEvents>();
   installRendererBridge(document, bus);
+  // The diagram kinds the common renderer draws: their bundles only register a drawer.
+  installDiagramRuntime(document, window);
   // The pending overlay and the status region (features/statusRegion.ts).
   const statusRegion = installStatusRegion(document, hostMessages);
   const state: PageRuntimeState = {

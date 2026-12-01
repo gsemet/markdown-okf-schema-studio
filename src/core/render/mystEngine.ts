@@ -3,6 +3,7 @@
  * packages are ESM-only, so they come through a cached dynamic import.
  */
 
+import { MYSTMD_DIAGRAM_DIRECTIVES, type MystDirectiveSpec, withoutMystDirectives } from "./diagramKinds";
 import type { MystNode } from "./mystNode";
 
 // @implements_req SwRS-MDOKFSTUDIO-GFM-008
@@ -35,6 +36,17 @@ export function createEngineLoader(importEngine: () => Promise<MystEngine>): () 
   };
 }
 
+/**
+ * Removes the parser's own directives of `names`, so that the renderer reads them as unknown ones.
+ * Every parse reads the parser's default list, so this reaches every parse site.
+ */
+export function takeOverMystDirectives<Spec extends MystDirectiveSpec>(
+  defaults: { directives: Spec[] },
+  names: readonly string[],
+): void {
+  defaults.directives = withoutMystDirectives(defaults.directives, names);
+}
+
 // myst-parser and myst-to-html are ESM-only, so they are pulled in through a cached
 // dynamic import rather than a top-level require.
 /** The engine, imported once (the first call starts the import, later calls share it). */
@@ -43,6 +55,7 @@ export const loadEngine = createEngineLoader(async () => {
     import("myst-parser"),
     import("myst-to-html"),
   ]);
+  takeOverMystDirectives(parser.defaultOptions, MYSTMD_DIAGRAM_DIRECTIVES);
   return { mystParse: parser.mystParse, mystToHtml: writer.mystToHtml } as MystEngine;
 });
 
