@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import * as fs from "node:fs";
+import * as path from "node:path";
 import { test } from "node:test";
 
 import {
@@ -444,6 +446,37 @@ test("an error picture keeps the error state from memory too, until a changed in
   renderer.forgetIncludedFiles();
   await renderer.render(first as unknown as HTMLElement, false);
   assert.equal(first.getAttribute("data-render-state"), "rendered");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-032#S8
+test("an EBNF rule the engine draws as Syntax error! is a failed render; a drawn picture with those words is not", async () => {
+  // Pictures of the real engine (@plantuml/core 1.2026.9), light and dark, kept as it drew them: each
+  // source passed, split in lines, to its renderToString with { dark: false } and { dark: true }.
+  const fixture = path.resolve(__dirname, "../../../../test/page/modules/plantuml-fixtures/syntax-error-pictures.json");
+  const pictures = JSON.parse(fs.readFileSync(fixture, "utf8")) as Array<{
+    name: string; state: "error" | "rendered"; source: string; light: string; dark: string;
+  }>;
+  assert.ok(pictures.some((picture) => picture.state === "error") && pictures.some((picture) => picture.state === "rendered"));
+  for (const dark of [false, true]) {
+    const doc = new FakeDocument();
+    const elements = pictures.map((picture) => diagram(doc, picture.source));
+    const { engine } = fakeEngine(({ lines }) => {
+      const picture = pictures.find((candidate) => candidate.source === lines.join("\n"))!;
+      return { svg: dark ? picture.dark : picture.light };
+    });
+    const renderer = createPlantUmlDiagramRenderer(engine);
+    for (const element of elements) {
+      await renderer.render(element as unknown as HTMLElement, dark);
+    }
+    assert.deepEqual(
+      elements.map((element, index) => ({ name: pictures[index]!.name, state: element.getAttribute("data-render-state") })),
+      pictures.map((picture) => ({ name: picture.name, state: picture.state })),
+      dark ? "dark" : "light",
+    );
+    for (const [index, element] of elements.entries()) {
+      assert.equal(svgOf(element), dark ? pictures[index]!.dark : pictures[index]!.light, "the engine's picture stays shown");
+    }
+  }
 });
 
 test("diagrams render one at a time, so each include request belongs to the diagram that is drawing", async () => {

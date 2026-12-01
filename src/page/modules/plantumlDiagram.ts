@@ -146,14 +146,14 @@ function clearChildren(element: HTMLElement): void {
 
 /**
  * The engine also answers a source it cannot draw through its success callback, with a picture that
- * says why: the lines it read under a "[From ... (line N) ]" banner, "Your data does not sound like
- * JSON data" (or YAML), or "Diagram not supported by this release of PlantUML". Each form starts at
- * the root of the SVG, where a drawn diagram puts its own shapes, so a diagram that writes these
- * words does not match.
+ * says why: the lines it read under a "[From ... (line N) ]" banner (a rectangle, or a polygon in a
+ * hand-drawn style), "Your data does not sound like JSON data" (or YAML), or "Diagram not supported
+ * by this release of PlantUML". Each form starts at the root of the SVG, where a drawn diagram puts
+ * its own shapes, so a diagram that writes these words does not match.
  */
 const ENGINE_ERROR_PICTURE = new RegExp(
   "^<svg\\b[^>]*><defs/><g>(?:"
-  + "(?:<text\\b[^>]*>[^<]*</text>)*<rect\\b[^>]*\\bfill=\"#33FF02\"[^>]*/>"
+  + "(?:<text\\b[^>]*>[^<]*</text>)*<(?:rect|polygon)\\b[^>]*\\bfill=\"#33FF02\"[^>]*/>"
   + "<text\\b[^>]*>\\[From [^<]*\\(line \\d+\\)[^<]*\\]</text>"
   + "|<text\\b[^>]*>(?:Your data does not sound like (?:JSON|YAML) data"
   + "|Diagram not supported by this release of PlantUML)</text>"
@@ -161,8 +161,36 @@ const ENGINE_ERROR_PICTURE = new RegExp(
   "u",
 );
 
+/**
+ * An EBNF grammar the engine cannot read is drawn too, with a "Syntax error!" line for each rule it
+ * cannot read. The source may write those words itself (a comment, a title, a terminal), so an EBNF
+ * figure failed when its picture writes them more often than its source does. PlantUML comments
+ * draw nothing, so their words do not count; spaces are ignored on both sides, as the engine may
+ * wrap or split a text.
+ */
+const SYNTAX_ERROR = "Syntaxerror!";
+const PLANTUML_COMMENT = /\/'[\s\S]*?'\/|^[ \t]*'.*$/gmu;
+const FIRST_START = /^[ \t]*@start(\w*)/mu;
+const SVG_TEXT = /<text\b[^>]*>([^<]*)<\/text>/gu;
+
+function countSyntaxError(text: string): number {
+  return text.replace(/\s+/gu, "").split(SYNTAX_ERROR).length - 1;
+}
+
+function isEngineErrorPicture(svg: string, source: string): boolean {
+  if (ENGINE_ERROR_PICTURE.test(svg)) {
+    return true;
+  }
+  const written = source.replace(PLANTUML_COMMENT, "");
+  if (FIRST_START.exec(written)?.[1]?.toLowerCase() !== "ebnf") {
+    return false;
+  }
+  const drawn = Array.from(svg.matchAll(SVG_TEXT), (match) => match[1]).join("");
+  return countSyntaxError(drawn) > countSyntaxError(written);
+}
+
 // @implements_req SwRS-MDOKFSTUDIO-DIAG-032
-function showImage(diagram: HTMLElement, svg: string): void {
+function showImage(diagram: HTMLElement, svg: string, source: string): void {
   const image = diagram.ownerDocument.createElement("img");
   image.setAttribute("class", "myst-plantuml-image");
   image.setAttribute("alt", "PlantUML diagram");
@@ -171,7 +199,7 @@ function showImage(diagram: HTMLElement, svg: string): void {
   clearChildren(diagram);
   diagram.appendChild(image);
   // An error picture is shown as it is; the state says the figure failed, so its source is shown.
-  diagram.setAttribute("data-render-state", ENGINE_ERROR_PICTURE.test(svg) ? "error" : "rendered");
+  diagram.setAttribute("data-render-state", isEngineErrorPicture(svg, source) ? "error" : "rendered");
 }
 
 function showMessage(diagram: HTMLElement, text: string, state: "unavailable" | "error"): void {
@@ -445,7 +473,7 @@ export function createPlantUmlDiagramRenderer(
         diagram.removeAttribute("data-plantuml-includes");
       }
       if (result.kind === "svg") {
-        showImage(diagram, result.svg);
+        showImage(diagram, result.svg, source);
       } else {
         showMessage(diagram, result.text, result.kind);
       }

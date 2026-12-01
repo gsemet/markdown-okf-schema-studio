@@ -120,10 +120,13 @@ When a built-in diagram needs a URL, a library, a theme read from a folder or mo
 ### Scenario S8 (refusal): The engine's error picture is a failed render
 | Input | Outcome |
 | --- | --- |
-| a source the engine cannot draw and answers with a picture of the lines it read under a "[From ... (line N) ]" banner (a line that is not PlantUML, a broken class body, a diagram with nothing in it) | the engine's picture is shown as it is, with no message, state error, and the "Diagram source" disclosure is shown, closed, in the preview and the HTML export |
+| a source the engine cannot draw and answers with a picture of the lines it read under a "[From ... (line N) ]" banner (a line that is not PlantUML, a broken class body, a diagram with nothing in it), its banner drawn plain or by hand (sketchy-outline, handwritten) | the engine's picture is shown as it is, with no message, state error, and the "Diagram source" disclosure is shown, closed, in the preview and the HTML export |
 | JSON or YAML that does not parse, answered with the picture "Your data does not sound like JSON data" (or YAML) | the same |
 | a diagram kind answered with the picture "Diagram not supported by this release of PlantUML" | the same |
+| an EBNF grammar (its first @start line is @startebnf, whatever comes before it: comments, !theme, !option, a !$ variable, skinparam, YAML front matter, blank lines) with a rule the engine cannot read, which it draws as a "Syntax error!" line, so the picture writes those words more often than the source does outside its ' and /' '/ comments (spaces ignored), in the light and dark modes, under any style or bundled theme | the same |
+| such a grammar whose source also writes "Syntax error!" in a title, a comment or another drawn text | the same |
 | a diagram that writes those words in a message, a note or a title | drawn: state rendered, the source disclosure is hidden |
+| a drawn EBNF grammar that writes "Syntax error!" in a mainframe, title, header, footer, legend, caption, comment, terminal or special sequence, under any style or bundled theme (handwritten, sketchy-outline included), or a creole text or a boxless mind map root that writes it | drawn: state rendered, the source disclosure is hidden |
 | a diagram with an include answered with an error picture, drawn again from memory, then drawn after the included file changed | state error both times without a second engine run, then state rendered |
 
 ### Known issues
@@ -133,8 +136,12 @@ When a built-in diagram needs a URL, a library, a theme read from a folder or mo
 - Known issue: No diagnostic reaches the status line; only the picture area shows the message.
 - Known issue: A plain engine error without a refused include is kept by the result cache and shown again from memory (see SwRS-MDOKFSTUDIO-DIAG-039).
 - Known issue: The limit is counted in UTF-16 code units and is the same constant as the JAR pipeline's; docs/user/plantuml.md states 1 MiB only for includes.
-- Known issue: The error pictures are recognised by the three forms of the bundled engine (@plantuml/core 1.2026.9). The picture the engine draws when it crashes could not be produced and is not recognised, and a source the engine draws only in part (a YAML flow left open) counts as drawn.
+- Known issue: The error pictures are recognised as the bundled engine (@plantuml/core 1.2026.9) draws them: three forms by the start of the picture, and the EBNF form by how often the picture writes "Syntax error!". A later engine release that draws them otherwise needs the fixture test/page/modules/plantuml-fixtures/syntax-error-pictures.json captured again: each source it holds passed, split in lines, to the new engine's renderToString in the light and dark modes, the pictures stored in place of the old ones. The picture the engine draws when it crashes could not be produced and is not recognised, and a source the engine draws only in part (a YAML flow left open) counts as drawn.
 - Known issue: An error picture carries no useJar hint.
+- Known issue: An EBNF grammar is known by the first @start line of the diagram source itself; a grammar reached only through an include counts as drawn when it fails.
+- Known issue: A failing EBNF grammar counts as drawn when its source also writes "Syntax error!" where the picture shows no such text: in the rule that fails, on the @startebnf line, on a line before it outside a comment, after @endebnf, in a variable or function never used, in an !if branch not taken, or in a link tooltip.
+- Known issue: A drawn EBNF grammar counts as failed when its picture writes "Syntax error!" more often than its source: words produced by the preprocessor (a variable or function used more than once, words joined from parts), by an included file, or by an escape (`<U+0021>`, `&#33;`); texts drawn one after the other that read those words together, such as the terminals "Syntax" and "error!"; or the marks /' and '/ written inside strings, which are read as a comment.
+- Known issue: Some sources that look wrong, such as a rule ending in two semicolons, are drawn by the engine without an error and count as drawn.
 
 ### Related requirements
 - SwRS-MDOKFSTUDIO-DIAG-046: local includes are asked of the host and refusals reach the diagram
@@ -145,9 +152,10 @@ When a built-in diagram needs a URL, a library, a theme read from a folder or mo
 - Method: test/page/modules/plantumlDiagram.test.ts (library include, directives table, loaders, included file directive, engine failure, 1 MiB boundary)
 - Method: test/visual/scenarioDefinitions2.ts, visual scenario diagrams v12 (library include: message, useJar hint, source kept)
 - Method: test/core/preview/diagReq.styles.requirements.test.ts (messages use the error style: theme colour with a red fallback, in italics)
-- Method: test/page/plantumlErrorPicture.test.ts (headless Chromium, the real engine: the error pictures and the diagrams that write their words, in the preview and the HTML export; skipped where no Chromium starts)
+- Method: test/page/plantumlErrorPicture.test.ts (headless Chromium, the real engine: the error pictures, EBNF "Syntax error!" included with lines before @startebnf and with the words written by the source, a banner under sketchy-outline, and the diagrams that write their words, handwritten, sketchy and mainframe included, light and dark, in the preview and the HTML export; skipped where no Chromium starts)
 - Method: test/page/modules/plantumlDiagram.test.ts (an error picture kept in memory and drawn again after a changed include)
-- Criteria: The engine is not run and the host is not asked for an unsupported directive; every library request ends in an error and nothing is loaded; no file text reaches the engine without a render or a host; no theme file is read; the refusing file is named and the result is not cached; the reason is text and the prefix is stripped; the comparison with the limit is strictly greater than; error colour and italic style hold; an error picture stays shown with the state error and its source disclosure shown and closed; a diagram that writes the same words ends rendered.
+- Method: test/page/modules/plantumlDiagram.test.ts with test/page/modules/plantuml-fixtures/syntax-error-pictures.json (the real engine's EBNF "Syntax error!" pictures and the drawn pictures that write those words, light and dark, answered by a fake engine: error and rendered states; it runs where no Chromium starts)
+- Criteria: The engine is not run and the host is not asked for an unsupported directive; every library request ends in an error and nothing is loaded; no file text reaches the engine without a render or a host; no theme file is read; the refusing file is named and the result is not cached; the reason is text and the prefix is stripped; the comparison with the limit is strictly greater than; error colour and italic style hold; an error picture stays shown with the state error and its source disclosure shown and closed; an EBNF grammar whose picture writes "Syntax error!" more often than its source, comments aside, ends with the state error, whatever comes before @startebnf; a drawn diagram that writes the same words ends rendered.
 
 <!-- okf:links:start -->
 ### Links
