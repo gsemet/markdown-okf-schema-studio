@@ -188,7 +188,7 @@ async function previewFrame(page, which) {
 }
 
 async function notifications(page) {
-  return page.$$eval(".notifications-toasts .notification-toast, .notification-list-item", (items) =>
+  return page.locator(".notifications-toasts .notification-toast, .notification-list-item").evaluateAll((items) =>
     items.map((item) => item.innerText.replace(/\s+/g, " ").trim()).filter(Boolean));
 }
 
