@@ -2,12 +2,12 @@
  * Requirement test of the built-in PlantUML engine's error pictures, with the real engine: a source
  * the engine cannot draw comes back as a picture that says why, and the figure ends in the error
  * state with its source shown, closed, in the preview and the HTML export. A diagram that merely
- * writes the words of such a picture is drawn. Skipped, with a message, when no Chromium can start
- * here.
+ * writes the words of such a picture is drawn. Light and dark themes. Skipped, with a message, when
+ * no Chromium can start here.
  */
 import * as assert from "node:assert/strict";
 import * as path from "node:path";
-import { test } from "node:test";
+import { test, type TestContext } from "node:test";
 
 import { build } from "esbuild";
 import type { Page } from "playwright-core";
@@ -17,6 +17,7 @@ import { buildHtmlExport } from "../../src/core/export/htmlExport";
 import { openPreviewPage } from "./chartPage";
 
 const uml = (...lines: string[]): string[] => ["@startuml", ...lines, "@enduml"];
+const ebnf = (...lines: string[]): string[] => ["@startebnf", ...lines, "@endebnf"];
 
 const FAILED: ReadonlyArray<readonly [name: string, source: string[]]> = [
   ["a line that is not PlantUML", uml("Alice -> Bob: hello", "this is not plantuml ((( ###")],
@@ -25,6 +26,27 @@ const FAILED: ReadonlyArray<readonly [name: string, source: string[]]> = [
   ["YAML that does not parse", ["@startyaml", "\t- : : :", "  x", "@endyaml"]],
   ["a diagram kind the engine does not support", ["@startmath", "((((", "@endmath"]],
   ["a diagram with nothing in it", uml()],
+  // The engine draws each EBNF rule it cannot read as a plain "Syntax error!" line.
+  ["an EBNF rule with an unclosed bracket", ebnf('a = [ "x" ;')],
+  ["an EBNF rule ending in a bar", ebnf('a = "x" | ;')],
+  ["an EBNF rule with two words in a row", ebnf("a = b c ;")],
+  ["a drawn EBNF rule, then one that fails", ebnf("number = digit, { digit } ;", 'digit = "0" | "1" | ;;')],
+  ["an EBNF rule that fails, then a drawn one", ebnf('a = ((( ;', 'b = "y" ;')],
+  ["an EBNF grammar with a title, a comment and a rule that fails", ebnf("title Grammar", "(* note *)", 'a = { "x" ;')],
+  // Lines before @startebnf.
+  ["a ' comment before @startebnf", ["' a comment", ...ebnf('a = [ "x" ;')]],
+  ["a /' '/ comment before @startebnf", ["/' a comment", "on two lines '/", ...ebnf('a = [ "x" ;')]],
+  ["!theme before @startebnf", ["!theme plain", ...ebnf('a = [ "x" ;')]],
+  ["a !$ variable before @startebnf", ["!$a = 1", ...ebnf('a = [ "x" ;')]],
+  ["skinparam before @startebnf", ["skinparam backgroundColor #EEEEEE", ...ebnf('a = [ "x" ;')]],
+  ["YAML front matter before @startebnf", ["---", "title: x", "---", ...ebnf('a = [ "x" ;')]],
+  ["!option handwritten before @startebnf", ["!option handwritten true", ...ebnf('a = [ "x" ;')]],
+  ["a comment that says Syntax error! before @startebnf", ["' Syntax error!", "/' Syntax error! '/", ...ebnf('a = [ "x" ;')]],
+  // The source writes the words too.
+  ["an EBNF title that says Syntax error!, then a rule that fails", ebnf("title Syntax error!", 'a = [ "x" ;')],
+  ["an EBNF comment that says Syntax error! under sketchy-outline, then a rule that fails",
+    ebnf("!theme sketchy-outline", "(* Syntax error! *)", 'a = [ "x" ;')],
+  ["a line that is not PlantUML under sketchy-outline", uml("!theme sketchy-outline", "Alice -> -> Bob")],
 ];
 
 const DRAWN: ReadonlyArray<readonly [name: string, source: string[]]> = [
@@ -38,6 +60,18 @@ const DRAWN: ReadonlyArray<readonly [name: string, source: string[]]> = [
   ["a title that says Syntax Error?", uml("title Syntax Error?", "class A")],
   ["a title that is the JSON message", uml("title Your data does not sound like JSON data", "Alice -> Bob")],
   ["a title that is the unsupported message", uml("title Diagram not supported by this release of PlantUML")],
+  // A drawn picture that writes "Syntax error!" where an EBNF error picture writes it.
+  ["an EBNF terminal that says Syntax error!", ebnf('a = "Syntax error!" ;')],
+  ["an EBNF comment that says Syntax error!", ebnf("(* Syntax error! *)", 'a = "x" ;')],
+  ["an EBNF comment whose second line says Syntax error!", ebnf('a = "x" ;', "(* first", "Syntax error! *)")],
+  ["an EBNF title and a legend that say Syntax error!", ebnf("title Syntax error!", "legend", "Syntax error!", "endlegend", 'a = "x" ;')],
+  ["a creole text that says Syntax error!", ["@startcreole", "<font:sans-serif>Syntax error!</font>", "@endcreole"]],
+  ["a boxless mind map root that says Syntax error!", ["@startmindmap", "*_ Syntax error!", "@endmindmap"]],
+  ["an EBNF comment that says Syntax error! under !option handwritten", ebnf("!option handwritten true", "(* Syntax error! *)", 'a = "x" ;')],
+  ["an EBNF comment that says Syntax error! under !theme sketchy-outline", ebnf("!theme sketchy-outline", "(* Syntax error! *)", 'a = "x" ;')],
+  ["an EBNF comment that says Syntax error! under skinparam handwritten", ebnf("skinparam handwritten true", "(* Syntax error! *)", 'a = "x" ;')],
+  ["an EBNF mainframe that says Syntax error!", ebnf("mainframe Syntax error!", 'a = "x" ;')],
+  ["an EBNF special sequence that says Syntax error!", ebnf("a = ? Syntax error! ? ;")],
 ];
 
 const DOCUMENT = ["# Diagrams", "", ...[...FAILED, ...DRAWN].flatMap(([, source]) => ["```plantuml", ...source, "```", ""])].join("\n");
@@ -61,7 +95,13 @@ const named = (rows: Awaited<ReturnType<typeof figures>>) => rows.map((row, inde
 
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-032#S8
 test("the built-in engine's error picture is a failed render that keeps its source, in the preview and the export", async (t) => {
-  const opened = await openPreviewPage(DOCUMENT, {}, "light", "cream", "plantuml");
+  for (const themeId of ["light", "dark"]) {
+    await checkTheme(t, themeId);
+  }
+});
+
+async function checkTheme(t: TestContext, themeId: string): Promise<void> {
+  const opened = await openPreviewPage(DOCUMENT, {}, themeId, undefined, "plantuml");
   if (!opened) {
     t.skip("no Chromium can start here (run `just dev` to install it)");
     return;
@@ -70,7 +110,10 @@ test("the built-in engine's error picture is a failed render that keeps its sour
     const { page, browser } = opened;
     await page.waitForFunction((count) => document.querySelectorAll(".myst-plantuml-diagram[data-render-state]").length === count,
       EXPECTED.length, { timeout: 60_000 });
-    assert.deepEqual(named(await figures(page)), EXPECTED, "preview");
+    const engineDark = await page.evaluate(() => [...new Set([...document.querySelectorAll(".myst-plantuml-diagram")]
+      .map((diagram) => diagram.getAttribute("data-plantuml-dark")))]);
+    assert.deepEqual(engineDark, [String(themeId === "dark")], `${themeId}: the engine draws in the page's theme`);
+    assert.deepEqual(named(await figures(page)), EXPECTED, `${themeId}: preview`);
 
     const taken = await build({
       stdin: { contents: 'import { takeExportSnapshot } from "./src/page/modules/exportSnapshot"; globalThis.__snapshot = () => takeExportSnapshot(document, window);', resolveDir: path.resolve(__dirname, "../.."), loader: "ts" },
@@ -78,11 +121,11 @@ test("the built-in engine's error picture is a failed render that keeps its sour
     });
     const snapshot = await page.evaluate(`${taken.outputFiles[0]!.text}\n__snapshot()`) as ExportSnapshot;
     const { html } = buildHtmlExport(snapshot, { stem: "diagrams", maxContentWidth: 0, imageData: () => undefined });
-    assert.doesNotMatch(html, /<script/iu, "the export carries no script");
+    assert.doesNotMatch(html, /<script/iu, `${themeId}: the export carries no script`);
     const exported = await browser.newPage();
     await exported.setContent(html);
-    assert.deepEqual(named(await figures(exported)), EXPECTED, "export");
+    assert.deepEqual(named(await figures(exported)), EXPECTED, `${themeId}: export`);
   } finally {
     await opened.close();
   }
-});
+}
