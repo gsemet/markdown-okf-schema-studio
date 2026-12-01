@@ -10,6 +10,9 @@ import { unmapBlocksUnder } from "./mystBoxLines";
 import { MYST_PARSE_OPTIONS, type MystEngine } from "./mystEngine";
 import type { MystNode, RawHtmlNode } from "./mystNode";
 
+/** Applies to a tree parsed by a pass what the earlier passes did to the document's tree. */
+type ConvertParsed = (root: MystNode) => void;
+
 const VERSION_ADMONITION_TITLES: Record<string, string> = {
   versionadded: "Added in version",
   versionchanged: "Changed in version",
@@ -146,7 +149,11 @@ function rawDetailsNode(
  * content up to its `</kbd>`. `<span style="…">` keeps its style for the sanitizer, which retains
  * only restricted colours. Any other raw HTML stays dropped, as before.
  */
-export function normalizeRawDetailsAndKbd(node: MystNode, mystParse: MystEngine["mystParse"]): void {
+export function normalizeRawDetailsAndKbd(
+  node: MystNode,
+  mystParse: MystEngine["mystParse"],
+  convertParsed: ConvertParsed,
+): void {
   if (!node.children) {
     return;
   }
@@ -180,7 +187,7 @@ export function normalizeRawDetailsAndKbd(node: MystNode, mystParse: MystEngine[
           ...(child.position?.start ? { start: { ...child.position.start } } : {}),
           ...(closeEnd ? { end: { ...closeEnd } } : {}),
         });
-        normalizeRawDetailsAndKbd(wrapper, mystParse);
+        normalizeRawDetailsAndKbd(wrapper, mystParse, convertParsed);
         output.push(wrapper);
         index = close;
         continue;
@@ -193,6 +200,7 @@ export function normalizeRawDetailsAndKbd(node: MystNode, mystParse: MystEngine[
       if (line !== undefined) {
         offsetNodeLines(body, line);
       }
+      convertParsed(body);
       output.push(rawDetailsNode(whole[1] !== "", whole[2], body.children ?? [], child.position));
       continue;
     }
@@ -232,13 +240,13 @@ export function normalizeRawDetailsAndKbd(node: MystNode, mystParse: MystEngine[
           data: { hName: "span", hProperties: { style: colourSpan[1] ?? colourSpan[2] ?? "" } },
           children: source.slice(index + 1, close),
         };
-        normalizeRawDetailsAndKbd(colours, mystParse);
+        normalizeRawDetailsAndKbd(colours, mystParse, convertParsed);
         output.push(colours);
         index = close;
         continue;
       }
     }
-    normalizeRawDetailsAndKbd(child, mystParse);
+    normalizeRawDetailsAndKbd(child, mystParse, convertParsed);
     output.push(child);
   }
   node.children = output;
@@ -286,6 +294,7 @@ export function expandVersionAdmonitions(
   node: MystNode,
   mystParse: MystEngine["mystParse"],
   sourceLines: readonly string[],
+  convertParsed: ConvertParsed,
 ): void {
   for (const child of node.children ?? []) {
     const name = child.name?.toLowerCase();
@@ -294,6 +303,7 @@ export function expandVersionAdmonitions(
       const body = mystParse(child.value ?? "", MYST_PARSE_OPTIONS);
       const offset = bodyLineOffset(child, sourceLines);
       offsetNodeLines(body, offset ?? child.position?.start?.line ?? 0);
+      convertParsed(body);
       if (offset === undefined) unmapBlocksUnder(body);
       child.type = "admonition";
       child.kind = name;
@@ -308,7 +318,7 @@ export function expandVersionAdmonitions(
         }],
       });
     }
-    expandVersionAdmonitions(child, mystParse, sourceLines);
+    expandVersionAdmonitions(child, mystParse, sourceLines, convertParsed);
   }
 }
 

@@ -187,6 +187,13 @@ test("T42: code, math, mermaid, plantuml and the properties table are never wrap
   assert.ok(badges(document).some((badge) => badge.previousSibling === pre));
 });
 
+test("a figure of a registered diagram kind is never wrapped either", () => {
+  const { document, comments } = setup();
+  document.add("figure", { "data-line": "1", class: "myst-diagram-figure myst-sketch-figure" }, document.content, "needle");
+  comments.setThreads([thread({ id: "t1", anchor: { line: 1, endLine: 1, quote: "needle", prefix: "", suffix: "" } })]);
+  assert.equal(marks(document).length, 0);
+});
+
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-017#S1
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-017#S4
 test("T42: the block that covers the line is searched, not another with the same text", () => {

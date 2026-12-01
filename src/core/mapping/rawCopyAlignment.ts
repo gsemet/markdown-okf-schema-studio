@@ -8,6 +8,7 @@
  * fail: no search, no guess. Pure module: no DOM, no host API.
  */
 
+import { diagramKindOfDirective } from "../render/diagramKinds";
 import { RAW_COPY_PLACEHOLDER } from "./rawCopyKinds";
 
 /** The source characters `start..end` (UTF-16 offsets, end excluded) a rendered character was written as. */
@@ -312,7 +313,7 @@ export function alignRendered(
     if (open && !(open[1]![0] === "`" && open[2]!.includes("`"))) {
       const info = open[2]!.trim();
       const name = /^\{([^}]*)\}/u.exec(info)?.[1];
-      const literal = open[1]![0] !== ":" && (name === undefined || LITERAL_DIRECTIVES.has(name));
+      const literal = open[1]![0] !== ":" && (name === undefined || LITERAL_DIRECTIVES.has(name) || diagramKindOfDirective(name) !== undefined);
       if (open[1]![0] === ":" && info === "") continue;
       fences.push({ char: open[1]![0]!, length: open[1]!.length, literal });
       options = name === undefined && open[1]![0] !== ":" ? "none" : "lines";

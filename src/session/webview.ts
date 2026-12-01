@@ -34,6 +34,7 @@ import {
 import { renderMathHtml } from "../core/render/mathRenderer";
 import { classifyPreviewReference } from "../core/navigation/previewNavigation";
 import { escapeHtml } from "../core/syntax/markdownSyntax";
+import { injectDiagramRenderers, injectRuntimeTags } from "./webviewScripts";
 import {
   type PreviewStatus,
   type PreviewStatusDiagnostic,
@@ -90,16 +91,6 @@ function injectRuntimeFile(html: string, context: PreviewRuntimeContext, runtime
         ? ""
         : `<script nonce="${escapeHtml(nonce)}" src="${escapeHtml(runtimeUri)}" data-sphinx-preview-scroll-sync></script>`),
   );
-}
-
-function injectRuntimeTags(html: string, tag: string): string {
-  if (/<\/body>/iu.test(html)) {
-    return html.replace(/<\/body>/iu, () => `${tag}</body>`);
-  }
-  if (/<\/html>/iu.test(html)) {
-    return html.replace(/<\/html>/iu, () => `${tag}</html>`);
-  }
-  return `${html}${tag}`;
 }
 
 function injectMermaidRenderer(html: string, rendererUri: string, nonce: string): string {
@@ -337,10 +328,11 @@ export async function buildPreviewWebviewHtml(
   const withMermaidRenderer = plantUmlRendererUri
     ? injectPlantUmlRenderer(withChart, plantUmlRendererUri, nonce)
     : withChart;
+  const withDiagrams = injectDiagramRenderers(withMermaidRenderer, rewritten.html, { plantUmlRenderer }, assets, nonce);
   const runtimeUri = bundleUri("preview.js");
   const html = !scrollContext
-    ? withMermaidRenderer
-    : injectRuntimeFile(withMermaidRenderer, scrollContext, runtimeUri, nonce);
+    ? withDiagrams
+    : injectRuntimeFile(withDiagrams, scrollContext, runtimeUri, nonce);
   const withFrontmatter = injectPropertiesTable(
     html,
     frontmatter

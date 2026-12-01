@@ -20,7 +20,7 @@ export interface DirectiveAttributeRule {
 
 /** One MyST directive plug-in (see the module comment). */
 export interface MystDirectiveDescriptor {
-  /** Stable id of the plug-in (`admonition`, `figure`, `tables`). */
+  /** Stable id of the plug-in (`admonition`, `figure`, `tables`, `diagram`). */
   readonly id: string;
   /** The directive names it handles, exactly as written after `{` (`list-table`). */
   readonly names: readonly string[];

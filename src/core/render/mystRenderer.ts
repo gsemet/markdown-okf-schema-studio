@@ -19,6 +19,15 @@ import {
 } from "./chartData";
 import { type CheckboxMarker, prepareCheckboxMarkers } from "./checkboxMarkers";
 import { convertCommentMarkers } from "./commentMarkers";
+import { resolveDiagramFiles, resolvePlantUmlFile } from "./diagramFiles";
+import { convertDiagrams } from "./diagramFigures";
+import {
+  createIncludeBudget,
+  INCLUDE_BUDGET_MAX_CHARS,
+  INCLUDE_BUDGET_MAX_EXPANSIONS,
+  type IncludeBudget,
+  includeBudgetDiagnostic,
+} from "./includeBudget";
 import { expandSvgPictures, prepareRawSvg, restoreRawSvgBlocks } from "./svgPictures";
 import { convertRadioGroups } from "./radioGroups";
 import {
@@ -71,7 +80,6 @@ import {
 } from "./mystTables";
 import type { BoundedTextRead } from "../security/resource-policy";
 import type { MystIncludeSource, MystRenderContext, MystRenderResult, RenderDiagnostic } from "./mystTypes";
-import { describePlantUmlFileRefusal } from "./plantUmlIncludes";
 
 // @implements_req SwRS-MDOKFSTUDIO-CODE-001
 /**
@@ -89,10 +97,7 @@ export { parseMystSource, preloadMystEngine } from "./mystEngine";
 export type { MystIncludeSource, MystRenderContext, MystRenderResult, RenderDiagnostic } from "./mystTypes";
 
 const MAX_INCLUDE_DEPTH = 8;
-/** Per-render ceilings on include expansion; beyond them includes stay placeholders. */
-export const INCLUDE_BUDGET_MAX_EXPANSIONS = 2000;
-/** Counts UTF-16 code units of included source text (`string.length`), not encoded bytes. */
-export const INCLUDE_BUDGET_MAX_CHARS = 10 * 1024 * 1024;
+export { INCLUDE_BUDGET_MAX_CHARS, INCLUDE_BUDGET_MAX_EXPANSIONS } from "./includeBudget";
 
 // @implements_req SwRS-MDOKFSTUDIO-BLOCK-014
 /**
@@ -111,21 +116,6 @@ function setIncludedSourceLine(node: MystNode, line: number, endLine: number): v
   }
 }
 
-/** Shared by every `expandIncludes` call of one render. */
-interface IncludeBudget {
-  expansions: number;
-  bytes: number;
-  exhausted: boolean;
-  /** `resolveInclude` results by directory and request; `null` records an unresolved include. */
-  resolved: Map<string, MystIncludeSource | null>;
-  /** Parsed, not yet expanded ASTs by canonical path; cloned on every use. */
-  parsed: Map<string, MystNode>;
-}
-
-function createIncludeBudget(): IncludeBudget {
-  return { expansions: 0, bytes: 0, exhausted: false, resolved: new Map(), parsed: new Map() };
-}
-
 async function resolveIncludeOnce(
   budget: IncludeBudget,
   context: MystRenderContext,
@@ -139,74 +129,6 @@ async function resolveIncludeOnce(
     budget.resolved.set(key, entry);
   }
   return entry ?? undefined;
-}
-
-function includeBudgetDiagnostic(line: number | undefined): RenderDiagnostic {
-  return {
-    message: "Include budget exhausted: "
-      + `at most ${INCLUDE_BUDGET_MAX_EXPANSIONS} includes or `
-      + `${Math.round(INCLUDE_BUDGET_MAX_CHARS / (1024 * 1024))} Mi characters of included text are `
-      + "expanded per render; the remaining includes are shown as placeholders.",
-    severity: "warning",
-    ...(line === undefined ? {} : { line }),
-  };
-}
-
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-068
-/**
- * Reads the diagram file of a `{uml}` / `{plantuml}` directive into its body, charged to the
- * include budget and recorded as a dependency (a missing file inside the roots too, so the preview
- * renders again once it appears). A refusal is kept for `normalizeNode` to show.
- */
-async function resolvePlantUmlFile(
-  node: MystNode,
-  request: string,
-  sourcePath: string,
-  context: MystRenderContext,
-  diagnostics: RenderDiagnostic[],
-  dependencies: Set<string>,
-  budget: IncludeBudget,
-): Promise<void> {
-  const line = node.position?.start?.line;
-  const refuse = (message: string, report = true): void => {
-    node.data = { ...node.data, plantUmlFileError: message };
-    if (report) {
-      diagnostics.push({ message, severity: "warning", ...(line === undefined ? {} : { line }) });
-    }
-  };
-  if (budget.exhausted) {
-    refuse(`PlantUML file ${request} was not read: the include budget of this render is exhausted.`, false);
-    return;
-  }
-  const read: BoundedTextRead = context.readDiagramFile
-    ? await context.readDiagramFile(request, sourcePath)
-    : await (async () => {
-      const included = await context.resolveInclude(request, sourcePath);
-      return included
-        ? { ok: true as const, path: included.path, source: included.source }
-        : { ok: false as const, refusal: "missing-resource" as const };
-    })();
-  if (!read.ok) {
-    if (read.candidate) {
-      dependencies.add(read.candidate);
-    }
-    refuse(describePlantUmlFileRefusal(request, read.refusal));
-    return;
-  }
-  dependencies.add(read.path);
-  if (
-    budget.expansions >= INCLUDE_BUDGET_MAX_EXPANSIONS
-    || budget.bytes + read.source.length > INCLUDE_BUDGET_MAX_CHARS
-  ) {
-    budget.exhausted = true;
-    diagnostics.push(includeBudgetDiagnostic(line));
-    refuse(`PlantUML file ${request} was not read: the include budget of this render is exhausted.`, false);
-    return;
-  }
-  budget.expansions += 1;
-  budget.bytes += read.source.length;
-  node.value = read.source;
-  node.data = { ...node.data, plantUmlFile: request, plantUmlBase: read.path };
 }
 
 // @implements_req SwRS-MDOKFSTUDIO-DIAG-122
@@ -276,6 +198,10 @@ async function expandIncludes(
 
   const expandedChildren: MystNode[] = [];
   for (const child of node.children) {
+    await resolveDiagramFiles(
+      child, node, child.position?.start?.line ?? node.position?.start?.line,
+      sourcePath, context, diagnostics, dependencies, budget,
+    );
     if (chartKindOf(child)) {
       await resolveChartFiles(child, sourcePath, context, diagnostics, dependencies, budget);
       expandedChildren.push(child);
@@ -406,6 +332,14 @@ interface RenderPass<Input> {
   readonly run: (input: Input) => void | Promise<void>;
 }
 
+/** The diagrams of a parsed tree (the document's, or one a later pass parsed) as figures. */
+function convertDiagramFigures(state: RenderState, root: MystNode): void {
+  convertDiagrams(root, {
+    diagnostics: state.diagnostics,
+    parse: (source) => state.mystParse(source, MYST_PARSE_OPTIONS),
+  });
+}
+
 /** The tree passes, in order, from the parsed tree to the tree the HTML writer reads. */
 const TREE_PASSES: ReadonlyArray<RenderPass<RenderState>> = [
   { name: "shift source lines", run: (state) => shiftSourcePositions(state.ast, state.lineOffset) },
@@ -481,13 +415,20 @@ const TREE_PASSES: ReadonlyArray<RenderPass<RenderState>> = [
       });
     },
   },
+  // Before the passes that read figures: a diagram is one, like a `{figure}`.
+  { name: "diagram figures", run: (state) => convertDiagramFigures(state, state.ast) },
   { name: "figure captions", run: (state) => normalizeFigureCaptions(state.ast) },
   { name: "quote directive lines", run: (state) => mapQuoteDirectives(state.ast) },
   { name: "caption-less references", run: (state) => normalizeCaptionlessReferences(state.ast) },
   { name: "doc and download labels", run: (state) => labelLinkRoles(state.ast) },
   {
     name: "version admonitions",
-    run: (state) => expandVersionAdmonitions(state.ast, state.mystParse, state.source.split(/\r\n|\r|\n/u)),
+    run: (state) => expandVersionAdmonitions(
+      state.ast,
+      state.mystParse,
+      state.source.split(/\r\n|\r|\n/u),
+      (body) => convertDiagramFigures(state, body),
+    ),
   },
   { name: "dollar placeholders", run: (state) => restoreDollarPlaceholders(state.ast) },
   { name: "dollar amounts", run: (state) => restoreDollarAmounts(state.ast) },
@@ -522,7 +463,10 @@ const TREE_PASSES: ReadonlyArray<RenderPass<RenderState>> = [
   },
   // Before the HTML passes replace the HTML the parser found.
   { name: "html tag lines", run: (state) => { state.htmlTagLines = htmlTagLines(state.ast); } },
-  { name: "raw details and kbd", run: (state) => normalizeRawDetailsAndKbd(state.ast, state.mystParse) },
+  {
+    name: "raw details and kbd",
+    run: (state) => normalizeRawDetailsAndKbd(state.ast, state.mystParse, (body) => convertDiagramFigures(state, body)),
+  },
   { name: "raw html elements", run: (state) => expandRawHtmlElements(state.ast) },
   { name: "context tag containers", run: (state) => normalizeContextTagContainers(state.ast) },
   { name: "bare block images", run: (state) => wrapBareBlockImages(state.ast) },
