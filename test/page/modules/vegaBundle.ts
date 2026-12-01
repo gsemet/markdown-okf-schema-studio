@@ -8,12 +8,13 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 
+import type { ChartTheme } from "../../../src/page/modules/chartTheme";
 import type * as VegaChart from "../../../src/page/modules/vegaChart";
 import type * as VegaView from "../../../src/page/modules/vegaView";
 
 /** The chart config and loader (`vegaChart.ts`) and the drawing paths (`vegaView.ts`) of the page. */
 export type VegaModules = typeof VegaChart & typeof VegaView & {
-  sceneTooltips(kind: "vega" | "vega-lite", source: string, theme: VegaChart.ChartTheme, markType: string): Promise<unknown[]>;
+  sceneTooltips(kind: "vega" | "vega-lite", source: string, theme: ChartTheme, markType: string): Promise<unknown[]>;
 };
 
 let loaded: VegaModules | undefined;

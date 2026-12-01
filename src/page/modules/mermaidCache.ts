@@ -1,7 +1,8 @@
 /**
  * Drawings of the page's Mermaid diagrams, kept by source and theme (PERF-07, pure).
  *
- * A diagram is drawn again only when its source or the theme variables changed. A diagram whose
+ * A diagram is drawn again only when its source or the theme changed: the theme in the key holds the
+ * theme variables (the chart palette included) and the diagram style sheet. A diagram whose
  * node was replaced (a content update) with the same source reuses the earlier drawing, and an
  * attribute change that leaves the theme as it was draws nothing.
  */
@@ -18,7 +19,7 @@ export interface MermaidCache {
   readonly size: number;
 }
 
-/** The key of a diagram: the theme variables and the source, which cannot run into each other. */
+/** The key of a diagram: the theme (variables and style sheet) and the source, which cannot run into each other. */
 export function diagramKey(themeVariables: Readonly<Record<string, string>>, source: string): string {
   return JSON.stringify([themeVariables, source]);
 }

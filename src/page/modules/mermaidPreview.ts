@@ -1,6 +1,8 @@
 import { MERMAID_FONT_FAMILY, MERMAID_FONT_SIZE, MERMAID_MEASURE_CLASS } from "../../core/render/mermaidFont";
+import { chartCategories, chartThemeFrom, labelColourOn } from "./chartTheme";
 import { createMermaidCache, diagramKey } from "./mermaidCache";
 import { showMermaidError } from "./mermaidError";
+import { mermaidThemeCss, repaintMermaidSvg } from "./mermaidTheme";
 
 const CSS_SYSTEM_COLOR_KEYWORDS = new Set([
   "accentcolor",
@@ -69,6 +71,17 @@ const mermaidReady = import("mermaid").then(({ default: mermaid }) => {
     // The labels are measured in the page and drawn in an SVG image: both use the same pinned
     // system font and size (mermaidFont.ts), not the page font, or the image cuts the labels.
     // @implements_req SwRS-MDOKFSTUDIO-DIAG-005
+    const theme = chartThemeFrom((name) => themeVariable(name, ""), getComputedStyle(document.body).backgroundColor);
+    const categories = chartCategories(theme);
+    // The twelve scale colours of the palette diagrams (treemap, mindmap, timeline, kanban, radar):
+    // the chart palette, repeated, each with the label colour that reads best on it.
+    const scaleColours: Record<string, string> = {};
+    for (let index = 0; index < 12; index += 1) {
+      const colour = categories[index % categories.length]!;
+      scaleColours[`cScale${index}`] = colour;
+      scaleColours[`cScalePeer${index}`] = colour;
+      scaleColours[`cScaleLabel${index}`] = labelColourOn(colour, theme);
+    }
     const themeVariables = {
       background: "transparent",
       primaryColor: themeVariable("--studio-textCodeBlock-background", "#f0f0f0"),
@@ -77,10 +90,13 @@ const mermaidReady = import("mermaid").then(({ default: mermaid }) => {
       lineColor: themeVariable("--studio-editor-foreground", "#1f1f1f"),
       secondaryColor: themeVariable("--studio-textBlockQuote-background", "#f0f0f0"),
       tertiaryColor: themeVariable("--studio-editor-background", "#ffffff"),
+      ...scaleColours,
       fontFamily: MERMAID_FONT_FAMILY,
       fontSize: MERMAID_FONT_SIZE,
     };
-    const themeKey = JSON.stringify(themeVariables);
+    // Mermaid's theme and the diagram style sheet are one input: both are in the keys below.
+    const themeInput = { ...themeVariables, themeCSS: mermaidThemeCss() };
+    const themeKey = JSON.stringify(themeInput);
     const ensureInitialized = (): void => {
       if (initializedTheme === themeKey) return;
       initializedTheme = themeKey;
@@ -91,6 +107,7 @@ const mermaidReady = import("mermaid").then(({ default: mermaid }) => {
         theme: "base",
         fontFamily: MERMAID_FONT_FAMILY,
         themeVariables,
+        themeCSS: themeInput.themeCSS,
       });
     };
 
@@ -112,7 +129,7 @@ const mermaidReady = import("mermaid").then(({ default: mermaid }) => {
       }
 
       diagramSources.set(diagram, source);
-      const key = diagramKey(themeVariables, source);
+      const key = diagramKey(themeInput, source);
       const plan = drawings.plan(diagram.dataset.renderState === undefined ? undefined : drawnKeys.get(diagram), key);
       if (plan.action === "keep") {
         return;
@@ -132,7 +149,8 @@ const mermaidReady = import("mermaid").then(({ default: mermaid }) => {
       document.body.appendChild(measure);
       try {
         const rendered = await mermaid.render(id, source, measure);
-        const src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(normalizeSvgForDataImage(rendered.svg))}`;
+        const repainted = repaintMermaidSvg(normalizeSvgForDataImage(rendered.svg), { categories, foreground: theme.foreground });
+        const src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(repainted)}`;
         drawings.store(key, src);
         // Defence only: passes run one at a time on `renderQueue` and a pass plans each node once, so
         // the node's key cannot change while Mermaid draws. If passes ever ran in parallel, the

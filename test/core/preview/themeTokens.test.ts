@@ -31,7 +31,7 @@ test("the page stylesheet reads VS Code variables only through the token map", (
 });
 
 /** The tokens the Mermaid theme reads from the page (src/page/modules/mermaidPreview.ts). */
-const MERMAID_THEME_TOKENS = ["textCodeBlock-background", "editor-foreground", "textBlockQuote-background", "editor-background"];
+const MERMAID_THEME_TOKENS = ["textCodeBlock-background", "editor-foreground", "textBlockQuote-background", "editor-background", "textLink-foreground"];
 
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-005#S1
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-005#S2
