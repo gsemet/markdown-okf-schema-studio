@@ -22,10 +22,10 @@ import {
 /**
  * How long after the last input of the reader (wheel, touch, scroll bar, autoscroll, scrolling key)
  * a scroll that comes with a height change counts as the reader's. Chromium's smooth scroll of one
- * key press lasts about 160 ms (ArrowDown 142 ms, PageDown 154 ms, End 159 ms, measured with
- * --enable-smooth-scrolling in evidence/step2-smooth-duration.txt of CR-532), and each further wheel
- * tick or key repeat restarts the mark: 400 ms keeps the whole smooth scroll inside it, and no more,
- * so a layout change that follows a reader's last input by longer is still taken as the layout's.
+ * key press lasts about 160 ms (ArrowDown 142 ms, PageDown 154 ms, End 159 ms, Space 157 ms, measured
+ * in Chromium 156 started with --enable-smooth-scrolling), and each further wheel tick or key
+ * repeat restarts the mark: 400 ms keeps the whole smooth scroll inside it, and no more, so a layout
+ * change that follows a reader's last input by longer is still taken as the layout's.
  */
 const READER_INPUT_MARK_MS = 400;
 
@@ -483,7 +483,7 @@ export function installScrollCore(rt: PageRuntime): ScrollCore {
         // Blocks moved and a scroll is pending: with a reader's input just before, the scroll is the
         // reader's and is kept (reported below, once the new layout is measured). Without one it was
         // caused by the layout (a clamp) and the stored anchor is re-applied.
-        // Rule (a) of CR-532, measured in Chromium 156: the browser's position is kept and becomes the
+        // Rule (a), measured in Chromium 156: the browser's position is kept and becomes the
         // anchor, so the content is shifted by the height change `h` once (36 px for a 36 px paragraph)
         // and a smooth scroll runs to its end. Re-applying the anchor plus the reader's own movement
         // (rule b) shifts nothing and did not cut a smooth key scroll, but it is a scroll made by the

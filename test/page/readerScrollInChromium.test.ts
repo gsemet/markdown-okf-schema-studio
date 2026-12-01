@@ -6,7 +6,8 @@
  * the layout's. The test hits that frame on every run: the page holds its main thread for a bounded
  * time after the frame that lays out the change, while a real key press (Playwright) is sent.
  * Probe counters, added before the page loads, prove the run hit the window; a run that misses it
- * fails. Skipped, with a message, when no Chromium can start here, unless STUDIO_REQUIRE_CHROMIUM=1
+ * fails. Chromium is started with smooth scrolling off, so a key scroll is not animated on any
+ * platform. Skipped, with a message, when no Chromium can start here, unless STUDIO_REQUIRE_CHROMIUM=1
  * (the `visual` CI job runs it with it, see `just ci-visual 1`).
  */
 import * as assert from "node:assert/strict";
@@ -27,6 +28,14 @@ const HOLD_MS = 400;
  */
 const KEY = "PageDown";
 const START_SCROLL = 200;
+/**
+ * Chromium is started with smooth scrolling off. Where it is on by default (headless Chromium on
+ * Linux), a key scroll is animated: the key is seen before the settling pass as here, but its first
+ * scroll event comes a frame later, after the pass, so the one-frame window is missed. With it off
+ * the key scroll is one step, whatever the platform, and the scroll event of the key comes before
+ * the pass.
+ */
+const BROWSER_ARGS = ["--disable-smooth-scrolling"];
 /** The window must not move by more than this between the frames of a page at rest. */
 const REST_FRAMES = 12;
 
@@ -184,7 +193,7 @@ async function settledAt(browser: NonNullable<Awaited<ReturnType<typeof launch>>
 // @tests_req SwRS-MDOKFSTUDIO-LIFE-108#S1
 test("a key scroll made after a height change and before its settling pass is kept and reported", { timeout: 180_000 }, async (t) => {
   const pagePath = await buildPage(MARKDOWN);
-  const browser = await launch(t);
+  const browser = await launch(t, BROWSER_ARGS);
   if (!browser) return;
   try {
     const page = await settledAt(browser, pagePath, START_SCROLL);
@@ -244,7 +253,7 @@ test("a key scroll made after a height change and before its settling pass is ke
 // @tests_req SwRS-MDOKFSTUDIO-LIFE-119#S4
 test("a clamp caused by a height change, with no reader input, is not reported and keeps the anchor", { timeout: 180_000 }, async (t) => {
   const pagePath = await buildPage(MARKDOWN);
-  const browser = await launch(t);
+  const browser = await launch(t, BROWSER_ARGS);
   if (!browser) return;
   try {
     const page = await settledAt(browser, pagePath, "end");

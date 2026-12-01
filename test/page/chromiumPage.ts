@@ -56,10 +56,13 @@ export async function buildPage(markdown: string, properties?: FrontmatterResult
   return pagePath;
 }
 
-/** A browser, or undefined after the test was skipped for the lack of one. */
-export async function launch(t: TestContext): Promise<Browser | undefined> {
+/**
+ * A browser, or undefined after the test was skipped for the lack of one. `args` are extra Chromium
+ * command-line flags (for example `--disable-smooth-scrolling`).
+ */
+export async function launch(t: TestContext, args: string[] = []): Promise<Browser | undefined> {
   try {
-    return await chromium.launch();
+    return await chromium.launch(args.length > 0 ? { args } : {});
   } catch (error) {
     if (process.env.STUDIO_REQUIRE_CHROMIUM === "1") {
       throw new Error(`Chromium is required (STUDIO_REQUIRE_CHROMIUM=1) and cannot start: ${
