@@ -37,6 +37,14 @@ Reason: CR-532, a bug: in the frame between a height change and the page's pass 
 - Verification: the unit tests of `test/page/runtimeScroll.test.ts` that assert a kept scroll (3 of the 7 run) and the Chromium reader case of `test/page/readerScrollInChromium.test.ts` (10 of 10) fail on the sources before the change and pass after it; the tests that assert the anchor is re-applied pass before and after.
 - Changed after the first CI run (2026-12-02): the Chromium test starts the browser with `--disable-smooth-scrolling`; on the Linux runner a key scroll is animated and its first scroll event comes after the pass, so the one-frame window was missed (SwRS-MDOKFSTUDIO-LIFE-119: the verification Method and the Known issue on the Chromium test; SwRS-MDOKFSTUDIO-LIFE-108: the verification Method). No approved requirement changes.
 
+### The writing skill has a Codex plugin manifest (CR-529)
+
+Reason: CR-529, issue 556: the findings of a security scan ask for a Codex plugin manifest. Both requirements below are `proposed`; no approved requirement is touched.
+
+- Added: the packaging also provides `.codex-plugin/plugin.json`, which names the plugin, redirects no skill and carries a complete `interface` object whose assets are tracked files of the repository; its refusals are a missing interface field, a capability outside `Interactive`, `Read` and `Write`, an asset or screenshot path that is absolute, outside the repository, without `./` or naming no file, and a `.vscodeignore` that would ship it (SwRS-MDOKFSTUDIO-CORE-074: description, normative behaviour, S1, S2 and verification notes).
+- Changed: the version script writes that manifest too, and the version commit holds six files instead of five (SwRS-MDOKFSTUDIO-CORE-075 S1 and verification criteria).
+- Verified: `just requirements-update`, `okfreq validate --check-links --project-root .` and `test/build/test_plugin_manifests.py` with `test/build/test_release.py`.
+
 ### The host serves the includes of a diagram from the base its render wrote (CR-526)
 
 Reason: CR-526, issue 557, a bug: the gate of an include request refused the include bases SwRS-MDOKFSTUDIO-DIAG-068 S8 writes, so a `!include` of a `{uml}` file diagram or of a diagram in an included document showed `could not be read`. Both requirements are `proposed`; no approved requirement changes.

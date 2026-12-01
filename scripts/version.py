@@ -15,8 +15,8 @@ from commitizen.config import read_cfg
 from commitizen.providers.npm_provider import NpmProvider
 
 # @implements_req SwRS-MDOKFSTUDIO-CORE-075
-# Plugin manifests whose "version" always equals package.json (Claude Code and Agent Plugins).
-PLUGIN_MANIFESTS = ("plugin.json", ".claude-plugin/plugin.json")
+# Plugin manifests whose "version" always equals package.json (Agent Plugins, Claude Code, Codex).
+PLUGIN_MANIFESTS = ("plugin.json", ".claude-plugin/plugin.json", ".codex-plugin/plugin.json")
 # Marketplace catalogs whose plugin entries carry a "version" equal to package.json (GitHub Copilot).
 PLUGIN_CATALOGS = (".github/plugin/marketplace.json",)
 VERSIONED_PATHS = (

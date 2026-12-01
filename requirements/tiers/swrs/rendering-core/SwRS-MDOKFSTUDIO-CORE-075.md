@@ -40,9 +40,9 @@ When a release version is set, the version script SHALL write the same version t
 
 ### Scenario S1 (nominal): The version commit updates every manifest
 
-- GIVEN a repository whose `package.json`, `package-lock.json`, `plugin.json`, `.claude-plugin/plugin.json` and the plugin entry of `.github/plugin/marketplace.json` hold the same version and have no uncommitted edit
+- GIVEN a repository whose `package.json`, `package-lock.json`, `plugin.json`, `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json` and the plugin entry of `.github/plugin/marketplace.json` hold the same version and have no uncommitted edit
 - WHEN `scripts/version.py` sets or computes the next version
-- THEN the five files hold the new version with LF line endings, on Windows too, and one commit `chore: version X.Y.Z` with no `Signed-off-by` trailer contains exactly those five files, without a tag
+- THEN the six files hold the new version with LF line endings, on Windows too, and one commit `chore: version X.Y.Z` with no `Signed-off-by` trailer contains exactly those six files, without a tag
 
 ### Scenario S2 (boundary): Drift and dirty manifests
 
@@ -55,7 +55,7 @@ When a release version is set, the version script SHALL write the same version t
 ### Verification notes
 
 - Method: test/build/test_release.py runs the script in an isolated repository; test/build/test_plugin_manifests.py compares the manifests of the repository with `package.json`; both run in `just release-tests` and `just check`.
-- Criteria: All five files change in one commit; any drift or dirty manifest fails.
+- Criteria: All six files change in one commit; any drift or dirty manifest fails.
 
 <!-- okf:links:start -->
 ### Links

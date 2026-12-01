@@ -2,20 +2,27 @@
 
 Every manifest `version` equals `package.json`; the GitHub Copilot catalog follows the Copilot CLI
 `marketplace.json` reference; the Agent Plugins manifest validates against the
-published 1.0.0 JSON Schema (pinned copy under `test/fixtures/agent-plugins/`); every host reads
+published 1.0.0 JSON Schema (pinned copy under `test/fixtures/agent-plugins/`); the Codex manifest
+carries a complete `interface` object whose assets are files of the repository; every host reads
 the single skill tree, never a copy; the VSIX does not ship the manifests.
+
+`just security-scan` runs this file in an environment that has pytest and jsonschema: it imports
+no other package outside the standard library.
 """
 
 from __future__ import annotations
 
+import copy
 import json
 import re
-from pathlib import Path
+import subprocess
+from pathlib import Path, PurePosixPath, PureWindowsPath
 
 import jsonschema
 import pytest
 
 # @tests_req SwRS-MDOKFSTUDIO-CORE-074#S1
+# @tests_req SwRS-MDOKFSTUDIO-CORE-074#S2
 # @tests_req SwRS-MDOKFSTUDIO-CORE-075#S1
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -23,21 +30,94 @@ SKILL = "writing-for-markdown-okf-schema-studio"
 PLUGIN = "markdown-okf-schema-studio"
 SCHEMA = ROOT / "test/fixtures/agent-plugins/plugin.schema.1.0.0.json"
 COPILOT_CATALOG = Path(".github/plugin/marketplace.json")
+CODEX_MANIFEST = Path(".codex-plugin/plugin.json")
 KEBAB = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
+VSIX_EXCLUDED = ("plugin.json", ".claude-plugin/**", ".codex-plugin/**", ".agents/**")
+# The fields of the Codex `interface` object, by what each one holds.
+INTERFACE_TEXTS = ("displayName", "shortDescription", "longDescription", "developerName", "category")
+INTERFACE_URLS = ("websiteURL", "privacyPolicyURL", "termsOfServiceURL")
+INTERFACE_ASSETS = ("composerIcon", "logo")
+INTERFACE_LISTS = ("capabilities", "screenshots")
+CAPABILITIES = ("Interactive", "Read", "Write")
 # Every file that carries the plugin version, as a path and the JSON keys leading to it.
 VERSIONED = [
     (Path("plugin.json"), ()),
     (Path(".claude-plugin/plugin.json"), ()),
+    (CODEX_MANIFEST, ()),
     (COPILOT_CATALOG, ("plugins", 0)),
 ]
 
 
 def load(path: Path) -> dict:
-    return json.loads((ROOT / path).read_text())
+    return json.loads((ROOT / path).read_text(encoding="utf-8"))
 
 
 def package_version() -> str:
     return load(Path("package.json"))["version"]
+
+
+def tracked_files() -> set[str]:
+    """The paths Git tracks, relative to the repository root, with forward slashes."""
+    listed = subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT)
+    return set(listed.decode("utf-8").split("\0"))
+
+
+def asset_problem(value: object, tracked: set[str]) -> str | None:
+    """Why `value` is not a `./` path to a tracked file inside the repository, or None."""
+    if not isinstance(value, str) or not value:
+        return "is missing"
+    if PurePosixPath(value).is_absolute() or PureWindowsPath(value).anchor:
+        return f"is not a relative path: {value}"
+    if ".." in PureWindowsPath(value).parts:
+        return f"leaves the repository: {value}"
+    if not value.startswith("./"):
+        return f"does not start with ./: {value}"
+    if value.removeprefix("./") not in tracked:
+        return f"names no tracked file: {value}"
+    return None
+
+
+def codex_manifest_problems(manifest: dict, tracked: set[str]) -> list[str]:
+    """Everything that makes the Codex manifest incomplete or unsafe, one line per problem."""
+    problems = []
+    if manifest.get("name") != PLUGIN:
+        problems.append(f"name is not {PLUGIN}")
+    if "skills" in manifest:
+        problems.append("skills redirects the default skill scan")
+    interface = manifest.get("interface")
+    if not isinstance(interface, dict):
+        return [*problems, "interface is missing"]
+    for field in INTERFACE_TEXTS:
+        value = interface.get(field)
+        if not isinstance(value, str) or not value.strip():
+            problems.append(f"interface.{field} is missing")
+    for field in INTERFACE_URLS:
+        if not str(interface.get(field, "")).startswith("https://"):
+            problems.append(f"interface.{field} is not an https:// address")
+    for field in INTERFACE_LISTS:
+        if not isinstance(interface.get(field), list) or not interface[field]:
+            problems.append(f"interface.{field} is not a non-empty list")
+    capabilities, screenshots = (
+        interface[field] if isinstance(interface.get(field), list) else [] for field in INTERFACE_LISTS
+    )
+    problems.extend(
+        f"interface.capabilities has an unknown value: {value}"
+        for value in capabilities
+        if value not in CAPABILITIES
+    )
+    assets = [(field, interface.get(field)) for field in INTERFACE_ASSETS]
+    assets += [(f"screenshots[{index}]", value) for index, value in enumerate(screenshots)]
+    for field, value in assets:
+        problem = asset_problem(value, tracked)
+        if problem:
+            problems.append(f"interface.{field} {problem}")
+    return problems
+
+
+def unexcluded_manifests(vscodeignore: str) -> list[str]:
+    """The manifest patterns that the text of a `.vscodeignore` does not exclude."""
+    ignored = vscodeignore.split()
+    return [pattern for pattern in VSIX_EXCLUDED if pattern not in ignored]
 
 
 @pytest.mark.parametrize(("path", "keys"), VERSIONED, ids=lambda v: str(v))
@@ -101,19 +181,72 @@ def test_hosts_share_one_names_and_one_skill_tree() -> None:
     assert [(p["name"], p["source"]) for p in copilot["plugins"]] == [(PLUGIN, "./")]
     assert [(p["name"], p["source"]["path"]) for p in codex["plugins"]] == [(PLUGIN, "./")]
     assert (ROOT / "skills" / SKILL / "SKILL.md").is_file()
+    found = [p.relative_to(ROOT) for p in ROOT.rglob("SKILL.md")]
+    # out/ is build output: it holds the export that the security scan reads.
     copies = [
-        p.relative_to(ROOT)
-        for p in ROOT.rglob("SKILL.md")
-        if SKILL in p.parts and "node_modules" not in p.parts and ".venv" not in p.parts
+        p
+        for p in found
+        if SKILL in p.parts and p.parts[0] != "out" and "node_modules" not in p.parts and ".venv" not in p.parts
     ]
     assert copies == [Path("skills") / SKILL / "SKILL.md"], f"duplicate skill copies: {copies}"
-    for manifest in ("plugin.json", ".claude-plugin/plugin.json"):
+    for manifest in (Path("plugin.json"), Path(".claude-plugin/plugin.json"), CODEX_MANIFEST):
         # No manifest redirects the skill location: the default root `skills/` scan applies.
-        assert "skills" not in load(Path(manifest))
+        assert "skills" not in load(manifest)
+
+
+def test_codex_manifest_is_complete_as_shipped() -> None:
+    """The Codex manifest of the repository has every interface field, and its assets exist."""
+    assert codex_manifest_problems(load(CODEX_MANIFEST), tracked_files()) == []
+
+
+@pytest.mark.parametrize("field", [*INTERFACE_TEXTS, *INTERFACE_URLS, *INTERFACE_ASSETS, *INTERFACE_LISTS])
+def test_codex_manifest_with_a_missing_interface_field_is_refused(field: str) -> None:
+    """A copy of the shipped manifest without one interface field is refused, naming the field."""
+    manifest = copy.deepcopy(load(CODEX_MANIFEST))
+    del manifest["interface"][field]
+    problems = codex_manifest_problems(manifest, tracked_files())
+    assert len(problems) == 1 and problems[0].startswith(f"interface.{field} "), problems
+
+
+@pytest.mark.parametrize("field", [*INTERFACE_ASSETS, "screenshots"])
+@pytest.mark.parametrize(
+    ("value", "reason"),
+    [
+        ("/images/logo.png", "is not a relative path"),
+        ("C:/images/logo.png", "is not a relative path"),
+        ("./../images/logo.png", "leaves the repository"),
+        ("../images/logo.png", "leaves the repository"),
+        ("images/logo.png", "does not start with ./"),
+        ("./images/no-such-image.png", "names no tracked file"),
+    ],
+)
+def test_codex_manifest_with_an_unsafe_asset_path_is_refused(field: str, value: str, reason: str) -> None:
+    """A copy of the shipped manifest with one asset path absolute, outside or unknown is refused."""
+    manifest = copy.deepcopy(load(CODEX_MANIFEST))
+    if field == "screenshots":
+        manifest["interface"][field][0] = value
+    else:
+        manifest["interface"][field] = value
+    problems = codex_manifest_problems(manifest, tracked_files())
+    assert len(problems) == 1 and reason in problems[0], problems
+
+
+def test_codex_manifest_with_an_unknown_capability_is_refused() -> None:
+    """A capability outside `Interactive`, `Read` and `Write` is refused."""
+    manifest = copy.deepcopy(load(CODEX_MANIFEST))
+    manifest["interface"]["capabilities"] = ["Read", "Network"]
+    assert codex_manifest_problems(manifest, tracked_files()) == [
+        "interface.capabilities has an unknown value: Network"
+    ]
 
 
 def test_vsix_does_not_ship_the_plugin_manifests() -> None:
     """.vscodeignore keeps the manifests out of the extension package."""
-    ignored = (ROOT / ".vscodeignore").read_text().split()
-    for pattern in ("plugin.json", ".claude-plugin/**", ".agents/**"):
-        assert pattern in ignored, pattern
+    assert unexcluded_manifests((ROOT / ".vscodeignore").read_text()) == []
+
+
+def test_vscodeignore_without_the_codex_pattern_is_refused() -> None:
+    """A copy of `.vscodeignore` that would ship the Codex manifest is refused."""
+    shipped = (ROOT / ".vscodeignore").read_text().splitlines()
+    without = "\n".join(line for line in shipped if line != ".codex-plugin/**")
+    assert unexcluded_manifests(without) == [".codex-plugin/**"]
