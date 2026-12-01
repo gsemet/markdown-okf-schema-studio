@@ -449,7 +449,7 @@ test("an error picture keeps the error state from memory too, until a changed in
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-032#S8
-test("an EBNF rule the engine draws as Syntax error! is a failed render; a drawn picture with those words is not", async () => {
+test("an engine error picture is a failed render, whatever it draws around its message; a drawn picture with those words is not", async () => {
   // Pictures of the real engine (@plantuml/core 1.2026.9), light and dark, kept as it drew them: each
   // source passed, split in lines, to its renderToString with { dark: false } and { dark: true }.
   const fixture = path.resolve(__dirname, "../../../../test/page/modules/plantuml-fixtures/syntax-error-pictures.json");
