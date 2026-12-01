@@ -60,14 +60,15 @@ this repository.
   `.python-version`).
 - Windows: `just check` and `just ci-static` work with Git for Windows' `sh`, `bash` and
   `cygpath` on `PATH`; see "Windows" in CONTRIBUTING.md.
-- `just dev` installs Node.js, JavaScript and Python dependencies, and Playwright Chromium
-  (`just install` also works); JavaScript dependencies alone: `fnm exec -- npm ci`. On Windows it
+- `just dev` installs Node.js, JavaScript and Python dependencies, the security scan environments,
+  and Playwright Chromium (`just install` also works); JavaScript dependencies alone:
+  `fnm exec -- npm ci`. On Windows it
   also runs `git config core.longpaths true` in the repository, so a base checkout or a new
   worktree does not fail with "Filename too long".
 - In a new worktree or a clean checkout, run `just dev` first, before any build, check, test or
   gate; see [local-worktree.guidelines.md](.agents/guidelines/local-worktree.guidelines.md).
 - `just update` upgrades dependencies; `just dev-ci` (`just dev-ci visual`) sets up a CI machine
-  from the lock files.
+  from the lock files; `just dev-ci security` sets up only the security scan environments.
 
 ## Main targets
 
@@ -77,18 +78,22 @@ this repository.
 - Merge commits in the branch (base `origin/main` by default; `ci-static` runs it first): `just check-no-merge-commits [BASE]`
 - Settings schema of `package.json` from the settings registry: `just generate-settings`
 - Python Sphinx source-mapping contract: `just sphinx-check`
+- Security scan of the committed files of `HEAD` (detect-secrets, semgrep, plugin-scanner) and the
+  plugin manifest check, not in `check`: `just security-scan`
 - Feature clip (manual, a real VS Code window, not in `check` or `preflight`; its storyboard parser's tests are, as `just clip-kit-test`): `just clip NAME [STEP]`
 - Mutation campaign on `src/core` (manual, hours, not in `check` or `preflight`): `just mutation-core [SAMPLE]`; see "Mutation testing of src/core" in CONTRIBUTING.md
 - Requirements: `just requirements-lint` (validate), `just requirements-update` (coverage and
   navigation), `just requirements-report` (traceability report in `out/reports/requirements/`)
 - End-to-end tests: `just e2e`; full validation and site generation: `just preflight` (on Windows,
-  the static stage only: CI runs the others)
+  the static and security stages only: CI runs the others)
 - Release notes of the current version, in `docs/releases-notes/`: `just release-notes-check`
 - CI jobs (in parallel in `.github/workflows/ci.yml`, in sequence in `just preflight`):
-  `just ci-static` (on Linux and Windows), `just ci-visual [PART]` (jobs `visual` and `visual-2`),
+  `just ci-static` (on Linux and Windows), `just ci-security` (job `security`, which runs
+  `just security-scan`), `just ci-visual [PART]` (jobs `visual` and `visual-2`),
   `just ci-viewer-graph`, `just ci-integration`,
   `just ci-acceptance [GROUP]` (the acceptance tests of the use cases in real VS Code, one CI shard per
-  e2e group), then `just ci-report` and `just ci-gallery`. A pull request runs only the simulated jobs;
+  e2e group), then `just ci-report` and `just ci-gallery`. A pull request runs only the simulated jobs
+  and `security`;
   the real VS Code jobs (integration, acceptance, stress with `just ci-stress [REPEAT]`) run on every
   push to `main`, and on a branch with `gh workflow run ci.yml --ref <branch> -f heavy=true`
 

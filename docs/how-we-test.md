@@ -37,7 +37,7 @@ One example, from the `trust-security` area:
 ![Test levels by lane: simulated levels on every pull request, real VS Code levels on a push to main and a heavy dispatch, and manual mutation, with the marker arrows from the levels to the StRS and SwRS requirements](../images/how-we-test/test-levels.svg)
 
 - **Every pull request** runs the simulated levels, which open no VS Code window: unit, contract,
-  security, release and tooling tests, and the simulated VS Code host.
+  security, release and tooling tests, and the simulated VS Code host. It also runs the security scan.
 - **Every push to `main` and every heavy dispatch** also run the levels in a real VS Code window:
   integration, acceptance and stress.
 - **Manual**: mutation testing runs only when someone starts it.
@@ -48,7 +48,7 @@ One example, from the `trust-security` area:
 | --- | --- | --- | --- | --- |
 | Unit | `just unit` | `static`, `static-windows`; every pull request | SwRS scenario | `@tests_req <SwRS-ID>#S<n>` |
 | Contract | `just contracts`, `just sphinx-check` | `static`, `static-windows`; every pull request | SwRS scenario (no contract test carries a marker today) | `@tests_req <SwRS-ID>#S<n>` |
-| Security | `just security`, `just audit` | `static`, `static-windows`; every pull request | SwRS scenario; may accept a TRUST-014 path | `@tests_req <SwRS-ID>#S<n>`; `@accepts_req <StRS-ID>#S<n>` allowed for TRUST-014 |
+| Security | `just security`, `just audit`, `just ci-security` | `static`, `static-windows`, `security`; every pull request | SwRS scenario; may accept a TRUST-014 path | `@tests_req <SwRS-ID>#S<n>`; `@accepts_req <StRS-ID>#S<n>` allowed for TRUST-014 |
 | Release and tooling | `just release-tests` | `static`, `static-windows`; every pull request | SwRS scenario; may accept a CORE-007 path | `@tests_req <SwRS-ID>#S<n>`; `@accepts_req <StRS-ID>#S<n>` allowed for CORE-007 |
 | Simulated VS Code host | `just ci-visual`, `just ci-viewer-graph` | `visual`, `visual-2`, `viewer-graph`; every pull request | SwRS scenario; StRS path **tested** | `@tests_req <SwRS-ID>#S<n>`, `@tests_req <StRS-ID>#S<n>` |
 | Real VS Code integration | `just ci-integration` | `integration`; push to `main`, heavy dispatch | SwRS scenario; StRS path **accepted** (suites that walk one) | `@tests_req <SwRS-ID>#S<n>`, `@accepts_req <StRS-ID>#S<n>` |
@@ -100,20 +100,28 @@ command runs the files `test/core/render/*.contract.ts`; no such file exists tod
 
 ### Security tests
 
-The tests of `test/security`, and the online npm audit of the production dependencies. The folder
-`test/release` holds a lockfile audit script, `audit-lockfile.mjs`, that no `just` target,
-`package.json` script or workflow calls.
+The tests of `test/security`, the online npm audit of the production dependencies, and the security
+scan of the committed files. The folder `test/release` holds a lockfile audit script,
+`audit-lockfile.mjs`, that no `just` target, `package.json` script or workflow calls.
 
-- Command: `just security`, after `just compile`; `just audit`.
-- CI job: `static` and `static-windows`, through `just ci-static`, on every pull request.
-  `just check` runs `just security` but not `just audit`.
-- Marker: `@tests_req <SwRS-ID>#S<n>`; a TRUST-014 path may take `@accepts_req <StRS-ID>#S<n>`.
+- Command: `just security`, after `just compile`; `just audit`; `just ci-security`.
+- CI job: `static` and `static-windows`, through `just ci-static`, for the tests and the audit;
+  `security` (Linux), through `just ci-security`, for the scan; all on every pull request.
+  `just check` runs `just security` but neither `just audit` nor the scan.
+- Marker: `@tests_req <SwRS-ID>#S<n>`; a TRUST-014 path may take `@accepts_req <StRS-ID>#S<n>`. The
+  scan has no marker.
+
+The scan, `just security-scan`, reads the tracked files of the checked-out commit with
+detect-secrets, semgrep and plugin-scanner, runs the plugin manifest test of `test/build`, and
+writes its reports to `out/reports/security/`. It fails on a blocking finding that is not allowed,
+and when a tool or the manifest test fails. `just preflight` runs it too.
 
 ### Release and tooling tests
 
 The Python tests of `test/build`: the release, the CI workflows, the run selection, the plugin
-manifests, the visual checks (their two parts and the table bar layout), the unpacking of the built
-VSIX and other repository checks (guideline isolation, main paths, merge commits, changelog).
+manifests, the summary of the security scan, the visual checks (their two parts and the table bar
+layout), the unpacking of the built VSIX and other repository checks (guideline isolation, main
+paths, merge commits, changelog).
 
 - Command: `just release-tests`. `just check` runs it.
 - CI job: `static` and `static-windows`, through `just ci-static`, on every pull request.
@@ -265,7 +273,7 @@ their tests.
 okfreq counts markers. It never reads a test result. The proof that a marked test passes is the
 green CI job that runs it:
 
-- on a pull request: `static`, `static-windows`, `visual`, `visual-2` and `viewer-graph`;
+- on a pull request: `static`, `static-windows`, `security`, `visual`, `visual-2` and `viewer-graph`;
 - on a heavy run: `integration`, `acceptance` and `stress`. A version change is tagged as a release
   only when `checks` and these jobs are green
   ([CI guidelines](../.agents/guidelines/ci.guidelines.md), rule 14).
@@ -282,8 +290,8 @@ These jobs run no test level:
 
 - `release-check`: on a push to `main`, detects a version change;
 - `report`: merges the reports of the stages into the review index;
-- `checks`: the required status, which sums `static`, `static-windows`, `visual`, `visual-2`,
-  `viewer-graph` and `report`;
+- `checks`: the required status, which sums `static`, `static-windows`, `security`, `visual`,
+  `visual-2`, `viewer-graph` and `report`;
 - `gallery`: builds the gallery and the site on a heavy dispatch;
 - `tag-release`: tags the release of a version change;
 - `release`: starts the release workflow for that tag;

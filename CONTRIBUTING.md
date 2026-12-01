@@ -9,9 +9,10 @@ just dev
 ```
 
 This installs Node.js 24 from `.nvmrc`, installs the locked JavaScript dependencies with
-`fnm exec -- npm ci`, synchronizes the Python environment including the `docs` group, and
-downloads Playwright's Chromium runtime for visual tests. `just install` remains a compatible
-entry point for the same setup. Run `just dev` again after dependency changes or `just mr-proper`.
+`fnm exec -- npm ci`, synchronizes the Python environment including the `docs` group, fills the
+two environments of the security scan, and downloads Playwright's Chromium runtime for visual
+tests. `just install` remains a compatible entry point for the same setup. Run `just dev` again
+after dependency changes or `just mr-proper`.
 
 Dependencies are downloaded from the official npm registry (`registry.npmjs.org`) and PyPI
 (`pypi.org`). Node.js releases are installed through `fnm` from the official Node.js distribution.
@@ -25,8 +26,9 @@ libraries, through `just dev-ci visual`, from cached Ubuntu package archives; on
 
 ### Windows
 
-`just check` and `just ci-static` run on Windows; the visual and real VS Code stages run on Linux
-and macOS only, so `just preflight` runs the static stage there and leaves the others to CI. The recipes need a POSIX shell: install Git for Windows and put `sh`, `bash` and
+`just check`, `just ci-static` and `just ci-security` run on Windows; the visual and real VS Code
+stages run on Linux and macOS only, so `just preflight` runs the static and security stages there and
+leaves the others to CI. The recipes need a POSIX shell: install Git for Windows and put `sh`, `bash` and
 `cygpath` on `PATH` (its `usr\bin` folder, or one shim per tool with Scoop), plus `node` (for
 example `fnm default 24` and `fnm env` in your PowerShell profile). The justfile calls `npm.cmd`
 through `fnm` on Windows. `just dev` sets `git config core.longpaths true` in the repository, so
@@ -46,6 +48,22 @@ The Python tools (docs, visual captures, release scripts) require Python 3.11 or
 of Pillow 13; the lockfile selects newer releases for newer interpreters.
 Run `just preflight` after updating.
 CI uses `STUDIO_NPM` to run the Node.js version selected by `actions/setup-node` without `fnm`.
+
+### Security scan environments
+
+The scan tools are two dependency groups of `pyproject.toml`, each installed in an environment of
+its own inside `.venv/`: `security` (detect-secrets, semgrep and pytest) in `.venv/security/`, and
+`plugin-scanner` in `.venv/plugin-scanner/`. The versions of `mcp` and `jsonschema` that
+plugin-scanner pins conflict with those of semgrep, and a conflicting group installed in the main
+`.venv/` would be swapped back out by every `uv run` that syncs it. `[tool.uv] conflicts` declares
+the split, and `just dev` and `just update` fill both environments. When one is missing,
+`just security-scan` names it: run `just dev`.
+
+`just security-scan` reads the tracked files of the checked-out commit, so commit a change before
+scanning it. It writes its reports to `out/reports/security/` and fails on a blocking finding that
+is not allowed. The allowed findings, each audited, are in `.secrets.baseline` (detect-secrets), in
+`nosemgrep` comments that give their reason (semgrep, whose rules are in `.semgrep/`) and in
+`.plugin-scanner-allowed.json` (plugin-scanner).
 
 ### Dependency overrides
 
@@ -259,6 +277,7 @@ Run the package-local checks before opening a pull request:
 ```bash
 just check
 just sphinx-check
+just security-scan
 just e2e
 just site
 just preflight
@@ -289,6 +308,7 @@ permission.
 
 CI runs the same stages as parallel jobs, each calling one target after `just dev-ci`:
 `just ci-static` (`check-no-merge-commits` against the target branch, justfile format, `check`, `audit`, `sphinx-check`),
+`just ci-security` (the job `security`, after `just dev-ci security`: `security-scan`),
 `just ci-visual 1` and `just ci-visual 2` (the jobs `visual` and `visual-2`, one part of the screenshot
 campaign each, in parallel; `just ci-visual` runs both parts one after the other, then merges them),
 `just ci-viewer-graph`, `just ci-integration`, `just ci-acceptance <group>` (the `acceptance` job,
@@ -298,7 +318,8 @@ integration and acceptance outputs into the review index, `out/reports/e2e/e2e-m
 `out/reports/acceptance/acceptance-manifest.json`; it fails when a visual part, a stage manifest, or
 the manifest of an acceptance group, is missing or failed) and `just ci-gallery` (gallery and site
 from the existing outputs, no E2E re-run).
-On a pull request, CI runs only the simulated tests, which make up the required `checks` job:
+On a pull request, CI runs only the simulated tests and the security scan, which make up the
+required `checks` job: `ci-security`,
 `ci-static` (on Linux, and again on Windows in the `static-windows` job), `ci-visual` (in two jobs:
 Playwright/Chromium against a mock host, and in part 1 then the page tests that need Chromium, run
 with `STUDIO_REQUIRE_CHROMIUM=1` so that a Chromium that cannot start fails them; the `static` jobs
@@ -713,9 +734,9 @@ release guideline).
 	just version 1.2.3
 	```
 
-	Both commands update the npm manifest and lockfile, the two plugin manifests
-	(`plugin.json`, `.claude-plugin/plugin.json`) and the plugin entry of the GitHub Copilot
-	catalog (`.github/plugin/marketplace.json`), and create a commit with subject
+	Both commands update the npm manifest and lockfile, the three plugin manifests
+	(`plugin.json`, `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json`) and the plugin entry
+	of the GitHub Copilot catalog (`.github/plugin/marketplace.json`), and create a commit with subject
 	`chore: version X.Y.Z`. Neither creates a local tag.
 	Only these files are committed; unrelated staged work stays staged.
 	Commit or stash existing edits to these version files before running the command.

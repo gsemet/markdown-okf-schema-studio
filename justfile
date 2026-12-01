@@ -27,24 +27,42 @@ _git-long-paths:
 [unix]
 _git-long-paths:
 
-# Set up Node.js, JavaScript and Python dependencies, and Chromium for tests; on Windows, also turn
-# on Git long paths (`core.longpaths`) for the repository.
+# Fill the two environments of the security scan, nested in .venv/, from the lock file: each holds
+# one dependency group alone (their pins conflict, see `[tool.uv] conflicts` in pyproject.toml).
+[private]
+_security-envs:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    root="{{ replace(justfile_directory(), '\', '/') }}"
+    UV_PROJECT_ENVIRONMENT="$root/.venv/security" uv sync --only-group security
+    UV_PROJECT_ENVIRONMENT="$root/.venv/plugin-scanner" uv sync --only-group plugin-scanner
+
+# Set up Node.js, JavaScript and Python dependencies, the security scan environments, and Chromium
+# for tests; on Windows, also turn on Git long paths (`core.longpaths`) for the repository.
 dev: _git-long-paths
     fnm install
     {{ npm }} ci
     uv sync --group docs --group release --group requirements
+    just _security-envs
     uv run --no-sync --group docs playwright install chromium
 
 # Set up a CI machine (CI only: npm ci replaces node_modules) from the lock files; the runner provides Node.js.
 # `just dev-ci visual` also installs what only the visual stage uses: Chromium with its system
-# libraries and fonts, plantuml and graphviz.
+# libraries and fonts, plantuml and graphviz. `just dev-ci security` installs only what the security
+# stage uses: its two environments, no npm dependency.
 dev-ci STAGE="":
     #!/usr/bin/env bash
     set -euo pipefail
     case "{{ STAGE }}" in
         "" | visual) ;;
+        security)
+            just _security-envs
+            uv pip check --python .venv/security
+            uv pip check --python .venv/plugin-scanner
+            exit 0
+            ;;
         *)
-            echo "dev-ci: unknown stage '{{ STAGE }}' (expected nothing or 'visual')" >&2
+            echo "dev-ci: unknown stage '{{ STAGE }}' (expected nothing, 'visual' or 'security')" >&2
             exit 1
             ;;
     esac
@@ -112,6 +130,7 @@ update:
     {{ npm }} install --save-dev @types/node@24 --package-lock-only --ignore-scripts
     {{ npm }} ci
     uv sync --upgrade --group docs --group release --group requirements
+    just _security-envs
     uv run --no-sync --group docs playwright install chromium
 
 update-guidelines:
@@ -212,7 +231,7 @@ requirements-report:
 
 # Test version updates, automatic tagging, and release-note validation in isolation.
 release-tests:
-    uv run --group docs --group release --group requirements pytest test/build/test_release.py test/build/test_select_e2e_run.py test/build/test_guideline_isolation.py test/build/test_workflows.py test/build/test_plugin_manifests.py test/build/test_table_bar_flow.py test/build/test_check_main_paths.py test/build/test_no_merge_commits.py test/build/test_changelog_refs.py test/build/test_unpack_vsix.py test/build/test_visual_parts.py
+    uv run --group docs --group release --group requirements pytest test/build/test_release.py test/build/test_select_e2e_run.py test/build/test_guideline_isolation.py test/build/test_workflows.py test/build/test_plugin_manifests.py test/build/test_security_scan_summary.py test/build/test_table_bar_flow.py test/build/test_check_main_paths.py test/build/test_no_merge_commits.py test/build/test_changelog_refs.py test/build/test_unpack_vsix.py test/build/test_visual_parts.py
 
 # Check that the current version has valid release notes under docs/releases-notes/.
 release-notes-check:
@@ -221,6 +240,60 @@ release-notes-check:
 # Run security tests.
 security:
     {{ npm }} run test:security
+
+# Security scan of the committed files of HEAD (detect-secrets, semgrep, plugin-scanner) and the
+# plugin manifest check: reports under out/reports/security/, one summary line per tool, fails on a
+# blocking finding (scripts/security_scan_summary.py). Needs the environments of `just dev`.
+security-scan:
+    #!/usr/bin/env bash
+    set -uo pipefail
+    root="{{ replace(justfile_directory(), '\', '/') }}"
+    cd "$root" || exit 1
+    # The same text encoding on every system: on Windows the tools would else read and print cp1252.
+    export PYTHONUTF8=1
+    for tool in security/detect-secrets security/semgrep security/pytest plugin-scanner/plugin-scanner; do
+        environment=".venv/${tool%/*}" name="${tool#*/}"
+        if [[ ! -x "$environment/bin/$name" && ! -f "$environment/Scripts/$name.exe" ]]; then
+            echo "security-scan: $name is missing from $environment; run 'just dev'" >&2
+            exit 1
+        fi
+    done
+    rm -rf out/security/tree out/reports/security
+    mkdir -p out/security/tree out/reports/security
+    commit="$(git rev-parse HEAD)" || exit 1
+    # The tools read the tracked files of that commit. With the LFS filter off on every system the
+    # export holds pointer texts and downloads nothing.
+    if ! git -c filter.lfs.smudge= -c filter.lfs.process= -c filter.lfs.required=false archive "$commit" | tar -x -C out/security/tree; then
+        echo "security-scan: the export of $commit failed" >&2
+        exit 1
+    fi
+    # Each tool runs from inside the export, and runs even when an earlier one failed. detect-secrets
+    # rewrites the export's baseline: the committed one is kept first, as the list of allowed findings.
+    (
+        cd out/security/tree &&
+            cp .secrets.baseline "$root/out/reports/security/detect-secrets-allowed.json" &&
+            UV_PROJECT_ENVIRONMENT="$root/.venv/security" uv run --no-sync --project "$root" detect-secrets scan --all-files --no-verify --baseline .secrets.baseline &&
+            cp .secrets.baseline "$root/out/reports/security/detect-secrets.json"
+    )
+    detect_secrets=$?
+    (
+        cd out/security/tree &&
+            SEMGREP_ENABLE_VERSION_CHECK=0 UV_PROJECT_ENVIRONMENT="$root/.venv/security" uv run --no-sync --project "$root" semgrep scan --config .semgrep/ --project-root . --semgrepignore-v2 --no-git-ignore --metrics=off --json-output="$root/out/reports/security/semgrep.json" --sarif-output="$root/out/reports/security/semgrep.sarif"
+    )
+    semgrep=$?
+    plugin_scanner=0
+    for format in json sarif; do
+        (
+            cd out/security/tree &&
+                UV_PROJECT_ENVIRONMENT="$root/.venv/plugin-scanner" uv run --no-sync --project "$root" plugin-scanner scan . --format "$format" --output "$root/out/reports/security/plugin-scanner.$format"
+        ) || plugin_scanner=$?
+    done
+    # The manifest check reads the checkout, as in `just check`.
+    UV_PROJECT_ENVIRONMENT="$root/.venv/security" uv run --no-sync --project "$root" pytest test/build/test_plugin_manifests.py
+    manifest=$?
+    UV_PROJECT_ENVIRONMENT="$root/.venv/security" uv run --no-sync --project "$root" python scripts/security_scan_summary.py \
+        --commit "$commit" --detect-secrets-status "$detect_secrets" --semgrep-status "$semgrep" \
+        --plugin-scanner-status "$plugin_scanner" --manifest-status "$manifest"
 
 # Validate the Sphinx source-mapping contract.
 sphinx-check:
@@ -314,6 +387,17 @@ ci-static:
         echo "ci-static: passed"
     else
         echo "ci-static: FAILED" >&2
+        exit 1
+    fi
+
+# CI job "security": the security scan of the committed files (`security-scan`).
+ci-security:
+    #!/usr/bin/env bash
+    set -uo pipefail
+    if just security-scan; then
+        echo "ci-security: passed"
+    else
+        echo "ci-security: FAILED" >&2
         exit 1
     fi
 
@@ -524,12 +608,13 @@ ci-gallery:
     fi
 
 # Run formatting and all preflight validation stages (the ci-* targets in sequence).
-# On Windows only the static stage runs: the other stages need Linux or macOS and run in CI.
+# On Windows only the static and security stages run: the other stages need Linux or macOS and run in CI.
 preflight: clean format
     #!/usr/bin/env bash
     set +e
     failures=0
     just ci-static || failures=$((failures + 1))
+    just ci-security || failures=$((failures + 1))
     if [[ "{{ os() }}" == "windows" ]]; then
         echo "preflight: visual, viewer-graph, integration, acceptance, report and gallery stages skipped on Windows; CI runs them"
         exit "$failures"
