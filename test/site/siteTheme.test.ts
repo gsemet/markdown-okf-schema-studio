@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 
 import { PAGE_CHROME_CSS } from "../../src/core/preview/styles/pageChromeStyles";
-import { pageDocument } from "./buildSite";
+import { markTables, pageDocument } from "./buildSite";
 import { categoryCardBody, levelCardBody } from "./requirementsViewer/cards";
 import { viewerDocument } from "./requirementsViewer/shell";
 import { cardDocument, simpleCard } from "./socialCard";
@@ -83,8 +83,41 @@ test("the stylesheet keeps wide content and the breadcrumb inside the page", () 
   // @tests_req SwRS-MDOKFSTUDIO-CORE-086#S2
   assert.ok(/pre\{max-width:100%;overflow-x:auto;/u.test(SITE_CSS));
   assert.ok(SITE_CSS.includes("code{overflow-wrap:anywhere;") && SITE_CSS.includes("pre code{overflow-wrap:normal;"));
-  assert.ok(SITE_CSS.includes("table{display:block;max-width:100%;overflow-x:auto}"));
+  assert.ok(SITE_CSS.includes(".table-scroll{max-width:100%;overflow-x:auto}"), "a wide table scrolls in its own box, not the page");
   const viewer = readFileSync(join(__dirname, "../../../test/site/requirementsViewer/viewer.css"), "utf8");
   assert.ok(viewer.includes(".crumbs{order:5;flex:1 1 100%;min-width:0;display:flex;flex-wrap:wrap;"));
   assert.ok(!/\.crumbs\{[^}]*(overflow-x|nowrap)/u.test(viewer));
+});
+
+const TABLE_OF = (firstCells: readonly string[], header = "<th>Role</th><th>Does</th>") =>
+  `<table><thead><tr>${header}</tr></thead><tbody>${firstCells.map((cell) => `<tr><td>${cell}</td><td>x</td></tr>`).join("")}</tbody></table>`;
+
+test("tables span their column, with left headers, and only short first-column labels do not wrap", () => {
+  // @tests_req SwRS-MDOKFSTUDIO-CORE-086#S5
+  assert.ok(!SITE_CSS.includes("table{display:block"), "a table is a real table");
+  assert.ok(SITE_CSS.includes("table{width:100%;border-collapse:collapse}"));
+  assert.ok(SITE_CSS.includes("th{text-align:left}"));
+  assert.ok(SITE_CSS.includes("th,td{padding:.3rem .75rem .3rem 0;vertical-align:top}"));
+  assert.ok(SITE_CSS.includes(".table-scroll{max-width:100%;overflow-x:auto}"));
+  const nowrap = [...SITE_CSS.matchAll(/^([^{}]+)\{[^}]*white-space:nowrap[^}]*\}/gmu)].map((match) => match[1]);
+  assert.deepEqual(nowrap, ["table.short-labels td:first-child,table.short-labels th:first-child"], "the no-wrap rule targets short-label tables only");
+
+  const wrapped = (html: string) => (html.match(/<div class="table-scroll"><table/gu) ?? []).length;
+  const short = markTables(TABLE_OF(["Chief of Staff", "<code>just check</code>", "<em>1.</em> <a href=\"#x\">Pick and grill</a>"]));
+  assert.equal(wrapped(short), 1, "a table is wrapped once");
+  assert.ok(short.includes('<table class="short-labels">'), "short text labels, inline code and links included, mark the table");
+
+  const long = markTables(TABLE_OF(["Chief of Staff", "x".repeat(31)]));
+  assert.equal(wrapped(long), 1);
+  assert.ok(!long.includes("short-labels"), "a first-column cell of 31 characters leaves the table wrapping");
+  assert.ok(markTables(TABLE_OF(["x".repeat(30)])).includes("short-labels"), "30 characters still count as short");
+
+  const picture = markTables(TABLE_OF(["Chief of Staff", '<img src="a.png" alt="a">']));
+  assert.equal(wrapped(picture), 1);
+  assert.ok(!picture.includes("short-labels"), "a first-column cell holding an image leaves the table wrapping");
+
+  assert.ok(markTables(TABLE_OF(["Row"], "<th>A very long header of the first column of this table</th><th>B</th>")).includes("short-labels"), "the header cell does not count");
+  assert.equal(markTables(short), short, "a table already in its scroll box is not wrapped again");
+  assert.equal(wrapped(markTables(`<p>a</p>${TABLE_OF(["a"])}<p>b</p>${TABLE_OF(["b"])}`)), 2, "each table has its own box");
+  assert.equal(markTables("<p>No table here</p>"), "<p>No table here</p>");
 });

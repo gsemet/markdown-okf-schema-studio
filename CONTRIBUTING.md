@@ -140,7 +140,7 @@ Tests mirror this tree under `test/` (`test/core/render/` tests `src/core/render
   (the check says so). Never add a file to the baseline. See "Marker placement" in
   `requirements/guidelines/project.guidelines.md`.
 - Benches: which marker a test carries depends on where it runs, a convention of the Studio (okfreq
-  only counts markers by verb). `@tests_req <StRS-ID>#S<n>` is a path walked on the simulated bench,
+  only counts markers by verb). `@tests_req <StRS-ID>#S<n>` is a path walked on the simulated VS Code host,
   run on every pull request; `@accepts_req <StRS-ID>#S<n>` is a path walked end to end in real
   VS Code under `test/integration/`, run on pushes to `main`. The only exceptions are the StRS of the
   release (CORE-007), the site (CORE-008) and the built VSIX (TRUST-014), whose `@accepts_req` sits on the

@@ -37,24 +37,24 @@ One example, from the `trust-security` area:
 ![Test levels by lane: simulated levels on every pull request, real VS Code levels on a push to main and a heavy dispatch, and manual mutation, with the marker arrows from the levels to the StRS and SwRS requirements](../images/how-we-test/test-levels.svg)
 
 - **Every pull request** runs the simulated levels, which open no VS Code window: unit, contract,
-  security, release and tooling tests, and the simulated bench.
+  security, release and tooling tests, and the simulated VS Code host.
 - **Every push to `main` and every heavy dispatch** also run the levels in a real VS Code window:
   integration, acceptance and stress.
 - **Manual**: mutation testing runs only when someone starts it.
 
 ## Which test proves which requirement
 
-| Test level | Where | Command | CI job, when | Proves | Marker |
-| --- | --- | --- | --- | --- | --- |
-| Unit | `test/build`, `test/core`, `test/host`, `test/host-memory`, `test/host-vscode`, `test/node-services`, `test/page`, `test/session`, `test/site` | `just unit` | `static`, `static-windows`; every pull request | SwRS scenario | `@tests_req <SwRS-ID>#S<n>` |
-| Contract | `sphinx/tests`, `test/core/render/*.contract.ts` (no such file today) | `just contracts`, `just sphinx-check` | `static`, `static-windows`; every pull request | SwRS scenario (no contract test carries a marker today) | `@tests_req <SwRS-ID>#S<n>` |
-| Security | `test/security` | `just security`, `just audit` | `static`, `static-windows`; every pull request | SwRS scenario; may accept a TRUST-014 path | `@tests_req <SwRS-ID>#S<n>`; `@accepts_req <StRS-ID>#S<n>` allowed for TRUST-014 |
-| Release and tooling | `test/build/*.py` | `just release-tests` | `static`, `static-windows`; every pull request | SwRS scenario; may accept a CORE-007 path | `@tests_req <SwRS-ID>#S<n>`; `@accepts_req <StRS-ID>#S<n>` allowed for CORE-007 |
-| Simulated bench | `test/visual`, `test/page/tableBreakout.test.ts`, `test/page/codeBlockBreakout.test.ts`, `test/site/requirementsViewer/*.browser.test.ts`, `test/site/galleryLinks.browser.test.ts`, `test/site/videoGallery.browser.test.ts` | `just ci-visual`, `just ci-viewer-graph` | `visual`, `visual-2`, `viewer-graph`; every pull request | SwRS scenario; StRS path **tested** | `@tests_req <SwRS-ID>#S<n>`, `@tests_req <StRS-ID>#S<n>` |
-| Real VS Code integration | `test/integration` | `just ci-integration` | `integration`; push to `main`, heavy dispatch | SwRS scenario; StRS path **accepted** (suites that walk one) | `@tests_req <SwRS-ID>#S<n>`, `@accepts_req <StRS-ID>#S<n>` |
-| Acceptance | `test/integration/acceptance` | `just ci-acceptance [GROUP]` | `acceptance` (one shard per group with a file); push to `main`, heavy dispatch | StRS path **accepted** | `@accepts_req <StRS-ID>#S<n>` |
-| Stress | `test/shared/stressPlan.ts` | `just ci-stress [REPEAT]` | `stress`; push to `main`, heavy dispatch | that a passing test passes every time | none |
-| Mutation | `src/core` against `test/core` | `just mutation-core [SAMPLE]` | none; manual | strength of the SwRS tests (score per SwRS) | none |
+| Test level | Command | CI job, when | Proves | Marker |
+| --- | --- | --- | --- | --- |
+| Unit | `just unit` | `static`, `static-windows`; every pull request | SwRS scenario | `@tests_req <SwRS-ID>#S<n>` |
+| Contract | `just contracts`, `just sphinx-check` | `static`, `static-windows`; every pull request | SwRS scenario (no contract test carries a marker today) | `@tests_req <SwRS-ID>#S<n>` |
+| Security | `just security`, `just audit` | `static`, `static-windows`; every pull request | SwRS scenario; may accept a TRUST-014 path | `@tests_req <SwRS-ID>#S<n>`; `@accepts_req <StRS-ID>#S<n>` allowed for TRUST-014 |
+| Release and tooling | `just release-tests` | `static`, `static-windows`; every pull request | SwRS scenario; may accept a CORE-007 path | `@tests_req <SwRS-ID>#S<n>`; `@accepts_req <StRS-ID>#S<n>` allowed for CORE-007 |
+| Simulated VS Code host | `just ci-visual`, `just ci-viewer-graph` | `visual`, `visual-2`, `viewer-graph`; every pull request | SwRS scenario; StRS path **tested** | `@tests_req <SwRS-ID>#S<n>`, `@tests_req <StRS-ID>#S<n>` |
+| Real VS Code integration | `just ci-integration` | `integration`; push to `main`, heavy dispatch | SwRS scenario; StRS path **accepted** (suites that walk one) | `@tests_req <SwRS-ID>#S<n>`, `@accepts_req <StRS-ID>#S<n>` |
+| Acceptance | `just ci-acceptance [GROUP]` | `acceptance` (one shard per group with a file); push to `main`, heavy dispatch | StRS path **accepted** | `@accepts_req <StRS-ID>#S<n>` |
+| Stress | `just ci-stress [REPEAT]` | `stress`; push to `main`, heavy dispatch | that a passing test passes every time | none |
+| Mutation | `just mutation-core [SAMPLE]` | none; manual | strength of the SwRS tests (score per SwRS) | none |
 
 The jobs of every pull request also run on a push to `main` and on a manual dispatch.
 
@@ -119,13 +119,16 @@ VSIX and other repository checks (guideline isolation, main paths, merge commits
 - CI job: `static` and `static-windows`, through `just ci-static`, on every pull request.
 - Marker: `@tests_req <SwRS-ID>#S<n>`; a CORE-007 path may take `@accepts_req <StRS-ID>#S<n>`.
 
-### Simulated bench
+### Simulated VS Code host
 
 No VS Code window opens. `test/visual` drives the preview page with Playwright Chromium against a
 mock host, and its screenshots feed the gallery. Some tests of `test/page` measure the real page in
-Chromium: the table and code block breakout widths, the aligned-float layout, the style cost of one
-comment and the selected text of a scroll. The use case map tests of `test/site/requirementsViewer` and
-the gallery link and video gallery tests of `test/site` also run in Chromium.
+Chromium: the table and code block breakout widths (`test/page/tableBreakout.test.ts` and
+`test/page/codeBlockBreakout.test.ts`), the aligned-float layout, the style cost of one comment and
+the selected text of a scroll. The `*.browser.test.ts` files of `test/site/requirementsViewer` (the
+use case map and the identifier layout) and of `test/site` (the gallery links, the video gallery and
+`test/site/siteLayout.browser.test.ts`, which measures the tables and the Tested by lists of the
+built pages) also run in Chromium.
 
 - Command: `just ci-visual` (visual scenarios and those page tests); `just ci-viewer-graph` (use case
   map, gallery link and video gallery tests). The visual scenarios come in two parts:
@@ -270,7 +273,7 @@ green CI job that runs it:
 A green job does not prove that every marked test ran:
 
 - `static` and `static-windows` have no Chromium, so they skip the unit tests that need it. `visual`,
-  `visual-2` and `viewer-graph` run only the Chromium tests of the simulated bench. A marker on
+  `visual-2` and `viewer-graph` run only the Chromium tests of the simulated VS Code host. A marker on
   another Chromium test counts, but no CI job runs that test.
 - The `visual` job runs on Linux. There the table width checks only report their differences from
   the Windows reference; they assert the widths on Windows.

@@ -38,6 +38,7 @@ tested_in_files:
 - test/site/requirementsViewer/bundle.test.ts
 - test/site/requirementsViewer/model.test.ts
 - test/site/requirementsViewer/pages.test.ts
+- test/site/siteLayout.browser.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -76,11 +77,12 @@ When a maintainer builds the Pages site, the viewer SHALL write one page per act
 - GIVEN a behaviour that declares scenarios S1 and S2, and a trace that names a test file for S1 only
 - WHEN the site is built
 - THEN the behaviour page lists the test files under S1, and S2 is marked "missing"; with no trace file, no
-  scenario is marked "missing" and no test is listed per scenario
+  scenario is marked "missing" and no test is listed per scenario; the Tested by list keeps the side margin of
+  the GIVEN, WHEN and THEN columns inside the card
 
 ### Verification notes
 
-- Method: Unit tests "behaviour page: files at the commit, kinds, retired rows" and "a full ID is the text of every link to a requirement" in test/site/requirementsViewer/pages.test.ts and "the model reads scenarios, files and known issues" in model.test.ts. Table and mixed scenarios: "the model reads table scenarios, notes and mixed scenarios in source order" in model.test.ts and "a table scenario shows its table and a mixed scenario shows steps, note and table in order" in pages.test.ts. The guard "no scenario card of the requirements bundle is empty" in bundle.test.ts renders every scenario of the real requirements bundle. Tests per scenario (S5): "a behaviour page lists the tests of each scenario and marks the untested one missing" in pages.test.ts.
+- Method: Unit tests "behaviour page: files at the commit, kinds, retired rows" and "a full ID is the text of every link to a requirement" in test/site/requirementsViewer/pages.test.ts and "the model reads scenarios, files and known issues" in model.test.ts. Table and mixed scenarios: "the model reads table scenarios, notes and mixed scenarios in source order" in model.test.ts and "a table scenario shows its table and a mixed scenario shows steps, note and table in order" in pages.test.ts. The guard "no scenario card of the requirements bundle is empty" in bundle.test.ts renders every scenario of the real requirements bundle. Tests per scenario (S5): "a behaviour page lists the tests of each scenario and marks the untested one missing" in pages.test.ts, and the margin of the Tested by list in a real browser in test/site/siteLayout.browser.test.ts.
 - Criteria: The links, the kinds and the scenarios match the fixture; no card of the bundle is empty;
   the tests under each scenario and the "missing" mark match the trace fixture.
 

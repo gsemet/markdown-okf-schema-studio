@@ -65,7 +65,11 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--sans)}
 a{color:var(--link)}
 code,pre{font-family:var(--mono)}
 pre{max-width:100%;overflow-x:auto;padding:1rem;border:1px solid var(--line);border-radius:8px;background:var(--code-bg)}
-table{display:block;max-width:100%;overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th{text-align:left}
+th,td{padding:.3rem .75rem .3rem 0;vertical-align:top}
+.table-scroll{max-width:100%;overflow-x:auto}
+table.short-labels td:first-child,table.short-labels th:first-child{white-space:nowrap}
 code{overflow-wrap:anywhere;padding:.12rem .28rem;border-radius:4px;background:var(--code-bg)}
 pre code{overflow-wrap:normal;padding:0;background:transparent}
 blockquote{margin-left:0;padding:.6rem 1rem;border-left:4px solid var(--faint);background:var(--quote-bg)}

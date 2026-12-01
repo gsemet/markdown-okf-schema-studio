@@ -2,6 +2,16 @@
 
 ## 2026-12-01
 
+### Site tables, release steps, the simulated VS Code host and where each marker sits (CR-531)
+
+Reason: CR-531 "site", the six site retouches: tables span their column with left headers, How we ship shows the steps of a release, How we test calls its simulated level the simulated VS Code host, and the Requirements home shows where `@tests_req` and `@accepts_req` sit. All three requirements are `proposed`; no approved requirement is touched and no StRS changes.
+
+- Changed: the Requirements home draws where each marker sits (`@implements_req` in the code, `@tests_req` with a SwRS scenario in a test of any level, `@tests_req` with a StRS path on the simulated VS Code host, `@accepts_req` with a StRS path in real VS Code), with a new scenario S7, and its figures hold ten cards, none counting the known issues (SwRS-MDOKFSTUDIO-CORE-069: statement, S5, new S7).
+- Changed: the Tested by list of a scenario card keeps the side margin of the GIVEN, WHEN and THEN columns (SwRS-MDOKFSTUDIO-CORE-082: S5).
+- Changed: every table of the site spans the width of its column with its headers aligned left and scrolls in its own box when it is wider (SwRS-MDOKFSTUDIO-CORE-086: statement, new S5).
+- Changed (wording only): the level "simulated bench" is renamed "simulated VS Code host" in `requirements/guidelines/project.guidelines.md`, with no change of rule.
+- Verification: the new tests named in the verification notes of the three requirements fail on the sources before the change and pass after it.
+
 ### The host serves the includes of a diagram from the base its render wrote (CR-526)
 
 Reason: CR-526, issue 557, a bug: the gate of an include request refused the include bases SwRS-MDOKFSTUDIO-DIAG-068 S8 writes, so a `!include` of a `{uml}` file diagram or of a diagram in an included document showed `could not be read`. Both requirements are `proposed`; no approved requirement changes.

@@ -2,7 +2,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { pathToFileURL } from "node:url";
 
-import { parseFragment, serialize } from "parse5";
+import { defaultTreeAdapter, html as parse5Html, parseFragment, serialize } from "parse5";
 
 import { renderMyst } from "../../src/core/render/mystRenderer";
 import { E2E_SCREENSHOT_ROOT, EXTENSION_ROOT, REPORTS_ROOT } from "../reportPaths";
@@ -22,9 +22,12 @@ interface HtmlAttribute {
 }
 
 interface HtmlNode {
+  nodeName?: string;
   tagName?: string;
+  value?: string;
   attrs?: HtmlAttribute[];
   childNodes?: HtmlNode[];
+  parentNode?: HtmlNode | null;
 }
 
 const siteRoot = path.join(EXTENSION_ROOT, "out", "site");
@@ -42,6 +45,70 @@ function rewriteRenderedLinks(html: string, sourcePage: string, outputPage: stri
       if (current) current.value = rewriteLinkTarget(current.value, sourcePage, outputPage, renderedPages);
     }
     for (const child of node.childNodes ?? []) visit(child);
+  };
+  visit(fragment as unknown as HtmlNode);
+  return serialize(fragment);
+}
+
+/** The longest first-column label (trimmed text) of a table that does not wrap, in characters. */
+const SHORT_LABEL_LIMIT = 30;
+/** Elements that make a first-column cell more than text: a picture, a block or a table. */
+const NOT_TEXT = new Set(["img", "picture", "svg", "video", "audio", "iframe", "object", "canvas", "pre", "table", "ul", "ol", "dl", "blockquote"]);
+
+function elementsNamed(node: HtmlNode, name: string): HtmlNode[] {
+  return (node.childNodes ?? []).filter((child) => child.tagName === name);
+}
+
+function descendantText(node: HtmlNode): string {
+  if (node.nodeName === "#text") return node.value ?? "";
+  return (node.childNodes ?? []).map(descendantText).join("");
+}
+
+function isTextOnly(node: HtmlNode): boolean {
+  return (node.childNodes ?? []).every((child) => !(child.tagName && NOT_TEXT.has(child.tagName)) && isTextOnly(child));
+}
+
+/** The first cell of each body row: the `<tbody>` rows, or the rows after the header row of a table with no `<tbody>`. */
+function firstColumnBodyCells(table: HtmlNode): HtmlNode[] {
+  const bodyRows = elementsNamed(table, "tbody").flatMap((body) => elementsNamed(body, "tr"));
+  const directRows = elementsNamed(table, "tr");
+  const rows = bodyRows.length > 0 ? bodyRows : directRows.slice(1);
+  return rows.map((row) => (row.childNodes ?? []).find((cell) => cell.tagName === "td" || cell.tagName === "th")).filter((cell): cell is HtmlNode => cell !== undefined);
+}
+
+function hasShortLabels(table: HtmlNode): boolean {
+  return firstColumnBodyCells(table).every((cell) => isTextOnly(cell) && descendantText(cell).trim().length <= SHORT_LABEL_LIMIT);
+}
+
+function isTableScroll(node: HtmlNode | null | undefined): boolean {
+  return node?.tagName === "div" && (attribute(node, "class")?.value.split(/\s+/u) ?? []).includes("table-scroll");
+}
+
+/**
+ * The table pass of a rendered page: wraps each `<table>` once in `<div class="table-scroll">`, the
+ * box in which a table wider than the column scrolls, and gives a table the class `short-labels`
+ * when every first-column body cell is text of at most 30 characters, so that its labels do not wrap.
+ * @implements_req SwRS-MDOKFSTUDIO-CORE-086
+ */
+export function markTables(html: string): string {
+  const fragment = parseFragment(html);
+  const visit = (node: HtmlNode): void => {
+    for (const child of [...(node.childNodes ?? [])]) {
+      visit(child);
+      if (child.tagName !== "table") continue;
+      const current = attribute(child, "class");
+      if (hasShortLabels(child) && !(current?.value.split(/\s+/u) ?? []).includes("short-labels")) {
+        if (current) current.value = `${current.value} short-labels`.trim();
+        else (child.attrs ??= []).push({ name: "class", value: "short-labels" });
+      }
+      if (isTableScroll(node)) continue;
+      const wrapper = defaultTreeAdapter.createElement("div", parse5Html.NS.HTML, [{ name: "class", value: "table-scroll" }]) as unknown as HtmlNode;
+      const siblings = node.childNodes ?? [];
+      siblings[siblings.indexOf(child)] = wrapper;
+      wrapper.parentNode = node;
+      wrapper.childNodes = [child];
+      child.parentNode = wrapper;
+    }
   };
   visit(fragment as unknown as HtmlNode);
   return serialize(fragment);
@@ -132,17 +199,26 @@ ${siteHeader(currentPage)}
 `;
 }
 
-async function renderMarkdown(sourcePath: string, outputPath: string): Promise<void> {
-  const source = fs.readFileSync(sourcePath, "utf8");
+/**
+ * The body of a page written from Markdown: MyST renders it, a rendering error stops the build, the
+ * clips become videos, the links point at the site's pages and the tables get their scroll box.
+ * The build and the layout test share this one pipeline.
+ */
+export async function renderMarkdownBody(source: string, relativeSource: string, relativeOutput: string): Promise<string> {
   const result = await renderMyst(source);
   const errors = result.diagnostics.filter((diagnostic) => diagnostic.severity === "error");
   if (errors.length > 0) {
-    throw new Error(`MyST rendering failed for ${sourcePath}: ${errors.map((error) => error.message).join("; ")}`);
+    throw new Error(`MyST rendering failed for ${relativeSource}: ${errors.map((error) => error.message).join("; ")}`);
   }
+  const withClips = clipVideos(result.html, relativeSource, (repoPath) => fs.existsSync(path.join(EXTENSION_ROOT, repoPath)));
+  return markTables(rewriteRenderedLinks(withClips, relativeSource, relativeOutput));
+}
+
+async function renderMarkdown(sourcePath: string, outputPath: string): Promise<void> {
+  const source = fs.readFileSync(sourcePath, "utf8");
   const relativeSource = path.relative(EXTENSION_ROOT, sourcePath).split(path.sep).join("/");
   const relativeOutput = path.relative(siteRoot, outputPath).split(path.sep).join("/");
-  const withClips = clipVideos(result.html, relativeSource, (repoPath) => fs.existsSync(path.join(EXTENSION_ROOT, repoPath)));
-  const body = rewriteRenderedLinks(withClips, relativeSource, relativeOutput);
+  const body = await renderMarkdownBody(source, relativeSource, relativeOutput);
   fs.mkdirSync(path.dirname(outputPath), { recursive: true });
   fs.writeFileSync(outputPath, pageDocument(path.basename(outputPath, ".html"), relativeOutput, body, simpleCardFor(relativeSource)?.card));
 }
@@ -164,8 +240,8 @@ export const SIMPLE_CARDS: Record<string, SimpleCardEntry> = {
     "Markdown OKF-Schema Studio", "A visual Markdown editor for VS Code: read a clean rendered page and click any block to edit its source. CommonMark, GitHub Flavored Markdown, MyST, OKF and OKF-Schema."),
   "CONTRIBUTING.md": simpleEntry("contributing.html", "contributing", "Contributing", "Build, test and change Studio", "Setup, checks and the rules every change follows",
     "Contributing: Markdown OKF-Schema Studio", "How to set up, build, test and change Markdown OKF-Schema Studio."),
-  "docs/how-we-ship.md": simpleEntry("docs/how-we-ship.html", "how-we-ship", "How we ship", "One owner, a team of AI agents", "The workflow, followed through one real release",
-    "How we ship: Markdown OKF-Schema Studio", "How one owner and a team of AI agents in Claude Code ship Markdown OKF-Schema Studio, followed through one real release."),
+  "docs/how-we-ship.md": simpleEntry("docs/how-we-ship.html", "how-we-ship", "How we ship", "One owner, a team of AI agents", "The workflow, from idea to Marketplace",
+    "How we ship: Markdown OKF-Schema Studio", "How one owner and a team of AI agents in Claude Code ship Markdown OKF-Schema Studio, from idea to Marketplace."),
   "docs/how-we-test.md": simpleEntry("docs/how-we-test.html", "how-we-test", "How we test", "From a use case to its proof", "Every test level and the requirement it proves",
     "How we test: Markdown OKF-Schema Studio", "How Markdown OKF-Schema Studio is tested, from unit tests to acceptance tests in a real VS Code window, and how each test is tied to a requirement."),
 };

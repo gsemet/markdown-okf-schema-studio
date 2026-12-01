@@ -10,7 +10,7 @@ import { parse } from "yaml";
 
 import { EXTENSION_ROOT } from "../reportPaths";
 import { GROUPS } from "../shared/e2eGroups";
-import { isAbsoluteUrl } from "./siteLinks";
+import { brokenLinks } from "./pageLinks";
 
 const PAGE_FOLDER = path.join(EXTENSION_ROOT, "docs");
 const DIAGRAM = "../images/how-we-test/test-levels.svg";
@@ -42,17 +42,6 @@ function codeSpans(page: string): string[] {
 function missingCommands(page: string, commands: readonly string[]): string[] {
   const spans = codeSpans(page);
   return commands.filter((command) => !spans.some((span) => span === command || span.startsWith(`${command} `)));
-}
-
-function brokenLinks(page: string, folder: string): string[] {
-  const broken: string[] = [];
-  for (const match of page.matchAll(/\]\(\s*<?([^()\s<>]+)>?(?:\s+"[^"]*")?\s*\)/gu)) {
-    const target = match[1];
-    if (isAbsoluteUrl(target)) continue;
-    const file = target.replace(/[?#].*$/u, "");
-    if (file && !fs.existsSync(path.resolve(folder, file))) broken.push(`line ${page.slice(0, match.index).split("\n").length}: ${target}`);
-  }
-  return broken;
 }
 
 function modeProblems(page: string, mode: string): string[] {
@@ -156,4 +145,24 @@ test("the diagram of How we test has a title, a description and an alternative t
   const alts = [...shippedPage().matchAll(/!\[([^\]]*)\]\(([^)\s]+)\)/gu)].filter((match) => match[2] === DIAGRAM).map((match) => match[1].trim());
   assert.equal(alts.length, 1, `the page shows ${DIAGRAM} once`);
   assert.notEqual(alts[0], "");
+});
+
+/** The level's former name, in two parts so that no file of the repository spells it out (a grep for it stays empty). */
+const FORMER_NAME = new RegExp(`${"simulated"} ${"bench"}`, "iu");
+
+test("How we test has no Where column and names the simulated VS Code host", () => {
+  const page = shippedPage();
+  const lines = page.split("\n");
+  assert.equal(lines.find((line) => line.startsWith("| Test level")), "| Test level | Command | CI job, when | Proves | Marker |");
+  assert.ok(lines.some((line) => line.startsWith("| Simulated VS Code host |")), "the table has a row for the level");
+  assert.ok(lines.includes("### Simulated VS Code host"), "the level has a section");
+  assert.ok(!FORMER_NAME.test(page), "the page no longer calls the level a bench");
+  const section = page.slice(page.indexOf("### Simulated VS Code host"), page.indexOf("### Real VS Code integration"));
+  const spans = codeSpans(section);
+  for (const file of ["test/page/tableBreakout.test.ts", "test/page/codeBlockBreakout.test.ts", "test/site/siteLayout.browser.test.ts"]) {
+    assert.ok(spans.includes(file), `the section names ${file}`);
+  }
+  assert.ok(spans.some((span) => span.includes(".browser.test.ts")), "the section names the browser test files");
+  const svg = read("images", "how-we-test", "test-levels.svg");
+  assert.ok(svg.includes("Simulated VS Code host") && !FORMER_NAME.test(svg), "the figure names the level the same way");
 });

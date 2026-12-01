@@ -189,6 +189,7 @@ pre{overflow-x:auto;background:var(--paper);border:1px solid var(--line);border-
 pre code{font:inherit}
 .req-diagram svg{display:block;width:100%;height:auto;max-width:960px;margin:12px 0}
 .req-diagram .box{fill:var(--paper);stroke:var(--faint);stroke-width:2}
+.req-diagram .box-marker{stroke:var(--p1)}
 .req-diagram .box-cross{fill:none;stroke:var(--soft);stroke-width:2;stroke-dasharray:6 5}
 .req-diagram .name{font:600 17px var(--sans);fill:var(--ink)}
 .req-diagram .mono{font:12px var(--mono);fill:var(--p1)}
@@ -239,4 +240,4 @@ h3{font:600 16px var(--sans);margin:26px 0 8px}
 .path-row h3{font-size:14px;margin:4px 0}
 .tag.waived{border-color:var(--ink);color:var(--ink)}
 .tag.missing{border-color:#b91c1c;color:#b91c1c}
-.scn-tests{margin-top:10px}.scn-tests b{font-size:13px}
+.scn-tests{margin-top:10px;padding:0 14px 10px}.scn-tests b{font-size:13px}
