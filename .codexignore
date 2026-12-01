@@ -1,0 +1,19 @@
+# Files a Codex plugin install leaves out: dependencies, build output, local state and secrets.
+node_modules/
+out/
+output/
+.venv/
+.cache/
+.artifacts/
+.pytest_cache/
+__pycache__/
+.vscode-test/
+.stryker-tmp/
+.playwright-*/
+.agents/changes/
+*.vsix
+.npmrc
+.env
+.env.*
+*.pem
+*.key
