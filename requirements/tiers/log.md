@@ -2,6 +2,13 @@
 
 ## 2026-12-01
 
+### okf-schema 0.19.0 for the requirement checks (CR-533)
+
+Reason: CR-533, the owner asked for the latest okf-schema release at the start of batch-11. No requirement changes.
+
+- Bumped okf-schema to 0.19.0 (`pyproject.toml` `>=0.19.0`, `uv.lock` 0.19.0). No requirement, schema or `config.yml` change; the packaged okfreq skills and `okfreq init` output are unchanged, so `.agents/skills/okfreq*` and `requirements/guidelines/requirements.guidelines.md` are not refreshed.
+- 0.19.0 also checks the links of `index.md` and `log.md` (W2): 9 new warnings, all link examples in inline code (`log.md`; the `palette-slash/index.md` summaries of PALETTE-004, -092, -203, -264), like the existing W2 on SwRS bodies. No target runs `--strict`; nothing fails.
+
 ### Site tables, release steps, the simulated VS Code host and where each marker sits (CR-531)
 
 Reason: CR-531 "site", the six site retouches: tables span their column with left headers, How we ship shows the steps of a release, How we test calls its simulated level the simulated VS Code host, and the Requirements home shows where `@tests_req` and `@accepts_req` sit. All three requirements are `proposed`; no approved requirement is touched and no StRS changes.

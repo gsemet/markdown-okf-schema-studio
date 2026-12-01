@@ -464,7 +464,7 @@ docs = [
     { name = "sphinx", specifier = ">=8.1.3" },
 ]
 release = [{ name = "commitizen", specifier = ">=4.19.3" }]
-requirements = [{ name = "okf-schema", specifier = ">=0.18.1" }]
+requirements = [{ name = "okf-schema", specifier = ">=0.19.0" }]
 
 [[package]]
 name = "markupsafe"
@@ -636,7 +636,7 @@ wheels = [
 
 [[package]]
 name = "okf-schema"
-version = "0.18.1"
+version = "0.19.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "click" },
@@ -644,9 +644,9 @@ dependencies = [
     { name = "pyjson5" },
     { name = "ruamel-yaml" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/e6/77/ad129471925ac712f35813425e48ee6e6a840f227355200c466a64f1b15b/okf_schema-0.18.1.tar.gz", hash = "sha256:57b4a3adeabf00267fa9c18c69b3a72d5875c2a3b8fe8d12c99b9af1c66202bb", size = 190957, upload-time = "2026-11-25T12:09:33.01Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/7a/24/51748463fef9c4326aef82dde518266c7b66bf3fc21fe4b113f687ee3409/okf_schema-0.19.0.tar.gz", hash = "sha256:a17ed1f63846f241020cf4825554c3a671843e7b59219932da3a0242d238d1d4", size = 196694, upload-time = "2026-11-26T06:58:57.821Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/e4/d5/cba3995b436c10aba74170827c200794f3b1d3b696112df4864ad50251da/okf_schema-0.18.1-py3-none-any.whl", hash = "sha256:1f9f76f68fe2ebe22cfecec3d7e74894b13a44600c60ffd3e51c5f463be9c63e", size = 228573, upload-time = "2026-11-25T12:09:31.528Z" },
+    { url = "https://files.pythonhosted.org/packages/6a/0a/702ca76b95d335a19c492ba4f9567d66bc9efbcc11a45a4835cf87acd84e/okf_schema-0.19.0-py3-none-any.whl", hash = "sha256:6b7fa9c802141a035de27985e2f7619404dedc4ab3b45ca690c39b6c34082739", size = 234596, upload-time = "2026-11-26T06:58:56.598Z" },
 ]
 
 [[package]]
