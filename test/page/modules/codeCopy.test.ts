@@ -285,6 +285,15 @@ test("blocks being edited, in a block editor, or holding a diagram are skipped",
   assert.equal(t.button(), null);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-CODE-017#S9
+test("the source panel of a diagram of a registered kind gets no copy button, as that of the older kinds", () => {
+  const t = harness();
+  const figure = t.content.append(new FakeElement("figure", ["myst-diagram-figure", "myst-excalidraw-figure"]));
+  const source = t.makePre('{"type":"excalidraw"}', 300, figure);
+  t.over(source.code);
+  assert.equal(t.button(), null);
+});
+
 test("a block under the sticky band or visible for less than 30 px hides the button", () => {
   const t = harness({ band: rect(0, 0, 900, 90) });
   const { pre, code } = t.makePre("a", 100);

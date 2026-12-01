@@ -40,9 +40,9 @@ VSCodium and Cursor install the same ID from [Open VSX](https://open-vsx.org/ext
 | Admonitions | `:::{note}` `tip` `warning` `important` `danger` ... with an optional title; fold with `:class: dropdown` or a dropdown directive; `{versionadded}` `{versionchanged}` `{deprecated}` |
 | Layout | `{card}` (`:header:` `:footer:`), `{grid}` + `{grid-item-card}` (header `^^^` body `+++` footer), `{tab-set}` + `{tab-item}`, `{figure}`, `{list-table}` |
 | Inline | `{kbd}`, `{ref}` to a `(name)=` label above a heading, definition lists (`Term` then `: text`), `` `= this.field` `` shows a field of the document's own front matter ([examples](references/examples.md)) |
-| Diagrams | `mermaid` fence, `plantuml` fence (built in, no Java), `{uml} file.puml` |
+| Diagrams | `mermaid` fence, `plantuml` fence (built in, no Java), `{uml} file.puml`, `excalidraw` fence, `{excalidraw} file.excalidraw`, `![alt](file.excalidraw)`; options `:alt:` `:width:` `:align:` `:caption:` `:label:` |
 | Charts | `vega-lite` and `vega` fences, JSON or YAML, inline `values` or a relative CSV, TSV, JSON file; own `config` sets sizes and colours; hover detail on Vega-Lite marks, `"tooltip": null` to turn it off; Vega shows its own tooltips |
-| Images | `![alt](path)` and `{figure}` for local PNG, JPEG, SVG files (inline SVG: see below) |
+| Images | `![alt](path)` and `{figure}` for local PNG, JPEG, SVG files (inline SVG: see below); `.excalidraw.svg` and `.excalidraw.png` are plain images |
 | Navigation | `[TOC]` or `[[_TOC_]]` alone on a line, or `{contents}` (`:depth: 2`, `:local:`) |
 | README HTML | `<div align>`, `<p align>`, `<img width>`, `<picture>`, `<details>`, `<kbd>`, `<sub>`, `<sup>` |
 | Choices | two or more list items in a row that start with `( )` or `(x)`: a radio group; the reader's click moves the `x` in the file |
@@ -149,6 +149,7 @@ list table, PlantUML, front matter, review comments, README HTML): [references/e
 - No remote resources: no `https://` images, chart data, fonts or PlantUML `!include` URLs.
   Download the file next to the document; `data:` URIs work.
 - Built-in PlantUML: no URL includes, no standard library (`!include <C4/...>`).
+- Excalidraw: CJK text uses a system font; an image link to a `.excalidraw` file inside a sentence is not drawn.
 - Not rendered: `[[toc]]` (use `[TOC]`), emoji shortcodes such as `:smile:`. An unknown directive shows as a warning box: write
   only the names above.
 - Restricted Mode (untrusted workspace) renders everything above; included files and chart data

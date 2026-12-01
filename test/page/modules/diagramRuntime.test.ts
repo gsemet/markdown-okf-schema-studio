@@ -283,3 +283,23 @@ test("a drawn diagram takes its width: on the figure when it floats, on the pict
   assert.equal(svg.getAttribute("data-okf-width"), "50%");
   assert.equal(svg.styles.get("width"), "50%", "an inline SVG inside the diagram element is sized too");
 });
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-135#S3
+test("an inline svg in a floating figure takes the width on the figure, as a drawn picture does", async () => {
+  const { document, window, run, figure } = setup();
+  const floating = figure("sketch", "C", { "data-okf-width": "40%" }, "align-right");
+  run();
+  window.studioDiagramDrawers!.push(drawer([]));
+  await settle();
+  const holder = floating.parentNode as FakeElement;
+  const image = floating.querySelector("img")!;
+  assert.equal(holder.styles.get("width"), "40%");
+  assert.equal(image.styles.get("width"), undefined, "the picture fills the figure, it is not sized itself");
+
+  const svg = document.add("svg", {}, floating, undefined);
+  holder.styles.delete("width");
+  sizeDrawnDiagram(floating as unknown as Element, svg as unknown as Element);
+  assert.equal(svg.getAttribute("data-okf-width"), "40%");
+  assert.equal(holder.styles.get("width"), "40%", "the figure takes the width");
+  assert.equal(svg.styles.get("width"), undefined, "the inline svg fills the figure, it is not sized itself");
+});

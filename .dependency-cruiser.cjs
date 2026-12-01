@@ -180,10 +180,10 @@ module.exports = {
     // ----- hygiene -----
     {
       name: "not-to-unresolvable",
-      comment: "Every import resolves (vscode is provided by the editor at run time).",
+      comment: "Every import resolves (vscode is provided by the editor at run time; a .woff2 font file is not TypeScript, esbuild inlines it, see src/page/modules/woff2.d.ts).",
       severity: "error",
       from: { path: "^src/" },
-      to: { couldNotResolve: true, pathNot: "^vscode$" },
+      to: { couldNotResolve: true, pathNot: ["^vscode$", "[.]woff2$"] },
     },
   ],
   options: {

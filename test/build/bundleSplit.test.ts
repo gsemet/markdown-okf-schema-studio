@@ -12,6 +12,7 @@ const bundles = require(path.join(root, "scripts", "page-bundle.mjs")) as {
   extensionBundleOptions(options?: { minify?: boolean }): BuildOptions;
   lazyModuleOptions(options: { katexEntry: string; minify?: boolean }): BuildOptions;
   mermaidBundleOptions(options?: { minify?: boolean }): BuildOptions;
+  excalidrawBundleOptions(options?: { minify?: boolean }): BuildOptions;
 };
 // The MyST packages are patched in memory, as in esbuild.mjs; without it a clean install does not resolve.
 const { mystPatchPlugin } = require(path.join(root, "scripts", "myst-patches.mjs")) as { mystPatchPlugin: Plugin };
@@ -71,6 +72,32 @@ test("the Mermaid renderer is an ES module whose entry is small and whose diagra
   assert.ok(chunks.length > 10, `${chunks.length} chunks`);
   const total = Object.values(meta.outputs).reduce((sum, output) => sum + output.bytes, 0);
   assert.ok(total > 1024 * 1024, "the whole of Mermaid is still shipped");
+});
+
+/** The measured size of the Excalidraw drawer (bytes), plus 10 %: a growth beyond this is a decision, not an accident. */
+const MEASURED_EXCALIDRAW_BYTES = 1_653_346;
+const EXCALIDRAW_BUDGET = Math.round(MEASURED_EXCALIDRAW_BYTES * 1.1);
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-131#S3
+test("the Excalidraw drawer is one classic script within its size budget without Mermaid, locales or the font subsetter", async () => {
+  const options = bundles.excalidrawBundleOptions();
+  assert.equal(options.format, "iife", "a classic script: the page loads it with a nonce, not as a module");
+  const meta = await metafileOf(options);
+  const outputs = Object.entries(meta.outputs);
+  assert.equal(outputs.length, 1, "one file, no chunk loaded at run time");
+  const [, output] = outputs[0]!;
+  assert.ok(output.bytes <= EXCALIDRAW_BUDGET, `the drawer is ${output.bytes} bytes, the budget is ${EXCALIDRAW_BUDGET}`);
+  assert.ok(output.bytes > 512 * 1024, `the drawer is ${output.bytes} bytes: the engine and the fonts are in it`);
+  const inputs = Object.keys(output.inputs);
+  assert.ok(inputs.some((input) => input.includes("@excalidraw/excalidraw/dist/prod/index.js")), "the Excalidraw package is the engine");
+  assert.deepEqual(inputs.filter((input) => /mermaid|dist\/prod\/locales\/|subset-(?:worker|shared)|pica|image-blob-reduce|harfbuzz/iu.test(input)
+    && !input.startsWith("excalidraw-stub:")), [], "Mermaid, the locales, the subsetter and the picture resizer are not bundled");
+  assert.ok(inputs.some((input) => input.startsWith("excalidraw-stub:")), "the stubbed modules are replaced, not dropped silently");
+  const sizes = packageBytes(output);
+  assert.deepEqual(inputs.filter((input) => /react-dom-client|react-dom\/client/u.test(input)), [], "no React tree is mounted: the client renderer is not bundled");
+  assert.equal(sizes.has("mermaid"), false);
+  assert.equal(sizes.has("@excalidraw/mermaid-to-excalidraw"), false);
+  assert.equal(sizes.has("pica"), false);
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-CODE-001#S4

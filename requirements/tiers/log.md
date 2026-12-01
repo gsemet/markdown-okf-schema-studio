@@ -12,6 +12,15 @@ Reason: CR-531 "site", the six site retouches: tables span their column with lef
 - Changed (wording only): the level "simulated bench" is renamed "simulated VS Code host" in `requirements/guidelines/project.guidelines.md`, with no change of rule.
 - Verification: the new tests named in the verification notes of the three requirements fail on the sources before the change and pass after it.
 
+### A common diagram renderer and Excalidraw drawn natively (CR-527)
+
+Reason: CR-527, the diagram kinds that are drawn in the page share one registry, one figure pass and one runtime, and Excalidraw is the first kind to use them. No approved requirement changes (StRS-MDOKFSTUDIO-DIAG-001 and DIAG-006 are untouched).
+
+- Added: StRS-MDOKFSTUDIO-DIAG-016 (a drawing made in Excalidraw shows in the preview) and DIAG-017 (a diagram kind is written, optioned and read from a file the same way).
+- Added: SwRS-MDOKFSTUDIO-DIAG-130 (the fence and the directive), DIAG-131 (fonts, nothing leaves the page, the classic bundle and its licences), DIAG-132 (theme, redraw and cache), DIAG-133 (a broken scene, an unavailable engine), DIAG-134 (the forms that name a file and the image link), DIAG-135 (the shared options), DIAG-136 (a file read under the include rules, a changed file redraws), DIAG-137 (the click on a drawing).
+- Changed: SwRS-MDOKFSTUDIO-DIAG-068 (the refusal texts come from one shared module; the texts are unchanged), DIAG-128 (the registry and the common figure pass), DIAG-129 (the script follows the figure, whichever way the drawing is written).
+- Verification: the Excalidraw scenarios run in headless Chromium under the page's own policy with the built drawer; each is named in the verification notes of its requirement.
+
 ### The host serves the includes of a diagram from the base its render wrote (CR-526)
 
 Reason: CR-526, issue 557, a bug: the gate of an include request refused the include bases SwRS-MDOKFSTUDIO-DIAG-068 S8 writes, so a `!include` of a `{uml}` file diagram or of a diagram in an included document showed `could not be read`. Both requirements are `proposed`; no approved requirement changes.

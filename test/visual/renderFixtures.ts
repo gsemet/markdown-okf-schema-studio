@@ -70,6 +70,9 @@ const vegaRendererUri = pathToFileURL(
 const plantUmlRendererUri = pathToFileURL(
   path.resolve(__dirname, "../../../out/bundle/plantumlPreview.js"),
 ).toString();
+const excalidrawRendererUri = pathToFileURL(
+  path.resolve(__dirname, "../../../out/bundle/excalidrawPreview.js"),
+).toString();
 
 function themeBlock(variables: Record<string, string>): string {
   const declarations = Object.entries(variables)
@@ -377,6 +380,9 @@ window.resolveVisualFrontmatterLinks = () => {
   if (page.includes('class="myst-vega-figure"')) {
     // The chart runtime is its own bundle, added only to a page that has a chart (as the host does).
     page = page.replace(/<\/body>/iu, `<script src="${vegaRendererUri}" defer></script></body>`);
+  }
+  if (page.includes("myst-excalidraw-figure")) {
+    page = page.replace(/<\/body>/iu, `<script src="${excalidrawRendererUri}" defer data-sphinx-preview-excalidraw></script></body>`);
   }
   if (page.includes('class="myst-mermaid-figure"')) {
     page = page.replace(

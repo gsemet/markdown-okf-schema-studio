@@ -63,7 +63,20 @@ export interface DiagramKindDescriptor {
 }
 
 /** The kinds the extension ships. */
-const SHIPPED_DIAGRAM_KINDS: readonly DiagramKindDescriptor[] = [];
+const SHIPPED_DIAGRAM_KINDS: readonly DiagramKindDescriptor[] = [
+  {
+    id: "excalidraw",
+    label: "Excalidraw",
+    fences: ["excalidraw"],
+    directives: ["excalidraw"],
+    extensions: [".excalidraw"],
+    plainImageSuffixes: [".excalidraw.svg", ".excalidraw.png"],
+    sourceLanguage: "json",
+    options: [],
+    script: { bundle: "excalidrawPreview.js", attribute: "data-sphinx-preview-excalidraw", type: "classic" },
+    ownPageModule: false,
+  },
+];
 
 /**
  * The directive names of shipped kinds that mystmd defines too (as a name or an alias). They are

@@ -4,6 +4,8 @@
  * recorded as dependencies. The text of a refusal stays on the node for the page's figure.
  */
 
+import * as path from "../path/hostPath";
+
 import { splitDiagramDirective } from "./diagramDirective";
 import { budgetDiagramFileText, describeDiagramFileRefusal } from "./diagramRefusal";
 import { diagramFileRequest } from "./diagramSites";
@@ -92,10 +94,24 @@ export async function resolvePlantUmlFile(
 }
 
 /**
+ * The link target of a diagram file named in an included document: the request is relative to that
+ * document, the link is followed from the previewed one, so it is written relative to the latter.
+ * `undefined` when the node is in the previewed document itself (the request is the target).
+ */
+function hrefFromDocument(request: string, sourcePath: string, context: MystRenderContext): string | undefined {
+  const main = context.sourcePath;
+  if (!main || main === sourcePath) return undefined;
+  const target = path.resolve(path.dirname(sourcePath), request);
+  const relative = path.relative(path.dirname(main), target);
+  return relative === "" || path.isAbsolute(relative) ? undefined : relative.split(path.sep).join("/");
+}
+
+/**
  * The file of a diagram of a registered kind (a directive with a path, or a drawn image link):
  * its text becomes the node's source, its path as written and as resolved stay on the node, and a
  * refusal is kept for the "diagram figures" pass to show.
  */
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-136
 export async function resolveDiagramFiles(
   node: MystNode,
   parent: MystNode,
@@ -119,6 +135,7 @@ export async function resolveDiagramFiles(
     ...node.data,
     diagramFile: file.request,
     diagramFilePath: read.path,
+    diagramFileHref: hrefFromDocument(file.request, sourcePath, context),
     // The directive's options leave its body with the file's text.
     ...(node.type === "mystDirective" ? { diagramDirective: splitDiagramDirective(node) } : {}),
   };

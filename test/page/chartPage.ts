@@ -5,7 +5,7 @@
  * and headless Chromium opens the file. The theme variables are set through the CSSOM, which the
  * policy allows.
  */
-import { build } from "esbuild";
+import { build, type BuildOptions } from "esbuild";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -21,6 +21,25 @@ import { createNodeFileSystem } from "../../src/node-services/nodeFileSystem";
 import { pageRuntimeScript } from "./runtimeHarness";
 
 const EXTENSION_ROOT = path.resolve(__dirname, "../../..");
+
+/** The esbuild options of the shipped Excalidraw drawer bundle (`scripts/page-bundle.mjs`). */
+export function excalidrawBundleOptions(options: { entry?: string; outfile?: string; minify?: boolean; metafile?: boolean } = {}): BuildOptions {
+  const bundles = require(path.join(EXTENSION_ROOT, "scripts", "page-bundle.mjs")) as {
+    excalidrawBundleOptions(options?: { entry?: string; outfile?: string; minify?: boolean; metafile?: boolean }): BuildOptions;
+  };
+  return {
+    ...bundles.excalidrawBundleOptions({ ...options, entry: options.entry ?? path.join(EXTENSION_ROOT, "src/page/modules/excalidrawPreview.ts") }),
+    absWorkingDir: EXTENSION_ROOT,
+  };
+}
+
+let excalidrawDrawer: Promise<string> | undefined;
+
+/** The Excalidraw drawer bundle as shipped, built once per test process (a build takes seconds). */
+export function builtExcalidrawDrawer(): Promise<string> {
+  excalidrawDrawer ??= build({ ...excalidrawBundleOptions(), write: false, logLevel: "silent" }).then((result) => result.outputFiles[0]!.text);
+  return excalidrawDrawer;
+}
 
 export const CHART_DOCUMENT = [
   "# Sales by region",
@@ -125,13 +144,21 @@ export async function openChartPage(
  * stubs `acquireVsCodeApi`: the messages the page posts are in `window.__posted`.
  */
 export async function openPreviewPage(
-  markdown: string, files: Record<string, string>, themeId: string, mode: string | undefined, runtime: "vega" | "mermaid" | "plantuml",
+  markdown: string, files: Record<string, string>, themeId: string, mode: string | undefined, runtime: "vega" | "mermaid" | "plantuml" | "excalidraw",
   options: {
     readonly launched?: (browser: Browser) => void;
     /** Also serves the page runtime (`out/bundle/preview.js`) and boots it: the zoom, edit, find and morph. */
     readonly pageRuntime?: boolean;
     /** The size of the page viewport (default 900 x 1300): a narrow one scales the charts down. */
     readonly viewport?: { readonly width: number; readonly height: number };
+    /** Runs on the page before it loads (spies on `Worker`, `WebAssembly`, requests). */
+    readonly beforeLoad?: (page: Page) => Promise<void>;
+    /**
+     * What the page finds at the script URL of the drawer (Excalidraw only): `bundle` (default) the built
+     * bundle, `missing` no file (the script fires `error`), `empty` a file that registers no drawer,
+     * `not-served` no script element at all.
+     */
+    readonly drawerScript?: "bundle" | "missing" | "empty" | "not-served";
   } = {},
 ): Promise<ChartPage | undefined> {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "chart-page-")));
@@ -144,7 +171,11 @@ export async function openPreviewPage(
   const documentPath = path.join(workspace, "chart.md");
   fs.writeFileSync(documentPath, markdown);
   const runtimeFile = `${runtime}Preview.js`;
-  await build(runtime !== "mermaid"
+  if (runtime === "excalidraw") {
+    fs.mkdirSync(path.join(root, "out/bundle"), { recursive: true });
+    const mode = options.drawerScript ?? "bundle";
+    if (mode !== "missing") fs.writeFileSync(path.join(root, "out/bundle", runtimeFile), mode === "empty" ? "" : await builtExcalidrawDrawer());
+  } else await build(runtime !== "mermaid"
     ? {
       entryPoints: [path.join(EXTENSION_ROOT, `src/page/modules/${runtime}Preview.ts`)],
       outfile: path.join(root, "out/bundle", runtimeFile),
@@ -177,7 +208,7 @@ export async function openPreviewPage(
   });
   const bundle = fakeAssetResolver({ cspSource: "file:", url: (filePath) => pathToFileURL(filePath).href, extensionRoot: root });
   // Only the diagram runtime is bundled here: the page keeps its inline stylesheet and has no KaTeX.
-  const served = options.pageRuntime ? [runtimeFile, "preview.js"] : [runtimeFile];
+  const served = [...(options.drawerScript === "not-served" ? [] : [runtimeFile]), ...(options.pageRuntime ? ["preview.js"] : [])];
   if (options.pageRuntime) {
     fs.mkdirSync(path.join(root, "out", "bundle"), { recursive: true });
     fs.writeFileSync(path.join(root, "out", "bundle", "preview.js"), pageRuntimeScript());
@@ -226,6 +257,7 @@ export async function openPreviewPage(
         });
       });
     }
+    await options.beforeLoad?.(page);
     await page.goto(pathToFileURL(pagePath).href);
     const theme = THEMES.find((candidate) => candidate.id === themeId)!;
     await page.evaluate(({ variables, themeMode }) => {

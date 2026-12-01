@@ -30,6 +30,7 @@ export interface DiagramDrawer {
 type DrawerHost = Window & typeof globalThis & { studioDiagramDrawers?: DiagramDrawer[] };
 
 /** Gives the drawn element (an `img` or an inline `svg`) the width its diagram asked for. */
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-135
 export function sizeDrawnDiagram(diagram: Element, drawn: Element): void {
   const width = diagram.getAttribute("data-okf-width");
   if (width !== null) drawn.setAttribute("data-okf-width", width);
@@ -52,6 +53,7 @@ function showImage(diagram: Element, source: string): void {
   sizeDrawnDiagram(diagram, image);
 }
 
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-133
 function showProblem(diagram: Element, state: "error" | "unavailable", text: string, reason?: string): void {
   const document = diagram.ownerDocument;
   const create = (tag: string, content?: string, className?: string): Element => {
@@ -91,6 +93,7 @@ export function installDiagramRuntime(
   const drawnKeys = new WeakMap<Element, string>();
   const drawings = createMermaidCache();
 
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-132
   const draw = async (kind: DiagramKindDescriptor, diagram: Element): Promise<void> => {
     const drawer = drawers.get(kind.id);
     if (!drawer) {
@@ -175,10 +178,12 @@ export function installDiagramRuntime(
   else window.addEventListener("load", () => drawn.forEach(markMissing));
 
   document.addEventListener("studio:content-replaced", queueAll);
-  const themeObserver = new window.MutationObserver(queueAll);
-  themeObserver.observe(document.documentElement, {
-    attributes: true,
-    attributeFilter: ["data-sphinx-preview-theme-mode", "data-sphinx-preview-theme", "class", "style"],
-  });
-  themeObserver.observe(document.body, { attributes: true, attributeFilter: ["class", "style"] });
+  if (typeof window.MutationObserver !== "undefined") {
+    const themeObserver = new window.MutationObserver(queueAll);
+    themeObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-sphinx-preview-theme-mode", "data-sphinx-preview-theme", "class", "style"],
+    });
+    themeObserver.observe(document.body, { attributes: true, attributeFilter: ["class", "style"] });
+  }
 }

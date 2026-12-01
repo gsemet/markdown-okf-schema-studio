@@ -97,6 +97,24 @@ Studio --> Reader: rendered page
 ```
 ````
 
+An Excalidraw drawing: the scene pasted in a fence, one kept in its own file (`diagrams/flow.excalidraw`) with options, and the file as an image link (a line of its own):
+
+````markdown
+```excalidraw
+{"type": "excalidraw", "version": 2, "elements": []}
+```
+
+```{excalidraw} diagrams/flow.excalidraw
+:alt: The review flow
+:width: 60%
+:align: center
+:caption: The review flow
+:label: review-flow
+```
+
+![The review flow](diagrams/flow.excalidraw)
+````
+
 Review notes for the reader, and README-style HTML:
 
 ````markdown

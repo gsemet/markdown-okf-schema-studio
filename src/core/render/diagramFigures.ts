@@ -95,6 +95,8 @@ function attributesOf(node: MystNode): Readonly<Record<string, string>> | undefi
   return node.data?.diagramAttributes as Record<string, string> | undefined;
 }
 
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-130
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-137
 /** The diagram element (inside a link to its file, when it has one) and the source panel. */
 function drawingNodes(kind: DiagramKindDescriptor, drawing: Drawing): MystNode[] {
   const css = diagramCssName(kind);
@@ -205,6 +207,7 @@ interface DirectiveOptions {
   readonly kindOptions: ReadonlyMap<string, string>;
 }
 
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-135
 /** The options of a diagram directive; each one it cannot use gives a warning and is ignored. */
 function readOptions(
   conversion: DiagramConversion,
@@ -250,6 +253,11 @@ function fileHref(path: string): string {
   return path.replace(/%/gu, "%25").replace(/#/gu, "%23").replace(/\?/gu, "%3F");
 }
 
+/** The link target of a node's file: the request, or its path from the previewed document when an include moved it. */
+function hrefOf(node: MystNode, request: string): string {
+  return typeof node.data?.diagramFileHref === "string" ? node.data.diagramFileHref : request;
+}
+
 /** Why a node that names a file has no text of it; reported here unless the file read did. */
 function missingFile(
   conversion: DiagramConversion,
@@ -264,6 +272,7 @@ function missingFile(
   return message;
 }
 
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-134
 function fromDirective(conversion: DiagramConversion, kind: DiagramKindDescriptor, node: MystNode): MystNode {
   // The file read replaced the body with the file's text and kept the parts it had.
   const parts = (node.data?.diagramDirective as DiagramDirectiveParts | undefined) ?? splitDiagramDirective(node);
@@ -279,7 +288,7 @@ function fromDirective(conversion: DiagramConversion, kind: DiagramKindDescripto
     const missing = missingFile(conversion, kind, node, parts.path);
     if (missing !== undefined) return refusalNode(kind, missing, node);
     source = node.value ?? "";
-    file = { request: parts.path, href: fileHref(parts.path) };
+    file = { request: parts.path, href: fileHref(hrefOf(node, parts.path)) };
   }
   const content = drawingNodes(kind, {
     source,
@@ -311,7 +320,7 @@ function imageDrawing(
       source: image.value ?? "",
       alt: image.alt || undefined,
       width: (sized.data?.hProperties as Record<string, string> | undefined)?.["data-okf-width"],
-      file: { request: url, href: url },
+      file: { request: url, href: hrefOf(image, url) },
       attributes: attributesOf(image),
     }),
   };
@@ -340,6 +349,7 @@ function fromImage(
 }
 
 /** A diagram image inside a sentence stays a link to its file. */
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-134
 function asSentenceLink(
   conversion: DiagramConversion,
   kind: DiagramKindDescriptor,
@@ -421,6 +431,7 @@ function convertFigure(conversion: DiagramConversion, figure: MystNode, place: P
   return figure;
 }
 
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-130
 /** The nodes `node`, a child of `parent`, becomes. */
 function convertNode(conversion: DiagramConversion, node: MystNode, parent: MystNode, outer: Place): MystNode[] {
   const place: Place = {

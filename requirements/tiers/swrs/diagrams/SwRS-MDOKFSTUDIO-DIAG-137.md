@@ -1,0 +1,68 @@
+---
+type: SwRS
+id: SwRS-MDOKFSTUDIO-DIAG-137
+uuid: 85100069-f1ba-490d-9bdd-0b03302f34fb
+title: A click on a diagram read from a file opens the file
+description: When the writer clicks a diagram read from a file, the preview
+  SHALL open the file, or the source editor of the block with a plain click in
+  edit mode.
+project: markdown-okf-schema-studio
+scope: diagrams
+req_lifecycle: proposed
+status: stable
+origin: native
+tier: SwRS
+derives_from:
+- StRS-MDOKFSTUDIO-DIAG-017
+scenarios:
+- id: S1
+  title: Reading mode follows the link
+- id: S2
+  title: Edit mode keeps the source editor
+annotation_exemption: false
+exemption_reason:
+derived_by: []
+implemented_in_files:
+- src/core/render/diagramFigures.ts
+tested_in_files:
+- test/page/excalidrawClick.test.ts
+default_owner_email: gaetan@xeberon.net
+---
+
+## A click on a diagram read from a file opens the file
+
+### Normative behavior
+
+When the writer clicks a diagram read from a file, the preview SHALL open the file, or the source editor of the block with a plain click in edit mode.
+
+### Scenario S1 (nominal): Reading mode follows the link
+
+- GIVEN a diagram read from a file, in the preview in reading mode
+- WHEN the writer clicks the drawing
+- THEN the file opens in the editor VS Code uses for it
+
+### Scenario S2 (boundary): Edit mode keeps the source editor
+
+| Click in edit mode | Outcome |
+| --- | --- |
+| plain click | the source editor of the block opens |
+| Ctrl or Cmd click | the file opens |
+| a diagram written in the page | the source editor of the block opens (no file) |
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-DIAG-127: a click on a picture opens its source editor
+
+### Verification notes
+
+- Method: test/page/diagramFileClick.test.ts (the link carries the navigation attribute through the sanitizer; reading and edit clicks), test/page/excalidrawClick.test.ts (the real runtime and the shipped drawer in Chromium: reading click, Ctrl+click and plain click in edit mode); a click in a real VS Code window is not run by a test of its own
+- Criteria: the file opens on a reading click and on Ctrl or Cmd click.
+
+<!-- okf:links:start -->
+### Links
+
+<!-- Generated from the frontmatter relations; edit them instead. -->
+
+- Derives from:
+  - [StRS-MDOKFSTUDIO-DIAG-017](../../strs/diagrams/StRS-MDOKFSTUDIO-DIAG-017.md): A writer shows a diagram kept in its own file
+<!-- okf:links:end -->

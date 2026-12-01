@@ -1,10 +1,11 @@
 import { build } from "esbuild";
-import { cpSync, mkdirSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import * as path from "node:path";
+import { fileURLToPath } from "node:url";
 
 import { mystPatchPlugin } from "./scripts/myst-patches.mjs";
-import { extensionBundleOptions, lazyModuleOptions, mermaidBundleOptions, pageBundleOptions } from "./scripts/page-bundle.mjs";
+import { excalidrawBundleOptions, extensionBundleOptions, lazyModuleOptions, mermaidBundleOptions, pageBundleOptions } from "./scripts/page-bundle.mjs";
 
 // The MyST engine is ESM-only and pulls in the whole unified ecosystem; bundling keeps the
 // VSIX to a handful of files and avoids paying module resolution on activation.
@@ -68,6 +69,11 @@ await build({
   logLevel: "info",
 });
 
+// The Excalidraw drawer (@excalidraw/excalidraw and React, fonts as base64) is a classic script too,
+// loaded only on a page with an Excalidraw figure. No editor is mounted; the stubs of
+// scripts/excalidraw-bundle.mjs remove the locales, Mermaid, and the worker and WebAssembly font subsetting.
+await build(excalidrawBundleOptions());
+
 const require = createRequire(import.meta.url);
 
 // The page stylesheet and the build-time values of the page come from TypeScript modules that run
@@ -103,3 +109,11 @@ cpSync(path.join(katexDirectory, "..", "LICENSE"), path.join(mathAssets, "LICENS
 const plantUmlDirectory = path.dirname(require.resolve("@plantuml/core/package.json"));
 mkdirSync("out/bundle/plantuml", { recursive: true });
 cpSync(path.join(plantUmlDirectory, "LICENSE"), "out/bundle/plantuml/LICENSE");
+// The licences of the Excalidraw bundle: Excalidraw and the fonts (scripts/excalidraw-licenses.txt, the
+// package has no LICENSE file), then React and React DOM from their packages.
+mkdirSync("out/bundle/excalidraw", { recursive: true });
+const reactLicenses = ["react", "react-dom"].map((name) => {
+  const licenseFile = path.join(path.dirname(require.resolve(`${name}/package.json`)), "LICENSE");
+  return `==== ${name} ====\n\n${readFileSync(licenseFile, "utf8")}`;
+});
+writeFileSync("out/bundle/excalidraw/LICENSE", [readFileSync(fileURLToPath(new URL("./scripts/excalidraw-licenses.txt", import.meta.url)), "utf8"), ...reactLicenses].join("\n"), "utf8");
