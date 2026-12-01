@@ -9,6 +9,9 @@
   `excalidraw` fence, a `{excalidraw} file.excalidraw` directive or an image link to the file, and a click on a drawing
   of a file opens the file; a common renderer for diagram kinds carries it
   (CR-527 diagrams-native, PR #561, issue #557)
+- A scroll the reader makes just after a height change (an image loads, a comment closes) is kept and
+  reported to the text editor, where the page could go back to the old reading position and report nothing
+  (CR-532 scroll-after-layout, PR #<n>)
 - A PlantUML diagram read from a `.puml` file, or written in a document pulled in by `{include}`, draws its
   `!include` files with the built-in engine, where it showed `could not be read`
   (CR-526 include-fix, PR #560, issue #557)

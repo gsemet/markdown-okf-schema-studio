@@ -41,6 +41,7 @@ derived_by: []
 implemented_in_files:
 - src/core/scroll/anchorPolicy.ts
 - src/core/security/html-sanitizer.ts
+- src/page/features/scrollCore.ts
 - src/page/modules/lineTops.ts
 - src/session/features/scrollSync.ts
 tested_in_files:
@@ -48,6 +49,7 @@ tested_in_files:
 - test/core/scroll/anchorPolicy.test.ts
 - test/integration/sourceMapping.test.ts
 - test/page/lifeReq.requirements.test.ts
+- test/page/readerScrollInChromium.test.ts
 - test/page/runtimeContentPatch.test.ts
 - test/page/runtimeScroll.test.ts
 - test/session/lifeReq.requirements.test.ts
@@ -86,7 +88,8 @@ When a preview is scrolled, rebuilt, re-laid out or edited, the extension SHALL 
 | a preview scrolled to the middle of a long document, and the reader cycles the width mode through auto, full and margin | the same heading stays within 40 px of where it was |
 | a sticky band that appears while the page is scrolled | the content does not move |
 | a scroll whose layout pass runs before the scroll is handled (a viewport resize reported with each scroll, as in a webview next to an editor) | the scroll sets the anchor first; the page stays where the reader scrolled |
-| a pending scroll while blocks change position or height, such as a comment above the reading line closing | the stored anchor survives; the layout-induced scroll does not become a new reading position |
+| a pending scroll while blocks change position or height, such as a comment above the reading line closing or the browser clamping the scroll after the page got shorter, and no input of the reader within the last 400 ms | the stored anchor survives; the layout-induced scroll does not become a new reading position and is not reported |
+| a pending scroll while blocks change position or height, and a wheel, a touch, a press on the scroll bar, the middle button or a scrolling key (arrows, page, home, end, space, outside a text field, a select, a button or a summary) within the last 400 ms, so that the reader's scroll reaches the page before the pass that settles the height change | the page stays where the browser put it, that position becomes the anchor and is reported as any scroll is (previewScroll with the line read on the new layout); the content under the reader moves once, by the height the change added or removed above it |
 
 ### Scenario S5 (boundary): Lines added or removed above the anchor
 | Input | Outcome |
@@ -115,6 +118,12 @@ When a preview is scrolled, rebuilt, re-laid out or edited, the extension SHALL 
 | a mapped element with display none | ignored |
 | a mapping whose file path uses Windows separators | the backslashes are normalized and the document identity check still applies |
 
+### Known issues
+- Known issue: the reader's scroll that reaches the page just before the pass is kept, so the content under the reader moves once by the height the change added or removed above the reading line (36 px for a paragraph of 36 px hidden above the window, in Chromium). The page does not scroll again to hide that move.
+- Known issue: the press on the scroll bar is recognised as the reader's input only where the page shows its scroll bar (a target of the root element beyond the content's width); a webview that hides it gets the other inputs only, and a drag of a hidden scroll bar is not an input the page sees.
+- Known issue: what the test in Chromium proves is the scrolling key. A Playwright wheel reaches the page only after the first frame that follows a held main thread, which has already run the pass, so the wheel, the touch and the scroll-bar press are proved by the tests of the page with a clock of their own, not in Chromium, and a smooth scroll of a wheel or a touch (never animated by a Playwright wheel) was not measured; a smooth scroll of a key (about 150 ms in Chromium 156) was run through the pass and was not cut. Neither has been seen in a real VS Code window.
+- Known issue: a scroll the page makes itself (the find bar's next match, a block selection, an edit mode switch) in the frame of a height change, before the pass, is not an input of the reader and is taken back to the stored anchor without a report.
+
 ### Related requirements
 - SwRS-MDOKFSTUDIO-CORE-003: the line numbers of the source mapping
 - SwRS-MDOKFSTUDIO-TOOLBAR-025: the sticky band
@@ -126,9 +135,12 @@ When a preview is scrolled, rebuilt, re-laid out or edited, the extension SHALL 
 - Method: test/core/scroll/anchorPolicy.test.ts (scenarios 1, 2, 5: "converts lines to scroll positions and back through the reading offset", "reports the editor top line as the floor of the anchor", "ramps the reading line so the top of the page is line 1", "anchors long paragraphs at the start of each source line", "falls back to block bounds when paragraph lines cannot be measured", "shifts the anchor when lines change above it only")
 - Method: test/page/runtimeContentPatch.test.ts (scenario 3, page half: a boot context with initialAnchor 50); the host rule (stored anchor, then the editor's first visible line, then none) is checked in test/session/lifeReq.requirements.test.ts
 - Method: test/integration/scroll-sync-suite.ts (scenarios 4 and 6: width-cycle-reading-line; block editor stays open through scrolling)
+- Method: test/page/runtimeScroll.test.ts (scenario 4, the reader's scroll: "a wheel before the pass that settles a height change keeps the reader's scroll and reports it"; "a reader input that ended before the height change leaves the anchor to be re-applied" (the mark ends after 1000 ms on the test's clock); "each input that scrolls the page marks the reader, and the keys used where they are pressed do not" (wheel, touch start and move, press on the scroll bar, middle button, a scrolling key; not a key in a text field, a select, a button, a summary, a contenteditable, a key already handled, a press in the content, another mouse button); "a key on a summary then a height change and a clamp is the layout's: the anchor stays"; "a wheel while a block editor is open: the edited element follows the reader's scroll")
+- Method: test/page/readerScrollInChromium.test.ts (scenario 4, in Chromium, in the `visual` CI job): a paragraph above the window is hidden in a frame callback, the main thread is held 400 ms, PageDown is pressed during the hold and reaches the page before the pass: the page rests at the browser's position and reports it with the line of that place, where the code before the change went back 36 px and posted nothing (10 of 10 failures before, 10 of 10 passes after); and a clamp after the page got shorter, at the end of the document with no input, is not reported and rests at the new maximum
 - Method: test/page/runtimeScroll.test.ts (scenarios 4 and 6: "preserves preview scroll when layout changes during sticky heading activation", "refreshes source anchor geometry after a block editor changes document flow", "source scrolling remains bidirectional while a block editor is open")
 - Method: test/integration/sourceMapping.test.ts (scenario 7: the attributes, the block ids, the figure tabindex and that no zero or negative line appears; block ids are per render)
 - Method: test/page/lifeReq.requirements.test.ts (scenario 8: "the page uses only mapped blocks of its own document and file that are visible", by reading parseMappings in src/page/features/scrollCore.ts) and test/core/mapping/sourceMapping.test.ts (the same rules on parseSourceMappings: "keeps only active-document mappings in DOM order for ties", "accepts Windows separators without weakening document identity")
+- Criteria (scenario 4, the reader's scroll): the page's scrollY after the pass equals the browser's position at the scroll event, the report after the change carries that position as scrollTop and the anchor line of that place on the new layout, and no report carries the old anchor; with no input of the reader within the 400 ms the pass re-applies the stored anchor and posts nothing.
 - Criteria: lineAtScrollTop(0) is 1 and editorTopLine floors the anchor; buildAnchorMap holds one point per measured line; initialAnchorLine returns the stored anchor first, then the editor line, then undefined; the anchor line is unchanged and the heading offset stays within 40 px; shiftLineForEdits returns line + delta only for changes that end above the anchor; the element's viewport top is unchanged while typing and follows an explicit scroll; the html matches the attribute patterns; parseMappings returns only elements that pass the checks.
 
 <!-- okf:links:start -->

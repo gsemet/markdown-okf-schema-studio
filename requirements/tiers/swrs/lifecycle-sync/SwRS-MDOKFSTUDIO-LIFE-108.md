@@ -56,6 +56,7 @@ tested_in_files:
 - test/integration/sourceMapping.test.ts
 - test/page/frameReadsInChromium.test.ts
 - test/page/pageSettings.test.ts
+- test/page/readerScrollInChromium.test.ts
 - test/page/runtimeScroll.test.ts
 - test/page/scrollSelection.test.ts
 - test/session/lifeReq.requirements.test.ts
@@ -77,6 +78,9 @@ When the reader scrolls the preview to another source line or activates a render
 - GIVEN a scroll that leaves the rounded line at 14
 - WHEN the next frame runs
 - THEN no second previewScroll is posted; with the anchor mode off the page posts only previewState
+- GIVEN a scroll the reader makes just after a height change, before the page's pass that settles it (a paragraph above the window hidden, then a key press)
+- WHEN the pass runs
+- THEN the page posts previewScroll with the position the browser holds and the line read on the new layout, not the old anchor, and the page stays at that position (see SwRS-MDOKFSTUDIO-LIFE-119, scenario S4)
 
 ### Scenario S2 (nominal): The host reveals the line at the top of the editor
 - GIVEN a preview and a text editor of the same file, scrollPreviewWithEditor and scrollEditorWithPreview on
@@ -161,6 +165,7 @@ When the reader scrolls the preview to another source line or activates a render
 - SwRS-MDOKFSTUDIO-LIFE-071: a change of the scroll settings replaces the page document
 
 ### Verification notes
+- Method: test/page/readerScrollInChromium.test.ts (scenario 1, the scroll just after a height change, in Chromium, in the `visual` CI job: PageDown during a held main thread after a paragraph above the window was hidden; the report after the change carries the browser's position and the line of that place, equal to the report of a plain scroll to the same place)
 - Method: test/integration/scroll-sync-suite.ts (scenarios 1 and 5: source follows preview, solo scenarios, scrolling must not edit the document)
 - Method: test/host/diffPreview.requirements.test.ts (A text diff shows the file: a previewReveal reveals the file side and never the git side that shares its path).
 - Method: test/page/runtimeScroll.test.ts (scenarios 1, 3 and 4: "disabling editor anchoring stops preview-to-editor scrolling"; "executes source and preview synchronization across layout changes" dispatches the click and asserts previewReveal with line 50 and activation click, and dispatches Enter and asserts previewReveal with activation keyboard; the exclusion list of buttons, inputs, links, chips and insertion controls is untested, checked by reading the keydown handler of bindClicks in src/page/features/pageInput.ts)

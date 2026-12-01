@@ -19,6 +19,22 @@ import {
   type ScrollCore,
 } from "./pageRuntime";
 
+/**
+ * How long after the last input of the reader (wheel, touch, scroll bar, autoscroll, scrolling key)
+ * a scroll that comes with a height change counts as the reader's. Chromium's smooth scroll of one
+ * key press lasts about 160 ms (ArrowDown 142 ms, PageDown 154 ms, End 159 ms, measured with
+ * --enable-smooth-scrolling in evidence/step2-smooth-duration.txt of CR-532), and each further wheel
+ * tick or key repeat restarts the mark: 400 ms keeps the whole smooth scroll inside it, and no more,
+ * so a layout change that follows a reader's last input by longer is still taken as the layout's.
+ */
+const READER_INPUT_MARK_MS = 400;
+
+/** Keys that scroll the page when the focus is not on something that uses them. */
+const SCROLLING_KEYS = new Set(["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "]);
+
+/** Elements that use the scrolling keys themselves when they have the focus (a checkbox is an input). */
+const KEY_USERS = new Set(["INPUT", "TEXTAREA", "SELECT", "BUTTON", "SUMMARY"]);
+
 /** The scroll core of a page. */
 export function installScrollCore(rt: PageRuntime): ScrollCore {
   const { document, window, context, host, settings, anchorPolicy, state } = rt;
@@ -29,6 +45,8 @@ export function installScrollCore(rt: PageRuntime): ScrollCore {
   let expectedScroll: { top: number; until: number } | undefined;
   let lastPostedLine: number | undefined;
   let frame: number | undefined;
+  // When the reader last used an input that scrolls the page (`performance.now()`, so a test's clock can end it).
+  let readerInputAt: number | undefined;
   let sourceScrollSequence = 0;
   // The text of the selection, kept while the selection and what it covers stay as they are.
   let keptSelection: { text: string | undefined; ends: unknown[] } | undefined;
@@ -377,6 +395,44 @@ export function installScrollCore(rt: PageRuntime): ScrollCore {
     });
   }
 
+  function readerIsScrolling(): boolean {
+    return readerInputAt !== undefined && window.performance.now() - readerInputAt <= READER_INPUT_MARK_MS;
+  }
+
+  function markReaderInput(): void {
+    readerInputAt = window.performance.now();
+  }
+
+  // A key that scrolls the page, unless it is used where it is pressed: in a text field, a
+  // contenteditable, a select, on a button or a summary (space or an arrow toggles or moves
+  // something there and may change the height instead), or already used by the page. The target of
+  // a key event is the element that has the focus.
+  function keyScrollsPage(event: KeyboardEvent): boolean {
+    if (event.defaultPrevented || !SCROLLING_KEYS.has(event.key)) return false;
+    const target = event.target as HTMLElement | null;
+    return !(target?.isContentEditable || (target?.tagName !== undefined && KEY_USERS.has(target.tagName)));
+  }
+
+  // @implements_req SwRS-MDOKFSTUDIO-LIFE-119
+  // The inputs that scroll the page: a scroll that follows one within READER_INPUT_MARK_MS is the reader's.
+  function bindReaderInput(): void {
+    const root = document.documentElement;
+    window.addEventListener("wheel", markReaderInput, { passive: true });
+    window.addEventListener("touchstart", markReaderInput, { passive: true });
+    window.addEventListener("touchmove", markReaderInput, { passive: true });
+    // The press on the page's scroll bar: its target is the root element, beyond the content's width.
+    window.addEventListener("pointerdown", (event) => {
+      if (event.target === root && event.clientX >= root.clientWidth) markReaderInput();
+    }, { passive: true });
+    // The middle button starts the autoscroll.
+    window.addEventListener("mousedown", (event) => {
+      if (event.button === 1 && !event.defaultPrevented) markReaderInput();
+    }, { passive: true });
+    window.addEventListener("keydown", (event) => {
+      if (keyScrollsPage(event)) markReaderInput();
+    }, { passive: true });
+  }
+
   function scheduleScroll(): void {
     // A layout pass may handle the scroll first (stabilizeLayout); the frame then has nothing to do.
     if (frame === undefined) frame = window.requestAnimationFrame(() => { if (frame !== undefined) postScroll(); });
@@ -416,20 +472,33 @@ export function installScrollCore(rt: PageRuntime): ScrollCore {
     layoutPending = true;
     window.requestAnimationFrame(() => {
       layoutPending = false;
+      let readerScroll = false;
       if (frame !== undefined) {
         const changed = layout.some((entry) => {
           const rectangle = entry.element.getBoundingClientRect();
           return Math.abs(rectangle.top + window.scrollY - entry.top) > 0.5
             || Math.abs(rectangle.height - entry.height) > 0.5;
         });
-        if (changed) frame = undefined;
-        else postScroll();
+        // @implements_req SwRS-MDOKFSTUDIO-LIFE-119
+        // Blocks moved and a scroll is pending: with a reader's input just before, the scroll is the
+        // reader's and is kept (reported below, once the new layout is measured). Without one it was
+        // caused by the layout (a clamp) and the stored anchor is re-applied.
+        // Rule (a) of CR-532, measured in Chromium 156: the browser's position is kept and becomes the
+        // anchor, so the content is shifted by the height change `h` once (36 px for a 36 px paragraph)
+        // and a smooth scroll runs to its end. Re-applying the anchor plus the reader's own movement
+        // (rule b) shifts nothing and did not cut a smooth key scroll, but it is a scroll made by the
+        // page, and its effect on a smooth wheel or touch scroll cannot be measured there (a Playwright
+        // wheel is not animated), so the rule that makes no scroll of its own is kept.
+        readerScroll = changed && readerIsScrolling();
+        if (!changed) postScroll();
+        else if (!readerScroll) frame = undefined;
       }
       state.activeBlockEdit?.resizeTextarea?.();
       state.activeFrontmatterEdit?.resizeTextarea?.();
       markWideTables();
       rt.parts.widthMode.update();
       measure();
+      if (readerScroll) postScroll();
       applyAnchor();
       rt.parts.stickyBand.updateStickyHeadings();
       rt.parts.tocColumn.remeasure();
@@ -573,6 +642,7 @@ export function installScrollCore(rt: PageRuntime): ScrollCore {
       revealAt(targetTop);
     },
     bindWindow() {
+      bindReaderInput();
       window.addEventListener("scroll", scheduleScroll, { passive: true });
       window.addEventListener("resize", stabilizeLayout, { passive: true });
       window.visualViewport?.addEventListener("resize", stabilizeLayout, { passive: true });

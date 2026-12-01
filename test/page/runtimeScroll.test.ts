@@ -2,7 +2,7 @@ import * as assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { serializeRuntimeContext } from "../../src/core/protocol/bootContext";
-import { createRuntimeHarness, RuntimeElement } from "./runtimeHarness";
+import { createRuntimeHarness, RuntimeElement, type RuntimeHarness } from "./runtimeHarness";
 import { blockEditorOf, mapping } from "./runtimeTestSupport";
 
 /**
@@ -718,7 +718,158 @@ test("a pending layout-induced scroll does not replace the reading anchor", () =
   assert.equal(harness.mappings[1].getBoundingClientRect().top, before);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-119#S8
+const scrollMessages = (harness: RuntimeHarness, from: number): Array<Record<string, unknown>> =>
+  harness.messages.slice(from).filter((message) => message.type === "previewScroll" || message.type === "previewState");
+
+/**
+ * The one-frame window of CR-532 in the fake page: the page settled at 435, then a height change of
+ * 60 px above the reading line, the reader's `input` (if any, `waitMs` before the scroll), a scroll
+ * of `moved` px, and the content observer, all before the frames run.
+ */
+function changeThenScroll(input: ((harness: RuntimeHarness) => void) | undefined, moved: number, waitMs = 0): {
+  harness: RuntimeHarness;
+  reported: number;
+  anchorBefore: number | undefined;
+  blockTop: number;
+} {
+  const harness = createRuntimeHarness({ virtualClock: true });
+  harness.stickyHeadings.height = 65;
+  harness.stickyHeadings.rectProvider = () => ({ top: 0, height: 65, bottom: 65 });
+  harness.triggerResizeObserver();
+  harness.flushFrames();
+  harness.windowState.scrollY = 435;
+  harness.dispatchWindow("scroll");
+  harness.flushFrames();
+  const reported = harness.messages.length;
+  const anchorBefore = scrollMessages(harness, 0).at(-1)?.anchorLine as number | undefined;
+  const blockTop = harness.mappings[1].getBoundingClientRect().top;
+  input?.(harness);
+  if (waitMs > 0) harness.advanceTimers(waitMs);
+  harness.mappings[1].top -= 60;
+  harness.mappings[2].top -= 60;
+  harness.windowState.scrollY += moved;
+  harness.triggerResizeObserver();
+  harness.dispatchWindow("scroll");
+  harness.flushFrames();
+  return { harness, reported, anchorBefore, blockTop };
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-LIFE-119#S4
+test("a wheel before the pass that settles a height change keeps the reader's scroll and reports it", () => {
+  // 100 ms after the wheel: a smooth scroll is still running, the mark is alive.
+  const { harness, reported, anchorBefore } = changeThenScroll((page) => page.dispatchWindow("wheel"), 100, 100);
+  assert.equal(harness.windowState.scrollY, 535, "the browser's position is kept, not taken back to the anchor");
+  const sent = scrollMessages(harness, reported);
+  assert.equal(sent.at(-1)?.type, "previewScroll", "the reader's scroll is reported");
+  assert.equal(sent.at(-1)?.scrollTop, 535);
+  // The line is read on the new layout: a plain scroll to the same place reports the same line.
+  harness.dispatchWindow("scroll");
+  harness.flushFrames();
+  const again = scrollMessages(harness, reported).at(-1);
+  assert.equal(sent.at(-1)?.anchorLine, again?.anchorLine);
+  assert.notEqual(sent.at(-1)?.anchorLine, anchorBefore);
+  assert.equal(harness.windowState.scrollY, 535, "and the anchor is the reader's: nothing pulls the page back");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-LIFE-119#S4
+test("a reader input that ended before the height change leaves the anchor to be re-applied", () => {
+  // The same change and scroll, a second after the wheel: the mark has ended, the scroll is the layout's.
+  const { harness, reported, blockTop } = changeThenScroll((page) => page.dispatchWindow("wheel"), -10, 1_000);
+  assert.equal(harness.mappings[1].getBoundingClientRect().top, blockTop, "the anchor line is back at the reading line");
+  assert.deepEqual(scrollMessages(harness, reported), [], "no new line is reported");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-LIFE-119#S4
+test("each input that scrolls the page marks the reader, and the keys used where they are pressed do not", () => {
+  const key = (name: string, target: object, extra: object = {}) => (page: RuntimeHarness): void =>
+    page.dispatchWindow("keydown", { key: name, target, defaultPrevented: false, ...extra });
+  const body = { tagName: "BODY", isContentEditable: false };
+  const scrollBar = { clientX: 790, button: 0, defaultPrevented: false };
+  const marking: Record<string, (page: RuntimeHarness) => void> = {
+    wheel: (page) => page.dispatchWindow("wheel"),
+    touchstart: (page) => page.dispatchWindow("touchstart"),
+    touchmove: (page) => page.dispatchWindow("touchmove"),
+    "press on the scroll bar": (page) => {
+      page.documentElement.clientWidth = 785;
+      page.dispatchWindow("pointerdown", { ...scrollBar, target: page.documentElement });
+    },
+    "middle button (autoscroll)": (page) => page.dispatchWindow("mousedown", { button: 1, defaultPrevented: false }),
+    ...Object.fromEntries(["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "]
+      .map((name) => [`key ${JSON.stringify(name)}`, key(name, body)])),
+  };
+  const notMarking: Record<string, (page: RuntimeHarness) => void> = {
+    "a key on a button": key("ArrowDown", { tagName: "BUTTON" }),
+    "space on a button": key(" ", { tagName: "BUTTON" }),
+    "space on a summary": key(" ", { tagName: "SUMMARY" }),
+    "a key in a text field": key("ArrowDown", { tagName: "INPUT" }),
+    "a key in a text area": key("PageDown", { tagName: "TEXTAREA" }),
+    "a key on a select": key("ArrowDown", { tagName: "SELECT" }),
+    "a key in a contenteditable": key("ArrowDown", { tagName: "DIV", isContentEditable: true }),
+    "a key the page already used": key("ArrowDown", body, { defaultPrevented: true }),
+    "a key that does not scroll": key("a", body),
+    "a press of the primary button": (page) => page.dispatchWindow("mousedown", { button: 0, defaultPrevented: false }),
+    "a middle press the page used": (page) => page.dispatchWindow("mousedown", { button: 1, defaultPrevented: true }),
+    "a press in the content": (page) => page.dispatchWindow("pointerdown", { ...scrollBar, clientX: 400, target: page.mappings[1] }),
+    "a press on the root element inside the content width": (page) => {
+      page.documentElement.clientWidth = 785;
+      page.dispatchWindow("pointerdown", { ...scrollBar, clientX: 400, target: page.documentElement });
+    },
+  };
+  for (const [name, input] of Object.entries(marking)) {
+    const { harness, reported } = changeThenScroll(input, 100);
+    assert.equal(harness.windowState.scrollY, 535, `${name}: the reader's scroll is kept`);
+    assert.equal(scrollMessages(harness, reported).at(-1)?.scrollTop, 535, `${name}: and reported`);
+  }
+  for (const [name, input] of Object.entries(notMarking)) {
+    const { harness, reported, blockTop } = changeThenScroll(input, 100);
+    assert.equal(harness.mappings[1].getBoundingClientRect().top, blockTop, `${name}: the layout's scroll is taken back to the anchor`);
+    assert.deepEqual(scrollMessages(harness, reported), [], `${name}: and nothing is reported`);
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-LIFE-119#S4
+test("a key on a summary then a height change and a clamp is the layout's: the anchor stays", () => {
+  // Space on a summary opens it: the document changes height and the browser clamps the scroll. The key
+  // did not scroll the page, so it sets no mark, and the clamp is not taken for the reader's scroll.
+  const summary = { tagName: "SUMMARY", isContentEditable: false };
+  const { harness, reported, blockTop } = changeThenScroll(
+    (page) => page.dispatchWindow("keydown", { key: " ", target: summary, defaultPrevented: false }), -10);
+  assert.equal(harness.mappings[1].getBoundingClientRect().top, blockTop, "the anchor line is at the reading line again");
+  assert.deepEqual(scrollMessages(harness, reported), [], "the clamp is not reported");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-LIFE-119#S4
+test("a wheel while a block editor is open: the edited element follows the reader's scroll", () => {
+  const harness = createRuntimeHarness({ virtualClock: true });
+  harness.windowState.scrollY = 200;
+  harness.dispatchWindow("scroll");
+  harness.flushFrames();
+  harness.editModeButton.dispatch("click");
+  harness.dispatchDocument("click", { target: harness.mappings[1], preventDefault: () => undefined });
+  harness.dispatchMessage({
+    type: "previewEditSource",
+    documentId: "file:///active.md",
+    revision: 7,
+    requestId: 11,
+    editId: harness.messages.at(-1)?.editId,
+    originalText: "A paragraph centered in the viewport.\n",
+  });
+  harness.triggerResizeObserver();
+  harness.flushFrames();
+  harness.dispatchWindow("wheel");
+  // A block above the edited one loses 60 px and the reader scrolls 100 px, before the frames run.
+  harness.mappings[1].top -= 60;
+  harness.mappings[2].top -= 60;
+  harness.windowState.scrollY += 100;
+  const editedTop = blockEditorOf(harness.mappings[1]).getBoundingClientRect().top;
+  harness.triggerResizeObserver();
+  harness.dispatchWindow("scroll");
+  harness.flushFrames();
+  assert.equal(harness.windowState.scrollY, 300, "the reader's scroll is kept");
+  assert.equal(blockEditorOf(harness.mappings[1]).getBoundingClientRect().top, editedTop, "the edited element stays where the reader put it");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-LIFE-119#S4
 test("a viewport resize fired before the scroll it accompanies does not pull the page back", () => {
   // The same scroll and layout pass, handled in the usual order (scroll first) and in the order
   // of webviews that report a visual viewport resize, with no size change, ahead of each scroll.

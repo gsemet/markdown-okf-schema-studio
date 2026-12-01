@@ -40,6 +40,10 @@ document and passes it to each new render (`initialAnchor`). The webview applies
 first paint. There is no `previewReady` round trip. Image loads, `ResizeObserver`, window and
 visual-viewport resizes, and the sticky band reapply the stored anchor. They never re-derive it
 from the shifted `scrollTop`.
+The one exception is a scroll the reader made (wheel, touch, scroll bar, middle button or a scrolling
+key, within the last 400 ms) that reaches the page just before the pass that settles a height change:
+it is kept, becomes the anchor and is reported (R4 wins over R6), and the content moves once by the
+height that changed above it; a scroll the layout caused alone, such as a clamp, still re-applies the anchor.
 A panel that only changes focus (active <-> inactive) keeps its anchor; only a hidden panel that
 becomes visible catches up with the editor.
 

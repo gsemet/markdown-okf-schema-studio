@@ -28,6 +28,14 @@ Reason: CR-527, the diagram kinds that are drawn in the page share one registry,
 - Changed: SwRS-MDOKFSTUDIO-DIAG-068 (the refusal texts come from one shared module; the texts are unchanged), DIAG-128 (the registry and the common figure pass), DIAG-129 (the script follows the figure, whichever way the drawing is written).
 - Verification: the Excalidraw scenarios run in headless Chromium under the page's own policy with the built drawer; each is named in the verification notes of its requirement.
 
+### A reader's scroll just after a height change is kept and reported (CR-532)
+
+Reason: CR-532, a bug: in the frame between a height change and the page's pass that settles it, a scroll the reader made (a key, a wheel) was counted as caused by the layout, taken back to the stored anchor and not reported. Both requirements are `proposed`; no approved requirement changes.
+
+- Changed: a pending scroll while blocks move, with an input of the reader within the last 400 ms (wheel, touch, press on the scroll bar, middle button, a scrolling key outside a text field, a select, a button or a summary), stays where the browser put it, becomes the anchor and is reported with the line read on the new layout; the content under the reader moves once by the height that changed above it. A pending scroll with no such input (a clamp) still re-applies the stored anchor and is not reported (SwRS-MDOKFSTUDIO-LIFE-119 S4: the row on the pending scroll is split in two; SwRS-MDOKFSTUDIO-LIFE-108 S1: a new case).
+- Added: four Known issues on LIFE-119: the move of the content by the changed height, the scroll-bar press seen only where the scroll bar shows, what the Chromium test does and does not prove (a key, not a wheel), and the scrolls the page makes itself in that frame, which are still taken back.
+- Verification: the unit tests of `test/page/runtimeScroll.test.ts` that assert a kept scroll (3 of the 7 run) and the Chromium reader case of `test/page/readerScrollInChromium.test.ts` (10 of 10) fail on the sources before the change and pass after it; the tests that assert the anchor is re-applied pass before and after.
+
 ### The host serves the includes of a diagram from the base its render wrote (CR-526)
 
 Reason: CR-526, issue 557, a bug: the gate of an include request refused the include bases SwRS-MDOKFSTUDIO-DIAG-068 S8 writes, so a `!include` of a `{uml}` file diagram or of a diagram in an included document showed `could not be read`. Both requirements are `proposed`; no approved requirement changes.
