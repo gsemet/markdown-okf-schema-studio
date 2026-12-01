@@ -4,7 +4,7 @@
 
 - On the published site, tables take the full width with their headers on the left, How we ship shows the
   steps of a release, How we test has a simpler table and calls its simulated level the simulated VS Code host,
-  and the Requirements home shows where `@tests_req` and `@accepts_req` sit (CR-531 site)
+  and the Requirements home shows where `@tests_req` and `@accepts_req` sit (CR-531 site, PR #563)
 - A PlantUML diagram read from a `.puml` file, or written in a document pulled in by `{include}`, draws its
   `!include` files with the built-in engine, where it showed `could not be read`
   (CR-526 include-fix, PR #560, issue #557)
