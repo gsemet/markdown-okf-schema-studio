@@ -8,7 +8,9 @@ description: When a maintainer builds the Pages site, every page and every
   carry the one site header (the logo and the links Home, Contributing, How we
   ship, How we test, Gallery, Videos and Requirements, plus the breadcrumb on
   the requirements pages), and no page SHALL have a dark palette, a
-  prefers-color-scheme dark rule or a theme switch.
+  prefers-color-scheme dark rule or a theme switch, and every table SHALL span
+  the width of its column with its headers aligned left, scrolling in its own
+  box when it is wider than the column.
 project: markdown-okf-schema-studio
 scope: rendering-core
 req_lifecycle: proposed
@@ -26,13 +28,17 @@ scenarios:
   title: A social card
 - id: S4
   title: A token drifts from the extension
+- id: S5
+  title: A table of a page
 annotation_exemption: false
 exemption_reason:
 derived_by: []
 implemented_in_files:
+- test/site/buildSite.ts
 - test/site/siteTheme.ts
 tested_in_files:
 - test/site/requirementsViewer/write.test.ts
+- test/site/siteLayout.browser.test.ts
 - test/site/siteLinks.test.ts
 - test/site/siteTheme.test.ts
 default_owner_email: gaetan@xeberon.net
@@ -42,7 +48,7 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When a maintainer builds the Pages site, every page and every social picture SHALL use the cream palette of the extension, every page SHALL carry the one site header (the logo and the links Home, Contributing, How we ship, How we test, Gallery, Videos and Requirements, plus the breadcrumb on the requirements pages), and no page SHALL have a dark palette, a prefers-color-scheme dark rule or a theme switch.
+When a maintainer builds the Pages site, every page and every social picture SHALL use the cream palette of the extension, every page SHALL carry the one site header (the logo and the links Home, Contributing, How we ship, How we test, Gallery, Videos and Requirements, plus the breadcrumb on the requirements pages), and no page SHALL have a dark palette, a prefers-color-scheme dark rule or a theme switch, and every table SHALL span the width of its column with its headers aligned left, scrolling in its own box when it is wider than the column.
 
 ### Scenario S1 (nominal): A main page
 
@@ -68,9 +74,15 @@ When a maintainer builds the Pages site, every page and every social picture SHA
 - WHEN the unit tests run
 - THEN the token drift test fails and names the token
 
+### Scenario S5 (nominal): A table of a page
+
+- GIVEN a table of a page written from Markdown whose first-column labels are all short text (the "Who does what" table of How we ship), a table with a long first-column label (the feature table of `docs/user/comparison.md`), and the area table of the requirements home
+- WHEN they are shown in a 1128 px wide window
+- THEN each spans the width of its text column with its headers aligned left; in the short-label tables each first-column label ("Chief of Staff", "Release driver", "1. Pick and grill", an area title) fits on one line; a long first-column label, a first-column cell holding an image and the cells of a scenario table wrap; and in a 420 px wide window a table wider than the column scrolls in its own box while the page does not scroll sideways
+
 ### Verification notes
 
-- Method: Unit tests in test/site/siteTheme.test.ts (token drift, no dark mode, one header, cards in cream), test/site/siteLinks.test.ts and test/site/requirementsViewer/write.test.ts.
+- Method: Unit tests in test/site/siteTheme.test.ts (token drift, no dark mode, one header, cards in cream), test/site/siteLinks.test.ts and test/site/requirementsViewer/write.test.ts. Tables (S5): the stylesheet and table pass test "tables span their column, with left headers, and only short first-column labels do not wrap" in test/site/siteTheme.test.ts, and the layout tests in a real browser in test/site/siteLayout.browser.test.ts.
 - Criteria: Every site token equals its extension variable; no page, stylesheet or script has a dark rule, a theme attribute, a stored theme choice or a Theme button; a main page and a viewer page carry the same brand and links in the same order.
 
 <!-- okf:links:start -->

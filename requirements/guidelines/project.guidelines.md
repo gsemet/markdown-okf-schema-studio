@@ -177,7 +177,7 @@ this project: okfreq counts markers by their verb and knows no bench.
 
 | Marker | The test walks the path | Where it sits | When it runs |
 | --- | --- | --- | --- |
-| `@tests_req <StRS-ID>#S<n>` | on the simulated bench | outside `test/integration/` | on every pull request |
+| `@tests_req <StRS-ID>#S<n>` | on the simulated VS Code host | outside `test/integration/` | on every pull request |
 | `@accepts_req <StRS-ID>#S<n>` | end to end in real VS Code | `test/integration/` | on every push to `main` |
 
 - The only exceptions are the StRS whose product is not the editor. StRS-MDOKFSTUDIO-CORE-007 (the

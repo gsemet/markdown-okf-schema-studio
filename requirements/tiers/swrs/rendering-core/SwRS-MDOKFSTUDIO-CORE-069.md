@@ -6,7 +6,10 @@ title: The site Requirements home shows the requirements chain and the report
   figures
 description: When a maintainer builds the Pages site, the build SHALL write the
   Requirements home at requirements/ that draws the chain from use case to test
-  and shows the figures of active requirements from the okfreq report, or states
+  and where each marker sits (@implements_req in the code, @tests_req with a
+  SwRS scenario in a test of any level, @tests_req with a StRS path on the
+  simulated VS Code host and @accepts_req with a StRS path in real VS Code) and
+  shows the figures of active requirements from the okfreq report, or states
   that the report was not generated when it is missing or unreadable, without
   failing the build, and SHALL keep requirements.html as a redirect to it. The
   figures SHALL include the StRS paths tested and accepted, the StRS covered and
@@ -33,6 +36,8 @@ scenarios:
   title: Paths and scenarios counted
 - id: S6
   title: Trace file missing
+- id: S7
+  title: Where each marker sits
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -43,6 +48,7 @@ tested_in_files:
 - test/site/requirementsViewer/home.test.ts
 - test/site/requirementsViewer/model.test.ts
 - test/site/requirementsViewer/write.test.ts
+- test/site/siteLayout.browser.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -50,7 +56,7 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When a maintainer builds the Pages site, the build SHALL write the Requirements home at requirements/ that draws the chain from use case to test and shows the figures of active requirements from the okfreq report, or states that the report was not generated when it is missing or unreadable, without failing the build, and SHALL keep requirements.html as a redirect to it. The figures SHALL include the StRS paths tested and accepted, the StRS covered and the SwRS scenarios tested, and for each area the paths tested and accepted. The build SHALL count the declared paths and scenarios from the `scenarios:` of each requirement, and their tests and acceptances from the `requirements-trace.json` next to the report; without that file the tested and accepted counts SHALL read "n/a" and the home SHALL say that the trace file was not generated.
+When a maintainer builds the Pages site, the build SHALL write the Requirements home at requirements/ that draws the chain from use case to test and where each marker sits (`@implements_req` in the code, `@tests_req` with a SwRS scenario in a test of any level, `@tests_req` with a StRS path on the simulated VS Code host and `@accepts_req` with a StRS path in real VS Code) and shows the figures of active requirements from the okfreq report, or states that the report was not generated when it is missing or unreadable, without failing the build, and SHALL keep requirements.html as a redirect to it. The figures SHALL include the StRS paths tested and accepted, the StRS covered and the SwRS scenarios tested, and for each area the paths tested and accepted. The build SHALL count the declared paths and scenarios from the `scenarios:` of each requirement, and their tests and acceptances from the `requirements-trace.json` next to the report; without that file the tested and accepted counts SHALL read "n/a" and the home SHALL say that the trace file was not generated.
 
 ### Scenario S1 (nominal): Report present
 
@@ -93,7 +99,8 @@ When a maintainer builds the Pages site, the build SHALL write the Requirements 
   "SwRS scenarios tested 4/5", the "Paths tested" card says a path counts as tested only where a simulated
   walk exists, the "StRS covered" card says it follows okfreq's current coverage mode, the area table has the
   columns "Paths tested" and "Paths accepted" after "Tested", and the card "StRS with a stakeholder validation
-  test" is gone; the counts do not depend on the coverage mode
+  test" is gone, the figures hold ten cards and none counts the known issues; the counts do not depend on the
+  coverage mode
 
 ### Scenario S6 (refusal): Trace file missing
 
@@ -102,6 +109,17 @@ When a maintainer builds the Pages site, the build SHALL write the Requirements 
 - THEN the build succeeds, the declared paths and scenarios are still counted from the `scenarios:` of each
   requirement (the "/N" of the cards), the tested and accepted counts read "n/a", and the page says that the
   trace file was not generated
+
+### Scenario S7 (nominal): Where each marker sits
+
+- GIVEN the site built, with or without a report
+- WHEN a reader reads "How it works" on requirements/
+- THEN the diagram shows the StRS, the SwRS derived from it, the cross-cutting rules, the code with
+  `@implements_req` pointing at the SwRS, a `@tests_req` box at the SwRS saying a test of any level (unit,
+  contract, simulated VS Code host or integration) checks one scenario, a `@tests_req` box at the StRS saying a
+  test walks a path on the simulated VS Code host, and an `@accepts_req` box at the StRS saying a test walks
+  the path end to end in real VS Code; no arrow leads from the code to a test; the hint above the diagram and
+  the diagram's description name the three markers
 
 ### Known issues
 
@@ -119,7 +137,9 @@ When a maintainer builds the Pages site, the build SHALL write the Requirements 
   "paths and scenarios are read from the frontmatter and joined with the trace markers" and "without
   the trace the declared counts stay and no file is listed" in model.test.ts, and "the trace file
   next to the report feeds the path and scenario counts; without it the build still passes" in
-  write.test.ts.
+  write.test.ts. Markers (S7): "home: the diagram shows where each marker sits" in home.test.ts. The
+  ten cards in two rows of five at a 1128 px window (S5): "the requirements home shows ten cards in two rows
+  of five" in test/site/siteLayout.browser.test.ts.
 - Criteria: The counts, the percentages and the degraded text match the fixture; the navigation of
   every page links requirements/ (it linked requirements.html before the viewer replaced the
   page). The published look is cream only and is asserted by

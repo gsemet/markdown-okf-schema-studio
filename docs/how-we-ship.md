@@ -2,7 +2,7 @@
 
 Markdown OKF-Schema Studio is built by one owner and a team of AI agents running in Claude Code.
 The owner decides; the agents do the work and prove it. This page describes the workflow as it
-runs today, then follows one real release, 1.6.1, from the first merge to the Marketplace.
+runs today, then the steps of a release, from the last change to the Marketplace.
 
 In the two days before this page was written, the workflow landed 17 changes and 2 releases
 (1.6.0 and 1.6.1), each one a reviewed, tested pull request.
@@ -60,31 +60,21 @@ merge.
 - **Retro at the end.** Every landed change and every release records what cost time, its root
   cause and the process fix. The owner picks the fixes; each one becomes a change of its own.
 
-## Release 1.6.1, hour by hour
+## How a release ships
 
-1.6.1 is a patch release: seven fixes to table editing and to the properties table, found by an
-exploratory QA campaign the day before. The figure shows every step on its real time.
+A release has two steps: the work is done with the Chief of Staff, then the owner approves and CI
+does the rest. The figure shows the five boxes of the two steps and who acts in each.
 
-![Swimlane timeline of release 1.6.1 on 2026-11-11, from the stack merges at 07:36 UTC to the Marketplace publication at 11:53 and the archive](../images/how-we-ship/release-1-6-1.svg)
+![Five boxes in two steps. Step 1, work with the Chief of Staff: change requests land on main, then a release change request writes the release notes and shows them to the owner. Step 2, approve, release, monitor: the owner approves by merging the version pull request, CI releases to the Marketplace and the site, and the agent monitors the release run and its effect on the Marketplace](../images/how-we-ship/release-steps.svg)
 
-| Time (UTC) | Event |
-| --- | --- |
-| Evening before | The agents open the six fixes as a stack of draft pull requests, each with its tests and screenshots. |
-| 07:36 → 10:37 | The owner merges the stack, plus a process change (the Verifier step). Asked beforehand: "once merged, check the heavy pipeline and tell me if a release is worth it". |
-| 10:37 → 10:59 | The heavy run on `main` (integration and stress, real VS Code) is green on that exact commit. |
-| ~11:00 | The Chief of Staff counts seven user-visible fixes and proposes a patch, 1.6.1. The owner: "yes, do it now". |
-| 11:00 → 11:16 | Release notes and a three-post announcement thread written from the changelog, with a before/after picture; one version commit; version pull request [#354](https://github.com/gsemet/markdown-okf-schema-studio/pull/354) opened. |
-| 11:16 → 11:30 | The owner reviews the notes and the thread in the pull request: "OK to publish, you can merge". |
-| 11:30 → 11:52 | The version push runs every job again: static checks on Linux and Windows, visual, integration, stress. All green. |
-| 11:52 → 11:55 | Tag `v1.6.1`, GitHub release with the VSIX and its images, Marketplace publication, site deployed. Nobody touched it. |
-| ~12:05 | The release is checked (tag, release page, Marketplace, site) and archived with its report. |
-
-In numbers: 4 owner messages, 0 fix changes, 0 red jobs, 1 h 16 from the heavy run on `main` to
-the Marketplace, 14 minutes from the version pull request to its merge.
+1. The work is done with the Chief of Staff; at its end a release change request writes the
+   release notes and presents them to the owner.
+2. The owner approves; CI makes the release; the agent monitors it and watches its effect on the
+   Marketplace.
 
 ## What the release taught us
 
-The same afternoon, two remarks of the owner became two process changes, each one a small pull
+After release 1.6.1, two remarks of the owner became two process changes, each one a small pull
 request with the same workflow:
 
 - The version pull request now shows the release notes and the announcement thread **rendered**

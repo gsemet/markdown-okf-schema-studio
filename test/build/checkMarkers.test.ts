@@ -326,7 +326,7 @@ test("rule 5: no @tests_req StRS under test/integration/, and the baseline holds
   const refused = check(files);
   assert.equal(refused.status, 1);
   assert.match(refused.out, new RegExp(`test/integration/a\.test\.ts:1: strs-tests-in-integration: @tests_req ${strs} `, "u"));
-  assert.equal(check({ ...files, "test/integration/a.test.ts": "", "test/visual/a.test.ts": `// @tests_req ${strs}\n` }).status, 0, "a simulated bench may test a StRS path");
+  assert.equal(check({ ...files, "test/integration/a.test.ts": "", "test/visual/a.test.ts": `// @tests_req ${strs}\n` }).status, 0, "a simulated VS Code host may test a StRS path");
 
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "studio-markers-"));
   try {

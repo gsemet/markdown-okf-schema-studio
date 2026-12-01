@@ -16,27 +16,50 @@ function percent(part: number, whole: number): string {
   return `${Number.isInteger(value) ? value : value.toFixed(1)}%`;
 }
 
+interface DiagramBox {
+  readonly x: number;
+  readonly y: number;
+  readonly w: number;
+  readonly name: string;
+  readonly lines: readonly string[];
+  /** The marker the box is about: one `<text>` of its own. */
+  readonly marker?: string;
+}
+
+const BOX_HEIGHT = 128;
+
+function diagramBox(box: DiagramBox): string {
+  const lines = box.lines.map((line, index) => `<text class="note" x="${box.x + 16}" y="${box.y + 68 + index * 18}">${e(line)}</text>`).join("");
+  const marker = box.marker ? `<text class="mono" x="${box.x + 16}" y="${box.y + 46}">${e(box.marker)}</text>` : "";
+  return `<rect class="${box.marker ? "box box-marker" : "box"}" x="${box.x}" y="${box.y}" width="${box.w}" height="${BOX_HEIGHT}" rx="10"/>`
+    + `<text class="name" x="${box.x + 16}" y="${box.y + (box.marker ? 26 : 30)}">${e(box.name)}</text>${marker}${lines}`;
+}
+
+/**
+ * The "How it works" figure: the use case (StRS), the behaviour (SwRS) derived from it, and where each marker
+ * sits. Each marker box points at the requirement whose identifier it carries; no arrow joins two marker boxes.
+ */
 function diagram(): string {
-  const boxes: { x: number; name: string; lines: string[]; mono?: string }[] = [
-    { x: 20, name: "StRS", lines: ["A use case a person can", "observe in VS Code", "(user need)"] },
-    { x: 260, name: "SwRS", lines: ["One behaviour with its", "scenarios (nominal, refusal,", "boundary), derived from StRS"] },
-    { x: 500, name: "Code", lines: ["The source that produces", "the behaviour carries the", "marker, next to it"], mono: "@implements_req" },
-    { x: 740, name: "Test", lines: ["The test that checks the", "behaviour carries the", "marker, in the test"], mono: "@tests_req" },
-  ];
-  const shapes = boxes.map((box) => {
-    const lines = box.lines.map((line, index) => `<text class="note" x="${box.x + 16}" y="${96 + index * 18}">${e(line)}</text>`).join("");
-    const mono = box.mono ? `<text class="mono" x="${box.x + 16}" y="70">${e(box.mono)}</text>` : "";
-    return `<rect class="box" x="${box.x}" y="30" width="200" height="130" rx="10"/>`
-      + `<text class="name" x="${box.x + 16}" y="${box.mono ? 54 : 58}">${e(box.name)}</text>${mono}${lines}`;
-  }).join("");
-  const arrows = [220, 460, 700].map((x) => `<path class="arrow" d="M${x + 4} 95 H${x + 30}"/><path class="arrow-head" d="M${x + 38} 95 l-9 -5 v10 z"/>`).join("");
-  const cross = `<rect class="box-cross" x="260" y="200" width="230" height="50" rx="10"/>`
-    + `<text class="note" x="276" y="222">Cross-cutting rules, written once</text>`
-    + `<text class="note" x="276" y="239">and cited with depends_on</text>`
-    + `<path class="arrow-cross" d="M375 200 V164"/><path class="arrow-head cross" d="M375 162 l-5 9 h10 z"/>`;
-  return `<svg viewBox="0 0 960 270" role="img" aria-labelledby="req-diagram-title req-diagram-desc">`
-    + `<title id="req-diagram-title">How a requirement is anchored to the code</title>`
-    + `<desc id="req-diagram-desc">A use case (StRS) is refined into SwRS behaviours. Each behaviour is marked with @implements_req in the source and @tests_req in a test. Cross-cutting rules are cited by the SwRS that rely on them.</desc>`
+  const strs: DiagramBox = { x: 50, y: 20, w: 290, name: "StRS", lines: ["A use case a person can", "observe in VS Code", "(user need)"] };
+  const swrs: DiagramBox = { x: 400, y: 20, w: 290, name: "SwRS", lines: ["One behaviour with its scenarios", "(nominal, refusal, boundary),", "derived from the StRS"] };
+  const code: DiagramBox = { x: 740, y: 20, w: 200, name: "Code", marker: "@implements_req", lines: ["The source that produces", "the behaviour carries the", "marker, next to it"] };
+  const testSwrs: DiagramBox = { x: 400, y: 204, w: 290, name: "Test", marker: "@tests_req", lines: ["A test of any level (unit, contract,", "simulated VS Code host or integration)", "checks one scenario of the behaviour"] };
+  const testStrs: DiagramBox = { x: 50, y: 204, w: 290, name: "Test", marker: "@tests_req", lines: ["A test walks a path of the use case", "on the simulated VS Code host", "(faster, on every pull request)"] };
+  const acceptStrs: DiagramBox = { x: 50, y: 388, w: 290, name: "Acceptance test", marker: "@accepts_req", lines: ["A test walks a path of the use case", "end to end in real VS Code", "(on every push to main)"] };
+  const shapes = [strs, swrs, code, testSwrs, testStrs, acceptStrs].map(diagramBox).join("");
+  const up = (x: number, from: number, to: number) => `<path class="arrow" d="M${x} ${from} V${to + 12}"/><path class="arrow-head" d="M${x} ${to} l-5 10 h10 z"/>`;
+  const arrows = `<path class="arrow" d="M344 84 H390"/><path class="arrow-head" d="M398 84 l-10 -5 v10 z"/>`
+    + `<path class="arrow" d="M736 84 H702"/><path class="arrow-head" d="M692 84 l10 -5 v10 z"/>`
+    + up(545, 200, 148) + up(195, 200, 148)
+    + `<path class="arrow" d="M46 452 H26 V84 H38"/><path class="arrow-head" d="M48 84 l-10 -5 v10 z"/>`;
+  const cross = `<rect class="box-cross" x="740" y="204" width="200" height="84" rx="10"/>`
+    + `<text class="note" x="756" y="232">Cross-cutting rules,</text>`
+    + `<text class="note" x="756" y="250">written once, cited with</text>`
+    + `<text class="note" x="756" y="268">depends_on</text>`
+    + `<path class="arrow-cross" d="M736 246 H716 V124 H700"/><path class="arrow-head cross" d="M692 124 l10 -5 v10 z"/>`;
+  return `<svg viewBox="0 0 960 536" role="img" aria-labelledby="req-diagram-title req-diagram-desc">`
+    + `<title id="req-diagram-title">How a requirement is anchored to the code and to its tests</title>`
+    + `<desc id="req-diagram-desc">A use case (StRS) is refined into SwRS behaviours. Cross-cutting rules are cited by the SwRS that rely on them. Three markers say where a requirement is anchored. In the code, a box points at the SwRS: the source that produces the behaviour carries @implements_req. Two boxes carry @tests_req: a test of any level (unit, contract, simulated VS Code host or integration) checks one scenario of a SwRS, and, pointing at the StRS, a test walks a path of the use case on the simulated VS Code host, faster, on every pull request. A last box carries @accepts_req and points at the StRS: a test walks the path end to end in real VS Code, on every push to main.</desc>`
     + `${shapes}${arrows}${cross}</svg>`;
 }
 
@@ -121,7 +144,6 @@ ${card(percent(stats.implemented, stats.targets), `implemented (${stats.implemen
 ${card(percent(stats.tested, stats.targets), `tested (${stats.tested} of ${stats.targets})`)}
 ${card(percent(stats.fullyTraceable, stats.targets), `fully traceable (${stats.fullyTraceable})`)}
 ${card(stats.exemptions, "SwRS with a marker exemption")}
-${card(stats.knownIssues, `known issues in ${stats.swrsWithKnownIssue} SwRS`)}
 ${card(`${ratio(stats.pathsTested, stats.pathsTotal)}`, "StRS paths tested",
   "A path counts as tested only where a simulated walk of it exists; no simulated walk is written for every path.")}
 ${card(`${ratio(stats.pathsAccepted, stats.pathsTotal)}`, "StRS paths accepted", "Walked end to end in real VS Code (or on the bench of its product).")}
@@ -129,11 +151,11 @@ ${card(`${stats.strsCovered}/${stats.activeStrs}`, "StRS covered", "Follows okfr
 ${card(`${ratio(stats.scenariosTested, stats.scenariosTotal)}`, "SwRS scenarios tested")}
 </div>
 <h3>Per area</h3>
-<div class="req-table-wrap"><table class="req-table"><thead><tr><th>Area</th><th>StRS</th><th>SwRS</th><th>Implemented</th><th>Tested</th><th>Paths tested</th><th>Paths accepted</th></tr></thead><tbody>${rows}</tbody>
+<div class="req-table-wrap"><table class="req-table short-labels"><thead><tr><th>Area</th><th>StRS</th><th>SwRS</th><th>Implemented</th><th>Tested</th><th>Paths tested</th><th>Paths accepted</th></tr></thead><tbody>${rows}</tbody>
 <tfoot><tr><td>Total</td><td>${stats.activeStrs}</td><td>${stats.activeSwrs}</td><td>${stats.implemented} / ${stats.targets}</td><td>${stats.tested} / ${stats.targets}</td><td>${cell(stats.pathsTested, stats.pathsTotal)}</td><td>${cell(stats.pathsAccepted, stats.pathsTotal)}</td></tr></tfoot></table></div>
 <h3>Retired requirements</h3>
 <p class="hint">Kept for their identifiers, never counted above and exempt from markers; the History button shows them.</p>
-<div class="req-table-wrap"><table class="req-table"><thead><tr><th>Lifecycle</th><th>StRS</th><th>SwRS</th></tr></thead><tbody>${retiredRows || '<tr><td colspan="3">None</td></tr>'}</tbody></table></div>`;
+<div class="req-table-wrap"><table class="req-table short-labels"><thead><tr><th>Lifecycle</th><th>StRS</th><th>SwRS</th></tr></thead><tbody>${retiredRows || '<tr><td colspan="3">None</td></tr>'}</tbody></table></div>`;
 }
 
 function layersAndAreas(model: ViewerModel): string {
@@ -164,7 +186,7 @@ ${model ? layersAndAreas(model) : ""}
 <h2>Why we keep them</h2>
 <p class="hint">The documented behaviour stays equal to the code, a behaviour that looks wrong is written down as a known issue, we know which test checks which behaviour, and a change is reviewed against the requirement, the code and the test together.</p>
 <h2>How it works</h2>
-<p class="hint">A use case is refined into behaviours, and each behaviour is anchored by a one-line comment holding its identifier: <code>@implements_req</code> where the code produces it, <code>@tests_req</code> in the test that checks it.</p>
+<p class="hint">A use case is refined into behaviours, and each is anchored by one-line comments holding its identifier: <code>@implements_req</code> where the code produces a behaviour; <code>@tests_req</code> with a SwRS scenario, in a test of any level; <code>@tests_req</code> with a StRS path, in a test that walks it on the simulated VS Code host; <code>@accepts_req</code> with a StRS path, in a test that walks it end to end in real VS Code.</p>
 <div class="req-diagram">${diagram()}</div>
 ${model?.example ? renderExample(model, model.example, root) : ""}
 <h3>What keeps it in sync</h3>

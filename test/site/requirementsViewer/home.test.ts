@@ -26,7 +26,7 @@ test("home: layers, areas, sections and figures", () => {
     assert.ok(body.includes(heading), heading);
   }
   assert.ok(body.includes("given, when, then, or a table"));
-  assert.ok(body.includes("<svg") && body.includes("@implements_req") && body.includes("@tests_req"));
+  assert.ok(body.includes("<svg") && body.includes("@implements_req") && body.includes("@tests_req") && body.includes("@accepts_req"));
   assert.ok(body.includes("<strong>80%</strong><span>implemented (4 of 5)"));
   assert.ok(body.includes("<strong>100%</strong><span>tested (5 of 5)"));
   assert.ok(!body.includes("stakeholder validation test"), "the validation card is gone");
@@ -96,6 +96,8 @@ test("home: the cards of paths, StRS covered and scenarios, and the area columns
   assert.ok(body.includes("<th>Tested</th><th>Paths tested</th><th>Paths accepted</th>"));
   assert.ok(body.includes("<td>2 / 3</td><td>1 / 3</td>"), "the gfm row and the total carry the path counts");
   assert.ok(body.includes("<td>0 / 0</td><td>0 / 0</td>"), "an area with no path shows 0 / 0");
+  assert.equal(body.match(/class="req-stat"/gu)?.length, 10, "the figures hold ten cards");
+  assert.ok(!body.includes("known issues in"), "no card counts the known issues");
 });
 
 test("home: without the trace file the path and scenario counts read n/a", () => {
@@ -106,4 +108,27 @@ test("home: without the trace file the path and scenario counts read n/a", () =>
   assert.ok(body.includes("<strong>n/a/5</strong><span>SwRS scenarios tested</span>"));
   assert.ok(body.includes("<strong>1/2</strong><span>StRS covered</span>"), "the covered status comes from the report");
   assert.ok(body.includes("<td>n/a / 3</td><td>n/a / 3</td>") && body.includes("The trace file was not generated"));
+});
+
+test("home: the diagram shows where each marker sits", () => {
+  // @tests_req SwRS-MDOKFSTUDIO-CORE-069#S7
+  for (const model of [load(), undefined]) {
+    const { body } = homePage(model, "/nonexistent-root");
+    const svg = /<svg\b.*<\/svg>/su.exec(body)?.[0] ?? "";
+    assert.ok(svg, "the page holds the diagram");
+    const texts = [...svg.matchAll(/<(?:text|tspan)\b[^>]*>([^<]*)<\/(?:text|tspan)>/gu)].map((match) => match[1]);
+    const readers = (marker: string) => texts.filter((text) => text.includes(marker)).length;
+    assert.equal(readers("@implements_req"), 1, "one text for the code marker");
+    assert.equal(readers("@tests_req"), 2, "one text for each @tests_req box");
+    assert.equal(readers("@accepts_req"), 1, "one text for the acceptance box");
+    const boxes = texts.join(" ");
+    for (const phrase of ["any level", "simulated VS Code host", "end to end in real VS Code"]) assert.ok(boxes.includes(phrase), phrase);
+    assert.equal(svg.match(/class="arrow"/gu)?.length, 5, "StRS to SwRS, the code, the three marker boxes' targets: five solid arrows");
+    assert.equal(svg.match(/class="arrow-cross"/gu)?.length, 1, "the cross-cutting rules cite the SwRS");
+    const description = /<desc\b[^>]*>([^<]*)<\/desc>/u.exec(svg)?.[1] ?? "";
+    for (const marker of ["@implements_req", "@tests_req", "@accepts_req"]) assert.ok(description.includes(marker), `the description names ${marker}`);
+    const hint = body.slice(0, body.indexOf('<div class="req-diagram">')).split('<p class="hint">').at(-1) ?? "";
+    assert.equal(hint.match(/<code>@tests_req<\/code>/gu)?.length, 2, "the hint names @tests_req twice, with a SwRS scenario and with a StRS path");
+    for (const marker of ["@implements_req", "@accepts_req", "simulated VS Code host", "real VS Code"]) assert.ok(hint.includes(marker), `the hint names ${marker}`);
+  }
 });

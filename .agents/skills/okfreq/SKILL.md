@@ -358,7 +358,7 @@ Read the bundled operations reference for marker delimiters and exact commands.
 ## Studio benches
 
 In this repository, which bench runs a test is a project convention, not okfreq's:
-`@tests_req <StRS-ID>#S<n>` is a StRS path walked on the simulated bench (every pull request), and
+`@tests_req <StRS-ID>#S<n>` is a StRS path walked on the simulated VS Code host (every pull request), and
 `@accepts_req <StRS-ID>#S<n>` is a StRS path walked end to end in real VS Code, under
 `test/integration/` (every push to `main`), with a few listed exceptions. See "Benches" in
 `requirements/guidelines/project.guidelines.md`. Re-add this note after any refresh of this skill.
