@@ -11,26 +11,13 @@
 import type * as vega from "vega";
 
 import { type ChartFiles, isRemoteDataUrl } from "../../core/render/chartData";
-
-/** The page colours a chart follows. */
-export interface ChartTheme {
-  readonly dark: boolean;
-  readonly foreground: string;
-  readonly muted: string;
-  readonly grid: string;
-  readonly accent: string;
-  readonly fontFamily: string;
-  /** The body font size in px; the chart text sizes are ratios of it. */
-  readonly fontSize: number;
-}
-
-const LIGHT_CATEGORIES = ["#2f6db5", "#d9822b", "#3f9a68", "#b6455f", "#7a5ab8", "#2e9aa6", "#a08a1f", "#6b7280"];
-const DARK_CATEGORIES = ["#6aa7e8", "#f0a85c", "#6fcf97", "#e57a93", "#a78bda", "#5cc8d4", "#d8c35a", "#9ca3af"];
+import { type ChartTheme, chartCategories, rampLow } from "./chartTheme";
 
 // @implements_req SwRS-MDOKFSTUDIO-DIAG-123
 /**
  * What a full Vega spec needs on top of {@link chartConfig}: Vega (unlike Vega-Lite) has no default
- * mark colour, so the marks that carry no colour of their own take the accent of the page.
+ * mark colour, so the marks that carry no colour of their own take the accent of the page, and the
+ * links and rules (`path`, `shape`, `rule`) the muted colour.
  */
 function vegaMarkColours(theme: ChartTheme): Record<string, unknown> {
   return {
@@ -40,6 +27,9 @@ function vegaMarkColours(theme: ChartTheme): Record<string, unknown> {
     symbol: { fill: theme.accent },
     arc: { fill: theme.accent },
     trail: { fill: theme.accent },
+    path: { stroke: theme.muted },
+    shape: { stroke: theme.muted },
+    rule: { stroke: theme.muted },
   };
 }
 
@@ -51,7 +41,7 @@ const round1 = (value: number): number => Math.round(value * 10) / 10;
  * size is a ratio of the body font size, so it follows the Markdown font size and the zoom.
  */
 export function chartConfig(theme: ChartTheme): Record<string, unknown> {
-  const categories = [theme.accent, ...(theme.dark ? DARK_CATEGORIES : LIGHT_CATEGORIES).slice(1)];
+  const ramp = [rampLow(theme), theme.accent];
   const text = { color: theme.foreground, font: theme.fontFamily };
   const body = theme.fontSize;
   const legendLabel = round1(body * 0.93);
@@ -106,7 +96,7 @@ export function chartConfig(theme: ChartTheme): Record<string, unknown> {
     },
     mark: { color: theme.accent },
     text,
-    range: { category: categories, ordinal: { scheme: "blues" } },
+    range: { category: chartCategories(theme), ordinal: { scheme: "blues" }, heatmap: ramp, ramp },
     // The preview creates no input widget of a spec's `bind` (live view, no host element for them).
     events: { bind: "none" },
   };

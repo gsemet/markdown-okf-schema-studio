@@ -1,7 +1,7 @@
 import * as assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { chartThemeFrom } from "../../../src/page/modules/chartTheme";
+import { chartThemeFrom, rampLow } from "../../../src/page/modules/chartTheme";
 import { loadVegaChart } from "./vegaBundle";
 
 const { chartConfig, chartRuntime, createChartLoader, drawChart, sceneTooltips, vegaConfig, vegaLiteConfig } = loadVegaChart();
@@ -278,4 +278,71 @@ test("the runtime of a chart is the AST the headless drawing and the live view b
   const runtime = chartRuntime("vega-lite", JSON.stringify(BARS), AT_14);
   assert.ok(Array.isArray(runtime.operators), "a parsed runtime");
   await assert.rejects(async () => chartRuntime("vega-lite", "{ not a spec", AT_14), /neither valid JSON nor valid YAML/u);
+});
+
+type Ranged = { range: { heatmap: string[]; ramp: string[] } };
+type Marks = Record<"path" | "shape" | "rule", { stroke: string }>;
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-123#S1
+test("heatmap and ramp go from the near-background colour to the accent, in light and dark", () => {
+  for (const theme of [LIGHT, DARK]) {
+    const { range } = chartConfig(theme) as Ranged;
+    assert.deepEqual(range.heatmap, [rampLow(theme), theme.accent]);
+    assert.deepEqual(range.ramp, range.heatmap);
+  }
+  assert.equal(rampLow(chartThemeFrom(() => "", "rgb(255, 255, 255)")), "#eaf0f8", "the light theme with the fallback accent");
+  assert.equal(rampLow(chartThemeFrom(() => "", "rgb(30, 30, 30)")), "#262c32", "the dark theme with the fallback accent");
+  assert.deepEqual((vegaLiteConfig(LIGHT) as Ranged).range, (chartConfig(LIGHT) as Ranged).range, "Vega-Lite gets the ramps");
+  assert.deepEqual((vegaConfig(DARK) as Ranged).range, (chartConfig(DARK) as Ranged).range, "full Vega gets the ramps");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-123#S1
+test("rampLow mixes 10% of the accent into the background, and falls back when a colour cannot be read", () => {
+  const grey = { ...LIGHT, background: "rgb(100, 100, 100)", accent: "#c8c8c8" };
+  assert.equal(rampLow(grey), "#6e6e6e", "rgb() background, #rrggbb accent");
+  assert.equal(rampLow({ ...grey, background: "rgba(100, 100, 100, 0.5)" }), "#6e6e6e", "rgba() background");
+  assert.equal(rampLow({ ...grey, background: "#646464", accent: "#ccc" }), "#6e6e6e", "#rrggbb background, #rgb accent");
+  assert.equal(rampLow({ ...grey, accent: "#c8c8c8ff" }), "#6e6e6e", "#rrggbbaa accent");
+  assert.equal(rampLow({ ...grey, accent: "rgba(200, 200, 200, 1)" }), "#6e6e6e", "rgba() accent");
+  assert.equal(rampLow({ ...LIGHT, background: "rgba(0, 0, 0, 0)" }), "#eef3fa", "transparent background, light");
+  assert.equal(rampLow({ ...DARK, background: "transparent" }), "#262c35", "unparsable background, dark");
+  assert.equal(rampLow({ ...LIGHT, accent: "currentcolor" }), "#eef3fa", "unparsable accent, light");
+  assert.equal(rampLow({ ...DARK, accent: "rgba(1, 2, 3, 0)" }), "#262c35", "transparent accent, dark");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-123#S1
+test("the links and rules of a full Vega spec are muted, and Vega-Lite config is unchanged", () => {
+  const full = vegaConfig(LIGHT) as unknown as Marks;
+  for (const mark of ["path", "shape", "rule"] as const) assert.equal(full[mark].stroke, LIGHT.muted, mark);
+  const lite = vegaLiteConfig(LIGHT) as Record<string, unknown>;
+  for (const mark of ["path", "shape", "rule"]) assert.equal(mark in lite, false, `Vega-Lite has no ${mark} config`);
+  assert.equal("path" in chartConfig(LIGHT), false);
+});
+
+const HEAT = {
+  data: { values: [{ x: "a", y: "u", v: 0 }, { x: "b", y: "u", v: 10 }] },
+  mark: "rect",
+  encoding: {
+    x: { field: "x", type: "nominal" },
+    y: { field: "y", type: "nominal" },
+    color: { field: "v", type: "quantitative" },
+  },
+};
+
+/** The cell fills of a drawn heatmap as `#rrggbb`, in the order drawn (the legend gradient is not a cell). */
+function cellFills(svg: string): string[] {
+  const toHex = (colour: string): string => {
+    const channels = /^rgb\((\d+), ?(\d+), ?(\d+)\)$/u.exec(colour)?.slice(1).map(Number);
+    return channels ? `#${channels.map((value) => value.toString(16).padStart(2, "0")).join("")}` : colour.toLowerCase();
+  };
+  return [...svg.matchAll(/class="mark-rect[^"]*"[\s\S]*?<\/g>/gu)]
+    .flatMap((group) => [...group[0].matchAll(/<path[^>]*\sfill="([^"]+)"/gu)].map((match) => toHex(match[1]!)).filter((fill) => !fill.startsWith("url(")));
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-123#S1
+test("a Vega-Lite heatmap goes from the ramp's low end to the accent, and a spec's own range wins", async () => {
+  const themed = cellFills(await drawChart("vega-lite", JSON.stringify(HEAT), LIGHT));
+  assert.deepEqual(themed, [rampLow(LIGHT), LIGHT.accent]);
+  const own = { ...HEAT, config: { range: { heatmap: ["#336699", "#ffcc00"] } } };
+  assert.deepEqual(cellFills(await drawChart("vega-lite", JSON.stringify(own), LIGHT)), ["#336699", "#ffcc00"]);
 });

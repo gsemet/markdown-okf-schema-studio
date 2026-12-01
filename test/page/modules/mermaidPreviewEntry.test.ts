@@ -5,13 +5,15 @@ import { bundleEntry, EntryDocument, type EntryElement, runEntry, type EntryRun 
 
 /**
  * A stand-in for the `mermaid` package: every `render` call is recorded and stays pending until
- * the test settles it, so the tests decide in which order the drawings finish.
+ * the test settles it, so the tests decide in which order the drawings finish. Every `initialize`
+ * argument is recorded too, as plain data.
  */
 const MERMAID_STAND_IN = `
 const calls = globalThis.mermaidCalls;
+const initializations = globalThis.mermaidInitializations;
 export default {
   mermaidAPI: { getConfig: () => ({ flowchart: { useMaxWidth: true } }) },
-  initialize: () => {},
+  initialize: (config) => { initializations.push(JSON.parse(JSON.stringify(config))); },
   render: (id, source, container) => new Promise((resolve, reject) => { calls.push({ id, source, container, resolve, reject }); }),
 };
 `;
@@ -34,17 +36,30 @@ interface Page {
   readonly document: EntryDocument;
   readonly run: EntryRun;
   readonly calls: MermaidCall[];
-  readonly theme: { background: string };
+  /** The arguments of `mermaid.initialize`, in order. */
+  readonly initializations: MermaidInitialization[];
+  /** The page tokens: the code block background, and any other CSS value by its name. */
+  readonly theme: { background: string; tokens: Record<string, string> };
+}
+
+interface MermaidInitialization {
+  readonly themeVariables: Record<string, string>;
+  readonly themeCSS: string;
 }
 
 function openPage(sources: readonly string[]): { page: Page; diagrams: EntryElement[] } {
   const document = new EntryDocument();
   const diagrams = sources.map((source) => document.diagram("myst-mermaid-diagram", source));
-  const theme = { background: "#f0f0f0" };
+  const theme = { background: "#f0f0f0", tokens: {} as Record<string, string> };
   const calls: MermaidCall[] = [];
-  const run = runEntry(bundle, document, (name) => (name === "--studio-textCodeBlock-background" ? theme.background : ""),
-    { mermaidCalls: calls });
-  return { page: { document, run, calls, theme }, diagrams };
+  const initializations: MermaidInitialization[] = [];
+  const run = runEntry(
+    bundle,
+    document,
+    (name) => (name === "--studio-textCodeBlock-background" ? theme.background : theme.tokens[name] ?? ""),
+    { mermaidCalls: calls, mermaidInitializations: initializations },
+  );
+  return { page: { document, run, calls, initializations, theme }, diagrams };
 }
 
 function shown(diagram: EntryElement): string | undefined {
@@ -57,7 +72,7 @@ test("Mermaid draws only once the page fonts are loaded", async () => {
   let fontsLoaded!: () => void;
   Object.assign(document, { fonts: { ready: new Promise<void>((resolve) => { fontsLoaded = resolve; }) } });
   const calls: MermaidCall[] = [];
-  const run = runEntry(bundle, document, () => "", { mermaidCalls: calls });
+  const run = runEntry(bundle, document, () => "", { mermaidCalls: calls, mermaidInitializations: [] });
   await run.settle();
   assert.equal(calls.length, 0, "nothing is measured while the fonts load");
   fontsLoaded();
@@ -159,4 +174,90 @@ test("a failed Mermaid drawing shows one error for the current key and sets the 
   assert.equal(diagram.querySelectorAll(".myst-mermaid-error").length, 1);
   assert.match(diagram.querySelector("details")!.textContent, /Parse error on line 1/u);
   assert.equal(shown(diagram), undefined, "no picture beside the error");
+});
+
+/** The theme variables Mermaid is initialized with when the page draws one diagram with these tokens. */
+async function drawnVariables(tokens: Record<string, string>): Promise<Record<string, string>> {
+  const { page } = openPage(["graph TD; A-->B"]);
+  Object.assign(page.theme.tokens, tokens);
+  await page.run.settle();
+  return page.initializations[0]!.themeVariables;
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-005#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-005#S4
+test("a light page gives Mermaid the chart palette as its twelve scale colours, with a label colour for each", async () => {
+  const variables = await drawnVariables({});
+  const palette = ["#2f6db5", "#d9822b", "#3f9a68", "#b6455f", "#7a5ab8", "#2e9aa6", "#a08a1f", "#6b7280"];
+  const labels = ["#ffffff", "#1f1f1f", "#1f1f1f", "#ffffff", "#ffffff", "#1f1f1f", "#1f1f1f", "#ffffff"];
+  for (let index = 0; index < 12; index += 1) {
+    assert.equal(variables[`cScale${index}`], palette[index % 8], `cScale${index}`);
+    assert.equal(variables[`cScalePeer${index}`], palette[index % 8], `cScalePeer${index}`);
+    assert.equal(variables[`cScaleLabel${index}`], labels[index % 8], `cScaleLabel${index}`);
+  }
+  assert.equal("darkMode" in variables, false, "Mermaid derives its other colours as before");
+  assert.equal(variables.primaryColor, "#f0f0f0", "the existing variables are kept");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-005#S1
+test("a dark page gives Mermaid the dark palette (cScale1 is #f0a85c), and the accent token is cScale0", async () => {
+  const dark = await drawnVariables({ "background-color": "rgb(30, 30, 30)" });
+  assert.equal(dark.cScale0, "#6aa7e8", "the dark fallback accent");
+  assert.equal(dark.cScale1, "#f0a85c");
+  assert.equal(dark.cScalePeer1, "#f0a85c");
+  assert.equal(dark.cScaleLabel1, "#1e1e1e", "the editor background is the best label on the dark palette");
+  assert.equal(dark.cScale9, "#f0a85c", "the palette repeats after eight");
+  const accented = await drawnVariables({ "--studio-textLink-foreground": "#3794ff", "background-color": "rgb(30, 30, 30)" });
+  assert.equal(accented.cScale0, "#3794ff");
+  assert.equal(accented.cScale1, "#f0a85c");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-005#S1
+test("Mermaid gets the treemap tints as its diagram style sheet", async () => {
+  const { page } = openPage(["graph TD; A-->B"]);
+  await page.run.settle();
+  const { themeCSS } = page.initializations[0]!;
+  assert.match(themeCSS, /rect\.treemapSection\s*\{\s*fill-opacity:\s*0\.25/u);
+  assert.doesNotMatch(themeCSS, /!important/u);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-009#S2
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-005#S3
+test("a change of the link colour alone draws the diagram again; the same tokens draw nothing", async () => {
+  const { page, diagrams } = openPage(["graph TD; A-->B"]);
+  await page.run.settle();
+  page.calls[0]!.resolve({ svg: "<svg>first</svg>" });
+  await page.run.settle();
+  assert.equal(page.calls.length, 1);
+
+  page.run.observers.forEach((notify) => notify());
+  await page.run.settle();
+  assert.equal(page.calls.length, 1, "the theme did not change: nothing is drawn");
+  assert.equal(page.initializations.length, 1, "and Mermaid is not initialized again");
+
+  page.theme.tokens["--studio-textLink-foreground"] = "#ff00aa";
+  page.run.observers.forEach((notify) => notify());
+  await page.run.settle();
+  assert.equal(page.calls.length, 2, "a new accent redraws");
+  assert.equal(page.initializations.length, 2, "with Mermaid initialized with the new colours");
+  assert.equal(page.initializations[1]!.themeVariables.cScale0, "#ff00aa");
+  page.calls[1]!.resolve({ svg: "<svg>second</svg>" });
+  await page.run.settle();
+  assert.match(decodeURIComponent(shown(diagrams[0]!)!), /second/u);
+
+  page.run.observers.forEach((notify) => notify());
+  await page.run.settle();
+  assert.equal(page.calls.length, 2, "the same tokens again draw nothing");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-009#S2
+test("a drawing of another type than Sankey and treemap is shown as Mermaid returned it, with its <br> fixed", async () => {
+  const { page, diagrams } = openPage(["graph TD; A-->B"]);
+  await page.run.settle();
+  page.calls[0]!.resolve({ svg: '<svg aria-roledescription="flowchart-v2"><br></svg>' });
+  await page.run.settle();
+  assert.equal(
+    decodeURIComponent(shown(diagrams[0]!)!),
+    'data:image/svg+xml;charset=utf-8,<svg aria-roledescription="flowchart-v2"><br /></svg>',
+  );
 });

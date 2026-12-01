@@ -12,7 +12,8 @@ import { expressionInterpreter } from "vega-interpreter";
 
 import { type ChartFiles, type ChartKind, parseChartSource } from "../../core/render/chartData";
 import { inlineChartFiles } from "../../core/render/chartInline";
-import { type ChartTheme, createChartLoader, vegaConfig, vegaLiteConfig } from "./vegaChart";
+import type { ChartTheme } from "./chartTheme";
+import { createChartLoader, vegaConfig, vegaLiteConfig } from "./vegaChart";
 
 /** What a live chart is: its Vega view and the `div.myst-vega-view` it is drawn in. */
 export interface MountedChart {
