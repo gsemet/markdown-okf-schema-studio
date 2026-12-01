@@ -1,0 +1,104 @@
+/**
+ * The shared part of the page tests that run in Chromium on the real preview: the built page of a
+ * Markdown text, the browser, a tab on the page and the wait for two frames. It owns the temporary
+ * folders it makes and removes them when the importing test file ends. Skipped, with a message, when
+ * no Chromium can start here, unless STUDIO_REQUIRE_CHROMIUM=1 (the `visual` CI job runs those tests
+ * with it, see `just ci-visual 1`).
+ */
+import * as fs from "node:fs";
+import * as os from "node:os";
+import * as path from "node:path";
+import { after, type TestContext } from "node:test";
+import { pathToFileURL } from "node:url";
+
+import { chromium, type Browser, type Page } from "playwright-core";
+
+import type { FrontmatterResult } from "../../src/core/frontmatter/okfFrontmatter";
+import { renderPreviewDocument } from "../../src/core/render/renderPipeline";
+import { createNodeFileSystem } from "../../src/node-services/nodeFileSystem";
+import { buildPreviewWebviewHtml } from "../../src/session/webview";
+import { fakeAssetResolver } from "../shared/fakeAssets";
+import { pageRuntimeScript } from "./runtimeHarness";
+
+export const TIMEOUT_MS = 30_000;
+
+const roots: string[] = [];
+after(() => {
+  for (const root of roots) fs.rmSync(root, { recursive: true, force: true, maxRetries: 5 });
+});
+
+/** The path of the built preview page of a Markdown text, with the properties table when given. */
+export async function buildPage(markdown: string, properties?: FrontmatterResult): Promise<string> {
+  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "chromium-page-")));
+  roots.push(root);
+  const documentPath = path.join(root, "doc.md");
+  fs.mkdirSync(path.join(root, "out", "bundle"), { recursive: true });
+  fs.writeFileSync(path.join(root, "out", "bundle", "preview.js"), pageRuntimeScript());
+  const rendered = await renderPreviewDocument({
+    files: createNodeFileSystem(),
+    document: { uri: { scheme: "file", fsPath: documentPath }, languageId: "markdown", version: 1, getText: () => markdown },
+    workspaceRoot: root,
+    requestId: 1,
+    isWorkspaceTrusted: () => true,
+  });
+  const assets = fakeAssetResolver({ cspSource: "file:", url: (filePath) => pathToFileURL(filePath).href, extensionRoot: root });
+  const bundle = { ...assets, bundleUri: (...segments: string[]) => (segments[0] === "preview.js" ? assets.bundleUri(...segments) : undefined) };
+  const built = await buildPreviewWebviewHtml(createNodeFileSystem(), rendered.html, root, bundle, {
+    activeSourceFile: documentPath,
+    documentId: pathToFileURL(documentPath).toString(),
+    revision: 1,
+    requestId: 1,
+    previewThemeMode: "current" as const,
+    commentsEnabled: true,
+  }, root, properties ? { result: properties, tableEnabled: true } : undefined, 800, true, [], "builtin");
+  const pagePath = path.join(root, "page.html");
+  fs.writeFileSync(pagePath, built.html);
+  return pagePath;
+}
+
+/** A browser, or undefined after the test was skipped for the lack of one. */
+export async function launch(t: TestContext): Promise<Browser | undefined> {
+  try {
+    return await chromium.launch();
+  } catch (error) {
+    if (process.env.STUDIO_REQUIRE_CHROMIUM === "1") {
+      throw new Error(`Chromium is required (STUDIO_REQUIRE_CHROMIUM=1) and cannot start: ${
+        error instanceof Error ? error.message : String(error)}`);
+    }
+    t.skip("no Chromium can start here (run `just dev` to install it)");
+    return undefined;
+  }
+}
+
+/** A new tab on the built preview, once its page script is ready. */
+export async function openPage(
+  browser: Browser,
+  pagePath: string,
+  /** Runs on the new tab before the page loads, for a script added with `addInitScript`. */
+  beforeLoad?: (page: Page) => Promise<void>,
+): Promise<Page> {
+  const page = await browser.newPage({ viewport: { width: 800, height: 600 } });
+  await page.addInitScript(() => {
+    const posted: unknown[] = [];
+    Object.assign(window, {
+      __posted: posted,
+      acquireVsCodeApi: () => ({
+        getState: () => ({}), setState: () => undefined, postMessage: (message: unknown) => { posted.push(message); },
+      }),
+    });
+  });
+  await beforeLoad?.(page);
+  await page.goto(pathToFileURL(pagePath).href);
+  await page.waitForFunction(() => (window as unknown as { __posted: Array<{ type: string }> }).__posted
+    .some((message) => message.type === "previewReady"), undefined, { timeout: TIMEOUT_MS });
+  await drawn(page);
+  return page;
+}
+
+/**
+ * Lets the page draw twice: what waits for a frame has run, and so has the layout pass of a height
+ * change. A scroll that comes before that pass is taken back by it, and the page reports nothing.
+ */
+export const drawn = (page: Page): Promise<void> => page.evaluate(() => new Promise<void>((resolve) => {
+  requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+}));
