@@ -1,0 +1,53 @@
+# Security policy
+
+## Supported versions
+
+Security fixes go into the latest release only, as published on the
+[VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=GaetanSemet.markdown-okf-schema-studio)
+and on [Open VSX](https://open-vsx.org/extension/GaetanSemet/markdown-okf-schema-studio). Update to it
+before you report.
+
+## Reporting a vulnerability
+
+Report it privately through GitHub private vulnerability reporting: open the repository's
+**Security** tab and choose
+[**Report a vulnerability**](https://github.com/gsemet/markdown-okf-schema-studio/security/advisories/new).
+Never open a public issue, pull request or discussion for a vulnerability.
+
+Give the version of the extension, the version of VS Code and the operating system, the steps to
+reproduce, the smallest document or file that shows the problem, and what an attacker gains.
+
+## What to expect
+
+- The report stays private between you and the maintainer while it is open.
+- The maintainer confirms the problem or asks for more details, in the same report.
+- A confirmed vulnerability is fixed in a new release and described in a GitHub security advisory,
+  which credits you unless you ask otherwise.
+- This project has one maintainer and promises no fixed response time.
+
+## Scope
+
+In scope:
+
+- the VS Code extension, in particular a document that makes the preview run code, read a file
+  outside the folders it may read, or load a remote resource;
+- the writing skill, `skills/writing-for-markdown-okf-schema-studio/`;
+- the plugin manifests that ship the skill to agent hosts.
+
+A vulnerability in VS Code, in another extension, in PlantUML installed on your machine or in an
+agent host goes to its own project.
+
+## Privacy
+
+The extension and the writing skill collect no data and send none: no telemetry, no account and no
+network call of their own.
+
+- The preview loads no remote resource that a document names: no remote image, media file, font,
+  style sheet, chart data or PlantUML `!include`. An HTML export embeds the local images and leaves
+  the others out.
+- A web or mail link opens in your browser or mail program only when you click it.
+- External PlantUML is off by default. When you turn it on in a trusted workspace, the extension
+  runs the PlantUML installed on your machine under PlantUML's `ALLOWLIST` security profile and
+  allows it no address; what that program reads is then decided by PlantUML.
+- VS Code, your other extensions and the agent that reads the writing skill have their own privacy
+  terms.
