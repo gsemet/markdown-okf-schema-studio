@@ -1,5 +1,15 @@
 # Update Log
 
+## 2026-12-01
+
+### Two statements on a failed PlantUML figure follow the page (CR-521)
+
+Reason: CR-521, a further verification found two statements of the proposed SwRS-MDOKFSTUDIO-DIAG-032 that the page does not bear out. No behaviour and no approved requirement changes.
+
+- Corrected: U+2003, U+3000, U+FEFF or U+202F before `@start` at the very start of a PlantUML block, with at most other white space before it, is trimmed off by the page before the engine and the error-picture check read the source, so a valid diagram is drawn with its source hidden, and a JSON, YAML or EBNF diagram that does not parse ends in the state `error` with its source shown, under its own message; under a comment the engine draws the banner for them. U+200B and U+0085 give the banner in both places, and so does a U+0000 typed in a fenced block, which Markdown turns into U+FFFD. The page does not hold a U+0000 before `@start` in a `.puml` file, at the start of the file or under a comment, and there a JSON diagram that does not parse ends in the state `error` with its source shown, under its own message. The start line is read after U+0001 to U+0020 and no-break spaces, not after every control character as the entry of the fourth verification says (SwRS-MDOKFSTUDIO-DIAG-032 S8: the row on the start line, a new row on the trimmed characters and a new row on a U+0000 in a `.puml` file).
+- Removed: from the Known issue on the kind, the statement that a JSON, YAML or EBNF diagram reached only through an include counts as drawn when it fails; of the 27 include forms run, each one the engine answered with an error picture ended in the state `error` (SwRS-MDOKFSTUDIO-DIAG-032, Known issues).
+- Changed (wording only): the same Known issue speaks of the start-line forms the S8 row on the start line names, where it spoke of those the verification lists (SwRS-MDOKFSTUDIO-DIAG-032, Known issues).
+
 ## 2026-11-27
 
 ### Source panels show only under a figure that failed (CR-521)
