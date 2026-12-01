@@ -118,11 +118,13 @@ export function plantUmlFileRequest(node: MystNode): string | undefined {
 }
 
 /**
- * What a node rule gets besides the node: its source line (own or inherited) and the diagnostics.
+ * What a node rule gets besides the node: its source line (own or inherited), the diagnostics, and
+ * the set that collects the PlantUML include bases written to the HTML.
  */
 interface NodeVisit {
   readonly line: number | undefined;
   readonly diagnostics: RenderDiagnostic[];
+  readonly plantUmlBases: Set<string>;
 }
 
 /**
@@ -180,9 +182,10 @@ const NODE_RULES: readonly NodeRule[] = [
     },
   },
   {
+    // @implements_req SwRS-MDOKFSTUDIO-DIAG-053
     name: "plantuml diagram",
     kinds: ["plantuml", "mystDirective", "code"],
-    run: (node, { line, diagnostics }) => {
+    run: (node, { line, diagnostics, plantUmlBases }) => {
       if (!isPlantUmlNode(node)) return false;
       const fileRequest = plantUmlFileRequest(node);
       const fileError = typeof node.data?.plantUmlFileError === "string"
@@ -214,6 +217,8 @@ const NODE_RULES: readonly NodeRule[] = [
       if (typeof node.data?.plantUmlBase === "string") {
         // `!include` lines resolve next to this file instead of the previewed document.
         diagramProperties["data-plantuml-base"] = node.data.plantUmlBase;
+        // The host accepts these, and only these, as the base of an include request.
+        plantUmlBases.add(node.data.plantUmlBase);
       }
       normalizeDiagram(node, line, "plantuml", diagramProperties);
       return true;
@@ -553,9 +558,14 @@ NODE_RULES.forEach((rule, order) => {
  * nodes their source line. Runs the rules of the node's kind in order; a rule that changes the
  * kind without finishing the node (a raw HTML table) hands it to the later rules of its new kind.
  */
-function normalizeNode(node: MystNode, diagnostics: RenderDiagnostic[], inheritedLine?: number): void {
+function normalizeNode(
+  node: MystNode,
+  diagnostics: RenderDiagnostic[],
+  plantUmlBases: Set<string>,
+  inheritedLine?: number,
+): void {
   const line = node.position?.start?.line ?? inheritedLine;
-  const visit: NodeVisit = { line, diagnostics };
+  const visit: NodeVisit = { line, diagnostics, plantUmlBases };
   let kind = node.type;
   let rules = RULES_BY_KIND.get(kind) ?? [];
   for (let index = 0; index < rules.length; index += 1) {
@@ -597,13 +607,21 @@ function normalizeImageSize(node: MystNode): void {
   }
 }
 
-/** Normalizes every node of the tree, depth first; a node without a line inherits its parent's. */
-export function walk(node: MystNode, diagnostics: RenderDiagnostic[], inheritedLine?: number): void {
-  normalizeNode(node, diagnostics, inheritedLine);
+/**
+ * Normalizes every node of the tree, depth first; a node without a line inherits its parent's.
+ * `plantUmlBases` receives each PlantUML include base the rules write.
+ */
+export function walk(
+  node: MystNode,
+  diagnostics: RenderDiagnostic[],
+  plantUmlBases: Set<string>,
+  inheritedLine?: number,
+): void {
+  normalizeNode(node, diagnostics, plantUmlBases, inheritedLine);
   // Directives synthesise their content nodes without positions, so the directive's own
   // line is the only anchor the block children can inherit.
   const childLine = node.position?.start?.line ?? inheritedLine;
   for (const child of node.children ?? []) {
-    walk(child, diagnostics, childLine);
+    walk(child, diagnostics, plantUmlBases, childLine);
   }
 }

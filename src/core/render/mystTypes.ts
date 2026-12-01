@@ -15,13 +15,18 @@ export interface RenderDiagnostic {
 }
 
 /**
- * The rendered HTML, the diagnostics, and the files the render read (to re-render when they
- * change).
+ * The rendered HTML, the diagnostics, the files the render read (to re-render when they change),
+ * and the PlantUML include bases it wrote.
  */
 export interface MystRenderResult {
   html: string;
   diagnostics: RenderDiagnostic[];
   dependencies: string[];
+  /**
+   * The values of the `data-plantuml-base` attributes the renderer wrote: the files whose folder
+   * the `!include` lines of a diagram resolve in. Raw HTML of the document adds none.
+   */
+  plantUmlBases: string[];
 }
 
 /** A value, or the promise of it: the file reads of a render are asynchronous (the `FileSystem` port). */

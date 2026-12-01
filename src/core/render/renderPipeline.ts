@@ -49,6 +49,8 @@ export interface RenderStage {
   /** Buffer text at render time, reused by frontmatter analysis. */
   sourceText: string;
   dependencies: readonly string[];
+  /** The PlantUML include bases the render wrote (see `MystRenderResult.plantUmlBases`). */
+  plantUmlBases: readonly string[];
   sourceOrigins: ReadonlyMap<string, string>;
   diagnostics: PreviewDiagnostic[];
   dispose(): void;
@@ -135,6 +137,8 @@ export interface SourceRenderOutput {
   diagnostics: PreviewDiagnostic[];
   /** The files the render read (includes, diagram files). */
   dependencies: string[];
+  /** The PlantUML include bases the render wrote (see `MystRenderResult.plantUmlBases`). */
+  plantUmlBases: string[];
   /** How long the MyST render took (ms), without loading the engine or starting a thread. */
   renderMs?: number;
 }
@@ -203,6 +207,7 @@ function createStage(options: RenderOptions, diagnostics: PreviewDiagnostic[]): 
     outputDirectory: path.dirname(documentPath),
     sourceText: options.document.getText(),
     dependencies: [],
+    plantUmlBases: [],
     sourceOrigins: new Map([[documentPath, documentPath]]),
     diagnostics,
     // Nothing is written to disk, so there is nothing to clean up.
@@ -256,6 +261,7 @@ export async function renderPreviewSource(
     html: rendered.html + blankRunsMarker(input.text),
     diagnostics,
     dependencies: rendered.dependencies,
+    plantUmlBases: rendered.plantUmlBases,
     renderMs: performance.now() - started,
   };
 }
@@ -330,6 +336,7 @@ export async function renderPreviewDocument(options: RenderOptions): Promise<Ren
       html = rendered.html;
       renderMs = rendered.renderMs;
       stage.dependencies = rendered.dependencies;
+      stage.plantUmlBases = rendered.plantUmlBases;
       diagnostics.push(...rendered.diagnostics);
     }
     if (!renderOverride && options.plantUmlEngine !== "builtin") {

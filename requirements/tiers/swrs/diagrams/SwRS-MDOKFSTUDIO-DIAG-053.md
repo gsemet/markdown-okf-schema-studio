@@ -41,13 +41,18 @@ annotation_exemption: false
 exemption_reason:
 derived_by: []
 implemented_in_files:
+- src/core/render/mystNormalize.ts
+- src/core/render/mystRenderer.ts
 - src/core/render/plantUmlIncludes.ts
 - src/page/modules/plantumlPreview.ts
 - src/session/features/plantUml.ts
+- src/session/features/rendering.ts
 - src/session/hostEvents.ts
 - src/session/previewManager.ts
 tested_in_files:
+- test/core/render/plantUmlFile.test.ts
 - test/core/render/plantUmlIncludes.test.ts
+- test/node-services/renderWorker.test.ts
 - test/page/modules/plantumlDiagram.test.ts
 - test/page/pageMessages.test.ts
 - test/session/diagReq.plantuml.requirements.test.ts
@@ -77,8 +82,8 @@ When the host serves an include file, or refuses one that does not exist inside 
 
 ### Scenario S3 (refusal): The engine is not the built-in one, or the file id is not the host's
 - GIVEN a previewPlantUmlInclude request
-- WHEN the Java engine is selected (useJar on, trusted or not), or the request names a `from` that the host never gave in an answer of this document
-- THEN the host answers ok false and reads no file; a `from` of null (the document itself) and a `from` the host issued are served as before
+- WHEN the Java engine is selected (useJar on, trusted or not), or the request names a `from` that is neither an id the host gave in an answer of this document nor an include base written by a render of this document that the preview applied, since the preview last followed another document
+- THEN the host answers ok false and reads no file; a `from` of null (the document itself) and a `from` the host issued are served as before, and a render's include base is served
 
 ### Scenario S4 (nominal): A changed file tells the page
 - GIVEN an include file remembered by the watch
@@ -110,12 +115,14 @@ When the host serves an include file, or refuses one that does not exist inside 
 | --- | --- |
 | 1025 remembered files, the last one just remembered | the set holds 1024 and the first is gone |
 | An old file remembered again when the limit is exceeded | an older untouched file is forgotten first (the set never exceeds 1024) |
-| An include whose parent id was dropped from the 1024 issued ids | refused as an unissued id |
-| The preview follows another document | the include watch and the issued file ids are empty, so a file remembered for the earlier document that changes afterwards does not tell the page |
+| An include whose parent id or render base was dropped from the 1024 remembered ids | refused as an unissued id |
+| The preview follows another document | the include watch, the issued file ids and the render bases are empty, so a file remembered for the earlier document that changes afterwards does not tell the page |
+| A render applied again after its base was dropped | the base is remembered again and its includes are served |
 
 ### Known issues
 
 - Known issue: The watcher event to notifyIncludesChanged and the deferral while editing have no session test.
+- Known issue: A render that writes more than 1024 distinct include bases keeps only its last 1024: the first ones are dropped again on every render, and their top-level includes are refused as unissued ids.
 
 ### Related requirements
 
@@ -128,10 +135,15 @@ When the host serves an include file, or refuses one that does not exist inside 
 - Method: test/core/render/plantUmlIncludes.test.ts (the include watch remembers a bounded set of files: bound scenario; a missing file is refused and watched: remembered and outside-the-folders scenarios).
 - Method: test/page/modules/plantumlDiagram.test.ts (after an included file changed, the diagrams that read files are drawn again from the host: redraw scenario, including the diagram without includes).
 - Method: test/page/pageMessages.test.ts (host message acceptance, shape of previewPlantUmlIncludesChanged and addressing by document); the host event path, the deferral while editing and the sending of the message have no session test.
-- Method: test/session/diagReq.plantuml.requirements.test.ts (`the include watch is emptied when the preview follows another document`: document switch row).
+- Method: test/session/diagReq.plantuml.requirements.test.ts (`the include watch is emptied when the preview follows another document`: document switch row, the issued file ids and a render base included).
+- Method: test/session/diagReq.plantuml.requirements.test.ts (`the includes of a {uml} file and of an included document's fence are served from the bases of the render`: a render's include base is served, an invented `from` is refused; the dropped base row and the applied-again row).
+- Method: test/session/diagReq.plantuml.requirements.test.ts (`a show accepts the include bases of its render before it gives the page the content`: a render the preview applies adds its bases before the page can ask).
+- Method: test/session/diagReq.plantuml.requirements.test.ts (`a render the preview drops, after a switch during the show, leaves no include base`: a render the preview does not apply adds none; document switch row).
+- Method: test/core/render/plantUmlFile.test.ts (`a render lists the include bases it wrote: a {uml} file and the diagrams of an included document`: the bases a render writes; `raw HTML of the document adds no include base`: refusal scenario).
+- Method: test/node-services/renderWorker.test.ts (`renders in a worker thread, with the output of the in-process render`: the include bases cross the render worker).
 - Method: test/session/diagReq.plantuml.requirements.test.ts (`an include request is refused for the Java engine and for a file id the host never issued`: refusal scenario).
 - Method: test/session/diagReq.plantuml.requirements.test.ts `the host remembers the canonical path of a served include and of a missing one, and nothing for a refused one` (served and missing file remembered by the canonical path the manager gives; outside the folders: nothing remembered).
-- Criteria: Only served and allowed-missing paths are watched; watched changes notify the page once the editor is closed; only diagrams that read files are redrawn; size never exceeds 1024; no stale watch survives a switch.
+- Criteria: Only served and allowed-missing paths are watched; watched changes notify the page once the editor is closed; only diagrams that read files are redrawn; size never exceeds 1024; no stale watch survives a switch; a `from` other than null is served only when the host gave it or an applied render wrote it as an include base.
 
 <!-- okf:links:start -->
 ### Links

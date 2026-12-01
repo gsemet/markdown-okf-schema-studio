@@ -275,6 +275,10 @@ export class RenderingController extends PageDocumentController {
       result.stage.dispose();
       return;
     }
+    // @implements_req SwRS-MDOKFSTUDIO-DIAG-053
+    // After the last wait (a document switch clears the bases) and before the page gets the content:
+    // its first include request already names a base of this render.
+    manager.plantUml.rememberRenderBases(preview, result.stage);
     // Read after the last wait: what the page shows now is what this render replaces.
     const previousStage = preview.stage;
     const previousHtml = preview.webview.html;
