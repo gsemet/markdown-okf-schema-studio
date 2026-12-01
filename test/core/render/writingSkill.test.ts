@@ -93,7 +93,7 @@ const FAMILIES: Array<{ name: string; source: RegExp; html: RegExp }> = [
   { name: "figure", source: /^`{3,}\{figure\}/mu, html: /<figure[^>]*><img src="diagrams\/layers\.svg"/u },
   { name: "Mermaid", source: /^```mermaid$/mu, html: /class="myst-mermaid-figure/u },
   { name: "PlantUML", source: /^```plantuml$/mu, html: /class="myst-plantuml-figure/u },
-  { name: "Excalidraw", source: /^```excalidraw$/mu, html: /class="myst-diagram-figure myst-excalidraw-figure/u },
+  { name: "Excalidraw", source: /^```excalidraw$/mu, html: /class="myst-diagram-figure myst-excalidraw-figure[^>]*>(?:(?!<\/figure>)[\s\S])*"type": "rectangle"/u },
   { name: "Excalidraw directive with options", source: /^`{3,}\{excalidraw\} diagrams\/flow\.excalidraw/mu, html: /myst-excalidraw-figure align-center[^>]*>[\s\S]*<figcaption[^>]*>(?:(?!<\/figcaption>)[\s\S])*The review flow/u },
   { name: "SVG fence", source: /^```svg$/mu, html: /<figure class="myst-svg-figure"[^>]*><svg[^>]*viewBox="0 0 160 60"/u },
   { name: "raw SVG block", source: /^<svg viewBox/mu, html: /<figure class="myst-svg-figure"[^>]*><svg[^>]*role="img"[^>]*>(?:(?!<\/figure>)[\s\S])*var\(--red\)/u },

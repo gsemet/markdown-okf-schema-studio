@@ -4,6 +4,7 @@
  * pipeline itself is proved with a fake kind in `diagramFigures.test.ts`.
  */
 import * as assert from "node:assert/strict";
+import * as fs from "node:fs";
 import * as path from "node:path";
 import { test } from "node:test";
 
@@ -226,6 +227,23 @@ test("a file that is missing or refused, an absolute path and an empty directive
     "Excalidraw file not found: gone.excalidraw.",
   ]);
   assert.equal(messages(result).filter((message) => /^Excalidraw file not found/u.test(message)).length, 2);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-136#S2
+test("an Excalidraw file created after a failed render is drawn by the next render, and a changed file shows its new text", async () => {
+  const workspace = workspaceWith({});
+  const text = ["```{excalidraw} late.excalidraw", "```", ""].join("\n");
+  const first = await renderWithKinds(text, { kinds: diagramKinds(), workspace });
+  assert.equal(diagrams(first.html).length, 0);
+  assert.deepEqual(fileErrors(first.html), ["Excalidraw file not found: late.excalidraw."]);
+  assert.deepEqual([...first.result.stage.dependencies], [path.join(workspace.docs, "late.excalidraw")], "the missing file is watched");
+  fs.writeFileSync(path.join(workspace.docs, "late.excalidraw"), '{"type":"excalidraw","version":2,"elements":[],"marker":"one"}');
+  const second = await renderWithKinds(text, { kinds: diagramKinds(), workspace });
+  assert.deepEqual(fileErrors(second.html), []);
+  assert.match(textContent(diagrams(second.html)[0]!), /"marker":"one"/u);
+  fs.writeFileSync(path.join(workspace.docs, "late.excalidraw"), '{"type":"excalidraw","version":2,"elements":[],"marker":"two"}');
+  const third = await renderWithKinds(text, { kinds: diagramKinds(), workspace });
+  assert.match(textContent(diagrams(third.html)[0]!), /"marker":"two"/u);
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-134#S3

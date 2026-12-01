@@ -12,6 +12,17 @@ const THEMES = [
   ["v24", "dark", "dark", "Dark"],
 ] as const;
 
+const BROKEN_THEMES = [
+  ["v25", "cream", "light", "Cream"],
+  ["v26", "dark", "dark", "Dark"],
+] as const;
+
+const BROKEN_ASSERTIONS: ContentAssertion[] = [
+  { message: "a scene that is not valid JSON shows one error naming the reason", selector: "main .myst-excalidraw-diagram[data-render-state='error'] .myst-diagram-error", count: 1, visible: true },
+  { message: "the source of the scene is shown below the error", selector: "main .myst-excalidraw-figure details.myst-diagram-source", count: 1, visible: true },
+  { message: "the text after the drawing stays readable", selector: "main p", text: "Text after the broken drawing stays readable." },
+];
+
 const DRAWN_ASSERTIONS: ContentAssertion[] = [
   { message: "the fence and the directive are two drawn pictures", selector: "main .myst-excalidraw-diagram[data-render-state='rendered'] > img", count: 2, visible: true },
   { message: "no drawing is left as a code block or an error", selector: "main .myst-diagram-error, main pre.myst-excalidraw-source", count: 0 },
@@ -44,19 +55,15 @@ export const EXCALIDRAW_SCENARIOS: ScenarioDefinition[] = [
     description: `${label} theme, 900 px pane: an excalidraw fence and a directive with a caption and a width `
       + "are drawn natively as two pictures with the drawing's fonts.",
   })),
-  {
+  ...BROKEN_THEMES.map(([version, mode, theme, label]) => ({
     // @tests_req SwRS-MDOKFSTUDIO-DIAG-133#S1
-    id: "diagrams/v25-excalidraw-broken-cream-900",
+    id: `diagrams/${version}-excalidraw-broken-${mode}-900`,
     fixture: "101-excalidraw-broken",
-    theme: "light",
-    previewThemeMode: "cream",
+    theme,
+    previewThemeMode: mode,
     ...WIDE,
     scroll: { kind: "top" as const },
-    contentAssertions: [
-      { message: "a scene that is not valid JSON shows one error naming the reason", selector: "main .myst-excalidraw-diagram[data-render-state='error'] .myst-diagram-error", count: 1, visible: true },
-      { message: "the source of the scene stays reachable below the error", selector: "main .myst-excalidraw-figure details, main .myst-excalidraw-figure pre", min: 1 },
-      { message: "the text after the drawing stays readable", selector: "main p", text: "Text after the broken drawing stays readable." },
-    ],
-    description: "Cream theme, 900 px pane: an excalidraw fence whose scene is not valid JSON shows one error with its reason and keeps its source.",
-  },
+    contentAssertions: BROKEN_ASSERTIONS,
+    description: `${label} theme, 900 px pane: an excalidraw fence whose scene is not valid JSON shows one error with its reason and keeps its source.`,
+  })),
 ];

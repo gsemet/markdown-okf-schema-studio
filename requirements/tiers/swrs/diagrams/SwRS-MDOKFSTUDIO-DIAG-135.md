@@ -28,6 +28,7 @@ implemented_in_files:
 - src/core/render/diagramFigures.ts
 - src/page/modules/diagramRuntime.ts
 tested_in_files:
+- test/core/render/diagramFigures.test.ts
 - test/core/render/excalidrawForms.test.ts
 - test/page/excalidrawPage.test.ts
 - test/page/modules/diagramRuntime.test.ts

@@ -26,6 +26,8 @@ implemented_in_files:
 - src/core/render/diagramFiles.ts
 - src/core/render/diagramRefusal.ts
 tested_in_files:
+- test/core/render/diagramFigures.test.ts
+- test/core/render/diagramFiles.test.ts
 - test/core/render/excalidrawForms.test.ts
 default_owner_email: gaetan@xeberon.net
 ---

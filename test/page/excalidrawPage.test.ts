@@ -6,6 +6,7 @@
  * Skipped, with a message, when no Chromium starts.
  */
 import * as assert from "node:assert/strict";
+import * as fs from "node:fs";
 import * as path from "node:path";
 import { test, type TestContext } from "node:test";
 
@@ -116,6 +117,51 @@ test("a scene that cannot be drawn leaves its figure in the error state with the
     assert.equal(drawn.pictures, 1);
     assert.deepEqual(problems, [], "a refused scene is a figure state, not a console error");
   });
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-130#S1
+test("the fence example of the writing skill and of the user guide really draws", async (t) => {
+  const root = path.resolve(__dirname, "../../..");
+  for (const file of ["skills/writing-for-markdown-okf-schema-studio/references/examples.md", "docs/user/excalidraw.md"]) {
+    const example = /^```excalidraw\r?\n([\s\S]*?)\r?\n```$/mu.exec(fs.readFileSync(path.join(root, file), "utf8"))?.[1];
+    assert.ok(example, `${file} holds an excalidraw fence`);
+    await withPage(t, fence(example), "light", "cream", {}, async ({ page }) => {
+      await stateCount(page, "rendered", 1);
+      assert.match(await firstSvg(page), /Review/u, `${file}: the drawn scene shows its text`);
+    });
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-133#S1
+test("an Excalidraw file that cannot be drawn shows its error, and its source panel is shown after the link of the file", async (t) => {
+  const files = { "drawings/bad.excalidraw": "{not json", "drawings/good.excalidraw": sampleScene() };
+  const markdown = ["```{excalidraw} drawings/bad.excalidraw", "```", "", "```{excalidraw} drawings/good.excalidraw", "```", ""].join("\n");
+  const opened = await openPreviewPage(markdown, files, "light", "cream", "excalidraw", { pageRuntime: true });
+  if (!opened) {
+    t.skip(SKIP);
+    return;
+  }
+  try {
+    const { page, problems } = opened;
+    await stateCount(page, "error", 1);
+    await stateCount(page, "rendered", 1);
+    const figures = await page.evaluate(() => [...document.querySelectorAll(".myst-excalidraw-figure")].map((figure) => {
+      const source = figure.querySelector<HTMLElement>(":scope > details.myst-diagram-source")!;
+      return {
+        state: figure.querySelector(".myst-excalidraw-diagram")!.getAttribute("data-render-state"),
+        linked: figure.querySelectorAll(":scope > a.myst-diagram-file > .myst-excalidraw-diagram").length,
+        sourceDisplay: window.getComputedStyle(source).display,
+        sourceText: source.querySelector("pre")?.textContent ?? "",
+      };
+    }));
+    assert.deepEqual(figures.map((figure) => [figure.state, figure.linked]), [["error", 1], ["rendered", 1]], "both drawings of a file sit inside the link of their file");
+    assert.equal(figures[0]!.sourceDisplay, "block", "the source of the file that cannot be drawn is shown");
+    assert.equal(figures[0]!.sourceText, "{not json", "the source panel holds the text of the file");
+    assert.equal(figures[1]!.sourceDisplay, "none", "the drawn file keeps its source folded away");
+    assert.deepEqual(problems, []);
+  } finally {
+    await opened.close();
+  }
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-133#S1
