@@ -4,7 +4,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import test from "node:test";
 
-import { GENERATED_FIXTURES, HUGE_DOCUMENT_SENTINEL, hugeDocument, writeGeneratedFixtures } from "../visual/generatedFixtures";
+import { CHART_THEME_EXAMPLE_COUNT, GENERATED_FIXTURES, HUGE_DOCUMENT_SENTINEL, chartThemeDocument, hugeDocument, writeGeneratedFixtures } from "../visual/generatedFixtures";
 import { PINNED_WORKSPACE_CHOICES, pageFileName, pageKey, renderOptionsKey, type PageIdentity } from "../visual/renderOptions";
 
 const base: PageIdentity = { fixture: "01-basic", theme: "dark", stickyHeadingDepth: 3 };
@@ -36,6 +36,20 @@ test("the huge document is generated, deterministic, long and ends with its sent
   assert.ok(lines >= 5900 && lines <= 6600, `${lines} lines`);
   assert.ok(text.trimEnd().endsWith(HUGE_DOCUMENT_SENTINEL));
   assert.ok(Object.keys(GENERATED_FIXTURES).every((name) => name.startsWith("gen-")));
+});
+
+test("the chart theme fixture is the examples of the writing skill, five charts and diagrams with no colour", () => {
+  const text = chartThemeDocument();
+  assert.equal(text, chartThemeDocument());
+  assert.equal(text.split("\n").filter((line) => line.startsWith("## ")).length, CHART_THEME_EXAMPLE_COUNT);
+  assert.deepEqual(
+    [...text.matchAll(/^```(vega-lite|vega|mermaid)$/gmu)].map((fence) => fence[1]),
+    ["vega-lite", "vega", "vega", "mermaid", "mermaid"],
+  );
+  assert.match(text, /^sankey-beta$/mu);
+  assert.match(text, /^treemap-beta$/mu);
+  assert.doesNotMatch(text, /#[\da-f]{3,8}\b|rgb\(|hsl\(|scheme/iu);
+  assert.ok(Object.keys(GENERATED_FIXTURES).includes("gen-chart-theme"));
 });
 
 test("generated fixtures are written once and rewritten only on change", () => {

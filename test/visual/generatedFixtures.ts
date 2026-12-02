@@ -63,9 +63,42 @@ export function linkHintDocument(): string {
   ].join("\n");
 }
 
+/** The writing skill's examples of charts and diagrams in theme colours (read at build time, so the skill and the test cannot drift). */
+const CHART_THEME_EXAMPLES = path.resolve(__dirname, "../../../skills/writing-for-markdown-okf-schema-studio/references/examples.md");
+const CHART_THEME_SECTION = "## Charts and diagrams in theme colours";
+/** The examples of that section: a Vega-Lite heatmap, a Vega treemap, a Vega tree, a Mermaid Sankey and a Mermaid treemap. */
+export const CHART_THEME_EXAMPLE_COUNT = 5;
+
+/**
+ * The examples of the section "Charts and diagrams in theme colours" of the writing skill, each as
+ * a heading and its fenced chart (CR-536). The fixture holds no colour: the scenarios that use it
+ * check the colours the theme gives.
+ */
+export function chartThemeDocument(): string {
+  const skill = fs.readFileSync(CHART_THEME_EXAMPLES, "utf8").replace(/\r\n/gu, "\n");
+  const start = skill.indexOf(`${CHART_THEME_SECTION}\n`);
+  if (start === -1) throw new Error(`no section "${CHART_THEME_SECTION}" in ${CHART_THEME_EXAMPLES}`);
+  const rest = skill.slice(start + CHART_THEME_SECTION.length);
+  const end = rest.search(/^## /mu);
+  const section = end === -1 ? rest : rest.slice(0, end);
+  const lines: string[] = ["# Charts and diagrams in theme colours", ""];
+  const examples = section.split(/^### /mu).slice(1);
+  for (const example of examples) {
+    const title = example.split("\n")[0]!.trim();
+    const body = /^````markdown\n([\s\S]*?)\n````$/mu.exec(example)?.[1];
+    if (body === undefined) throw new Error(`the example "${title}" of ${CHART_THEME_EXAMPLES} has no markdown block`);
+    lines.push(`## ${title}`, "", body, "");
+  }
+  if (examples.length !== CHART_THEME_EXAMPLE_COUNT) {
+    throw new Error(`${CHART_THEME_EXAMPLES} holds ${examples.length} examples in "${CHART_THEME_SECTION}", expected ${CHART_THEME_EXAMPLE_COUNT}`);
+  }
+  return lines.join("\n");
+}
+
 export const GENERATED_FIXTURES: Readonly<Record<string, () => string>> = {
   "gen-huge-document": hugeDocument,
   "gen-link-hint": linkHintDocument,
+  "gen-chart-theme": chartThemeDocument,
 };
 
 /**

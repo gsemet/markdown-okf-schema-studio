@@ -9,6 +9,7 @@ import urllib.request
 
 from playwright.sync_api import Page
 
+from capture_chart_theme import check_chart_theme_export
 from capture_support import Failure, save_step
 
 # What the file must not contain (script, external sheet, import, VS Code names, script URL, event handler).
@@ -34,6 +35,8 @@ def check_export_html(page: Page, scenario: dict, failures: list[Failure]) -> No
   a reader of the single file gets: no script, the preview's page colour and column width, a properties
   table that opens on a click, tabs that switch, links, the embedded image, the drawn Mermaid diagram with
   no source shown under it and no review or editing control.
+  A scenario with `chartThemeChecks` (CR-536) replaces those checks by the chart colour checks of
+  capture_chart_theme.py on the file.
   Saves a full-page shot as the `export` step."""
   export_file = scenario.get("exportFile")
   if not export_file:
@@ -75,6 +78,8 @@ def check_export_html(page: Page, scenario: dict, failures: list[Failure]) -> No
     edited_cell = scenario.get("exportEditedCell")
     if edited_cell:
       check_edited_cell(export, edited_cell, fail)
+    elif scenario.get("chartThemeChecks"):
+      check_chart_theme_export(page, export, fail)
     else:
       check_export_fixture(export, fail)
     export.check_trace = page.check_trace
