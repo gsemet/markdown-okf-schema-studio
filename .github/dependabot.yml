@@ -16,6 +16,14 @@ updates:
         update-types:
           - minor
           - patch
+    ignore:
+      # Node 24 is the runtime (.nvmrc); @types/node follows its major (just update installs @types/node@24).
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+      # vsce refuses to package when the @types/vscode range is above engines.vscode, and checks it
+      # only when packaging; the lock moves with just update (CONTRIBUTING.md, check-min-vscode).
+      - dependency-name: "@types/vscode"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
 
   - package-ecosystem: uv
     directory: /
