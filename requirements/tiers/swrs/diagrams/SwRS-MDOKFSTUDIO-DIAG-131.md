@@ -27,6 +27,7 @@ annotation_exemption: false
 exemption_reason:
 derived_by: []
 implemented_in_files:
+- scripts/excalidraw-bundle.mjs
 - scripts/page-bundle.mjs
 - src/page/modules/excalidrawBundle.markers.ts
 - src/page/modules/excalidrawPlatform.ts
@@ -71,7 +72,7 @@ When the page draws an Excalidraw scene, the page SHALL build an SVG picture wit
 
 - GIVEN the built extension
 - WHEN the bundle folder is read
-- THEN `out/bundle/excalidrawPreview.js` is one classic script of at most 3 MB, holding no Mermaid, no locale file and no font subsetting module
+- THEN `out/bundle/excalidrawPreview.js` is one classic script of at most 3 MB, holding no Mermaid, no locale file, no font subsetting module and no web service configuration of excalidraw.com
 - AND `out/bundle/excalidraw/LICENSE` holds the licences of Excalidraw, React, React DOM and the bundled fonts
 
 ### Related requirements

@@ -31,6 +31,10 @@ function packageBytes(output: Metafile["outputs"][string]): Map<string, number> 
 }
 
 async function metafileOf(options: BuildOptions): Promise<Metafile> {
+  return (await buildOf(options)).metafile;
+}
+
+async function buildOf(options: BuildOptions): Promise<{ metafile: Metafile; outputFiles: { path: string; text: string }[] }> {
   const result = await build({
     ...options,
     plugins: [mystPatchPlugin, ...(options.plugins ?? [])],
@@ -42,7 +46,7 @@ async function metafileOf(options: BuildOptions): Promise<Metafile> {
     sourcemap: false,
     logLevel: "silent",
   });
-  return result.metafile;
+  return { metafile: result.metafile, outputFiles: result.outputFiles };
 }
 
 // @tests_req SwRS-MDOKFSTUDIO-CODE-001#S3
@@ -83,9 +87,12 @@ const EXCALIDRAW_BUDGET = Math.round(MEASURED_EXCALIDRAW_BYTES * 1.1);
 test("the Excalidraw drawer is one classic script within its size budget without Mermaid, locales or the font subsetter", async () => {
   const options = bundles.excalidrawBundleOptions();
   assert.equal(options.format, "iife", "a classic script: the page loads it with a nonce, not as a module");
-  const meta = await metafileOf(options);
+  const { metafile: meta, outputFiles } = await buildOf(options);
   const outputs = Object.entries(meta.outputs);
   assert.equal(outputs.length, 1, "one file, no chunk loaded at run time");
+  const drawer = outputFiles.find((file) => file.path.endsWith(".js"))!.text;
+  assert.doesNotMatch(drawer, /VITE_APP_FIREBASE_CONFIG/u, "the drawer holds no Firebase web configuration of excalidraw.com");
+  assert.doesNotMatch(drawer, /AIza[\w-]{35}/u, "the drawer holds no Google API key");
   const [, output] = outputs[0]!;
   assert.ok(output.bytes <= EXCALIDRAW_BUDGET, `the drawer is ${output.bytes} bytes, the budget is ${EXCALIDRAW_BUDGET}`);
   assert.ok(output.bytes > 512 * 1024, `the drawer is ${output.bytes} bytes: the engine and the fonts are in it`);
