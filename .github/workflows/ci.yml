@@ -154,7 +154,33 @@ jobs:
           path: out/reports/security/
           if-no-files-found: warn
 
+  # Does this run need the visual stage? `just ci-visual-scope` prints `visual=true` or `visual=false`.
+  # A push to main and a dispatch are always `true`; a pull request is `true` only when it changes a
+  # path of scripts/visual-scope-paths.txt (what the visual stage reads). It decides and runs no check.
+  # A workflow-level `paths:` filter would report nothing for a skipped workflow and leave the required
+  # `checks` pending, so the filter is this job and `checks` accepts the skipped visual jobs. It needs
+  # only git and just, with the full history so that origin/<base> has a merge base with HEAD.
+  visual-scope:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 15
+    outputs:
+      visual: ${{ steps.scope.outputs.visual }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - uses: extractions/setup-just@dd310ad5a97d8e7b41793f8ef055398d51ad4de6 # v2
+        with:
+          just-version: 1.58.0
+      - id: scope
+        run: just ci-visual-scope >> "$GITHUB_OUTPUT"
+
+  # The first part of the visual stage. On a pull request it runs only in the visual scope (job "visual-scope").
   visual:
+    needs: visual-scope
+    if: needs.visual-scope.outputs.visual == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -216,8 +242,12 @@ jobs:
           if-no-files-found: warn
 
   # The second part of the visual stage, side by side with "visual", so that each stays inside its
-  # time budget. "report" merges the two parts.
+  # time budget. "report" merges the two parts. Like "visual", it runs on every push to main and every
+  # dispatch, and on a pull request only in the visual scope (job "visual-scope"); a plain `if`, so
+  # that when "visual-scope" fails both are skipped and `checks` fails on its result.
   visual-2:
+    needs: visual-scope
+    if: needs.visual-scope.outputs.visual == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -632,8 +662,8 @@ jobs:
           if-no-files-found: warn
 
   report:
-    needs: [release-check, visual, visual-2, integration, acceptance]
-    if: ${{ !cancelled() }}
+    needs: [release-check, visual-scope, visual, visual-2, integration, acceptance]
+    if: ${{ !cancelled() && needs.visual-scope.outputs.visual == 'true' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -761,9 +791,12 @@ jobs:
   # Stable aggregate name for branch protection: it depends on every required check job, the
   # simulated ones. The real VS Code jobs are not among them, but on a push to main `report` merges
   # the integration and acceptance stages, and on a version change tag-release requires every heavy
-  # job (CI rules 13 and 14).
+  # job (CI rules 13 and 14). Every job of `needs` must succeed, with one exception: a pull request
+  # outside the visual scope (`visual-scope` says `false`) skips `visual`, `visual-2` and `report` on
+  # purpose, and then exactly those three may be `skipped`. A skip while the scope is `true`, a
+  # skipped job outside the three, and a failed `visual-scope` all fail.
   checks:
-    needs: [static, static-windows, security, visual, visual-2, viewer-graph, report]
+    needs: [static, static-windows, security, visual-scope, visual, visual-2, viewer-graph, report]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     permissions:
@@ -773,11 +806,23 @@ jobs:
       - name: Require every check job to pass
         env:
           RESULTS: ${{ join(needs.*.result, ' ') }}
+          VISUAL: ${{ needs.visual-scope.outputs.visual }}
+          VISUAL_RESULTS: ${{ needs.visual.result }} ${{ needs.visual-2.result }} ${{ needs.report.result }}
         run: |
           echo "job results: $RESULTS"
+          echo "visual jobs (visual, visual-2, report): $VISUAL_RESULTS; visual scope: ${VISUAL:-none}"
+          skipped=0
           for result in $RESULTS; do
-            [ "$result" = "success" ] || exit 1
+            case "$result" in
+              success) ;;
+              skipped) skipped=$((skipped + 1)) ;;
+              *) exit 1 ;;
+            esac
           done
+          [ "$skipped" = 0 ] && exit 0
+          # Skips are accepted only for a pull request out of the visual scope: the three visual jobs.
+          [ "$VISUAL" = "false" ] && [ "$VISUAL_RESULTS" = "skipped skipped skipped" ] && [ "$skipped" = 3 ] && exit 0
+          exit 1
 
   tag-release:
     needs: [checks, release-check, integration, acceptance, stress]

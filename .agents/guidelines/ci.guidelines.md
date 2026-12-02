@@ -27,6 +27,7 @@ The CI only runs what a developer can run locally. All logic lives in the task r
    branch protection does not change when jobs are split or renamed.
 7. **The local full gate stays one command** (`just preflight`) running the same `ci-*`
    targets in sequence. CI parallelises them, it never adds steps that preflight lacks.
+   `visual-scope` only decides and runs no check; preflight runs the visual stage every time.
 8. **Failures must be readable from the target output**: each `ci-*` target ends with a clear
    pass/fail line and writes its reports under a documented folder of `out/reports/` that the
    workflow uploads.
@@ -80,9 +81,12 @@ The CI only runs what a developer can run locally. All logic lives in the task r
       so a red stress run does not block a merge, but it is a flake to fix with the steps above,
       never to ignore.
 13. **Real VS Code jobs run on every push to `main`, never on a pull request.**
-    A pull request runs the simulated tests only: static checks and the Playwright/Chromium visual
-    tests against a mock host, then `ci-report` with the real VS Code stage reported as skipped
-    (`just ci-report visual`). The real VS Code window jobs, `integration`, `acceptance` and
+    A pull request runs the simulated tests only: the static checks and `security`, and the
+    Playwright/Chromium visual tests against a mock host only when it changes a path of
+    `scripts/visual-scope-paths.txt` (job `visual-scope`, `just ci-visual-scope`), then `ci-report`
+    with the real VS Code stage reported as skipped (`just ci-report visual`). Otherwise `visual`,
+    `visual-2` and `report` are skipped and `checks` accepts it. A push to `main` and a dispatch
+    always run the visual jobs. The real VS Code window jobs, `integration`, `acceptance` and
     `stress`, are too heavy for that path. They run on every push to `main`, so a red real-window
     scenario shows up on the merge that causes it: a red `integration` or a red `acceptance` shard
     fails `report`, then `checks`, and `stress` stays advisory except on a version change

@@ -265,7 +265,7 @@ release-tests:
         echo "release-tests: pytest-xdist is not installed; run \`just dev\`" >&2
         exit 1
     fi
-    uv run --no-sync --group docs --group release --group requirements pytest -n auto test/build/test_release.py test/build/test_select_e2e_run.py test/build/test_guideline_isolation.py test/build/test_workflows.py test/build/test_ci_parts.py test/build/test_plugin_manifests.py test/build/test_security_scan_summary.py test/build/test_table_bar_flow.py test/build/test_check_main_paths.py test/build/test_no_merge_commits.py test/build/test_changelog_refs.py test/build/test_unpack_vsix.py test/build/test_visual_parts.py test/build/test_check_runner.py
+    uv run --no-sync --group docs --group release --group requirements pytest -n auto test/build/test_release.py test/build/test_select_e2e_run.py test/build/test_guideline_isolation.py test/build/test_workflows.py test/build/test_ci_parts.py test/build/test_plugin_manifests.py test/build/test_security_scan_summary.py test/build/test_table_bar_flow.py test/build/test_check_main_paths.py test/build/test_no_merge_commits.py test/build/test_changelog_refs.py test/build/test_unpack_vsix.py test/build/test_visual_parts.py test/build/test_check_runner.py test/build/test_visual_scope.py
 
 # Check that the current version has valid release notes under docs/releases-notes/.
 release-notes-check:
@@ -434,6 +434,23 @@ ci-security:
         echo "ci-security: FAILED" >&2
         exit 1
     fi
+
+# CI job "visual-scope": does this run need the visual stage? Stdout is one line, `visual=true` or
+# `visual=false`, which the job appends to $GITHUB_OUTPUT; the details go to stderr and its last line
+# is the verdict. Anything but a pull request (GITHUB_EVENT_NAME set to push, workflow_dispatch) is
+# `visual=true` with no diff. A pull request is `true` when it changes a path of
+# scripts/visual-scope-paths.txt (what the visual stage reads), measured from the merge base of BASE
+# (default: the pull request's target branch, `just _merge-check-base`) and HEAD. No merge base is an
+# error (exit 1, nothing on stdout), never a guess. It decides and runs no check (CI rule 7).
+[no-exit-message]
+ci-visual-scope BASE="":
+    #!/usr/bin/env bash
+    set -uo pipefail
+    base={{ quote(BASE) }}
+    if [ -z "$base" ]; then
+        base="$(just --justfile "{{ replace(justfile(), '\', '/') }}" _merge-check-base)" || exit 1
+    fi
+    bash "{{ replace(justfile_directory(), '\', '/') }}/scripts/visual-scope.sh" "$base"
 
 # CI jobs "visual" (PART=1) and "visual-2" (PART=2): one part of the visual end-to-end stage,
 # reports under out/reports/e2e; part 1 then runs the page tests that need Chromium (table and code

@@ -25,7 +25,7 @@ replacing this table.
 | --- | --- |
 | Requirements check | [requirements/guidelines/project.guidelines.md](../../requirements/guidelines/project.guidelines.md): "Approved requirements" at the grill, "During a change" (the SwRS, the markers, `just requirements-update`, the log entry) while coding, and its check before the PR |
 | Status table | chantier's board (`chantier board`), see "Status table" |
-| Visual evidence | the headless visual run of the local gates for the editor and the preview; otherwise the e2e group that covers the change |
+| Visual evidence | the visual jobs of CI (`visual`, `visual-2`) at the pushed head: those of the pull request, or of `gh workflow run ci.yml --ref <branch>` when the pull request is out of their scope; locally, only the visual scenarios of the touched area (`npm run test:visual -- --scenario <id>` or `-- --group <id>`), never the whole visual stage as a gate; otherwise the e2e group that covers the change |
 | PR template | `.github/PULL_REQUEST_TEMPLATE.md`, filled as in [pull-request.guidelines.md](pull-request.guidelines.md) |
 | Keep awake | `caffeinate`, as in [local-worktree.guidelines.md](local-worktree.guidelines.md) |
 
@@ -105,37 +105,52 @@ These hold whoever runs the steps:
   [pull-request.guidelines.md](pull-request.guidelines.md); with a tracker issue, its body names
   the issue with the tracker's closing keyword. Before opening it, run the requirements check; a gap
   is a new round. The Changelog checkbox is ticked, or says "No user-facing change".
-- **Early heavy CI**: a change request that adds or changes visual, integration or stress scenarios
-  gets the heavy CI after round 1, not at the end. On Windows, `just preflight` runs only the static
-  stage, so visual and real VS Code window failures show up only in CI. The rule applies when the
-  round 1 diff touches `test/visual/`, `test/integration/` or the stress list
-  `test/shared/stressPlan.ts`, or when `03-change-spec.md` asks for such scenarios. Other change
-  requests keep the current steps.
-  - **Early push**: after round 1, whatever the round's review verdict, the change request's own
-    Driver does these steps in order:
-    - Make a checkpoint commit of round 1's state: explicit paths, project commit format.
-    - Rebase on the base, then run the project's fast gate (`just check`) at the rebased head.
-    - Push the branch without the long gate (`just preflight`).
-    - Open the pull request as a draft with a provisional body: the template's sections, with what
-      is not known yet marked as provisional.
-    - In its own command, run `gh workflow run ci.yml --ref <branch> -f heavy=true`.
-  - The requirements check stays before the pull request leaves draft, as the **Pull request**
-    bullet says. `just preflight` stays a long gate before ready. This overrides the chantier
-    Driver card's "gate before the first push" for these change requests.
+- **Local work, CI judges**: for every change request. Local work is quick; CI is the judge of the
+  heavy stages. On Windows, `just preflight` runs only the static stage, so visual and real VS Code
+  window failures show up only in CI. In order:
+  1. **Local**: the tests of the touched files (their unit test files, the visual scenarios of the
+     touched area, one acceptance group), then `just check` once before the push. No local run of
+     the whole visual stage (`just ci-visual`) or of a real-window stage proves a change: CI runs
+     them.
+  2. **Early push after round 1, whatever the round's review verdict**: the change request's own
+     Driver does these steps in order:
+     - Make a checkpoint commit of round 1's state: explicit paths, project commit format.
+     - Rebase on the base, then run the project's fast gate (`just check`) at the rebased head.
+     - Push the branch without the long gate (`just preflight`).
+     - Open the pull request as a draft with a provisional body: the template's sections, with what
+       is not known yet marked as provisional.
+     - The pull request CI runs while the review runs. The **heavy dispatch**, in its own command,
+       `gh workflow run ci.yml --ref <branch> -f heavy=true`, keeps its trigger: the round 1 diff
+       touches `test/integration/` or the stress list `test/shared/stressPlan.ts`, or
+       `03-change-spec.md` asks for real-window scenarios, or rule 13 of
+       [ci.guidelines.md](ci.guidelines.md) asks for it (extension host, webview). A change with
+       visual effect whose pull request is out of the visual scope (it changes no path of
+       `scripts/visual-scope-paths.txt`, so CI skips `visual` and `visual-2`) gets the plain
+       dispatch `gh workflow run ci.yml --ref <branch>`.
+  3. **Review**: the reviewer reads the CI result of the pushed head (the run whose `headSha` is
+     that head, as **Reading the run** says) and does not run the suites again.
+  4. **Proof**: a proof worth keeping is a test in the repository. No long throwaway comparison
+     (old and new runs side by side, a full campaign on a detached worktree of the base) unless
+     `03-change-spec.md` asks for it.
+
+  The requirements check stays before the pull request leaves draft, as the **Pull request**
+  bullet says. `just preflight` stays a long gate before ready (the constitution, section 4). This
+  overrides the chantier Driver card's "gate before the first push" for every change request.
   - **Stack**: a change request in a stack follows the same steps. Its own Driver pushes and opens
     the draft pull request against the base that `take` printed. The stack driver only restacks
     later, as "Parallel Change Requests Orchestration" says.
   - **Open-pull-request cap**: the early draft counts in the user's cap of open pull requests
-    (default 4). At the cap, the Driver pushes the branch and dispatches the heavy run without
-    opening the pull request. It opens the pull request when a slot frees up, by the usual steps.
+    (default 4). At the cap, the Driver pushes the branch and dispatches the run, when the change
+    needs one, without opening the pull request. It opens the pull request when a slot frees up,
+    by the usual steps.
   - **Reading the run**: find it with
-    `gh run list --workflow ci.yml --branch <branch> --event workflow_dispatch --json databaseId,headSha,status,conclusion`.
-    Check that its `headSha` is the head that was pushed: a run at another head is not this run.
-    For a red job, `gh run view <id> --log-failed` gives the log. The run is input to the next
-    round; it never proves a later head green. A failure goes into the next round as the **CI**
-    bullet says. A red `stress` job is advisory (rule 12 of [ci.guidelines.md](ci.guidelines.md))
-    but still a flake to fix. When round 1 was approved and no round 2 follows, read the run
-    before **Verify**.
+    `gh run list --workflow ci.yml --branch <branch> --event workflow_dispatch --json databaseId,headSha,status,conclusion`
+    (a pull request's own run: `--event pull_request`). Check that its `headSha` is the head that
+    was pushed: a run at another head is not this run. For a red job, `gh run view <id> --log-failed`
+    gives the log. The run is input to the next round; it never proves a later head green. A failure
+    goes into the next round as the **CI** bullet says. A red `stress` job is advisory (rule 12 of
+    [ci.guidelines.md](ci.guidelines.md)) but still a flake to fix. When round 1 was approved and
+    no round 2 follows, read the run before **Verify**.
   - **Re-dispatch**: the change request's own Driver dispatches the same command once after
     round 1, then once after each round that fixes a red `integration` or `stress` job of the
     early heavy run, after pushing that round. It never dispatches when the last heavy run is
@@ -157,6 +172,11 @@ These hold whoever runs the steps:
   [pull-request.guidelines.md](pull-request.guidelines.md) (every template section filled, Impacts
   holds the images or the "no visible change" line, "Autonomous decisions" exists). The verdict
   names the head SHA it ran on; a push after it makes it stale.
+  - A claim that a CI job proves is proved by that job's result at the pushed head (run id, job,
+    conclusion), not by running the suite again.
+  - The before and after images come from the scenarios that show the change: a targeted local run,
+    or the visual artifacts of CI (`e2e-visual-*`) of the head and of the last push run of the base.
+    They never come from a full local visual run.
 - **Round limit**: at most 3 rounds per change request, all causes together. Only the user grants
   more (written in `03-change-spec.md`, for example "rounds: 5").
 - **Landing**: after the owner merges, remove the worktree and the CR branch (keep its screenshot

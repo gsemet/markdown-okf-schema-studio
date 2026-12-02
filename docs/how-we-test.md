@@ -37,7 +37,10 @@ One example, from the `trust-security` area:
 ![Test levels by lane: simulated levels on every pull request, real VS Code levels on a push to main and a heavy dispatch, and manual mutation, with the marker arrows from the levels to the StRS and SwRS requirements](../images/how-we-test/test-levels.svg)
 
 - **Every pull request** runs the simulated levels, which open no VS Code window: unit, contract,
-  security, release and tooling tests, and the simulated VS Code host. It also runs the security scan.
+  security, release and tooling tests. It also runs the security scan. The simulated VS Code host
+  runs on a pull request that changes a path the visual stage reads (the job `visual-scope`, with the
+  list `scripts/visual-scope-paths.txt`, decides); a pull request that changes none skips it, and
+  `checks` accepts that.
 - **Every push to `main` and every heavy dispatch** also run the levels in a real VS Code window:
   integration, acceptance and stress.
 - **Manual**: mutation testing runs only when someone starts it.
@@ -50,13 +53,13 @@ One example, from the `trust-security` area:
 | Contract | `just contracts`, `just sphinx-check` | `static`, `static-windows`; every pull request | SwRS scenario (no contract test carries a marker today) | `@tests_req <SwRS-ID>#S<n>` |
 | Security | `just security`, `just audit`, `just ci-security` | `static`, `static-windows`, `security`; every pull request | SwRS scenario; may accept a TRUST-014 path | `@tests_req <SwRS-ID>#S<n>`; `@accepts_req <StRS-ID>#S<n>` allowed for TRUST-014 |
 | Release and tooling | `just release-tests` | `static`, `static-windows`; every pull request | SwRS scenario; may accept a CORE-007 path | `@tests_req <SwRS-ID>#S<n>`; `@accepts_req <StRS-ID>#S<n>` allowed for CORE-007 |
-| Simulated VS Code host | `just ci-visual`, `just ci-viewer-graph` | `visual`, `visual-2`, `viewer-graph`; every pull request | SwRS scenario; StRS path **tested** | `@tests_req <SwRS-ID>#S<n>`, `@tests_req <StRS-ID>#S<n>` |
+| Simulated VS Code host | `just ci-visual`, `just ci-viewer-graph` | `visual-scope`, `visual`, `visual-2`, `viewer-graph`; pull request in the visual scope (`viewer-graph`: every pull request), push to `main`, dispatch | SwRS scenario; StRS path **tested** | `@tests_req <SwRS-ID>#S<n>`, `@tests_req <StRS-ID>#S<n>` |
 | Real VS Code integration | `just ci-integration [PART]` | `integration` (two parts, `integration (1)` and `integration (2)`); push to `main`, heavy dispatch | SwRS scenario; StRS path **accepted** (suites that walk one) | `@tests_req <SwRS-ID>#S<n>`, `@accepts_req <StRS-ID>#S<n>` |
 | Acceptance | `just ci-acceptance [GROUP]` | `acceptance` (one shard per group with a file); push to `main`, heavy dispatch | StRS path **accepted** | `@accepts_req <StRS-ID>#S<n>` |
 | Stress | `just ci-stress [REPEAT] [SHARD]` | `stress` (two shards, `stress (1)` and `stress (2)`); push to `main`, heavy dispatch | that a passing test passes every time | none |
 | Mutation | `just mutation-core [SAMPLE]` | none; manual | strength of the SwRS tests (score per SwRS) | none |
 
-The jobs of every pull request also run on a push to `main` and on a manual dispatch.
+The jobs of every pull request, and `visual` and `visual-2`, also run on a push to `main` and on a manual dispatch.
 
 The rules of the markers, which `just check-markers` holds:
 
@@ -144,7 +147,11 @@ built pages) also run in Chromium.
   map, gallery link and video gallery tests). The visual scenarios come in two parts:
   `just ci-visual 1` runs the first part and those page tests, `just ci-visual 2` the second part.
   With no part, `just ci-visual` runs both and merges their reports.
-- CI job: `visual` (part 1), `visual-2` (part 2) and `viewer-graph`, on every pull request.
+- CI job: `visual` (part 1), `visual-2` (part 2) and `viewer-graph`. `viewer-graph` runs on every
+  pull request. `visual` and `visual-2` run on every push to `main` and every dispatch, and on a pull
+  request only when it changes a path of `scripts/visual-scope-paths.txt`, the paths the visual stage
+  reads (`just ci-visual-scope`, job `visual-scope`); otherwise they are skipped and `checks` accepts
+  it. To prove such a change in the visual jobs, dispatch `gh workflow run ci.yml --ref <branch>`.
 - Marker: `@tests_req <SwRS-ID>#S<n>`; a simulated walk of a StRS path carries
   `@tests_req <StRS-ID>#S<n>`.
 

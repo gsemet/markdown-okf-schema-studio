@@ -378,7 +378,13 @@ Chromium, in pinned fonts, that no text or pill of any use case map overlaps ano
 at 800 px, with captures of six frozen maps under `out/reports/requirements-viewer-graph/`; the same target runs the
 gallery link and video gallery tests in Chromium) and
 `just ci-report visual`, which reports the real VS Code
-stages as skipped. The real VS Code window jobs (the two `ci-integration` parts, the `ci-acceptance` shards and
+stages as skipped.
+On a pull request, `visual`, `visual-2` and `report` run only when it changes a path of
+`scripts/visual-scope-paths.txt`, the paths the visual stage reads: the job `visual-scope` runs
+`just ci-visual-scope`, and when no changed path is in the list the three jobs are skipped and `checks`
+accepts that. A push to `main` and a dispatch always run them, and a change to the visual jobs
+themselves is proved with `gh workflow run ci.yml --ref <branch>`.
+The real VS Code window jobs (the two `ci-integration` parts, the `ci-acceptance` shards and
 the two `ci-stress` shards) are heavy, so they run on every push to `main` and never on a pull
 request. On a branch, start them with
 `gh workflow run ci.yml --ref <branch> -f heavy=true` (the gallery and site artifact,

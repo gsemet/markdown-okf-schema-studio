@@ -2,6 +2,13 @@
 
 ## 2026-12-02
 
+### The visual jobs run on a pull request only in their scope (CR-534)
+
+Reason: CR-534, a pull request that changes no path the visual stage reads (docs, requirements, skills, CI files) ran the whole stage for nothing. SwRS-MDOKFSTUDIO-CORE-076 is `proposed`; no approved requirement is touched and no StRS changes.
+
+- Changed: the new job `visual-scope` (`just ci-visual-scope`, `scripts/visual-scope.sh`, the list `scripts/visual-scope-paths.txt`) says `visual=true` or `visual=false`; `visual`, `visual-2` and `report` run only when it says `true` (a push to `main` and a dispatch always do), and `checks` accepts their skips only when the scope is `false` and nothing else was skipped (SwRS-MDOKFSTUDIO-CORE-076: S12, six rows added to the scenario, no new scenario ID).
+- Verified: `test/build/test_visual_scope.py` (the script and the recipe on scratch repositories, the jobs, the step of `checks`) and `test/build/visualScope.test.ts` (the list covers what the builds import); `just requirements-update` and `just requirements-lint`.
+
 ### `just check` runs its steps at the same time (CR-534)
 
 Reason: CR-534, `just check` ran its fifteen steps one after another; the steps that do not read each other's output now run at the same time, so the local check is quick and a failure names its step. SwRS-MDOKFSTUDIO-CORE-099 is `proposed`; no approved requirement is touched and no StRS changes (it derives from StRS-MDOKFSTUDIO-CORE-007, whose `derived_by` and links list it).
