@@ -2,40 +2,42 @@
 
 ## Unreleased
 
+## 1.14.0 - 2026-12-02
+
 - A code block whose caption is written as an inline option with Markdown (`{code-block caption="..."}`)
   shows its caption once in the preview, where links and bold text in it were shown twice
-  (CR-537 deps1202, PR #588)
+  (commit 635af780, CR-537 deps1202, PR #588)
 - On the published site, tables take the full width with their headers on the left, How we ship shows the
   steps of a release, How we test has a simpler table and calls its simulated level the simulated VS Code host,
-  and the Requirements home shows where `@tests_req` and `@accepts_req` sit (CR-531 site, PR #563)
+  and the Requirements home shows where `@tests_req` and `@accepts_req` sit (commit 6856e3fd, CR-531 site, PR #563)
 - A Mermaid diagram, a PlantUML diagram and a chart can be kept in a file (`.mmd`, `.puml`, `.vl.json`, `.vg.json`)
   and drawn by a directive or an image link, with the same options (caption, alternative text, width, alignment,
   label) and one message when the file cannot be read
-  (CR-528 diagram-align, PR #573, issue #557)
+  (commit eb022a66, CR-528 diagram-align, PR #573, issue #557)
 - An Excalidraw drawing is drawn natively in the preview, in the colours of the theme and with its own fonts, from an
   `excalidraw` fence, a `{excalidraw} file.excalidraw` directive or an image link to the file, and a click on a drawing
   of a file opens the file; a common renderer for diagram kinds carries it
-  (CR-527 diagrams-native, PR #561, issue #557)
+  (commit 32333607, CR-527 diagrams-native, PR #561, issue #557)
 - A scroll the reader makes just after a height change (an image loads, a comment closes) is kept and
   reported to the text editor, where the page could go back to the old reading position and report nothing
-  (CR-532 scroll-after-layout, PR #564)
+  (commit 863355ee, CR-532 scroll-after-layout, PR #564)
 - A draw.io diagram is drawn natively in the preview, in the colours of the theme, from a `drawio` fence, a
   `{drawio} file.drawio` directive (`:page:` picks a page by name or number) or an image link to the file, and a
   click on a drawing of a file opens the file; the draw.io viewer is bundled and loaded only on a page with a
   draw.io diagram, and `.drawio.svg` and `.drawio.png` stay plain images
-  (CR-535 drawio-rendering, PR #570, issue #557)
+  (commit e5aeec83, CR-535 drawio-rendering, PR #570, issue #557)
 - A PlantUML diagram read from a `.puml` file, or written in a document pulled in by `{include}`, draws its
   `!include` files with the built-in engine, where it showed `could not be read`
-  (CR-526 include-fix, PR #560, issue #557)
+  (commit f8757b5e, CR-526 include-fix, PR #560, issue #557)
 - The published site has a **Videos** page with every feature clip and the one-minute demo, each shown as a
-  picture that plays on a click, and the README shows five features as GIFs (CR-522 pages-video-gallery, PR #555)
+  picture that plays on a click, and the README shows five features as GIFs (commit fbcf825e, CR-522 pages-video-gallery, PR #555)
 - A Mermaid or PlantUML diagram or a chart that draws no longer has a source section under it, in the preview
   and in the HTML export; a figure that fails to render still shows its source, closed, under its message
-  (CR-521 remove-diagram-source-disclosure, PR #553)
+  (commit 1dede756, CR-521 remove-diagram-source-disclosure, PR #553)
 - Charts and diagrams take the colours of the editor theme: heatmaps and colour ramps run from the page
   background to the accent, Vega links and rules use the muted colour, and Mermaid treemaps, Sankey diagrams,
   mindmaps, timelines, kanban boards and radar charts use the same palette with readable labels, in the
-  preview and in the HTML export; a colour you set yourself still wins (CR-536 chart-theme, PR #567)
+  preview and in the HTML export; a colour you set yourself still wins (commit 428b721e, CR-536 chart-theme, PR #567)
 
 ## 1.13.0 - 2026-11-27
 
