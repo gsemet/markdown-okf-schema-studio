@@ -208,6 +208,16 @@ test("a directive option it does not know, or a value it does not allow, warns a
   ]);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-135#S2
+test("a kind's own option with no `values`, written with no value, warns and is dropped; one with `values` is checked against them", async () => {
+  const { html, result } = await renderWithKinds("```{sketch} a.sketch\n:page:\n:style:\n```\n", { files: FILES });
+  assert.equal(attribute(diagrams(html)[0]!, "data-diagram-options"), undefined);
+  assert.deepEqual(messages(result).filter((message) => message.startsWith("The {sketch}")), [
+    'The {sketch} directive does not allow "" for :page:; it is ignored.',
+    'The {sketch} directive does not allow "true" for :style:; it is ignored.',
+  ]);
+});
+
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-135#S1
 test("a kind's own option with free values is kept, as the shared :name: alias is the figure's identifier", async () => {
   const { html } = await renderWithKinds("```{sketch} a.sketch\n:page: 2\n:name: via-name\n```\n", { files: FILES });

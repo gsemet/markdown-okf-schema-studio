@@ -12,6 +12,11 @@
 - A scroll the reader makes just after a height change (an image loads, a comment closes) is kept and
   reported to the text editor, where the page could go back to the old reading position and report nothing
   (CR-532 scroll-after-layout, PR #564)
+- A draw.io diagram is drawn natively in the preview, in the colours of the theme, from a `drawio` fence, a
+  `{drawio} file.drawio` directive (`:page:` picks a page by name or number) or an image link to the file, and a
+  click on a drawing of a file opens the file; the draw.io viewer is bundled and loaded only on a page with a
+  draw.io diagram, and `.drawio.svg` and `.drawio.png` stay plain images
+  (CR-535 drawio-rendering, PR #<n>, issue #557)
 - A PlantUML diagram read from a `.puml` file, or written in a document pulled in by `{include}`, draws its
   `!include` files with the built-in engine, where it showed `could not be read`
   (CR-526 include-fix, PR #560, issue #557)

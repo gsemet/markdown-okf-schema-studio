@@ -31,6 +31,7 @@ implemented_in_files:
 - src/session/webview.ts
 tested_in_files:
 - test/session/diagReq.chart.requirements.test.ts
+- test/session/drawioScript.test.ts
 - test/session/excalidrawScript.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
@@ -48,6 +49,7 @@ When the rendered content holds a diagram or chart figure, the extension SHALL a
 | a Mermaid figure (class myst-mermaid-figure) | the page HTML holds one script tag with the page nonce, the bundle URL of mermaidPreview.js and the attribute data-sphinx-preview-mermaid |
 | a PlantUML figure, with the built-in engine | one script tag with the page nonce, the bundle URL of plantumlPreview.js and the attribute data-sphinx-preview-plantuml |
 | an Excalidraw figure, from a fence, a directive or an image link (data-diagram-kind="excalidraw") | one classic script tag with the page nonce, the bundle URL of excalidrawPreview.js and the attribute data-sphinx-preview-excalidraw |
+| a draw.io figure, from a fence, a directive or an image link (data-diagram-kind="drawio") | one classic script tag with the page nonce, the bundle URL of drawioPreview.js and the attribute data-sphinx-preview-drawio |
 | a chart figure (class myst-vega-figure) | one script tag with the page nonce, the source vegaPreview.js of the extension bundle and the attribute data-sphinx-preview-vega |
 | several figures of one engine | the script of that engine appears once |
 | figures of two engines | each of the two scripts appears once |
@@ -75,6 +77,7 @@ When the rendered content holds a diagram or chart figure, the extension SHALL a
 
 - Method: test/core/preview/contentPatch.test.ts (the renderer script loads only with a Mermaid figure, the shell key differs when a figure appears or disappears)
 - Method: test/session/excalidrawScript.test.ts (the Excalidraw script follows a fence, a directive or an image link, once, and is absent without one)
+- Method: test/session/drawioScript.test.ts (the draw.io script follows a fence, a directive or an image link, once, loads no Excalidraw script and is absent without a draw.io figure)
 - Method: test/session/diagramScripts.test.ts (the registry rules: markers, script type, load condition, a shared bundle)
 - Method: test/session/diagReq.chart.requirements.test.ts (the chart script is added once with the nonce and only with a chart)
 - Method: test/session/diagReq.webview.requirements.test.ts (the built-in PlantUML script is added once with the page nonce, only for the built-in engine and a figure)

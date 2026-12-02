@@ -40,9 +40,9 @@ VSCodium and Cursor install the same ID from [Open VSX](https://open-vsx.org/ext
 | Admonitions | `:::{note}` `tip` `warning` `important` `danger` ... with an optional title; fold with `:class: dropdown` or a dropdown directive; `{versionadded}` `{versionchanged}` `{deprecated}` |
 | Layout | `{card}` (`:header:` `:footer:`), `{grid}` + `{grid-item-card}` (header `^^^` body `+++` footer), `{tab-set}` + `{tab-item}`, `{figure}`, `{list-table}` |
 | Inline | `{kbd}`, `{ref}` to a `(name)=` label above a heading, definition lists (`Term` then `: text`), `` `= this.field` `` shows a field of the document's own front matter ([examples](references/examples.md)) |
-| Diagrams | `mermaid` fence (take the theme's colours; no `themeVariables`, no `classDef` colour unless you mean it; see `references/examples.md`), `plantuml` fence (built in, no Java), `{uml} file.puml`, `excalidraw` fence, `{excalidraw} file.excalidraw`, `![alt](file.excalidraw)`; options `:alt:` `:width:` `:align:` `:caption:` `:label:` |
+| Diagrams | `mermaid` fence (take the theme's colours; no `themeVariables`, no `classDef` colour unless you mean it; see `references/examples.md`), `plantuml` fence (built in, no Java), `{uml} file.puml`, `excalidraw` fence, `{excalidraw} file.excalidraw`, `![alt](file.excalidraw)`, `drawio` fence, `{drawio} file.drawio` (option `:page:`: a page name or number), `![alt](file.drawio)`; options `:alt:` `:width:` `:align:` `:caption:` `:label:` |
 | Charts | `vega-lite` and `vega` fences, JSON or YAML, inline `values` or a relative CSV, TSV, JSON file; leave colours out, the editor theme sets them (see `references/examples.md`), an own `config` sets sizes; hover detail on Vega-Lite marks, `"tooltip": null` to turn it off; Vega shows its own tooltips |
-| Images | `![alt](path)` and `{figure}` for local PNG, JPEG, SVG files (inline SVG: see below); `.excalidraw.svg` and `.excalidraw.png` are plain images |
+| Images | `![alt](path)` and `{figure}` for local PNG, JPEG, SVG files (inline SVG: see below); `.excalidraw.svg`, `.excalidraw.png`, `.drawio.svg` and `.drawio.png` are plain images |
 | Navigation | `[TOC]` or `[[_TOC_]]` alone on a line, or `{contents}` (`:depth: 2`, `:local:`) |
 | README HTML | `<div align>`, `<p align>`, `<img width>`, `<picture>`, `<details>`, `<kbd>`, `<sub>`, `<sup>` |
 | Choices | two or more list items in a row that start with `( )` or `(x)`: a radio group; the reader's click moves the `x` in the file |
@@ -149,7 +149,7 @@ list table, PlantUML, front matter, review comments, README HTML): [references/e
 - No remote resources: no `https://` images, chart data, fonts or PlantUML `!include` URLs.
   Download the file next to the document; `data:` URIs work.
 - Diagrams: built-in PlantUML has no URL includes and no standard library (`!include <C4/...>`); Mermaid `sankey-beta` node names are ASCII only (no accents, even quoted); a colour you set in a chart or diagram stays fixed and does not follow the theme.
-- Excalidraw: CJK text uses a system font; an image link to a `.excalidraw` file inside a sentence is not drawn.
+- Excalidraw: CJK text uses a system font; an image link to a `.excalidraw` file inside a sentence is not drawn. draw.io: no background (the picture is transparent); no math (the LaTeX stays as text), no remote images, no web fonts; links and tooltips in a drawing are not clickable; a stencil outside the bundled set is a plain rectangle; a file set to `adaptiveColors="none"` shows on a `#ffffff` panel in a dark preview. An image link to a `.drawio` file inside a sentence is not drawn.
 - Not rendered: `[[toc]]` (use `[TOC]`), emoji shortcodes such as `:smile:`. An unknown directive shows as a warning box: write
   only the names above.
 - Restricted Mode (untrusted workspace) renders everything above; included files and chart data

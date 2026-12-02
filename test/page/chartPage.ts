@@ -41,6 +41,20 @@ export function builtExcalidrawDrawer(): Promise<string> {
   return excalidrawDrawer;
 }
 
+let drawioDrawer: Promise<Buffer> | undefined;
+
+/**
+ * The draw.io drawer bundle as shipped (the prologue, the two vendored viewer files and the drawer,
+ * concatenated by `scripts/drawio-bundle.mjs` as `esbuild.mjs` does), built once per test process.
+ */
+export function builtDrawioDrawer(): Promise<Buffer> {
+  const bundles = require(path.join(EXTENSION_ROOT, "scripts", "drawio-bundle.mjs")) as {
+    buildDrawioBundle(options?: { minify?: boolean; absWorkingDir?: string }): Promise<Buffer>;
+  };
+  drawioDrawer ??= bundles.buildDrawioBundle({ absWorkingDir: EXTENSION_ROOT });
+  return drawioDrawer;
+}
+
 export const CHART_DOCUMENT = [
   "# Sales by region",
   "",
@@ -144,7 +158,7 @@ export async function openChartPage(
  * stubs `acquireVsCodeApi`: the messages the page posts are in `window.__posted`.
  */
 export async function openPreviewPage(
-  markdown: string, files: Record<string, string>, themeId: string, mode: string | undefined, runtime: "vega" | "mermaid" | "plantuml" | "excalidraw",
+  markdown: string, files: Record<string, string>, themeId: string, mode: string | undefined, runtime: "vega" | "mermaid" | "plantuml" | "excalidraw" | "drawio",
   options: {
     readonly launched?: (browser: Browser) => void;
     /** Also serves the page runtime (`out/bundle/preview.js`) and boots it: the zoom, edit, find and morph. */
@@ -154,7 +168,7 @@ export async function openPreviewPage(
     /** Runs on the page before it loads (spies on `Worker`, `WebAssembly`, requests). */
     readonly beforeLoad?: (page: Page) => Promise<void>;
     /**
-     * What the page finds at the script URL of the drawer (Excalidraw only): `bundle` (default) the built
+     * What the page finds at the script URL of the drawer (Excalidraw and draw.io only): `bundle` (default) the built
      * bundle, `missing` no file (the script fires `error`), `empty` a file that registers no drawer,
      * `not-served` no script element at all.
      */
@@ -171,10 +185,10 @@ export async function openPreviewPage(
   const documentPath = path.join(workspace, "chart.md");
   fs.writeFileSync(documentPath, markdown);
   const runtimeFile = `${runtime}Preview.js`;
-  if (runtime === "excalidraw") {
+  if (runtime === "excalidraw" || runtime === "drawio") {
     fs.mkdirSync(path.join(root, "out/bundle"), { recursive: true });
     const mode = options.drawerScript ?? "bundle";
-    if (mode !== "missing") fs.writeFileSync(path.join(root, "out/bundle", runtimeFile), mode === "empty" ? "" : await builtExcalidrawDrawer());
+    if (mode !== "missing") fs.writeFileSync(path.join(root, "out/bundle", runtimeFile), mode === "empty" ? "" : runtime === "drawio" ? await builtDrawioDrawer() : await builtExcalidrawDrawer());
   } else await build(runtime !== "mermaid"
     ? {
       entryPoints: [path.join(EXTENSION_ROOT, `src/page/modules/${runtime}Preview.ts`)],

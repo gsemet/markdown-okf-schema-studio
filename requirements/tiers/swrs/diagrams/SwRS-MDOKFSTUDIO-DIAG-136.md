@@ -28,6 +28,7 @@ implemented_in_files:
 tested_in_files:
 - test/core/render/diagramFigures.test.ts
 - test/core/render/diagramFiles.test.ts
+- test/core/render/drawioForms.test.ts
 - test/core/render/excalidrawForms.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
@@ -50,6 +51,8 @@ When a diagram file is named, the extension SHALL read it under the include rule
 | unreadable for another reason | "Excalidraw file X could not be read." |
 | a directive with no path and no body | "The {excalidraw} directive needs a diagram file path or a diagram body." |
 
+The texts of a draw.io file are the same with the label "draw.io" and the directive "{drawio}".
+
 Each text is the paragraph `p.myst-diagram-file-message`, with one diagnostic. A file form inside a block that is not part of the document's tree (a one-block raw HTML `details`, `{versionadded}`) is not read: the text is "Excalidraw file X could not be read."
 
 ### Scenario S2 (boundary): A created or changed file draws again
@@ -65,7 +68,7 @@ Each text is the paragraph `p.myst-diagram-file-message`, with one diagnostic. A
 
 ### Verification notes
 
-- Method: test/core/render/diagramFigures.test.ts, test/core/render/diagramFiles.test.ts (every row with a registered kind), test/core/render/excalidrawForms.test.ts (the rows with the Excalidraw label)
+- Method: test/core/render/diagramFigures.test.ts, test/core/render/diagramFiles.test.ts (every row with a registered kind), test/core/render/excalidrawForms.test.ts (the rows with the Excalidraw label), test/core/render/drawioForms.test.ts (the rows with the draw.io label)
 - Criteria: one text per reason, one diagnostic, no text for a read file.
 
 <!-- okf:links:start -->

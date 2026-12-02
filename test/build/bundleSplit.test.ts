@@ -13,6 +13,7 @@ const bundles = require(path.join(root, "scripts", "page-bundle.mjs")) as {
   lazyModuleOptions(options: { katexEntry: string; minify?: boolean }): BuildOptions;
   mermaidBundleOptions(options?: { minify?: boolean }): BuildOptions;
   excalidrawBundleOptions(options?: { minify?: boolean }): BuildOptions;
+  pageBundleOptions(options: { highlightLanguages: string[]; minify: boolean }): BuildOptions;
 };
 // The MyST packages are patched in memory, as in esbuild.mjs; without it a clean install does not resolve.
 const { mystPatchPlugin } = require(path.join(root, "scripts", "myst-patches.mjs")) as { mystPatchPlugin: Plugin };
@@ -98,6 +99,15 @@ test("the Excalidraw drawer is one classic script within its size budget without
   assert.equal(sizes.has("mermaid"), false);
   assert.equal(sizes.has("@excalidraw/mermaid-to-excalidraw"), false);
   assert.equal(sizes.has("pica"), false);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-139#S2
+test("the page runtime holds nothing of the draw.io viewer: the viewer is a script loaded on a page with a draw.io figure", async () => {
+  const meta = await metafileOf(bundles.pageBundleOptions({ highlightLanguages: [], minify: false }));
+  const [, output] = Object.entries(meta.outputs)[0]!;
+  const inputs = Object.keys(output.inputs);
+  assert.deepEqual(inputs.filter((input) => /vendor\/drawio|drawioPreview|drawioPrologue|viewer-static/u.test(input)), [], "no draw.io file is an input of the page bundle");
+  assert.ok(output.bytes < 4 * 1024 * 1024, `preview.js is ${output.bytes} bytes: the 9 MB viewer is not in it`);
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-CODE-001#S4

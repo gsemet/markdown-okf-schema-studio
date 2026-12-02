@@ -42,6 +42,7 @@ import { CODE_BLOCK_COMFORT_SCENARIOS } from "./codeBlockComfortScenarios";
 import { TOOLBAR_FLOAT_SCENARIOS } from "./toolbarFloatScenarios";
 import { EXPORT_EDITED_CELL_SCENARIOS, EXPORT_HTML_SCENARIOS } from "./exportHtmlScenarios";
 import { READ_ONLY_IMAGES_SCENARIOS } from "./readOnlyImagesScenarios";
+import { DRAWIO_SCENARIOS } from "./drawioScenarios";
 import { EXCALIDRAW_SCENARIOS } from "./excalidrawScenarios";
 import { SVG_PICTURE_SCENARIOS } from "./svgPictureScenarios";
 import { CHART_THEME_SCENARIOS } from "./chartThemeScenarios";
@@ -493,6 +494,7 @@ export const SCENARIO_DEFINITIONS_1: ScenarioDefinition[] = [
   ...SVG_PICTURE_SCENARIOS,
   ...EXCALIDRAW_SCENARIOS,
   ...CHART_THEME_SCENARIOS,
+  ...DRAWIO_SCENARIOS,
   ...FRONTMATTER_VALUE_SCENARIOS,
   ...WIDTH_SCROLL_SCENARIOS,
   ...BREAKOUT_HANDLE_SCENARIOS,

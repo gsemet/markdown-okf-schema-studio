@@ -73,6 +73,9 @@ const plantUmlRendererUri = pathToFileURL(
 const excalidrawRendererUri = pathToFileURL(
   path.resolve(__dirname, "../../../out/bundle/excalidrawPreview.js"),
 ).toString();
+const drawioRendererUri = pathToFileURL(
+  path.resolve(__dirname, "../../../out/bundle/drawioPreview.js"),
+).toString();
 
 function themeBlock(variables: Record<string, string>): string {
   const declarations = Object.entries(variables)
@@ -383,6 +386,9 @@ window.resolveVisualFrontmatterLinks = () => {
   }
   if (page.includes("myst-excalidraw-figure")) {
     page = page.replace(/<\/body>/iu, `<script src="${excalidrawRendererUri}" defer data-sphinx-preview-excalidraw></script></body>`);
+  }
+  if (page.includes("myst-drawio-figure")) {
+    page = page.replace(/<\/body>/iu, `<script src="${drawioRendererUri}" defer data-sphinx-preview-drawio></script></body>`);
   }
   if (page.includes('class="myst-mermaid-figure"')) {
     page = page.replace(

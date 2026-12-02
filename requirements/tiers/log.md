@@ -1,5 +1,18 @@
 # Update Log
 
+## 2026-12-02
+
+### draw.io diagrams drawn natively in the preview, on the common diagram renderer (CR-535)
+
+Reason: CR-535, issue 557, a second diagram kind on the registry of CR-527: draw.io. The drawer is the vendored draw.io viewer, shipped unedited with its stencils and loaded only on a page that holds a draw.io figure. All new requirements are `proposed`; no approved requirement changes.
+
+- Added: StRS-MDOKFSTUDIO-DIAG-018 (a writer reads a draw.io diagram in the page).
+- Added: SwRS-MDOKFSTUDIO-DIAG-138 (the fence and the body directive), DIAG-139 (the engine draws with its bundled shapes and stencils, no request, no violation, nothing of the file run; the vendored files are checked and shipped unedited), DIAG-140 (the theme by `adaptiveColors`, the redraw, the transparent picture), DIAG-141 (the pages of a file and `:page:`), DIAG-142 (a broken source or an unavailable engine shows its reason and source).
+- Changed: SwRS-MDOKFSTUDIO-DIAG-128 (a draw.io drawing is exported as its picture, S1), DIAG-129 (the draw.io script follows its figure, S1), DIAG-134 (the draw.io forms and the `.drawio.svg`, `.drawio.png` and `.dio` rows, S1 and S2), DIAG-135 (the `:page:` option and its rows, S1 and S2), DIAG-136 (the texts with the draw.io label), DIAG-137 (the click, verification notes).
+- Clarified: SwRS-MDOKFSTUDIO-DIAG-135 S2 (an option of a kind with no list of values, written with no value, warns and is ignored; the parser reads a bare option as `true`, so `:page: true` is the same case).
+- Decision: the page colour a diagram saves is not drawn (the picture is transparent); stated as a limit in `docs/user/drawio.md` and in SwRS-MDOKFSTUDIO-DIAG-140 S3.
+- Verification: the draw.io scenarios run in headless Chromium under the page's own policy with the built drawer; each is named in the verification notes of its requirement.
+
 ## 2026-12-01
 
 ### Charts and diagrams take the theme's colours (CR-536)

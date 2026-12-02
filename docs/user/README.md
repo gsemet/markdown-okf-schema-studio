@@ -15,6 +15,7 @@ The [project README](../../README.md) shows what Studio does. These pages hold t
 - [Wide Tables and Figures](wide-tables.md): the Auto width mode.
 - [PlantUML Diagrams](plantuml.md): the built-in engine, includes and the optional JAR.
 - [Excalidraw Drawings](excalidraw.md): the `excalidraw` fence, the `{excalidraw}` directive, the image link, options and limits.
+- [draw.io Diagrams](drawio.md): the `drawio` fence, the `{drawio}` directive, the image link, `:page:`, options and limits.
 - [Vega-Lite and Vega Charts](charts.md): `vega-lite` and `vega` fences, data files, the Full mode.
 - [Review Comments](review-comments.md): comment threads stored next to the document.
 - [Open Knowledge Format](okf.md): schema-aware properties and linked-file annotations.

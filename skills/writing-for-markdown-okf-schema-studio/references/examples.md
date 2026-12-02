@@ -122,6 +122,30 @@ An Excalidraw drawing: the scene pasted in a fence, one kept in its own file (`d
 ![The review flow](diagrams/flow.excalidraw)
 ````
 
+A draw.io diagram: the XML pasted in a fence, one kept in its own file (`diagrams/flow.drawio`) with options (`:page:` picks a page of the file by name or number, the first page by default), and the file as an image link (a line of its own):
+
+````markdown
+```drawio
+<mxGraphModel><root>
+  <mxCell id="0"/><mxCell id="1" parent="0"/>
+  <mxCell id="box" value="Review" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1"><mxGeometry x="40" y="40" width="120" height="60" as="geometry"/></mxCell>
+  <mxCell id="done" value="Done" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1"><mxGeometry x="240" y="40" width="120" height="60" as="geometry"/></mxCell>
+  <mxCell id="flow" style="endArrow=classic;html=1;" edge="1" parent="1" source="box" target="done"><mxGeometry relative="1" as="geometry"/></mxCell>
+</root></mxGraphModel>
+```
+
+```{drawio} diagrams/flow.drawio
+:page: Review
+:alt: The review flow
+:width: 60%
+:align: center
+:caption: The review flow
+:label: review-flow-drawio
+```
+
+![The review flow](diagrams/flow.drawio)
+````
+
 Review notes for the reader, and README-style HTML:
 
 ````markdown

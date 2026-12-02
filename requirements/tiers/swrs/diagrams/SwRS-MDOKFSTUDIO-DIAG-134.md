@@ -28,6 +28,7 @@ implemented_in_files:
 - src/core/render/diagramFigures.ts
 tested_in_files:
 - test/core/render/diagramFigures.test.ts
+- test/core/render/drawioForms.test.ts
 - test/core/render/excalidrawForms.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
@@ -43,6 +44,7 @@ When a document holds a diagram directive with a file path or an image link to a
 | Kind | Forms |
 | --- | --- |
 | Excalidraw | directive `{excalidraw} path.excalidraw`; an image link to a `.excalidraw` file; `{figure} path.excalidraw` and `{image} path.excalidraw` |
+| draw.io | directive `{drawio} path.drawio`; an image link to a `.drawio` file; `{figure} path.drawio` and `{image} path.drawio` |
 
 A file form renders the figure of SwRS-MDOKFSTUDIO-DIAG-130 whose diagram element sits inside a link `a.myst-diagram-file` to the file, carries `data-diagram-file` with the written path, and holds the text of the file. The file is a dependency of the document. The link text of an image is the alt text of the drawing.
 
@@ -52,8 +54,9 @@ A file form renders the figure of SwRS-MDOKFSTUDIO-DIAG-130 whose diagram elemen
 | --- | --- |
 | alone in its paragraph | drawn as a figure |
 | the picture of a `{figure}` or `{image}` | drawn; `{figure}` keeps its caption, number, label and alignment in one figure element |
-| inside a sentence | stays an ordinary link, with the warning "An Excalidraw image link is drawn only when it is alone in its paragraph." |
-| ending in the kind's plain image suffix (`.excalidraw.svg`, `.excalidraw.png`) | a plain image, as without the kind |
+| inside a sentence | stays an ordinary link, with the warning "An Excalidraw image link is drawn only when it is alone in its paragraph." (for draw.io, "A draw.io image link is drawn only when it is alone in its paragraph.") |
+| ending in the kind's plain image suffix (`.excalidraw.svg`, `.excalidraw.png`, `.drawio.svg`, `.drawio.png`) | a plain image, as without the kind |
+| a `.dio` file | not a file of the draw.io kind; an ordinary link |
 | absolute, URL, rooted, with query or fragment | not a diagram file; unchanged |
 
 ### Scenario S3 (boundary): A document included from another folder
@@ -69,7 +72,7 @@ A file form renders the figure of SwRS-MDOKFSTUDIO-DIAG-130 whose diagram elemen
 
 ### Verification notes
 
-- Method: test/core/render/excalidrawForms.test.ts, test/core/render/diagramFigures.test.ts (forms and image link rules with a registered kind), test/core/render/diagramKinds.test.ts
+- Method: test/core/render/excalidrawForms.test.ts, test/core/render/drawioForms.test.ts (the same rows with the draw.io kind), test/core/render/diagramFigures.test.ts (forms and image link rules with a registered kind), test/core/render/diagramKinds.test.ts
 - Criteria: the markup of the table; the plain-image forms render as on a build without the kind.
 
 <!-- okf:links:start -->
