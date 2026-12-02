@@ -6,15 +6,19 @@
  * Chromium can start here.
  */
 import * as assert from "node:assert/strict";
+import * as fs from "node:fs";
+import * as os from "node:os";
 import * as path from "node:path";
 import { test } from "node:test";
+import { pathToFileURL } from "node:url";
 
 import { build } from "esbuild";
 import type { Browser, Page } from "playwright-core";
 
 import type { ExportSnapshot } from "../../src/core/export/exportSnapshot";
 import { buildHtmlExport } from "../../src/core/export/htmlExport";
-import { CHART_DATA, CHART_DOCUMENT, CHART_EXPORT_DOCUMENT, CHART_SHOWCASE_DOCUMENT, openChartPage, openPreviewPage } from "./chartPage";
+import { chartCategories, chartThemeFrom } from "../../src/page/modules/chartTheme";
+import { CHART_DATA, CHART_DOCUMENT, CHART_EXPORT_DOCUMENT, CHART_SHOWCASE_DOCUMENT, openChartPage, openPreviewPage, type ChartPage } from "./chartPage";
 
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-121#S1
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-122#S1
@@ -497,6 +501,15 @@ test("the HTML export shows only the Chart source section of the broken chart, c
   }
 });
 
+/** The export snapshot of the page as the real `takeExportSnapshot` takes it, run in the page. */
+async function takeSnapshot(page: Page): Promise<ExportSnapshot> {
+  const taken = await build({
+    stdin: { contents: 'import { takeExportSnapshot } from "./src/page/modules/exportSnapshot"; globalThis.__snapshot = () => takeExportSnapshot(document, window);', resolveDir: path.resolve(__dirname, "../.."), loader: "ts" },
+    bundle: true, write: false, platform: "browser", format: "iife", logLevel: "silent",
+  });
+  return await page.evaluate(`${taken.outputFiles[0]!.text}\n__snapshot()`) as ExportSnapshot;
+}
+
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-128#S1
 test("the HTML export keeps each chart as inline SVG with local gradients, no hover box and no script", async (t) => {
   const opened = await openChartPage(CHART_EXPORT_DOCUMENT, FILES, "light", "cream");
@@ -510,11 +523,7 @@ test("the HTML export keeps each chart as inline SVG with local gradients, no ho
     // Hover once so the page owns a hover box: the export must not carry it.
     await hover(page, 2, "g.mark-rect.role-mark path");
     await shownTooltip(page);
-    const taken = await build({
-      stdin: { contents: 'import { takeExportSnapshot } from "./src/page/modules/exportSnapshot"; globalThis.__snapshot = () => takeExportSnapshot(document, window);', resolveDir: path.resolve(__dirname, "../.."), loader: "ts" },
-      bundle: true, write: false, platform: "browser", format: "iife", logLevel: "silent",
-    });
-    const snapshot = await page.evaluate(`${taken.outputFiles[0]!.text}\n__snapshot()`) as ExportSnapshot;
+    const snapshot = await takeSnapshot(page);
     assert.doesNotMatch(snapshot.contentHtml, /url\([^)#]+#gradient_/u, "no gradient reference keeps the page URL");
     const { html } = buildHtmlExport(snapshot, { stem: "chart", maxContentWidth: 0, imageData: () => undefined });
     assert.doesNotMatch(html, /<script/iu, "the export carries no script");
@@ -540,6 +549,278 @@ test("the HTML export keeps each chart as inline SVG with local gradients, no ho
     assert.match(state.areaFill ?? "", /^url\(.*#gradient_/u, "the area is painted with its gradient");
   } finally {
     await opened.close();
+  }
+});
+
+/** `[red, green, blue]` of a CSS colour in any form, as Chromium normalises it. */
+const rgbOf = (page: Page, colour: string): Promise<number[]> => page.evaluate((value) => {
+  const probe = document.createElement("span");
+  probe.style.color = value;
+  document.body.append(probe);
+  const channels = (getComputedStyle(probe).color.match(/[\d.]+/gu) ?? []).slice(0, 3).map(Number);
+  probe.remove();
+  return channels;
+}, colour);
+
+const HEATMAP_DOCUMENT = `# Heatmap
+
+\`\`\`vega-lite
+${JSON.stringify({
+  width: 160,
+  height: 100,
+  data: { values: [
+    { day: "Mon", hour: "am", load: 1 }, { day: "Mon", hour: "pm", load: 4 },
+    { day: "Tue", hour: "am", load: 7 }, { day: "Tue", hour: "pm", load: 10 },
+  ] },
+  mark: "rect",
+  encoding: {
+    x: { field: "day", type: "nominal" },
+    y: { field: "hour", type: "nominal" },
+    color: { field: "load", type: "quantitative" },
+  },
+})}
+\`\`\`
+`;
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-123#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-128#S1
+test("the exported heatmap legend gradient goes from the near-background colour to the accent, with a local reference", async (t) => {
+  for (const themeId of ["light", "dark"]) {
+    const opened = await openChartPage(HEATMAP_DOCUMENT, {}, themeId);
+    if (!opened) {
+      t.skip("no Chromium can start here (run `just dev` to install it)");
+      return;
+    }
+    try {
+      const { page, browser, problems } = opened;
+      await waitDrawn(page, 1);
+      // The colours the page gives the chart, read in the page: the ramp is built from these.
+      const given = await page.evaluate(() => ({
+        accent: getComputedStyle(document.body).getPropertyValue("--studio-textLink-foreground").trim(),
+        background: getComputedStyle(document.body).backgroundColor,
+      }));
+      const accent = await rgbOf(page, given.accent);
+      const background = await rgbOf(page, given.background);
+      // The expected low end, from the rule of the SwRS (10% of the accent over the background),
+      // not from the function under test.
+      const low = background.map((channel, index) => channel * 0.9 + accent[index]! * 0.1);
+
+      const snapshot = await takeSnapshot(page);
+      const { html } = buildHtmlExport(snapshot, { stem: "heatmap", maxContentWidth: 0, imageData: () => undefined });
+      const exported = await browser.newPage();
+      await exported.setContent(html);
+      const legend = await exported.evaluate(() => {
+        const view = document.querySelector(".myst-vega-diagram > .myst-vega-view > svg");
+        const reference = [...(view?.querySelectorAll("[fill]") ?? [])].map((element) => element.getAttribute("fill") ?? "")
+          .find((value) => /^url\(#gradient_/u.test(value));
+        const gradient = reference ? document.getElementById(/^url\(#([^)]+)\)$/u.exec(reference)![1]!) : null;
+        const stops = [...(gradient?.querySelectorAll("stop") ?? [])].map((stop) => stop.getAttribute("stop-color") ?? "");
+        return { reference, stops, cells: [...(view?.querySelectorAll("g.mark-rect.role-mark path") ?? [])].length };
+      });
+      assert.match(legend.reference ?? "", /^url\(#gradient_\d+\)$/u, `${themeId}: the legend rectangle references a gradient of the same file: ${legend.reference}`);
+      assert.ok(legend.stops.length >= 2, `${themeId}: the gradient has stops`);
+      const first = await rgbOf(exported, legend.stops[0]!);
+      const last = await rgbOf(exported, legend.stops.at(-1)!);
+      const near = (actual: number[], expected: number[]): boolean => actual.length === 3 && actual.every((channel, index) => Math.abs(channel - expected[index]!) <= 2);
+      assert.ok(near(first, low), `${themeId}: the first stop ${legend.stops[0]} is the low end ${low.map(Math.round)}, got ${first}`);
+      assert.ok(near(last, accent), `${themeId}: the last stop ${legend.stops.at(-1)} is the accent ${accent}, got ${last}`);
+      assert.equal(legend.cells, 4);
+      assert.deepEqual(problems, []);
+    } finally {
+      await opened.close();
+    }
+  }
+});
+
+const SANKEY_DOCUMENT = `# Energy
+
+\`\`\`mermaid
+sankey-beta
+
+Solar,Grid,40
+Wind,Grid,35
+Grid,Homes,50
+Grid,Industry,25
+\`\`\`
+`;
+
+/** d3's Tableau10, the colours Mermaid's Sankey draws with when nothing recolours it. */
+const TABLEAU10 = ["#4e79a7", "#f28e2c", "#e15759", "#76b7b2", "#59a14f", "#edc949", "#af7aa1", "#ff9da7", "#9c755f", "#bab0ab"];
+
+/** The SVG documents of the drawn Mermaid images of `opened`, decoded from their `data:` URLs. */
+async function mermaidImages(opened: ChartPage): Promise<string[]> {
+  const { page } = opened;
+  await page.waitForFunction(() => {
+    const diagrams = [...document.querySelectorAll(".myst-mermaid-diagram")];
+    return diagrams.length > 0 && diagrams.every((diagram) => diagram.getAttribute("data-render-state") !== null);
+  }, undefined, { timeout: 60_000 });
+  const drawn = await page.evaluate(() => [...document.querySelectorAll(".myst-mermaid-diagram")].map((diagram) => ({
+    state: diagram.getAttribute("data-render-state"),
+    src: diagram.querySelector("img.myst-mermaid-image")?.getAttribute("src") ?? "",
+  })));
+  assert.deepEqual(drawn.map((diagram) => diagram.state), drawn.map(() => "rendered"));
+  return drawn.map((diagram) => decodeURIComponent(diagram.src.slice(diagram.src.indexOf(",") + 1)));
+}
+
+/** The chart palette and foreground the page asks for, from the tokens it holds. */
+async function pagePalette(page: Page): Promise<{ categories: string[]; foreground: string }> {
+  const read = await page.evaluate(() => {
+    const style = getComputedStyle(document.body);
+    return {
+      tokens: Object.fromEntries(["--studio-editor-foreground", "--studio-descriptionForeground", "--sphinx-preview-border", "--studio-textLink-foreground"]
+        .map((name) => [name, style.getPropertyValue(name).trim()])),
+      background: style.backgroundColor,
+    };
+  });
+  const theme = chartThemeFrom((name) => read.tokens[name] ?? "", read.background);
+  return { categories: chartCategories(theme), foreground: theme.foreground };
+}
+
+/**
+ * Mermaid draws in the page with inline styles the policy refuses (it measures there, see
+ * `mermaidLabelFit.test.ts`): those are the only reports allowed. Anything else, a script, an image
+ * or a connection, is a violation.
+ */
+async function assertOnlyMeasureStyleReports(opened: ChartPage, label: string): Promise<void> {
+  const violations = await opened.page.evaluate(() => (window as unknown as { __violations: string[] }).__violations);
+  assert.deepEqual(violations.filter((violation) => !/^style-src/u.test(violation)), [], `${label}: no violation but the style ones of the measuring`);
+  assert.deepEqual(opened.problems.filter((problem) => !problem.startsWith("console: Applying inline style violates")), [],
+    `${label}: no console error and no exception but the style reports of the measuring`);
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-005#S7
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-128#S1
+test("a Mermaid Sankey is drawn in the chart palette, with no Tableau10 colour and links not multiplied, and no script or image is refused", async (t) => {
+  for (const themeId of ["light", "dark"]) {
+    const opened = await openPreviewPage(SANKEY_DOCUMENT, {}, themeId, undefined, "mermaid");
+    if (!opened) {
+      t.skip("no Chromium can start here (run `just dev` to install it)");
+      return;
+    }
+    const folder = fs.mkdtempSync(path.join(os.tmpdir(), "sankey-theme-"));
+    try {
+      const [svg] = await mermaidImages(opened);
+      const { categories } = await pagePalette(opened.page);
+      assert.match(svg!, /<svg\b[^>]*aria-roledescription="sankey"/u, `${themeId}: the image is a Sankey`);
+      for (const colour of TABLEAU10) assert.ok(!svg!.toLowerCase().includes(colour), `${themeId}: no ${colour} (Tableau10) left in the image`);
+
+      // The image as its own document, like the image the page shows: no page style sheet, only the diagram's own.
+      const imagePath = path.join(folder, "sankey.svg");
+      fs.writeFileSync(imagePath, svg!);
+      const image = await opened.browser.newPage();
+      await image.goto(pathToFileURL(imagePath).href);
+      const parsed = await image.evaluate(() => ({
+        nodes: [...document.querySelectorAll("rect")].map((rect) => rect.getAttribute("fill") ?? ""),
+        stops: [...document.querySelectorAll("stop")].map((stop) => stop.getAttribute("stop-color") ?? ""),
+        linkStyles: [...document.querySelectorAll("g.link")].map((link) => link.getAttribute("style") ?? ""),
+        linkBlend: [...document.querySelectorAll("g.link")].map((link) => getComputedStyle(link).mixBlendMode),
+      }));
+      await image.close();
+      assert.deepEqual(parsed.nodes.map((fill) => fill.toLowerCase()), categories.slice(0, 5).map((colour) => colour.toLowerCase()),
+        `${themeId}: the five node rectangles take the first five colours of the palette, in order`);
+      assert.ok(parsed.stops.length >= 8, `${themeId}: the gradients have stops (${parsed.stops.length})`);
+      const palette = new Set(categories.map((colour) => colour.toLowerCase()));
+      assert.deepEqual(parsed.stops.filter((stop) => !palette.has(stop.toLowerCase())), [], `${themeId}: every gradient stop is a palette colour`);
+      assert.equal(parsed.linkStyles.length, 4);
+      assert.ok(parsed.linkStyles.every((style) => !/multiply/u.test(style)), `${themeId}: no link style multiplies: ${parsed.linkStyles.join(" | ")}`);
+      assert.deepEqual(parsed.linkBlend, ["normal", "normal", "normal", "normal"], `${themeId}: no link is blended as shown`);
+      await assertOnlyMeasureStyleReports(opened, themeId);
+    } finally {
+      fs.rmSync(folder, { recursive: true, force: true });
+      await opened.close();
+    }
+  }
+});
+
+const TREEMAP_DOCUMENT = `# Budget
+
+\`\`\`mermaid
+treemap-beta
+"Fruit"
+    "Apple": 30
+    "Pear": 20:::pear
+"Vegetables":::shaded
+    "Leek": 25
+classDef pear fill:#00aa00,color:#ffffff
+classDef shaded fill:#aa0000,color:#ffffff
+\`\`\`
+`;
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-005#S6
+test("a Mermaid treemap has its default labels in the foreground, its author's classDef keeps fill and colour, and no script or image is refused", async (t) => {
+  for (const themeId of ["light", "dark"]) {
+    const opened = await openPreviewPage(TREEMAP_DOCUMENT, {}, themeId, undefined, "mermaid");
+    if (!opened) {
+      t.skip("no Chromium can start here (run `just dev` to install it)");
+      return;
+    }
+    const folder = fs.mkdtempSync(path.join(os.tmpdir(), "treemap-theme-"));
+    try {
+      const { page } = opened;
+      const [svg] = await mermaidImages(opened);
+      const { foreground, categories } = await pagePalette(page);
+      assert.match(svg!, /<svg\b[^>]*aria-roledescription="treemap"/u, `${themeId}: the image is a treemap`);
+
+      // The image as its own document, like the image the page shows: its inline styles and its own
+      // style sheet apply, the page's do not. What each text and rectangle shows is its computed style.
+      const imagePath = path.join(folder, "treemap.svg");
+      fs.writeFileSync(imagePath, svg!);
+      const image = await opened.browser.newPage();
+      await image.goto(pathToFileURL(imagePath).href);
+      const shown = await image.evaluate(() => {
+        const visible = (element: Element): boolean => getComputedStyle(element).display !== "none";
+        const texts = [...document.querySelectorAll(".treemapLabel, .treemapValue, .treemapSectionLabel, .treemapSectionValue")].filter(visible).map((element) => ({
+          kind: ["treemapLabel", "treemapValue", "treemapSectionLabel", "treemapSectionValue"].find((name) => element.classList.contains(name)) ?? "",
+          text: element.textContent?.trim() ?? "",
+          fill: getComputedStyle(element).fill,
+          // The inline fills the text carries, in order, with their `!important` flag as written.
+          inline: [...(element.getAttribute("style") ?? "").matchAll(/(?:^|;)\s*fill\s*:\s*([^;]*)/giu)].map((match) => match[1]!.trim()),
+        }));
+        const rects = [...document.querySelectorAll("rect.treemapSection, rect.treemapLeaf")].filter(visible).map((rect) => ({
+          section: rect.classList.contains("treemapSection"),
+          attribute: rect.getAttribute("fill") ?? "",
+          fill: getComputedStyle(rect).fill,
+          opacity: getComputedStyle(rect).fillOpacity,
+        }));
+        return { texts, rects };
+      });
+      await image.close();
+      const colourOf = async (colour: string): Promise<string> => `rgb(${(await rgbOf(page, colour)).join(", ")})`;
+      const wanted = await colourOf(foreground);
+
+      // The default labels, of the four kinds, are in the foreground; the author's section keeps its colour.
+      const byText = (text: string) => shown.texts.filter((entry) => entry.text === text);
+      const authors = shown.texts.filter((entry) => entry.text === "Vegetables" || (entry.kind === "treemapSectionValue" && entry.text === "25"));
+      assert.equal(authors.length, 2, `${themeId}: the label and the value of the author's section are drawn`);
+      for (const entry of authors) {
+        assert.equal(entry.fill, "rgb(255, 255, 255)", `${themeId}: the author's colour of "${entry.text}" is kept: ${JSON.stringify(entry)}`);
+        assert.ok(entry.inline.some((fill) => /!\s*important/iu.test(fill)), `${themeId}: it is kept as the !important fill Mermaid wrote: ${entry.inline}`);
+      }
+      const defaults = shown.texts.filter((entry) => !authors.includes(entry));
+      for (const kind of ["treemapLabel", "treemapValue", "treemapSectionLabel", "treemapSectionValue"]) {
+        assert.ok(defaults.some((entry) => entry.kind === kind), `${themeId}: a default ${kind} was checked (${defaults.map((entry) => entry.kind)})`);
+      }
+      for (const entry of defaults) {
+        assert.equal(entry.fill, wanted, `${themeId}: the default ${entry.kind} "${entry.text}" is in the foreground: ${JSON.stringify(entry)}`);
+        assert.ok(entry.inline.every((fill) => fill === foreground), `${themeId}: no other fill is left inline on the default ${entry.kind} "${entry.text}": ${entry.inline}`);
+      }
+      assert.equal(byText("Apple").length, 1);
+
+      // The rectangles: the author's classDef keeps its fills, the others take the palette in lighter tints.
+      const sections = shown.rects.filter((rect) => rect.section);
+      assert.equal(sections.length, 2, `${themeId}: two visible sections`);
+      const palette = new Set(await Promise.all(categories.map((colour) => colourOf(colour))));
+      const started = await Promise.all(sections.map((rect) => colourOf(rect.attribute)));
+      assert.ok(started.every((colour) => palette.has(colour)), `${themeId}: each section starts from a palette colour: ${started}`);
+      assert.deepEqual(sections.map((rect) => rect.fill), [sections[0]!.fill, "rgb(170, 0, 0)"], `${themeId}: the author's section keeps its fill`);
+      assert.ok(shown.rects.some((rect) => !rect.section && rect.fill === "rgb(0, 170, 0)"), `${themeId}: the author's leaf keeps its fill: ${JSON.stringify(shown.rects)}`);
+      assert.deepEqual(sections.map((rect) => rect.opacity), ["0.25", "0.25"], `${themeId}: the section tint is the lighter one`);
+      assert.ok(shown.rects.filter((rect) => !rect.section).every((rect) => rect.opacity === "0.2"), `${themeId}: the leaf tint is the lighter one`);
+      await assertOnlyMeasureStyleReports(opened, themeId);
+    } finally {
+      fs.rmSync(folder, { recursive: true, force: true });
+      await opened.close();
+    }
   }
 });
 

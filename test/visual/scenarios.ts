@@ -101,6 +101,12 @@ export interface Scenario {
    * for the export fixture).
    */
   exportEditedCell?: string;
+  /**
+   * CR-536: the heatmap runs from the low end of its ramp to the accent, no treemap rectangle is near-black and the Sankey
+   * holds no Tableau10 colour, read from the drawn SVG (`check_chart_theme`); with `exportHtml`, the file is read the same way
+   * in place of the checks written for the export fixture.
+   */
+  chartThemeChecks?: true;
   /** Shown first in its group page and in the index thumbnails. */
   gallery?: "key";
   readme?: ReadmeSource;

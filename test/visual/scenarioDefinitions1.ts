@@ -44,6 +44,7 @@ import { EXPORT_EDITED_CELL_SCENARIOS, EXPORT_HTML_SCENARIOS } from "./exportHtm
 import { READ_ONLY_IMAGES_SCENARIOS } from "./readOnlyImagesScenarios";
 import { EXCALIDRAW_SCENARIOS } from "./excalidrawScenarios";
 import { SVG_PICTURE_SCENARIOS } from "./svgPictureScenarios";
+import { CHART_THEME_SCENARIOS } from "./chartThemeScenarios";
 import { FRONTMATTER_VALUE_SCENARIOS } from "./frontmatterValueScenarios";
 import { WIDTH_SCROLL_SCENARIOS } from "./widthScrollScenarios";
 import { BREAKOUT_HANDLE_SCENARIOS } from "./breakoutHandleScenarios";
@@ -491,6 +492,7 @@ export const SCENARIO_DEFINITIONS_1: ScenarioDefinition[] = [
   ...READ_ONLY_IMAGES_SCENARIOS,
   ...SVG_PICTURE_SCENARIOS,
   ...EXCALIDRAW_SCENARIOS,
+  ...CHART_THEME_SCENARIOS,
   ...FRONTMATTER_VALUE_SCENARIOS,
   ...WIDTH_SCROLL_SCENARIOS,
   ...BREAKOUT_HANDLE_SCENARIOS,
