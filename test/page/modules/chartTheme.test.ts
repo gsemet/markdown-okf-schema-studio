@@ -6,7 +6,7 @@ import { type ChartTheme, chartCategories, chartThemeFrom, contrastRatio, labelC
 const LIGHT = chartThemeFrom(() => "", "rgb(255, 255, 255)");
 const DARK = chartThemeFrom(() => "", "rgb(30, 30, 30)");
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-005#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-005#S6
 test("contrastRatio is the WCAG ratio, symmetric, and 0 for a colour that cannot be read", () => {
   assert.equal(contrastRatio("#000000", "#ffffff"), 21);
   assert.equal(contrastRatio("#ffffff", "#000000"), 21);
@@ -15,7 +15,7 @@ test("contrastRatio is the WCAG ratio, symmetric, and 0 for a colour that cannot
   assert.equal(contrastRatio("nonsense", "#ffffff"), 0);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-005#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-005#S4
 test("the page theme gives its background as #rrggbb, with a light or dark fallback", () => {
   assert.equal(DARK.background, "#1e1e1e");
   assert.equal(chartThemeFrom(() => "", "rgb(31, 31, 31)").background, "#1f1f1f");
@@ -33,7 +33,7 @@ function labels(theme: ChartTheme): Array<{ colour: string; label: string; ratio
   });
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-005#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-005#S6
 test("the label colour on each light palette colour is the best of white, foreground and background", () => {
   assert.deepEqual(labels(LIGHT), [
     { colour: "#2f6db5", label: "#ffffff", ratio: "5.28" },
@@ -47,7 +47,7 @@ test("the label colour on each light palette colour is the best of white, foregr
   ]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-005#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-005#S6
 test("the label colour on each dark palette colour is the editor background", () => {
   assert.deepEqual(labels(DARK), [
     { colour: "#6aa7e8", label: "#1e1e1e", ratio: "6.59" },
@@ -61,7 +61,7 @@ test("the label colour on each dark palette colour is the editor background", ()
   ]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-005#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-005#S6
 test("every label reaches 4.5:1, with the fallback accents and with VS Code's default accents", () => {
   const lightDefault = { ...LIGHT, accent: "#006ab1" };
   const darkDefault = { ...DARK, accent: "#3794ff" };
@@ -72,7 +72,7 @@ test("every label reaches 4.5:1, with the fallback accents and with VS Code's de
   assert.equal(labels(darkDefault)[0]!.ratio, "5.43");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-005#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-005#S6
 test("a candidate that cannot be read is skipped, and the label is always #rrggbb", () => {
   assert.equal(labelColourOn("#2f6db5", { ...LIGHT, foreground: "var(--x)", background: "nonsense" }), "#ffffff");
   assert.equal(labelColourOn("#d9822b", { ...LIGHT, foreground: "rgb(31, 31, 31)" }), "#1f1f1f", "rgb() candidate, as hex");

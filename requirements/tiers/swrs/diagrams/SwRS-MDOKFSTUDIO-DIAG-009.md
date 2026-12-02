@@ -78,7 +78,7 @@ When the JAR pipeline renders a diagram text that an earlier successful render a
 
 - GIVEN a drawn diagram whose source or theme colours changed
 - WHEN the page draws it
-- THEN Mermaid runs again; a theme attribute change that leaves the colours as they were draws nothing
+- THEN Mermaid runs again; the theme colours of the key hold the chart palette and the diagram style sheet as well as the theme variables, and a theme attribute change that leaves the colours as they were draws nothing
 
 ### Scenario S3 (nominal): A content patch draws only new diagrams
 

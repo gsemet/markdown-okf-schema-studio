@@ -45,7 +45,7 @@ function stubXml(elements: Element[], parsed = true): SvgXml & { parses: number;
   return stub;
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-005#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-005#S7
 test("a Sankey takes the palette by Tableau10 index, ignoring case, in nodes, gradient stops and links", () => {
   const first = new Element(["rect"], { fill: "#4E79A7" });
   const tenth = new Element(["rect"], { fill: "#bab0ab" });
@@ -59,7 +59,7 @@ test("a Sankey takes the palette by Tableau10 index, ignoring case, in nodes, gr
   assert.equal(link.attributes.stroke, "#000002");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-005#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-005#S7
 test("a Sankey keeps a colour that is not Tableau10 (an author's nodeColors) and a gradient reference", () => {
   const own = new Element(["rect"], { fill: "#123456" });
   const gradient = new Element(["path"], { stroke: "url(#gradient-1)" });
@@ -70,7 +70,7 @@ test("a Sankey keeps a colour that is not Tableau10 (an author's nodeColors) and
   assert.deepEqual(bare.attributes, {}, "no attribute is added");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-005#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-005#S7
 test("a Sankey link is no longer multiplied, and its other styles stay", () => {
   const link = new Element(["g.link"], { style: "mix-blend-mode: multiply" });
   const other = new Element(["g.link"], { style: "opacity: 1; mix-blend-mode:multiply" });
@@ -83,7 +83,7 @@ test("a Sankey link is no longer multiplied, and its other styles stay", () => {
   assert.equal(blendNormal("mix-blend-mode: screen"), "mix-blend-mode: screen");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-005#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-005#S7
 test("a diagram that is not a Sankey is returned as it is, and never parsed", () => {
   const xml = stubXml([new Element(["rect"], { fill: "#4e79a7" })]);
   const flowchart = '<svg aria-roledescription="flowchart-v2"><text>aria-roledescription="sankey"</text></svg>';
@@ -92,7 +92,8 @@ test("a diagram that is not a Sankey is returned as it is, and never parsed", ()
   assert.equal(xml.parses, 0);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-005#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-005#S6
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-005#S7
 test("a Sankey or treemap that does not parse as XML is returned as it is", () => {
   const xml = stubXml([], false);
   assert.equal(recolourSankey(SANKEY, CATEGORIES, xml), SANKEY);
@@ -100,7 +101,7 @@ test("a Sankey or treemap that does not parse as XML is returned as it is", () =
   assert.equal(xml.parses, 2);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-005#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-005#S7
 test("mapTableau maps the ten colours by index, and leaves any other colour", () => {
   assert.equal(mapTableau("#4e79a7", CATEGORIES), "#000001");
   assert.equal(mapTableau(" #BAB0AB ", CATEGORIES), "#000002");
@@ -111,7 +112,7 @@ test("mapTableau maps the ten colours by index, and leaves any other colour", ()
 
 const FOREGROUND = "#1f1f1f";
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-005#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-005#S6
 test("rewriteDefaultFills sets Mermaid's default fill and keeps the author's (the three styles of a drawing)", () => {
   assert.equal(
     rewriteDefaultFills("fill:#ffffff; font-size:12px;fill:#00aa00 !important", FOREGROUND),
@@ -130,7 +131,7 @@ test("rewriteDefaultFills sets Mermaid's default fill and keeps the author's (th
   );
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-005#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-005#S6
 test("rewriteDefaultFills rewrites every default fill and leaves the other properties", () => {
   assert.equal(rewriteDefaultFills("fill:white;fill : red ;stroke:blue", FOREGROUND), `fill: ${FOREGROUND};fill: ${FOREGROUND};stroke:blue`);
   assert.equal(rewriteDefaultFills("fill-opacity: 0.3; stroke: red", FOREGROUND), "fill-opacity: 0.3; stroke: red", "fill-opacity is not fill");
@@ -139,7 +140,7 @@ test("rewriteDefaultFills rewrites every default fill and leaves the other prope
   assert.equal(rewriteDefaultFills("fill:#fff", "rgb($1)"), "fill: rgb($1)", "the colour is written as it is");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-005#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-005#S6
 test("a treemap has the default fill of its four label classes rewritten, and no other element", () => {
   const classes = ["treemapLabel", "treemapValue", "treemapSectionLabel", "treemapSectionValue"];
   const labels = classes.map((name) => new Element([`.${name}`], { style: "fill:#ffffff;" }));
@@ -155,14 +156,15 @@ test("a treemap has the default fill of its four label classes rewritten, and no
   assert.deepEqual(xml.selected, classes.map((name) => `.${name}`), "only the four label classes are visited");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-005#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-005#S6
 test("a diagram that is not a treemap keeps its labels, and is never parsed", () => {
   const xml = stubXml([new Element([".treemapLabel"], { style: "fill:#fff;" })]);
   assert.equal(recolourTreemapLabels(SANKEY, FOREGROUND, xml), SANKEY);
   assert.equal(xml.parses, 0);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-005#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-005#S6
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-005#S7
 test("the repaint picks the pass by the type of the diagram and leaves the others", () => {
   const colours = { categories: CATEGORIES, foreground: FOREGROUND };
   const rect = new Element(["rect"], { fill: "#4e79a7" });
@@ -177,14 +179,15 @@ test("the repaint picks the pass by the type of the diagram and leaves the other
   assert.equal(other.parses, 0);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-005#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-005#S6
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-005#S7
 test("the browser parser and serializer are created at each call, not when the module loads", () => {
   assert.equal(typeof globalThis.DOMParser, "undefined", "this module loaded where there is no DOMParser");
   assert.equal(typeof browserSvgXml.parse, "function");
   assert.throws(() => browserSvgXml.parse("<svg/>"), ReferenceError);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-005#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-005#S6
 test("the diagram style sheet sets the two treemap tints and has no !important", () => {
   const css = mermaidThemeCss();
   assert.match(css, /rect\.treemapSection\s*\{\s*fill-opacity:\s*0\.25;\s*\}/u);

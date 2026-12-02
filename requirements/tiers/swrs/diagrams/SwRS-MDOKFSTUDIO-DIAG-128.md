@@ -32,6 +32,8 @@ tested_in_files:
 - test/integration/exportHtml.test.ts
 - test/page/chartCsp.test.ts
 - test/page/modules/exportSnapshot.test.ts
+- test/visual/capture_chart_theme.py
+- test/visual/chartThemeScenarios.ts
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -45,7 +47,7 @@ When the exported page has Mermaid, PlantUML, Excalidraw or Vega diagrams, the e
 
 - GIVEN a page with a Mermaid, a PlantUML, an Excalidraw and a Vega diagram still drawing when Export is pressed
 - WHEN the diagrams settle
-- THEN the snapshot is taken after they settled, and the file holds each diagram as the picture the preview shows in the theme of the file; an Excalidraw drawing is its SVG data image with its fonts (data: URLs) inside, in the theme the preview showed (the dark filter when the preview was dark, none when it was light), with no reference outside the file; a chart is its inline svg, and an area chart with a gradient fill keeps its gradient when the file is opened on its own
+- THEN the snapshot is taken after they settled, and the file holds each diagram as the picture the preview shows in the theme of the file; an Excalidraw drawing is its SVG data image with its fonts (data: URLs) inside, in the theme the preview showed (the dark filter when the preview was dark, none when it was light), with no reference outside the file; a chart is its inline svg, and an area chart with a gradient fill keeps its gradient when the file is opened on its own, a heatmap keeps its legend gradient from the low end of its ramp to the accent, and a Sankey keeps the palette colours of its repaint
 
 ### Scenario S2 (boundary): Slow and failed diagrams
 
@@ -57,7 +59,7 @@ When the exported page has Mermaid, PlantUML, Excalidraw or Vega diagrams, the e
 ### Verification notes
 
 - Method: test/page/modules/exportSnapshot.test.ts (the wait for pending diagrams and the time limit, the gradient references of a chart rewritten to local ones), test/integration/exportHtml.test.ts (a Mermaid diagram exported by the real host), test/page/excalidrawExport.test.ts (a fence and a file drawing exported from a light and from a dark preview: the image is a data: SVG holding @font-face rules with data: URLs, the dark filter only from the dark preview, no reference outside the file), test/page/chartCsp.test.ts (the snapshot of a real page with a gradient chart, built and opened on its own: inline svgs, local references defined in the file, the area painted with its gradient, no hover box, no script).
-- Criteria: no diagram container with a pending render state is waited on past the limit; the exported Mermaid image is an SVG data image; no gradient reference of an exported chart keeps the URL of the page.
+- Criteria: no diagram container with a pending render state is waited on past the limit; the exported Mermaid image is an SVG data image; no gradient reference of an exported chart keeps the URL of the page; the exported heatmap legend gradient starts at the ramp low end and ends at the accent; the exported Sankey has no default colour of Mermaid.
 
 <!-- okf:links:start -->
 ### Links

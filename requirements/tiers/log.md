@@ -2,6 +2,17 @@
 
 ## 2026-12-01
 
+### Charts and diagrams take the theme's colours (CR-536)
+
+Reason: CR-536, the Vega and Mermaid charts and diagrams that kept fixed colours now follow the editor theme. Four proposed SwRS change; no approved requirement (StRS DIAG-001 and DIAG-006) changes.
+
+- SwRS-MDOKFSTUDIO-DIAG-005: S4 gains the chart fallback colours (accent, background and foreground, light and dark); new S6 (the treemap, mindmap, timeline, kanban and radar take the chart palette, each label at 4.5:1 or more, treemap labels in the foreground, the author's fill, opacity and label colour win) and new S7 (a Sankey is repainted with the palette, its links are no longer multiplied, an author's `nodeColors` are kept), both declared in the frontmatter `scenarios:` and the body. Known issues added: the ramp fallback constants apply only to an unreadable or fully transparent background or accent (a white page gives #eaf0f8), a Sankey colour equal to a default one is repainted, a Sankey of more than eight nodes repeats colours unevenly, the multiply rule stays in the diagram style sheet, and under the page policy the leaf labels of a treemap lose their inline style.
+- SwRS-MDOKFSTUDIO-DIAG-123 S1: a heatmap or ramp goes from the background mixed with 10 % of the accent to the accent, and the Vega path, shape and rule marks use the muted colour.
+- SwRS-MDOKFSTUDIO-DIAG-009 S2: the key holds the chart palette and the diagram style sheet.
+- SwRS-MDOKFSTUDIO-DIAG-128 S1: the exported heatmap keeps its legend gradient, the exported Sankey its repaint.
+- Markers: the `@tests_req` stand-ins of `chartTheme.test.ts` and `mermaidTheme.test.ts` now name DIAG-005 S4, S6 and S7; `chartCsp.test.ts` carries DIAG-123 S1, DIAG-128 S1, DIAG-005 S6 and S7 on the new Chromium cases.
+- Verification: the three new Chromium cases (heatmap legend gradient after the export snapshot, Sankey palette, treemap labels) fail on the parent of the round 1 commit and pass on this branch; see the round notes of CR-536.
+
 ### okf-schema 0.19.0 for the requirement checks (CR-533)
 
 Reason: CR-533, the owner asked for the latest okf-schema release at the start of batch-11. No requirement changes.
