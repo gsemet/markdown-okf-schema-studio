@@ -129,3 +129,6 @@
 *.tlog filter=lfs diff=lfs merge=lfs -text
 *.tptbin filter=lfs diff=lfs merge=lfs -text
 *.vopt filter=lfs diff=lfs merge=lfs -text
+
+# Vendored third-party files keep their upstream bytes: no line-ending conversion, no diff.
+vendor/** -text -diff linguist-vendored
