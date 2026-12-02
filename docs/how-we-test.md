@@ -51,9 +51,9 @@ One example, from the `trust-security` area:
 | Security | `just security`, `just audit`, `just ci-security` | `static`, `static-windows`, `security`; every pull request | SwRS scenario; may accept a TRUST-014 path | `@tests_req <SwRS-ID>#S<n>`; `@accepts_req <StRS-ID>#S<n>` allowed for TRUST-014 |
 | Release and tooling | `just release-tests` | `static`, `static-windows`; every pull request | SwRS scenario; may accept a CORE-007 path | `@tests_req <SwRS-ID>#S<n>`; `@accepts_req <StRS-ID>#S<n>` allowed for CORE-007 |
 | Simulated VS Code host | `just ci-visual`, `just ci-viewer-graph` | `visual`, `visual-2`, `viewer-graph`; every pull request | SwRS scenario; StRS path **tested** | `@tests_req <SwRS-ID>#S<n>`, `@tests_req <StRS-ID>#S<n>` |
-| Real VS Code integration | `just ci-integration` | `integration`; push to `main`, heavy dispatch | SwRS scenario; StRS path **accepted** (suites that walk one) | `@tests_req <SwRS-ID>#S<n>`, `@accepts_req <StRS-ID>#S<n>` |
+| Real VS Code integration | `just ci-integration [PART]` | `integration` (two parts, `integration (1)` and `integration (2)`); push to `main`, heavy dispatch | SwRS scenario; StRS path **accepted** (suites that walk one) | `@tests_req <SwRS-ID>#S<n>`, `@accepts_req <StRS-ID>#S<n>` |
 | Acceptance | `just ci-acceptance [GROUP]` | `acceptance` (one shard per group with a file); push to `main`, heavy dispatch | StRS path **accepted** | `@accepts_req <StRS-ID>#S<n>` |
-| Stress | `just ci-stress [REPEAT]` | `stress`; push to `main`, heavy dispatch | that a passing test passes every time | none |
+| Stress | `just ci-stress [REPEAT] [SHARD]` | `stress` (two shards, `stress (1)` and `stress (2)`); push to `main`, heavy dispatch | that a passing test passes every time | none |
 | Mutation | `just mutation-core [SAMPLE]` | none; manual | strength of the SwRS tests (score per SwRS) | none |
 
 The jobs of every pull request also run on a push to `main` and on a manual dispatch.
@@ -151,9 +151,13 @@ built pages) also run in Chromium.
 The suites of `test/integration` run in real VS Code windows (trusted, Restricted Mode, standalone
 file and others), with real keys and pointer input through `test/integration/realInput`.
 
-- Command: `just ci-integration`.
+- Command: `just ci-integration [PART]`; with no part, it runs every launch on one machine.
 - CI job: `integration`, on every push to `main` and every heavy dispatch
-  (`gh workflow run ci.yml --ref <branch> -f heavy=true`), never on a pull request.
+  (`gh workflow run ci.yml --ref <branch> -f heavy=true`), never on a pull request. It runs in two
+  parts side by side, `integration (1)` and `integration (2)` (`just ci-integration 1` and
+  `just ci-integration 2`): part 1 runs the scroll-sync, Restricted Mode, first trusted, standalone
+  file, reverse-migration and reload suites, and part 2 the second trusted launch. A red part fails
+  the job, and `report` merges the two parts into one run.
 - Marker: `@tests_req <SwRS-ID>#S<n>`; a suite that walks a StRS path from end to end carries
   `@accepts_req <StRS-ID>#S<n>`.
 
@@ -183,8 +187,12 @@ times, in a trusted window and then in a Restricted Mode window. Some scenarios 
 part of a default run: they run only when `STUDIO_STRESS_SCENARIOS` (the `stress_scenarios` input of
 a manual dispatch) names them.
 
-- Command: `just ci-stress [REPEAT]`, meant for CI.
-- CI job: `stress`, on every push to `main` and every heavy dispatch. A red run is advisory, except
+- Command: `just ci-stress [REPEAT] [SHARD]`, meant for CI; with no shard, it runs the whole plan on
+  one machine.
+- CI job: `stress`, on every push to `main` and every heavy dispatch. It runs in two shards side by
+  side, `stress (1)` and `stress (2)`, that share the scenarios of the plan and never their rounds:
+  shard 1 takes the scenarios at positions 0, 2, 4 and so on, shard 2 those at positions 1, 3, 5 and
+  so on, and the Restricted Mode window. A red run is advisory, except
   on a push that changes the version
   ([CI guidelines](../.agents/guidelines/ci.guidelines.md), rule 14).
 - Marker: none. Stress proves no requirement of its own: it checks that a passing scenario passes

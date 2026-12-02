@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       heavy:
-        description: Also run the real VS Code jobs (integration, acceptance in one shard per group, and stress, about 10, 2 and 16 minutes)
+        description: Also run the real VS Code jobs (integration in two parts of about 10 minutes each, acceptance in one shard per group of about 2 minutes each, and stress in two shards of about 8 minutes each)
         type: boolean
         default: false
       toc_loop:
@@ -341,6 +341,11 @@ jobs:
   # request. Start them by hand on a branch with
   # `gh workflow run ci.yml --ref <branch> -f heavy=true` (or "Run workflow" in Actions).
   # Not part of `checks`. `!cancelled()`: release-check is skipped outside a push to main.
+  # Two parts that run side by side, `integration (1)` and `integration (2)` (`just ci-integration
+  # <part>`, about 10 minutes each): part 2 is the second launch of the trusted window, part 1 is
+  # everything else. A red part fails `needs.integration.result`, hence `report`. One job has one
+  # output for both parts, so `artifact` is a pattern; "Re-run failed jobs" re-runs the failed part
+  # only, and `report` keeps the newest attempt of each part (scripts/merge-integration-parts.mjs).
   integration:
     needs: release-check
     if: ${{ !cancelled() && ((github.event_name == 'workflow_dispatch' && inputs.heavy) || needs.release-check.result == 'success') }}
@@ -348,8 +353,12 @@ jobs:
     permissions:
       contents: read
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2]
     outputs:
-      artifact: e2e-integration-attempt-${{ github.run_attempt }}
+      artifact: e2e-integration-*-attempt-*
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -372,7 +381,7 @@ jobs:
       # Below the job's 30 minutes: a hang cancels this step and the dump and upload steps still run.
       # The X screen is wider than every emulated viewport (2400 px at most): input outside the real
       # screen never reaches the webview (CR 326).
-      - run: xvfb-run --auto-servernum -s "-screen 0 2600x1440x24" just ci-integration
+      - run: xvfb-run --auto-servernum -s "-screen 0 2600x1440x24" just ci-integration "${{ matrix.part }}"
         timeout-minutes: 20
         env:
           STUDIO_VIEWPORT_GUARD: strict
@@ -383,7 +392,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: e2e-integration-attempt-${{ github.run_attempt }}
+          name: e2e-integration-${{ matrix.part }}-attempt-${{ github.run_attempt }}
           path: out/reports/
           if-no-files-found: warn
 
@@ -446,6 +455,9 @@ jobs:
   # Heavy (with integration and acceptance): repeats the flake-prone and the new real-window scenarios (11
   # rounds, in the trusted window then in the Restricted Mode window); a race that a single run
   # passes by luck fails here. Its reports are not part of the e2e campaign.
+  # Two shards that run side by side, `stress (1)` and `stress (2)` (about 8 minutes each): they
+  # share the scenarios, never the rounds (test/shared/stressPlan.ts). A red shard fails
+  # needs.stress.result.
   # Advisory: a red stress run flags a flake to fix (CI rule 12) but does not block merges. On a
   # version change it blocks the release: continue-on-error is off, so the run turns red and
   # needs.stress.result reports the failure to tag-release.
@@ -457,6 +469,10 @@ jobs:
       contents: read
     timeout-minutes: 30
     continue-on-error: ${{ needs.release-check.outputs.bump != 'true' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -480,13 +496,14 @@ jobs:
         env:
           STUDIO_STRESS_REPEAT: ${{ inputs.stress_repeat || '11' }}
           STUDIO_STRESS_SCENARIOS: ${{ inputs.stress_scenarios }}
+          STUDIO_STRESS_SHARD: ${{ matrix.shard }}
           STUDIO_VIEWPORT_GUARD: strict
         run: xvfb-run --auto-servernum -s "-screen 0 2600x1440x24" just ci-stress
       - name: Publish reports
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: stress-integration-attempt-${{ github.run_attempt }}
+          name: stress-integration-${{ matrix.shard }}-attempt-${{ github.run_attempt }}
           path: out/reports/
           if-no-files-found: warn
 
@@ -647,7 +664,9 @@ jobs:
       # with an exact name, not `name`: a missing artifact (skipped or timed-out job) downloads
       # nothing, and ci-report then says which stage is missing. The `if`: an empty pattern would
       # download every artifact of the run (a job that never started has no outputs). The two visual
-      # parts merge into one tree, and ci-report merges their manifests.
+      # parts merge into one tree, and ci-report merges their manifests. The integration parts are
+      # downloaded one folder per artifact, never merged, and ci-report merges them (the newest
+      # attempt of each part, scripts/merge-integration-parts.mjs).
       - name: Download the visual stage reports
         if: needs.visual.outputs.artifact != ''
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
@@ -667,8 +686,7 @@ jobs:
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           pattern: ${{ needs.integration.outputs.artifact }}
-          path: out/reports/
-          merge-multiple: true
+          path: out/ci-artifacts/integration/
       # One folder per shard artifact, never merged: ci-report keeps the newest attempt of each
       # group (scripts/select-acceptance-attempts.mjs).
       - name: Download the acceptance stage reports

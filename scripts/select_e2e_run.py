@@ -2,10 +2,13 @@
 
 The run must be the newest heavy run of the exact commit that finished green, whose heavy jobs all
 succeeded (not skipped) and that still holds the report artifacts: ``e2e-visual`` and
-``e2e-visual-2`` (the two parts of the visual stage), ``e2e-integration``,
-``e2e-acceptance-<group>`` for every acceptance shard and ``studio-reports``.
-The heavy jobs are ``integration``, ``stress`` and every shard of the acceptance matrix (a job named
-``acceptance (<group>)``, at least one). A heavy run is either a manual one (workflow ``ci.yml``,
+``e2e-visual-2`` (the two parts of the visual stage), ``e2e-integration-1`` and
+``e2e-integration-2`` (the two parts of the integration stage; a run made before the split holds the
+one ``e2e-integration``), ``e2e-acceptance-<group>`` for every acceptance shard and
+``studio-reports``.
+The heavy jobs are ``integration (1)``, ``integration (2)``, ``stress (1)``, ``stress (2)`` (a run made
+before the split has the bare ``integration`` and ``stress``) and every shard of the acceptance matrix
+(a job named ``acceptance (<group>)``, at least one). A heavy run is either a manual one (workflow ``ci.yml``,
 event ``workflow_dispatch``) or the release push: the ``push`` run on ``main`` of a version change,
 where CI runs the heavy jobs itself. Prints ``run_id=<id>`` and ``artifact=<name>`` (the merged
 reports artifact to download, in the ``GITHUB_OUTPUT`` format), or nothing when no run qualifies
@@ -44,12 +47,19 @@ EVENTS = (EVENT, PUSH_EVENT)
 REPORTS_ARTIFACT = "studio-reports"
 # One artifact per acceptance shard, e2e-acceptance-<group>.
 ACCEPTANCE_ARTIFACT = "e2e-acceptance"
-STAGE_ARTIFACTS = ("e2e-visual", "e2e-visual-2", "e2e-integration", ACCEPTANCE_ARTIFACT)
+INTEGRATION_PARTS = ("e2e-integration-1", "e2e-integration-2")
+# The one integration artifact of a run made before the split into two parts.
+INTEGRATION_ARTIFACT = "e2e-integration"
+STAGE_ARTIFACTS = ("e2e-visual", "e2e-visual-2", *INTEGRATION_PARTS, ACCEPTANCE_ARTIFACT)
 REQUIRED_ARTIFACTS = (*STAGE_ARTIFACTS, REPORTS_ARTIFACT)
 ATTEMPT_NAME = re.compile(r"^(?P<base>.+)-attempt-(?P<attempt>[1-9][0-9]*)$")
 # A run is a heavy run only when every heavy job succeeded; a push without a version change skips
-# them and holds no real-window reports.
-REQUIRED_JOBS = ("integration", "stress")
+# them and holds no real-window reports. Each heavy job is its two matrix legs, or the bare job of a
+# run made before the split into two parts.
+REQUIRED_JOBS = {
+    "integration": ("integration (1)", "integration (2)"),
+    "stress": ("stress (1)", "stress (2)"),
+}
 # The acceptance matrix names its jobs "acceptance (<group>)"; a skipped matrix keeps the bare name.
 ACCEPTANCE_JOB_PREFIX = "acceptance ("
 
@@ -84,15 +94,19 @@ def acceptance_shards(jobs: list[dict[str, Any]]) -> list[dict[str, Any]]:
 def jobs_problem(jobs: list[dict[str, Any]]) -> str | None:
     """Why the jobs of a run do not make a green heavy run, or None."""
     green = {job.get("name") for job in jobs if job.get("conclusion") == "success"}
-    failed = [name for name in REQUIRED_JOBS if name not in green]
+    failed = [leg for bare, legs in REQUIRED_JOBS.items() if bare not in green for leg in legs if leg not in green]
     shards = acceptance_shards(jobs)
     if not shards:
         failed.append(f"no '{ACCEPTANCE_JOB_PREFIX}<group>)' job")
     failed.extend(str(job["name"]) for job in shards if job.get("conclusion") != "success")
     if not failed:
         return None
-    needed = ", ".join(map(repr, REQUIRED_JOBS))
-    return f"jobs {needed} and every '{ACCEPTANCE_JOB_PREFIX}<group>)' job must succeed; not green: {', '.join(failed)}"
+    needed = ", ".join(repr(leg) for legs in REQUIRED_JOBS.values() for leg in legs)
+    bare = " and ".join(map(repr, REQUIRED_JOBS))
+    return (
+        f"jobs {needed} (or {bare} of a run made before the split) and every "
+        f"'{ACCEPTANCE_JOB_PREFIX}<group>)' job must succeed; not green: {', '.join(failed)}"
+    )
 
 
 class Selection(NamedTuple):
@@ -124,10 +138,19 @@ def newest_of(newest: dict[str, tuple[int, dict[str, Any]]], base: str) -> list[
     return [newest[base]] if base in newest else []
 
 
+def required_bases(newest: dict[str, tuple[int, dict[str, Any]]]) -> tuple[str, ...]:
+    """The artifacts a run must hold: the two integration parts, or the one integration artifact of a
+    run made before the split (only when it holds no part)."""
+    if INTEGRATION_ARTIFACT in newest and not any(part in newest for part in INTEGRATION_PARTS):
+        return tuple(dict.fromkeys(INTEGRATION_ARTIFACT if base in INTEGRATION_PARTS else base for base in REQUIRED_ARTIFACTS))
+    return REQUIRED_ARTIFACTS
+
+
 def reports_artifact(artifacts: list[dict[str, Any]]) -> tuple[str | None, str | None]:
     """(problem, None), or (None, name of the reports artifact of the newest attempt)."""
     newest = newest_attempts(artifacts)
-    for base in REQUIRED_ARTIFACTS:
+    bases = required_bases(newest)
+    for base in bases:
         found = newest_of(newest, base)
         if not found:
             needed = ", ".join(map(required_artifact_name, REQUIRED_ARTIFACTS))
@@ -136,7 +159,7 @@ def reports_artifact(artifacts: list[dict[str, Any]]) -> tuple[str | None, str |
         if expired:
             return f"missing or expired artifacts: {', '.join(expired)} expired", None
     attempt, reports = newest[REPORTS_ARTIFACT]
-    for base in STAGE_ARTIFACTS:
+    for base in (name for name in bases if name != REPORTS_ARTIFACT):
         for stage_attempt, stage in newest_of(newest, base):
             if stage_attempt > attempt:
                 return f"artifact {reports['name']} is older than {stage['name']}", None

@@ -235,7 +235,7 @@ requirements-report:
 
 # Test version updates, automatic tagging, and release-note validation in isolation.
 release-tests:
-    uv run --group docs --group release --group requirements pytest test/build/test_release.py test/build/test_select_e2e_run.py test/build/test_guideline_isolation.py test/build/test_workflows.py test/build/test_plugin_manifests.py test/build/test_security_scan_summary.py test/build/test_table_bar_flow.py test/build/test_check_main_paths.py test/build/test_no_merge_commits.py test/build/test_changelog_refs.py test/build/test_unpack_vsix.py test/build/test_visual_parts.py
+    uv run --group docs --group release --group requirements pytest test/build/test_release.py test/build/test_select_e2e_run.py test/build/test_guideline_isolation.py test/build/test_workflows.py test/build/test_ci_parts.py test/build/test_plugin_manifests.py test/build/test_security_scan_summary.py test/build/test_table_bar_flow.py test/build/test_check_main_paths.py test/build/test_no_merge_commits.py test/build/test_changelog_refs.py test/build/test_unpack_vsix.py test/build/test_visual_parts.py
 
 # Check that the current version has valid release notes under docs/releases-notes/.
 release-notes-check:
@@ -457,12 +457,24 @@ ci-viewer-graph:
         exit 1
     fi
 
-# CI job "integration": the VS Code integration end-to-end stage, reports under out/reports/e2e.
-ci-integration: (_require-unlocked-screen "ci-integration")
+# CI jobs "integration (1)" and "integration (2)": one part of the VS Code integration end-to-end stage,
+# reports under out/reports/e2e. Part 1 runs the scroll-sync, untrusted, standalone and reverse-migration
+# suites, the reload campaign and the first launch of the trusted window; part 2 runs its second launch
+# (about 10 minutes each, on two runners). With no PART (local runs, preflight) one run does both. In CI each part
+# writes its own report, and `ci-report` merges the parts' reports first (scripts/merge-integration-parts.mjs);
+# it writes the campaign file only when STUDIO_E2E_RUN_ID is pinned, as in CI.
+ci-integration PART="": (_require-unlocked-screen "ci-integration")
     #!/usr/bin/env bash
     set -uo pipefail
+    part={{ quote(PART) }}
+    case "$part" in
+        "" | 1 | 2) ;;
+        *) echo "usage: just ci-integration [1|2]; got '$part'" >&2; exit 2 ;;
+    esac
     eval "$(node scripts/e2e-campaign.mjs begin integration)"
-    if {{ npm }} run test:integration; then
+    run=({{ npm }} run test:integration)
+    [[ -z "$part" ]] || run+=(-- --part "$part")
+    if "${run[@]}"; then
         echo "ci-integration: passed"
     else
         echo "ci-integration: FAILED" >&2
@@ -513,25 +525,35 @@ ci-hang-dump:
 
 # Filter with STUDIO_STRESS_SCENARIOS=name,name (test/shared/stressPlan.ts). CI only: it opens VS
 # Code windows, and preflight already runs each of these scenarios once.
-# CI job "stress": repeat the flake-prone real-window scenarios REPEAT times, in the trusted window
-# then in the Restricted Mode window (one window each). The rounds come from the argument, else from
-# STUDIO_STRESS_REPEAT (the workflow_dispatch input); STUDIO_STRESS_SCENARIOS (comma-separated names)
-# narrows the scenarios. REPEAT must be an integer from 1 to 100. One scenario run costs about 4 s;
-# the launch deadline is computed from the plan (2 min plus 6 s per scenario run, at most 24 min,
-# test/shared/hangWatchdog.ts). The default 11 rounds of all 21 trusted scenarios take about 15 min (231 runs at 3.7 to 4.1 s).
+# CI jobs "stress (1)" and "stress (2)" (SHARD): repeat the flake-prone real-window scenarios REPEAT
+# times, in the trusted window then in the Restricted Mode window (one window each). The rounds come
+# from the argument, else from STUDIO_STRESS_REPEAT (the workflow_dispatch input); STUDIO_STRESS_SCENARIOS
+# (comma-separated names) narrows the scenarios. REPEAT must be an integer from 1 to 100. SHARD
+# (else STUDIO_STRESS_SHARD) is 1, 2 or empty: the two shards share the scenarios, never their
+# rounds. Shard 1 runs the scenarios at positions 0, 2, 4... of the trusted plan, shard 2 those at
+# 1, 3, 5... and the Restricted Mode window (test/shared/stressPlan.ts); empty runs them all on one
+# machine. One scenario run costs about 4 s; the launch deadline is computed from the plan (2 min
+# plus 6 s per scenario run, at most 24 min, test/shared/hangWatchdog.ts). The default 11 rounds of
+# all 21 trusted scenarios take about 15 min on one machine (231 runs at 3.7 to 4.1 s), about 8 min
+# for each shard (121 and 110 runs plus the Restricted Mode window).
 # Up to about 220 scenario runs per window (rounds times scenarios) fit under the ceiling: 11 rounds
 # of all 21, 60 rounds of 3, 100 rounds of 2. Above that, narrow STUDIO_STRESS_SCENARIOS.
-ci-stress REPEAT=env("STUDIO_STRESS_REPEAT", "11"): (_require-unlocked-screen "ci-stress")
+ci-stress REPEAT=env("STUDIO_STRESS_REPEAT", "11") SHARD=env("STUDIO_STRESS_SHARD", ""): (_require-unlocked-screen "ci-stress")
     #!/usr/bin/env bash
     set -uo pipefail
     repeat={{ quote(REPEAT) }}
+    shard={{ quote(SHARD) }}
     if ! [[ "$repeat" =~ ^[0-9]+$ ]] || (( 10#$repeat < 1 || 10#$repeat > 100 )); then
         echo "ci-stress: REPEAT must be an integer from 1 to 100, got $repeat" >&2
         exit 2
     fi
-    export STUDIO_REAL_INPUT_SCENARIO=stress STUDIO_STRESS_REPEAT="$repeat"
+    case "$shard" in
+        "" | 1 | 2) ;;
+        *) echo "ci-stress: SHARD must be 1 or 2 (or empty), got $shard" >&2; exit 2 ;;
+    esac
+    export STUDIO_REAL_INPUT_SCENARIO=stress STUDIO_STRESS_REPEAT="$repeat" STUDIO_STRESS_SHARD="$shard"
     if {{ npm }} run test:integration -- --trusted-only && node out/test/integration/run-tests.js --untrusted-only; then
-        echo "ci-stress: passed ($repeat rounds)"
+        echo "ci-stress: passed ($repeat rounds${shard:+, shard $shard})"
     else
         echo "ci-stress: FAILED" >&2
         exit 1
@@ -576,7 +598,9 @@ ci-perf-547: (_require-unlocked-screen "ci-perf-547" "perf_547=true")
 
 # CI job "report": merge the visual, integration and acceptance outputs into the review index and
 # e2e manifest. It first merges the two parts of the visual stage into the full run's manifest
-# (test/visual/merge_parts.py); of each acceptance group, the newest downloaded attempt counts.
+# (test/visual/merge_parts.py) and the two parts of the integration stage, of each the newest downloaded
+# attempt, into the full run's integration manifest (scripts/merge-integration-parts.mjs), before
+# review:finish reads it; of each acceptance group, the newest downloaded attempt counts.
 # STAGES=visual: the real VS Code stages did not run (the pull request path of CI); they are
 # reported as skipped and only the visual stage counts.
 ci-report STAGES="all":
@@ -589,6 +613,7 @@ ci-report STAGES="all":
     esac
     failed=0
     uv run --no-sync --group docs python test/visual/merge_parts.py || failed=1
+    node scripts/merge-integration-parts.mjs || failed=1
     {{ npm }} run compile || failed=1
     {{ npm }} run review:finish -- $only || failed=1
     node scripts/select-acceptance-attempts.mjs || failed=1

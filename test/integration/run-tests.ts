@@ -11,8 +11,8 @@ import { E2E_REPORT_ROOT, E2E_SCREENSHOT_ROOT } from "../reportPaths";
 import { createRunDirectories, freePort, instanceIdFromEnvironment, instanceTag, shortTemporaryRoot } from "../shared/runIsolation";
 import { heartbeatFileFor, launchDeadlineMs, RELOAD_LAUNCH_DEADLINE_MS, stressDeadlineLine } from "../shared/hangWatchdog";
 import { resetHeartbeat, watchLaunch } from "../shared/launchWatchdog";
-import { parseRunnerArgs, type IntegrationScope, type RunnerArgs } from "../shared/runnerArgs";
-import { trustedLaunches, type TrustedLaunch } from "../shared/trustedParts";
+import { parseRunnerArgs, type IntegrationPart, type IntegrationScope, type RunnerArgs } from "../shared/runnerArgs";
+import { integrationLaunches, type IntegrationLaunch, type TrustedLaunch } from "../shared/trustedParts";
 
 const extensionRoot = path.resolve(__dirname, "../../..");
 const workspaceRoot = extensionRoot;
@@ -201,38 +201,23 @@ async function runWatchedReloadCampaign(): Promise<void> {
   }));
 }
 
-/** The trusted window: two launches, each with its own deadline, or the one launch of a scenario (trustedParts.ts). */
-async function runTrustedLaunches(): Promise<void> {
-  for (const launch of trustedLaunches(process.env)) await runScenario(launch.suiteFile, false, launch);
+/** Runs one launch of the list `integrationLaunches` gives (trustedParts.ts). */
+async function runLaunch(item: IntegrationLaunch): Promise<void> {
+  switch (item.kind) {
+    case "scroll": return runScenario("scroll-sync-suite.js", false);
+    case "untrusted": return runScenario("untrusted-suite.js", true);
+    case "trusted": return runScenario(item.launch.suiteFile, false, item.launch); // two launches, each with its own deadline, or the one launch of a scenario
+    case "standalone": return runScenario("standalone-suite.js", false);
+    case "reverse-migration": return runReverseMigrationScenario();
+    case "reload": return runWatchedReloadCampaign();
+  }
 }
 
-async function main(suites: IntegrationScope): Promise<void> {
+async function main(suites: IntegrationScope, part: IntegrationPart | undefined): Promise<void> {
   launchDeadlineMs(); // an invalid STUDIO_LAUNCH_TIMEOUT_MS or stress plan fails here, before any VS Code starts
   const deadlineLine = stressDeadlineLine();
   if (deadlineLine !== undefined && suites !== "reload") console.log(deadlineLine);
-  if (suites === "reload") {
-    await runWatchedReloadCampaign();
-    return;
-  }
-  if (suites === "trusted") {
-    await runTrustedLaunches();
-    return;
-  }
-  if (suites === "reverse-migration") {
-    await runReverseMigrationScenario();
-    return;
-  }
-  if (suites === "untrusted") {
-    await runScenario("untrusted-suite.js", true);
-    return;
-  }
-  await runScenario("scroll-sync-suite.js", false);
-  if (suites === "scroll") return;
-  await runScenario("untrusted-suite.js", true);
-  await runTrustedLaunches();
-  await runScenario("standalone-suite.js", false);
-  await runReverseMigrationScenario();
-  await runWatchedReloadCampaign();
+  for (const item of integrationLaunches(suites, part, process.env)) await runLaunch(item);
 }
 
 /** The integration suites, recorded in `out/reports/e2e/integration-manifest.json`. */
@@ -245,9 +230,10 @@ function runIntegration(args: Extract<RunnerArgs, { mode: "integration" }>): voi
     revision: execFileSync("git", ["rev-parse", "HEAD"], { cwd: extensionRoot, encoding: "utf8" }).trim(),
     dirty: execFileSync("git", ["status", "--porcelain"], { cwd: extensionRoot, encoding: "utf8" }).trim().length > 0,
     scope: args.scope,
+    ...(args.part ? { part: args.part } : {}),
   };
   fs.writeFileSync(path.join(artifactRoot, "integration-manifest.json"), JSON.stringify(integrationManifest, null, 2));
-  void main(args.suites).then(() => {
+  void main(args.suites, args.part).then(() => {
     integrationManifest.status = "passed";
   }).catch((error: unknown) => {
     integrationManifest.status = "failed";

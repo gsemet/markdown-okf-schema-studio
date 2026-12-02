@@ -16,8 +16,10 @@ spec.loader.exec_module(select)
 
 SHA = "a" * 40
 SHARD = "acceptance (trust-security)"
-# A green heavy run: both single heavy jobs and one shard per group of the acceptance matrix.
-GOOD_JOBS = [{"name": name, "conclusion": "success"} for name in ("static", "integration", "stress", SHARD)]
+# A green heavy run: the two legs of the integration and of the stress matrix and one shard per group of
+# the acceptance matrix.
+LEGS = ("integration (1)", "integration (2)", "stress (1)", "stress (2)")
+GOOD_JOBS = [{"name": name, "conclusion": "success"} for name in ("static", *LEGS, SHARD)]
 # Every artifact name carries the attempt that uploaded it (ci.yml): a re-run attempt uploads new
 # artifacts next to the old ones instead of under the same name. The acceptance stage has one
 # artifact per group.
@@ -155,10 +157,11 @@ def test_release_push_run_with_green_heavy_jobs_is_used() -> None:
 @pytest.mark.parametrize(
     ("jobs", "named"),
     [
-        (concluded("stress", None), "stress"),
-        (concluded("stress", "skipped"), "stress"),
-        (concluded("stress", "failure"), "stress"),
-        (concluded("integration", "failure"), "integration"),
+        (concluded("stress (1)", None), "stress (1)"),
+        (concluded("stress (2)", "skipped"), "stress (2)"),
+        (concluded("stress (2)", "failure"), "stress (2)"),
+        (concluded("integration (1)", "failure"), "integration (1)"),
+        (concluded("integration (2)", None), "integration (2)"),
         # A push without a version change: a skipped matrix is one job without a group.
         ([{"name": name, "conclusion": "skipped"} for name in ("integration", "stress", "acceptance")], "no 'acceptance (<group>)' job"),
         (concluded(SHARD, None), "no 'acceptance (<group>)' job"),
@@ -249,8 +252,8 @@ def named(*names: str, expired: tuple[str, ...] = ()) -> list[dict]:
     return [{"name": name, "expired": name in expired} for name in names]
 
 
-ATTEMPT_1 = ("e2e-visual-attempt-1", "e2e-visual-2-attempt-1", "e2e-integration-attempt-1", f"{ACCEPTANCE}-attempt-1",
-             "studio-reports-attempt-1")
+ATTEMPT_1 = ("e2e-visual-attempt-1", "e2e-visual-2-attempt-1", "e2e-integration-1-attempt-1", "e2e-integration-2-attempt-1",
+             f"{ACCEPTANCE}-attempt-1", "studio-reports-attempt-1")
 
 
 def chosen(artifacts: list[dict], jobs=GOOD_JOBS) -> tuple[int, str] | None:
@@ -261,7 +264,7 @@ def chosen(artifacts: list[dict], jobs=GOOD_JOBS) -> tuple[int, str] | None:
 # @tests_req SwRS-MDOKFSTUDIO-CORE-076#S3
 def test_the_reports_of_the_newest_attempt_are_selected() -> None:
     # Integration failed on attempt 1 and passed when re-run: report re-ran in attempt 2.
-    rerun = named(*ATTEMPT_1, "e2e-integration-attempt-2", "studio-reports-attempt-2")
+    rerun = named(*ATTEMPT_1, "e2e-integration-2-attempt-2", "studio-reports-attempt-2")
     assert chosen(rerun) == (3, "studio-reports-attempt-2")
     assert chosen(list(reversed(rerun))) == (3, "studio-reports-attempt-2")
     problem, artifact = select.validate_run(run(3, "3"), SHA, lambda _: GOOD_JOBS, lambda _: rerun)
@@ -270,7 +273,7 @@ def test_the_reports_of_the_newest_attempt_are_selected() -> None:
 
 # @tests_req SwRS-MDOKFSTUDIO-CORE-076#S3
 def test_attempts_compare_as_numbers() -> None:
-    names = [*ATTEMPT_1, *(f"{base}-attempt-{n}" for n in (9, 10) for base in ("e2e-integration", "studio-reports"))]
+    names = [*ATTEMPT_1, *(f"{base}-attempt-{n}" for n in (9, 10) for base in ("e2e-integration-2", "studio-reports"))]
     assert chosen(named(*names)) == (3, "studio-reports-attempt-10")
 
 
@@ -282,7 +285,7 @@ def test_a_rerun_that_did_not_rerun_the_report_keeps_the_last_report() -> None:
 
 # @tests_req SwRS-MDOKFSTUDIO-CORE-076#S3
 def test_an_expired_newest_report_is_not_replaced_by_an_older_attempt() -> None:
-    rerun = named(*ATTEMPT_1, "e2e-integration-attempt-2", "studio-reports-attempt-2",
+    rerun = named(*ATTEMPT_1, "e2e-integration-2-attempt-2", "studio-reports-attempt-2",
                   expired=("studio-reports-attempt-2",))
     assert chosen(rerun) is None
     assert "studio-reports" in (check(run(3, "3"), artifacts=rerun) or "")
@@ -291,7 +294,7 @@ def test_an_expired_newest_report_is_not_replaced_by_an_older_attempt() -> None:
 # @tests_req SwRS-MDOKFSTUDIO-CORE-076#S3
 def test_a_report_older_than_a_stage_artifact_is_rejected() -> None:
     # A stage re-ran after the last merged report: that report does not hold it.
-    stale = named(*ATTEMPT_1, "e2e-integration-attempt-2")
+    stale = named(*ATTEMPT_1, "e2e-integration-2-attempt-2")
     assert chosen(stale) is None
     assert "older" in (check(run(3, "3"), artifacts=stale) or "")
 
@@ -299,15 +302,16 @@ def test_a_report_older_than_a_stage_artifact_is_rejected() -> None:
 # @tests_req SwRS-MDOKFSTUDIO-CORE-076#S3
 def test_artifacts_without_an_attempt_suffix_are_not_used() -> None:
     # Before the attempt suffix, a name could hold any attempt: such a run falls back to the suite.
-    assert chosen(named("e2e-visual", "e2e-visual-2", "e2e-integration", ACCEPTANCE, "studio-reports")) is None
+    parts = ("e2e-integration-1", "e2e-integration-2")
+    assert chosen(named("e2e-visual", "e2e-visual-2", *parts, ACCEPTANCE, "studio-reports")) is None
     assert chosen(named("studio-reports-attempt-0", "e2e-visual-attempt-1", "e2e-visual-2-attempt-1",
-                        "e2e-integration-attempt-1", f"{ACCEPTANCE}-attempt-1")) is None
+                        *(f"{part}-attempt-1" for part in parts), f"{ACCEPTANCE}-attempt-1")) is None
 
 
 # @tests_req SwRS-MDOKFSTUDIO-CORE-076#S6
 # @tests_req SwRS-MDOKFSTUDIO-CORE-076#S12
-@pytest.mark.parametrize("part", ["e2e-visual", "e2e-visual-2"])
-def test_a_run_without_the_reports_of_a_visual_part_is_not_selected(part: str) -> None:
+@pytest.mark.parametrize("part", ["e2e-visual", "e2e-visual-2", "e2e-integration-1", "e2e-integration-2"])
+def test_a_run_without_the_reports_of_a_part_is_not_selected(part: str) -> None:
     without = named(*(name for name in ATTEMPT_1 if name != f"{part}-attempt-1"))
     assert chosen(without) is None
     assert f"no {part}-attempt-<n>" in (check(run(3, "3"), artifacts=without) or "")
@@ -316,7 +320,7 @@ def test_a_run_without_the_reports_of_a_visual_part_is_not_selected(part: str) -
 # @tests_req SwRS-MDOKFSTUDIO-CORE-076#S3
 # @tests_req SwRS-MDOKFSTUDIO-CORE-076#S6
 # @tests_req SwRS-MDOKFSTUDIO-CORE-076#S12
-def test_a_visual_part_re_run_after_the_report_makes_the_reports_stale() -> None:
+def test_a_part_re_run_after_the_report_makes_the_reports_stale() -> None:
     stale = named(*ATTEMPT_1, "e2e-visual-2-attempt-2")
     assert chosen(stale) is None
     problem = check(run(3, "3"), artifacts=stale) or ""
@@ -332,7 +336,7 @@ def test_main_prints_the_reports_artifact_of_a_run(monkeypatch, capsys) -> None:
 
     def api(path: str, key: str) -> list[dict]:
         paths.append(path)
-        return named(*ATTEMPT_1, "e2e-integration-attempt-2", "studio-reports-attempt-2")
+        return named(*ATTEMPT_1, "e2e-integration-2-attempt-2", "studio-reports-attempt-2")
 
     monkeypatch.setattr(select, "gh_api", api)
     assert select.main(["--repo", "o/r", "--reports-artifact-of", "12"]) == 0
@@ -346,3 +350,48 @@ def test_main_prints_the_reports_artifact_of_a_run(monkeypatch, capsys) -> None:
 def test_main_requires_a_sha_unless_it_only_names_the_reports_artifact(capsys) -> None:
     with pytest.raises(SystemExit):
         select.main(["--repo", "o/r"])
+
+
+# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S12
+def test_an_integration_part_re_run_after_the_report_makes_the_reports_stale() -> None:
+    stale = named(*ATTEMPT_1, "e2e-integration-1-attempt-2")
+    assert chosen(stale) is None
+    assert "studio-reports-attempt-1 is older than e2e-integration-1-attempt-2" in (check(run(3, "3"), artifacts=stale) or "")
+    # Part 2 keeps its attempt-1 artifact beside the re-run part 1 once the report is merged again.
+    merged = named(*ATTEMPT_1, "e2e-integration-1-attempt-2", "studio-reports-attempt-2")
+    assert chosen(merged) == (3, "studio-reports-attempt-2")
+
+
+# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S12
+def test_an_expired_integration_part_is_refused() -> None:
+    expired = named(*ATTEMPT_1, expired=("e2e-integration-2-attempt-1",))
+    assert chosen(expired) is None
+    assert "e2e-integration-2-attempt-1 expired" in (check(run(3, "3"), artifacts=expired) or "")
+
+
+# A run made before the split has one `integration` job and one `e2e-integration` artifact: it stays usable.
+# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S12
+def test_a_run_made_before_the_split_is_still_selected() -> None:
+    legacy_jobs = [{"name": name, "conclusion": "success"} for name in ("static", "integration", "stress", SHARD)]
+    names = ("e2e-visual-attempt-1", "e2e-visual-2-attempt-1", "e2e-integration-attempt-1", f"{ACCEPTANCE}-attempt-1",
+             "studio-reports-attempt-1")
+    legacy = named(*names)
+    assert chosen(legacy, jobs=legacy_jobs) == (3, "studio-reports-attempt-1")
+    assert select.jobs_problem(legacy_jobs) is None
+    # Its bare jobs must still be green.
+    broken = [{**job, "conclusion": "failure"} if job["name"] == "integration" else job for job in legacy_jobs]
+    assert "integration" in (select.jobs_problem(broken) or "")
+    # An integration artifact older than the report is stale in a legacy run as well.
+    stale = named(*names, "e2e-integration-attempt-2")
+    assert chosen(stale, jobs=legacy_jobs) is None
+    # Once a part exists the legacy artifact stands in for nothing: both parts are required.
+    mixed = named(*names, "e2e-integration-1-attempt-1")
+    assert chosen(mixed, jobs=legacy_jobs) is None
+    assert "no e2e-integration-2-attempt-<n>" in (check(run(3, "3"), jobs=legacy_jobs, artifacts=mixed) or "")
+
+
+# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S12
+def test_the_problem_of_a_run_without_its_legs_names_each_leg() -> None:
+    problem = select.jobs_problem(concluded("integration (2)", "failure"))
+    assert problem and "'integration (1)', 'integration (2)'" in problem and "'stress (1)', 'stress (2)'" in problem
+    assert problem.endswith("not green: integration (2)")

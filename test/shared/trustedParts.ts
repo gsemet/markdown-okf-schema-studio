@@ -1,3 +1,5 @@
+import type { IntegrationPart, IntegrationScope } from "./runnerArgs";
+
 /**
  * The launches of the trusted window. The full run is too long for one launch deadline, so it runs
  * as two parts, each in its own VS Code window with its own deadline. `run-tests` launches the parts
@@ -83,4 +85,37 @@ export function trustedLaunch(part: TrustedPart | undefined): TrustedLaunch {
 export function trustedLaunches(environment: NodeJS.ProcessEnv): readonly TrustedLaunch[] {
   if (environment.STUDIO_REAL_INPUT_SCENARIO !== undefined) return [trustedLaunch(undefined)];
   return [trustedLaunch("1"), trustedLaunch("2")];
+}
+
+/** One launch or campaign of an integration run, in the order `run-tests.ts` runs it. */
+export type IntegrationLaunch =
+  | { readonly kind: "scroll" | "untrusted" | "standalone" | "reverse-migration" | "reload" }
+  | { readonly kind: "trusted"; readonly launch: TrustedLaunch };
+
+/**
+ * The launches of an integration run, in order. The full run (`all`, no part) is today's order: scroll
+ * sync, untrusted, the trusted launches, standalone, reverse migration, the reload campaign. A part
+ * splits it in two for CI: part 2 is the trusted launch of part 2 only, part 1 is everything else, so
+ * the two parts together are the full run, in its order, with no launch twice.
+ */
+export function integrationLaunches(
+  suites: IntegrationScope,
+  part: IntegrationPart | undefined,
+  environment: NodeJS.ProcessEnv,
+): readonly IntegrationLaunch[] {
+  const trusted = trustedLaunches(environment).map((launch): IntegrationLaunch => ({ kind: "trusted", launch }));
+  let launches: readonly IntegrationLaunch[];
+  switch (suites) {
+    case "reload": launches = [{ kind: "reload" }]; break;
+    case "trusted": launches = trusted; break;
+    case "reverse-migration": launches = [{ kind: "reverse-migration" }]; break;
+    case "untrusted": launches = [{ kind: "untrusted" }]; break;
+    case "scroll": launches = [{ kind: "scroll" }]; break;
+    default:
+      launches = [{ kind: "scroll" }, { kind: "untrusted" }, ...trusted,
+        { kind: "standalone" }, { kind: "reverse-migration" }, { kind: "reload" }];
+  }
+  if (part === undefined) return launches;
+  const isPart2 = (launch: IntegrationLaunch): boolean => launch.kind === "trusted" && launch.launch.part === "2";
+  return launches.filter((launch) => isPart2(launch) === (part === "2"));
 }

@@ -1245,21 +1245,23 @@ def test_every_ci_artifact_name_carries_the_attempt() -> None:
 
 
 # @tests_req SwRS-MDOKFSTUDIO-CORE-076#S3
-@pytest.mark.parametrize(("job", "base"), [("visual", "e2e-visual"), ("visual-2", "e2e-visual-2"),
-                                           ("integration", "e2e-integration"), ("acceptance", "e2e-acceptance"),
-                                           ("report", "studio-reports")])
-def test_a_consumed_artifact_is_announced_by_its_job(job: str, base: str) -> None:
+@pytest.mark.parametrize(("job", "base", "axis"), [("visual", "e2e-visual", ""), ("visual-2", "e2e-visual-2", ""),
+                                                   ("integration", "e2e-integration", "part"),
+                                                   ("acceptance", "e2e-acceptance", "group"),
+                                                   ("report", "studio-reports", "")])
+def test_a_consumed_artifact_is_announced_by_its_job(job: str, base: str, axis: str) -> None:
     import importlib.util
 
     spec = importlib.util.spec_from_file_location("select_e2e_run", SELECT)
     assert spec and spec.loader
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    assert base in module.REQUIRED_ARTIFACTS  # the Pages selection reads the same names
+    # The Pages selection reads the same names (a matrix job's base is followed by the leg).
+    assert any(name == base or name.startswith(f"{base}-") for name in module.REQUIRED_ARTIFACTS)
     announced = _ci_jobs()[job]["outputs"]["artifact"]
     if _is_matrix(_ci_jobs()[job]):
         # One output for every shard: a pattern that covers each shard's upload name.
-        upload = f"{base}-${{{{ matrix.group }}}}{ATTEMPT_SUFFIX}"
+        upload = f"{base}-${{{{ matrix.{axis} }}}}{ATTEMPT_SUFFIX}"
         assert _uploads(_ci_jobs())[job] == [upload]
         assert announced == f"{base}-*-attempt-*" and fnmatch.fnmatchcase(upload, announced)
         return
@@ -1303,34 +1305,38 @@ def test_report_merges_each_stage_from_the_attempt_that_produced_it() -> None:
     patterns = [s["with"]["pattern"] for s in steps]
     stages = ("visual", "visual-2", "integration", "acceptance")
     assert patterns == [f"${{{{ needs.{stage}.outputs.artifact }}}}" for stage in stages]
-    *steps, shards = steps
-    patterns = patterns[:-1]
-    # The acceptance shards are not merged: ci-report keeps the newest attempt of each group.
+    *visual_steps, integration, shards = steps
+    visual_patterns = patterns[:2]
+    # The acceptance shards and the integration parts are not merged: ci-report keeps the newest attempt
+    # of each group and of each part.
     assert shards["with"] == {"pattern": "${{ needs.acceptance.outputs.artifact }}", "path": "out/ci-artifacts/acceptance/"}
+    assert integration["with"] == {"pattern": "${{ needs.integration.outputs.artifact }}", "path": "out/ci-artifacts/integration/"}
     assert _run_if(shards["if"], {"needs.acceptance.outputs.artifact": "e2e-acceptance-*-attempt-*"})
     assert not _run_if(shards["if"], {"needs.acceptance.outputs.artifact": ""})
+    assert _run_if(integration["if"], {"needs.integration.outputs.artifact": "e2e-integration-*-attempt-*"})
+    assert not _run_if(integration["if"], {"needs.integration.outputs.artifact": ""})
     runs = [str(s.get("run", "")) for s in job["steps"]]
-    assert job["steps"].index(shards) < next(i for i, run in enumerate(runs) if "just ci-report" in run)
-    for step in steps:
+    report = next(i for i, run in enumerate(runs) if "just ci-report" in run)
+    assert job["steps"].index(integration) < report and job["steps"].index(shards) < report
+    for step in visual_steps:
         # pattern (not name): a missing artifact (skipped or timed-out job) downloads nothing and
         # ci-report says which stage is missing; merge-multiple writes into out/reports/ directly.
         assert step["with"]["path"] == "out/reports/" and step["with"]["merge-multiple"] is True
         assert "*" not in step["with"]["pattern"]
-    # Integration failed on attempt 1 and was re-run: the visual parts keep attempt 1, integration
-    # is attempt 2.
+    # Integration part 2 failed on attempt 1 and was re-run: the one pattern downloads every attempt of
+    # each part (merge-integration-parts.mjs keeps the newest of each), and nothing else.
+    announced = _ci_jobs()["integration"]["outputs"]["artifact"]
+    pattern = _run_if(integration["with"]["pattern"], {"needs.integration.outputs.artifact": announced})
+    for part, attempt in ((1, 1), (2, 1), (2, 2)):
+        assert fnmatch.fnmatchcase(f"e2e-integration-{part}-attempt-{attempt}", pattern)
+    assert not fnmatch.fnmatchcase("e2e-visual-2-attempt-2", pattern)
+    # The visual part 2 failed on attempt 1 and was re-run: visual keeps attempt 1.
     rerun = {"needs.visual.outputs.artifact": "e2e-visual-attempt-1",
-             "needs.visual-2.outputs.artifact": "e2e-visual-2-attempt-1",
-             "needs.integration.outputs.artifact": "e2e-integration-attempt-2"}
-    assert [_run_if(p, rerun) for p in patterns] == [
-        "e2e-visual-attempt-1", "e2e-visual-2-attempt-1", "e2e-integration-attempt-2"]
-    # Only the second visual part was re-run: each part from its own newest attempt.
-    part_rerun = {**rerun, "needs.visual-2.outputs.artifact": "e2e-visual-2-attempt-2",
-                  "needs.integration.outputs.artifact": "e2e-integration-attempt-1"}
-    assert [_run_if(p, part_rerun) for p in patterns] == [
-        "e2e-visual-attempt-1", "e2e-visual-2-attempt-2", "e2e-integration-attempt-1"]
-    # An empty pattern would download every artifact: a job without an output (integration
-    # skipped, a job that never started) downloads nothing.
-    for step, producer in zip(steps, ("visual", "visual-2", "integration"), strict=True):
+             "needs.visual-2.outputs.artifact": "e2e-visual-2-attempt-2"}
+    assert [_run_if(p, rerun) for p in visual_patterns] == ["e2e-visual-attempt-1", "e2e-visual-2-attempt-2"]
+    # An empty pattern would download every artifact: a job without an output (skipped, a job that
+    # never started) downloads nothing.
+    for step, producer in zip(visual_steps, ("visual", "visual-2"), strict=True):
         assert _run_if(step["if"], rerun)
         assert not _run_if(step["if"], {**rerun, f"needs.{producer}.outputs.artifact": ""})
 

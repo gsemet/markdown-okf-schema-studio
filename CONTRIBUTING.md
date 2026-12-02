@@ -336,9 +336,13 @@ CI runs the same stages as parallel jobs, each calling one target after `just de
 `just ci-security` (the job `security`, after `just dev-ci security`: `security-scan`),
 `just ci-visual 1` and `just ci-visual 2` (the jobs `visual` and `visual-2`, one part of the screenshot
 campaign each, in parallel; `just ci-visual` runs both parts one after the other, then merges them),
-`just ci-viewer-graph`, `just ci-integration`, `just ci-acceptance <group>` (the `acceptance` job,
-one shard per e2e group that has an acceptance file), then `just ci-report` (first merges the two
-visual parts into one run manifest, index and machine-check report, then merges the visual,
+`just ci-viewer-graph`, `just ci-integration 1` and `just ci-integration 2` (the legs `integration (1)`
+and `integration (2)`, one part of the real VS Code suites each, in parallel; `just ci-integration`
+runs both parts one after the other), `just ci-acceptance <group>` (the `acceptance` job,
+one shard per e2e group that has an acceptance file), `just ci-stress [REPEAT] [SHARD]` (the legs
+`stress (1)` and `stress (2)`, which share the scenarios and never their rounds), then `just ci-report`
+(first merges the two visual parts into one run manifest, index and machine-check report, merges the
+two integration parts into one manifest (`scripts/merge-integration-parts.mjs`), then merges the visual,
 integration and acceptance outputs into the review index, `out/reports/e2e/e2e-manifest.json` and
 `out/reports/acceptance/acceptance-manifest.json`; it fails when a visual part, a stage manifest, or
 the manifest of an acceptance group, is missing or failed) and `just ci-gallery` (gallery and site
@@ -359,8 +363,8 @@ Chromium, in pinned fonts, that no text or pill of any use case map overlaps ano
 at 800 px, with captures of six frozen maps under `out/reports/requirements-viewer-graph/`; the same target runs the
 gallery link and video gallery tests in Chromium) and
 `just ci-report visual`, which reports the real VS Code
-stages as skipped. The real VS Code window jobs (`ci-integration`, the `ci-acceptance` shards and
-the `stress` repetitions) are heavy, so they run on every push to `main` and never on a pull
+stages as skipped. The real VS Code window jobs (the two `ci-integration` parts, the `ci-acceptance` shards and
+the two `ci-stress` shards) are heavy, so they run on every push to `main` and never on a pull
 request. On a branch, start them with
 `gh workflow run ci.yml --ref <branch> -f heavy=true` (the gallery and site artifact,
 `studio-site-attempt-<n>`, are built too when `integration` and `report` succeed; `-f gallery=false`
@@ -369,7 +373,7 @@ skips them, for example in a stress loop), or with "Run workflow" in the Actions
 extension host, the webview or the real-window tests.
 On a push to `main` that changes the package version (a release), the `release-check` job detects
 the change, and the release is tagged only when the three heavy jobs (`integration`, every
-`acceptance` shard and `stress`) succeed (see "Releases" below).
+`acceptance` shard and `stress`, the two legs of `integration` and `stress` included) succeed (see "Releases" below).
 The acceptance tests (`test/integration/acceptance/`) walk main paths of the use cases in real
 VS Code, one window per file: trusted, Restricted Mode, or one whose extension under test is the
 built VSIX. `npm run test:acceptance` runs them all (`-- --group <id>` for one e2e group of
@@ -384,7 +388,7 @@ step timeout 35). `toc_delay_ms` (0 to 2000) injects a random pause around the e
 after a host theme change. Failed rounds are counted, not fatal, and the job is red if any failed;
 `out/reports/e2e/toc-loop-summary.json` is rewritten after each round.
 `just preflight` calls these targets in sequence. Each stage records its own start time and they share
-a run id, so `just ci-visual`, `just ci-viewer-graph`, `just ci-integration`, `just ci-acceptance`
+a run id, so `just ci-visual`, `just ci-viewer-graph`, `just ci-integration [PART]`, `just ci-acceptance`
 and `just ci-report` also work one by one; `just clean` starts a fresh campaign. The two visual
 parts are the exception: without a pinned `STUDIO_E2E_RUN_ID`, `just ci-report` refuses a visual
 stage whose parts ran one by one, so that an older part never passes beside a newer one; run
@@ -606,7 +610,10 @@ window, which `run-tests` spawns directly (`--untrusted-only` runs it alone).
 A new real-window scenario goes into the stress plan (`STRESS_SCENARIOS_BY_HOST` in
 `test/shared/stressPlan.ts`, by the window that runs it) and must pass the `stress` CI job before it
 stays in the integration job (CI rule 12). `just ci-stress` runs the trusted window, then the
-Restricted Mode window. `npm run review:gallery` lists the registered captures of the latest runs per group,
+Restricted Mode window; with a shard (`just ci-stress [REPEAT] [SHARD]`, `STUDIO_STRESS_SHARD`)
+it runs the scenarios at positions 0, 2, 4 and so on of the plan (shard 1) or at positions 1, 3, 5
+and so on plus the Restricted Mode window (shard 2), all their rounds in one window, and the two CI legs
+`stress (1)` and `stress (2)` together run the whole plan. `npm run review:gallery` lists the registered captures of the latest runs per group,
 and `scripts/generate-readme-images.py --check <dir>` compares the README images, real-window ones
 included, with a baseline directory.
 
@@ -706,14 +713,14 @@ top branch of the stack when the version PR tops it (see "The version PR on top 
 release guideline).
 
 1. Merge everything the release needs into `main`. The push runs the heavy jobs (`integration`,
-	`acceptance` and `stress`) on `main` HEAD: wait for all of them, every `acceptance` shard
-	included, to be green on that exact commit, reading the result of each job, because a red
+	`acceptance` and `stress`) on `main` HEAD: wait for all of them, both legs of `integration` and
+	`stress` and every `acceptance` shard included, to be green on that exact commit, reading the result of each job, because a red
 	`stress` does not turn this run red:
 
 	```bash
 	gh run list --workflow ci.yml --branch main --limit 3
 	gh run watch <run-id>
-	gh run view <run-id> --json jobs --jq '.jobs[] | select(.name == "integration" or .name == "stress" or (.name | startswith("acceptance ("))) | "\(.name) \(.conclusion)"'
+	gh run view <run-id> --json jobs --jq '.jobs[] | select((.name | startswith("integration (")) or (.name | startswith("stress (")) or (.name | startswith("acceptance ("))) | "\(.name) \(.conclusion)"'
 	```
 
 	A red job: fix, merge, run again. A flake: `gh run rerun <run-id> --failed` once, then treat it
@@ -787,7 +794,7 @@ release guideline).
 
 	If `just preflight` stops at `ci-integration` because the screen is locked, do not wait:
 	dispatch `gh workflow run ci.yml --ref <branch> -f heavy=true` at once on the release branch
-	and go on; its `integration` job and `acceptance` shards are the real-window proof.
+	and go on; its `integration (1)` and `integration (2)` legs and `acceptance` shards are the real-window proof.
 
 	Keep release images and their Git LFS
 	objects committed and pushed, since Marketplace image URLs use the release tag.
@@ -848,7 +855,10 @@ is recovered in the same CI run, with no new commit and no manual tag:
 	re-run integration stage, and Pages uses the merged reports of the newest attempt that ran
 	`report`. A download by a fixed name would return the attempt-1 artifact. The visual stage comes
 	from two artifacts, `e2e-visual-attempt-<n>` and `e2e-visual-2-attempt-<n>`, one per part, and
-	`report` merges their manifests first. Each acceptance shard uploads
+	`report` merges their manifests first. The integration stage comes from two artifacts too,
+	`e2e-integration-<part>-attempt-<n>`, and a re-run re-runs the failed part only: `report` keeps the
+	newest attempt of each part (`scripts/merge-integration-parts.mjs`) and merges the two manifests
+	into one run. Each acceptance shard uploads
 	`e2e-acceptance-<group>-attempt-<n>`, and `report` keeps the newest attempt of each group
 	(`scripts/select-acceptance-attempts.mjs`). The visual, integration and acceptance stages of one
 	CI run form one campaign however far apart they started, so a re-run hours or days later still

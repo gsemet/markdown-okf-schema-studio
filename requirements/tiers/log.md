@@ -26,6 +26,15 @@ Reason: CR-528, Mermaid, PlantUML and the two chart kinds use the common diagram
 - Markers: `@implements_req` moved with the code to `diagramKindSteps.ts`, `diagramKinds.ts`, `figureSizes.ts`, the page modules and `webviewScripts.ts` (the DIAG-129 marker left `webview.ts` with the script injection); the tests carry `@tests_req` in `diagramKindsShipped.test.ts`, `diagramKindsNested.test.ts`, `diagramFileLimits.test.ts`, `diagramFileJar.test.ts`, `diagramFileClick.test.ts`, `diagramFileErrors.test.ts`, `diagramFileExport.test.ts`, `diagramSourcePanelStyles.test.ts`, `chartCsp.test.ts` and `test/visual/diagramFileScenarios.ts`.
 - Verification: `just requirements-update` leaves no diff, `just check` and `just preflight` (static stage) pass.
 
+### The heavy CI runs integration and stress in two parts (CR-530)
+
+Reason: CR-530, the heavy run takes about 20 minutes because `integration` and `stress` run their real VS Code windows one after the other. Each becomes two legs that run side by side; the tests, repetitions and gates do not change. SwRS-MDOKFSTUDIO-CORE-076 is `proposed`; no approved requirement is touched and no StRS changes.
+
+- Changed: the job `integration` is the legs `integration (1)` and `integration (2)` (`just ci-integration [PART]`, launcher argument `--part`), each uploading `e2e-integration-<part>-attempt-<n>`; `report` merges the newest attempt of each part with `scripts/merge-integration-parts.mjs`, and "Re-run failed jobs" re-runs the failed part only (SwRS-MDOKFSTUDIO-CORE-076: S2, S3, S12).
+- Changed: the job `stress` is the legs `stress (1)` and `stress (2)` (`just ci-stress [REPEAT] [SHARD]`, `STUDIO_STRESS_SHARD`) that share the scenarios, never their rounds (S12).
+- Changed: a later Pages deploy selects a heavy run whose four legs succeeded, or a run made before the parts with its bare `integration` and `stress` jobs (S6).
+- Verified: `just requirements-update` and `just requirements-lint`; the new tests are named in the verification notes.
+
 ## 2026-12-01
 
 ### Charts and diagrams take the theme's colours (CR-536)
