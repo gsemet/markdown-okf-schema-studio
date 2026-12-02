@@ -16,7 +16,7 @@
   `{drawio} file.drawio` directive (`:page:` picks a page by name or number) or an image link to the file, and a
   click on a drawing of a file opens the file; the draw.io viewer is bundled and loaded only on a page with a
   draw.io diagram, and `.drawio.svg` and `.drawio.png` stay plain images
-  (CR-535 drawio-rendering, PR #<n>, issue #557)
+  (CR-535 drawio-rendering, PR #570, issue #557)
 - A PlantUML diagram read from a `.puml` file, or written in a document pulled in by `{include}`, draws its
   `!include` files with the built-in engine, where it showed `could not be read`
   (CR-526 include-fix, PR #560, issue #557)
