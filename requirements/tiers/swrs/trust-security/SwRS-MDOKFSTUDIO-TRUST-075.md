@@ -53,7 +53,7 @@ The repository SHALL pin Node.js 24 in its .nvmrc file, resolve every package of
 
 - GIVEN the dependencies of the manifest
 - WHEN @plantuml/core is read
-- THEN its value is three numbers separated by dots, now 1.2026.9, with no range prefix
+- THEN its value is three numbers separated by dots, now 1.2026.10, with no range prefix
 - GIVEN the pinned version
 - WHEN it is compared with 1.2026.6
 - THEN it is not older, because earlier versions are licensed under the GPL

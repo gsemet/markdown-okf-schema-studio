@@ -30,7 +30,7 @@ const FAILED: ReadonlyArray<readonly [name: string, source: string[]]> = [
   ["a broken class body", uml("class A {", "  +x : int", "activate ??? !!")],
   ["JSON that does not parse", ["@startjson", "[1, 2,, ]", "@endjson"]],
   ["YAML that does not parse", ["@startyaml", "\t- : : :", "  x", "@endyaml"]],
-  ["a diagram kind the engine does not support", ["@startmath", "((((", "@endmath"]],
+  ["a diagram kind the engine does not support", ["@startflow", "((((", "@endflow"]],
   ["a diagram with nothing in it", uml()],
   // The engine draws each EBNF rule it cannot read as a plain "Syntax error!" line.
   ["an EBNF rule with an unclosed bracket", ebnf('a = [ "x" ;')],
@@ -64,7 +64,7 @@ const FAILED: ReadonlyArray<readonly [name: string, source: string[]]> = [
   ["YAML that does not parse, under !theme blueprint", yaml("!theme blueprint", ...BAD_YAML)],
   ["YAML that does not parse, with a style document background", yaml(...STYLE_BACKGROUND, ...BAD_YAML)],
   ["a line that is not PlantUML, with a style document background and a title", uml(...STYLE_BACKGROUND, "title T", "Alice -> -> Bob")],
-  ["a diagram kind the engine does not support, under !theme blueprint with a title", ["!theme blueprint", "@startmath", "title T", "((((", "@endmath"]],
+  ["a diagram kind the engine does not support, under !theme blueprint with a title", ["!theme blueprint", "@startflow", "title T", "((((", "@endflow"]],
   // The engine reads the kind from the start of the word after @start, in any case: whatever follows
   // it (a digit, a letter, `_`, another kind's name) keeps the kind. It skips characters up to U+0020
   // and a no-break space before @start.
