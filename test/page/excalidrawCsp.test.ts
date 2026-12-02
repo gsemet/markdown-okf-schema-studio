@@ -118,7 +118,7 @@ test("an Excalidraw fence and file are drawn under the page's policy with nothin
     assert.deepEqual(outside, [], "the page requested nothing but its own document and scripts");
 
     // The control: the page really refuses a Worker and eval, and the spies see the attempts.
-    await page.evaluate(() => { setTimeout("window.__evalRan = true", 0); });
+    await page.evaluate(() => { setTimeout("window.__evalRan = true", 0); }); // nosemgrep: js-string-timer -- the control of this test: the page's Content Security Policy refuses eval
     await page.waitForFunction(() => (window as unknown as { __violations: string[] }).__violations.length > 0, undefined, { timeout: 5_000 });
     assert.match((await violationsOf(page))[0]!, /^script-src/u);
   } finally {
