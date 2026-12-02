@@ -15,7 +15,7 @@ export interface Colour { readonly red: number; readonly green: number; readonly
 
 /** The pixels of a screenshot. */
 export function readPng(png: Buffer): Pixels {
-  if (png.subarray(0, 8).toString("hex") !== "89504e470d0a1a0a") throw new Error("not a PNG file");
+  if (png.subarray(0, 8).toString("hex") !== "89504e470d0a1a0a") throw new Error("not a PNG file"); // pragma: allowlist secret (the eight-byte PNG file signature, not a secret)
   let width = 0;
   let height = 0;
   let channels = 0;
