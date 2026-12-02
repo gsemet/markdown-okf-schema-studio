@@ -17,3 +17,5 @@ __pycache__/
 .env.*
 *.pem
 *.key
+# Unedited third-party draw.io viewer (9 MB), checked by sha256 against vendor/drawio/SOURCE.json (test/build/drawioBundle.test.ts, in `just check`).
+vendor/drawio/

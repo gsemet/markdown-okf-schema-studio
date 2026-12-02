@@ -19,6 +19,11 @@
       "file": "test/visual/capture_final_checks.py",
       "rule": "DANGEROUS_DYNAMIC_EXECUTION",
       "reason": "new Function in a script that the visual check runs in the page, on expressions written in the repository's own checks."
+    },
+    {
+      "file": "vendor/drawio/viewer-static.min.js",
+      "rule": "HARDCODED_SECRET",
+      "reason": "Unedited third-party files checked by sha256 (scripts/drawio-bundle.mjs against vendor/drawio/SOURCE.json, run by test/build/drawioBundle.test.ts in just check): the match at line 5020 is draw.io's table of AI settings, whose apiKey values are the names of settings (gptApiKey, geminiApiKey, claudeApiKey), not secrets."
     }
   ]
 }
