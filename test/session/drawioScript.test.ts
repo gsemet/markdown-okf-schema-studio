@@ -47,7 +47,7 @@ async function drawioScripts(markdown: string): Promise<string[]> {
 const FENCE = `\`\`\`drawio\n${SCENE}\n\`\`\`\n`;
 
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-129#S1
-test("a page holding an draw.io fence, directive or image link loads the draw.io script once, as a classic deferred script", async () => {
+test("a page holding a draw.io fence, directive or image link loads the draw.io script once, as a classic deferred script", async () => {
   const pages: ReadonlyArray<readonly [form: string, markdown: string]> = [
     ["fence", `# T\n\n${FENCE}`],
     ["directive", "# T\n\n```{drawio} a.drawio\n```\n"],
