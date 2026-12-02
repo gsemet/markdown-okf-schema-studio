@@ -164,3 +164,160 @@ Status: `= this.status`. Tags: `=this.tags`. Owner: `= this.owner.name`.
 
 The form itself, shown as code: `` `= this.status` ``.
 ````
+
+## Charts and diagrams in theme colours
+
+Charts and diagrams take their colours from the editor theme, in light and dark. Write no colour
+in them: no hex value, no `rgb(`, no `scheme`. A colour you write wins over the theme, so leave it
+out unless the document needs one. Heatmaps and colour ramps run from the page background to the
+accent colour, categories use the theme palette, and links and rules use the muted text colour.
+
+### Vega-Lite heatmap
+
+A `rect` mark with a quantitative `color`:
+
+````markdown
+```vega-lite
+data:
+  values:
+    - {day: Mon, slot: Morning, load: 2}
+    - {day: Mon, slot: Afternoon, load: 5}
+    - {day: Tue, slot: Morning, load: 8}
+    - {day: Tue, slot: Afternoon, load: 3}
+    - {day: Wed, slot: Morning, load: 6}
+    - {day: Wed, slot: Afternoon, load: 9}
+mark: rect
+encoding:
+  x: {field: day, type: nominal}
+  y: {field: slot, type: nominal}
+  color: {field: load, type: quantitative}
+```
+````
+
+### Vega treemap
+
+The `treemap` transform; each category takes a palette colour:
+
+````markdown
+```vega
+width: 400
+height: 220
+data:
+  - name: tree
+    values:
+      - {id: 1, name: Studio}
+      - {id: 2, parent: 1, name: Core, size: 40}
+      - {id: 3, parent: 1, name: Page, size: 25}
+      - {id: 4, parent: 1, name: Session, size: 15}
+      - {id: 5, parent: 1, name: Host, size: 10}
+    transform:
+      - {type: stratify, key: id, parentKey: parent}
+      - {type: treemap, field: size, method: squarify, round: true, size: [{signal: width}, {signal: height}]}
+  - name: leaves
+    source: tree
+    transform:
+      - {type: filter, expr: "datum.children == 0"}
+scales:
+  - {name: color, type: ordinal, domain: {data: leaves, field: name}, range: category}
+marks:
+  - type: rect
+    from: {data: leaves}
+    encode:
+      enter:
+        x: {field: x0}
+        y: {field: y0}
+        x2: {field: x1}
+        y2: {field: y1}
+        fill: {scale: color, field: name}
+        tooltip: {field: name}
+  - type: text
+    from: {data: leaves}
+    encode:
+      enter:
+        x: {field: x0, offset: 6}
+        y: {field: y0, offset: 14}
+        text: {field: name}
+```
+````
+
+### Vega tree
+
+The `tree` transform and `linkpath`; the links take the muted colour:
+
+````markdown
+```vega
+width: 360
+height: 200
+padding: 5
+data:
+  - name: tree
+    values:
+      - {id: 1, name: Studio}
+      - {id: 2, parent: 1, name: Core}
+      - {id: 3, parent: 1, name: Page}
+      - {id: 4, parent: 1, name: Host}
+      - {id: 5, parent: 2, name: Parser}
+      - {id: 6, parent: 2, name: Renderer}
+    transform:
+      - {type: stratify, key: id, parentKey: parent}
+      - {type: tree, method: tidy, size: [{signal: height}, {signal: "width - 110"}]}
+  - name: links
+    source: tree
+    transform:
+      - {type: treelinks}
+      - {type: linkpath, orient: horizontal, shape: diagonal}
+marks:
+  - type: path
+    from: {data: links}
+    encode:
+      enter:
+        path: {field: path}
+  - type: symbol
+    from: {data: tree}
+    encode:
+      enter:
+        x: {field: y}
+        y: {field: x}
+        size: {value: 120}
+  - type: text
+    from: {data: tree}
+    encode:
+      enter:
+        x: {field: y, offset: 10}
+        y: {field: x}
+        text: {field: name}
+        baseline: {value: middle}
+```
+````
+
+### Mermaid Sankey (beta)
+
+`sankey-beta` takes the theme palette. Node names are ASCII only:
+
+````markdown
+```mermaid
+sankey-beta
+
+Solar,Grid,40
+Wind,Grid,35
+Grid,Homes,50
+Grid,Industry,25
+```
+````
+
+### Mermaid treemap (beta)
+
+`treemap-beta` takes the theme palette:
+
+````markdown
+```mermaid
+treemap-beta
+"Studio"
+    "Core": 40
+    "Page": 25
+    "Session": 15
+"Tools"
+    "Build": 12
+    "Tests": 18
+```
+````

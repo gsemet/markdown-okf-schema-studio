@@ -98,6 +98,9 @@ const FAMILIES: Array<{ name: string; source: RegExp; html: RegExp }> = [
   { name: "SVG fence", source: /^```svg$/mu, html: /<figure class="myst-svg-figure"[^>]*><svg[^>]*viewBox="0 0 160 60"/u },
   { name: "raw SVG block", source: /^<svg viewBox/mu, html: /<figure class="myst-svg-figure"[^>]*><svg[^>]*role="img"[^>]*>(?:(?!<\/figure>)[\s\S])*var\(--red\)/u },
   { name: "Vega-Lite", source: /^```vega-lite$/mu, html: /class="myst-vega-figure/u },
+  { name: "Vega chart (full grammar)", source: /^```vega$/mu, html: /class="myst-vega-diagram"[^>]*data-myst-chart-kind="vega"/u },
+  { name: "Mermaid Sankey", source: /^sankey-beta$/mu, html: /class="myst-mermaid-diagram"[^>]*>sankey-beta/u },
+  { name: "Mermaid treemap", source: /^treemap-beta$/mu, html: /class="myst-mermaid-diagram"[^>]*>treemap-beta/u },
   { name: "README HTML", source: /^<div align="center">/mu, html: /<div align="center"/u },
   { name: "TODO comment", source: /^<!-- TODO:/mu, html: /data-okf-comment-kind="todo"/u },
   { name: "comment thread", source: /^<!-- THREAD$/mu, html: /data-okf-comment-kind="thread"/u },
@@ -157,6 +160,41 @@ test("the examples of the writing skill cover every syntax family it lists, each
     const holders = rendered.filter(({ example }) => family.source.test(example));
     assert.ok(holders.length > 0, `no example of the skill shows: ${family.name}`);
     assert.ok(holders.some(({ html }) => family.html.test(html)), `${family.name}: the preview does not render the skill's example as expected`);
+  }
+});
+
+/** The section of `references/examples.md` that shows charts and diagrams in the theme's colours. */
+const THEME_COLOUR_HEADING = "## Charts and diagrams in theme colours";
+
+// @tests_req SwRS-MDOKFSTUDIO-CORE-073#S1
+test("the examples that show charts and diagrams in theme colours name no colour", () => {
+  const text = fs.readFileSync(path.join(referencesDirectory, "examples.md"), "utf8");
+  const start = text.indexOf(THEME_COLOUR_HEADING);
+  assert.ok(start >= 0, `examples.md has no section "${THEME_COLOUR_HEADING}"`);
+  const rest = text.slice(start + THEME_COLOUR_HEADING.length);
+  const next = rest.search(/^## /mu);
+  const section = next < 0 ? rest : rest.slice(0, next);
+  const examples = [...section.matchAll(/^(`{4,})markdown\n([\s\S]*?)\n\1$/gmu)].map((match) => match[2]!);
+  assert.ok(examples.length >= 5, `the section holds ${examples.length} examples, expected the five chart and diagram kinds`);
+  // The theme picks every colour: no hex, no rgb()/hsl(), no named scheme, no colour property or Mermaid theme and class colour.
+  const colour = /#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?)\(|\bscheme\b|"(?:fill|stroke|color|background)"\s*:\s*"|\bthemeVariables\b|\bclassDef\b|%%\{|\b(?:fill|stroke|color)\s*:\s*["'#a-z]/iu;
+  for (const example of examples) {
+    assert.doesNotMatch(example, colour, `a colour in an example: ${example.split("\n")[1]}`);
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-CORE-073#S1
+test("SKILL.md states the Sankey ASCII-only limit and points to the chart and diagram examples", () => {
+  const text = fs.readFileSync(skillFile, "utf8");
+  const limit = text.split("\n").find((line) => /^- Diagrams:/u.test(line));
+  assert.ok(limit, 'the Limits section has a "Diagrams:" bullet');
+  assert.match(limit, /Mermaid `sankey-beta` node names are ASCII only/u, "the Sankey limit is stated");
+  assert.match(limit, /no accents, even quoted/u, "the Sankey limit says accents fail even when quoted");
+  assert.match(limit, /no URL includes/u, "the PlantUML limit stays on the same bullet");
+  for (const row of ["Diagrams", "Charts"]) {
+    const line = text.split("\n").find((entry) => entry.startsWith(`| ${row} |`));
+    assert.ok(line, `the ${row} row exists`);
+    assert.match(line, /references\/examples\.md/u, `the ${row} row points to the examples`);
   }
 });
 
