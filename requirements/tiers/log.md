@@ -2,6 +2,16 @@
 
 ## 2026-12-02
 
+### Dependency updates replace the eight Dependabot pull requests (CR-537)
+
+Reason: CR-537, the updates of Dependabot pull requests #578 to #585 taken in one change. No approved requirement is touched, no StRS changes and no scenario is added: only the version numbers that three texts name move.
+
+- Changed: SwRS-MDOKFSTUDIO-CORE-070 scenario S3 (the reviewed `markdown-it-myst` version is now 1.1.0; `myst-parser` and `myst-to-html` move to 1.8.1, named in `scripts/myst-patches.mjs`, and the test of S3 edits the manifest of 1.1.0 into 1.1.1).
+- Changed: SwRS-MDOKFSTUDIO-TRUST-075 scenario "Exact engine version" (`@plantuml/core` is now 1.2026.10).
+- Changed: SwRS-MDOKFSTUDIO-DIAG-032 first known issue (the bundled engine is 1.2026.10) and the comment of its S8 test.
+- Changed: `requirements/guidelines/project.guidelines.md` names `mermaid ^12.4.1`.
+- Captured: `test/page/modules/plantuml-fixtures/syntax-error-pictures.json` captured again with `@plantuml/core` 1.2026.10, as the DIAG-032 known issue says (the 77 sources split in lines, passed to `renderToString` in the light and dark modes, in a real Chromium page; the same capture with 1.2026.9 gives the committed file byte for byte). Result: the capture changed only the entry that used `@startmath`, "a diagram kind the engine does not support, under !theme blueprint with a title" (light and dark): the engine now draws that kind as a plain picture of its text instead of the "Diagram not supported" banner. That entry, and the matching source of `test/page/plantumlErrorPicture.test.ts` (two sources), now use `@startflow`, a kind the engine still does not support, and the fixture was captured again with it; the other 76 entries are unchanged against `main`. No assertion intent changed: only the example kind did.
+
 ### The visual jobs run on a pull request only in their scope (CR-534)
 
 Reason: CR-534, a pull request that changes no path the visual stage reads (docs, requirements, skills, CI files) ran the whole stage for nothing. SwRS-MDOKFSTUDIO-CORE-076 is `proposed`; no approved requirement is touched and no StRS changes.
