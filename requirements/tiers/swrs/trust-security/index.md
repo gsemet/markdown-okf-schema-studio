@@ -32,5 +32,6 @@
 - [SwRS-MDOKFSTUDIO-TRUST-090 — Every page request is answered once by its id and result type, or ends with a readable error](SwRS-MDOKFSTUDIO-TRUST-090.md) — When the page sends a request to the host, the extension SHALL answer it once with the matching result or end it with a readable error after its timeout.
 - [SwRS-MDOKFSTUDIO-TRUST-091 — A restricted-reads preview shows the images of its folders](SwRS-MDOKFSTUDIO-TRUST-091.md) — When a preview with restricted reads shows an image file, the extension SHALL load it from the folder of the document, and from the workspace folder unless that folder is broad, granting the webview those folders as local resource roots.
 - [SwRS-MDOKFSTUDIO-TRUST-092 — The package keeps the built-in engine bundle in the VSIX](SwRS-MDOKFSTUDIO-TRUST-092.md) — The package SHALL keep the folder out/bundle, which holds the built-in engine bundle and its licence, in the VSIX and exclude only build leftovers.
+- [SwRS-MDOKFSTUDIO-TRUST-093 — The package step refuses a VSIX that holds a secret](SwRS-MDOKFSTUDIO-TRUST-093.md) — When the package step has written the VSIX, the package step SHALL scan every entry of the VSIX with the vendored gitleaks rules and the two marketplace token rules, and SHALL fail on a finding.
 
 <!-- okfreq:index:end -->

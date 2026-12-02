@@ -95,7 +95,8 @@ support arrives in the MyST packages.
 
 `vendor/` holds third-party files committed unedited, because the project cannot build them from
 a package. Today it holds the draw.io viewer (`vendor/drawio/`): `viewer-static.min.js` and
-`stencils.min.js` from a release of jgraph/drawio, and its Apache 2.0 `LICENSE`.
+`stencils.min.js` from a release of jgraph/drawio, and its Apache 2.0 `LICENSE`; it also holds the rules of the package
+secret scan (`vendor/gitleaks/`, below).
 
 - `vendor/drawio/SOURCE.json` records the repository, the release tag, the commit, and the size
   and sha256 of every file. `scripts/drawio-bundle.mjs` checks each file against it before every
@@ -112,6 +113,15 @@ a package. Today it holds the draw.io viewer (`vendor/drawio/`): `viewer-static.
   viewer carries with `scripts/drawio-notices.txt` (DOMPurify, pako, spin.js, regenerator-runtime,
   rough.js and the draw.io licence), which is shipped as `out/bundle/drawio/LICENSE`, and run
   `just check`.
+- `vendor/gitleaks/` holds the rules of the package secret scan: gitleaks' `config/gitleaks.toml`
+  (v8.30.1) and its MIT `LICENSE`, unedited, with a `SOURCE.json` of the same shape as the draw.io
+  one. `scripts/package_secret_scan.py` (run by `npm run package` on the written VSIX, and by the
+  `security` step of `just check` on the files the package ships) refuses to start, with exit code 2,
+  when `gitleaks.toml` differs from the sha256 of `SOURCE.json`. To update, download `config/gitleaks.toml`
+  and `LICENSE` of the new tag, record the tag, the commit, and the size and sha256 of each file in
+  `SOURCE.json`, then run `just check` and the scan on the last published VSIX to see what the new rules
+  find. The scan adds the two token rules of `scripts/package-secret-rules.toml` and skips
+  `generic-api-key`, as Open VSX does.
 - The extension package leaves `vendor/` out (`.vscodeignore`); the bundle carries what it needs.
   A tool that scans the source tree for its own findings reads `vendor/` too: give it an
   exclusion with the reason "unedited third-party files checked by sha256", and never a fix.

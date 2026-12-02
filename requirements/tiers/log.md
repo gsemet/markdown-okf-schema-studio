@@ -2,6 +2,14 @@
 
 ## 2026-12-02
 
+### The package step refuses a VSIX that holds a secret (CR-539)
+
+Reason: CR-539, Open VSX refused v1.14.0 because `out/bundle/excalidrawPreview.js` held the Firebase web configuration of excalidraw.com (a Google API key, rule `gcp-api-key`). The drawer is now built without it, and the package step scans the VSIX before anything is published. SwRS-MDOKFSTUDIO-TRUST-093 is `proposed`; no approved requirement is touched and no StRS changes (it derives from StRS-MDOKFSTUDIO-TRUST-014).
+
+- Added: SwRS-MDOKFSTUDIO-TRUST-093 (S1 to S4): `scripts/package_secret_scan.py` scans every entry of the written VSIX, whatever the line length or extension and with no suppression marker, with the gitleaks v8.30.1 rules vendored unedited in `vendor/gitleaks/` (sha256 checked, `generic-api-key` skipped as Open VSX does) and the two token rules of `scripts/package-secret-rules.toml`; `npm run package` fails on a finding. `test/security/builtPackage.test.ts` scans the files the package ships in `just check`.
+- Changed: SwRS-MDOKFSTUDIO-DIAG-131 scenario S3 (the drawer holds no web service configuration of excalidraw.com): `scripts/excalidraw-bundle.mjs` removes the property `VITE_APP_FIREBASE_CONFIG` of the engine's build environment object, which no code of the bundle reads, and fails the build when the property is not found once, or a key is left.
+- Verified: `test/build/test_package_secret_scan.py` (the scanner on VSIX files written at run time), `test/build/bundleSplit.test.ts` and `test/security/builtPackage.test.ts` (the drawer holds neither the property nor a key; seen failing on `main`), `just requirements-update` and `just requirements-lint`.
+
 ### Dependency updates replace the eight Dependabot pull requests (CR-537)
 
 Reason: CR-537, the updates of Dependabot pull requests #578 to #585 taken in one change. No approved requirement is touched and no StRS changes. Three texts only change a version number, and the one scenario added (SwRS-MDOKFSTUDIO-CODE-014 S7, a `proposed` SwRS) records a fix that the MyST 1.8 update brings.

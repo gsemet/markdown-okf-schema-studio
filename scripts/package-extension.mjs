@@ -14,4 +14,15 @@ const result = spawnSync(process.execPath, [
   "--baseImagesUrl", `${repository.replace("https://github.com/", "https://media.githubusercontent.com/media/")}/${ref}/`,
 ], { stdio: "inherit" });
 if (result.error) throw result.error;
-process.exitCode = result.status ?? 1;
+if (result.status !== 0) {
+  process.exitCode = result.status ?? 1;
+} else {
+  // Registries refuse a package that holds a secret; the scan runs before anything is published.
+  // @implements_req SwRS-MDOKFSTUDIO-TRUST-093
+  const scan = spawnSync("uv", [
+    "run", "--no-sync", "python", "scripts/package_secret_scan.py",
+    "--vsix", "out/reports/package/markdown-okf-schema-studio.vsix",
+  ], { stdio: "inherit" });
+  if (scan.error) throw scan.error;
+  process.exitCode = scan.status ?? 1;
+}
