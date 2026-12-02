@@ -2,8 +2,10 @@
 
 ## Unreleased
 
+## 1.14.1 - 2026-12-02
+
 - The Open VSX registry accepts the extension again: the Excalidraw drawer no longer carries excalidraw.com's
-  Firebase key, and the package step refuses a VSIX that holds a secret (CR-539 ovsx-secret, PR #596)
+  Firebase key, and the package step refuses a VSIX that holds a secret (commit 5c01543f, CR-539 ovsx-secret, PR #596)
 
 ## 1.14.0 - 2026-12-02
 
