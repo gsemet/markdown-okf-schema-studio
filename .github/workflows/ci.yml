@@ -699,21 +699,21 @@ jobs:
       # attempt of each part, scripts/merge-integration-parts.mjs).
       - name: Download the visual stage reports
         if: needs.visual.outputs.artifact != ''
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: ${{ needs.visual.outputs.artifact }}
           path: out/reports/
           merge-multiple: true
       - name: Download the visual part 2 reports
         if: needs.visual-2.outputs.artifact != ''
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: ${{ needs.visual-2.outputs.artifact }}
           path: out/reports/
           merge-multiple: true
       - name: Download the integration stage reports
         if: needs.integration.outputs.artifact != ''
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: ${{ needs.integration.outputs.artifact }}
           path: out/ci-artifacts/integration/
@@ -721,7 +721,7 @@ jobs:
       # group (scripts/select-acceptance-attempts.mjs).
       - name: Download the acceptance stage reports
         if: needs.acceptance.outputs.artifact != ''
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: ${{ needs.acceptance.outputs.artifact }}
           path: out/ci-artifacts/acceptance/
@@ -775,7 +775,7 @@ jobs:
           key: apt-archives-visual-${{ runner.os }}-${{ env.RUNNER_IMAGE_OS }}-${{ runner.arch }}
           restore-keys: apt-archives-visual-${{ runner.os }}-${{ env.RUNNER_IMAGE_OS }}-${{ runner.arch }}-
       - run: just dev-ci visual
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: ${{ needs.report.outputs.artifact }}
           path: out/reports/
