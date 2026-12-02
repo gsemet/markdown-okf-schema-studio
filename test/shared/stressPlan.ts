@@ -6,6 +6,8 @@
  * - `STUDIO_STRESS_REPEAT`: rounds, an integer from 1 to 100 (default `defaultRepeat`).
  * - `STUDIO_STRESS_SCENARIOS`: optional comma-separated names to run, in the order given; every
  *   name must be one of `available` (default: all of them, in their own order).
+ * - `STUDIO_STRESS_SHARD`: optional `1` or `2`, the half of the scenarios one CI job runs (see
+ *   `hostStressPlan`); empty runs them all.
  */
 export interface StressPlan {
   repeat: number;
@@ -109,21 +111,40 @@ export const STRESS_SCENARIOS_BY_HOST: Readonly<Record<StressHost, readonly stri
  */
 export const STRESS_ON_DEMAND_SCENARIOS: readonly string[] = ["table-insert-slash", "diff-preview-scroll", "table-grid-paste-header"];
 
+/** The two shards of the stress job (`just ci-stress [REPEAT] [SHARD]`, CI jobs `stress (1)` and `stress (2)`). */
+type StressShard = "1" | "2";
+
+function stressShard(environment: { STUDIO_STRESS_SHARD?: string }): StressShard | undefined {
+  const raw = environment.STUDIO_STRESS_SHARD?.trim() ?? "";
+  if (raw === "") return undefined;
+  if (raw !== "1" && raw !== "2") throw new Error(`STUDIO_STRESS_SHARD must be 1 or 2 (or empty), got "${raw}"`);
+  return raw;
+}
+
 /**
  * The plan of one window. `STUDIO_STRESS_SCENARIOS` may name scenarios of either window (unknown
  * names fail in both); the window keeps the ones it runs. `undefined`: nothing to run here.
+ *
+ * `STUDIO_STRESS_SHARD` (empty, 1 or 2) shares the scenarios between two jobs, never their rounds:
+ * the trusted plan (the default one, or the one `STUDIO_STRESS_SCENARIOS` narrows) keeps its scenarios at
+ * positions 0, 2, 4... for shard 1 and 1, 3, 5... for shard 2, in plan order, and the untrusted
+ * window belongs to shard 2. Every scenario keeps all its rounds in one window.
  */
 export function hostStressPlan(
-  environment: { STUDIO_STRESS_REPEAT?: string; STUDIO_STRESS_SCENARIOS?: string },
+  environment: { STUDIO_STRESS_REPEAT?: string; STUDIO_STRESS_SCENARIOS?: string; STUDIO_STRESS_SHARD?: string },
   host: StressHost,
   defaultRepeat = DEFAULT_STRESS_REPEAT,
 ): StressPlan | undefined {
+  const shard = stressShard(environment);
   const all = [...STRESS_SCENARIOS_BY_HOST.trusted, ...STRESS_SCENARIOS_BY_HOST.untrusted];
   const named = (environment.STUDIO_STRESS_SCENARIOS ?? "").trim() !== "";
   const plan = stressPlan(environment, named ? [...all, ...STRESS_ON_DEMAND_SCENARIOS] : all, defaultRepeat);
   const own = host === "trusted"
     ? [...STRESS_SCENARIOS_BY_HOST.trusted, ...STRESS_ON_DEMAND_SCENARIOS]
     : STRESS_SCENARIOS_BY_HOST[host];
-  const scenarios = plan.scenarios.filter((name) => own.includes(name));
+  const ofWindow = plan.scenarios.filter((name) => own.includes(name));
+  const scenarios = shard === undefined ? ofWindow
+    : host === "untrusted" ? (shard === "2" ? ofWindow : [])
+      : ofWindow.filter((_name, position) => position % 2 === Number(shard) - 1);
   return scenarios.length === 0 ? undefined : { repeat: plan.repeat, scenarios };
 }

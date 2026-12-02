@@ -1,6 +1,7 @@
 import * as assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { launchDeadlineMs, STRESS_DEADLINE_CEILING_MS, stressDeadlinePlan, stressLaunchDeadlineMs } from "../shared/hangWatchdog";
 import { DEFAULT_STRESS_REPEAT, hostStressPlan, MAX_STRESS_REPEAT, STRESS_ON_DEMAND_SCENARIOS, STRESS_SCENARIOS_BY_HOST, stressPlan } from "../shared/stressPlan";
 
 const AVAILABLE = ["table-tab", "list-editor", "flush-frontmatter-typed"];
@@ -90,4 +91,75 @@ test("CR 464: diff-preview-scroll is on demand in the trusted window and never i
   assert.equal(hostStressPlan(named, "untrusted"), undefined);
   assert.ok(!(hostStressPlan({}, "trusted")?.scenarios ?? []).includes("diff-preview-scroll"));
   assert.ok(!STRESS_SCENARIOS_BY_HOST.trusted.includes("diff-preview-scroll"));
+});
+
+// CI runs the stress job as two shards on two runners: the scenarios are shared, never their rounds.
+// @tests_req SwRS-MDOKFSTUDIO-CORE-076#S12
+test("the two stress shards of the default plan together are the unsharded plan, with no scenario twice", () => {
+  const whole = hostStressPlan({}, "trusted");
+  const one = hostStressPlan({ STUDIO_STRESS_SHARD: "1" }, "trusted");
+  const two = hostStressPlan({ STUDIO_STRESS_SHARD: "2" }, "trusted");
+  assert.ok(whole && one && two);
+  assert.equal(whole.scenarios.length, 21);
+  assert.equal(one.repeat, whole.repeat);
+  assert.equal(two.repeat, whole.repeat);
+  assert.equal(one.scenarios.length, 11);
+  assert.equal(two.scenarios.length, 10);
+  assert.deepEqual(one.scenarios, whole.scenarios.filter((_name, position) => position % 2 === 0));
+  assert.deepEqual(two.scenarios, whole.scenarios.filter((_name, position) => position % 2 === 1));
+  assert.equal(one.scenarios.filter((name) => two.scenarios.includes(name)).length, 0);
+  assert.deepEqual([...one.scenarios, ...two.scenarios].sort((a, b) => whole.scenarios.indexOf(a) - whole.scenarios.indexOf(b)), whole.scenarios);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-CORE-076#S12
+test("the stress shards of a narrowed plan, on-demand names included, together are the narrowed plan", () => {
+  const narrowed = "table-tab,slash-menu,diff-preview-scroll,image-paste,table-insert-slash";
+  const environment = { STUDIO_STRESS_SCENARIOS: narrowed, STUDIO_STRESS_REPEAT: "7" };
+  const whole = hostStressPlan(environment, "trusted");
+  const one = hostStressPlan({ ...environment, STUDIO_STRESS_SHARD: "1" }, "trusted");
+  const two = hostStressPlan({ ...environment, STUDIO_STRESS_SHARD: "2" }, "trusted");
+  assert.deepEqual(whole, { repeat: 7, scenarios: ["table-tab", "slash-menu", "diff-preview-scroll", "image-paste", "table-insert-slash"] });
+  assert.deepEqual(one, { repeat: 7, scenarios: ["table-tab", "diff-preview-scroll", "table-insert-slash"] });
+  assert.deepEqual(two, { repeat: 7, scenarios: ["slash-menu", "image-paste"] });
+  // The untrusted scenario takes no position in the trusted plan.
+  const mixed = { STUDIO_STRESS_SCENARIOS: "untrusted-read-only,table-tab,slash-menu" };
+  assert.deepEqual(hostStressPlan({ ...mixed, STUDIO_STRESS_SHARD: "1" }, "trusted")?.scenarios, ["table-tab"]);
+  assert.deepEqual(hostStressPlan({ ...mixed, STUDIO_STRESS_SHARD: "2" }, "trusted")?.scenarios, ["slash-menu"]);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-CORE-076#S12
+test("the Restricted Mode stress window belongs to shard 2 only", () => {
+  assert.equal(hostStressPlan({ STUDIO_STRESS_SHARD: "1" }, "untrusted"), undefined);
+  assert.deepEqual(hostStressPlan({ STUDIO_STRESS_SHARD: "2" }, "untrusted"), { repeat: DEFAULT_STRESS_REPEAT, scenarios: ["untrusted-read-only"] });
+  assert.deepEqual(hostStressPlan({ STUDIO_STRESS_SHARD: "" }, "untrusted"), { repeat: DEFAULT_STRESS_REPEAT, scenarios: ["untrusted-read-only"] });
+  // Shard 1 of a plan that names only the untrusted scenario has nothing to run in either window.
+  const only = { STUDIO_STRESS_SCENARIOS: "untrusted-read-only", STUDIO_STRESS_SHARD: "1" };
+  assert.equal(hostStressPlan(only, "trusted"), undefined);
+  assert.equal(hostStressPlan(only, "untrusted"), undefined);
+  // A one-scenario narrowed plan: shard 1 has it, shard 2 has an empty trusted window.
+  const single = { STUDIO_STRESS_SCENARIOS: "slash-menu" };
+  assert.deepEqual(hostStressPlan({ ...single, STUDIO_STRESS_SHARD: "1" }, "trusted")?.scenarios, ["slash-menu"]);
+  assert.equal(hostStressPlan({ ...single, STUDIO_STRESS_SHARD: "2" }, "trusted"), undefined);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-CORE-076#S12
+test("an invalid STUDIO_STRESS_SHARD fails before any window opens, naming the variable", () => {
+  for (const value of ["0", "3", "one", "1.5", "1,2", "-1"]) {
+    for (const host of ["trusted", "untrusted"] as const) {
+      assert.throws(() => hostStressPlan({ STUDIO_STRESS_SHARD: value }, host), /STUDIO_STRESS_SHARD must be 1 or 2 \(or empty\)/u, `${host} ${value}`);
+    }
+  }
+});
+
+test("each stress shard keeps the default rounds, and its launch deadline is at most the unsharded one", () => {
+  const stress = { STUDIO_REAL_INPUT_SCENARIO: "stress" };
+  const whole = launchDeadlineMs(stress);
+  for (const shard of ["1", "2"]) {
+    assert.ok(launchDeadlineMs({ ...stress, STUDIO_STRESS_SHARD: shard }) <= whole, shard);
+    assert.equal(stressDeadlinePlan({ ...stress, STUDIO_STRESS_SHARD: shard }).repeat, DEFAULT_STRESS_REPEAT);
+  }
+  // A shard's deadline is computed from its own scenarios and is not capped.
+  assert.equal(launchDeadlineMs({ ...stress, STUDIO_STRESS_SHARD: "1" }), stressLaunchDeadlineMs(DEFAULT_STRESS_REPEAT, 11));
+  assert.equal(launchDeadlineMs({ ...stress, STUDIO_STRESS_SHARD: "2" }), stressLaunchDeadlineMs(DEFAULT_STRESS_REPEAT, 10));
+  assert.ok(stressLaunchDeadlineMs(DEFAULT_STRESS_REPEAT, 11) < STRESS_DEADLINE_CEILING_MS);
 });

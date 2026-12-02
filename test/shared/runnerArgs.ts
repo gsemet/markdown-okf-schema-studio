@@ -14,6 +14,8 @@ export type RunnerArgs =
     readonly suites: IntegrationScope;
     /** The `scope` of `integration-manifest.json`. */
     readonly scope: IntegrationScope;
+    /** `--part <1|2>`: one half of the full run, for the CI job of that part; absent for a whole run. */
+    readonly part?: IntegrationPart;
   }
   | {
     /** `--acceptance-only`: the StRS acceptance files and nothing else. */
@@ -21,6 +23,9 @@ export type RunnerArgs =
     /** `--group <id>`: only that group's files; without it, every group's files. */
     readonly group?: GroupId;
   };
+
+/** The two parts of the full integration run: each is one CI job, `just ci-integration <part>`. */
+export type IntegrationPart = "1" | "2";
 
 const FLAGS = {
   reload: "--reload-only",
@@ -50,13 +55,34 @@ function groupArgument(args: readonly string[]): GroupId | undefined {
   return value;
 }
 
-/** Parses the launcher's arguments (`process.argv.slice(2)`); throws on a `--group` it refuses. */
+function partArgument(args: readonly string[]): IntegrationPart | undefined {
+  if (args.some((argument) => argument.startsWith("--part="))) {
+    throw new Error("Write the part as `--part <1|2>`, not `--part=<n>`.");
+  }
+  const at = args.indexOf("--part");
+  if (at === -1) return undefined;
+  if (args.indexOf("--part", at + 1) !== -1) throw new Error("--part is given twice; one run takes one part.");
+  const value = args[at + 1];
+  if (value !== "1" && value !== "2") {
+    throw new Error(`--part needs 1 or 2, got ${value === undefined ? "nothing" : JSON.stringify(value)}.`);
+  }
+  return value;
+}
+
+/** Parses the launcher's arguments (`process.argv.slice(2)`); throws on a `--group` or `--part` it refuses. */
 export function parseRunnerArgs(args: readonly string[]): RunnerArgs {
   const group = groupArgument(args);
+  const part = partArgument(args);
   if (args.includes("--acceptance-only")) {
+    if (part !== undefined) throw new Error("--part is only for the integration suites: it does not go with --acceptance-only.");
     return group === undefined ? { mode: "acceptance" } : { mode: "acceptance", group };
   }
   if (group !== undefined) throw new Error("--group is only for the acceptance files: add --acceptance-only.");
+  if (part !== undefined) {
+    const flag = Object.values(FLAGS).find((scopeFlag) => args.includes(scopeFlag));
+    if (flag !== undefined) throw new Error(`--part runs one part of the full run: it does not go with ${flag}.`);
+    return { mode: "integration", suites: "all", scope: "all", part };
+  }
   const first = (order: readonly (keyof typeof FLAGS)[]): IntegrationScope =>
     order.find((scope) => args.includes(FLAGS[scope])) ?? "all";
   return { mode: "integration", suites: first(SUITES_ORDER), scope: first(SCOPE_ORDER) };

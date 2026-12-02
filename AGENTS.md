@@ -90,11 +90,11 @@ this repository.
 - CI jobs (in parallel in `.github/workflows/ci.yml`, in sequence in `just preflight`):
   `just ci-static` (on Linux and Windows), `just ci-security` (job `security`, which runs
   `just security-scan`), `just ci-visual [PART]` (jobs `visual` and `visual-2`),
-  `just ci-viewer-graph`, `just ci-integration`,
+  `just ci-viewer-graph`, `just ci-integration [PART]` (jobs `integration (1)` and `integration (2)`),
   `just ci-acceptance [GROUP]` (the acceptance tests of the use cases in real VS Code, one CI shard per
   e2e group), then `just ci-report` and `just ci-gallery`. A pull request runs only the simulated jobs
   and `security`;
-  the real VS Code jobs (integration, acceptance, stress with `just ci-stress [REPEAT]`) run on every
+  the real VS Code jobs (integration, acceptance, stress with `just ci-stress [REPEAT] [SHARD]`, jobs `stress (1)` and `stress (2)`) run on every
   push to `main`, and on a branch with `gh workflow run ci.yml --ref <branch> -f heavy=true`
 
 ## Guidelines

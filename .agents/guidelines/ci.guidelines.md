@@ -37,14 +37,14 @@ The CI only runs what a developer can run locally. All logic lives in the task r
     section; write "None" rather than delete one. It is written for a reader outside the team: no
     internal ids in the text (see
     [pull-request.guidelines.md](pull-request.guidelines.md)).
-11. **Every job has a `timeout-minutes`** (about twice its healthy duration: 30 for the VS Code
+11. **Every job has a `timeout-minutes`** (about twice its healthy duration: 30 for each leg of the VS Code
     integration and stress jobs, 5 for each `acceptance` shard, 15 for the others, 10 for the report
     job; the `acceptance` job and step timeouts come from the slowest shard's measured healthy
     duration and are never above 30 and 20). A hung job must fail fast and name
     where it stopped, never run to the platform default of six hours. Never raise a timeout to
     make a slow or flaky run pass: find what waits.
     - **A hang names its step and leaves a dump.** The step that runs the tests has its own
-      `timeout-minutes` below the job's (20 for `integration`, 3 for each `acceptance` shard), so a
+      `timeout-minutes` below the job's (20 for each `integration` part, 3 for each `acceptance` shard), so a
       hang cancels that step and the `if: always()` steps still collect diagnostics
       (`just ci-hang-dump`) and upload the reports. These two jobs are the ones with a third target,
       and it only collects files.
@@ -72,7 +72,10 @@ The CI only runs what a developer can run locally. All logic lives in the task r
     - **Real-window clicks on a just-opened list option hover first.** Use `clickListOption`: hover the option, wait for the page to report the hover, then press, because a press with no preceding hover can be routed to the workbench instead of the webview (run 43608210974). A hover the page does not report within half the budget is redone once from the list's trigger button (a host-only redo driven by the page's report, logged as "hover recovered after re-move"; runs 43609871967 and 43609886530), and a second miss fails with the event counters, focus and window state.
     - **Prove it with the stress mode.** Add the scenario to the stress list
       (`test/shared/stressPlan.ts`) and let the `stress` job (`just ci-stress`, N rounds per window)
-      pass. It is the one CI-only job: it repeats scenarios that preflight runs once, so it adds
+      pass. The job runs in two shards (`stress (1)` and `stress (2)`, `just ci-stress [REPEAT]
+      [SHARD]`) that share the scenarios, never their rounds: every scenario keeps all its rounds in
+      one window. A scenario has different neighbours in a shard than in the whole plan; a failure
+      that comes from that is a flake to fix at its cause, never a reason to change the sharding. It is the one CI-only job: it repeats scenarios that preflight runs once, so it adds
       repetitions, not steps (rule 7). It is advisory: it is not part of the required `checks` job,
       so a red stress run does not block a merge, but it is a flake to fix with the steps above,
       never to ignore.
@@ -85,6 +88,12 @@ The CI only runs what a developer can run locally. All logic lives in the task r
     fails `report`, then `checks`, and `stress` stays advisory except on a version change
     (rule 14). The run's own conclusion stays green with a red advisory `stress`: read the result
     of each job.
+    `integration` and `stress` are each two legs that run side by side: `integration (1)` and
+    `integration (2)` (`just ci-integration [PART]`), `stress (1)` and `stress (2)`
+    (`just ci-stress [REPEAT] [SHARD]`), with fail-fast off, so a red leg does not cancel the other.
+    A red leg makes its job `failure`, so a red integration part fails `report`, then `checks`, and
+    the gates that read `needs.integration.result` or `needs.stress.result` keep their expressions.
+    Read the result of each leg by its name.
     `acceptance` walks the StRS paths of `test/integration/acceptance/`, one shard
     (`acceptance (<group>)`, `just ci-acceptance <group>`) per e2e group that has a file there. A
     new group's first file adds the group to the job's matrix, in the order of
@@ -164,13 +173,19 @@ the failed jobs of the same run; no new commit and no manual tag are needed.
    and the same push event, so `tag-release` tags that commit when everything is green.
 4. Artifacts per attempt: every artifact name of `ci.yml` ends with `-attempt-<n>`
    (`github.run_attempt`), and a job whose artifact is consumed later reports that name in its
-   `artifact` output (`visual`, `visual-2`, `integration`, `report`). Consumers download that
+   `artifact` output (`visual`, `visual-2`, `report`; `integration` and `acceptance` output a pattern,
+   below). Consumers download that
    output, never a fixed name: after "Re-run failed jobs", a download by a fixed name returned the
    attempt-1 artifact. A job that is not re-run keeps its outputs, so `report` merges the attempt-1
    visual stage with the re-run integration stage, and Pages (`reports_artifact`, or
    `scripts/select_e2e_run.py`, which picks the newest attempt of `studio-reports`) uses the newest
    merged reports. The two visual parts are two jobs, each with its own output, and `ci-report`
-   merges their manifests first (`test/visual/merge_parts.py`). The `acceptance` shards upload
+   merges their manifests first (`test/visual/merge_parts.py`). The two integration parts upload
+   `e2e-integration-<part>-attempt-<n>` and the job outputs the pattern `e2e-integration-*-attempt-*`:
+   "Re-run failed jobs" re-runs the failed part only, `report` downloads each artifact into its own
+   folder, and `scripts/merge-integration-parts.mjs` (a step of `just ci-report`, before the review
+   step) keeps the newest attempt of each part, even when that attempt holds no report, and merges
+   the two manifests into one run. The `acceptance` shards upload
    `e2e-acceptance-<group>-attempt-<n>` and the job outputs the pattern that covers them: `report`
    downloads each artifact into its own folder, and `scripts/select-acceptance-attempts.mjs` (a step
    of `just ci-report`) keeps the newest attempt of each group, never an older one when the newest
