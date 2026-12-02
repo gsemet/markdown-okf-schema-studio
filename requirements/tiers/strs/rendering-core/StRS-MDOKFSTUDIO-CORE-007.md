@@ -25,6 +25,7 @@ derived_by:
 - SwRS-MDOKFSTUDIO-CORE-078
 - SwRS-MDOKFSTUDIO-CORE-094
 - SwRS-MDOKFSTUDIO-CORE-097
+- SwRS-MDOKFSTUDIO-CORE-099
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -81,4 +82,5 @@ sequenceDiagram
   - [SwRS-MDOKFSTUDIO-CORE-078](../../swrs/rendering-core/SwRS-MDOKFSTUDIO-CORE-078.md): A version ships only with its reviewed release notes
   - [SwRS-MDOKFSTUDIO-CORE-094](../../swrs/rendering-core/SwRS-MDOKFSTUDIO-CORE-094.md): The release adds the commit of each changelog line
   - [SwRS-MDOKFSTUDIO-CORE-097](../../swrs/rendering-core/SwRS-MDOKFSTUDIO-CORE-097.md): The marker check refuses a marker that names no declared scenario or sits on the wrong bench
+  - [SwRS-MDOKFSTUDIO-CORE-099](../../swrs/rendering-core/SwRS-MDOKFSTUDIO-CORE-099.md): `just check` runs its independent steps at the same time and names each step's result
 <!-- okf:links:end -->

@@ -309,6 +309,21 @@ just preflight
 just package
 ```
 
+`just check` runs its steps at the same time (`scripts/run-steps.sh`): `format` first and alone, since it
+rewrites the justfile, then the type check, `compile`, the layout, marker, settings and requirements
+checks and `just release-tests` together, and `unit`, `contracts` and `security` as soon as `compile`
+has passed. Each step writes its output to `out/reports/check/<step>.log`, so nothing from two steps is
+mixed on the console. The console shows one `check: <step> passed (<s> s)` line per finished step, then a
+summary with the time of each step and the total, then `check: passed`.
+
+To read a failure, look at the line `check: <step> FAILED (<s> s), log: out/reports/check/<step>.log`:
+the whole log of that step follows it, between `check: ---- begin <step> log ----` and `check: ---- end
+<step> log ----`. The other steps still run to their end, so one run lists every failure, and a step that
+needed a failed one (`unit`, `contracts` and `security` after a failed `compile`) is reported `not run
+(compile failed)`. The last line is `check: FAILED (<steps>)` and the exit status is 1. To run one step
+alone, run it as a target: `just unit`. `just release-tests` needs pytest-xdist, which `just dev`
+installs. `Ctrl+C` stops the process tree of every running step.
+
 The full integration and screenshot campaigns require a local VS Code installation and the
 Playwright browser runtime. They can be run with `just integration`, `just visual`, and `just e2e`.
 Generated reports are stored under `out/reports/`; the README-derived Pages tree is stored under

@@ -75,6 +75,9 @@ this repository.
 - Build: `just compile`; format the justfile: `just format`; package a VSIX: `just package`
 - Formatting, TypeScript, import boundaries, file size, unused exports, settings schema, the feature clip
   kit's storyboard tests (`just clip-kit-test`), unit, contract and security checks: `just check`
+  (formats first, then runs its steps in parallel through `scripts/run-steps.sh`: one log per step
+  under `out/reports/check/`, one line per finished step, the whole log of a failed step, a summary
+  and the total time)
 - Merge commits in the branch (base `origin/main` by default; `ci-static` runs it first): `just check-no-merge-commits [BASE]`
 - Settings schema of `package.json` from the settings registry: `just generate-settings`
 - Python Sphinx source-mapping contract: `just sphinx-check`

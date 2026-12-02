@@ -123,7 +123,9 @@ manifests, the summary of the security scan, the visual checks (their two parts 
 layout), the unpacking of the built VSIX and other repository checks (guideline isolation, main
 paths, merge commits, changelog).
 
-- Command: `just release-tests`. `just check` runs it.
+- Command: `just release-tests`. It runs pytest with pytest-xdist (`-n auto`), so the test files run
+  at the same time, and it refuses with a message when pytest-xdist is missing (`just dev` installs
+  it). `just check` runs it.
 - CI job: `static` and `static-windows`, through `just ci-static`, on every pull request.
 - Marker: `@tests_req <SwRS-ID>#S<n>`; a CORE-007 path may take `@accepts_req <StRS-ID>#S<n>`.
 
