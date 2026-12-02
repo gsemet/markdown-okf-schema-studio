@@ -29,7 +29,9 @@ implemented_in_files:
 - src/page/modules/diagramRuntime.ts
 tested_in_files:
 - test/core/render/diagramFigures.test.ts
+- test/core/render/drawioForms.test.ts
 - test/core/render/excalidrawForms.test.ts
+- test/page/drawioPage.test.ts
 - test/page/excalidrawPage.test.ts
 - test/page/modules/diagramRuntime.test.ts
 default_owner_email: gaetan@xeberon.net
@@ -47,6 +49,7 @@ When a diagram directive, a figure or an image directive carries the options alt
 | --- | --- |
 | every kind | `:alt:` (the picture's alternative text, `data-diagram-alt`), `:width:` (`data-okf-width` on the diagram element), `:align:` (left, center or right: class `align-<value>`), `:caption:` (a numbered caption), `:label:` with alias `:name:` (an identifier `{ref}` and `{numref}` resolve) |
 | Excalidraw | no option of its own |
+| draw.io | `:page:` (the page of the file to draw, by name or by number; see SwRS-MDOKFSTUDIO-DIAG-141), kept as written on the diagram element (`data-diagram-options`); only on the `{drawio}` directive |
 
 ### Scenario S2 (boundary): Options the directive cannot use
 
@@ -55,6 +58,9 @@ When a diagram directive, a figure or an image directive carries the options alt
 | an unknown name | warning "The {name} directive has no :option: option; it is ignored." |
 | `:align:` other than left, center or right | warning, ignored |
 | `:label:` and `:name:` together | `:label:` wins, with a warning |
+| `:page:` on a `{figure}` or an `{image}` of a draw.io file | not an option of those directives: the first page is drawn |
+| an unknown option of `{drawio}` | the warning of the first row |
+| an option of a kind that has no list of values (`:page:`) written with no value | warning `does not allow "" for :page:`, ignored; the parser reads a bare option as `true`, so `:page: true` is the same case (a page named `true` is picked by its number) |
 
 ### Scenario S3 (nominal): A floating figure takes the width
 
@@ -68,7 +74,7 @@ When a diagram directive, a figure or an image directive carries the options alt
 
 ### Verification notes
 
-- Method: test/core/render/excalidrawForms.test.ts, test/core/render/diagramFigures.test.ts (options), test/page/excalidrawPage.test.ts (a floated figure takes its width), test/page/modules/diagramRuntime.test.ts (the width of a floating figure, the cache key follows the options)
+- Method: test/core/render/excalidrawForms.test.ts, test/core/render/drawioForms.test.ts (the draw.io rows: the options as written, `:page:` kept, none on a figure or an image), test/core/render/diagramFigures.test.ts (options), test/page/excalidrawPage.test.ts (a floated figure takes its width), test/page/modules/diagramRuntime.test.ts (the width of a floating figure, the cache key follows the options)
 - Criteria: each option reaches the markup of the table; the drawn element is as wide as the floating figure's content.
 
 <!-- okf:links:start -->

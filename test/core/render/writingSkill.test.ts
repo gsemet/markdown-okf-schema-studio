@@ -36,7 +36,7 @@ function examplesOf(file: string): string[] {
 /** Relative files an example names (figure, uml, image): created as stubs so only the syntax is judged. */
 function referencedFiles(example: string): string[] {
   const names = [
-    ...[...example.matchAll(/^`{3,}\{(?:figure|uml|plantuml|image|excalidraw)\}\s+(\S+)/gmu)].map((match) => match[1]!),
+    ...[...example.matchAll(/^`{3,}\{(?:figure|uml|plantuml|image|excalidraw|drawio)\}\s+(\S+)/gmu)].map((match) => match[1]!),
     ...[...example.matchAll(/!\[[^\]]*\]\(([^)\s]+)\)/gu)].map((match) => match[1]!),
   ];
   return names.filter((name) => !/^[a-z][a-z0-9+.-]*:/iu.test(name) && !path.isAbsolute(name));
@@ -46,6 +46,7 @@ function stubContent(name: string): string {
   if (name.endsWith(".svg")) {
     return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10"/></svg>';
   }
+  if (name.endsWith(".drawio")) return '<mxfile><diagram name="Review" id="r"><mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/></root></mxGraphModel></diagram></mxfile>';
   if (name.endsWith(".excalidraw")) return '{"type":"excalidraw","version":2,"elements":[]}';
   return name.endsWith(".puml") ?"@startuml\nA -> B\n@enduml\n" : "stub";
 }
@@ -95,6 +96,8 @@ const FAMILIES: Array<{ name: string; source: RegExp; html: RegExp }> = [
   { name: "PlantUML", source: /^```plantuml$/mu, html: /class="myst-plantuml-figure/u },
   { name: "Excalidraw", source: /^```excalidraw$/mu, html: /class="myst-diagram-figure myst-excalidraw-figure[^>]*>(?:(?!<\/figure>)[\s\S])*"type": "rectangle"/u },
   { name: "Excalidraw directive with options", source: /^`{3,}\{excalidraw\} diagrams\/flow\.excalidraw/mu, html: /myst-excalidraw-figure align-center[^>]*>[\s\S]*<figcaption[^>]*>(?:(?!<\/figcaption>)[\s\S])*The review flow/u },
+  { name: "draw.io", source: /^```drawio$/mu, html: /class="myst-diagram-figure myst-drawio-figure[^>]*>(?:(?!<\/figure>)[\s\S])*id="box"/u },
+  { name: "draw.io directive with options", source: /^`{3,}\{drawio\} diagrams\/flow\.drawio/mu, html: /myst-drawio-figure align-center[^>]*>[\s\S]*data-diagram-options="[^"]*Review[\s\S]*<figcaption[^>]*>(?:(?!<\/figcaption>)[\s\S])*The review flow/u },
   { name: "SVG fence", source: /^```svg$/mu, html: /<figure class="myst-svg-figure"[^>]*><svg[^>]*viewBox="0 0 160 60"/u },
   { name: "raw SVG block", source: /^<svg viewBox/mu, html: /<figure class="myst-svg-figure"[^>]*><svg[^>]*role="img"[^>]*>(?:(?!<\/figure>)[\s\S])*var\(--red\)/u },
   { name: "Vega-Lite", source: /^```vega-lite$/mu, html: /class="myst-vega-figure/u },

@@ -76,6 +76,18 @@ const SHIPPED_DIAGRAM_KINDS: readonly DiagramKindDescriptor[] = [
     script: { bundle: "excalidrawPreview.js", attribute: "data-sphinx-preview-excalidraw", type: "classic" },
     ownPageModule: false,
   },
+  {
+    id: "drawio",
+    label: "draw.io",
+    fences: ["drawio"],
+    directives: ["drawio"],
+    extensions: [".drawio"],
+    plainImageSuffixes: [".drawio.svg", ".drawio.png"],
+    sourceLanguage: "xml",
+    options: [{ name: "page" }],
+    script: { bundle: "drawioPreview.js", attribute: "data-sphinx-preview-drawio", type: "classic" },
+    ownPageModule: false,
+  },
 ];
 
 /**

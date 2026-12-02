@@ -1,0 +1,70 @@
+Third-party software in drawioPreview.js
+========================================
+
+drawioPreview.js draws draw.io diagrams as SVG pictures. It contains, byte for
+byte and unedited, two files of the draw.io project (vendor/drawio/ in the
+source repository, checked by sha256 against vendor/drawio/SOURCE.json at every
+build): the static viewer (viewer-static.min.js) and the stencil sets
+(stencils.min.js). The viewer bundles several libraries. The licences that
+apply follow. The first text below is the LICENSE file of draw.io itself.
+
+- draw.io (jgraph/drawio) and its mxGraph code: Apache License 2.0, the text
+  that follows these notes (https://github.com/jgraph/drawio/blob/dev/LICENSE)
+- DOMPurify 3.5.0 (Cure53 and other contributors): Apache License 2.0 or
+  Mozilla Public License 2.0, at your option (the header of the file says
+  "Released under the Apache license 2.0 and Mozilla Public License 2.0");
+  this bundle uses it under the Apache License 2.0, the text that follows
+  https://github.com/cure53/DOMPurify/blob/3.5.0/LICENSE
+- pako 2.2.0 (Vitaly Puzrin, Andrei Tuputcyn, and the zlib authors Jean-loup
+  Gailly and Mark Adler): MIT AND Zlib (the header of the file says
+  "@license (MIT AND Zlib)")
+  https://github.com/nodeca/pako/blob/2.2.0/LICENSE
+- spin.js 2.0.0 (Felix Gnass): MIT, http://fgnass.github.io/spin.js/
+- regenerator-runtime (Facebook, Inc.): MIT (the header of the file points to
+  https://github.com/babel/babel/blob/main/packages/babel-helpers/LICENSE)
+- rough.js (Preet Shihn): MIT, https://github.com/rough-stuff/rough/blob/master/LICENSE
+  (the file carries no header; the library is recognised by its `rough` global)
+
+stencils.min.js holds only the stencil data of draw.io (Apache License 2.0, as
+the rest of draw.io) and no third-party code.
+
+The MIT License
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+the software of each MIT-licensed library above and its associated
+documentation files (the "Software"), to deal in the Software without
+restriction, including without limitation the rights to use, copy, modify,
+merge, publish, distribute, sublicense, and/or sell copies of the Software,
+and to permit persons to whom the Software is furnished to do so, subject to
+the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE.
+
+The zlib License (the Zlib part of pako)
+
+This software is provided 'as-is', without any express or implied warranty. In
+no event will the authors be held liable for any damages arising from the use
+of this software.
+
+Permission is granted to anyone to use this software for any purpose,
+including commercial applications, and to alter it and redistribute it freely,
+subject to the following restrictions:
+
+1. The origin of this software must not be misrepresented; you must not claim
+   that you wrote the original software. If you use this software in a
+   product, an acknowledgment in the product documentation would be
+   appreciated but is not required.
+2. Altered source versions must be plainly marked as such, and must not be
+   misrepresented as being the original software.
+3. This notice may not be removed or altered from any source distribution.
+
+==== draw.io (Apache License 2.0), vendor/drawio/LICENSE ====
+

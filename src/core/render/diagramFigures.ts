@@ -198,6 +198,9 @@ function figureNode(
   return figure;
 }
 
+/** What the parser makes of an option written with no value (`:page:`) once the directive is folded back to text. */
+const BARE_OPTION_VALUE = "true";
+
 interface DirectiveOptions {
   readonly alt?: string;
   readonly width?: string;
@@ -223,8 +226,13 @@ function readOptions(
     if (SHARED_OPTIONS.has(name)) continue;
     const option = kind.options.find((candidate) => candidate.name === name);
     if (!option) warn(conversion, `${directive} has no :${name}: option; it is ignored.`, node);
-    else if (option.values ? option.values.includes(value) : value !== "") kindOptions.set(name, value);
-    else refuse(name, value);
+    else {
+      // The parser reads an option written without a value as `true`: for an option that has no
+      // `values`, that is no value (a page named `true` is picked by its number).
+      const given = !option.values && value === BARE_OPTION_VALUE ? "" : value;
+      if (option.values ? option.values.includes(given) : given !== "") kindOptions.set(name, given);
+      else refuse(name, given);
+    }
   }
   let align = written.get("align");
   if (align !== undefined && !ALIGNMENTS.has(align)) {
@@ -358,7 +366,7 @@ function asSentenceLink(
 ): MystNode {
   warn(
     conversion,
-    `An ${kind.label} image link is drawn only when it is alone in its paragraph.`,
+    `${/^[aeiou]/iu.test(kind.label) ? "An" : "A"} ${kind.label} image link is drawn only when it is alone in its paragraph.`,
     image.position ? image : place.owner,
   );
   const text: MystNode = { type: "text", value: image.alt || image.url, position: image.position };
@@ -432,6 +440,7 @@ function convertFigure(conversion: DiagramConversion, figure: MystNode, place: P
 }
 
 // @implements_req SwRS-MDOKFSTUDIO-DIAG-130
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-138
 /** The nodes `node`, a child of `parent`, becomes. */
 function convertNode(conversion: DiagramConversion, node: MystNode, parent: MystNode, outer: Place): MystNode[] {
   const place: Place = {

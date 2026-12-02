@@ -91,6 +91,31 @@ package that pulls the parser asks for the forced line itself. Check that the pa
 patched release, and remove the matching patch of `scripts/myst-patches.mjs` when Markdown-It 14
 support arrives in the MyST packages.
 
+## Vendored code
+
+`vendor/` holds third-party files committed unedited, because the project cannot build them from
+a package. Today it holds the draw.io viewer (`vendor/drawio/`): `viewer-static.min.js` and
+`stencils.min.js` from a release of jgraph/drawio, and its Apache 2.0 `LICENSE`.
+
+- `vendor/drawio/SOURCE.json` records the repository, the release tag, the commit, and the size
+  and sha256 of every file. `scripts/drawio-bundle.mjs` checks each file against it before every
+  build and fails when one differs: a vendored file is never edited, by hand or by a formatter
+  (`.gitattributes` marks `vendor/**` as `-text -diff linguist-vendored`, so no line ending is
+  rewritten).
+- esbuild never processes the two viewer files: `out/bundle/drawioPreview.js` is the project's
+  prologue, the two files verbatim, then the drawer (`src/page/modules/drawioPreview.ts`), so the
+  viewer's top-level declarations stay globals. The drawer's levers (a detached head, no request,
+  no `eval` of the file, math off) are what keep the page's Content Security Policy intact; the
+  tests in `test/page/drawioCsp.test.ts` fail on any violation.
+- To update, run `just update-drawio TAG` (online, a release tag such as `v32.7.10`): it downloads
+  the three files of that tag and rewrites `SOURCE.json`. Then compare the libraries the new
+  viewer carries with `scripts/drawio-notices.txt` (DOMPurify, pako, spin.js, regenerator-runtime,
+  rough.js and the draw.io licence), which is shipped as `out/bundle/drawio/LICENSE`, and run
+  `just check`.
+- The extension package leaves `vendor/` out (`.vscodeignore`); the bundle carries what it needs.
+  A tool that scans the source tree for its own findings reads `vendor/` too: give it an
+  exclusion with the reason "unedited third-party files checked by sha256", and never a fix.
+
 ## Cleanup
 
 `just clean` removes compiled output, reports, the generated Pages site, VSIX packages,

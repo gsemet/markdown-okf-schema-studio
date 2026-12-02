@@ -43,6 +43,7 @@ from capture_support import (
   VISUAL_SCREENSHOT_DIR,
   count_admonitions,
   count_chart_blocks,
+  count_drawio_blocks,
   count_excalidraw_blocks,
   count_context_tags,
   count_figures,
@@ -221,6 +222,15 @@ def run_scenario(page: Page, scenario: dict, failures: list[Failure], result: di
       "expected => { const drawings = [...document.querySelectorAll('.myst-excalidraw-diagram')]; "
       "return drawings.length === expected && drawings.every(drawing => drawing.dataset.renderState === 'rendered' || drawing.dataset.renderState === 'error'); }",
       arg=expected_excalidraw,
+      timeout=60000,
+    )
+  expected_drawio = count_drawio_blocks(scenario["fixture"])
+  if expected_drawio:
+    # The draw.io drawer draws in the page after load; wait until every diagram is in a settled state.
+    page.wait_for_function(
+      "expected => { const drawings = [...document.querySelectorAll('.myst-drawio-diagram')]; "
+      "return drawings.length === expected && drawings.every(drawing => drawing.dataset.renderState === 'rendered' || drawing.dataset.renderState === 'error'); }",
+      arg=expected_drawio,
       timeout=60000,
     )
   expected_charts = count_chart_blocks(scenario["fixture"])

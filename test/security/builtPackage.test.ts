@@ -26,9 +26,11 @@ const LOADED_BUNDLES = [
   "vegaPreview.js",
   "plantumlPreview.js",
   "excalidrawPreview.js",
+  "drawioPreview.js",
   "katex/katex.min.css",
   "plantuml/LICENSE",
   "excalidraw/LICENSE",
+  "drawio/LICENSE",
 ];
 
 /** Files a build or a test run leaves under `out/`, which no package may hold. */
@@ -120,6 +122,7 @@ function buildBundles(directory: string): void {
 // @tests_req SwRS-MDOKFSTUDIO-TRUST-092#S1
 // @tests_req SwRS-MDOKFSTUDIO-TRUST-092#S2
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-131#S3
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-139#S2
 test("the bundle step writes the files the preview loads and the package keeps them", async () => {
   assertPinnedInstall();
   assertExactEngine();
@@ -147,6 +150,18 @@ test("the bundle step writes the files the preview loads and the package keeps t
     const drawer = fs.readFileSync(path.join(directory, "out", "bundle", "excalidrawPreview.js"), "utf8");
     assert.ok(drawer.length < 3 * 1024 * 1024, `the Excalidraw drawer is ${drawer.length} bytes, over the 3 MiB stop limit`);
     assert.doesNotMatch(drawer, /^import |^export \{/mu, "the drawer is a classic script, not a module");
+
+    const drawioLicence = fs.readFileSync(path.join(directory, "out", "bundle", "drawio", "LICENSE"), "utf8");
+    for (const notice of ["draw.io", "DOMPurify", "pako", "spin.js", "regenerator-runtime", "rough.js", "Apache License", "The MIT License", "The zlib License"]) {
+      assert.ok(drawioLicence.includes(notice), `the draw.io licence file does not name ${notice}`);
+    }
+    assert.ok(drawioLicence.endsWith(readText("vendor", "drawio", "LICENSE")), "the draw.io licence file ends with the LICENSE of the vendored files");
+    const drawio = fs.readFileSync(path.join(directory, "out", "bundle", "drawioPreview.js"));
+    assert.ok(drawio.length < 10 * 1024 * 1024, `the draw.io drawer is ${drawio.length} bytes, over the 10 MiB stop limit`);
+    for (const name of ["viewer-static.min.js", "stencils.min.js"]) {
+      assert.ok(drawio.includes(fs.readFileSync(path.join(repositoryRoot, "vendor", "drawio", name))), `the draw.io drawer does not hold vendor/drawio/${name} verbatim`);
+    }
+    assert.match(drawio.toString("utf8", 0, 40), /^\(\(\) ?=> ?\{"use strict";/u, "the draw.io drawer starts with its prologue, a classic script, not a module");
 
     for (const leftover of LEFTOVERS) {
       fs.mkdirSync(path.dirname(path.join(directory, leftover)), { recursive: true });

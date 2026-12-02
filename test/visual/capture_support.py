@@ -62,6 +62,9 @@ FIGURE_DIRECTIVE = re.compile(r"^(?:`{3,}|:{3,})\{figure\}\s+\S+", re.MULTILINE)
 MERMAID_BLOCK = re.compile(r"^`{3,}(?:\{)?mermaid(?:\})?(?:\s|$)", re.MULTILINE)
 CHART_BLOCK = re.compile(r"^`{3,}(?:\{)?vega(?:-lite)?(?:\})?(?:\s|$)", re.MULTILINE)
 EXCALIDRAW_BLOCK = re.compile(r"^`{3,}(?:\{)?excalidraw(?:\})?(?:\s|$)", re.MULTILINE)
+DRAWIO_BLOCK = re.compile(r"^`{3,}(?:\{)?drawio(?:\})?(?:\s|$)", re.MULTILINE)
+# `![alt](file.drawio)` alone in its paragraph is a draw.io diagram too.
+DRAWIO_IMAGE = re.compile(r"^!\[[^\]]*\]\([^)\s]+\.drawio\)[ \t]*$", re.MULTILINE)
 # `{uml} path.puml` (sphinxcontrib-plantuml) is a PlantUML diagram too.
 PLANTUML_BLOCK = re.compile(r"^`{3,}(?:\{)?plantuml(?:\})?(?:\s|$)|^`{3,}\{uml\}(?:\s|$)", re.MULTILINE)
 CONTEXT_TAG_OPEN = re.compile(
@@ -103,6 +106,12 @@ def count_excalidraw_blocks(fixture: str) -> int:
     """Count Excalidraw fences and directives so a drawing that is not drawn fails loudly."""
     source = (FIXTURE_DIR / f"{fixture}.md").read_text(encoding="utf-8")
     return len(EXCALIDRAW_BLOCK.findall(source))
+
+
+def count_drawio_blocks(fixture: str) -> int:
+    """Count draw.io fences, directives and image links so a diagram that is not drawn fails loudly."""
+    source = (FIXTURE_DIR / f"{fixture}.md").read_text(encoding="utf-8")
+    return len(DRAWIO_BLOCK.findall(source)) + len(DRAWIO_IMAGE.findall(source))
 
 
 def count_plantuml_blocks(fixture: str) -> int:

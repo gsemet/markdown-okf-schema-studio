@@ -4,6 +4,7 @@ import { createRequire } from "node:module";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { buildDrawioBundle, readDrawioVendor } from "./scripts/drawio-bundle.mjs";
 import { mystPatchPlugin } from "./scripts/myst-patches.mjs";
 import { excalidrawBundleOptions, extensionBundleOptions, lazyModuleOptions, mermaidBundleOptions, pageBundleOptions } from "./scripts/page-bundle.mjs";
 
@@ -74,6 +75,13 @@ await build({
 // scripts/excalidraw-bundle.mjs remove the locales, Mermaid, and the worker and WebAssembly font subsetting.
 await build(excalidrawBundleOptions());
 
+// The draw.io drawer is a classic script too, loaded only on a page with a draw.io figure: the
+// prologue, the two vendored viewer files (verbatim, checked by sha256) and the drawer, joined by
+// scripts/drawio-bundle.mjs. Like the other bundles it reads src/ and writes out/ in the working
+// directory; the vendored files come from the folder of this script, wherever it is run from.
+mkdirSync("out/bundle/drawio", { recursive: true });
+writeFileSync("out/bundle/drawioPreview.js", await buildDrawioBundle());
+
 const require = createRequire(import.meta.url);
 
 // The page stylesheet and the build-time values of the page come from TypeScript modules that run
@@ -117,3 +125,9 @@ const reactLicenses = ["react", "react-dom"].map((name) => {
   return `==== ${name} ====\n\n${readFileSync(licenseFile, "utf8")}`;
 });
 writeFileSync("out/bundle/excalidraw/LICENSE", [readFileSync(fileURLToPath(new URL("./scripts/excalidraw-licenses.txt", import.meta.url)), "utf8"), ...reactLicenses].join("\n"), "utf8");
+// The licences of the draw.io bundle: the notices of the libraries in the viewer
+// (scripts/drawio-notices.txt), then draw.io's own LICENSE from vendor/drawio/.
+writeFileSync("out/bundle/drawio/LICENSE", [
+  readFileSync(fileURLToPath(new URL("./scripts/drawio-notices.txt", import.meta.url)), "utf8"),
+  readDrawioVendor().files["LICENSE"].toString("utf8"),
+].join(""), "utf8");
