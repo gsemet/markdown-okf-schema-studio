@@ -265,7 +265,7 @@ release-tests:
         echo "release-tests: pytest-xdist is not installed; run \`just dev\`" >&2
         exit 1
     fi
-    uv run --no-sync --group docs --group release --group requirements pytest -n auto test/build/test_release.py test/build/test_select_e2e_run.py test/build/test_guideline_isolation.py test/build/test_workflows.py test/build/test_ci_parts.py test/build/test_plugin_manifests.py test/build/test_security_scan_summary.py test/build/test_table_bar_flow.py test/build/test_check_main_paths.py test/build/test_no_merge_commits.py test/build/test_changelog_refs.py test/build/test_unpack_vsix.py test/build/test_visual_parts.py test/build/test_check_runner.py test/build/test_visual_scope.py
+    uv run --no-sync --group docs --group release --group requirements pytest -n auto test/build/test_release.py test/build/test_select_e2e_run.py test/build/test_guideline_isolation.py test/build/test_workflows.py test/build/test_ci_parts.py test/build/test_plugin_manifests.py test/build/test_security_scan_summary.py test/build/test_table_bar_flow.py test/build/test_check_main_paths.py test/build/test_no_merge_commits.py test/build/test_changelog_refs.py test/build/test_unpack_vsix.py test/build/test_visual_parts.py test/build/test_check_runner.py test/build/test_visual_scope.py test/build/test_package_secret_scan.py
 
 # Check that the current version has valid release notes under docs/releases-notes/.
 release-notes-check:

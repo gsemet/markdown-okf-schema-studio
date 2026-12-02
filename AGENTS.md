@@ -72,7 +72,7 @@ this repository.
 
 ## Main targets
 
-- Build: `just compile`; format the justfile: `just format`; package a VSIX: `just package`
+- Build: `just compile`; format the justfile: `just format`; package a VSIX, which is also scanned for leaked credentials: `just package`
 - Formatting, TypeScript, import boundaries, file size, unused exports, settings schema, the feature clip
   kit's storyboard tests (`just clip-kit-test`), unit, contract and security checks: `just check`
   (formats first, then runs its steps in parallel through `scripts/run-steps.sh`: one log per step

@@ -5,7 +5,7 @@
  * is written.
  */
 import * as assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -116,6 +116,22 @@ function buildBundles(directory: string): void {
   fs.unlinkSync(sources);
 }
 
+/**
+ * The files the package ships, as the scanner reads them: the repository's shipped files outside
+ * `out/` (the packaging tool's own listing of the checkout), and the bundle files built in `directory`.
+ * Each line of the result is `<name in the VSIX><TAB><path on disk>`.
+ */
+async function shippedFilesList(directory: string, packaged: readonly string[]): Promise<string> {
+  const repository = (await listFiles({ cwd: repositoryRoot, packageManager: PackageManager.None }))
+    .map((file) => file.replace(/\\/gu, "/"))
+    .filter((file) => !file.startsWith("out/"));
+  const built = packaged.filter((file) => file.startsWith("out/"));
+  return [
+    ...repository.map((file) => `extension/${file}\t${path.join(repositoryRoot, file)}`),
+    ...built.map((file) => `extension/${file}\t${path.join(directory, file)}`),
+  ].join("\n") + "\n";
+}
+
 // The checkout runs the pinned Node.js on the locked dependencies, the bundle step writes every file
 // the preview loads, with the engine's licence, and the packaging tool keeps all of out/bundle but its
 // source maps.
@@ -149,6 +165,8 @@ test("the bundle step writes the files the preview loads and the package keeps t
     }
     const drawer = fs.readFileSync(path.join(directory, "out", "bundle", "excalidrawPreview.js"), "utf8");
     assert.ok(drawer.length < 3 * 1024 * 1024, `the Excalidraw drawer is ${drawer.length} bytes, over the 3 MiB stop limit`);
+    assert.doesNotMatch(drawer, /VITE_APP_FIREBASE_CONFIG/u, "the drawer holds no Firebase web configuration of excalidraw.com");
+    assert.doesNotMatch(drawer, /AIza[\w-]{35}/u, "the drawer holds no Google API key");
     assert.doesNotMatch(drawer, /^import |^export \{/mu, "the drawer is a classic script, not a module");
 
     const drawioLicence = fs.readFileSync(path.join(directory, "out", "bundle", "drawio", "LICENSE"), "utf8");
@@ -175,6 +193,19 @@ test("the bundle step writes the files the preview loads and the package keeps t
     assert.deepEqual(packaged.filter((file) => file.startsWith("out/")).sort(), built,
       "the package must keep all of out/bundle but its source maps, and nothing else of out/");
     assert.deepEqual(packaged.filter((file) => file.endsWith(".map")), [], "the package holds source maps");
+
+    // The files the package ships, built from this head, hold no secret: the scan the package step
+    // runs on the written VSIX (scripts/package_secret_scan.py), run here before a release is tagged.
+    // @tests_req SwRS-MDOKFSTUDIO-TRUST-093#S4
+    const list = path.join(directory, "shipped-files.txt");
+    fs.writeFileSync(list, await shippedFilesList(directory, packaged), "utf8");
+    const scan = spawnSync("uv", ["run", "--no-sync", "python", "scripts/package_secret_scan.py", "--files", list], {
+      cwd: repositoryRoot,
+      encoding: "utf8",
+    });
+    assert.equal(scan.error, undefined, `uv did not start: ${String(scan.error)}`);
+    assert.equal(scan.status, 0, `the secret scan of the shipped files failed (exit ${scan.status}):\n${scan.stdout}${scan.stderr}`);
+    assert.match(scan.stdout, /^package secret scan: no finding in \d+ files \(\d+ rules\)$/mu, scan.stdout);
   } finally {
     fs.rmSync(directory, { recursive: true, force: true });
   }

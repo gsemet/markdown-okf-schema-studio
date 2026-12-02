@@ -3,3 +3,5 @@
 # vendor/ and *.min.js. Each pattern added here needs a comment line saying why.
 # vendor/drawio/: unedited third-party files checked by sha256 (scripts/drawio-bundle.mjs against vendor/drawio/SOURCE.json, run by test/build/drawioBundle.test.ts in `just check`).
 vendor/drawio/
+# vendor/gitleaks/: the unedited gitleaks rules file (config/gitleaks.toml, MIT), checked by sha256 by scripts/package_secret_scan.py against vendor/gitleaks/SOURCE.json and by test/build/test_package_secret_scan.py in `just check`.
+vendor/gitleaks/

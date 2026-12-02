@@ -24,6 +24,7 @@ derived_by:
 - SwRS-MDOKFSTUDIO-CORE-090
 - SwRS-MDOKFSTUDIO-TRUST-075
 - SwRS-MDOKFSTUDIO-TRUST-092
+- SwRS-MDOKFSTUDIO-TRUST-093
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -74,4 +75,5 @@ flowchart LR
   - [SwRS-MDOKFSTUDIO-CORE-090](../../swrs/rendering-core/SwRS-MDOKFSTUDIO-CORE-090.md): The requirements lint parses every use case diagram
   - [SwRS-MDOKFSTUDIO-TRUST-075](../../swrs/trust-security/SwRS-MDOKFSTUDIO-TRUST-075.md): The extension is built from pinned, official dependencies
   - [SwRS-MDOKFSTUDIO-TRUST-092](../../swrs/trust-security/SwRS-MDOKFSTUDIO-TRUST-092.md): The package keeps the built-in engine bundle in the VSIX
+  - [SwRS-MDOKFSTUDIO-TRUST-093](../../swrs/trust-security/SwRS-MDOKFSTUDIO-TRUST-093.md): The package step refuses a VSIX that holds a secret
 <!-- okf:links:end -->
