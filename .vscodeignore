@@ -16,6 +16,7 @@ test/**
 tests/**
 sphinx/tests/**
 scripts/**
+vendor/**
 .artifacts/**
 prototypes/**
 spec.md

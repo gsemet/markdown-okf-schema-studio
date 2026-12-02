@@ -136,6 +136,10 @@ update:
 update-guidelines:
     guidelines update
 
+# Replace the vendored draw.io viewer (vendor/drawio/) with a release tag of jgraph/drawio (online), e.g. `just update-drawio v32.7.10`; see "Vendored code" in CONTRIBUTING.md.
+update-drawio TAG:
+    fnm exec -- node scripts/update-drawio-viewer.mjs {{ TAG }}
+
 # Set up the development environment (compatibility entry point).
 install: dev
 

@@ -1,0 +1,22 @@
+{
+  "repository": "jgraph/drawio",
+  "tag": "v32.7.10",
+  "commit": "7afea0175e310a1d0ac2dad8ccc3b4ada0b01b38",
+  "files": {
+    "viewer-static.min.js": {
+      "path": "src/main/webapp/js/viewer-static.min.js",
+      "bytes": 5320668,
+      "sha256": "b17e28a0ba1c598698123eadd2cfeecfd961c1f2678a6ade6f5ddff5f055d5f9"
+    },
+    "stencils.min.js": {
+      "path": "src/main/webapp/js/stencils.min.js",
+      "bytes": 3914246,
+      "sha256": "c9beaba2221993dcb398802078b7d44222edaa2cfa09b9b1541aa2c846ee948c"
+    },
+    "LICENSE": {
+      "path": "LICENSE",
+      "bytes": 11356,
+      "sha256": "43070e2d4e532684de521b885f385d0841030efa2b1a20bafb76133a5e1379c1"
+    }
+  }
+}
