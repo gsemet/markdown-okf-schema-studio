@@ -23,6 +23,8 @@ test("an invalid chart shown several times has exactly one error with one detail
   assert.equal(chart.querySelectorAll("details").length, 1);
   // Tightened for CR-502: the exact message, which does not point to the Chart source section.
   assert.equal(chart.querySelector("p")!.textContent, "Unable to render the chart.");
+  assert.match(chart.querySelector(".myst-vega-error")!.getAttribute("class") ?? "", /\bmyst-diagram-error\b/u, "the shared error box");
+  assert.equal(chart.querySelector("details")!.hasAttribute("open"), false, "the reason starts closed, as every diagram error does");
   assert.match(chart.querySelector("details")!.textContent, /Data file not found/u);
   assert.doesNotMatch(chart.querySelector("details")!.textContent, /Unknown mark/u);
 });
@@ -66,4 +68,12 @@ test("the preview sheet hides the three source panels and shows them for a faile
     assert.match(PREVIEW_THEME_CSS, new RegExp(`^#sphinx-myst-preview-content details\\.myst-${kind}-source\\s*\\{[^}]*display: none;`, "mu"), `${kind}: hidden otherwise`);
   }
   assert.doesNotMatch(exportSheet(0, "light"), /myst-(?:mermaid|plantuml|vega)-source/u);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-136#S1
+test("the source panel of a file diagram shows too: the rule covers the diagram inside its link and the diagram beside its panel", () => {
+  const states = '[data-render-state="error"], [data-render-state="unavailable"]';
+  assert.ok(PREVIEW_THEME_CSS.includes(`#sphinx-myst-preview-content .myst-diagram:is(${states}) ~ details.myst-diagram-source`));
+  assert.ok(PREVIEW_THEME_CSS.includes(`#sphinx-myst-preview-content a.myst-diagram-file:has(> .myst-diagram:is(${states})) ~ details.myst-diagram-source`));
+  assert.match(PREVIEW_THEME_CSS, /#sphinx-myst-preview-content \.myst-diagram-error\s*\{[^}]*color: var\(--studio-errorForeground, #f14c4c\)/u, "the shared error box has the theme error colour");
 });

@@ -43,6 +43,7 @@ import { TOOLBAR_FLOAT_SCENARIOS } from "./toolbarFloatScenarios";
 import { EXPORT_EDITED_CELL_SCENARIOS, EXPORT_HTML_SCENARIOS } from "./exportHtmlScenarios";
 import { READ_ONLY_IMAGES_SCENARIOS } from "./readOnlyImagesScenarios";
 import { DRAWIO_SCENARIOS } from "./drawioScenarios";
+import { DIAGRAM_FILE_ERROR_SCENARIOS, DIAGRAM_FILE_SCENARIOS } from "./diagramFileScenarios";
 import { EXCALIDRAW_SCENARIOS } from "./excalidrawScenarios";
 import { SVG_PICTURE_SCENARIOS } from "./svgPictureScenarios";
 import { CHART_THEME_SCENARIOS } from "./chartThemeScenarios";
@@ -495,6 +496,8 @@ export const SCENARIO_DEFINITIONS_1: ScenarioDefinition[] = [
   ...EXCALIDRAW_SCENARIOS,
   ...CHART_THEME_SCENARIOS,
   ...DRAWIO_SCENARIOS,
+  ...DIAGRAM_FILE_SCENARIOS,
+  ...DIAGRAM_FILE_ERROR_SCENARIOS,
   ...FRONTMATTER_VALUE_SCENARIOS,
   ...WIDTH_SCROLL_SCENARIOS,
   ...BREAKOUT_HANDLE_SCENARIOS,

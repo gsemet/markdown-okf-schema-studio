@@ -12,6 +12,7 @@ import { chartThemeFrom } from "./chartTheme";
 import { showChartError } from "./chartError";
 import { chartTooltip, hideChartTooltip } from "./chartTooltip";
 import { createChartViewCache, type ChartViewEntry } from "./chartViewCache";
+import { sizeDrawnDiagram } from "./figureSizes";
 import { diagramKey } from "./mermaidCache";
 import { mountChart } from "./vegaView";
 
@@ -62,10 +63,19 @@ function releaseShown(chart: HTMLElement, next: LiveChart | undefined): void {
   if (!views.holds(previous.key, previous)) previous.finalize();
 }
 
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-135
 function showView(chart: HTMLElement, live: LiveChart): void {
   chart.replaceChildren(live.host);
   releaseShown(chart, live);
   chart.dataset.renderState = "rendered";
+  // The drawn chart says what it shows (the writer's `:alt:`, else "Chart diagram") and takes the
+  // width its diagram asked for; the SVG renderer writes neither on its root, so they hold on redraws.
+  const svg = live.host.querySelector("svg");
+  if (svg) {
+    svg.setAttribute("role", "img");
+    svg.setAttribute("aria-label", chart.getAttribute("data-diagram-alt") || chart.getAttribute("aria-label") || "Chart diagram");
+    sizeDrawnDiagram(chart, svg);
+  }
 }
 
 // @implements_req SwRS-MDOKFSTUDIO-DIAG-123

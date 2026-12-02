@@ -44,8 +44,10 @@ implemented_in_files:
 - src/page/modules/plantumlDiagram.ts
 tested_in_files:
 - test/core/preview/diagReq.styles.requirements.test.ts
+- test/page/diagramFileErrors.test.ts
 - test/page/modules/plantumlDiagram.test.ts
 - test/page/plantumlErrorPicture.test.ts
+- test/visual/diagramFileScenarios.ts
 - test/visual/scenarioDefinitions2.ts
 default_owner_email: gaetan@xeberon.net
 supersedes:
@@ -114,7 +116,7 @@ When a built-in diagram needs a URL, a library, a theme read from a folder or mo
 ### Scenario S7 (nominal): Messages use the error style
 | Input | Outcome |
 | --- | --- |
-| a PlantUML diagram that shows a message | the paragraph of class myst-plantuml-error uses --studio-errorForeground (fallback #f14c4c) and italic text |
+| a PlantUML diagram that shows a message | the paragraph of the classes myst-plantuml-error and myst-diagram-error uses --studio-errorForeground (fallback #f14c4c) and italic text |
 | a theme without --studio-errorForeground | the fallback red is used |
 
 ### Scenario S8 (refusal): The engine's error picture is a failed render

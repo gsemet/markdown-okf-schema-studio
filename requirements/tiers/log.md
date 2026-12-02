@@ -13,6 +13,19 @@ Reason: CR-535, issue 557, a second diagram kind on the registry of CR-527: draw
 - Decision: the page colour a diagram saves is not drawn (the picture is transparent); stated as a limit in `docs/user/drawio.md` and in SwRS-MDOKFSTUDIO-DIAG-140 S3.
 - Verification: the draw.io scenarios run in headless Chromium under the page's own policy with the built drawer; each is named in the verification notes of its requirement.
 
+### One model for Mermaid, PlantUML and Vega (CR-528)
+
+Reason: CR-528, Mermaid, PlantUML and the two chart kinds use the common diagram renderer of CR-527: the directive that names a file, the image link, the shared options and one error layout. No approved requirement changes (StRS-MDOKFSTUDIO-DIAG-001 and DIAG-006 are untouched).
+
+- Added: SwRS-MDOKFSTUDIO-DIAG-143 (a fence, a directive with a body or a block outside the document tree share one figure markup; the `{mermaid}` directive is the extension's).
+- Added scenarios: SwRS-MDOKFSTUDIO-DIAG-121 S5 (a chart directive with a body), DIAG-122 S4 (a chart file reads its data next to the file), DIAG-135 S4 (the alternative and the width reach the drawn picture of each kind), DIAG-136 S3 (a Mermaid text over its 50,000 characters, from a file or a fence, reaches the page whole and Mermaid draws its own limit picture; the two tests that prove it, `diagramFileLimits.test.ts` and `mermaidTextLimit.test.ts`, point their `@tests_req` at it instead of at DIAG-009).
+- Changed: SwRS-MDOKFSTUDIO-DIAG-134, DIAG-135, DIAG-136 and DIAG-137 gain the rows of Mermaid, PlantUML, Vega-Lite and Vega (forms, shared options, labels "Mermaid", "PlantUML" and "Chart", the click).
+- Changed: SwRS-MDOKFSTUDIO-DIAG-068 (S2 now shows the caption under the figure, as every kind; the Known issue is removed; S8 adds the image link's base), DIAG-105 (the injected image takes the diagram's alt and width; the message also has the class `myst-diagram-error`), DIAG-023 and DIAG-032 (the shared error class, the source panel of a diagram read from a file), DIAG-015 and DIAG-123 (the shared error layout; the chart reason starts closed), DIAG-121 (S1 names the common classes; the Known issue about a missing chart directive is removed), DIAG-129 (the registry's `data-diagram-kind` marker; one script for both chart kinds).
+- Changed: StRS-MDOKFSTUDIO-DIAG-009 (the image link and the shown options for PUML files), DIAG-015 (the chart directives and image links), DIAG-017 (the kinds that have rows). All three are `proposed`.
+- Decision: the caption of a PUML file directive was ignored and is now shown (the owner's choice diagrams-native-Q6); the chart reason `details` starts closed (diagram-align-Q2 A).
+- Markers: `@implements_req` moved with the code to `diagramKindSteps.ts`, `diagramKinds.ts`, `figureSizes.ts`, the page modules and `webviewScripts.ts` (the DIAG-129 marker left `webview.ts` with the script injection); the tests carry `@tests_req` in `diagramKindsShipped.test.ts`, `diagramKindsNested.test.ts`, `diagramFileLimits.test.ts`, `diagramFileJar.test.ts`, `diagramFileClick.test.ts`, `diagramFileErrors.test.ts`, `diagramFileExport.test.ts`, `diagramSourcePanelStyles.test.ts`, `chartCsp.test.ts` and `test/visual/diagramFileScenarios.ts`.
+- Verification: `just requirements-update` leaves no diff, `just check` and `just preflight` (static stage) pass.
+
 ## 2026-12-01
 
 ### Charts and diagrams take the theme's colours (CR-536)

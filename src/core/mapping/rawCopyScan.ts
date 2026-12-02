@@ -80,7 +80,7 @@ export interface RawScan {
 
 /** Directives whose body is raw text, not Markdown. */
 const RAW_DIRECTIVES = new Set([
-  "code-block", "code", "sourcecode", "code-cell", "literalinclude", "math", "mermaid", "plantuml", "graphviz", "vega",
+  "code-block", "code", "sourcecode", "code-cell", "literalinclude", "math", "mermaid", "plantuml", "uml", "graphviz", "vega",
   "vega-lite", "eval-rst", "raw", "csv-table",
 ]);
 const HTML_BLOCK_TAGS = new Set([

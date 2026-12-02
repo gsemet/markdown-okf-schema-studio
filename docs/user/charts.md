@@ -75,6 +75,27 @@ Vega-Lite cannot express:
 ```
 ````
 
+## Chart files
+
+A specification can be kept in its own file, `.vl.json` for Vega-Lite and `.vg.json` for Vega, and drawn
+with the directive of its kind or an image link on a line of its own:
+
+````markdown
+```{vega-lite} charts/sales.vl.json
+:alt: Sales by month
+:width: 80%
+:caption: Sales by month
+```
+
+![Sales by month](charts/sales.vl.json)
+````
+
+The directive takes the options shared with Mermaid and PlantUML: `:alt:`, `:width:`, `:align:`,
+`:caption:` and `:label:` (or `:name:`). The file is read under the rules of `{include}` (a relative path,
+inside the workspace, at most 5 MiB), and a missing file shows a message in place of the chart. A relative
+data `url` in the file is read next to the chart file, not next to the document. The chart is a link to its
+file: a click opens it.
+
 ## Data files
 
 Data is written inline (`values`) or read from a file next to the document with a relative `url`

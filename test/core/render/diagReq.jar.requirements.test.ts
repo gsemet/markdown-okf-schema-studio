@@ -229,7 +229,7 @@ test("one failing JAR diagram leaves the pictures of the other diagrams intact",
 
   const injected = injectPlantUmlDiagrams(html, result.diagrams);
   assert.equal(injected.match(/class="myst-plantuml-image"/gu)?.length, 2);
-  assert.match(injected, /<p class="myst-plantuml-error">PlantUML exited with code 1: Syntax Error<\/p>/u);
+  assert.match(injected, /<p class="myst-plantuml-error myst-diagram-error">PlantUML exited with code 1: Syntax Error<\/p>/u);
 
   const failing = scripted(() => exited("", 2, "boom"));
   clearPlantUmlCacheForTests(); // the first pass was cached; this pass must meet the new failing process

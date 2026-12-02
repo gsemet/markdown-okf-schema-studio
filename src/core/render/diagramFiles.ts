@@ -1,7 +1,6 @@
 /**
- * The files of the diagrams of a render: a PlantUML directive's file and the file of a diagram of a
- * registered kind are read under the rules of `{include}`, charged to the include budget and
- * recorded as dependencies. The text of a refusal stays on the node for the page's figure.
+ * The files of the diagrams of a render: the file of a diagram of a registered kind is read under
+ * the rules of `{include}`, charged to the include budget and recorded as dependencies. The text of a refusal stays on the node for the page's figure.
  */
 
 import * as path from "../path/hostPath";
@@ -66,31 +65,6 @@ async function readBudgetedDiagramFile(
   budget.expansions += 1;
   budget.bytes += read.source.length;
   return { ok: true, path: read.path, source: read.source };
-}
-
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-068
-/**
- * Reads the diagram file of a `{uml}` / `{plantuml}` directive into its body. A refusal is kept
- * for `normalizeNode` to show.
- */
-export async function resolvePlantUmlFile(
-  node: MystNode,
-  request: string,
-  sourcePath: string,
-  context: MystRenderContext,
-  diagnostics: RenderDiagnostic[],
-  dependencies: Set<string>,
-  budget: IncludeBudget,
-): Promise<void> {
-  const read = await readBudgetedDiagramFile(
-    "PlantUML", request, node.position?.start?.line, sourcePath, context, diagnostics, dependencies, budget,
-  );
-  if (!read.ok) {
-    node.data = { ...node.data, plantUmlFileError: read.message };
-    return;
-  }
-  node.value = read.source;
-  node.data = { ...node.data, plantUmlFile: request, plantUmlBase: read.path };
 }
 
 /**

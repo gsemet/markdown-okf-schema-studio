@@ -2,6 +2,7 @@ import { MERMAID_FONT_FAMILY, MERMAID_FONT_SIZE, MERMAID_MEASURE_CLASS } from ".
 import { chartCategories, chartThemeFrom, labelColourOn } from "./chartTheme";
 import { createMermaidCache, diagramKey } from "./mermaidCache";
 import { showMermaidError } from "./mermaidError";
+import { sizeDrawnDiagram } from "./figureSizes";
 import { mermaidThemeCss, repaintMermaidSvg } from "./mermaidTheme";
 
 const CSS_SYSTEM_COLOR_KEYWORDS = new Set([
@@ -112,13 +113,15 @@ const mermaidReady = import("mermaid").then(({ default: mermaid }) => {
     };
 
     // @implements_req SwRS-MDOKFSTUDIO-DIAG-001
+    // @implements_req SwRS-MDOKFSTUDIO-DIAG-135
     const showImage = (diagram: HTMLElement, src: string): void => {
       const image = document.createElement("img");
       image.className = "myst-mermaid-image";
-      image.alt = "Mermaid diagram";
+      image.alt = diagram.getAttribute("data-diagram-alt") || "Mermaid diagram";
       image.src = src;
       diagram.replaceChildren(image);
       diagram.dataset.renderState = "rendered";
+      sizeDrawnDiagram(diagram, image);
     };
 
     // @implements_req SwRS-MDOKFSTUDIO-DIAG-009

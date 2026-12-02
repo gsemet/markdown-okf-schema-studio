@@ -936,3 +936,108 @@ test("Opening a chart page closes the browser when its setup fails", async (t) =
     if (kept.browser?.isConnected()) await kept.browser.close();
   }
 });
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-135#S4
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-123#S3
+test("a drawn chart says what it shows and takes the width it asked for; a failed chart shows the shared error box with its source closed", async (t) => {
+  const chart = '{"data":{"values":[{"a":"x","b":3},{"a":"y","b":5}]},"mark":"bar","encoding":{"x":{"field":"a","type":"nominal"},"y":{"field":"b","type":"quantitative"}}}';
+  const markdown = [
+    "```{vega-lite} one.vl.json",
+    ":alt: Bars of b by a",
+    ":width: 40%",
+    "```",
+    "",
+    "![Linked bars](one.vl.json)",
+    "",
+    "```vega-lite",
+    chart,
+    "```",
+    "",
+    "```{vega-lite} bad.vl.json",
+    "```",
+    "",
+  ].join("\n");
+  const opened = await openChartPage(markdown, { "one.vl.json": chart, "bad.vl.json": '{ "mark": "bar", "data": { "values": [ }' }, "light", "cream");
+  if (!opened) {
+    t.skip("no Chromium can start here (run `just dev` to install it)");
+    return;
+  }
+  try {
+    const { page, problems } = opened;
+    await waitDrawn(page, 3);
+    await page.waitForFunction(() => document.querySelector(".myst-vega-diagram[data-render-state=\"error\"]") !== null, undefined, { timeout: 30_000 });
+    const drawn = await page.evaluate(() => [...document.querySelectorAll<SVGElement>(".myst-vega-diagram > .myst-vega-view > svg")].map((svg) => ({
+      role: svg.getAttribute("role"),
+      label: svg.getAttribute("aria-label"),
+      width: svg.getAttribute("data-okf-width"),
+      styled: svg.style.width,
+    })));
+    assert.deepEqual(drawn.map((svg) => [svg.role, svg.label]), [["img", "Bars of b by a"], ["img", "Linked bars"], ["img", "Chart diagram"]]);
+    assert.deepEqual(drawn.map((svg) => [svg.width, svg.styled]), [["40%", "40%"], [null, ""], [null, ""]], "only the chart that asked for a width has one");
+
+    const failed = await page.evaluate(() => {
+      const box = document.querySelector(".myst-vega-diagram .myst-vega-error");
+      return {
+        classes: box?.getAttribute("class"),
+        open: box?.querySelector("details")?.hasAttribute("open"),
+        reason: box?.querySelector("pre")?.textContent,
+      };
+    });
+    assert.match(failed.classes ?? "", /\bmyst-diagram-error\b/u);
+    assert.equal(failed.open, false, "the reason starts closed, as every diagram error does");
+    assert.match(failed.reason ?? "", /neither valid JSON nor valid YAML/u);
+    assert.deepEqual(problems, []);
+  } finally {
+    await opened.close();
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-135#S4
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-123#S2
+test("a Vega-Lite and a Vega chart drawn again after a theme change keep their label, role and width, new view or reused one", async (t) => {
+  const lite = '{"data":{"values":[{"a":"x","b":3},{"a":"y","b":5}]},"mark":"bar","encoding":{"x":{"field":"a","type":"nominal"},"y":{"field":"b","type":"quantitative"}}}';
+  const vega = '{"$schema":"https://vega.github.io/schema/vega/v5.json","width":120,"height":60,"marks":[{"type":"rect","encode":{"enter":{"x":{"value":0},"y":{"value":0},"width":{"value":60},"height":{"value":30},"fill":{"value":"steelblue"}}}}]}';
+  const markdown = [
+    "```{vega-lite} lite.vl.json", ":alt: Bars of b by a", ":width: 40%", "```", "",
+    "```{vega} plain.vg.json", ":alt: A blue rectangle", ":width: 50%", "```", "",
+  ].join("\n");
+  const opened = await openChartPage(markdown, { "lite.vl.json": lite, "plain.vg.json": vega }, "light");
+  if (!opened) {
+    t.skip("no Chromium can start here (run `just dev` to install it)");
+    return;
+  }
+  try {
+    const { page, problems } = opened;
+    await waitDrawn(page, 2);
+    const drawn = (): Promise<string[][]> => page.evaluate((selector) => [...document.querySelectorAll<SVGElement>(selector)]
+      .map((svg) => [svg.getAttribute("role") ?? "", svg.getAttribute("aria-label") ?? "", svg.getAttribute("data-okf-width") ?? "", svg.style.width]), VIEW_SVG);
+    const expected = [["img", "Bars of b by a", "40%", "40%"], ["img", "A blue rectangle", "50%", "50%"]];
+    assert.deepEqual(await drawn(), expected, "the first drawing");
+
+    const original = await page.evaluate(() => ["--vscode-editor-background", "--vscode-editor-foreground"].map((name) => document.body.style.getPropertyValue(name)));
+    await page.evaluate((selector) => {
+      document.querySelectorAll(selector).forEach((svg) => { (svg as unknown as { __first: boolean }).__first = true; });
+      document.body.style.setProperty("--vscode-editor-background", "#1f1f1f");
+      document.body.style.setProperty("--vscode-editor-foreground", "#f4f4f4");
+    }, VIEW_SVG);
+    await page.waitForFunction((selector) => {
+      const views = [...document.querySelectorAll(selector)];
+      return views.length === 2 && views.every((svg) => (svg as unknown as { __first?: boolean }).__first === undefined);
+    }, VIEW_SVG, { timeout: 30_000 });
+    assert.deepEqual(await drawn(), expected, "the views drawn for the new theme");
+
+    // Changing back shows the cached views: the same svg elements return, with the same label and width.
+    await page.evaluate(([background, foreground]) => {
+      document.body.style.setProperty("--vscode-editor-background", background!);
+      document.body.style.setProperty("--vscode-editor-foreground", foreground!);
+    }, original);
+    await page.waitForFunction((selector) => {
+      const views = [...document.querySelectorAll(selector)];
+      return views.length === 2 && views.every((svg) => (svg as unknown as { __first?: boolean }).__first === true);
+    }, VIEW_SVG, { timeout: 30_000 });
+    assert.deepEqual(await drawn(), expected, "the views taken back from the cache");
+    assert.deepEqual(problems, []);
+  } finally {
+    await opened.close();
+  }
+});

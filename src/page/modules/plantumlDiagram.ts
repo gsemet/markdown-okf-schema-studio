@@ -12,6 +12,7 @@ import {
   PLANTUML_INCLUDE_MAX_DEPTH,
   PLANTUML_INCLUDE_MAX_FILES,
 } from "../../core/render/plantUmlLimits";
+import { sizeDrawnDiagram } from "./figureSizes";
 
 /** `renderToString` of `@plantuml/core`: exactly one callback is called, once, in call order. */
 export type PlantUmlRenderToString = (
@@ -206,21 +207,23 @@ function isEngineErrorPicture(svg: string, source: string): boolean {
 }
 
 // @implements_req SwRS-MDOKFSTUDIO-DIAG-032
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-135
 function showImage(diagram: HTMLElement, svg: string, source: string): void {
   const image = diagram.ownerDocument.createElement("img");
   image.setAttribute("class", "myst-plantuml-image");
-  image.setAttribute("alt", "PlantUML diagram");
+  image.setAttribute("alt", diagram.getAttribute("data-diagram-alt") || "PlantUML diagram");
   // A data-URI image: scripts and links inside the SVG stay inert, as with the JAR pipeline.
   image.setAttribute("src", `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`);
   clearChildren(diagram);
   diagram.appendChild(image);
   // An error picture is shown as it is; the state says the figure failed, so its source is shown.
   diagram.setAttribute("data-render-state", isEngineErrorPicture(svg, source) ? "error" : "rendered");
+  sizeDrawnDiagram(diagram, image);
 }
 
 function showMessage(diagram: HTMLElement, text: string, state: "unavailable" | "error"): void {
   const message = diagram.ownerDocument.createElement("p");
-  message.setAttribute("class", "myst-plantuml-error");
+  message.setAttribute("class", "myst-plantuml-error myst-diagram-error");
   message.textContent = text;
   clearChildren(diagram);
   diagram.appendChild(message);

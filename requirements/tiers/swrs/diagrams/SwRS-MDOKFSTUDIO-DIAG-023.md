@@ -42,7 +42,6 @@ derived_by: []
 implemented_in_files:
 - src/core/export/exportStyles.ts
 - src/core/preview/styles/contentBlockStyles.markers.ts
-- src/core/render/mystNormalize.ts
 - src/page/modules/findIndex.ts
 - src/page/modules/plantumlDiagram.ts
 - src/page/modules/plantumlPreview.ts
@@ -96,7 +95,7 @@ When a document contains a plantuml fence, or a {plantuml} or {uml} directive wi
 
 - GIVEN a valid PlantUML sequence diagram
 - WHEN the page draws it with the built-in engine
-- THEN the diagram element holds one image of class myst-plantuml-image with alt text "PlantUML diagram", a data:image/svg+xml source and data-render-state rendered; the source disclosure is present and not shown
+- THEN the diagram element holds one image of class myst-plantuml-image with alt text "PlantUML diagram" (the writer's `:alt:` when there is one), a data:image/svg+xml source and data-render-state rendered; the source disclosure is present and not shown
 
 ### Scenario S5 (boundary): SVG with a script
 
@@ -123,6 +122,7 @@ When a document contains a plantuml fence, or a {plantuml} or {uml} directive wi
 | PlantUML picture as wide as the column | Fills the column |
 | Shown source disclosure of a PlantUML figure (render state error or unavailable) | The summary uses the description colour, a pointer cursor and font size 0.9em, and the details has a top margin |
 | Shown source disclosure of a Mermaid figure (same states) | Uses the same rules |
+| Shown source disclosure of a diagram read from a file (the diagram sits inside the link `a.myst-diagram-file`, the panel beside the link) | Shown in the same states, with the same rules |
 
 ### Known issues
 

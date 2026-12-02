@@ -5,7 +5,8 @@
 import * as assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { resolveDiagramFiles, resolvePlantUmlFile } from "../../../src/core/render/diagramFiles";
+import { resolveDiagramFiles } from "../../../src/core/render/diagramFiles";
+import { prepareDiagramKind } from "../../../src/core/render/diagramKindSteps";
 import { useDiagramKindsForTest } from "../../../src/core/render/diagramKinds";
 import {
   createIncludeBudget,
@@ -119,19 +120,24 @@ test("a file that overruns the include budget is refused, and the budget diagnos
   }
 });
 
-test("the PlantUML read keeps the file, its resolved path as the base, and the same texts", async () => {
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-068#S1
+test("the shared read of a PlantUML directive and the PlantUML step keep the file and its resolved path as the base", async () => {
   const reads: string[] = [];
   const diagnostics: RenderDiagnostic[] = [];
   const dependencies = new Set<string>();
+  const budget = createIncludeBudget();
   const node = directive("plantuml", "b.puml");
-  await resolvePlantUmlFile(node, "b.puml", "/ws/docs/page.md", context(reads), diagnostics, dependencies, createIncludeBudget());
+  const root: MystNode = { type: "root", children: [node] };
+  await resolveDiagramFiles(node, root, 3, "/ws/docs/page.md", context(reads), diagnostics, dependencies, budget);
+  await prepareDiagramKind(node, {
+    sourcePath: "/ws/docs/page.md", included: false, context: context(reads), diagnostics, dependencies, budget,
+  });
   assert.equal(node.value, "@startuml\n@enduml");
-  assert.equal(node.data?.plantUmlFile, "b.puml");
-  assert.equal(node.data?.plantUmlBase, "/ws/docs/b.puml");
+  assert.deepEqual(node.data?.diagramAttributes, { "data-plantuml-file": "b.puml", "data-plantuml-base": "/ws/docs/b.puml" });
   assert.deepEqual([...dependencies], ["/ws/docs/b.puml"]);
 
   const missing = directive("plantuml", "gone.puml");
-  await resolvePlantUmlFile(missing, "gone.puml", "/ws/docs/page.md", context(reads), diagnostics, dependencies, createIncludeBudget());
-  assert.equal(missing.data?.plantUmlFileError, "PlantUML file not found: gone.puml.");
+  await resolveDiagramFiles(missing, root, 3, "/ws/docs/page.md", context(reads), diagnostics, dependencies, createIncludeBudget());
+  assert.equal(missing.data?.diagramFileError, "PlantUML file not found: gone.puml.");
   assert.deepEqual(diagnostics.map((diagnostic) => diagnostic.message), ["PlantUML file not found: gone.puml."]);
 });

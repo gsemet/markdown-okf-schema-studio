@@ -521,3 +521,77 @@ test("the engine's file loader refuses files outside a render or without a host"
   assert.equal(target.PLANTUML_FILE_LOADER, renderer.loadFile);
   assert.equal(typeof target.PLANTUML_STDLIB_LOADER, "function");
 });
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-135#S4
+test("a drawn PlantUML image takes the writer's alternative and width, and says \"PlantUML diagram\" otherwise", async () => {
+  const doc = new FakeDocument();
+  const asked = diagram(doc, SEQUENCE);
+  asked.setAttribute("data-diagram-alt", "Alice greets Bob");
+  asked.setAttribute("data-okf-width", "55%");
+  const plain = diagram(doc, SEQUENCE);
+  const { engine } = fakeEngine(() => ({ svg: "<svg/>" }));
+  const renderer = createPlantUmlDiagramRenderer(engine);
+  await renderer.render(asked as unknown as HTMLElement, false);
+  await renderer.render(plain as unknown as HTMLElement, false);
+  assert.equal(asked.querySelector("img")!.getAttribute("alt"), "Alice greets Bob");
+  assert.equal(asked.querySelector("img")!.getAttribute("data-okf-width"), "55%");
+  assert.equal(plain.querySelector("img")!.getAttribute("alt"), "PlantUML diagram");
+  assert.equal(plain.querySelector("img")!.getAttribute("data-okf-width"), null);
+  // A redraw (a theme change) keeps both on the new image.
+  await renderer.render(asked as unknown as HTMLElement, true);
+  assert.equal(asked.querySelector("img")!.getAttribute("alt"), "Alice greets Bob");
+  assert.equal(asked.querySelector("img")!.getAttribute("data-okf-width"), "55%");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-032#S7
+test("the message of the engine carries the shared error class beside its own", async () => {
+  const doc = new FakeDocument();
+  const element = diagram(doc, "@startuml\n!include <C4/C4_Context>\n@enduml");
+  const { engine } = fakeEngine(() => ({ svg: "<svg/>" }));
+  await createPlantUmlDiagramRenderer(engine).render(element as unknown as HTMLElement, false);
+  const message = element.querySelector("p")!;
+  assert.deepEqual(message.getAttribute("class")!.split(" "), ["myst-plantuml-error", "myst-diagram-error"]);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-061#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-061#S2
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-068#S8
+test("a diagram read from a .puml file meets the limits of the includes and of the source with the messages a fence gets", async () => {
+  const run = async (source: string, directory: string, files: (directory: string) => Record<string, string>, fromFile: boolean) => {
+    const doc = new FakeDocument();
+    const element = diagram(doc, source);
+    if (fromFile) element.setAttribute("data-plantuml-base", `${directory}/flow.puml`);
+    const { renderer, calls } = withIncludes(files(directory));
+    await renderer.render(element as unknown as HTMLElement, false);
+    return { state: element.getAttribute("data-render-state"), message: messageOf(element), calls: calls.length };
+  };
+  const nested = (directory: string): Record<string, string> => Object.fromEntries(
+    Array.from({ length: 10 }, (_unused, index) => [`${directory}/level${index + 1}.puml`, `!include level${index + 2}.puml`]));
+  const wide = (directory: string): Record<string, string> => Object.fromEntries(
+    Array.from({ length: 70 }, (_unused, index) => [`${directory}/part${index + 1}.puml`, `participant P${index + 1}`]));
+  const big = (directory: string): Record<string, string> => ({ [`${directory}/big.puml`]: "x".repeat(1024 * 1024) });
+  const includes = (count: number): string => `@startuml\n${Array.from({ length: count }, (_unused, index) => `!include part${index + 1}.puml`).join("\n")}\n@enduml`;
+
+  const cases: Array<[string, string, (directory: string) => Record<string, string>, RegExp]> = [
+    ["8 levels", "@startuml\n!include level1.puml\n@enduml", nested, /level9\.puml is nested deeper than 8 includes/u],
+    ["64 files", includes(70), wide, /part65\.puml was not read: a diagram includes at most 64 files/u],
+    ["1 MiB with includes", "@startuml\n!include big.puml\n@enduml", big, /big\.puml was not read: the diagram with its included files exceeds the 1 MiB preview limit/u],
+  ];
+  for (const [name, source, files, pattern] of cases) {
+    const fence = await run(source, "/docs", files, false);
+    const file = await run(source, "/docs/diagrams", files, true);
+    assert.equal(file.state, "error", name);
+    assert.match(file.message, pattern, name);
+    assert.deepEqual(file, fence, `${name}: the file gives what the fence gives`);
+  }
+
+  const huge = `@startuml\n${"A -> B\n".repeat(160_000)}@enduml`;
+  const doc = new FakeDocument();
+  const element = diagram(doc, huge);
+  element.setAttribute("data-plantuml-base", "/docs/diagrams/flow.puml");
+  const { engine, calls } = fakeEngine(() => ({ svg: "<svg/>" }));
+  await createPlantUmlDiagramRenderer(engine).render(element as unknown as HTMLElement, false);
+  assert.equal(calls.length, 0);
+  assert.equal(element.getAttribute("data-render-state"), "unavailable");
+  assert.equal(messageOf(element), "The PlantUML source exceeds the 1 MiB preview limit.");
+});

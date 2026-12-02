@@ -462,6 +462,12 @@ function dataImageUri(svg: string): string {
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
 
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-105
+/**
+ * Puts the host's drawings into the diagram elements: the picture takes the element's
+ * `data-diagram-alt` as its alt text and its `data-okf-width`, as the page modules do for the
+ * drawings they make; a message is `p.myst-plantuml-error.myst-diagram-error`.
+ */
 export function injectPlantUmlDiagrams(
   html: string,
   diagrams: readonly PlantUmlDiagramRender[],
@@ -476,15 +482,17 @@ export function injectPlantUmlDiagrams(
       const diagram = diagrams[index];
       index += 1;
       if (diagram) {
+        const width = attr(node, "data-okf-width")?.value;
         setAttr(node, "data-render-state", diagram.status);
         node.childNodes = diagram.status === "rendered" && diagram.svg
           ? [elementNode("img", [
             { name: "class", value: "myst-plantuml-image" },
-            { name: "alt", value: "PlantUML diagram" },
+            { name: "alt", value: attr(node, "data-diagram-alt")?.value || "PlantUML diagram" },
             { name: "src", value: dataImageUri(diagram.svg) },
+            ...(width === undefined ? [] : [{ name: "data-okf-width", value: width }]),
           ])]
           : [elementNode("p", [
-            { name: "class", value: "myst-plantuml-error" },
+            { name: "class", value: "myst-plantuml-error myst-diagram-error" },
           ], [textNode(diagram.message ?? "Unable to render PlantUML diagram.")])];
       }
       return;

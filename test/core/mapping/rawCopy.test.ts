@@ -171,6 +171,24 @@ test("a registered kind's directive is copied whole and its body is read as raw 
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-BLOCK-274#S1
+test("the directive of every shipped diagram kind is copied whole, its body read as raw text", async () => {
+  const bodies: Array<[string, string]> = [
+    ["mermaid", "graph TD\nA-->B"],
+    ["uml", "@startuml\nA -> B\n\n# not a heading\n@enduml"],
+    ["plantuml", "@startuml\nA -> B\n@enduml"],
+    ["vega-lite", "{\"mark\": \"bar\",\n\n\"data\": {\"values\": []}}"],
+    ["vega", "{\"marks\": []}"],
+  ];
+  const isDiagram = (element: Parameters<typeof hasClass>[0]): boolean => hasClass(element, "myst-diagram");
+  for (const [name, body] of bodies) {
+    const diagram = "```{" + name + "}\n" + body + "\n```";
+    const page = await renderPage(["Lead.", "", diagram, "", "Tail.", ""].join("\n"));
+    assert.equal(copyRaw(page, { text: "Lead." }, { element: isDiagram, at: "after" }), "Lead.\n\n" + diagram, name);
+    assert.equal(copyRaw(page, { element: isDiagram, at: "before" }, { text: "Tail.", offset: "end" }), diagram + "\n\nTail.", name);
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-BLOCK-274#S1
 test("an image, an inline formula and a role inside a paragraph are copied as their whole construct", async () => {
   const source = "See {ref}`target` and ![alt](a.png \"t\") and $x^2$ here.\n";
   const page = await renderPage(source);

@@ -17,7 +17,7 @@ import {
   useDiagramKindsForTest,
   withoutMystDirectives,
 } from "../../../src/core/render/diagramKinds";
-import { loadEngine, MYST_PARSE_OPTIONS, takeOverMystDirectives } from "../../../src/core/render/mystEngine";
+import { loadEngine, MYST_PARSE_OPTIONS } from "../../../src/core/render/mystEngine";
 import type { MystNode } from "../../../src/core/render/mystNode";
 import { ResourcePolicy } from "../../../src/core/security/resource-policy";
 import { rewriteSphinxHtml } from "../../../src/core/security/html-sanitizer";
@@ -154,17 +154,8 @@ test("withoutMystDirectives removes a directive by its name or by an alias, and 
   assert.deepEqual(withoutMystDirectives(specs, []), specs);
 });
 
-/** Runs `body` with mystmd's `{mermaid}` taken over, then puts the parser's own list back. */
-async function withMermaidTakenOver<Result>(body: () => Promise<Result>): Promise<Result> {
-  const { defaultOptions } = await import("myst-parser");
-  const saved = defaultOptions.directives;
-  takeOverMystDirectives(defaultOptions, ["mermaid"]);
-  try {
-    return await body();
-  } finally {
-    defaultOptions.directives = saved;
-  }
-}
+/** The parser's own directive list, saved when this file loads, before the first render takes `{mermaid}` over. */
+const PRISTINE_DIRECTIVES = import("myst-parser").then((parser) => parser.defaultOptions.directives);
 
 const MERMAID_PAGE = [
   "```{mermaid} a.mmd",
@@ -184,7 +175,8 @@ const MERMAID_PAGE = [
 
 test("a kind whose directive mystmd defines too reads it in the main parse, an included file and a nested parse", async () => {
   const files = { "a.mmd": "graph TD; A-->B", "inc.md": "```{mermaid} a.mmd\n:label: included-one\n```\n" };
-  const own = await withMermaidTakenOver(() => renderWithKinds(MERMAID_PAGE, { kinds: [MERMAID_LIKE_KIND], files }));
+  // The shipped list holds `mermaid`: the engine takes the directive over for every parse.
+  const own = await renderWithKinds(MERMAID_PAGE, { kinds: [MERMAID_LIKE_KIND], files });
   const figures = findElements(own.html, (element) => element.tagName === "figure" && hasClass(element, "myst-diagram-figure"));
   assert.deepEqual(figures.map((figure) => attribute(figure, "id")), ["main-one", "included-one", "nested-one"]);
   assert.deepEqual(
@@ -197,12 +189,25 @@ test("a kind whose directive mystmd defines too reads it in the main parse, an i
     ["graph TD; A-->B", "graph TD; A-->B", "graph TD; A-->B"],
   );
 
-  const parser = await renderWithKinds(MERMAID_PAGE, { kinds: [MERMAID_LIKE_KIND], files });
-  assert.equal(
-    findElements(parser.html, (element) => hasClass(element, "myst-diagram")).length,
-    0,
-    "without the takeover mystmd's own {mermaid} reads the directive",
-  );
+  assert.deepEqual(MYSTMD_DIAGRAM_DIRECTIVES, ["mermaid"]);
+
+  // Without the takeover mystmd's own {mermaid} reads the directive: no figure is made.
+  const { defaultOptions } = await import("myst-parser");
+  const taken = defaultOptions.directives;
+  assert.ok(!taken.some((spec) => spec.name === "mermaid"), "the engine took {mermaid} over");
+  const pristine = await PRISTINE_DIRECTIVES;
+  assert.ok(pristine.some((spec) => spec.name === "mermaid"), "the list saved before the engine loaded holds {mermaid}");
+  defaultOptions.directives = pristine;
+  try {
+    const parser = await renderWithKinds(MERMAID_PAGE, { kinds: [MERMAID_LIKE_KIND], files });
+    assert.equal(
+      findElements(parser.html, (element) => hasClass(element, "myst-diagram")).length,
+      0,
+      "without the takeover mystmd's own {mermaid} reads the directive",
+    );
+  } finally {
+    defaultOptions.directives = taken;
+  }
 });
 
 /** The directive names of `kinds` that mystmd defines and the list does not give up; and the list's names no kind has. */

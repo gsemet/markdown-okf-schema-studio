@@ -36,7 +36,7 @@ function examplesOf(file: string): string[] {
 /** Relative files an example names (figure, uml, image): created as stubs so only the syntax is judged. */
 function referencedFiles(example: string): string[] {
   const names = [
-    ...[...example.matchAll(/^`{3,}\{(?:figure|uml|plantuml|image|excalidraw|drawio)\}\s+(\S+)/gmu)].map((match) => match[1]!),
+    ...[...example.matchAll(/^`{3,}\{(?:figure|uml|plantuml|image|excalidraw|drawio|mermaid|vega-lite|vega)\}\s+(\S+)/gmu)].map((match) => match[1]!),
     ...[...example.matchAll(/!\[[^\]]*\]\(([^)\s]+)\)/gu)].map((match) => match[1]!),
   ];
   return names.filter((name) => !/^[a-z][a-z0-9+.-]*:/iu.test(name) && !path.isAbsolute(name));
@@ -48,6 +48,10 @@ function stubContent(name: string): string {
   }
   if (name.endsWith(".drawio")) return '<mxfile><diagram name="Review" id="r"><mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/></root></mxGraphModel></diagram></mxfile>';
   if (name.endsWith(".excalidraw")) return '{"type":"excalidraw","version":2,"elements":[]}';
+  if (name.endsWith(".mmd")) return "graph TD\n  A --> B\n";
+  if (name.endsWith(".vl.json")) {
+    return '{"data":{"values":[{"m":"Jan","v":3}]},"mark":"bar","encoding":{"x":{"field":"m","type":"nominal"},"y":{"field":"v","type":"quantitative"}}}';
+  }
   return name.endsWith(".puml") ?"@startuml\nA -> B\n@enduml\n" : "stub";
 }
 
@@ -92,18 +96,21 @@ const FAMILIES: Array<{ name: string; source: RegExp; html: RegExp }> = [
   { name: "task list", source: /^- \[x\]/mu, html: /class="myst-checkbox/u },
   { name: "radio choice in a plan", source: /^- \(x\) /mu, html: /role="radiogroup"[^>]*aria-labelledby=[\s\S]*role="radio"[^>]*aria-checked="true"/u },
   { name: "figure", source: /^`{3,}\{figure\}/mu, html: /<figure[^>]*><img src="diagrams\/layers\.svg"/u },
-  { name: "Mermaid", source: /^```mermaid$/mu, html: /class="myst-mermaid-figure/u },
-  { name: "PlantUML", source: /^```plantuml$/mu, html: /class="myst-plantuml-figure/u },
+  { name: "Mermaid", source: /^```mermaid$/mu, html: /class="myst-diagram-figure myst-mermaid-figure/u },
+  { name: "PlantUML", source: /^```plantuml$/mu, html: /class="myst-diagram-figure myst-plantuml-figure/u },
+  { name: "Mermaid file directive with options", source: /^`{3,}\{mermaid\} diagrams\/flow\.mmd/mu, html: /myst-mermaid-figure[^>]*>[\s\S]*data-diagram-file="diagrams\/flow\.mmd"[\s\S]*<figcaption[^>]*>(?:(?!<\/figcaption>)[\s\S])*The review flow/u },
+  { name: "chart file directive", source: /^`{3,}\{vega-lite\} diagrams\/sales\.vl\.json/mu, html: /myst-vega-figure[^>]*>[\s\S]*data-diagram-file="diagrams\/sales\.vl\.json"/u },
+  { name: "PlantUML image link", source: /^!\[The sequence\]\(diagrams\/flow\.puml\)/mu, html: /myst-plantuml-figure[^>]*>[\s\S]*data-diagram-file="diagrams\/flow\.puml"/u },
   { name: "Excalidraw", source: /^```excalidraw$/mu, html: /class="myst-diagram-figure myst-excalidraw-figure[^>]*>(?:(?!<\/figure>)[\s\S])*"type": "rectangle"/u },
   { name: "Excalidraw directive with options", source: /^`{3,}\{excalidraw\} diagrams\/flow\.excalidraw/mu, html: /myst-excalidraw-figure align-center[^>]*>[\s\S]*<figcaption[^>]*>(?:(?!<\/figcaption>)[\s\S])*The review flow/u },
   { name: "draw.io", source: /^```drawio$/mu, html: /class="myst-diagram-figure myst-drawio-figure[^>]*>(?:(?!<\/figure>)[\s\S])*id="box"/u },
   { name: "draw.io directive with options", source: /^`{3,}\{drawio\} diagrams\/flow\.drawio/mu, html: /myst-drawio-figure align-center[^>]*>[\s\S]*data-diagram-options="[^"]*Review[\s\S]*<figcaption[^>]*>(?:(?!<\/figcaption>)[\s\S])*The review flow/u },
   { name: "SVG fence", source: /^```svg$/mu, html: /<figure class="myst-svg-figure"[^>]*><svg[^>]*viewBox="0 0 160 60"/u },
   { name: "raw SVG block", source: /^<svg viewBox/mu, html: /<figure class="myst-svg-figure"[^>]*><svg[^>]*role="img"[^>]*>(?:(?!<\/figure>)[\s\S])*var\(--red\)/u },
-  { name: "Vega-Lite", source: /^```vega-lite$/mu, html: /class="myst-vega-figure/u },
-  { name: "Vega chart (full grammar)", source: /^```vega$/mu, html: /class="myst-vega-diagram"[^>]*data-myst-chart-kind="vega"/u },
-  { name: "Mermaid Sankey", source: /^sankey-beta$/mu, html: /class="myst-mermaid-diagram"[^>]*>sankey-beta/u },
-  { name: "Mermaid treemap", source: /^treemap-beta$/mu, html: /class="myst-mermaid-diagram"[^>]*>treemap-beta/u },
+  { name: "Vega-Lite", source: /^```vega-lite$/mu, html: /class="myst-diagram-figure myst-vega-figure/u },
+  { name: "Vega chart (full grammar)", source: /^```vega$/mu, html: /class="myst-diagram myst-vega-diagram"[^>]*data-myst-chart-kind="vega"/u },
+  { name: "Mermaid Sankey", source: /^sankey-beta$/mu, html: /class="myst-diagram myst-mermaid-diagram"[^>]*>sankey-beta/u },
+  { name: "Mermaid treemap", source: /^treemap-beta$/mu, html: /class="myst-diagram myst-mermaid-diagram"[^>]*>treemap-beta/u },
   { name: "README HTML", source: /^<div align="center">/mu, html: /<div align="center"/u },
   { name: "TODO comment", source: /^<!-- TODO:/mu, html: /data-okf-comment-kind="todo"/u },
   { name: "comment thread", source: /^<!-- THREAD$/mu, html: /data-okf-comment-kind="thread"/u },

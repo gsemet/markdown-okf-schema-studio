@@ -31,6 +31,7 @@ derived_by:
 - SwRS-MDOKFSTUDIO-DIAG-135
 - SwRS-MDOKFSTUDIO-DIAG-136
 - SwRS-MDOKFSTUDIO-DIAG-137
+- SwRS-MDOKFSTUDIO-DIAG-143
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -46,7 +47,7 @@ A writer keeps a diagram in its own file and shows it in the document as a pictu
 
 ### Rationale and constraints
 
-- The rules are shared by every diagram kind; a kind adds a row to the tables of its requirements (the first is Excalidraw).
+- The rules are shared by every diagram kind; a kind adds a row to the tables of its requirements (Excalidraw, Mermaid, PlantUML, Vega-Lite and Vega each have theirs).
 - A file is read under the include rules: the workspace (the document's folder in Restricted Mode), a size limit and a budget per render.
 - An image link is drawn only when it stands alone in its paragraph; elsewhere it stays a link.
 
@@ -102,6 +103,7 @@ sequenceDiagram
   - [SwRS-MDOKFSTUDIO-DIAG-135](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-135.md): A diagram has the shared options and the options of its kind
   - [SwRS-MDOKFSTUDIO-DIAG-136](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-136.md): A diagram file is read under the include rules and a changed file redraws
   - [SwRS-MDOKFSTUDIO-DIAG-137](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-137.md): A click on a diagram read from a file opens the file
+  - [SwRS-MDOKFSTUDIO-DIAG-143](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-143.md): Mermaid, PlantUML and chart diagrams share one figure markup
 - Depends on:
   - [SwRS-MDOKFSTUDIO-DIAG-129](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-129.md): A diagram renderer script loads only when the page holds a figure of its engine
 <!-- okf:links:end -->

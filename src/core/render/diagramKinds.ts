@@ -38,6 +38,8 @@ export interface DiagramKindDescriptor {
   readonly cssName?: string;
   /** The name in messages and in `aria-label`. */
   readonly label: string;
+  /** The article before the label in a sentence ("A Mermaid ...", "An Excalidraw ..."); default "A". */
+  readonly article?: "A" | "An";
   /** Code block languages, lower case. */
   readonly fences: readonly string[];
   /** Directive names, lower case. */
@@ -65,8 +67,54 @@ export interface DiagramKindDescriptor {
 /** The kinds the extension ships. */
 const SHIPPED_DIAGRAM_KINDS: readonly DiagramKindDescriptor[] = [
   {
+    id: "mermaid",
+    label: "Mermaid",
+    fences: ["mermaid"],
+    directives: ["mermaid"],
+    extensions: [".mmd"],
+    plainImageSuffixes: [],
+    sourceLanguage: "text",
+    options: [],
+    script: { bundle: "mermaidPreview.js", attribute: "data-sphinx-preview-mermaid", type: "module" },
+    ownPageModule: true,
+  },
+  {
+    id: "plantuml",
+    label: "PlantUML",
+    fences: ["plantuml"],
+    directives: ["uml", "plantuml"],
+    extensions: [".puml"],
+    plainImageSuffixes: [],
+    sourceLanguage: "text",
+    options: [],
+    fileMessageClass: "myst-plantuml-error",
+    script: {
+      bundle: "plantumlPreview.js",
+      attribute: "data-sphinx-preview-plantuml",
+      type: "classic",
+      loadWhen: (settings) => settings.plantUmlRenderer === "builtin",
+    },
+    ownPageModule: true,
+  },
+  ...(["vega-lite", "vega"] as const).map((id): DiagramKindDescriptor => ({
+    id,
+    cssName: "vega",
+    label: "Chart",
+    fences: [id],
+    directives: [id],
+    extensions: [id === "vega" ? ".vg.json" : ".vl.json"],
+    plainImageSuffixes: [],
+    sourceLanguage: "text",
+    sourceSummary: "Chart source",
+    options: [],
+    // One script for both kinds: they agree on the attribute, the type and the condition.
+    script: { bundle: "vegaPreview.js", attribute: "data-sphinx-preview-vega", type: "classic" },
+    ownPageModule: true,
+  })),
+  {
     id: "excalidraw",
     label: "Excalidraw",
+    article: "An",
     fences: ["excalidraw"],
     directives: ["excalidraw"],
     extensions: [".excalidraw"],
@@ -94,7 +142,8 @@ const SHIPPED_DIAGRAM_KINDS: readonly DiagramKindDescriptor[] = [
  * The directive names of shipped kinds that mystmd defines too (as a name or an alias). They are
  * removed from mystmd's own directives, so the parser leaves them to the common renderer.
  */
-export const MYSTMD_DIAGRAM_DIRECTIVES: readonly string[] = [];
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-134
+export const MYSTMD_DIAGRAM_DIRECTIVES: readonly string[] = ["mermaid"];
 
 /** A directive as `myst-parser` lists it. */
 export interface MystDirectiveSpec {

@@ -59,14 +59,20 @@ ADMONITION_DIRECTIVE = re.compile(
 )
 GFM_ALERT = re.compile(r"^[ \t]*>[ \t]*\[!(?:NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]", re.MULTILINE)
 FIGURE_DIRECTIVE = re.compile(r"^(?:`{3,}|:{3,})\{figure\}\s+\S+", re.MULTILINE)
-MERMAID_BLOCK = re.compile(r"^`{3,}(?:\{)?mermaid(?:\})?(?:\s|$)", re.MULTILINE)
-CHART_BLOCK = re.compile(r"^`{3,}(?:\{)?vega(?:-lite)?(?:\})?(?:\s|$)", re.MULTILINE)
+# A diagram is a backtick fence or directive, or an image link alone in its paragraph (a diagram file).
+# A directive in a colon fence (`:::{mermaid} gone.mmd`) is not counted: use it for a file that is
+# refused, which draws nothing.
+MERMAID_BLOCK = re.compile(r"^`{3,}(?:\{)?mermaid(?:\})?(?:\s|$)|^!\[[^\]\n]*\]\([^)\s]+\.mmd\)[ \t]*$", re.MULTILINE)
+CHART_BLOCK = re.compile(r"^`{3,}(?:\{)?vega(?:-lite)?(?:\})?(?:\s|$)|^!\[[^\]\n]*\]\([^)\s]+\.v[lg]\.json\)[ \t]*$", re.MULTILINE)
 EXCALIDRAW_BLOCK = re.compile(r"^`{3,}(?:\{)?excalidraw(?:\})?(?:\s|$)", re.MULTILINE)
 DRAWIO_BLOCK = re.compile(r"^`{3,}(?:\{)?drawio(?:\})?(?:\s|$)", re.MULTILINE)
 # `![alt](file.drawio)` alone in its paragraph is a draw.io diagram too.
 DRAWIO_IMAGE = re.compile(r"^!\[[^\]]*\]\([^)\s]+\.drawio\)[ \t]*$", re.MULTILINE)
 # `{uml} path.puml` (sphinxcontrib-plantuml) is a PlantUML diagram too.
-PLANTUML_BLOCK = re.compile(r"^`{3,}(?:\{)?plantuml(?:\})?(?:\s|$)|^`{3,}\{uml\}(?:\s|$)", re.MULTILINE)
+PLANTUML_BLOCK = re.compile(
+    r"^`{3,}(?:\{)?plantuml(?:\})?(?:\s|$)|^`{3,}\{uml\}(?:\s|$)|^!\[[^\]\n]*\]\([^)\s]+\.puml\)[ \t]*$",
+    re.MULTILINE,
+)
 CONTEXT_TAG_OPEN = re.compile(
   r"^[ \t]*<[a-z][a-z0-9_-]*>[ \t]*$",
     re.MULTILINE,

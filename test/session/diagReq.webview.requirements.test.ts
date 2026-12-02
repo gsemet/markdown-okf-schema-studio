@@ -22,7 +22,7 @@ const assets: AssetResolver = {
 const page = (content: string): string =>
   `<html><head></head><body><main id="sphinx-myst-preview-content">${content}</main></body></html>`;
 
-const FIGURE = '<figure class="myst-plantuml-figure"><div class="myst-plantuml-diagram">@startuml\nA -> B\n@enduml</div></figure>';
+const FIGURE = '<figure class="myst-diagram-figure myst-plantuml-figure"><div class="myst-diagram myst-plantuml-diagram" data-diagram-kind="plantuml">@startuml\nA -> B\n@enduml</div></figure>';
 
 const build = async (content: string, engine: "builtin" | "host"): Promise<string> =>
   (await buildPreviewWebviewHtml(createNodeFileSystem(),

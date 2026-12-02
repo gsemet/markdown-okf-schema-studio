@@ -18,6 +18,7 @@ test("K3: an invalid diagram rendered several times shows exactly one error with
     showMermaidError(diagram as unknown as HTMLElement, message);
   }
   assert.equal(diagram.querySelectorAll(".myst-mermaid-error").length, 1);
+  assert.equal(diagram.querySelectorAll(".myst-diagram-error").length, 1, "the shared error box");
   assert.equal(diagram.querySelectorAll("details").length, 1);
   assert.match(diagram.querySelector(".myst-mermaid-error")!.textContent, /Unable to render Mermaid diagram/u);
   assert.match(diagram.querySelector("details")!.textContent, /Parse error on line 3/u);

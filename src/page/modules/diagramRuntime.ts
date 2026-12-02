@@ -5,7 +5,7 @@
  * error or the missing renderer in place, and sizes the drawing.
  */
 import { type DiagramKindDescriptor, diagramKinds } from "../../core/render/diagramKinds";
-import { applyFigureSizes } from "./figureSizes";
+import { sizeDrawnDiagram } from "./figureSizes";
 import { createMermaidCache } from "./mermaidCache";
 import { isDarkBackground } from "./plantumlDiagram";
 
@@ -29,13 +29,9 @@ export interface DiagramDrawer {
 
 type DrawerHost = Window & typeof globalThis & { studioDiagramDrawers?: DiagramDrawer[] };
 
-/** Gives the drawn element (an `img` or an inline `svg`) the width its diagram asked for. */
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-135
-export function sizeDrawnDiagram(diagram: Element, drawn: Element): void {
-  const width = diagram.getAttribute("data-okf-width");
-  if (width !== null) drawn.setAttribute("data-okf-width", width);
-  applyFigureSizes(diagram.ownerDocument);
-}
+// Kept here for the callers of the runtime; it lives in `figureSizes.ts` so that a kind's own page
+// bundle (Mermaid, PlantUML, Vega) can size its drawing without loading the runtime.
+export { sizeDrawnDiagram };
 
 /** Replaces what the diagram element holds and says in which state that leaves it. */
 function show(diagram: Element, content: Element, state: "rendered" | "error" | "unavailable"): void {

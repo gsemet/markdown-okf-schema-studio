@@ -5,6 +5,10 @@
 - On the published site, tables take the full width with their headers on the left, How we ship shows the
   steps of a release, How we test has a simpler table and calls its simulated level the simulated VS Code host,
   and the Requirements home shows where `@tests_req` and `@accepts_req` sit (CR-531 site, PR #563)
+- A Mermaid diagram, a PlantUML diagram and a chart can be kept in a file (`.mmd`, `.puml`, `.vl.json`, `.vg.json`)
+  and drawn by a directive or an image link, with the same options (caption, alternative text, width, alignment,
+  label) and one message when the file cannot be read
+  (CR-528 diagram-align, PR #568, issue #557)
 - An Excalidraw drawing is drawn natively in the preview, in the colours of the theme and with its own fonts, from an
   `excalidraw` fence, a `{excalidraw} file.excalidraw` directive or an image link to the file, and a click on a drawing
   of a file opens the file; a common renderer for diagram kinds carries it

@@ -40,10 +40,12 @@ exemption_reason:
 derived_by: []
 implemented_in_files:
 - src/core/render/diagramFiles.ts
+- src/core/render/diagramKindSteps.ts
 - src/core/render/diagramRefusal.ts
-- src/core/render/mystNormalize.ts
 tested_in_files:
 - test/core/render/diagReq.pipeline.requirements.test.ts
+- test/core/render/diagramFiles.test.ts
+- test/core/render/diagramKindsShipped.test.ts
 - test/core/render/plantUmlFile.test.ts
 - test/page/modules/plantumlDiagram.test.ts
 - test/session/diagReq.plantuml.requirements.test.ts
@@ -73,7 +75,7 @@ When a {uml} directive or a {plantuml} directive without a body names a file, th
 ### Scenario S2 (boundary): Options only
 - GIVEN a {plantuml} directive whose body holds only a :caption: option
 - WHEN the preview is rendered
-- THEN it is treated as body-less, the file is rendered and the caption is not shown
+- THEN it is treated as body-less, the file is rendered and the caption is shown under the figure, as for every diagram kind (SwRS-MDOKFSTUDIO-DIAG-135)
 
 ### Scenario S3 (nominal): Dependency
 - GIVEN a {uml} directive naming an existing file
@@ -120,11 +122,8 @@ A diagram that comes from an included document or from a {uml} file resolves its
 | --- | --- |
 | plantuml fence in a document included by {include} | data-plantuml-base equal to the included document |
 | {uml} diagram in an included document | data-plantuml-base equal to its own file |
+| image link to a .puml file, alone in its paragraph (SwRS-MDOKFSTUDIO-DIAG-134) | data-plantuml-base equal to its own file |
 | plantuml fence in the previewed document itself | no data-plantuml-base; includes resolve next to the document |
-
-### Known issues
-
-- Known issue: Directive options such as :caption: are accepted but not shown.
 
 ### Related requirements
 
@@ -141,8 +140,9 @@ A diagram that comes from an included document or from a {uml} file resolves its
 - Method: test/page/modules/plantumlDiagram.test.ts (the top-level includes of a {uml} diagram file resolve next to that file: include base scenario).
 - Method: test/session/diagReq.plantuml.requirements.test.ts (`the includes of a {uml} file and of an included document's fence are served from the bases of the render`: include base scenario, the host serves the includes from the base).
 - Method: test/core/render/plantUmlFile.test.ts (`a render lists the include bases it wrote: a {uml} file and the diagrams of an included document`: include base scenario, with the document's own fence).
+- Method: test/core/render/diagramFiles.test.ts (the file is read by the shared read of the diagram kinds, then the PlantUML step names it and its base); test/core/render/diagramKindsShipped.test.ts (the bases of a directive, an image link and an included document; the PlantUML refusals in the shared layout)
 - Method: test/visual/scenarioDefinitions2.ts (visual scenarios diagrams v13 and v14: two pictures, no network, file diagram scenario).
-- Criteria: File text appears as diagram and source (with useJar the JAR receives the file text); an inline body keeps its own text; dependencies list exactly the files read; message, warning and no diagram figure for a refusal; the message uses the PlantUML error style and the missing path is watched; only {uml} gets the empty-directive message; the base attribute names the right file.
+- Criteria: File text appears as diagram and source (with useJar the JAR receives the file text); an inline body keeps its own text; dependencies list exactly the files read; message, warning and no diagram figure for a refusal; the message uses the PlantUML error style (the classes myst-plantuml-error and myst-diagram-error) and the missing path is watched; only {uml} gets the empty-directive message; the base attribute names the right file.
 
 <!-- okf:links:start -->
 ### Links

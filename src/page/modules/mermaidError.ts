@@ -5,7 +5,7 @@ export function showMermaidError(diagram: HTMLElement, reason: string): void {
 
   const doc = diagram.ownerDocument;
   const error = doc.createElement("div");
-  error.setAttribute("class", "myst-mermaid-error");
+  error.setAttribute("class", "myst-mermaid-error myst-diagram-error");
 
   const message = doc.createElement("p");
   message.textContent = "Unable to render Mermaid diagram. Its source remains available below.";

@@ -25,17 +25,20 @@ scenarios:
   title: A remote url
 - id: S3
   title: A file outside the folders, missing, too large or of another format
+- id: S4
+  title: A chart read from a file reads its data next to the file
 annotation_exemption: false
 exemption_reason:
 derived_by: []
 implemented_in_files:
 - src/core/render/chartInline.ts
-- src/core/render/mystNormalize.ts
-- src/core/render/mystRenderer.ts
+- src/core/render/diagramKindSteps.ts
 - src/page/modules/vegaChart.ts
 tested_in_files:
 - test/core/render/chartData.test.ts
 - test/core/render/chartRendering.test.ts
+- test/core/render/diagramFileLimits.test.ts
+- test/core/render/diagramKindsShipped.test.ts
 - test/page/chartCsp.test.ts
 - test/page/modules/vegaChart.test.ts
 default_owner_email: gaetan@xeberon.net
@@ -70,6 +73,12 @@ When a Vega-Lite or Vega chart names a relative data url, the extension SHALL re
 | data.url with a relative path inside the roots | the text is read, at most 16 files per chart, charged to the include budget |
 | a format type of topojson or another unknown type | refused with a message naming the format |
 | a csv or tsv file | the first record names the columns; numbers and true or false are typed |
+
+### Scenario S4 (nominal): A chart read from a file reads its data next to the file
+
+- GIVEN a `{vega-lite}` directive or an image link that names a chart file in another folder than the document, and a data url relative to that file
+- WHEN the preview renders
+- THEN the data file is read next to the chart file (under the same rules as S1 to S3), its text reaches the page in `data-myst-chart-files` with the chart, a data file that is missing is reported with the chart as for a fence, and both files are dependencies of the render
 
 ### Related requirements
 
