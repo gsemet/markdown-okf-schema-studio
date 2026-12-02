@@ -1,0 +1,69 @@
+# The paths the visual stage reads (CI jobs "visual" and "visual-2": `just ci-visual 1`, `just ci-visual 2`).
+# A pull request that changes none of them skips those jobs (`just ci-visual-scope`, job
+# "visual-scope"); a push to main and a dispatch always run them.
+#
+# One entry per line. An entry that ends with "/" is a folder and covers everything under it; any
+# other entry is one exact file. Prefix matching only, no glob. "#" starts a comment.
+#
+# test/build/visualScope.test.ts proves the list: it bundles every entry of the stage with esbuild
+# and fails on an imported file that no entry covers. Removing an entry needs the same proof.
+#
+# Not here on purpose: .github/ (a CI-only pull request skips the visual jobs; run the visual jobs
+# of a changed workflow with `gh workflow run ci.yml --ref <branch>`), docs, requirements/, skills/,
+# .agents/, sphinx/, test/build/, test/integration/, src/host-vscode/ and src/extension.ts (the
+# extension bundle that imports them is built by the stage, but no visual scenario loads it).
+
+# The source the page bundle, the render worker and the fixtures renderer import: every folder of
+# src/ but host-vscode/.
+src/core/
+src/page/
+src/node-services/
+src/session/
+src/host-api/
+src/host-memory/
+
+# The scenarios, their fixtures, reference pictures and Python drivers (capture*.py, merge_parts.py),
+# the page tests of the breakout suite and what both share (geometry-checks.js, the e2e groups).
+test/visual/
+test/page/
+test/shared/
+test/reportPaths.ts
+# The generated document the comment-restyle breakout test renders (it also feeds the perf-547 probe).
+test/probe/perf547Document.ts
+
+# The build and the compiler settings (npm run bundle, npm run compile).
+esbuild.mjs
+tsconfig.json
+
+# The dependencies, by their manifests and lock files, and the runtimes `just dev-ci` installs.
+package.json
+package-lock.json
+pyproject.toml
+uv.lock
+.nvmrc
+.python-version
+
+# It decides which fixtures and reference pictures are Git LFS files and which keep their line
+# endings byte for byte, so a change here changes what the stage reads.
+.gitattributes
+
+# The recipes the jobs call (ci-visual, dev-ci).
+justfile
+
+# The build tools: what esbuild.mjs imports or reads, the Node hooks that patch the MyST engine
+# (loaded by `node --import`, so no import statement names the hooks file), the test runner and the
+# campaign script ci-visual calls, and this list.
+scripts/page-bundle.mjs
+scripts/excalidraw-bundle.mjs
+scripts/excalidraw-licenses.txt
+scripts/drawio-bundle.mjs
+scripts/drawio-notices.txt
+vendor/drawio/
+scripts/register-myst-patches.mjs
+scripts/myst-patches.mjs
+scripts/myst-patch-hooks.mjs
+scripts/js-yaml-shim.mjs
+scripts/node-test.mjs
+scripts/e2e-campaign.mjs
+scripts/run-e2e.mjs
+scripts/visual-scope-paths.txt

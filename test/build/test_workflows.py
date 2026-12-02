@@ -147,7 +147,8 @@ def test_static_ci_target_runs_an_online_audit_of_production_dependencies() -> N
 CI = ROOT / ".github/workflows/ci.yml"
 
 
-# `report` merges whatever artifacts exist, including after a failed or skipped job.
+# `report` merges whatever artifacts exist, including after a failed or skipped job. On a pull request
+# out of the visual scope it is skipped on purpose (its `if` reads `needs.visual-scope.outputs.visual`).
 REPORTS_WHATEVER_HAPPENED = {"report"}
 
 
@@ -396,7 +397,8 @@ def test_the_visual_stage_runs_in_two_jobs_each_within_its_time_budget() -> None
     for name, part in (("visual", 1), ("visual-2", 2)):
         job = jobs[name]
         assert job["timeout-minutes"] == 15
-        assert "needs" not in job and "if" not in job, f"{name}: the parts run side by side, on every run"
+        # Side by side: each needs only the scope job, and neither needs the other part.
+        assert _needs(job) == ["visual-scope"] and job["if"] == "needs.visual-scope.outputs.visual == 'true'"
         runs = [s["run"] for s in job["steps"] if "just ci-visual" in str(s.get("run", ""))]
         assert runs == [f"just ci-visual {part}"]
         assert name in _needs(jobs["report"]) and name in _needs(jobs["checks"])

@@ -121,7 +121,8 @@ of a release, which may be merged on the owner's standing permission (see
 ## Screenshots in the PR
 
 The Verifier takes them (before on a detached worktree of the base, after at the pushed head) from
-the e2e/visual run, light and dark when themes matter, and leaves them in
+a targeted run of the scenarios that show the change, or from the visual artifacts of CI, light and
+dark when themes matter, and leaves them in
 `work/verifier/evidence/`; the agent that opens the PR pushes them as follows. Push them as raw
 blobs to a side branch (bypasses Git LFS) and link the raw URLs (`<id>` is the change number and
 `<slug>` its short name):
