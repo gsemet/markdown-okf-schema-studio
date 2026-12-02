@@ -86,7 +86,7 @@ jobs:
       - run: just ci-static
       - name: Publish reports
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: reports-static-attempt-${{ github.run_attempt }}
           path: out/reports/
@@ -122,7 +122,7 @@ jobs:
       - run: just ci-static
       - name: Publish reports
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: reports-static-windows-attempt-${{ github.run_attempt }}
           path: out/reports/
@@ -148,7 +148,7 @@ jobs:
       - run: just ci-security
       - name: Publish reports
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: reports-security-attempt-${{ github.run_attempt }}
           path: out/reports/security/
@@ -235,7 +235,7 @@ jobs:
       - run: just ci-visual 1
       - name: Publish reports
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: e2e-visual-attempt-${{ github.run_attempt }}
           path: out/reports/
@@ -289,7 +289,7 @@ jobs:
       - run: just ci-visual 2
       - name: Publish reports
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: e2e-visual-2-attempt-${{ github.run_attempt }}
           path: out/reports/
@@ -338,7 +338,7 @@ jobs:
       - run: just ci-viewer-graph
       - name: Publish reports
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: reports-viewer-graph-attempt-${{ github.run_attempt }}
           path: out/reports/
@@ -420,7 +420,7 @@ jobs:
         run: just ci-hang-dump
       - name: Publish reports
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: e2e-integration-${{ matrix.part }}-attempt-${{ github.run_attempt }}
           path: out/reports/
@@ -476,7 +476,7 @@ jobs:
         run: just ci-hang-dump
       - name: Publish reports
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: e2e-acceptance-${{ matrix.group }}-attempt-${{ github.run_attempt }}
           path: out/reports/
@@ -531,7 +531,7 @@ jobs:
         run: xvfb-run --auto-servernum -s "-screen 0 2600x1440x24" just ci-stress
       - name: Publish reports
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: stress-integration-${{ matrix.shard }}-attempt-${{ github.run_attempt }}
           path: out/reports/
@@ -607,7 +607,7 @@ jobs:
         run: just ci-hang-dump
       - name: Publish reports
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: toc-loop-attempt-${{ github.run_attempt }}
           path: out/reports/
@@ -655,7 +655,7 @@ jobs:
         run: just ci-hang-dump
       - name: Publish reports
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: perf-547-attempt-${{ github.run_attempt }}
           path: out/reports/
@@ -729,7 +729,7 @@ jobs:
       - run: just ci-report ${{ ((github.event_name == 'workflow_dispatch' && inputs.heavy) || needs.release-check.result == 'success') && 'all' || 'visual' }}
       - name: Publish merged reports
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: studio-reports-attempt-${{ github.run_attempt }}
           path: out/reports/
@@ -782,7 +782,7 @@ jobs:
       - run: just ci-gallery
       - name: Publish gallery and site
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: studio-site-attempt-${{ github.run_attempt }}
           path: out/site/
