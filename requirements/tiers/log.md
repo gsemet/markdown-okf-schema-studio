@@ -2,6 +2,13 @@
 
 ## 2026-12-02
 
+### `just check` runs its steps at the same time (CR-534)
+
+Reason: CR-534, `just check` ran its fifteen steps one after another; the steps that do not read each other's output now run at the same time, so the local check is quick and a failure names its step. SwRS-MDOKFSTUDIO-CORE-099 is `proposed`; no approved requirement is touched and no StRS changes (it derives from StRS-MDOKFSTUDIO-CORE-007, whose `derived_by` and links list it).
+
+- Added: SwRS-MDOKFSTUDIO-CORE-099 (S1 to S6): the runner `scripts/run-steps.sh` starts each step of `just check` when its prerequisites passed, writes one log per step under `out/reports/check/`, prints one line per finished step, the whole log of a failed step, a summary and the total time, marks the steps that need a failed step `not run`, and stops the process tree of each running step on INT or TERM. `format` runs alone first; `unit`, `contracts` and `security` start after `compile`; `release-tests` runs pytest with `-n auto` (pytest-xdist, in the `docs` group) and refuses with a message when pytest-xdist is missing.
+- Verified: `test/build/test_check_runner.py` (runner on stub steps, interrupt, the two recipes); `just requirements-update` and `just requirements-lint`.
+
 ### draw.io diagrams drawn natively in the preview, on the common diagram renderer (CR-535)
 
 Reason: CR-535, issue 557, a second diagram kind on the registry of CR-527: draw.io. The drawer is the vendored draw.io viewer, shipped unedited with its stencils and loaded only on a page that holds a draw.io figure. All new requirements are `proposed`; no approved requirement changes.

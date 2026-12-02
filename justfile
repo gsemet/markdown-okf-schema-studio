@@ -198,8 +198,30 @@ check-settings:
 generate-settings:
     {{ npm }} run generate:settings
 
-# Format the justfile and run TypeScript, minimum-VS-Code type, boundary, size, unused-export, marker companion, settings schema, clip kit storyboard, unit, contract, security and requirements checks.
-check: format compile check-min-vscode check-boundaries check-limits check-exports check-markers check-settings clip-kit-test unit contracts security release-tests release-notes-check requirements-lint
+# Format the justfile, then run its independent steps at the same time (scripts/run-steps.sh): TypeScript, minimum-VS-Code type, boundary, size, unused-export, marker companion, settings schema, clip kit storyboard, release tests, release notes and requirements checks, and, as soon as `compile` passes, the unit, contract and security tests. One line per finished step, the whole log of a failed step, a summary and the total time; each step's log is out/reports/check/<step>.log. Every step is also a target of its own.
+check:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    # A step starts when the steps after its colon have passed: `format` rewrites the justfile that
+    # others read, so it runs alone first; `unit`, `contracts` and `security` run the files that
+    # `compile` writes to out/. The other steps read the sources and write only their own folder
+    # (out/boundaries, out/reports/<suite>) or nothing. `release-tests` starts first: it is the longest.
+    bash scripts/run-steps.sh --label check --log-dir out/reports/check \
+        format \
+        release-tests:format \
+        compile:format \
+        requirements-lint:format \
+        check-min-vscode:format \
+        check-boundaries:format \
+        check-limits:format \
+        check-exports:format \
+        check-markers:format \
+        check-settings:format \
+        clip-kit-test:format \
+        release-notes-check:format \
+        unit:compile \
+        contracts:compile \
+        security:compile
 
 # Audit the production npm dependencies against the registry advisories (online): fails on high or critical.
 audit:
@@ -235,7 +257,15 @@ requirements-report:
 
 # Test version updates, automatic tagging, and release-note validation in isolation.
 release-tests:
-    uv run --group docs --group release --group requirements pytest test/build/test_release.py test/build/test_select_e2e_run.py test/build/test_guideline_isolation.py test/build/test_workflows.py test/build/test_ci_parts.py test/build/test_plugin_manifests.py test/build/test_security_scan_summary.py test/build/test_table_bar_flow.py test/build/test_check_main_paths.py test/build/test_no_merge_commits.py test/build/test_changelog_refs.py test/build/test_unpack_vsix.py test/build/test_visual_parts.py
+    #!/usr/bin/env bash
+    set -euo pipefail
+    # --no-sync: `check` runs this step next to others that read .venv (okfreq, python), and a sync
+    # could rewrite it under them (on Windows that fails on locked files). `just dev` installs pytest-xdist.
+    if ! uv run --no-sync --group docs --group release --group requirements python -c "import xdist" >/dev/null 2>&1; then
+        echo "release-tests: pytest-xdist is not installed; run \`just dev\`" >&2
+        exit 1
+    fi
+    uv run --no-sync --group docs --group release --group requirements pytest -n auto test/build/test_release.py test/build/test_select_e2e_run.py test/build/test_guideline_isolation.py test/build/test_workflows.py test/build/test_ci_parts.py test/build/test_plugin_manifests.py test/build/test_security_scan_summary.py test/build/test_table_bar_flow.py test/build/test_check_main_paths.py test/build/test_no_merge_commits.py test/build/test_changelog_refs.py test/build/test_unpack_vsix.py test/build/test_visual_parts.py test/build/test_check_runner.py
 
 # Check that the current version has valid release notes under docs/releases-notes/.
 release-notes-check:

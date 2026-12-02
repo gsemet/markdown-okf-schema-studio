@@ -278,9 +278,12 @@ def test_release_prepares_the_notes_before_publishing_and_attaches_the_images() 
 
 # @tests_req SwRS-MDOKFSTUDIO-CORE-078#S3
 def test_the_repository_check_includes_the_release_notes() -> None:
+    # `check` used to be one dependency line and is now a recipe that hands its steps to
+    # scripts/run-steps.sh, one per line (`step` or `step:prerequisite`): the steps are read there.
     justfile = (ROOT / "justfile").read_text()
-    check = next(line for line in justfile.splitlines() if line.startswith("check:"))
-    assert "release-notes-check" in check.split()
+    recipe = justfile.split("\ncheck:\n", 1)[1].split("\n\n", 1)[0]
+    steps = [line.strip().rstrip("\\").strip().split(":")[0] for line in recipe.splitlines() if line.startswith("        ")]
+    assert "release-notes-check" in steps
 
 
 def test_preflight_skips_only_the_stages_that_need_linux_or_macos_on_windows() -> None:

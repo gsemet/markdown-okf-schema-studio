@@ -1,0 +1,356 @@
+"""Check `scripts/run-steps.sh`, the runner of `just check`, on a scratch justfile of stub steps, and
+the `check` and `release-tests` recipes of the justfile."""
+
+from __future__ import annotations
+
+import csv
+import os
+import re
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+RUNNER = ROOT / "scripts" / "run-steps.sh"
+
+# The steps of `check` before it ran in parallel (its `check:` dependency line).
+STEPS_OF_CHECK = {
+    "format", "compile", "check-min-vscode", "check-boundaries", "check-limits", "check-exports",
+    "check-markers", "check-settings", "clip-kit-test", "unit", "contracts", "security",
+    "release-tests", "release-notes-check", "requirements-lint",
+}  # fmt: skip
+
+STUB_JUSTFILE = """\
+ok:
+    @echo ok-output
+
+ok-too:
+    @echo ok-too-output
+
+ok-more:
+    @echo ok-more-output
+
+[no-exit-message]
+fail:
+    @echo first line of the failing log
+    @printf 'last line of the failing log, no newline'
+    @exit 3
+
+# Each of the three steps starts, then waits for the other two to have started: they pass only when
+# they run at the same time, whatever the load of the machine (a wait of 60 s ends the step).
+meet-a:
+    @touch a.up; for _ in $(seq 1 600); do [ -e b.up ] && [ -e c.up ] && exit 0; sleep 0.1; done; exit 1
+
+meet-b:
+    @touch b.up; for _ in $(seq 1 600); do [ -e a.up ] && [ -e c.up ] && exit 0; sleep 0.1; done; exit 1
+
+meet-c:
+    @touch c.up; for _ in $(seq 1 600); do [ -e a.up ] && [ -e b.up ] && exit 0; sleep 0.1; done; exit 1
+
+produce:
+    @sleep 1
+    @echo produced > produced.txt
+
+consume:
+    @cat produced.txt
+
+spawn:
+    @"$STUB_PYTHON" spawn.py
+"""
+
+# A step whose process starts a child process that sleeps: its pid goes to a file.
+SPAWN_SCRIPT = """\
+import subprocess
+import sys
+
+child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(300)"])
+with open("grandchild.pid", "w") as pid_file:
+    pid_file.write(str(child.pid))
+child.wait()
+"""
+
+# Interrupts the runner from inside the shell tree that started it: on Windows only a Git Bash
+# `kill` sends the runner a signal it can trap (Python would end it with TerminateProcess).
+INTERRUPT_SCRIPT = """\
+bash "$1" --label check spawn ok-too &
+runner=$!
+for _ in $(seq 1 300); do
+    [ -s grandchild.pid ] && break
+    sleep 0.1
+done
+[ -s grandchild.pid ] || { echo "no grandchild pid"; kill -KILL "$runner"; exit 9; }
+kill -TERM "$runner"
+wait "$runner"
+echo "runner-exit=$?"
+"""
+
+
+def _bash() -> str:
+    """The bash that runs the runner. On Windows a bare ``bash`` finds the WSL launcher of System32
+    before PATH, so take the first bash.exe on PATH outside it (Git's)."""
+    if os.name != "nt":
+        return "bash"
+    for directory in os.environ.get("PATH", "").split(os.pathsep):
+        candidate = Path(directory) / "bash.exe"
+        if directory and "system32" not in directory.lower() and candidate.is_file():
+            return str(candidate)
+    return "bash"
+
+
+def _run(folder: Path, *arguments: str) -> "subprocess.CompletedProcess[str]":
+    (folder / "justfile").write_text(STUB_JUSTFILE, encoding="utf-8", newline="\n")
+    return subprocess.run(
+        [_bash(), str(RUNNER), *arguments],
+        cwd=folder,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        stdin=subprocess.DEVNULL,
+        timeout=120,
+    )
+
+
+def _lines(output: str) -> list[str]:
+    return output.splitlines()
+
+
+# @tests_req SwRS-MDOKFSTUDIO-CORE-099#S1
+def test_every_step_passes_with_one_line_each_a_summary_and_exit_0(tmp_path: Path) -> None:
+    result = _run(tmp_path, "ok", "ok-too:ok")
+    assert result.returncode == 0, result.stdout + result.stderr
+    lines = _lines(result.stdout)
+    assert re.fullmatch(r"check: ok passed \(\d+\.\d s\)", lines[0])
+    assert re.fullmatch(r"check: ok-too passed \(\d+\.\d s\)", lines[1])
+    summary = lines.index("check: summary")
+    assert re.fullmatch(r"check:   ok +passed +\d+\.\d s", lines[summary + 1])
+    assert re.fullmatch(r"check:   ok-too +passed +\d+\.\d s", lines[summary + 2])
+    assert re.fullmatch(r"check: total wall time \d+\.\d s", lines[summary + 3])
+    assert lines[-1] == "check: passed"
+    assert result.stderr == ""
+    assert (tmp_path / "out/reports/check/ok.log").read_text(encoding="utf-8").strip() == "ok-output"
+    assert (tmp_path / "out/reports/check/ok-too.log").read_text(encoding="utf-8").strip() == "ok-too-output"
+    # a step's output goes to its log only, never to the console
+    assert "ok-output" not in result.stdout
+
+
+# @tests_req SwRS-MDOKFSTUDIO-CORE-099#S2
+def test_a_failed_step_is_named_with_its_whole_log_and_the_others_still_finish(tmp_path: Path) -> None:
+    result = _run(tmp_path, "ok", "fail", "ok-too")
+    assert result.returncode == 1
+    lines = _lines(result.stdout)
+    log = "out/reports/check/fail.log"
+    failed = next(line for line in lines if line.startswith("check: fail FAILED"))
+    assert re.fullmatch(rf"check: fail FAILED \(\d+\.\d s\), log: {re.escape(log)}", failed)
+    begin = lines.index("check: ---- begin fail log ----")
+    end = lines.index("check: ---- end fail log ----")
+    assert lines.index(failed) < begin < end
+    # the whole log, last line included (it has no newline: the end marker still starts a line)
+    assert lines[begin + 1 : end] == [
+        "first line of the failing log",
+        "last line of the failing log, no newline",
+    ]
+    assert (tmp_path / log).read_text(encoding="utf-8").splitlines() == lines[begin + 1 : end]
+    assert any(re.fullmatch(r"check: ok passed \(\d+\.\d s\)", line) for line in lines)
+    assert any(re.fullmatch(r"check: ok-too passed \(\d+\.\d s\)", line) for line in lines)
+    summary = lines.index("check: summary")
+    assert re.fullmatch(r"check:   fail +FAILED +\d+\.\d s", lines[summary + 2])
+    assert lines[-1] == "check: FAILED (fail)"
+    assert "ok-output" not in "\n".join(lines[begin:end])
+
+
+# @tests_req SwRS-MDOKFSTUDIO-CORE-099#S3
+def test_the_steps_that_need_a_failed_step_are_not_run_and_the_others_run(tmp_path: Path) -> None:
+    result = _run(tmp_path, "fail", "ok", "ok-too:fail", "consume:ok-too", "ok-more")
+    assert result.returncode == 1
+    lines = _lines(result.stdout)
+    assert "check: ok-too not run (fail failed)" in lines
+    # a step that needed a step that was not run names the failure at the root
+    assert "check: consume not run (fail failed)" in lines
+    assert any(re.fullmatch(r"check: ok-more passed \(\d+\.\d s\)", line) for line in lines)
+    summary = lines.index("check: summary")
+    assert [line for line in lines[summary:] if "not run" in line] == [
+        "check:   ok-too                 not run (fail failed)",
+        "check:   consume                not run (fail failed)",
+    ]
+    assert not (tmp_path / "out/reports/check/ok-too.log").exists()
+    assert lines[-1] == "check: FAILED (fail)"
+
+
+# @tests_req SwRS-MDOKFSTUDIO-CORE-099#S1
+def test_a_step_starts_only_after_the_steps_it_reads_from_have_passed(tmp_path: Path) -> None:
+    result = _run(tmp_path, "produce", "consume:produce")
+    assert result.returncode == 0, result.stdout
+    lines = _lines(result.stdout)
+    produced = next(i for i, line in enumerate(lines) if line.startswith("check: produce passed"))
+    consumed = next(i for i, line in enumerate(lines) if line.startswith("check: consume passed"))
+    assert produced < consumed
+    assert (tmp_path / "out/reports/check/consume.log").read_text(encoding="utf-8").strip() == "produced"
+
+
+# @tests_req SwRS-MDOKFSTUDIO-CORE-099#S1
+def test_steps_without_a_prerequisite_run_at_the_same_time(tmp_path: Path) -> None:
+    result = _run(tmp_path, "meet-a", "meet-b", "meet-c")
+    # run one after another, the first would wait for the others in vain and fail
+    assert result.returncode == 0, result.stdout
+    assert _lines(result.stdout)[-1] == "check: passed"
+    assert {"a.up", "b.up", "c.up"} <= {path.name for path in tmp_path.iterdir()}
+
+
+# @tests_req SwRS-MDOKFSTUDIO-CORE-099#S1
+def test_the_logs_go_to_the_folder_the_runner_is_given(tmp_path: Path) -> None:
+    result = _run(tmp_path, "--label", "stub", "--log-dir", "logs/here", "ok")
+    assert result.returncode == 0, result.stdout
+    assert (tmp_path / "logs/here/ok.log").read_text(encoding="utf-8").strip() == "ok-output"
+    assert not (tmp_path / "out").exists()
+    assert _lines(result.stdout)[-1] == "stub: passed"
+
+
+def test_the_runner_refuses_a_prerequisite_that_is_not_listed_before_its_step(tmp_path: Path) -> None:
+    result = _run(tmp_path, "ok:later", "later")
+    assert result.returncode == 2
+    assert "step 'ok' needs 'later', which must be listed before it" in result.stderr
+    assert result.stdout == ""
+
+
+def _tasklist_has(pid: int) -> bool:
+    output = subprocess.run(
+        ["tasklist", "/FI", f"PID eq {pid}", "/FO", "CSV", "/NH"], capture_output=True, text=True
+    ).stdout
+    return any(len(row) > 1 and row[1] == str(pid) for row in csv.reader(output.splitlines()))
+
+
+def _process_exists(pid: int) -> bool:
+    if os.name == "nt":
+        return _tasklist_has(pid)
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    try:  # a zombie (not yet reaped by its new parent) is gone
+        return Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[0] != "Z"
+    except OSError:
+        return True
+
+
+def _stop(pid: int) -> None:
+    if os.name == "nt":
+        subprocess.run(["taskkill", "/F", "/PID", str(pid)], capture_output=True)
+    else:
+        os.kill(pid, 9)
+
+
+# @tests_req SwRS-MDOKFSTUDIO-CORE-099#S4
+def test_an_interrupt_stops_the_process_tree_of_each_running_step(tmp_path: Path) -> None:
+    (tmp_path / "justfile").write_text(STUB_JUSTFILE, encoding="utf-8", newline="\n")
+    (tmp_path / "spawn.py").write_text(SPAWN_SCRIPT, encoding="utf-8", newline="\n")
+    (tmp_path / "interrupt.sh").write_text(INTERRUPT_SCRIPT, encoding="utf-8", newline="\n")
+    environment = {**os.environ, "STUB_PYTHON": Path(sys.executable).as_posix()}
+    result = subprocess.run(
+        [_bash(), "interrupt.sh", str(RUNNER)],
+        cwd=tmp_path,
+        env=environment,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        stdin=subprocess.DEVNULL,
+        timeout=120,
+    )
+    pid_file = tmp_path / "grandchild.pid"
+    grandchild = int(pid_file.read_text()) if pid_file.is_file() and pid_file.read_text() else 0
+    try:
+        assert grandchild, result.stdout + result.stderr
+        deadline = time.monotonic() + 10
+        while _process_exists(grandchild) and time.monotonic() < deadline:
+            time.sleep(0.2)
+        assert not _process_exists(grandchild), "the process started by the step is still running"
+    finally:
+        if grandchild and _process_exists(grandchild):
+            _stop(grandchild)
+    lines = _lines(result.stdout)
+    exit_line = next(line for line in lines if line.startswith("runner-exit="))
+    assert int(exit_line.split("=", 1)[1]) != 0, result.stdout
+    assert "check: interrupted" in lines
+    assert "check: passed" not in lines
+
+
+# --- the recipes of the justfile -------------------------------------------------------------------
+
+
+def _recipe(name: str) -> str:
+    """The text of a recipe: its header comment lines are not included, its body is."""
+    lines = (ROOT / "justfile").read_text(encoding="utf-8").splitlines()
+    start = next(i for i, line in enumerate(lines) if re.match(rf"{re.escape(name)}(?: [^:]*)?:", line))
+    body = [lines[start]]
+    for line in lines[start + 1 :]:
+        if line and not line[0].isspace():
+            break
+        body.append(line)
+    return "\n".join(body).rstrip() + "\n"
+
+
+def _check_steps() -> list[tuple[str, list[str]]]:
+    """The steps handed to the runner by the `check` recipe, in order, with their prerequisites."""
+    recipe = _recipe("check")
+    command = recipe[recipe.index("bash scripts/run-steps.sh") :]
+    words = [word for word in command.replace("\\\n", " ").split()[2:] if not word.startswith("-")]
+    steps = []
+    for spec in words:
+        if spec in ("check", "out/reports/check"):  # the values of --label and --log-dir
+            continue
+        name, _, after = spec.partition(":")
+        steps.append((name, [item for item in after.split(",") if item]))
+    return steps
+
+
+# @tests_req SwRS-MDOKFSTUDIO-CORE-099#S5
+def test_the_check_recipe_runs_the_steps_it_always_ran_with_format_alone_first() -> None:
+    steps = _check_steps()
+    names = [name for name, _ in steps]
+    assert len(names) == len(set(names)) == 15
+    assert set(names) == STEPS_OF_CHECK
+    assert names[0] == "format" and steps[0][1] == []
+    for name, after in steps[1:]:
+        assert after, f"{name} has no prerequisite, so it could start before format ends"
+        assert after[0] in ("format", "compile")
+
+
+# @tests_req SwRS-MDOKFSTUDIO-CORE-099#S5
+def test_unit_contracts_and_security_start_only_after_compile() -> None:
+    steps = dict(_check_steps())
+    for name in ("unit", "contracts", "security"):
+        assert steps[name] == ["compile"], name
+    assert steps["compile"] == ["format"]
+    # nothing else reads out/src and out/test: no other step waits for `compile`
+    assert [name for name, after in steps.items() if "compile" in after] == ["unit", "contracts", "security"]
+
+
+# @tests_req SwRS-MDOKFSTUDIO-CORE-099#S5
+def test_the_check_recipe_hands_the_steps_to_the_runner_with_a_log_folder_under_the_reports() -> None:
+    recipe = _recipe("check")
+    assert "bash scripts/run-steps.sh --label check --log-dir out/reports/check" in recipe
+    assert (ROOT / "scripts/run-steps.sh").is_file()
+
+
+# @tests_req SwRS-MDOKFSTUDIO-CORE-099#S5
+def test_no_step_of_check_changes_the_virtual_environment() -> None:
+    """A `uv run` that syncs could rewrite .venv under steps that run okfreq or python."""
+    for name, _ in _check_steps():
+        for line in _recipe(name).splitlines():
+            for call in re.findall(r"uv run[^|&;]*", line):
+                assert "--no-sync" in call, f"{name}: {line.strip()}"
+
+
+# @tests_req SwRS-MDOKFSTUDIO-CORE-099#S6
+def test_release_tests_runs_pytest_in_parallel_after_the_xdist_probe() -> None:
+    recipe = _recipe("release-tests")
+    probe = recipe.index('python -c "import xdist"')
+    pytest_call = re.search(r"uv run --no-sync [^\n]*\bpytest -n \S+ test/build/", recipe)
+    assert pytest_call and probe < pytest_call.start()
+    assert "uv run --no-sync --group docs --group release --group requirements python -c" in recipe
+    assert "release-tests: pytest-xdist is not installed; run \\`just dev\\`" in recipe
+    assert recipe.index("exit 1") < pytest_call.start()
+    # the files of the recipe at the base, none added or removed by this change
+    files = re.findall(r"test/build/\w+\.py", recipe)
+    assert len(files) == len(set(files)) >= 13
+    assert "test/build/test_check_runner.py" in files
