@@ -65,7 +65,7 @@ jobs:
             exit 1
           fi
           node -e 'const p=require("./package.json"), l=require("./package-lock.json"); if(l.version!==p.version || l.packages[""].version!==p.version) process.exit(1)'
-      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
       # A manual dispatch runs the notes script of the workflow's own ref (github.sha), so a fix
       # merged on main can (re)publish an existing tag; packaging and publishing stay on the tag.
       # Every dispatch (the version push from CI and a manual recovery) runs the notes script of
