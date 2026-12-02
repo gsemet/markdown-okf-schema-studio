@@ -116,8 +116,8 @@ page of the requirements site.
 - PlantUML is not allowed: GitHub does not render it.
 - `okfreq` validates the section with no error. GitHub rendering of the fence: checked on a GitHub
   branch preview, GitHub draws a sequence, a flowchart and a state diagram fence natively. It uses
-  its own theme (not the site's cream colours) and a newer Mermaid than the site's `mermaid
-  ^12.4.1`, and shows the figure in an iframe with pan, zoom and copy buttons. The layout and the
+  its own theme (not the site's cream colours) and its own Mermaid version (checked 2026-12-02:
+  12.3.0), and shows the figure in an iframe with pan, zoom and copy buttons. The layout and the
   text match the site and no label was cut. The two renderers can still differ, so a diagram can
   look different, or fail, on one side only.
 - `just requirements-lint` runs `scripts/check-use-case-diagrams.mjs`, which parses every use case

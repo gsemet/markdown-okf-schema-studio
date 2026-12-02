@@ -29,6 +29,8 @@ scenarios:
   title: The caption is a title bar joined to the block
 - id: S6
   title: The title bar matches the block in every theme
+- id: S7
+  title: A caption given as an inline option is shown once
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -38,6 +40,7 @@ implemented_in_files:
 - src/core/render/mystNormalize.ts
 tested_in_files:
 - test/core/preview/previewStyles.test.ts
+- test/core/render/codeCaptionInlineOption.test.ts
 - test/core/render/mystFeatures.test.ts
 default_owner_email: gaetan@xeberon.net
 supersedes:
@@ -87,6 +90,12 @@ When a MyST code directive sets `:filename:` or `:caption:`, the extension SHALL
 - WHEN the same block is shown in each
 - THEN the title bar matches the block's border and width in each theme
 
+### Scenario S7 (boundary): A caption given as an inline option is shown once
+
+- GIVEN a `{code-block caption="[A](a.md) **b**"}` whose caption is written as an inline option, next to a `{code-block}` with the same caption in a `:caption:` line
+- WHEN the preview renders both
+- THEN each caption holds the link `A` and the bold `b` once, and the two captions read the same
+
 ### Related requirements
 
 - SwRS-MDOKFSTUDIO-CODE-039: numbers and emphasizes the lines of a code directive
@@ -94,6 +103,7 @@ When a MyST code directive sets `:filename:` or `:caption:`, the extension SHALL
 ### Verification notes
 
 - Method: test/core/render/mystFeatures.test.ts (file name present only when the option is set, figure id equals the label, caption without label)
+- Method: test/core/render/codeCaptionInlineOption.test.ts (a caption written as an inline option holds its link and bold text once, as the option-line form does)
 - Method: test/core/preview/previewStyles.test.ts (title bar styles in all themes) and the three caption visual scenarios
 - Criteria: the file-name element is present only when the option is set; figure id equals the label and the caption text is present; caption styles match the statement in all themes
 

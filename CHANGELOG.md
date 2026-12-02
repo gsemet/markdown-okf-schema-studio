@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- A code block whose caption is written as an inline option with Markdown (`{code-block caption="..."}`)
+  shows its caption once in the preview, where links and bold text in it were shown twice
+  (CR-537 deps1202, PR #588)
 - On the published site, tables take the full width with their headers on the left, How we ship shows the
   steps of a release, How we test has a simpler table and calls its simulated level the simulated VS Code host,
   and the Requirements home shows where `@tests_req` and `@accepts_req` sit (CR-531 site, PR #563)

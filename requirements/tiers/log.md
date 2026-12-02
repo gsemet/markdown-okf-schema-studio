@@ -4,12 +4,13 @@
 
 ### Dependency updates replace the eight Dependabot pull requests (CR-537)
 
-Reason: CR-537, the updates of Dependabot pull requests #578 to #585 taken in one change. No approved requirement is touched, no StRS changes and no scenario is added: only the version numbers that three texts name move.
+Reason: CR-537, the updates of Dependabot pull requests #578 to #585 taken in one change. No approved requirement is touched and no StRS changes. Three texts only change a version number, and the one scenario added (SwRS-MDOKFSTUDIO-CODE-014 S7, a `proposed` SwRS) records a fix that the MyST 1.8 update brings.
 
 - Changed: SwRS-MDOKFSTUDIO-CORE-070 scenario S3 (the reviewed `markdown-it-myst` version is now 1.1.0; `myst-parser` and `myst-to-html` move to 1.8.1, named in `scripts/myst-patches.mjs`, and the test of S3 edits the manifest of 1.1.0 into 1.1.1).
 - Changed: SwRS-MDOKFSTUDIO-TRUST-075 scenario "Exact engine version" (`@plantuml/core` is now 1.2026.10).
 - Changed: SwRS-MDOKFSTUDIO-DIAG-032 first known issue (the bundled engine is 1.2026.10) and the comment of its S8 test.
-- Changed: `requirements/guidelines/project.guidelines.md` names `mermaid ^12.4.1`.
+- Changed: `requirements/guidelines/project.guidelines.md` names `mermaid ^12.4.1`, and says GitHub draws a Mermaid fence with "its own Mermaid version (checked 2026-12-02: 12.3.0)": a GitHub preview of this branch, with a fence holding `info`, draws Mermaid 12.3.0, older than the site's 12.4.1, so the comparison with the site's version is dropped.
+- Added: SwRS-MDOKFSTUDIO-CODE-014 scenario S7 (boundary): a caption given as an inline option, `{code-block caption="[A](a.md) **b**"}`, is shown once. On `main`'s packages (`myst-parser` 1.7.5, `markdown-it-myst` 1.0.19) the preview showed the link and the bold text of that caption twice, as the MyST parser read the option twice (mystmd #3117, #3118); with 1.8.1 and 1.1.0 it shows them once, as the `:caption:` line form always did. Test: `test/core/render/codeCaptionInlineOption.test.ts` (`@tests_req SwRS-MDOKFSTUDIO-CODE-014#S7`), seen failing with `main`'s packages and passing at this head. Line in `CHANGELOG.md`.
 - Captured: `test/page/modules/plantuml-fixtures/syntax-error-pictures.json` captured again with `@plantuml/core` 1.2026.10, as the DIAG-032 known issue says (the 77 sources split in lines, passed to `renderToString` in the light and dark modes, in a real Chromium page; the same capture with 1.2026.9 gives the committed file byte for byte). Result: the capture changed only the entry that used `@startmath`, "a diagram kind the engine does not support, under !theme blueprint with a title" (light and dark): the engine now draws that kind as a plain picture of its text instead of the "Diagram not supported" banner. That entry, and the matching source of `test/page/plantumlErrorPicture.test.ts` (two sources), now use `@startflow`, a kind the engine still does not support, and the fixture was captured again with it; the other 76 entries are unchanged against `main`. No assertion intent changed: only the example kind did.
 
 ### The visual jobs run on a pull request only in their scope (CR-534)
