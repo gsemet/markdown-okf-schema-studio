@@ -23,7 +23,7 @@
 - Charts and diagrams take the colours of the editor theme: heatmaps and colour ramps run from the page
   background to the accent, Vega links and rules use the muted colour, and Mermaid treemaps, Sankey diagrams,
   mindmaps, timelines, kanban boards and radar charts use the same palette with readable labels, in the
-  preview and in the HTML export; a colour you set yourself still wins (CR-536 chart-theme)
+  preview and in the HTML export; a colour you set yourself still wins (CR-536 chart-theme, PR #567)
 
 ## 1.13.0 - 2026-11-27
 
