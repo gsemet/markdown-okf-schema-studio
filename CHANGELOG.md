@@ -20,6 +20,10 @@
 - A Mermaid or PlantUML diagram or a chart that draws no longer has a source section under it, in the preview
   and in the HTML export; a figure that fails to render still shows its source, closed, under its message
   (CR-521 remove-diagram-source-disclosure, PR #553)
+- Charts and diagrams take the colours of the editor theme: heatmaps and colour ramps run from the page
+  background to the accent, Vega links and rules use the muted colour, and Mermaid treemaps, Sankey diagrams,
+  mindmaps, timelines, kanban boards and radar charts use the same palette with readable labels, in the
+  preview and in the HTML export; a colour you set yourself still wins (CR-536 chart-theme)
 
 ## 1.13.0 - 2026-11-27
 

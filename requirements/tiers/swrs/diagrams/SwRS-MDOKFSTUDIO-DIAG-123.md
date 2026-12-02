@@ -52,6 +52,8 @@ tested_in_files:
 - test/page/modules/chartTooltip.test.ts
 - test/page/modules/chartViewCache.test.ts
 - test/page/modules/vegaChart.test.ts
+- test/visual/capture_chart_theme.py
+- test/visual/chartThemeScenarios.ts
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -65,7 +67,7 @@ When the page draws a Vega-Lite or Vega chart, it SHALL replace the specificatio
 
 - GIVEN a page with a Vega-Lite chart and a Vega chart in the Cream theme
 - WHEN the chart runtime has run
-- THEN each chart element holds one div of the class myst-vega-view with a live svg (max-width 100%, centred) and no img, data-render-state is rendered, the axis text and title use the foreground of the page, the marks use the link colour of the page, the background is transparent and the font is the page font, and the page logs no policy violation, also after a hover and a theme change
+- THEN each chart element holds one div of the class myst-vega-view with a live svg (max-width 100%, centred) and no img, data-render-state is rendered, the axis text and title use the foreground of the page, the marks use the link colour of the page, a heatmap or a colour ramp goes from the page background mixed with 10 % of the accent to the accent (with fixed colours only when the background or the accent cannot be read or is transparent), the path, shape and rule marks of a Vega chart use the muted colour of the page, the background is transparent and the font is the page font, and the page logs no policy violation, also after a hover and a theme change
 
 ### Scenario S2 (nominal): A theme change draws again
 
@@ -113,6 +115,7 @@ When the page draws a Vega-Lite or Vega chart, it SHALL replace the specificatio
 - Method: test/page/chartCsp.test.ts (the live views and no image, no policy violation after a hover and a theme change, the error in place, a theme change and the return to the cached view, two identical charts with two views, the hover rows and the box colours and size, the symbol, line and tooltip null cases, the scroll hide, the dark border, the legend and axis sizes at 14 px and 18 px and a 150 % zoom, horizontal Quarter labels, and in the page runtime the zoom redraw, the click on a chart in reading and edit mode, the find that skips the chart text and a content patch that keeps the views, in a real page)
 - Method: test/page/modules/chartTooltip.test.ts (the rows as text, the null value, the placement and the edge flip, the single shared element, the hide on scroll and on replaced content)
 - Method: test/page/modules/vegaChart.test.ts (the Vega-Lite tooltip default and its null override, a full Vega chart with tooltips only where encoded, the chart runtime, no event binding)
+- Method: test/page/modules/vegaChart.test.ts (the heatmap and ramp range from the near-background colour to the accent, the fallback constants, the muted path, shape and rule marks) and test/page/chartCsp.test.ts (the heatmap legend gradient of a real page, from the low end to the accent)
 - Method: test/page/modules/chartError.test.ts (one error with one details, the exact message, plain text, the styles of the view and of the hover box)
 - Method: real VS Code scenario live-chart in test/integration/realInput/liveChart.ts (a Vega-Lite chart in the Studio editor is a live `.myst-vega-view > svg`, a theme change draws it again under a `securitypolicyviolation` listener, the pointer on a bar shows the hover rows, no violation is recorded; runs in the integration job)
 - Criteria: Each chart is one live SVG view in the colours of the page and with text sizes relative to the body text, drawn again on a theme or text size change only, a hover shows the fields of the mark without a policy violation, and an invalid chart shows its reason in place.
