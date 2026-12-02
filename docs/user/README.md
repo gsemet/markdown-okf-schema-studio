@@ -13,10 +13,11 @@ The [project README](../../README.md) shows what Studio does. These pages hold t
 - [Slash Menu](slash-menu.md): the `/` command menu in a block text box.
 - [Preview Themes and Motion](themes-and-motion.md): Dark, White, Cream, and the short animations.
 - [Wide Tables and Figures](wide-tables.md): the Auto width mode.
-- [PlantUML Diagrams](plantuml.md): the built-in engine, includes and the optional JAR.
+- [Mermaid Diagrams](mermaid.md): the `mermaid` fence, the `{mermaid} file.mmd` directive, the image link and the shared options.
+- [PlantUML Diagrams](plantuml.md): the built-in engine, diagram files, includes and the optional JAR.
 - [Excalidraw Drawings](excalidraw.md): the `excalidraw` fence, the `{excalidraw}` directive, the image link, options and limits.
 - [draw.io Diagrams](drawio.md): the `drawio` fence, the `{drawio}` directive, the image link, `:page:`, options and limits.
-- [Vega-Lite and Vega Charts](charts.md): `vega-lite` and `vega` fences, data files, the Full mode.
+- [Vega-Lite and Vega Charts](charts.md): `vega-lite` and `vega` fences, chart files, data files, the Full mode.
 - [Review Comments](review-comments.md): comment threads stored next to the document.
 - [Open Knowledge Format](okf.md): schema-aware properties and linked-file annotations.
 - [Sphinx Projects](sphinx.md): the `myst_enable_extensions` check against `conf.py`.

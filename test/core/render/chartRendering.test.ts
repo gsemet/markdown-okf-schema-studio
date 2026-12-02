@@ -48,7 +48,7 @@ test("a vega-lite fence becomes a chart figure with its source, a vega fence the
     const { dom, html, diagnostics } = await render(`Before.\n\n\`\`\`${lang}\n${SPEC}\n\`\`\`\n\nAfter.\n`);
     const figure = findElement(dom, (element) => hasClass(element, "myst-vega-figure"));
     assert.ok(figure, `${lang}: the fence is a chart figure`);
-    assert.match(html, /<figure[^>]*class="myst-vega-figure"[^>]*data-line="3"/u);
+    assert.match(html, /<figure[^>]*class="myst-diagram-figure myst-vega-figure"[^>]*data-line="3"/u);
     const chart = chartOf(dom)!;
     assert.equal(attribute(chart, "data-myst-chart-kind"), kind);
     assert.equal(attribute(chart, "aria-label"), "Chart diagram");

@@ -25,6 +25,8 @@ scenarios:
   title: Other fences and an unreadable specification
 - id: S4
   title: The Chart source shows only when the chart fails
+- id: S5
+  title: A directive with a body
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -32,11 +34,11 @@ implemented_in_files:
 - src/core/export/exportStyles.ts
 - src/core/preview/styles/contentBlockStyles.ts
 - src/core/render/chartData.ts
-- src/core/render/mystNormalize.ts
 - src/page/modules/findIndex.ts
 tested_in_files:
 - test/core/render/chartData.test.ts
 - test/core/render/chartRendering.test.ts
+- test/core/render/diagramKindsShipped.test.ts
 - test/page/chartCsp.test.ts
 - test/page/modules/chartError.test.ts
 - test/page/modules/findIndex.test.ts
@@ -53,7 +55,7 @@ When a document contains a vega-lite or vega fenced code block, the extension SH
 
 - GIVEN a document with a paragraph, a fenced block whose language is vega-lite holding a JSON specification, and a paragraph after it
 - WHEN the preview renders in the Strict, GFM, MyST or Full palette mode
-- THEN the block is one figure of the class myst-vega-figure holding a div myst-vega-diagram (aria-label Chart diagram, data-myst-chart-kind vega-lite, the specification as its text) and a collapsed details section titled Chart source with the same text, the figure carries the source line, and the document text is unchanged
+- THEN the block is one figure of the classes myst-diagram-figure and myst-vega-figure holding a div of the classes myst-diagram and myst-vega-diagram (aria-label Chart diagram, data-diagram-kind and data-myst-chart-kind vega-lite, the specification as its text) and a collapsed details section titled Chart source with the same text, the figure carries the source line, and the document text is unchanged
 
 ### Scenario S2 (nominal): A vega fence
 
@@ -74,16 +76,19 @@ When a document contains a vega-lite or vega fenced code block, the extension SH
 - THEN in the preview and in the exported file the details myst-vega-source of the drawn chart has display none, and that of the chart in error has display block and stays closed
 - AND the find bar does not match the text of a hidden one and searches that of a shown one
 
-### Known issues
+### Scenario S5 (nominal): A directive with a body
 
-- Known issue: The fence is the only syntax; a MyST directive for charts does not exist.
+- GIVEN a `{vega-lite}` directive and a `{vega}` directive, each with a specification as its body and the options alt and width
+- WHEN the preview renders
+- THEN each directive is the same figure as the fence of its language (S1, S2), with the options on the diagram element (SwRS-MDOKFSTUDIO-DIAG-135), and the render reports no diagnostic
 
 ### Verification notes
 
 - Method: test/core/render/chartRendering.test.ts (the figure of a vega-lite and a vega fence, other fences, a broken specification); test/core/render/chartData.test.ts (the fence languages, JSON and YAML specifications)
+- Method: test/core/render/diagramKindsShipped.test.ts (the directives with a body for both chart kinds, the figure of a fence)
 - Method: test/page/chartCsp.test.ts (the figures of a real page become charts; in reading and edit mode and in the HTML export the Chart source is hidden under a drawn chart and shown, closed, under a chart in error)
 - Method: test/page/modules/chartError.test.ts (the preview sheet hides the section and shows it for a chart in error or unavailable, the export sheet adds no rule for it); test/page/modules/findIndex.test.ts (the find bar skips a hidden one and searches that of a failed chart)
-- Criteria: A vega-lite or vega fence renders as one chart figure with the specification text, its kind and a collapsed Chart source section, in every palette mode, and no other fence does; the section shows, closed, in the preview and the HTML export only when the chart fails to render.
+- Criteria: A vega-lite or vega fence, or the directive of the same name with a body, renders as one chart figure with the specification text, its kind and a collapsed Chart source section, in every palette mode, and no other fence does; the section shows, closed, in the preview and the HTML export only when the chart fails to render.
 
 <!-- okf:links:start -->
 ### Links

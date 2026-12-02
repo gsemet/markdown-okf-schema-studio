@@ -6,8 +6,6 @@
  */
 
 import { ADMONITION_TITLES } from "../directives/admonition";
-import { chartKindOf, type ChartFiles } from "./chartData";
-import { emptyDiagramDirectiveText, unreadDiagramFileText } from "./diagramRefusal";
 import { OKF_WIDTH } from "../directives/figure";
 import { directiveNamed } from "../directives/registry";
 import {
@@ -48,84 +46,12 @@ const BUILD_ONLY_TYPES = new Set([
   "bibliography",
 ]);
 
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-001
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-023
-function normalizeDiagram(
-  node: MystNode,
-  line: number | undefined,
-  kind: "mermaid" | "plantuml" | "vega",
-  diagramProperties: Record<string, string> = {},
-): void {
-  const source = node.value ?? "";
-  const label = kind === "mermaid" ? "Mermaid" : kind === "vega" ? "Chart" : "PlantUML";
-  setHast(node, "figure", {
-    class: `myst-${kind}-figure`,
-    ...sourcePositionProperties(node, line),
-  }, [
-    {
-      type: "element",
-      tagName: "div",
-      properties: { className: [`myst-${kind}-diagram`], "aria-label": `${label} diagram`, ...diagramProperties },
-      children: [{ type: "text", value: source }],
-    },
-    {
-      type: "element", tagName: "details", properties: { className: [`myst-${kind}-source`] },
-      children: [
-        {
-          type: "element",
-          tagName: "summary",
-          properties: {},
-          children: [{ type: "text", value: kind === "vega" ? "Chart source" : "Diagram source" }],
-        },
-        {
-          type: "element",
-          tagName: "pre",
-          properties: {},
-          children: [{
-            type: "element",
-            tagName: "code",
-            properties: {},
-            children: [{ type: "text", value: source }],
-          }],
-        },
-      ],
-    },
-  ]);
-  node.children = [];
-  node.type = `${kind}Diagram`;
-}
-
-/** A body made only of directive options (`:caption: ...`) is no diagram source. */
-const OPTION_ONLY_BODY = /^(?:[ \t]*:[\w-]+:.*(?:\r\n|\r|\n|$))*\s*$/u;
-
-/** True for a PlantUML diagram: a `{plantuml}`/`{uml}` directive or a `plantuml` code block. */
-export function isPlantUmlNode(node: MystNode): boolean {
-  return node.type === "plantuml"
-    || (node.type === "mystDirective" && ["plantuml", "uml"].includes(node.name?.toLowerCase() ?? ""))
-    || (node.type === "code" && node.lang?.toLowerCase() === "plantuml");
-}
-
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-068
 /**
- * `{uml} path.puml` (sphinxcontrib-plantuml) and `{plantuml} path.puml` without a body name the
- * diagram file. Options in the body (`:caption:`) are not rendered.
- */
-export function plantUmlFileRequest(node: MystNode): string | undefined {
-  if (node.type !== "mystDirective" || !["plantuml", "uml"].includes(node.name?.toLowerCase() ?? "")) {
-    return undefined;
-  }
-  const request = node.args?.trim() ?? "";
-  return request && OPTION_ONLY_BODY.test(node.value ?? "") ? request : undefined;
-}
-
-/**
- * What a node rule gets besides the node: its source line (own or inherited), the diagnostics, and
- * the set that collects the PlantUML include bases written to the HTML.
+ * What a node rule gets besides the node: its source line (own or inherited) and the diagnostics.
  */
 interface NodeVisit {
   readonly line: number | undefined;
   readonly diagnostics: RenderDiagnostic[];
-  readonly plantUmlBases: Set<string>;
 }
 
 /**
@@ -153,76 +79,6 @@ const NODE_RULES: readonly NodeRule[] = [
       const line = node.position?.start?.line;
       if (line !== undefined) mergeProperties(node, { "data-okf-definition-line": line });
       return false;
-    },
-  },
-  {
-    name: "mermaid diagram",
-    kinds: ["mermaid", "code"],
-    run: (node, { line }) => {
-      if (!(node.type === "mermaid" || (node.type === "code" && node.lang?.toLowerCase() === "mermaid"))) {
-        return false;
-      }
-      normalizeDiagram(node, line, "mermaid");
-      return true;
-    },
-  },
-  {
-    // @implements_req SwRS-MDOKFSTUDIO-DIAG-121
-    // @implements_req SwRS-MDOKFSTUDIO-DIAG-122
-    name: "vega chart",
-    kinds: ["code"],
-    run: (node, { line }) => {
-      const kind = chartKindOf(node);
-      if (!kind) return false;
-      const properties: Record<string, string> = { "data-myst-chart-kind": kind };
-      const chart = node.data?.chartFiles as ChartFiles | undefined;
-      if (chart && Object.keys(chart.files).length > 0) properties["data-myst-chart-files"] = JSON.stringify(chart.files);
-      if (chart && Object.keys(chart.errors).length > 0) properties["data-myst-chart-errors"] = JSON.stringify(chart.errors);
-      normalizeDiagram(node, line, "vega", properties);
-      return true;
-    },
-  },
-  {
-    // @implements_req SwRS-MDOKFSTUDIO-DIAG-053
-    name: "plantuml diagram",
-    kinds: ["plantuml", "mystDirective", "code"],
-    run: (node, { line, diagnostics, plantUmlBases }) => {
-      if (!isPlantUmlNode(node)) return false;
-      const fileRequest = plantUmlFileRequest(node);
-      const fileError = typeof node.data?.plantUmlFileError === "string"
-        ? node.data.plantUmlFileError
-        : fileRequest && typeof node.data?.plantUmlFile !== "string"
-          ? unreadDiagramFileText("PlantUML", fileRequest)
-          : node.type === "mystDirective" && node.name?.toLowerCase() === "uml" && !(node.value ?? "").trim()
-            ? emptyDiagramDirectiveText("uml")
-            : undefined;
-      if (fileError !== undefined) {
-        if (typeof node.data?.plantUmlFileError !== "string") {
-          diagnostics.push({ message: fileError, severity: "warning", ...(line === undefined ? {} : { line }) });
-        }
-        // Not a `.myst-plantuml-diagram`: neither engine treats the message as diagram source.
-        setHast(node, "div", { class: "myst-plantuml-file-error", ...sourcePositionProperties(node, line) }, [{
-          type: "element",
-          tagName: "p",
-          properties: { className: ["myst-plantuml-error"] },
-          children: [{ type: "text", value: fileError }],
-        }]);
-        node.children = [];
-        node.type = "plantumlFileError";
-        return true;
-      }
-      const diagramProperties: Record<string, string> = {};
-      if (typeof node.data?.plantUmlFile === "string") {
-        diagramProperties["data-plantuml-file"] = node.data.plantUmlFile;
-      }
-      if (typeof node.data?.plantUmlBase === "string") {
-        // `!include` lines resolve next to this file instead of the previewed document.
-        diagramProperties["data-plantuml-base"] = node.data.plantUmlBase;
-        // The host accepts these, and only these, as the base of an include request.
-        plantUmlBases.add(node.data.plantUmlBase);
-      }
-      normalizeDiagram(node, line, "plantuml", diagramProperties);
-      return true;
     },
   },
   {
@@ -562,11 +418,10 @@ NODE_RULES.forEach((rule, order) => {
 function normalizeNode(
   node: MystNode,
   diagnostics: RenderDiagnostic[],
-  plantUmlBases: Set<string>,
   inheritedLine?: number,
 ): void {
   const line = node.position?.start?.line ?? inheritedLine;
-  const visit: NodeVisit = { line, diagnostics, plantUmlBases };
+  const visit: NodeVisit = { line, diagnostics };
   let kind = node.type;
   let rules = RULES_BY_KIND.get(kind) ?? [];
   for (let index = 0; index < rules.length; index += 1) {
@@ -610,19 +465,17 @@ export function normalizeImageSize(node: MystNode): void {
 
 /**
  * Normalizes every node of the tree, depth first; a node without a line inherits its parent's.
- * `plantUmlBases` receives each PlantUML include base the rules write.
  */
 export function walk(
   node: MystNode,
   diagnostics: RenderDiagnostic[],
-  plantUmlBases: Set<string>,
   inheritedLine?: number,
 ): void {
-  normalizeNode(node, diagnostics, plantUmlBases, inheritedLine);
+  normalizeNode(node, diagnostics, inheritedLine);
   // Directives synthesise their content nodes without positions, so the directive's own
   // line is the only anchor the block children can inherit.
   const childLine = node.position?.start?.line ?? inheritedLine;
   for (const child of node.children ?? []) {
-    walk(child, diagnostics, plantUmlBases, childLine);
+    walk(child, diagnostics, childLine);
   }
 }

@@ -1,0 +1,10 @@
+{
+  "width": 300,
+  "height": 120,
+  "data": {"values": [{"letter": "A", "amount": 28}, {"letter": "B", "amount": 55}, {"letter": "C", "amount": 43}]},
+  "mark": "bar",
+  "encoding": {
+    "x": {"field": "letter", "type": "nominal"},
+    "y": {"field": "amount", "type": "quantitative"}
+  }
+}

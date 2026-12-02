@@ -255,6 +255,59 @@ test("the includes of a {uml} file and of an included document's fence are serve
   }
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-053#S3
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-068#S8
+test("the include of a .puml image link is served from the base the render reported for the link", async () => {
+  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "diag-req-link-base-")));
+  try {
+    writeFiles(root, {
+      "diagrams/flow.puml": "@startuml\n!include parts/style.iuml\nA -> B\n@enduml\n",
+      "diagrams/parts/style.iuml": "skinparam shadowing false\n",
+    });
+    const documentPath = path.join(root, "page.md");
+    const result = await renderDocument(root, documentPath, "![flow](diagrams/flow.puml)\n");
+    const flow = path.join(root, "diagrams", "flow.puml");
+    assert.deepEqual(result.stage.plantUmlBases, [flow], "the link, with no directive, reports its base");
+    const posted: Array<Record<string, unknown>> = [];
+    const preview = {
+      workspaceRoot: root,
+      plantUml: { includeWatch: new PlantUmlIncludeWatch(), issuedIds: new PlantUmlIncludeWatch() },
+      plantUmlEngineSettings: { useJar: false },
+      postToPage: (message: Record<string, unknown>) => { posted.push(message); return Promise.resolve(true); },
+    } as unknown as PreviewSession;
+    const requests = Object.assign(Object.create(HostRequestController.prototype) as HostRequestController, {
+      manager: { host: { logger: createMemoryLogger(), capabilities: { processes: true } } },
+    });
+    const manager = {
+      host: { logger: createMemoryLogger(), capabilities: { processes: true }, workspace: { trusted: true }, files: createNodeFileSystem() },
+      activePathOf: () => documentPath,
+      canonicalPath: (value: string) => value,
+      requests,
+    };
+    let handler: ((message: unknown, preview: PreviewSession) => unknown) | undefined;
+    const controller = new PlantUmlController(manager as never);
+    controller.register({ on: (_type: string, callback: typeof handler) => { handler = callback; } } as never);
+    const ask = async (name: string, from: string): Promise<Record<string, unknown>> => {
+      await handler!({
+        type: "previewPlantUmlInclude", documentId: DOCUMENT, revision: 4, requestId: 9, path: name, from, editId: "e1",
+      }, preview);
+      return posted.at(-1)!;
+    };
+
+    const before = await ask("parts/style.iuml", flow);
+    assert.equal(before.ok, false, "no base is accepted before the render's bases are remembered");
+    controller.rememberRenderBases(preview, result.stage);
+    const style = await ask("parts/style.iuml", flow);
+    assert.equal(style.ok, true, `the link's file is a base: ${String(style.reason)}`);
+    assert.equal(style.text, "skinparam shadowing false\n");
+    const invented = await ask("parts/style.iuml", path.join(root, "diagrams", "other.puml"));
+    assert.deepEqual([invented.ok, invented.reason], [false, "PlantUML file parts/style.iuml could not be read."], "an invented from is refused");
+    result.stage.dispose();
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
 /**
  * A finished render of a `{uml}` file diagram and a `RenderingController` that can show it:
  * `shown` records, for each page given to the webview, whether the render's bases were accepted by
@@ -378,7 +431,7 @@ function applyFixture(current: boolean): {
     page: { enrichmentGeneration: 1, readyRequestId: 0 },
     configuration: { incrementalUpdates: false },
     webview: {
-      html: '<html><body><figure class="myst-plantuml-figure"><div class="myst-plantuml-diagram">A</div></figure></body></html>',
+      html: '<html><body><figure class="myst-diagram-figure myst-plantuml-figure"><div class="myst-diagram myst-plantuml-diagram" data-diagram-kind="plantuml">A</div></figure></body></html>',
       diagnostics: [],
     },
   } as unknown as PreviewSession;

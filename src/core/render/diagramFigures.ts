@@ -13,6 +13,7 @@ import {
   diagramKindOfImageUrl,
 } from "./diagramKinds";
 import { emptyDiagramDirectiveText, unreadDiagramFileText } from "./diagramRefusal";
+import { diagramAttributesOf } from "./diagramKindSteps";
 import { isLoneImage } from "./diagramSites";
 import { type MystNode, setHast, sourcePositionProperties } from "./mystNode";
 import { normalizeImageSize } from "./mystNormalize";
@@ -23,6 +24,11 @@ export interface DiagramConversion {
   readonly diagnostics: RenderDiagnostic[];
   /** Parses the Markdown of a caption. */
   readonly parse: (source: string) => MystNode;
+  /**
+   * Receives each PlantUML include base written to the HTML (`data-plantuml-base`): the host
+   * accepts these, and only these, as the base of an include request. The AST is the only source.
+   */
+  readonly plantUmlBases?: Set<string>;
 }
 
 /** The node fields the conversion reads or sets besides those every pass shares. */
@@ -91,14 +97,11 @@ function lineData(source: MystNode): Record<string, unknown> {
   };
 }
 
-function attributesOf(node: MystNode): Readonly<Record<string, string>> | undefined {
-  return node.data?.diagramAttributes as Record<string, string> | undefined;
-}
-
 // @implements_req SwRS-MDOKFSTUDIO-DIAG-130
 // @implements_req SwRS-MDOKFSTUDIO-DIAG-137
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-143
 /** The diagram element (inside a link to its file, when it has one) and the source panel. */
-function drawingNodes(kind: DiagramKindDescriptor, drawing: Drawing): MystNode[] {
+function drawingNodes(conversion: DiagramConversion, kind: DiagramKindDescriptor, drawing: Drawing): MystNode[] {
   const css = diagramCssName(kind);
   const options = drawing.options && drawing.options.size > 0
     ? JSON.stringify(Object.fromEntries([...drawing.options].sort(([a], [b]) => (a < b ? -1 : 1))))
@@ -115,6 +118,8 @@ function drawingNodes(kind: DiagramKindDescriptor, drawing: Drawing): MystNode[]
   const extra = Object.entries(drawing.attributes ?? {})
     .filter(([name]) => name.startsWith("data-") && !Object.hasOwn(generic, name));
   const properties = { ...generic, ...Object.fromEntries(extra) };
+  const base = properties["data-plantuml-base"];
+  if (typeof base === "string") conversion.plantUmlBases?.add(base);
   const source = textValue(drawing.source);
   const content = drawing.file
     ? elementNode("diagramLink", "a", { className: ["myst-diagram-file"], href: drawing.file.href }, [
@@ -298,13 +303,13 @@ function fromDirective(conversion: DiagramConversion, kind: DiagramKindDescripto
     source = node.value ?? "";
     file = { request: parts.path, href: fileHref(hrefOf(node, parts.path)) };
   }
-  const content = drawingNodes(kind, {
+  const content = drawingNodes(conversion, kind, {
     source,
     alt: options.alt,
     width: options.width,
     file,
     options: options.kindOptions,
-    attributes: attributesOf(node),
+    attributes: diagramAttributesOf(kind, node),
   });
   return figureNode(conversion, kind, content, options, node);
 }
@@ -324,12 +329,12 @@ function imageDrawing(
   const sized: DiagramNode = { type: "image", width: image.width };
   normalizeImageSize(sized);
   return {
-    nodes: drawingNodes(kind, {
+    nodes: drawingNodes(conversion, kind, {
       source: image.value ?? "",
       alt: image.alt || undefined,
       width: (sized.data?.hProperties as Record<string, string> | undefined)?.["data-okf-width"],
       file: { request: url, href: hrefOf(image, url) },
-      attributes: attributesOf(image),
+      attributes: diagramAttributesOf(kind, image),
     }),
   };
 }
@@ -366,7 +371,7 @@ function asSentenceLink(
 ): MystNode {
   warn(
     conversion,
-    `${/^[aeiou]/iu.test(kind.label) ? "An" : "A"} ${kind.label} image link is drawn only when it is alone in its paragraph.`,
+    `${kind.article ?? "A"} ${kind.label} image link is drawn only when it is alone in its paragraph.`,
     image.position ? image : place.owner,
   );
   const text: MystNode = { type: "text", value: image.alt || image.url, position: image.position };
@@ -450,7 +455,7 @@ function convertNode(conversion: DiagramConversion, node: MystNode, parent: Myst
   if (node.type === "code") {
     const kind = diagramKindOfFence(node.lang);
     if (!kind) return [node];
-    const content = drawingNodes(kind, { source: node.value ?? "", attributes: attributesOf(node) });
+    const content = drawingNodes(conversion, kind, { source: node.value ?? "", attributes: diagramAttributesOf(kind, node) });
     return [figureNode(conversion, kind, content, {}, node)];
   }
   if (node.type === "mystDirective") {

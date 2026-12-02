@@ -35,12 +35,12 @@ const posts = (harness: RuntimeHarness, type: string): Array<Record<string, unkn
   harness.messages.filter((message) => message.type === type);
 
 /** The page with a diagram figure of a file form in mapped block `index`: the diagram holds an image once drawn. */
-function withDiagram(editMode: boolean, drawn: boolean) {
+function withDiagram(editMode: boolean, drawn: boolean, kind = "sketch", picture = "img") {
   const harness = createRuntimeHarness();
   if (editMode) harness.editModeButton.dispatch("click");
   const link = new FileLink(harness);
-  const diagram = new DiagramPart({ class: "myst-diagram myst-sketch-diagram", "data-diagram-kind": "sketch" }, harness.windowState, 0, 20);
-  const image = new DiagramPart({ class: "myst-diagram-image" }, harness.windowState, 0, 20, "img");
+  const diagram = new DiagramPart({ class: `myst-diagram myst-${kind}-diagram`, "data-diagram-kind": kind }, harness.windowState, 0, 20);
+  const image = new DiagramPart({ class: "myst-diagram-image" }, harness.windowState, 0, 20, picture);
   link.appendChild(diagram);
   if (drawn) diagram.appendChild(image);
   harness.mappings[1].appendChild(link);
@@ -81,6 +81,31 @@ test("edit mode: Cmd click and Ctrl click on a diagram of a file form follow the
       click(harness, target, modifier);
       assert.deepEqual(posts(harness, "previewEditOpen"), [], "no editor opens");
       assert.deepEqual(posts(harness, "previewLink").map((message) => message.request), ["diagrams/flow.sketch"]);
+    }
+  }
+});
+
+// The four kinds of CR 528 draw an `img` (Mermaid, PlantUML) or an inline `svg` (chart) inside the same link.
+const SHIPPED_KINDS: Array<[string, string]> = [["mermaid", "img"], ["plantuml", "img"], ["vega", "svg"]];
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-137#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-137#S2
+test("the Mermaid, PlantUML and chart diagrams of a file follow the link on a reading click and edit their block on a plain click", () => {
+  for (const [kind, picture] of SHIPPED_KINDS) {
+    for (const drawn of [false, true]) {
+      const reading = withDiagram(false, drawn, kind, picture);
+      click(reading.harness, reading.target);
+      assert.deepEqual(posts(reading.harness, "previewLink").map((message) => message.request), ["diagrams/flow.sketch"], `${kind} reads (drawn: ${drawn})`);
+      assert.deepEqual(posts(reading.harness, "previewEditOpen"), [], `${kind}: no editor in reading mode`);
+
+      const editing = withDiagram(true, drawn, kind, picture);
+      click(editing.harness, editing.target);
+      assert.equal(posts(editing.harness, "previewEditOpen").length, 1, `${kind}: the block editor opens (drawn: ${drawn})`);
+      assert.deepEqual(posts(editing.harness, "previewLink"), [], `${kind}: the file stays closed`);
+
+      const modified = withDiagram(true, drawn, kind, picture);
+      click(modified.harness, modified.target, { ctrlKey: true });
+      assert.deepEqual(posts(modified.harness, "previewLink").map((message) => message.request), ["diagrams/flow.sketch"], `${kind}: Ctrl click follows`);
     }
   }
 });

@@ -43,7 +43,6 @@ implemented_in_files:
 - src/core/preview/styles/contentBlockStyles.markers.ts
 - src/core/preview/styles/editModeStyles.markers.ts
 - src/core/render/mermaidFont.ts
-- src/core/render/mystNormalize.ts
 - src/page/modules/findIndex.ts
 - src/page/modules/mermaidPreview.ts
 - src/session/webview.ts
@@ -52,6 +51,7 @@ tested_in_files:
 - test/core/preview/previewStyles.test.ts
 - test/core/render/mystFeatures.test.ts
 - test/page/diagReq.diagramEdit.requirements.test.ts
+- test/page/diagramFileExport.test.ts
 - test/page/mermaidLabelFit.test.ts
 - test/page/modules/chartError.test.ts
 - test/page/modules/findIndex.test.ts

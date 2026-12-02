@@ -41,7 +41,7 @@ annotation_exemption: false
 exemption_reason:
 derived_by: []
 implemented_in_files:
-- src/core/render/mystNormalize.ts
+- src/core/render/diagramKindSteps.ts
 - src/core/render/mystRenderer.ts
 - src/core/render/plantUmlIncludes.ts
 - src/page/modules/plantumlPreview.ts

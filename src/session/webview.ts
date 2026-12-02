@@ -93,30 +93,6 @@ function injectRuntimeFile(html: string, context: PreviewRuntimeContext, runtime
   );
 }
 
-function injectMermaidRenderer(html: string, rendererUri: string, nonce: string): string {
-  const tag = `<script type="module" nonce="${escapeHtml(nonce)}" src="${escapeHtml(rendererUri)}" data-sphinx-preview-mermaid></script>`;
-  if (/<\/body>/iu.test(html)) {
-    return html.replace(/<\/body>/iu, () => `${tag}</body>`);
-  }
-  return `${html}${tag}`;
-}
-
-function injectChartRenderer(html: string, rendererUri: string, nonce: string): string {
-  const tag = `<script nonce="${escapeHtml(nonce)}" src="${escapeHtml(rendererUri)}" defer data-sphinx-preview-vega></script>`;
-  if (/<\/body>/iu.test(html)) {
-    return html.replace(/<\/body>/iu, () => `${tag}</body>`);
-  }
-  return `${html}${tag}`;
-}
-
-function injectPlantUmlRenderer(html: string, rendererUri: string, nonce: string): string {
-  const tag = `<script nonce="${escapeHtml(nonce)}" src="${escapeHtml(rendererUri)}" defer data-sphinx-preview-plantuml></script>`;
-  if (/<\/body>/iu.test(html)) {
-    return html.replace(/<\/body>/iu, () => `${tag}</body>`);
-  }
-  return `${html}${tag}`;
-}
-
 function injectAccessibilityStyles(html: string, css: string, nonce: string): string {
   const style = `<style nonce="${escapeHtml(nonce)}" data-sphinx-preview-accessibility>${css}</style>`;
   if (/<\/head>/iu.test(html)) {
@@ -304,31 +280,11 @@ export async function buildPreviewWebviewHtml(
       : `${PREVIEW_ACCESSIBILITY_CSS}${PREVIEW_THEME_CSS}${previewContentWidthCss(maxContentWidth)}`,
     nonce,
   );
-  const mermaidRendererUri = rewritten.html.includes('class="myst-mermaid-figure"')
-    ? assets.bundleUri("mermaidPreview.js")
-    : undefined;
   const katexStylesheetUri = assets.bundleUri("katex", "katex.min.css");
   const withMath = katexStylesheetUri !== undefined
     ? renderMathHtml(accessibleHtml, katexStylesheetUri, nonce)
     : accessibleHtml;
-  const plantUmlRendererUri = plantUmlRenderer === "builtin"
-    && rewritten.html.includes('class="myst-plantuml-figure"')
-    ? assets.bundleUri("plantumlPreview.js")
-    : undefined;
-  // @implements_req SwRS-MDOKFSTUDIO-DIAG-129
-  const chartRendererUri = rewritten.html.includes('class="myst-vega-figure"')
-    ? assets.bundleUri("vegaPreview.js")
-    : undefined;
-  const withMermaid = mermaidRendererUri
-    ? injectMermaidRenderer(withMath, mermaidRendererUri, nonce)
-    : withMath;
-  const withChart = chartRendererUri
-    ? injectChartRenderer(withMermaid, chartRendererUri, nonce)
-    : withMermaid;
-  const withMermaidRenderer = plantUmlRendererUri
-    ? injectPlantUmlRenderer(withChart, plantUmlRendererUri, nonce)
-    : withChart;
-  const withDiagrams = injectDiagramRenderers(withMermaidRenderer, rewritten.html, { plantUmlRenderer }, assets, nonce);
+  const withDiagrams = injectDiagramRenderers(withMath, rewritten.html, { plantUmlRenderer }, assets, nonce);
   const runtimeUri = bundleUri("preview.js");
   const html = !scrollContext
     ? withDiagrams

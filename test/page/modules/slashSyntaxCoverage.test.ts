@@ -100,6 +100,7 @@ const SYNTAXES: Row[] = [
   // Diagrams
   { syntax: "mermaid fence", slash: "mermaid", mode: "gfm" },
   { syntax: "plantuml fence", slash: "plantuml", mode: "full" },
+  { syntax: "{mermaid} file.mmd", exception: "Names a Mermaid file the writer keeps; the image picker lists images only, so a file entry needs its own picker." },
   { syntax: "{uml} file.puml", exception: "Includes a .puml file the writer names; the image picker lists images only, so a file entry needs its own picker." },
   { syntax: "excalidraw fence", exception: "The scene is the JSON the Excalidraw editor saves, pasted or kept in a file; an empty template would draw nothing." },
   { syntax: "{excalidraw} file.excalidraw", exception: "Names an Excalidraw file the writer keeps; the image picker lists images only, so a file entry needs its own picker." },
@@ -108,6 +109,7 @@ const SYNTAXES: Row[] = [
   // Charts
   { syntax: "vega-lite fence", slash: "vegaLite", mode: "full" },
   { syntax: "vega fence", slash: "vega", mode: "full" },
+  { syntax: "{vega-lite} file.vl.json and {vega} file.vg.json", exception: "Name a chart file the writer keeps; the image picker lists images only, so a file entry needs its own picker." },
   // Images, navigation, HTML, choices, metadata, review
   { syntax: "![alt](path)", slash: "image", mode: "strict" },
   { syntax: "[TOC]", slash: "toc", mode: "strict" },

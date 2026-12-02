@@ -374,13 +374,13 @@ window.resolveVisualFrontmatterLinks = () => {
   page = renderMathHtml(page, pathToFileURL(
     path.resolve(__dirname, "../../../out/bundle/katex/katex.min.css"),
   ).toString(), "visual-math");
-  if (builtinPlantUml && page.includes('class="myst-plantuml-figure"')) {
+  if (builtinPlantUml && page.includes('data-diagram-kind="plantuml"')) {
     page = page.replace(
       /<\/body>/iu,
       `<script src="${plantUmlRendererUri}" defer></script></body>`,
     );
   }
-  if (page.includes('class="myst-vega-figure"')) {
+  if (/class="[^"]*myst-vega-figure/u.test(page)) {
     // The chart runtime is its own bundle, added only to a page that has a chart (as the host does).
     page = page.replace(/<\/body>/iu, `<script src="${vegaRendererUri}" defer></script></body>`);
   }
@@ -390,7 +390,7 @@ window.resolveVisualFrontmatterLinks = () => {
   if (page.includes("myst-drawio-figure")) {
     page = page.replace(/<\/body>/iu, `<script src="${drawioRendererUri}" defer data-sphinx-preview-drawio></script></body>`);
   }
-  if (page.includes('class="myst-mermaid-figure"')) {
+  if (page.includes('data-diagram-kind="mermaid"')) {
     page = page.replace(
       /<\/body>/iu,
       `<script type="module" src="${mermaidRendererUri}"></script></body>`,
@@ -435,7 +435,7 @@ async function writeExportFile(scenario: (typeof SCENARIOS)[number]): Promise<vo
   const pageFile = path.join(pageDirectory, pageFileName(identity));
   const content = scenario.exportEditedCell !== undefined
     ? await contentWithCellEditorOpenHtml(pageFile, scenario.exportEditedCell)
-    : staticContent?.includes('class="myst-mermaid-figure"')
+    : staticContent?.includes('data-diagram-kind="mermaid"')
       ? await drawnContentHtml(pageFile)
       : staticContent;
   if (content === undefined) throw new Error(`no content in the page of ${scenario.id}`);

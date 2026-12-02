@@ -22,7 +22,11 @@ Alice -> Bob: hello
 ````
 
 `{uml} path.puml` is the sphinxcontrib-plantuml directive; `{plantuml} path.puml` without a body
-does the same. Directive options such as `:caption:` are accepted but not shown. The extension reads
+does the same. The file can also be an image link on a line of its own:
+`![The sequence](diagrams/flow.puml)`. The directive takes the options shared with Mermaid and the
+charts, and shows them: `:alt:`, `:width:`, `:align:`, `:caption:` (a numbered caption) and `:label:`
+(or `:name:`, for `{ref}`). An unknown option is ignored with a warning. A diagram of a file is a link to
+it: a click opens the file (in the edit mode, Ctrl or Cmd click). The extension reads
 the file with the rules of `{include}`: a path relative to the document, inside the workspace (only
 the document's folder and below in Restricted Mode), at most 5 MiB. A missing file or a path
 outside those folders shows a message instead of the diagram.

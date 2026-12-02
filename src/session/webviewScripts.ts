@@ -16,7 +16,11 @@ export function injectRuntimeTags(html: string, tag: string): string {
   return `${html}${tag}`;
 }
 
-/** The scripts of the registered diagram kinds that `content` asks for. */
+/**
+ * The scripts of the registered diagram kinds that `content` asks for.
+ *
+ * @implements_req SwRS-MDOKFSTUDIO-DIAG-129
+ */
 export function injectDiagramRenderers(
   html: string,
   content: string,

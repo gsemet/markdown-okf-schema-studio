@@ -20,8 +20,8 @@ const assets: AssetResolver = {
 const page = (content: string): string =>
   `<html><head></head><body><main id="sphinx-myst-preview-content">${content}</main></body></html>`;
 
-const CHART = '<figure class="myst-vega-figure"><div class="myst-vega-diagram" data-myst-chart-kind="vega-lite">{}</div></figure>';
-const MERMAID = '<figure class="myst-mermaid-figure"><div class="myst-mermaid-diagram">graph TD</div></figure>';
+const CHART = '<figure class="myst-diagram-figure myst-vega-figure"><div class="myst-diagram myst-vega-diagram" data-diagram-kind="vega-lite" data-myst-chart-kind="vega-lite">{}</div></figure>';
+const MERMAID = '<figure class="myst-diagram-figure myst-mermaid-figure"><div class="myst-diagram myst-mermaid-diagram" data-diagram-kind="mermaid">graph TD</div></figure>';
 
 const build = async (content: string) =>
   (await buildPreviewWebviewHtml(createNodeFileSystem(), page(content), os.tmpdir(), assets, undefined, undefined, undefined, undefined, true, [], "builtin")).html;

@@ -51,13 +51,15 @@ When the writer clicks a diagram read from a file, the preview SHALL open the fi
 | Ctrl or Cmd click | the file opens |
 | a diagram written in the page | the source editor of the block opens (no file) |
 
+The click is the same for every kind of diagram read from a file (Mermaid, PlantUML, Vega-Lite, Vega, Excalidraw), drawn or not yet drawn, on the picture (`img` or `svg`) inside the link.
+
 ### Related requirements
 
 - SwRS-MDOKFSTUDIO-DIAG-127: a click on a picture opens its source editor
 
 ### Verification notes
 
-- Method: test/page/diagramFileClick.test.ts (the link carries the navigation attribute through the sanitizer; reading and edit clicks), test/page/excalidrawClick.test.ts and test/page/drawioClick.test.ts (the real runtime and the shipped drawer in Chromium: reading click, Ctrl+click and plain click in edit mode, for a drawing of a file and one written in the document); a click in a real VS Code window is not run by a test of its own
+- Method: test/page/diagramFileClick.test.ts (the link carries the navigation attribute through the sanitizer; reading and edit clicks, for a test kind and for the Mermaid, PlantUML and chart diagrams), test/page/excalidrawClick.test.ts and test/page/drawioClick.test.ts (the real runtime and the shipped drawer in Chromium: reading click, Ctrl+click and plain click in edit mode, for a drawing of a file and one written in the document); a click in a real VS Code window is not run by a test of its own
 - Criteria: the file opens on a reading click and on Ctrl or Cmd click.
 
 <!-- okf:links:start -->

@@ -16,7 +16,7 @@ const FENCED_NODES = new Set([
 const DIRECTIVE_NODES = new Set(["mystDirective", "mystGrid", "mystGridItem", "mystGridCard"]);
 
 /** What a directive builds without a position of its own, whose source is the whole directive. */
-const WHOLE_DIRECTIVE = new Set(["admonition", "container", "mermaid", "math", "code", "table", "div"]);
+const WHOLE_DIRECTIVE = new Set(["admonition", "container", "math", "code", "table", "div"]);
 
 /** The fence a line opens, after its quote and list markers. */
 const OPENING_FENCE = /^((?:[ \t>]|(?:[-*+]|\d{1,9}[.)])[ \t])*)(:{3,}|`{3,}|~{3,})/u;

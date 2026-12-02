@@ -6,12 +6,18 @@ import { inlineChartFiles, parseDelimited } from "../../../src/core/render/chart
 
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-121#S1
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-121#S2
-test("chartKindOf names the chart of a vega-lite or vega fence and nothing else", () => {
+test("chartKindOf names the chart of a vega-lite or vega fence, directive or image link and nothing else", () => {
   assert.equal(chartKindOf({ type: "code", lang: "vega-lite" }), "vega-lite");
   assert.equal(chartKindOf({ type: "code", lang: "Vega" }), "vega");
   assert.equal(chartKindOf({ type: "code", lang: "json" }), undefined);
   assert.equal(chartKindOf({ type: "code" }), undefined);
-  assert.equal(chartKindOf({ type: "mystDirective", name: "vega-lite" }), undefined);
+  assert.equal(chartKindOf({ type: "mystDirective", name: "vega-lite" }), "vega-lite");
+  assert.equal(chartKindOf({ type: "mystDirective", name: "Vega" }), "vega");
+  assert.equal(chartKindOf({ type: "mystDirective", name: "mermaid" }), undefined);
+  assert.equal(chartKindOf({ type: "image", url: "c.vl.json" }), "vega-lite");
+  assert.equal(chartKindOf({ type: "image", url: "dir/C.VG.JSON" }), "vega");
+  assert.equal(chartKindOf({ type: "image", url: "d.json" }), undefined);
+  assert.equal(chartKindOf({ type: "image", url: "https://x/c.vl.json" }), undefined);
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-121#S3

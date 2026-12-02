@@ -8,18 +8,10 @@
 import * as path from "../path/hostPath";
 
 import { matchFrontmatterBlock } from "../frontmatter/okfFrontmatter";
-import {
-  type ChartFiles,
-  chartDataUrls,
-  chartKindOf,
-  describeChartFileRefusal,
-  isRemoteDataUrl,
-  MAX_CHART_FILES,
-  parseChartSource,
-} from "./chartData";
 import { type CheckboxMarker, prepareCheckboxMarkers } from "./checkboxMarkers";
 import { convertCommentMarkers } from "./commentMarkers";
-import { resolveDiagramFiles, resolvePlantUmlFile } from "./diagramFiles";
+import { resolveDiagramFiles } from "./diagramFiles";
+import { prepareDiagramKind } from "./diagramKindSteps";
 import { convertDiagrams } from "./diagramFigures";
 import {
   createIncludeBudget,
@@ -69,7 +61,7 @@ import {
   restoreDollarAmounts,
 } from "./mystInlineTransforms";
 import { findNode, type MystNode, sourcePositionProperties } from "./mystNode";
-import { isPlantUmlNode, plantUmlFileRequest, walk } from "./mystNormalize";
+import { walk } from "./mystNormalize";
 import { detectMystSyntax, MAX_EXTENSION_WARNINGS, mystExtensionWarning } from "./mystSyntaxDetect";
 import {
   applyTableAlignments,
@@ -78,7 +70,6 @@ import {
   needsHtmlTablePass,
   type TableAlignmentSpec,
 } from "./mystTables";
-import type { BoundedTextRead } from "../security/resource-policy";
 import type { MystIncludeSource, MystRenderContext, MystRenderResult, RenderDiagnostic } from "./mystTypes";
 
 // @implements_req SwRS-MDOKFSTUDIO-CODE-001
@@ -131,55 +122,6 @@ async function resolveIncludeOnce(
   return entry ?? undefined;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-122
-/**
- * Reads the relative data files of a Vega-Lite or Vega chart under the rules of `{include}`,
- * charged to the include budget and recorded as dependencies. The texts (and the reason of each
- * refusal) are kept for `normalizeNode`; a remote url is left for the page to refuse.
- */
-async function resolveChartFiles(
-  node: MystNode,
-  sourcePath: string,
-  context: MystRenderContext,
-  diagnostics: RenderDiagnostic[],
-  dependencies: Set<string>,
-  budget: IncludeBudget,
-): Promise<void> {
-  const parsed = parseChartSource(node.value ?? "");
-  if (!parsed.ok) return;
-  const line = node.position?.start?.line;
-  const chart: ChartFiles = { files: {}, errors: {} };
-  for (const url of chartDataUrls(parsed.spec).filter((candidate) => !isRemoteDataUrl(candidate)).slice(0, MAX_CHART_FILES)) {
-    if (budget.exhausted) {
-      chart.errors[url] = `Chart data file ${url} was not read: the include budget of this render is exhausted.`;
-      continue;
-    }
-    const read: BoundedTextRead = context.readDiagramFile
-      ? await context.readDiagramFile(url, sourcePath)
-      : { ok: false, refusal: "missing-resource" };
-    if (!read.ok) {
-      if (read.candidate) dependencies.add(read.candidate);
-      chart.errors[url] = describeChartFileRefusal(url, read.refusal);
-      diagnostics.push({ message: chart.errors[url], severity: "warning", ...(line === undefined ? {} : { line }) });
-      continue;
-    }
-    dependencies.add(read.path);
-    if (
-      budget.expansions >= INCLUDE_BUDGET_MAX_EXPANSIONS
-      || budget.bytes + read.source.length > INCLUDE_BUDGET_MAX_CHARS
-    ) {
-      budget.exhausted = true;
-      diagnostics.push(includeBudgetDiagnostic(line));
-      chart.errors[url] = `Chart data file ${url} was not read: the include budget of this render is exhausted.`;
-      continue;
-    }
-    budget.expansions += 1;
-    budget.bytes += read.source.length;
-    chart.files[url] = read.source;
-  }
-  node.data = { ...node.data, chartFiles: chart };
-}
-
 // @implements_req SwRS-MDOKFSTUDIO-CORE-012
 // @implements_req SwRS-MDOKFSTUDIO-CORE-013
 async function expandIncludes(
@@ -202,21 +144,9 @@ async function expandIncludes(
       child, node, child.position?.start?.line ?? node.position?.start?.line,
       sourcePath, context, diagnostics, dependencies, budget,
     );
-    if (chartKindOf(child)) {
-      await resolveChartFiles(child, sourcePath, context, diagnostics, dependencies, budget);
-      expandedChildren.push(child);
-      continue;
-    }
-    const plantUmlFile = plantUmlFileRequest(child);
-    if (plantUmlFile) {
-      await resolvePlantUmlFile(child, plantUmlFile, sourcePath, context, diagnostics, dependencies, budget);
-      expandedChildren.push(child);
-      continue;
-    }
-    if (isPlantUmlNode(child) && includeStack.size > 1) {
-      // A diagram of an included document: its `!include` lines are relative to that document.
-      child.data = { ...child.data, plantUmlBase: sourcePath };
-    }
+    await prepareDiagramKind(child, {
+      sourcePath, included: includeStack.size > 1, context, diagnostics, dependencies, budget,
+    });
     if (child.type === "mystDirective" && child.name === "include") {
       const includeNode = findNode(child, "include");
       const request = child.args?.trim() ?? includeNode?.file ?? "";
@@ -337,6 +267,7 @@ function convertDiagramFigures(state: RenderState, root: MystNode): void {
   convertDiagrams(root, {
     diagnostics: state.diagnostics,
     parse: (source) => state.mystParse(source, MYST_PARSE_OPTIONS),
+    plantUmlBases: state.plantUmlBases,
   });
 }
 
@@ -483,7 +414,7 @@ const TREE_PASSES: ReadonlyArray<RenderPass<RenderState>> = [
   {
     // @implements_req SwRS-MDOKFSTUDIO-DIAG-053
     name: "normalize nodes",
-    run: (state) => walk(state.ast, state.diagnostics, state.plantUmlBases),
+    run: (state) => walk(state.ast, state.diagnostics),
   },
   {
     name: "table alignments",

@@ -8,20 +8,26 @@
 
 import { parse } from "yaml";
 
+import { diagramKindOfDirective, diagramKindOfFence, diagramKindOfImageUrl } from "./diagramKinds";
 import type { MystNode } from "./mystNode";
 
-/** The two kinds of chart the preview draws (the fence languages `vega-lite` and `vega`). */
+/** The two kinds of chart the preview draws (the ids of the `vega-lite` and `vega` kinds). */
 export type ChartKind = "vega-lite" | "vega";
 
 /** At most this many data files are read for one chart. */
 export const MAX_CHART_FILES = 16;
 
 // @implements_req SwRS-MDOKFSTUDIO-DIAG-121
-/** The kind of chart a code block holds, from its fence language; undefined for other blocks. */
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-134
+/**
+ * The kind of chart a node holds, through the kind registry: a code block by its language, a
+ * directive by its name, an image by its ending (`.vl.json`, `.vg.json`); undefined for other nodes.
+ */
 export function chartKindOf(node: MystNode): ChartKind | undefined {
-  if (node.type !== "code") return undefined;
-  const lang = node.lang?.toLowerCase();
-  return lang === "vega-lite" || lang === "vega" ? lang : undefined;
+  const kind = node.type === "code" ? diagramKindOfFence(node.lang)
+    : node.type === "mystDirective" ? diagramKindOfDirective(node.name)
+      : node.type === "image" ? diagramKindOfImageUrl(node.url) : undefined;
+  return kind?.id === "vega-lite" || kind?.id === "vega" ? kind.id : undefined;
 }
 
 /** True for a URL that is not a plain relative path: it has a scheme (`https:`, `file:`) or `//`. */

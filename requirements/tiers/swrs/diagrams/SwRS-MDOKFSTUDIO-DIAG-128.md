@@ -31,6 +31,7 @@ implemented_in_files:
 tested_in_files:
 - test/integration/exportHtml.test.ts
 - test/page/chartCsp.test.ts
+- test/page/diagramFileExport.test.ts
 - test/page/drawioExport.test.ts
 - test/page/drawioPage.test.ts
 - test/page/modules/exportSnapshot.test.ts

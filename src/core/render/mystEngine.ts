@@ -40,7 +40,7 @@ export function createEngineLoader(importEngine: () => Promise<MystEngine>): () 
  * Removes the parser's own directives of `names`, so that the renderer reads them as unknown ones.
  * Every parse reads the parser's default list, so this reaches every parse site.
  */
-export function takeOverMystDirectives<Spec extends MystDirectiveSpec>(
+function takeOverMystDirectives<Spec extends MystDirectiveSpec>(
   defaults: { directives: Spec[] },
   names: readonly string[],
 ): void {

@@ -261,3 +261,48 @@ test("a drawing of another type than Sankey and treemap is shown as Mermaid retu
     'data:image/svg+xml;charset=utf-8,<svg aria-roledescription="flowchart-v2"><br /></svg>',
   );
 });
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-135#S4
+test("a drawn Mermaid image takes the writer's alternative and width, and says \"Mermaid diagram\" otherwise", async () => {
+  const { page, diagrams } = openPage(["graph TD; A-->B", "graph TD; C-->D"]);
+  diagrams[0]!.setAttribute("data-diagram-alt", "The flow of A to B");
+  diagrams[0]!.setAttribute("data-okf-width", "40%");
+  await page.run.settle();
+  page.calls.forEach((call) => call.resolve({ svg: "<svg>drawn</svg>" }));
+  await page.run.settle();
+  const [first, second] = diagrams.map((diagram) => diagram.querySelector("img")!);
+  assert.equal((first as unknown as { alt: string }).alt, "The flow of A to B");
+  assert.equal(first!.getAttribute("data-okf-width"), "40%", "the width is copied to the picture, where the page sizes it");
+  assert.equal((second as unknown as { alt: string }).alt, "Mermaid diagram");
+  assert.equal(second!.getAttribute("data-okf-width"), null);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-135#S4
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-009#S2
+test("a Mermaid image drawn again after a theme change keeps the writer's alternative and width, new drawing or reused one", async () => {
+  const { page, diagrams } = openPage(["graph TD; A-->B"]);
+  diagrams[0]!.setAttribute("data-diagram-alt", "The flow of A to B");
+  diagrams[0]!.setAttribute("data-okf-width", "40%");
+  await page.run.settle();
+  page.calls[0]!.resolve({ svg: "<svg>light</svg>" });
+  await page.run.settle();
+  const picture = (): EntryElement => diagrams[0]!.querySelector("img") as EntryElement;
+  const altOf = (image: EntryElement): string => (image as unknown as { alt: string }).alt;
+
+  page.theme.background = "#202020";
+  page.run.observers.forEach((notify) => notify());
+  await page.run.settle();
+  page.calls[1]!.resolve({ svg: "<svg>dark</svg>" });
+  await page.run.settle();
+  assert.match(decodeURIComponent(shown(diagrams[0]!)!), /dark/u, "the second drawing is the one shown");
+  assert.equal(altOf(picture()), "The flow of A to B", "the new picture takes the alternative");
+  assert.equal(picture().getAttribute("data-okf-width"), "40%", "and the width, which sizeDrawnDiagram sets on it");
+
+  page.theme.background = "#f0f0f0";
+  page.run.observers.forEach((notify) => notify());
+  await page.run.settle();
+  assert.equal(page.calls.length, 2, "the first drawing comes back from the cache");
+  assert.match(decodeURIComponent(shown(diagrams[0]!)!), /light/u);
+  assert.equal(altOf(picture()), "The flow of A to B");
+  assert.equal(picture().getAttribute("data-okf-width"), "40%");
+});

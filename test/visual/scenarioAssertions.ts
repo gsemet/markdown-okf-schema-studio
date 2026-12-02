@@ -185,7 +185,7 @@ const hiddenSource = (selector: string, count: number, text: string): ContentAss
 });
 
 /** The source panel `selector` matches is on the page, closed: its figure failed to render. */
-const shownSource = (selector: string, text: string): ContentAssertion => ({
+export const shownSource = (selector: string, text: string): ContentAssertion => ({
   message: "the source disclosure is shown, closed", selector, count: 1, visible: true, text,
   expr: `document.querySelector('${selector}').open === false`,
 });

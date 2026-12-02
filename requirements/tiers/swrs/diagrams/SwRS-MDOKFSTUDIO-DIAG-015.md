@@ -31,7 +31,9 @@ derived_by: []
 implemented_in_files:
 - src/page/modules/mermaidError.ts
 tested_in_files:
+- test/page/diagramFileErrors.test.ts
 - test/page/modules/mermaidError.test.ts
+- test/visual/diagramFileScenarios.ts
 - test/visual/scenarioDefinitions2.ts
 default_owner_email: gaetan@xeberon.net
 supersedes:
@@ -48,7 +50,7 @@ When Mermaid cannot draw a diagram, the page SHALL show at the top of the diagra
 
 - GIVEN a Mermaid diagram with invalid syntax
 - WHEN the page draws it
-- THEN the diagram element starts with the message "Unable to render Mermaid diagram. Its source remains available below.", then a closed details element titled "Show the parser error" holding the reason, and data-render-state is error; the "Diagram source" disclosure still holds the source
+- THEN the diagram element starts with the message "Unable to render Mermaid diagram. Its source remains available below." (a paragraph of the classes myst-mermaid-error and myst-diagram-error, the layout every diagram kind shares), then a closed details element titled "Show the parser error" holding the reason, and data-render-state is error; the "Diagram source" disclosure still holds the source
 
 ### Scenario S2 (boundary): Reason with markup
 

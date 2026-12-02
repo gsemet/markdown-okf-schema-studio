@@ -316,3 +316,23 @@ test("java is taken from JAVA_HOME when it holds a binary, else from the PATH", 
     fs.rmSync(relativeHome, { recursive: true, force: true });
   }
 });
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-105#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-135#S4
+test("an injected picture takes its element's alternative and width, and a message has the shared error class", () => {
+  const asked = '<div class="myst-diagram myst-plantuml-diagram" data-diagram-alt="Alice greets Bob" data-okf-width="55%">@startuml</div>';
+  const plain = '<div class="myst-diagram myst-plantuml-diagram">@startuml</div>';
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg"><rect /></svg>';
+  const injected = injectPlantUmlDiagrams(`${asked}${plain}${plain}`, [
+    { status: "rendered", line: 1, svg },
+    { status: "rendered", line: 2, svg },
+    { status: "error", line: 3, message: "Syntax Error" },
+  ]);
+  const images = [...injected.matchAll(/<img [^>]*>/gu)].map((match) => match[0]);
+  assert.equal(images.length, 2);
+  assert.match(images[0]!, /alt="Alice greets Bob"/u);
+  assert.match(images[0]!, /data-okf-width="55%"/u);
+  assert.match(images[1]!, /alt="PlantUML diagram"/u);
+  assert.doesNotMatch(images[1]!, /data-okf-width/u);
+  assert.match(injected, /<p class="myst-plantuml-error myst-diagram-error">Syntax Error<\/p>/u);
+});

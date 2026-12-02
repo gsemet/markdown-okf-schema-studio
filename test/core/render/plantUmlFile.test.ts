@@ -58,6 +58,7 @@ function fileErrors(html: ReturnType<typeof parseHtml>): string[] {
     .map((element) => textContent(element).trim());
 }
 
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-068#S2
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-068#S3
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-068#S7
 test("{uml} path.puml and a body-less {plantuml} path.puml render the file, name it and depend on it", async () => {
@@ -80,6 +81,9 @@ test("{uml} path.puml and a body-less {plantuml} path.puml render the file, name
   assert.equal(attribute(found[2]!, "data-plantuml-file"), undefined);
   assert.ok(result.stage.dependencies.includes(path.join(docs, "diagrams", "flow.puml")),
     "a change of the file renders the preview again");
+  const captions = findElements(html, (element) => element.tagName === "figcaption").map((element) => textContent(element).trim());
+  assert.equal(captions.length, 1, "the :caption: of {plantuml} path shows, as every diagram kind does");
+  assert.match(captions[0]!, /Flow/u);
   assert.deepEqual(fileErrors(html), []);
   assert.equal(result.diagnostics.filter((diagnostic) => /PlantUML|uml/u.test(diagnostic.message)).length, 0);
 });

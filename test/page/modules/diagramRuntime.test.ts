@@ -7,6 +7,7 @@ import * as assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { MERMAID_LIKE_KIND, OWN_KIND, SKETCH_KIND } from "../../core/render/diagramKindFakes";
+import { diagramKinds } from "../../../src/core/render/diagramKinds";
 import { installDiagramRuntime, sizeDrawnDiagram, type DiagramDrawer, type DiagramDrawOptions } from "../../../src/page/modules/diagramRuntime";
 import { FakeDocument, FakeElement, type Listener } from "./fakeDom";
 
@@ -263,6 +264,29 @@ test("a kind with its own page module is left alone: no queue, no state, no unav
   assert.equal(state(diagram), null);
   assert.equal(diagram.textContent, "SRC");
   assert.equal(diagram.querySelector(".myst-diagram-error"), null);
+});
+
+// The four kinds that draw in their own page module are never touched by the runtime's "renderer
+// is not available" message, whatever their script and the page load do.
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-129#S1
+test("the shipped Mermaid, PlantUML and Vega kinds are left alone by a window load with no drawer and a failed script", async () => {
+  const { document, window, run, figure } = setup([...diagramKinds()]);
+  const scripts = ["data-sphinx-preview-mermaid", "data-sphinx-preview-plantuml", "data-sphinx-preview-vega"]
+    .map((attribute) => document.add("script", { [attribute]: "" }, document.body));
+  const own = ["mermaid", "plantuml", "vega-lite", "vega"].map((kind) => figure(kind, `source of ${kind}`));
+  const drawn = figure("excalidraw", "{}");
+  run();
+  for (const script of scripts) for (const listener of script.listeners.get("error") ?? []) listener({});
+  for (const listener of window.listeners.get("load") ?? []) listener({});
+  await settle();
+  for (const diagram of own) {
+    const kind = diagram.getAttribute("data-diagram-kind");
+    assert.notEqual(state(diagram), "unavailable", `${kind} is not marked unavailable`);
+    assert.equal(state(diagram), null, `${kind} has no state of the runtime`);
+    assert.equal(diagram.querySelector(".myst-diagram-error"), null, `${kind} has no error display`);
+    assert.equal(diagram.textContent, `source of ${kind}`, `${kind} keeps its source`);
+  }
+  assert.equal(state(drawn), "unavailable", "a kind the runtime draws, with no drawer, is still told apart");
 });
 
 test("a drawn diagram takes its width: on the figure when it floats, on the picture otherwise", async () => {

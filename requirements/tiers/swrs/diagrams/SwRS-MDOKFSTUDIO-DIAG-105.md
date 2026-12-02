@@ -6,9 +6,10 @@ title: JAR results replace the diagrams of the current render in order
 description: When the JAR pipeline finishes the diagrams of the current render,
   the extension SHALL match each result to its diagram in document order with
   the diagram's source line and replace the content of its diagram element with
-  an image of alt text "PlantUML diagram" and a data URI of the SVG and state
-  rendered, or with a paragraph of class myst-plantuml-error holding the message
-  and the state error or unavailable.
+  an image of the diagram's alt text (default "PlantUML diagram") and width and
+  a data URI of the SVG and state rendered, or with a paragraph of the classes
+  myst-plantuml-error and myst-diagram-error holding the message and the state
+  error or unavailable.
 project: markdown-okf-schema-studio
 scope: diagrams
 req_lifecycle: proposed
@@ -43,6 +44,7 @@ implemented_in_files:
 tested_in_files:
 - test/core/preview/contentPatch.test.ts
 - test/core/render/diagReq.jar.requirements.test.ts
+- test/core/render/diagramFileJar.test.ts
 - test/core/render/plantUmlRenderer.test.ts
 - test/core/state/editLock.test.ts
 - test/session/diagReq.plantuml.requirements.test.ts
@@ -61,7 +63,7 @@ supersedes:
 
 ### Normative behavior
 
-When the JAR pipeline finishes the diagrams of the current render, the extension SHALL match each result to its diagram in document order with the diagram's source line and replace the content of its diagram element with an image of alt text "PlantUML diagram" and a data URI of the SVG and state rendered, or with a paragraph of class myst-plantuml-error holding the message and the state error or unavailable.
+When the JAR pipeline finishes the diagrams of the current render, the extension SHALL match each result to its diagram in document order with the diagram's source line and replace the content of its diagram element with an image of the diagram's alt text (default "PlantUML diagram") and width and a data URI of the SVG and state rendered, or with a paragraph of the classes myst-plantuml-error and myst-diagram-error holding the message and the state error or unavailable.
 
 ### Scenario S1 (nominal): Results follow the document order
 - GIVEN three diagrams that finish in another order
@@ -73,7 +75,11 @@ When the JAR pipeline finishes the diagrams of the current render, the extension
 - GIVEN a successful result and a failed result
 - WHEN they are injected
 - THEN the diagram element of the successful result holds the image of alt text "PlantUML diagram" and data-render-state rendered
-- AND the diagram element of the failed result holds the paragraph of class myst-plantuml-error with the message and the failure's state (error or unavailable)
+- AND the diagram element of the failed result holds the paragraph of the classes myst-plantuml-error and myst-diagram-error with the message and the failure's state (error or unavailable)
+
+- GIVEN a diagram element with `data-diagram-alt` and `data-okf-width` (the options `:alt:` and `:width:` of the directive or the image link)
+- WHEN its result is injected
+- THEN the image takes that text as its alt text and carries `data-okf-width`, as the page of the built-in engine does (SwRS-MDOKFSTUDIO-DIAG-135 S4)
 
 ### Scenario S3 (nominal): A working installation draws a loaded picture in both themes
 - GIVEN a working JAR or plantuml command and a PlantUML diagram

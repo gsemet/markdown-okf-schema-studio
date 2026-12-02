@@ -97,6 +97,23 @@ Studio --> Reader: rendered page
 ```
 ````
 
+A Mermaid diagram and a chart kept in their own files (`diagrams/flow.mmd`, `diagrams/sales.vl.json`), with the shared options, and a PlantUML file as an image link (a line of its own):
+
+````markdown
+```{mermaid} diagrams/flow.mmd
+:alt: The review flow
+:width: 60%
+:caption: The review flow
+```
+
+```{vega-lite} diagrams/sales.vl.json
+:alt: Sales by month
+:align: center
+```
+
+![The sequence](diagrams/flow.puml)
+````
+
 An Excalidraw drawing: the scene pasted in a fence, one kept in its own file (`diagrams/flow.excalidraw`) with options, and the file as an image link (a line of its own):
 
 ````markdown

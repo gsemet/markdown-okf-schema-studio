@@ -29,6 +29,7 @@ derived_by: []
 implemented_in_files:
 - src/page/modules/plantumlDiagram.ts
 tested_in_files:
+- test/core/render/diagramFileLimits.test.ts
 - test/page/modules/plantumlDiagram.test.ts
 default_owner_email: gaetan@xeberon.net
 supersedes:

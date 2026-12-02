@@ -5,7 +5,7 @@ export function showChartError(chart: HTMLElement, reason: string): void {
 
   const doc = chart.ownerDocument;
   const error = doc.createElement("div");
-  error.setAttribute("class", "myst-vega-error");
+  error.setAttribute("class", "myst-vega-error myst-diagram-error");
 
   const message = doc.createElement("p");
   message.textContent = "Unable to render the chart.";
@@ -13,7 +13,6 @@ export function showChartError(chart: HTMLElement, reason: string): void {
 
   const details = doc.createElement("details");
   details.setAttribute("class", "myst-vega-error-details");
-  details.setAttribute("open", "");
   const summary = doc.createElement("summary");
   summary.textContent = "Show the error";
   const text = doc.createElement("pre");

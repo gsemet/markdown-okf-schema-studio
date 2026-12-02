@@ -3,9 +3,10 @@ type: StRS
 id: StRS-MDOKFSTUDIO-DIAG-015
 uuid: 0f414786-8c1d-4786-8dbb-2443b79926f5
 title: A writer reads charts and drawings in the page
-description: When a document holds a Vega-Lite or Vega chart fence or an inline
-  SVG, the Studio SHALL show it themed in the page without executing or fetching
-  anything, and lead from a click on a picture to its source.
+description: When a document holds a Vega-Lite or Vega chart as a fence, a
+  directive or an image link to a chart file, or an inline SVG, the Studio SHALL
+  show it themed in the page without executing or fetching anything, and lead
+  from a click on a picture to its source.
 project: markdown-okf-schema-studio
 scope: diagrams
 req_lifecycle: proposed
@@ -38,16 +39,16 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When a document holds a Vega-Lite or Vega chart fence or an inline SVG, the Studio SHALL show it themed in the page without executing or fetching anything, and lead from a click on a picture to its source.
+When a document holds a Vega-Lite or Vega chart as a fence, a directive or an image link to a chart file, or an inline SVG, the Studio SHALL show it themed in the page without executing or fetching anything, and lead from a click on a picture to its source.
 
 ### Preserved stakeholder intent
 
-A writer puts a Vega-Lite or Vega chart fence (inline data, or a CSV file next to the document) or an inline SVG in the document and sees it themed in the page, with nothing executed or fetched, and a click on a picture leads to its source.
+A writer puts a Vega-Lite or Vega chart (a fence, a `{vega-lite}` or `{vega}` directive with a body or a chart file, or an image link to a `.vl.json` or `.vg.json` file, with inline data or a CSV file next to the chart) or an inline SVG in the document and sees it themed in the page, with nothing executed or fetched, and a click on a picture leads to its source.
 
 ### Rationale and constraints
 
 - The page keeps its content security policy: no code is built from a string and no request leaves the page; remote chart data is refused with a message.
-- A chart data file is read under the rules of the include directive (document folder or workspace, size bound).
+- A chart data file is read under the rules of the include directive (document folder or workspace, size bound); for a chart read from a file, next to that file. A chart file and its figure options are those of every diagram kind (StRS-MDOKFSTUDIO-DIAG-017).
 - An SVG is rebuilt from an allow-list; nothing that runs script or loads a resource survives.
 - The charts and pictures take their colours from the preview theme, in every palette mode.
 
@@ -78,7 +79,7 @@ sequenceDiagram
 
 #### Path S1: Read a chart in the page
 
-1. A document holds a Vega-Lite or Vega fence
+1. A document holds a Vega-Lite or Vega fence, directive or image link
    - SwRS-MDOKFSTUDIO-DIAG-121: the fence becomes a chart figure with a source section shown only when the chart fails
    - Option SwRS-MDOKFSTUDIO-DIAG-122 (refusal): chart data comes only from a file inside the allowed folders; a remote url shows a message
 2. The page has a chart figure
