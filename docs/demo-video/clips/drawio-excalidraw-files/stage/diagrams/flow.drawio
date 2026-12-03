@@ -1,0 +1,25 @@
+<mxfile>
+  <diagram id="flow" name="Flow">
+    <mxGraphModel dx="800" dy="400" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="notes" value="Notes" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d0ebff;strokeColor=#1971c2;strokeWidth=2;fontSize=16;fontColor=#1e1e1e;" vertex="1" parent="1">
+          <mxGeometry x="40" y="40" width="100" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="draft" value="Draft" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d0ebff;strokeColor=#1971c2;strokeWidth=2;fontSize=16;fontColor=#1e1e1e;" vertex="1" parent="1">
+          <mxGeometry x="190" y="40" width="100" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="publish" value="Publish" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#b2f2bb;strokeColor=#2f9e44;strokeWidth=2;fontSize=16;fontColor=#1e1e1e;" vertex="1" parent="1">
+          <mxGeometry x="490" y="40" width="100" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="e1" style="endArrow=classic;html=1;strokeWidth=2;strokeColor=#495057;" edge="1" parent="1" source="notes" target="draft">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e2" style="endArrow=classic;html=1;strokeWidth=2;strokeColor=#495057;" edge="1" parent="1" source="draft" target="publish">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
