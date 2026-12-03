@@ -1,0 +1,16 @@
+{
+  "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+  "data": {
+    "values": [
+      { "stage": "Open", "count": 10 },
+      { "stage": "Edit", "count": 8 },
+      { "stage": "Save", "count": 7 }
+    ]
+  },
+  "mark": "bar",
+  "encoding": {
+    "x": { "field": "stage", "type": "nominal", "sort": null },
+    "y": { "field": "count", "type": "quantitative" },
+    "color": { "field": "stage", "type": "nominal" }
+  }
+}
