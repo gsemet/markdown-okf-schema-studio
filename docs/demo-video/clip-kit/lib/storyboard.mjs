@@ -3,6 +3,8 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { ZOOM_SECONDS } from "../remotion/src/camera.mjs";
+
 export const MIN_LENGTH = 5;
 export const MAX_LENGTH = 30;
 export const MIN_FPS = 12;
@@ -131,6 +133,20 @@ const marksOf = (rows, zoom) => {
   return marks;
 };
 
+/** "Pan | <id>, <from> to <to> s": the held zoom's move to a second rectangle. Undefined with no row or "-". */
+const panOf = (rows, zoom) => {
+  const found = rows.filter(([key]) => key === "Pan");
+  if (found.length > 1) fail("more than one Pan row; a clip has one pan");
+  const value = found[0]?.[1];
+  if (value === undefined || value === "-") return undefined;
+  const match = /^(\S+), ([\d.]+) to ([\d.]+) s$/u.exec(value);
+  if (!match) fail(`Pan must read "<id>, <from> to <to> s", got "${value}"`);
+  const pan = { id: match[1], from: Number(match[2]), to: Number(match[3]) };
+  if (!zoom) fail("a Pan belongs to the zoom, but the clip has no Zoom");
+  if (pan.to <= pan.from) fail(`the pan "${pan.id}" ends before it starts`);
+  return pan;
+};
+
 /** Parses the text of a clip.md (no take needed). */
 export function parseClipText(markdown) {
   const { sections, expectedPaste } = parseSections(markdown);
@@ -174,11 +190,13 @@ export function parseClipText(markdown) {
     const match = /^(\S+), hold to ([\d.]+) s$/u.exec(zoomText);
     if (!match) fail(`Zoom must read "<id>, hold to <seconds> s", got "${zoomText}"`);
     zoom = { id: match[1], holdTo: Number(match[2]) };
-    if (zoom.holdTo >= length) fail("the zoom hold ends after the clip");
   }
+  const pan = panOf(rows, zoom);
+  // A clip that pans may hold its zoom to the end: it ends on the pan's view, and the loop brings frame 0 back.
+  if (zoom && (zoom.holdTo > length || (zoom.holdTo === length && !pan))) fail("the zoom hold ends after the clip");
 
   const marks = marksOf(rows, zoom);
-  return { length, width, height, fps, captions, badges, zoom, marks, logo: field("Logo") ?? "top right", expectedPaste };
+  return { length, width, height, fps, captions, badges, zoom, ...(pan ? { pan } : {}), marks, logo: field("Logo") ?? "top right", expectedPaste };
 }
 
 /** Parses clip.md only (no take needed). */
@@ -201,6 +219,17 @@ export function validateStory(story, take, host) {
   }
   if (story.zoom && !take.zooms.some((zoom) => zoom.id === story.zoom.id)) fail(`the zoom "${story.zoom.id}" was not logged by the take`);
   if (take.zooms.length > 1) throw new Error("the take logged more than one zoom");
+  const pans = take.pans ?? []; // a take.json written before pans existed has none
+  if (story.pan && !pans.some((pan) => pan.id === story.pan.id)) fail(`the pan "${story.pan.id}" was not logged by the take`);
+  for (const pan of pans) {
+    if (pan.id !== story.pan?.id) fail(`the take logged the pan "${pan.id}", which has no Pan row`);
+  }
+  if (pans.length > 1) throw new Error("the take logged more than one pan");
+  if (story.pan) {
+    // The hold begins once the zoom is in.
+    const zoomedIn = take.zooms[0].t / (take.filmed / story.length) + ZOOM_SECONDS;
+    if (story.pan.from < zoomedIn || story.pan.to > story.zoom.holdTo) fail(`the pan "${story.pan.id}" is not inside the zoom hold`);
+  }
   for (const mark of story.marks) {
     if (!take.marks.some((logged) => logged.id === mark.id)) fail(`the mark "${mark.id}" was not logged by the take`);
     if (mark.to > story.zoom.holdTo || mark.from < 0) fail(`the mark "${mark.id}" is not inside the zoom hold`);

@@ -88,7 +88,8 @@ only, no Python and no symbolic link.
   of `from` to the right edge of the last character of `to`, located with a DOM `Range`,
   non-breaking spaces normalised), `press(chord, badgeId)` (the key chord through CDP,
   `ControlOrMeta` for the platform modifier, logged with the badge id), `zoom(id, rect)`,
-  `unzoom(id)`, `mark(id, rect)`, `unmark(id)`, `sleep(ms)`, `frameOf()` (the preview frame) and
+  `unzoom(id)`, `pan(id, rect)` (at the moment the camera starts to leave the zoom rectangle: the
+  rectangle it moves to), `mark(id, rect)`, `unmark(id)`, `sleep(ms)`, `frameOf()` (the preview frame) and
   `keyFrame(name)` (names a moment of the take: `render` writes `frames/<name>.png` at it; the name
   is lowercase, starts with a letter and is unique) and `workspaceFile(name)` (read a workspace file
   from disk). A scenario may drive a drag with the exposed `ev("click", ...)`, `page.mouse.down()`,
@@ -97,7 +98,12 @@ only, no Python and no symbolic link.
   editor closed after the paste; that miss did not reproduce in runs on a branch whose product code
   (`src/`, `sphinx/`) is identical to that of commit `3478f09`).
 - **Pacing**: cursor moves of 600 to 900 ms, eased; 400 ms pause before a click or a chord; zoom in
-  and out over 600 ms, at most 2x.
+  and out over 600 ms, at most 2x. A pan is eased, takes the time its `Pan` row gives, and keeps the
+  zoom's scale: only the centre moves, from the zoom rectangle to the pan's, and the footage stays over
+  the whole frame (`remotion/src/camera.mjs`). Every clip ends with the same cross-fade back to frame
+  0, over its last 8/30 s rounded to whole frames at the clip's frame rate (8 frames, 0.27 s, at 30
+  fps; 6 frames, 0.25 s, at 24 fps), which is what brings the whole window back after a clip that ends
+  zoomed on its pan.
 - **VS Code**: the kit downloads a pinned version (`DEFAULT_CODE_VERSION` in `lib/platform.mjs`)
   with `@vscode/test-electron` into the scratch folder, so two takes of the same clip film the same
   VS Code. Move the constant by hand when a clip is remade on a newer one. `DEMO_CODE` overrides the
@@ -147,7 +153,10 @@ The contract of the file:
   (free text; a picture of a section may be a key frame the scenario names with `keyFrame`,
   `frames/<name>.png`), at most one `Text <n> *(on screen)*` (one line; `**bold**` takes the accent colour)
   and, where they belong, `Badge <id>` (the keycap text of each `press(…, id)`, for example
-  `Badge copy | Ctrl+C / ⌘C`), `Zoom` (the id of the one zoom and its hold, `result, hold to 8.8 s`)
+  `Badge copy | Ctrl+C / ⌘C`), `Zoom` (the id of the one zoom and its hold, `result, hold to 8.8 s`),
+  `Pan` (at most one: the id of the rectangle the held zoom moves to and when, in clip seconds,
+  `raw, 6.5 to 7.4 s`; with a `Pan` row the zoom may hold to `Length`, and the clip then ends on the
+  pan's view)
   and `Mark <id>` (`<what>, <from> to <to> s`: a brief orange outline around what the feature
   changed, during the zoom; any number, shown in turn; a clip with no mark has no `Mark` row);
 - the "Expected paste" block (a fenced block after a line starting with "Expected paste"): the
@@ -175,12 +184,15 @@ still refused.
   a section; caption times that are not end to end from 0 to `Length` (within 0.05 s). The legacy
   `Caption` row is not read;
 - more than one `Zoom` row, a `Zoom` that does not read `<id>, hold to <seconds> s`, or a hold that ends
-  after the clip;
+  after the clip (a clip with no `Pan` row: a hold that ends at `Length` too);
+- more than one `Pan` row, a `Pan` that does not read `<id>, <from> to <to> s` (`-` is no pan), that
+  ends before it starts, or a `Pan` with no `Zoom`;
 - a `Mark` that does not read `<what>, <from> to <to> s` (a `Mark 1 | -` row is one), that ends before
   it starts, marks that overlap or share an id, or a `Mark` with no `Zoom`;
 - against the take: a badge naming only the other platform's modifier, a badge with no matching
-  press, a press with no `Badge` row, a zoom or a mark the take did not log, a mark outside the zoom
-  hold, more than one zoom in the take, or a playback rate outside 0.77 to 1.3 of the filmed length
+  press, a press with no `Badge` row, a zoom, a pan or a mark the take did not log, a logged pan with
+  no `Pan` row, a mark outside the zoom hold, a pan outside it (it starts before the zoom is in, or
+  ends after the hold), more than one zoom or pan in the take, or a playback rate outside 0.77 to 1.3 of the filmed length
   (the short-demo pace rule).
 
 ## 3. Outputs and how the GIF stays light
