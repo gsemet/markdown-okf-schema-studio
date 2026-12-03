@@ -104,6 +104,7 @@ When the host receives a reply to an inline thread, the extension SHALL, if the 
 | Lines that hold ordinary text | the answer is "The thread is no longer in the source. Refresh the preview." and the document is unchanged |
 | Lines that hold a part of the thread | the answer is "The thread is no longer in the source. Refresh the preview." and the document is unchanged |
 | Lines that hold the thread and more | the answer is "The thread is no longer in the source. Refresh the preview." and the document is unchanged |
+| Any reply while preview.showComments is off | the answer is "Review comments are turned off (preview.showComments)." and the document is unchanged (SwRS-MDOKFSTUDIO-REVIEW-230) |
 
 ### Scenario S6 (refusal): Document changed while the author is resolved
 

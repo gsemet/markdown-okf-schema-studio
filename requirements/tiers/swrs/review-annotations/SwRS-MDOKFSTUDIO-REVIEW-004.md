@@ -46,6 +46,7 @@ tested_in_files:
 - test/core/comments/commentModel.test.ts
 - test/integration/commentWrite.test.ts
 - test/integration/reviewComments.test.ts
+- test/session/documentComments.requirements.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -95,13 +96,14 @@ When any part of the review comments file of a shown document is not valid or go
 
 ### Scenario S6 (refusal): Change while the file is not valid
 - GIVEN a comments file holding {not json
-- WHEN a comment is saved
-- THEN the page is told the comments file is not valid and is left untouched, and the file text is unchanged
+- WHEN a reply, a resolve, a reopen or a delete names a thread that the document does not hold
+- THEN the page is told the change was refused, and the file text and the document are unchanged
+- AND WHEN a new comment is saved, THEN it is written into the document and the file text is unchanged
 
 ### Scenario S7 (nominal): Change when the file is valid
-- GIVEN a valid comments file
-- WHEN a comment is saved
-- THEN the change is written
+- GIVEN a valid comments file with a thread
+- WHEN that thread is deleted
+- THEN the file is written without it
 
 ### Related requirements
 - SwRS-MDOKFSTUDIO-REVIEW-012: the host posts the threads of a valid file and nothing for an invalid one.
@@ -110,7 +112,7 @@ When any part of the review comments file of a shown document is not valid or go
 - Method: test/core/comments/commentModel.test.ts: `T42: malformed JSON and wrong shapes give errors and no threads` (wrong shape), `T42: one invalid thread rejects the whole file` (one bad thread), `T42: limits on size, threads, comments and string length` (limits of the file for the parser; the host stub for a file on disk, readSidecar in src/session/features/comments.ts, is untested).
 - Method: test/core/comments/commentModel.holes.test.ts: `a comment date is an ISO 8601 date-time with a zone, to the minute or finer, naming a real instant` (impossible days such as 2026-02-30 and 1900-02-29 are refused, 2024-02-29 is read).
 - Method: test/integration/reviewComments.test.ts asserts that an invalid file posts nothing ("an invalid file posts nothing", first sight). The warning text and the once-only rule are not asserted (untested).
-- Method: test/core/comments/commentEditing.test.ts: `T43: an invalid existing file is never overwritten, and a refusal does not stop the queue`; test/integration/commentWrite.test.ts (invalid {not json is not overwritten and the reason matches not valid) (change while the file is not valid, change when the file is valid).
+- Method: test/core/comments/commentEditing.test.ts: `T43: an invalid existing file is never overwritten, and a refusal does not stop the queue`; test/integration/commentWrite.test.ts (a file holding {not json is not overwritten and the reason matches not valid; a thread deleted from a valid file is written out); test/session/documentComments.requirements.test.ts (a new comment goes into the document and leaves an invalid file as it was).
 - Criteria: Every malformed input gives at least one error and an empty thread list; MAX_THREADS = 1000, MAX_COMMENTS_PER_THREAD = 200 and MAX_STRING_LENGTH = 10000 are accepted and one more is refused; the posted-threads count stays 0 and the warning calls showWarning once per distinct text (code inspection); the file bytes are identical after a refusal and the reason starts with "the comments file is not valid".
 
 <!-- okf:links:start -->

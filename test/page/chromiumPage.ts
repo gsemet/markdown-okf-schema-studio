@@ -27,10 +27,14 @@ after(() => {
   for (const root of roots) fs.rmSync(root, { recursive: true, force: true, maxRetries: 5 });
 });
 
-/** The path of the built preview page of a Markdown text, with the properties table when given. */
-export async function buildPage(markdown: string, properties?: FrontmatterResult): Promise<string> {
-  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "chromium-page-")));
-  roots.push(root);
+/**
+ * The path of the built preview page of a Markdown text, with the properties table when given.
+ * `beside` names an earlier page of this function: the new one renders the same document, in the
+ * same folder, with another text.
+ */
+export async function buildPage(markdown: string, properties?: FrontmatterResult, beside?: string): Promise<string> {
+  const root = beside ? path.dirname(beside) : fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "chromium-page-")));
+  if (!beside) roots.push(root);
   const documentPath = path.join(root, "doc.md");
   fs.mkdirSync(path.join(root, "out", "bundle"), { recursive: true });
   fs.writeFileSync(path.join(root, "out", "bundle", "preview.js"), pageRuntimeScript());
@@ -51,7 +55,7 @@ export async function buildPage(markdown: string, properties?: FrontmatterResult
     previewThemeMode: "current" as const,
     commentsEnabled: true,
   }, root, properties ? { result: properties, tableEnabled: true } : undefined, 800, true, [], "builtin");
-  const pagePath = path.join(root, "page.html");
+  const pagePath = path.join(root, beside ? "next.html" : "page.html");
   fs.writeFileSync(pagePath, built.html);
   return pagePath;
 }

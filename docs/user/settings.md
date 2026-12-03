@@ -30,8 +30,10 @@ width;
   ![A selection from inside a bold text in an admonition, across a table and a thematic break, to inside another admonition is copied with Ctrl+C / ⌘C and pasted with Ctrl+V / ⌘V: the opening line, the opening bold and the closing line are added](../demo-video/clips/raw-copy-balance-edges/raw-copy-balance-edges.gif)
 - `preview.showComments` (default on): show HTML comments as gray chips; click one (or press Enter
   or Space on it) to open the comment text in a box under the line. Each chip is labelled
-  "comment". Off hides every review mark in open previews at once (gray and thread chips,
-  highlighted quotes, badges, the Orphaned comments box) and removes the Comments button.
+  "comment". It also turns [review comments](review-comments.md) on. Off hides every review mark in
+  open previews at once (gray and thread chips, highlighted passages, badges, the Orphaned comments
+  box), removes the Comments button, the Comment button and the Thread button, and refuses every
+  comment action; the document and any comments file are left as they are.
   While it is on, the Comments button of the toolbar hides and shows the same review marks in both
   preview and edit mode (remembered per workspace, shown by default). TODO chips always show.
 - `preview.showIncomingChanges` (default on): mark blocks changed since the last Git commit

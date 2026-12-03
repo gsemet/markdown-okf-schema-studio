@@ -3,15 +3,13 @@ import { test } from "node:test";
 
 import {
   addReply,
-  addThread,
   deleteThread,
   setResolved,
-  isValidAnchor,
   MAX_COMMENTS_PER_THREAD,
-  MAX_THREADS,
   normalizeBody,
   parseSidecar,
   serializeSidecar,
+  type CommentAnchor,
   type CommentThread,
 } from "../../../src/core/comments/commentModel";
 import { resolveAuthor } from "../../../src/core/comments/author";
@@ -20,36 +18,26 @@ import { createCommentStore, formatId, hashText } from "../../../src/core/commen
 const anchor = { line: 3, endLine: 4, quote: "hello", prefix: "say ", suffix: " world" };
 const NOW = new Date("2026-10-21T10:00:00.000Z");
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-054#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-054#S2
-test("T43: addThread appends a thread with its first comment and does not touch the input", () => {
-  const before: CommentThread[] = [];
-  const after = addThread(before, { threadId: "t_00000001", commentId: "c_00000001", anchor, author: "Ada", body: "Why?", now: NOW });
-  assert.ok(after);
-  assert.equal(before.length, 0);
-  assert.equal(after.length, 1);
-  assert.deepEqual(after[0], {
-    id: "t_00000001",
-    anchor,
+/** A comments file thread list with one more thread, as an earlier version wrote it. */
+function addThread(
+  threads: readonly CommentThread[],
+  input: { threadId: string; commentId: string; anchor: CommentAnchor; author: string; body: string; now: Date },
+): CommentThread[] {
+  const createdAt = input.now.toISOString();
+  return [...threads, {
+    id: input.threadId,
+    anchor: { ...input.anchor },
     resolved: false,
-    createdAt: "2026-10-21T10:00:00.000Z",
-    comments: [{ id: "c_00000001", author: "Ada", createdAt: "2026-10-21T10:00:00.000Z", body: "Why?" }],
-  });
-  assert.deepEqual(parseSidecar(serializeSidecar({ document: "a.md", threads: after })).errors, []);
-});
-
-test("T43: addThread refuses a full file and a repeated id", () => {
-  const first = addThread([], { threadId: "t1", commentId: "c1", anchor, author: "A", body: "x", now: NOW })!;
-  assert.equal(addThread(first, { threadId: "t1", commentId: "c2", anchor, author: "A", body: "y", now: NOW }), undefined);
-  const full = Array.from({ length: MAX_THREADS }, (_, index) => ({ ...first[0], id: `t${index}` }));
-  assert.equal(addThread(full, { threadId: "tn", commentId: "cn", anchor, author: "A", body: "y", now: NOW }), undefined);
-});
+    createdAt,
+    comments: [{ id: input.commentId, author: input.author, createdAt, body: input.body }],
+  }];
+}
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-074#S1
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-074#S2
 test("T43: addReply appends to the named thread only", () => {
-  const base = addThread([], { threadId: "t1", commentId: "c1", anchor, author: "A", body: "x", now: NOW })!;
-  const two = addThread(base, { threadId: "t2", commentId: "c2", anchor, author: "A", body: "y", now: NOW })!;
+  const base = addThread([], { threadId: "t1", commentId: "c1", anchor, author: "A", body: "x", now: NOW });
+  const two = addThread(base, { threadId: "t2", commentId: "c2", anchor, author: "A", body: "y", now: NOW });
   const replied = addReply(two, "t2", { commentId: "c3", author: "Bob", body: "Because", now: NOW });
   assert.ok(replied);
   assert.equal(replied[0].comments.length, 1);
@@ -58,24 +46,6 @@ test("T43: addReply appends to the named thread only", () => {
   assert.equal(addReply(two, "missing", { commentId: "c9", author: "B", body: "z", now: NOW }), undefined);
   const crowded = [{ ...two[0], comments: Array.from({ length: MAX_COMMENTS_PER_THREAD }, (_, i) => ({ ...two[0].comments[0], id: `c${i}` })) }];
   assert.equal(addReply(crowded, "t1", { commentId: "cx", author: "B", body: "z", now: NOW }), undefined);
-});
-
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-054#S9
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-054#S11
-test("T43: isValidAnchor enforces lines and the 500 / 32 / 32 limits", () => {
-  assert.equal(isValidAnchor(anchor), true);
-  assert.equal(isValidAnchor({ ...anchor, quote: "" }), true);
-  assert.equal(isValidAnchor({ ...anchor, quote: "q".repeat(500) }), true);
-  assert.equal(isValidAnchor({ ...anchor, quote: "q".repeat(501) }), false);
-  assert.equal(isValidAnchor({ ...anchor, prefix: "p".repeat(33) }), false);
-  assert.equal(isValidAnchor({ ...anchor, suffix: "p".repeat(33) }), false);
-  assert.equal(isValidAnchor({ ...anchor, line: 0 }), false);
-  assert.equal(isValidAnchor({ ...anchor, line: 1.5 }), false);
-  assert.equal(isValidAnchor({ ...anchor, endLine: 2 }), false);
-  assert.equal(isValidAnchor({ ...anchor, quote: 5 }), false);
-  assert.equal(isValidAnchor(null), false);
-  assert.equal(isValidAnchor([]), false);
-  assert.equal(isValidAnchor({ line: 1, endLine: 1 }), false);
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-044#S3
@@ -128,7 +98,7 @@ test("T43: two quick creates never lose one (per-file queue: read latest, apply,
   const io = memoryIo();
   const store = createCommentStore(io);
   const create = (n: number) => store.update("/d/notes.comments.json", "notes.md", (threads) =>
-    addThread(threads, { threadId: `t${n}`, commentId: `c${n}`, anchor, author: "A", body: `body ${n}`, now: NOW }) ?? "full");
+    addThread(threads, { threadId: `t${n}`, commentId: `c${n}`, anchor, author: "A", body: `body ${n}`, now: NOW }));
   const results = await Promise.all([create(1), create(2), create(3)]);
   assert.deepEqual(results.map((result) => result.ok), [true, true, true]);
   const parsed = parseSidecar(io.files.get("/d/notes.comments.json")!);
@@ -143,7 +113,7 @@ test("T43: a create and a reply queued together both land", async () => {
   const store = createCommentStore(io);
   const results = await Promise.all([
     store.update("/d/notes.comments.json", "notes.md", (threads) =>
-      addThread(threads, { threadId: "t2", commentId: "c2", anchor, author: "A", body: "y", now: NOW }) ?? "full"),
+      addThread(threads, { threadId: "t2", commentId: "c2", anchor, author: "A", body: "y", now: NOW })),
     store.update("/d/notes.comments.json", "notes.md", (threads) =>
       addReply(threads, "t1", { commentId: "c3", author: "B", body: "z", now: NOW }) ?? "gone"),
   ]);
@@ -190,8 +160,8 @@ test("T43: the result carries the written text and its hash (the host ignores th
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-074#S3
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-074#S6
 test("T44: setResolved resolves and reopens the named thread only, without touching the input", () => {
-  const base = addThread([], { threadId: "t1", commentId: "c1", anchor, author: "A", body: "x", now: NOW })!;
-  const two = addThread(base, { threadId: "t2", commentId: "c2", anchor, author: "A", body: "y", now: NOW })!;
+  const base = addThread([], { threadId: "t1", commentId: "c1", anchor, author: "A", body: "x", now: NOW });
+  const two = addThread(base, { threadId: "t2", commentId: "c2", anchor, author: "A", body: "y", now: NOW });
   const resolved = setResolved(two, "t2", true)!;
   assert.deepEqual(resolved.map((thread) => thread.resolved), [false, true]);
   assert.equal(two[1].resolved, false, "the input is untouched");
@@ -205,8 +175,8 @@ test("T44: setResolved resolves and reopens the named thread only, without touch
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-074#S4
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-074#S5
 test("T44: deleteThread removes the named thread only; the last one leaves an empty list", () => {
-  const base = addThread([], { threadId: "t1", commentId: "c1", anchor, author: "A", body: "x", now: NOW })!;
-  const two = addThread(base, { threadId: "t2", commentId: "c2", anchor, author: "A", body: "y", now: NOW })!;
+  const base = addThread([], { threadId: "t1", commentId: "c1", anchor, author: "A", body: "x", now: NOW });
+  const two = addThread(base, { threadId: "t2", commentId: "c2", anchor, author: "A", body: "y", now: NOW });
   const left = deleteThread(two, "t1")!;
   assert.deepEqual(left.map((thread) => thread.id), ["t2"]);
   assert.equal(two.length, 2, "the input is untouched");
@@ -230,7 +200,7 @@ test("T44: resolve and delete go through the same per-file queue as create", asy
   };
   const store = createCommentStore(io);
   const create = (id: string) => store.update("/a.comments.json", "a.md", (threads) =>
-    addThread(threads, { threadId: id, commentId: `c${id}`, anchor, author: "A", body: "x", now: NOW }) ?? "full");
+    addThread(threads, { threadId: id, commentId: `c${id}`, anchor, author: "A", body: "x", now: NOW }));
   await Promise.all([create("t1"), create("t2"), create("t3")]);
   await Promise.all([
     store.update("/a.comments.json", "a.md", (threads) => setResolved(threads, "t1", true) ?? "missing"),
@@ -261,7 +231,7 @@ test("S-04: a comments file that is a symbolic link is refused and its target is
   const links = new Map<string, string | undefined>([["/d/notes.comments.json", "/outside/target.txt"]]);
   const store = createCommentStore(linkedIo(links, files));
   const result = await store.update("/d/notes.comments.json", "notes.md", (threads) =>
-    addThread(threads, { threadId: "t1", commentId: "c1", anchor, author: "A", body: "x", now: NOW }) ?? "full");
+    addThread(threads, { threadId: "t1", commentId: "c1", anchor, author: "A", body: "x", now: NOW }));
   assert.equal(result.ok, false);
   assert.match((result as { reason: string }).reason, /symbolic link/);
   assert.equal(files.has("/outside/target.txt"), false);
@@ -281,7 +251,7 @@ test("S-04: a write goes to a temporary file and is renamed onto the comments fi
     rename: async (from, to) => { calls.push(`rename ${to}`); await io.rename(from, to); },
   });
   const change = (threads: CommentThread[]) =>
-    addThread(threads, { threadId: "t1", commentId: "c1", anchor, author: "A", body: "x", now: NOW }) ?? "full";
+    addThread(threads, { threadId: "t1", commentId: "c1", anchor, author: "A", body: "x", now: NOW });
   assert.equal((await store.update("/d/notes.comments.json", "notes.md", change)).ok, true);
   assert.deepEqual(calls, ["write tmp", "rename /d/notes.comments.json"]);
   assert.deepEqual([...files.keys()], ["/d/notes.comments.json"]);

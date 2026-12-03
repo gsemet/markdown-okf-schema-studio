@@ -3,10 +3,10 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-REVIEW-133
 uuid: df73b5cb-c31e-4ed5-a72e-845d8be17677
 title: HTML comments show as gray chips carried as data
-description: When a document holds an HTML comment that is not a tool comment,
-  the renderer SHALL write a gray chip labelled comment at the place of the
-  comment, with the comment text kept as a text node in a hidden body and never
-  written as HTML.
+description: "When a document holds an HTML comment that is not a tool comment, a
+  review thread marker or a thread block, the renderer SHALL write a gray chip labelled
+  comment at the place of the comment, with the comment text kept as a text node in
+  a hidden body and never written as HTML."
 project: markdown-okf-schema-studio
 scope: review-annotations
 req_lifecycle: proposed
@@ -51,7 +51,7 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When a document holds an HTML comment that is not a tool comment, the renderer SHALL write a gray chip labelled comment at the place of the comment, with the comment text kept as a text node in a hidden body and never written as HTML.
+When a document holds an HTML comment that is not a tool comment, a review thread marker or a thread block, the renderer SHALL write a gray chip labelled comment at the place of the comment, with the comment text kept as a text node in a hidden body and never written as HTML.
 
 ### Scenario S1 (nominal): One-line block comment
 
@@ -95,6 +95,7 @@ When a document holds an HTML comment that is not a tool comment, the renderer S
 | Comments markdownlint-disable MD013, prettier-ignore, toc, cspell:disable and vale off | No chip and no comment wrapper is written |
 | A markdownlint comment and a note on one line | Only the note gets a chip (untested) |
 | A comment starting with another word | A chip is written |
+| A review thread start or end marker, or a thread block | No chip and no comment wrapper is written, whatever preview.showComments says (SwRS-MDOKFSTUDIO-REVIEW-226) |
 
 ### Scenario S7 (boundary): Context tags with a comment inside
 
@@ -120,10 +121,12 @@ When a document holds an HTML comment that is not a tool comment, the renderer S
 
 - SwRS-MDOKFSTUDIO-TOOLBAR-018: the sticky band entries of a heading holding a comment.
 - SwRS-MDOKFSTUDIO-TOOLBAR-040: the table of contents entries of a heading holding a comment.
+- SwRS-MDOKFSTUDIO-REVIEW-226: review thread markers and thread blocks are not shown.
 
 ### Verification notes
 
 - Method: test/core/render/commentMarkers.test.ts: `a block comment renders as a positioned gray chip with a hidden body`, `a multi-line block comment spans its source lines`, `data-line follows the frontmatter offset` (block comments); `an inline comment renders as a chip inside its paragraph`, `a comment in a heading does not change the heading's id or attributes` (inline comment; the table cell row is untested); `comment text never reaches the DOM as HTML`, `a comment followed by markup is never rendered as HTML` (text never rendered as HTML); `comments written on one line, one after the other, are separate chips`, `comments before and after a list each render as a real comment chip, never as a <!-- label`, `a list item can hold a comment chip between its items`, `a raw HTML table next to comments is unchanged` (several comments and lists; the tool comment mixed case is untested); `tool comments stay hidden` (tool comments); `context tags still produce their admonition, with and without a comment inside` (context tags); `chip markup survives the sanitizer without event attributes` (sanitizer).
+- Method: test/core/render/commentMarkers.test.ts (review thread markers become empty hidden elements and a thread block renders nothing).
 - Method: visual scenarios review-annotations/v02-comment-todo-chips-light-900, v03-comment-todo-chips-dark-900 and v04-comment-todo-chips-cream-900 (block comment chips); review-annotations/v07-comment-list-chips-visible-light-900 to v10-comment-list-chips-hidden-dark-900 (comments next to lists).
 - Criteria: The rendered HTML holds the wrapper, the chip and the hidden body with the stated attributes; the wrapper of an inline comment is a span without data-line and the heading attributes are equal with and without the comment; the DOM holds no element created from the comment text and the chip keeps role, tabindex and title only; the number of chips equals the number of non-tool comments; each list comment becomes one chip and the table markup is identical with and without comments; no okf-comment element exists for the tool comments; the admonition element exists and contains the chip or the wrapper; the sanitized chip has no attribute starting with on.
 - Method: test/core/render/cardsTabs.test.ts, unit test `a comment and a thread in a tab item keep their own source line range` (An HTML comment inside a tab item keeps its own source lines).

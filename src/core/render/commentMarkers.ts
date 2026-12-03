@@ -9,6 +9,7 @@
  * Tool comments (`markdownlint-*`, `prettier-ignore`, `toc`, `cspell:`, `vale `) stay hidden.
  */
 
+import { threadTag } from "../comments/inFileFormat";
 import { parseThreadBody, type ThreadMessage } from "../comments/inlineThread";
 import { commentTagTitle } from "./blockTagTitle";
 
@@ -222,6 +223,38 @@ function splitTodo(value: string): CommentMarkerNode[] | undefined {
   if (parts.length === 0) return undefined;
   if (offset < value.length) parts.push({ type: "text", value: value.slice(offset) });
   return parts;
+}
+
+// Parents whose `html` children are inside a line of prose, for a thread marker.
+const MARKER_PHRASING_PARENTS = new Set([...PHRASING_PARENTS, "link", "linkReference", "crossReference", "definitionTerm",
+  "superscript", "subscript", "abbreviation", "underline", "smallcaps"]);
+
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-226
+/**
+ * Review threads stored in the file: each marker becomes an empty hidden element that carries the
+ * thread ID, and a thread block renders nothing. Other comments stay as they are. This runs before
+ * the stages that read headings, so a marker never changes their text.
+ */
+export function convertThreadMarkers(node: CommentMarkerNode): void {
+  if (!node.children) return;
+  const wrapper = MARKER_PHRASING_PARENTS.has(node.type) ? "span" : "div";
+  node.children = node.children.flatMap((child): CommentMarkerNode[] => {
+    if (child.type !== "html") {
+      convertThreadMarkers(child);
+      return [child];
+    }
+    const single = commentText(child.value);
+    const bodies = single === undefined ? commentBodies(child.value) : [single];
+    if (!bodies?.some((body) => threadTag(body))) return [child];
+    return bodies.flatMap((body): CommentMarkerNode[] => {
+      const tag = threadTag(body);
+      if (!tag) return [{ type: "html", value: `<!-- ${body} -->`, position: child.position }];
+      if (tag.kind === "thread") return [];
+      const marker: CommentMarkerNode = { type: "okfComment", children: [], data: { noSourceLine: true } };
+      setHast(marker, wrapper, { hidden: true, [`data-okf-comment-${tag.kind}`]: tag.id }, []);
+      return [marker];
+    });
+  });
 }
 
 /**

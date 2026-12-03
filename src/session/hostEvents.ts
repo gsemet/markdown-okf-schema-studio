@@ -370,7 +370,6 @@ export class HostEvents {
         this.manager.frontmatter.scheduleLinkEnrichment(session, session.documentUri, session.document.revision);
       }
     }
-    fireAndForget(this.manager.host.logger, this.manager.comments.persistAnchors(document), "Saving the moved review comment anchors");
   }
 
   /** A document was closed: its problems go unless a live preview still shows it. */
@@ -450,6 +449,8 @@ export class HostEvents {
         session.configuration = readPreviewConfiguration(host.settings.section(PREVIEW_CONFIGURATION_SECTION));
         // The switch needs no re-render: the open page follows it at once.
         this.manager.view.postShowComments(session);
+        // Off posts no thread, on posts them again.
+        this.manager.comments.schedule(session, 0);
         this.manager.incoming.schedule(session, 0);
       }
       if (plantUmlConfigurationChanged) {

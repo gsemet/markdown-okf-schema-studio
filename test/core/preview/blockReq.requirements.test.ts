@@ -41,7 +41,7 @@ test("the plus button is transparent and becomes opaque on hover of a block, of 
   assert.equal(idle.length, 1);
   assert.equal(idle[0]!.declarations.get("opacity"), "0");
   for (const selector of [
-    "[data-sphinx-source-line]:hover + .sphinx-preview-insert-point button",
+    "[data-sphinx-source-file]:hover + .sphinx-preview-insert-point button",
     ".sphinx-preview-insert-point button:hover",
     ".sphinx-preview-insert-point button:focus-visible",
   ]) {
@@ -66,11 +66,11 @@ test("the move arrows are hidden only while a block editor is open", () => {
 
 // @tests_req SwRS-MDOKFSTUDIO-BLOCK-017#S7
 test("mapped blocks show the text cursor in edit mode only", () => {
-  const edit = rulesFor('html[data-sphinx-preview-edit-mode="on"] [data-sphinx-source-file][data-sphinx-source-line]');
+  const edit = rulesFor('html[data-sphinx-preview-edit-mode="on"] [data-sphinx-source-file][data-sphinx-source-file]');
   assert.equal(edit.length, 1);
   assert.equal(edit[0]!.declarations.get("cursor"), "text");
   const textCursors = rules().filter((rule) => rule.declarations.get("cursor") === "text"
-    && rule.selectors.some((selector) => selector.includes("data-sphinx-source-line")));
+    && rule.selectors.some((selector) => selector.includes("data-sphinx-source-")));
   assert.deepEqual(textCursors, edit, "no rule gives a mapped block the text cursor outside edit mode");
 });
 
@@ -79,7 +79,7 @@ test("mapped blocks show the text cursor in edit mode only", () => {
 test("the block actions of a hovered block yield to the keyboard selection, which shows its own bar", () => {
   const keyboard = 'html[data-sphinx-preview-actions-owner="keyboard"]';
   const yielding = rules().filter((rule) => rule.selectors.some((selector) =>
-    selector.startsWith(keyboard + " [data-sphinx-source-line]:hover")));
+    selector.startsWith(keyboard + " [data-sphinx-source-file]:hover")));
   assert.equal(yielding.length, 1);
   assert.equal(yielding[0]!.declarations.get("opacity"), "0");
   const shown = rulesFor(keyboard + ' .sphinx-preview-insert-point[data-sphinx-actions-shown="true"] button');

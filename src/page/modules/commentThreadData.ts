@@ -1,6 +1,6 @@
 /**
  * The thread data the page receives from the host, and the check that keeps only well-formed
- * threads. Thread content comes from a file next to the document and is untrusted.
+ * threads. Thread content comes from the document or from a file next to it and is untrusted.
  */
 export interface PageCommentEntry {
   id: string;
@@ -21,6 +21,12 @@ export interface PageCommentThread {
    * search the quote elsewhere; absent: the page decides alone (T44 rules).
    */
   orphaned?: boolean;
+  /** `document`: written in the Markdown file and placed between its markers, never by its quote. */
+  source?: "document" | "json";
+  /** Why a thread of the document is orphaned. */
+  reason?: string;
+  /** The thread's ID as the host knows it, when the page keys it otherwise (an ID used twice). */
+  hostId?: string;
 }
 
 export const MAX_TEXT = 10000;
@@ -34,6 +40,7 @@ const text = (value: unknown): string => (typeof value === "string" ? value.slic
 export const sanitize = (value: unknown): PageCommentThread[] => {
   if (!Array.isArray(value)) return [];
   const result: PageCommentThread[] = [];
+  const keys = new Set<string>();
   for (const raw of value.slice(0, MAX_THREADS)) {
     if (!raw || typeof raw !== "object" || typeof raw.id !== "string" || raw.id === "") continue;
     const anchor = raw.anchor;
@@ -49,8 +56,16 @@ export const sanitize = (value: unknown): PageCommentThread[] => {
         body: text(comment.body),
       });
     }
+    const id = text(raw.id);
+    // Two thread blocks can carry one ID: each gets its own entry, and both name the ID they have.
+    let key = id;
+    for (let copy = 2; keys.has(key); copy += 1) key = `${id}#${copy}`;
+    keys.add(key);
     result.push({
-      id: text(raw.id),
+      id: key,
+      ...(key === id ? {} : { hostId: id }),
+      ...(raw.source === "document" || raw.source === "json" ? { source: raw.source } : {}),
+      ...(typeof raw.reason === "string" && raw.reason !== "" ? { reason: text(raw.reason) } : {}),
       anchor: {
         line: anchor.line,
         endLine: Number.isSafeInteger(anchor.endLine) && anchor.endLine >= anchor.line ? anchor.endLine : anchor.line,

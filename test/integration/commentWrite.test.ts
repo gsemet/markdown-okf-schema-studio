@@ -19,27 +19,79 @@ async function waitFor(description: string, predicate: () => boolean, timeoutMs 
   throw new Error(`Timed out waiting for ${description}.`);
 }
 
-type PreviewForTests = NonNullable<ReturnType<typeof getActivePreviewForTests>>;
+const pause = (ms: number): Promise<void> => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
-function send(preview: PreviewForTests, type: string, fields: Record<string, unknown>, version = preview.documentVersion) {
+/** The preview shows the current text of `document`: a comment message then names its current render. */
+async function settled(document: vscode.TextDocument): Promise<void> {
+  await waitFor("the preview to show the current document", () => {
+    const now = getActivePreviewForTests();
+    return now?.documentUri === document.uri.toString() && now.phase === "ready"
+      && now.documentVersion === document.version && now.shownRequestId === now.requestId;
+  });
+}
+
+function send(type: string, fields: Record<string, unknown>, version?: number) {
+  const now = getActivePreviewForTests()!;
   return sendPreviewMessageForTests({
     type,
-    documentId: preview.documentUri,
-    revision: version,
-    requestId: getActivePreviewForTests()?.requestId ?? preview.requestId,
+    documentId: now.documentUri,
+    revision: version ?? now.documentVersion,
+    requestId: now.requestId,
     ...fields,
   });
 }
 
-const anchorOf = (line: number, quote: string) => ({ line, endLine: line, quote, prefix: "a ", suffix: " b" });
+const result = () => getActivePreviewForTests()?.comments.result;
+
+/** Sends one comment message once the preview is current, and gives back what the page is told. */
+async function act(document: vscode.TextDocument, type: string, fields: Record<string, unknown>) {
+  await settled(document);
+  await send(type, fields);
+  return result()!;
+}
+
+/** The 1-based line of the first line holding `text`. */
+const lineOf = (document: vscode.TextDocument, text: string): number =>
+  document.getText().split(/\r?\n/u).findIndex((line) => line.includes(text)) + 1;
+
+/** A create message for `selected` inside the paragraph `text`, as the page sends it. */
+function selectionOf(document: vscode.TextDocument, text: string, selected: string) {
+  const line = lineOf(document, text);
+  assert.ok(line > 0, `the document holds "${text}"`);
+  const offset = text.indexOf(selected);
+  return {
+    kind: "range",
+    start: { line, endLine: line, text, offset },
+    end: { line, endLine: line, text, offset: offset + selected.length },
+  };
+}
+
+/** The thread blocks of a text, read from the written form alone. */
+function threadsIn(text: string) {
+  return [...text.matchAll(/<!-- COMMENT:([A-Za-z0-9_-]+):thread( resolved)?\r?\n([\s\S]*?)-->/gu)].map((block) => ({
+    id: block[1]!,
+    resolved: block[2] !== undefined,
+    messages: [...block[3]!.matchAll(/<comment id="([^"]*)" name="([^"]*)" date="([^"]*)">\r?\n([\s\S]*?)\r?\n<\/comment>/gu)]
+      .map((message) => ({ id: message[1]!, author: message[2]!, date: message[3]!, body: message[4]! })),
+  }));
+}
+
+const threadWith = (text: string, body: string) =>
+  threadsIn(text).find((thread) => thread.messages.some((message) => message.body === body));
+
 const readThreads = (file: string): any[] => JSON.parse(fs.readFileSync(file, "utf8")).threads;
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-012#S3
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-012#S4
+const ORIGINAL = "# Notes\n\nThe first paragraph.\n\nThe second paragraph.\n\nThe third paragraph.\n";
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-012#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-012#S6
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-054#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-054#S2
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-054#S3
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-054#S10
 // @tests_req SwRS-MDOKFSTUDIO-TRUST-090#S7
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-004#S2
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-004#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-004#S6
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-065#S4
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-065#S6
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-074#S6
@@ -47,9 +99,10 @@ const readThreads = (file: string): any[] => JSON.parse(fs.readFileSync(file, "u
 // @tests_req SwRS-MDOKFSTUDIO-TRUST-065#S3
 // @tests_req SwRS-MDOKFSTUDIO-TRUST-065#S4
 /**
- * T43: creating a thread and replying write the sidecar next to the document through the host
- * queue. Two creates sent together both land; the author comes from the setting; an invalid
- * existing file is never overwritten; the sidecar is removed again in the teardown.
+ * Creating, answering, resolving and deleting a thread edit the Markdown document in the real
+ * editor: the buffer is left unsaved, one Undo takes one action back, and no comments file appears.
+ * A thread still in `<name>.comments.json` moves into the document on its first reply or state
+ * change and is deleted from the file alone. The author comes from the setting.
  */
 export async function run(): Promise<void> {
   assert.equal(vscode.workspace.isTrusted, true);
@@ -57,164 +110,232 @@ export async function run(): Promise<void> {
   const directory = fs.mkdtempSync(path.join(extensionRoot, "test", "integration", "fixtures", "comment-write-"));
   const filePath = path.join(directory, "notes.md");
   const sidecarPath = path.join(directory, "notes.comments.json");
-  fs.writeFileSync(filePath, "# Notes\n\nThe first paragraph.\n\nThe second paragraph.\n");
+  fs.writeFileSync(filePath, ORIGINAL);
   const settings = vscode.workspace.getConfiguration("markdownOkfSchemaStudio.comments");
   const originalAuthor = settings.inspect<string>("authorName")?.globalValue;
+  let document: vscode.TextDocument | undefined;
+  const showSource = () => vscode.window.showTextDocument(document!, vscode.ViewColumn.One);
   try {
     await settings.update("authorName", "  Ada Reviewer  ", vscode.ConfigurationTarget.Global);
-    await vscode.window.showTextDocument(await vscode.workspace.openTextDocument(vscode.Uri.file(filePath)), vscode.ViewColumn.One);
+    document = await vscode.workspace.openTextDocument(vscode.Uri.file(filePath));
+    await showSource();
     await vscode.commands.executeCommand(COMMAND_ID);
     await waitFor("the preview to be ready", () => {
       const preview = getActivePreviewForTests();
-      return preview?.documentUri === vscode.Uri.file(filePath).toString() && preview.phase === "ready" && preview.webviewReady;
+      return preview?.documentUri === document!.uri.toString() && preview.phase === "ready" && preview.webviewReady;
     });
-    const preview = getActivePreviewForTests()!;
-    assert.match(preview.html, /"commentsEnabled":true/u, "a writable preview offers comments");
+    assert.match(getActivePreviewForTests()!.html, /"commentsEnabled":true/u, "a writable preview offers comments");
+
+    // A new comment is written into the buffer only: nothing on disk, no comments file.
+    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-228#S1
+    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-228#S2
+    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-228#S3
+    const create = () => act(document!, "previewCommentCreate",
+      { selection: selectionOf(document!, "The first paragraph.", "first"), body: "  First remark  " });
+    let outcome = await create();
+    assert.deepEqual([outcome.ok, outcome.kind], [true, "create"]);
+    assert.equal(document.isDirty, true, "the document is left unsaved");
+    assert.equal(fs.readFileSync(filePath, "utf8"), ORIGINAL, "the file on disk is not written");
+    assert.equal(fs.existsSync(sidecarPath), false, "no comments file is created");
+
+    // One Undo takes the whole comment out.
+    await showSource();
+    await vscode.commands.executeCommand("undo");
+    assert.equal(document.getText(), ORIGINAL, "one Undo removes the markers and the thread block");
+    await waitFor("no thread to be shown", () => (getActivePreviewForTests()?.comments.last?.length ?? 0) === 0);
+
+    outcome = await create();
+    assert.equal(outcome.ok, true);
+    let [first] = threadsIn(document.getText());
+    assert.match(first!.id, /^t_[0-9a-f]{8}$/u);
+    assert.match(first!.messages[0]!.id, /^c_[0-9a-f]{8}$/u);
+    assert.match(first!.messages[0]!.date, /^\d{4}-\d\d-\d\dT[\d:.]+Z$/u);
+    assert.deepEqual([first!.resolved, first!.messages[0]!.author, first!.messages[0]!.body], [false, "Ada Reviewer", "First remark"]);
+    assert.ok(document.getText().includes(
+      `The <!-- COMMENT:${first!.id}:start -->first<!-- COMMENT:${first!.id}:end --> paragraph.`,
+    ), "the markers surround the selected word");
+    await waitFor("the thread to be shown", () => {
+      const posted = getActivePreviewForTests()?.comments.last;
+      return posted?.length === 1 && posted[0]!.source === "document" && posted[0]!.orphaned === false;
+    });
+    assert.equal(await document.save(), true);
+    assert.equal(fs.readFileSync(filePath, "utf8"), document.getText(), "the comment reaches the disk with a save");
+    const threadId = first!.id;
+
+    // Reply, resolve and reopen change the thread block only.
+    outcome = await act(document, "previewCommentReply", { threadId, body: "Reply <b> & text" });
+    assert.deepEqual([outcome.ok, outcome.kind, outcome.threadId], [true, "reply", threadId]);
+    [first] = threadsIn(document.getText());
+    assert.deepEqual(first!.messages.map((message) => message.body), ["First remark", "Reply &lt;b&gt; &amp; text"]);
+    assert.equal(document.isDirty, true);
+    outcome = await act(document, "previewCommentResolve", { threadId, resolved: true });
+    assert.deepEqual([outcome.ok, outcome.kind], [true, "resolve"]);
+    assert.equal(threadsIn(document.getText())[0]!.resolved, true);
+    await act(document, "previewCommentResolve", { threadId, resolved: false });
+    assert.equal(threadsIn(document.getText())[0]!.resolved, false);
+
+    // Unknown threads and invalid messages change nothing.
+    let text = document.getText();
+    for (const [type, fields] of [
+      ["previewCommentReply", { threadId: "t_ffffffff", body: "Lost" }],
+      ["previewCommentResolve", { threadId: "t_ffffffff", resolved: true }],
+      ["previewCommentDelete", { threadId: "t_ffffffff" }],
+    ] as const) {
+      outcome = await act(document, type, fields);
+      assert.deepEqual([outcome.ok, outcome.threadId], [false, "t_ffffffff"]);
+      assert.match(outcome.reason ?? "", /no longer exists/u);
+    }
+    const selection = selectionOf(document, "The second paragraph.", "second");
+    await act(document, "previewCommentCreate", { selection, body: "" });
+    await act(document, "previewCommentCreate", { selection, body: "x".repeat(10_001) });
+    await act(document, "previewCommentResolve", { threadId: "", resolved: true });
+    await act(document, "previewCommentDelete", {});
+    assert.equal(document.getText(), text, "unknown threads and invalid messages write nothing");
+    assert.equal(fs.existsSync(sidecarPath), false, "and create no comments file");
+
+    // A selection of an older render is refused when its text is no longer found, kept when it is.
+    await settled(document);
+    const gone = {
+      kind: "range",
+      start: { ...selection.start, text: "Nothing like this.", offset: 0 },
+      end: { ...selection.end, text: "Nothing like this.", offset: 7 },
+    };
+    await send("previewCommentCreate", { selection: gone, body: "Stale" }, document.version - 1);
+    assert.equal(result()?.reason, "The document changed meanwhile. Try again.");
+    assert.equal(document.getText(), text);
+    await send("previewCommentCreate", { selection, body: "Sent with an old version" }, document.version - 1);
+    assert.deepEqual([result()?.ok, result()?.kind], [true, "create"]);
+    assert.ok(threadWith(document.getText(), "Sent with an old version"));
+    // A message meant for another document is dropped.
+    await settled(document);
+    text = document.getText();
+    await sendPreviewMessageForTests({
+      type: "previewCommentCreate", documentId: "file:///elsewhere.md", revision: document.version,
+      requestId: getActivePreviewForTests()?.requestId, selection, body: "Wrong document",
+    });
+    assert.equal(document.getText(), text);
+
+    // Delete takes the thread block and its markers with it.
+    for (const thread of threadsIn(document.getText())) {
+      outcome = await act(document, "previewCommentDelete", { threadId: thread.id });
+      assert.deepEqual([outcome.ok, outcome.kind], [true, "delete"]);
+    }
+    assert.equal(document.getText().includes("COMMENT:"), false, "no marker or block is left");
+    await waitFor("no thread to be shown", () => getActivePreviewForTests()?.comments.last?.length === 0);
     assert.equal(fs.existsSync(sidecarPath), false);
 
-    // Two creates sent together: the queue keeps both.
-    await Promise.all([
-      send(preview, "previewCommentCreate", { anchor: anchorOf(3, "first"), body: "  First remark  " }),
-      send(preview, "previewCommentCreate", { anchor: anchorOf(5, "second"), body: "Second remark" }),
-    ]);
-    let file = JSON.parse(fs.readFileSync(sidecarPath, "utf8"));
-    assert.equal(file.version, 1);
-    assert.equal(file.document, "notes.md");
-    assert.equal(file.threads.length, 2, "two quick creates must both be saved");
-    assert.deepEqual(file.threads.map((thread: any) => thread.comments[0].body).sort(), ["First remark", "Second remark"]);
-    for (const thread of file.threads) {
-      assert.match(thread.id, /^t_[0-9a-f]{8}$/u);
-      assert.match(thread.comments[0].id, /^c_[0-9a-f]{8}$/u);
-      assert.equal(thread.comments[0].author, "Ada Reviewer");
-      assert.equal(thread.resolved, false);
-      assert.match(thread.createdAt, /^\d{4}-\d\d-\d\dT[\d:.]+Z$/u);
-    }
-    const first = file.threads.find((thread: any) => thread.comments[0].body === "First remark");
-    assert.deepEqual(first.anchor, anchorOf(3, "first"));
-    assert.equal(getActivePreviewForTests()?.comments.last?.length, 2, "the page was told");
-
-    // A reply is appended to the named thread only; an unknown thread changes nothing.
-    await send(preview, "previewCommentReply", { threadId: first.id, body: "Reply text" });
-    file = JSON.parse(fs.readFileSync(sidecarPath, "utf8"));
-    const repliedFirst = file.threads.find((thread: any) => thread.id === first.id);
-    assert.deepEqual(repliedFirst.comments.map((comment: any) => comment.body), ["First remark", "Reply text"]);
-    assert.match(repliedFirst.comments[1].id, /^c_[0-9a-f]{8}$/u);
-    assert.equal(file.threads.find((thread: any) => thread.id !== first.id).comments.length, 1);
-    const stored = fs.readFileSync(sidecarPath, "utf8");
-    await send(preview, "previewCommentReply", { threadId: "t_ffffffff", body: "Lost" });
-    assert.equal(fs.readFileSync(sidecarPath, "utf8"), stored, "a reply to an unknown thread writes nothing");
-    let result = getActivePreviewForTests()?.comments.result;
-    assert.equal(result?.ok, false, "the page is told the reply was refused");
-    assert.equal(result?.kind, "reply");
-    assert.equal(result?.threadId, "t_ffffffff");
-    assert.match(result?.reason ?? "", /no longer exists/u);
-
-    // Invalid messages and a stale version change nothing.
-    await send(preview, "previewCommentCreate", { anchor: anchorOf(3, "x"), body: "" });
-    await send(preview, "previewCommentCreate", { anchor: anchorOf(3, "x"), body: "x".repeat(10_001) });
-    await send(preview, "previewCommentCreate", { anchor: { ...anchorOf(3, "x"), quote: "q".repeat(501) }, body: "x" });
-    assert.equal(fs.readFileSync(sidecarPath, "utf8"), stored, "invalid messages write nothing");
-
-    // Comments do not depend on the document version: an old version is still written and answered.
-    await send(preview, "previewCommentCreate", { anchor: anchorOf(3, "old"), body: "Sent with an old version" }, (preview.documentVersion ?? 1) - 1);
-    result = getActivePreviewForTests()?.comments.result;
-    assert.deepEqual([result?.ok, result?.kind], [true, "create"]);
-    assert.ok(readThreads(sidecarPath).some((thread: any) => thread.comments[0].body === "Sent with an old version"),
-      "a create with an old documentVersion must still be written");
-    // A request meant for another document never lands in this one: it is dropped and nothing is written.
-    let before = fs.readFileSync(sidecarPath, "utf8");
-    await sendPreviewMessageForTests({
-      type: "previewCommentCreate", documentId: "file:///elsewhere.md", revision: preview.documentVersion,
-      requestId: getActivePreviewForTests()?.requestId, anchor: anchorOf(3, "x"), body: "Wrong document",
+    // Threads still in a comments file are shown, and move or go one at a time.
+    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-229#S1
+    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-229#S2
+    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-229#S3
+    const whole = new vscode.WorkspaceEdit();
+    whole.replace(document.uri, new vscode.Range(0, 0, document.lineCount, 0), ORIGINAL);
+    await vscode.workspace.applyEdit(whole);
+    await document.save();
+    const jsonThread = (id: string, quote: string) => ({
+      id,
+      anchor: { line: lineOf(document!, quote), endLine: lineOf(document!, quote), quote, prefix: "The ", suffix: " paragraph." },
+      resolved: false,
+      createdAt: "2026-01-02T03:04:05.000Z",
+      comments: [{ id: `c_${id.slice(2)}`, author: "Lin", createdAt: "2026-01-02T03:04:05.000Z", body: `About ${quote}` }],
     });
-    assert.equal(fs.readFileSync(sidecarPath, "utf8"), before);
+    const writeSidecar = (threads: unknown[]) =>
+      fs.writeFileSync(sidecarPath, `${JSON.stringify({ version: 1, document: "notes.md", threads }, null, 2)}\n`);
+    const ids = () => readThreads(sidecarPath).map((thread) => thread.id);
+    const postedFromFile = () =>
+      (getActivePreviewForTests()?.comments.last ?? []).filter((thread) => thread.source === "json").map((thread) => thread.id);
+    writeSidecar([jsonThread("t_000000a1", "first"), jsonThread("t_000000a2", "second"), jsonThread("t_000000a3", "third")]);
+    await waitFor("the threads of the comments file", () => postedFromFile().length === 3);
 
-    // T44: resolve, reopen and delete go through the same queue and are always answered.
-    const secondId = file.threads.find((thread: any) => thread.id !== first.id).id;
-    await send(preview, "previewCommentResolve", { threadId: first.id, resolved: true });
-    assert.equal(readThreads(sidecarPath).find((thread: any) => thread.id === first.id).resolved, true);
-    assert.deepEqual(
-      [getActivePreviewForTests()?.comments.result?.ok, getActivePreviewForTests()?.comments.result?.kind],
-      [true, "resolve"],
-    );
-    await send(preview, "previewCommentResolve", { threadId: first.id, resolved: false });
-    assert.equal(readThreads(sidecarPath).find((thread: any) => thread.id === first.id).resolved, false);
+    outcome = await act(document, "previewCommentReply", { threadId: "t_000000a1", body: "Moved by a reply" });
+    assert.equal(outcome.ok, true);
+    assert.deepEqual(threadsIn(document.getText()).map((thread) => [thread.id, thread.messages.map((message) => message.body)]),
+      [["t_000000a1", ["About first", "Moved by a reply"]]]);
+    assert.deepEqual(ids(), ["t_000000a2", "t_000000a3"], "removed from the file once the document holds it");
+    assert.equal(document.isDirty, true);
+    assert.equal(fs.readFileSync(filePath, "utf8"), ORIGINAL, "the document is not saved");
+    outcome = await act(document, "previewCommentResolve", { threadId: "t_000000a2", resolved: true });
+    assert.equal(outcome.ok, true);
+    assert.equal(threadsIn(document.getText()).find((thread) => thread.id === "t_000000a2")?.resolved, true);
+    assert.deepEqual(ids(), ["t_000000a3"]);
+
+    text = document.getText();
+    outcome = await act(document, "previewCommentDelete", { threadId: "t_000000a3" });
+    assert.deepEqual([outcome.ok, outcome.kind], [true, "delete"]);
+    assert.equal(document.getText(), text, "a delete of a file thread leaves the document alone");
+    assert.deepEqual(ids(), [], "the file stays, with an empty list");
+
+    // Two deletes sent together: the queue of the file keeps both.
+    writeSidecar([jsonThread("t_000000b1", "first"), jsonThread("t_000000b2", "second"), jsonThread("t_000000b3", "third")]);
+    await waitFor("the new threads of the file", () => postedFromFile().length === 3);
+    await settled(document);
     await Promise.all([
-      send(preview, "previewCommentResolve", { threadId: secondId, resolved: true }),
-      send(preview, "previewCommentReply", { threadId: first.id, body: "Queued reply" }),
+      send("previewCommentDelete", { threadId: "t_000000b1" }),
+      send("previewCommentDelete", { threadId: "t_000000b2" }),
     ]);
-    assert.equal(readThreads(sidecarPath).find((thread: any) => thread.id === secondId).resolved, true);
-    assert.equal(readThreads(sidecarPath).find((thread: any) => thread.id === first.id).comments.length, 3);
-    const beforeMissing = fs.readFileSync(sidecarPath, "utf8");
-    await send(preview, "previewCommentResolve", { threadId: "t_ffffffff", resolved: true });
-    await send(preview, "previewCommentDelete", { threadId: "t_ffffffff" });
-    assert.equal(fs.readFileSync(sidecarPath, "utf8"), beforeMissing, "unknown threads change nothing");
-    result = getActivePreviewForTests()?.comments.result;
-    assert.deepEqual([result?.ok, result?.kind, result?.threadId], [false, "delete", "t_ffffffff"]);
-    assert.match(result?.reason ?? "", /no longer exists/u);
-    await send(preview, "previewCommentDelete", { threadId: secondId });
-    const remaining = readThreads(sidecarPath).map((thread: any) => thread.id);
-    assert.equal(remaining.includes(secondId), false, "the deleted thread is gone");
-    assert.equal(remaining.includes(first.id), true, "the others stay");
-    assert.deepEqual(
-      [getActivePreviewForTests()?.comments.result?.ok, getActivePreviewForTests()?.comments.result?.kind],
-      [true, "delete"],
-    );
-    for (const id of remaining) await send(preview, "previewCommentDelete", { threadId: id });
-    assert.ok(fs.existsSync(sidecarPath), "deleting the last thread keeps the file");
-    assert.deepEqual(readThreads(sidecarPath), [], "with an empty list");
-    assert.equal(getActivePreviewForTests()?.comments.last?.length, 0);
-    // Put two threads back for the checks that follow.
-    await send(preview, "previewCommentCreate", { anchor: anchorOf(3, "first"), body: "First again" });
-    await send(preview, "previewCommentCreate", { anchor: anchorOf(5, "second"), body: "Second again" });
-    file = JSON.parse(fs.readFileSync(sidecarPath, "utf8"));
-    assert.equal(file.threads.length, 2);
-    before = fs.readFileSync(sidecarPath, "utf8");
+    assert.deepEqual(ids(), ["t_000000b3"], "two quick changes of the file must both be saved");
 
-    // A comments file with unsaved changes in an editor is not overwritten from disk.
+    // Our own writes do not make the page re-post: wait for the watcher, count stays.
+    await pause(1200);
+    const posts = getActivePreviewForTests()?.comments.posts ?? 0;
+    await pause(800);
+    assert.equal(getActivePreviewForTests()?.comments.posts, posts, "the echo of our own write is skipped");
+
+    // A comments file with unsaved changes in an editor is not overwritten, and nothing moves.
+    const sidecarBytes = fs.readFileSync(sidecarPath, "utf8");
     const sidecarDocument = await vscode.workspace.openTextDocument(vscode.Uri.file(sidecarPath));
     const sidecarEditor = await vscode.window.showTextDocument(sidecarDocument, vscode.ViewColumn.Two);
     await sidecarEditor.edit((builder) => builder.insert(new vscode.Position(0, 0), " "));
     assert.equal(sidecarDocument.isDirty, true);
-    await send(preview, "previewCommentCreate", { anchor: anchorOf(3, "dirty"), body: "Blocked by the dirty editor" });
-    result = getActivePreviewForTests()?.comments.result;
-    assert.equal(result?.ok, false);
-    assert.match(result?.reason ?? "", /unsaved changes/u);
-    assert.equal(fs.readFileSync(sidecarPath, "utf8"), before, "the file on disk is untouched");
+    outcome = await act(document, "previewCommentReply", { threadId: "t_000000b3", body: "Blocked" });
+    assert.equal(outcome.ok, false);
+    assert.match(outcome.reason ?? "", /unsaved changes/u);
+    assert.equal(document.getText(), text);
+    assert.equal(fs.readFileSync(sidecarPath, "utf8"), sidecarBytes);
+    await vscode.window.showTextDocument(sidecarDocument, vscode.ViewColumn.Two);
     await vscode.commands.executeCommand("workbench.action.files.revert");
     await vscode.commands.executeCommand("workbench.action.closeActiveEditor");
-    assert.equal(sidecarDocument.isDirty, false);
-
-    // Our own writes do not make the page re-post: wait for the watcher, count stays.
-    await new Promise<void>((resolve) => setTimeout(resolve, 1200));
-    const posts = getActivePreviewForTests()?.comments.posts ?? 0;
-    await new Promise<void>((resolve) => setTimeout(resolve, 800));
-    assert.equal(getActivePreviewForTests()?.comments.posts, posts, "the echo of our own write is skipped");
 
     // An existing file that is not valid is never overwritten.
-    fs.writeFileSync(sidecarPath, "{ not json");
-    await send(preview, "previewCommentCreate", { anchor: anchorOf(3, "x"), body: "Would overwrite" });
-    assert.equal(fs.readFileSync(sidecarPath, "utf8"), "{ not json");
-    result = getActivePreviewForTests()?.comments.result;
-    assert.equal(result?.ok, false, "the page is told, so it keeps the typed text");
-    assert.match(result?.reason ?? "", /not valid/u);
+    for (const invalid of [
+      "{ not json",
+      JSON.stringify({ version: 1, document: "notes.md", threads: [jsonThread("t_000000c1", "third"), { id: "t_bad" }] }),
+    ]) {
+      fs.writeFileSync(sidecarPath, invalid);
+      for (const [type, fields] of [
+        ["previewCommentReply", { threadId: "t_000000c1", body: "Would overwrite" }],
+        ["previewCommentDelete", { threadId: "t_000000c1" }],
+      ] as const) {
+        outcome = await act(document, type, fields);
+        assert.equal(outcome.ok, false, "the page is told, so it keeps the typed text");
+        assert.match(outcome.reason ?? "", /not valid/u);
+      }
+      assert.equal(fs.readFileSync(sidecarPath, "utf8"), invalid);
+      assert.equal(document.getText(), text);
+    }
+    fs.rmSync(sidecarPath);
 
     // A workspace value overrides the user value (the setting is declared per resource).
-    fs.rmSync(sidecarPath);
+    const authorOf = async (body: string): Promise<string> => {
+      const line = lineOf(document!, "The third paragraph.");
+      assert.equal((await act(document!, "previewCommentCreate", { selection: { kind: "block", line, endLine: line }, body })).ok, true);
+      return threadWith(document!.getText(), body)!.messages[0]!.author;
+    };
     await settings.update("authorName", "Workspace Alias", vscode.ConfigurationTarget.Workspace);
-    await send(preview, "previewCommentCreate", { anchor: anchorOf(3, "x"), body: "Workspace author" });
-    assert.equal(readThreads(sidecarPath)[0].comments[0].author, "Workspace Alias");
+    assert.equal(await authorOf("Workspace author"), "Workspace Alias");
     await settings.update("authorName", undefined, vscode.ConfigurationTarget.Workspace);
 
     // Without the setting, the Git user name or the OS user name is stored (never empty).
     await settings.update("authorName", undefined, vscode.ConfigurationTarget.Global);
-    fs.rmSync(sidecarPath);
-    await send(preview, "previewCommentCreate", { anchor: anchorOf(3, "x"), body: "Anonymous or OS" });
-    assert.ok(readThreads(sidecarPath)[0].comments[0].author.length > 0);
-    assert.equal(getActivePreviewForTests()?.comments.result?.ok, true);
+    assert.ok((await authorOf("Anonymous or OS")).length > 0);
+    assert.equal(fs.existsSync(sidecarPath), false, "a new comment never creates a comments file");
   } finally {
     await settings.update("authorName", undefined, vscode.ConfigurationTarget.Workspace).then(undefined, () => undefined);
     await settings.update("authorName", originalAuthor, vscode.ConfigurationTarget.Global);
+    if (document?.isDirty) {
+      await showSource();
+      await vscode.commands.executeCommand("workbench.action.files.revert");
+    }
     disposeActivePreviewForTests();
     await vscode.commands.executeCommand("workbench.action.closeAllEditors");
     fs.rmSync(directory, { recursive: true, force: true });
@@ -223,34 +344,35 @@ export async function run(): Promise<void> {
 
 // @tests_req SwRS-MDOKFSTUDIO-TRUST-001#S2
 // @tests_req SwRS-MDOKFSTUDIO-TRUST-005#S1
-/** T43: a preview in Restricted Mode offers comments and writes the sidecar next to the document. */
-export async function runUntrusted(preview: PreviewForTests, document: vscode.TextDocument): Promise<void> {
+/** A preview in Restricted Mode offers comments and writes them into the document, like a trusted one. */
+export async function runUntrusted(
+  preview: NonNullable<ReturnType<typeof getActivePreviewForTests>>,
+  document: vscode.TextDocument,
+): Promise<void> {
   assert.match(preview.html, /"commentsEnabled":true/u, "Restricted Mode offers the Comment button");
-  // The earlier Restricted Mode steps moved blocks and undid them: a comment names the render the page
-  // shows, so it is sent once the preview has rendered the current version of the document.
-  await waitFor("the preview to show the current document", () => {
-    const current = getActivePreviewForTests();
-    return current?.documentUri === document.uri.toString() && current.phase === "ready"
-      && current.documentVersion === document.version;
-  });
   const sidecar = path.join(path.dirname(document.uri.fsPath), `${path.basename(document.uri.fsPath, ".md")}.comments.json`);
   assert.equal(fs.existsSync(sidecar), false);
+  const onDisk = fs.readFileSync(document.uri.fsPath, "utf8");
   try {
-    await send(preview, "previewCommentCreate", { anchor: anchorOf(1, "x"), body: "Written in Restricted Mode" });
-    await waitFor("the comments file", () => fs.existsSync(sidecar));
-    assert.equal(readThreads(sidecar)[0].comments[0].body, "Written in Restricted Mode");
-    assert.equal(getActivePreviewForTests()?.comments.result?.ok, true);
+    let outcome = await act(document, "previewCommentCreate",
+      { selection: { kind: "block", line: 1, endLine: 1 }, body: "Written in Restricted Mode" });
+    assert.equal(outcome.ok, true);
+    const threadId = threadWith(document.getText(), "Written in Restricted Mode")!.id;
     // Reply, resolve and delete are written in Restricted Mode too.
-    const threadId = readThreads(sidecar)[0].id;
-    await send(preview, "previewCommentReply", { threadId, body: "Reply in Restricted Mode" });
-    assert.deepEqual(readThreads(sidecar)[0].comments.map((comment: any) => comment.body), ["Written in Restricted Mode", "Reply in Restricted Mode"]);
-    await send(preview, "previewCommentResolve", { threadId, resolved: true });
-    assert.equal(readThreads(sidecar)[0].resolved, true);
-    assert.equal(getActivePreviewForTests()?.comments.result?.ok, true);
-    await send(preview, "previewCommentDelete", { threadId });
-    assert.equal(readThreads(sidecar).length, 0);
-    assert.equal(getActivePreviewForTests()?.comments.result?.ok, true);
+    outcome = await act(document, "previewCommentReply", { threadId, body: "Reply in Restricted Mode" });
+    assert.equal(outcome.ok, true);
+    assert.deepEqual(threadsIn(document.getText())[0]!.messages.map((message) => message.body),
+      ["Written in Restricted Mode", "Reply in Restricted Mode"]);
+    await act(document, "previewCommentResolve", { threadId, resolved: true });
+    assert.equal(threadsIn(document.getText())[0]!.resolved, true);
+    outcome = await act(document, "previewCommentDelete", { threadId });
+    assert.equal(outcome.ok, true);
+    assert.deepEqual(threadsIn(document.getText()), []);
+    assert.equal(fs.existsSync(sidecar), false, "no comments file is written");
+    assert.equal(fs.readFileSync(document.uri.fsPath, "utf8"), onDisk, "and the document is not saved");
   } finally {
-    fs.rmSync(sidecar, { force: true });
+    // The earlier steps undid their changes: the file on disk is the text to go back to.
+    await vscode.window.showTextDocument(document, vscode.ViewColumn.One);
+    await vscode.commands.executeCommand("workbench.action.files.revert");
   }
 }

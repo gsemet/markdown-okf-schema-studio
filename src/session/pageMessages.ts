@@ -31,9 +31,9 @@ export type PageMessageRouter = MessageRouter<PageToHostMessage, [PreviewSession
  * How a page message is matched to the preview before its handler runs; a message that does not
  * pass is dropped. Every type has a gate: the table is typed by the protocol union.
  * - `render`: it names the render the host holds (document, revision and request).
- * - `comment`: `render` with any revision of the document. Comments live in the sidecar, not in
- *   the document text: a newer revision does not stale them (the quote re-anchors), and typed text
- *   must not be lost to a race with typing.
+ * - `comment`: `render` with any revision of the document. A thread action is planned on the
+ *   current text (a thread is named by its ID, a selection by its own text), so a newer revision
+ *   does not stale it, and typed text must not be lost to a race with typing.
  * - `document`: it names the document the preview shows; the render may be one behind (a file read
  *   is bounded by the include policy anyway; the warning banner belongs to the document).
  * - `own-id`: matched by an id of its own only, an editor id or a flush id: the answer must reach

@@ -10,13 +10,12 @@ import type { BuildQueue } from "../core/render/buildQueue";
 import type { FrontmatterConfiguration } from "../core/configuration/frontmatterConfiguration";
 import type { PlantUmlConfiguration, PlantUmlEngineSettings } from "../core/configuration/plantUmlConfiguration";
 import type { PreviewConfiguration } from "../core/configuration/previewConfiguration";
-import type { CommentThread } from "../core/comments/commentModel";
 import type { HostDocument } from "../host-api/documentStore";
 import type { Disposable } from "../host-api/events";
 import type { PreviewPanel } from "../host-api/previewPanel";
 import type { WorkspaceFolderInfo } from "../host-api/workspaceInfo";
 import type { PreviewStatus, PreviewWebviewResult } from "./webview";
-import type { HostToPageMessage } from "../core/protocol/hostToPage";
+import type { HostToPageMessage, PostedCommentThread } from "../core/protocol/hostToPage";
 import type { RenderResult, RenderStage } from "../core/render/renderPipeline";
 import type { BoundedMap } from "../core/state/boundedState";
 import type { PreviewPanelState } from "../core/state/previewState";
@@ -58,7 +57,7 @@ export interface SessionProbe {
   lastBaseline?: { hunks: number; htmlLength: number };
   /** How many previewComments messages were posted, the last threads and the last result. */
   commentPosts: number;
-  lastComments?: Array<CommentThread & { orphaned?: boolean }>;
+  lastComments?: PostedCommentThread[];
   lastCommentResult?: { ok: boolean; reason?: string; kind: string; threadId?: string };
   /** Milliseconds the last comment writes waited for the Git user name; absent until one asked Git. */
   authorWaitsMs?: number[];

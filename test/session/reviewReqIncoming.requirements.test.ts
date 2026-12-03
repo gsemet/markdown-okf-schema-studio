@@ -71,6 +71,7 @@ function fixture(t: TestContext, uri = "file:///w/a.md"): Fixture {
   const controller = new IncomingChangesController(manager);
   manager.incoming = controller;
   manager.view = new ViewStateController(manager);
+  manager.comments = { schedule: () => undefined };
   manager.events = new HostEvents(manager);
   manager.sessions = () => new Set([preview]);
   manager.refreshTrust = () => undefined;

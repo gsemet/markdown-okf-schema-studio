@@ -9,7 +9,7 @@ import * as path from "../path/hostPath";
 
 import { matchFrontmatterBlock } from "../frontmatter/okfFrontmatter";
 import { type CheckboxMarker, prepareCheckboxMarkers } from "./checkboxMarkers";
-import { convertCommentMarkers } from "./commentMarkers";
+import { convertCommentMarkers, convertThreadMarkers } from "./commentMarkers";
 import { resolveDiagramFiles } from "./diagramFiles";
 import { prepareDiagramKind } from "./diagramKindSteps";
 import { convertDiagrams } from "./diagramFigures";
@@ -333,6 +333,8 @@ const TREE_PASSES: ReadonlyArray<RenderPass<RenderState>> = [
       );
     },
   },
+  // Before the toctrees and every pass that reads a heading: a marker is no part of its text.
+  { name: "comment thread markers", run: (state) => convertThreadMarkers(state.ast) },
   {
     name: "toctrees",
     run: async (state) => {

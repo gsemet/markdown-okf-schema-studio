@@ -1261,24 +1261,86 @@ test("CR035: the image action replaces the image around the caret and keeps alt 
   assert.equal(applyTo("image", "![alt](old.png) ", [16, 16], "n.png")!.value, "![alt](old.png) ![n](n.png)");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-114#S2
-test("thread inserts an empty comment thread after the block, with the author and the local date", () => {
-  const threaded = createEditActions([], createMarkdownTableTools(), isSafeOkfColor, "Ada\nLovelace");
-  const apply = (value: string, caret: number) => threaded.byId.get("thread")!.apply({
-    value, selectionStart: caret, selectionEnd: caret, scope: "block",
-  })!;
-  const edit = apply("A paragraph.", 4);
-  assert.match(edit.text, /^\n\n<!-- THREAD\nAda Lovelace \(\d{4}-\d\d-\d\d \d\d:\d\d\):\n  \n-->\n\n$/u);
-  assert.equal(edit.start, "A paragraph.".length);
-  assert.equal(edit.text.slice(0, edit.selectionStart - edit.start).endsWith("):\n  "), true, "caret on the message line");
-  const blank = apply("", 0);
-  assert.match(blank.text, /^<!-- THREAD\n/u, "no blank lines above an empty block");
-  const anonymous = createEditActions().byId.get("thread")!.apply({ value: "", selectionStart: 0, selectionEnd: 0, scope: "block" })!;
-  assert.match(anonymous.text, /^<!-- THREAD\nAnonymous \(/u);
+const THREAD_SOURCE = /^<!-- COMMENT:(t_[0-9a-f]{8}):start -->\n([\s\S]*)\n<!-- COMMENT:\1:end -->\n\n<!-- COMMENT:\1:thread\n<comment id="(c_[0-9a-f]{8})" name="([^"]*)" date="\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z">\n\n<\/comment>\n-->$/u;
+
+/** The text box after Thread, with the caret of the edit, or `undefined` when nothing was written. */
+function threadOn(value: string, author = "Ada\nLovelace", off = false) {
+  const actions = createEditActions([], createMarkdownTableTools(), isSafeOkfColor, author, () => off);
+  const action = actions.byId.get("thread")!;
+  const ctx = { value, selectionStart: value.length, selectionEnd: value.length, scope: "block" as const };
+  const edit = action.apply(ctx);
+  if (!edit) return { actions, offered: action.available!(ctx), edit, written: value, caret: 0 };
+  const written = value.slice(0, edit.start) + edit.text + value.slice(edit.end);
+  return { actions, offered: action.available!(ctx), edit, written, caret: edit.selectionStart };
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-PALETTE-114#S1
+// @tests_req SwRS-MDOKFSTUDIO-PALETTE-114#S3
+test("thread surrounds the block with markers and writes an empty thread block below it", () => {
+  const made = threadOn("A paragraph.");
+  assert.equal(made.offered, true);
+  const found = THREAD_SOURCE.exec(made.written)!;
+  assert.ok(found, made.written);
+  assert.equal(found[2], "A paragraph.");
+  assert.equal(found[4], "Ada Lovelace");
+  assert.equal(made.written.slice(0, made.caret).endsWith('Z">\n'), true, "caret on the message line");
+  assert.equal(THREAD_SOURCE.exec(threadOn("A paragraph.", "\n").written)![4], "Anonymous");
   const action = registry.byId.get("thread")!;
   assert.deepEqual(action.modes, ["strict"]);
   assert.equal(action.group, "annotation");
   assert.deepEqual(action.scopes, ["block"]);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-PALETTE-114#S8
+test("thread is not offered when the text box holds no block to surround", () => {
+  for (const value of ["", "  \n\n", "```js\nconst a = 1;", "Text <!-- open", "$$\nx = 1",
+    "<pre>\nopen", "<script>\nlet a = 1;", "> <style>\n> p {}", "- <TEXTAREA rows=2>\n  open"]) {
+    const made = threadOn(value);
+    assert.equal(made.offered, false, JSON.stringify(value));
+    assert.equal(made.edit, undefined, JSON.stringify(value));
+  }
+  assert.equal(threadOn("```js\nconst a = 1;\n```").offered, true, "a closed fence is a block");
+  for (const value of ["<pre>\nshut\n</pre>", "<script>a()</script>", "Use <pre> here.", "```html\n<pre>\n```"]) {
+    assert.equal(threadOn(value).offered, true, JSON.stringify(value));
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-PALETTE-114#S4
+test("thread keeps the thread blocks that already follow the block before the new one", () => {
+  const first = threadOn("A paragraph.").written;
+  const second = threadOn(first).written;
+  const starts = [...second.matchAll(/<!-- COMMENT:(t_[0-9a-f]{8}):start -->/gu)].map((match) => match[1]!);
+  const blocks = [...second.matchAll(/<!-- COMMENT:(t_[0-9a-f]{8}):thread/gu)].map((match) => match[1]!);
+  assert.equal(starts.length, 2);
+  assert.equal(starts[0] !== starts[1], true);
+  assert.deepEqual(blocks, [starts[1], starts[0]], "the old thread block stays first, the new one follows it");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-PALETTE-114#S5
+test("thread leaves blank lines between its markers and a table, an HTML block or indented code", () => {
+  for (const passage of ["| a |\n| - |\n| 1 |", "<div>\nx\n</div>", "    code", "Intro\n\n| a |\n| - |"]) {
+    const written = threadOn(passage).written;
+    assert.equal(written.includes(":start -->\n\n" + passage + "\n\n<!-- COMMENT:"), true, written);
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-225#S6
+test("a message typed in an inserted thread block is escaped, once, and nothing else changes", () => {
+  const made = threadOn("A <b> & paragraph.");
+  const typed = made.written.slice(0, made.caret) + "</comment>\n--> <b> & done" + made.written.slice(made.caret);
+  const sealed = made.actions.sealThreadDrafts(typed);
+  assert.equal(sealed, made.written.slice(0, made.caret)
+    + "&lt;/comment&gt;\n--&gt; &lt;b&gt; &amp; done" + made.written.slice(made.caret));
+  assert.equal(made.actions.sealThreadDrafts(sealed), sealed);
+  assert.equal(sealed.startsWith("<!-- COMMENT:"), true);
+  assert.equal(sealed.includes("A <b> & paragraph."), true, "the passage is not escaped");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-230#S2
+test("thread is neither offered nor written while review comments are turned off", () => {
+  const made = threadOn("A paragraph.", "Ada", true);
+  assert.equal(made.offered, false);
+  assert.equal(made.edit, undefined);
 });
 
 // CR 038: converting between pipe tables, {list-table} directives and simple HTML tables.

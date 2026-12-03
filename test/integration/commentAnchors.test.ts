@@ -24,8 +24,6 @@ const thread = (id: string, line: number, quote: string) => ({
 });
 const sidecarText = (document: string, threads: unknown[]) =>
   `${JSON.stringify({ version: 1, document, threads }, null, 2)}\n`;
-const lines = (file: string): Record<string, number> =>
-  Object.fromEntries(JSON.parse(fs.readFileSync(file, "utf8")).threads.map((t: any) => [t.id, t.anchor.line]));
 const liveLines = (): Record<string, number> =>
   Object.fromEntries((getActivePreviewForTests()?.comments.last ?? []).map((t) => [t.id, t.anchor.line]));
 
@@ -34,14 +32,14 @@ const liveLines = (): Record<string, number> =>
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-012#S4
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-094#S4
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-094#S6
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-119#S1
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-119#S3
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-119#S7
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-125#S3
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-125#S4
 /**
- * T45: threads follow the text. Edits shift them in memory without any write; the save of the
- * document writes the moved lines; an orphan keeps its line; no sidecar is created; an invalid or
- * dirty sidecar is left alone; a renamed document takes its sidecar along, never over another one.
+ * T45: threads of a comments file follow the text. Edits shift them in memory; neither typing nor a
+ * save writes the file; no sidecar is created; an invalid or dirty sidecar is left alone; a renamed
+ * document takes its sidecar along, never over another one.
  */
 export async function run(): Promise<void> {
   assert.equal(vscode.workspace.isTrusted, true);
@@ -79,21 +77,11 @@ export async function run(): Promise<void> {
     await pause(700);
     assert.equal(fs.readFileSync(sidecarPath, "utf8"), initial);
 
-    // Save: the moved lines are written, the orphan keeps its old line, nothing is lost.
+    // A save writes nothing to the comments file; the page keeps the threads on their moved lines.
     assert.equal(await document.save(), true);
-    await waitFor("the sidecar to change", () => fs.readFileSync(sidecarPath, "utf8") !== initial);
-    assert.deepEqual(lines(sidecarPath), { t1: 4, t2: 7, t3: 7 });
-    const saved = JSON.parse(fs.readFileSync(sidecarPath, "utf8"));
-    assert.equal(saved.threads.length, 3);
-    assert.deepEqual(saved.threads.map((t: any) => t.comments[0].body), ["Body t1", "Body t2", "Body t3"]);
-    assert.equal(saved.document, "notes.md");
-
-    // A save with nothing moved does not touch the file.
-    const afterSave = fs.statSync(sidecarPath).mtimeMs;
-    await editor.edit((builder) => builder.insert(new vscode.Position(document.lineCount - 1, 0), "Tail\n"));
-    await document.save();
     await pause(700);
-    assert.equal(fs.statSync(sidecarPath).mtimeMs, afterSave, "no write when no anchor moved");
+    assert.equal(fs.readFileSync(sidecarPath, "utf8"), initial, "a save writes no comments file");
+    assert.deepEqual([liveLines().t1, liveLines().t2], [4, 7]);
 
     // A sidecar with unsaved changes in an editor is not written.
     const before = fs.readFileSync(sidecarPath, "utf8");

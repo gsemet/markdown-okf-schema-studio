@@ -261,9 +261,15 @@ export interface PreviewBaselineDiffMessage extends RenderMessage<"previewBaseli
   hunks: readonly BaselineHunk[];
 }
 
+/**
+ * A review thread as the page gets it: kept in the Markdown file (`document`) or read from its
+ * `.comments.json` file (`json`). An orphaned thread of the document says why.
+ */
+export type PostedCommentThread = CommentThread & { source: "document" | "json"; orphaned?: boolean; reason?: string };
+
 /** The review comment threads of the document (T42), orphaned ones flagged. */
 export interface PreviewCommentsMessage extends RenderMessage<"previewComments"> {
-  threads: ReadonlyArray<CommentThread & { orphaned?: boolean }>;
+  threads: readonly PostedCommentThread[];
 }
 
 /** How a comment create, reply, resolve or delete ended. */

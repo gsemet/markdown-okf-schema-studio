@@ -25,13 +25,14 @@ const NATIVE_COPY_SURFACES = "textarea, input, select, [contenteditable]:not([co
  * What the page adds to the chrome of the export: cards of the side-by-side view, hidden math. A code
  * line's number is an attribute of the line (`data-line-number`), not an element: the line is code text.
  */
-function isPageChrome(probe: ChromeProbe): boolean {
+export function isPageChrome(probe: ChromeProbe): boolean {
   return isChromeProbe(probe) || probe.hasClass("katex-mathml")
     || probe.attributeNames().some((name) => name === "data-okf-sbs-card"
       || name === "data-okf-sbs-replaced" || name === "data-okf-comment-popover");
 }
 
-const domTree: RawCopyTreeAdapter<Node> = {
+/** The page's live DOM, as the rules that place a selection edge in the source read it. */
+export const domTree: RawCopyTreeAdapter<Node> = {
   isText: (node) => node.nodeType === 3,
   data: (node) => (node as Text).data,
   tagName: (node) => (node as Element).tagName.toLowerCase(),

@@ -66,6 +66,8 @@ export interface EditPaletteDeps {
   modeShortcut?: string;
   /** Shows Cmd instead of Ctrl in the tooltips. */
   apple?: boolean;
+  /** What an action does here instead of writing into this text box; `undefined` when it writes. */
+  takeOver?(action: EditAction): (() => void) | undefined;
 }
 
 /** One line of the `/` command menu: an action of the palette, or a ready-made variant of it. */

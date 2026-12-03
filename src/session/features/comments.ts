@@ -1,20 +1,21 @@
 /**
- * The comments controller: the review comment threads stored in `<name>.comments.json` next to the
- * shown document (T42-T45). It posts them to the page, writes the threads the reader creates,
- * answers, resolves and deletes, keeps their anchors on the text while the document is edited
- * (saved with the document), and moves the sidecar with a renamed document.
+ * The comments controller: the review comment threads of the shown document, those its text holds
+ * (`documentComments.ts`) and those still in `<name>.comments.json` next to it, which is only read.
+ * It posts both to the page, writes what the reader creates, answers, resolves and deletes into the
+ * document (a thread of the file moves there on its first reply or state change), keeps the lines of
+ * the file's threads on their text while the document is edited, and moves the file with a renamed
+ * document.
  */
 
 import * as path from "../../core/path/hostPath";
 
-import { createDocumentIndex, reanchorThreads, shiftThreadLines, toLineChanges } from "../../core/comments/anchoring";
+import { reanchorThreads, shiftThreadLines, toLineChanges } from "../../core/comments/anchoring";
 import { resolveAuthor } from "../../core/comments/author";
 import {
   addReply,
-  addThread,
   deleteThread,
-  isValidAnchor,
   MAX_SIDECAR_BYTES,
+  MAX_THREADS,
   normalizeBody,
   parseSidecar,
   setResolved,
@@ -22,17 +23,36 @@ import {
   type CommentThread,
 } from "../../core/comments/commentModel";
 import { createCommentStore, hashText, newId } from "../../core/comments/commentStore";
+import { COMMENTS_OFF, type ThreadComment } from "../../core/comments/inFileFormat";
+import { planJsonMove } from "../../core/comments/inFileMove";
+import { onlyPassage, planNewThread } from "../../core/comments/inFilePlacement";
+import { readThreadSource } from "../../core/comments/inFileSource";
+import { editableThread, planDelete, planReply, planResolve, type DocumentThread } from "../../core/comments/inFileThreads";
 import { COMMENTS_CONFIGURATION_SECTION, readCommentsConfiguration } from "../../core/configuration/commentsConfiguration";
-import type { DocumentChange, HostDocument } from "../../host-api/documentStore";
+import type { DocumentChange } from "../../host-api/documentStore";
+import type { PostedCommentThread } from "../../core/protocol/hostToPage";
 import type { Revision } from "../../core/protocol/revision";
 import { isFileNotFound } from "../../host-api/fileSystem";
 import type { PageMessageOf } from "../../core/protocol/pageToHost";
+import type { RenderStage } from "../../core/render/renderPipeline";
 import type { PageMessageRouter } from "../pageMessages";
 import type { RenamedFile } from "../hostEvents";
 import type { PreviewManager } from "../previewManager";
 import type { PreviewSession, SessionProbe } from "../previewSession";
 import { revisionOfStage } from "../sessionDocuments";
 import { fireAndForget } from "../../host-api/logger";
+import {
+  commentDocument,
+  DOCUMENT_CHANGED,
+  editDocument,
+  postedDocumentThreads,
+  UNSAVED_DOCUMENT,
+  type CommentOutcome,
+  type PlannedComment,
+} from "./documentComments";
+
+/** A thread of the comments file as the page gets it. */
+type FileThread = CommentThread & { orphaned: boolean };
 
 /** Comment threads of one page (owned by the comments controller). */
 export interface CommentsState {
@@ -46,15 +66,14 @@ export interface CommentsState {
   posted?: string;
   /** Sidecar text already reported as invalid, so the warning appears once per content. */
   warned?: string;
-  /** Hash of the sidecar text last handled: a watcher event for the same text (our own write) is skipped. */
-  textHash?: string;
+  /** The threads of the comments file last read, kept for a read that fails. */
+  json?: { sidecar: string; threads: FileThread[] };
   /** Counts reads of the sidecar; a read overtaken by a newer one posts nothing. */
   seq: number;
   /**
    * T45: the threads as the page shows them. Built from the sidecar text with hash `diskHash`: the
    * anchors are checked against the document text (re-anchoring) and then follow the edits in memory
-   * (`shiftThreadLines`). Never written per keystroke; saved with the document, see
-   * `persistAnchors`. Dropped when the sidecar changes or the document reloads.
+   * (`shiftThreadLines`). Never written. Dropped when the sidecar changes or the document reloads.
    */
   view?: { diskHash: string; threads: CommentThread[]; orphaned: Set<string>; revision?: Revision;
     /** An undo or a redo happened: the next post checks every thread again, from the lines followed. */
@@ -71,13 +90,12 @@ export function createCommentsState(): CommentsState {
 const COMMENTS_DEBOUNCE_MS = 150;
 /** How many of the last waits for the Git user name the probe keeps. */
 const AUTHOR_WAIT_SAMPLES = 50;
-const ANCHORS_UNCHANGED = "no anchor moved";
 /** The sidecar exists (or may) but could not be read; not the same as "there is none". */
 const UNREADABLE: unique symbol = Symbol("unreadable sidecar");
 
 type CommentKind = "create" | "reply" | "resolve" | "delete";
 
-type CommentOutcome = { ok: true } | { ok: false; reason: string };
+const GONE = "the thread no longer exists";
 
 function sidecarOf(documentPath: string): string {
   return path.join(path.dirname(documentPath), sidecarNameFor(path.basename(documentPath)));
@@ -97,7 +115,6 @@ async function timedGitName(probe: SessionProbe, read: () => Promise<string | un
 
 /** Review comment threads of the previews. */
 export class CommentsController {
-  private lastAnchorWarning: string | undefined;
   /** The per-file queue of every comment write (read latest, apply, serialize, write). */
   private readonly store = createCommentStore({
     read: (file) => this.readSidecarText(file),
@@ -148,42 +165,88 @@ export class CommentsController {
 
   // @implements_req SwRS-MDOKFSTUDIO-REVIEW-012
   /**
-   * Tells the page the review comment threads stored in `<name>.comments.json` next to the shown
-   * document (T42). Without a sidecar nothing is posted, unless threads shown earlier must go. An
-   * invalid file shows one warning and no threads. Stale ids are dropped by the page.
+   * Tells the page the review comment threads of the shown document: those of its text, then those of
+   * `<name>.comments.json` whose ID the document does not use. With none nothing is posted, unless
+   * threads shown earlier must go; with `preview.showComments` off none is ever posted. Stale ids are
+   * dropped by the page.
    */
   private async post(preview: PreviewSession): Promise<void> {
     const stage = preview.stage;
     if (preview.disposed || !stage || !preview.documentUri.startsWith("file:")) return;
     const state = preview.comments;
+    const sequence = ++state.seq;
+    const current = (): boolean => !preview.disposed && preview.stage === stage && sequence === state.seq;
+    if (!preview.configuration.showComments) {
+      this.unwatchSidecar(state);
+      state.view = undefined;
+      state.json = undefined;
+      this.tell(preview, stage, []);
+      return;
+    }
     const documentPath = stage.activeDocumentPath;
     const sidecar = sidecarOf(documentPath);
     this.watchSidecar(preview, sidecar);
-    const sequence = ++state.seq;
     const text = await this.readSidecar(sidecar);
-    if (preview.disposed || preview.stage !== stage || sequence !== state.seq) return;
-    // A failed read says nothing about the threads: the page keeps what it shows (an open popover
-    // included) until a read succeeds. Only a missing file clears them.
-    if (text === UNREADABLE) return;
-    // The same text again (the echo of our own write, a touch): nothing changed for the page. Not
-    // when the followed lines were dropped (a clean document changed, an edit during a save): the
-    // anchors must then be checked again against the current text even if the file did not change.
+    if (!current()) return;
+    const last = state.json?.sidecar === sidecar ? state.json.threads : undefined;
+    const file = text === UNREADABLE ? last : await this.fileThreads(preview, sidecar, text, current);
+    if (!current()) return;
+    const documentText = await this.currentDocumentText(documentPath);
+    // Threads of a text the page does not show yet wait: the render of that text posts them. A failed
+    // render shows no newer text, so its threads are told on the page that stays.
+    if (documentText !== undefined && typeof stage.sourceText === "string" && documentText !== stage.sourceText
+      && preview.status !== "stale") return;
+    const own = documentText === undefined ? [] : await postedDocumentThreads(documentText);
+    if (!current()) return;
+    // A failed read says nothing about the threads of the file: with nothing else to tell, the page
+    // keeps what it shows (an open popover included) until a read succeeds.
+    // Without such a read, a view that moved while it was read has scheduled a newer post.
+    if (file === undefined && (text !== UNREADABLE || own.length === 0)) return;
+    const ids = new Set(own.map((thread) => thread.id));
+    this.tell(preview, stage, [
+      ...own,
+      ...(file ?? []).filter((thread) => !ids.has(thread.id)).map((thread) => ({ ...thread, source: "json" as const })),
+    ]);
+  }
+
+  private tell(preview: PreviewSession, stage: RenderStage, threads: PostedCommentThread[]): void {
+    const state = preview.comments;
+    if (threads.length === 0 && !state.shown) return;
+    // The same threads again (every render asks): nothing to tell the page.
+    const serialized = JSON.stringify(threads);
+    if (state.posted === serialized) return;
+    state.posted = serialized;
+    state.shown = threads.length > 0;
+    preview.probe.commentPosts += 1;
+    preview.probe.lastComments = threads;
+    fireAndForget(this.manager.host.logger, preview.postToPage({
+      type: "previewComments",
+      threads,
+      documentId: stage.activeDocumentIdentity,
+      revision: revisionOfStage(stage),
+      requestId: stage.requestId,
+    }), "postToPage");
+  }
+
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-119
+  /** The threads of the comments file with the sidecar text `text` (none when there is no file). */
+  private async fileThreads(
+    preview: PreviewSession,
+    sidecar: string,
+    text: string | undefined,
+    current: () => boolean,
+  ): Promise<FileThread[] | undefined> {
+    const state = preview.comments;
+    const documentPath = preview.stage!.activeDocumentPath;
     const hash = text === undefined ? undefined : hashText(text);
-    // Nor when an orphan may be placed again: the text changed since the view was built.
-    const orphanMayReturn = state.view !== undefined && state.view.orphaned.size > 0
-      && this.openRevision(documentPath) !== state.view.revision;
     const recheckAll = state.view?.recheck === true;
-    if (hash !== undefined && hash === state.textHash && state.posted !== undefined && state.view !== undefined
-      && !orphanMayReturn && !recheckAll) return;
     let stored: CommentThread[] = [];
     if (text !== undefined) {
       const parsed = parseSidecar(text);
       stored = parsed.threads;
       if (parsed.errors.length > 0 && state.warned !== text) {
         state.warned = text;
-        fireAndForget(this.manager.host.logger, this.manager.host.ui.showWarning(
-          `The review comments file ${path.basename(sidecar)} is not valid and is ignored: ${parsed.errors[0]}.`,
-        ), "showWarning");
+        this.warn(`The review comments file ${path.basename(sidecar)} is not valid and is ignored: ${parsed.errors[0]}.`);
       }
     }
     // T45: the page gets the live anchors. Same sidecar text as the last time: the in-memory view that
@@ -204,9 +267,8 @@ export class CommentsController {
       const revision = this.openRevision(documentPath);
       if (recheckAll || (orphaned.size > 0 && revision !== view.revision)) {
         const documentText = await this.currentDocumentText(documentPath);
-        if (preview.disposed || preview.stage !== stage || sequence !== state.seq) return;
         // The view changed while the text was read (an edit shifted it): that edit scheduled a new post.
-        if (state.view !== view) return;
+        if (!current() || state.view !== view) return undefined;
         if (documentText !== undefined) {
           const outcome = reanchorThreads(documentText, recheckAll ? live : live.filter((thread) => orphaned.has(thread.id)));
           const found = new Map(outcome.threads.map((thread) => [thread.id, thread]));
@@ -220,9 +282,9 @@ export class CommentsController {
       // Taken before the text is read: an edit during the read leaves the view older than the buffer.
       const revision = this.openRevision(documentPath);
       const documentText = await this.currentDocumentText(documentPath);
-      if (preview.disposed || preview.stage !== stage || sequence !== state.seq) return;
+      if (!current()) return undefined;
       if (documentText !== undefined) {
-        // After one of our own comment writes the lines followed in memory are the better start;
+        // After one of our own writes of the file the lines followed in memory are the better start;
         // after any other change of the file the stored lines are.
         const known = state.hintHash === hash ? state.view?.threads : undefined;
         const hints = new Map((known ?? []).map((thread) => [thread.id, thread.anchor]));
@@ -236,25 +298,9 @@ export class CommentsController {
       }
       state.view = { diskHash: hash, threads: live, orphaned, revision };
     }
-    // Recorded only now, after the last staleness check: a post that a newer one overtook never
-    // makes that newer post skip the same text (the hash says "the page was told about this text").
-    state.textHash = hash;
     const threads = live.map((thread) => ({ ...thread, orphaned: orphaned.has(thread.id) }));
-    if (threads.length === 0 && !state.shown) return;
-    // The same threads again (every render asks): nothing to tell the page.
-    const serialized = JSON.stringify(threads);
-    if (state.posted === serialized) return;
-    state.posted = serialized;
-    state.shown = threads.length > 0;
-    preview.probe.commentPosts += 1;
-    preview.probe.lastComments = threads;
-    fireAndForget(this.manager.host.logger, preview.postToPage({
-      type: "previewComments",
-      threads,
-      documentId: stage.activeDocumentIdentity,
-      revision: revisionOfStage(stage),
-      requestId: stage.requestId,
-    }), "postToPage");
+    state.json = { sidecar, threads };
+    return threads;
   }
 
   /** The revision of the open buffer of the document; undefined when the host holds none. */
@@ -277,18 +323,21 @@ export class CommentsController {
     }
   }
 
-  /** T45: the threads follow the edits in memory; nothing is written while typing. */
+  /**
+   * A change of a shown document: its own threads are read again, and the lines of the threads of the
+   * comments file follow the edits in memory (T45). Nothing is written while typing.
+   */
   public shiftForEdits(event: DocumentChange): void {
     const documentIdentity = event.document.id;
     for (const preview of this.manager.sessions()) {
+      if (preview.documentUri !== documentIdentity) continue;
       const view = preview.comments.view;
-      if (!view || preview.documentUri !== documentIdentity) continue;
       // @implements_req SwRS-MDOKFSTUDIO-REVIEW-094
       // The dirty flag of a change event is the state before the change (VS Code reports the flip in a
       // later event without contents), so an undo back to the saved text still says "dirty". An undo or
       // a redo flagged dirty shifts the lines followed, then checks every thread again from them; one
       // flagged clean drops them like any clean change, and the stored lines are the start.
-      if (event.document.isDirty) {
+      if (view && event.document.isDirty) {
         // Contents of one event are all in the coordinates of the text before it, in any order.
         const changes = toLineChanges(event.changes.map((change) => ({
           range: { start: { line: change.startLine }, end: { line: change.endLine } },
@@ -297,87 +346,12 @@ export class CommentsController {
         const shifted = { ...view, threads: shiftThreadLines(view.threads, changes) };
         // An undo or a redo: the lines followed are the start, every thread is checked again by the next post.
         preview.comments.view = event.reason === undefined ? shifted : { ...shifted, recheck: true };
-      } else {
+      } else if (view) {
         // A clean document changed (a reload from disk, a revert, a clean-flagged undo): check again.
         preview.comments.view = undefined;
       }
       this.schedule(preview);
     }
-  }
-
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-119
-  // @implements_req SwRS-MDOKFSTUDIO-TRUST-005
-  /**
-   * T45: saves the moved anchors with the document. Runs on save only, through the same per-file queue
-   * as every comment write, so it honours its refusals: an invalid sidecar is left untouched, and so
-   * is one with unsaved changes in an editor. A sidecar that does not exist is never created, nothing
-   * is written when no anchor moved, and a thread that could not be placed keeps its stored lines.
-   * The in-memory lines of the previews are the starting point of the search (the edits that moved
-   * the text are known there), the saved text decides.
-   */
-  public async persistAnchors(document: HostDocument): Promise<void> {
-    if (document.path === undefined) return;
-    const documentIdentity = document.id;
-    const previews = [...this.manager.sessions()].filter((preview) =>
-      !preview.disposed && preview.documentUri === documentIdentity);
-    if (previews.length === 0) return;
-    const documentPath = document.path;
-    const sidecar = sidecarOf(documentPath);
-    if (this.dirtyInEditor(sidecar)) {
-      // Worth a warning only when there are threads that could have moved.
-      if (previews.some((preview) => (preview.comments.view?.threads.length ?? 0) > 0)) {
-        this.warnAnchorsNotSaved(`${path.basename(sidecar)} has unsaved changes in an editor.`);
-      }
-      return;
-    }
-    const hints = new Map<string, { line: number; endLine: number }>();
-    for (const preview of previews) {
-      for (const thread of preview.comments.view?.threads ?? []) {
-        if (!hints.has(thread.id)) hints.set(thread.id, { line: thread.anchor.line, endLine: thread.anchor.endLine });
-      }
-    }
-    const revision = document.revision;
-    const index = createDocumentIndex(document.getText());
-    let orphaned = new Set<string>();
-    const result = await this.store.update(sidecar, path.basename(documentPath), (threads) => {
-      const hinted = threads.map((thread) => {
-        const hint = hints.get(thread.id);
-        return hint ? { ...thread, anchor: { ...thread.anchor, ...hint } } : thread;
-      });
-      const outcome = reanchorThreads(index, hinted);
-      orphaned = outcome.orphaned;
-      let moved = false;
-      const next = threads.map((thread, position) => {
-        if (outcome.orphaned.has(thread.id)) return thread;
-        const { line, endLine } = outcome.threads[position].anchor;
-        if (line === thread.anchor.line && endLine === thread.anchor.endLine) return thread;
-        moved = true;
-        return { ...thread, anchor: { ...thread.anchor, line, endLine } };
-      });
-      return moved ? next : ANCHORS_UNCHANGED;
-    });
-    if (result.ok) {
-      this.lastAnchorWarning = undefined;
-      const written = parseSidecar(result.text).threads;
-      // The document changed while the file was written (lines added or removed): the written lines
-      // belong to the saved text, not to the buffer. Drop the view so the next post checks every
-      // anchor against the current text instead of showing lines the edit has moved.
-      const current = document.revision === revision;
-      for (const preview of previews) {
-        preview.comments.view = current ? { diskHash: result.hash, threads: written, orphaned } : undefined;
-        this.schedule(preview);
-      }
-      return;
-    }
-    // Silent: nothing moved, or the file is invalid (the preview already warned about it once).
-    if (result.reason === ANCHORS_UNCHANGED || result.reason.startsWith("the comments file is not valid")) return;
-    this.warnAnchorsNotSaved(result.reason);
-  }
-
-  private warnAnchorsNotSaved(reason: string): void {
-    if (this.lastAnchorWarning === reason) return;
-    this.lastAnchorWarning = reason;
-    fireAndForget(this.manager.host.logger, this.manager.host.ui.showWarning(`The review comments were not re-anchored in their file: ${reason}`), "showWarning");
   }
 
   // @implements_req SwRS-MDOKFSTUDIO-REVIEW-125
@@ -471,44 +445,126 @@ export class CommentsController {
     return new TextDecoder().decode(await files.readFile(file));
   }
 
-  /**
-   * Writes a review comment (T43): a new thread on a selection or a reply, in the sidecar next to
-   * the document (Restricted Mode and a standalone file included). Refused for a document that is not a saved file, and while
-   * the comments file has unsaved changes in an editor. The author, the ids and the time are chosen
-   * here; the page sends only the anchor, the thread id of a reply and the text. The sidecar is
-   * changed through the per-file queue (read latest, apply, serialize, write), then posted to the
-   * page; the watcher event of our own write is skipped by the hash of the text. The caller always
-   * answers the page with the outcome, so typed text is never dropped silently.
-   */
-  private async writeComment(
+  private warn(message: string): void {
+    fireAndForget(this.manager.host.logger, this.manager.host.ui.showWarning(message), "showWarning");
+  }
+
+  /** A refused action: the user is told, and the page keeps what was typed. */
+  private refuse(reason: string): CommentOutcome {
+    this.warn(`The comment was not saved: ${reason}`);
+    return { ok: false, reason };
+  }
+
+  /** Applies one action to the document, as one undo step; the threads follow with the change. */
+  private async changeDocument(
     preview: PreviewSession,
-    change: (author: string, now: Date) => ((threads: CommentThread[]) => CommentThread[] | string),
+    plan: (source: string, revision: Revision) => Promise<PlannedComment>,
   ): Promise<CommentOutcome> {
+    const outcome = await editDocument(this.manager.host.documents, preview,
+      (document, source) => plan(source, document.revision));
+    return outcome.ok ? outcome : this.refuse(outcome.reason);
+  }
+
+  /** The author of a new message of the document `documentId`. */
+  private author(preview: PreviewSession, documentId: string): Promise<string> {
     const { host } = this.manager;
-    const refuse = (reason: string): CommentOutcome => {
-      fireAndForget(host.logger, host.ui.showWarning(`The comment was not saved: ${reason}`), "showWarning");
-      return { ok: false, reason };
-    };
-    const stage = preview.stage;
-    if (preview.disposed || !stage || !preview.documentUri.startsWith("file:")) {
-      return refuse("save the document first.");
-    }
-    const documentPath = stage.activeDocumentPath;
-    const sidecar = sidecarOf(documentPath);
-    if (this.dirtyInEditor(sidecar)) {
-      return refuse(`${path.basename(sidecar)} has unsaved changes in an editor; save or close it first.`);
-    }
-    const documentId = host.documents.idOf(documentPath);
-    const author = await resolveAuthor({
+    return resolveAuthor({
       setting: readCommentsConfiguration(host.settings.section(COMMENTS_CONFIGURATION_SECTION, documentId)).authorName,
       gitName: () => timedGitName(preview.probe, () => host.vcs.userName(documentId)),
       osUserName: () => host.paths.userName(),
     });
-    const now = new Date();
-    const result = await this.store.update(sidecar, path.basename(documentPath), change(author, now));
-    if (!result.ok) return refuse(`${result.reason}.`);
+  }
+
+  /** A new message by the author of the preview's document, or the refusal of the action. */
+  private async newComment(preview: PreviewSession, body: string): Promise<ThreadComment | string> {
+    const document = commentDocument(preview);
+    if (typeof document === "string") return document;
+    const author = await this.author(preview, document.id);
+    return { id: newId("c_"), author, createdAt: new Date().toISOString(), body };
+  }
+
+  /** True when the text of the shown document holds a thread block with this ID. */
+  private async inDocument(preview: PreviewSession, threadId: string): Promise<boolean> {
+    const stage = preview.stage;
+    if (!stage) return false;
+    const text = await this.currentDocumentText(stage.activeDocumentPath);
+    return text !== undefined && (await readThreadSource(text)).threads.some((thread) => thread.id === threadId);
+  }
+
+  /** Changes the thread block (and markers) of the document thread `threadId`. */
+  private changeThread(
+    preview: PreviewSession,
+    threadId: string,
+    plan: (source: string, thread: DocumentThread) => ReturnType<typeof planReply>,
+  ): Promise<CommentOutcome> {
+    return this.changeDocument(preview, async (source) => {
+      const thread = editableThread((await readThreadSource(source)).threads, threadId);
+      if (thread === undefined) return { refused: `${GONE}.` };
+      if ("refused" in thread) return thread;
+      const edits = plan(source, thread);
+      return "refused" in edits ? edits : { edits };
+    });
+  }
+
+  /** The comments file of the preview's document, when it may be written, else the refusal. */
+  private writableSidecar(preview: PreviewSession): { sidecar: string; name: string } | { refused: string } {
+    const stage = preview.stage;
+    if (preview.disposed || !stage || !preview.documentUri.startsWith("file:")) return { refused: UNSAVED_DOCUMENT };
+    const sidecar = sidecarOf(stage.activeDocumentPath);
+    if (this.dirtyInEditor(sidecar)) {
+      return { refused: `${path.basename(sidecar)} has unsaved changes in an editor; save or close it first.` };
+    }
+    return { sidecar, name: path.basename(stage.activeDocumentPath) };
+  }
+
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-054
+  /**
+   * Removes the thread `threadId` from the comments file, through the per-file queue (read latest,
+   * apply, serialize, write). The file stays, with an empty list, when its last thread goes. The
+   * watcher event of our own write finds the same threads.
+   */
+  private async removeFromFile(preview: PreviewSession, threadId: string): Promise<CommentOutcome> {
+    const file = this.writableSidecar(preview);
+    if ("refused" in file) return { ok: false, reason: file.refused };
+    const result = await this.store.update(file.sidecar, file.name, (threads) => deleteThread(threads, threadId) ?? GONE);
+    if (!result.ok) return { ok: false, reason: `${result.reason}.` };
     preview.comments.hintHash = result.hash;
     await this.post(preview);
+    return { ok: true };
+  }
+
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-229
+  /**
+   * The first reply or state change of a thread of the comments file: the thread, with that effect,
+   * is written into the document, and only once that edit is applied it is removed from the file.
+   */
+  private async moveToDocument(
+    preview: PreviewSession,
+    threadId: string,
+    change: (threads: CommentThread[]) => CommentThread[] | undefined,
+  ): Promise<CommentOutcome> {
+    const file = this.writableSidecar(preview);
+    if ("refused" in file) return this.refuse(file.refused);
+    if (await this.manager.host.files.isSymbolicLink(file.sidecar)) {
+      return this.refuse("the comments file is a symbolic link and is left untouched.");
+    }
+    const text = await this.readSidecarText(file.sidecar);
+    const parsed = text === undefined ? undefined : parseSidecar(text);
+    if (parsed && parsed.errors.length > 0) {
+      return this.refuse(`the comments file is not valid (${parsed.errors[0]}) and is left untouched.`);
+    }
+    const stored = parsed?.threads.find((thread) => thread.id === threadId);
+    if (!stored) return this.refuse(`${GONE}.`);
+    // The lines followed in memory are where the search for the quote starts.
+    const hint = preview.comments.view?.threads.find((thread) => thread.id === threadId)?.anchor;
+    const changed = change([hint ? { ...stored, anchor: { ...stored.anchor, line: hint.line, endLine: hint.endLine } } : stored]);
+    if (!changed) return this.refuse("the thread has too many comments.");
+    const moved = await this.changeDocument(preview, (source) => planJsonMove(source, changed[0]!));
+    if (!moved.ok) return moved;
+    const removed = await this.removeFromFile(preview, threadId);
+    if (!removed.ok) {
+      this.warn(`The comment is now in the document, but its entry stays in ${path.basename(file.sidecar)}: ${removed.reason}`);
+    }
     return { ok: true };
   }
 
@@ -538,6 +594,7 @@ export class CommentsController {
   }
 
   // @implements_req SwRS-MDOKFSTUDIO-TRUST-090
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-230
   private async answer(
     preview: PreviewSession,
     kind: CommentKind,
@@ -546,9 +603,10 @@ export class CommentsController {
   ): Promise<void> {
     let outcome: CommentOutcome;
     try {
-      outcome = await run();
+      // With the setting off neither the document nor the comments file is touched.
+      outcome = preview.configuration.showComments ? await run() : this.refuse(COMMENTS_OFF);
     } catch (error) {
-      outcome = { ok: false, reason: error instanceof Error ? error.message : String(error) };
+      outcome = this.refuse(error instanceof Error ? error.message : String(error));
     }
     this.postResult(preview, kind, threadId, outcome);
   }
@@ -557,12 +615,22 @@ export class CommentsController {
   // @implements_req SwRS-MDOKFSTUDIO-REVIEW-044
   private handleCreate(preview: PreviewSession, message: PageMessageOf<"previewCommentCreate">): Promise<void> {
     const body = normalizeBody(message.body);
-    const anchor = message.anchor;
     return this.answer(preview, "create", undefined, async () => {
-      if (!isValidAnchor(anchor) || body === undefined) return { ok: false, reason: "the comment is empty or too long." };
-      return this.writeComment(preview, (author, now) => (threads) =>
-        addThread(threads, { threadId: newId("t_"), commentId: newId("c_"), anchor, author, body, now })
-          ?? "the comments file is full");
+      if (body === undefined) return { ok: false, reason: "the comment is empty or too long." };
+      const comment = await this.newComment(preview, body);
+      if (typeof comment === "string") return this.refuse(comment);
+      return this.changeDocument(preview, async (source, revision) => {
+        if ((await readThreadSource(source)).threads.length >= MAX_THREADS) {
+          return { refused: "the document holds too many threads." };
+        }
+        const placed = await planNewThread(source, message.selection, { id: newId("t_"), resolved: false, comments: [comment] });
+        // A selection of an older render is only trusted where its exact text is still found at its
+        // lines and nowhere else: it never moves to another passage.
+        if (message.revision !== revision && !(placed.exact && onlyPassage(source, message.selection))) {
+          return { refused: DOCUMENT_CHANGED };
+        }
+        return placed;
+      });
     });
   }
 
@@ -572,9 +640,14 @@ export class CommentsController {
     const threadId = typeof message.threadId === "string" ? message.threadId : undefined;
     return this.answer(preview, "reply", threadId, async () => {
       if (threadId === undefined || body === undefined) return { ok: false, reason: "the reply is empty or too long." };
-      return this.writeComment(preview, (author, now) => (threads) =>
-        addReply(threads, threadId, { commentId: newId("c_"), author, body, now })
-          ?? "the thread no longer exists or has too many comments");
+      const comment = await this.newComment(preview, body);
+      if (typeof comment === "string") return this.refuse(comment);
+      if (await this.inDocument(preview, threadId)) {
+        return this.changeThread(preview, threadId, (source, thread) => planReply(source, thread, comment));
+      }
+      const { id: commentId, author, createdAt } = comment;
+      return this.moveToDocument(preview, threadId, (threads) =>
+        addReply(threads, threadId, { commentId, author, body, now: new Date(createdAt) }));
     });
   }
 
@@ -584,8 +657,10 @@ export class CommentsController {
     const resolved = message.resolved === true;
     return this.answer(preview, "resolve", threadId, async () => {
       if (threadId === undefined) return { ok: false, reason: "the thread is unknown." };
-      return this.writeComment(preview, () => (threads) =>
-        setResolved(threads, threadId, resolved) ?? "the thread no longer exists");
+      if (await this.inDocument(preview, threadId)) {
+        return this.changeThread(preview, threadId, (source, thread) => planResolve(source, thread, resolved));
+      }
+      return this.moveToDocument(preview, threadId, (threads) => setResolved(threads, threadId, resolved));
     });
   }
 
@@ -594,9 +669,11 @@ export class CommentsController {
     const threadId = typeof message.threadId === "string" ? message.threadId : undefined;
     return this.answer(preview, "delete", threadId, async () => {
       if (threadId === undefined) return { ok: false, reason: "the thread is unknown." };
-      // The file stays, with an empty list, when the last thread goes.
-      return this.writeComment(preview, () => (threads) =>
-        deleteThread(threads, threadId) ?? "the thread no longer exists");
+      if (await this.inDocument(preview, threadId)) {
+        return this.changeThread(preview, threadId, (source, thread) => planDelete(source, thread));
+      }
+      const removed = await this.removeFromFile(preview, threadId);
+      return removed.ok ? removed : this.refuse(removed.reason);
     });
   }
 

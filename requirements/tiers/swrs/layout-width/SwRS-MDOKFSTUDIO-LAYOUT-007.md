@@ -34,6 +34,7 @@ implemented_in_files:
 - src/core/preview/styles/contentLayoutStyles.ts
 tested_in_files:
 - test/core/preview/previewStylesGutter.test.ts
+- test/page/firstBlockInChromium.test.ts
 - test/visual/capture_first_gap_checks.py
 default_owner_email: gaetan@xeberon.net
 supersedes:
@@ -57,6 +58,7 @@ When a document opens in read mode or in edit mode, the extension SHALL start it
 - GIVEN documents that open with an h1, an h2, an h3, a table, an image, an admonition, a properties table or a schema properties table
 - WHEN each preview is rendered
 - THEN each first element starts 40 px (within 4 px) below the top, and the column itself has no 40 px padding and does not move
+- AND where the hidden marker of a comment thread stands before the first element, that element starts there too
 
 ### Scenario S3 (nominal): Edit mode
 - GIVEN edit mode on and a document whose first element is a paragraph, then one that opens with an h1, h2 or h3, then one whose first element is an image, an admonition, a table or a properties table
@@ -82,6 +84,7 @@ When a document opens in read mode or in edit mode, the extension SHALL start it
 
 ### Verification notes
 - Method: test/core/preview/previewStyles.test.ts (paragraph first, elements with their own margin, open first-block editor): the unit test of the first-child rule (and the absence of 40 px column padding) and of the first-block editor margin rule.
+- Method: test/page/firstBlockInChromium.test.ts (an element behind the marker of a thread, on load and after a content patch).
 - Method: test/visual/capture_comment_checks.py (all scenarios): the first-element gap visual checks of the family v10 to v65 in read mode, the edit-mode half, the frame (v10 to v20, v24 to v29, v50) and the empty state (v39 to v41, v54, v59 and v62).
 - Criteria: The first child of the content column has margin-top 40 px and measures 40 px (within 4 px) from the top; the frame record measures 40 px within 4 px from the top in the visual checks; the measured top of the Start writing button is 40 px within 4 px in every case.
 

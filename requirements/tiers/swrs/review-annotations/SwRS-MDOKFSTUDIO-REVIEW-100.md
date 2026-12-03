@@ -4,10 +4,11 @@ id: SwRS-MDOKFSTUDIO-REVIEW-100
 uuid: 803b29e3-f910-4903-a7a8-df05b2f245d4
 title: "A thread follows its quote in the plain text, narrowed by its context, or
   is orphaned and keeps its lines"
-description: "When the quote of a review thread is no longer in its old lines but
-  occurs in the document at one place, the extension SHALL move the thread to the
-  lines of that place, and, when the quote cannot be found and its old lines do not
-  resemble it, mark the thread as orphaned and keep its stored lines and comments"
+description: "When the quote of a thread of a review comments file is no longer in
+  its old lines but occurs in the document at one place, the extension SHALL move
+  the thread to the lines of that place, and, when the quote cannot be found and its
+  old lines do not resemble it, mark the thread as orphaned and keep its stored lines
+  and comments."
 project: markdown-okf-schema-studio
 scope: review-annotations
 req_lifecycle: proposed
@@ -61,7 +62,7 @@ supersedes:
 
 ### Normative behavior
 
-When the quote of a review thread is no longer in its old lines but occurs in the document at one place, the extension SHALL move the thread to the lines of that place, and, when the quote cannot be found and its old lines do not resemble it, mark the thread as orphaned and keep its stored lines and comments
+When the quote of a thread of a review comments file is no longer in its old lines but occurs in the document at one place, the extension SHALL move the thread to the lines of that place, and, when the quote cannot be found and its old lines do not resemble it, mark the thread as orphaned and keep its stored lines and comments.
 
 ### Scenario S1 (nominal): A thread follows its quote to the line where it moved
 
@@ -160,6 +161,10 @@ When the quote has no acceptable place but at least 60 percent of its words occu
 | --- | --- |
 | the quote "The scheduler stops after the first problem" and the old line "The scheduler stops after a first problem happens." | the thread stays anchored |
 | a quote with no word in common with the old lines | the thread is orphaned |
+
+### Related requirements
+
+- Threads of the document follow their markers instead (SwRS-MDOKFSTUDIO-REVIEW-227).
 
 ### Verification notes
 

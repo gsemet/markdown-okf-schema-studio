@@ -18,7 +18,7 @@ Markdown Pro, and the MyST extension (ExecutableBookProject.myst-highlight) 0.11
 | --- | --- |
 | Visual editing of MyST (grid cards, nested admonitions, figures with a form, `{list-table}`) | The MyST extension renders a preview only. The VS Code Markdown editor and the WYSIWYG extensions document no MyST. No equivalent found. |
 | Schema-aware OKF frontmatter (JSON Schema diagnostics, enum and typed editors) and `x-okf-link` evidence | VS Code shows front matter as a table, as code or hides it. No equivalent found. |
-| Review comment threads stored in a JSON file next to the document, with resolve and orphan handling | VS Code's experimental hybrid editor adds comments an agent can act on; storage is not documented. No equivalent found for human review threads in plain files. |
+| Review comment threads stored in the Markdown file as hidden HTML comments, with resolve and orphan handling | VS Code's experimental hybrid editor adds comments an agent can act on; storage is not documented. No equivalent found for human review threads in plain files. |
 | Mermaid together with PlantUML, no Java, no server, offline, Restricted Mode | Mermaid alone is common (built into VS Code since 1.121). Markdown Preview Enhanced needs a PlantUML server or a local `.jar`. No equivalent found for the pair without Java. |
 
 ## Where others have it too
@@ -48,7 +48,7 @@ Markdown Pro, and the MyST extension (ExecutableBookProject.myst-highlight) 0.11
 | MyST directives and admonitions rendered | not documented [1] | not documented | unknown | not documented | documented, preview only [4] |
 | WYSIWYG editing of MyST | not documented | not documented | not documented | not documented | not documented [4] |
 | Schema-aware OKF frontmatter | not documented | not documented | not documented | not documented | not documented |
-| Review comment threads in a sidecar file | agent comments in an experimental editor [6] | not documented | not documented | not documented | not documented |
+| Review comment threads stored in the Markdown file | agent comments in an experimental editor [6] | not documented | not documented | not documented | not documented |
 
 ## Sources
 

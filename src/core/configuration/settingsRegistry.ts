@@ -188,11 +188,12 @@ export const PREVIEW_SETTINGS = {
     order: 11,
   }, normalizeStickyHeadingDepth, normalizeStickyHeadingDepth),
   // @implements_req SwRS-MDOKFSTUDIO-REVIEW-152
-  /** Show the gray chips of HTML comments; TODO chips always show (T15). */
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-230
+  /** The review comments and the gray chips of HTML comments; TODO chips always show (T15). */
   showComments: liveSetting<boolean>({
     type: "boolean",
     default: true,
-    markdownDescription: "Shows HTML comments (`<!-- ... -->`) in the preview as small gray chips that open into a box with the comment text when clicked. **On**: the gray comment chips show. **Off**: they are hidden at once in open previews, together with the review comment marks (thread chips, highlights, badges, Orphaned comments box). Green TODO chips always show, and comments used by tools (such as `markdownlint-*` or `prettier-ignore`) are always hidden.",
+    markdownDescription: "Turns review comments on or off, for display and writing, and shows HTML comment chips. **On** (default): threads of the Markdown file and its comments file show as highlights; you can add, answer, resolve and delete them; HTML comments (`<!-- ... -->`) show as gray chips that open into a box. **Off**: open previews hide the gray chips and every review comment mark (thread chips, highlights, badges, Orphaned comments box) at once, and no review comment can be created or changed (no Comment button, no Thread action). Green TODO chips always show; tool comments (such as `markdownlint-*` or `prettier-ignore`) stay hidden.",
     order: 21,
   }, asStored, bootFlag(true)),
   /** The maximum width of the text column, in pixels; 0 is the full panel width. */

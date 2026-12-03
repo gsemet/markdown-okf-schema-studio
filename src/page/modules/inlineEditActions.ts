@@ -3,6 +3,7 @@
  * MyST roles (sub, sup, label, ref, doc, kbd) and emoji.
  */
 
+import { markerText, serializeThreadBlock, threadTag } from "../../core/comments/inFileFormat";
 import { isSpace, isWordChar, touchedLines, validSelection } from "./editActionHelpers";
 import type { EditActionContext } from "./editActions";
 import type { TextEdit } from "./textEditing";
@@ -204,36 +205,121 @@ function toggleLineComments(ctx: EditActionContext, open: string, commentLine: R
   };
 }
 
+/** The start of an HTML block that only its closing tag ends, a blank line does not (CommonMark). */
+const RAW_HTML_START = /^(?:[ \t>]|[-+*] |\d{1,9}[.)] )*<(?:pre|script|style|textarea)(?=[ \t>]|$)/iu;
+const RAW_HTML_END = /<\/(?:pre|script|style|textarea)>/iu;
+
+/** Whether a fence, a math block, a raw HTML block or an HTML comment of `text` is still open at its end. */
+function leavesBlockOpen(text: string): boolean {
+  let fence: string | undefined;
+  let rawHtml = false;
+  for (const line of text.split("\n")) {
+    if (rawHtml) {
+      rawHtml = !RAW_HTML_END.test(line);
+      continue;
+    }
+    const found = /^[ \t>]*(`{3,}|~{3,}|:{3,}|\$\$)(.*)$/u.exec(line);
+    if (fence === undefined) {
+      // "$$x$$" opens and closes on its line.
+      if (found && !(found[1] === "$$" && found[2]!.includes("$$"))) fence = found[1];
+      else if (!found) rawHtml = RAW_HTML_START.test(line) && !RAW_HTML_END.test(line);
+    } else if (found && found[1]![0] === fence[0] && found[1]!.length >= fence.length && found[2]!.trim() === "") {
+      fence = undefined;
+    }
+  }
+  return fence !== undefined || rawHtml || text.lastIndexOf("<!--") > text.lastIndexOf("-->");
+}
+
+/**
+ * What a new thread of the text box surrounds: its text without the thread blocks that follow it
+ * (`passage`), and those blocks. `undefined` when there is no block to surround: nothing is
+ * written, or a block is left open that would take the markers in. A slash query on the caret line
+ * is not text.
+ */
+export function threadRange(value: string, caret?: number): { passage: string; blocks: string } | undefined {
+  let text = value;
+  if (caret !== undefined) {
+    const from = value.lastIndexOf("\n", caret - 1) + 1;
+    if (/^[ \t]*\/[A-Za-z-]*$/u.test(value.slice(from, caret))) text = value.slice(0, from) + value.slice(caret);
+  }
+  let passage = text.trimEnd();
+  let blocks = "";
+  while (passage.endsWith("-->")) {
+    const open = passage.lastIndexOf("<!--");
+    if (open < 0 || threadTag(passage.slice(open + 4, -3))?.kind !== "thread") break;
+    blocks = "\n\n" + passage.slice(open) + blocks;
+    passage = passage.slice(0, open).trimEnd();
+  }
+  return passage.trim() === "" || leavesBlockOpen(passage) ? undefined : { passage, blocks };
+}
+
+/** What `holdsWholeBlock` reads of a rendered element. */
+export interface RenderedElement {
+  readonly id: string;
+  readonly tagName: string;
+  readonly parentElement: RenderedElement | null;
+  readonly previousElementSibling: RenderedElement | null;
+  getAttribute(name: string): string | null;
+  querySelectorAll(selector: string): Iterable<RenderedElement> | ArrayLike<RenderedElement>;
+}
+
 // @implements_req SwRS-MDOKFSTUDIO-PALETTE-114
 /**
- * Inserts an inline comment thread after the block at the caret, with the first message started
- * by `threadAuthor` (the Git user) and the local date, and the caret on its text line:
- * `<!-- THREAD`, `Author (YYYY-MM-DD HH:MM):`, an indented line, `-->`.
+ * Whether the editor of the rendered `block` holds a whole Markdown block of the document, so that a
+ * thread written around its text keeps the page. Not so inside a directive or the footnotes (the
+ * thread block would be written inside them), nor under a label line, which the editor does not hold
+ * and the start marker would part from its block.
  */
-export function insertThread(ctx: EditActionContext, threadAuthor?: string): TextEdit | undefined {
+export function holdsWholeBlock(block: RenderedElement): boolean {
+  const outer = block.parentElement?.tagName === "PRE" ? block.parentElement : block;
+  if (outer.parentElement?.id !== "sphinx-myst-preview-content") return false;
+  if (block.getAttribute("data-okf-properties") !== null) return false;
+  const line = Number(block.getAttribute("data-sphinx-source-line"));
+  const labelled = Array.from(block.querySelectorAll("[data-okf-label-line]"))
+    .some((anchor) => Number(anchor.getAttribute("data-okf-label-line")) < line);
+  if (labelled) return false;
+  // The anchor of a label above a list, a table or a directive is a row of its own before it.
+  for (let before = outer.previousElementSibling; before; before = before.previousElementSibling) {
+    if (before.getAttribute("class") === "okf-anchor-row") return false;
+    if (before.getAttribute("data-sphinx-source-line") !== null) break;
+  }
+  return true;
+}
+
+/** A new thread ID or message ID of the page. */
+function newThreadId(prefix: "t_" | "c_"): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(4));
+  return prefix + Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+// @implements_req SwRS-MDOKFSTUDIO-PALETTE-114
+/**
+ * Writes a review thread of the file around the text of the block editor: the start marker on the
+ * line before it, the end marker on the line after it, then the thread block, with the first message
+ * started by `threadAuthor` (the Git user) and the caret on its empty text line. `undefined` when
+ * there is no block to surround (`threadRange`).
+ */
+export function insertThread(
+  ctx: EditActionContext,
+  threadAuthor?: string,
+): { edit: TextEdit; threadId: string; commentId: string } | undefined {
   if (!validSelection(ctx)) return undefined;
-  const { value } = ctx;
-  const { firstStart, lastEnd } = touchedLines({ ...ctx, selectionStart: ctx.selectionEnd });
-  const blank = value.slice(firstStart, lastEnd).trim() === "";
-  const start = blank ? firstStart : lastEnd;
-  const lead = value.slice(0, start);
-  const gap = !blank
-    ? "\n\n"
-    : lead === "" || lead.endsWith("\n\n")
-      ? ""
-      : lead.endsWith("\n")
-        ? "\n"
-        : "\n\n";
-  const end = value.charAt(lastEnd) === "\n" ? lastEnd + 1 : lastEnd;
-  const now = new Date();
-  const two = (number: number): string => String(number).padStart(2, "0");
-  const stamp = now.getFullYear() + "-" + two(now.getMonth() + 1) + "-" + two(now.getDate())
-    + " " + two(now.getHours()) + ":" + two(now.getMinutes());
-  const author = String(threadAuthor ?? "").replace(/[\u0000-\u001f\u007f]/gu, " ").replace(/\s+/gu, " ").trim() || "Anonymous";
-  const head = gap + "<!-- THREAD\n" + author + " (" + stamp + "):\n  ";
-  const text = head + "\n-->\n\n";
-  const caret = start + head.length;
-  return { start, end, text, selectionStart: caret, selectionEnd: caret };
+  const range = threadRange(ctx.value);
+  if (!range) return undefined;
+  const threadId = newThreadId("t_");
+  const commentId = newThreadId("c_");
+  const comment = { id: commentId, author: threadAuthor ?? "", createdAt: new Date().toISOString(), body: "" };
+  // A table or an HTML block would take a marker on the next line into itself.
+  const gap = /^[ \t]*[|<]|^[ \t]|\n[ \t]*[|<][^\n]*$/u.test(range.passage) ? "\n\n" : "\n";
+  const head = markerText(threadId, "start") + gap + range.passage + gap + markerText(threadId, "end")
+    + range.blocks + "\n\n";
+  const block = serializeThreadBlock(threadId, false, [comment], "\n");
+  const caret = head.length + block.indexOf("\n\n</comment>") + 1;
+  return {
+    edit: { start: 0, end: ctx.value.length, text: head + block, selectionStart: caret, selectionEnd: caret },
+    threadId,
+    commentId,
+  };
 }
 
 // @implements_req SwRS-MDOKFSTUDIO-PALETTE-276

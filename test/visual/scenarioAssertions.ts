@@ -447,6 +447,29 @@ export const THREAD_ENTRY_ORPHAN_RESOLVED = {
   ],
 };
 export const THREADS_MESSAGE = { data: { type: "previewComments", threads: [THREAD_ENTRY_OPEN, THREAD_ENTRY_RESOLVED] } };
+/** A thread written in `45-review-threads`, as the host posts it: its lines and no quote. */
+const documentThread = (id: string, line: number, endLine: number, author: string, body: string, more: Record<string, unknown> = {}) => ({
+  id,
+  source: "document",
+  orphaned: false,
+  anchor: { line, endLine, quote: "", prefix: "", suffix: "" },
+  resolved: false,
+  createdAt: "2 days ago",
+  comments: [{ id: id.replace("t_", "c_"), author, createdAt: "2 days ago", body }],
+  ...more,
+});
+export const DOCUMENT_THREADS_MESSAGE = {
+  data: {
+    type: "previewComments",
+    threads: [
+      documentThread("t_visual01", 13, 13, "Marie Dubois", "Add the migration step for the settings file."),
+      documentThread("t_visual02", 21, 21, "Tom Becker", "Test a second region before the release.", { resolved: true }),
+      documentThread("t_visual03", 29, 36, "Marie Dubois", "Name the person, not only the role."),
+      documentThread("t_visual04", 44, 48, "Tom Becker", "The sentence this was about is gone.",
+        { orphaned: true, reason: "both markers are missing" }),
+    ],
+  },
+};
 export const ORPHAN_THREADS_MESSAGE = { data: { type: "previewComments", threads: [THREAD_ENTRY_OPEN, THREAD_ENTRY_ORPHAN_OPEN, THREAD_ENTRY_ORPHAN_RESOLVED] } };
 
 /** CR 124: one open thread (a root comment and a reply) on the intro paragraph of `54-readme-showcase`. */
@@ -514,6 +537,18 @@ export const REVIEW_THREAD_RESOLVED_ASSERTIONS: ContentAssertion[] = [
   { message: "the popover is marked resolved and says so", selector: `${POPOVER}[data-okf-comment-resolved="true"] [data-okf-comment-state="resolved"]`, count: 1, text: "Resolved" },
   { message: "the resolved quote is drawn differently from the open one", selector: `${MAIN} mark[data-okf-comment-resolved="true"]`, count: 1,
     expr: "(() => { const open = document.querySelector('#sphinx-myst-preview-content mark[data-okf-comment-thread]:not([data-okf-comment-resolved])'); const done = document.querySelector('#sphinx-myst-preview-content mark[data-okf-comment-resolved=\"true\"]'); const a = getComputedStyle(open); const b = getComputedStyle(done); return a.backgroundColor !== b.backgroundColor || a.textDecorationLine !== b.textDecorationLine || a.opacity !== b.opacity; })()" },
+  { message: "the thread popover stays inside the pane", selector: POPOVER, insidePane: true },
+];
+export const DOCUMENT_THREAD_ASSERTIONS: ContentAssertion[] = [
+  { message: "the passage between the markers is highlighted", selector: `${MAIN} mark[data-okf-comment-thread="t_visual01"]`, count: 1, text: "lists every breaking change" },
+  { message: "the resolved passage is highlighted as resolved", selector: `${MAIN} mark[data-okf-comment-thread="t_visual02"][data-okf-comment-resolved="true"]`, count: 1, text: "tested on one region only" },
+  { message: "every cell of the surrounded table is highlighted", selector: `${MAIN} table mark[data-okf-comment-thread="t_visual03"]`, count: 6 },
+  { message: "nothing outside the table is highlighted for it", selector: `${MAIN} mark[data-okf-comment-thread="t_visual03"]`,
+    expr: "[...document.querySelectorAll('mark[data-okf-comment-thread=\"t_visual03\"]')].every(m => m.closest('table'))" },
+  { message: "no marker or thread block shows as text", selector: MAIN,
+    expr: "!document.getElementById('sphinx-myst-preview-content').innerText.includes('COMMENT:')" },
+  { message: "the thread with no marker is listed with its reason", selector: "[data-okf-orphans] button[data-okf-comment-orphan]", count: 1, visible: true, text: "both markers are missing" },
+  { message: "the popover of the clicked orphan entry shows its comment", selector: POPOVER, count: 1, visible: true, text: "The sentence this was about is gone." },
   { message: "the thread popover stays inside the pane", selector: POPOVER, insidePane: true },
 ];
 export const ORPHAN_LIST_ASSERTIONS: ContentAssertion[] = [

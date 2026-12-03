@@ -7,11 +7,11 @@
  * The key of a kept node is a hash of the HTML the host sent for it, recorded when it was inserted;
  * the key of an incoming node is the hash of its own HTML, parsed in an inert `<template>`. Both go
  * through {@link morphKey}, which removes what VS Code added to the first page when it loaded it and
- * the source-line attributes of the host (`data-line`, `data-sphinx-source-line`,
- * `data-sphinx-source-end-line`, `data-sphinx-preview-block`). A line inserted above a block
- * changes only those attributes in it, so the block keeps its key and stays in place; the kept node
- * gets the new attributes written onto it, and the insertion bars of edit mode that follow a kept
- * block stay with it.
+ * the source-position attributes of the host ({@link SOURCE_POSITION_ATTRIBUTES}). A line inserted
+ * above a block changes only those attributes in it, so the block keeps its key and stays in place;
+ * the kept node gets the new attributes written onto it, and the insertion bars of edit mode that
+ * follow a kept block stay with it. Where the page changed which elements carry those attributes,
+ * the block is rebuilt instead: a line number is never left behind, since an edit writes at it.
  */
 
 // @implements_req SwRS-MDOKFSTUDIO-LIFE-069
@@ -41,19 +41,38 @@ export function planKeyedMorph(
  * The attributes that say where a block sits in the source. They change for every block below an
  * edit, so they are not part of the key; the page copies them onto the kept node instead.
  */
- const SOURCE_POSITION_ATTRIBUTES = [
+export const SOURCE_POSITION_ATTRIBUTES = [
   "data-line",
+  "data-end-line",
   "data-sphinx-source-line",
   "data-sphinx-source-end-line",
   "data-sphinx-preview-block",
+  "data-okf-line",
+  "data-okf-end-line",
+  "data-okf-marker-line",
+  "data-okf-marker-end-line",
+  "data-okf-label-line",
+  "data-okf-definition-line",
+  "data-okf-footnote-line",
+  "data-okf-frontmatter-end-line",
+  "data-myst-checkbox-line",
+  "data-myst-radio-line",
 ] as const;
 
 const POSITION_ATTRIBUTE_PATTERN = new RegExp(` (?:${SOURCE_POSITION_ATTRIBUTES.join("|")})="[^"]*"`, "gu");
+// A start tag of serialised HTML: a `>` inside a quoted value does not end it. Text and code are
+// not tags (their `<` is escaped), so what they say about an attribute stays part of the key.
+const TAG_PATTERN = /<[a-zA-Z](?:[^>"']|"[^"]*"|'[^']*')*>/gu;
 const INSERT_POINT_CLASS = "sphinx-preview-insert-point";
 
-/** The source-position attributes of a block's HTML, in order: what the key leaves out. */
+/** The source-position attributes of each element that has any, one line per element, in order. */
 export function positionSignature(html: string): string {
-  return (html.match(POSITION_ATTRIBUTE_PATTERN) ?? []).join("");
+  const found: string[] = [];
+  for (const tag of html.match(TAG_PATTERN) ?? []) {
+    const own = tag.match(POSITION_ATTRIBUTE_PATTERN);
+    if (own) found.push(own.sort().join(""));
+  }
+  return found.join("\n");
 }
 
 /**
@@ -74,7 +93,7 @@ export function hashKey(text: string): string {
 }
 
 /**
- * The key of a block: its HTML without the source-position attributes and without the link titles
+ * The key of a block: the tags of its HTML without the source-position attributes and without the link titles
  * that VS Code's webview loader adds. When
  * VS Code loads a page, every link without a title gets its `href` as title (`toContentHtml` in the
  * webview's `pre/index.html`); a content patch does not go through that loader. Without this, every
@@ -84,7 +103,9 @@ export function hashKey(text: string): string {
  * from the link target stays in the key.
  */
 export function morphKey(source: string): string {
-  const html = source.indexOf(" data-") < 0 ? source : source.replace(POSITION_ATTRIBUTE_PATTERN, "");
+  const html = source.indexOf(" data-") < 0
+    ? source
+    : source.replace(TAG_PATTERN, (tag) => tag.replace(POSITION_ATTRIBUTE_PATTERN, ""));
   if (html.indexOf(" title=\"") < 0) return html;
   return html.replace(/<a(\s[^>]*)?>/gu, (tag: string, attributes: string | undefined) => {
     if (!attributes) return tag;
@@ -113,21 +134,57 @@ interface Recorded {
   position: string;
 }
 
-// Writes the source-position attributes of `fresh` (and of its descendants, which have the same
-// shape: the keys are equal) onto `kept`.
-function copyPositions(kept: Element, fresh: Element): void {
-  for (const name of SOURCE_POSITION_ATTRIBUTES) {
-    const value = fresh.getAttribute(name);
-    if (value === null) {
-      if (kept.getAttribute(name) !== null) kept.removeAttribute(name);
-    } else if (kept.getAttribute(name) !== value) {
-      kept.setAttribute(name, value);
+/** The elements of a block that carry a source-position attribute, in document order. */
+function positionedElements(element: Element, found: Element[] = []): Element[] {
+  if (SOURCE_POSITION_ATTRIBUTES.some((name) => element.getAttribute(name) !== null)) found.push(element);
+  for (const child of Array.from(element.children ?? [])) positionedElements(child, found);
+  return found;
+}
+
+const namesOf = (element: Element): string =>
+  SOURCE_POSITION_ATTRIBUTES.filter((name) => element.getAttribute(name) !== null).join(" ");
+
+const signatureOf = (elements: readonly Element[]): string => elements.map((element) =>
+  SOURCE_POSITION_ATTRIBUTES.flatMap((name) => {
+    const value = element.getAttribute(name);
+    return value === null ? [] : [` ${name}="${value}"`];
+  }).sort().join("")).join("\n");
+
+// @implements_req SwRS-MDOKFSTUDIO-LIFE-069
+/**
+ * Writes the source positions of `fresh` onto `kept` (their keys are equal: the host sent the same
+ * elements). `sent` is what the host last wrote into `kept`. The page may add elements anywhere in a
+ * block, so the elements are paired among those that carry a position, never by child index; when
+ * those no longer say what the host wrote, nothing is written and the caller rebuilds the block.
+ */
+function copyPositions(kept: Element, fresh: Element, sent: string): boolean {
+  const targets = positionedElements(kept);
+  const origins = positionedElements(fresh);
+  if (signatureOf(targets) !== sent || targets.length !== origins.length
+    || targets.some((target, index) => namesOf(target) !== namesOf(origins[index] as Element))) return false;
+  targets.forEach((target, index) => {
+    for (const name of SOURCE_POSITION_ATTRIBUTES) {
+      const value = (origins[index] as Element).getAttribute(name);
+      if (value !== null && target.getAttribute(name) !== value) target.setAttribute(name, value);
     }
+  });
+  return true;
+}
+
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-223
+/**
+ * Makes `nodes` the children of the container. Only a node that goes, comes or changes place is
+ * touched: one that stays where it is keeps its computed styles, its focus and its scroll.
+ */
+function showChildren(container: Element, nodes: readonly Node[]): void {
+  const wanted = new Set(nodes);
+  for (const child of Array.from(container.childNodes)) {
+    if (!wanted.has(child)) container.removeChild(child);
   }
-  const keptChildren = Array.from(kept.children ?? []);
-  const freshChildren = Array.from(fresh.children ?? []);
-  if (keptChildren.length !== freshChildren.length) return;
-  keptChildren.forEach((child, index) => copyPositions(child, freshChildren[index] as Element));
+  nodes.forEach((node, index) => {
+    const there = container.childNodes[index];
+    if (there !== node) container.insertBefore(node, there ?? null);
+  });
 }
 
 const isInsertPoint = (node: Node | undefined): node is Element =>
@@ -173,26 +230,24 @@ export function installContentMorph(
       incoming.forEach((node, index) => {
         const keep = plan[index] ?? -1;
         const entry = described[index];
-        if (keep < 0) {
+        const old = keep < 0 ? undefined : current[keep] as Node;
+        const recorded = old ? sources.get(old) : undefined;
+        // Only a moved block (a line was inserted above it) needs its attributes written again.
+        const moved = entry && recorded && recorded.position !== entry.position;
+        if (!old || (moved && !copyPositions(old as Element, node as Element, recorded.position))) {
           if (entry) sources.set(node, entry);
           fresh += 1;
           nodes.push(node);
           return;
         }
         kept += 1;
-        const old = current[keep] as Node;
-        const recorded = sources.get(old);
-        // Only a moved block (a line was inserted above it) needs its attributes written again.
-        if (entry && recorded && recorded.position !== entry.position) {
-          copyPositions(old as Element, node as Element);
-          recorded.position = entry.position;
-        }
+        if (moved) recorded.position = entry.position;
         nodes.push(old);
         // The insertion bars of edit mode follow the kept block they were made for.
         const after = current[keep + 1];
         if (isInsertPoint(after) && sources.get(after) === undefined) nodes.push(after);
       });
-      container.replaceChildren(...nodes);
+      showChildren(container, nodes);
       return { kept, inserted: fresh };
     },
   };

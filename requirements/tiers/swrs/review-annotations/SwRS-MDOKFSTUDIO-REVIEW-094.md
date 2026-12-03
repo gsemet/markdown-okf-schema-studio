@@ -4,11 +4,11 @@ id: SwRS-MDOKFSTUDIO-REVIEW-094
 uuid: bb5c7828-1583-4820-9a65-40af09f2c4e9
 title: "Edits move the stored lines of a thread in memory and write nothing to its
   file"
-description: "When lines are inserted or removed above a review thread in an edited
-  document, the extension SHALL move the stored lines of the thread by the same number
-  of lines in memory; the edit writes nothing to the comments file, and a change of
-  a document without unsaved changes drops the lines followed in memory so that every
-  thread is checked again against the new text."
+description: "When lines are inserted or removed above a thread of a review comments
+  file in an edited document, the extension SHALL move the stored lines of the thread
+  by the same number of lines in memory; the edit writes nothing to the comments file,
+  and a change of a document without unsaved changes drops the lines followed in memory
+  so that every thread is checked again against the new text."
 project: markdown-okf-schema-studio
 scope: review-annotations
 req_lifecycle: proposed
@@ -44,6 +44,7 @@ implemented_in_files:
 tested_in_files:
 - test/core/comments/anchoring.test.ts
 - test/integration/commentAnchors.test.ts
+- test/session/reviewReqComments.requirements.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -51,7 +52,7 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When lines are inserted or removed above a review thread in an edited document, the extension SHALL move the stored lines of the thread by the same number of lines in memory; the edit writes nothing to the comments file, and a change of a document without unsaved changes drops the lines followed in memory so that every thread is checked again against the new text.
+When lines are inserted or removed above a thread of a review comments file in an edited document, the extension SHALL move the stored lines of the thread by the same number of lines in memory; the edit writes nothing to the comments file, and a change of a document without unsaved changes drops the lines followed in memory so that every thread is checked again against the new text.
 
 ### Scenario S1 (nominal): Lines inserted above
 
@@ -110,6 +111,10 @@ Every change is read in the coordinates of the text before the event and the thr
 | The same change while the comments file text stays the same | The threads are still checked again against the new text: the unchanged file does not skip the check, and later edits shift the new lines |
 | An undo or a redo whose change event reports unsaved changes (the flag is the state before the change, so an undo back to the saved text still reports unsaved changes) | The lines are shifted in memory as for any edit, then every thread is checked again against the new text starting from the lines followed in memory |
 | A document with unsaved changes changes (not an undo or a redo) | The lines are shifted in memory instead |
+
+### Related requirements
+
+- Threads of the document follow their markers instead (SwRS-MDOKFSTUDIO-REVIEW-227).
 
 ### Verification notes
 

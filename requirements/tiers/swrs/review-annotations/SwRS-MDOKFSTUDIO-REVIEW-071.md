@@ -64,5 +64,5 @@ When a previewCommentResolve or previewCommentDelete message reaches the host, t
   - [SwRS-MDOKFSTUDIO-TRUST-005](../trust-security/SwRS-MDOKFSTUDIO-TRUST-005.md): The host handles the page messages of every preview, whatever the trust
   - [SwRS-MDOKFSTUDIO-TRUST-065](../trust-security/SwRS-MDOKFSTUDIO-TRUST-065.md): A page message is matched to the shown render or document by the gate of its type
 - Superseded by:
-  - [SwRS-MDOKFSTUDIO-REVIEW-074](SwRS-MDOKFSTUDIO-REVIEW-074.md): Reply, resolve, reopen and delete change the named thread only, and a malformed message changes nothing
+  - [SwRS-MDOKFSTUDIO-REVIEW-074](SwRS-MDOKFSTUDIO-REVIEW-074.md): Reply, resolve, reopen and delete of a comments-file thread change that thread only, and a malformed message changes nothing
 <!-- okf:links:end -->

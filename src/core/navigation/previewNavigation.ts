@@ -4,6 +4,7 @@
  * links and wikilinks, plus the source line a Markdown fragment or marker points to. The checks
  * that read the disk are in `session/previewNavigator.ts`.
  */
+import { stripThreadMarkers } from "../comments/inFileFormat";
 import { advanceFence, escapeRegExp } from "../syntax/markdownSyntax";
 import { resourcePathPart } from "../security/resource-policy";
 
@@ -35,7 +36,8 @@ export function markdownFragmentRange(source: string, suffix: string): MarkdownF
   if (!suffix.includes("#") || !fragment) return undefined;
   let target: string;
   try { target = decodeURIComponent(fragment); } catch { return undefined; }
-  const lines = source.split(/\r?\n/u);
+  // A comment marker is no part of a heading's text.
+  const lines = source.split(/\r?\n/u).map(stripThreadMarkers);
   const lineTarget = /^L([1-9]\d*)(?:-L([1-9]\d*))?$/u.exec(target);
   if (lineTarget) {
     const startLine = Number(lineTarget[1]);

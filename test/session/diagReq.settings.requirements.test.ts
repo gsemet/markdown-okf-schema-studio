@@ -38,6 +38,7 @@ function fixture(options: { lastGood?: boolean; activeIsSession?: boolean } = {}
       editors: { active: () => ({ document: { id: options.activeIsSession === false ? "file:///other.md" : DOCUMENT } }) },
     },
     view: { postShowComments: () => calls.push("showComments") },
+    comments: { schedule: (_session: unknown, delay: number) => calls.push(`comments:${delay}`) },
     incoming: { schedule: (_session: unknown, delay: number) => calls.push(`incoming:${delay}`) },
     frontmatter: { refresh: () => calls.push("frontmatter.refresh") },
     rendering: {
@@ -100,7 +101,7 @@ test("a preview setting change reads the width again and updates the preview fro
   open.values["markdownOkfSchemaStudio.preview"] = { maxContentWidth: 1200 };
   open.events.onSettingsChanged(affecting("markdownOkfSchemaStudio.preview") as never);
   assert.equal((open.session.configuration as Record<string, unknown>).maxContentWidth, 1200);
-  assert.deepEqual(open.calls, ["showComments", "incoming:0", "frontmatter.refresh", 'update:{"id":"good"}']);
+  assert.deepEqual(open.calls, ["showComments", "comments:0", "incoming:0", "frontmatter.refresh", 'update:{"id":"good"}']);
 
   const fresh = fixture({ lastGood: false });
   fresh.values["markdownOkfSchemaStudio.preview"] = { maxContentWidth: 1200 };

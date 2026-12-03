@@ -1,0 +1,375 @@
+/**
+ * The review threads a Markdown source holds: how they are read, which state each one has and the
+ * text edits that create, answer, resolve and delete them. The comments to read are given by the
+ * caller (`inFileSource.ts` asks the Markdown parser which ones it sees as HTML), so this module
+ * parses no Markdown. Every edit changes only its own ranges and keeps the line ending of the
+ * document. Pure module: no host API, no DOM.
+ */
+
+import { sourceLines, type SourceLines, type TextEdit } from "../edits/textEdit";
+import { MAX_BODY_LENGTH, MAX_COMMENTS_PER_THREAD, MAX_THREADS } from "./commentModel";
+import {
+  headerLine,
+  isThreadId,
+  markerText,
+  serializeComment,
+  serializeThreadBlock,
+  threadHeader,
+  threadTag,
+  type ThreadComment,
+  unescapeThreadAttribute,
+  unescapeThreadBody,
+} from "./inFileFormat";
+
+/** One HTML comment `<!-- … -->` of a source, as offsets (`end` excluded). */
+export interface SourceComment {
+  start: number;
+  end: number;
+  /** The text between `<!--` and `-->`. */
+  body: string;
+}
+
+/** A marker or thread block comment the Markdown parser sees as HTML. */
+export interface SeenComment extends SourceComment {
+  /** It is a whole top-level block of its own. */
+  topLevel: boolean;
+}
+
+export type OrphanReason =
+  | "the start marker is missing"
+  | "the end marker is missing"
+  | "both markers are missing"
+  | "a marker appears more than once"
+  | "the end marker comes before the start marker"
+  | "another thread block uses this ID"
+  | "the thread block is not valid";
+
+/** The refusal for a thread block the Studio cannot read for certain. */
+const FIX_THREAD_BLOCK = "Fix the thread block in the Markdown source first.";
+
+interface Range {
+  start: number;
+  end: number;
+}
+
+/** One thread block of a document with the markers that carry its ID. */
+export interface DocumentThread {
+  id: string;
+  resolved: boolean;
+  comments: ThreadComment[];
+  /** Why the thread is orphaned; absent when it is anchored. */
+  reason?: OrphanReason;
+  /** The whole thread block comment. */
+  block: Range;
+  starts: SourceComment[];
+  ends: SourceComment[];
+}
+
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-225
+/**
+ * Every comment of `source` that may be a marker or a thread block: `<!--` followed by `COMMENT:`,
+ * up to the first `-->`. Whether the Markdown parser sees it as HTML is not decided here.
+ */
+export function findThreadComments(source: string): SourceComment[] {
+  const found: SourceComment[] = [];
+  for (const match of source.matchAll(/<!--(?=[ \t]*COMMENT:)/gu)) {
+    const close = source.indexOf("-->", match.index + 4);
+    if (close < 0) break;
+    const body = source.slice(match.index + 4, close);
+    if (threadTag(body)) found.push({ start: match.index, end: close + 3, body });
+  }
+  return found;
+}
+
+const OPENING = /^<comment((?:[ \t]+[a-z]+="[^"<>]*")*)[ \t]*>$/u;
+const ATTRIBUTE = /([a-z]+)="([^"]*)"/gu;
+const UTC_DATE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,9})?)?Z$/u;
+
+/** An ISO 8601 date and time in UTC that names a real day. */
+function isUtcDate(value: string): boolean {
+  if (!UTC_DATE.test(value)) return false;
+  const time = Date.parse(value);
+  return !Number.isNaN(time) && new Date(time).toISOString().slice(0, 10) === value.slice(0, 10);
+}
+
+function openingTag(line: string): Omit<ThreadComment, "body"> | undefined {
+  const match = OPENING.exec(line);
+  if (!match) return undefined;
+  const attributes = new Map<string, string>();
+  for (const [, name, value] of match[1]!.matchAll(ATTRIBUTE)) {
+    if (attributes.has(name!)) return undefined;
+    attributes.set(name!, unescapeThreadAttribute(value!));
+  }
+  const id = attributes.get("id");
+  const author = attributes.get("name");
+  const createdAt = attributes.get("date");
+  if (attributes.size !== 3 || !isThreadId(id) || author === undefined || createdAt === undefined) return undefined;
+  // eslint-disable-next-line no-control-regex
+  if (/[\u0000-\u001f\u007f]/u.test(author) || !isUtcDate(createdAt)) return undefined;
+  return { id, author: author.trim() === "" ? "Anonymous" : author, createdAt };
+}
+
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-225
+/** The messages of a thread block (`<!--` to `-->`), and whether every part of it could be read. */
+function readThreadBlock(text: string): { resolved: boolean; comments: ThreadComment[]; valid: boolean } {
+  const lines = text.split(/\r\n?|\n/u).map((line) => line.replace(/[ \t]+$/u, ""));
+  const header = threadHeader(lines[0] ?? "");
+  const comments: ThreadComment[] = [];
+  let valid = header !== undefined && lines.length > 1 && lines[lines.length - 1] === "-->";
+  const stop = lines.length - 1;
+  for (let index = 1; index < stop; index += 1) {
+    if (lines[index] === "") continue;
+    const opening = openingTag(lines[index]!);
+    const close = opening ? lines.indexOf("</comment>", index + 1) : -1;
+    if (!opening || close < 0 || close >= stop) {
+      valid = false;
+      continue;
+    }
+    // The body is the file's own lines, trailing spaces included.
+    const body = unescapeThreadBody(text.split(/\r\n?|\n/u).slice(index + 1, close).join("\n"));
+    if (body.length > MAX_BODY_LENGTH || comments.length >= MAX_COMMENTS_PER_THREAD) valid = false;
+    else comments.push({ ...opening, body });
+    index = close;
+  }
+  return { resolved: header?.resolved ?? false, comments, valid };
+}
+
+function reasonOf(
+  valid: boolean,
+  blocks: number,
+  starts: readonly SourceComment[],
+  ends: readonly SourceComment[],
+): OrphanReason | undefined {
+  if (!valid) return "the thread block is not valid";
+  if (blocks > 1) return "another thread block uses this ID";
+  if (starts.length > 1 || ends.length > 1) return "a marker appears more than once";
+  if (starts.length === 0) return ends.length === 0 ? "both markers are missing" : "the start marker is missing";
+  if (ends.length === 0) return "the end marker is missing";
+  return starts[0]!.end > ends[0]!.start ? "the end marker comes before the start marker" : undefined;
+}
+
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-227
+/** The threads of `source`, in the order of their blocks. `seen` are the comments the parser reads as HTML. */
+export function readThreads(source: string, seen: readonly SeenComment[]): DocumentThread[] {
+  const markers = new Map<string, { starts: SourceComment[]; ends: SourceComment[] }>();
+  const blocks: Array<{ id: string; comment: SeenComment }> = [];
+  const uses = new Map<string, number>();
+  for (const comment of seen) {
+    const tag = threadTag(comment.body);
+    if (!tag) continue;
+    if (tag.kind === "thread") {
+      blocks.push({ id: tag.id, comment });
+      uses.set(tag.id, (uses.get(tag.id) ?? 0) + 1);
+      continue;
+    }
+    let entry = markers.get(tag.id);
+    if (!entry) markers.set(tag.id, entry = { starts: [], ends: [] });
+    (tag.kind === "start" ? entry.starts : entry.ends).push(comment);
+  }
+  return blocks.slice(0, MAX_THREADS).map(({ id, comment }) => {
+    const read = readThreadBlock(source.slice(comment.start, comment.end));
+    const own = markers.get(id) ?? { starts: [], ends: [] };
+    // A block inside a list, a quote or a paragraph is not one the format writes.
+    const reason = reasonOf(read.valid && comment.topLevel, uses.get(id)!, own.starts, own.ends);
+    return {
+      id,
+      resolved: read.resolved,
+      comments: read.comments,
+      ...(reason ? { reason } : {}),
+      block: { start: comment.start, end: comment.end },
+      starts: own.starts,
+      ends: own.ends,
+    };
+  });
+}
+
+/** The one thread of `id` an action may change, else why it may not. */
+export function editableThread(
+  threads: readonly DocumentThread[],
+  id: string,
+): DocumentThread | { refused: string } | undefined {
+  const mine = threads.filter((thread) => thread.id === id);
+  if (mine.length === 0) return undefined;
+  const thread = mine[0]!;
+  const broken = mine.length > 1 || thread.reason === "the thread block is not valid"
+    || thread.reason === "another thread block uses this ID";
+  return broken ? { refused: FIX_THREAD_BLOCK } : thread;
+}
+
+/** The line ending of a document: its first one, else LF. */
+export function lineEnding(source: string): string {
+  return /\r\n|\n|\r/u.exec(source)?.[0] ?? "\n";
+}
+
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-228
+/** One `<comment>` element before the closing `-->` of the block. */
+export function planReply(source: string, thread: DocumentThread, comment: ThreadComment): TextEdit[] | { refused: string } {
+  if (thread.comments.length >= MAX_COMMENTS_PER_THREAD) {
+    return { refused: `A thread holds at most ${MAX_COMMENTS_PER_THREAD} comments.` };
+  }
+  const eol = lineEnding(source);
+  // The closing `-->` is alone on its line in a valid block.
+  const closing = thread.block.start + source.slice(thread.block.start, thread.block.end).lastIndexOf("-->");
+  const lineStart = Math.max(source.lastIndexOf("\n", closing), source.lastIndexOf("\r", closing)) + 1;
+  return [{ start: lineStart, end: lineStart, text: serializeComment(comment, eol) + eol }];
+}
+
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-228
+/** The header line of the block, with or without the word `resolved`. */
+export function planResolve(source: string, thread: DocumentThread, resolved: boolean): TextEdit[] {
+  const found = /\r|\n/u.exec(source.slice(thread.block.start, thread.block.end));
+  const end = found ? thread.block.start + found.index : thread.block.end;
+  return [{ start: thread.block.start, end, text: headerLine(thread.id, resolved) }];
+}
+
+const lineIndexAt = (lines: SourceLines, offset: number): number => {
+  let low = 0;
+  let high = lines.count - 1;
+  while (low < high) {
+    const middle = (low + high + 1) >> 1;
+    if (lines.start(middle) <= offset) low = middle;
+    else high = middle - 1;
+  }
+  return low;
+};
+
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-228
+/**
+ * Removes the thread block (whole lines, with one surrounding blank line when both neighbours are
+ * blank or missing) and every marker of the thread: the marker text, or its line when it stands
+ * alone on one.
+ */
+export function planDelete(source: string, thread: DocumentThread): TextEdit[] {
+  const lines = sourceLines(source);
+  const removed = new Set<number>();
+  const inline: TextEdit[] = [];
+  for (const marker of [...thread.starts, ...thread.ends]) {
+    const index = lineIndexAt(lines, marker.start);
+    const own = (source.slice(lines.start(index), marker.start) + source.slice(marker.end, lines.end(index))).trim() === "";
+    if (own && lineIndexAt(lines, marker.end) === index) removed.add(index);
+    else inline.push({ start: marker.start, end: marker.end, text: "" });
+  }
+  const first = lineIndexAt(lines, thread.block.start);
+  const last = lineIndexAt(lines, thread.block.end - 1);
+  // Text before the block on its first line, or after it on its last one, stays.
+  const wholeLines = source.slice(lines.start(first), thread.block.start).trim() === ""
+    && source.slice(thread.block.end, lines.end(last)).trim() === "";
+  if (!wholeLines) inline.push({ start: thread.block.start, end: thread.block.end, text: "" });
+  else {
+    // The empty line after the last line break is the end of the file, not a blank line.
+    const end = lines.text(lines.count - 1) === "" ? lines.count - 1 : lines.count;
+    let before = first - 1;
+    while (before >= 0 && removed.has(before)) before -= 1;
+    let after = last + 1;
+    while (after < end && removed.has(after)) after += 1;
+    const blank = (index: number): boolean => index < 0 || index >= end || lines.text(index).trim() === "";
+    for (let index = first; index <= last; index += 1) removed.add(index);
+    if (blank(before) && blank(after)) {
+      if (after < end) removed.add(after);
+      else if (before >= 0) removed.add(before);
+    }
+  }
+  const edits: TextEdit[] = [...inline];
+  // Runs of removed lines, each with its line breaks.
+  const sorted = [...removed].sort((left, right) => left - right);
+  for (let index = 0; index < sorted.length;) {
+    let stop = index;
+    while (stop + 1 < sorted.length && sorted[stop + 1] === sorted[stop]! + 1) stop += 1;
+    const from = sorted[index]!;
+    const to = sorted[stop]! + 1;
+    let start = lines.start(from);
+    const finish = to < lines.count ? lines.start(to) : source.length;
+    // A run at the end of a file without a final line break takes the break before it.
+    if (finish === source.length && from > 0 && !/[\r\n]$/u.test(source)) start = lines.end(from - 1);
+    edits.push({ start, end: finish, text: "" });
+    index = stop + 1;
+  }
+  return edits.sort((left, right) => left.start - right.start);
+}
+
+/**
+ * Where one marker goes: an offset inside a line, or a line of its own before the line `line`
+ * (start marker) or after it (end marker), 0-based, with a blank line between when `spaced`.
+ */
+export type MarkerPlace =
+  | { kind: "inline"; offset: number }
+  | { kind: "block"; line: number; spaced: boolean };
+
+/**
+ * The offset the thread block is written at: the end of the line `line`, after the thread blocks that
+ * follow it, and after the end markers of other threads that stand on their own lines there, so that
+ * the new block does not fall inside their passages.
+ */
+function blockOffset(lines: SourceLines, line: number, seen: readonly SeenComment[]): number {
+  let at = line;
+  for (;;) {
+    let next = at + 1;
+    while (next < lines.count && lines.text(next).trim() === "") next += 1;
+    if (next >= lines.count) break;
+    const following = seen.find((comment) => {
+      const kind = threadTag(comment.body)?.kind;
+      return comment.topLevel && (kind === "thread" || kind === "end") && lineIndexAt(lines, comment.start) === next;
+    });
+    if (!following) break;
+    at = lineIndexAt(lines, following.end - 1);
+  }
+  return lines.end(at);
+}
+
+/** The thread block after the line `line`, with one blank line before and after it. */
+function blockEdit(source: string, line: number, seen: readonly SeenComment[], block: string): TextEdit {
+  const eol = lineEnding(source);
+  const lines = sourceLines(source);
+  const offset = blockOffset(lines, line, seen);
+  const next = lineIndexAt(lines, offset) + 1;
+  const trailing = next < lines.count && lines.text(next).trim() !== "" ? eol : "";
+  return { start: offset, end: offset, text: eol + eol + block + trailing };
+}
+
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-226
+/**
+ * The two markers and the thread block of a new thread, in one edit list. `after` is the 0-based
+ * last line of the top-level block that holds the end marker.
+ */
+export function planCreate(
+  source: string,
+  seen: readonly SeenComment[],
+  places: { start: MarkerPlace; end: MarkerPlace; after: number },
+  thread: { id: string; resolved: boolean; comments: readonly ThreadComment[] },
+): TextEdit[] {
+  const eol = lineEnding(source);
+  const lines = sourceLines(source);
+  const edits: TextEdit[] = [];
+  const { start, end } = places;
+  if (start.kind === "inline") {
+    edits.push({ start: start.offset, end: start.offset, text: markerText(thread.id, "start") });
+  } else {
+    const offset = lines.start(start.line);
+    edits.push({ start: offset, end: offset, text: markerText(thread.id, "start") + eol + (start.spaced ? eol : "") });
+  }
+  let after = places.after;
+  let marker: TextEdit;
+  if (end.kind === "inline") {
+    marker = { start: end.offset, end: end.offset, text: markerText(thread.id, "end") };
+  } else {
+    const offset = lines.end(end.line);
+    marker = { start: offset, end: offset, text: eol + (end.spaced ? eol : "") + markerText(thread.id, "end") };
+    after = Math.max(after, end.line);
+  }
+  const block = blockEdit(source, after, seen, serializeThreadBlock(thread.id, thread.resolved, thread.comments, eol));
+  edits.push(marker);
+  // Two insertions at one offset keep this order: the marker, then the block.
+  edits.push(block);
+  return edits;
+}
+
+/** A thread block without markers at the end of the document. */
+export function planAppend(
+  source: string,
+  thread: { id: string; resolved: boolean; comments: readonly ThreadComment[] },
+): TextEdit[] {
+  const eol = lineEnding(source);
+  const block = serializeThreadBlock(thread.id, thread.resolved, thread.comments, eol);
+  const lead = source === "" ? "" : /(?:\r\n|\n|\r){2}$/u.test(source) ? "" : /[\r\n]$/u.test(source) ? eol : eol + eol;
+  return [{ start: source.length, end: source.length, text: lead + block + eol }];
+}

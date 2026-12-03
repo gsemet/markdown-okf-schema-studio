@@ -1,5 +1,19 @@
 # Update Log
 
+## 2026-12-03
+
+### Review comment threads are stored in the Markdown file (CR-543)
+
+Reason: CR-543, issue #604: a review comment is now written into the Markdown file (a start marker, an end marker and a thread block, all hidden) instead of a `.comments.json` file next to it. Approved requirements changed, with the owner's agreement of 2026-12-03 recorded in the change specification: StRS-MDOKFSTUDIO-REVIEW-001 (threads of the document, and read-only threads of a comments file, are highlighted on their marked passage; a thread with missing, duplicated or misordered markers is orphaned with its reason), StRS-MDOKFSTUDIO-REVIEW-003 (a comment action is written into the open document as one undo step, no comments file is created, a thread of a comments file moves on its first action), StRS-MDOKFSTUDIO-REVIEW-012 (`preview.showComments` off turns review threads off entirely; the chips of ordinary comments are hidden as before) and StRS-MDOKFSTUDIO-REVIEW-015 (Thread inserts a thread in the `COMMENT` format; existing `<!-- THREAD` comments behave as before).
+
+- Added: SwRS-MDOKFSTUDIO-REVIEW-225 (the format and its escaping), 226 (the placement of a new thread, the rendered page unchanged), 227 (anchored, or orphaned with one reason), 228 (an action edits the open document, one undo step, no file written), 229 (a thread of a comments file moves on its first reply or state change, a delete removes it from the file), 230 (the setting off refuses creation), all `proposed`.
+- Changed: SwRS-MDOKFSTUDIO-REVIEW-001, -004, -012, -028, -038, -049, -054, -074, -094, -100, -107, -119, -133, -152, -186, -192 and -219; SwRS-MDOKFSTUDIO-PALETTE-114 (Thread in the new format); SwRS-MDOKFSTUDIO-TRUST-005 (comment messages edit the document; no write on save); StRS-MDOKFSTUDIO-REVIEW-008 (`proposed`: threads follow edits through their markers, the re-anchoring and the rename apply to comments file threads only).
+- Changed: SwRS-MDOKFSTUDIO-REVIEW-119 no longer writes moved lines when the document is saved: a save never writes a comments file.
+- Changed: SwRS-MDOKFSTUDIO-REVIEW-223 (`proposed`): its limit of 100 restyled elements counts the whole save the written comment causes (content patch, then threads) on a large document with edit mode off; known issues give the figures with edit mode on, where it does not hold, and say that a wide element the patch changed is measured again.
+- Changed (review of the change): SwRS-MDOKFSTUDIO-REVIEW-049, -054 and -228 (a comment whose box was open while the document changed is refused unless the selected text is still at its place and renders nowhere else); SwRS-MDOKFSTUDIO-PALETTE-114 and REVIEW-226 (Thread opens the comment box where markers around the editor text would change the rendered page, and is not offered while a raw HTML block is open); SwRS-MDOKFSTUDIO-REVIEW-225 (sealing a drafted message keeps later messages and thread blocks apart); SwRS-MDOKFSTUDIO-BLOCK-266 (no Blank line block inside a thread block); SwRS-MDOKFSTUDIO-REVIEW-012 (threads of a text the page does not show yet are not posted).
+- Changed (restyle cost): SwRS-MDOKFSTUDIO-LIFE-069 (a moved block gets every line attribute the host wrote or is rebuilt, and kept blocks are not taken out of the page); SwRS-MDOKFSTUDIO-LAYOUT-023 (Auto width keeps the verdict of a wide element while its content, its boxes and its surroundings are the same); SwRS-MDOKFSTUDIO-LAYOUT-007 and REVIEW-226 (the block after the hidden markers of a first thread keeps the 40 px gap, marked by the page).
+- Verified: the tests named in each requirement; `just requirements-update` and `just requirements-lint`.
+
 ## 2026-12-02
 
 ### The package step refuses a VSIX that holds a secret (CR-539)

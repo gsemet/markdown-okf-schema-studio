@@ -1,3 +1,5 @@
+import { createWidthVerdicts } from "./widthVerdicts";
+
 export interface WidthModeContext {
   documentId: string;
   revision: number;
@@ -12,7 +14,8 @@ export interface WidthModeContext {
  * tables, figures, images and code blocks wider than it break out, up to the available width and
  * centred on it; code blocks stay in the list and are not centred when narrow) and Full
  * width (no column limit). A code block is measured with its border, a captioned one through its
- * inner `pre`, and an overflowing code block has no 1 px tolerance. `onChange` runs after the mode
+ * inner `pre`, and an overflowing code block has no 1 px tolerance. An element nothing changed keeps
+ * its verdict without a new measure (widthVerdicts.ts). `onChange` runs after the mode
  * changed and lets the page keep its reading line; `update()` re-measures the wide elements (Auto
  * only).
  */
@@ -59,6 +62,7 @@ export function installWidthMode(
   // measured them in: a table whose cell editor is open keeps its verdict until that geometry changes.
   let decided = new Set<Element>();
   let lastGeometry = "";
+  const verdicts = createWidthVerdicts(document, window, document.getElementById(contentId));
 
   const release = (element: Element): void => {
     element.removeAttribute(wideAttribute);
@@ -226,6 +230,24 @@ export function installWidthMode(
     return minimum;
   };
 
+  // The column, the pane, the room the TOC column takes and the shift of a wide element's centre.
+  const readGeometry = (content: HTMLElement) => {
+    const style = window.getComputedStyle?.(content);
+    const column = content.clientWidth
+      - (parseFloat(style?.paddingLeft ?? "") || 0) - (parseFloat(style?.paddingRight ?? "") || 0);
+    const pane = document.documentElement.clientWidth || window.innerWidth;
+    // The open TOC column takes its width from the pane (CSS publishes 0 when it is closed or hidden).
+    const reserved = parseFloat(
+      window.getComputedStyle?.(document.documentElement)?.getPropertyValue?.("--sphinx-preview-toc-reserve") ?? "",
+    ) || 0;
+    // A wide element is centred on the available area (the pane without the TOC column), which is
+    // normally also the centre of the column; the shift covers the case where it is not.
+    const box = content.getBoundingClientRect?.();
+    const columnCentre = (box?.left ?? 0) + (parseFloat(style?.paddingLeft ?? "") || 0) + column / 2;
+    const shift = Math.round((pane - reserved) / 2 - columnCentre);
+    return { column, pane, reserved, shift, key: [column, pane, reserved, shift].join(" ") };
+  };
+
   // @implements_req SwRS-MDOKFSTUDIO-LAYOUT-023
   // @implements_req SwRS-MDOKFSTUDIO-LAYOUT-022
   const measureWide = (): void => {
@@ -239,8 +261,13 @@ export function installWidthMode(
     const held = new Set<Element>(
       (wrappers ?? []).filter((wrapper) => decided.has(wrapper) && hasCellEditor(wrapper)),
     );
+    // So does an element that nothing changed since the last pass.
+    for (const wrapper of verdicts.keep((wrappers ?? []).filter((candidate) => !hasCellEditor(candidate)))) {
+      held.add(wrapper);
+    }
     clear(held);
     if (mode !== "auto") {
+      verdicts.forget();
       decided = new Set();
       lastGeometry = "";
       for (const cell of tokenCells) cell.removeAttribute(tokenAttribute);
@@ -270,29 +297,18 @@ export function installWidthMode(
       }
     }
     if (mode !== "auto" || !wrappers) return;
-    const style = window.getComputedStyle?.(content);
-    const column = content.clientWidth
-      - (parseFloat(style?.paddingLeft ?? "") || 0) - (parseFloat(style?.paddingRight ?? "") || 0);
-    const pane = document.documentElement.clientWidth || window.innerWidth;
-    // The open TOC column takes its width from the pane (CSS publishes 0 when it is closed or hidden).
-    const reserved = parseFloat(
-      window.getComputedStyle?.(document.documentElement)?.getPropertyValue?.("--sphinx-preview-toc-reserve") ?? "",
-    ) || 0;
+    let read = readGeometry(content);
+    // A real resize (pane, TOC column, toolbar, zoom) changes the geometry: every table is measured again.
+    if (read.key !== lastGeometry && held.size > 0) {
+      for (const wrapper of held) release(wrapper);
+      held.clear();
+      read = readGeometry(content);
+    }
+    lastGeometry = read.key;
+    const { column, pane, reserved, shift } = read;
     const available = pane - reserved - gutter * 2;
     const hasRowHandles = (wrapper: Element): boolean => wrapper.getAttribute("data-okf-row-handles") === "true"
       || Boolean(wrapper.querySelector?.('[data-okf-row-handles="true"]'));
-    // A wide element is centred on the available area (the pane without the TOC column), which is
-    // normally also the centre of the column; the shift covers the case where it is not.
-    const box = content.getBoundingClientRect?.();
-    const columnCentre = (box?.left ?? 0) + (parseFloat(style?.paddingLeft ?? "") || 0) + column / 2;
-    const shift = Math.round((pane - reserved) / 2 - columnCentre);
-    // A real resize (pane, TOC column, toolbar, zoom) changes the geometry: the held tables are measured again.
-    const geometry = [column, pane, reserved, shift].join(" ");
-    if (geometry !== lastGeometry) {
-      for (const wrapper of held) release(wrapper);
-      held.clear();
-    }
-    lastGeometry = geometry;
     decided = new Set(wrappers);
     const measured = wrappers.filter((wrapper) => !held.has(wrapper));
     // A table is capped at the column, which wraps its cells: measure it uncapped, then restore.
@@ -366,6 +382,7 @@ export function installWidthMode(
       marked.add(wrapper);
     });
     restoreScroll(scrolled);
+    verdicts.remember(wrappers.filter((wrapper) => !hasCellEditor(wrapper)));
   };
 
   const update = (): void => {

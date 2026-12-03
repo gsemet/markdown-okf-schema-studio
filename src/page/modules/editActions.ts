@@ -13,6 +13,7 @@ import {
   type PaletteActionDescriptor,
   type PaletteActionId,
 } from "../../core/palette/paletteActions";
+import { sealThreadDrafts } from "../../core/comments/inFileFormat";
 import {
   admonitionTypeAt,
   alertTypeAt,
@@ -50,6 +51,7 @@ import {
   insertTargetRole,
   insertThread,
   roleArgument,
+  threadRange,
   toggleAsterisks,
   toggleComment,
   toggleKbd,
@@ -180,6 +182,8 @@ export interface EditActionRegistry {
   shortcutFor(event: EditActionKeyEvent, mac?: boolean): EditAction | undefined;
   /** The shortcut as shown in a tooltip ("Ctrl+B", "Cmd+B" on macOS), or "" without one. */
   shortcutLabel(action: EditAction, mac?: boolean): string;
+  /** The text of a block editor with the messages of its newly inserted threads escaped. */
+  sealThreadDrafts(value: string): string;
 }
 
 /**
@@ -197,7 +201,10 @@ export function createEditActions(
   tableTools?: MarkdownTableTools,
   isSafeColor?: (value: string) => boolean,
   threadAuthor?: string,
+  commentsOff?: () => boolean,
 ): EditActionRegistry {
+  // The messages this page inserted with the Thread action: their typed text is escaped on save.
+  const threadDrafts = new Map<string, string>();
   const { insertTable, htmlTable, convertTableAtCaret, tableKindAt, alignColumn, tableCaption } =
     createTableEditActions(tableTools);
   const { colourOk, applyColour, colourCodeAt, applyColourCode } = createColourEditActions(isSafeColor);
@@ -245,7 +252,15 @@ export function createEditActions(
     todo: { apply: toggleTodo },
     // @implements_req SwRS-MDOKFSTUDIO-PALETTE-266
     comment: { apply: toggleComment },
-    thread: { apply: (ctx) => insertThread(ctx, threadAuthor) },
+    // @implements_req SwRS-MDOKFSTUDIO-REVIEW-230
+    thread: {
+      available: (ctx) => !commentsOff?.() && threadRange(ctx.value, ctx.selectionEnd) !== undefined,
+      apply: (ctx) => {
+        const made = commentsOff?.() ? undefined : insertThread(ctx, threadAuthor);
+        if (made) threadDrafts.set(made.commentId, made.threadId);
+        return made?.edit;
+      },
+    },
     // @implements_req SwRS-MDOKFSTUDIO-PALETTE-269
     alert: { apply: insertAlert, typeAt: alertTypeAt, retype: insertAlert },
     checkbox: { apply: toggleCheckbox },
@@ -342,5 +357,9 @@ export function createEditActions(
     return (mac === true ? "Cmd" : "Ctrl") + "+" + key.toUpperCase();
   }
 
-  return { actions, byId, imageAltExit, imageDraft, linkDraft, linkEdit, shortcutFor, shortcutLabel };
+  const sealDrafts = (value: string): string => sealThreadDrafts(value, threadDrafts);
+  return {
+    actions, byId, imageAltExit, imageDraft, linkDraft, linkEdit, shortcutFor, shortcutLabel,
+    sealThreadDrafts: sealDrafts,
+  };
 }

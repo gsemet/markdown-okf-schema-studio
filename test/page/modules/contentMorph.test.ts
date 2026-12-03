@@ -89,6 +89,18 @@ class FakeContainer {
   get children(): FakeNode[] { return this.childNodes; }
   innerHTML = "";
   replaceChildren(...nodes: FakeNode[]): void { this.childNodes = nodes; }
+  /** Every node that left or entered the container, as a browser would restyle it. */
+  readonly moved: FakeNode[] = [];
+  removeChild(node: FakeNode): void {
+    this.childNodes = this.childNodes.filter((child) => child !== node);
+    this.moved.push(node);
+  }
+  insertBefore(node: FakeNode, reference: FakeNode | null): void {
+    const rest = this.childNodes.filter((child) => child !== node);
+    rest.splice(reference ? rest.indexOf(reference) : rest.length, 0, node);
+    this.childNodes = rest;
+    this.moved.push(node);
+  }
   set(html: string): void { this.childNodes = parseBlocks(html); }
 }
 
@@ -186,4 +198,90 @@ test("invalidating a node outside the recorded blocks changes nothing", () => {
   morph.record(container as unknown as Element);
   morph.invalidate(new FakeNode("span", new Map(), "loose") as unknown as Node);
   assert.equal(morph.replace(container as unknown as Element, block(1, 1, 1, "a")).kept, 1);
+});
+
+/** A block with elements inside: `outerHTML` holds the whole tree, as a browser's does. */
+class FakeTree extends FakeNode {
+  constructor(tag: string, attributes: Record<string, string>, inside: FakeTree[] = [], readonly text = "") {
+    super(tag, new Map(Object.entries(attributes)), "");
+    this.children.push(...inside);
+  }
+  override get outerHTML(): string {
+    const attributes = Array.from(this.attributes, ([name, value]) => ` ${name}="${value}"`).join("");
+    const inside = this.children.map((child) => child.outerHTML).join("");
+    return `<${this.tag}${attributes}>${this.text}${inside}</${this.tag}>`;
+  }
+}
+
+/** A morph whose template hands out the trees of the next patch. */
+function treeMorph(first: FakeTree[]) {
+  let next: FakeTree[] = [];
+  const document = {
+    createElement: () => ({ content: { get childNodes() { return next; } }, set innerHTML(_html: string) { /* prepared */ } }),
+  } as unknown as Document;
+  const container = new FakeContainer();
+  container.childNodes = first;
+  const morph = installContentMorph(document, planKeyedMorph, morphKey);
+  morph.record(container as unknown as Element);
+  const patch = (blocks: FakeTree[]) => {
+    next = blocks;
+    return morph.replace(container as unknown as Element, "");
+  };
+  return { container, patch };
+}
+
+/** A table block as the renderer writes it, its first line at `line`. */
+const tableBlock = (line: number): FakeTree => new FakeTree("table", { "data-line": `${line}`, "data-end-line": `${line + 3}` }, [
+  new FakeTree("tr", { "data-okf-marker-line": `${line}` }, [new FakeTree("td", {}, [], "head")]),
+  new FakeTree("tr", { "data-okf-marker-line": `${line + 2}` }, [
+    new FakeTree("td", {}, [
+      new FakeTree("input", { "data-myst-checkbox-line": `${line + 2}` }),
+      new FakeTree("input", { "data-myst-radio-line": `${line + 2}` }),
+    ]),
+  ]),
+]);
+const lineValues = (node: FakeNode): string[] => [
+  ...Array.from(node.attributes).filter(([name]) => /-line$/u.test(name)).map(([name, value]) => `${name}=${value}`),
+  ...node.children.flatMap(lineValues),
+];
+
+// @tests_req SwRS-MDOKFSTUDIO-LIFE-069#S9
+test("a moved block keeps its node and gets every line number, past the elements the page added in it", () => {
+  const old = tableBlock(3);
+  const { container, patch } = treeMorph([old]);
+  // The page decorated the block: a handle before the first row, a button inside a cell.
+  old.children.unshift(new FakeTree("div", { class: "handle" }));
+  old.children[2]!.children[0]!.children.unshift(new FakeTree("button", {}));
+  const result = patch([tableBlock(9)]);
+  assert.deepEqual([result.kept, result.inserted], [1, 0]);
+  assert.equal(container.childNodes[0], old);
+  assert.deepEqual(lineValues(old), lineValues(tableBlock(9)), "no line number is left behind");
+  assert.deepEqual(container.moved, [], "a node that keeps its place is not taken out of the page");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-LIFE-069#S10
+test("a moved block whose line numbers are no longer where the host wrote them is rebuilt", () => {
+  const drops: Array<[string, (block: FakeTree) => void]> = [
+    ["the page removed an element with a line", (block) => { block.children.pop(); }],
+    ["the page copied an element with its line", (block) => { block.children.push(block.children[0] as FakeTree); }],
+    ["the page rewrote a line", (block) => { block.children[0]!.setAttribute("data-okf-marker-line", "40"); }],
+  ];
+  for (const [what, change] of drops) {
+    const old = tableBlock(3);
+    const { container, patch } = treeMorph([old]);
+    change(old);
+    const fresh = tableBlock(9);
+    const result = patch([fresh]);
+    assert.deepEqual([result.kept, result.inserted], [0, 1], what);
+    assert.deepEqual(container.childNodes, [fresh], what);
+    // The new node is recorded: the next patch keeps it.
+    assert.equal(patch([tableBlock(9)]).kept, 1, what);
+  }
+});
+
+test("text that reads like a line attribute stays part of the key", () => {
+  const quoted = (line: number): string => `<p data-line="1"><code>&lt;p data-line="${line}"&gt;</code> says data-line="${line}"</p>`;
+  assert.notEqual(morphKey(quoted(3)), morphKey(quoted(4)));
+  assert.equal(morphKey('<p title="a > b" data-line="3">x</p>'), '<p title="a > b">x</p>');
+  assert.equal(positionSignature(quoted(3)), ' data-line="1"');
 });

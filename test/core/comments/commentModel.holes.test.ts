@@ -4,7 +4,6 @@ import { test } from "node:test";
 import {
   MAX_SIDECAR_BYTES,
   MAX_THREADS,
-  isValidAnchor,
   parseSidecar,
   sidecarNameFor,
 } from "../../../src/core/comments/commentModel";
@@ -150,24 +149,4 @@ test("a valid sidecar returns its document name and every thread", () => {
   assert.deepEqual(parsed.errors, []);
   assert.equal(parsed.document, "notes.md");
   assert.deepEqual(parsed.threads.map((entry) => [entry.id, entry.resolved]), [["a", false], ["b", true]]);
-});
-
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-004#S3
-test("an anchor sent by the page holds at most 500 characters of quote and 32 of prefix and suffix", () => {
-  const anchor = (extra: Record<string, unknown>) => ({ line: 2, endLine: 2, quote: "q", prefix: "p", suffix: "s", ...extra });
-  assert.equal(isValidAnchor(anchor({})), true, "one line is a valid range");
-  assert.equal(isValidAnchor(anchor({ endLine: 5 })), true);
-  assert.equal(isValidAnchor(anchor({ endLine: 1 })), false);
-  assert.equal(isValidAnchor(anchor({ line: 0, endLine: 1 })), false);
-  assert.equal(isValidAnchor(anchor({ quote: "q".repeat(500) })), true);
-  assert.equal(isValidAnchor(anchor({ quote: "q".repeat(501) })), false);
-  assert.equal(isValidAnchor(anchor({ prefix: "p".repeat(32) })), true);
-  assert.equal(isValidAnchor(anchor({ prefix: "p".repeat(33) })), false);
-  assert.equal(isValidAnchor(anchor({ suffix: "s".repeat(32) })), true);
-  assert.equal(isValidAnchor(anchor({ suffix: "s".repeat(33) })), false);
-  assert.equal(isValidAnchor(anchor({ quote: 1 })), false);
-  assert.equal(isValidAnchor(anchor({ prefix: undefined })), false);
-  assert.equal(isValidAnchor(anchor({ suffix: null })), false);
-  assert.equal(isValidAnchor(null), false);
-  assert.equal(isValidAnchor([]), false);
 });

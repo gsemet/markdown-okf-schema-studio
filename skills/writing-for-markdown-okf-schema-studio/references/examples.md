@@ -163,15 +163,29 @@ A draw.io diagram: the XML pasted in a fence, one kept in its own file (`diagram
 ![The review flow](diagrams/flow.drawio)
 ````
 
+A review thread on a passage. The two markers and the thread block carry the same thread ID (`t_`
+and 8 hex characters); each message is a `comment` element with an `id` (`c_` and 8 hex), a `name`
+and a `date` in UTC. The thread block stands after the block that holds the passage, with a blank
+line before and after it; add the word `resolved` after `:thread` to close it. In a message write
+`&`, `<` and `>` as `&amp;`, `&lt;` and `&gt;`. A marker never starts a line of a paragraph (put it
+on its own line before the block instead) and never goes inside code, a link address or math. Keep
+both markers and the block when you rewrite a passage, and add your reply as one more `comment`
+element before the closing `-->`:
+
+````markdown
+The export ships <!-- COMMENT:t_1a2b3c4d:start -->in week 3<!-- COMMENT:t_1a2b3c4d:end --> after review.
+
+<!-- COMMENT:t_1a2b3c4d:thread
+<comment id="c_5e6f7a8b" name="Ada" date="2026-12-03T13:00:00.000Z">
+Is week 3 realistic?
+</comment>
+-->
+````
+
 Review notes for the reader, and README-style HTML:
 
 ````markdown
 <!-- TODO: confirm the budget with finance -->
-
-<!-- THREAD
-Ada (2026-10-28 10:00):
-  Is week 3 realistic?
--->
 
 <div align="center">
 

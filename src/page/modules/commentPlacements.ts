@@ -1,11 +1,11 @@
-import { BADGE, MARK, ORPHAN, planThreads, type TextRun, type ThreadPlace } from "./commentPlan";
+import { BADGE, MARK, ORPHAN, planThreads, type MarkPiece, type TextRun, type ThreadPlace } from "./commentPlan";
 import type { PageCommentThread } from "./commentThreadData";
 
-const BADGED = "data-okf-comment-badged";
-const AFTER = "data-okf-comment-badge-after";
+/** On a block that holds a badge. */
+export const BADGED = "data-okf-comment-badged";
+/** On a badge that is in the flow, below its block. */
+export const BADGE_AFTER = "data-okf-comment-badge-after";
 const RESOLVED = "data-okf-comment-resolved";
-
-type MarkPlace = Extract<ThreadPlace, { kind: "mark" }>;
 
 interface OrphanEntry {
   element: Element;
@@ -41,7 +41,7 @@ const paintText = (element: Element, value: string): void => {
 const holdsElement = (block: Node): boolean => Array.from(block.childNodes)
   .some((child) => child.nodeType === 1 && !(child as Element).hasAttribute(BADGE));
 
-const sitsAt = (mark: Element, place: MarkPlace): boolean =>
+const sitsAt = (mark: Element, place: MarkPiece): boolean =>
   place.run.offsets.get(mark) === place.offset && (mark.textContent ?? "").length === place.length
   && mark.firstChild?.nodeType === 3 && !mark.firstChild.nextSibling;
 
@@ -96,7 +96,7 @@ export function createCommentPlacements(
   };
 
   // Wraps the planned part of a run, which no highlight takes yet, in a new highlight.
-  const wrap = (place: MarkPlace, id: string): Element => {
+  const wrap = (place: MarkPiece, id: string): Element => {
     let node = place.run.head;
     let start = 0;
     while (start + (node.textContent ?? "").length <= place.offset) {
@@ -122,14 +122,22 @@ export function createCommentPlacements(
   };
 
   const updateMarks = (threads: readonly PageCommentThread[], places: ThreadPlace[]): boolean => {
-    const before = byThread(marks, MARK);
+    // A thread can hold several highlights: its text spans several elements.
+    const before = new Map<string | null, Element[]>();
+    for (const mark of marks) {
+      const id = mark.getAttribute(MARK);
+      before.set(id, [...(before.get(id) ?? []), mark]);
+    }
     const heads = new Map<Node, TextRun>();
     const wanted = places.flatMap((place, index) => {
       if (place.kind !== "mark") return [];
-      heads.set(place.run.head, place.run);
       const thread = threads[index]!;
-      const old = before.get(thread.id);
-      return [{ place, thread, mark: old && sitsAt(old, place) ? take(before, thread.id) : undefined }];
+      return place.pieces.map((piece) => {
+        heads.set(piece.run.head, piece.run);
+        const old = before.get(thread.id) ?? [];
+        const at = old.findIndex((mark) => sitsAt(mark, piece));
+        return { piece, thread, mark: at < 0 ? undefined : old.splice(at, 1)[0] };
+      });
     });
     const kept = new Set(wanted.map((entry) => entry.mark));
     let changed = false;
@@ -141,10 +149,10 @@ export function createCommentPlacements(
       if (run && text) run.head = text;
     }
     // From the end of each run: a new highlight leaves the text before it in the node it was in.
-    for (const entry of [...wanted].sort((a, b) => b.place.offset - a.place.offset)) {
+    for (const entry of [...wanted].sort((a, b) => b.piece.offset - a.piece.offset)) {
       if (entry.mark) continue;
       changed = true;
-      entry.mark = wrap(entry.place, entry.thread.id);
+      entry.mark = wrap(entry.piece, entry.thread.id);
     }
     marks = wanted.map(({ mark, thread }) => {
       paintResolved(mark!, thread.resolved);
@@ -161,7 +169,7 @@ export function createCommentPlacements(
     button.setAttribute("type", "button");
     button.setAttribute(BADGE, id);
     button.setAttribute("aria-haspopup", "dialog");
-    if (after) button.setAttribute(AFTER, "true");
+    if (after) button.setAttribute(BADGE_AFTER, "true");
     return button;
   };
 
@@ -174,7 +182,7 @@ export function createCommentPlacements(
       if (place.kind !== "badge") return;
       const thread = threads[index]!;
       const old = take(before, thread.id);
-      const button = old && (old.getAttribute(AFTER) !== null) === place.after ? old : newBadge(thread.id, place.after);
+      const button = old && (old.getAttribute(BADGE_AFTER) !== null) === place.after ? old : newBadge(thread.id, place.after);
       paintResolved(button, thread.resolved);
       const count = thread.comments.length;
       paintAttribute(button, "aria-label", `Comment thread, ${count} comment${count === 1 ? "" : "s"}`);
@@ -185,10 +193,10 @@ export function createCommentPlacements(
     let moved = false;
     const kept = new Set(next);
     const badgedNow = new Set<Node>(badges.flatMap((button) =>
-      button.getAttribute(AFTER) === null && button.parentNode ? [button.parentNode] : []));
+      button.getAttribute(BADGE_AFTER) === null && button.parentNode ? [button.parentNode] : []));
     for (const old of badges) {
       if (kept.has(old)) continue;
-      if (old.getAttribute(AFTER) !== null) moved = true;
+      if (old.getAttribute(BADGE_AFTER) !== null) moved = true;
       old.remove();
     }
     badges = next;
@@ -266,7 +274,9 @@ export function createCommentPlacements(
     const entries = listed.map((thread) => {
       const entry = take(before, thread.id) ?? newEntry(thread.id);
       paintResolved(entry.element, thread.resolved);
-      paintText(entry.quote, thread.anchor.quote !== "" ? thread.anchor.quote : "(no quoted text)");
+      // A thread of the document has no quote: its entry says why it is orphaned.
+      // @implements_req SwRS-MDOKFSTUDIO-REVIEW-227
+      paintText(entry.quote, thread.reason ?? (thread.anchor.quote !== "" ? thread.anchor.quote : "(no quoted text)"));
       const first = thread.comments[0];
       const count = thread.comments.length;
       paintText(entry.meta, `${first ? first.author + ": " + first.body.slice(0, 120) : ""}`

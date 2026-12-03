@@ -49,6 +49,8 @@ export function registerHostHandlers(rt: PageRuntime): void {
     parts.chipToggle.setShowComments(message.showComments !== false);
     // @implements_req SwRS-MDOKFSTUDIO-REVIEW-152
     parts.commentThreads.visibilityChanged();
+    // @implements_req SwRS-MDOKFSTUDIO-REVIEW-230
+    parts.commentCompose?.refresh();
   });
   hostMessages.on("previewCommentResult", (message) => {
     // The answer to a create or a reply: the compose box and the reply box keep the text until ok.

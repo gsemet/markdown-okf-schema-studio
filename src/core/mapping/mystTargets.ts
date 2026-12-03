@@ -7,6 +7,7 @@
 
 import * as path from "../path/hostPath";
 
+import { stripThreadMarkers } from "../comments/inFileFormat";
 import { advanceFence } from "../syntax/markdownSyntax";
 import { isValidLabelName } from "./labelRename";
 
@@ -51,7 +52,8 @@ export function documentTargets(text: string): { items: DocumentTarget[]; trunca
     let next = index + 1;
     while (next < lines.length && LABEL_LINE.test(lines[next])) next += 1;
     const following = next < lines.length ? lines[next] : "";
-    const title = clip(HEADING_LINE.exec(following)?.[1] ?? following);
+    const text = stripThreadMarkers(following);
+    const title = clip(HEADING_LINE.exec(text)?.[1] ?? text);
     items.push({ name, line: index + 1, ...(title ? { title } : {}) });
   }
   return { items, truncated: false };

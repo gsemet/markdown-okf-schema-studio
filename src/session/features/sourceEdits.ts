@@ -7,6 +7,7 @@
  */
 
 import { resolveAuthor } from "../../core/comments/author";
+import { COMMENTS_OFF } from "../../core/comments/inFileFormat";
 import { formatThreadDate } from "../../core/comments/inlineThread";
 import { COMMENTS_CONFIGURATION_SECTION, readCommentsConfiguration } from "../../core/configuration/commentsConfiguration";
 import {
@@ -210,6 +211,7 @@ export class SourceEditController {
   }
 
   // @implements_req SwRS-MDOKFSTUDIO-REVIEW-186
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-230
   /**
    * Reply to or delete an inline comment thread (`<!-- THREAD`). The page only names the source
    * lines: the host re-reads them, refuses anything that is not exactly one thread comment, and
@@ -226,6 +228,7 @@ export class SourceEditController {
       this.postThreadResult(preview, type, message, { ok: false, reason });
       return undefined;
     };
+    if (!preview.configuration.showComments) return fail(COMMENTS_OFF);
     if (preview.edits.active) return fail("Save or cancel the open Markdown edit before changing a thread.");
     const document = currentPreviewDocument(preview, message);
     if (!document) return fail(STALE_REQUEST);

@@ -169,7 +169,7 @@ export function installBlockEditor(rt: PageRuntime): BlockEditor {
    * source may use CR LF (or both), and a text the writer left as it was must equal the source.
    */
   function textBoxText(textarea: { value: string }, edit: BlockEdit): string {
-    const text = textarea.value + (edit.trailingLineEnding || "");
+    const text = rt.tools.editActions.sealThreadDrafts(textarea.value) + (edit.trailingLineEnding || "");
     return typeof edit.originalText === "string" ? matchLineEndings(text, edit.originalText) : text;
   }
 

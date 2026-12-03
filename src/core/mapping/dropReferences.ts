@@ -4,6 +4,7 @@
  * file, relative to the document. This module must not import `vscode`.
  */
 
+import { stripThreadMarkers } from "../comments/inFileFormat";
 import { isImageFileName, relativeImageReference } from "./imageReference";
 
 /** How many files one drop may bring. */
@@ -49,7 +50,7 @@ export function firstHeadingTitle(markdown: string): string | undefined {
     }
     const heading = /^ {0,3}#{1,6}[ \t]+(.*?)(?:[ \t]+#+)?[ \t]*$/u.exec(line);
     if (!heading) continue;
-    const title = heading[1].replace(/[*_`]/gu, "").replace(/\s+/gu, " ").trim();
+    const title = stripThreadMarkers(heading[1]).replace(/[*_`]/gu, "").replace(/\s+/gu, " ").trim();
     if (title !== "") return title;
   }
   return undefined;

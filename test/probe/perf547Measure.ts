@@ -10,13 +10,15 @@
  *    time from the mouse release to the frame after the Comment button is shown. A light trace
  *    (tasks and marks only) gives the longest main-thread task of each drag and of each release;
  * 2. comment creation, with no trace: `commentCreate` is the time from the click on Save to the
- *    frame after the new highlight is drawn and the box is gone (the host writes the sidecar and
- *    posts the threads in between);
+ *    frame after the new highlight is drawn and the box is gone (the host writes the thread into
+ *    the document, renders it and posts the threads in between);
  * 3. restyle: a few more comment creations under a timeline trace, which counts the elements the
  *    preview frame restyles from the click on Save until 1 s after the highlight is drawn.
  *
  * Every creation adds a thread: the document starts each run with the same threads and ends with
- * `CREATE_SAMPLES + RESTYLE_SAMPLES` more. It sets no limit; it fails only when what it measures
+ * `CREATE_SAMPLES + RESTYLE_SAMPLES` more. Every one is about words of running text: a selection in
+ * a table becomes a thread around the whole table, which is highlighted in every cell and would
+ * leave no unmarked words for a later one. It sets no limit; it fails only when what it measures
  * did not happen (no selection, no button, no highlight, an empty trace).
  */
 
@@ -37,7 +39,7 @@ const COMMENT_DRAG_PAUSE_MS = 15;
 const SCROLL_SETTLE_MS = 400;
 /**
  * The wait after the highlight of a new comment: what the host does later for the same comment (a
- * second post of the threads when it sees the sidecar change) still counts for it.
+ * second post of the threads after its change of the document) still counts for it.
  */
 const CREATION_TAIL_MS = 1_000;
 const PAGE_TIMEOUT_MS = 20_000;
@@ -346,9 +348,8 @@ async function drag(
 
 /** Selects a few words, opens the box with the Comment button, types and saves: ms from Save to the highlight. */
 async function createComment(page: Page, frame: Frame, label: string, index: number): Promise<number> {
-  const kind: TargetKind = index % 2 === 0 ? "text" : "cells";
   await clearSelection(frame);
-  const points = await steadyTarget(frame, kind, "comment", index);
+  const points = await steadyTarget(frame, "text", "comment", index);
   await drag(page, frame, points, `${label}-select`, COMMENT_DRAG_MOVES, COMMENT_DRAG_PAUSE_MS);
   const selected = await frame.evaluate(readSelection);
   assert.ok(selected.oneTextNode && selected.characters >= 5,

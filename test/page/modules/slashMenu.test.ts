@@ -223,7 +223,8 @@ const CARET_DEPENDENT = ["colorCode", "listTable", "pipeTable"];
 test("P11: the menu lists exactly the actions of the palette for each mode", () => {
   const expected: Record<string, string[]> = {};
   for (const mode of ["strict", "gfm", "myst"] as const) {
-    const h = setup(mode);
+    // Thread is offered only when the text box holds a block to surround.
+    const h = setup(mode, "A paragraph.\n\n");
     const buttons = buttonIds(h.palette.element as unknown as FakeElement);
     assert.equal(buttons.includes("bulletList") || buttons.includes("numberedList"), false, "the list entries have no button");
     // The caret-dependent buttons are listed only with the caret in what they act on.

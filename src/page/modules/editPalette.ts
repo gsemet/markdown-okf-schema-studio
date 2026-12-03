@@ -201,6 +201,11 @@ export function createEditPalette(document: Document, deps: EditPaletteDeps): Ed
 
   // @implements_req SwRS-MDOKFSTUDIO-PALETTE-039
   function runAction(action: EditAction, arg?: string): void {
+    const elsewhere = deps.takeOver?.(action);
+    if (elsewhere) {
+      elsewhere();
+      return;
+    }
     const control = deps.getControl();
     const edit = action.apply({
       value: String(control.value ?? ""),
@@ -544,6 +549,14 @@ export function createEditPalette(document: Document, deps: EditPaletteDeps): Ed
     const removed = value.slice(0, start) + value.slice(end);
     const gone = end - start;
     const plain = !action.popover && !action.panel && !action.panelWhenInside && !action.hostDialog;
+    // @implements_req SwRS-MDOKFSTUDIO-PALETTE-114
+    // The query goes first: what takes the action over reads the text without it.
+    const elsewhere = deps.takeOver?.(action);
+    if (elsewhere) {
+      deps.applyTextEdit({ start, end, text: "", selectionStart: start, selectionEnd: start });
+      elsewhere();
+      return;
+    }
     if (plain || entry.arg !== undefined) {
       // One native step: the edit the action makes on the text without the query, written as a
       // single replacement over the original text, so one undo brings the "/query" back.
@@ -614,10 +627,13 @@ export function createEditPalette(document: Document, deps: EditPaletteDeps): Ed
       button.innerHTML = icons[action.icon] ?? "";
       if (action.available) {
         // The swatch is built as an element (not from the icon text), so it can be coloured later.
-        const swatch = document.createElement("span");
-        swatch.className = "sphinx-preview-edit-palette-swatch";
-        swatch.setAttribute("aria-hidden", "true");
-        button.appendChild(swatch);
+        // The Thread button only hides: it has no colour to show.
+        const swatch = action.id === "thread" ? undefined : document.createElement("span");
+        if (swatch) {
+          swatch.className = "sphinx-preview-edit-palette-swatch";
+          swatch.setAttribute("aria-hidden", "true");
+          button.appendChild(swatch);
+        }
         caretButtons.push({ button, action, swatch });
       }
       if (action.popover) {

@@ -47,7 +47,7 @@ VSCodium and Cursor install the same ID from [Open VSX](https://open-vsx.org/ext
 | README HTML | `<div align>`, `<p align>`, `<img width>`, `<picture>`, `<details>`, `<kbd>`, `<sub>`, `<sup>` |
 | Choices | two or more list items in a row that start with `( )` or `(x)`: a radio group; the reader's click moves the `x` in the file |
 | Metadata | YAML front matter shows as a properties table (OKF, validated by OKF-Schema) |
-| Review | `<!-- TODO: text -->` and `<!-- THREAD ... -->` comments show as chips |
+| Review | `<!-- TODO: text -->` shows as a chip; a review thread is `<!-- COMMENT:<id>:start -->` and `<!-- COMMENT:<id>:end -->` around a passage plus a hidden `<!-- COMMENT:<id>:thread` block, shown as a highlight ([rules](references/examples.md)); older `<!-- THREAD ... -->` comments show as chips |
 
 The palette mode (Strict, GFM, MyST, Full) only chooses the buttons of the reader's editing
 palette. Every syntax above renders in every mode: write MyST freely, never downgrade to GFM.

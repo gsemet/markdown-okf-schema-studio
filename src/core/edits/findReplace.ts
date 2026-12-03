@@ -7,6 +7,7 @@
  * definitions) is left out of the count. Pure module.
  */
 
+import { findThreadComments } from "../comments/inFileThreads";
 import type { FindReplaceItem } from "../protocol/pageToHost";
 import { sourceLines, type EditRefusal, type TextEdit } from "./textEdit";
 
@@ -176,6 +177,10 @@ function hiddenSpans(text: string): Span[] {
   for (const found of text.matchAll(REFERENCE_DEFINITION)) {
     const end = found.index + found[0].length;
     const start = end - found[1]!.length;
+    if (!overlaps(code, start, end)) hidden.push({ start, end });
+  }
+  // The markers and thread blocks of review threads render nothing.
+  for (const { start, end } of findThreadComments(text)) {
     if (!overlaps(code, start, end)) hidden.push({ start, end });
   }
   return hidden;

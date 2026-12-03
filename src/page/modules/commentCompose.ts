@@ -1,3 +1,7 @@
+import { MAX_SELECTION_TEXT, type CommentSelection, type SelectionEdge } from "../../core/comments/inFileFormat";
+import type { RawCopyEdge } from "../../core/mapping/rawCopy";
+import { RawCopyTree, type RawCopyPoint } from "../../core/mapping/rawCopyTree";
+import { domTree, isPageChrome } from "../features/rawCopy";
 import { DISCARD_KEEP, DISCARD_YES, discardQuestion, floatingTop, isGone } from "./commentEditorBehaviour";
 import { watchShownContent } from "./shownContent";
 
@@ -6,21 +10,22 @@ import { watchShownContent } from "./shownContent";
  *
  * Selecting text inside mapped body blocks shows a small "Comment" button near the selection
  * rectangle; the button, or Cmd/Ctrl+Alt+M, opens a box with a text area. Save (or Cmd/Ctrl+Enter)
- * posts `previewCommentCreate { anchor, body }` through `hooks.post`; Cancel closes the box.
+ * posts `previewCommentCreate { selection, body }` through `hooks.post`; Cancel closes the box.
  * Escape (wherever the focus is) and a press outside the box close it when its text is blank, and
  * otherwise ask "Discard / Keep editing" inside the box (no `window.confirm`: a webview has none).
  * The box is placed entirely inside the window (above the text near the bottom) and follows the
  * selected text on scroll, even out of view. The selection is read at most once per frame while it
  * changes, and once more after the page changed under it; a scroll moves the button with the text
- * and does not read it. The anchor is `{ line, endLine, quote, prefix, suffix }`: the first block's line .. the last
- * block's end line, the whitespace-collapsed selected text (at most 500 characters) and up to 32
- * characters of text before and after it in the first and last block.
+ * and does not read it. The selection of the message is what the host needs to find the passage in
+ * the source: each end's mapped element (its lines and rendered text) and the end's offset in it,
+ * or, inside one table or where an end cannot be read, the range of lines of the blocks.
  *
  * Nothing here takes over the selection: the button only cancels its own mousedown, every other
  * mouse and key event keeps its default, and the button is not shown while the mouse drags, while
  * `hooks.busy()` is true (a block editor is open, blocks are selected), or when a selection end is
- * in code, the properties table, an editor, a comment chip or included content. Every string shown
- * in the box (the quote) goes through `textContent`.
+ * in code, the properties table, an editor, a comment chip or included content. While review
+ * comments are turned off (`preview.showComments`) there is no button and the shortcut does
+ * nothing. Every string shown in the box (the quote) goes through `textContent`.
  *
  * The typed text is never dropped before the host answers: Save sends the message and waits for
  * `previewCommentResult`. `ok: true` closes the box; `ok: false` keeps the box and the text and
@@ -32,6 +37,8 @@ export function installCommentCompose(
   window: Window & typeof globalThis,
   hooks: {
     post(type: string, fields: Record<string, unknown>): void;
+    /** The revision of the render the page shows now. */
+    revision?(): number;
     busy(): boolean;
     beforeOpen?(): void;
   },
@@ -40,6 +47,8 @@ export function installCommentCompose(
   /** Feeds a `previewCommentResult` of the host; true when it answered the box. */
   result(message: { kind?: unknown; threadId?: unknown; ok?: unknown; reason?: unknown }): boolean;
   open(): boolean;
+  /** Opens the box for a comment on a whole block (the Thread action of a nested block's editor). */
+  openBlock(block: Element, line: number, endLine: number): boolean;
   close(): void;
   isOpen(): boolean;
 } {
@@ -53,14 +62,29 @@ export function installCommentCompose(
     + ".okf-comment, .okf-chip, [data-sphinx-preview-block-editor], [data-sphinx-preview-editing], "
     + `[data-sphinx-preview-included], [data-okf-comment-popover], [${BOX}], [${BUTTON}]`;
   const MAX_QUOTE = 500;
-  const MAX_CONTEXT = 32;
+  const CONTENT_ID = "sphinx-myst-preview-content";
   const MAX_BODY = 10000;
   const ANSWER_TIMEOUT_MS = 15000;
   let button: Element | undefined;
   let box: Element | undefined;
   let pointerDown = false;
   type Rect = { left: number; top: number; right: number; bottom: number };
-  let current: { anchor: Record<string, unknown>; rect: Rect; live: () => Rect } | undefined;
+  /** The selected passage as last read: its text, its range, and the mapped blocks of its two ends. */
+  interface Picked {
+    quote: string;
+    range: Range;
+    startBlock: Element;
+    endBlock: Element;
+    /** The selection ends at the start of a block: the passage ends with the block before it. */
+    cut: boolean;
+    line: number;
+    endLine: number;
+    rect: Rect;
+    live: () => Rect;
+    /** The render the passage was read from. */
+    revision: number | undefined;
+  }
+  let current: Picked | undefined;
   // The open box follows this rectangle, read again at every scroll; the question replaces its buttons.
   let anchorRect: (() => Rect) | undefined;
   let lastRect: Rect | undefined;
@@ -70,39 +94,7 @@ export function installCommentCompose(
   const elementOf = (node: Node | null | undefined): Element | null =>
     !node ? null : (node.nodeType === 1 ? node as Element : node.parentNode as Element | null);
 
-  const textNodesOf = (block: Element): Text[] => {
-    const found: Text[] = [];
-    const walk = (node: Node): void => {
-      for (let child = node.firstChild; child; child = child.nextSibling) {
-        if (child.nodeType === 3) found.push(child as Text);
-        else if (child.nodeType === 1 && !(child as Element).matches(SKIP)) walk(child);
-      }
-    };
-    walk(block);
-    return found;
-  };
-
   const collapse = (value: string): string => value.replace(/\s+/gu, " ");
-
-  // The collapsed text of a block before (or after) a point inside one of its text nodes.
-  const contextAround = (block: Element, node: Node, offset: number): { before: string; after: string } => {
-    let before = "";
-    let after = "";
-    let seen = false;
-    for (const text of textNodesOf(block)) {
-      const value = text.nodeValue ?? "";
-      if (text === node) {
-        before += value.slice(0, offset);
-        after += value.slice(offset);
-        seen = true;
-      } else if (seen) {
-        after += value;
-      } else {
-        before += value;
-      }
-    }
-    return seen ? { before: collapse(before), after: collapse(after) } : { before: "", after: "" };
-  };
 
   const spanOf = (element: Element): [number, number] | undefined => {
     const start = Number(element.getAttribute("data-line"));
@@ -149,26 +141,28 @@ export function installCommentCompose(
     return undefined;
   };
 
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-230
+  const turnedOff = (): boolean => document.documentElement?.getAttribute("data-okf-show-comments") === "false";
+
   // @implements_req SwRS-MDOKFSTUDIO-REVIEW-049
   const readSelection = (): typeof current => {
     const selection = window.getSelection?.();
-    if (!selection || selection.rangeCount === 0 || selection.isCollapsed) return undefined;
+    if (!selection || selection.rangeCount === 0 || selection.isCollapsed || turnedOff()) return undefined;
     const quote = collapse(selection.toString()).trim().slice(0, MAX_QUOTE);
     if (quote === "") return undefined;
     const range = selection.getRangeAt(0);
     const startBlock = blockAt(range.startContainer);
     let endBlock = blockAt(range.endContainer);
     if (!startBlock || !endBlock) return undefined;
+    let cut = false;
     if (range.endOffset === 0 && endBlock !== startBlock && !startBlock.contains(endBlock)) {
-      endBlock = blockBefore(endBlock) ?? endBlock;
+      const before = blockBefore(endBlock);
+      cut = before !== undefined;
+      endBlock = before ?? endBlock;
     }
     const startSpan = spanOf(startBlock);
     const endSpan = spanOf(endBlock);
     if (!startSpan || !endSpan) return undefined;
-    const line = Math.min(startSpan[0], endSpan[0]);
-    const endLine = Math.max(startSpan[1], endSpan[1]);
-    const prefix = contextAround(startBlock, range.startContainer, range.startOffset).before;
-    const suffix = contextAround(endBlock, range.endContainer, range.endOffset).after;
     const rectangle = range.getBoundingClientRect();
     // A copy of the range keeps following the text after the selection itself moved on.
     const kept = typeof range.cloneRange === "function" ? range.cloneRange() : range;
@@ -177,16 +171,46 @@ export function installCommentCompose(
       return { left: now.left, top: now.top, right: now.right, bottom: now.bottom };
     };
     return {
-      anchor: {
-        line,
-        endLine,
-        quote,
-        prefix: prefix.slice(Math.max(0, prefix.length - MAX_CONTEXT)),
-        suffix: suffix.slice(0, MAX_CONTEXT),
-      },
+      quote,
+      range: kept,
+      startBlock,
+      endBlock,
+      cut,
+      line: Math.min(startSpan[0], endSpan[0]),
+      endLine: Math.max(startSpan[1], endSpan[1]),
       rect: { left: rectangle.left, top: rectangle.top, right: rectangle.right, bottom: rectangle.bottom },
       live,
+      revision: hooks.revision?.(),
     };
+  };
+
+  const edgeOf = (edge: RawCopyEdge): SelectionEdge | undefined => {
+    const frame = edge.frames[edge.frames.length - 1];
+    if (!frame || edge.clamp !== undefined) return undefined;
+    const readable = edge.text.length <= MAX_SELECTION_TEXT;
+    return {
+      line: frame.line,
+      endLine: Math.max(frame.line, frame.endLine),
+      text: readable ? edge.text : "",
+      offset: readable ? Math.max(0, Math.min(edge.offset, edge.text.length)) : 0,
+    };
+  };
+
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-049
+  // Read when the box opens, not at every selection change: it numbers the nodes of the content.
+  const selectionOf = (picked: Picked): CommentSelection => {
+    const blocks: CommentSelection = { kind: "block", line: picked.line, endLine: picked.endLine };
+    const first: RawCopyPoint<Node> = { node: picked.range.startContainer, offset: picked.range.startOffset };
+    const last: RawCopyPoint<Node> = picked.cut
+      ? { node: picked.endBlock, offset: picked.endBlock.childNodes.length }
+      : { node: picked.range.endContainer, offset: picked.range.endOffset };
+    const table = elementOf(first.node)?.closest("table");
+    if (table && table === elementOf(last.node)?.closest("table")) return blocks;
+    const content = document.getElementById?.(CONTENT_ID) ?? document.body;
+    const tree = new RawCopyTree<Node>(domTree, content, isPageChrome);
+    const start = edgeOf(tree.edge(first, "start"));
+    const end = edgeOf(tree.edge(last, "end"));
+    return start && end && end.endLine >= start.line ? { kind: "range", start, end } : blocks;
   };
 
   const place = (element: Element, rect: { left: number; right: number; bottom: number }, width: number): void => {
@@ -390,7 +414,7 @@ export function installCommentCompose(
   const submit = (): void => {
     const input = box?.querySelector(`[${INPUT}]`) as unknown as { value: string } | null | undefined;
     const body = input && typeof input.value === "string" ? input.value.trim() : "";
-    if (body === "" || body.length > MAX_BODY || !pendingAnchor || sending !== undefined) return;
+    if (body === "" || body.length > MAX_BODY || !pendingSelection || sending !== undefined) return;
     setError("");
     setSending(true);
     awaiting = true;
@@ -399,7 +423,9 @@ export function installCommentCompose(
       setSending(false);
       setError("No answer from the editor. Your text is kept: try Save again.");
     }, ANSWER_TIMEOUT_MS);
-    hooks.post("previewCommentCreate", { anchor: pendingAnchor, body });
+    // The revision of the render the selection names, not of the one shown at Save: the host then
+    // knows the lines may have moved under the open box.
+    hooks.post("previewCommentCreate", { selection: pendingSelection, body, ...(pendingRevision === undefined ? {} : { revision: pendingRevision }) });
   };
 
   const result = (message: { kind?: unknown; threadId?: unknown; ok?: unknown; reason?: unknown }): boolean => {
@@ -408,7 +434,7 @@ export function installCommentCompose(
     awaiting = false;
     if (message.ok === true) {
       close();
-      pendingAnchor = undefined;
+      pendingSelection = undefined;
       window.getSelection?.()?.removeAllRanges?.();
       refresh();
     } else {
@@ -417,7 +443,8 @@ export function installCommentCompose(
     }
     return true;
   };
-  let pendingAnchor: Record<string, unknown> | undefined;
+  let pendingSelection: CommentSelection | undefined;
+  let pendingRevision: number | undefined;
 
   // @implements_req SwRS-MDOKFSTUDIO-REVIEW-044
   // @implements_req SwRS-MDOKFSTUDIO-REVIEW-038
@@ -426,16 +453,31 @@ export function installCommentCompose(
     // Before the frame, the earlier selection would be the fallback below.
     if (unanswered) refresh();
     current = readSelection() ?? current;
-    if (!current || hooks.busy()) return false;
+    if (!current || hooks.busy() || turnedOff()) return false;
+    return showBox(current.quote, selectionOf(current), current.live, current.revision);
+  };
+
+  // @implements_req SwRS-MDOKFSTUDIO-PALETTE-114
+  const openBlock = (block: Element, line: number, endLine: number): boolean => {
+    if (box || hooks.busy() || turnedOff()) return false;
+    const quote = (block.textContent ?? "").replace(/\s+/gu, " ").trim().slice(0, MAX_QUOTE);
+    return showBox(quote, { kind: "block", line, endLine }, () => {
+      const now = block.getBoundingClientRect();
+      return { left: now.left, top: now.top, right: now.right, bottom: now.bottom };
+    }, hooks.revision?.());
+  };
+
+  const showBox = (quoted: string, selection: CommentSelection, live: () => Rect, revision: number | undefined): boolean => {
     hooks.beforeOpen?.();
-    pendingAnchor = current.anchor;
+    pendingSelection = selection;
+    pendingRevision = revision;
     const root = document.createElement("div");
     root.setAttribute(BOX, "true");
     root.setAttribute("role", "dialog");
     root.setAttribute("aria-label", "New comment");
     const quote = document.createElement("div");
     quote.setAttribute("data-okf-comment-quote", "true");
-    quote.textContent = String(current.anchor.quote);
+    quote.textContent = quoted;
     const input = document.createElement("textarea");
     input.setAttribute(INPUT, "true");
     input.setAttribute("maxlength", String(MAX_BODY));
@@ -460,7 +502,7 @@ export function installCommentCompose(
     hideButton();
     document.body.appendChild(root);
     box = root;
-    anchorRect = current.live;
+    anchorRect = live;
     placeBox();
     (input as HTMLElement).focus?.();
     return true;
@@ -555,5 +597,5 @@ export function installCommentCompose(
     }
   }, true);
 
-  return { refresh, result, open, close, isOpen: () => box !== undefined };
+  return { refresh, result, open, openBlock, close, isOpen: () => box !== undefined };
 }

@@ -8,7 +8,7 @@
 import type * as vscode from "vscode";
 
 import type { BuildQueueState } from "../core/render/buildQueue";
-import type { CommentThread } from "../core/comments/commentModel";
+import type { PostedCommentThread } from "../core/protocol/hostToPage";
 import type { PaletteMode } from "../core/configuration/editingConfiguration";
 import type { HostDocument } from "../host-api/documentStore";
 import type { GroupFocusMove } from "./groupFocus";
@@ -140,7 +140,7 @@ export function getActivePreviewForTests():
      * Review comment threads posted to the page (T42), and the milliseconds the last comment writes
      * waited for the Git user name.
      */
-    comments: { posts: number; last?: Array<CommentThread & { orphaned?: boolean }>; result?: { ok: boolean; reason?: string; kind: string; threadId?: string }; authorWaitsMs: number[] };
+    comments: { posts: number; last?: PostedCommentThread[]; result?: { ok: boolean; reason?: string; kind: string; threadId?: string }; authorWaitsMs: number[] };
     /** True while the host holds an open block edit (its final save has not completed). */
     blockEditOpen: boolean;
     /** True while the page has an inline editor open that page updates wait for (STAB-03). */

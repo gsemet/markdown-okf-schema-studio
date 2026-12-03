@@ -20,7 +20,8 @@
  * types validate their own payload only, and bound the document id.
  */
 
-import { isValidAnchor, MAX_BODY_LENGTH } from "../comments/commentModel";
+import { MAX_BODY_LENGTH } from "../comments/commentModel";
+import { MAX_SELECTION_TEXT } from "../comments/inFileFormat";
 import { isExportSnapshot } from "../export/exportSnapshot";
 import { MAX_THREAD_REPLY_LENGTH } from "../comments/inlineThread";
 import { MAX_DROPPED_FILES, MAX_DROPPED_URI_LENGTH } from "../mapping/dropReferences";
@@ -116,6 +117,27 @@ const isPinViewportTop = (value: unknown): boolean => value === undefined
 
 const isCommentBody = (value: unknown): boolean =>
   typeof value === "string" && value.length >= 1 && value.length <= MAX_BODY_LENGTH;
+
+const isLineRange = (value: Record<string, unknown>): boolean =>
+  isSourceLine(value.line) && isSourceLine(value.endLine) && (value.endLine as number) >= (value.line as number);
+
+const isSelectionEdge = (edge: unknown): boolean => {
+  if (typeof edge !== "object" || edge === null) return false;
+  const value = edge as Record<string, unknown>;
+  return isLineRange(value) && isBoundedString(value.text, MAX_SELECTION_TEXT)
+    && Number.isSafeInteger(value.offset) && (value.offset as number) >= 0
+    && (value.offset as number) <= (value.text as string).length;
+};
+
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-054
+/** The passage of a new comment: two ends of a selection, or a range of whole source lines. */
+const isCommentSelection = (selection: unknown): boolean => {
+  if (typeof selection !== "object" || selection === null) return false;
+  const value = selection as Record<string, unknown>;
+  if (value.kind === "block") return isLineRange(value);
+  return value.kind === "range" && isSelectionEdge(value.start) && isSelectionEdge(value.end)
+    && (value.end as { endLine: number }).endLine >= (value.start as { line: number }).line;
+};
 
 const PALETTE_MODES = ["strict", "gfm", "myst", "full"] as const;
 
@@ -349,8 +371,8 @@ const stateMessage = (type: PageStateType, payload: MessageValidator = () => tru
     && isPinViewportTop(message.pinViewportTop),
   // @implements_req SwRS-MDOKFSTUDIO-REVIEW-054
   // Review comments (T43): a new thread on a selection and a reply. The host picks the author, the
-  // ids and the time; it writes the sidecar file next to the document.
-  previewCommentCreate: (message) => isValidAnchor(message.anchor) && isCommentBody(message.body),
+  // ids and the time; it writes the thread into the document.
+  previewCommentCreate: (message) => isCommentSelection(message.selection) && isCommentBody(message.body),
   // @implements_req SwRS-MDOKFSTUDIO-REVIEW-074
   previewCommentReply: (message) => isBoundedString(message.threadId, MAX_BODY_LENGTH)
     && message.threadId !== "" && isCommentBody(message.body),

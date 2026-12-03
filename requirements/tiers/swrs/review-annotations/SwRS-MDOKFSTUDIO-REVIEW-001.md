@@ -3,10 +3,11 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-REVIEW-001
 uuid: 7f08a4df-482b-4b04-8d78-a19cc135218d
 title: The review comments file next to a document holds its threads as data
-description: When a document is shown, the extension SHALL look for its review
-  threads in a file with the name of the document, its extension replaced by
-  .comments.json, in the same folder, read them as plain data with only the
-  fields of the format, and write them back in one stable form.
+description: "When a document is shown, the extension SHALL look for earlier review
+  threads in a file with the name of the document, its extension replaced by .comments.json,
+  in the same folder, read them as plain data with only the fields of the format,
+  and write the file back in one stable form when it removes a thread from it or renames
+  it."
 project: markdown-okf-schema-studio
 scope: review-annotations
 req_lifecycle: proposed
@@ -46,7 +47,7 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When a document is shown, the extension SHALL look for its review threads in a file with the name of the document, its extension replaced by .comments.json, in the same folder, read them as plain data with only the fields of the format, and write them back in one stable form.
+When a document is shown, the extension SHALL look for earlier review threads in a file with the name of the document, its extension replaced by .comments.json, in the same folder, read them as plain data with only the fields of the format, and write the file back in one stable form when it removes a thread from it or renames it.
 
 ### Scenario S1 (nominal): Name of the comments file
 - GIVEN documents named notes.md, notes and a.b.md in a folder
@@ -77,6 +78,8 @@ When a document is shown, the extension SHALL look for its review threads in a f
 
 ### Related requirements
 - SwRS-MDOKFSTUDIO-REVIEW-004: a file with any problem yields no thread at all.
+- SwRS-MDOKFSTUDIO-REVIEW-227: the threads of the file are shown next to those of the document.
+- SwRS-MDOKFSTUDIO-REVIEW-229: a thread of the file moves into the document on its first reply or state change.
 
 ### Verification notes
 - Method: test/core/comments/commentModel.test.ts: `T42: sidecarNameFor puts .comments.json next to the document` (name of the comments file), `T42: a valid file parses into threads` (valid file), `T42: hostile strings stay plain data and unknown fields are dropped` (unknown fields, text that looks like markup), `T42: serialization is stable: fixed key order, 2 spaces, trailing newline` (stable written form).

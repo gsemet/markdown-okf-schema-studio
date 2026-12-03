@@ -39,6 +39,8 @@ import {
   MYST_GALLERY_ASSERTIONS,
   NARROW,
   NARROW360,
+  DOCUMENT_THREAD_ASSERTIONS,
+  DOCUMENT_THREADS_MESSAGE,
   ORPHAN_LIST_ASSERTIONS,
   LIST_ROW_HANDLE_ASSERTIONS,
   NARROW_ROW_HANDLE_ASSERTIONS,
@@ -1248,6 +1250,21 @@ export const SCENARIO_DEFINITIONS_2: ScenarioDefinition[] = [
     contentAssertions: ORPHAN_LIST_ASSERTIONS,
     description: "One anchored thread and two threads whose text is gone (one of them resolved): the Orphaned comments box after the content "
       + "lists both with their quote, first comment and comment count.",
+  },
+  {
+    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-227#S1
+    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-227#S4
+    id: "review-annotations/v37-review-threads-in-document-light-900",
+    fixture: "45-review-threads",
+    theme: "light",
+    ...WIDE,
+    scroll: { kind: "selector" as const, value: "#sphinx-myst-preview-content h2", offset: 60 },
+    render: { hostMessages: [DOCUMENT_THREADS_MESSAGE] },
+    pageActions: [{ click: "[data-okf-orphans] button[data-okf-comment-orphan]" }],
+    contentAssertions: DOCUMENT_THREAD_ASSERTIONS,
+    description: "Threads written in the Markdown file: an open and a resolved passage highlighted between their markers, a thread "
+      + "around a table highlighting its cells, no marker or thread block shown as text, a thread with no marker listed with its "
+      + "reason, and the popover of the clicked orphan entry.",
   },
   {
     id: "review-annotations/v20-comment-chips-hidden-light-900",
