@@ -92,6 +92,38 @@ test("the shipped settings page plays the raw copy clip as video", async () => {
   }
 });
 
+test("the shipped Mermaid page plays the diagram files clip as video", async () => {
+  // @tests_req SwRS-MDOKFSTUDIO-CORE-095#S1
+  const clip = "docs/demo-video/clips/diagram-files-mermaid-plantuml-vega";
+  const source = fs.readFileSync(path.join(EXTENSION_ROOT, "docs", "user", "mermaid.md"), "utf8");
+  const rendered = await renderMyst(source);
+  const html = clipVideos(rendered.html, "docs/user/mermaid.md", (repoPath) => fs.existsSync(path.join(EXTENSION_ROOT, repoPath)));
+  assert.ok(
+    html.includes(`<video src="../demo-video/clips/diagram-files-mermaid-plantuml-vega/diagram-files-mermaid-plantuml-vega.webm" poster="../demo-video/clips/diagram-files-mermaid-plantuml-vega/poster.png"`),
+    "the page holds the clip's video with its poster",
+  );
+  assert.ok(html.includes(`<img src="../demo-video/clips/diagram-files-mermaid-plantuml-vega/diagram-files-mermaid-plantuml-vega.gif"`), "the video falls back to the GIF");
+  for (const file of ["diagram-files-mermaid-plantuml-vega.webm", "diagram-files-mermaid-plantuml-vega.gif", "poster.png"]) {
+    assert.ok(fs.existsSync(path.join(EXTENSION_ROOT, clip, file)), file);
+  }
+});
+
+test("the shipped charts page plays the diagram files clip as video", async () => {
+  // @tests_req SwRS-MDOKFSTUDIO-CORE-095#S1
+  const clip = "docs/demo-video/clips/diagram-files-mermaid-plantuml-vega";
+  const source = fs.readFileSync(path.join(EXTENSION_ROOT, "docs", "user", "charts.md"), "utf8");
+  const rendered = await renderMyst(source);
+  const html = clipVideos(rendered.html, "docs/user/charts.md", (repoPath) => fs.existsSync(path.join(EXTENSION_ROOT, repoPath)));
+  assert.ok(
+    html.includes(`<video src="../demo-video/clips/diagram-files-mermaid-plantuml-vega/diagram-files-mermaid-plantuml-vega.webm" poster="../demo-video/clips/diagram-files-mermaid-plantuml-vega/poster.png"`),
+    "the page holds the clip's video with its poster",
+  );
+  assert.ok(html.includes(`<img src="../demo-video/clips/diagram-files-mermaid-plantuml-vega/diagram-files-mermaid-plantuml-vega.gif"`), "the video falls back to the GIF");
+  for (const file of ["diagram-files-mermaid-plantuml-vega.webm", "diagram-files-mermaid-plantuml-vega.gif", "poster.png"]) {
+    assert.ok(fs.existsSync(path.join(EXTENSION_ROOT, clip, file)), file);
+  }
+});
+
 test("the shipped editing page plays the list drag clip as video", async () => {
   // @tests_req SwRS-MDOKFSTUDIO-CORE-095#S1
   const clip = "docs/demo-video/clips/drag-list-item";
