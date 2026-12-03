@@ -5,10 +5,11 @@
 - Review comments are written into the Markdown file, in HTML comments the preview hides, so they follow the
   text through any rewrite and show in Git diffs; threads of earlier `.comments.json` files are still read and
   move into the file on their first reply, and `preview.showComments` turns the feature off
-  (CR-543 comments-in-file, issue #604)
+  (CR-543 comments-in-file, PR #606, issue #604)
 - A change to a large document redraws far less of the preview: blocks that only moved stay in place, and
   Auto width measures a wide table or image again only when it can have changed; on a 464-line test document
-  with edit mode off, writing one comment restyles 74 elements instead of 23,973 (CR-543)
+  with edit mode off, writing one comment restyles 74 elements instead of 23,973
+  (CR-543 comments-in-file, PR #606, issue #604)
 
 ## 1.14.1 - 2026-12-02
 
