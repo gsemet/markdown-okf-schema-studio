@@ -1,0 +1,16 @@
+{
+  "width": 360,
+  "height": 66,
+  "data": {
+    "values": [
+      { "source": "Solar", "output": 40 },
+      { "source": "Wind", "output": 35 },
+      { "source": "Hydro", "output": 25 }
+    ]
+  },
+  "mark": "bar",
+  "encoding": {
+    "x": { "field": "source", "type": "nominal", "sort": null, "title": null, "axis": { "labelAngle": 0 } },
+    "y": { "field": "output", "type": "quantitative", "title": "Output" }
+  }
+}
