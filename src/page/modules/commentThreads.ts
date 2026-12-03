@@ -6,9 +6,10 @@ import { BADGE, MARK, ORPHAN, POPOVER } from "./commentPlan";
 /**
  * Review comments in the page (T42).
  *
- * Thread content comes from a file next to the document and is untrusted: every string reaches the
+ * Thread content comes from the document or from a file next to it and is untrusted: every string reaches the
  * page through `textContent` or `setAttribute`, never as markup. For each thread the innermost
- * mapped block (`data-line` .. `data-end-line`) that covers the anchor line is searched for the
+ * mapped block (`data-line` .. `data-end-line`) that covers the anchor line of a comments file
+ * thread is searched for the
  * first occurrence of the quote that no earlier thread took, inside ONE run of text: a text node as
  * it is without any highlight (a quote that spans several elements is not found). That text is
  * wrapped in `mark[data-okf-comment-thread]`. A thread whose quote is not found gets an empty
@@ -32,6 +33,10 @@ import { BADGE, MARK, ORPHAN, POPOVER } from "./commentPlan";
  * to the popover. Delete asks "Delete thread?" with Yes / No inside the popover (no
  * `window.confirm`). Both wait for the host's answer like a reply: nothing changes before the
  * thread list is posted again, and a refusal shows its reason in an alert line.
+ *
+ * A thread written in the document (`source: "document"`) is highlighted on the text between its
+ * marker elements, in as many marks as that text has parts, or gets the badge when that text takes
+ * none; orphaned, its entry in the box says why.
  *
  * A thread with no mapped block at its line is highlighted elsewhere only when its quote has at
  * least 12 characters and occurs exactly once in the eligible blocks; otherwise it is an orphan,
@@ -118,6 +123,9 @@ export function installCommentThreads(
     }
   };
   const placements = createCommentPlacements(document, paintFocus);
+
+  /** The ID the host knows a thread by (the page keys a repeated ID apart). */
+  const hostId = (key: string): string => threads.find((thread) => thread.id === key)?.hostId ?? key;
 
   const replyInput = (): { value: string } | undefined =>
     (popover?.querySelector(`[${REPLY_INPUT}]`) ?? undefined) as unknown as { value: string } | undefined;
@@ -219,7 +227,7 @@ export function installCommentThreads(
     };
     act = mine;
     paintReply();
-    send(threadId);
+    send(hostId(threadId));
   };
 
   const close = (why?: string): void => {
@@ -432,7 +440,7 @@ export function installCommentThreads(
       }, ANSWER_TIMEOUT_MS),
     };
     paintReply();
-    hooks.reply(threadId, body);
+    hooks.reply(hostId(threadId), body);
   };
   document.addEventListener("click", (event) => {
     const target = event.target;
@@ -520,7 +528,7 @@ export function installCommentThreads(
   return {
     result(message) {
       if ((message.kind === "resolve" || message.kind === "delete") && act !== undefined) {
-        if (!act.waiting || act.kind !== message.kind || message.threadId !== act.threadId) return false;
+        if (!act.waiting || act.kind !== message.kind || message.threadId !== hostId(act.threadId)) return false;
         if (act.timer !== undefined) window.clearTimeout(act.timer);
         act.timer = undefined;
         act.waiting = false;
@@ -534,7 +542,7 @@ export function installCommentThreads(
         paintReply();
         return true;
       }
-      if (message.kind !== "reply" || !sent || !sent.waiting || message.threadId !== sent.threadId) return false;
+      if (message.kind !== "reply" || !sent || !sent.waiting || message.threadId !== hostId(sent.threadId)) return false;
       if (sent.timer !== undefined) window.clearTimeout(sent.timer);
       sent.timer = undefined;
       sent.waiting = false;

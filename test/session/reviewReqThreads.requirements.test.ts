@@ -54,6 +54,7 @@ function setup(options: { restrictedReads?: boolean; editOpen?: boolean; readOnl
   new SourceEditController(manager).register({ on: (type: string, handler: any) => { handlers.set(type, handler); } } as never);
   const preview: any = {
     restrictedReads: options.restrictedReads === true,
+    configuration: { showComments: true },
     edits: { active: options.editOpen === true },
     document,
     documentUri: document.id,

@@ -16,7 +16,7 @@ body {
 /** The text cursor over what a click opens for editing. */
 const LINK_CLICK_CURSOR_CSS = `/* A plain click on a link edits its block too (CR 217): the link shows the text cursor of the block.
    The page marks only those links (linkEditing.ts); every other link keeps its pointer. */
-html[data-sphinx-preview-edit-mode="on"] [data-sphinx-source-file][data-sphinx-source-line],
+html[data-sphinx-preview-edit-mode="on"] [data-sphinx-source-file][data-sphinx-source-file],
 html[data-sphinx-preview-edit-mode="on"] a[data-sphinx-preview-link-edits="true"] {
   cursor: text;
 }
@@ -150,7 +150,7 @@ html:not([data-sphinx-preview-edit-mode="on"]) .sphinx-preview-insert-point {
   opacity: 0;
 }
 
-[data-sphinx-source-line]:hover + .sphinx-preview-insert-point button,
+[data-sphinx-source-file]:hover + .sphinx-preview-insert-point button,
 .sphinx-preview-insert-point button:hover,
 .sphinx-preview-insert-point button:focus-visible {
   opacity: 1;
@@ -162,7 +162,7 @@ html:not([data-sphinx-preview-edit-mode="on"]) .sphinx-preview-insert-point {
 /** The up and down move buttons of an insert point. */
 const MOVE_BUTTONS_CSS = `/* The block actions follow what moved last: while the keyboard selection owns them, the hovered
    block does not show them and the bar of the selection does. */
-html[data-sphinx-preview-actions-owner="keyboard"] [data-sphinx-source-line]:hover
+html[data-sphinx-preview-actions-owner="keyboard"] [data-sphinx-source-file]:hover
   + .sphinx-preview-insert-point:not([data-sphinx-actions-shown="true"]) button:not(:hover):not(:focus-visible) {
   opacity: 0;
 }
@@ -190,7 +190,7 @@ html[data-sphinx-preview-actions-owner="keyboard"] .sphinx-preview-insert-point[
   color: var(--studio-button-secondaryForeground, Canvas);
 }
 
-[data-sphinx-source-line]:hover + .sphinx-preview-insert-point button.sphinx-preview-move:disabled,
+[data-sphinx-source-file]:hover + .sphinx-preview-insert-point button.sphinx-preview-move:disabled,
 .sphinx-preview-insert-point button.sphinx-preview-move:disabled:hover {
   opacity: 0.5;
 }

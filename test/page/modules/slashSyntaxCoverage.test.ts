@@ -17,11 +17,11 @@ import { FakeDocument } from "./fakeDom";
  * the entry also stands for the toolbar button, except the two list entries that are menu-only.
  */
 
-/** The text box the palette acts on: only its selection matters to build the menu. */
+/** The text box the palette acts on, with one paragraph: Thread is offered only around a block. */
 class Box {
   public selectionStart = 0;
   public selectionEnd = 0;
-  public readonly value = "";
+  public readonly value = "A paragraph.";
   public focus(): void {}
   public setAttribute(): void {}
   public removeAttribute(): void {}

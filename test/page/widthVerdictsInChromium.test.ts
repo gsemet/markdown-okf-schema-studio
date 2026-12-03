@@ -1,0 +1,137 @@
+/**
+ * Auto width after a content update, in Chromium on the real preview (CR 543): a wide element that
+ * nothing changed is not measured again, every other one is, and the widths are those of a full load.
+ */
+import * as assert from "node:assert/strict";
+import * as fs from "node:fs";
+import { test } from "node:test";
+
+import type { Page } from "playwright-core";
+
+import { planContentPatch } from "../../src/core/preview/contentPatch";
+import { buildPage, drawn, launch, openPage, TIMEOUT_MS } from "./chromiumPage";
+
+const row = (cell: (column: number) => string): string => `| ${Array.from({ length: 9 }, (_, i) => cell(i)).join(" | ")} |`;
+const table = (name: string): string => [
+  row((i) => `${name} column ${i}`), row(() => "---"), row((i) => `\`${name}_long_identifier_${i}\``),
+].join("\n");
+const CODE = `\`\`\`text\n${"a_line_of_code_much_wider_than_the_column ".repeat(3)}\n\`\`\``;
+// Long enough to scroll from the start: a scroll bar that appears narrows the pane, and all is measured.
+const TAIL = Array.from({ length: 30 }, (_, i) => `Closing paragraph ${i}.`).join("\n\n");
+const body = (second: string): string =>
+  ["# Title", "Intro.", table("first"), "Between.", table(second), "More.", CODE, TAIL].join("\n\n") + "\n";
+
+/** The wide marks of the page's candidates, with the widths they were given. */
+const widths = (page: Page): Promise<string[]> => page.evaluate(() =>
+  [...document.querySelectorAll<HTMLElement>("#sphinx-myst-preview-content > :is(table, pre)")].map((element) => [
+    element.tagName, element.hasAttribute("data-sphinx-preview-wide"),
+    element.style.getPropertyValue("--sphinx-preview-breakout"),
+    element.style.getPropertyValue("--sphinx-preview-breakout-shift"), element.offsetWidth,
+  ].join(" ")));
+
+/** Which candidates (by their place among them) were measured since the last call. */
+const measured = (page: Page): Promise<number[]> => page.evaluate(() => {
+  const seen = (window as unknown as { __measured: Set<Element> }).__measured;
+  const candidates = [...document.querySelectorAll("#sphinx-myst-preview-content > :is(table, pre)")];
+  const places = candidates.flatMap((element, place) => (seen.has(element) ? [place] : []));
+  seen.clear();
+  return places;
+});
+
+/** Lets the layout passes that a change of height starts run to their end. */
+const rest = async (page: Page): Promise<void> => {
+  for (let turn = 0; turn < 5; turn += 1) await drawn(page);
+};
+
+const auto = async (page: Page): Promise<void> => {
+  await page.evaluate(() => document.querySelector<HTMLElement>("[data-sphinx-preview-width-toggle]")!.click());
+  await rest(page);
+};
+
+// @tests_req SwRS-MDOKFSTUDIO-LAYOUT-023#S6
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-223#S1
+test("Auto measures again only what a content update changed, and everything when its surroundings change",
+  { timeout: 120_000 }, async (t) => {
+    const oldPath = await buildPage(body("second"));
+    const oldHtml = fs.readFileSync(oldPath, "utf8");
+    const newText = body("changed_and_much_longer_second").replace("Intro.", "Intro.\n\nAn added paragraph.");
+    const newPath = await buildPage(newText, undefined, oldPath);
+    const patch = planContentPatch(oldHtml, fs.readFileSync(newPath, "utf8"))!;
+    const browser = await launch(t);
+    if (!browser) return;
+    try {
+      const page = await openPage(browser, oldPath);
+      await auto(page);
+      assert.deepEqual((await widths(page)).map((line) => line.split(" ")[1]), ["true", "true", "true"]);
+      await page.evaluate(() => {
+        const seen = new Set<Element>();
+        Object.assign(window, { __measured: seen });
+        new MutationObserver((records) => records.forEach((record) => seen.add(record.target as Element))).observe(
+          document.getElementById("sphinx-myst-preview-content")!,
+          { subtree: true, attributes: true, attributeFilter: ["data-sphinx-preview-measuring"] });
+      });
+      await page.evaluate((contentHtml) => {
+        const ready = (window as unknown as { __posted: Array<Record<string, unknown>> }).__posted
+          .find((message) => message.type === "previewReady")!;
+        window.dispatchEvent(new MessageEvent("message", { data: {
+          type: "previewContentPatch", documentId: ready.documentId, revision: ready.revision, requestId: ready.requestId,
+          next: { revision: 2, requestId: 2 }, contentHtml, status: "success", label: "ok", diagnostics: [],
+        } }));
+      }, patch.contentHtml);
+      await page.waitForFunction(() => document.getElementById("sphinx-myst-preview-content")!
+        .textContent!.includes("An added paragraph."), undefined, { timeout: TIMEOUT_MS });
+      await rest(page);
+      assert.deepEqual(await measured(page), [1], "only the table that changed");
+      const full = await openPage(browser, newPath);
+      await auto(full);
+      assert.deepEqual(await widths(page), await widths(full), "as a full load of the new text");
+
+      // A change inside one table, seen at the next layout pass (here: a change of height).
+      const grow = () => page.evaluate(() => {
+        const spacer = document.createElement("div");
+        spacer.style.height = "50px";
+        document.getElementById("sphinx-myst-preview-content")!.append(spacer);
+      });
+      // A comment highlight around words of a cell is the same content.
+      await page.evaluate(() => {
+        const cell = document.querySelector("#sphinx-myst-preview-content td code")!.firstChild as Text;
+        const mark = document.createElement("mark");
+        mark.setAttribute("data-okf-comment-thread", "t_00000001");
+        const range = document.createRange();
+        range.setStart(cell, 1);
+        range.setEnd(cell, 5);
+        range.surroundContents(mark);
+      });
+      await grow();
+      await rest(page);
+      assert.deepEqual(await measured(page), [], "no candidate");
+
+      await page.evaluate(() => { document.querySelector("#sphinx-myst-preview-content td")!.append(" more"); });
+      await grow();
+      await rest(page);
+      assert.deepEqual(await measured(page), [0], "only the table whose text changed");
+
+      // A style sheet added to the head, as a theme does: nothing is kept.
+      await page.evaluate(() => {
+        const style = document.createElement("style");
+        style.textContent = "#sphinx-myst-preview-content td { padding-inline: 20px; }";
+        document.head.append(style);
+      });
+      await grow();
+      await rest(page);
+      assert.deepEqual(await measured(page), [0, 1, 2], "every candidate");
+
+      // An attribute of the root, as a theme or a mode of the page: nothing is kept.
+      await page.evaluate(() => document.documentElement.setAttribute("data-a-mode", "on"));
+      await grow();
+      await rest(page);
+      assert.deepEqual(await measured(page), [0, 1, 2], "every candidate");
+
+      // A narrower pane: nothing is kept.
+      await page.setViewportSize({ width: 700, height: 600 });
+      await rest(page);
+      assert.deepEqual(await measured(page), [0, 1, 2], "every candidate");
+    } finally {
+      await browser.close();
+    }
+  });

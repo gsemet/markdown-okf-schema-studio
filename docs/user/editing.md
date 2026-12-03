@@ -111,12 +111,21 @@ environments),
   open frontmatter field of the properties table writes its value and closes. It is the command
   "Save the Previewed Document" (key binding only, none in the Command Palette), so it can be
   rebound in Keyboard Shortcuts.
-  The Thread button (or `/thread`) inserts an inline comment thread after the block: a
-  `<!-- THREAD` comment holding `Author (YYYY-MM-DD HH:MM):` headers, each followed by the indented
-  text of the message. In the preview it is a green chip with a speech bubble; click it to read the
-  messages, type a reply (Cmd/Ctrl+Enter or Reply) or delete the whole thread. A reply is appended
-  with your name (`comments.authorName`, else your Git `user.name`) and the local time and changes
-  nothing else in the file; one undo step each.
+  The Thread button (or `/thread`) starts a review comment thread on the block: it puts a start and
+  an end marker around the text of the editor and writes an empty thread block below it, signed with
+  your name (`comments.authorName`, else your Git `user.name`), with the caret on the first message.
+  Save the block, then read and answer the thread on its highlighted text (see
+  [Review Comments](review-comments.md)). Where markers around the editor text would change how the
+  document renders (a list item or another nested block, a part of a directive, a labelled block),
+  the comment box opens instead, for the whole top-level block; save a changed editor first. The
+  button is not offered when `preview.showComments` is off, in a table cell, when there is no text to
+  surround, or while the text leaves a fence, a math block, an HTML comment or a `<pre>`, `<script>`,
+  `<style>` or `<textarea>` block open.
+  An existing `<!-- THREAD` comment, holding `Author (YYYY-MM-DD HH:MM):` headers each followed by
+  the indented text of the message, still shows as a green chip with a speech bubble: click it to
+  read the messages, type a reply (Cmd/Ctrl+Enter or Reply) or delete the whole thread. A reply is
+  appended with your name and the local time and changes nothing else in the file; one undo step
+  each.
   Keyboard only: with edit mode on and no editor open, Up and Down select a block (the first press
   takes the block nearest the top of the pane) and move the selection, Enter opens the selected
   block, Escape cancels the editor and Cmd/Ctrl+Enter saves it; either way the block stays selected,
@@ -251,9 +260,9 @@ environments),
 - **Safe edition:** wrapping and non-destructive editing operation are applied
   to the raw source, for instance to avoid rewrapping
   the entire document unnecessarily.
-- **Review comments:** threads stored in `<name>.comments.json` next to the document are
-  highlighted in the preview and open in a popover; select text to start a thread and reply to
-  existing ones (see [Review Comments](review-comments.md)).
+- **Review comments:** threads stored as hidden HTML comments in the document are highlighted in
+  the preview and open in a popover; select text to start a thread and reply to existing ones (see
+  [Review Comments](review-comments.md)).
 
 Checkboxes in task lists, paragraphs, and table cells are editable in place. Trust never makes a
 document read-only: in Restricted Mode, and for a file outside every workspace folder, you edit,

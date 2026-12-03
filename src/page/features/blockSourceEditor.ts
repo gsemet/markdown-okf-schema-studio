@@ -5,11 +5,13 @@
  * source of a table cell opens the cell editor instead (see `./tableCellEditor.ts`).
  */
 
+import { matchLineEndings } from "../../core/edits/lineEndings";
 import { createEditPalette } from "../modules/editPalette";
 import { clearCellEditorRoom } from "../modules/cellEditorRoom";
 import { caretRectOf } from "../modules/caretRect";
 import { imageParagraphEdit } from "../modules/pasteImage";
 import { createSlashMenu } from "../modules/slashMenu";
+import { holdsWholeBlock } from "../modules/inlineEditActions";
 import { containedTable, tableRankIn, tablesIn } from "../modules/tableInContainer";
 import { isApplePlatform } from "../pageSettings";
 import type { MarkdownTableModel } from "../modules/markdownTable";
@@ -41,6 +43,34 @@ export function installBlockSourceEditor(rt: PageRuntime): BlockSourceEditor {
     model.container = { write: located.write };
     return model;
   };
+
+  // @implements_req SwRS-MDOKFSTUDIO-PALETTE-114
+  /**
+   * The Thread action of an editor that does not hold a whole Markdown block (a nested block, a part
+   * of a directive, a labelled block): the comment box takes the first message for the whole
+   * top-level block once the editor is closed. `undefined` for the editor that takes the thread in
+   * its text.
+   */
+  function threadOnOuterBlock(edit: BlockEdit): (() => void) | undefined {
+    const blocks = rt.blocks.topLevelMappedBlocks();
+    const held = [edit.target, edit.renderedTarget].find((element) => blocks.includes(element));
+    if (held && holdsWholeBlock(held)) return undefined;
+    let outer: HTMLElement | null = edit.target;
+    while (outer && !blocks.includes(outer)) outer = outer.parentElement;
+    const block = outer;
+    if (!block) return undefined;
+    return () => {
+      // The text box writes LF whatever the source uses.
+      const typed = (edit.textarea?.value ?? "") + (edit.trailingLineEnding || "");
+      if (matchLineEndings(typed, edit.originalText ?? "") !== (edit.originalText ?? "")) {
+        edit.status.textContent = "Save this edit first, then use Thread again.";
+        return;
+      }
+      const { line, endLine } = rt.blocks.blockRange(block);
+      rt.blockEditor.closeBlockEdit(true);
+      rt.parts.commentCompose?.openBlock(block, line, endLine);
+    };
+  }
 
   // @implements_req SwRS-MDOKFSTUDIO-TRUST-001
   const receiveBlockEditSource: BlockSourceEditor["receiveBlockEditSource"] = (message) => {
@@ -316,6 +346,8 @@ export function installBlockSourceEditor(rt: PageRuntime): BlockSourceEditor {
           paletteMode: state.paletteMode,
         });
       },
+      // @implements_req SwRS-MDOKFSTUDIO-PALETTE-114
+      takeOver: (action) => (action.id === "thread" ? threadOnOuterBlock(edit) : undefined),
       apple: isApplePlatform(),
     });
     edit.palette = palette;

@@ -1,3 +1,5 @@
+import { threadTag } from "../comments/inFileFormat";
+import { findThreadComments } from "../comments/inFileThreads";
 import { frontmatterLineCount, isCommonMarkBlank } from "./blockRange";
 import { splitLines } from "./blockMove";
 import { emptyQuoteLine, sameQuoteShape } from "./quoteLine";
@@ -6,6 +8,26 @@ import { emptyQuoteLine, sameQuoteShape } from "./quoteLine";
 export interface BlankRun {
   line: number;
   endLine: number;
+}
+
+// @implements_req SwRS-MDOKFSTUDIO-BLOCK-266
+/**
+ * Drops the runs inside a thread block: their lines are part of a message, which the page never
+ * shows as source, and a block typed there would become part of it.
+ */
+function outsideThreadBlocks(text: string, runs: BlankRun[]): BlankRun[] {
+  const blocks = findThreadComments(text).filter((comment) => threadTag(comment.body)?.kind === "thread");
+  if (blocks.length === 0) return runs;
+  let line = 1;
+  let counted = 0;
+  // Called with offsets in rising order, so the text is read once.
+  const lineOf = (offset: number): number => {
+    line += text.slice(counted, offset).match(/\r\n|\n|\r/gu)?.length ?? 0;
+    counted = offset;
+    return line;
+  };
+  const spans = blocks.map((block) => [lineOf(block.start), lineOf(block.end)] as const);
+  return runs.filter((run) => !spans.some(([first, last]) => run.line > first && run.endLine < last));
 }
 
 /**
@@ -27,7 +49,7 @@ function plainRuns(text: string): { runs: BlankRun[]; lineCount: number } {
     }
     runs.push({ line: first + 1, endLine: index });
   }
-  return { runs, lineCount: lines.length };
+  return { runs: outsideThreadBlocks(text, runs), lineCount: lines.length };
 }
 
 /** The first shown line of a plain run, or undefined when the run shows nothing (rules 2 to 4). */
@@ -78,7 +100,7 @@ export function quoteBlankRuns(text: string): BlankRun[] {
       runs.push({ line: start + 1, endLine: index });
     }
   }
-  return runs;
+  return outsideThreadBlocks(text, runs);
 }
 
 // @implements_req SwRS-MDOKFSTUDIO-BLOCK-266

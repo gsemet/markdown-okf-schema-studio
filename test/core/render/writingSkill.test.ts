@@ -4,6 +4,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { test } from "node:test";
 
+import { readThreadSource } from "../../../src/core/comments/inFileSource";
 import { renderPreviewDocument } from "../../../src/core/render/renderPipeline";
 import { findElements, hasClass, parseHtml, textContent } from "./dom";
 import { createNodeFileSystem } from "../../../src/node-services/nodeFileSystem";
@@ -113,7 +114,7 @@ const FAMILIES: Array<{ name: string; source: RegExp; html: RegExp }> = [
   { name: "Mermaid treemap", source: /^treemap-beta$/mu, html: /class="myst-diagram myst-mermaid-diagram"[^>]*>treemap-beta/u },
   { name: "README HTML", source: /^<div align="center">/mu, html: /<div align="center"/u },
   { name: "TODO comment", source: /^<!-- TODO:/mu, html: /data-okf-comment-kind="todo"/u },
-  { name: "comment thread", source: /^<!-- THREAD$/mu, html: /data-okf-comment-kind="thread"/u },
+  { name: "comment thread", source: /^<!-- COMMENT:t_[0-9a-f]{8}:thread$/mu, html: /data-okf-comment-start="t_[0-9a-f]{8}"[\s\S]*data-okf-comment-end="t_[0-9a-f]{8}"/u },
   { name: "front matter", source: /^---\ntitle: /u, html: /<h1[^>]*>Export plan<\/h1>/u },
   { name: "front matter value in the text", source: /`= this\.status`/u, html: /<span class="okf-frontmatter-value"[^>]*>draft<\/span>[\s\S]*export, csv[\s\S]*<span class="okf-frontmatter-value"[^>]*>Ada<\/span>/u },
 ];
@@ -171,6 +172,19 @@ test("the examples of the writing skill cover every syntax family it lists, each
     assert.ok(holders.length > 0, `no example of the skill shows: ${family.name}`);
     assert.ok(holders.some(({ html }) => family.html.test(html)), `${family.name}: the preview does not render the skill's example as expected`);
   }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-CORE-073#S1
+test("the review thread example of the writing skill shows its passage with hidden markers and no chip", async () => {
+  const example = skillSources().flatMap((file) => examplesOf(file)).find((text) => /^<!-- COMMENT:t_[0-9a-f]{8}:thread$/mu.test(text));
+  assert.ok(example, "no example of the skill shows a review thread");
+  const { threads } = await readThreadSource(example);
+  assert.deepEqual(threads.map((thread) => [thread.reason, thread.comments.map((comment) => comment.body)]), [[undefined, ["Is week 3 realistic?"]]],
+    "the example reads back as one anchored thread");
+  const { html } = await renderExample(example);
+  assert.doesNotMatch(html, /okf-comment-chip|data-okf-comment-kind|Is week 3|COMMENT:/u, "no chip, no message and no marker text");
+  const text = textContent(parseHtml(html)).replace(/\s+/gu, " ").trim();
+  assert.equal(text, "The export ships in week 3 after review.");
 });
 
 /** The section of `references/examples.md` that shows charts and diagrams in the theme's colours. */

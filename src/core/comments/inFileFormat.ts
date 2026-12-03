@@ -1,0 +1,197 @@
+/**
+ * The text form of a review thread stored in its Markdown file: two markers around the passage and
+ * one thread block below it.
+ *
+ *     <!-- COMMENT:t_1a2b3c4d:start -->passage<!-- COMMENT:t_1a2b3c4d:end -->
+ *
+ *     <!-- COMMENT:t_1a2b3c4d:thread
+ *     <comment id="c_5e6f7a8b" name="Ada" date="2026-12-03T13:00:00.000Z">
+ *     the message
+ *     </comment>
+ *     -->
+ *
+ * Pure module with no host API and no parser, so the renderer, the host and the page share it.
+ */
+
+import { cleanThreadAuthor } from "./inlineThread";
+
+/** One message of a thread block, as the file holds it. */
+export interface ThreadComment {
+  id: string;
+  author: string;
+  createdAt: string;
+  body: string;
+}
+
+/**
+ * One end of a selected passage, as the page reads it: the 1-based source lines of the rendered
+ * element that holds it, the element's rendered text and the offset of the end in that text.
+ */
+export interface SelectionEdge {
+  line: number;
+  endLine: number;
+  text: string;
+  offset: number;
+}
+
+/** The passage a new comment is about: a selection, or whole blocks (a table, a block editor). */
+export type CommentSelection =
+  | { kind: "range"; start: SelectionEdge; end: SelectionEdge }
+  | { kind: "block"; line: number; endLine: number };
+
+/** The refusal of every comment and thread action while `preview.showComments` is off. */
+export const COMMENTS_OFF = "Review comments are turned off (preview.showComments).";
+
+/** The longest rendered text of an element a selection edge carries; a longer one widens to the block. */
+export const MAX_SELECTION_TEXT = 200000;
+
+/** What one HTML comment is for the thread format, read from the text between `<!--` and `-->`. */
+export interface ThreadTag {
+  kind: "start" | "end" | "thread";
+  id: string;
+}
+
+const ID = "[A-Za-z0-9_-]{1,64}";
+const ID_FORM = new RegExp(`^${ID}$`, "u");
+const MARKER_BODY = new RegExp(`^[ \\t]*COMMENT:(${ID}):(start|end)[ \\t]*$`, "u");
+const BLOCK_BODY = new RegExp(`^[ \\t]*COMMENT:(${ID}):thread(?![A-Za-z0-9_-])`, "u");
+const HEADER_LINE = new RegExp(`^<!--[ \\t]*COMMENT:(${ID}):thread([ \\t]+resolved)?[ \\t]*$`, "u");
+const MARKERS = new RegExp(`<!--[ \\t]*COMMENT:${ID}:(?:start|end)[ \\t]*-->`, "gu");
+
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-225
+/** Whether `value` can be the ID of a thread or of a message. */
+export function isThreadId(value: unknown): value is string {
+  return typeof value === "string" && ID_FORM.test(value);
+}
+
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-225
+/** The marker or thread block the comment body (between `<!--` and `-->`) is, else `undefined`. */
+export function threadTag(body: string): ThreadTag | undefined {
+  const marker = MARKER_BODY.exec(body);
+  if (marker) return { kind: marker[2] as "start" | "end", id: marker[1]! };
+  const block = BLOCK_BODY.exec(body);
+  return block ? { kind: "thread", id: block[1]! } : undefined;
+}
+
+/** The ID and resolved word of a valid header line, else `undefined`. */
+export function threadHeader(line: string): { id: string; resolved: boolean } | undefined {
+  const match = HEADER_LINE.exec(line);
+  return match ? { id: match[1]!, resolved: match[2] !== undefined } : undefined;
+}
+
+/** The header line of a thread block. */
+export function headerLine(id: string, resolved: boolean): string {
+  return `<!-- COMMENT:${id}:thread${resolved ? " resolved" : ""}`;
+}
+
+/** The HTML comment of one marker. */
+export function markerText(id: string, kind: "start" | "end"): string {
+  return `<!-- COMMENT:${id}:${kind} -->`;
+}
+
+/** `line` without its markers: what a reader of the source shows or compares. */
+export function stripThreadMarkers(line: string): string {
+  return line.includes("COMMENT:") ? line.replace(MARKERS, "") : line;
+}
+
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-225
+/** A body as written: it can then hold neither `-->` nor `</comment>`, and never becomes HTML. */
+function escapeThreadText(value: string): string {
+  return value.replace(/&/gu, "&amp;").replace(/</gu, "&lt;").replace(/>/gu, "&gt;");
+}
+
+const ENTITIES: Readonly<Record<string, string>> = { amp: "&", lt: "<", gt: ">", quot: "\"" };
+
+/** A body read back from its written form. */
+export function unescapeThreadBody(value: string): string {
+  return value.replace(/&(amp|lt|gt);/gu, (_, name: string) => ENTITIES[name]!);
+}
+
+/** An attribute value read back from its written form. */
+export function unescapeThreadAttribute(value: string): string {
+  return value.replace(/&(amp|lt|gt|quot);/gu, (_, name: string) => ENTITIES[name]!);
+}
+
+const escapeAttribute = (value: string): string => escapeThreadText(value).replace(/"/gu, "&quot;");
+
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-225
+/** One `<comment>` element, with `eol` between its lines and none after the last. */
+export function serializeComment(comment: ThreadComment, eol: string): string {
+  const name = cleanThreadAuthor(comment.author);
+  return [
+    `<comment id="${escapeAttribute(comment.id)}" name="${escapeAttribute(name)}" date="${escapeAttribute(comment.createdAt)}">`,
+    ...escapeThreadText(comment.body).split(/\r\n?|\n/u),
+    "</comment>",
+  ].join(eol);
+}
+
+/** A whole thread block, with `eol` between its lines and none after the last. */
+export function serializeThreadBlock(
+  id: string,
+  resolved: boolean,
+  comments: readonly ThreadComment[],
+  eol: string,
+): string {
+  return [headerLine(id, resolved), ...comments.map((comment) => serializeComment(comment, eol)), "-->"].join(eol);
+}
+
+/** A line that opens a message of a thread block, whatever its values. */
+const MESSAGE_LINE = /^<comment(?=[^<>]*[ \t]id=")(?:[ \t]+[a-z]+="[^"<>]*")+[ \t]*>$/u;
+
+/**
+ * Where the message typed from `bodyStart` ends: the line break before its `</comment>`, else
+ * `undefined`. A `</comment>` and `-->` the writer typed are part of the message, so the last such
+ * pair counts, up to what is certainly not the message any more: a later message of the same block,
+ * or a later marker or thread block.
+ */
+function draftEnd(value: string, bodyStart: number): number | undefined {
+  const lines = value.slice(bodyStart).split("\n");
+  const trimmed = lines.map((line) => line.replace(/[ \t]+$/u, ""));
+  const nextText = (from: number): number => {
+    let index = from;
+    while (index < trimmed.length && trimmed[index] === "") index += 1;
+    return index;
+  };
+  let offset = bodyStart;
+  let end: number | undefined;
+  for (let index = 0; index < lines.length; index += 1) {
+    if (trimmed[index] === "</comment>") {
+      const next = nextText(index + 1);
+      const line = trimmed[next] ?? "";
+      if (MESSAGE_LINE.test(line)) return offset - 1;
+      if (line === "-->") {
+        end = offset - 1;
+        if ((trimmed[nextText(next + 1)] ?? "").startsWith("<!-- COMMENT:")) break;
+      }
+    } else if (end !== undefined && threadHeader(trimmed[index]!)) {
+      break;
+    }
+    offset += lines[index]!.length + 1;
+  }
+  return end;
+}
+
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-225
+/**
+ * Escapes the messages a writer types in the source of thread blocks just inserted, so that they
+ * can neither close the block nor end the message early. `drafts` maps the ID of each such message
+ * to the ID of its thread; `value` is the text of the block editor and nothing else of it changes:
+ * the other messages and thread blocks it holds stay as they are. Running it twice gives the same
+ * text.
+ */
+export function sealThreadDrafts(value: string, drafts: ReadonlyMap<string, string>): string {
+  let sealed = value;
+  for (const commentId of drafts.keys()) {
+    const opening = sealed.indexOf(`<comment id="${commentId}"`);
+    const bodyStart = opening < 0 ? 0 : sealed.indexOf("\n", opening) + 1;
+    if (bodyStart <= 0) continue;
+    const close = draftEnd(sealed, bodyStart);
+    if (close === undefined || close < bodyStart) continue;
+    const body = sealed.slice(bodyStart, close)
+      .replace(/&(?!(?:amp|lt|gt);)/gu, "&amp;")
+      .replace(/</gu, "&lt;")
+      .replace(/>/gu, "&gt;");
+    sealed = sealed.slice(0, bodyStart) + body + sealed.slice(close);
+  }
+  return sealed;
+}

@@ -466,6 +466,9 @@ export class RenderingController extends PageDocumentController {
         failureMessage(error, "The latest render failed."),
         diagnostics,
       );
+      // @implements_req SwRS-MDOKFSTUDIO-REVIEW-012
+      // The threads that waited for this render are told on the page that stays.
+      this.manager.comments.schedule(preview);
       return;
     }
     this.setStatus(
@@ -605,7 +608,6 @@ export class RenderingController extends PageDocumentController {
       preview.comments.shown = false;
     }
     preview.comments.posted = undefined;
-    preview.comments.textHash = undefined;
     manager.incoming.schedule(preview, 0);
     manager.comments.schedule(preview, 0);
   }

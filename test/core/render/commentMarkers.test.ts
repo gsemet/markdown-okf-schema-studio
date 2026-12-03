@@ -320,3 +320,42 @@ test("a THREAD without a valid message, or inside a paragraph, stays an ordinary
   const inline = await render("a <!-- THREAD\nAda (2026-10-16 10:47):\n  x\n--> b\n");
   assert.equal(findElements(inline.doc, (e) => hasClass(e, "okf-chip--thread")).length, 0);
 });
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-133#S6
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S7
+test("review thread markers become empty hidden elements and a thread block renders nothing", async () => {
+  const source = [
+    "Some <!-- COMMENT:t_1:start -->marked words<!-- COMMENT:t_1:end --> here.",
+    "",
+    "<!-- COMMENT:t_2:start -->",
+    "",
+    "| a |",
+    "| - |",
+    "",
+    "<!-- COMMENT:t_2:end -->",
+    "",
+    "<!-- COMMENT:t_1:thread",
+    '<comment id="c_1" name="Ada" date="2026-12-03T13:00:00.000Z">',
+    "TODO body of the thread",
+    "</comment>",
+    "-->",
+    "",
+    "<!-- COMMENT:t_2:thread resolved",
+    "-->",
+    "",
+  ].join("\n");
+  for (const text of [source, source.replace(/\n/gu, "\r\n")]) {
+    const { doc, html } = await render(text);
+    assert.equal(chips(doc).length, 0, html);
+    assert.equal(findElements(doc, (e) => hasClass(e, "okf-comment")).length, 0, html);
+    assert.doesNotMatch(html, /COMMENT:|body of the thread|&lt;!--/u);
+    const markers = (side: "start" | "end") => findElements(doc, (e) => attribute(e, `data-okf-comment-${side}`) !== undefined)
+      .map((e) => [e.tagName, attribute(e, `data-okf-comment-${side}`), attribute(e, "hidden") !== undefined, textContent(e)]);
+    assert.deepEqual(markers("start"), [["span", "t_1", true, ""], ["div", "t_2", true, ""]], html);
+    assert.deepEqual(markers("end"), [["span", "t_1", true, ""], ["div", "t_2", true, ""]], html);
+    assert.equal(findElements(doc, (e) => attribute(e, "data-sphinx-source-line") !== undefined
+      && (attribute(e, "data-okf-comment-start") ?? attribute(e, "data-okf-comment-end")) !== undefined).length, 0, html);
+  }
+  const alone = await render("Text <!-- COMMENT:bad id:start --> and <!-- a note -->.\n");
+  assert.equal(chips(alone.doc).length, 2, alone.html);
+});

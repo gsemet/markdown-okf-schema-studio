@@ -132,9 +132,11 @@ removed and added words marked) in reading mode.
 ### Review with comment threads
 
 Select a passage of the document and start a comment thread on it. The thread is anchored to that
-passage, follows it when the text moves, and is stored in a `.comments.json` file next to the
-document, so it is versioned with the Markdown in Git and needs no server. Readers can reply,
-resolve and delete threads from the popover that opens on the highlighted text.
+passage, follows it when the text moves, and is stored in the Markdown file itself, as HTML
+comments that the preview hides, so it travels with the text in Git, stays readable by any editor or
+agent, and needs no server. Readers can reply, resolve and delete threads from the popover that
+opens on the highlighted text. A thread that an earlier version kept in a `<name>.comments.json`
+file next to the document is still shown, and moves into the document at its first reply or resolve.
 
 ![An open comment thread on a passage, with a comment, a reply, and the Resolve, Delete and Reply controls](images/readme/showcase-comment-thread.png)
 

@@ -298,7 +298,7 @@
           "markdownOkfSchemaStudio.preview.showComments": {
             "type": "boolean",
             "default": true,
-            "markdownDescription": "Shows HTML comments (`<!-- ... -->`) in the preview as small gray chips that open into a box with the comment text when clicked. **On**: the gray comment chips show. **Off**: they are hidden at once in open previews, together with the review comment marks (thread chips, highlights, badges, Orphaned comments box). Green TODO chips always show, and comments used by tools (such as `markdownlint-*` or `prettier-ignore`) are always hidden.",
+            "markdownDescription": "Turns review comments on or off, for display and writing, and shows HTML comment chips. **On** (default): threads of the Markdown file and its comments file show as highlights; you can add, answer, resolve and delete them; HTML comments (`<!-- ... -->`) show as gray chips that open into a box. **Off**: open previews hide the gray chips and every review comment mark (thread chips, highlights, badges, Orphaned comments box) at once, and no review comment can be created or changed (no Comment button, no Thread action). Green TODO chips always show; tool comments (such as `markdownlint-*` or `prettier-ignore`) stay hidden.",
             "order": 21
           },
           "markdownOkfSchemaStudio.preview.showIncomingChanges": {
@@ -477,7 +477,7 @@
     "test:reload": "npm run compile && npm run bundle && node out/test/integration/run-tests.js --reload-only",
     "test:browser": "npm run test:visual",
     "visual:render": "npm run compile && npm run bundle && node --import ./scripts/register-myst-patches.mjs out/test/visual/renderFixtures.js",
-    "test:breakout": "node scripts/node-test.mjs breakout out/test/page/tableBreakout.test.js out/test/page/codeBlockBreakout.test.js out/test/page/alignedFloatLayout.test.js out/test/page/commentRestyle.test.js out/test/page/frameReadsInChromium.test.js out/test/page/readerScrollInChromium.test.js",
+    "test:breakout": "node scripts/node-test.mjs breakout out/test/page/tableBreakout.test.js out/test/page/codeBlockBreakout.test.js out/test/page/alignedFloatLayout.test.js out/test/page/commentRestyle.test.js out/test/page/frameReadsInChromium.test.js out/test/page/readerScrollInChromium.test.js out/test/page/commentThreadActionInChromium.test.js",
     "test:viewer-graph": "node scripts/node-test.mjs viewer-graph out/test/site/requirementsViewer/metroMap.browser.test.js out/test/site/requirementsViewer/idLayout.browser.test.js out/test/site/galleryLinks.browser.test.js out/test/site/videoGallery.browser.test.js out/test/site/siteLayout.browser.test.js",
     "test:visual": "npm run visual:render && uv run --no-sync --group docs python test/visual/capture.py",
     "gallery:generate": "npm run compile && node scripts/generate-gallery.mjs",

@@ -6,7 +6,7 @@ import { FakeDocument, FakeElement, FakeText, provideGlobalElement } from "./fak
 
 interface Posted { type: string; fields: Record<string, any> }
 
-function setup(options: { busy?: () => boolean } = {}) {
+function setup(options: { busy?: () => boolean; revision?: () => number } = {}) {
   const document = new FakeDocument();
   let selection: any;
   // How often the page turned the selection into text: what reading a selection costs.
@@ -35,6 +35,7 @@ function setup(options: { busy?: () => boolean } = {}) {
   const hooks = {
     post: (type: string, fields: Record<string, any>) => { posted.push({ type, fields }); },
     busy: options.busy ?? (() => false),
+    ...(options.revision ? { revision: options.revision } : {}),
     beforeOpen: () => undefined,
   };
   provideGlobalElement(FakeElement);
@@ -72,11 +73,19 @@ function setup(options: { busy?: () => boolean } = {}) {
 
 const textOf = (element: FakeElement) => element.childNodes[0] as FakeText;
 
+/** The source line attributes of a mapped block, as the sanitized page holds them. */
+const mapped = (line: number, endLine = line) => ({
+  "data-line": String(line), "data-end-line": String(endLine),
+  "data-sphinx-source-line": String(line), "data-sphinx-source-end-line": String(endLine),
+});
+
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-038#S1
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-038#S2
-test("T43: a selection inside one block shows the Comment button near the range and builds the anchor", () => {
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-049#S2
+test("T43: a selection inside one block shows the Comment button near the range and posts its two ends", () => {
   const { document, select, button, click, box, posted, compose } = setup();
-  const p = document.add("p", { "data-line": "3", "data-end-line": "3" }, document.content, "Please say hello to the world today");
+  const text = "Please say hello to the world today";
+  const p = document.add("p", mapped(3), document.content, text);
   select([textOf(p), 11], [textOf(p), 16], "hello");
   assert.ok(button(), "the button shows");
   assert.equal(button()!.textContent, "Comment");
@@ -90,7 +99,9 @@ test("T43: a selection inside one block shows the Comment button near the range 
   click(save);
   assert.equal(posted.length, 1);
   assert.equal(posted[0].type, "previewCommentCreate");
-  assert.deepEqual(JSON.parse(JSON.stringify(posted[0].fields.anchor)), { line: 3, endLine: 3, quote: "hello", prefix: "Please say ", suffix: " to the world today" });
+  assert.deepEqual(posted[0].fields.selection, {
+    kind: "range", start: { line: 3, endLine: 3, text, offset: 11 }, end: { line: 3, endLine: 3, text, offset: 16 },
+  });
   assert.equal(posted[0].fields.body, "Is this right?");
   assert.ok(box(), "the box stays until the host answers");
   assert.equal((box()!.querySelector("textarea") as any).value, "  Is this right?  ", "the text is kept");
@@ -98,46 +109,96 @@ test("T43: a selection inside one block shows the Comment button near the range 
   assert.equal(box(), null, "the box closes when the host says ok");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-049#S4
-test("T43: the quote is whitespace-collapsed and capped at 500, prefix and suffix at 32", () => {
-  const { document, select, button, click, box, posted } = setup();
-  const long = "w ".repeat(400);
-  const p = document.add("p", { "data-line": "1", "data-end-line": "9" }, document.content, `${"a".repeat(100)}${long}${"z".repeat(100)}`);
-  select([textOf(p), 100], [textOf(p), 100 + long.length], `  ${long.replace(/ /gu, "\n")}  `);
+/** Opens the box on the current selection, writes `body` and presses Save. */
+const saveComment = (button: () => FakeElement | null, box: () => FakeElement | null,
+  click: (target: FakeElement) => unknown, body = "x") => {
   click(button()!);
+  (box()!.querySelector("textarea") as any).value = body;
+  click(box()!.querySelectorAll("button").find((candidate) => candidate.textContent === "Save")!);
+};
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-049#S5
+test("the create names the render the box opened on, whatever the page shows at Save", () => {
+  let revision = 4;
+  const { document, select, button, click, box, posted } = setup({ revision: () => revision });
+  const p = document.add("p", mapped(5), document.content, "Target words here.");
+  select([textOf(p), 0], [textOf(p), 18], "Target words here.");
+  click(button()!);
+  revision = 6;
   (box()!.querySelector("textarea") as any).value = "x";
   click(box()!.querySelectorAll("button").find((candidate) => candidate.textContent === "Save")!);
-  const anchor = posted[0].fields.anchor;
-  assert.equal(anchor.quote.length, 500);
-  assert.doesNotMatch(anchor.quote, /\s{2}|\n/u);
-  assert.equal(anchor.prefix, "a".repeat(32));
-  assert.equal(anchor.suffix, "z".repeat(32));
+  assert.equal(posted[0].fields.revision, 4);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-049#S4
+test("T43: the box shows the quote whitespace-collapsed and capped at 500", () => {
+  const { document, select, button, click, box } = setup();
+  const long = "w ".repeat(400);
+  const p = document.add("p", mapped(1, 9), document.content, long);
+  select([textOf(p), 0], [textOf(p), long.length], `  ${long.replace(/ /gu, "\n")}  `);
+  click(button()!);
+  const quote = box()!.querySelector("[data-okf-comment-quote]")!.textContent;
+  assert.equal(quote.length, 500);
+  assert.doesNotMatch(quote, /\s{2}|\n/u);
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-049#S1
-test("T43: a selection across blocks anchors first block line to last block end line", () => {
+test("T43: a selection across blocks names the block and the offset of each end", () => {
   const { document, select, button, click, box, posted } = setup();
-  const first = document.add("p", { "data-line": "3", "data-end-line": "4" }, document.content, "First block");
-  document.add("p", { "data-line": "6" }, document.content, "Middle");
-  const last = document.add("p", { "data-line": "8", "data-end-line": "10" }, document.content, "Last block text");
+  const first = document.add("p", mapped(3, 4), document.content, "First block");
+  document.add("p", mapped(6), document.content, "Middle");
+  const last = document.add("p", mapped(8, 10), document.content, "Last block text");
   select([textOf(first), 6], [textOf(last), 4], "block Middle Last");
-  click(button()!);
-  (box()!.querySelector("textarea") as any).value = "spans";
-  click(box()!.querySelectorAll("button").find((candidate) => candidate.textContent === "Save")!);
-  assert.deepEqual([posted[0].fields.anchor.line, posted[0].fields.anchor.endLine], [3, 10]);
+  saveComment(button, box, click, "spans");
+  assert.deepEqual(posted[0].fields.selection, {
+    kind: "range",
+    start: { line: 3, endLine: 4, text: "First block", offset: 6 },
+    end: { line: 8, endLine: 10, text: "Last block text", offset: 4 },
+  });
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-049#S1
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-049#S3
 test("T43: a triple-click selection that ends at offset 0 of the next block stays in its own block", () => {
   const { document, select, button, click, box, posted } = setup();
-  const first = document.add("p", { "data-line": "3", "data-end-line": "3" }, document.content, "A whole paragraph");
-  const next = document.add("p", { "data-line": "5", "data-end-line": "5" }, document.content, "Next one");
+  const first = document.add("p", mapped(3), document.content, "A whole paragraph");
+  const next = document.add("p", mapped(5), document.content, "Next one");
   select([textOf(first), 0], [textOf(next), 0], "A whole paragraph");
-  click(button()!);
-  (box()!.querySelector("textarea") as any).value = "x";
-  click(box()!.querySelectorAll("button").find((candidate) => candidate.textContent === "Save")!);
-  assert.deepEqual([posted[0].fields.anchor.line, posted[0].fields.anchor.endLine], [3, 3]);
+  saveComment(button, box, click);
+  assert.deepEqual(posted[0].fields.selection.end, { line: 3, endLine: 3, text: "A whole paragraph", offset: 17 });
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S6
+test("a selection inside one table posts the whole table, and a block without source lines its line range", () => {
+  const { document, select, button, click, box, posted, compose } = setup();
+  const table = document.add("table", mapped(3, 5), document.content);
+  const row = document.add("tr", {}, table);
+  const left = document.add("td", {}, row, "alpha");
+  const right = document.add("td", {}, row, "beta");
+  select([textOf(left), 1], [textOf(right), 2], "lpha be");
+  saveComment(button, box, click);
+  assert.deepEqual(posted[0].fields.selection, { kind: "block", line: 3, endLine: 5 });
+  compose.result({ kind: "create", ok: true });
+  const bare = document.add("p", { "data-line": "8" }, document.content, "unmapped for copy");
+  select([textOf(bare), 0], [textOf(bare), 8], "unmapped");
+  saveComment(button, box, click);
+  assert.deepEqual(posted[1].fields.selection, { kind: "block", line: 8, endLine: 8 });
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-230#S2
+test("with review comments turned off there is no Comment button and the shortcut does nothing", () => {
+  const { document, select, button, box, compose } = setup();
+  const root = { attrs: new Map<string, string>(), getAttribute: (name: string) => root.attrs.get(name) ?? null };
+  (document as any).documentElement = root;
+  const p = document.add("p", mapped(1), document.content, "some selectable text");
+  select([textOf(p), 0], [textOf(p), 4], "some");
+  assert.ok(button(), "shown while the setting is on");
+  root.attrs.set("data-okf-show-comments", "false");
+  compose.refresh();
+  assert.equal(button(), null, "the button goes with the setting");
+  const calls = document.fire("keydown", { target: p, key: "m", altKey: true, ctrlKey: true });
+  assert.equal(calls.prevented, 0, "the key is left alone");
+  assert.equal(box(), null);
 });
 
 test("T43: no button for a collapsed selection, code, properties, editors, chips, included content or unmapped text", () => {
@@ -399,7 +460,7 @@ test("a scroll hides the Comment button while the pointer is down or the page is
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-049#S3
 test("a selection that ends at offset 0 of a block finds the block before it among nested blocks, without a search of the document", () => {
   const { document, select, button, click, box, posted, compose } = setup();
-  const lines = (from: number, to: number) => ({ "data-line": String(from), "data-end-line": String(to) });
+  const lines = mapped;
   const intro = document.add("p", lines(1, 1), document.content, "Intro");
   const section = document.add("div", {}, document.content);
   const list = document.add("ul", lines(3, 6), section);
@@ -413,9 +474,9 @@ test("a selection that ends at offset 0 of a block finds the block before it amo
     click(button()!);
     (box()!.querySelector("textarea") as any).value = "x";
     click(box()!.querySelectorAll("button").find((candidate) => candidate.textContent === "Save")!);
-    const { anchor } = posted.at(-1)!.fields;
+    const { selection } = posted.at(-1)!.fields;
     compose.result({ kind: "create", ok: true });
-    return [anchor.line, anchor.endLine];
+    return selection.kind === "block" ? [selection.line, selection.endLine] : [selection.start.line, selection.end.endLine];
   };
   select([textOf(one), 0], [textOf(after), 0], "One Two");
   assert.deepEqual(save(), [3, 6], "the whole list is the block before the next paragraph");

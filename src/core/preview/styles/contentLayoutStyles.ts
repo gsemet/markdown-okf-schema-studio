@@ -2,6 +2,7 @@ import { DEFAULT_PREVIEW_CONTENT_WIDTH } from "../../configuration/previewConfig
 import { ALIGNED_FLOAT_ATTRIBUTE } from "../alignedFloat";
 
 // @implements_req SwRS-MDOKFSTUDIO-LAYOUT-007
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-226
 /** The first element of the page starts 40px below the top (read and edit mode). */
 const FIRST_ELEMENT_GAP_CSS = `/*
  * The first-element gap: whatever opens the page starts 40px below the top. This is a margin on
@@ -9,6 +10,14 @@ const FIRST_ELEMENT_GAP_CSS = `/*
  * every rule above that sets a top margin (headings, the properties table, blocks).
  */
 #sphinx-myst-preview-content > :first-child {
+  margin-top: 40px;
+}
+
+/*
+ * The hidden markers of a review thread are not the first element: the block after them is. The page
+ * marks it (firstBlockMark.ts), as a rule on its place would restyle every block at each insertion.
+ */
+#sphinx-myst-preview-content > [data-okf-first-block] {
   margin-top: 40px;
 }`;
 

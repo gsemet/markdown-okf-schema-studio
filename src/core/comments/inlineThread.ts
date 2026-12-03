@@ -75,7 +75,7 @@ export function formatThreadDate(date: Date): string {
 }
 
 /** The author as it can be written in a header: one line, no control characters. */
- function cleanThreadAuthor(author: string): string {
+export function cleanThreadAuthor(author: string): string {
   // eslint-disable-next-line no-control-regex
   const cleaned = author.replace(/[\u0000-\u001f\u007f]/gu, " ").replace(/\s+/gu, " ").trim();
   return cleaned === "" ? "Anonymous" : cleaned;

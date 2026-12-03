@@ -5,7 +5,9 @@ import { locate, type PageCommentThread } from "./commentThreadData";
  * as it is once every highlight is removed and its text merged back, badges aside, so that an
  * update over placed threads places them as removing everything and placing again would
  * (commentPlacements.ts changes the page). One plan reads the `[data-line]` blocks of the document
- * at most once, and walks the text of each block it searches once.
+ * at most once, and walks the text of each block it searches once. A thread written in the document
+ * takes the text between its two marker elements; a thread of a comments file is found by its
+ * quote, and a marker element never cuts the text a quote is found in.
  */
 
 /** The attributes of the elements the review comments add to the page. */
@@ -13,6 +15,8 @@ export const MARK = "data-okf-comment-thread";
 export const BADGE = "data-okf-comment-badge";
 export const ORPHAN = "data-okf-comment-orphan";
 export const POPOVER = "data-okf-comment-popover";
+/** The attributes of the hidden elements the render makes of the markers of a thread. */
+const MARKER_ATTRIBUTES = [["start", "data-okf-comment-start"], ["end", "data-okf-comment-end"]] as const;
 
 const SKIP = "pre, code, script, style, textarea, svg, .katex, .math, .math-inline, .math-display, "
   + ".myst-mermaid-figure, .myst-plantuml-figure, .myst-vega-figure, .myst-diagram-figure, [data-okf-properties], "
@@ -21,6 +25,11 @@ const SKIP = "pre, code, script, style, textarea, svg, .katex, .math, .math-inli
   + `[${MARK}], [${BADGE}], [${POPOVER}]`;
 const EDITING = "[data-sphinx-preview-block-editor], [data-sphinx-preview-editing]";
 const NEXT_TO = new Set(["TABLE", "THEAD", "TBODY", "TR", "UL", "OL", "DL", "PRE", "DETAILS", "IMG", "HR", "SVG"]);
+/** Elements whose white space between their children is layout, never highlighted. */
+const LAYOUT = new Set(["MAIN", "BODY", "DIV", "SECTION", "ARTICLE", "ASIDE", "FIGURE", "DETAILS", "BLOCKQUOTE",
+  "TABLE", "THEAD", "TBODY", "TFOOT", "TR", "UL", "OL", "DL", "LI"]);
+// A block range of a thread is searched for a block to badge in at most this many lines.
+const MAX_BADGE_LINES = 1000;
 // A quote must have this many characters (whitespace collapsed) to be searched for elsewhere.
 const MIN_MOVED_QUOTE = 12;
 
@@ -33,10 +42,19 @@ export interface TextRun {
   readonly offsets: ReadonlyMap<Node, number>;
   /** The parts of `text` that no planned highlight takes yet, in order, as [from, to). */
   readonly free: Array<[number, number]>;
+  /** The places of `text` where a marker element sits: a highlight does not cross one. */
+  readonly breaks: readonly number[];
+}
+
+/** One highlight to make: a part of one text node of a run. */
+export interface MarkPiece {
+  run: TextRun;
+  offset: number;
+  length: number;
 }
 
 export type ThreadPlace =
-  | { kind: "mark"; run: TextRun; offset: number; length: number }
+  | { kind: "mark"; pieces: MarkPiece[] }
   | { kind: "badge"; block: Element; after: boolean }
   | { kind: "orphan" };
 
@@ -70,14 +88,46 @@ const readBlocks = (document: Document): Block[] => {
   return blocks;
 };
 
-const runOf = (members: Node[]): TextRun => {
+/** Which end of which thread the node marks, for the hidden element of a marker. */
+const markerOf = (node: Node): { end: "start" | "end"; id: string } | undefined => {
+  if (node.nodeType !== 1) return undefined;
+  for (const [end, attribute] of MARKER_ATTRIBUTES) {
+    const id = (node as Element).getAttribute(attribute);
+    if (id !== null) return { end, id };
+  }
+  return undefined;
+};
+
+/** Where a marker sits among the runs of a walk: the run, and the offset in its text. */
+interface MarkerPosition {
+  run: number;
+  offset: number;
+}
+type Markers = Map<string, MarkerPosition>;
+
+const runOf = (members: Node[], breaks: number[]): TextRun => {
   const offsets = new Map<Node, number>();
   let text = "";
   for (const node of members) {
     offsets.set(node, text.length);
     text += node.textContent ?? "";
   }
-  return { head: members[0]!, text, offsets, free: text === "" ? [] : [[0, text.length]] };
+  return { head: members[0]!, text, offsets, free: text === "" ? [] : [[0, text.length]], breaks };
+};
+
+/** Takes [from, to) out of the free parts of a run. */
+const claim = (run: TextRun, from: number, to: number): void => {
+  const index = run.free.findIndex(([start, end]) => start <= from && to <= end);
+  if (index < 0) return;
+  const [start, end] = run.free[index]!;
+  const rest: Array<[number, number]> = [[start, from], [to, end]];
+  run.free.splice(index, 1, ...rest.filter(([a, b]) => b > a));
+};
+
+/** [from, to) of a run cut where marker elements sit: each piece lies in one text node. */
+const piecesOf = (run: TextRun, from: number, to: number): MarkPiece[] => {
+  const cuts = [from, ...run.breaks.filter((at) => at > from && at < to), to];
+  return cuts.slice(1).map((end, index) => ({ run, offset: cuts[index]!, length: end - cuts[index]! }));
 };
 
 /**
@@ -109,36 +159,95 @@ export function planThreads(
 
   const known = new Map<Node, TextRun>(); // by first node: nested blocks share their runs
   const walked = new Map<Element, TextRun[]>();
-  const runsOf = (block: Element): TextRun[] => {
-    const cached = walked.get(block);
-    if (cached) return cached;
+  /** The runs of a block in document order; `markers` also hears where each marker element sits. */
+  const walkRuns = (block: Element, markers?: { starts: Markers; ends: Markers }): TextRun[] => {
     const found: TextRun[] = [];
     const walk = (node: Node): void => {
       let members: Node[] = [];
+      let length = 0;
+      let breaks: number[] = [];
+      let bridged = false;
       const end = (): void => {
         if (members.length === 0) return;
-        const run = known.get(members[0]!) ?? runOf(members);
+        const run = known.get(members[0]!) ?? runOf(members, breaks);
         known.set(run.head, run);
         found.push(run);
         members = [];
+        length = 0;
+        breaks = [];
       };
       for (let child = node.firstChild; child; child = child.nextSibling) {
         const mark = marks.has(child);
-        if (mark || child.nodeType === 3) {
-          // Two text nodes side by side stay two: only a highlight joins its neighbours.
+        const marker = mark ? undefined : markerOf(child);
+        if (marker) {
+          const positions = marker.end === "start" ? markers?.starts : markers?.ends;
+          if (positions && !positions.has(marker.id) && !(child as Element).closest("[data-okf-sbs-card]")) {
+            positions.set(marker.id, { run: found.length, offset: length });
+          }
+          if (members.length > 0) breaks.push(length);
+          bridged = members.length > 0;
+        } else if (mark || child.nodeType === 3) {
+          // Two text nodes side by side stay two: only a highlight or a marker joins its neighbours.
           const last = members[members.length - 1];
-          if (last && !mark && !marks.has(last)) end();
+          if (last && !mark && !marks.has(last) && !bridged) end();
+          bridged = false;
           members.push(child);
+          length += (child.textContent ?? "").length;
         } else {
           end();
+          bridged = false;
           if (child.nodeType === 1 && !(child as Element).matches(SKIP)) walk(child);
         }
       }
       end();
     };
     if (!block.matches(SKIP)) walk(block);
+    return found;
+  };
+  const runsOf = (block: Element): TextRun[] => {
+    const cached = walked.get(block);
+    if (cached) return cached;
+    const found = walkRuns(block);
     walked.set(block, found);
     return found;
+  };
+
+  let content: { runs: TextRun[]; starts: Markers; ends: Markers } | undefined;
+  const readContent = (): NonNullable<typeof content> => {
+    if (content) return content;
+    const markers = { starts: new Map<string, MarkerPosition>(), ends: new Map<string, MarkerPosition>() };
+    const root = document.getElementById?.("sphinx-myst-preview-content") ?? document.body;
+    content = { runs: walkRuns(root, markers), ...markers };
+    return content;
+  };
+
+  const isLayout = (run: TextRun, text: string): boolean => text.trim() === ""
+    && (text.includes("\n") || LAYOUT.has((run.head.parentNode as Element).tagName.toUpperCase()));
+
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-227
+  /** The text between the two marker elements of a thread of the document. */
+  const between = (thread: PageCommentThread): ThreadPlace | undefined => {
+    const { runs, starts, ends } = readContent();
+    const start = starts.get(thread.id);
+    const stop = ends.get(thread.id);
+    if (!start || !stop) return undefined;
+    const pieces: MarkPiece[] = [];
+    for (let index = start.run; index <= stop.run && index < runs.length; index += 1) {
+      const run = runs[index]!;
+      const low = index === start.run ? start.offset : 0;
+      const high = index === stop.run ? stop.offset : run.text.length;
+      for (const [from, to] of [...run.free]) {
+        const left = Math.max(from, low);
+        const right = Math.min(to, high);
+        if (right <= left) continue;
+        for (const piece of piecesOf(run, left, right)) {
+          if (isLayout(run, run.text.slice(piece.offset, piece.offset + piece.length))) continue;
+          claim(run, piece.offset, piece.offset + piece.length);
+          pieces.push(piece);
+        }
+      }
+    }
+    return pieces.length > 0 ? { kind: "mark", pieces } : undefined;
   };
 
   // @implements_req SwRS-MDOKFSTUDIO-REVIEW-017
@@ -176,15 +285,14 @@ export function planThreads(
       if (total !== 1) return undefined;
     }
     for (const run of runs) {
-      for (const [index, [from, to]] of run.free.entries()) {
+      for (const [from, to] of run.free) {
         const value = run.text.slice(from, to);
         for (const variant of variants) {
           const found = locate(value, variant, 0);
           if (!found) continue;
           const offset = from + found.index;
-          const rest: Array<[number, number]> = [[from, offset], [offset + found.length, to]];
-          run.free.splice(index, 1, ...rest.filter(([start, end]) => end > start));
-          return { kind: "mark", run, offset, length: found.length };
+          claim(run, offset, offset + found.length);
+          return { kind: "mark", pieces: piecesOf(run, offset, offset + found.length) };
         }
       }
     }
@@ -192,13 +300,21 @@ export function planThreads(
   };
 
   // A badge sits inside the block, or after it for the blocks that take none inside: skipped
-  // content (code, diagrams, math, ...), tables, lists, details, images and rules.
+  // content (code, diagrams, math, ...), tables, lists, details, images and rules. A thread of the
+  // document names a range of lines: its first line that a block covers takes the badge.
   const badge = (thread: PageCommentThread): ThreadPlace | undefined => {
-    const block = blockFor(thread.anchor.line);
+    const { line, endLine } = thread.anchor;
+    let block = blockFor(line);
+    for (let next = line + 1; !block && thread.source === "document"
+      && next <= Math.min(endLine, line + MAX_BADGE_LINES); next += 1) block = blockFor(next);
     if (!block) return undefined;
     return { kind: "badge", block, after: block.matches(SKIP) || NEXT_TO.has(block.tagName.toUpperCase()) };
   };
 
-  return threads.map((thread) => (thread.orphaned === true ? undefined : highlight(thread) ?? badge(thread))
+  // The threads of the document take their text first: their markers say exactly which.
+  const exact = threads.map((thread) => (thread.source === "document" && thread.orphaned !== true
+    ? between(thread) : undefined));
+  return threads.map((thread, index) => (thread.orphaned === true ? undefined
+    : exact[index] ?? (thread.source === "document" ? undefined : highlight(thread)) ?? badge(thread))
     ?? { kind: "orphan" });
 }

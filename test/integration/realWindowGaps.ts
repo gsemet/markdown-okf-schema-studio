@@ -247,19 +247,19 @@ async function wordPosition(page: Page, word: string): Promise<{ x: number; y: n
   }, word));
 }
 
-interface SidecarThread {
+interface DocumentThread {
   resolved: boolean;
-  anchor: { quote: string };
   comments: Array<{ author: string; body: string }>;
 }
 
-function readThreads(file: string): SidecarThread[] {
-  if (!fs.existsSync(file)) return [];
-  try {
-    return (JSON.parse(fs.readFileSync(file, "utf8")) as { threads: SidecarThread[] }).threads;
-  } catch {
-    return []; // the host writes the file whole; a half-read file is just "not yet"
-  }
+/** The thread blocks written in `source`: the resolved word and each message's author and body. */
+function readThreads(source: string): DocumentThread[] {
+  const block = /<!-- COMMENT:[^\s:]+:thread( resolved)?\r?\n([\s\S]*?)\r?\n-->/gu;
+  const message = /<comment [^>]*\bname="([^"]*)"[^>]*>\r?\n([\s\S]*?)\r?\n<\/comment>/gu;
+  return [...source.matchAll(block)].map((thread) => ({
+    resolved: thread[1] !== undefined,
+    comments: [...thread[2]!.matchAll(message)].map((comment) => ({ author: comment[1]!, body: comment[2]! })),
+  }));
 }
 
 /** The host's comment and page-load counters, taken before a step so a failure shows what changed. */
@@ -269,14 +269,14 @@ function threadCounters(): { pageLoads?: number; contentPatches?: number; commen
 }
 
 /**
- * What the sidecar, the host and the page hold for the review threads, for a failure message (CI
+ * What the document, the host and the page hold for the review threads, for a failure message (CI
  * rule 12): the counters before the step and now (a page load replaces the page and its popover),
  * the threads the host posted last and its last answer, and the popover, marks, comment box and
  * focus of the page. Read with `evaluate`, which never waits for an element.
  */
 async function reviewThreadState(
   page: Page,
-  sidecar: string,
+  document: vscode.TextDocument,
   before: ReturnType<typeof threadCounters>,
   start?: StepStart,
   verdict?: StepVerdict,
@@ -323,8 +323,9 @@ async function reviewThreadState(
   } catch (error) {
     shown = `unreadable (${String(error)})`;
   }
-  const threads = readThreads(sidecar).map((thread) => ({ resolved: thread.resolved, comments: thread.comments.length }));
-  return `sidecar ${JSON.stringify(threads)}; host ${host}; page ${shown}`;
+  const threads = readThreads(bufferText(document))
+    .map((thread) => ({ resolved: thread.resolved, comments: thread.comments.length }));
+  return `document ${JSON.stringify(threads)}; host ${host}; page ${shown}`;
 }
 
 /** The trace event of commentThreads.ts that names why an open thread popover closed. */
@@ -462,7 +463,6 @@ export async function scenarioReviewThreads(page: Page, evidence: Evidence): Pro
   await settings.update("authorName", "Ada Reviewer", vscode.ConfigurationTarget.Global);
   try {
     await withFixtureDocument("realinput-threads", { "notes.md": text }, "notes.md", async (document, directory) => {
-      const sidecar = path.join(directory, "notes.comments.json");
       await openSidePreview(document);
       await waitForPreviewReady(document);
       await setEditMode(page, false);
@@ -478,11 +478,12 @@ export async function scenarioReviewThreads(page: Page, evidence: Evidence): Pro
         window.document.activeElement?.matches("[data-okf-comment-compose-input]") === true)));
       await typeText(page, "Please cite a source.");
       await press(page, `${MOD}+Enter`);
-      await waitFor("the thread in the sidecar", () => readThreads(sidecar).length === 1);
-      const created = readThreads(sidecar)[0]!;
-      assert.equal(created.anchor.quote, "quotable");
-      assert.deepEqual(created.comments.map((comment) => [comment.author, comment.body]), [["Ada Reviewer", "Please cite a source."]]);
-      assert.equal(bufferText(document), text, "a review thread never edits the document");
+      await waitFor("the thread in the document", () => readThreads(bufferText(document)).length === 1);
+      assert.match(bufferText(document), /<!-- COMMENT:([^:]+):start -->quotable<!-- COMMENT:\1:end -->/u);
+      assert.deepEqual(readThreads(bufferText(document))[0]!.comments,
+        [{ author: "Ada Reviewer", body: "Please cite a source." }]);
+      assert.equal(fs.readFileSync(document.uri.fsPath, "utf8"), text, "the file on disk waits for a save");
+      assert.equal(fs.existsSync(path.join(directory, "notes.comments.json")), false, "no comments file is created");
       await waitFor("the highlighted quote and the closed box", () => withCurrentFrame(page, async (frame) =>
         await frame.locator("mark[data-okf-comment-thread]").count() === 1
         && await frame.locator("[data-okf-comment-compose]").count() === 0));
@@ -500,7 +501,7 @@ export async function scenarioReviewThreads(page: Page, evidence: Evidence): Pro
         const reply = "Added in the next revision.";
         const beforeReply = threadCounters();
         const dumpReply = (start: StepStart, verdict?: StepVerdict): Promise<string> =>
-          reviewThreadState(page, sidecar, beforeReply, start, verdict);
+          reviewThreadState(page, document, beforeReply, start, verdict);
         const replyStart = await stepStart(page, started);
         await withCurrentFrame(page, (frame) => frame.locator("[data-okf-comment-reply-input]").click());
         await typeText(page, reply);
@@ -516,20 +517,22 @@ export async function scenarioReviewThreads(page: Page, evidence: Evidence): Pro
         }, dumpReply);
         const sendStart = await stepStart(page, started);
         await withCurrentFrame(page, (frame) => frame.locator("[data-okf-comment-reply-send]").click());
-        await explained(page, () => waitFor("the reply in the sidecar", () => readThreads(sidecar)[0]?.comments.length === 2))
+        await explained(page, () => waitFor("the reply in the document",
+          () => readThreads(bufferText(document))[0]?.comments.length === 2))
           .catch(async (error: unknown) => { throw new Error(`${String(error)} ${await dumpReply(sendStart)}`); });
-        assert.equal(readThreads(sidecar)[0]!.comments[1]!.body, reply);
+        assert.equal(readThreads(bufferText(document))[0]!.comments[1]!.body, reply);
         await reachThreadState(page, "the reply in the popover", sendStart,
           async () => (await threadPopover(page))?.entries === 2, () => reopenThreadPopover(page), dumpReply);
         await captureNow(evidence, page, "review-annotations/r05-thread-reply",
-          "The reply typed in the popover and sent with Reply is saved in the sidecar and listed after the first comment.");
+          "The reply typed in the popover and sent with Reply is written in the thread block of the document "
+          + "and listed after the first comment.");
 
         // Resolve from the popover, once the page shows it with both comments and Resolve enabled
         // (no answer pending). CR 174: a failure says what the page and the host held (the page
         // trace names what closed a popover).
         const beforeResolve = threadCounters();
         const dumpResolve = (start: StepStart, verdict?: StepVerdict): Promise<string> =>
-          reviewThreadState(page, sidecar, beforeResolve, start, verdict);
+          reviewThreadState(page, document, beforeResolve, start, verdict);
         const readyStart = await stepStart(page, started);
         await reachThreadState(page, "the popover with both comments and Resolve enabled", readyStart, async () => {
           const shown = await threadPopover(page);
@@ -537,16 +540,18 @@ export async function scenarioReviewThreads(page: Page, evidence: Evidence): Pro
         }, () => reopenThreadPopover(page), dumpResolve);
         const resolveStart = await stepStart(page, started);
         await withCurrentFrame(page, (frame) => frame.locator("[data-okf-comment-popover] [data-okf-comment-resolve]").click());
-        await explained(page, () => waitFor("the resolved thread in the sidecar", () => readThreads(sidecar)[0]?.resolved === true))
+        await explained(page, () => waitFor("the resolved thread in the document",
+          () => readThreads(bufferText(document))[0]?.resolved === true))
           .catch(async (error: unknown) => { throw new Error(`${String(error)} ${await dumpResolve(resolveStart)}`); });
         await reachThreadState(page, "the resolved state in the popover", resolveStart,
           async () => (await threadPopover(page))?.action === "Reopen", () => reopenThreadPopover(page), dumpResolve);
       } finally {
         started.forEach((start) => start.dispose());
       }
-      assert.equal(bufferText(document), text, "a review thread never edits the document");
       await captureNow(evidence, page, "review-annotations/r06-thread-resolved",
-        "Resolve was clicked: the sidecar marks the thread resolved and the popover offers Reopen.");
+        "Resolve was clicked: the thread block of the document says resolved and the popover offers Reopen.");
+      await document.save();
+      assert.equal(fs.readFileSync(document.uri.fsPath, "utf8"), bufferText(document), "the save writes the thread");
     });
   } finally {
     await settings.update("authorName", originalAuthor, vscode.ConfigurationTarget.Global);

@@ -1,12 +1,13 @@
 /**
  * Requirement test of what one comment creation costs in style work (issue 547): on the generated
- * large review document (`perf547Document`), saving one comment restyles at most 100 elements. The
- * page is the real preview (render pipeline, stylesheet, page runtime) in Chromium: the words are
- * selected, the Comment button opens the box, the text is typed, and the test plays the host's part
- * after Save (the result, then the threads with the new one). A Chromium trace counts the elements
- * of every style pass from the click on Save until the new highlight is drawn. Skipped, with a
- * message, when no Chromium can start here, unless STUDIO_REQUIRE_CHROMIUM=1 (the `visual` CI job
- * runs it with it, see `just ci-visual 1`).
+ * large review document (`perf547Document`), saving one comment with edit mode off restyles at most
+ * 100 elements. The page is the real preview (render pipeline, stylesheet, page runtime) in
+ * Chromium: the words are selected, the Comment button opens the box, the text is typed, and the
+ * test plays the host's part after Save with the host's own planners: the thread is written into the
+ * Markdown text, the result is sent, then the content patch of the written text, then the threads.
+ * A Chromium trace counts the elements of every style pass from the click on Save until the new
+ * highlight is drawn. Skipped, with a message, when no Chromium can start here, unless
+ * STUDIO_REQUIRE_CHROMIUM=1 (the `visual` CI job runs it with it, see `just ci-visual 1`).
  */
 import * as assert from "node:assert/strict";
 import * as fs from "node:fs";
@@ -19,8 +20,13 @@ import { chromium, type Browser, type Page } from "playwright-core";
 
 import { reanchorThreads } from "../../src/core/comments/anchoring";
 import type { CommentThread } from "../../src/core/comments/commentModel";
+import type { CommentSelection } from "../../src/core/comments/inFileFormat";
+import { planNewThread } from "../../src/core/comments/inFilePlacement";
+import { applyTextEdits } from "../../src/core/edits/textEdit";
+import { planContentPatch } from "../../src/core/preview/contentPatch";
 import { renderPreviewDocument } from "../../src/core/render/renderPipeline";
 import { createNodeFileSystem } from "../../src/node-services/nodeFileSystem";
+import { postedDocumentThreads } from "../../src/session/features/documentComments";
 import { buildPreviewWebviewHtml } from "../../src/session/webview";
 import { PERF547_FILE, PERF547_SHAPE, perf547Document } from "../probe/perf547Document";
 import { fakeAssetResolver } from "../shared/fakeAssets";
@@ -39,9 +45,14 @@ let launchError: unknown;
 interface HostPage {
   readonly browser: Browser;
   readonly page: Page;
-  readonly threads: CommentThread[];
-  /** Posts a message of the host to the page, with the identity of the shown render. */
-  send(message: Record<string, unknown>): Promise<void>;
+  readonly markdown: string;
+  readonly html: string;
+  /** The threads of the comments file as the host places them in a text of the document. */
+  threads(text: string): Array<CommentThread & { orphaned: boolean }>;
+  /** The built page of another text of the same document. */
+  build(text: string, revision: number): Promise<string>;
+  /** Posts a message of the host to the page, with the identity of the given render. */
+  send(message: Record<string, unknown>, render?: number): Promise<void>;
 }
 
 const roots: string[] = [];
@@ -62,28 +73,33 @@ async function openPage(): Promise<HostPage | undefined> {
   const markdown = files[PERF547_FILE]!;
   fs.mkdirSync(path.join(root, "out", "bundle"), { recursive: true });
   fs.writeFileSync(path.join(root, "out", "bundle", "preview.js"), pageRuntimeScript());
-  const rendered = await renderPreviewDocument({
-    files: createNodeFileSystem(),
-    document: { uri: { scheme: "file", fsPath: documentPath }, languageId: "markdown", version: 1, getText: () => markdown },
-    workspaceRoot: workspace,
-    requestId: 1,
-    isWorkspaceTrusted: () => true,
-    plantUmlEngine: "builtin",
-  });
   const assets = fakeAssetResolver({ cspSource: "file:", url: (filePath) => pathToFileURL(filePath).href, extensionRoot: root });
   const bundle = { ...assets, bundleUri: (...segments: string[]) => (segments[0] === "preview.js" ? assets.bundleUri(...segments) : undefined) };
   const identity = { documentId: pathToFileURL(documentPath).toString(), revision: 1, requestId: 1 };
-  const built = await buildPreviewWebviewHtml(createNodeFileSystem(), rendered.html, workspace, bundle, {
-    activeSourceFile: documentPath,
-    ...identity,
-    previewThemeMode: "current" as const,
-    commentsEnabled: true,
-    initialViewPreferences: { zoom: 100, widthMode: "auto" as const, toc: false, incomingChanges: true, comments: true, toolbarCollapsed: true },
-  }, workspace, undefined, VIEWPORT.width, true, [], "builtin");
+  const build = async (text: string, revision: number): Promise<string> => {
+    const rendered = await renderPreviewDocument({
+      files: createNodeFileSystem(),
+      document: { uri: { scheme: "file", fsPath: documentPath }, languageId: "markdown", version: revision, getText: () => text },
+      workspaceRoot: workspace,
+      requestId: revision,
+      isWorkspaceTrusted: () => true,
+      plantUmlEngine: "builtin",
+    });
+    return (await buildPreviewWebviewHtml(createNodeFileSystem(), rendered.html, workspace, bundle, {
+      activeSourceFile: documentPath,
+      documentId: identity.documentId,
+      revision,
+      requestId: revision,
+      previewThemeMode: "current" as const,
+      commentsEnabled: true,
+      initialViewPreferences: { zoom: 100, widthMode: "auto" as const, toc: false, incomingChanges: true, comments: true, toolbarCollapsed: true },
+    }, workspace, undefined, VIEWPORT.width, true, [], "builtin")).html;
+  };
+  const html = await build(markdown, 1);
   const pagePath = path.join(root, "page.html");
-  fs.writeFileSync(pagePath, built.html);
+  fs.writeFileSync(pagePath, html);
   const sidecar = JSON.parse(files[PERF547_FILE.replace(/\.md$/u, ".comments.json")]!) as { threads: CommentThread[] };
-  const threads = reanchorThreads(markdown, sidecar.threads).threads;
+  const threads = (text: string) => reanchorThreads(text, sidecar.threads).threads.map((thread) => ({ ...thread, orphaned: false }));
 
   let browser: Browser;
   try {
@@ -110,9 +126,12 @@ async function openPage(): Promise<HostPage | undefined> {
     return {
       browser,
       page,
+      markdown,
+      html,
       threads,
-      send: (message) => page.evaluate((data) => { window.dispatchEvent(new MessageEvent("message", { data })); },
-        { ...identity, ...message }),
+      build,
+      send: (message, render = 1) => page.evaluate((data) => { window.dispatchEvent(new MessageEvent("message", { data })); },
+        { ...identity, revision: render, requestId: render, ...message }),
     };
   } catch (error) {
     await browser.close().catch(() => undefined);
@@ -163,7 +182,7 @@ function restyledBetween(buffer: Buffer, startMark: string, endMark: string): nu
 }
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-223#S1
-test("saving one comment on a large document restyles at most 100 elements", { timeout: 180_000 }, async (t) => {
+test("saving one comment on a large document restyles at most 100 elements with edit mode off", { timeout: 180_000 }, async (t) => {
   const opened = await openPage();
   if (!opened) {
     if (process.env.STUDIO_REQUIRE_CHROMIUM === "1") {
@@ -173,10 +192,10 @@ test("saving one comment on a large document restyles at most 100 elements", { t
     t.skip("no Chromium can start here (run `just dev` to install it)");
     return;
   }
-  const { browser, page, threads, send } = opened;
+  const { browser, page, markdown, html, threads, build, send } = opened;
   try {
     const highlights = (): Promise<number> => page.evaluate(() => document.querySelectorAll("mark[data-okf-comment-thread]").length);
-    await send({ type: "previewComments", threads: threads.map((thread) => ({ ...thread, orphaned: false })) });
+    await send({ type: "previewComments", threads: threads(markdown) });
     await page.waitForFunction((wanted) => document.querySelectorAll("mark[data-okf-comment-thread]").length >= wanted,
       PERF547_SHAPE.threads, { timeout: TIMEOUT_MS });
     await atRest(page);
@@ -208,16 +227,27 @@ test("saving one comment on a large document restyles at most 100 elements", { t
       await page.click("[data-okf-comment-compose-save]");
       const posted = await page.waitForFunction(() => (window as unknown as { __posted: Array<{ type: string }> }).__posted
         .find((message) => message.type === "previewCommentCreate"), undefined, { timeout: TIMEOUT_MS });
-      const created = await posted.jsonValue() as unknown as { anchor: CommentThread["anchor"]; body: string };
+      const created = await posted.jsonValue() as unknown as { selection: CommentSelection; body: string };
+      assert.equal(created.selection.kind, "range", "the words are selected in one paragraph");
+      // What the host does with the message: the thread written into the text, rendered again.
       const createdAt = "2026-11-26T10:00:00.000Z";
+      const planned = await planNewThread(markdown, created.selection, {
+        id: NEW_THREAD, resolved: false, comments: [{ id: "c_0000000f", author: "Ada", createdAt, body: created.body }],
+      });
+      assert.ok("edits" in planned, "the comment is placed in the text");
+      const written = applyTextEdits(markdown, planned.edits);
+      const patch = planContentPatch(html, await build(written, 2));
+      assert.ok(patch, "the written text renders as a content patch");
       await send({ type: "previewCommentResult", ok: true, kind: "create", threadId: NEW_THREAD });
       await send({
-        type: "previewComments",
-        threads: [...threads, {
-          id: NEW_THREAD, anchor: created.anchor, resolved: false, createdAt,
-          comments: [{ id: "c_0000000f", author: "Ada", createdAt, body: created.body }],
-        }].map((thread) => ({ ...thread, orphaned: false })),
+        type: "previewContentPatch", next: { revision: 2, requestId: 2 }, contentHtml: patch.contentHtml,
+        status: "success", label: "Up to date", diagnostics: [],
       });
+      await atRest(page);
+      await send({
+        type: "previewComments",
+        threads: [...await postedDocumentThreads(written), ...threads(written)],
+      }, 2);
       await page.waitForFunction((id) => document.querySelector(`mark[data-okf-comment-thread="${id}"]`) !== null
         && document.querySelector("[data-okf-comment-compose]") === null, NEW_THREAD, { timeout: TIMEOUT_MS });
       await atRest(page);

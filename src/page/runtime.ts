@@ -65,6 +65,7 @@ import { createEditActions } from "./modules/editActions";
 import { createCodeBlockTools } from "./modules/codeBlockDirective";
 import { createFigureTools } from "./modules/figureDirective";
 import { installFigureEditButton } from "./modules/figurePanel";
+import { installFirstBlockMark } from "./modules/firstBlockMark";
 import { installFirstClearance } from "./modules/firstClearance";
 import { installHistoryControls } from "./modules/historyControls";
 import { installHostRequests, type HostResult } from "./modules/hostRequests";
@@ -109,7 +110,8 @@ export function startPreviewRuntime(context: PreviewRuntimeContext, transport: H
   const tableTools = createMarkdownTableTools();
   const textEditing = createTextEditingTools();
   const blockSelection = createBlockSelection();
-  const editActions = createEditActions(HIGHLIGHT_LANGUAGES, tableTools, isSafeOkfColor, context.threadAuthor);
+  const editActions = createEditActions(HIGHLIGHT_LANGUAGES, tableTools, isSafeOkfColor, context.threadAuthor,
+    () => document.documentElement.getAttribute("data-okf-show-comments") === "false");
   const figureTools = createFigureTools();
   const codeBlockTools = createCodeBlockTools();
   const anchorPolicy = createAnchorPolicy();
@@ -203,6 +205,7 @@ export function startPreviewRuntime(context: PreviewRuntimeContext, transport: H
   // editor is open or blocks are selected; it never changes the selection.
   const commentCompose = commentsEnabled ? installCommentCompose(document, window, {
     post: postCommentMessage,
+    revision: () => context.revision,
     busy: () => Boolean(editInFlight(state) || state.activeFrontmatterEdit || blockSelection.isActive()),
     beforeOpen: () => commentThreads.close(),
   }) : undefined;
@@ -214,6 +217,7 @@ export function startPreviewRuntime(context: PreviewRuntimeContext, transport: H
   pageDiagnostics.expose(firstClearance);
   // The first or the last aligned float of the content moves the toolbar's float with it.
   installAlignedFloat(document, () => firstClearance.update());
+  installFirstBlockMark(document);
   // The button follows the host's answer (`hostRequests` is created below, before any click).
   const codeCopy = installCodeCopy(document, window, (text, done, userGesture) =>
     hostRequests.ask("previewCopyText", { text, userGesture }, {}, done));

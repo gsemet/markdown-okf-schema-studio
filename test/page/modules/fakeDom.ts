@@ -18,6 +18,8 @@ export class FakeNode {
 
 export class FakeText extends FakeNode {
   constructor(public nodeValue: string) { super(); }
+  get data(): string { return this.nodeValue; }
+  get childNodes(): FakeNode[] { return []; }
   get textContent(): string { return this.nodeValue; }
 }
 
@@ -31,6 +33,8 @@ export class FakeElement extends FakeNode {
     for (const [key, value] of Object.entries(attrs)) this.attrs.set(key, value);
   }
   get firstChild(): FakeNode | null { return this.childNodes[0] ?? null; }
+  get classList() { return { contains: (name: string) => this.matchesToken(`.${name}`) }; }
+  getAttributeNames(): string[] { return [...this.attrs.keys()]; }
   get style() { return { setProperty: (name: string, value: string) => this.styles.set(name, value) }; }
   get textContent(): string { return this.childNodes.map((child) => (child as any).textContent).join(""); }
   set textContent(value: string) {

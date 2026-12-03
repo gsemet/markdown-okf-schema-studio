@@ -1,0 +1,114 @@
+---
+type: SwRS
+id: SwRS-MDOKFSTUDIO-REVIEW-228
+uuid: cf1ccad1-b9f0-40eb-acf0-ada6b83f43b5
+title: A comment action edits the open document as one undo step and writes no
+  file
+description: When the host handles a create, reply, resolve, reopen or delete
+  for a thread of the document, the extension SHALL apply only the ranges of
+  that action to the open document as one undo step, leave the document unsaved
+  and write no file, and refuse with its reason an action it cannot apply,
+  changing nothing.
+project: markdown-okf-schema-studio
+scope: review-annotations
+req_lifecycle: proposed
+status: stable
+origin: native
+tier: SwRS
+derives_from:
+- StRS-MDOKFSTUDIO-REVIEW-003
+scenarios:
+- id: S1
+  title: A create leaves the document unsaved and creates no file
+- id: S2
+  title: Reply, resolve and reopen change only their ranges
+- id: S3
+  title: Delete removes the thread block and its markers
+- id: S4
+  title: Actions on an orphaned thread
+- id: S5
+  title: Refused actions
+annotation_exemption: false
+exemption_reason:
+derived_by: []
+implemented_in_files:
+- src/core/comments/inFileThreads.ts
+- src/session/features/documentComments.ts
+tested_in_files:
+- test/core/comments/inFileThreads.test.ts
+- test/integration/commentWrite.test.ts
+- test/integration/reviewComments.test.ts
+- test/session/documentComments.requirements.test.ts
+default_owner_email: gaetan@xeberon.net
+---
+
+## A comment action edits the open document as one undo step and writes no file
+
+### Normative behavior
+
+When the host handles a create, reply, resolve, reopen or delete for a thread of the document, the extension SHALL apply only the ranges of that action to the open document as one undo step, leave the document unsaved and write no file, and refuse with its reason an action it cannot apply, changing nothing.
+
+### Scenario S1 (nominal): A create leaves the document unsaved and creates no file
+
+- GIVEN a saved document with no user setting, and a create message for a passage of it
+- WHEN the host handles it
+- THEN the open document gains the two markers and the thread block in one undo step
+- AND the document is unsaved, the file on disk is unchanged until a save, and no comments file is created
+- AND one undo removes the whole comment
+
+### Scenario S2 (nominal): Reply, resolve and reopen change only their ranges
+
+| Action | Change of the document |
+| --- | --- |
+| Reply | One comment element before the closing `-->` of the thread block |
+| Resolve | The header line of the thread block gains `resolved` |
+| Reopen | The header line loses `resolved` |
+
+Every other byte of the document stays as it was, and each action is one undo step.
+
+### Scenario S3 (nominal): Delete removes the thread block and its markers
+
+- GIVEN a thread of the document with block or inline markers
+- WHEN the host handles a delete for it
+- THEN the thread block and every marker of its ID are removed, a marker alone on its line with its line
+- AND no other text changes
+
+### Scenario S4 (boundary): Actions on an orphaned thread
+
+| Orphan reason | Reply, resolve, reopen and delete |
+| --- | --- |
+| Markers missing, duplicated or out of order | Run on the reader's act; delete also removes every marker of the ID |
+| "another thread block uses this ID" or "the thread block is not valid" | Refused with "Fix the thread block in the Markdown source first." and nothing changes |
+
+### Scenario S5 (refusal): Refused actions
+
+Each refusal answers the page ok false with the reason, shows the warning "The comment was not saved: {reason}", changes nothing and writes nothing.
+
+| Condition | Reason |
+| --- | --- |
+| An untitled document | "save the document first." |
+| A Markdown edit is open in the preview | "Save or cancel the open Markdown edit before changing a thread." |
+| The document changed between the plan and the apply, or a create of an older render whose exact text is not found at its lines, or is also somewhere else | "The document changed meanwhile. Try again." |
+| A file VS Code holds read-only | "This file is read-only in VS Code." |
+| A reply to a thread of 200 comments | "A thread holds at most 200 comments." |
+| The thread no longer exists | "the thread no longer exists." |
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-REVIEW-044: the comment box that keeps the typed text until the answer.
+- SwRS-MDOKFSTUDIO-REVIEW-054: the create message and the limits of a new thread.
+- SwRS-MDOKFSTUDIO-REVIEW-229: the same actions on a thread of a comments file.
+
+### Verification notes
+
+- Method: test/session/documentComments.requirements.test.ts, test/core/comments/inFileThreads.test.ts and test/integration/commentWrite.test.ts.
+- Criteria: The buffer differs from the text before only in the ranges of the action, the file on disk is unchanged, and a refused action leaves both as they were.
+
+<!-- okf:links:start -->
+### Links
+
+<!-- Generated from the frontmatter relations; edit them instead. -->
+
+- Derives from:
+  - [StRS-MDOKFSTUDIO-REVIEW-003](../../strs/review-annotations/StRS-MDOKFSTUDIO-REVIEW-003.md): A reviewer comments, replies, resolves and deletes, and no comment is lost
+<!-- okf:links:end -->

@@ -3,20 +3,21 @@ type: StRS
 id: StRS-MDOKFSTUDIO-REVIEW-012
 uuid: 90da3c53-c05a-4dff-a0d9-c77720c20296
 title: A writer sees HTML comments and TODO notes as chips and toggles them
-description: When a document holds an HTML comment or the word TODO, the Studio
-  SHALL show it as a small chip that opens into a box with the comment text, let
-  the writer hide the gray comment chips while the TODO chips stay, and toggle a
-  TODO comment around the current or selected lines from the edition palette or
-  the slash menu in a block editor.
+description: "When a document holds an HTML comment or the word TODO, the Studio SHALL
+  show it as a small chip that opens into a box with the comment text, let the writer
+  hide the gray comment chips while the TODO chips stay, turn review threads off entirely
+  with the preview.showComments setting (nothing shown, nothing created, the document
+  and the comments file untouched), and toggle a TODO comment around the current or
+  selected lines from the edition palette or the slash menu in a block editor."
 project: markdown-okf-schema-studio
 scope: review-annotations
 req_lifecycle: approved
 status: stable
 approved_by: gaetan@xeberon.net
-approved_at: '2026-11-25T15:37:43+01:00'
+approved_at: '2026-12-03T18:35:16+01:00'
 verified:
   by: human:gaetan@xeberon.net
-  at: '2026-11-25T15:37:43+01:00'
+  at: '2026-12-03T18:35:16+01:00'
 origin: native
 tier: StRS
 derives_from: []
@@ -36,6 +37,7 @@ derived_by:
 - SwRS-MDOKFSTUDIO-REVIEW-152
 - SwRS-MDOKFSTUDIO-REVIEW-156
 - SwRS-MDOKFSTUDIO-REVIEW-160
+- SwRS-MDOKFSTUDIO-REVIEW-230
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -43,7 +45,7 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When a document holds an HTML comment or the word TODO, the Studio SHALL show it as a small chip that opens into a box with the comment text, let the writer hide the gray comment chips while the TODO chips stay, and toggle a TODO comment around the current or selected lines from the edition palette or the slash menu in a block editor.
+When a document holds an HTML comment or the word TODO, the Studio SHALL show it as a small chip that opens into a box with the comment text, let the writer hide the gray comment chips while the TODO chips stay, turn review threads off entirely with the preview.showComments setting (nothing shown, nothing created, the document and the comments file untouched), and toggle a TODO comment around the current or selected lines from the edition palette or the slash menu in a block editor.
 
 ### Preserved stakeholder intent
 
@@ -54,6 +56,7 @@ As a writer, I see the notes left in the source without opening the source, I re
 - Comments used by tools such as linters stay hidden.
 - What is open stays open while the writer types.
 - Hiding the comments is done with the toolbar button or the setting; the setting is the master switch and removes the toolbar button, and the button choice is kept per workspace.
+- With the setting off there is also no review thread highlight, popover, Orphaned comments box, Comment button or Thread action, and every comment action is refused; the toolbar button does not do that.
 - The TODO action has no shortcut; Ctrl+/ toggles a plain comment.
 - Each TODO toggle is one undo step.
 
@@ -69,6 +72,7 @@ sequenceDiagram
     Page-->>Writer: the comment box opens
     Writer->>Page: press the Comments button
     Page-->>Writer: gray and thread chips are hidden
+    Writer->>Page: the setting turned off also turns review threads off
     Writer->>Editor: the TODO action from the palette or slash menu
     Editor-->>Writer: the line is wrapped, or unwrapped when it already is
 ```
@@ -108,4 +112,5 @@ sequenceDiagram
   - [SwRS-MDOKFSTUDIO-REVIEW-152](../../swrs/review-annotations/SwRS-MDOKFSTUDIO-REVIEW-152.md): The showComments setting and the Comments button hide and show every review mark, and a message of another render changes nothing
   - [SwRS-MDOKFSTUDIO-REVIEW-156](../../swrs/review-annotations/SwRS-MDOKFSTUDIO-REVIEW-156.md): A show-comments message of another render is ignored
   - [SwRS-MDOKFSTUDIO-REVIEW-160](../../swrs/review-annotations/SwRS-MDOKFSTUDIO-REVIEW-160.md): The TODO action wraps or unwraps the touched lines in TODO comments
+  - [SwRS-MDOKFSTUDIO-REVIEW-230](../../swrs/review-annotations/SwRS-MDOKFSTUDIO-REVIEW-230.md): With review comments turned off no review comment is created or changed
 <!-- okf:links:end -->

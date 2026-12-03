@@ -7,3 +7,42 @@ The cache is warmed at start-up so the first request never waits for a cold read
 The third paragraph had a review comment that the author already resolved, and the thread is kept for the record.
 
 The fourth paragraph has no review comment at all, so its text must stay plain and easy to read.
+
+## Written in the document
+
+The release note <!-- COMMENT:t_visual01:start -->lists every breaking change<!-- COMMENT:t_visual01:end --> since the last version.
+
+<!-- COMMENT:t_visual01:thread
+<comment id="c_visual01" name="Marie Dubois" date="2026-10-20T09:00:00.000Z">
+Add the migration step for the settings file.
+</comment>
+-->
+
+The rollback was <!-- COMMENT:t_visual02:start -->tested on one region only<!-- COMMENT:t_visual02:end -->, which the author has since fixed.
+
+<!-- COMMENT:t_visual02:thread resolved
+<comment id="c_visual02" name="Tom Becker" date="2026-10-20T10:00:00.000Z">
+Test a second region before the release.
+</comment>
+-->
+
+<!-- COMMENT:t_visual03:start -->
+
+| Step | Owner |
+| --- | --- |
+| Drain | on-call |
+| Restart | on-call |
+
+<!-- COMMENT:t_visual03:end -->
+
+<!-- COMMENT:t_visual03:thread
+<comment id="c_visual03" name="Marie Dubois" date="2026-10-20T11:00:00.000Z">
+Name the person, not only the role.
+</comment>
+-->
+
+<!-- COMMENT:t_visual04:thread
+<comment id="c_visual04" name="Tom Becker" date="2026-10-20T12:00:00.000Z">
+The sentence this was about is gone.
+</comment>
+-->

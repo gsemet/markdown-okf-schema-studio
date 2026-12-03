@@ -7,6 +7,9 @@
  * across its table cells with the real mouse, and creates comments from the Comment button. What is
  * measured, and how, is in test/probe/perf547Measure.ts.
  *
+ * Every new comment is a thread block of the document, which stays unsaved; the generated threads
+ * are those of the comments file, which stays as it was.
+ *
  * The comment author setting stays empty, so `commentCreate` includes the author lookup a user
  * gets. The fixture folder is its own Git repository, with an invented local `user.name` and no
  * commit (no HEAD, so the preview marks no incoming change): the comments carry that name, and
@@ -73,9 +76,10 @@ async function openFixtureRepository(directory: string, uri: vscode.Uri): Promis
   }, 30_000);
 }
 
-/** The threads of the comments file, each with its comments. */
-function storedThreads(file: string): { id: string; comments: { author: string }[] }[] {
-  return (JSON.parse(fs.readFileSync(file, "utf8")) as { threads: ReturnType<typeof storedThreads> }).threads;
+/** The author of the first message of each thread block of the document, in order. */
+function documentThreadAuthors(text: string): string[] {
+  const block = /<!-- COMMENT:[^\s:]+:thread[^\n]*\n<comment [^>]*\bname="([^"]*)"/gu;
+  return [...text.matchAll(block)].map((match) => match[1]!);
 }
 
 export async function scenarioPerf547(browser: Browser, page: Page): Promise<void> {
@@ -88,7 +92,7 @@ export async function scenarioPerf547(browser: Browser, page: Page): Promise<voi
     await openFixtureRepository(fixture.directory, uri);
     assert.equal(vscode.workspace.getConfiguration("markdownOkfSchemaStudio.comments", uri).get("authorName"), "",
       "the comment author setting is empty, so a comment write asks Git for the name");
-    const generated = new Set(storedThreads(fixture.path(COMMENTS_FILE)).map((thread) => thread.id));
+    const commentsFile = fs.readFileSync(fixture.path(COMMENTS_FILE), "utf8");
     const source = await vscode.workspace.openTextDocument(uri);
     await openSidePreview(source);
     await waitForRender(source);
@@ -113,9 +117,10 @@ export async function scenarioPerf547(browser: Browser, page: Page): Promise<voi
       "the preview shows the whole document and anchors its threads");
 
     const measures = await measurePerf547(browser, page, frame, (line) => console.log(line));
-    const created = storedThreads(fixture.path(COMMENTS_FILE)).filter((thread) => !generated.has(thread.id));
+    const created = documentThreadAuthors(source.getText());
     assert.equal(created.length, measures.threads.after - measures.threads.before, "every new comment is stored");
-    assert.deepEqual([...new Set(created.map((thread) => thread.comments[0]!.author))], [GIT_AUTHOR],
+    assert.equal(fs.readFileSync(fixture.path(COMMENTS_FILE), "utf8"), commentsFile, "the comments file is unchanged");
+    assert.deepEqual([...new Set(created)], [GIT_AUTHOR],
       "the stored author is the Git user name of the fixture folder");
     const waits = getActivePreviewForTests()?.comments.authorWaitsMs ?? [];
     assert.equal(waits.length, created.length, "one wait for the Git user name per comment write");

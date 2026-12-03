@@ -45,6 +45,7 @@ derived_by: []
 implemented_in_files:
 - src/page/features/scrollCore.ts
 - src/page/modules/widthMode.ts
+- src/page/modules/widthVerdicts.ts
 tested_in_files:
 - test/core/preview/previewStylesGutter.test.ts
 - test/page/codeBlockBreakout.test.ts
@@ -53,6 +54,7 @@ tested_in_files:
 - test/page/runtimeScroll.test.ts
 - test/page/tableBreakout.test.ts
 - test/page/widthModeScenarios.test.ts
+- test/page/widthVerdictsInChromium.test.ts
 - test/visual/capture_layout_checks.py
 - test/visual/capture_width_scroll.py
 - test/visual/widthScrollScenarios.ts
@@ -107,7 +109,10 @@ When the width mode is Auto, the extension SHALL widen a top-level table, figure
 | Input | Outcome |
 | --- | --- |
 | Auto mode with a wide table and the window is resized | The table is measured again and is marked wide with its breakout |
-| A content patch, an image load, a toolbar collapse, a table-of-contents toggle or a change of the edited element | The wide elements are measured again |
+| A toolbar collapse or a table-of-contents toggle | Every wide element is measured again |
+| An image that finished loading, or a change of the edited element | The wide element that holds it, and any whose boxes changed, is measured again |
+| A content patch that changes one of several wide elements | That element is measured again; the others, unchanged in content and size, keep their width, which is the one a load of the new page gives |
+| A content patch or a layout pass after a style sheet, a font, an attribute of the page or of the content (theme, view mode, zoom) or the size of the pane changed | Every wide element is measured again |
 | An editor opens or closes on a top-level block that cannot break out (a paragraph, a heading, a list) | Nothing is measured again: no verdict can change |
 
 ### Scenario S7 (nominal): Re-measure keeps the sideways scroll
@@ -142,7 +147,8 @@ Five resizes, image loads or content-size changes before the next animation fram
 ### Known issues
 - Known issue: A linked image alone in a top-level paragraph is not widened. A top-level paragraph holding no text and several images, at least one of them not wrapped in a link or another element, is measured and marked as a whole, once, from its first image's sizes, so a wide image after a narrow first one does not widen it.
 - Known issue: No visual scenario combines the open table-of-contents column with Auto; the TOC case is a unit test only, and the TOC column itself belongs to the toolbar requirements.
-- Known issue: The re-measure after a content patch, an image load and a table-of-contents toggle has no unit test (the content patch test builds the runtime but asserts nothing about width).
+- Known issue: The re-measure after an image load and a table-of-contents toggle has no unit test.
+- Known issue: A wide element keeps its width as long as its content, its boxes, the attributes of the elements around the content, the style sheets and the fonts are the same. A change that shows in none of them, such as a pointer state that would change its natural width, is not measured until another change.
 
 ### Verification notes
 - Method: test/page/runtimePageControls.test.ts (wide table and oversized block, column off the centre, table-of-contents column, elements kept in the column, resize): unit tests T10 only elements wider than the column are flagged; T10b a wide element is centred on the available area; T10b a narrow element is not flagged; T10b with the TOC open the available area, its centre and the cap exclude the TOC column (the reserve is published by the CSS for panes of 760 px and more); T10b a wide table gets its fractional max-content width rounded up, so no cell wraps; T10b a table with row handles keeps their room left of it when it breaks out; T10b a layout pass in Auto keeps the sideways scroll of a wide table (re-measure keeps the sideways scroll); T10 the saved width mode applies at startup and an edited element keeps the column. The relative-size path is verified by inspection of widthMode.ts; the stabilizeLayout, content patch and toolbar callbacks are verified by inspection.
@@ -155,6 +161,7 @@ Five resizes, image loads or content-size changes before the next animation fram
 - Method: test/visual/capture_layout_checks.py (wide table and oversized block): visual checks with a minimum margin of 15 px from the pane edge, and visual scenario v84 (table uncapped and rounded up).
 - Method: test/visual/capture_width_scroll.py (re-measure keeps the sideways scroll): visual scenario v91 (Auto, edit mode, 656 px: the wide table scrolled to its end keeps its scrollLeft after a cell editor closes and after a 3 px pane resize).
 - Method: test/page/widthModeScenarios.test.ts (relative sizes, Mermaid wrapper, layout triggers): images sized 50%, 20em and 3rem are not marked wide; a Mermaid diagram wrapper wider than the column breaks out; a pane resize and the toolbar collapse measure again. The content patch, the image load and the table-of-contents toggle reach the same measure by call (contentPatch.ts, scrollCore.ts, runtime.ts) and are checked by inspection. The declared pixel width and the 1 px tolerance are tested in test/page/diagReq.layout.requirements.test.ts.
+- Method: test/page/widthVerdictsInChromium.test.ts (measured again when the layout changes, content patch rows, in a real browser): `Auto measures again only what a content update changed, and everything when its surroundings change`.
 - Criteria: The table cases (uncapped and rounded up, row handles, cell editor) are specified in SwRS-MDOKFSTUDIO-LAYOUT-044. Breakout equals the needed width minus the column, capped at the pane minus the TOC reserve minus 32 px (312 px and shift 72 px in the tested TOC layout); the breakout is the ceiling of the largest of scroll width, declared width, intrinsic width and box width, minus the column; for a code block (a top-level `pre`, or a `figure` whose direct child is a `pre`) the largest also includes the wrapper's box width minus the code box's client width plus its scroll width; only a direct child of the content is ever measured, a paragraph only when it holds no text and an image is its direct child (once, with the declared, intrinsic and relative sizes of its first image, linked or not; see Known issues); a nested element is never marked, and no other nested element gets a container measured; marked elements never include an element whose source editor is open or a relative-sized figure, but do include a table whose cell editor is open, at the width it had before the editor opened (the same in every cell the editor moves to, and not marked when it fitted the column); no mark for a gain of 1 px or less (breakout 100 px for the declared case), except a code block whose code overflows, marked from a gain of 1 px; after the pass a code block that fits the available area has `scrollWidth <= clientWidth`; every listed event calls the width update; a re-measure leaves a sideways scroll at the same pixel offset, clamped to the new maximum.
 
 <!-- okf:links:start -->

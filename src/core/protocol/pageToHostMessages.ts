@@ -5,7 +5,7 @@
  */
 
 import type { ExportSnapshot } from "../export/exportSnapshot";
-import type { CommentAnchor } from "../comments/commentModel";
+import type { CommentSelection } from "../comments/inFileFormat";
 import type { PreviewThemeMode } from "../state/previewTheme";
 import type { ViewPreferenceKey } from "../state/previewViewPreferences";
 import type { PageIdentity } from "./envelope";
@@ -387,9 +387,9 @@ export interface PreviewDropFilesMessage extends PageMessageBase<"previewDropFil
   pinViewportTop?: number;
 }
 
-/** A new review comment thread on a selection. */
+/** A new review comment thread on a selection or on whole blocks. */
 export interface PreviewCommentCreateMessage extends PageMessageBase<"previewCommentCreate"> {
-  anchor: CommentAnchor;
+  selection: CommentSelection;
   body: string;
 }
 

@@ -121,3 +121,15 @@ test("blankRunAround gives the maximal run that holds a line, plain or quote, an
   assert.equal(blankRunAround("---\ntitle: x\n---\n\n", 2), undefined, "a line of the frontmatter");
   assert.deepEqual(blankRunAround("a\n\n", 2), { line: 2, endLine: 2 }, "a single line at the end");
 });
+
+// @tests_req SwRS-MDOKFSTUDIO-BLOCK-266#S6
+test("blank lines inside a thread block are part of a message and offer no block", () => {
+  const thread = '<!-- COMMENT:t_1:thread\n<comment id="c_1" name="Bo" date="2026-12-01T10:00:00Z">\none\n\n\n\ntwo\n>\n>\n</comment>\n-->';
+  for (const source of [`text\n\n${thread}\n\n\nend\n`, `text\r\n\r\n${thread.replace(/\n/gu, "\r\n")}\r\n\r\n\r\nend\r\n`]) {
+    // Only the run below the block counts.
+    assert.deepEqual(shown(source), ["15-15"]);
+    assert.deepEqual(blankRuns(source), [{ line: 14, endLine: 15 }]);
+    assert.deepEqual(quoteBlankRuns(source), []);
+    assert.equal(blankRunAround(source, 6), undefined);
+  }
+});

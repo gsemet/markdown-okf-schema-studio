@@ -3,11 +3,11 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-REVIEW-107
 uuid: f453aeb4-1a69-4209-ab9a-733f248498a0
 title: A slightly changed quote is followed by a bounded fuzzy search
-description: When a review thread quote has no exact copy, the extension SHALL
-  move the thread to the one place of the document that differs from the quote
-  by at most 20 percent of its length and agrees on numbers and negation words,
-  searching only around the rarest word of the quote within a fixed cost bound,
-  and orphan the thread when there is no such place or the places are ambiguous.
+description: "When the quote of a thread of a review comments file has no exact copy,
+  the extension SHALL move the thread to the one place of the document that differs
+  from the quote by at most 20 percent of its length and agrees on numbers and negation
+  words, searching only around the rarest word of the quote within a fixed cost bound,
+  and orphan the thread when there is no such place or the places are ambiguous."
 project: markdown-okf-schema-studio
 scope: review-annotations
 req_lifecycle: proposed
@@ -49,7 +49,7 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When a review thread quote has no exact copy, the extension SHALL move the thread to the one place of the document that differs from the quote by at most 20 percent of its length and agrees on numbers and negation words, searching only around the rarest word of the quote within a fixed cost bound, and orphan the thread when there is no such place or the places are ambiguous.
+When the quote of a thread of a review comments file has no exact copy, the extension SHALL move the thread to the one place of the document that differs from the quote by at most 20 percent of its length and agrees on numbers and negation words, searching only around the rarest word of the quote within a fixed cost bound, and orphan the thread when there is no such place or the places are ambiguous.
 
 ### Scenario S1 (nominal): Small edit
 
@@ -104,6 +104,10 @@ The negation words are not, no, never, without, cannot, nor, none, ne, pas, non 
 - GIVEN a budget of 20 million edit distance cells already used up by earlier threads
 - WHEN a further thread needs a fuzzy search
 - THEN no fuzzy match is made for it, so it is orphaned unless an exact place or its resembling old lines keep it
+
+### Related requirements
+
+- Threads of the document follow their markers instead (SwRS-MDOKFSTUDIO-REVIEW-227).
 
 ### Verification notes
 

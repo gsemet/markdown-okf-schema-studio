@@ -76,6 +76,7 @@ When the host applies a delete of an inline thread, the extension SHALL remove t
 - GIVEN lines that hold ordinary text, a part of the thread, or the thread and more
 - WHEN a delete is asked
 - THEN the answer is "The thread is no longer in the source. Refresh the preview." and the document is unchanged, as for a reply (see SwRS-MDOKFSTUDIO-REVIEW-186)
+- AND with preview.showComments off every delete is answered "Review comments are turned off (preview.showComments)." and the document is unchanged (SwRS-MDOKFSTUDIO-REVIEW-230)
 
 ### Scenario S4 (nominal): Valid delete message
 

@@ -78,5 +78,5 @@ When a previewCommentCreate message reaches the host, the extension SHALL drop i
   - [SwRS-MDOKFSTUDIO-TRUST-005](../trust-security/SwRS-MDOKFSTUDIO-TRUST-005.md): The host handles the page messages of every preview, whatever the trust
   - [SwRS-MDOKFSTUDIO-TRUST-065](../trust-security/SwRS-MDOKFSTUDIO-TRUST-065.md): A page message is matched to the shown render or document by the gate of its type
 - Superseded by:
-  - [SwRS-MDOKFSTUDIO-REVIEW-054](SwRS-MDOKFSTUDIO-REVIEW-054.md): The host writes comment changes one after another within the file limits and drops a malformed create message
+  - [SwRS-MDOKFSTUDIO-REVIEW-054](SwRS-MDOKFSTUDIO-REVIEW-054.md): The host writes a new comment into the document, runs changes of the comments file one after another and drops a malformed create message
 <!-- okf:links:end -->

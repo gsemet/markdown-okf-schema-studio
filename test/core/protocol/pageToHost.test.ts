@@ -285,17 +285,28 @@ test("T1: previewPasteHtml accepts a bounded non-empty HTML string with an edit 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-054#S11
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-074#S7
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-074#S9
-test("T43: previewCommentCreate and previewCommentReply validate anchor, id and body limits", () => {
-  const anchor = { line: 2, endLine: 3, quote: "q", prefix: "p", suffix: "s" };
-  const create = { type: "previewCommentCreate", documentId: "doc", revision: 1, requestId: 1, anchor, body: "Why?" };
-  assert.equal(isRegisteredPreviewMessage(create), true);
-  assert.equal(isRegisteredPreviewMessage({ ...create, body: "x".repeat(10_000) }), true);
+test("T43: previewCommentCreate and previewCommentReply validate selection, id and body limits", () => {
+  const edge = { line: 3, endLine: 3, text: "a word here", offset: 2 };
+  const selection = { kind: "range", start: edge, end: { ...edge, offset: 6 } };
+  const block = { kind: "block", line: 3, endLine: 4 };
+  const create = { type: "previewCommentCreate", documentId: "doc", revision: 1, requestId: 1, selection, body: "Q" };
+  const long = "x".repeat(200_000);
+  for (const patch of [{}, { selection: block }, { body: "x".repeat(10_000) },
+    { selection: { ...selection, end: { ...edge, text: long, offset: 200_000 } } }]) {
+    assert.equal(isRegisteredPreviewMessage({ ...create, ...patch }), true, JSON.stringify(patch).slice(0, 60));
+  }
+  const ends = (patch: object) => [
+    { selection: { ...selection, start: { ...edge, ...patch } } },
+    { selection: { ...selection, end: { ...edge, ...patch } } },
+  ];
   for (const patch of [
     { body: "" }, { body: "x".repeat(10_001) }, { body: 5 }, { body: undefined },
-    { anchor: undefined }, { anchor: null }, { anchor: { ...anchor, line: 0 } },
-    { anchor: { ...anchor, endLine: 1 } }, { anchor: { ...anchor, quote: "q".repeat(501) } },
-    { anchor: { ...anchor, prefix: "p".repeat(33) } }, { anchor: { ...anchor, suffix: "s".repeat(33) } },
-    { anchor: { ...anchor, quote: 1 } },
+    { selection: undefined }, { selection: null }, { selection: { ...selection, kind: "other" } },
+    { selection: { kind: "range", start: edge } }, { selection: { ...block, line: 0 } },
+    { selection: { ...block, endLine: 2 } }, { selection: { ...block, endLine: "4" } },
+    ...ends({ line: 0 }), ...ends({ endLine: 2 }), ...ends({ text: 1 }), ...ends({ text: `${long}x` }),
+    ...ends({ offset: -1 }), ...ends({ offset: 12 }), ...ends({ offset: 1.5 }),
+    { selection: { ...selection, end: { ...edge, line: 1, endLine: 2 } } },
   ]) {
     assert.equal(isRegisteredPreviewMessage({ ...create, ...patch }), false, JSON.stringify(patch).slice(0, 60));
   }

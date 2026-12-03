@@ -2,15 +2,16 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-REVIEW-074
 uuid: 495194d0-2127-40ff-a77a-99f239aa50cd
-title: "Reply, resolve, reopen and delete change the named thread only, and a malformed
-  message changes nothing"
+title: "Reply, resolve, reopen and delete of a comments-file thread change that thread
+  only, and a malformed message changes nothing"
 description: "When the host handles a reply, resolve or delete message for a thread
-  of the review comments file, the extension SHALL append the comment, set the resolved
-  flag or remove the thread of that name only and change no other thread, and refuse
-  with a reason and write nothing when that thread does not exist or already holds
-  200 comments; a reply, resolve or delete message is dropped without an answer unless
-  it has a non-empty thread id, a reply has a body of 1 to 10 000 characters and a
-  resolve has a boolean resolved flag."
+  that the review comments file holds and the document does not, the extension SHALL
+  move that thread into the document with the reply or the new resolved flag, or remove
+  it from the file for a delete, change no other thread, and refuse with a reason
+  and change nothing when that thread does not exist or already holds 200 comments;
+  a reply, resolve or delete message is dropped without an answer unless it has a
+  non-empty thread id, a reply has a body of 1 to 10 000 characters and a resolve
+  has a boolean resolved flag."
 project: markdown-okf-schema-studio
 scope: review-annotations
 req_lifecycle: proposed
@@ -58,49 +59,51 @@ tested_in_files:
 - test/core/comments/commentEditing.test.ts
 - test/core/protocol/pageToHost.test.ts
 - test/integration/commentWrite.test.ts
+- test/session/documentComments.requirements.test.ts
 default_owner_email: gaetan@xeberon.net
 supersedes:
 - SwRS-MDOKFSTUDIO-REVIEW-070
 - SwRS-MDOKFSTUDIO-REVIEW-071
 ---
 
-## Reply, resolve, reopen and delete change the named thread only, and a malformed message changes nothing
+## Reply, resolve, reopen and delete of a comments-file thread change that thread only, and a malformed message changes nothing
 
 ### Normative behavior
 
-When the host handles a reply, resolve or delete message for a thread of the review comments file, the extension SHALL append the comment, set the resolved flag or remove the thread of that name only and change no other thread, and refuse with a reason and write nothing when that thread does not exist or already holds 200 comments; a reply, resolve or delete message is dropped without an answer unless it has a non-empty thread id, a reply has a body of 1 to 10 000 characters and a resolve has a boolean resolved flag.
+When the host handles a reply, resolve or delete message for a thread that the review comments file holds and the document does not, the extension SHALL move that thread into the document with the reply or the new resolved flag, or remove it from the file for a delete, change no other thread, and refuse with a reason and change nothing when that thread does not exist or already holds 200 comments; a reply, resolve or delete message is dropped without an answer unless it has a non-empty thread id, a reply has a body of 1 to 10 000 characters and a resolve has a boolean resolved flag.
 
 ### Scenario S1 (nominal): Reply
 
-- GIVEN two threads and a reply to the first, sent from the thread popover
+- GIVEN a comments file with two threads and a reply to the first, sent from the thread popover
 - WHEN the host handles it
-- THEN the first thread holds its comment and the reply, listed after the first comment, with author, id and time chosen by the host, and the second thread is unchanged
+- THEN the document gains the first thread with its comment and the reply, listed after the first comment, with author, id and time chosen by the host
+- AND the file keeps the second thread only, unchanged
 
 ### Scenario S2 (refusal): A reply to an unknown or full thread
 
 | Input | Outcome |
 | --- | --- |
-| A reply to the thread t_ffffffff | The page is told "the thread no longer exists or has too many comments." and the file is unchanged |
-| A reply to a thread that holds 200 comments | The change is refused with the same reason |
+| A reply to the thread t_ffffffff | The page is told "the thread no longer exists." and the document and the file are unchanged |
+| A reply to a thread that holds 200 comments | The page is told "the thread has too many comments." and nothing changes |
 
 ### Scenario S3 (nominal): Resolve and reopen
 
 | Input | Outcome |
 | --- | --- |
-| The reader resolves an open thread and then reopens it | The file shows resolved true and then false and the other threads are unchanged |
+| The reader resolves an open thread of the file and then reopens it | The thread moves into the document resolved, then is reopened there; the other threads are unchanged |
 | Three threads of which one is resolved, and another one is resolved | Only that one changes |
 
 ### Scenario S4 (nominal): Delete one of two
 
-- GIVEN two threads
+- GIVEN a comments file with two threads
 - WHEN one is deleted
-- THEN the other stays in the file
+- THEN the other stays in the file and the document is unchanged
 
 ### Scenario S5 (boundary): Delete the last thread
 
-- GIVEN a file with one thread
+- GIVEN a comments file with one thread
 - WHEN it is deleted
-- THEN the file stays with an empty threads list (threads []) and the page is told the list is empty
+- THEN the file stays with an empty threads list (threads []), the page is told the list is empty and the document is unchanged
 
 ### Scenario S6 (refusal): A resolve or a delete of an unknown thread
 
@@ -109,7 +112,7 @@ When the host handles a reply, resolve or delete message for a thread of the rev
 | A delete for the thread t_ffffffff | The page is told ok false with kind delete and "the thread no longer exists.", and the file is unchanged |
 | A resolve for an unknown thread | The same refusal is answered with kind resolve |
 
-The refusals of the host that apply to every comment change (a document that is not a saved file, a comments file with unsaved changes in an editor, the size and thread limits of the file) and the warning shown with them are in SwRS-MDOKFSTUDIO-REVIEW-054.
+The refusals of the host that apply to every comment change (a document that is not a saved file, a comments file with unsaved changes in an editor, a file that is not valid) and the warning shown with them are in SwRS-MDOKFSTUDIO-REVIEW-054.
 
 ### Scenario S7 (nominal): Valid reply message
 
@@ -150,14 +153,17 @@ The refusals of the host that apply to every comment change (a document that is 
 - SwRS-MDOKFSTUDIO-REVIEW-065: the author stored with a reply.
 - SwRS-MDOKFSTUDIO-REVIEW-044: the thread popover that sends the reply.
 - SwRS-MDOKFSTUDIO-REVIEW-086: the thread popover that sends resolve, reopen and delete.
+- SwRS-MDOKFSTUDIO-REVIEW-228: the same actions on a thread of the document.
+- SwRS-MDOKFSTUDIO-REVIEW-229: how a thread moves from the file into the document.
 
 ### Verification notes
 
 - Method: test/core/comments/commentEditing.test.ts, unit tests `T43: addReply appends to the named thread only` (Reply, A reply to an unknown or full thread at the model level), `T44: setResolved resolves and reopens the named thread only, without touching the input` (Resolve and reopen, A resolve of an unknown thread: undefined for a missing thread is part of the contract), `T44: deleteThread removes the named thread only; the last one leaves an empty list` (Delete one of two, Delete the last thread, A delete of an unknown thread).
-- Method: test/integration/commentWrite.test.ts (reply to the named thread; unknown thread refused with the file unchanged; resolve, reopen, resolve a second thread; delete a second thread with the others staying; deleting the last thread keeps the file and the page gets the empty list; delete of an unknown thread refused with the file unchanged). The 200-comment limit through addReply is covered by no test, and the resolve refusal through the host is untested.
+- Method: test/session/documentComments.requirements.test.ts (a reply and a resolve move the named thread of the file into the document; a delete removes it from the file only; unknown thread refused).
+- Method: test/integration/commentWrite.test.ts (a reply to a thread of the file in a real window). The 200-comment limit through addReply is covered by no host test, and the resolve refusal through the host is untested.
 - Method: real window review-annotations/r05-thread-reply (Reply) and review-annotations/r06-thread-resolved (Resolve and reopen).
 - Criteria: The thread holds the comments in order and the other thread is identical. The resolved flag changes for the named thread only. The remaining ids match and the file exists with threads [] after the last delete. addReply returns undefined for a missing or full thread, setResolved and deleteThread return undefined for a missing thread, and the page gets the reason.
-- Method: test/core/protocol/pageToHost.test.ts (unit test `T43: previewCommentCreate and previewCommentReply validate anchor, id and body limits`: scenarios valid reply message, invalid reply message message, accepted limits of a reply message).
+- Method: test/core/protocol/pageToHost.test.ts (unit test `T43: previewCommentCreate and previewCommentReply validate selection, id and body limits`: scenarios valid reply message, invalid reply message, accepted limits of a reply message).
 - Criteria: The validator accepts the boundary values and refuses one more.
 - Method: test/core/protocol/pageToHost.test.ts (unit test `T44: previewCommentResolve and previewCommentDelete validate the thread id and the flag`: scenarios valid resolve and delete messages, invalid resolve and delete messages).
 - Criteria: The validators accept only the valid shapes.

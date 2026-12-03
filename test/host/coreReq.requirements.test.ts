@@ -81,6 +81,20 @@ test("a later render that fails without a message keeps the old page stale with 
   assert.doesNotMatch(html, /undefined/u);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-012#S12
+test("a render that fails asks for the threads again, so they never wait for it", async (t) => {
+  const studio = start(t);
+  await studio.openSide(writeFile("# Good page\n\nGood body.\n"));
+  await studio.advance(300);
+  const asked = t.mock.method(studio.manager.comments, "schedule");
+  setRenderOverrideForTests(() => Promise.reject(undefined));
+  const done = studio.runCommand(REFRESH_COMMAND_ID);
+  await studio.advance(300);
+  await done;
+  await studio.until(() => studio.manager.active?.status === "stale", "the stale status");
+  assert.deepEqual(asked.mock.calls.map((call) => call.arguments[0]), [studio.manager.active]);
+});
+
 // @tests_req SwRS-MDOKFSTUDIO-CORE-043#S1
 // @tests_req SwRS-MDOKFSTUDIO-CORE-043#S2
 test("the custom editor and the preview panel are created with the find widget enabled", async (t) => {

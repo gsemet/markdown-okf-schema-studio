@@ -8,6 +8,7 @@
  * apart from the callbacks it is given.
  */
 
+import { stripThreadMarkers } from "../comments/inFileFormat";
 import { advanceFence, frontmatterRange } from "../syntax/markdownSyntax";
 import { BoundedCache } from "./boundedCache";
 import { isCommentHtml } from "./commentMarkers";
@@ -617,7 +618,7 @@ function scanFirstHeading(source: string): string | undefined {
   const lines = source.replace(/\r\n?/gu, "\n").split("\n");
   let fence: string | undefined;
   for (let index = frontmatterRange(lines); index < lines.length; index += 1) {
-    const line = lines[index];
+    const line = stripThreadMarkers(lines[index]);
     // Colon fences (MyST directives) hide their content too, like code fences.
     const wasInFence = fence !== undefined;
     fence = advanceFence(line, fence, true);

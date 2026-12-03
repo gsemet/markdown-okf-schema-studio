@@ -47,7 +47,6 @@ exemption_reason:
 derived_by: []
 implemented_in_files:
 - src/session/features/blockEdits.ts
-- src/session/features/comments.ts
 - src/session/features/history.ts
 - src/session/features/hostRequests.ts
 - src/session/features/links.ts
@@ -103,7 +102,7 @@ When the host receives a page message from a preview, the extension SHALL handle
 | previewLabelRename | the label line is renamed |
 | previewThreadReply, previewThreadDelete | the thread comment is changed in the document |
 | previewFindReplace | the matched spans are replaced in one undo step |
-| previewCommentCreate, previewCommentReply, previewCommentResolve, previewCommentDelete | the comments file next to the document is read and written |
+| previewCommentCreate, previewCommentReply, previewCommentResolve, previewCommentDelete | the document is edited; a thread of a comments file next to it moves into the document or is removed from that file |
 | previewPickDocument | the document dialog opens |
 | previewPickImage | the image dialog opens; the picked image must lie in a workspace folder, or in the folder of the document for a standalone file ("The image must be inside the folder of the document.") |
 | previewPasteImage | the image is saved next to the document; for a standalone file the folder of the document is the root, for a document in a workspace folder that folder is |
@@ -143,7 +142,7 @@ A preview has restricted reads because the workspace is untrusted or the file is
 | A write request that names an older render | Answered with the out-of-date reason, or dropped for a message of another document (see SwRS-MDOKFSTUDIO-TRUST-065) |
 | A write while a Markdown edit is open on the host side | Refused with "Save or cancel the open Markdown edit ..." |
 | A document that is not a saved file | Refused (for example "Save the document before pasting an image.") |
-| A file that VS Code holds read-only (files.readonlyInclude, or made read-only in the session) | VS Code accepts the edit and writes nothing: every write above (the label rename, thread reply and delete, find and replace, block save, move, cut, paste and drop, checkbox toggle, metadata save) checks that the text changed and answers "This file is read-only in VS Code." instead of success (see SwRS-MDOKFSTUDIO-TRUST-001); a pasted image whose block save fails that way is deleted again |
+| A file that VS Code holds read-only (files.readonlyInclude, or made read-only in the session) | VS Code accepts the edit and writes nothing: every write above (the label rename, thread reply and delete, review comment actions, find and replace, block save, move, cut, paste and drop, checkbox toggle, metadata save) checks that the text changed and answers "This file is read-only in VS Code." instead of success (see SwRS-MDOKFSTUDIO-TRUST-001); a pasted image whose block save fails that way is deleted again |
 | A malformed checkbox toggle or radio group | Answered with "The checkbox request was not understood. Refresh the preview." |
 
 ### Scenario S6 (nominal): Host-side writes follow the trust-free rule
@@ -151,7 +150,6 @@ A preview has restricted reads because the workspace is untrusted or the file is
 | Input | Outcome |
 | --- | --- |
 | A preview with restricted reads switches document | A previewFlushEdit is posted, like for any preview |
-| A document is saved and the only preview of it has restricted reads | The moved lines are written to the review comments file |
 | previewThemeModeChanged or a zoom change with the old revision after a newer render | Dropped by the render gate, as for a preview with full reads |
 
 ### Related requirements
@@ -167,7 +165,7 @@ A preview has restricted reads because the workspace is untrusted or the file is
 - Method: test/host/fmtableReq.requirements.test.ts, unit test a frontmatter save in an untrusted workspace is applied like in a trusted one (frontmatter row).
 - Method: test/host/lifeReq.requirements.test.ts, unit test `a preview with restricted reads that switches document asks its page to save first` (the document switch row of the host-side writes).
 - Method: test/session/renderReq.labelRename.requirements.test.ts (a rename in a standalone file or in Restricted Mode is applied; rename row), test/session/reviewReqThreads.requirements.test.ts (reply, delete and find and replace of a preview with restricted reads are applied; thread and find rows), test/session/dropFiles.requirements.test.ts (a drop is written; no Markdown file is read under restricted reads; a standalone document links any file; a read-only file is refused).
-- Method: test/session/reviewReqComments.requirements.test.ts (a comment of a standalone file or in Restricted Mode is written next to the document, and the moved lines are written when the document is saved; comment and host-side rows).
+- Method: test/session/reviewReqComments.requirements.test.ts (a comment of a standalone file or in Restricted Mode is written into the document; comment row).
 - Method: test/session/paletteReq.requirements.test.ts (the document picker opens; the image picker of a standalone file accepts an image of the document folder and refuses one elsewhere; an image paste is saved next to a standalone file and in Restricted Mode; the citation list is refused with its reason and no file is read).
 - Method: test/integration/untrusted-suite.ts, blockMove.test.ts, blockClipboard.test.ts and commentWrite.test.ts (runUntrusted) and test/integration/standalone-suite.ts run the same requests in a real Restricted Mode window and for a standalone file; they run in the real-window jobs only and were compiled but not run on the author's machine.
 - Method: test/session/renderReq.codeCopy.requirements.test.ts (Copy code row, untrusted and standalone); test/session/diagReq.viewState.requirements.test.ts (`a restricted-reads preview stores a theme choice; its edit requests reach the handlers`, `a preview with restricted reads stores a zoom change, and a message of an older render is dropped`); test/session/toolbarReq.requirements.test.ts (the toc preference, Back and Next, a link to a sibling Markdown file, the link discovery); test/session/paletteReq.requirements.test.ts (`the label list is answered in a preview with restricted reads, the citation list is refused`).
