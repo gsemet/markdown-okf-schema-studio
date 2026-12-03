@@ -23,6 +23,11 @@ test("resolveChecks refuses an unknown key and a value out of range, naming scen
   assert.throws(() => resolveChecks("on"), { message: /^scenario\.mjs: checks must be an object/u });
 });
 
+test("the shipped diagram-files-mermaid-plantuml-vega scenario is a reading mode clip with no paste", async () => {
+  const diagramKinds = await import(scenarioOf("diagram-files-mermaid-plantuml-vega"));
+  assert.deepEqual(resolveChecks(diagramKinds.checks), { editMode: "off", paste: false });
+});
+
 test("durationLine holds from 5 to 30 s, bounds included, and names the bounds", () => {
   for (const seconds of [5, 16, 30]) assert.equal(durationLine(seconds).ok, true, `${seconds} s is ok`);
   for (const seconds of [4.9, 30.1]) assert.equal(durationLine(seconds).ok, false, `${seconds} s is not ok`);

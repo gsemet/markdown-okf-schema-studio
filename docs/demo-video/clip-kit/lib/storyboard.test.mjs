@@ -17,6 +17,7 @@ import { EXPECTED as EXPECTED_GRID } from "../../clips/slash-menu-grid/scenario.
 import { EXPECTED as EXPECTED_TABLE } from "../../clips/table-anchors/scenario.mjs";
 import { STAGE as STAGE_THEME } from "../../clips/theme-switch/scenario.mjs";
 import { STAGE as STAGE_WIDE } from "../../clips/wide-table-auto-width/scenario.mjs";
+import { MMD, PUML, STAGE as STAGE_DIAGRAM_KINDS, VEGA_LITE } from "../../clips/diagram-files-mermaid-plantuml-vega/scenario.mjs";
 import { parseClip, parseClipText, parseSections, validateStory } from "./storyboard.mjs";
 
 /** The committed hold of the wide-table-auto-width clip's zoom, in seconds. */
@@ -225,6 +226,51 @@ test("prepared refusals: marks", () => {
 test("a clip with no mark has no Mark row", () => {
   const none = BASE.split("\n").filter((line) => !line.startsWith("| Mark ")).join("\n");
   assert.deepEqual(parseClipText(none).marks, []);
+});
+
+const ZOOM_ROW = "| Zoom | result, hold to 8.8 s |";
+/** BASE with a Pan row under its Zoom row, and a take that logged the zoom (in at 5 s), the marks and `pans`. */
+const panned = (value, zoomRow = ZOOM_ROW) => variant(ZOOM_ROW, `${zoomRow}\n| Pan | ${value} |`);
+const panTake = (pans) => ({ filmed: 9.8, presses: take.presses, zooms: [{ id: "result", t: 4.4 }], marks: [{ id: "1" }, { id: "2" }], ...(pans ? { pans } : {}) });
+const raw = [{ id: "raw", t: 7.5 }];
+
+test("a Pan row reads its id and times; a clip with no Pan row, or \"-\", has no pan", () => {
+  assert.deepEqual(parseClipText(panned("raw, 7.5 to 8.4 s")).pan, { id: "raw", from: 7.5, to: 8.4 });
+  assert.ok(!("pan" in parseClipText(BASE)));
+  assert.ok(!("pan" in parseClipText(panned("-"))));
+});
+
+test("with a Pan the zoom hold may end at Length, never after it; without one it ends before", () => {
+  const held = "| Zoom | result, hold to 9.8 s |";
+  assert.equal(parseClipText(panned("raw, 7.5 to 8.4 s", held)).zoom.holdTo, 9.8);
+  refused(variant(ZOOM_ROW, held), /^clip\.md: the zoom hold ends after the clip/u);
+  refused(panned("-", held), /^clip\.md: the zoom hold ends after the clip/u);
+  refused(panned("raw, 7.5 to 8.4 s", "| Zoom | result, hold to 9.9 s |"), /^clip\.md: the zoom hold ends after the clip/u);
+});
+
+test("prepared refusals: pan", () => {
+  refused(panned("raw, 7.5 to 8.4 s |\n| Pan | other, 8.4 to 8.8 s"), /^clip\.md: more than one Pan row/u);
+  refused(panned("raw at 7.5 s"), /^clip\.md: Pan must read "<id>, <from> to <to> s", got "raw at 7\.5 s"/u);
+  refused(panned("raw, 8.4 to 7.5 s"), /^clip\.md: the pan "raw" ends before it starts/u);
+  const noZoom = panned("raw, 7.5 to 8.4 s").split("\n").filter((line) => !line.startsWith("| Zoom ") && !line.startsWith("| Mark ")).join("\n");
+  refused(noZoom, /^clip\.md: a Pan belongs to the zoom, but the clip has no Zoom/u);
+});
+
+test("a pan is checked against the take: logged under its row's id, one of them, inside the zoom hold", () => {
+  const story = parseClipText(panned("raw, 7.5 to 8.4 s"));
+  assert.deepEqual(validateStory(story, panTake(raw), win32).pan, { id: "raw", from: 7.5, to: 8.4 });
+  assert.throws(() => validateStory(story, panTake([]), win32), { message: /^clip\.md: the pan "raw" was not logged by the take/u });
+  assert.throws(() => validateStory(story, panTake(), win32), { message: /^clip\.md: the pan "raw" was not logged by the take/u });
+  assert.throws(() => validateStory(parseClipText(BASE), panTake(raw), win32), { message: /^clip\.md: the take logged the pan "raw", which has no Pan row/u });
+  assert.throws(() => validateStory(story, panTake([...raw, { id: "other" }]), win32), { message: /^clip\.md: the take logged the pan "other", which has no Pan row/u });
+  assert.throws(() => validateStory(story, panTake([...raw, ...raw]), win32), { message: /^the take logged more than one pan/u });
+  // The zoom goes in from 4.4 s and is in at 5.0 s; the hold ends at 8.8 s.
+  for (const times of ["4.9 to 6.0 s", "8.0 to 8.9 s"]) {
+    assert.throws(() => validateStory(parseClipText(panned(`raw, ${times}`)), panTake(raw), win32), { message: /^clip\.md: the pan "raw" is not inside the zoom hold/u }, times);
+  }
+  for (const times of ["5.0 to 6.0 s", "8.0 to 8.8 s"]) validateStory(parseClipText(panned(`raw, ${times}`)), panTake(raw), win32);
+  // A take.json written before pans existed has no `pans`: a clip with no Pan row still validates.
+  validateStory(parseClipText(BASE), panTake(), win32);
 });
 
 test("a table inside a fenced block gives no field", () => {
@@ -876,4 +922,44 @@ test("the stage of the keyboard-navigation scenario is the shipped stage file, a
   assert.deepEqual(changed, [8]);
   assert.equal(before[7], "  - the VSIX");
   assert.equal(after[7], "  - the extension");
+});
+
+test("the shipped diagram-files-mermaid-plantuml-vega clip.md reads as the clip the owner reviews", () => {
+  const clip = parseClip(fileURLToPath(new URL("../../clips/diagram-files-mermaid-plantuml-vega/clip.md", import.meta.url)));
+  assert.equal(clip.length, 9.0);
+  assert.equal(clip.width, 1280);
+  assert.equal(clip.height, 720);
+  assert.equal(clip.fps, 24);
+  assert.equal(clip.logo, "top right");
+  assert.deepEqual(
+    clip.captions.map((caption) => caption.text.replaceAll("**", "")),
+    ["Three directives, three diagram files", "A Mermaid Sankey from its .mmd file", "PlantUML and Vega-Lite files, too", "Include and see external diagrams directly in Markdown"],
+  );
+  assert.deepEqual(clip.captions.map((caption) => [caption.from, caption.to]), [[0, 2.3], [2.3, 4.7], [4.7, 6.5], [6.5, 9.0]]);
+  assert.deepEqual(clip.badges, {});
+  assert.deepEqual(clip.zoom, { id: "drawings", holdTo: 9.0 });
+  assert.deepEqual(clip.pan, { id: "raw", from: 6.5, to: 7.4 });
+  assert.deepEqual(
+    clip.marks.map((mark) => [mark.id, mark.from, mark.to]),
+    [["1", 0.3, 1.7], ["2", 2.4, 3.9], ["3", 4.9, 6.4], ["4", 7.4, 9.0]],
+  );
+  for (const [index, mark] of clip.marks.entries()) {
+    assert.ok(mark.from >= 0 && mark.to <= clip.zoom.holdTo, `mark ${mark.id} is inside the zoom hold`);
+    if (index > 0) assert.ok(mark.from >= clip.marks[index - 1].to, `mark ${mark.id} starts after the previous mark ends`);
+  }
+  assert.equal(clip.expectedPaste, null);
+  const filmed = { filmed: clip.length, presses: [], zooms: [{ id: "drawings", t: 1.7 }], pans: [{ id: "raw", t: 6.5 }], marks: ["1", "2", "3", "4"].map((id) => ({ id })) };
+  for (const host of [win32, darwin]) {
+    const out = validateStory(clip, filmed, host);
+    assert.equal(out.platform, host.platform);
+    assert.equal(out.fps, 24);
+  }
+});
+
+test("the stage texts of the diagram-files-mermaid-plantuml-vega scenario are the shipped stage files, byte for byte", () => {
+  const stageFile = (name) => readFileSync(fileURLToPath(new URL(`../../clips/diagram-files-mermaid-plantuml-vega/stage/${name}`, import.meta.url)), "utf8");
+  assert.equal(STAGE_DIAGRAM_KINDS, stageFile("energy-note.md"));
+  assert.equal(MMD, stageFile("diagrams/energy.mmd"));
+  assert.equal(PUML, stageFile("diagrams/supply.puml"));
+  assert.equal(VEGA_LITE, stageFile("charts/output.vl.json"));
 });
