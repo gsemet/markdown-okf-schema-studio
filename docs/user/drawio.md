@@ -40,6 +40,8 @@ A diagram kept in its own file, next to the document or in any folder the previe
 ```
 ````
 
+![A Markdown document in the text editor beside Studio: the drawio and excalidraw directives each name a file, Studio draws the flow and the hand-drawn sketch, and when the draw.io file is saved again with a Review step the flow is drawn again](../demo-video/clips/drawio-excalidraw-files/drawio-excalidraw-files.gif)
+
 The file as an image link on a line of its own:
 
 ```markdown

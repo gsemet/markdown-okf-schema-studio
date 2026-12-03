@@ -308,6 +308,30 @@ test("the shipped OKF page plays the schema bundle frontmatter clip as video", a
   }
 });
 
+test("the shipped draw.io page plays the drawio and Excalidraw clip as video", async () => {
+  // @tests_req SwRS-MDOKFSTUDIO-CORE-095#S1
+  const clip = "docs/demo-video/clips/drawio-excalidraw-files";
+  const source = fs.readFileSync(path.join(EXTENSION_ROOT, "docs", "user", "drawio.md"), "utf8");
+  const rendered = await renderMyst(source);
+  const html = clipVideos(rendered.html, "docs/user/drawio.md", (repoPath) => fs.existsSync(path.join(EXTENSION_ROOT, repoPath)));
+  assert.ok(html.includes(`<video src="../demo-video/clips/drawio-excalidraw-files/drawio-excalidraw-files.webm"`), "the page holds the clip's video");
+  for (const file of ["drawio-excalidraw-files.webm", "drawio-excalidraw-files.gif", "poster.png"]) {
+    assert.ok(fs.existsSync(path.join(EXTENSION_ROOT, clip, file)), file);
+  }
+});
+
+test("the shipped Excalidraw page plays the drawio and Excalidraw clip as video", async () => {
+  // @tests_req SwRS-MDOKFSTUDIO-CORE-095#S1
+  const clip = "docs/demo-video/clips/drawio-excalidraw-files";
+  const source = fs.readFileSync(path.join(EXTENSION_ROOT, "docs", "user", "excalidraw.md"), "utf8");
+  const rendered = await renderMyst(source);
+  const html = clipVideos(rendered.html, "docs/user/excalidraw.md", (repoPath) => fs.existsSync(path.join(EXTENSION_ROOT, repoPath)));
+  assert.ok(html.includes(`<video src="../demo-video/clips/drawio-excalidraw-files/drawio-excalidraw-files.webm"`), "the page holds the clip's video");
+  for (const file of ["drawio-excalidraw-files.webm", "drawio-excalidraw-files.gif", "poster.png"]) {
+    assert.ok(fs.existsSync(path.join(EXTENSION_ROOT, clip, file)), file);
+  }
+});
+
 test("a clip's storyboard and stage documents are not site pages", () => {
   // @tests_req SwRS-MDOKFSTUDIO-CORE-095#S1
   assert.equal(isClipSource("docs/demo-video/clips/x/clip.md"), true);

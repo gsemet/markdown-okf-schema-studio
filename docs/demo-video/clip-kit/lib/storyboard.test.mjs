@@ -7,6 +7,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { STAGE as STAGE_MODES } from "../../clips/block-editor-modes/scenario.mjs";
 import { EXPECTED as EXPECTED_DRAG } from "../../clips/drag-list-item/scenario.mjs";
+import { CHANGED, DRAWIO, EXCALIDRAW, STAGE as STAGE_DIAGRAM_FILES } from "../../clips/drawio-excalidraw-files/scenario.mjs";
 import { EXPECTED as EXPECTED_RADIO } from "../../clips/radio-buttons/scenario.mjs";
 import { EXPECTED as EXPECTED_FRONTMATTER, STAGE as STAGE_FRONTMATTER } from "../../clips/okf-frontmatter/scenario.mjs";
 import { EXPECTED } from "../../clips/raw-copy-balance-edges/scenario.mjs";
@@ -83,6 +84,11 @@ const MARKS_MODES = [
 const MARKS_WIDE = [
   [4.4, 6.6],
   [6.8, 9.0],
+];
+/** The marks of the shipped drawio-excalidraw-files clip.md: the times of its Mark rows. */
+const MARKS_DIAGRAM_FILES = [
+  [1.0, 2.2],
+  [4.1, 6.0],
 ];
 const darwin = { platform: "darwin" };
 
@@ -681,6 +687,49 @@ test("the shipped wide-table-auto-width clip.md reads as the clip the owner revi
 test("the stage of the wide-table-auto-width scenario is the shipped stage file, byte for byte", () => {
   const stageFile = fileURLToPath(new URL("../../clips/wide-table-auto-width/stage/deploys.md", import.meta.url));
   assert.equal(STAGE_WIDE, readFileSync(stageFile, "utf8"));
+});
+
+test("the shipped drawio-excalidraw-files clip.md reads as the clip the owner reviews", () => {
+  const filesFile = fileURLToPath(new URL("../../clips/drawio-excalidraw-files/clip.md", import.meta.url));
+  const files = parseClip(filesFile);
+  assert.equal(files.length, 6.8);
+  assert.equal(files.width, 1280);
+  assert.equal(files.height, 720);
+  assert.equal(files.fps, 24);
+  assert.equal(files.logo, "top right");
+  assert.deepEqual(
+    files.captions.map((caption) => caption.text),
+    ["Include **Excalidraw** and **draw.io** from external files", "Agent or human edit files, they are **rendered directly** in your Markdown"],
+  );
+  assert.deepEqual(files.captions.map((caption) => [caption.from, caption.to]), [[0, 2.8], [2.8, 6.8]]);
+  assert.deepEqual(files.badges, {});
+  assert.deepEqual(files.zoom, { id: "directives", holdTo: 6.8 });
+  assert.deepEqual(files.pan, { id: "studio", from: 2.4, to: 3.2 });
+  assert.deepEqual(
+    files.marks.map((mark) => mark.id),
+    ["1", "2"],
+  );
+  assert.deepEqual(files.marks.map((mark) => [mark.from, mark.to]), MARKS_DIAGRAM_FILES);
+  assert.ok(files.marks[0].to <= files.pan.from && files.marks[1].from >= files.pan.to, "mark 1 ends before the pan and mark 2 starts after it");
+  for (const [index, mark] of files.marks.entries()) {
+    assert.ok(mark.from >= 0 && mark.to <= files.zoom.holdTo, `mark ${mark.id} is inside the zoom hold`);
+    if (index > 0) assert.ok(mark.from >= files.marks[index - 1].to, `mark ${mark.id} starts after the previous mark ends`);
+  }
+  assert.equal(files.expectedPaste, null);
+  const filmed = { filmed: files.length, presses: [], zooms: [{ id: "directives", t: 0.2 }], pans: [{ id: "studio", t: 2.4 }], marks: [{ id: "1" }, { id: "2" }] };
+  for (const host of [win32, darwin]) {
+    const out = validateStory(files, filmed, host);
+    assert.equal(out.platform, host.platform);
+    assert.equal(out.fps, 24);
+  }
+});
+
+test("the stage texts of the drawio-excalidraw-files scenario are the shipped stage files, byte for byte", () => {
+  const stageFile = (name) => readFileSync(fileURLToPath(new URL(`../../clips/drawio-excalidraw-files/stage/${name}`, import.meta.url)), "utf8");
+  assert.equal(STAGE_DIAGRAM_FILES, stageFile("design-notes.md"));
+  assert.equal(DRAWIO, stageFile("diagrams/flow.drawio"));
+  assert.equal(EXCALIDRAW, stageFile("diagrams/flow.excalidraw"));
+  assert.equal(CHANGED, stageFile("changed/flow.drawio"));
 });
 
 test("the shipped figure-editor clip.md reads as the clip the owner reviews", () => {
