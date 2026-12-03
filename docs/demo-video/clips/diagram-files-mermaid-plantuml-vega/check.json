@@ -1,0 +1,186 @@
+{
+  "clip": "diagram-files-mermaid-plantuml-vega",
+  "passed": true,
+  "length": 9,
+  "mp4": {
+    "seconds": 9,
+    "width": 1280,
+    "height": 720,
+    "fps": 24,
+    "codec": "h264",
+    "pixFmt": "yuv420p",
+    "audioStreams": 0,
+    "bytes": 898091,
+    "crf": "master (crf 18)"
+  },
+  "webm": {
+    "seconds": 9,
+    "width": 1280,
+    "height": 720,
+    "fps": 24,
+    "codec": "vp9",
+    "audioStreams": 0,
+    "bytes": 552927
+  },
+  "gif": {
+    "width": 960,
+    "fps": 12,
+    "bytes": 2605404,
+    "loopCount": 0,
+    "ladderStep": 0,
+    "colors": 128,
+    "step": {
+      "step": 0,
+      "fps": 12,
+      "width": 960,
+      "colors": 128
+    }
+  },
+  "loopSeamSsim": 0.98821,
+  "take": {
+    "rawFps": 4.1,
+    "screencastFrames": 37,
+    "filmedSeconds": 9.057,
+    "playbackRate": 1.006,
+    "checks": {
+      "editMode": "off",
+      "paste": false
+    },
+    "readingMode": "off",
+    "verifyPassed": true
+  },
+  "host": {
+    "vscodeVersion": "1.147.0",
+    "vscodePinned": true,
+    "extensionVersion": "1.14.1",
+    "extensionSource": "marketplace",
+    "deviceScale": 1.75,
+    "workArea": {
+      "width": 3440,
+      "height": 1392
+    },
+    "platform": "win32"
+  },
+  "checks": [
+    {
+      "name": "mp4 duration within 5 to 30 s",
+      "ok": true,
+      "value": "9.000 s",
+      "detail": ""
+    },
+    {
+      "name": "mp4 duration equals Length within one frame",
+      "ok": true,
+      "value": "9.000 s vs 9 s",
+      "detail": ""
+    },
+    {
+      "name": "mp4 size",
+      "ok": true,
+      "value": "1280x720",
+      "detail": "storyboard 1280x720"
+    },
+    {
+      "name": "mp4 24 fps",
+      "ok": true,
+      "value": "24/1",
+      "detail": ""
+    },
+    {
+      "name": "mp4 h264 yuv420p",
+      "ok": true,
+      "value": "h264 yuv420p",
+      "detail": ""
+    },
+    {
+      "name": "mp4 has no audio stream",
+      "ok": true,
+      "value": "0",
+      "detail": ""
+    },
+    {
+      "name": "mp4 faststart",
+      "ok": true,
+      "value": "ftyp,moov,free,mdat",
+      "detail": ""
+    },
+    {
+      "name": "mp4 at most 10 MB",
+      "ok": true,
+      "value": "0.86 MB",
+      "detail": "crf master (crf 18)"
+    },
+    {
+      "name": "webm vp9",
+      "ok": true,
+      "value": "vp9",
+      "detail": ""
+    },
+    {
+      "name": "webm same size, fps and duration",
+      "ok": true,
+      "value": "1280x720 24/1 9.000 s",
+      "detail": ""
+    },
+    {
+      "name": "webm has no audio stream",
+      "ok": true,
+      "value": "0",
+      "detail": ""
+    },
+    {
+      "name": "webm at most 3 MB",
+      "ok": true,
+      "value": "0.53 MB",
+      "detail": ""
+    },
+    {
+      "name": "gif width and fps are the ladder's",
+      "ok": true,
+      "value": "960 px, 12/1",
+      "detail": "ladder step 0"
+    },
+    {
+      "name": "gif at most 3 MB",
+      "ok": true,
+      "value": "2.48 MB",
+      "detail": ""
+    },
+    {
+      "name": "gif NETSCAPE2.0 loop count 0",
+      "ok": true,
+      "value": "0",
+      "detail": ""
+    },
+    {
+      "name": "loop seam SSIM at least 0.98 and below 1.0",
+      "ok": true,
+      "value": "0.98821",
+      "detail": ""
+    },
+    {
+      "name": "scenario verify passed",
+      "ok": true,
+      "value": "true",
+      "detail": ""
+    },
+    {
+      "name": "Studio in reading mode at the start",
+      "ok": true,
+      "value": "off",
+      "detail": ""
+    },
+    {
+      "name": "screencast at least the storyboard's frame rate after retiming",
+      "ok": true,
+      "value": "30 (retimed by ffmpeg)",
+      "detail": "raw 4.1 fps, storyboard 24 fps"
+    },
+    {
+      "name": "playback rate inside 0.77 to 1.3",
+      "ok": true,
+      "value": "1.006",
+      "detail": ""
+    }
+  ]
+}

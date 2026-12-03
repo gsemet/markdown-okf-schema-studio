@@ -53,6 +53,8 @@ Mermaid, PlantUML and chart diagrams share the same options, on the directive:
 The image link takes its alternative text from the brackets and has no other option. An unknown option is
 ignored with a warning.
 
+![A note names three diagram files with three directives, shown as text beside Studio: Studio draws the Mermaid Sankey, the PlantUML sequence and the Vega-Lite bar chart from them, then the view pans from the drawings to the three directive lines](../demo-video/clips/diagram-files-mermaid-plantuml-vega/diagram-files-mermaid-plantuml-vega.gif)
+
 ## Clicks
 
 A diagram of a file is a link to that file: in the reading mode a click opens it, in the edit mode Ctrl or

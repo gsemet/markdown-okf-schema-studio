@@ -96,6 +96,8 @@ inside the workspace, at most 5 MiB), and a missing file shows a message in plac
 data `url` in the file is read next to the chart file, not next to the document. The chart is a link to its
 file: a click opens it.
 
+![A note names three diagram files with three directives, shown as text beside Studio: Studio draws the Mermaid Sankey, the PlantUML sequence and the Vega-Lite bar chart from them, then the view pans from the drawings to the three directive lines](../demo-video/clips/diagram-files-mermaid-plantuml-vega/diagram-files-mermaid-plantuml-vega.gif)
+
 ## Data files
 
 Data is written inline (`values`) or read from a file next to the document with a relative `url`
