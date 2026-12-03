@@ -143,6 +143,8 @@ function makeHelpers(ctx, page, context, events) {
     },
     zoom: (id, rect) => ev("zoom", { id, rect }),
     unzoom: (id) => ev("unzoom", { id }),
+    /** The second rectangle of the zoom: the Pan row of clip.md says when the held zoom moves to it. */
+    pan: (id, rect) => ev("pan", { id, rect }),
     mark: (id, rect) => ev("mark", { id, rect }),
     unmark: (id) => ev("unmark", { id }),
     /** Names a moment of the take: `render` writes the picture `frames/<name>.png` of it (a lowercase name, unique). */

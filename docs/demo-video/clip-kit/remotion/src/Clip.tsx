@@ -2,13 +2,14 @@ import React from "react";
 import { AbsoluteFill, Composition, Easing, Freeze, Img, OffthreadVideo, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import take from "./take.json";
 import story from "./story.json";
+import { cameraAt } from "./camera.mjs";
 
 // A feature clip: real VS Code footage, full frame, no card. Every text and time comes from clip.md
-// through story.json; the cursor, clicks, zoom rectangle and marks come from the take (take.json).
+// through story.json; the cursor, clicks, zoom and pan rectangles and marks come from the take (take.json).
 // The composition's size and frame rate are the storyboard's. Every dimension below is designed for a
 // 1920 px wide frame and scaled by U; every duration is in seconds and converted with the frame rate.
 type Rect = { x: number; y: number; w: number; h: number };
-const s = story as { length: number; width: number; height: number; fps: number; captions: { text: string; from: number; to: number }[]; badges: Record<string, string>; zoom?: { id: string; holdTo: number }; marks: { id: string; from: number; to: number }[]; logo: string; rate: number };
+const s = story as { length: number; width: number; height: number; fps: number; captions: { text: string; from: number; to: number }[]; badges: Record<string, string>; zoom?: { id: string; holdTo: number }; pan?: { id: string; from: number; to: number }; marks: { id: string; from: number; to: number }[]; logo: string; rate: number };
 const FPS = s.fps;
 const W = s.width, H = s.height;
 const U = W / 1920;
@@ -17,10 +18,6 @@ const frames = (seconds: number) => Math.round(seconds * FPS);
 
 const C = { teal: "#0d5360", tealDark: "#082f37", orange: "#f2822b", accent: "#ffb06a" };
 const FONT = `-apple-system, "SF Pro Display", "Helvetica Neue", Inter, Arial, sans-serif`;
-// A zoom keeps its rectangle above the caption.
-const CLEAR = 0.86;
-const MAX_ZOOM = 2;
-const ZOOM_SECONDS = 0.6;
 const BADGE_SHOW = 1.2;
 const BADGE_FADE = 1 / 3;
 const MARK_FADE = 0.2;
@@ -82,21 +79,12 @@ const Scene: React.FC = () => {
   const t = (frame / fps) * rate;
   const [cw, ch] = take.size;
   const k = W / cw;
-  let scale = 1, ox = 0, oy = 0;
+  // The camera (camera.mjs): the zoom, and its pan to the second rectangle the take logged under the Pan row's id.
   const zoom = take.zooms[0] as (Rect & { t: number }) | undefined;
-  if (zoom && s.zoom) {
-    const target = Math.min(MAX_ZOOM, cw / zoom.w, (CLEAR * ch) / zoom.h);
-    const inStart = Math.round((zoom.t / rate) * fps);
-    const outStart = Math.round(s.zoom.holdTo * fps);
-    const zoomFrames = frames(ZOOM_SECONDS);
-    const ease = { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: Easing.inOut(Easing.cubic) } as const;
-    const z = interpolate(frame, [inStart, inStart + zoomFrames], [0, 1], ease) - interpolate(frame, [outStart, outStart + zoomFrames], [0, 1], ease);
-    scale = 1 + (target - 1) * z;
-    const fx = Math.min(0, Math.max(W - W * target, W / 2 - (zoom.x + zoom.w / 2) * k * target));
-    const fy = Math.min(0, Math.max(H - H * target, (H * CLEAR) / 2 - (zoom.y + zoom.h / 2) * k * target));
-    ox = fx * z;
-    oy = fy * z;
-  }
+  const panned = (take as { pans?: (Rect & { id: string })[] }).pans?.find((candidate) => candidate.id === s.pan?.id);
+  const ramp = (at: number, start: number, end: number) => interpolate(at, [start, end], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: Easing.inOut(Easing.cubic) });
+  const pan = s.pan && panned ? { rect: panned, from: s.pan.from, to: s.pan.to } : undefined;
+  const { scale, x: ox, y: oy } = cameraAt(frame, { size: [cw, ch], width: W, height: H, fps, rate, zoom, holdTo: s.zoom?.holdTo, pan }, ramp);
   const m = track(t);
   const ripple = take.clicks.map((c) => (t - c.t) / 0.45).find((v) => v >= 0 && v < 1);
   // The marks are shown in turn, each fading in and out inside its own from/to.
