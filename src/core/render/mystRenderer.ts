@@ -36,7 +36,7 @@ import { htmlTagLines, type Lines, mapBoxSourceLines } from "./mystBoxLines";
 import { normalizeContextTagContainers, repairGroupedContextTagHtml } from "./mystContextTags";
 import { addFootnoteLines, footnoteLabelLines } from "./mystFootnotes";
 import { showFrontmatterValues } from "./frontmatterValues";
-import { expandRawHtmlElements } from "./mystRawHtml";
+import { expandRawHtmlElements, positionHtmlParagraphs } from "./mystRawHtml";
 import { expandTocMarkers } from "./mystToc";
 import { loadEngine, MYST_PARSE_OPTIONS, type MystEngine } from "./mystEngine";
 import { neutralizeDirectiveErrors } from "./mystDirectiveErrors";
@@ -274,6 +274,7 @@ function convertDiagramFigures(state: RenderState, root: MystNode): void {
 /** The tree passes, in order, from the parsed tree to the tree the HTML writer reads. */
 const TREE_PASSES: ReadonlyArray<RenderPass<RenderState>> = [
   { name: "shift source lines", run: (state) => shiftSourcePositions(state.ast, state.lineOffset) },
+  { name: "wrapped html lines", run: (state) => positionHtmlParagraphs(state.ast) },
   { name: "raw svg blocks", run: (state) => restoreRawSvgBlocks(state.ast, state.rawSvgBlocks, state.rawSvgToken) },
   {
     name: "unclosed fences",

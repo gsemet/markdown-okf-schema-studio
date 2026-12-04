@@ -7,7 +7,7 @@
 import { matchFrontmatterBlock } from "../frontmatter/frontmatterParse";
 import { RAW_DIRECTIVES, scanSource } from "../mapping/rawCopyScan";
 import { loadEngine, MYST_PARSE_OPTIONS, type MystEngine } from "../render/mystEngine";
-import { prepareDollarAmounts } from "../render/mystInlineTransforms";
+import { bareUrls, prepareDollarAmounts } from "../render/mystInlineTransforms";
 import type { MystNode } from "../render/mystNode";
 import { findThreadComments, readThreads, type DocumentThread, type SeenComment, type SourceComment } from "./inFileThreads";
 
@@ -109,6 +109,21 @@ async function parseThreadSource(source: string): Promise<ThreadSource> {
     .sort((left, right) => left[0] - right[0])
     .map(([index, topLevel]) => ({ ...candidates[index]!, topLevel }));
   return { seen, threads: readThreads(source, seen) };
+}
+
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-226
+/** The bare addresses of the text of `source`, as the page shows them. */
+export async function shownUrls(source: string): Promise<Set<string>> {
+  const engine = await loadEngine();
+  const found = new Set<string>();
+  const visit = (node: MystNode, depth: number): void => {
+    if (node.type === "text") for (const url of bareUrls(node.value ?? "")) found.add(url.text);
+    const raw = node.type === "mystDirective" && !node.children?.length && !RAW_DIRECTIVES.has(node.name ?? "");
+    if (raw && node.value && depth < 8) visit(engine.mystParse(node.value, MYST_PARSE_OPTIONS), depth + 1);
+    for (const child of node.children ?? []) visit(child, depth);
+  };
+  visit(engine.mystParse(parserText(source).text, MYST_PARSE_OPTIONS), 0);
+  return found;
 }
 
 /** The root's children, with the children of the `+++` wrapper in its place. */

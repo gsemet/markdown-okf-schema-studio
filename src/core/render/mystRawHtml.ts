@@ -13,6 +13,7 @@
 import { parseFragment } from "parse5";
 
 import { openingTagTitle } from "./blockTagTitle";
+import { isThreadMarker, markerParts } from "./commentMarkers";
 import { type MystNode, type RawHtmlNode, sourcePositionProperties } from "./mystNode";
 
 const HEADINGS = ["h1", "h2", "h3", "h4", "h5", "h6"];
@@ -213,6 +214,18 @@ function blockProperties(node: MystNode, openTag: string | undefined, line: numb
   };
 }
 
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-226
+/**
+ * The thread marker `kids[index]` as a part of the inline run before it, else undefined. A marker
+ * between two parts of one run stays in it: the page without the marker has one paragraph there.
+ */
+function markerInRun(kids: MystNode[], index: number): MystNode | undefined {
+  const marker = kids[index]!;
+  if (!isThreadMarker(marker)) return undefined;
+  const next = kids.slice(index + 1).find((kid) => !isThreadMarker(kid));
+  return next && isRawPhrasing(next) ? { ...marker, data: { ...marker.data, hName: "span" } } : undefined;
+}
+
 /** Block elements at the top of a block parent get their source lines; inline runs get a paragraph. */
 function finishBlockLevel(kids: MystNode[]): MystNode[] {
   const output: MystNode[] = [];
@@ -239,9 +252,10 @@ function finishBlockLevel(kids: MystNode[]): MystNode[] {
     }
     run = [];
   };
-  for (const kid of kids) {
-    if (isRawPhrasing(kid)) {
-      run.push(kid);
+  for (const [index, kid] of kids.entries()) {
+    const part = isRawPhrasing(kid) ? kid : run.length > 0 ? markerInRun(kids, index) : undefined;
+    if (part) {
+      run.push(part);
       continue;
     }
     flush();
@@ -260,6 +274,29 @@ function finishBlockLevel(kids: MystNode[]): MystNode[] {
   }
   flush();
   return output;
+}
+
+/** Whether the nodes are raw HTML of `<img>` tags and comments only, one tag at least. */
+function imagesOnly(nodes: MystNode[]): boolean {
+  const parts = nodes.map((node) => node.type === "html" ? markerParts(node) : undefined);
+  return parts.every((part) => part !== undefined) && parts.some((part) => part!.some((one) => "image" in one));
+}
+
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-226
+/**
+ * Gives a paragraph the parser added around the `<img>` tags of a list item (it has no position) the
+ * lines of those tags, so the page names them and not the line where the item starts. Other raw HTML
+ * keeps the item's line: an end past it must be seen in the page.
+ */
+export function positionHtmlParagraphs(node: MystNode): void {
+  const children = node.children ?? [];
+  const first = children[0];
+  if (node.type === "paragraph" && node.position === undefined && imagesOnly(children)) {
+    const last = children.at(-1);
+    // Copies: a later pass that maps lines (alerts) writes into each node's own position.
+    if (first?.position && last?.position) node.position = { start: { ...first.position.start }, end: { ...last.position.end } };
+  }
+  children.forEach(positionHtmlParagraphs);
 }
 
 // @implements_req SwRS-MDOKFSTUDIO-CORE-071

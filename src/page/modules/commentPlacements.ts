@@ -70,6 +70,7 @@ export function createCommentPlacements(
 } {
   // What the updates added, so removing it never searches the page (and works after a patch).
   let marks: Element[] = [];
+  let images: Element[] = []; // carry the highlight as attributes
   let badges: Element[] = [];
   let badgedBlocks = new Set<Element>();
   let orphans: { box: Element; title: Element; entries: OrphanEntry[] } | undefined;
@@ -160,6 +161,26 @@ export function createCommentPlacements(
       return mark!;
     });
     return changed;
+  };
+
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-226
+  // An image is never wrapped: the attributes of a highlight go on it, and the stylesheet draws its
+  // frame as an outline, which moves nothing.
+  const updateImages = (threads: readonly PageCommentThread[], places: ThreadPlace[]): void => {
+    const wanted = new Map<Element, PageCommentThread>();
+    places.forEach((place, index) => {
+      if (place.kind === "mark") for (const image of place.images ?? []) wanted.set(image, threads[index]!);
+    });
+    for (const image of images) {
+      if (wanted.has(image)) continue;
+      for (const name of [MARK, RESOLVED, "tabindex", "role", "aria-haspopup"]) image.removeAttribute(name);
+    }
+    images = [...wanted.keys()];
+    for (const [image, thread] of wanted) {
+      paintAttribute(image, MARK, thread.id);
+      paintResolved(image, thread.resolved);
+      paintMark(image);
+    }
   };
 
   // A badge has no text, so a block keeps its text content (headings, edit offsets); the stylesheet
@@ -303,11 +324,12 @@ export function createCommentPlacements(
     update(threads) {
       const places = planThreads(document, threads, new Set<Node>(marks));
       const marked = updateMarks(threads, places);
+      updateImages(threads, places);
       const badged = updateBadges(threads, places);
       updateOrphans(threads.filter((_thread, index) => places[index]!.kind === "orphan"));
       return marked || badged;
     },
-    marks: () => marks,
-    holders: () => [...marks, ...badges, ...(orphans?.entries.map((entry) => entry.element) ?? [])],
+    marks: () => [...marks, ...images],
+    holders: () => [...marks, ...images, ...badges, ...(orphans?.entries.map((entry) => entry.element) ?? [])],
   };
 }

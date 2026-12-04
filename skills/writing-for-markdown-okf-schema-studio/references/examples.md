@@ -194,13 +194,48 @@ marker at the end of the line of text before it, before any trailing spaces or b
 header row for the first body row of a table. The first line of a note or an alert with no title is
 the exception: its start marker goes on a line of its own just before the container, never after
 `:::{note}` or `> [!NOTE]`, where it would take the place of the title or stop the alert. A marker
-never goes inside a code span, a role or inline math: a passage that starts or ends in one takes the
-whole construct, with its marker just outside it: before the opening backtick, the `{role}` or the
-`$`, or after the closing one. Inside a note or a list table fenced with backticks, the
-markers stay around the words, but a reader without MyST shows that fence as code, markers included
-(known limit): prefer colon fences. A marker never goes in a link address, and for a code block,
-math, a diagram, a figure or a `csv-table`, put each marker on a line of its own before and after the
-whole block:
+never goes inside a code span, a role, inline math, an image, a URL (`<https://...>`, bare or an
+email address) or an `<img>` tag: a passage that starts or ends in one takes the whole construct,
+with its marker just outside it: before the first character of the construct (the opening backtick,
+the `{role}`, the `$`, the `![`, the `<` or the URL) or after its last one. A URL in the text of a
+link is words. Inside a note or a list
+table fenced with backticks, the markers stay around the words, but a reader without MyST shows that
+fence as code, markers included (known limit): prefer colon fences. A marker never goes in a link
+address. For a code block, math, a diagram, a figure or a `csv-table`, put each marker on a line of
+its own before and after the whole block. At top level, in a quote or in a loose list, an `<img>`
+tag that is a block of its own (a blank line or a list marker before it) takes both markers on its
+line when the passage is only that tag: `<!-- COMMENT:t_1a2b3c4d:start --><img src="a.png"><!-- COMMENT:t_1a2b3c4d:end -->`.
+When the passage starts earlier, its end marker goes on the line under the tag (with the quote or
+list prefix), never after it on the same line.
+
+Known limits, where the markers go around the whole top-level block (the whole quote, note or list
+around it):
+
+- a footnote definition whose whole text is one token (`[^1]: ![alt](a.png)`, `[^1]: Word.`), or
+  one token followed only by a title (`[^1]: See (accessed today)`);
+- a passage that starts or ends in a later paragraph or heading of a
+  footnote or definition list indented four spaces or more (`    See https://example.com/x now`
+  after `[^1]: First.` and a blank line);
+- words, or the image, of a tag line that opens a block of raw HTML with words under it
+  (`<img src="a.png">` then `caption words` on the next line);
+- a passage that ends on a literal backslash at the end of a line, and any passage in a list table
+  with such a row (`  - y\`);
+- words of a footnote definition, a tight list item written over two lines (top level or quote), a
+  table without outer pipes, a table in a quote or an alert, a paragraph that `$$` follows with no
+  blank line (not the first paragraph of an item of a tight list, nested or in a quote too:
+  `- words` or `> - words` before `$$`), an indented heading after a list item;
+- a list table written inside a note or another admonition, a `{dropdown}`, a version note
+  (`{versionadded}`, `{versionchanged}`, `{deprecated}`), a quote or an alert, except one that a
+  `{tab-item}` holds inside a note, another admonition or a dropdown.
+
+A web address that touches the text before it (`ab_https://example.com/x`) is not a link: put the
+start marker before its underscores, or before the whole word, never between them and the address.
+
+In a backtick-fenced directive, an end inside an image or a URL, beside an image that is a
+paragraph of its own, or in text that holds an `<img>` tag, `![label]`, a wrapped image, an image
+after a link or one with brackets or parentheses inside, widens to the whole block.
+Bracketed words after `!` with no matching reference, such as `![citation needed]`, are text and
+take markers like any words:
 
 ````markdown
 | Step | Time |

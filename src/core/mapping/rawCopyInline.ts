@@ -67,6 +67,61 @@ function findClosing(text: string, open: number, to: number, opener: string, clo
   return -1;
 }
 
+/** The index just after the `)` that closes the link destination opened at `open`, or -1. */
+function destinationEnd(text: string, open: number): number {
+  let depth = 0;
+  for (let index = open; index < text.length; index += 1) {
+    const character = text[index]!;
+    // A quoted title and an angle destination can hold a parenthesis of their own.
+    const closer = (character === "\"" || character === "'") && isWhitespace(text[index - 1]) ? character
+      : character === "<" && index === open + 1 ? ">" : "";
+    if (character === "\\") index += 1;
+    else if (closer) {
+      const end = text.indexOf(closer, index + 1);
+      if (end < 0) return -1;
+      index = end;
+    } else if (character === "(") depth += 1;
+    else if (character === ")" && --depth === 0) return index + 1;
+  }
+  return -1;
+}
+
+const IMG_TAG = /^<img(?=[\s/>])(?:[^<>"']|"[^"]*"|'[^']*')*>/iu;
+
+/** A line that defines `[label]: target`, in a quote or on the line of a list item too. */
+const DEFINITION = /^[ \t>]*(?:(?:[-*+]|\d{1,9}[.)])[ \t]+)?\[(?!\^)((?:\\.|[^\]\\])+)\]:/gmu;
+
+const referenceLabel = (label: string): string => label.trim().replace(/\s+/gu, " ").toLowerCase().toUpperCase();
+
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-226
+/** Whether `source` defines a reference label, which makes `![label]` an image rather than text. */
+export function definedReferences(source: string): (label: string) => boolean {
+  const labels = new Set(Array.from(source.matchAll(DEFINITION), (match) => referenceLabel(match[1]!)));
+  return (label) => labels.has(referenceLabel(label));
+}
+
+/**
+ * The end of the image (`![alt](url)`, `![alt][label]`, `![label]`, `<img …>`) or the angle-bracket
+ * autolink that starts at `index`, or -1. A reference image is one only where `defines` its label.
+ */
+export function imageOrAutolinkEnd(text: string, index: number, defines: (label: string) => boolean = () => true): number {
+  if (text[index] === "<") {
+    const rest = text.slice(index);
+    const match = AUTOLINK.exec(rest) ?? IMG_TAG.exec(rest);
+    return match ? index + match[0].length : -1;
+  }
+  if (text[index] !== "!" || text[index + 1] !== "[") return -1;
+  const close = findClosing(text, index + 1, text.length, "[", "]");
+  if (close < 0) return -1;
+  if (text[close + 1] === "(") return destinationEnd(text, close + 1);
+  const second = text[close + 1] === "[" ? findClosing(text, close + 1, text.length, "[", "]") : -1;
+  if (text[close + 1] === "[" && second < 0) return -1;
+  // `![alt][label]` names its label second; `![label]` and `![label][]` in the first brackets.
+  const label = second > close + 2 ? text.slice(close + 2, second) : text.slice(index + 2, close);
+  if (!defines(label)) return -1;
+  return (second < 0 ? close : second) + 1;
+}
+
 /** The end of an inline construct that is whole and adds nothing (math, image, autolink), or -1. */
 function wholeConstructEnd(text: string, index: number, to: number): number {
   const character = text[index];

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- A comment that starts or ends on an image or a URL stays around it and highlights it, not the whole block, and
+  so does one on an `<img>` tag alone on its line (CR-545 comment-images, PR #607, issue #604)
+
 ## 1.15.0 - 2026-12-04
 
 - Review comments are written into the Markdown file, in HTML comments the preview hides, around the selected

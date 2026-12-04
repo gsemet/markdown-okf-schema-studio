@@ -8,9 +8,9 @@ description: When the extension writes a new thread, it SHALL place its two
   markers around the passage, a table cell, a list item and an admonition line
   included, and its thread block below the top-level block so that the rendered
   page differs only by the hidden marker elements, writing an end inside a code
-  span, a role or inline math just outside that construct, widening an end to
-  its whole top-level block where no inline marker fits, and refuse when no
-  placement keeps the page.
+  span, a role, inline math, an image or an autolink just outside that
+  construct, widening an end to its whole top-level block where no inline marker
+  fits, and refuse when no placement keeps the page.
 project: markdown-okf-schema-studio
 scope: review-annotations
 req_lifecycle: proposed
@@ -40,10 +40,15 @@ exemption_reason:
 derived_by: []
 implemented_in_files:
 - src/core/comments/inFilePlacement.ts
+- src/core/comments/inFileSource.ts
 - src/core/comments/inFileThreads.ts
+- src/core/mapping/rawCopyAlignment.ts
+- src/core/mapping/rawCopyInline.ts
 - src/core/preview/styles/contentLayoutStyles.ts
 - src/core/render/commentMarkers.ts
 - src/core/render/mystNormalize.ts
+- src/core/render/mystRawHtml.ts
+- src/page/modules/commentPlacements.ts
 - src/page/modules/commentPlan.ts
 - src/page/modules/firstBlockMark.ts
 tested_in_files:
@@ -62,7 +67,7 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the extension writes a new thread, it SHALL place its two markers around the passage, a table cell, a list item and an admonition line included, and its thread block below the top-level block so that the rendered page differs only by the hidden marker elements, writing an end inside a code span, a role or inline math just outside that construct, widening an end to its whole top-level block where no inline marker fits, and refuse when no placement keeps the page.
+When the extension writes a new thread, it SHALL place its two markers around the passage, a table cell, a list item and an admonition line included, and its thread block below the top-level block so that the rendered page differs only by the hidden marker elements, writing an end inside a code span, a role, inline math, an image or an autolink just outside that construct, widening an end to its whole top-level block where no inline marker fits, and refuse when no placement keeps the page.
 
 ### Scenario S1 (nominal): Inline markers around a passage
 
@@ -72,10 +77,12 @@ When the extension writes a new thread, it SHALL place its two markers around th
 | The start of a paragraph | The paragraph still renders as a paragraph and both markers are written |
 | A passage that starts at the start of a later line of a paragraph | The start marker is at the end of the line before it |
 | A passage that crosses an emphasis or strong boundary, or sits in link text, a heading, a list item, a quote or an admonition | The markers surround it and the page is unchanged |
-| Words of a cell of a pipe table (outer pipes or none, in a `table` directive too) or of a `list-table` cell | The markers surround those words in the cell; a passage over several cells has its start in the first and its end in the last |
+| Words of a cell of a pipe table (in a `table` directive too) or of a `list-table` cell | The markers surround those words in the cell; a passage over several cells has its start in the first and its end in the last |
+| Words of a line after the first of a list item in a loose list | The markers surround those words |
 | A passage that starts at the first character of a list item, a table row or the first line of an admonition or alert | The start marker is at the end of the last line of text before it, before the trailing spaces or backslash of that line (the header row for the first body row of a table, the title line of a titled admonition, the line before the container otherwise), or on a line of its own before the first block of the document or inside the item before, after its closing fence |
 | The highlight of such a passage | It covers exactly the selected text: the line break after a start marker that ends the line before and the title the renderer makes for an untitled admonition or alert are never highlighted |
-| Such a passage after a line that ends in a literal backslash (the end of a list item, a table row or a cell, which shows the backslash) | The start marker is before that backslash, and the highlight also takes it (known limit) |
+| Such a passage after a list item that ends in a literal backslash, which the page shows (`- one\` then `- two words`) | The start marker is before that backslash, and the highlight also takes it (known limit) |
+| A web address that touches the text before it, which the page shows as text and not as a link, such as `https://example.com/x` in `See ab_https://example.com/x now` | A marker beside the address would turn it into a link, so the start marker is before its underscores (the highlight takes `_https://example.com/x`), or before the whole word where there is none (`abhttps://example.com/x`) (known limit) |
 
 ### Scenario S2 (boundary): An end in a construct, or that takes no inline marker
 
@@ -83,8 +90,24 @@ When the extension writes a new thread, it SHALL place its two markers around th
 | --- | --- |
 | Lines of a fenced code block or a math block, a Mermaid or another diagram directive, a `figure` or a `csv-table` | Block markers surround the whole block |
 | An end inside a code span, a role or inline math, in a paragraph, a heading, a table cell, a list item or an admonition line, also when the construct wraps over several lines of a paragraph, a list item, a quote or an admonition | Its marker goes just outside the whole construct, never inside it (a start that this puts at the start of a line follows the S1 rule), and the highlight covers the whole construct |
-| A passage whose source offset is not found, or would fall in a link destination, an HTML tag, an image's alternative text or an autolink | That end widens to its whole top-level block (the whole table, list or admonition for such an end in a cell, an item or an admonition line), and so does its highlight (known limit) |
-| Any end | No marker is written in the front matter, nor before the content of a line that starts a block |
+| An end in the alternative text of an image, in an autolink (`<https://example.com>` or an email address), in a bare or `www.` URL or in an inline `<img>` tag, in the same places, at the first character of a line, a list item or a cell too | Its marker goes just outside the whole image, URL or tag, never inside it (for an image that is a link, inside the link text, outside the image; a start at the start of a line follows the S1 rule), and the highlight covers it |
+| Such an end after other markup of its block (a link, another image, a `<br>`, a character reference, a hard break); an image label, an image title or an `<img>` tag over several lines; an `<IMG>` tag in uppercase | The same: the marker goes just outside the whole image or tag |
+| A URL before a hard break, a code span, a role, math, a footnote reference or other markup, or inside underscore emphasis (`_https://example.com_`) | The same, around the URL alone: nothing after it is taken |
+| Other words of a table that holds an image or an `<img>` tag, at the start of a cell too | The markers surround those words |
+| An end between the brackets of `![label]` or `![label][]` where the document defines no such reference, such as `Really![citation needed] ok.` | It is text, not an image: the markers surround the selected words |
+| An end in the label of an image of a diagram file in a sentence, which the page shows as a link | The markers surround the selected words |
+| A highlight that covers an image, at an end or between the ends | The image, which has no text, is framed in the highlight colour (dotted when the thread is resolved), and a click or the keyboard on it opens the thread |
+| A passage whose source offset is not found, or would fall in a link destination or in an HTML tag other than `<img>` | That end widens to its whole top-level block (the whole table, list or admonition for such an end in a cell, an item or an admonition line), and so does its highlight (known limit) |
+| An end in a later paragraph or heading of a footnote or definition list indented four spaces or more, such as `    Second plain words here` after `[^1]: First.` or `: First.` and a blank line | Block markers surround the whole top-level block (known limit): in a footnote a passage inside it shows a badge, a definition list is highlighted whole |
+| An end in words of a footnote definition, in a tight list item written over two lines at top level or in a quote, in a table without outer pipes, in a table inside a quote or an alert, in a paragraph that display math follows with no blank line (not in the first paragraph of an item of a tight list, at top level, nested or in a quote: `- words` then `  $$`, `> - words` then `>   $$`), or in an indented heading after a list item | Block markers surround the whole top-level block (known limit) |
+| A start in words under a target line inside a list item, a quote or a note, such as `alpha words` under `  (tgt)=` after `- one` and a blank line | The start widens: the highlight also takes the text before the target (known limit) |
+| An end in a URL written in the text of a link (`[https://e.org/x docs](b.md)`, `[https://e.org/x docs][ref]`) | The URL is words there: the marker goes at the selected character |
+| An end in words under a tag line that opens a block of raw HTML, where the page would drop an inline marker, such as `caption words` on the line under `<img src="a.png">` or under `- <span>`, or an end on the image of such a tag line that has words under it | Block markers surround the whole top-level block, never inline markers inside the block of raw HTML (known limit) |
+| An end in a footnote definition whose whole text is one token with no space, such as `[^1]: ![alt](a.png)`, `[^1]: <https://example.com/x>`, `[^1]: https://example.com/x`, `[^1]: <img src="a.png" alt="alt">` or `[^1]: Word.`, or one such token followed only by a title in parentheses or quotes (on its line, the next line or over two lines), such as `[^1]: See (accessed today)`, `[^1]: See "accessed today"` or `[^1]: https://e.org/x (accessed today)`, which a plain reader reads as a link reference definition: a marker beside either would change what that reader shows | Block markers surround the whole top-level block (known limit): a quote, a list or a note around the definition is taken in whole; at top level the definition, with the definition lines under it with no blank line. The definition's own text is not highlighted: with both ends in it the thread shows a badge, or in a quote, a list or a note the highlight is on that block's other content |
+| An end on an `<img>` tag that makes an HTML block of its own, such as `<img src="a.png" alt="alt">` alone on its line at top level, in a quote (`> <img src="a.png" alt="alt">`), a note, an alert, a loose list or a `list-table` cell (`  - <img src="a.png" alt="alt">`), two such tags that the page shows in one paragraph included | Its marker goes just outside the tag, never around the whole block: a start follows the S1 rule or begins the tag's line, an end is on that line or on a line of its own after it. The highlight covers the selected content only and the page is unchanged. Not so in a later indented paragraph, with words under the tag line, or in a footnote definition that holds the tag alone (the rows above) |
+| An end on a literal backslash the page shows at the end of a line, and any end in a `list-table` with a row that ends in one (`  - y\`) | Block markers surround the whole top-level block (known limit) |
+| An end in a `list-table` written inside a note or another admonition (`{seealso}` and `{admonition}` included), a `{dropdown}`, a version note (`{versionadded}`, `{versionchanged}`, `{deprecated}`), a quote or an alert (`:::{list-table}` under `::::{note}` or `::::{dropdown}`, `> :::{list-table}`), except one that a `{tab-item}` holds inside a note, another admonition or a dropdown | Block markers surround the whole top-level block: the page cannot tell which source characters such a selection holds (known limit) |
+| Any end | No marker is written in the front matter, nor before the content of a line that starts a block, except the line of an `<img>` tag that makes an HTML block of its own, which stays one |
 
 ### Scenario S3 (nominal): Several blocks and the place of the thread block
 
@@ -102,6 +125,8 @@ When the extension writes a new thread, it SHALL place its two markers around th
 - AND where a hidden marker is the first element of the page, the block after it keeps the 40 px gap of a first element (SwRS-MDOKFSTUDIO-LAYOUT-007), on load and after a content patch, and a block with another before it takes no such gap
 - AND rendered by a plain reader (markdown-it's default preset: CommonMark with GitHub tables, HTML on), the page without the marker comments is the same and no `COMMENT:` text shows
 - AND words inside a directive fenced with backticks (`` ```{note} ``, `` ```{list-table} ``) take inline markers around exactly the selection, as in a colon fence: a plain reader shows that fence as a code block, markers included (known limit)
+- AND in such a directive an end inside an image or a URL, or beside an image that is a paragraph of its own, takes no inline marker: it widens to the whole top-level block (known limit)
+- AND so does an end there in a paragraph, list item or cell that holds an `<img>` tag, `![label]`, an image with brackets in its description or parentheses in its address, an image over several lines or an image after a link (known limit)
 - AND a marker on a line of its own inside a list item renders as a hidden block element, never as an empty paragraph
 - AND markers inside an HTML `<table>` are not rendered: the thread stays anchored but has no highlight (known limit)
 - AND the ids of tab sets and radio groups, which hold their source line, do not count: such a block below the passage refuses no comment
@@ -129,6 +154,9 @@ When the extension writes a new thread, it SHALL place its two markers around th
 | A block marker | An empty hidden block element, never a chip, whatever preview.showComments says |
 | A thread block | Nothing; neither it nor a marker is offered as a block in edit mode |
 
+A block editor and the cell editor of a table show the source, markers included, such as
+`<!-- COMMENT:t_1a2b3c4d:start -->week 3<!-- COMMENT:t_1a2b3c4d:end -->` in a cell (known limit).
+
 ### Related requirements
 
 - SwRS-MDOKFSTUDIO-REVIEW-225: the written form of the markers and the thread block.
@@ -137,7 +165,7 @@ When the extension writes a new thread, it SHALL place its two markers around th
 
 ### Verification notes
 
-- Method: test/core/comments/inFilePlacement.test.ts, test/core/render/commentMarkers.test.ts, test/page/modules/commentCompose.test.ts, test/page/modules/markdownTable.test.ts (markers kept by the table editor) and test/page/commentInContainerInChromium.test.ts (a selection in a pipe cell, over two cells, at the first word of a note and of a list item, after a hard break, inside a code span, a role or inline math, written and highlighted in Chromium).
+- Method: test/core/comments/inFilePlacement.test.ts, test/core/render/commentMarkers.test.ts, test/page/modules/commentCompose.test.ts, test/page/modules/markdownTable.test.ts (markers kept by the table editor) and test/page/commentInContainerInChromium.test.ts (a selection in a pipe cell, over two cells, at the first word of a note and of a list item, after a hard break, inside a code span, a role or inline math, around an image in a cell, alone in a list item, linked or centred, around an autolink and a bare URL, after other markup, an `<img>` tag that is a block of its own, in a `list-table` cell too, a web address glued to the text before it and words under a tag line that opens a block of raw HTML, written and highlighted in Chromium), test/page/modules/commentDocumentThreads.test.ts (the highlight of an image).
 - Criteria: Each placement matches its row, and the rendered HTML without marker elements is equal before and after.
 
 <!-- okf:links:start -->

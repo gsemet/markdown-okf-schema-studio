@@ -230,7 +230,7 @@ const MARKER_PHRASING_PARENTS = new Set([...PHRASING_PARENTS, "link", "linkRefer
   "superscript", "subscript", "abbreviation", "underline", "smallcaps"]);
 
 /** Whether a node is the hidden element of a thread marker. */
-function isThreadMarker(node: CommentMarkerNode): boolean {
+export function isThreadMarker(node: CommentMarkerNode): boolean {
   const properties = (node.data?.hProperties ?? {}) as Record<string, unknown>;
   return node.type === "okfComment" && node.data?.noSourceLine === true
     && ("data-okf-comment-start" in properties || "data-okf-comment-end" in properties);
@@ -250,6 +250,65 @@ function markersOnly(paragraph: CommentMarkerNode): CommentMarkerNode[] | undefi
   return markers;
 }
 
+/** One `<img>` tag, as the value of an `html` node or a part of one. */
+const IMG_TAG = /<img(?=[\s/>])(?:[^<>"']|"[^"]*"|'[^']*')*>/giu;
+
+/** Whether a node is raw HTML of one `<img>` tag, written on one line, and nothing else. */
+function isImageTag(node: CommentMarkerNode): boolean {
+  const value = (node.value ?? "").trim();
+  // Over two lines the tag is part of a paragraph, which the page without the marker keeps.
+  return node.type === "html" && !value.includes("\n") && value.match(IMG_TAG)?.[0] === value;
+}
+
+/** The parsed parents that wrap their raw HTML in a paragraph themselves: a `list-table` cell is a list item. */
+const PARAGRAPH_HTML_PARENTS = new Set(["listItem", "tableCell"]);
+
+/**
+ * The image and the thread markers of a paragraph that holds nothing else, as blocks, else undefined.
+ * The parser lifts a paragraph that holds only an image to the bare image, and reads a line of one
+ * `<img>` tag as an HTML block; a marker beside either prevents it. The paragraphs of the document
+ * itself stay: the render wraps their images back. A list item and a `list-table` cell keep theirs.
+ */
+function imageAndMarkers(paragraph: CommentMarkerNode, parent: string): CommentMarkerNode[] | undefined {
+  const children = paragraph.children ?? [];
+  const rest = children.filter((child) => !isThreadMarker(child));
+  if (parent === "root" || rest.length !== 1 || children.length === 1) return undefined;
+  const tag = isImageTag(rest[0]!);
+  if (tag ? PARAGRAPH_HTML_PARENTS.has(parent) : rest[0]!.type !== "image") return undefined;
+  for (const marker of children.filter(isThreadMarker)) marker.data = { ...marker.data, hName: "div" };
+  if (tag) rest[0]!.position ??= paragraph.position;
+  return children;
+}
+
+/**
+ * The comments and `<img>` tags of an `html` node that holds nothing else but at least one of each,
+ * one node each, else the node's value as comments only, else undefined. Markers written on the
+ * lines of an `<img>` tag are in one HTML block with it.
+ */
+export function markerParts(node: CommentMarkerNode): Array<{ body: string } | { image: string; line: number }> | undefined {
+  const value = node.value ?? "";
+  const single = commentText(value);
+  const bodies = single === undefined ? commentBodies(value) : [single];
+  if (bodies) return bodies.map((body) => ({ body }));
+  const parts: Array<{ body: string } | { image: string; line: number }> = [];
+  const token = new RegExp(`\\s+|<!--([\\s\\S]*?)-->|(${IMG_TAG.source})`, "iuy");
+  while (token.lastIndex < value.length) {
+    const from = token.lastIndex;
+    const found = token.exec(value);
+    if (!found) return undefined;
+    if (found[1] !== undefined) parts.push({ body: found[1].trim() });
+    else if (found[2] !== undefined) parts.push({ image: found[2], line: value.slice(0, from).split("\n").length - 1 });
+  }
+  return parts.some((part) => "image" in part) ? parts : undefined;
+}
+
+/** The `html` node of an `<img>` tag written `line` lines below the start of `node`. */
+function imagePart(node: CommentMarkerNode, image: string, line: number): CommentMarkerNode {
+  const first = node.position?.start?.line;
+  const start = first === undefined ? undefined : { line: first + line };
+  return { type: "html", value: image, ...(start ? { position: { start, end: { ...start } } } : {}) };
+}
+
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-226
 /**
  * Review threads stored in the file: each marker becomes an empty hidden element that carries the
@@ -262,12 +321,14 @@ export function convertThreadMarkers(node: CommentMarkerNode): void {
   node.children = node.children.flatMap((child): CommentMarkerNode[] => {
     if (child.type !== "html") {
       convertThreadMarkers(child);
-      return child.type === "paragraph" ? markersOnly(child) ?? [child] : [child];
+      if (child.type !== "paragraph") return [child];
+      return markersOnly(child) ?? imageAndMarkers(child, node.type) ?? [child];
     }
-    const single = commentText(child.value);
-    const bodies = single === undefined ? commentBodies(child.value) : [single];
-    if (!bodies?.some((body) => threadTag(body))) return [child];
-    return bodies.flatMap((body): CommentMarkerNode[] => {
+    const parts = markerParts(child);
+    if (!parts?.some((part) => "body" in part && threadTag(part.body))) return [child];
+    return parts.flatMap((part): CommentMarkerNode[] => {
+      if ("image" in part) return [imagePart(child, part.image, part.line)];
+      const { body } = part;
       const tag = threadTag(body);
       if (!tag) return [{ type: "html", value: `<!-- ${body} -->`, position: child.position }];
       if (tag.kind === "thread") return [];

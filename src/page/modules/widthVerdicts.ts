@@ -36,6 +36,8 @@ const FLOAT_HEIGHT = "--sphinx-preview-toolbar-float-height";
  * the mark of a block an incoming change meets (no style rule reads it).
  */
 const NOT_CONTENT = new Set<string>([...SOURCE_POSITION_ATTRIBUTES, BADGED, "data-sphinx-preview-changed"]);
+/** What a comment highlight writes on an image it frames (commentPlacements.ts): it sizes nothing. */
+const IMAGE_MARK = new Set<string>([MARK, "data-okf-comment-resolved", "tabindex", "role", "aria-haspopup"]);
 
 export interface WidthVerdicts {
   /** Of `wrappers`, those whose verdict of the last measure still holds. */
@@ -54,8 +56,9 @@ const contentOf = (node: Node): string => {
   const inner = (): string => Array.from(element.childNodes ?? [], contentOf).join("");
   if (element.tagName === "MARK" && element.hasAttribute(MARK)) return inner();
   if (element.tagName === "BUTTON" && element.hasAttribute(BADGE) && !element.hasAttribute(BADGE_AFTER)) return "";
+  const marked = element.tagName === "IMG" && element.hasAttribute(MARK);
   const attributes = Array.from(element.attributes ?? [])
-    .filter((attribute) => !NOT_CONTENT.has(attribute.name))
+    .filter((attribute) => !NOT_CONTENT.has(attribute.name) && !(marked && IMAGE_MARK.has(attribute.name)))
     .map((attribute) => ` ${attribute.name}=${JSON.stringify(attribute.value)}`);
   return `<${element.tagName}${attributes.join("")}>${inner()}</>`;
 };

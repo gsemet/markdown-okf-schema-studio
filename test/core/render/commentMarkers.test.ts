@@ -321,6 +321,47 @@ test("a THREAD without a valid message, or inside a paragraph, stays an ordinary
   assert.equal(findElements(inline.doc, (e) => hasClass(e, "okf-chip--thread")).length, 0);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S4
+test("an image that fills its block renders the same with markers around it, in any container", async () => {
+  const start = "<!-- COMMENT:t_1:start -->";
+  const end = "<!-- COMMENT:t_1:end -->";
+  const bare = (html: string): string => html
+    .replace(/<(span|div) hidden data-okf-comment-(?:start|end)="t_1"><\/\1>/gu, "")
+    .replace(/\sdata-(?:[a-z]+-)*line="[^"]*"/gu, "")
+    .replace(/>\s+</gu, "><")
+    .trim();
+  // [before the line of the image, the start of that line, after the image]: the start marker ends
+  // the line of text before the block, as the planner writes it.
+  for (const [before, opening, after] of [
+    ["Intro.\n\n- one", "\n- ", "\n"],
+    ["Intro.", "\n\n> ", "\n"],
+    ["Intro.", "\n\n:::{note}\n", "\n:::\n"],
+    ["Term", "\n: ", "\n"],
+  ] as const) {
+    const source = `${before}${opening}![alt](a.png)${after}`;
+    const { doc, html } = await render(`${before}${start}${opening}![alt](a.png)${end}${after}`);
+    assert.equal(bare(html), bare((await render(source)).html), source);
+    for (const side of ["start", "end"]) {
+      assert.equal(findElements(doc, (e) => attribute(e, `data-okf-comment-${side}`) === "t_1").length, 1, html);
+    }
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S4
+test("a marker between two raw tags of one paragraph keeps them in that paragraph", async () => {
+  const image = "<img src=\"a.png\" alt=\"alt\">";
+  const bare = (html: string): string => html
+    .replace(/<(span|div) hidden data-okf-comment-(?:start|end)="t_1"><\/\1>/gu, "")
+    .replace(/\sdata-(?:[a-z]+-)*line="[^"]*"/gu, "")
+    .replace(/>\s+</gu, "><")
+    .trim();
+  const source = `Intro.\n\n${image}\n\n${image}\n`;
+  const marked = `Intro.\n\n${image}\n<!-- COMMENT:t_1:end -->\n\n${image}\n`;
+  const { html } = await render(marked);
+  assert.equal(bare(html), bare((await render(source)).html), html);
+  assert.match(html, /<span hidden data-okf-comment-end="t_1"><\/span>/u);
+});
+
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-133#S6
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S7
 test("review thread markers become empty hidden elements and a thread block renders nothing", async () => {
