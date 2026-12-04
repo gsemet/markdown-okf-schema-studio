@@ -2,8 +2,9 @@
 
 ## Unreleased
 
-- Review comments are written into the Markdown file, in HTML comments the preview hides, so they follow the
-  text through any rewrite and show in Git diffs; threads of earlier `.comments.json` files are still read and
+- Review comments are written into the Markdown file, in HTML comments the preview hides, around the selected
+  words (in a table cell, a list item or a note too), so they follow the text through any rewrite and show in
+  Git diffs; threads of earlier `.comments.json` files are still read and
   move into the file on their first reply, and `preview.showComments` turns the feature off
   (CR-543 comments-in-file, PR #606, issue #604)
 - A change to a large document redraws far less of the preview: blocks that only moved stay in place, and

@@ -71,6 +71,30 @@ function walk(
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-225
 /** The marker and thread block comments of `source` that are HTML, and the threads they make. */
 export async function readThreadSource(source: string): Promise<ThreadSource> {
+  const known = recentReads.get(source);
+  if (known) {
+    // The most recent first: the placement planner's last read is the text the next render reads.
+    recentReads.delete(source);
+    recentReads.set(source, known);
+    return structuredClone(known);
+  }
+  const read = await parseThreadSource(source);
+  recentReads.set(source, structuredClone(read));
+  if (recentReads.size > RECENT_READS) recentReads.delete(recentReads.keys().next().value!);
+  return read;
+}
+
+/** How many texts the thread read keeps the result of. */
+const RECENT_READS = 4;
+
+/**
+ * The results of the last thread reads, by exact text. A comment write reads the text it plans (the
+ * thread count, the placement check of the text it writes), then the render of that text reads it
+ * again: each of those parses the whole document.
+ */
+const recentReads = new Map<string, ThreadSource>();
+
+async function parseThreadSource(source: string): Promise<ThreadSource> {
   const candidates = findThreadComments(source);
   if (candidates.length === 0) return { seen: [], threads: [] };
   const engine = await loadEngine();

@@ -229,6 +229,27 @@ function splitTodo(value: string): CommentMarkerNode[] | undefined {
 const MARKER_PHRASING_PARENTS = new Set([...PHRASING_PARENTS, "link", "linkReference", "crossReference", "definitionTerm",
   "superscript", "subscript", "abbreviation", "underline", "smallcaps"]);
 
+/** Whether a node is the hidden element of a thread marker. */
+function isThreadMarker(node: CommentMarkerNode): boolean {
+  const properties = (node.data?.hProperties ?? {}) as Record<string, unknown>;
+  return node.type === "okfComment" && node.data?.noSourceLine === true
+    && ("data-okf-comment-start" in properties || "data-okf-comment-end" in properties);
+}
+
+/**
+ * The markers of a paragraph that holds only thread markers, as block elements, else undefined. The
+ * parser wraps a marker on a line of its own inside a list item in a paragraph, which renders an
+ * empty paragraph that the page without the marker does not have.
+ */
+function markersOnly(paragraph: CommentMarkerNode): CommentMarkerNode[] | undefined {
+  const children = paragraph.children ?? [];
+  const markers = children.filter(isThreadMarker);
+  const rest = children.filter((child) => !isThreadMarker(child));
+  if (markers.length === 0 || rest.some((child) => child.type !== "text" || (child.value ?? "").trim() !== "")) return undefined;
+  for (const marker of markers) marker.data = { ...marker.data, hName: "div" };
+  return markers;
+}
+
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-226
 /**
  * Review threads stored in the file: each marker becomes an empty hidden element that carries the
@@ -241,7 +262,7 @@ export function convertThreadMarkers(node: CommentMarkerNode): void {
   node.children = node.children.flatMap((child): CommentMarkerNode[] => {
     if (child.type !== "html") {
       convertThreadMarkers(child);
-      return [child];
+      return child.type === "paragraph" ? markersOnly(child) ?? [child] : [child];
     }
     const single = commentText(child.value);
     const bodies = single === undefined ? commentBodies(child.value) : [single];

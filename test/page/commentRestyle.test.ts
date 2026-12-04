@@ -6,7 +6,9 @@
  * test plays the host's part after Save with the host's own planners: the thread is written into the
  * Markdown text, the result is sent, then the content patch of the written text, then the threads.
  * A Chromium trace counts the elements of every style pass from the click on Save until the new
- * highlight is drawn. Skipped, with a message, when no Chromium can start here, unless
+ * highlight is drawn. A second case opens the document as git tracks it: the host posts no incoming
+ * changes for the committed text, then those of the written text after the save, which is when the
+ * page first sees them. Skipped, with a message, when no Chromium can start here, unless
  * STUDIO_REQUIRE_CHROMIUM=1 (the `visual` CI job runs it with it, see `just ci-visual 1`).
  */
 import * as assert from "node:assert/strict";
@@ -23,6 +25,8 @@ import type { CommentThread } from "../../src/core/comments/commentModel";
 import type { CommentSelection } from "../../src/core/comments/inFileFormat";
 import { planNewThread } from "../../src/core/comments/inFilePlacement";
 import { applyTextEdits } from "../../src/core/edits/textEdit";
+import { incomingChangeRanges } from "../../src/core/frontmatter/frontmatterChanges";
+import { lineHunks } from "../../src/core/mapping/lineDiff";
 import { planContentPatch } from "../../src/core/preview/contentPatch";
 import { renderPreviewDocument } from "../../src/core/render/renderPipeline";
 import { createNodeFileSystem } from "../../src/node-services/nodeFileSystem";
@@ -181,8 +185,16 @@ function restyledBetween(buffer: Buffer, startMark: string, endMark: string): nu
     .flatMap((event) => event.args?.elementCount ?? event.args?.endData?.elementCount ?? []);
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-223#S1
-test("saving one comment on a large document restyles at most 100 elements with edit mode off", { timeout: 180_000 }, async (t) => {
+/** The incoming changes the host posts for a text of a git-tracked document whose HEAD is `base`. */
+const incomingChanges = (base: string, text: string): Record<string, unknown> => ({
+  type: "previewIncomingChanges",
+  enabled: true,
+  ranges: incomingChangeRanges(base, text),
+  removed: lineHunks(base, text).filter((hunk) => hunk.end < hunk.start),
+});
+
+/** Saves one comment on the large document and checks the elements restyled; `git`: the document is git-tracked. */
+async function saveOneComment(t: { diagnostic(message: string): void; skip(message: string): void }, git: boolean): Promise<void> {
   const opened = await openPage();
   if (!opened) {
     if (process.env.STUDIO_REQUIRE_CHROMIUM === "1") {
@@ -244,6 +256,7 @@ test("saving one comment on a large document restyles at most 100 elements with 
         status: "success", label: "Up to date", diagnostics: [],
       });
       await atRest(page);
+      if (git) await send(incomingChanges(markdown, written), 2);
       await send({
         type: "previewComments",
         threads: [...await postedDocumentThreads(written), ...threads(written)],
@@ -256,6 +269,10 @@ test("saving one comment on a large document restyles at most 100 elements with 
       trace = await browser.stopTracing();
     }
     assert.equal(await highlights(), PERF547_SHAPE.threads + 1, "the new comment is a highlight");
+    if (git) {
+      assert.ok(await page.evaluate(() => document.documentElement.getAttribute("data-okf-incoming-changes") === "true"
+        && document.querySelector("[data-sphinx-preview-changed]") !== null), "the written lines are marked as incoming changes");
+    }
     const passes = restyledBetween(trace, "restyle:start", "restyle:end");
     const total = passes.reduce((sum, count) => sum + count, 0);
     const elements = await page.evaluate(() => document.getElementsByTagName("*").length);
@@ -267,4 +284,14 @@ test("saving one comment on a large document restyles at most 100 elements with 
   } finally {
     await browser.close();
   }
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-223#S1
+test("saving one comment on a large document restyles at most 100 elements with edit mode off", { timeout: 180_000 }, async (t) => {
+  await saveOneComment(t, false);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-223#S1
+test("saving one comment on a large git-tracked document restyles at most 100 elements with edit mode off", { timeout: 180_000 }, async (t) => {
+  await saveOneComment(t, true);
 });

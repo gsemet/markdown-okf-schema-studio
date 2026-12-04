@@ -17,8 +17,9 @@ import { watchShownContent } from "./shownContent";
  * selected text on scroll, even out of view. The selection is read at most once per frame while it
  * changes, and once more after the page changed under it; a scroll moves the button with the text
  * and does not read it. The selection of the message is what the host needs to find the passage in
- * the source: each end's mapped element (its lines and rendered text) and the end's offset in it,
- * or, inside one table or where an end cannot be read, the range of lines of the blocks.
+ * the source: each end's mapped element (its lines and rendered text) and the end's offset in it
+ * (a table cell, a list item and an admonition line too), or, where an end cannot be read, the range
+ * of lines of the blocks.
  *
  * Nothing here takes over the selection: the button only cancels its own mousedown, every other
  * mouse and key event keeps its default, and the button is not shown while the mouse drags, while
@@ -105,7 +106,10 @@ export function installCommentCompose(
 
   // The innermost mapped block around a point, unless the point is somewhere comments never go.
   const blockAt = (node: Node | null): Element | undefined => {
-    const element = elementOf(node);
+    let element = elementOf(node);
+    // Inline code and inline math take a comment: its end is written outside the whole construct.
+    const inline = element?.closest(".math-inline") ?? element?.closest("code");
+    if (inline && !inline.closest("pre, .math-display")) element = inline.parentElement;
     if (!element || element.closest(SKIP)) return undefined;
     const block = element.closest("[data-line]");
     return block && spanOf(block) ? block : undefined;
@@ -204,8 +208,6 @@ export function installCommentCompose(
     const last: RawCopyPoint<Node> = picked.cut
       ? { node: picked.endBlock, offset: picked.endBlock.childNodes.length }
       : { node: picked.range.endContainer, offset: picked.range.endOffset };
-    const table = elementOf(first.node)?.closest("table");
-    if (table && table === elementOf(last.node)?.closest("table")) return blocks;
     const content = document.getElementById?.(CONTENT_ID) ?? document.body;
     const tree = new RawCopyTree<Node>(domTree, content, isPageChrome);
     const start = edgeOf(tree.edge(first, "start"));

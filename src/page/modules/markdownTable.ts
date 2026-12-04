@@ -426,14 +426,21 @@ export function createMarkdownTableTools() {
   /**
    * The model as an HTML `<table>`: the first row in `<thead>`, the rows after the delimiter row
    * in `<tbody>`, the delimiter's colons as `align` attributes. Cell text is kept as text: only
-   * `&`, `<` and `>` are escaped and an escaped pipe becomes `|`, so inline Markdown stays as typed.
+   * `&`, `<` and `>` are escaped (but in the markers of a review thread) and an escaped pipe becomes
+   * `|`, so inline Markdown stays as typed.
    */
   function toHtmlTable(model: MarkdownTableModel): string {
+    // The markers of a review thread stay comments in the cell, so the thread keeps its passage.
+    const THREAD_MARKER = /^<!--[ \t]*COMMENT:[A-Za-z0-9_-]+:(?:start|end)[ \t]*-->/u;
     const escapeText = (text: string): string => {
       let out = "";
       for (let index = 0; index < text.length; index += 1) {
         const character = text[index];
-        if (character === "\\" && text[index + 1] === "|") {
+        const marker = character === "<" ? THREAD_MARKER.exec(text.slice(index)) : null;
+        if (marker) {
+          out += marker[0];
+          index += marker[0].length - 1;
+        } else if (character === "\\" && text[index + 1] === "|") {
           out += "|";
           index += 1;
         } else if (character === "\\" && index + 1 < text.length) {

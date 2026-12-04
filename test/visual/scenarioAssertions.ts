@@ -464,8 +464,8 @@ export const DOCUMENT_THREADS_MESSAGE = {
     threads: [
       documentThread("t_visual01", 13, 13, "Marie Dubois", "Add the migration step for the settings file."),
       documentThread("t_visual02", 21, 21, "Tom Becker", "Test a second region before the release.", { resolved: true }),
-      documentThread("t_visual03", 29, 36, "Marie Dubois", "Name the person, not only the role."),
-      documentThread("t_visual04", 44, 48, "Tom Becker", "The sentence this was about is gone.",
+      documentThread("t_visual03", 31, 31, "Marie Dubois", "Name the person, not only the role."),
+      documentThread("t_visual04", 40, 44, "Tom Becker", "The sentence this was about is gone.",
         { orphaned: true, reason: "both markers are missing" }),
     ],
   },
@@ -542,9 +542,8 @@ export const REVIEW_THREAD_RESOLVED_ASSERTIONS: ContentAssertion[] = [
 export const DOCUMENT_THREAD_ASSERTIONS: ContentAssertion[] = [
   { message: "the passage between the markers is highlighted", selector: `${MAIN} mark[data-okf-comment-thread="t_visual01"]`, count: 1, text: "lists every breaking change" },
   { message: "the resolved passage is highlighted as resolved", selector: `${MAIN} mark[data-okf-comment-thread="t_visual02"][data-okf-comment-resolved="true"]`, count: 1, text: "tested on one region only" },
-  { message: "every cell of the surrounded table is highlighted", selector: `${MAIN} table mark[data-okf-comment-thread="t_visual03"]`, count: 6 },
-  { message: "nothing outside the table is highlighted for it", selector: `${MAIN} mark[data-okf-comment-thread="t_visual03"]`,
-    expr: "[...document.querySelectorAll('mark[data-okf-comment-thread=\"t_visual03\"]')].every(m => m.closest('table'))" },
+  { message: "only the words between the markers in the table cell are highlighted", selector: `${MAIN} mark[data-okf-comment-thread="t_visual03"]`, count: 1, text: "on-call",
+    expr: "(() => { const mark = document.querySelector('mark[data-okf-comment-thread=\"t_visual03\"]'); const row = mark.closest('tr'); return mark.closest('td') !== null && row.cells[0].textContent.trim() === 'Drain'; })()" },
   { message: "no marker or thread block shows as text", selector: MAIN,
     expr: "!document.getElementById('sphinx-myst-preview-content').innerText.includes('COMMENT:')" },
   { message: "the thread with no marker is listed with its reason", selector: "[data-okf-orphans] button[data-okf-comment-orphan]", count: 1, visible: true, text: "both markers are missing" },

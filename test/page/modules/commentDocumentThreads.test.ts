@@ -65,6 +65,7 @@ test("of the same sentence written twice only the one between the markers is hig
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-227#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S1
 test("a thread of the document over two blocks is highlighted in both, from marker to marker", () => {
   const { document, comments } = setup();
   const first = document.add("p", { "data-line": "1" }, document.content, "Before ");
@@ -76,7 +77,8 @@ test("a thread of the document over two blocks is highlighted in both, from mark
 
   comments.setThreads([thread({ anchor: { line: 1, endLine: 3, quote: "", prefix: "", suffix: "" } })]);
 
-  assert.deepEqual(marks(document).map((mark) => mark.textContent), ["one end.", "Second "]);
+  // The white space at either end of the passage is never highlighted (SwRS-MDOKFSTUDIO-REVIEW-226#S1).
+  assert.deepEqual(marks(document).map((mark) => mark.textContent), ["one end.", "Second"]);
   assert.equal(first.textContent + second.textContent, "Before one end.Second after.");
 });
 

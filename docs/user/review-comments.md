@@ -22,8 +22,9 @@ Done, see the new wording.
 
 The preview highlights the text between the two markers, in preview and in edit mode. Click a
 highlight to read the thread in a popover: author, date, the comments as plain text, and a
-"Resolved" note for closed threads (dimmed). When the passage cannot be highlighted (a code block, a
-diagram or math), a small badge marks the block instead.
+"Resolved" note for closed threads (dimmed). The highlight covers the selected text only, in a table
+cell, a list item or a note too. When the passage cannot be highlighted (a code block, a diagram or
+math), a small badge marks the block instead.
 
 Because the threads are in the file, they travel with it: any editor or agent that rewrites the
 document keeps a thread on its passage as long as the two markers and the thread block are kept, and
@@ -52,11 +53,17 @@ changed while its box was open, unless the selected text is still where it was a
 else. Saving again from the same box is refused again: copy what you typed, close the box and select
 the passage again.
 
-The markers go exactly around the selected text where this cannot change how the document renders.
-Elsewhere (inside a code span, a link address or math, at the start of a line, in a table, a fenced
-block or a diagram) the range widens to the whole block, with each marker on its own line. The
-Comment button is not shown while a block editor is open, or over code, diagrams, math or the
-properties table.
+The markers go exactly around the selected text where this cannot change how the document renders:
+in a paragraph, a heading, a table cell, a list item, a quote or a note. A passage that starts at the
+start of a line has its start marker at the end of the line before. A passage that starts or ends
+inside a code span, a role or inline math takes that whole construct: its marker goes just outside
+it, never inside, and the highlight covers the whole construct. Elsewhere (inside a link address, an
+image's alternative text or an autolink, a fenced code block, a figure, a `csv-table` or a diagram)
+the range widens to the whole block, with each marker on its own line. In a note or a list table
+fenced with backticks (`` ```{note} ``), the markers stay around the words; this is a known limit: a
+viewer that does not know MyST shows such a fence as code, markers included. In a table written in
+HTML (`<table>`), the thread is kept but its text is not highlighted. The Comment button is not shown
+while a block editor is open, or over code blocks, diagrams, display math or the properties table.
 
 The markers are part of the source, so a block editor shows them in its text. Keep both when you
 rewrite the passage. Edit mode never offers a marker, a thread block or a blank line inside one as a

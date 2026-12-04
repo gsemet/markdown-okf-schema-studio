@@ -6,7 +6,7 @@ import MarkdownIt from "markdown-it";
 import type { CommentThread } from "../../../src/core/comments/commentModel";
 import type { CommentSelection, SelectionEdge } from "../../../src/core/comments/inFileFormat";
 import { planJsonMove } from "../../../src/core/comments/inFileMove";
-import { CANNOT_PLACE_COMMENT, planNewThread, type NewThread } from "../../../src/core/comments/inFilePlacement";
+import { CANNOT_PLACE_COMMENT, planNewThread, type NewThread, type SourceRange } from "../../../src/core/comments/inFilePlacement";
 import { readThreadSource } from "../../../src/core/comments/inFileSource";
 import { applyTextEdits, type TextEdit } from "../../../src/core/edits/textEdit";
 import { renderMyst } from "../../../src/core/render/mystRenderer";
@@ -33,7 +33,17 @@ function words(line: number, text: string, from: string, to = from, endLine = li
   };
 }
 
-async function place(source: string, selection: CommentSelection): Promise<string> {
+/** The source range from the `nth` `from` to the end of the next `to` (`from` itself by default). */
+function around(source: string, from: string, to = from, nth = 0): SourceRange {
+  let start = -1;
+  for (let index = 0; index <= nth; index += 1) start = source.indexOf(from, start + 1);
+  assert.ok(start >= 0, `${from} in ${source}`);
+  const end = source.indexOf(to, start) + to.length;
+  assert.ok(end >= start + to.length, `${to} in ${source}`);
+  return { kind: "offsets", start, end };
+}
+
+async function place(source: string, selection: CommentSelection | SourceRange): Promise<string> {
   const placed = await planNewThread(source, selection, THREAD);
   assert.ok("edits" in placed, `${source}: ${"refused" in placed ? placed.refused : ""}`);
   return applyTextEdits(source, placed.edits);
@@ -50,13 +60,23 @@ async function studio(source: string): Promise<string> {
     .trim();
 }
 
-/** What a plain CommonMark renderer with HTML on shows. */
+/** A plain CommonMark reader with GitHub tables (markdown-it's default preset) and HTML on. */
+const plainReader = new MarkdownIt({ html: true });
+
+/** What the plain reader shows. */
 const visible = (source: string): string =>
-  textContent(parseHtml(new MarkdownIt("commonmark", { html: true }).render(source))).replace(/\s+/gu, " ").trim();
+  textContent(parseHtml(plainReader.render(source))).replace(/\s+/gu, " ").trim();
+
+/** The plain reader's page without the thread markers and blocks and the space between tags. */
+const plain = (source: string): string => plainReader.render(source)
+  .replace(/<!--\s*COMMENT:[^\s:]+:(?:start|end|thread)\b[\s\S]*?-->/gu, "")
+  .replace(/>\s+</gu, "><")
+  .trim();
 
 async function assertUnchanged(before: string, after: string): Promise<void> {
   assert.equal(await studio(after), await studio(before), `Studio page of ${JSON.stringify(after)}`);
   assert.equal(visible(after), visible(before), `CommonMark text of ${JSON.stringify(after)}`);
+  assert.equal(plain(after), plain(before), `CommonMark page of ${JSON.stringify(after)}`);
   assert.doesNotMatch(visible(after), /COMMENT:/u);
   const { threads } = await readThreadSource(after);
   const made = threads.filter((thread) => thread.comments.length > 0);
@@ -84,23 +104,119 @@ test("inline markers surround a passage and the rendered page does not change", 
     assert.ok(after.includes(expected), `${JSON.stringify(after)} holds ${JSON.stringify(expected)}`);
     await assertUnchanged(source, after);
   }
-  // The start of a paragraph takes no inline marker: the paragraph still renders as one.
+  // The start of the first paragraph takes a marker line before it: the paragraph still renders as one.
   const first = await place("Alpha beta gamma.\n", words(1, "Alpha beta gamma.", "Alpha"));
-  assert.ok(first.includes(S) && first.includes(E), first);
+  assert.ok(first.startsWith(`${S}\nAlpha${E} beta`), first);
   assert.match(await studio(first), /<p\b[^>]*>Alpha beta gamma\.<\/p>/u);
   await assertUnchanged("Alpha beta gamma.\n", first);
+});
+
+const PIPE = "Intro.\n\n| Step | Time |\n| --- | --- |\n| Backend | 120 ms |\n| Frontend | 80 ms |\n";
+const LIST_TABLE = "Intro.\n\n:::{list-table}\n:header-rows: 1\n\n* - Step\n  - Time\n* - Backend\n  - 120 ms\n:::\n";
+const NOTE = "Intro.\n\n:::{note}\nFirst line of note.\nSecond line.\n\nNext paragraph.\n:::\n";
+const ALERT = "Intro.\n\n> [!NOTE]\n> Alert body text.\n> More text.\n";
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S4
+test("a table cell, a list item and an admonition line take inline markers, their first character too", async () => {
+  const rows: Array<[string, SourceRange, string]> = [
+    [PIPE, around(PIPE, "120"), `| Backend | ${S}120${E} ms |`],
+    [PIPE, around(PIPE, "120 ms"), `| Backend | ${S}120 ms${E} |`],
+    [PIPE, around(PIPE, "Backend"), `| ${S}Backend${E} | 120 ms |`],
+    [PIPE, around(PIPE, "120", "Frontend"), `| ${S}120 ms |\n| Frontend${E} | 80 ms |`],
+    [PIPE, around(PIPE, "Time", "Backend"), `| Step | ${S}Time |\n| --- | --- |\n| Backend${E} |`],
+    // A table without outer pipes: a body row starts after the header row, never after the delimiter row.
+    ...((bare: string): Array<[string, SourceRange, string]> => [
+      [bare, around(bare, "Backend"), `Step | Time${S}\n--- | ---\nBackend${E} | 120 ms`],
+    ])("Intro.\n\nStep | Time\n--- | ---\nBackend | 120 ms\n"),
+    ...((directive: string): Array<[string, SourceRange, string]> => [
+      [directive, around(directive, "120"), `| Backend | ${S}120${E} ms |`],
+    ])("Intro.\n\n:::{table} Timings\n| Step | Time |\n| --- | --- |\n| Backend | 120 ms |\n:::\n"),
+    [LIST_TABLE, around(LIST_TABLE, "ms"), `  - 120 ${S}ms${E}`],
+    [LIST_TABLE, around(LIST_TABLE, "120 ms"), `* - Backend${S}\n  - 120 ms${E}`],
+    ...((list: string): Array<[string, SourceRange, string]> => [
+      [list, around(list, "Second"), `- First item${S}\n- Second${E} item text`],
+    ])("Intro.\n\n- First item\n- Second item text\n- Third\n"),
+    ...((nested: string): Array<[string, SourceRange, string]> => [
+      [nested, around(nested, "nested"), `- Outer${S}\n  - nested${E} item`],
+    ])("Intro.\n\n- Outer\n  - nested item\n"),
+    ...((cell: string): Array<[string, SourceRange, string]> => [
+      [cell, around(cell, "inner two"), `- inner one${S}\n    - inner two${E}`],
+    ])("Intro.\n\n:::{list-table}\n* - Cell\n    - inner one\n    - inner two\n  - Other\n:::\n"),
+    ...((inNote: string): Array<[string, SourceRange, string]> => [
+      [inNote, around(inNote, "two"), `- item ${S}two${E}`],
+    ])("Intro.\n\n:::{note}\n- item one\n- item two\n:::\n"),
+    ...((tableInNote: string): Array<[string, SourceRange, string]> => [
+      [tableInNote, around(tableInNote, "y1"), `| x1 | ${S}y1${E} |`],
+    ])("Intro.\n\n:::{note}\n| A | B |\n| --- | --- |\n| x1 | y1 |\n:::\n"),
+    ...((nestedNote: string): Array<[string, SourceRange, string]> => [
+      [nestedNote, around(nestedNote, "text", "text", 1), `Inner ${S}text${E}.`],
+      // The first line of an untitled admonition: the end of the text line before it.
+      [nestedNote, around(nestedNote, "Inner"), `Outer text.${S}\n:::{tip}\nInner${E} text.`],
+    ])("Intro.\n\n::::{note}\nOuter text.\n:::{tip}\nInner text.\n:::\n::::\n"),
+    [ALERT, around(ALERT, "body"), `> Alert ${S}body${E} text.`],
+    [ALERT, around(ALERT, "Alert"), `Intro.${S}\n\n> [!NOTE]\n> Alert${E} body`],
+    ...((titled: string): Array<[string, SourceRange, string]> => [
+      [titled, around(titled, "First"), `:::{note} My title${S}\nFirst${E} line.`],
+    ])("Intro.\n\n:::{note} My title\nFirst line.\n:::\n"),
+    [NOTE, around(NOTE, "First"), `Intro.${S}\n\n:::{note}\nFirst${E} line`],
+    [NOTE, around(NOTE, "Next"), `Second line.${S}\n\nNext${E} paragraph.`],
+    // The first block of the document: a start marker line before it.
+    ["- Only item text\n", around("- Only item text\n", "Only"), `${S}\n- Only${E} item text`],
+    [":::{note}\nFirst line.\n:::\n", around(":::{note}\nFirst line.\n:::\n", "First"), `${S}\n:::{note}\nFirst${E} line.`],
+    // A line before the start that ends in a hard break (two spaces or a backslash): the start marker
+    // goes before the break, which a marker after it would turn into text or escape.
+    ["Intro.\n\n- first line  \n- Second item\n", around("Intro.\n\n- first line  \n- Second item\n", "Second"),
+      `- first line${S}  \n- Second${E} item`],
+    ["Intro.\n\n- one\\\n- Two words\n", around("Intro.\n\n- one\\\n- Two words\n", "Two"), `- one${S}\\\n- Two${E} words`],
+    ["Intro.\n\n- one\\\\\n- Two words\n", around("Intro.\n\n- one\\\\\n- Two words\n", "Two"), `- one\\\\${S}\n- Two${E} words`],
+    ["Intro.\n\nFirst line  \nSecond line.\n", around("Intro.\n\nFirst line  \nSecond line.\n", "Second"),
+      `First line${S}  \nSecond${E} line.`],
+    ["Intro.\n\nFirst line\\\nSecond line.\n", around("Intro.\n\nFirst line\\\nSecond line.\n", "Second"),
+      `First line${S}\\\nSecond${E} line.`],
+    ...((bare: string): Array<[string, SourceRange, string]> => [
+      [bare, around(bare, "Frontend"), `Backend | 120 ms${S}  \nFrontend${E} | 80 ms`],
+    ])("Intro.\n\nStep | Time\n--- | ---\nBackend | 120 ms  \nFrontend | 80 ms\n"),
+    ...((cells: string): Array<[string, SourceRange, string]> => [
+      [cells, around(cells, "120 ms"), `* - Backend${S}  \n  - 120 ms${E}`],
+    ])("Intro.\n\n:::{list-table}\n* - Backend  \n  - 120 ms\n:::\n"),
+    ...((noted: string): Array<[string, SourceRange, string]> => [
+      [noted, around(noted, "Second"), `First line.${S}\\\nSecond${E} line.`],
+    ])("Intro.\n\n:::{note} T\nFirst line.\\\nSecond line.\n:::\n"),
+    // An item after an item that ends in a fence: an indented marker line inside the previous item.
+    ...((fenced: string): Array<[string, SourceRange, string]> => [
+      [fenced, around(fenced, "two"), `  \`\`\`\n  ${S}\n- two${E} words`],
+    ])("Intro.\n\n- one\n\n  ```\n  code\n  ```\n- two words\n"),
+  ];
+  for (const [source, selection, expected] of rows) {
+    const after = await place(source, selection);
+    assert.ok(after.includes(expected), `${JSON.stringify(after)} holds ${JSON.stringify(expected)}`);
+    await assertUnchanged(source, after);
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S2
+test("inside a backtick-fenced directive the markers stay inline, which a plain reader shows in its code block", async () => {
+  const source = "Intro.\n\n```{warning}\nBody text here.\n```\n";
+  const after = await place(source, around(source, "text"));
+  assert.ok(after.includes(`Body ${S}text${E} here.`), after);
+  assert.equal(await studio(after), await studio(source));
+  // The known limit: such a reader shows the whole fence as code, the markers with it.
+  assert.match(visible(after), /COMMENT:t_1:start/u);
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S2
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S4
 test("an end that takes no inline marker widens to its whole block", async () => {
-  const table = "| a | b |\n| - | - |\n| cell | other |\n";
-  const rows: Array<[string, CommentSelection, string]> = [
-    [`Intro.\n\n${table}\nOutro.\n`, words(5, "cell", "cell"), table],
+  const csv = "```{csv-table}\n:header: Step, Time\n\nBackend, 120 ms\n```";
+  const figure = ":::{figure} https://example.com/a.png\nThe caption text.\n:::";
+  const mermaid = "```{mermaid}\ngraph TD\n  A --> B\n```";
+  const rows: Array<[string, CommentSelection | SourceRange, string]> = [
+    [`Intro.\n\n${csv}\n`, around(`Intro.\n\n${csv}\n`, "120"), csv],
+    [`Intro.\n\n${figure}\n`, around(`Intro.\n\n${figure}\n`, "caption"), figure],
+    [`Intro.\n\n${mermaid}\n`, around(`Intro.\n\n${mermaid}\n`, "A"), mermaid],
     ["Intro.\n\n```js\nconst x = 1;\n```\n", words(4, "const x = 1;", "x"), "```js\nconst x = 1;\n```"],
     ["Intro.\n\n$$\nx = 1\n$$\n", { kind: "block", line: 3, endLine: 5 }, "$$\nx = 1\n$$"],
-    ["Run `make all` now please.\n", words(1, "Run make all now please.", "all"), "Run `make all` now please."],
-    ["Role {abbr}`HTML (markup)` end.\n", words(1, "Role HTML end.", "HTML"), "{abbr}`HTML (markup)`"],
   ];
   for (const [source, selection, whole] of rows) {
     const after = await place(source, selection);
@@ -112,6 +228,31 @@ test("an end that takes no inline marker widens to its whole block", async () =>
   const after = await place(withFrontmatter, words(5, "Body text here.", "text"));
   assert.ok(after.startsWith("---\ntitle: A plan\n---\n\nBody "), after);
   await assertUnchanged(withFrontmatter, after);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S4
+test("an end inside a code span, a role or inline math goes just outside the whole construct, in any container", async () => {
+  const cell = "Intro.\n\n| A | B |\n| --- | --- |\n| x `foobar` y | z |\n";
+  const item = "Intro.\n\n- see {sub}`abc` y\n- other\n";
+  const rows: Array<[string, CommentSelection | SourceRange, string]> = [
+    ["Run `make all` now please.\n", words(1, "Run make all now please.", "all"), `Run ${S}\`make all\`${E} now`],
+    ["Role {abbr}`HTML (markup)` end.\n", around("Role {abbr}`HTML (markup)` end.\n", "HTML"), `Role ${S}{abbr}\`HTML (markup)\`${E} end`],
+    [cell, around(cell, "obar", "y"), `| x ${S}\`foobar\` y${E} | z |`],
+    [cell, around(cell, "x", "foo"), `| ${S}x \`foobar\`${E} y | z |`],
+    [item, around(item, "bc", "y"), `- see ${S}{sub}\`abc\` y${E}`],
+    ...((math: string): Array<[string, SourceRange, string]> => [
+      [math, around(math, "+b"), `| x ${S}$a+b$${E} y | z |`],
+    ])("Intro.\n\n| A | B |\n| --- | --- |\n| x $a+b$ y | z |\n"),
+    ...((note: string): Array<[string, SourceRange, string]> => [
+      [note, around(note, "all"), `run ${S}\`make all\`${E} now`],
+    ])("Intro.\n\n:::{note} T\nrun `make all` now\n:::\n"),
+  ];
+  for (const [source, selection, expected] of rows) {
+    const after = await place(source, selection);
+    assert.ok(after.includes(expected), `${JSON.stringify(after)} holds ${JSON.stringify(expected)}`);
+    await assertUnchanged(source, after);
+  }
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S3

@@ -269,6 +269,24 @@ export function alignRendered(
     return true;
   };
 
+  // A body row of a table written without outer pipes: every line above it up to the delimiter row
+  // holds a pipe. Read from the source, so a frame of one row is enough.
+  const rows = new Map<number, boolean>();
+  const bareRow = (number: number): boolean => {
+    const walked: number[] = [];
+    let found: boolean | undefined;
+    for (let at = number; found === undefined; at -= 1) {
+      found = rows.get(at);
+      if (found !== undefined) break;
+      walked.push(at);
+      const above = at > 1 ? lineAt(at - 1) : "";
+      if (!lineAt(at).includes("|") || !above.includes("|")) found = false;
+      else if (DELIMITER_ROW.test(above)) found = true;
+    }
+    for (const at of walked) rows.set(at, found);
+    return found;
+  };
+
   const markdownLine = (line: string, offset: number, pipes: boolean): boolean => {
     const content = blockContent(line);
     return content === undefined || inlineLine(line, offset, content.from, content.to, pipes);
@@ -321,7 +339,8 @@ export function alignRendered(
     }
     const pipes = /^[ \t]*\|/u.test(line) || /\|[ \t]*$/u.test(line)
       || (number > firstLine && DELIMITER_ROW.test(lineAt(number - 1)) && lineAt(number - 1).includes("|"))
-      || (number < lastLine && DELIMITER_ROW.test(lineAt(number + 1)) && lineAt(number + 1).includes("|"));
+      || (number < lastLine && DELIMITER_ROW.test(lineAt(number + 1)) && lineAt(number + 1).includes("|"))
+      || bareRow(number);
     if (pipes && DELIMITER_ROW.test(line) && line.includes("|")) continue;
     if (!markdownLine(line, offset, pipes)) return undefined;
   }

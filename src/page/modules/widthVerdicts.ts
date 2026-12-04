@@ -14,13 +14,15 @@ const SELF_SIZING = "input, video, iframe, canvas, object, embed";
 /**
  * Attributes of the content, the body and the root that change during normal reading and a content
  * update, and size nothing: the identity of the shown render, the passing hint of the collapsed
- * toolbar, what moved last (pointer or keyboard), whether motion is allowed and whether a sticky
- * heading shows.
+ * toolbar, what moved last (pointer or keyboard), whether motion is allowed, whether a sticky
+ * heading shows, and whether incoming changes are shown (style rules read it only to hide toolbar
+ * buttons).
  */
 const NO_SIZE = new Set([
   "data-sphinx-preview-document-version", "data-sphinx-preview-request-id",
   "data-sphinx-preview-toolbar-hint", "data-sphinx-preview-actions-owner",
   "data-sphinx-preview-motion", "data-sphinx-preview-sticky-headings-active",
+  "data-okf-incoming-changes",
 ]);
 /**
  * Root properties the page writes while the reader scrolls or the toolbar settles. Style rules use
@@ -29,8 +31,11 @@ const NO_SIZE = new Set([
  */
 const VERTICAL = /--sphinx-preview-(?:reading-offset|toolbar-bottom|first-bar-bottom|first-clearance|toolbar-float-width|toolbar-float-height):[^;]*;?/gu;
 const FLOAT_HEIGHT = "--sphinx-preview-toolbar-float-height";
-/** Attributes of a block that size nothing: line numbers, and the mark of a block with a comment badge. */
-const NOT_CONTENT = new Set<string>([...SOURCE_POSITION_ATTRIBUTES, BADGED]);
+/**
+ * Attributes of a block that size nothing: line numbers, the mark of a block with a comment badge, and
+ * the mark of a block an incoming change meets (no style rule reads it).
+ */
+const NOT_CONTENT = new Set<string>([...SOURCE_POSITION_ATTRIBUTES, BADGED, "data-sphinx-preview-changed"]);
 
 export interface WidthVerdicts {
   /** Of `wrappers`, those whose verdict of the last measure still holds. */

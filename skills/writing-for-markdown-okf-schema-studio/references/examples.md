@@ -167,10 +167,9 @@ A review thread on a passage. The two markers and the thread block carry the sam
 and 8 hex characters); each message is a `comment` element with an `id` (`c_` and 8 hex), a `name`
 and a `date` in UTC. The thread block stands after the block that holds the passage, with a blank
 line before and after it; add the word `resolved` after `:thread` to close it. In a message write
-`&`, `<` and `>` as `&amp;`, `&lt;` and `&gt;`. A marker never starts a line of a paragraph (put it
-on its own line before the block instead) and never goes inside code, a link address or math. Keep
-both markers and the block when you rewrite a passage, and add your reply as one more `comment`
-element before the closing `-->`:
+`&`, `<` and `>` as `&amp;`, `&lt;` and `&gt;`. Keep both markers and the block when you rewrite a
+passage, and add your reply as one more `comment` element before the closing `-->`. Never write the
+older `<!-- THREAD ... -->` form: existing ones still show as chips, but new threads use `COMMENT`.
 
 ````markdown
 The export ships <!-- COMMENT:t_1a2b3c4d:start -->in week 3<!-- COMMENT:t_1a2b3c4d:end --> after review.
@@ -178,6 +177,59 @@ The export ships <!-- COMMENT:t_1a2b3c4d:start -->in week 3<!-- COMMENT:t_1a2b3c
 <!-- COMMENT:t_1a2b3c4d:thread
 <comment id="c_5e6f7a8b" name="Ada" date="2026-12-03T13:00:00.000Z">
 Is week 3 realistic?
+</comment>
+<comment id="c_9c0d1e2f" name="Bob" date="2026-12-03T14:00:00.000Z">
+Yes, the parser is done.
+</comment>
+<comment id="c_0a1b2c3d" name="Ada" date="2026-12-03T15:00:00.000Z">
+Agreed, keep week 3.
+</comment>
+-->
+````
+
+Where the markers go. Around words of a paragraph, a heading, a table cell, a list item, a quote or
+an admonition, the markers go right around them. A marker never begins a line of text: a passage that
+starts at the first character of a line (a list item, a table row, a line of a note) has its start
+marker at the end of the line of text before it, before any trailing spaces or backslash, which is the
+header row for the first body row of a table. The first line of a note or an alert with no title is
+the exception: its start marker goes on a line of its own just before the container, never after
+`:::{note}` or `> [!NOTE]`, where it would take the place of the title or stop the alert. A marker
+never goes inside a code span, a role or inline math: a passage that starts or ends in one takes the
+whole construct, with its marker just outside it: before the opening backtick, the `{role}` or the
+`$`, or after the closing one. Inside a note or a list table fenced with backticks, the
+markers stay around the words, but a reader without MyST shows that fence as code, markers included
+(known limit): prefer colon fences. A marker never goes in a link address, and for a code block,
+math, a diagram, a figure or a `csv-table`, put each marker on a line of its own before and after the
+whole block:
+
+````markdown
+| Step | Time |
+| --- | --- |
+| Backend | <!-- COMMENT:t_2b3c4d5e:start -->120 ms<!-- COMMENT:t_2b3c4d5e:end --> |
+
+- First item<!-- COMMENT:t_3c4d5e6f:start -->
+- Second<!-- COMMENT:t_3c4d5e6f:end --> item
+
+<!-- COMMENT:t_6f7a8b9c:start -->
+:::{note}
+Freeze<!-- COMMENT:t_6f7a8b9c:end --> the schema before week 3.
+:::
+
+<!-- COMMENT:t_2b3c4d5e:thread
+<comment id="c_4d5e6f7a" name="Ada" date="2026-12-03T13:00:00.000Z">
+Measured on which machine?
+</comment>
+-->
+
+<!-- COMMENT:t_3c4d5e6f:thread
+<comment id="c_5e6f7a8b" name="Bob" date="2026-12-03T13:10:00.000Z">
+Merge these two items?
+</comment>
+-->
+
+<!-- COMMENT:t_6f7a8b9c:thread
+<comment id="c_7a8b9c0d" name="Ada" date="2026-12-03T13:20:00.000Z">
+Freeze or review?
 </comment>
 -->
 ````

@@ -200,6 +200,14 @@ test("an image, an inline formula and a role inside a paragraph are copied as th
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-BLOCK-274#S1
+test("an abbreviation role is copied as its whole construct, its title included", async () => {
+  const source = "Use {abbr}`HTML (markup)` now.\n";
+  const page = await renderPage(source);
+  assert.equal(copyRaw(page, { text: "HTML", offset: 2 }, { text: "now.", offset: "end" }), "{abbr}`HTML (markup)` now.");
+  assert.equal(copyRaw(page, { text: "Use" }, { text: "HTML", offset: 1 }), "Use {abbr}`HTML (markup)`");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-BLOCK-274#S1
 test("the properties table is copied as the whole frontmatter block, its delimiters included", async () => {
   const source = "---\ntitle: T\ntags: [a]\n---\n\nBody text.\n";
   const html = (await previewHtml(source)).replace(

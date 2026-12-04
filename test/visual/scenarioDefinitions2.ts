@@ -1263,7 +1263,7 @@ export const SCENARIO_DEFINITIONS_2: ScenarioDefinition[] = [
     pageActions: [{ click: "[data-okf-orphans] button[data-okf-comment-orphan]" }],
     contentAssertions: DOCUMENT_THREAD_ASSERTIONS,
     description: "Threads written in the Markdown file: an open and a resolved passage highlighted between their markers, a thread "
-      + "around a table highlighting its cells, no marker or thread block shown as text, a thread with no marker listed with its "
+      + "on the words of one table cell highlighting only them, no marker or thread block shown as text, a thread with no marker listed with its "
       + "reason, and the popover of the clicked orphan entry.",
   },
   {

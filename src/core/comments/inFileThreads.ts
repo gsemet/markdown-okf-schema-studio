@@ -288,11 +288,12 @@ export function planDelete(source: string, thread: DocumentThread): TextEdit[] {
 }
 
 /**
- * Where one marker goes: an offset inside a line, or a line of its own before the line `line`
+ * Where one marker goes: an offset inside a line (after `lead`, a line break and indentation that
+ * put it on a line of its own inside a container), or a line of its own before the line `line`
  * (start marker) or after it (end marker), 0-based, with a blank line between when `spaced`.
  */
 export type MarkerPlace =
-  | { kind: "inline"; offset: number }
+  | { kind: "inline"; offset: number; lead?: string }
   | { kind: "block"; line: number; spaced: boolean };
 
 /**
@@ -342,7 +343,7 @@ export function planCreate(
   const edits: TextEdit[] = [];
   const { start, end } = places;
   if (start.kind === "inline") {
-    edits.push({ start: start.offset, end: start.offset, text: markerText(thread.id, "start") });
+    edits.push({ start: start.offset, end: start.offset, text: (start.lead ?? "") + markerText(thread.id, "start") });
   } else {
     const offset = lines.start(start.line);
     edits.push({ start: offset, end: offset, text: markerText(thread.id, "start") + eol + (start.spaced ? eol : "") });

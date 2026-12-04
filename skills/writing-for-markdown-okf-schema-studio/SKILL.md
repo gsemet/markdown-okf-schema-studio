@@ -47,7 +47,7 @@ VSCodium and Cursor install the same ID from [Open VSX](https://open-vsx.org/ext
 | README HTML | `<div align>`, `<p align>`, `<img width>`, `<picture>`, `<details>`, `<kbd>`, `<sub>`, `<sup>` |
 | Choices | two or more list items in a row that start with `( )` or `(x)`: a radio group; the reader's click moves the `x` in the file |
 | Metadata | YAML front matter shows as a properties table (OKF, validated by OKF-Schema) |
-| Review | `<!-- TODO: text -->` shows as a chip; a review thread is `<!-- COMMENT:<id>:start -->` and `<!-- COMMENT:<id>:end -->` around a passage plus a hidden `<!-- COMMENT:<id>:thread` block, shown as a highlight ([rules](references/examples.md)); older `<!-- THREAD ... -->` comments show as chips |
+| Review | `<!-- TODO: text -->` shows as a chip; a review thread is `<!-- COMMENT:<id>:start -->` and `<!-- COMMENT:<id>:end -->` around a passage plus a hidden `<!-- COMMENT:<id>:thread` block, shown as a highlight (see "Review threads" below); never write `<!-- THREAD ... -->` any more (older ones still show as chips) |
 
 The palette mode (Strict, GFM, MyST, Full) only chooses the buttons of the reader's editing
 palette. Every syntax above renders in every mode: write MyST freely, never downgrade to GFM.
@@ -68,10 +68,8 @@ palette. Every syntax above renders in every mode: write MyST freely, never down
 - **Admonitions** and alerts sparingly: one per section at most, for what the reader must not
   miss (warning, decision, assumption). Never wrap ordinary paragraphs.
 - `[TOC]` after the title only when the document has more than about six headings.
-- One H1, descriptive headings, short paragraphs, lists nested at most two levels, lines wrapped
-  at 100 columns.
-- Front matter: when the project has an OKF schema, copy the fields of its sibling documents;
-  otherwise `title`, `description`, `status`, `date`.
+- One H1, descriptive headings, short paragraphs, lists nested at most two levels, lines wrapped at 100 columns.
+- Front matter: when the project has an OKF schema, copy the fields of its sibling documents; otherwise `title`, `description`, `status`, `date`.
 
 ## SVG pictures
 
@@ -90,7 +88,7 @@ inside a sentence is dropped. Variables, what is removed and when a file is bett
 ```
 ````
 
-## Cards, tabs, charts
+## Cards and tabs
 
 ````markdown
 ::::{grid} 1 1 3 3
@@ -122,38 +120,39 @@ Cheap, slow.
 Costly, fast.
 :::
 ::::
+````
 
-```mermaid
-flowchart LR
-  Source --> Parse --> Render --> Preview
-```
+## Review threads
 
-```vega-lite
-data:
-  values:
-    - {phase: Parser, days: 3}
-    - {phase: Renderer, days: 5}
-mark: bar
-encoding:
-  x: {field: phase, type: nominal}
-  y: {field: days, type: quantitative}
-```
+The markers and the thread block share the thread ID (`t_` and 8 hex); each message is a `comment` element (`id` `c_` and 8 hex, `name`, UTC `date`); a reply is one more `comment` before `-->`. Markers go around words in a paragraph, a table cell, a list item or an admonition; a start marker never begins a line of text: put it at the end of the line before, or, for the first line of a note or alert with no title, on its own line before the container (never after `:::{note}` or `> [!NOTE]`). A marker never goes inside a code span, a role or inline math: put it just outside the whole construct. Rules: [references/examples.md](references/examples.md).
+
+````markdown
+The export ships <!-- COMMENT:t_1a2b3c4d:start -->in week 3<!-- COMMENT:t_1a2b3c4d:end --> after review.
+
+<!-- COMMENT:t_1a2b3c4d:thread
+<comment id="c_5e6f7a8b" name="Ada" date="2026-12-03T13:00:00.000Z">
+Is week 3 realistic?
+</comment>
+<comment id="c_9c0d1e2f" name="Bob" date="2026-12-03T14:00:00.000Z">
+Yes, the parser is done.
+</comment>
+<comment id="c_0a1b2c3d" name="Ada" date="2026-12-03T15:00:00.000Z">
+Agreed, keep week 3.
+</comment>
+-->
 ````
 
 More copy-ready examples (a plan with choices, alerts, admonitions, version notes, TOC, math,
-list table, PlantUML, front matter, review comments, README HTML): [references/examples.md](references/examples.md).
+list table, Mermaid, PlantUML, Vega-Lite, front matter, review comments, README HTML): [references/examples.md](references/examples.md).
 
 ## Limits
 
 - Dropped: `<svg>` inside a sentence, `<script>`, `<style>`, `<iframe>`, forms, event handlers.
-- No remote resources: no `https://` images, chart data, fonts or PlantUML `!include` URLs.
-  Download the file next to the document; `data:` URIs work.
+- No remote resources: no `https://` images, chart data, fonts or PlantUML `!include` URLs. Download the file next to the document; `data:` URIs work.
 - Diagrams: built-in PlantUML has no URL includes and no standard library (`!include <C4/...>`); Mermaid `sankey-beta` node names are ASCII only (no accents, even quoted); a colour you set in a chart or diagram stays fixed and does not follow the theme.
 - Excalidraw: CJK text uses a system font; an image link to a `.excalidraw` file inside a sentence is not drawn. draw.io: no background (the picture is transparent); no math (the LaTeX stays as text), no remote images, no web fonts; links and tooltips in a drawing are not clickable; a stencil outside the bundled set is a plain rectangle; a file set to `adaptiveColors="none"` shows on a `#ffffff` panel in a dark preview. An image link to a `.drawio` file inside a sentence is not drawn.
-- Not rendered: `[[toc]]` (use `[TOC]`), emoji shortcodes such as `:smile:`. An unknown directive shows as a warning box: write
-  only the names above.
-- Restricted Mode (untrusted workspace) renders everything above; included files and chart data
-  stay inside the document's folder.
+- Not rendered: `[[toc]]` (use `[TOC]`), emoji shortcodes such as `:smile:`. An unknown directive shows as a warning box: write only the names above.
+- Restricted Mode (untrusted workspace) renders everything above; included files and chart data stay inside the document's folder.
 
 <!-- @implements_req SwRS-MDOKFSTUDIO-CORE-073 -->
 <!-- @implements_req SwRS-MDOKFSTUDIO-CORE-074 -->
