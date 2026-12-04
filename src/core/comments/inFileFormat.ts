@@ -34,10 +34,13 @@ export interface SelectionEdge {
   offset: number;
 }
 
-/** The passage a new comment is about: a selection, or whole blocks (a table, a block editor). */
+/** The passage a new comment is about: a selection, or whole blocks (a block editor, an unreadable end). */
 export type CommentSelection =
   | { kind: "range"; start: SelectionEdge; end: SelectionEdge }
   | { kind: "block"; line: number; endLine: number };
+
+/** The attribute of an admonition or alert title the source does not write: never highlighted. */
+export const GENERATED_TITLE = "data-okf-generated-title";
 
 /** The refusal of every comment and thread action while `preview.showComments` is off. */
 export const COMMENTS_OFF = "Review comments are turned off (preview.showComments).";

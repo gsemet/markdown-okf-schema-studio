@@ -16,9 +16,8 @@
  *    preview frame restyles from the click on Save until 1 s after the highlight is drawn.
  *
  * Every creation adds a thread: the document starts each run with the same threads and ends with
- * `CREATE_SAMPLES + RESTYLE_SAMPLES` more. Every one is about words of running text: a selection in
- * a table becomes a thread around the whole table, which is highlighted in every cell and would
- * leave no unmarked words for a later one. It sets no limit; it fails only when what it measures
+ * `CREATE_SAMPLES + RESTYLE_SAMPLES` more. Every one is about words of running text, so that each
+ * creation finds words no thread marks yet and the runs stay comparable. It sets no limit; it fails only when what it measures
  * did not happen (no selection, no button, no highlight, an empty trace).
  */
 

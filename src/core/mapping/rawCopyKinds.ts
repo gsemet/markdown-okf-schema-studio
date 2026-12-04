@@ -41,6 +41,8 @@ export function isAtomicBlock(probe: ChromeProbe): boolean {
  */
 export function isAtomicInline(probe: ChromeProbe): boolean {
   return probe.tagName === "img"
+    // An abbreviation: the `{abbr}` role renders without the title written in its source.
+    || probe.tagName === "abbr"
     || (probe.tagName === "a" && hasAttribute(probe, "data-footnote-ref"))
     || ATOMIC_INLINE_CLASSES.some((name) => probe.hasClass(name));
 }

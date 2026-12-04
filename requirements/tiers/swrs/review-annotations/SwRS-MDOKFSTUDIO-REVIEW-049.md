@@ -5,8 +5,9 @@ uuid: ebd65f08-7c4e-42d2-8060-bb62d2be711d
 title: "A new comment carries the selected passage as the page reads it"
 description: "When a reader saves a comment on a selection, the page SHALL send for
   each end the source lines of the rendered element that holds it, that element's
-  rendered text and the offset of the end in it, and SHALL send the lines of the blocks
-  instead for a selection inside one table or where it cannot read an end this way."
+  rendered text and the offset of the end in it, a selection inside one table included,
+  and SHALL send the lines of the blocks instead where it cannot read an end this
+  way."
 project: markdown-okf-schema-studio
 scope: review-annotations
 req_lifecycle: proposed
@@ -33,6 +34,7 @@ derived_by: []
 implemented_in_files:
 - src/page/modules/commentCompose.ts
 tested_in_files:
+- test/page/commentInContainerInChromium.test.ts
 - test/page/modules/commentCompose.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
@@ -41,7 +43,7 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When a reader saves a comment on a selection, the page SHALL send for each end the source lines of the rendered element that holds it, that element's rendered text and the offset of the end in it, and SHALL send the lines of the blocks instead for a selection inside one table or where it cannot read an end this way.
+When a reader saves a comment on a selection, the page SHALL send for each end the source lines of the rendered element that holds it, that element's rendered text and the offset of the end in it, a selection inside one table included, and SHALL send the lines of the blocks instead where it cannot read an end this way.
 
 ### Scenario S1 (nominal): Selection across blocks
 
@@ -67,7 +69,7 @@ When a reader saves a comment on a selection, the page SHALL send for each end t
 | --- | --- |
 | A selection of more than 500 characters | The box shows the quote with its whitespace collapsed and cut at 500 characters; the ends are sent as for any selection |
 | An end in an element whose rendered text is longer than 200 000 characters | That end is sent with an empty text and the offset 0 |
-| A selection inside one table | The lines of the table are sent as a selection of whole blocks |
+| A selection inside one table | The ends are sent as for any selection: the lines of the table, its rendered text and each offset in it |
 | An end whose rendered text cannot be read | The lines of the first and the last selected block are sent as a selection of whole blocks |
 
 ### Scenario S5 (boundary): The document changes while the box is open
@@ -85,7 +87,7 @@ When a reader saves a comment on a selection, the page SHALL send for each end t
 
 ### Verification notes
 
-- Method: test/page/modules/commentCompose.test.ts, unit tests `T43: a selection across blocks names the block and the offset of each end` (Selection across blocks), `T43: a selection inside one block shows the Comment button near the range and posts its two ends` (Selection inside one block), `T43: a triple-click selection that ends at offset 0 of the next block stays in its own block` and `a selection that ends at offset 0 of a block finds the block before it among nested blocks, without a search of the document` (Triple click), `T43: the box shows the quote whitespace-collapsed and capped at 500` (the long quote row) and `a selection inside one table posts the whole table, and a block without source lines its line range` (table and unreadable rows), and `the create names the render the box opened on, whatever the page shows at Save` (The document changes while the box is open).
+- Method: test/page/modules/commentCompose.test.ts, unit tests `T43: a selection across blocks names the block and the offset of each end` (Selection across blocks), `T43: a selection inside one block shows the Comment button near the range and posts its two ends` (Selection inside one block), `T43: a triple-click selection that ends at offset 0 of the next block stays in its own block` and `a selection that ends at offset 0 of a block finds the block before it among nested blocks, without a search of the document` (Triple click), `T43: the box shows the quote whitespace-collapsed and capped at 500` (the long quote row) and `a selection inside one table posts its two ends like any block, and a block without source lines its line range` (table and unreadable rows), and `the create names the render the box opened on, whatever the page shows at Save` (The document changes while the box is open).
 - Untested: the 200 000 characters row.
 - Criteria: The posted selection holds the data-line and data-end-line of each end's element, its rendered text and the offset in that text; the box quote is at most 500 characters.
 

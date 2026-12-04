@@ -169,7 +169,7 @@ test("T43: a triple-click selection that ends at offset 0 of the next block stay
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S6
-test("a selection inside one table posts the whole table, and a block without source lines its line range", () => {
+test("a selection inside one table posts its two ends like any block, and a block without source lines its line range", () => {
   const { document, select, button, click, box, posted, compose } = setup();
   const table = document.add("table", mapped(3, 5), document.content);
   const row = document.add("tr", {}, table);
@@ -177,7 +177,12 @@ test("a selection inside one table posts the whole table, and a block without so
   const right = document.add("td", {}, row, "beta");
   select([textOf(left), 1], [textOf(right), 2], "lpha be");
   saveComment(button, box, click);
-  assert.deepEqual(posted[0].fields.selection, { kind: "block", line: 3, endLine: 5 });
+  // The host places inline markers in the cells (SwRS-MDOKFSTUDIO-REVIEW-226#S1), so the ends are posted.
+  assert.deepEqual(posted[0].fields.selection, {
+    kind: "range",
+    start: { line: 3, endLine: 5, text: "alphabeta", offset: 1 },
+    end: { line: 3, endLine: 5, text: "alphabeta", offset: 7 },
+  });
   compose.result({ kind: "create", ok: true });
   const bare = document.add("p", { "data-line": "8" }, document.content, "unmapped for copy");
   select([textOf(bare), 0], [textOf(bare), 8], "unmapped");

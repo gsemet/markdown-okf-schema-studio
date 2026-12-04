@@ -179,12 +179,25 @@ test("the review thread example of the writing skill shows its passage with hidd
   const example = skillSources().flatMap((file) => examplesOf(file)).find((text) => /^<!-- COMMENT:t_[0-9a-f]{8}:thread$/mu.test(text));
   assert.ok(example, "no example of the skill shows a review thread");
   const { threads } = await readThreadSource(example);
-  assert.deepEqual(threads.map((thread) => [thread.reason, thread.comments.map((comment) => comment.body)]), [[undefined, ["Is week 3 realistic?"]]],
+  assert.deepEqual(threads.map((thread) => [thread.reason, thread.comments.map((comment) => comment.body)]), [[undefined, ["Is week 3 realistic?", "Yes, the parser is done.", "Agreed, keep week 3."]]],
     "the example reads back as one anchored thread");
   const { html } = await renderExample(example);
   assert.doesNotMatch(html, /okf-comment-chip|data-okf-comment-kind|Is week 3|COMMENT:/u, "no chip, no message and no marker text");
   const text = textContent(parseHtml(html)).replace(/\s+/gu, " ").trim();
   assert.equal(text, "The export ships in week 3 after review.");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-CORE-073#S1
+test("every review thread example of the writing skill reads back anchored and shows no marker, in a table and a list too", async () => {
+  const examples = skillSources().flatMap((file) => examplesOf(file)).filter((text) => /^<!-- COMMENT:t_[0-9a-f]{8}:thread$/mu.test(text));
+  assert.ok(examples.length >= 3, "SKILL.md, the rules and the table and list example each show a thread");
+  for (const example of examples) {
+    const { threads } = await readThreadSource(example);
+    assert.ok(threads.length > 0 && threads.every((thread) => thread.reason === undefined), `every thread is anchored in ${example}`);
+    const { html } = await renderExample(example);
+    assert.doesNotMatch(html, /COMMENT:|<!--/u, `no marker shows in ${example}`);
+    assert.equal(html.match(/data-okf-comment-start=/gu)?.length, threads.length, `one start marker element per thread in ${example}`);
+  }
 });
 
 /** The section of `references/examples.md` that shows charts and diagrams in the theme's colours. */

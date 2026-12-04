@@ -1,6 +1,7 @@
 import * as assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { readThreadSource } from "../../../src/core/comments/inFileSource";
 import { lineDelta } from "../../shared/lineDelta";
 import { createEditActions } from "../../../src/page/modules/editActions";
 import { createMarkdownTableTools } from "../../../src/page/modules/markdownTable";
@@ -481,4 +482,54 @@ test("converting a pipe table whose row has a tail is refused, nothing changes",
     reason: "A row has text after its closing pipe that would be lost. Nothing was changed.",
   });
   assert.equal(tools.convertTable(TAILED(""), "list-table")?.ok, true);
+});
+
+/** A pipe table with a review thread on `120` of a cell, and its thread block after the table. */
+const THREAD_TABLE = [
+  "| Step | Time |",
+  "| --- | --- |",
+  "| Backend | <!-- COMMENT:t_cell0001:start -->120<!-- COMMENT:t_cell0001:end --> ms |",
+  "| Frontend | 80 ms |",
+].join("\n");
+const THREAD_BLOCK = '\n\n<!-- COMMENT:t_cell0001:thread\n<comment id="c_cell0001" name="Ada" date="2026-12-04T10:00:00.000Z">\nWhy?\n</comment>\n-->\n';
+
+/** The thread of a table text written back before its thread block: anchored, or its reason. */
+async function threadAfter(table: string): Promise<string> {
+  const { threads } = await readThreadSource(table + THREAD_BLOCK);
+  return threads[0]?.reason ?? "anchored";
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S1
+test("the markers of a thread on cell text stay with their cell on row and column edits", async () => {
+  const tools = createMarkdownTableTools();
+  const edited = (edit: (model: NonNullable<ReturnType<typeof tools.parse>>) => unknown): string => {
+    const model = tools.parse(THREAD_TABLE)!;
+    edit(model);
+    return tools.serialize(model);
+  };
+  const cell = "<!-- COMMENT:t_cell0001:start -->120<!-- COMMENT:t_cell0001:end --> ms";
+  for (const [name, text] of [
+    ["row insert", edited((model) => tools.insertRowAfter(model, 0))],
+    ["column insert", edited((model) => tools.insertColumnAfter(model, 0))],
+    ["row move", edited((model) => tools.moveRow(model, 1, 0))],
+    ["column move", edited((model) => tools.moveColumn(model, 1, 0))],
+  ] as const) {
+    assert.ok(text.includes(cell), `${name}: the cell keeps its markers`);
+    assert.equal(await threadAfter(text), "anchored", `${name}: the thread keeps its passage`);
+  }
+  const deleted = edited((model) => tools.deleteRow(model, 1));
+  assert.equal(deleted.includes("COMMENT:"), false, "the row delete removes the markers with the cell");
+  assert.match(await threadAfter(deleted), /both markers are missing/u, "the thread is listed as orphaned, with its reason");
+  const columnDeleted = edited((model) => tools.deleteColumn(model, 1));
+  assert.equal(columnDeleted.includes("COMMENT:"), false, "the column delete removes the markers with the cell");
+  assert.match(await threadAfter(columnDeleted), /both markers are missing/u, "the column delete orphans the thread, with its reason");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S4
+test("toHtmlTable keeps the markers of a review thread as comments in the cell", async () => {
+  const tools = createMarkdownTableTools();
+  const html = tools.toHtmlTable(tools.parse(THREAD_TABLE)!);
+  assert.ok(html.includes("<td><!-- COMMENT:t_cell0001:start -->120<!-- COMMENT:t_cell0001:end --> ms</td>"), html);
+  assert.equal(html.includes("&lt;!--"), false, "no marker is escaped into visible text");
+  assert.equal(await threadAfter(html), "anchored");
 });

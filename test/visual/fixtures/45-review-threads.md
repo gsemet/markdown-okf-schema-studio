@@ -26,14 +26,10 @@ Test a second region before the release.
 </comment>
 -->
 
-<!-- COMMENT:t_visual03:start -->
-
 | Step | Owner |
 | --- | --- |
-| Drain | on-call |
+| Drain | <!-- COMMENT:t_visual03:start -->on-call<!-- COMMENT:t_visual03:end --> |
 | Restart | on-call |
-
-<!-- COMMENT:t_visual03:end -->
 
 <!-- COMMENT:t_visual03:thread
 <comment id="c_visual03" name="Marie Dubois" date="2026-10-20T11:00:00.000Z">

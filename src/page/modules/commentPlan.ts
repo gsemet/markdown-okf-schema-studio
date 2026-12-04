@@ -1,3 +1,4 @@
+import { GENERATED_TITLE } from "../../core/comments/inFileFormat";
 import { locate, type PageCommentThread } from "./commentThreadData";
 
 /**
@@ -22,8 +23,22 @@ const SKIP = "pre, code, script, style, textarea, svg, .katex, .math, .math-inli
   + ".myst-mermaid-figure, .myst-plantuml-figure, .myst-vega-figure, .myst-diagram-figure, [data-okf-properties], "
   + ".okf-comment, .okf-chip, [data-sphinx-preview-block-editor], [data-sphinx-preview-editing], "
   + "[data-sphinx-preview-included], "
-  + `[${MARK}], [${BADGE}], [${POPOVER}]`;
+  // A title the source does not write (an untitled admonition or alert) is never highlighted.
+  + `[${GENERATED_TITLE}], [${MARK}], [${BADGE}], [${POPOVER}]`;
 const EDITING = "[data-sphinx-preview-block-editor], [data-sphinx-preview-editing]";
+
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-226
+/**
+ * Between the two markers of a thread of the document, inline code and inline math are highlighted
+ * too: an end inside one is written outside the whole construct. Their hidden MathML is not.
+ */
+const skippedBetweenMarkers = (element: Element): boolean => {
+  if (element.matches(".katex-mathml")) return true;
+  if (!element.matches(SKIP)) return false;
+  if (element.matches("code") && !element.closest("pre")) return element.parentElement?.closest(SKIP) != null;
+  if (element.matches(".math-inline, .katex")) return element.closest(".math-inline") === null || element.closest("pre, .math-display") !== null;
+  return true;
+};
 const NEXT_TO = new Set(["TABLE", "THEAD", "TBODY", "TR", "UL", "OL", "DL", "PRE", "DETAILS", "IMG", "HR", "SVG"]);
 /** Elements whose white space between their children is layout, never highlighted. */
 const LAYOUT = new Set(["MAIN", "BODY", "DIV", "SECTION", "ARTICLE", "ASIDE", "FIGURE", "DETAILS", "BLOCKQUOTE",
@@ -162,6 +177,7 @@ export function planThreads(
   /** The runs of a block in document order; `markers` also hears where each marker element sits. */
   const walkRuns = (block: Element, markers?: { starts: Markers; ends: Markers }): TextRun[] => {
     const found: TextRun[] = [];
+    const skipped = (element: Element): boolean => markers ? skippedBetweenMarkers(element) : element.matches(SKIP);
     const walk = (node: Node): void => {
       let members: Node[] = [];
       let length = 0;
@@ -196,12 +212,12 @@ export function planThreads(
         } else {
           end();
           bridged = false;
-          if (child.nodeType === 1 && !(child as Element).matches(SKIP)) walk(child);
+          if (child.nodeType === 1 && !skipped(child as Element)) walk(child);
         }
       }
       end();
     };
-    if (!block.matches(SKIP)) walk(block);
+    if (!skipped(block)) walk(block);
     return found;
   };
   const runsOf = (block: Element): TextRun[] => {
@@ -224,6 +240,35 @@ export function planThreads(
   const isLayout = (run: TextRun, text: string): boolean => text.trim() === ""
     && (text.includes("\n") || LAYOUT.has((run.head.parentNode as Element).tagName.toUpperCase()));
 
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-226
+  /**
+   * The pieces without the white space at both ends of the passage: a start marker written at the end
+   * of the line before (the start of a line takes none) leaves the line break inside the passage.
+   */
+  const trimmed = (pieces: MarkPiece[]): MarkPiece[] => {
+    const text = (piece: MarkPiece): string => piece.run.text.slice(piece.offset, piece.offset + piece.length);
+    const out = [...pieces];
+    while (out.length > 0) {
+      const first = out[0]!;
+      const lead = text(first).length - text(first).trimStart().length;
+      if (lead < first.length) {
+        out[0] = { ...first, offset: first.offset + lead, length: first.length - lead };
+        break;
+      }
+      out.shift();
+    }
+    while (out.length > 0) {
+      const last = out[out.length - 1]!;
+      const trail = text(last).length - text(last).trimEnd().length;
+      if (trail < last.length) {
+        out[out.length - 1] = { ...last, length: last.length - trail };
+        break;
+      }
+      out.pop();
+    }
+    return out;
+  };
+
   // @implements_req SwRS-MDOKFSTUDIO-REVIEW-227
   /** The text between the two marker elements of a thread of the document. */
   const between = (thread: PageCommentThread): ThreadPlace | undefined => {
@@ -231,22 +276,22 @@ export function planThreads(
     const start = starts.get(thread.id);
     const stop = ends.get(thread.id);
     if (!start || !stop) return undefined;
-    const pieces: MarkPiece[] = [];
+    let pieces: MarkPiece[] = [];
     for (let index = start.run; index <= stop.run && index < runs.length; index += 1) {
       const run = runs[index]!;
       const low = index === start.run ? start.offset : 0;
       const high = index === stop.run ? stop.offset : run.text.length;
-      for (const [from, to] of [...run.free]) {
+      for (const [from, to] of run.free) {
         const left = Math.max(from, low);
         const right = Math.min(to, high);
         if (right <= left) continue;
         for (const piece of piecesOf(run, left, right)) {
-          if (isLayout(run, run.text.slice(piece.offset, piece.offset + piece.length))) continue;
-          claim(run, piece.offset, piece.offset + piece.length);
-          pieces.push(piece);
+          if (!isLayout(run, run.text.slice(piece.offset, piece.offset + piece.length))) pieces.push(piece);
         }
       }
     }
+    pieces = trimmed(pieces);
+    for (const piece of pieces) claim(piece.run, piece.offset, piece.offset + piece.length);
     return pieces.length > 0 ? { kind: "mark", pieces } : undefined;
   };
 

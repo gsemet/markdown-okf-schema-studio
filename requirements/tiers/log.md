@@ -1,5 +1,16 @@
 # Update Log
 
+## 2026-12-04
+
+### Comment markers inside tables, lists and admonitions (CR-543, Amendment 1)
+
+Reason: CR-543, Amendment 1: a comment on words of a table cell, a list item or an admonition was widened to the whole table or block. The markers now go around the selected words there too, and the highlight covers exactly them. No approved requirement is touched (REVIEW-226 and REVIEW-049 are `proposed`, PALETTE-114 is unchanged).
+
+- Changed: SwRS-MDOKFSTUDIO-REVIEW-226: inline markers in pipe table cells, `list-table` cells, list items and admonition lines (S1); a start at the first character of a line ends the line of text before, or takes a line of its own (S1); the highlight leaves out the line break and generated titles (S1); a figure, a `csv-table` and diagram directives stay whole, and inside a directive fenced with backticks the markers stay inline, which a reader without MyST shows as code (S2, known limit); the plain reader is markdown-it's default preset with HTML on, a marker line inside a list item renders no empty paragraph, and markers inside an HTML `<table>` give no highlight (S4, known limit); a selection inside one table posts its ends (S6).
+- Changed: SwRS-MDOKFSTUDIO-REVIEW-226 (review of round 4): a start after a line that ends in a hard break goes before its trailing spaces or backslash, and after a literal backslash the highlight also takes it (S1, known limit); per the Chief of Staff's rulings, an end inside a code span, a role or inline math goes just outside the whole construct, which the highlight covers, in every container (S2), an end in an image's alternative text or an autolink still widens to its top-level block (S2, known limit), and inline markers in a directive fenced with backticks are a confirmed known limit (S4).
+- Changed: SwRS-MDOKFSTUDIO-REVIEW-049: a selection inside one table posts its two ends like any block (description, S4).
+- Verified: test/core/comments/inFilePlacement.test.ts, test/page/modules/commentCompose.test.ts, test/page/modules/markdownTable.test.ts, test/page/commentInContainerInChromium.test.ts; `just requirements-update`.
+
 ## 2026-12-03
 
 ### Review comment threads are stored in the Markdown file (CR-543)

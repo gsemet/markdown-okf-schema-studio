@@ -5,6 +5,7 @@
  * node its source line for scroll sync and editing.
  */
 
+import { GENERATED_TITLE } from "../comments/inFileFormat";
 import { ADMONITION_TITLES } from "../directives/admonition";
 import { OKF_WIDTH } from "../directives/figure";
 import { directiveNamed } from "../directives/registry";
@@ -218,7 +219,8 @@ const NODE_RULES: readonly NodeRule[] = [
       }
       const isDropdown = classes.has("dropdown");
       const children = node.children ?? [];
-      if (!children.some((child) => child.type === "admonitionTitle")) {
+      const generated = !children.some((child) => child.type === "admonitionTitle");
+      if (generated) {
         node.children = [
           {
             type: "admonitionTitle",
@@ -228,8 +230,14 @@ const NODE_RULES: readonly NodeRule[] = [
         ];
       }
       const title = node.children?.find((child) => child.type === "admonitionTitle");
+      // @implements_req SwRS-MDOKFSTUDIO-REVIEW-226
+      // A title the source does not write is never part of a review thread's highlight.
+      const titleMark = generated ? { [GENERATED_TITLE]: "" } : {};
       if (isDropdown && title) {
-        setHast(title, "summary", { class: "admonition-title" });
+        setHast(title, "summary", { class: "admonition-title", ...titleMark });
+        title.type = "admonitionTitleInline";
+      } else if (title && generated) {
+        setHast(title, "p", { class: "admonition-title", ...titleMark });
         title.type = "admonitionTitleInline";
       }
       setHast(node, isDropdown ? "details" : "aside", {
