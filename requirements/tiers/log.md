@@ -2,6 +2,14 @@
 
 ## 2026-12-04
 
+### CR-545 round 8: an image that ends a directive widens again
+
+- SwRS-MDOKFSTUDIO-REVIEW-226: an end on an `<img>` tag that makes an HTML block of its own and ends
+  a directive or a GitHub alert goes after the whole top-level block again: a marker element there
+  added space under the image. Named two limits also on the main branch (a table in a later indented
+  part of a footnote or definition list; a paragraph, heading or list item whose last line ends in a
+  literal backslash). No approved requirement is touched (REVIEW-226 is `proposed`).
+
 ### CR-545 round 7: three more places back to the behaviour of main
 
 - SwRS-MDOKFSTUDIO-REVIEW-226: in a backtick-fenced directive, an end in text that only the further

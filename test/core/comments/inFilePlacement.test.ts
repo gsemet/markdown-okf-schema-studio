@@ -510,8 +510,6 @@ test("an img tag that is a block of raw HTML of its own takes markers around exa
     [quote, before(3), `${outer}\n\n> ${IMG}\n> ${E}`, "Before. {img}"],
     [`Before.\n\n> > ${IMG}\n`, before(3), `> > ${IMG}\n> > ${E}`, "Before. {img}"],
     [`Before.\n\n  ${IMG}\n`, before(3), `  ${IMG}\n  ${E}`, "Before. {img}"],
-    [`Before.\n\n:::{note}\n${IMG}\n:::\n`, before(4), `${IMG}${E}\n:::`, "Before. Note{img}"],
-    [`Before.\n\n> [!NOTE]\n> ${IMG}\n`, before(4), `> ${IMG}${E}`, "Before. Note{img}"],
     [`Before.\n\n- one\n\n- ${IMG}\n\n- three\n`, posted(5, 5, image, 0, 1), `- ${S}${IMG}${E}`, "{img}"],
     [`- one\n\n  ${IMG}\n\nAfter.\n`, alone(3), `  ${S}${IMG}${E}`, "{img}"],
     [`Before.\n\n<IMG SRC="a.png">\n`, before(3), `<IMG SRC="a.png">\n${E}`, "Before. {img}"],
@@ -528,6 +526,48 @@ test("an img tag that is a block of raw HTML of its own takes markers around exa
     // Delete gives the document back.
     const { threads } = await readThreadSource(after);
     assert.equal(applyTextEdits(after, planDelete(after, threads[0]!)!), source);
+  }
+});
+
+// A marker element after an image that ends a container is its last child and brings back the space
+// under the image, which only the layout shows: such an end widens around the whole block.
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S4
+test("an end on an img block that is the last content of a directive or an alert widens around the block", async () => {
+  const IMG = "<img src=\"a.png\" alt=\"alt\">";
+  const written = async (block: string): Promise<string> => {
+    const source = `Intro.\n\n${block}\n\nAfter.\n`;
+    const after = await place(source, around(source, "words", IMG));
+    // A plain reader keeps the blank lines around a block of raw HTML, which show nothing.
+    const lines = (html: string): string => html.replace(/\n{2,}/gu, "\n");
+    assert.equal(await studio(after), await studio(source), `Studio page of ${JSON.stringify(after)}`);
+    assert.equal(lines(plain(after)), lines(plain(source)), `CommonMark page of ${JSON.stringify(after)}`);
+    assert.match(await highlighted(after), /words first.*\{img\}/u, after);
+    const { threads } = await readThreadSource(after);
+    assert.equal(applyTextEdits(after, planDelete(after, threads[0]!)!), source);
+    return after;
+  };
+  // [the block that ends on the image, its last line]
+  const widened: Array<[string, string]> = [
+    [`:::{note}\nwords first\n\n${IMG}\n:::`, ":::"],
+    [`\`\`\`{note}\nwords first\n\n${IMG}\n\`\`\``, "```"],
+    [`:::{admonition} Mine\nwords first\n\n${IMG}\n\n:::`, ":::"],
+    [`:::{card}\nwords first\n\n${IMG}\n+++\nFoot\n:::`, ":::"],
+    [`::::{note}\n:::{tip}\nwords first\n:::\n\n${IMG}\n::::`, "::::"],
+    [`> [!NOTE]\n> words first\n>\n> ${IMG}`, `> ${IMG}`],
+  ];
+  for (const [block, last] of widened) {
+    const after = await written(block);
+    assert.ok(after.includes(`${last}\n${E}\n`), JSON.stringify(after));
+  }
+  // More content after the image, or a quote around it: the end stays after the image.
+  const exact: Array<[string, string]> = [
+    [`:::{note}\nwords first\n\n${IMG}\n\nmore\n:::`, `${IMG}\n${E}\n\nmore`],
+    [`:::{note}\nwords first\n\n> ${IMG}\n:::`, `> ${IMG}\n> ${E}\n:::`],
+  ];
+  for (const [block, expected] of exact) {
+    const after = await written(block);
+    assert.ok(after.includes(expected), `${JSON.stringify(after)} holds ${JSON.stringify(expected)}`);
   }
 });
 

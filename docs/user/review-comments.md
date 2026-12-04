@@ -99,9 +99,9 @@ there without changing what a Markdown viewer shows or what the preview draws:
 - The same for one such token followed only by a title in parentheses or quotes, which other viewers
   read as a link definition: `[^1]: See (accessed today)`, `[^1]: See "accessed today"` or
   `[^1]: https://e.org/x (accessed today)`.
-- A passage that starts or ends in a later paragraph or heading of a footnote or definition list
-  indented four spaces or more, such as `    Second plain words here` after `[^1]: First.` or
-  `: First.` and a blank line. In a footnote, a comment inside such a paragraph shows a badge; a
+- A passage that starts or ends in a later paragraph, heading or table of a footnote or definition
+  list indented four spaces or more, such as `    Second plain words here` after `[^1]: First.` or
+  `: First.` and a blank line. In a footnote, a comment inside such a part shows a badge; a
   definition list is highlighted whole.
 - A passage that starts or ends in words of a footnote definition (`[^1]: The first note.`).
 - A passage in a list item written over two lines in a tight list, at top level or in a quote.
@@ -119,8 +119,13 @@ there without changing what a Markdown viewer shows or what the preview draws:
 - An end inside a block of raw HTML outside any quote, list or note, such as
   `<div>hello world</div>`: it can have no highlight, and its thread then shows a badge. A passage
   that runs from the text before such a block to the text after it highlights the block.
-- A passage that ends on a literal backslash the preview shows at the end of a line, and any
-  passage in a `list-table` with a row that ends in one (`  - y\`).
+- A passage that ends on an `<img>` tag that stands as a block of its own and is the last content
+  of a directive (such as a note, a warning, a dropdown, a tab item or a card's header or body) or
+  of a GitHub alert, such as `<img src="a.png">` on the line before the closing `:::`: a marker
+  there would add space under the image.
+- A passage that ends on a literal backslash the preview shows at the end of a line, any passage in
+  a paragraph, heading or list item whose last line ends in one (`words here\`), and any passage in
+  a `list-table` with a row that ends in one (`  - y\`).
 - A passage that starts or ends in a `list-table` written inside a note or another admonition
   (`{seealso}` and `{admonition}` included), a `{dropdown}`, a version note (`{versionadded}`,
   `{versionchanged}`, `{deprecated}`), a quote or an alert (`:::{list-table}` under `::::{note}` or

@@ -206,36 +206,7 @@ its own before and after the whole block. At top level, in a quote or in a loose
 tag that is a block of its own (a blank line or a list marker before it) takes both markers on its
 line when the passage is only that tag: `<!-- COMMENT:t_1a2b3c4d:start --><img src="a.png"><!-- COMMENT:t_1a2b3c4d:end -->`.
 When the passage starts earlier, its end marker goes on the line under the tag (with the quote or
-list prefix), never after it on the same line.
-
-Known limits, where the markers go around the whole top-level block (the whole quote, note or list
-around it):
-
-- a footnote definition whose whole text is one token (`[^1]: ![alt](a.png)`, `[^1]: Word.`), or
-  one token followed only by a title (`[^1]: See (accessed today)`);
-- a passage that starts or ends in a later paragraph or heading of a
-  footnote or definition list indented four spaces or more (`    See https://example.com/x now`
-  after `[^1]: First.` and a blank line);
-- words, or the image, of a tag line that opens a block of raw HTML with words under it
-  (`<img src="a.png">` then `caption words` on the next line);
-- a passage that ends on a literal backslash at the end of a line, and any passage in a list table
-  with such a row (`  - y\`);
-- words of a footnote definition, a tight list item written over two lines (top level or quote), a
-  table without outer pipes, a table in a quote or an alert, a paragraph that `$$` follows with no
-  blank line (not the first paragraph of an item of a tight list, nested or in a quote too:
-  `- words` or `> - words` before `$$`), an indented heading after a list item;
-- a list table written inside a note or another admonition, a `{dropdown}`, a version note
-  (`{versionadded}`, `{versionchanged}`, `{deprecated}`), a quote or an alert, except one that a
-  `{tab-item}` holds inside a note, another admonition or a dropdown.
-
-A web address that touches the text before it (`ab_https://example.com/x`) is not a link: put the
-start marker before its underscores, or before the whole word, never between them and the address.
-
-In a backtick-fenced directive, an end inside an image or a URL, beside an image that is a
-paragraph of its own, or in text that holds an `<img>` tag, `![label]`, a wrapped image, an image
-after a link or one with brackets or parentheses inside, widens to the whole block.
-Bracketed words after `!` with no matching reference, such as `![citation needed]`, are text and
-take markers like any words:
+list prefix), never after it on the same line. For example:
 
 ````markdown
 | Step | Time |
@@ -268,6 +239,40 @@ Freeze or review?
 </comment>
 -->
 ````
+
+Known limits, where the markers go around the whole top-level block (the whole quote, note or list
+around it):
+
+- a footnote definition whose whole text is one token (`[^1]: ![alt](a.png)`, `[^1]: Word.`), or
+  one token followed only by a title (`[^1]: See (accessed today)`);
+- a passage that starts or ends in a later paragraph, heading or table of a
+  footnote or definition list indented four spaces or more (`    See https://example.com/x now`
+  after `[^1]: First.` and a blank line);
+- words, or the image, of a tag line that opens a block of raw HTML with words under it
+  (`<img src="a.png">` then `caption words` on the next line);
+- a passage that ends on an `<img>` tag that is a block of its own and the last content of a
+  directive (such as a note, a warning, a dropdown, a tab item or a card's header or body) or of a
+  GitHub alert (`<img src="a.png">`, then `:::`);
+- a passage that ends on a literal backslash at the end of a line, any passage in a paragraph,
+  heading or list item whose last line ends in one (`words here\`), and any passage in a list
+  table with such a row (`  - y\`);
+- words of a footnote definition, a tight list item written over two lines (top level or quote), a
+  table without outer pipes, a table in a quote or an alert, a paragraph that `$$` follows with no
+  blank line (not the first paragraph of an item of a tight list, nested or in a quote too:
+  `- words` or `> - words` before `$$`), an indented heading after a list item;
+- a list table written inside a note or another admonition, a `{dropdown}`, a version note
+  (`{versionadded}`, `{versionchanged}`, `{deprecated}`), a quote or an alert, except one that a
+  `{tab-item}` holds inside a note, another admonition or a dropdown.
+
+A web address that touches the text before it (`ab_https://example.com/x`) is not a link: put the
+start marker before its underscores, or before the whole word, never between them and the address.
+
+In a backtick-fenced directive, an end inside an image or a URL, beside an image that is a
+paragraph of its own, or in text that holds an `<img>` tag, `![label]`, a wrapped image, an image
+after a link or one with brackets or parentheses inside, widens to the whole block.
+
+Bracketed words after `!` with no matching reference are text and take markers like any words:
+`![<!-- COMMENT:t_4d5e6f7a:start -->citation needed<!-- COMMENT:t_4d5e6f7a:end -->]`.
 
 Review notes for the reader, and README-style HTML:
 
