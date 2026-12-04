@@ -82,7 +82,7 @@ When the extension writes a new thread, it SHALL place its two markers around th
 | Selected passage | Outcome |
 | --- | --- |
 | Lines of a fenced code block or a math block, a Mermaid or another diagram directive, a `figure` or a `csv-table` | Block markers surround the whole block |
-| An end inside a code span, a role or inline math, in a paragraph, a heading, a table cell, a list item or an admonition line | Its marker goes just outside the whole construct, never inside it, and the highlight covers the whole construct |
+| An end inside a code span, a role or inline math, in a paragraph, a heading, a table cell, a list item or an admonition line, also when the construct wraps over several lines of a paragraph, a list item, a quote or an admonition | Its marker goes just outside the whole construct, never inside it (a start that this puts at the start of a line follows the S1 rule), and the highlight covers the whole construct |
 | A passage whose source offset is not found, or would fall in a link destination, an HTML tag, an image's alternative text or an autolink | That end widens to its whole top-level block (the whole table, list or admonition for such an end in a cell, an item or an admonition line), and so does its highlight (known limit) |
 | Any end | No marker is written in the front matter, nor before the content of a line that starts a block |
 

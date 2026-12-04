@@ -14,6 +14,7 @@
 import MarkdownIt from "markdown-it";
 import { applyTextEdits, sourceLines, type TextEdit } from "../edits/textEdit";
 import { alignRendered, buildLineTable, renderedCharacters, type LineTable } from "../mapping/rawCopyAlignment";
+import { regionAt } from "../mapping/rawCopyBalance";
 import { enclosingNodes, RAW_DIRECTIVES, scanSource, type RawNode, type RawScan } from "../mapping/rawCopyScan";
 import { diagramKindOfDirective } from "../render/diagramKinds";
 import { renderMyst } from "../render/mystRenderer";
@@ -106,37 +107,38 @@ function textEnd(source: string, scan: RawScan, index: number): number {
 }
 
 /**
- * The [start, end) source spans of the code spans (with the `{name}` of a role before one) and the
- * inline math (`$...$`, `$$...$$`) of the line `[from, to)`. A marker never goes inside one.
+ * The [start, end) spans of the code spans (with the `{name}` of a role before one) and the inline
+ * math (`$...$`, `$$...$$`) of an inline text: a table cell, a heading, or the lines of one paragraph
+ * joined by line breaks (a construct can wrap over them). A marker never goes inside one.
  */
-function inlineConstructs(source: string, from: number, to: number): Array<[number, number]> {
+function inlineConstructs(text: string): Array<[number, number]> {
   const found: Array<[number, number]> = [];
-  for (let index = from; index < to;) {
-    const char = source[index];
+  for (let index = 0; index < text.length;) {
+    const char = text[index];
     if (char === "\\") {
       index += 2;
       continue;
     }
     if (char === "`") {
       let run = 1;
-      while (source[index + run] === "`") run += 1;
-      const closer = new RegExp("(?<!`)`{" + run + "}(?!`)", "u").exec(source.slice(index + run, to));
+      while (text[index + run] === "`") run += 1;
+      const closer = new RegExp("(?<!`)`{" + run + "}(?!`)", "u").exec(text.slice(index + run));
       if (!closer) {
         index += run;
         continue;
       }
-      const role = /\{[\w:.+-]+\}$/u.exec(source.slice(from, index));
+      const role = /\{[\w:.+-]+\}$/u.exec(text.slice(0, index));
       const end = index + run + closer.index + run;
       found.push([role ? index - role[0].length : index, end]);
       index = end;
       continue;
     }
     if (char === "$") {
-      const fence = source[index + 1] === "$" ? "$$" : "$";
-      const close = source.indexOf(fence, index + fence.length + 1);
-      const inner = close > 0 ? source.slice(index + fence.length, close) : "";
+      const fence = text[index + 1] === "$" ? "$$" : "$";
+      const close = text.indexOf(fence, index + fence.length + 1);
+      const inner = close > 0 ? text.slice(index + fence.length, close) : "";
       // Dollar math as MyST reads it: no space inside either dollar, no digit after the closing one.
-      if (close > 0 && close < to && !/^\s|\s$/u.test(inner) && !/\d/u.test(source[close + fence.length] ?? "")) {
+      if (close > 0 && !/^\s|\s$/u.test(inner) && !/\d/u.test(text[close + fence.length] ?? "")) {
         found.push([index, close + fence.length]);
         index = close + fence.length;
         continue;
@@ -148,11 +150,19 @@ function inlineConstructs(source: string, from: number, to: number): Array<[numb
 }
 
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-226
-/** An offset inside a code span, a role or inline math moves just outside that whole construct. */
-function outsideConstruct(source: string, scan: RawScan, offset: number, side: "start" | "end"): number {
+/**
+ * An offset inside a code span, a role or inline math moves just outside that whole construct, also
+ * when the construct wraps over several lines of its paragraph (their container prefixes, `>` or the
+ * indentation of a list item, are not part of its text).
+ */
+function outsideConstruct(scan: RawScan, offset: number, side: "start" | "end"): number {
   const line = scan.lines[lineOf(scan, offset)]!;
   if (line.kind !== "para" && line.kind !== "atx" && line.kind !== "table") return offset;
-  const around = inlineConstructs(source, line.start, line.end).find(([start, end]) => start < offset && offset < end);
+  const region = regionAt(scan, offset);
+  if (!region) return offset;
+  const around = inlineConstructs(region.text)
+    .map(([start, end]) => [region.map[start]!, region.map[end]!] as const)
+    .find(([start, end]) => start < offset && offset < end);
   return !around ? offset : side === "start" ? around[0] : around[1];
 }
 
@@ -312,8 +322,8 @@ export async function planNewThread(
     startOffset = selection.kind === "offsets" ? selection.start : edgeOffset(source, table, selection.start, "start");
     endOffset = selection.kind === "offsets" ? selection.end : edgeOffset(source, table, selection.end, "end");
     exact = startOffset !== undefined && endOffset !== undefined;
-    if (startOffset !== undefined) startOffset = outsideConstruct(source, scan, startOffset, "start");
-    if (endOffset !== undefined) endOffset = outsideConstruct(source, scan, endOffset, "end");
+    if (startOffset !== undefined) startOffset = outsideConstruct(scan, startOffset, "start");
+    if (endOffset !== undefined) endOffset = outsideConstruct(scan, endOffset, "end");
     // An edge that was not found names its lines: only a selection of the page can miss one.
     const edges = selection as Extract<CommentSelection, { kind: "range" }>;
     startLine = startOffset === undefined ? edges.start.line - 1 : lineOf(scan, startOffset);

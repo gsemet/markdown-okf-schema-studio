@@ -255,6 +255,45 @@ test("an end inside a code span, a role or inline math goes just outside the who
   }
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S4
+test("a code span, a role or inline math wrapped over two lines also takes its markers just outside", async () => {
+  const para = "Intro.\n\nRun the `make\nall` target and {sub}`a\nb` here and $a +\nb$ too.\n";
+  const item = "Intro.\n\n- Run the `make\n  all` target now\n- other\n";
+  const quote = "Intro.\n\n> Run the `make\n> all` target now\n";
+  const colon = "Intro.\n\n:::{note} T\nRun the {sub}`make\nall` target now\n:::\n";
+  const backtick = "Intro.\n\n```{note} T\nRun the $a +\nb$ value now\n```\n";
+  const leading = "Intro.\n\nRun the\n`make all` target now\n";
+  const wrapsTwice = "Intro.\n\nRun `one\ntwo\nthree` now\n";
+  const rows: Array<[string, SourceRange, string]> = [
+    // An end inside: the marker goes after the closing delimiter on the next line.
+    [para, around(para, "the", "make"), `Run ${S}the \`make\nall\`${E} target`],
+    // A start inside: the marker goes before the opening delimiter on the line before.
+    [para, around(para, "all", "target"), `Run the ${S}\`make\nall\` target${E} and`],
+    [para, around(para, "and", "a\nb"), `target ${S}and {sub}\`a\nb\`${E} here`],
+    [para, around(para, "b`", "here"), `and ${S}{sub}\`a\nb\` here${E} and`],
+    [para, around(para, "here", "+"), `${S}here and $a +\nb$${E} too`],
+    [para, around(para, "b$", "too"), `and ${S}$a +\nb$ too${E}.`],
+    [item, around(item, "the", "make"), `- Run ${S}the \`make\n  all\`${E} target`],
+    [item, around(item, "all", "now"), `the ${S}\`make\n  all\` target now${E}`],
+    [quote, around(quote, "the", "make"), `> Run ${S}the \`make\n> all\`${E} target`],
+    [quote, around(quote, "all", "now"), `the ${S}\`make\n> all\` target now${E}`],
+    [colon, around(colon, "the", "make"), `Run ${S}the {sub}\`make\nall\`${E} target`],
+    [colon, around(colon, "all", "now"), `the ${S}{sub}\`make\nall\` target now${E}`],
+    [backtick, around(backtick, "the", "+"), `Run ${S}the $a +\nb$${E} value`],
+    [backtick, around(backtick, "b$", "now"), `the ${S}$a +\nb$ value now${E}`],
+    // A construct that opens a line: the start goes to the end of the line before (never a line start).
+    [leading, around(leading, "all", "target"), `Run the${S}\n\`make all\` target${E} now`],
+    [wrapsTwice, around(wrapsTwice, "two", "now"), `Run ${S}\`one\ntwo\nthree\` now${E}`],
+  ];
+  for (const [source, selection, expected] of rows) {
+    const after = await place(source, selection);
+    assert.ok(after.includes(expected), `${JSON.stringify(after)} holds ${JSON.stringify(expected)}`);
+    if (source === backtick) assert.equal(await studio(after), await studio(source));
+    else await assertUnchanged(source, after);
+  }
+});
+
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S3
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S4
 test("a passage over several blocks puts its thread block below the last one and the thread blocks there", async () => {
