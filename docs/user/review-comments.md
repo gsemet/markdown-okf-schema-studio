@@ -55,8 +55,10 @@ the passage again.
 
 The markers go exactly around the selected text where this cannot change how the document renders:
 in a paragraph, a heading, a table cell, a list item, a quote or a note. A passage that starts at the
-start of a line has its start marker at the end of the line before. A passage that starts or ends
-inside a code span, a role or inline math takes that whole construct: its marker goes just outside
+start of a line has its start marker at the end of the line before (for the first line of a note or
+alert with no title, the last line of text before it); with no such line, at the first block of the
+document, the start marker gets a line of its own before the block. A passage that starts or ends inside a code span, a role or inline math,
+even one that wraps over several lines, takes that whole construct: its marker goes just outside
 it, never inside, and the highlight covers the whole construct. Elsewhere (inside a link address, an
 image's alternative text or an autolink, a fenced code block, a figure, a `csv-table` or a diagram)
 the range widens to the whole block, with each marker on its own line. In a note or a list table

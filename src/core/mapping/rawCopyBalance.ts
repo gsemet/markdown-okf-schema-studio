@@ -49,7 +49,7 @@ interface InlineHit {
   close: string;
 }
 
-interface Region {
+export interface Region {
   key: string;
   text: string;
   /** The source offset of each character of `text`, and of its end. */
@@ -65,7 +65,7 @@ const topRunOf = (node: RawNode): ItemRun | undefined => {
 const leadingBlanks = (text: string): number => /^[ \t]*/u.exec(text)![0].length;
 
 /** The inline text around `offset`: a table cell, a heading's text, or the lines of one paragraph. */
-function regionAt(scan: RawScan, offset: number): Region | undefined {
+export function regionAt(scan: RawScan, offset: number): Region | undefined {
   const { source, lines } = scan;
   const index = lineOf(scan, offset);
   const info = lines[index]!;
