@@ -54,18 +54,20 @@ else. Saving again from the same box is refused again: copy what you typed, clos
 the passage again.
 
 The markers go exactly around the selected text where this cannot change how the document renders:
-in a paragraph, a heading, a table cell, a list item, a quote or a note. A passage that starts at the
-start of a line has its start marker at the end of the line before (for the first line of a note or
-alert with no title, the last line of text before it); with no such line, at the first block of the
-document, the start marker gets a line of its own before the block. A passage that starts or ends inside a code span, a role or inline math,
-even one that wraps over several lines, takes that whole construct: its marker goes just outside
-it, never inside, and the highlight covers the whole construct. Elsewhere (inside a link address, an
-image's alternative text or an autolink, a fenced code block, a figure, a `csv-table` or a diagram)
-the range widens to the whole block, with each marker on its own line. In a note or a list table
-fenced with backticks (`` ```{note} ``), the markers stay around the words; this is a known limit: a
-viewer that does not know MyST shows such a fence as code, markers included. In a table written in
-HTML (`<table>`), the thread is kept but its text is not highlighted. The Comment button is not shown
-while a block editor is open, or over code blocks, diagrams, display math or the properties table.
+in a paragraph, a heading, a table cell, a list item, a quote or a note. A passage that starts at
+the start of a line has its start marker at the end of the line before (for the first line of a note
+or alert with no title, the last line of text before it); where there is no line before, or it
+cannot take the marker (as at the start of the document or after a fenced code block), the start
+marker gets a line of its own before the block. A passage that starts or ends inside a code span, a
+role or inline math, even one that wraps over several lines, takes that whole construct: its marker
+goes just outside it, never inside, and the highlight covers the whole construct. Elsewhere (inside
+a link address, an image's alternative text or an autolink, a fenced code block, a figure, a
+`csv-table` or a diagram) the range widens to the whole block, with each marker on its own line. In
+a note or a list table fenced with backticks (`` ```{note} ``), the markers stay around the words;
+this is a known limit: a viewer that does not know MyST shows such a fence as code, markers
+included. In a table written in HTML (`<table>`), the thread is kept but its text is not
+highlighted. The Comment button is not shown while a block editor is open, or over code blocks,
+diagrams, display math or the properties table.
 
 The markers are part of the source, so a block editor shows them in its text. Keep both when you
 rewrite the passage. Edit mode never offers a marker, a thread block or a blank line inside one as a
