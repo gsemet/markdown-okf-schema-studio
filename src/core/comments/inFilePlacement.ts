@@ -269,6 +269,39 @@ function endsImageLine(source: string, scan: RawScan, offset: number, page: Page
   return paragraph === undefined || paragraph.text.trim() === text.slice(at);
 }
 
+/** A line that shows nothing: blank, a `%` comment, a link or footnote definition. */
+const SHOWS_NOTHING = /^[ \t>]*(?:$|%|\[[^\]]+\]:)/u;
+/** A line that is a card's header or footer separator. */
+const CARD_SEPARATOR = /^[ \t>]*(?:\^\^\^|\+\+\+)[ \t]*$/u;
+/** A `(label)=` target line. */
+const TARGET = /^[ \t>]*\(\S+\)=[ \t]*$/u;
+
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-226
+/**
+ * Whether `offset` ends an `<img>` block of its own that is the last content of a directive, of a
+ * card's header or body, or of an alert. A marker element there is the container's last child and
+ * brings back the space under the image: such an end takes no inline marker and widens.
+ */
+function endsContainerImage(source: string, scan: RawScan, offset: number): boolean {
+  const index = lineOf(scan, offset - 1);
+  const line = scan.lines[index]!;
+  const holder = line.chain[line.chain.length - 1]?.node;
+  if (holder?.kind !== "fence" && holder?.kind !== "alert") return false;
+  if (imgAlone(source, line)?.to !== offset) return false;
+  const text = (at: number): string => source.slice(scan.lines[at]!.start, scan.lines[at]!.end);
+  // A block of its own: only more such tags up to a line that is no paragraph text.
+  let first = index;
+  while (first > 0 && imgAlone(source, scan.lines[first - 1]!)) first -= 1;
+  const above = scan.lines[first - 1]?.kind;
+  if ((above === "para" || above === "table") && !openingAt(scan, first - 1)
+    && ![SHOWS_NOTHING, CARD_SEPARATOR, TARGET].some((pattern) => pattern.test(text(first - 1)))) return false;
+  let next = index + 1;
+  while (next < scan.lines.length && SHOWS_NOTHING.test(text(next))) next += 1;
+  return next === scan.lines.length || next === holder.closeLine
+    || !scan.lines[next]!.chain.some((part) => part.node === holder)
+    || (/\{(?:grid-item-)?card\}/u.test(text(holder.firstLine)) && CARD_SEPARATOR.test(text(next)));
+}
+
 /** A web address at the very start of a text. */
 const ADDRESS_HERE = /^(?:https?:\/\/|www\.)/iu;
 
@@ -494,7 +527,8 @@ export async function planNewThread(
   if (!startBlock || !endBlock || endBlock.line < startBlock.line) return { refused: CANNOT_PLACE_COMMENT, exact };
   const boundary = (block: TopBlock, offset: number | undefined, side: "start" | "end"): Boundary => ({
     block,
-    inline: offset === undefined || wholeBlock(block.type) ? [] : inlinePlaces(source, scan, offset, side),
+    inline: offset === undefined || wholeBlock(block.type) || (side === "end" && endsContainerImage(source, scan, offset))
+      ? [] : inlinePlaces(source, scan, offset, side),
   });
   let before: string | undefined;
   let plainBefore: string | undefined;
