@@ -13,13 +13,15 @@
 
 import MarkdownIt from "markdown-it";
 import { applyTextEdits, sourceLines, type TextEdit } from "../edits/textEdit";
-import { alignRendered, buildLineTable, renderedCharacters, type LineTable } from "../mapping/rawCopyAlignment";
+import { alignRendered, buildLineTable, entityAt, renderedCharacters, type LineTable } from "../mapping/rawCopyAlignment";
 import { regionAt } from "../mapping/rawCopyBalance";
+import { definedReferences, imageOrAutolinkEnd, parseInline } from "../mapping/rawCopyInline";
+import { RAW_COPY_PLACEHOLDER } from "../mapping/rawCopyKinds";
 import { enclosingNodes, RAW_DIRECTIVES, scanSource, type RawNode, type RawScan } from "../mapping/rawCopyScan";
 import { diagramKindOfDirective } from "../render/diagramKinds";
 import { renderMyst } from "../render/mystRenderer";
 import type { CommentSelection, SelectionEdge, ThreadComment } from "./inFileFormat";
-import { readThreadSource, topLevelBlocks, type TopBlock } from "./inFileSource";
+import { readThreadSource, shownUrls, topLevelBlocks, type TopBlock } from "./inFileSource";
 import { lineEnding, planCreate, type MarkerPlace } from "./inFileThreads";
 
 export const CANNOT_PLACE_COMMENT = "The comment cannot be placed here.";
@@ -41,10 +43,10 @@ export interface NewThread {
 export type PlacedThread = { edits: TextEdit[]; exact: boolean } | { refused: string; exact: boolean };
 
 /** The source offset of the first character of the selection (`start`) or just after its last one. */
-function edgeOffset(source: string, table: LineTable, edge: SelectionEdge, side: "start" | "end"): number | undefined {
+function edgeOffset(source: string, table: LineTable, edge: SelectionEdge, side: "start" | "end", furtherImages = true): number | undefined {
   const rendered = renderedCharacters(edge.text);
   if (rendered.length === 0) return undefined;
-  const spans = alignRendered(source, table, edge.line, Math.max(edge.line, edge.endLine), rendered);
+  const spans = alignRendered(source, table, edge.line, Math.max(edge.line, edge.endLine), rendered, furtherImages);
   if (!spans) return undefined;
   const before = renderedCharacters(edge.text.slice(0, edge.offset)).length;
   return side === "start" ? spans[before]?.start : spans[before - 1]?.end;
@@ -106,17 +108,70 @@ function textEnd(source: string, scan: RawScan, index: number): number {
   return slashes % 2 === 1 ? end - 1 : end;
 }
 
+/** Whether a text can hold a bare web address. */
+const WEB_ADDRESS = /https?:\/\/|www\./iu;
+/** Where one can start as written; `_` before it can open emphasis, as in `_https://x_`. */
+const URL_START = /(?<![\p{L}\p{N}@/.-])(?<![\p{L}\p{N}]_+)(?:https?:\/\/|www\.)/giu;
+
+/** The index just after the Markdown that writes `url` at `at` (escapes and entities included), or -1. */
+function writtenEnd(text: string, at: number, url: string): number {
+  let index = at;
+  for (let shown = 0; shown < url.length;) {
+    const entity = entityAt(text, index);
+    if (entity && url.startsWith(entity.shown, shown)) {
+      index += entity.length;
+      shown += entity.shown.length;
+      continue;
+    }
+    if (text[index] === "\\" && text[index + 1] === url[shown]) index += 1;
+    if (text[index] !== url[shown]) return -1;
+    index += 1;
+    shown += 1;
+  }
+  return index;
+}
+
+/** What the whole document tells about a block: the URLs it shows, the reference labels it defines. */
+interface PageReferences {
+  readonly urls: ReadonlySet<string>;
+  readonly defines: (label: string) => boolean;
+}
+
+/** The index just after each bare URL of `text` that the page shows as one of `urls`, by its start. */
+function urlSpans(text: string, urls: ReadonlySet<string>): Map<number, number> {
+  const spans = new Map<number, number>();
+  if (urls.size === 0) return spans;
+  for (const { index } of text.matchAll(URL_START)) {
+    const end = Math.max(-1, ...[...urls].map((url) => writtenEnd(text, index, url)));
+    if (end > index) spans.set(index, end);
+  }
+  return spans;
+}
+
 /**
- * The [start, end) spans of the code spans (with the `{name}` of a role before one) and the inline
- * math (`$...$`, `$$...$$`) of an inline text: a table cell, a heading, or the lines of one paragraph
- * joined by line breaks (a construct can wrap over them). A marker never goes inside one.
+ * The [start, end) spans of the images, the autolinks, the bare URLs, the code spans (with the
+ * `{name}` of a role before one) and the inline math (`$...$`, `$$...$$`) of an inline text: a table
+ * cell, a heading, or the lines of one paragraph joined by line breaks (a construct can wrap over
+ * them). A marker never goes inside one.
  */
-function inlineConstructs(text: string): Array<[number, number]> {
+function inlineConstructs(text: string, page: PageReferences): Array<[number, number]> {
   const found: Array<[number, number]> = [];
+  const addresses = urlSpans(text, page.urls);
+  // A URL in the text of a link (`[…](…)`, `[…][…]`) is words there: a marker can go inside it.
+  const links = addresses.size === 0 ? [] : parseInline(text).filter((span) => text[span.openStart] === "[");
+  for (const start of addresses.keys()) {
+    if (links.some((span) => span.openEnd <= start && start < span.closeStart)) addresses.delete(start);
+  }
   for (let index = 0; index < text.length;) {
     const char = text[index];
     if (char === "\\") {
       index += 2;
+      continue;
+    }
+    const link = addresses.get(index) ?? imageOrAutolinkEnd(text, index, page.defines);
+    if (link > index) {
+      found.push([index, link]);
+      index = link;
       continue;
     }
     if (char === "`") {
@@ -151,19 +206,33 @@ function inlineConstructs(text: string): Array<[number, number]> {
 
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-226
 /**
- * An offset inside a code span, a role or inline math moves just outside that whole construct, also
- * when the construct wraps over several lines of its paragraph (their container prefixes, `>` or the
- * indentation of a list item, are not part of its text).
+ * An offset inside an image, an autolink, a bare URL, a code span, a role or inline math moves just
+ * outside that whole construct, also when the construct wraps over several lines of its paragraph
+ * (their container prefixes, `>` or the indentation of a list item, are not part of its text).
  */
-function outsideConstruct(scan: RawScan, offset: number, side: "start" | "end"): number {
+function outsideConstruct(scan: RawScan, offset: number, side: "start" | "end", page: PageReferences): number {
   const line = scan.lines[lineOf(scan, offset)]!;
   if (line.kind !== "para" && line.kind !== "atx" && line.kind !== "table") return offset;
   const region = regionAt(scan, offset);
   if (!region) return offset;
-  const around = inlineConstructs(region.text)
+  const around = inlineConstructs(region.text, page)
     .map(([start, end]) => [region.map[start]!, region.map[end]!] as const)
     .find(([start, end]) => start < offset && offset < end);
   return !around ? offset : side === "start" ? around[0] : around[1];
+}
+
+/** What starts a code span, inline math or a role: the other constructs are images and addresses. */
+const CODE_OR_MATH = /^[`${]/u;
+
+/** Whether this end of the selection is on an image, an autolink or a bare URL. */
+function atImageOrAddress(scan: RawScan, offset: number, side: "start" | "end", page: PageReferences): boolean {
+  const region = regionAt(scan, offset);
+  return region !== undefined && inlineConstructs(region.text, page).some(([start, end]) => {
+    const from = region.map[start]!;
+    const to = region.map[end]!;
+    const touches = side === "start" ? from <= offset && offset < to : from < offset && offset <= to;
+    return touches && !CODE_OR_MATH.test(region.text.slice(start));
+  });
 }
 
 /** The fence, code block or alert whose opening lines (fence line, option lines, alert title) hold `line`. */
@@ -173,8 +242,52 @@ function openingAt(scan: RawScan, line: number): RawNode | undefined {
 }
 
 /**
+ * The span of the `<img>` tag that is all the content of its line, and the prefix a following line
+ * needs to stay in the same quote or list item.
+ */
+function imgAlone(source: string, line: { start: number; end: number }): { from: number; to: number; indent: string } | undefined {
+  const text = source.slice(line.start, line.end);
+  const at = text.search(/<img(?=[\s/>])/iu);
+  if (at < 0 || !LINE_LEAD.test(text.slice(0, at))) return undefined;
+  const to = imageOrAutolinkEnd(text, at);
+  if (to < 0 || text.slice(to).trim() !== "") return undefined;
+  return { from: line.start + at, to: line.start + to, indent: text.slice(0, at).replace(/[^ \t>]/gu, " ") };
+}
+
+/**
+ * Whether `offset` is just after an image that is a paragraph (or a heading) of its own; an `<img>`
+ * tag of a list item is not counted, which takes an inline marker without this module's image rules.
+ */
+function endsImageLine(source: string, scan: RawScan, offset: number, page: PageReferences): boolean {
+  const line = scan.lines[lineOf(scan, offset - 1)]!;
+  const text = source.slice(line.start, offset);
+  const at = text.search(/!\[|<img(?=[\s/>])/iu);
+  if (at < 0 || source.slice(offset, line.end).trim() !== "") return false;
+  const lead = text.startsWith("<", at) ? /^[ \t>]*$/u : LINE_LEAD;
+  if (!lead.test(text.slice(0, at)) || imageOrAutolinkEnd(text, at, page.defines) !== text.length) return false;
+  const paragraph = regionAt(scan, offset - 1);
+  return paragraph === undefined || paragraph.text.trim() === text.slice(at);
+}
+
+/** A web address at the very start of a text. */
+const ADDRESS_HERE = /^(?:https?:\/\/|www\.)/iu;
+
+/**
+ * Where a start on a web address that is glued to the text before it (`ab_https://...`, which the
+ * page shows as text and a marker would turn into a link) falls back to: before its underscores,
+ * then before the whole word. The glued characters join the highlight.
+ */
+function gluedAddressStarts(source: string, line: { start: number; end: number }, offset: number): number[] {
+  if (!ADDRESS_HERE.test(source.slice(offset, line.end))) return [];
+  const before = source.slice(line.start, offset);
+  const starts = [/_*$/u, /\S*$/u].map((glued) => offset - glued.exec(before)![0].length);
+  return [...new Set(starts)].filter((start) => start < offset);
+}
+
+/**
  * The inline places of a boundary, best first, or none when no inline marker fits: the offset itself,
- * or, for a start at the beginning of a line's content, the end of the previous text line.
+ * or, for a start at the beginning of a line's content, the end of the previous text line. An `<img>`
+ * alone on its line also takes a start on that line, and an end on the line after it.
  */
 function inlinePlaces(source: string, scan: RawScan, offset: number, side: "start" | "end"): MarkerPlace[] {
   const index = lineOf(scan, offset);
@@ -182,13 +295,22 @@ function inlinePlaces(source: string, scan: RawScan, offset: number, side: "star
   // Text lines only (a paragraph, a list, quote or admonition line, a heading, a table row): code,
   // fences and HTML take no marker.
   if (line.kind !== "para" && line.kind !== "atx" && line.kind !== "table") return [];
-  if (side === "end" || !LINE_LEAD.test(source.slice(line.start, offset))) return [{ kind: "inline", offset }];
+  const image = imgAlone(source, line);
+  const here: MarkerPlace = { kind: "inline", offset };
+  if (side === "end") {
+    if (!image || offset !== image.to) return [here];
+    return [here, { kind: "inline", offset: line.end, lead: lineEnding(source) + image.indent }];
+  }
+  if (!LINE_LEAD.test(source.slice(line.start, offset))) {
+    return [here, ...gluedAddressStarts(source, line, offset).flatMap((start) => inlinePlaces(source, scan, start, side))];
+  }
+  const beside = image && offset === image.from ? [here] : [];
   // The soft line break, the item marker or the cell border before the start joins the range.
   let previous = previousText(scan, index);
   // A body row of a table without outer pipes: after the header row, never after the delimiter row.
   const table = scan.nodes.find((node) => node.kind === "table" && node.firstLine + 1 === previous);
   if (table && line.kind === "table") previous = table.firstLine;
-  if (previous < 0) return [];
+  if (previous < 0) return beside;
   const places: MarkerPlace[] = [];
   const closed = scan.nodes.find((node) => node.closeLine === previous);
   if (closed) {
@@ -209,7 +331,7 @@ function inlinePlaces(source: string, scan: RawScan, offset: number, side: "star
       places.push({ kind: "inline", offset: textEnd(source, scan, before) });
     }
   }
-  return places;
+  return [...places, ...beside];
 }
 
 /** The top-level block that holds the 0-based line, if any. */
@@ -252,19 +374,21 @@ function attempts(first: Boundary, last: Boundary): Attempt[] {
   const start = first.inline[0];
   const end = last.inline[0];
   const list: Attempt[] = [];
-  if (end) for (const place of first.inline) if (placeOffset(place) < placeOffset(end)) list.push({ start: place, end });
+  // Only an `<img>` alone on its line gives a second place to an end.
+  for (const to of last.inline) {
+    for (const place of first.inline) if (placeOffset(place) < placeOffset(to)) list.push({ start: place, end: to });
+  }
   // Boundaries of two blocks widen one at a time. In one block, a start line before the block with an
   // inline end (the first line of an untitled admonition, whose generated title is not highlighted),
   // then the whole block.
   if (start && (first.block.line !== last.block.line || !end)) for (const wide of endBlocks) list.push({ start, end: wide });
-  if (end) for (const wide of startBlocks) list.push({ start: wide, end });
+  for (const to of last.inline) for (const wide of startBlocks) list.push({ start: wide, end: to });
   startBlocks.forEach((wide, index) => list.push({ start: wide, end: endBlocks[index]! }));
   return list;
 }
 
 /** The rendered page without the marker elements and without the source line numbers. */
-async function comparable(source: string): Promise<string> {
-  const { html } = await renderMyst(source);
+function comparable(html: string): string {
   return html
     .replace(/<(span|div)\b[^>]*\bdata-okf-comment-(?:start|end)="[^"]*"[^>]*><\/\1>/gu, "")
     .replace(/\sdata-(?:[a-z]+-)*line="[^"]*"/gu, "")
@@ -315,15 +439,45 @@ export async function planNewThread(
   let endOffset: number | undefined;
   let startLine: number;
   let endLine: number;
+  // The ends of a selection with an image or an address, whose inline markers must be on the page:
+  // one inside a block of raw HTML is dropped.
+  const shown: Array<"start" | "end"> = [];
+  // The ends that left an image or an address, or follow an image that is a line of its own.
+  const left: Array<"start" | "end"> = [];
+  // What the page reads as an image or an address; a whole-block selection needs none.
+  let page: PageReferences | undefined;
   if (selection.kind === "block") {
     startLine = selection.line - 1;
     endLine = Math.max(selection.line, selection.endLine) - 1;
   } else {
-    startOffset = selection.kind === "offsets" ? selection.start : edgeOffset(source, table, selection.start, "start");
-    endOffset = selection.kind === "offsets" ? selection.end : edgeOffset(source, table, selection.end, "end");
+    // A plain reader shows an inline marker in a backtick-fenced directive: an end there that only
+    // the further reading of images finds counts as not found.
+    const find = (range: Extract<CommentSelection, { kind: "range" }>, side: "start" | "end"): number | undefined => {
+      const offset = edgeOffset(source, table, range[side], side);
+      const shownThere = offset !== undefined && inBacktickDirective(scan, offset);
+      return shownThere && edgeOffset(source, table, range[side], side, false) === undefined ? undefined : offset;
+    };
+    startOffset = selection.kind === "offsets" ? selection.start : find(selection, "start");
+    endOffset = selection.kind === "offsets" ? selection.end : find(selection, "end");
     exact = startOffset !== undefined && endOffset !== undefined;
-    if (startOffset !== undefined) startOffset = outsideConstruct(scan, startOffset, "start");
-    if (endOffset !== undefined) endOffset = outsideConstruct(scan, endOffset, "end");
+    const addressed = [startOffset, endOffset]
+      .some((offset) => offset !== undefined && WEB_ADDRESS.test(regionAt(scan, offset)?.text ?? ""));
+    const refs = { urls: addressed ? await shownUrls(source) : new Set<string>(), defines: definedReferences(source) };
+    page = refs;
+    const media = selection.kind === "range" && (
+      [selection.start, selection.end].some((edge) => edge.text.includes(RAW_COPY_PLACEHOLDER))
+      || (startOffset !== undefined && atImageOrAddress(scan, startOffset, "start", refs))
+      || (endOffset !== undefined && atImageOrAddress(scan, endOffset, "end", refs)));
+    if (media) shown.push("start", "end");
+    const leaves = (offset: number | undefined, side: "start" | "end"): number | undefined => {
+      if (offset === undefined) return undefined;
+      const outside = outsideConstruct(scan, offset, side, refs);
+      if ((outside !== offset && atImageOrAddress(scan, offset, side, refs))
+        || (side === "end" && endsImageLine(source, scan, offset, refs))) left.push(side);
+      return outside;
+    };
+    startOffset = leaves(startOffset, "start");
+    endOffset = leaves(endOffset, "end");
     // An edge that was not found names its lines: only a selection of the page can miss one.
     const edges = selection as Extract<CommentSelection, { kind: "range" }>;
     startLine = startOffset === undefined ? edges.start.line - 1 : lineOf(scan, startOffset);
@@ -348,14 +502,26 @@ export async function planNewThread(
     const edits = planCreate(source, seen, { ...attempt, after: endBlock.endLine }, thread);
     const after = applyTextEdits(source, edits);
     // The plain reader first: it is the cheapest check.
-    const fenced = [attempt.start, attempt.end].some((place) => place.kind === "inline" && inBacktickDirective(scan, place.offset));
+    const inDirective = (place: MarkerPlace): boolean => place.kind === "inline" && inBacktickDirective(scan, place.offset);
+    // In a backtick-fenced directive a plain reader shows an inline marker: such an end takes none
+    // there, and widens.
+    if (left.some((side) => inDirective(attempt[side]))) continue;
+    const fenced = [attempt.start, attempt.end].some(inDirective);
     plainBefore ??= plainPage(source);
     if (plainPage(after, fenced ? thread.id : undefined) !== plainBefore) continue;
     const read = await readThreadSource(after);
     const made = read.threads.find((found) => found.id === thread.id);
     if (!made || made.reason || read.threads.length !== threads.length + 1) continue;
-    before ??= await comparable(source);
-    if (await comparable(after) === before) return { edits, exact };
+    before ??= comparable((await renderMyst(source)).html);
+    const { html } = await renderMyst(after);
+    const dropped = shown.some((side) => attempt[side].kind === "inline" && !html.includes(`data-okf-comment-${side}="${thread.id}"`));
+    // A start right after an image that is a paragraph of its own keeps the page only as a block of
+    // its own (the renderer's image rules). In a backtick-fenced directive it takes none either.
+    const { start } = attempt;
+    const framed = start.kind === "inline" && start.lead === undefined && inDirective(start)
+      && endsImageLine(source, scan, start.offset, page!)
+      && new RegExp(`<div[^>]*\\sdata-okf-comment-start="${thread.id}"`, "u").test(html);
+    if (!dropped && !framed && comparable(html) === before) return { edits, exact };
   }
   return { refused: CANNOT_PLACE_COMMENT, exact };
 }

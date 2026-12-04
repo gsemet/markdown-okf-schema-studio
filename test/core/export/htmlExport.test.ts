@@ -313,6 +313,18 @@ test("a THREAD chip with its popover, a TODO chip, source-mapping attributes and
   assert.doesNotMatch(body, /data-sphinx-source|data-sphinx-preview-block|tabindex|TODO|popover|<button|fold<|data-okf-comment/u);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-137#S1
+test("an image framed by a comment highlight is exported without the highlight and its button role", () => {
+  const { html } = build(
+    '<p><img src="data:image/png;base64,AAAA" alt="framed" data-okf-comment-thread="t1" data-okf-comment-resolved="true" '
+    + 'tabindex="0" role="button" aria-haspopup="dialog"><img src="data:image/png;base64,AAAA" alt="own" role="presentation"></p>',
+  );
+  const body = bodyOf(html);
+  assert.match(body, /alt="framed"/u);
+  assert.match(body, /role="presentation"/u);
+  assert.doesNotMatch(body, /data-okf-comment|tabindex|role="button"|aria-haspopup/u);
+});
+
 // @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-091#S1
 test("the Description column stays and the editing data goes, whatever the toggle state of the page", () => {
   const { html } = build(

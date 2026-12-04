@@ -9,6 +9,7 @@
  */
 
 import { diagramKindOfDirective } from "../render/diagramKinds";
+import { imageOrAutolinkEnd } from "./rawCopyInline";
 import { RAW_COPY_PLACEHOLDER } from "./rawCopyKinds";
 
 /** The source characters `start..end` (UTF-16 offsets, end excluded) a rendered character was written as. */
@@ -60,8 +61,9 @@ const NAMED_ENTITIES: Readonly<Record<string, string>> = {
   amp: "&", lt: "<", gt: ">", quot: "\"", apos: "'", nbsp: " ", copy: "©", hellip: "…",
   mdash: "—", ndash: "–",
 };
+/** The only image the narrow reading takes (see `furtherImages` of {@link alignRendered}). */
+const PLAIN_IMAGE = /^!\[[^\]]*\](?:\([^)]*\)|\[[^\]]*\])/u;
 const ATOMIC_INLINE_PATTERNS = [
-  /^!\[[^\]]*\](?:\([^)]*\)|\[[^\]]*\])/u,
   /^\[\^[^\]\s]+\]/u,
   /^\$[^$\n]+\$/u,
   /^\{[\w:.+-]+\}(`+)(?:(?!\1)[^])+?\1(?!`)/u,
@@ -76,6 +78,13 @@ function decodeEntity(entity: string): string | undefined {
   if (entity[0] !== "#") return NAMED_ENTITIES[entity.toLowerCase()];
   const code = entity[1] === "x" || entity[1] === "X" ? Number.parseInt(entity.slice(2), 16) : Number.parseInt(entity.slice(1), 10);
   return Number.isSafeInteger(code) && code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : undefined;
+}
+
+/** The entity written at `index`, as the text it shows and its source length, if there is one. */
+export function entityAt(text: string, index: number): { shown: string; length: number } | undefined {
+  const entity = ENTITY.exec(text.slice(index));
+  const shown = entity ? decodeEntity(entity[1]!) : undefined;
+  return entity && shown !== undefined ? { shown, length: entity[0].length } : undefined;
 }
 
 /** The index just after the `)` that closes the `(` at `open`, or -1. */
@@ -123,10 +132,38 @@ function blockContent(line: string): { from: number; to: number } | undefined {
   return { from, to: Math.max(from, to) };
 }
 
+/** Where an image starts: `![` or an `<img>` tag, in any case. */
+const IMAGE_OPEN = /^(?:!\[|<img(?=[\s/>]|$))/iu;
+
+/**
+ * The end offset of the image or `<img>` tag that starts at `from`, on the 1-based line `number`,
+ * and closes on a later line of its paragraph (their quote markers and indentation are not part of
+ * it), or -1.
+ */
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-226
+function wrappedImageEnd(source: string, table: LineTable, from: number, number: number, lastLine: number): number {
+  let joined = source.slice(from, table.ends[number - 1]);
+  const lines = [{ at: 0, offset: from }];
+  for (let next = number + 1; next <= lastLine; next += 1) {
+    const text = source.slice(table.starts[next - 1], table.ends[next - 1]);
+    const prefix = /^(?:[ \t]*>)*[ \t]*/u.exec(text)![0].length;
+    if (prefix === text.length) break;
+    lines.push({ at: joined.length + 1, offset: table.starts[next - 1]! + prefix });
+    joined += `\n${text.slice(prefix)}`;
+    const end = imageOrAutolinkEnd(joined, 0);
+    if (end > 0) {
+      const line = [...lines].reverse().find((candidate) => candidate.at < end)!;
+      return line.offset + end - line.at;
+    }
+  }
+  return -1;
+}
+
 /**
  * The span of source of every rendered character of `rendered` (see {@link renderedCharacters}),
  * read from the lines `firstLine..lastLine` (1-based, inclusive) of `source`; `undefined` when the
- * lines do not render exactly that text.
+ * lines do not render exactly that text. With `furtherImages` false, the only images read are
+ * `![…](…)` and `![…][…]` with no nested bracket.
  */
 export function alignRendered(
   source: string,
@@ -134,12 +171,16 @@ export function alignRendered(
   firstLine: number,
   lastLine: number,
   rendered: readonly string[],
+  furtherImages = true,
 ): SourceSpan[] | undefined {
   if (firstLine < 1 || lastLine < firstLine || lastLine > table.starts.length) return undefined;
   const spans: SourceSpan[] = [];
   const fences: Fence[] = [];
   let inComment = false;
   let options: "none" | "lines" | "yaml" = "none";
+  // The 1-based line being read, and the offset an image that wraps over lines was read to.
+  let current = firstLine;
+  let resume = 0;
   const lineAt = (number: number): string => source.slice(table.starts[number - 1], table.ends[number - 1]);
 
   const take = (offset: number, length: number): void => {
@@ -176,18 +217,39 @@ export function alignRendered(
         index = close + 3;
         continue;
       }
-      if (want === RAW_COPY_PLACEHOLDER) {
+      if (want === RAW_COPY_PLACEHOLDER && !furtherImages) {
         const rest = line.slice(index, to);
-        const construct = ATOMIC_INLINE_PATTERNS.map((pattern) => pattern.exec(rest)).find((match) => match !== null);
+        const construct = [PLAIN_IMAGE, ...ATOMIC_INLINE_PATTERNS].map((pattern) => pattern.exec(rest)).find((match) => match !== null);
         if (construct) {
           take(offset + index, construct[0].length);
           index += construct[0].length;
-        } else if ("*_~[]".includes(char) || char === "]") {
+        } else if ("*_~[]".includes(char)) {
           index += 1;
         } else {
           return false;
         }
         continue;
+      }
+      if (want === RAW_COPY_PLACEHOLDER) {
+        const rest = line.slice(index, to);
+        // An image (nested brackets, parentheses in its URL, an `<img>` tag), else one of the patterns.
+        const opensImage = IMAGE_OPEN.test(rest);
+        const image = opensImage ? imageOrAutolinkEnd(rest, 0) : -1;
+        const length = image > 0 ? image
+          : ATOMIC_INLINE_PATTERNS.map((pattern) => pattern.exec(rest)).find((match) => match !== null)?.[0].length;
+        if (length) {
+          take(offset + index, length);
+          index += length;
+          continue;
+        }
+        const wrapped = opensImage && !pipes ? wrappedImageEnd(source, table, offset + index, current, lastLine) : -1;
+        if (wrapped > 0) {
+          take(offset + index, wrapped - offset - index);
+          resume = wrapped;
+          return true;
+        }
+        // Else the syntax before the construct (a link's end, a tag, an entity, a cell border) is
+        // skipped below, as before any other character.
       }
       if (char === "`") {
         let run = 1;
@@ -260,7 +322,8 @@ export function alignRendered(
         index += role[0].length;
         continue;
       }
-      if ("*_~[]>".includes(char) || (pipes && char === "|")) {
+      // `!` opens an image shown as its text: a diagram file inside a sentence is a link.
+      if ("*_~[]>".includes(char) || (pipes && char === "|") || (furtherImages && want !== RAW_COPY_PLACEHOLDER && line.startsWith("![", index))) {
         index += 1;
         continue;
       }
@@ -296,6 +359,11 @@ export function alignRendered(
     const line = lineAt(number);
     const offset = table.starts[number - 1]!;
     let from = 0;
+    current = number;
+    if (resume > offset) {
+      if (resume < table.ends[number - 1]! && !inlineLine(line, offset, resume - offset, line.length, false)) return undefined;
+      continue;
+    }
     if (inComment) {
       const close = line.indexOf("-->");
       if (close < 0) continue;

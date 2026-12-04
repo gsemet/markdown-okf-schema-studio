@@ -5,6 +5,8 @@
  * into the Markdown text), then shows the written text with its threads and reads the highlight.
  */
 import * as assert from "node:assert/strict";
+import * as fs from "node:fs";
+import * as path from "node:path";
 import { test } from "node:test";
 
 import type { Page } from "playwright-core";
@@ -56,14 +58,18 @@ async function saveComment(page: Page): Promise<CommentSelection> {
 }
 
 /** The written text shown with its threads: the highlights of `t_1`, each with its text and its cell. */
-async function highlights(page: Page, written: string): Promise<Array<{ text: string; cell: string | null }>> {
+async function highlights(
+  page: Page,
+  written: string,
+  shown = "mark[data-okf-comment-thread=t_1]",
+): Promise<Array<{ text: string; cell: string | null }>> {
   const ready = (await page.evaluate(() => (window as unknown as { __posted: Posted[] }).__posted))
     .find((message) => message.type === "previewReady")!;
   await page.evaluate((data) => { window.dispatchEvent(new MessageEvent("message", { data })); }, {
     type: "previewComments", documentId: ready.documentId, revision: ready.revision, requestId: ready.requestId,
     threads: await postedDocumentThreads(written),
   });
-  await page.waitForSelector("mark[data-okf-comment-thread=t_1]", { timeout: TIMEOUT_MS });
+  await page.waitForSelector(shown, { timeout: TIMEOUT_MS });
   await drawn(page);
   return page.evaluate(() => [...document.querySelectorAll("mark[data-okf-comment-thread=t_1]")].map((mark) => ({
     text: mark.textContent!,
@@ -227,4 +233,219 @@ test("after an item ending in a literal backslash, the highlight also takes that
     // as text at the end of the item, is highlighted with the selection.
     assert.ok(result.written.includes(`- one${S}\\\n- Two${E} words`), result.written);
     assert.deepEqual(result.marks.map((mark) => mark.text), ["\\", "Two"]);
+  });
+
+/** A 40 by 24 grey picture: the images of these documents are drawn, so a highlight can frame them. */
+const PICTURE = "iVBORw0KGgoAAAANSUhEUgAAACgAAAAYCAIAAAAH5iiXAAAAJElEQVR42u3NAQkAAAwDoEVf9MU4HC1geiRisVgsFovFYvGfeGn/oEzmVAbtAAAAAElFTkSuQmCC";
+
+/** The highlights of `t_1`: wrapped text, and framed images with the outline the page draws on them. */
+const framed = (page: Page): Promise<string[]> => page.evaluate(() =>
+  [...document.querySelectorAll<HTMLElement>("#sphinx-myst-preview-content [data-okf-comment-thread=t_1]")].map((element) => {
+    if (element.tagName !== "IMG") return element.textContent!.trim();
+    const style = getComputedStyle(element);
+    return `<img ${element.getAttribute("alt")}> ${(element as HTMLImageElement).naturalWidth}px `
+      + `${style.outlineStyle} ${style.outlineWidth}`;
+  }).filter((entry) => entry !== ""));
+
+/**
+ * `commentOn` for a passage with an image or a link: the selection goes from `from` to `to`, each a
+ * point `[selector, offset]`, `offset` in the text of the element, or a child index after "before:"
+ * (the image itself has no text to start in).
+ */
+async function commentBetween(
+  t: Parameters<typeof launch>[0],
+  source: string,
+  from: Point,
+  to: Point,
+): Promise<{ written: string; marks: string[] } | undefined> {
+  const pagePath = await buildPage(source);
+  fs.writeFileSync(path.join(path.dirname(pagePath), "a.png"), Buffer.from(PICTURE, "base64"));
+  const browser = await launch(t);
+  if (!browser) return undefined;
+  try {
+    const page = await openPage(browser, pagePath);
+    await page.evaluate(([from, to]) => {
+      const point = ([selector, at]: readonly [string, number | "before" | "after"]): [Node, number] => {
+        const element = document.querySelector(`#sphinx-myst-preview-content ${selector}`)!;
+        if (typeof at === "number") return [element.firstChild!, at < 0 ? element.firstChild!.textContent!.length + 1 + at : at];
+        const index = [...element.parentNode!.childNodes].indexOf(element);
+        return [element.parentNode!, at === "before" ? index : index + 1];
+      };
+      const range = document.createRange();
+      range.setStart(...point(from));
+      range.setEnd(...point(to));
+      window.getSelection()!.removeAllRanges();
+      window.getSelection()!.addRange(range);
+    }, [from, to] as const);
+    const selection = await saveComment(page);
+    assert.equal(selection.kind, "range", "the page posts the two ends, not the whole block");
+    const placed = await planNewThread(source, selection, THREAD);
+    assert.ok("edits" in placed, JSON.stringify(placed));
+    const written = applyTextEdits(source, placed.edits);
+    const shown = await openPage(browser, await buildPage(written, undefined, pagePath));
+    await highlights(shown, written, "[data-okf-comment-thread=t_1]");
+    return { written, marks: await framed(shown) };
+  } finally {
+    await browser.close();
+  }
+}
+
+type Point = readonly [selector: string, at: number | "before" | "after"];
+/** What `framed` reports for the picture: drawn, with the outline of a highlight. */
+const IMAGE = "<img alt text> 40px solid 4px";
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S2
+test("a selection that ends or starts with an image of a cell is written outside the whole image, which is framed",
+  { timeout: 120_000 }, async (t) => {
+    const source = "Intro.\n\n| A | B |\n| --- | --- |\n| x ![alt text](a.png) y | z |\n";
+    const end = await commentBetween(t, source, ["td", 0], ["td img", "after"]);
+    if (!end) return;
+    assert.ok(end.written.includes(`${S}x ![alt text](a.png)${E} y | z |`), end.written);
+    assert.deepEqual(end.marks, ["x", IMAGE]);
+    const start = await commentBetween(t, source, ["td img", "before"], ["td:last-child", 1]);
+    if (!start) return;
+    assert.ok(start.written.includes(`| x ${S}![alt text](a.png) y | z${E} |`), start.written);
+    assert.deepEqual(start.marks, [IMAGE, "y", "z"]);
+  });
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S2
+test("an image alone in a list item or first on its line is framed, the markers outside it",
+  { timeout: 120_000 }, async (t) => {
+    const alone = await commentBetween(t, "Intro.\n\n- First item\n- ![alt text](a.png)\n- Third\n",
+      ["li", 0], ["li img", "after"]);
+    if (!alone) return;
+    assert.ok(alone.written.includes(`![alt text](a.png)${E}\n- Third`), alone.written);
+    assert.deepEqual(alone.marks, ["First item", IMAGE]);
+    const linked = await commentBetween(t, "Intro.\n\n- First\n- [![alt text](a.png)](b.md)\n",
+      ["li", 0], ["li a", "after"]);
+    if (!linked) return;
+    // An image inside a link: the marker is outside the image, among the text of the link.
+    assert.ok(linked.written.includes(`- [![alt text](a.png)${E}](b.md)`), linked.written);
+    assert.deepEqual(linked.marks, ["First", IMAGE]);
+  });
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S4
+test("a framed image that is alone in its paragraph stays a centred figure", { timeout: 120_000 }, async (t) => {
+  const written = `Intro.${S}\n\n![alt text](a.png)${E}\n\n<!-- COMMENT:t_1:thread\n`
+    + `<comment id="c_1" name="Ada" date="2026-12-04T00:00:00.000Z">\nAbout this.\n</comment>\n-->\n`;
+  const pagePath = await buildPage("Intro.\n");
+  fs.writeFileSync(path.join(path.dirname(pagePath), "a.png"), Buffer.from(PICTURE, "base64"));
+  const browser = await launch(t);
+  if (!browser) return;
+  try {
+    const page = await openPage(browser, await buildPage(written, undefined, pagePath));
+    await highlights(page, written, "[data-okf-comment-thread=t_1]");
+    assert.deepEqual(await framed(page), [IMAGE]);
+    assert.equal(await page.evaluate(() => document
+      .querySelector("#sphinx-myst-preview-content img")!.parentElement!.hasAttribute("data-sphinx-preview-figure")), true);
+  } finally {
+    await browser.close();
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S2
+test("a selection that ends or starts inside an autolink or a bare URL is written and highlighted around all of it",
+  { timeout: 120_000 }, async (t) => {
+    for (const url of ["<https://example.com/x>", "https://example.com/x"]) {
+      const source = `Intro.\n\n| A | B |\n| --- | --- |\n| x ${url} y | z |\n`;
+      const end = await commentBetween(t, source, ["td", 0], ["td a", 8]);
+      if (!end) return;
+      assert.ok(end.written.includes(`${S}x ${url}${E} y | z |`), end.written);
+      assert.deepEqual(end.marks, ["x", "https://example.com/x"]);
+      const start = await commentBetween(t, source, ["td a", 8], ["td:last-child", 1]);
+      if (!start) return;
+      assert.ok(start.written.includes(`| x ${S}${url} y | z${E} |`), start.written);
+      assert.deepEqual(start.marks, ["https://example.com/x", "y", "z"]);
+    }
+  });
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S2
+test("words under a tag line that opens a block of raw HTML are highlighted by markers around the block",
+  { timeout: 120_000 }, async (t) => {
+    const rows: Array<[source: string, written: string]> = [
+      ["Intro.\n\n<img src=\"a.png\" alt=\"alt text\">\ncaption words\n\nAfter.\n", `${S}\n\n<img src="a.png"`],
+      ["Intro.\n\n- <span>\n  caption words\n- two\n\nAfter.\n", `${S}\n- <span>\n  caption words\n- two\n${E}`],
+    ];
+    for (const [source, written] of rows) {
+      const result = await commentOn(t, source, (page) => page.evaluate(() => {
+        const walker = document.createTreeWalker(document.querySelector("#sphinx-myst-preview-content")!, NodeFilter.SHOW_TEXT);
+        let node = walker.nextNode()!;
+        while (!node.textContent!.includes("caption")) node = walker.nextNode()!;
+        const range = document.createRange();
+        range.setStart(node, node.textContent!.indexOf("caption"));
+        range.setEnd(node, node.textContent!.indexOf("caption") + "caption".length);
+        window.getSelection()!.removeAllRanges();
+        window.getSelection()!.addRange(range);
+      }));
+      if (!result) return;
+      assert.ok(result.written.includes(written), JSON.stringify(result.written));
+      assert.ok(result.marks.some((mark) => mark.text.includes("caption words")), JSON.stringify(result.marks));
+    }
+  });
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-049#S1
+test("a selection beside an image or a URL is written and highlighted on it",
+  { timeout: 240_000 }, async (t) => {
+    const url = "https://example.com/x";
+    const rows: Array<[source: string, from: Point, to: Point, written: string, marks: string[]]> = [
+      // A cell of the table starts with an image; the words of another cell are selected.
+      ["Intro.\n\n| Step | Look |\n| --- | --- |\n| Login | ![alt text](a.png) |\n", ["td", 0], ["td", 5],
+        `| ${S}Login${E} | ![alt text](a.png) |`, ["Login"]],
+      // Markup before the image.
+      ["Intro.\n\nSee [docs](b.md) ![alt text](a.png) now.\n", ["p + p", 0], ["p + p img", "after"],
+        `![alt text](a.png)${E} now.`, ["See", "docs", IMAGE]],
+      // A URL before a backslash hard break, and a URL inside underscore emphasis.
+      [`Intro.\n\nSee ${url}\\\nnext end.\n`, ["p + p", 0], ["p + p a", -1], `See ${url}${E}\\`, ["See", url]],
+      [`Intro.\n\nSee _${url}_ now.\n`, ["p + p", 0], ["p + p a", 8], `See _${url}${E}_ now.`, ["See", url]],
+    ];
+    for (const [source, from, to, written, marks] of rows) {
+      const result = await commentBetween(t, source, from, to);
+      if (!result) return;
+      assert.ok(result.written.includes(written), `${JSON.stringify(result.written)} holds ${JSON.stringify(written)}`);
+      assert.deepEqual(result.marks, marks, source);
+    }
+  });
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S2
+test("an img tag that is its own block is written and highlighted exactly",
+  { timeout: 240_000 }, async (t) => {
+    const image = "<img src=\"a.png\" alt=\"alt text\">";
+    const rows: Array<[source: string, from: Point, to: Point, written: string, marks: string[]]> = [
+      [`Intro.\n\n> ${image}\n\nAfter.\n`, ["blockquote img", "before"], ["blockquote + p", 5],
+        `Intro.${S}\n\n> ${image}\n\nAfter${E}.`, [IMAGE, "After"]],
+      [`Intro.\n\n> ${image}\n\nAfter.\n`, ["p", 0], ["blockquote img", "after"], `> ${image}\n> ${E}`, ["Intro.", IMAGE]],
+      // Two tags the page shows in one paragraph: the end marker is between them.
+      [`Intro.\n\n${image}\n\n${image}\n`, ["p", 0], ["p + p img", "after"], `${image}\n${E}\n\n`, ["Intro.", IMAGE]],
+    ];
+    for (const [source, from, to, written, marks] of rows) {
+      const result = await commentBetween(t, source, from, to);
+      if (!result) return;
+      assert.ok(result.written.includes(written), `${JSON.stringify(result.written)} holds ${JSON.stringify(written)}`);
+      assert.deepEqual(result.marks, marks, source);
+    }
+  });
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S2
+test("an img cell of a list-table, a glued address and a list-table in a note keep their markers",
+  { timeout: 240_000 }, async (t) => {
+    const image = "<img src=\"a.png\" alt=\"alt text\">";
+    const rows: Array<[source: string, from: Point, to: Point, written: string, marks: string[]]> = [
+      [`Intro.\n\n:::{list-table}\n* - words\n  - B\n* - D\n  - ${image}\n:::\n`, ["td p", 0], ["td img", "after"],
+        `  - ${image}\n    ${E}\n:::`, ["words", "B", "D", IMAGE]],
+      ["See ab_https://e.org/x now.\n", ["p", 7], ["p", 22], `See ab${S}_https://e.org/x${E} now.`,
+        ["_https://e.org/x"]],
+      // A list-table inside a note: the page cannot map its words (known limit).
+      ["Intro.\n\n::::{note}\n:::{list-table}\n* - lead\n  - words\n:::\n::::\n", ["td p", 0], ["td p", 4],
+        `${S}\n::::{note}`, ["lead", "words"]],
+    ];
+    for (const [source, from, to, written, marks] of rows) {
+      const result = await commentBetween(t, source, from, to);
+      if (!result) return;
+      assert.ok(result.written.includes(written), `${JSON.stringify(result.written)} holds ${JSON.stringify(written)}`);
+      assert.deepEqual(result.marks, marks, source);
+    }
   });

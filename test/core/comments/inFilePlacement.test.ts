@@ -8,6 +8,7 @@ import type { CommentSelection, SelectionEdge } from "../../../src/core/comments
 import { planJsonMove } from "../../../src/core/comments/inFileMove";
 import { CANNOT_PLACE_COMMENT, planNewThread, type NewThread, type SourceRange } from "../../../src/core/comments/inFilePlacement";
 import { readThreadSource } from "../../../src/core/comments/inFileSource";
+import { planDelete } from "../../../src/core/comments/inFileThreads";
 import { applyTextEdits, type TextEdit } from "../../../src/core/edits/textEdit";
 import { renderMyst } from "../../../src/core/render/mystRenderer";
 import { parseHtml, textContent } from "../render/dom";
@@ -205,6 +206,26 @@ test("inside a backtick-fenced directive the markers stay inline, which a plain 
   assert.match(visible(after), /COMMENT:t_1:start/u);
 });
 
+// A plain reader shows an inline marker there, and `main` widens such an end.
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S4
+test("in a backtick-fenced directive an end inside an image or a URL widens around the directive", async () => {
+  for (const line of ["see ![alt text](a.png) now", "see https://example.com/x now"]) {
+    const source = `Intro.\n\n\`\`\`{note}\n${line}\n\`\`\`\n`;
+    const inside = source.indexOf(/text|example/u.exec(line)![0]) + 2;
+    // An end in the image or the address, and a start in it: the other end keeps its own place.
+    const rows: Array<[number, number, string]> = [
+      [source.indexOf("see"), inside, `${S}\n\`\`\`{note}\n${line}\n\`\`\`\n${E}`],
+      [inside, source.indexOf("now") + 3, `${S}\n\`\`\`{note}\n${line}${E}\n\`\`\``],
+    ];
+    for (const [start, end, expected] of rows) {
+      const after = await place(source, { kind: "offsets", start, end });
+      assert.ok(after.includes(expected), `${JSON.stringify(after)} holds ${JSON.stringify(expected)}`);
+      assert.equal(await studio(after), await studio(source));
+    }
+  }
+});
+
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S2
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S4
 test("an end that takes no inline marker widens to its whole block", async () => {
@@ -294,6 +315,222 @@ test("a code span, a role or inline math wrapped over two lines also takes its m
   }
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S4
+test("an end inside an image, an autolink or a bare URL goes just outside all of it, in any container", async () => {
+  const forms = [
+    "![alt text](a.png)", "![alt [two] text](a_(1).png \"T (x)\")", "![alt text][pic]", "![alt\ntext](a.png)",
+    "<https://example.com/x>", "<ada@example.com>", "https://example.com/x", "www.example.com/x",
+    "<img src=\"a.png\" alt=\"alt text\">",
+  ];
+  const definitions = "\n[pic]: a.png\n";
+  for (const whole of forms) {
+    // A point in the middle of the construct, found whatever its form.
+    const inside = /text|example/u.exec(whole)![0];
+    const contexts = [`Intro.\n\nSee ${whole} now.\n`, `Intro.\n\n- see ${whole} now\n- other\n`];
+    // A construct over two lines fits no table cell.
+    if (!whole.includes("\n")) contexts.push(`Intro.\n\n| A | B |\n| --- | --- |\n| x ${whole} y | z |\n`);
+    contexts.push(`Intro.\n\n:::{note}\nSee ${whole} now.\n:::\n`);
+    for (const context of contexts) {
+      const source = context + (whole.includes("[pic]") ? definitions : "");
+      const at = source.indexOf(whole);
+      const middle = at + whole.indexOf(inside) + 2;
+      const ending = await place(source, { kind: "offsets", start: at - 2, end: middle });
+      assert.ok(ending.includes(`${whole}${E}`), `${JSON.stringify(ending)}: the end is after ${whole}`);
+      await assertUnchanged(source, ending);
+      const starting = await place(source, { kind: "offsets", start: middle, end: at + whole.length + 2 });
+      assert.ok(starting.includes(`${S}${whole}`), `${JSON.stringify(starting)}: the start is before ${whole}`);
+      await assertUnchanged(source, starting);
+    }
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S4
+test("a reference image is one only where its label is defined: other bracketed words stay words", async () => {
+  const rows: Array<[string, string, string, string]> = [
+    ["Really![citation needed] ok.\n", "Really", "needed", "[citation needed" + E + "] ok."],
+    ["Wow![sic][] more.\n", "Wow", "sic", "![sic" + E + "][]"],
+    ["See ![the pic] now.\n\n[The  Pic]: a.png\n", "See", "the", "![the pic]" + E + " now."],
+    ["See ![a plan][pic] now.\n\n> [pic]: a.png\n", "See", "plan", "![a plan][pic]" + E + " now."],
+  ];
+  for (const [source, from, to, expected] of rows) {
+    const after = await place(source, around(source, from, to));
+    assert.ok(after.includes(expected), `${JSON.stringify(after)} holds ${JSON.stringify(expected)}`);
+    await assertUnchanged(source, after);
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S4
+test("an image or a link that opens a line, a cell or a link, or fills its block, still takes inline markers", async () => {
+  const cell = (body: string) => `Intro.\n\n| A | B |\n| --- | --- |\n| ${body} | z |\n`;
+  const rows: Array<[string, string, string]> = [
+    [cell("![alt](a.png)"), "![alt](a.png)", `| ${S}![alt](a.png)${E} |`],
+    [cell("<https://example.com/x> y"), "<https://example.com/x>", `| ${S}<https://example.com/x>${E} y |`],
+    ["- one\n- ![alt](a.png)\n", "![alt](a.png)", `- one${S}\n- ![alt](a.png)${E}`],
+    ["Intro.\n\n![alt](a.png)\n\nAfter.\n", "![alt](a.png)", `Intro.${S}\n\n![alt](a.png)${E}`],
+    ["Intro.\n\n> ![alt](a.png)\n", "![alt](a.png)", `Intro.${S}\n\n> ![alt](a.png)${E}`],
+    ["Intro.\n\n:::{note}\n![alt](a.png)\n:::\n", "![alt](a.png)", `Intro.${S}\n\n:::{note}\n![alt](a.png)${E}`],
+    ["Intro.\n\nSee [![alt](a.png)](b.md) now.\n", "![alt](a.png)", `See [${S}![alt](a.png)${E}](b.md) now.`],
+    ["See [go https://example.com/x](b.md) now.\n", "https://example.com/x", `go ${S}https://example.com/x${E}](b.md)`],
+  ];
+  for (const [source, whole, expected] of rows) {
+    const after = await place(source, around(source, whole));
+    assert.ok(after.includes(expected), `${JSON.stringify(after)} holds ${JSON.stringify(expected)}`);
+    await assertUnchanged(source, after);
+  }
+});
+
+/** A range as the page posts it: both ends in the element of `line`..`endLine` whose text is `text`. */
+const posted = (line: number, endLine: number, text: string, start: number, end: number): CommentSelection =>
+  ({ kind: "range", start: edge(line, text, start, endLine), end: edge(line, text, end, endLine) });
+
+// The texts and offsets are those the preview posts; U+E000 stands for an image or another atomic inline.
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S4
+test("a page selection beside an image, a URL or a table takes inline markers", async () => {
+  const para = (written: string) => `Intro.\n\nSee ${written} now.\n`;
+  const seeing = (written: string, text: string, end: number, expected = `${written}${E}`, endLine = 3): [string, CommentSelection, string] =>
+    [para(written), posted(3, endLine, text, 0, end), expected];
+  const grid = (first: string, second: string) => `\n\n\nStep\nLook\n\n\n\n\n${first}\n${second}\n\n\n`;
+  const rows: Array<[string, CommentSelection, string]> = [
+    // Another cell of the table starts with an image.
+    ["Intro.\n\n| Step | Look |\n| --- | --- |\n| Login | ![alt](a.png) |\n", posted(3, 5, grid("Login", ""), 17, 22),
+      `| ${S}Login${E} | ![alt](a.png) |`],
+    // Markup before the image.
+    seeing("[docs](b.md) ![i](a.png)", "See docs  now.", 10),
+    seeing("[![i](a.png)](b.md) [![j](a.png)](c.md)", "See   now.", 7, `[![j](a.png)${E}](c.md)`),
+    seeing("<a href=b.md><img src=a.png alt=i></a>", "See  now.", 5, `<img src=a.png alt=i>${E}</a>`),
+    seeing("x<br>![i](a.png)", "See x now.", 6),
+    seeing("&nbsp;![i](a.png)", "See   now.", 6),
+    seeing("x\\\n![i](a.png)", "See x\n now.", 7, `![i](a.png)${E}`, 4),
+    // An <img> in uppercase or over two lines, an image label over two lines.
+    seeing("<IMG SRC=\"a.png\" ALT=\"alt\">", "See  now.", 5),
+    seeing("<img src=\"a.png\"\nalt=\"alt\">", "See  now.", 5, undefined, 4),
+    seeing("![alt\ntext](a.png)", "See  now.", 5, undefined, 4),
+    // A URL before what ends it, and inside underscore emphasis.
+    seeing("https://e.org/x\\\nnext", "See https://e.org/x\nnext now.", 19, `https://e.org/x${E}\\`, 4),
+    seeing("_https://e.org/x_", "See https://e.org/x now.", 15, `_https://e.org/x${E}_`),
+    ["See https://e.org/x[^1] now.\n\n[^1]: The note.\n", posted(1, 1, "See https://e.org/x now.", 0, 19),
+      `https://e.org/x${E}[^1] now.`],
+    // A diagram image in a sentence is shown as a link with the image's label.
+    ["Intro.\n\nSee ![alt text](d.mmd) now.\n", posted(3, 3, "See alt text now.", 0, 16), `![alt text](d.mmd) now${E}.`],
+  ];
+  for (const [source, selection, expected] of rows) {
+    const after = await place(source, selection);
+    assert.ok(after.includes(expected), `${JSON.stringify(after)} holds ${JSON.stringify(expected)}`);
+    await assertUnchanged(source, after);
+  }
+});
+
+// A block of raw HTML drops the marker elements inside it: such a marker would leave no highlight.
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S2
+test("words under a tag line that opens a block of raw HTML widen around it, never markers inside it", async () => {
+  const under = "\ncaption words";
+  const rows: Array<[string, CommentSelection, string]> = [
+    ["Intro.\n\n<img src=\"a.png\">\ncaption words\n\nAfter.\n", posted(3, 4, under, 10, 15),
+      `${S}\n\n<img src="a.png">\ncaption words\n\n${E}`],
+    ["Intro.\n\n> <img src=\"a.png\">\n> caption words\n\nAfter.\n", posted(3, 4, under, 2, 15),
+      `${S}\n> <img src="a.png">\n> caption words\n${E}`],
+    ["Intro.\n\n- <img src=\"a.png\">\n  caption words\n\n- two\n", posted(3, 3, under, 2, 15),
+      `${S}\n- <img src="a.png">\n  caption words\n\n- two\n${E}`],
+    // The page names a tight list item by its first line.
+    ["Intro.\n\n- <img src=\"a.png\">\n  caption words\n- two\n", posted(3, 3, under, 2, 9),
+      `${S}\n- <img src="a.png">\n  caption words\n- two\n${E}`],
+    ["Intro.\n\n- <span>\n  caption words\n- two\n", posted(3, 3, "\ncaption words", 1, 8),
+      `${S}\n- <span>\n  caption words\n- two\n${E}`],
+  ];
+  // A plain reader keeps the blank lines around a block of raw HTML, which show nothing.
+  const lines = (html: string): string => html.replace(/\n{2,}/gu, "\n");
+  for (const [source, selection, expected] of rows) {
+    const after = await place(source, selection);
+    assert.ok(after.includes(expected), `${JSON.stringify(after)} holds ${JSON.stringify(expected)}`);
+    assert.equal(await studio(after), await studio(source), `Studio page of ${JSON.stringify(after)}`);
+    assert.equal(lines(plain(after)), lines(plain(source)), `CommonMark page of ${JSON.stringify(after)}`);
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S2
+test("a footnote definition of one token, or of one token and a title, widens around the block (known limit)", async () => {
+  // A plain CommonMark reader takes such a definition for a link reference definition: no marker
+  // fits beside it without changing what that reader shows.
+  const rows: Array<[string, string, string]> = [
+    ["x[^1]\n\n[^1]: ![alt](a.png)\n", "alt", `${S}\n[^1]: ![alt](a.png)\n${E}`],
+    ["x[^1]\n\n[^1]: <https://example.com/x>\n", "example", `${S}\n[^1]: <https://example.com/x>\n${E}`],
+    ["x[^1]\n\n[^1]: Word.\n", "Word", `${S}\n[^1]: Word.\n${E}`],
+    ["x[^1]\n\n[^1]: See (accessed today)\n", "accessed", `${S}\n[^1]: See (accessed today)\n${E}`],
+    ["x[^1]\n\n[^1]: https://e.org/x (accessed today)\n", "accessed", `${S}\n[^1]: https://e.org/x (accessed today)\n${E}`],
+    // The widening takes in the whole quote around the definition.
+    ["> x[^1]\n>\n> [^1]: <https://example.com/x>\n", "example", `${S}\n> x[^1]\n>\n> [^1]: <https://example.com/x>\n${E}`],
+  ];
+  for (const [source, from, expected] of rows) {
+    const after = await place(source, around(source, from));
+    assert.ok(after.includes(expected), `${JSON.stringify(after)} holds ${JSON.stringify(expected)}`);
+    assert.equal(plain(after), plain(source));
+  }
+});
+
+/** The text the Studio page shows between the two markers of the new thread, an image as `{img}`. */
+async function highlighted(source: string): Promise<string> {
+  const { html } = await renderMyst(source);
+  const between = /data-okf-comment-start="t_1"[^>]*><\/\w+>([\s\S]*?)<(?:span|div)\b[^>]*data-okf-comment-end="t_1"/u.exec(html)?.[1];
+  assert.ok(between !== undefined, `no highlight for ${JSON.stringify(source)}`);
+  const shown = between.replace(/<img\b[^>]*>/giu, "{img}");
+  return textContent(parseHtml(shown)).replace(/\s+/gu, " ").trim();
+}
+
+/** The page's selection of `words` in a block of `text` on the lines from `line`. */
+function selected(line: number, text: string, words: string): CommentSelection {
+  const from = text.indexOf(words);
+  assert.ok(from >= 0, `${words} in ${text}`);
+  return posted(line, line + text.split("\n").length - 1, text, from, from + words.length);
+}
+
+// An image is one character of the page's text: U+E000.
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S4
+test("an img tag that is a block of raw HTML of its own takes markers around exactly the selection", async () => {
+  const IMG = "<img src=\"a.png\" alt=\"alt\">";
+  const image = "\ue000";
+  const before = (line: number): CommentSelection =>
+    ({ kind: "range", start: edge(1, "Before.", 0), end: edge(line, image, 1) });
+  const alone = (line: number): CommentSelection => posted(line, line, image, 0, 1);
+  const top = `Before.\n\n${IMG}\n\nAfter.\n`;
+  const quote = `Before.\n\n> ${IMG}\n\nAfter.\n`;
+  const twice = `Before.\n\n${IMG}\n\n${IMG}\n\nAfter.\n`;
+  const outer = `${S}\nBefore.`;
+  // [source, selection, written, highlighted]
+  const rows: Array<[string, CommentSelection, string, string]> = [
+    [top, alone(3), `${S}${IMG}${E}`, "{img}"],
+    [top, before(3), `${outer}\n\n${IMG}\n${E}`, "Before. {img}"],
+    [top.replace(/\n/gu, "\r\n"), before(3), `${IMG}\r\n${E}`, "Before. {img}"],
+    [quote, alone(3), `> ${S}${IMG}${E}`, "{img}"],
+    [quote, before(3), `${outer}\n\n> ${IMG}\n> ${E}`, "Before. {img}"],
+    [`Before.\n\n> > ${IMG}\n`, before(3), `> > ${IMG}\n> > ${E}`, "Before. {img}"],
+    [`Before.\n\n  ${IMG}\n`, before(3), `  ${IMG}\n  ${E}`, "Before. {img}"],
+    [`Before.\n\n:::{note}\n${IMG}\n:::\n`, before(4), `${IMG}${E}\n:::`, "Before. Note{img}"],
+    [`Before.\n\n> [!NOTE]\n> ${IMG}\n`, before(4), `> ${IMG}${E}`, "Before. Note{img}"],
+    [`Before.\n\n- one\n\n- ${IMG}\n\n- three\n`, posted(5, 5, image, 0, 1), `- ${S}${IMG}${E}`, "{img}"],
+    [`- one\n\n  ${IMG}\n\nAfter.\n`, alone(3), `  ${S}${IMG}${E}`, "{img}"],
+    [`Before.\n\n<IMG SRC="a.png">\n`, before(3), `<IMG SRC="a.png">\n${E}`, "Before. {img}"],
+    // Two tags that the page shows in one paragraph, a marker between them.
+    [twice, before(3), `${outer}\n\n${IMG}\n${E}\n\n<!-- COMMENT:t_1:thread`, "Before. {img}"],
+    [twice, alone(3), `Before.\n\n${S}${IMG}${E}\n\n<!-- COMMENT:t_1:thread`, "{img}"],
+    [twice, alone(5), `${IMG}\n\n${S}${IMG}${E}`, "{img}"],
+  ];
+  for (const [source, selection, written, marked] of rows) {
+    const after = await place(source, selection);
+    assert.ok(after.includes(written), `${JSON.stringify(after)} holds ${JSON.stringify(written)}`);
+    await assertUnchanged(source, after);
+    assert.equal(await highlighted(after), marked, JSON.stringify(after));
+    // Delete gives the document back.
+    const { threads } = await readThreadSource(after);
+    assert.equal(applyTextEdits(after, planDelete(after, threads[0]!)!), source);
+  }
+});
+
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S3
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S4
 test("a passage over several blocks puts its thread block below the last one and the thread blocks there", async () => {
@@ -344,6 +581,68 @@ const jsonThread = (quote: string, line = 3, extra: Partial<CommentThread> = {})
   createdAt: "2026-11-01T10:00:00+02:00",
   comments: [{ id: "c_old", author: "Ada", createdAt: "2026-11-01T10:00:00+02:00", body: "from the file" }],
   ...extra,
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S4
+test("an img tag alone in a list-table cell takes its markers just outside it, not around the table", async () => {
+  const restores = async (written: string, original: string): Promise<void> => {
+    const { threads } = await readThreadSource(written);
+    assert.equal(applyTextEdits(written, planDelete(written, threads[0]!)!), original);
+  };
+  const IMG = '<img src="a.png">';
+  const source = `Intro.\n\n:::{list-table}\n* - words here\n  - B\n* - D\n  - ${IMG}\n:::\n\nAfter.\n`;
+  const after = await place(source, around(source, "words", IMG));
+  assert.ok(after.includes(`Intro.${S}\n\n:::{list-table}`), after);
+  assert.ok(after.includes(`  - ${IMG}\n    ${E}\n:::`), after);
+  await assertUnchanged(source, after);
+  assert.equal(await highlighted(after), "words here B D {img}");
+  await restores(after, source);
+  const backtick = source.replace(":::{list-table}", "```{list-table}").replace("\n:::\n", "\n```\n");
+  const fenced = await place(backtick, around(backtick, "words", IMG));
+  assert.ok(fenced.includes(`  - ${IMG}${E}\n\`\`\``), fenced);
+  assert.equal(await studio(fenced), await studio(backtick));
+  assert.equal(await highlighted(fenced), "words here B D {img}");
+  await restores(fenced, backtick);
+});
+
+// A tag written over two lines is part of a paragraph, which keeps its place with a marker after it.
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S4
+test("an end after an img tag written over two lines in a note stays right after it", async () => {
+  const tag = "<img src=\"a.png\"\nalt=\"alt\">";
+  const source = `Intro.\n\n\`\`\`{note}\nFirst words here.\n\n${tag}\n\`\`\`\n\nAfter.\n`;
+  const after = await place(source, around(source, "First", tag));
+  assert.ok(after.includes(`${tag}${E}`), after);
+  assert.equal(await studio(after), await studio(source));
+});
+
+// The list items of an alert keep the lines of their own paragraphs, an `<img>` one included.
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S2
+test("an img tag in a list item of an alert keeps its source line", async () => {
+  const { html } = await renderMyst('Intro.\n\n> [!NOTE]\n> - lead\n> - <img src="a.png">\n');
+  assert.match(html, /<p data-line="5" data-end-line="5"><img src="a\.png"><\/p>/u);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S2
+test("a start on a web address glued to the text before it takes in only what holds it to that text", async () => {
+  const url = "https://e.org/x";
+  const rows: Array<[string, string, string]> = [
+    [`See ab_${url} now.\n`, url, `See ab${S}_${url}${E} now.`],
+    [`See ab__${url} now.\n`, url, `See ab${S}__${url}${E} now.`],
+    [`See ab${url} now.\n`, url, `See ${S}ab${url}${E} now.`],
+    ["See ab_www.e.org now.\n", "www.e.org", `See ab${S}_www.e.org${E} now.`],
+    [`- one\n- ab_${url}\n`, url, `- ab${S}_${url}${E}`],
+    [`| A | B |\n| - | - |\n| x | ab_${url} |\n`, url, `| x | ab${S}_${url}${E} |`],
+  ];
+  for (const [source, address, expected] of rows) {
+    const after = await place(source, around(source, address));
+    assert.ok(after.includes(expected), `${JSON.stringify(after)} holds ${JSON.stringify(expected)}`);
+    await assertUnchanged(source, after);
+    const { threads } = await readThreadSource(after);
+    assert.equal(applyTextEdits(after, planDelete(after, threads[0]!)!), source);
+  }
 });
 
 async function move(source: string, thread: CommentThread): Promise<string> {
@@ -398,4 +697,72 @@ test("a tab set or a radio group below the passage does not refuse the comment",
     assert.ok(written.startsWith(`Alpha ${S}beta${E} gamma.\n`), written);
     assert.equal((await readThreadSource(written)).threads[0]!.reason, undefined);
   }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S1
+test("words after a hard-break backslash whose next line shows a backslash take inline markers", async () => {
+  // The source, the line of its block, the block's rendered text and the commented word.
+  const rows: Array<[string, number, string, string]> = [
+    ["Match\\\n`\\d+` finds digits.\n", 1, "Match\n\\d+ finds digits.", "digits"],
+    [":::{note}\nMatch\\\n`\\d+` finds digits.\n:::\n", 2, "Match\n\\d+ finds digits.", "digits"],
+    ["> Server:\\\n> \\\\host\\share is mounted.\n", 1, "Server:\n\\host\\share is mounted.", "mounted"],
+    ["End\\\n**\\\\n** is a newline.\n", 1, "End\n\\n is a newline.", "newline"],
+    ["End\\\n[\\\\n](u) is a link.\n", 1, "End\n\\n is a link.", "link"],
+  ];
+  for (const [source, line, text, word] of rows) {
+    const after = await place(source, selected(line, text, word));
+    assert.ok(after.includes(`${S}${word}${E}`), JSON.stringify(after));
+    await assertUnchanged(source, after);
+  }
+});
+
+// A plain reader shows an inline marker there, and `main` did not read these images.
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S4
+test("in a backtick-fenced directive a passage beside an image only the further reading finds widens around it", async () => {
+  const image = "\ue000";
+  const forms: Array<[string, string]> = [
+    ["<img src=\"a.png\">", image], ["![a [b] c](x.png)", image], ["![a](x_(1).png)", image], ["![label]", image],
+    ["![a\nb](x.png)", image], ["[docs](b.md) ![x](y.png)", `docs ${image}`],
+  ];
+  for (const [written, shown] of forms) {
+    const definition = written === "![label]" ? "\n[label]: a.png\n" : "";
+    const text = `See ${shown} now`;
+    for (const name of ["note", "list-table"]) {
+      const [lead, indent] = name === "note" ? ["", ""] : ["* - ", "    "];
+      const body = `${lead}See ${written.replace("\n", `\n${indent}`)} now`;
+      const source = `Intro.\n\n\`\`\`{${name}}\n${body}\n\`\`\`\n${definition}`;
+      const last = 3 + body.split("\n").length;
+      // The words after the image, and the words through it.
+      for (const [from, to] of [[text.indexOf("now"), text.length], [0, 4 + shown.length]] as const) {
+        const after = await place(source, posted(4, last, text, from, to));
+        assert.ok(after.includes(`${S}\n\`\`\`{${name}}\n${body}\n\`\`\`\n${E}`), JSON.stringify(after));
+        assert.equal(await studio(after), await studio(source));
+      }
+    }
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S1
+test("a web address in the text of a link is words: part of it takes markers inside it", async () => {
+  const url = "https://e.org/path/page";
+  const rows: Array<[string, string]> = [
+    [`[${url} docs](b.md)\n`, `${url} docs`],
+    [`[${url} docs][ref]\n\n[ref]: b.md\n`, `${url} docs`],
+    [`[${url} docs](b.md) and ${url} bare.\n`, `${url} docs and ${url} bare.`],
+  ];
+  for (const [source, text] of rows) {
+    const after = await place(source, selected(1, text, "https://e.org"));
+    assert.ok(after.includes(`[${S}https://e.org${E}/path/page docs]`), JSON.stringify(after));
+    await assertUnchanged(source, after);
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S2
+test("in a backtick-fenced note, words through an image on the next line of their paragraph stay inline", async () => {
+  const source = "Intro.\n\n```{note}\none words\n![x](a.png)\n```\n";
+  const text = "one words\n\ue000";
+  const after = await place(source, posted(4, 5, text, 4, text.length));
+  assert.ok(after.includes(`one ${S}words\n![x](a.png)${E}\n\`\`\``), JSON.stringify(after));
+  assert.equal(await studio(after), await studio(source));
 });

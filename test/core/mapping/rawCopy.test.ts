@@ -116,6 +116,21 @@ test("a table in an admonition and an admonition in a list item map to their own
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-BLOCK-273#S1
+test("a backslash that breaks a line stays unshown before a line that shows one further on", async () => {
+  const rows: Array<[string, string]> = [
+    ["Match\\\n`\\d+` finds digits.\n", "digits"],
+    [":::{note}\nMatch\\\n`\\d+` finds digits.\n:::\n", "digits"],
+    ["> Server:\\\n> \\\\host\\share is mounted.\n", "mounted"],
+    ["End\\\n**\\\\n** is a newline.\n", "newline"],
+    ["End\\\n[\\\\n](u) is a link.\n", "link"],
+  ];
+  for (const [source, word] of rows) {
+    const page = await renderPage(source);
+    assert.equal(copyRaw(page, { text: word }, { text: word, offset: "end" }), word, source);
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-BLOCK-273#S1
 test("a block inside a tab item is read through the tab item's frame", async () => {
   const source = "::::{tab-set}\n:::{tab-item} One\nTab para **x** end.\n:::\n:::{tab-item} Two\nSecond.\n:::\n::::\n";
   const page = await renderPage(source);
@@ -197,6 +212,16 @@ test("an image, an inline formula and a role inside a paragraph are copied as th
   assert.equal(copyRaw(page, { text: "x^2", offset: 1 }, { text: "here.", offset: "end" }), "$x^2$ here.");
   assert.equal(copyRaw(page, { text: "See" }, { text: "x^2", offset: 1 }), "See {ref}`target` and ![alt](a.png \"t\") and $x^2$");
   assert.equal(copyRaw(page, { text: "target", offset: 2 }, { text: "here.", offset: "end" }), "{ref}`target` and ![alt](a.png \"t\") and $x^2$ here.");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-BLOCK-274#S1
+test("an image with brackets in its text or parentheses in its address, and an img tag, are copied whole", async () => {
+  const image = (element: Parameters<typeof hasClass>[0]): boolean => element.tagName === "img";
+  for (const whole of ["![a [b] c](a_(1).png)", "<img src=\"a.png\" alt=\"x > y\">"]) {
+    const page = await renderPage(`See ${whole} here.\n`);
+    assert.equal(copyRaw(page, { element: image, at: "before" }, { text: "here.", offset: "end" }), `${whole} here.`, whole);
+    assert.equal(copyRaw(page, { text: "See" }, { element: image, at: "after" }), `See ${whole}`, whole);
+  }
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-BLOCK-274#S1

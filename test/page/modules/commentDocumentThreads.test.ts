@@ -148,3 +148,56 @@ test("a marker element does not turn the quote of a comments file thread into a 
   assert.deepEqual(marks(document).map((mark) => mark.textContent), ["nee", "dle"]);
   assert.equal(badges(document).length, 0);
 });
+
+const MARKED = ["data-okf-comment-thread", "data-okf-comment-resolved", "tabindex", "role", "aria-haspopup"];
+const markedWith = (element: FakeElement): Array<string | null> => MARKED.map((name) => element.getAttribute(name));
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-227#S1
+test("an image between the markers takes the highlight itself, opens the thread, and loses it with the thread", () => {
+  const { document, comments } = setup();
+  const paragraph = document.add("p", { "data-line": "1" }, document.content);
+  document.add("img", { src: "before.png" }, paragraph);
+  marker(document, paragraph, "start");
+  const image = document.add("img", { src: "a.png", alt: "alt" }, paragraph);
+  marker(document, paragraph, "end");
+  document.add("img", { src: "after.png" }, paragraph);
+
+  comments.setThreads([thread()]);
+
+  assert.deepEqual(marks(document), [image], "only the image of the passage, never wrapped");
+  assert.equal(image.parentNode, paragraph);
+  assert.deepEqual(markedWith(image), ["t_1", null, "0", "button", "dialog"]);
+  assert.equal(badges(document).length + orphans(document).length, 0);
+
+  image.fire("click");
+  assert.ok(document.querySelector("[data-okf-comment-popover]"), "the image opens its thread");
+
+  comments.setThreads([thread({ resolved: true })]);
+  assert.equal(image.getAttribute("data-okf-comment-resolved"), "true");
+
+  comments.setThreads([]);
+  assert.deepEqual(markedWith(image), [null, null, null, null, null]);
+  assert.equal(image.parentNode, paragraph);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S2
+test("text and a linked image of one passage are highlighted together; two threads on one image take one", () => {
+  const { document, comments } = setup();
+  const paragraph = document.add("p", { "data-line": "1" }, document.content);
+  marker(document, paragraph, "start", "t_1");
+  marker(document, paragraph, "start", "t_2");
+  text(document, paragraph, "see ");
+  const link = document.add("a", { href: "b.md" }, paragraph);
+  const image = document.add("img", { src: "a.png" }, link);
+  marker(document, paragraph, "end", "t_1");
+  marker(document, paragraph, "end", "t_2");
+
+  comments.setThreads([thread(), thread({ id: "t_2" })]);
+
+  assert.deepEqual(marks(document).map((mark) => [mark.tagName, mark.getAttribute("data-okf-comment-thread")]), [
+    ["mark", "t_1"],
+    ["img", "t_1"],
+  ]);
+  assert.equal(image.parentNode, link);
+});

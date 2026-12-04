@@ -245,7 +245,10 @@ export function planDelete(source: string, thread: DocumentThread): TextEdit[] {
   const inline: TextEdit[] = [];
   for (const marker of [...thread.starts, ...thread.ends]) {
     const index = lineIndexAt(lines, marker.start);
-    const own = (source.slice(lines.start(index), marker.start) + source.slice(marker.end, lines.end(index))).trim() === "";
+    const before = source.slice(lines.start(index), marker.start);
+    // The end marker of a quoted `<img>` stands on a line of its own behind the quote prefix.
+    const quoted = /^[ \t>]*$/u.test(before) && index > 0 && /<img(?=[\s/>])/iu.test(lines.text(index - 1));
+    const own = (quoted || before.trim() === "") && source.slice(marker.end, lines.end(index)).trim() === "";
     if (own && lineIndexAt(lines, marker.end) === index) removed.add(index);
     else inline.push({ start: marker.start, end: marker.end, text: "" });
   }
@@ -351,7 +354,7 @@ export function planCreate(
   let after = places.after;
   let marker: TextEdit;
   if (end.kind === "inline") {
-    marker = { start: end.offset, end: end.offset, text: markerText(thread.id, "end") };
+    marker = { start: end.offset, end: end.offset, text: (end.lead ?? "") + markerText(thread.id, "end") };
   } else {
     const offset = lines.end(end.line);
     marker = { start: offset, end: offset, text: eol + (end.spaced ? eol : "") + markerText(thread.id, "end") };

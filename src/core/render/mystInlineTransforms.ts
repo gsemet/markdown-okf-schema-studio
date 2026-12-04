@@ -175,6 +175,18 @@ function trimBareUrl(url: string): string {
   return url.slice(0, end);
 }
 
+/** The bare URLs of a text that {@link autolinkBareUrls} links, with their offsets. */
+export function bareUrls(value: string): Array<{ index: number; text: string }> {
+  const found: Array<{ index: number; text: string }> = [];
+  for (const match of value.matchAll(BARE_URL)) {
+    const before = match.index > 0 ? value[match.index - 1] : "";
+    if (before && /[\p{L}\p{N}_@/.-]/u.test(before)) continue;
+    const text = trimBareUrl(match[0]);
+    if (BARE_URL_HOST.test(text)) found.push({ index: match.index, text });
+  }
+  return found;
+}
+
 // @implements_req SwRS-MDOKFSTUDIO-GFM-001
 /**
  * Links bare `http(s)://` and `www.` URLs in text, except inside links, references, code, math,
@@ -190,18 +202,14 @@ export function autolinkBareUrls(node: MystNode): void {
     const value = child.value;
     const fragments: MystNode[] = [];
     let offset = 0;
-    for (const match of value.matchAll(BARE_URL)) {
-      const before = match.index > 0 ? value[match.index - 1] : "";
-      if (before && /[\p{L}\p{N}_@/.-]/u.test(before)) continue;
-      const text = trimBareUrl(match[0]);
-      if (!BARE_URL_HOST.test(text)) continue;
-      if (match.index > offset) fragments.push({ type: "text", value: value.slice(offset, match.index) });
+    for (const { index, text } of bareUrls(value)) {
+      if (index > offset) fragments.push({ type: "text", value: value.slice(offset, index) });
       fragments.push({
         type: "link",
         url: /^www\./iu.test(text) ? `https://${text}` : text,
         children: [{ type: "text", value: text }],
       });
-      offset = match.index + text.length;
+      offset = index + text.length;
     }
     if (!fragments.length) return [child];
     if (offset < value.length) fragments.push({ type: "text", value: value.slice(offset) });

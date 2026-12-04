@@ -124,7 +124,7 @@ Costly, fast.
 
 ## Review threads
 
-The markers and the thread block share the thread ID (`t_` and 8 hex); each message is a `comment` element (`id` `c_` and 8 hex, `name`, UTC `date`); a reply is one more `comment` before `-->`. Markers go around words in a paragraph, a table cell, a list item or an admonition; a start marker never begins a line of text: put it at the end of the line before, or, for the first line of a note or alert with no title, on its own line before the container (never after `:::{note}` or `> [!NOTE]`). A marker never goes inside a code span, a role or inline math: put it just outside the whole construct. Rules: [references/examples.md](references/examples.md).
+The markers and the thread block share the thread ID (`t_` and 8 hex); each message is a `comment` element (`id` `c_` and 8 hex, `name`, UTC `date`); a reply is one more `comment` before `-->`. Markers go around words in a paragraph, a table cell, a list item or an admonition; a start marker never begins a line of text: put it at the end of the line before, or, for the first line of a note or alert with no title, on its own line before the container (never after `:::{note}` or `> [!NOTE]`). A marker never goes inside a code span, a role, inline math, an image, a URL or an `<img>` tag: put it just outside the whole construct. Rules: [references/examples.md](references/examples.md).
 
 ````markdown
 The export ships <!-- COMMENT:t_1a2b3c4d:start -->in week 3<!-- COMMENT:t_1a2b3c4d:end --> after review.

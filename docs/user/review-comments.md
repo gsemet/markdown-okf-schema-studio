@@ -58,20 +58,24 @@ in a paragraph, a heading, a table cell, a list item, a quote or a note. A passa
 the start of a line has its start marker at the end of the line before (for the first line of a note
 or alert with no title, the last line of text before it); where there is no line before, or it
 cannot take the marker (as at the start of the document or after a fenced code block), the start
-marker gets a line of its own before the block. A passage that starts or ends inside a code span, a
-role or inline math, even one that wraps over several lines, takes that whole construct: its marker
-goes just outside it, never inside, and the highlight covers the whole construct. Elsewhere (inside
-a link address, an image's alternative text or an autolink, a fenced code block, a figure, a
-`csv-table` or a diagram) the range widens to the whole block, with each marker on its own line. In
-a note or a list table fenced with backticks (`` ```{note} ``), the markers stay around the words;
-this is a known limit: a viewer that does not know MyST shows such a fence as code, markers
-included. In a table written in HTML (`<table>`), the thread is kept but its text is not
-highlighted. The Comment button is not shown while a block editor is open, or over code blocks,
-diagrams, display math or the properties table.
+marker gets a line of its own before the block.
 
-The markers are part of the source, so a block editor shows them in its text. Keep both when you
-rewrite the passage. Edit mode never offers a marker, a thread block or a blank line inside one as a
-block of its own.
+A passage that starts or ends inside a code span, a role or inline math, even one that wraps over
+several lines, takes that whole construct: its marker goes just outside it, never inside, and the
+highlight covers the whole construct. An image, an `<img>` tag and a URL written as `<...>` or bare
+are taken whole in the same way, an `<img>` tag alone on its line included
+(`> <img src="a.png" alt="alt">`). A URL in the text of a link (`[https://e.org/x docs](b.md)`) is
+words like any others. An image has no text to highlight, so it gets a frame. To comment
+on an image, select it with some of the text before or after it: a selection that holds no text
+shows no **Comment** button.
+
+Elsewhere (inside a link address, a fenced code block, a figure, a `csv-table` or a diagram) the
+range widens to the whole block, with each marker on its own line.
+
+The Comment button is not shown while a block editor is open, or over code blocks, diagrams, display
+math or the properties table. The markers are part of the source, so a block editor shows them in its
+text. Keep both when you rewrite the passage. Edit mode never offers a marker, a thread block or a
+blank line inside one as a block of its own.
 
 The **Thread** button of the edition palette, and `/thread`, start a thread from a block editor: they
 put the markers around the text of the editor and add an empty thread block below it, ready for the
@@ -81,6 +85,66 @@ Comments work in Restricted Mode and for a file outside the workspace. The name 
 comment is the `markdownOkfSchemaStudio.comments.authorName` setting, else your Git `user.name`,
 else your operating system user name. The setting can be set per user, per workspace or per folder
 (`.vscode/settings.json`), for example to sign the comments of one project with an alias.
+
+### Known limits
+
+The range widens to the whole block (the whole quote, list or note around it), because no marker fits
+there without changing what a Markdown viewer shows or what the preview draws:
+
+- A footnote definition whose whole text is one token with no space, such as `[^1]: ![alt](a.png)`,
+  `[^1]: <https://example.com/x>`, `[^1]: https://example.com/x`,
+  `[^1]: <img src="a.png" alt="alt">` or `[^1]: Word.`. At top level, the definition and the
+  definition lines under it with no blank line are taken in. The footnote's own text is not
+  highlighted; a comment on it alone shows a badge when it is at top level.
+- The same for one such token followed only by a title in parentheses or quotes, which other viewers
+  read as a link definition: `[^1]: See (accessed today)`, `[^1]: See "accessed today"` or
+  `[^1]: https://e.org/x (accessed today)`.
+- A passage that starts or ends in a later paragraph or heading of a footnote or definition list
+  indented four spaces or more, such as `    Second plain words here` after `[^1]: First.` or
+  `: First.` and a blank line. In a footnote, a comment inside such a paragraph shows a badge; a
+  definition list is highlighted whole.
+- A passage that starts or ends in words of a footnote definition (`[^1]: The first note.`).
+- A passage in a list item written over two lines in a tight list, at top level or in a quote.
+- A passage in a table written without outer pipes, or in a table inside a quote or an alert.
+- A passage in a paragraph that display math (`$$`) follows with no blank line, such as at top
+  level, in a quote, a note, a warning or a dropdown, in a definition list, in a loose list or in a
+  list item's second paragraph. The first paragraph of an item of a tight list, at top level, nested
+  or in a quote, takes exact markers (`- words` then `  $$`, `> - words` then `>   $$`).
+- A passage in an indented heading after a list item (`    ## Head title` under `1. item`).
+- A passage that starts in words under a target line inside a list item, a quote or a note, such as
+  `alpha words` under `  (tgt)=` after `- one` and a blank line: the highlight also takes the text
+  before the target.
+- A passage that starts or ends in words under a tag line that opens a block of raw HTML, such as
+  `caption words` on the line under `<img src="a.png">`, or on the image of that tag line.
+- An end inside a block of raw HTML outside any quote, list or note, such as
+  `<div>hello world</div>`: it can have no highlight, and its thread then shows a badge. A passage
+  that runs from the text before such a block to the text after it highlights the block.
+- A passage that ends on a literal backslash the preview shows at the end of a line, and any
+  passage in a `list-table` with a row that ends in one (`  - y\`).
+- A passage that starts or ends in a `list-table` written inside a note or another admonition
+  (`{seealso}` and `{admonition}` included), a `{dropdown}`, a version note (`{versionadded}`,
+  `{versionchanged}`, `{deprecated}`), a quote or an alert (`:::{list-table}` under `::::{note}` or
+  `::::{dropdown}`, `> :::{list-table}`). A list table that a `{tab-item}` holds inside a note,
+  another admonition or a dropdown takes inline markers.
+
+Other limits:
+
+- After a line that ends in a literal backslash, which the preview shows, a passage that starts at
+  the first character of the next list item also highlights that backslash: `- one\` followed by
+  `- two words`.
+- A web address that touches the text before it, which the preview therefore shows as text and not
+  as a link, such as `https://example.com/x` in `See ab_https://example.com/x now`: the highlight
+  also takes the underscores before it (`_https://example.com/x`), or the whole word where there is
+  none (`abhttps://example.com/x`).
+- In a note or a list table fenced with backticks (`` ```{note} ``, `` ```{list-table} ``), the
+  markers stay around the words: a viewer that does not know MyST shows these as code, markers
+  included. There, an end inside an image or a URL, or beside an image that is a paragraph of its
+  own, widens to the whole block. So does an end in a paragraph, list item or cell that holds an
+  `<img>` tag, `![label]`, an image with brackets in its description or parentheses in its address,
+  an image written over two lines or an image after a link.
+- In a table written in HTML (`<table>`), the thread is kept but its text is not highlighted.
+- The block editor and the table cell editor show the markers as they are written, such as
+  `<!-- COMMENT:t_1a2b3c4d:start -->week 3<!-- COMMENT:t_1a2b3c4d:end -->` in a cell.
 
 ## Orphaned threads
 

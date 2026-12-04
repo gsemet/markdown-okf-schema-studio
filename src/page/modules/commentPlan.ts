@@ -18,6 +18,8 @@ export const ORPHAN = "data-okf-comment-orphan";
 export const POPOVER = "data-okf-comment-popover";
 /** The attributes of the hidden elements the render makes of the markers of a thread. */
 const MARKER_ATTRIBUTES = [["start", "data-okf-comment-start"], ["end", "data-okf-comment-end"]] as const;
+/** Matches the hidden element of a marker. */
+export const MARKER_ELEMENTS = MARKER_ATTRIBUTES.map(([, attribute]) => `[${attribute}]`).join(", ");
 
 const SKIP = "pre, code, script, style, textarea, svg, .katex, .math, .math-inline, .math-display, "
   + ".myst-mermaid-figure, .myst-plantuml-figure, .myst-vega-figure, .myst-diagram-figure, [data-okf-properties], "
@@ -69,7 +71,8 @@ export interface MarkPiece {
 }
 
 export type ThreadPlace =
-  | { kind: "mark"; pieces: MarkPiece[] }
+  /** `images` take the highlight themselves: they hold no text to wrap. */
+  | { kind: "mark"; pieces: MarkPiece[]; images?: Element[] }
   | { kind: "badge"; block: Element; after: boolean }
   | { kind: "orphan" };
 
@@ -113,12 +116,20 @@ const markerOf = (node: Node): { end: "start" | "end"; id: string } | undefined 
   return undefined;
 };
 
-/** Where a marker sits among the runs of a walk: the run, and the offset in its text. */
+/** Where a marker sits in a walk: the run, the offset in its text, and its turn among markers and images. */
 interface MarkerPosition {
   run: number;
   offset: number;
+  order: number;
 }
 type Markers = Map<string, MarkerPosition>;
+
+/** What a walk of the content hears of besides its text. */
+interface Found {
+  starts: Markers;
+  ends: Markers;
+  images: Array<{ element: Element; order: number }>;
+}
 
 const runOf = (members: Node[], breaks: number[]): TextRun => {
   const offsets = new Map<Node, number>();
@@ -174,9 +185,10 @@ export function planThreads(
 
   const known = new Map<Node, TextRun>(); // by first node: nested blocks share their runs
   const walked = new Map<Element, TextRun[]>();
-  /** The runs of a block in document order; `markers` also hears where each marker element sits. */
-  const walkRuns = (block: Element, markers?: { starts: Markers; ends: Markers }): TextRun[] => {
+  /** The runs of a block in document order; `markers` also hears where each marker and image sits. */
+  const walkRuns = (block: Element, markers?: Found): TextRun[] => {
     const found: TextRun[] = [];
+    let order = 0;
     const skipped = (element: Element): boolean => markers ? skippedBetweenMarkers(element) : element.matches(SKIP);
     const walk = (node: Node): void => {
       let members: Node[] = [];
@@ -198,7 +210,7 @@ export function planThreads(
         if (marker) {
           const positions = marker.end === "start" ? markers?.starts : markers?.ends;
           if (positions && !positions.has(marker.id) && !(child as Element).closest("[data-okf-sbs-card]")) {
-            positions.set(marker.id, { run: found.length, offset: length });
+            positions.set(marker.id, { run: found.length, offset: length, order: order++ });
           }
           if (members.length > 0) breaks.push(length);
           bridged = members.length > 0;
@@ -212,7 +224,10 @@ export function planThreads(
         } else {
           end();
           bridged = false;
-          if (child.nodeType === 1 && !skipped(child as Element)) walk(child);
+          if (child.nodeType !== 1) continue;
+          if (markers && (child as Element).tagName.toUpperCase() === "IMG") {
+            markers.images.push({ element: child as Element, order: order++ });
+          } else if (!skipped(child as Element)) walk(child);
         }
       }
       end();
@@ -228,10 +243,10 @@ export function planThreads(
     return found;
   };
 
-  let content: { runs: TextRun[]; starts: Markers; ends: Markers } | undefined;
+  let content: (Found & { runs: TextRun[] }) | undefined;
   const readContent = (): NonNullable<typeof content> => {
     if (content) return content;
-    const markers = { starts: new Map<string, MarkerPosition>(), ends: new Map<string, MarkerPosition>() };
+    const markers: Found = { starts: new Map(), ends: new Map(), images: [] };
     const root = document.getElementById?.("sphinx-myst-preview-content") ?? document.body;
     content = { runs: walkRuns(root, markers), ...markers };
     return content;
@@ -269,10 +284,12 @@ export function planThreads(
     return out;
   };
 
+  const taken = new Set<Element>(); // images an earlier thread highlights
+
   // @implements_req SwRS-MDOKFSTUDIO-REVIEW-227
-  /** The text between the two marker elements of a thread of the document. */
+  /** The text and the images between the two marker elements of a thread of the document. */
   const between = (thread: PageCommentThread): ThreadPlace | undefined => {
-    const { runs, starts, ends } = readContent();
+    const { runs, starts, ends, images } = readContent();
     const start = starts.get(thread.id);
     const stop = ends.get(thread.id);
     if (!start || !stop) return undefined;
@@ -292,7 +309,12 @@ export function planThreads(
     }
     pieces = trimmed(pieces);
     for (const piece of pieces) claim(piece.run, piece.offset, piece.offset + piece.length);
-    return pieces.length > 0 ? { kind: "mark", pieces } : undefined;
+    // @implements_req SwRS-MDOKFSTUDIO-REVIEW-226
+    const pictures = images
+      .filter(({ element, order }) => order > start.order && order < stop.order && !taken.has(element))
+      .map(({ element }) => element);
+    for (const picture of pictures) taken.add(picture);
+    return pieces.length + pictures.length > 0 ? { kind: "mark", pieces, images: pictures } : undefined;
   };
 
   // @implements_req SwRS-MDOKFSTUDIO-REVIEW-017

@@ -2,6 +2,66 @@
 
 ## 2026-12-04
 
+### CR-545 round 7: three more places back to the behaviour of main
+
+- SwRS-MDOKFSTUDIO-REVIEW-226: in a backtick-fenced directive, an end in text that only the further
+  reading of images finds widens again; a URL in the text of a link is words; the image-line rule of
+  such a directive applies only to an image that is a paragraph of its own. Wording of the display
+  math exception made exact, and the target-line limit named. No approved requirement is touched
+  (REVIEW-226 is `proposed`).
+
+### CR-545 cut short
+
+- SwRS-MDOKFSTUDIO-REVIEW-226: removed the later-paragraph, table, footnote, tight-item and
+  list-table backslash readings (back to the behaviour of main, now known limits); kept the image and
+  URL rules; added the backtick-fenced directive narrowing around images and URLs.
+
+### A line-break backslash stays unshown, and the containers that widen a list table (CR-545, review of round 2)
+
+Reason: CR-545, the review of round 2: the reading of a literal backslash added there took a hard-break backslash for a backslash that the next line shows (in a code span, bold text, link text or after a quote prefix), so a comment there widened and Copy as Markdown lost its source; and the list of containers where a `list-table` widens left some out. No approved requirement is touched (REVIEW-226 is `proposed`).
+
+- Changed (code only): the alignment of rendered text with its source, shared with Copy as Markdown (SwRS-MDOKFSTUDIO-BLOCK-273), reads a line-ending backslash as shown only where its line ends its text and the element does not align with it unshown.
+- Changed: SwRS-MDOKFSTUDIO-REVIEW-226: the known limit of a `list-table` in a container names the dropdown and the version notes too, and excepts a table that a tab item holds inside an admonition or a dropdown (S2). The behaviour of those containers is unchanged.
+- Verified: test/core/comments/inFilePlacement.test.ts, test/core/mapping/rawCopy.test.ts; `just requirements-update`.
+
+### An `<img>` cell, a glued web address, a later heading and a literal backslash (CR-545, review of round 1)
+
+Reason: CR-545, the review of round 1: an `<img>` alone in a `list-table` cell widened to the whole table, a `list-table` row ending in a literal backslash widened a comment in any cell, a selected web address glued to text highlighted that text too, and a comment on a heading of a later footnote paragraph took the whole definition. No approved requirement is touched (REVIEW-226 is `proposed`).
+
+- Changed: SwRS-MDOKFSTUDIO-REVIEW-226: an `<img>` alone in a `list-table` cell takes its markers just outside it, as one that is a block of its own elsewhere (S2); words of a heading in a later indented paragraph of a footnote or definition list take markers around the selection (S1); in a `list-table` with a row that ends in a literal backslash, the words of the other cells take inline markers, where on `main` every comment in that table took all of it (S1, S2).
+- Changed (code only): a paragraph made of an `<img>` tag keeps its own source line in a list item of an alert; the alignment of rendered text with its source, which Copy as Markdown shares (SwRS-MDOKFSTUDIO-BLOCK-273), maps a literal backslash shown at the end of a line and a heading indented by four spaces or more.
+- Known limits, each named with its source text: a web address glued to the text before it takes in its underscores, or the whole word (S1); an end on a literal backslash widens (S2); an end in a `list-table` inside a note, another admonition, a quote or an alert widens, as it already did on `main` (S2).
+- Verified: test/core/comments/inFilePlacement.test.ts, test/core/mapping/rawCopy.test.ts, test/page/commentInContainerInChromium.test.ts; `just requirements-update`.
+
+### Later indented paragraphs and an `<img>` block of its own take exact markers (CR-545)
+
+Reason: CR-545, rulings of the Chief of Staff on CR-543's merged hand-back: plain words in a later four-space paragraph of a footnote or definition list, and an `<img>` tag that is an HTML block of its own, were widened to the whole block. No approved requirement is touched (REVIEW-226 is `proposed`).
+
+- Changed: SwRS-MDOKFSTUDIO-REVIEW-226: plain words of such a later paragraph take markers around exactly the selection (S1); an end on an `<img>` tag that is an HTML block of its own takes its marker just outside the tag, two such tags shown in one paragraph included (S2).
+- Known limits, each named with its source text: a plain reader shows the markers of a later indented paragraph; a start at its first character after a one-token footnote definition widens (S1); an end on an image, a URL or an `<img>` tag there widens; a one-token footnote definition followed only by a title widens, as the one-token definition; words or the image of a tag line with words under it widen; the block and cell editors show the markers (S2, S7). The literal-backslash limit names its source text (S1).
+- Supersedes, in the CR-543 entry below: the `<img>` tag that is an HTML block of its own is no longer a limit.
+- Verified: test/core/comments/inFilePlacement.test.ts, test/core/render/commentMarkers.test.ts, test/page/commentInContainerInChromium.test.ts; `just requirements-update`.
+
+### Words under a raw HTML tag line, bracketed words after `!` and the remaining limits (CR-543)
+
+Reason: CR-543, review of round 10 and ruling O-108: words under an `<img>` line took markers the page dropped, and some limits were missing or stated too widely. No approved requirement is touched (REVIEW-226 is `proposed`).
+
+- Changed: SwRS-MDOKFSTUDIO-REVIEW-226: an end in words under a tag line that opens a block of raw HTML widens to the top-level block where the page would drop its inline marker; `![label]` with no such reference defined is text and takes markers around the selected words (S2).
+- Known limit (ruling O-108), named with its source text in S2: an image or a URL in a later paragraph of a footnote or definition list indented four spaces or more widens to its top-level block.
+- Also widening in that state of the code: plain words in such a later paragraph (S2), and a footnote definition that a plain reader reads as a link reference definition with a title, such as `[^1]: See (accessed today)` (S1); the CR-545 entry above settles both.
+- Verified: test/core/comments/inFilePlacement.test.ts, test/page/commentInContainerInChromium.test.ts; `just requirements-update`.
+
+### A comment that ends in an image or a URL stays around it (CR-543)
+
+Reason: CR-543, order O-105: a passage that ended in an image's alternative text or an autolink was widened to the whole block, table or list; ruling 2 of the specification (a marker just outside the whole construct) now covers them. No approved requirement is touched (REVIEW-226 is `proposed`).
+
+- Changed: SwRS-MDOKFSTUDIO-REVIEW-226: an end in an image, an autolink, a bare or `www.` URL, an email autolink or an inline `<img>` tag takes its marker just outside it, never inside, and the highlight covers it (description, S2); an image under a highlight is framed and opens the thread (S2); a link destination, an HTML tag other than `<img>` and an offset that is not found still widen to the top-level block (S2).
+- Changed: SwRS-MDOKFSTUDIO-REVIEW-226: the same holds after other markup of the block (a link, another image, a `<br>`, a character reference, a hard break), for an image label, title or `<img>` tag over several lines, an uppercase `<IMG>`, and a URL before a hard break, a code span, a role, math or a footnote reference, or inside underscore emphasis; a table whose cell holds an image takes inline markers around the words of any cell (S2).
+- Changed: SwRS-MDOKFSTUDIO-REVIEW-226: words of a footnote definition, of a later line of a tight list item, of a table without outer pipes or in a quote, and of the label of a diagram image in a sentence take inline markers (S1, S2); the two table forms also map in Copy as Markdown (SwRS-MDOKFSTUDIO-BLOCK-273). A passage that starts at the first character of a footnote definition also highlights what the page shows between the line before it and the footnotes (known limit, S1).
+- Known limits (order O-107), named with their source text and extent in S2: a footnote definition whose whole text is one token with no space (`[^1]: ![alt](a.png)`), and an `<img>` tag that is an HTML block of its own (`> <img src="a.png" alt="alt">`); each widens to its top-level block, a surrounding quote, note, alert or loose list included.
+- Changed (code only): the comment placement and the alignment of rendered text with its source, which Copy as Markdown also uses, share one reading of an image and its destination, nested brackets, parentheses in the address and `>` inside an `<img>` attribute included (the edge balancing of a raw copy still reads images its own way); the HTML export drops the button role of a framed image with its highlight; Auto width does not measure a table again for the highlight of its image, and a framed image alone in its paragraph stays a centred figure.
+- Verified: test/core/comments/inFilePlacement.test.ts, test/core/render/commentMarkers.test.ts, test/core/mapping/rawCopy.test.ts, test/core/export/htmlExport.test.ts, test/page/modules/commentDocumentThreads.test.ts, test/page/commentInContainerInChromium.test.ts (selections made and posted by the page), test/page/widthVerdictsInChromium.test.ts; `just requirements-update`.
+
 ### Comment markers inside tables, lists and admonitions (CR-543, Amendment 1)
 
 Reason: CR-543, Amendment 1: a comment on words of a table cell, a list item or an admonition was widened to the whole table or block. The markers now go around the selected words there too, and the highlight covers exactly them. No approved requirement is touched (REVIEW-226 and REVIEW-049 are `proposed`, PALETTE-114 is unchanged).

@@ -111,6 +111,20 @@ test("Auto measures again only what a content update changed, and everything whe
       await rest(page);
       assert.deepEqual(await measured(page), [0], "only the table whose text changed");
 
+      // An image takes its comment highlight as attributes on itself: still the same content.
+      await page.evaluate(() => { document.querySelector("#sphinx-myst-preview-content td")!.append(document.createElement("img")); });
+      await grow();
+      await rest(page);
+      assert.deepEqual(await measured(page), [0], "an added image");
+      await page.evaluate(() => {
+        const image = document.querySelector("#sphinx-myst-preview-content td img")!;
+        for (const [name, value] of [["data-okf-comment-thread", "t_00000001"], ["data-okf-comment-resolved", "true"],
+          ["tabindex", "0"], ["role", "button"], ["aria-haspopup", "dialog"]]) image.setAttribute(name!, value!);
+      });
+      await grow();
+      await rest(page);
+      assert.deepEqual(await measured(page), [], "a highlighted image");
+
       // A style sheet added to the head, as a theme does: nothing is kept.
       await page.evaluate(() => {
         const style = document.createElement("style");
