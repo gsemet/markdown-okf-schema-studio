@@ -2,7 +2,7 @@
 
 The run must be the newest heavy run of the exact commit that finished green, whose heavy jobs all
 succeeded (not skipped) and that still holds the report artifacts: ``e2e-visual`` and
-``e2e-visual-2`` (the two parts of the visual stage), ``e2e-integration-1`` and
+``e2e-visual-2``, ``e2e-visual-3`` and ``e2e-visual-4`` (the four parts of the visual stage), ``e2e-integration-1`` and
 ``e2e-integration-2`` (the two parts of the integration stage; a run made before the split holds the
 one ``e2e-integration``), ``e2e-acceptance-<group>`` for every acceptance shard and
 ``studio-reports``.
@@ -50,7 +50,7 @@ ACCEPTANCE_ARTIFACT = "e2e-acceptance"
 INTEGRATION_PARTS = ("e2e-integration-1", "e2e-integration-2")
 # The one integration artifact of a run made before the split into two parts.
 INTEGRATION_ARTIFACT = "e2e-integration"
-STAGE_ARTIFACTS = ("e2e-visual", "e2e-visual-2", *INTEGRATION_PARTS, ACCEPTANCE_ARTIFACT)
+STAGE_ARTIFACTS = ("e2e-visual", "e2e-visual-2", "e2e-visual-3", "e2e-visual-4", *INTEGRATION_PARTS, ACCEPTANCE_ARTIFACT)
 REQUIRED_ARTIFACTS = (*STAGE_ARTIFACTS, REPORTS_ARTIFACT)
 ATTEMPT_NAME = re.compile(r"^(?P<base>.+)-attempt-(?P<attempt>[1-9][0-9]*)$")
 # A run is a heavy run only when every heavy job succeeded; a push without a version change skips

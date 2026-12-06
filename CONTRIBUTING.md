@@ -359,14 +359,14 @@ permission.
 CI runs the same stages as parallel jobs, each calling one target after `just dev-ci`:
 `just ci-static` (`check-no-merge-commits` against the target branch, justfile format, `check`, `audit`, `sphinx-check`),
 `just ci-security` (the job `security`, after `just dev-ci security`: `security-scan`),
-`just ci-visual 1` and `just ci-visual 2` (the jobs `visual` and `visual-2`, one part of the screenshot
-campaign each, in parallel; `just ci-visual` runs both parts one after the other, then merges them),
+`just ci-visual 1` to `just ci-visual 4` (the jobs `visual`, `visual-2`, `visual-3` and `visual-4`, one of the four parts of the screenshot
+campaign each, in parallel; `just ci-visual` runs the four parts one after the other, then merges them),
 `just ci-viewer-graph`, `just ci-integration 1` and `just ci-integration 2` (the legs `integration (1)`
 and `integration (2)`, one part of the real VS Code suites each, in parallel; `just ci-integration`
 runs both parts one after the other), `just ci-acceptance <group>` (the `acceptance` job,
 one shard per e2e group that has an acceptance file), `just ci-stress [REPEAT] [SHARD]` (the legs
 `stress (1)` and `stress (2)`, which share the scenarios and never their rounds), then `just ci-report`
-(first merges the two visual parts into one run manifest, index and machine-check report, merges the
+(first merges the four visual parts into one run manifest, index and machine-check report, merges the
 two integration parts into one manifest (`scripts/merge-integration-parts.mjs`), then merges the visual,
 integration and acceptance outputs into the review index, `out/reports/e2e/e2e-manifest.json` and
 `out/reports/acceptance/acceptance-manifest.json`; it fails when a visual part, a stage manifest, or
@@ -389,9 +389,9 @@ at 800 px, with captures of six frozen maps under `out/reports/requirements-view
 gallery link and video gallery tests in Chromium) and
 `just ci-report visual`, which reports the real VS Code
 stages as skipped.
-On a pull request, `visual`, `visual-2` and `report` run only when it changes a path of
+On a pull request, `visual`, `visual-2`, `visual-3`, `visual-4` and `report` run only when it changes a path of
 `scripts/visual-scope-paths.txt`, the paths the visual stage reads: the job `visual-scope` runs
-`just ci-visual-scope`, and when no changed path is in the list the three jobs are skipped and `checks`
+`just ci-visual-scope`, and when no changed path is in the list the five jobs are skipped and `checks`
 accepts that. A push to `main` and a dispatch always run them, and a change to the visual jobs
 themselves is proved with `gh workflow run ci.yml --ref <branch>`.
 The real VS Code window jobs (the two `ci-integration` parts, the `ci-acceptance` shards and
@@ -420,7 +420,7 @@ after a host theme change. Failed rounds are counted, not fatal, and the job is 
 `out/reports/e2e/toc-loop-summary.json` is rewritten after each round.
 `just preflight` calls these targets in sequence. Each stage records its own start time and they share
 a run id, so `just ci-visual`, `just ci-viewer-graph`, `just ci-integration [PART]`, `just ci-acceptance`
-and `just ci-report` also work one by one; `just clean` starts a fresh campaign. The two visual
+and `just ci-report` also work one by one; `just clean` starts a fresh campaign. The four visual
 parts are the exception: without a pinned `STUDIO_E2E_RUN_ID`, `just ci-report` refuses a visual
 stage whose parts ran one by one, so that an older part never passes beside a newer one; run
 `just ci-visual` with no part. `just dev-ci` is for CI machines only: `npm ci` replaces
@@ -885,7 +885,7 @@ is recovered in the same CI run, with no new commit and no manual tag:
 	that the producing job reports. `report` therefore merges the attempt-1 visual stage with the
 	re-run integration stage, and Pages uses the merged reports of the newest attempt that ran
 	`report`. A download by a fixed name would return the attempt-1 artifact. The visual stage comes
-	from two artifacts, `e2e-visual-attempt-<n>` and `e2e-visual-2-attempt-<n>`, one per part, and
+	from four artifacts, `e2e-visual-attempt-<n>`, `e2e-visual-2-attempt-<n>`, `e2e-visual-3-attempt-<n>` and `e2e-visual-4-attempt-<n>`, one per part, and
 	`report` merges their manifests first. The integration stage comes from two artifacts too,
 	`e2e-integration-<part>-attempt-<n>`, and a re-run re-runs the failed part only: `report` keeps the
 	newest attempt of each part (`scripts/merge-integration-parts.mjs`) and merges the two manifests

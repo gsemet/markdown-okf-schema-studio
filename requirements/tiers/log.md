@@ -1,5 +1,13 @@
 # Update Log
 
+## 2026-12-06
+
+### The CI visual stage in four parts (CR-549)
+
+- Changed (`proposed`): SwRS-MDOKFSTUDIO-CORE-076: the visual campaign runs in four parts, in the jobs `visual`, `visual-2`, `visual-3` and `visual-4`, each a run of consecutive e2e groups split by measured duration (run 47632307349), and `report` merges the four manifests; S2, S3, S4 and S12 name the four jobs and artifacts, the scope and `checks` rows name five jobs, and S6 requires a live artifact of every part, so a run made before this change (two visual artifacts) does not qualify and the suite runs. The normative statement is unchanged. Reason: CR-549, the two visual jobs were the critical path of every pull request in the visual scope. This extends the CR-515 entry below. No approved requirement is touched and no StRS changes.
+- Code: test/visual/capture.py (`VISUAL_PARTS`), test/visual/merge_parts.py (`PARTS`), scripts/select_e2e_run.py (`STAGE_ARTIFACTS`).
+- Tests: test/build/test_visual_parts.py, test/build/test_workflows.py, test/build/test_visual_scope.py, test/build/test_select_e2e_run.py
+
 ## 2026-12-04
 
 ### CR-545 round 8: an image that ends a directive widens again

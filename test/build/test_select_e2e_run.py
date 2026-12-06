@@ -252,7 +252,8 @@ def named(*names: str, expired: tuple[str, ...] = ()) -> list[dict]:
     return [{"name": name, "expired": name in expired} for name in names]
 
 
-ATTEMPT_1 = ("e2e-visual-attempt-1", "e2e-visual-2-attempt-1", "e2e-integration-1-attempt-1", "e2e-integration-2-attempt-1",
+ATTEMPT_1 = ("e2e-visual-attempt-1", "e2e-visual-2-attempt-1", "e2e-visual-3-attempt-1", "e2e-visual-4-attempt-1",
+             "e2e-integration-1-attempt-1", "e2e-integration-2-attempt-1",
              f"{ACCEPTANCE}-attempt-1", "studio-reports-attempt-1")
 
 
@@ -303,18 +304,30 @@ def test_a_report_older_than_a_stage_artifact_is_rejected() -> None:
 def test_artifacts_without_an_attempt_suffix_are_not_used() -> None:
     # Before the attempt suffix, a name could hold any attempt: such a run falls back to the suite.
     parts = ("e2e-integration-1", "e2e-integration-2")
-    assert chosen(named("e2e-visual", "e2e-visual-2", *parts, ACCEPTANCE, "studio-reports")) is None
+    assert chosen(named("e2e-visual", "e2e-visual-2", "e2e-visual-3", "e2e-visual-4", *parts, ACCEPTANCE, "studio-reports")) is None
     assert chosen(named("studio-reports-attempt-0", "e2e-visual-attempt-1", "e2e-visual-2-attempt-1",
+                        "e2e-visual-3-attempt-1", "e2e-visual-4-attempt-1",
                         *(f"{part}-attempt-1" for part in parts), f"{ACCEPTANCE}-attempt-1")) is None
 
 
 # @tests_req SwRS-MDOKFSTUDIO-CORE-076#S6
 # @tests_req SwRS-MDOKFSTUDIO-CORE-076#S12
-@pytest.mark.parametrize("part", ["e2e-visual", "e2e-visual-2", "e2e-integration-1", "e2e-integration-2"])
+@pytest.mark.parametrize("part", ["e2e-visual", "e2e-visual-2", "e2e-visual-3", "e2e-visual-4", "e2e-integration-1",
+                                  "e2e-integration-2"])
 def test_a_run_without_the_reports_of_a_part_is_not_selected(part: str) -> None:
     without = named(*(name for name in ATTEMPT_1 if name != f"{part}-attempt-1"))
     assert chosen(without) is None
     assert f"no {part}-attempt-<n>" in (check(run(3, "3"), artifacts=without) or "")
+
+
+# A run made before the visual stage had four parts holds two visual artifacts: it does not qualify, and no
+# fallback keeps it eligible (the suite runs instead).
+# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S6
+# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S12
+def test_a_run_made_before_the_visual_stage_had_four_parts_is_not_selected() -> None:
+    before = named(*(name for name in ATTEMPT_1 if not name.startswith(("e2e-visual-3", "e2e-visual-4"))))
+    assert chosen(before) is None
+    assert "no e2e-visual-3-attempt-<n>" in (check(run(3, "3"), artifacts=before) or "")
 
 
 # @tests_req SwRS-MDOKFSTUDIO-CORE-076#S3
@@ -373,8 +386,8 @@ def test_an_expired_integration_part_is_refused() -> None:
 # @tests_req SwRS-MDOKFSTUDIO-CORE-076#S12
 def test_a_run_made_before_the_split_is_still_selected() -> None:
     legacy_jobs = [{"name": name, "conclusion": "success"} for name in ("static", "integration", "stress", SHARD)]
-    names = ("e2e-visual-attempt-1", "e2e-visual-2-attempt-1", "e2e-integration-attempt-1", f"{ACCEPTANCE}-attempt-1",
-             "studio-reports-attempt-1")
+    names = ("e2e-visual-attempt-1", "e2e-visual-2-attempt-1", "e2e-visual-3-attempt-1", "e2e-visual-4-attempt-1",
+             "e2e-integration-attempt-1", f"{ACCEPTANCE}-attempt-1", "studio-reports-attempt-1")
     legacy = named(*names)
     assert chosen(legacy, jobs=legacy_jobs) == (3, "studio-reports-attempt-1")
     assert select.jobs_problem(legacy_jobs) is None

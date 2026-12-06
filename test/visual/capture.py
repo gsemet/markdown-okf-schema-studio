@@ -441,13 +441,16 @@ def capture_scenarios(page_directory: pathlib.Path, scenarios: list[dict]) -> tu
     return results, failures
 
 
-# The groups of the two parts of the campaign (``--part``), which CI runs side by side in the jobs
-# `visual` and `visual-2`; in the order of test/shared/e2eGroups.ts, every group in exactly one part.
+# The groups of the four parts of the campaign (``--part``), which CI runs side by side in the jobs
+# `visual`, `visual-2`, `visual-3` and `visual-4`; in the order of test/shared/e2eGroups.ts, every group in
+# exactly one part, each part a run of consecutive groups. The split is the one whose slowest part is the
+# smallest, by the per-group seconds of the `passed:` lines of run 47632307349 (push to main, 1.15.1): about
+# 179 s, 224 s, 185 s and 241 s, part 1 adding 22 s of `test:breakout`.
 VISUAL_PARTS = {
-    1: ("rendering-core", "code-blocks", "gfm", "myst", "diagrams", "frontmatter-schema", "frontmatter-editing",
-        "layout-width"),
-    2: ("theme-zoom", "toolbar-navigation", "block-editing", "palette-slash", "table-editing", "review-annotations",
-        "lifecycle-sync", "trust-security"),
+    1: ("rendering-core", "code-blocks", "gfm", "myst"),
+    2: ("diagrams", "frontmatter-schema", "frontmatter-editing", "layout-width"),
+    3: ("theme-zoom", "toolbar-navigation", "block-editing"),
+    4: ("palette-slash", "table-editing", "review-annotations", "lifecycle-sync", "trust-security"),
 }
 
 
@@ -481,7 +484,7 @@ def main() -> int:
     )
     parser.add_argument(
         "--part", type=int, choices=sorted(VISUAL_PARTS),
-        help="Capture one part of the full campaign (CI jobs visual and visual-2); merge_parts.py merges them.",
+        help="Capture one part of the full campaign (CI jobs visual, visual-2, visual-3 and visual-4); merge_parts.py merges them.",
     )
     arguments = parser.parse_args()
     if arguments.part and (arguments.scenario_ids or arguments.group_ids):

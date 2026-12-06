@@ -1,4 +1,4 @@
-# The paths the visual stage reads (CI jobs "visual" and "visual-2": `just ci-visual 1`, `just ci-visual 2`).
+# The paths the visual stage reads (CI jobs "visual", "visual-2", "visual-3" and "visual-4": `just ci-visual 1` to `just ci-visual 4`).
 # A pull request that changes none of them skips those jobs (`just ci-visual-scope`, job
 # "visual-scope"); a push to main and a dispatch always run them.
 #

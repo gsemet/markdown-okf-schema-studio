@@ -46,7 +46,7 @@ on:
 env:
   STUDIO_NPM: npm --registry=https://registry.npmjs.org/
   # One end-to-end campaign id per workflow run, shared by the visual, integration and acceptance
-  # jobs (visual in two parts); each job records its own real start time. The attempt number is left out on purpose: re-running
+  # jobs (visual in four parts); each job records its own real start time. The attempt number is left out on purpose: re-running
   # only the failed jobs must keep the same id, or the report job would see two campaigns.
   # Artifact names are the opposite: each ends with the attempt that uploaded it, because after
   # "Re-run failed jobs" a download by a fixed name returned the attempt-1 artifact. A job whose
@@ -205,7 +205,7 @@ jobs:
       - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
         with:
           just-version: 1.58.0
-      # Only the jobs "visual", "visual-2", "viewer-graph" and "gallery" install Ubuntu packages (just dev-ci visual);
+      # Only the jobs "visual", "visual-2", "visual-3", "visual-4", "viewer-graph" and "gallery" install Ubuntu packages (just dev-ci visual);
       # "visual" keeps their archives in a cache (the others only restore it) so a slow mirror cannot
       # stall them. The key changes only when the package set changes.
       # The key names the runner image (ImageOS, for example ubuntu24), so a new image release
@@ -241,10 +241,10 @@ jobs:
           path: out/reports/
           if-no-files-found: warn
 
-  # The second part of the visual stage, side by side with "visual", so that each stays inside its
-  # time budget. "report" merges the two parts. Like "visual", it runs on every push to main and every
+  # The second part of the visual stage, side by side with "visual", "visual-3" and "visual-4", so that each
+  # stays inside its time budget. "report" merges the four parts. Like "visual", it runs on every push to main and every
   # dispatch, and on a pull request only in the visual scope (job "visual-scope"); a plain `if`, so
-  # that when "visual-scope" fails both are skipped and `checks` fails on its result.
+  # that when "visual-scope" fails all four are skipped and `checks` fails on its result.
   visual-2:
     needs: visual-scope
     if: needs.visual-scope.outputs.visual == 'true'
@@ -292,6 +292,114 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: e2e-visual-2-attempt-${{ github.run_attempt }}
+          path: out/reports/
+          if-no-files-found: warn
+
+  # The third part of the visual stage, side by side with the other three, so that each stays inside its
+  # time budget. It runs only in the visual scope (job "visual-scope") on a pull request, and on every push to
+  # main and every dispatch; a plain `if`, so that when "visual-scope" fails all four are skipped and `checks`
+  # fails on its result. "report" merges the four parts.
+  visual-3:
+    needs: visual-scope
+    if: needs.visual-scope.outputs.visual == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 15
+    outputs:
+      artifact: e2e-visual-3-attempt-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          lfs: true
+      - name: Fetch Git LFS objects
+        run: git lfs pull
+      - name: Verify Git LFS objects
+        run: git lfs fsck
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          enable-cache: true
+      - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
+        with:
+          just-version: 1.58.0
+      # Like "gallery", this job only restores the Ubuntu package archives that the visual job saves.
+      # The key names the runner image (ImageOS, for example ubuntu24), so a new image release
+      # starts its own archive set. ImageOS is a runner variable, which the env context does not
+      # see until it is written to GITHUB_ENV.
+      - name: Name the runner image for the package cache
+        run: echo "RUNNER_IMAGE_OS=${ImageOS:-unknown}" >> "$GITHUB_ENV"
+      - name: Restore Ubuntu package archives
+        id: apt-archives
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: .cache/apt-archives
+          key: apt-archives-visual-${{ runner.os }}-${{ env.RUNNER_IMAGE_OS }}-${{ runner.arch }}
+          restore-keys: apt-archives-visual-${{ runner.os }}-${{ env.RUNNER_IMAGE_OS }}-${{ runner.arch }}-
+      - run: just dev-ci visual
+      - run: just ci-visual 3
+      - name: Publish reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: e2e-visual-3-attempt-${{ github.run_attempt }}
+          path: out/reports/
+          if-no-files-found: warn
+
+  # The fourth part of the visual stage, side by side with the other three, so that each stays inside its
+  # time budget. It runs only in the visual scope (job "visual-scope") on a pull request, and on every push to
+  # main and every dispatch; a plain `if`, so that when "visual-scope" fails all four are skipped and `checks`
+  # fails on its result. "report" merges the four parts.
+  visual-4:
+    needs: visual-scope
+    if: needs.visual-scope.outputs.visual == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 15
+    outputs:
+      artifact: e2e-visual-4-attempt-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          lfs: true
+      - name: Fetch Git LFS objects
+        run: git lfs pull
+      - name: Verify Git LFS objects
+        run: git lfs fsck
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          enable-cache: true
+      - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
+        with:
+          just-version: 1.58.0
+      # Like "gallery", this job only restores the Ubuntu package archives that the visual job saves.
+      # The key names the runner image (ImageOS, for example ubuntu24), so a new image release
+      # starts its own archive set. ImageOS is a runner variable, which the env context does not
+      # see until it is written to GITHUB_ENV.
+      - name: Name the runner image for the package cache
+        run: echo "RUNNER_IMAGE_OS=${ImageOS:-unknown}" >> "$GITHUB_ENV"
+      - name: Restore Ubuntu package archives
+        id: apt-archives
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: .cache/apt-archives
+          key: apt-archives-visual-${{ runner.os }}-${{ env.RUNNER_IMAGE_OS }}-${{ runner.arch }}
+          restore-keys: apt-archives-visual-${{ runner.os }}-${{ env.RUNNER_IMAGE_OS }}-${{ runner.arch }}-
+      - run: just dev-ci visual
+      - run: just ci-visual 4
+      - name: Publish reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: e2e-visual-4-attempt-${{ github.run_attempt }}
           path: out/reports/
           if-no-files-found: warn
 
@@ -662,7 +770,7 @@ jobs:
           if-no-files-found: warn
 
   report:
-    needs: [release-check, visual-scope, visual, visual-2, integration, acceptance]
+    needs: [release-check, visual-scope, visual, visual-2, visual-3, visual-4, integration, acceptance]
     if: ${{ !cancelled() && needs.visual-scope.outputs.visual == 'true' }}
     runs-on: ubuntu-latest
     permissions:
@@ -693,7 +801,7 @@ jobs:
       # visual (not re-run) keeps its attempt-1 artifact and integration has a new one. `pattern`
       # with an exact name, not `name`: a missing artifact (skipped or timed-out job) downloads
       # nothing, and ci-report then says which stage is missing. The `if`: an empty pattern would
-      # download every artifact of the run (a job that never started has no outputs). The two visual
+      # download every artifact of the run (a job that never started has no outputs). The four visual
       # parts merge into one tree, and ci-report merges their manifests. The integration parts are
       # downloaded one folder per artifact, never merged, and ci-report merges them (the newest
       # attempt of each part, scripts/merge-integration-parts.mjs).
@@ -709,6 +817,20 @@ jobs:
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           pattern: ${{ needs.visual-2.outputs.artifact }}
+          path: out/reports/
+          merge-multiple: true
+      - name: Download the visual part 3 reports
+        if: needs.visual-3.outputs.artifact != ''
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: ${{ needs.visual-3.outputs.artifact }}
+          path: out/reports/
+          merge-multiple: true
+      - name: Download the visual part 4 reports
+        if: needs.visual-4.outputs.artifact != ''
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: ${{ needs.visual-4.outputs.artifact }}
           path: out/reports/
           merge-multiple: true
       - name: Download the integration stage reports
@@ -792,11 +914,11 @@ jobs:
   # simulated ones. The real VS Code jobs are not among them, but on a push to main `report` merges
   # the integration and acceptance stages, and on a version change tag-release requires every heavy
   # job (CI rules 13 and 14). Every job of `needs` must succeed, with one exception: a pull request
-  # outside the visual scope (`visual-scope` says `false`) skips `visual`, `visual-2` and `report` on
-  # purpose, and then exactly those three may be `skipped`. A skip while the scope is `true`, a
-  # skipped job outside the three, and a failed `visual-scope` all fail.
+  # outside the visual scope (`visual-scope` says `false`) skips `visual`, `visual-2`, `visual-3`,
+  # `visual-4` and `report` on purpose, and then exactly those five may be `skipped`. A skip while the
+  # scope is `true`, a skipped job outside the five, and a failed `visual-scope` all fail.
   checks:
-    needs: [static, static-windows, security, visual-scope, visual, visual-2, viewer-graph, report]
+    needs: [static, static-windows, security, visual-scope, visual, visual-2, visual-3, visual-4, viewer-graph, report]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     permissions:
@@ -807,10 +929,10 @@ jobs:
         env:
           RESULTS: ${{ join(needs.*.result, ' ') }}
           VISUAL: ${{ needs.visual-scope.outputs.visual }}
-          VISUAL_RESULTS: ${{ needs.visual.result }} ${{ needs.visual-2.result }} ${{ needs.report.result }}
+          VISUAL_RESULTS: ${{ needs.visual.result }} ${{ needs.visual-2.result }} ${{ needs.visual-3.result }} ${{ needs.visual-4.result }} ${{ needs.report.result }}
         run: |
           echo "job results: $RESULTS"
-          echo "visual jobs (visual, visual-2, report): $VISUAL_RESULTS; visual scope: ${VISUAL:-none}"
+          echo "visual jobs (visual, visual-2, visual-3, visual-4, report): $VISUAL_RESULTS; visual scope: ${VISUAL:-none}"
           skipped=0
           for result in $RESULTS; do
             case "$result" in
@@ -820,8 +942,8 @@ jobs:
             esac
           done
           [ "$skipped" = 0 ] && exit 0
-          # Skips are accepted only for a pull request out of the visual scope: the three visual jobs.
-          [ "$VISUAL" = "false" ] && [ "$VISUAL_RESULTS" = "skipped skipped skipped" ] && [ "$skipped" = 3 ] && exit 0
+          # Skips are accepted only for a pull request out of the visual scope: the five visual jobs.
+          [ "$VISUAL" = "false" ] && [ "$VISUAL_RESULTS" = "skipped skipped skipped skipped skipped" ] && [ "$skipped" = 5 ] && exit 0
           exit 1
 
   tag-release:
