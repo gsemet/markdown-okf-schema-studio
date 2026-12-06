@@ -455,3 +455,11 @@ def test_the_runner_leaves_out_the_steps_named_in_studio_steps_skip(tmp_path: Pa
     )
     assert result.returncode == 0, result.stdout + result.stderr
     assert "stub: ok passed" in result.stdout and "ok-too" not in result.stdout
+
+
+def test_static_jobs_run_their_scope_of_ci_static() -> None:
+    import yaml
+
+    jobs = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8"))["jobs"]
+    runs = {name: [s["run"] for s in jobs[name]["steps"] if "ci-static" in str(s.get("run", ""))] for name in ("static", "static-windows")}
+    assert runs == {"static": ["just ci-static"], "static-windows": ["just ci-static windows"]}
