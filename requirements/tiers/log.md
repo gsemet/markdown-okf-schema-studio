@@ -8,6 +8,13 @@
 - Code: test/visual/capture.py (`VISUAL_PARTS`), test/visual/merge_parts.py (`PARTS`), scripts/select_e2e_run.py (`STAGE_ARTIFACTS`).
 - Tests: test/build/test_visual_parts.py, test/build/test_workflows.py, test/build/test_visual_scope.py, test/build/test_select_e2e_run.py
 
+### A new push to a pull request cancels its older CI run (CR-548)
+
+Reason: CR-548, every push to a pull request left the run of the previous head running for a result nobody reads. SwRS-MDOKFSTUDIO-CORE-076 is `proposed`; no approved requirement is touched and no StRS changes.
+
+- Added: SwRS-MDOKFSTUDIO-CORE-076 scenario S13 (boundary) "Superseded pull request runs" and one sentence of its normative text: the workflow-level `concurrency` block of `ci.yml` puts a pull request run in the group `ci-pr-<number>` and cancels the older run of it; a push to `main`, a dispatch and their re-runs each run in the group `ci-run-<run id>` and are never cancelled or queued. Known limit named in the scenario: re-running a superseded head's run cancels the newest head's run if it is still in progress.
+- Verified: `test/build/test_workflows.py` (`@tests_req SwRS-MDOKFSTUDIO-CORE-076#S13`), seen failing on `ci.yml` without the block and passing with it; `just requirements-update` and `just requirements-lint`.
+
 ## 2026-12-04
 
 ### CR-545 round 8: an image that ends a directive widens again

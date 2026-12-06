@@ -92,6 +92,10 @@ The CI only runs what a developer can run locally. All logic lives in the task r
     fails `report`, then `checks`, and `stress` stays advisory except on a version change
     (rule 14). The run's own conclusion stays green with a red advisory `stress`: read the result
     of each job.
+    A new push to a pull request cancels the CI run of its older head (the workflow's `concurrency`
+    block, keyed by the pull request number); a push to `main` and a dispatch each run in a group of
+    their own and always finish. Known limit: re-running the run of a superseded head cancels the
+    newest head's run if it is still in progress; re-run the newest head instead.
     `integration` and `stress` are each two legs that run side by side: `integration (1)` and
     `integration (2)` (`just ci-integration [PART]`), `stress (1)` and `stress (2)`
     (`just ci-stress [REPEAT] [SHARD]`), with fail-fast off, so a red leg does not cancel the other.
