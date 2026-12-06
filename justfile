@@ -521,10 +521,11 @@ ci-viewer-graph:
         exit 1
     fi
 
-# CI jobs "integration (1)" and "integration (2)": one part of the VS Code integration end-to-end stage,
-# reports under out/reports/e2e. Part 1 runs the scroll-sync, untrusted, standalone and reverse-migration
-# suites, the reload campaign and the first launch of the trusted window; part 2 runs its second launch
-# (about 10 minutes each, on two runners). With no PART (local runs, preflight) one run does both. In CI each part
+# CI jobs "integration (1)", "integration (2)" and "integration (3)": one part of the VS Code integration
+# end-to-end stage, reports under out/reports/e2e. Part 1 runs the first launch of the trusted window
+# (about 7 minutes when healthy), part 2 its second launch (about 10 minutes), part 3 every other launch:
+# the scroll-sync, untrusted, standalone and reverse-migration suites and the reload campaign (expected
+# under 10 minutes; the first CI runs measure it), on three runners. With no PART (local runs, preflight) one run does all of them. In CI each part
 # writes its own report, and `ci-report` merges the parts' reports first (scripts/merge-integration-parts.mjs);
 # it writes the campaign file only when STUDIO_E2E_RUN_ID is pinned, as in CI.
 ci-integration PART="": (_require-unlocked-screen "ci-integration")
@@ -532,8 +533,8 @@ ci-integration PART="": (_require-unlocked-screen "ci-integration")
     set -uo pipefail
     part={{ quote(PART) }}
     case "$part" in
-        "" | 1 | 2) ;;
-        *) echo "usage: just ci-integration [1|2]; got '$part'" >&2; exit 2 ;;
+        "" | 1 | 2 | 3) ;;
+        *) echo "usage: just ci-integration [1|2|3]; got '$part'" >&2; exit 2 ;;
     esac
     eval "$(node scripts/e2e-campaign.mjs begin integration)"
     run=({{ npm }} run test:integration)
@@ -562,7 +563,7 @@ ci-acceptance GROUP="": (_require-unlocked-screen "ci-acceptance")
         exit 1
     fi
 
-# CI jobs "integration" and "acceptance", after their test step whatever its outcome (a hang cancels that step at its
+# CI jobs "integration", "acceptance" and "stress", after their test step whatever its outcome (a hang cancels that step at its
 # timeout): append the process list and the tails of the VS Code logs left in the temporary
 # user-data directories to out/reports/e2e/hang-dumps/post-step/. Diagnostics only: never fails.
 ci-hang-dump:
@@ -679,7 +680,7 @@ ci-perf MODE="enforce": (_require-unlocked-screen "ci-perf")
 
 # CI job "report": merge the visual, integration and acceptance outputs into the review index and
 # e2e manifest. It first merges the four parts of the visual stage (jobs visual, visual-2, visual-3, visual-4) into the full run's manifest
-# (test/visual/merge_parts.py) and the two parts of the integration stage, of each the newest downloaded
+# (test/visual/merge_parts.py) and the three parts of the integration stage, of each the newest downloaded
 # attempt, into the full run's integration manifest (scripts/merge-integration-parts.mjs), before
 # review:finish reads it; of each acceptance group, the newest downloaded attempt counts.
 # STAGES=visual: the real VS Code stages did not run (the pull request path of CI); they are

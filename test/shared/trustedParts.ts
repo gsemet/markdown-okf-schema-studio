@@ -95,8 +95,9 @@ export type IntegrationLaunch =
 /**
  * The launches of an integration run, in order. The full run (`all`, no part) is today's order: scroll
  * sync, untrusted, the trusted launches, standalone, reverse migration, the reload campaign. A part
- * splits it in two for CI: part 2 is the trusted launch of part 2 only, part 1 is everything else, so
- * the two parts together are the full run, in its order, with no launch twice.
+ * splits it in three for CI (the CI parts, not the two trusted parts of the trusted window): part 1 is
+ * the trusted launch of trusted part 1 only, part 2 the trusted launch of trusted part 2 only, and part
+ * 3 every other launch, so the three parts together are the full run, in its order, with no launch twice.
  */
 export function integrationLaunches(
   suites: IntegrationScope,
@@ -116,6 +117,12 @@ export function integrationLaunches(
         { kind: "standalone" }, { kind: "reverse-migration" }, { kind: "reload" }];
   }
   if (part === undefined) return launches;
-  const isPart2 = (launch: IntegrationLaunch): boolean => launch.kind === "trusted" && launch.launch.part === "2";
-  return launches.filter((launch) => isPart2(launch) === (part === "2"));
+  const trustedPart = (launch: IntegrationLaunch): TrustedPart | undefined | "none" =>
+    launch.kind === "trusted" ? launch.launch.part : "none";
+  switch (part) {
+    case "3": return launches.filter((launch) => launch.kind !== "trusted");
+    case "2": return launches.filter((launch) => trustedPart(launch) === "2");
+    // A single-scenario run has one trusted launch without a part: it stays in part 1.
+    default: return launches.filter((launch) => launch.kind === "trusted" && trustedPart(launch) !== "2");
+  }
 }

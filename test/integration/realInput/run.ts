@@ -47,6 +47,8 @@ import {
   type TocLoopStepName,
   type TocLoopTally,
 } from "../../shared/tocLoop";
+import { DEFAULT_RUN_NAMES, QA210_REPLAY_NAMES, type DefaultRunName } from "../../shared/realInputNames";
+import { loggedScenario } from "../../shared/scenarioLog";
 import { setWorkbenchPage, takeFailureFocusDump } from "./common";
 import { scenarioAlertTypePickProbe } from "./alertPickProbe";
 import { scenarioTableInsertFromSlash } from "./tableInsertSlash";
@@ -74,6 +76,9 @@ import { scenarioRevertAfterExternalWriteRendersCell, scenarioUndoUnderCellEdito
 import { scenarioFlushBeforeBack, scenarioFlushBeforeLink, scenarioFlushBeforeTabSwitch, scenarioFlushCellAndFrontmatter, scenarioFlushFrontmatterKeptAsTyped } from "./flushBeforeNavigate";
 import { scenarioLinkClickEditsInEditMode } from "./linkEditMode";
 import { QA210_REPLAYS } from "./qa210Replays";
+
+/** One scenario of the default run, named in `test/shared/realInputNames.ts`. */
+type Step = readonly [DefaultRunName, () => Promise<unknown>];
 
 /**
  * The scenarios `just ci-stress` repeats in this window (see stressPlan.ts): the CR 041 ones failed
@@ -265,119 +270,127 @@ export async function run(): Promise<void> {
     };
     const only = single[process.env.STUDIO_REAL_INPUT_SCENARIO ?? ""];
     if (only) {
-      await only();
+      await loggedScenario("real-input", process.env.STUDIO_REAL_INPUT_SCENARIO ?? "", only);
       passed = true;
       return;
     }
-    await scenarioParagraphBlurCommit(page, evidence);
-    await scenarioCommentBlockEdit(page, evidence);
-    await scenarioCtrlEnterCommit(page, evidence);
-    await scenarioReviewComments(page, evidence);
-    await scenarioHiddenReviewMarks(page);
-    await scenarioTodoToggle(page);
-    await scenarioArrowNavigation(page, evidence);
-    await scenarioTableCellEnter(page, evidence);
-    await scenarioTableCellBold(page, evidence);
-    await scenarioTableInsertFromSlash(page);
-    await scenarioTableMinimalDiff(page, evidence);
-    await scenarioOpenWithEditor(page, evidence);
-    await scenarioFrontmatterValueMinimalPatch(page, evidence);
-    await scenarioFrontmatterStructuralMinimalPatch(page, evidence);
-    await scenarioEnterCommitsTextField(page, evidence);
-    await scenarioEscapeCancels(page, evidence);
-    await scenarioTypingUndoGrouping(page, evidence);
-    await scenarioUndoStaysInEditor(page, evidence, "side");
-    await scenarioUndoStaysInEditor(page, evidence, "open-with");
-    await scenarioEnterContinuesList(page, evidence);
-    await scenarioTabIndents(page, evidence);
-    await scenarioShortcuts(page, evidence);
-    await scenarioPalette(page, evidence);
-    await scenarioSlashMenu(page, evidence);
-    await scenarioLinkPanel(page, evidence);
-    await scenarioLinkPanelPrefill(page, evidence);
-    await scenarioAlertDropdown(page, evidence);
-    // Does a user's alert type pick (keyboard, real mouse press) reach the file? Logs
-    // ALERT-PICK-PROBE lines; runs once here, not in the stress rounds.
-    await scenarioAlertTypePickProbe(page);
-    await scenarioFigureEditor(page, evidence);
-    await scenarioPreviewKeepsMarkdown(page, evidence);
-    await scenarioCaretAtClick(page, evidence);
-    await scenarioEditAffordances(page, evidence);
-    await scenarioEditModeNoReflow(page, evidence);
-    await scenarioTableTab(page, evidence);
-    await scenarioTableToolbar(page, evidence);
-    // QA replay c5-1: Tab through a table wider than the preview keeps the cell editor in view.
-    await scenarioWideTableTab(page, evidence);
-    // QA replay 271-c2-1: Escape cancels only the open cell; the cells left keep their text.
-    await scenarioTableEscapeKeepsCellsLeft(page);
-    // QA replay 271-c1-1: the rename field of a table label opens above the icon, clear of the cells.
-    await scenarioLabelRenameAboveTable(page);
-    // QA replay 271-c3-1: a table with a two-dash delimiter row opens the cell editor.
-    await scenarioTableShortDelimiter(page);
-    // QA replay 271-c5-2: a spreadsheet paste into a cell fills the cells from it.
-    await scenarioTableGridPaste(page);
-    // CR-512: the same from a header cell, with the rows the table does not have yet.
-    await scenarioTableGridPasteFromHeader(page);
-    // CR-480: a Select all and a copy put the Markdown on the clipboard.
-    await scenarioRawCopy(page);
-    // QA replay 271-c3-3: a table inside a quote, an alert or an admonition opens the cell editor.
-    await scenarioTableInContainer(page);
-    // QA replays 271-c1b-1 and 271-c1b-2: block ids and tokens at the end of a table row.
-    await scenarioColumnMoveKeepsBlockIdAtRowEnd(page);
-    await scenarioTailedTableMovesAndOpensCellEditor(page);
-    // QA replays 271-c3-2 and 271-c6-1: the preview table shows the buffer after an undo or a revert.
-    await scenarioUndoUnderCellEditorRendersTable(page);
-    await scenarioRevertAfterExternalWriteRendersCell(page);
-    // QA replay 271-c1b-3: an undone row delete brings the comment mark back.
-    await scenarioUndoRestoresCommentMark(page);
-    await scenarioTableStructure(page);
-    await scenarioTableMoves(page);
-    await scenarioListItemMoves(page);
-    // CR 436: an editor left without a change never stays on "Saving Markdown…", CR LF or LF file.
-    await scenarioLineEndingLeave(page);
-    await scenarioBooleanOneClick(page, evidence);
-    await scenarioListEditorClickAndKeys(page, evidence);
-    await scenarioListLinkCompletion(page, evidence);
-    await scenarioFrontmatterActionsLayout(page, evidence);
-    await scenarioRequiredAndPositionedAdd(page, evidence);
-    await scenarioCustomKeyAndOpenNewField(page, evidence);
-    await scenarioAddFieldPositionAndEscape(page, evidence);
-    await scenarioReadableLinkDiagnostics(page, evidence);
-    await scenarioRefusedValueKeepsEditorUsable(page);
-    // QA 210 replays (CR 228): one fixture each, real mouse and keys.
-    for (const replay of QA210_REPLAYS) await replay(page);
-    await scenarioInsertBlocksFromPreview(page, evidence);
-    await scenarioInsertAfterFinalFigure(page, evidence);
-    await scenarioBlockMoveKeys(page, evidence);
-    await scenarioBlockSelection(page, evidence);
-    await scenarioBlockMoveSelection(page, evidence);
-    await scenarioImageEditing(page, evidence);
-    await scenarioFocusChangeKeepsPreviewStill(page, evidence);
-    await scenarioHiddenPreviewCatchesUp(page, evidence);
-    await scenarioFlushBeforeLink(page, evidence);
-    await scenarioLinkClickEditsInEditMode(page, evidence);
-    await scenarioFlushBeforeBack(page, evidence);
-    await scenarioFlushBeforeTabSwitch(page, evidence);
-    await scenarioFlushCellAndFrontmatter(page, evidence);
-    await scenarioFlushFrontmatterKeptAsTyped(page, evidence);
-    await scenarioFindRightAfterClick(page);
-    await scenarioFindWideTable(page);
-    // CR-503: a Vega-Lite chart is a live SVG, its hover detail shows, and the real CSP records no violation.
-    await scenarioLiveChart(page, evidence);
-    await scenarioSaveKeepsBlockInPlace(page, evidence);
-    await scenarioStatusPageTwoLines(page, evidence);
-    await scenarioTitleBarButton(page, evidence);
-    await scenarioToolbarState(page, evidence);
-    await scenarioPreviewGroupLock(page, evidence);
-    // RI-T43 describes the document-assignment path, which the setting keeps available.
-    await withIncrementalUpdates(false, () => scenarioPendingOverlayWithoutReload(page, evidence));
-    await scenarioPropertiesTableWithoutReload(page, evidence);
-    await scenarioContentPatchedInPlace(page, evidence);
-    await scenarioLargeDocumentPatched(page, evidence);
-    // CR 043 (P9 T2): real-window gap fill, also in the stress plan.
-    await scenarioIncomingChanges(page, evidence);
-    await scenarioReviewThreads(page, evidence);
-    for (const gap of [scenarioImagePaste, scenarioFigureInsert]) await gap(page, evidence);
+    // Every scenario of the default run goes through `loggedScenario`: one `passed:` or `failed:` line each.
+    const steps: ReadonlyArray<Step> = [
+      ["paragraph-blur-commit", () => scenarioParagraphBlurCommit(page, evidence)],
+      ["comment-block-edit", () => scenarioCommentBlockEdit(page, evidence)],
+      ["ctrl-enter-commit", () => scenarioCtrlEnterCommit(page, evidence)],
+      ["review-comments", () => scenarioReviewComments(page, evidence)],
+      ["hidden-review-marks", () => scenarioHiddenReviewMarks(page)],
+      ["todo-toggle", () => scenarioTodoToggle(page)],
+      ["arrow-navigation", () => scenarioArrowNavigation(page, evidence)],
+      ["table-cell-enter", () => scenarioTableCellEnter(page, evidence)],
+      ["table-cell-bold", () => scenarioTableCellBold(page, evidence)],
+      ["table-insert-slash", () => scenarioTableInsertFromSlash(page)],
+      ["table-minimal-diff", () => scenarioTableMinimalDiff(page, evidence)],
+      ["open-with-editor", () => scenarioOpenWithEditor(page, evidence)],
+      ["frontmatter-value-minimal-patch", () => scenarioFrontmatterValueMinimalPatch(page, evidence)],
+      ["frontmatter-rename", () => scenarioFrontmatterStructuralMinimalPatch(page, evidence)],
+      ["frontmatter-title", () => scenarioEnterCommitsTextField(page, evidence)],
+      ["escape-cancels", () => scenarioEscapeCancels(page, evidence)],
+      ["typing-undo-grouping", () => scenarioTypingUndoGrouping(page, evidence)],
+      ["undo-stays-in-editor-side", () => scenarioUndoStaysInEditor(page, evidence, "side")],
+      ["undo-stays-in-editor-open-with", () => scenarioUndoStaysInEditor(page, evidence, "open-with")],
+      ["enter-continues-list", () => scenarioEnterContinuesList(page, evidence)],
+      ["tab-indents", () => scenarioTabIndents(page, evidence)],
+      ["shortcuts", () => scenarioShortcuts(page, evidence)],
+      ["palette", () => scenarioPalette(page, evidence)],
+      ["slash-menu", () => scenarioSlashMenu(page, evidence)],
+      ["link-panel", () => scenarioLinkPanel(page, evidence)],
+      ["link-prefill", () => scenarioLinkPanelPrefill(page, evidence)],
+      ["alert-dropdown", () => scenarioAlertDropdown(page, evidence)],
+      // Does a user's alert type pick (keyboard, real mouse press) reach the file? Logs
+      // ALERT-PICK-PROBE lines; runs once here, not in the stress rounds.
+      ["alert-type-pick-probe", () => scenarioAlertTypePickProbe(page)],
+      ["figure-editor", () => scenarioFigureEditor(page, evidence)],
+      ["preview-keeps-markdown", () => scenarioPreviewKeepsMarkdown(page, evidence)],
+      ["caret-at-click", () => scenarioCaretAtClick(page, evidence)],
+      ["edit-affordances", () => scenarioEditAffordances(page, evidence)],
+      ["edit-mode-no-reflow", () => scenarioEditModeNoReflow(page, evidence)],
+      ["table-tab", () => scenarioTableTab(page, evidence)],
+      ["table-toolbar", () => scenarioTableToolbar(page, evidence)],
+      // QA replay c5-1: Tab through a table wider than the preview keeps the cell editor in view.
+      ["wide-table-tab", () => scenarioWideTableTab(page, evidence)],
+      // QA replay 271-c2-1: Escape cancels only the open cell; the cells left keep their text.
+      ["table-escape", () => scenarioTableEscapeKeepsCellsLeft(page)],
+      // QA replay 271-c1-1: the rename field of a table label opens above the icon, clear of the cells.
+      ["label-rename-above-table", () => scenarioLabelRenameAboveTable(page)],
+      // QA replay 271-c3-1: a table with a two-dash delimiter row opens the cell editor.
+      ["table-short-delimiter", () => scenarioTableShortDelimiter(page)],
+      // QA replay 271-c5-2: a spreadsheet paste into a cell fills the cells from it.
+      ["table-grid-paste", () => scenarioTableGridPaste(page)],
+      // CR-512: the same from a header cell, with the rows the table does not have yet.
+      ["table-grid-paste-header", () => scenarioTableGridPasteFromHeader(page)],
+      // CR-480: a Select all and a copy put the Markdown on the clipboard.
+      ["raw-copy", () => scenarioRawCopy(page)],
+      // QA replay 271-c3-3: a table inside a quote, an alert or an admonition opens the cell editor.
+      ["table-in-container", () => scenarioTableInContainer(page)],
+      // QA replays 271-c1b-1 and 271-c1b-2: block ids and tokens at the end of a table row.
+      ["table-row-tokens", () => scenarioColumnMoveKeepsBlockIdAtRowEnd(page)],
+      ["table-row-tokens-tailed", () => scenarioTailedTableMovesAndOpensCellEditor(page)],
+      // QA replays 271-c3-2 and 271-c6-1: the preview table shows the buffer after an undo or a revert.
+      ["table-stale-render", () => scenarioUndoUnderCellEditorRendersTable(page)],
+      ["table-stale-render-revert", () => scenarioRevertAfterExternalWriteRendersCell(page)],
+      // QA replay 271-c1b-3: an undone row delete brings the comment mark back.
+      ["table-comment-undo", () => scenarioUndoRestoresCommentMark(page)],
+      ["table-structure", () => scenarioTableStructure(page)],
+      ["table-moves", () => scenarioTableMoves(page)],
+      ["list-item-moves", () => scenarioListItemMoves(page)],
+      // CR 436: an editor left without a change never stays on "Saving Markdown…", CR LF or LF file.
+      ["line-ending-leave", () => scenarioLineEndingLeave(page)],
+      ["boolean-one-click", () => scenarioBooleanOneClick(page, evidence)],
+      ["list-editor", () => scenarioListEditorClickAndKeys(page, evidence)],
+      ["list-link-completion", () => scenarioListLinkCompletion(page, evidence)],
+      ["frontmatter-actions-layout", () => scenarioFrontmatterActionsLayout(page, evidence)],
+      ["required-and-positioned-add", () => scenarioRequiredAndPositionedAdd(page, evidence)],
+      ["custom-key-and-open-new-field", () => scenarioCustomKeyAndOpenNewField(page, evidence)],
+      ["add-field-position-and-escape", () => scenarioAddFieldPositionAndEscape(page, evidence)],
+      ["readable-link-diagnostics", () => scenarioReadableLinkDiagnostics(page, evidence)],
+      ["refused-value-keeps-editor-usable", () => scenarioRefusedValueKeepsEditorUsable(page)],
+      // QA 210 replays (CR 228): one fixture each, real mouse and keys.
+      ...QA210_REPLAYS.map((replay, index): Step => [QA210_REPLAY_NAMES[index], () => replay(page)]),
+      ["insert-blocks-from-preview", () => scenarioInsertBlocksFromPreview(page, evidence)],
+      ["insert-after-final-figure", () => scenarioInsertAfterFinalFigure(page, evidence)],
+      ["block-move-keys", () => scenarioBlockMoveKeys(page, evidence)],
+      ["block-selection", () => scenarioBlockSelection(page, evidence)],
+      ["block-move-selection", () => scenarioBlockMoveSelection(page, evidence)],
+      ["image-editing", () => scenarioImageEditing(page, evidence)],
+      ["focus-change-keeps-preview-still", () => scenarioFocusChangeKeepsPreviewStill(page, evidence)],
+      ["hidden-preview-catches-up", () => scenarioHiddenPreviewCatchesUp(page, evidence)],
+      ["flush-before-link", () => scenarioFlushBeforeLink(page, evidence)],
+      ["link-edit-mode", () => scenarioLinkClickEditsInEditMode(page, evidence)],
+      ["flush-before-back", () => scenarioFlushBeforeBack(page, evidence)],
+      ["flush-before-tab-switch", () => scenarioFlushBeforeTabSwitch(page, evidence)],
+      ["flush-cell-frontmatter", () => scenarioFlushCellAndFrontmatter(page, evidence)],
+      ["flush-frontmatter-typed", () => scenarioFlushFrontmatterKeptAsTyped(page, evidence)],
+      ["find-after-click", () => scenarioFindRightAfterClick(page)],
+      ["find-wide-table", () => scenarioFindWideTable(page)],
+      // CR-503: a Vega-Lite chart is a live SVG, its hover detail shows, and the real CSP records no violation.
+      ["live-chart", () => scenarioLiveChart(page, evidence)],
+      ["save-position", () => scenarioSaveKeepsBlockInPlace(page, evidence)],
+      ["status-page-two-lines", () => scenarioStatusPageTwoLines(page, evidence)],
+      ["title-bar-button", () => scenarioTitleBarButton(page, evidence)],
+      ["toolbar", () => scenarioToolbarState(page, evidence)],
+      ["preview-group-lock", () => scenarioPreviewGroupLock(page, evidence)],
+      // RI-T43 describes the document-assignment path, which the setting keeps available.
+      ["pending-overlay-without-reload", () => withIncrementalUpdates(false, () => scenarioPendingOverlayWithoutReload(page, evidence))],
+      ["properties-table-without-reload", () => scenarioPropertiesTableWithoutReload(page, evidence)],
+      ["content-patched-in-place", () => scenarioContentPatchedInPlace(page, evidence)],
+      ["large-document-patched", () => scenarioLargeDocumentPatched(page, evidence)],
+      // CR 043 (P9 T2): real-window gap fill, also in the stress plan.
+      ["incoming-changes", () => scenarioIncomingChanges(page, evidence)],
+      ["review-threads", () => scenarioReviewThreads(page, evidence)],
+      ["image-paste", () => scenarioImagePaste(page, evidence)],
+      ["figure-insert", () => scenarioFigureInsert(page, evidence)],
+    ];
+    assert.deepEqual(steps.map(([name]) => name), DEFAULT_RUN_NAMES,
+      "the default run is the list of names in test/shared/realInputNames.ts");
+    assert.equal(QA210_REPLAYS.length, QA210_REPLAY_NAMES.length, "every QA 210 replay has a name in realInputNames.ts");
+    for (const [name, scenario] of steps) await loggedScenario("real-input", name, scenario);
     passed = true;
     complete = true;
   } catch (error) {

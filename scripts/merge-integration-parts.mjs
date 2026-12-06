@@ -1,11 +1,11 @@
-// Merges the two parts of the integration stage into the tree and the manifest a full run writes.
+// Merges the three parts of the integration stage into the tree and the manifest a full run writes.
 // `just ci-report` calls it before `review:finish` and `e2e-campaign.mjs report`, which read
 // out/reports/e2e/integration-manifest.json.
 //
 //   node scripts/merge-integration-parts.mjs
 //
-// CI runs `just ci-integration 1` and `just ci-integration 2` in the jobs `integration (1)` and
-// `integration (2)`. The report job downloads every `e2e-integration-<part>-attempt-<n>` artifact
+// CI runs `just ci-integration 1`, `2` and `3` in the jobs `integration (1)`, `integration (2)` and
+// `integration (3)` (the first trusted launch, the second one, and every other launch). The report job downloads every `e2e-integration-<part>-attempt-<n>` artifact
 // into its own folder of out/ci-artifacts/integration/ (never merged: "Re-run failed jobs" leaves
 // several attempts of a part). download-artifact extracts a single matching artifact straight into
 // that folder instead: its part then comes from the `part` field of its integration manifest. Both
@@ -14,21 +14,21 @@
 //
 // The tree of each kept part is copied into out/reports/, except its integration manifest and its
 // campaign file, which are written once for the whole run: the manifest as a full run writes it (scope
-// `all`, no part; `passed` only when both parts are present and passed; the earliest start and the
+// `all`, no part; `passed` only when the three parts are present and passed; the earliest start and the
 // latest end), the campaign file and the campaign fields of the manifest aligned on the earliest part
 // (as test/visual/merge_parts.py does for the visual parts) when the run id is pinned by
-// STUDIO_E2E_RUN_ID. Only the process list of `just ci-hang-dump` is written by both parts: the merged
+// STUDIO_E2E_RUN_ID. Only the process list of `just ci-hang-dump` is written by every part: the merged
 // tree keeps the first part's copy. Without any download (a local ci-report) nothing changes.
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 const downloads = path.join(process.cwd(), "out", "ci-artifacts", "integration");
 const reports = path.join(process.cwd(), "out", "reports");
-const ARTIFACT = /^e2e-integration-(?<part>[12])-attempt-(?<attempt>\d+)$/u;
-const PARTS = ["1", "2"];
+const ARTIFACT = /^e2e-integration-(?<part>[123])-attempt-(?<attempt>\d+)$/u;
+const PARTS = ["1", "2", "3"];
 const MANIFEST = "e2e/integration-manifest.json";
 const CAMPAIGN = "e2e/campaign-integration.json";
-/** Written by both parts (`just ci-hang-dump` appends to it): diagnostics only, one copy is kept. */
+/** Written by every part (`just ci-hang-dump` appends to it): diagnostics only, one copy is kept. */
 const SHARED = new Set(["e2e/hang-dumps/post-step/ps.txt"]);
 
 function folders(directory) {

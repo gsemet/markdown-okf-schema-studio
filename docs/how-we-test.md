@@ -54,7 +54,7 @@ One example, from the `trust-security` area:
 | Security | `just security`, `just audit`, `just ci-security` | `static`, `static-windows`, `security`; every pull request | SwRS scenario; may accept a TRUST-014 path | `@tests_req <SwRS-ID>#S<n>`; `@accepts_req <StRS-ID>#S<n>` allowed for TRUST-014 |
 | Release and tooling | `just release-tests` | `static`, `static-windows`; every pull request | SwRS scenario; may accept a CORE-007 path | `@tests_req <SwRS-ID>#S<n>`; `@accepts_req <StRS-ID>#S<n>` allowed for CORE-007 |
 | Simulated VS Code host | `just ci-visual`, `just ci-viewer-graph` | `visual-scope`, `visual`, `visual-2`, `visual-3`, `visual-4`, `viewer-graph`; pull request in the visual scope (`viewer-graph`: every pull request), push to `main`, dispatch | SwRS scenario; StRS path **tested** | `@tests_req <SwRS-ID>#S<n>`, `@tests_req <StRS-ID>#S<n>` |
-| Real VS Code integration | `just ci-integration [PART]` | `integration` (two parts, `integration (1)` and `integration (2)`); push to `main`, heavy dispatch | SwRS scenario; StRS path **accepted** (suites that walk one) | `@tests_req <SwRS-ID>#S<n>`, `@accepts_req <StRS-ID>#S<n>` |
+| Real VS Code integration | `just ci-integration [PART]` | `integration` (three parts, `integration (1)`, `integration (2)` and `integration (3)`); push to `main`, heavy dispatch | SwRS scenario; StRS path **accepted** (suites that walk one) | `@tests_req <SwRS-ID>#S<n>`, `@accepts_req <StRS-ID>#S<n>` |
 | Acceptance | `just ci-acceptance [GROUP]` | `acceptance` (one shard per group with a file); push to `main`, heavy dispatch | StRS path **accepted** | `@accepts_req <StRS-ID>#S<n>` |
 | Stress | `just ci-stress [REPEAT] [SHARD]` | `stress` (two shards, `stress (1)` and `stress (2)`); push to `main`, heavy dispatch | that a passing test passes every time | none |
 | Performance KPIs | `just ci-perf [MODE]` | `perf` (one job, three window launches); push to `main`, heavy dispatch | SwRS scenario (a maximum median time on the CI runner) | `@tests_req <SwRS-ID>#S<n>` |
@@ -163,11 +163,11 @@ file and others), with real keys and pointer input through `test/integration/rea
 
 - Command: `just ci-integration [PART]`; with no part, it runs every launch on one machine.
 - CI job: `integration`, on every push to `main` and every heavy dispatch
-  (`gh workflow run ci.yml --ref <branch> -f heavy=true`), never on a pull request. It runs in two
-  parts side by side, `integration (1)` and `integration (2)` (`just ci-integration 1` and
-  `just ci-integration 2`): part 1 runs the scroll-sync, Restricted Mode, first trusted, standalone
-  file, reverse-migration and reload suites, and part 2 the second trusted launch. A red part fails
-  the job, and `report` merges the two parts into one run.
+  (`gh workflow run ci.yml --ref <branch> -f heavy=true`), never on a pull request. It runs in three
+  parts side by side, `integration (1)`, `integration (2)` and `integration (3)` (`just ci-integration 1`,
+  `2` and `3`): part 1 runs the first trusted launch, part 2 the second trusted launch, and part 3
+  the scroll-sync, Restricted Mode, standalone file, reverse-migration and reload suites. A red part
+  fails the job, and `report` merges the three parts into one run.
 - Marker: `@tests_req <SwRS-ID>#S<n>`; a suite that walks a StRS path from end to end carries
   `@accepts_req <StRS-ID>#S<n>`.
 

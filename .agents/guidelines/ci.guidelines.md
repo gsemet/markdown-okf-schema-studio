@@ -48,10 +48,10 @@ The CI only runs what a developer can run locally. All logic lives in the task r
     where it stopped, never run to the platform default of six hours. Never raise a timeout to
     make a slow or flaky run pass: find what waits.
     - **A hang names its step and leaves a dump.** The step that runs the tests has its own
-      `timeout-minutes` below the job's (20 for each `integration` part, 3 for each `acceptance` shard), so a
-      hang cancels that step and the `if: always()` steps still collect diagnostics
-      (`just ci-hang-dump`) and upload the reports. These two jobs are the ones with a third target,
-      and it only collects files.
+      `timeout-minutes` below the job's (20 for each `integration` part, 3 for each `acceptance` shard, 25 for each `stress` shard, under
+      the job's 30), so a hang cancels that step and the `if: always()` steps still collect diagnostics
+      (`just ci-hang-dump`) and upload the reports. These three jobs, `integration`, `acceptance` and
+      `stress`, are the ones with a third target, and it only collects files.
     - **Real-window tests run under the hang watchdog** (`test/shared/hangWatchdog.ts`, one module
       for every threshold): each trusted-window step has a budget and logs `STEP start` / `STEP
       done`; a single VS Code call that must return is wrapped in `bounded()` so a timeout names the
@@ -99,8 +99,8 @@ The CI only runs what a developer can run locally. All logic lives in the task r
     block, keyed by the pull request number); a push to `main` and a dispatch each run in a group of
     their own and always finish. Known limit: re-running the run of a superseded head cancels the
     newest head's run if it is still in progress; re-run the newest head instead.
-    `integration` and `stress` are each two legs that run side by side: `integration (1)` and
-    `integration (2)` (`just ci-integration [PART]`), `stress (1)` and `stress (2)`
+    `integration` is three legs and `stress` two, and they run side by side: `integration (1)`,
+    `integration (2)` and `integration (3)` (`just ci-integration [PART]`), `stress (1)` and `stress (2)`
     (`just ci-stress [REPEAT] [SHARD]`), with fail-fast off, so a red leg does not cancel the other.
     A red leg makes its job `failure`, so a red integration part fails `report`, then `checks`, and
     the gates that read `needs.integration.result` or `needs.stress.result` keep their expressions.
@@ -191,12 +191,12 @@ the failed jobs of the same run; no new commit and no manual tag are needed.
    visual stage with the re-run integration stage, and Pages (`reports_artifact`, or
    `scripts/select_e2e_run.py`, which picks the newest attempt of `studio-reports`) uses the newest
    merged reports. The four visual parts are four jobs, each with its own output, and `ci-report`
-   merges their manifests first (`test/visual/merge_parts.py`). The two integration parts upload
+   merges their manifests first (`test/visual/merge_parts.py`). The three integration parts upload
    `e2e-integration-<part>-attempt-<n>` and the job outputs the pattern `e2e-integration-*-attempt-*`:
    "Re-run failed jobs" re-runs the failed part only, `report` downloads each artifact into its own
    folder, and `scripts/merge-integration-parts.mjs` (a step of `just ci-report`, before the review
    step) keeps the newest attempt of each part, even when that attempt holds no report, and merges
-   the two manifests into one run. The `acceptance` shards upload
+   the three manifests into one run. The `acceptance` shards upload
    `e2e-acceptance-<group>-attempt-<n>` and the job outputs the pattern that covers them: `report`
    downloads each artifact into its own folder, and `scripts/select-acceptance-attempts.mjs` (a step
    of `just ci-report`) keeps the newest attempt of each group, never an older one when the newest

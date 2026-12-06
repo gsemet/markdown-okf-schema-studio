@@ -363,13 +363,13 @@ CI runs the same stages as parallel jobs, each calling one target after `just de
 `just ci-security` (the job `security`, after `just dev-ci security`: `security-scan`),
 `just ci-visual 1` to `just ci-visual 4` (the jobs `visual`, `visual-2`, `visual-3` and `visual-4`, one of the four parts of the screenshot
 campaign each, in parallel; `just ci-visual` runs the four parts one after the other, then merges them),
-`just ci-viewer-graph`, `just ci-integration 1` and `just ci-integration 2` (the legs `integration (1)`
-and `integration (2)`, one part of the real VS Code suites each, in parallel; `just ci-integration`
-runs both parts one after the other), `just ci-acceptance <group>` (the `acceptance` job,
+`just ci-viewer-graph`, `just ci-integration 1`, `2` and `3` (the legs `integration (1)`,
+`integration (2)` and `integration (3)`, one part of the real VS Code suites each, in parallel; `just ci-integration`
+runs the three parts one after the other), `just ci-acceptance <group>` (the `acceptance` job,
 one shard per e2e group that has an acceptance file), `just ci-stress [REPEAT] [SHARD]` (the legs
 `stress (1)` and `stress (2)`, which share the scenarios and never their rounds), then `just ci-report`
 (first merges the four visual parts into one run manifest, index and machine-check report, merges the
-two integration parts into one manifest (`scripts/merge-integration-parts.mjs`), then merges the visual,
+three integration parts into one manifest (`scripts/merge-integration-parts.mjs`), then merges the visual,
 integration and acceptance outputs into the review index, `out/reports/e2e/e2e-manifest.json` and
 `out/reports/acceptance/acceptance-manifest.json`; it fails when a visual part, a stage manifest, or
 the manifest of an acceptance group, is missing or failed) and `just ci-gallery` (gallery and site
@@ -406,7 +406,7 @@ skips them, for example in a stress loop), or with "Run workflow" in the Actions
 extension host, the webview or the real-window tests.
 On a push to `main` that changes the package version (a release), the `release-check` job detects
 the change, and the release is tagged only when the three heavy jobs (`integration`, every
-`acceptance` shard and `stress`, the two legs of `integration` and `stress` included) succeed (see "Releases" below).
+`acceptance` shard and `stress`, the three legs of `integration` and the two of `stress` included) succeed (see "Releases" below).
 The acceptance tests (`test/integration/acceptance/`) walk main paths of the use cases in real
 VS Code, one window per file: trusted, Restricted Mode, or one whose extension under test is the
 built VSIX. `npm run test:acceptance` runs them all (`-- --group <id>` for one e2e group of
@@ -858,7 +858,7 @@ release guideline).
 
 	If `just preflight` stops at `ci-integration` because the screen is locked, do not wait:
 	dispatch `gh workflow run ci.yml --ref <branch> -f heavy=true` at once on the release branch
-	and go on; its `integration (1)` and `integration (2)` legs and `acceptance` shards are the real-window proof.
+	and go on; its `integration (1)`, `integration (2)` and `integration (3)` legs and `acceptance` shards are the real-window proof.
 
 	Keep release images and their Git LFS
 	objects committed and pushed, since Marketplace image URLs use the release tag.
@@ -919,9 +919,9 @@ is recovered in the same CI run, with no new commit and no manual tag:
 	re-run integration stage, and Pages uses the merged reports of the newest attempt that ran
 	`report`. A download by a fixed name would return the attempt-1 artifact. The visual stage comes
 	from four artifacts, `e2e-visual-attempt-<n>`, `e2e-visual-2-attempt-<n>`, `e2e-visual-3-attempt-<n>` and `e2e-visual-4-attempt-<n>`, one per part, and
-	`report` merges their manifests first. The integration stage comes from two artifacts too,
+	`report` merges their manifests first. The integration stage comes from three artifacts,
 	`e2e-integration-<part>-attempt-<n>`, and a re-run re-runs the failed part only: `report` keeps the
-	newest attempt of each part (`scripts/merge-integration-parts.mjs`) and merges the two manifests
+	newest attempt of each part (`scripts/merge-integration-parts.mjs`) and merges the three manifests
 	into one run. Each acceptance shard uploads
 	`e2e-acceptance-<group>-attempt-<n>`, and `report` keeps the newest attempt of each group
 	(`scripts/select-acceptance-attempts.mjs`). The visual, integration and acceptance stages of one
