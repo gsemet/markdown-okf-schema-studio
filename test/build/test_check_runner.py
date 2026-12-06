@@ -369,6 +369,7 @@ def _scratch_project(folder: Path) -> None:
     text = (
         "[private]\n_merge-check-base:\n    @echo origin/main\n\n"
         'check-no-merge-commits BASE="origin/main":\n    @echo check-no-merge-commits >> calls.txt\n\n'
+        'requirements-ids-check BASE="origin/main":\n    @echo requirements-ids-check >> calls.txt\n\n'
         + stubs
         + _recipe("ci-static")
         + "\n"
@@ -402,11 +403,12 @@ def _ci_static(folder: Path, *arguments: str, fail: str = "") -> "tuple[subproce
 
 
 def _assert_sequence(calls: list[str], check_steps: set[str], after: list[str]) -> None:
-    """The merge check first, the steps of `check` in any order, then the later steps in order."""
-    assert calls[0] == "check-no-merge-commits", calls
-    assert len(calls) == 1 + len(check_steps) + len(after), calls
-    assert set(calls[1 : 1 + len(check_steps)]) == check_steps, calls
-    assert calls[1 + len(check_steps) :] == after, calls
+    """The merge check and the requirement id check first, the steps of `check` in any order, then the
+    later steps in order."""
+    assert calls[:2] == ["check-no-merge-commits", "requirements-ids-check"], calls
+    assert len(calls) == 2 + len(check_steps) + len(after), calls
+    assert set(calls[2 : 2 + len(check_steps)]) == check_steps, calls
+    assert calls[2 + len(check_steps) :] == after, calls
 
 
 def test_ci_static_scopes_run_the_steps_of_check_and_leave_the_os_independent_ones_to_linux(tmp_path: Path) -> None:
