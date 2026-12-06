@@ -1,0 +1,317 @@
+import { DEFAULT_PREVIEW_CONTENT_WIDTH } from "../../configuration/previewConfiguration";
+
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-002
+/** Review comment highlights, badges, popover, comment box and reply box; their text colors keep the 4.5:1 contrast on every theme. */
+export const COMMENT_REVIEW_POPOVER_CSS = `/* Review comments: a highlighted quote (or a badge on its block) opens a popover with the thread.
+   The popover is out of the flow. A highlight or a badge can move blocks: a highlight can wrap its
+   line anew, a badge below a block is in the flow, and either counts for :last-child rules, as a
+   badge inside a block does. */
+#sphinx-myst-preview-content mark[data-okf-comment-thread] {
+  background: var(--studio-editor-findMatchHighlightBackground, rgba(234, 92, 0, 0.33));
+  color: inherit;
+  border-radius: 2px;
+  cursor: pointer;
+}
+
+#sphinx-myst-preview-content mark[data-okf-comment-thread][data-okf-comment-resolved="true"] {
+  background: transparent;
+  text-decoration: underline dotted;
+  text-decoration-color: var(--studio-descriptionForeground, currentColor);
+}
+
+/* An image of the quoted passage has no text to color: an outline, which moves nothing, frames it. */
+#sphinx-myst-preview-content img[data-okf-comment-thread] {
+  outline: 4px solid var(--studio-editor-findMatchHighlightBackground, rgba(234, 92, 0, 0.33));
+  outline-offset: 1px;
+  cursor: pointer;
+}
+
+#sphinx-myst-preview-content img[data-okf-comment-thread][data-okf-comment-resolved="true"] {
+  outline: 2px dotted var(--studio-descriptionForeground, currentColor);
+}
+
+#sphinx-myst-preview-content img[data-okf-comment-thread]:focus-visible {
+  outline: 2px solid var(--studio-focusBorder, Highlight);
+}
+
+#sphinx-myst-preview-content [data-okf-comment-badged] {
+  position: relative;
+}
+
+#sphinx-myst-preview-content button[data-okf-comment-badge] {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 14px;
+  height: 14px;
+  padding: 0;
+  margin: 0;
+  border: 1px solid var(--studio-focusBorder, #007fd4);
+  border-radius: 7px 7px 7px 0;
+  background: var(--studio-editor-findMatchHighlightBackground, rgba(234, 92, 0, 0.33));
+  cursor: pointer;
+}
+
+#sphinx-myst-preview-content button[data-okf-comment-badge][data-okf-comment-badge-after] {
+  position: static;
+  display: block;
+  margin-left: auto;
+}
+
+#sphinx-myst-preview-content button[data-okf-comment-badge][data-okf-comment-resolved="true"] {
+  opacity: 0.4;
+}
+
+[data-okf-comment-popover] {
+  position: fixed;
+  z-index: 50;
+  box-sizing: border-box;
+  max-height: 50vh;
+  overflow-y: auto;
+  padding: 8px 10px;
+  border: 1px solid var(--studio-editorWidget-border, var(--studio-focusBorder, #454545));
+  border-radius: 0;
+  background: var(--studio-editorWidget-background, var(--studio-editor-background));
+  color: var(--studio-editorWidget-foreground, var(--studio-editor-foreground));
+  box-shadow: 0 2px 8px var(--studio-widget-shadow, rgba(0, 0, 0, 0.36));
+  font-size: 0.9em;
+}
+
+[data-okf-comment-popover] [data-okf-comment-state] {
+  margin-bottom: 6px;
+  font-style: italic;
+}
+
+[data-okf-comment-popover] [data-okf-comment-entry] + [data-okf-comment-entry] {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--studio-editorWidget-border, rgba(128, 128, 128, 0.4));
+}
+
+[data-okf-comment-popover] [data-okf-comment-head] {
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+}
+
+/* The date is smaller, not faded: fading takes the text under the 4.5:1 contrast. */
+[data-okf-comment-popover] [data-okf-comment-head] span {
+  color: var(--studio-descriptionForeground, inherit);
+  font-size: 0.9em;
+}
+
+[data-okf-comment-popover] [data-okf-comment-body] {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Comment button of a text selection, the box that writes a comment, and the reply box (T43). */
+button[data-okf-comment-create] {
+  position: fixed;
+  z-index: 50;
+  padding: 2px 10px;
+  border: 1px solid var(--studio-button-border, transparent);
+  border-radius: 3px;
+  background: var(--studio-button-background);
+  color: var(--studio-button-foreground);
+  box-shadow: 0 2px 6px var(--studio-widget-shadow, rgba(0, 0, 0, 0.36));
+  font: inherit;
+  font-size: 0.85em;
+  cursor: pointer;
+}
+
+button[data-okf-comment-create]:hover {
+  background: var(--studio-button-hoverBackground, var(--studio-button-background));
+}
+
+[data-okf-comment-compose] {
+  position: fixed;
+  z-index: 51;
+  box-sizing: border-box;
+  width: min(320px, calc(100vw - 16px));
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
+  padding: 8px 10px;
+  border: 1px solid var(--studio-editorWidget-border, var(--studio-focusBorder, #454545));
+  border-radius: 0;
+  background: var(--studio-editorWidget-background, var(--studio-editor-background));
+  color: var(--studio-editorWidget-foreground, var(--studio-editor-foreground));
+  box-shadow: 0 2px 8px var(--studio-widget-shadow, rgba(0, 0, 0, 0.36));
+  font-size: 0.9em;
+}
+
+[data-okf-comment-compose] [data-okf-comment-quote] {
+  max-height: 4.5em;
+  margin-bottom: 6px;
+  overflow: hidden;
+  color: var(--studio-descriptionForeground, inherit);
+  font-style: italic;
+  overflow-wrap: anywhere;
+}
+
+[data-okf-comment-compose] textarea,
+[data-okf-comment-popover] textarea {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 3.2em;
+  resize: vertical;
+  padding: 4px 6px;
+  border: 1px solid var(--studio-input-border, rgba(128, 128, 128, 0.5));
+  background: var(--studio-input-background);
+  color: var(--studio-input-foreground);
+  font: inherit;
+}
+
+[data-okf-comment-compose] textarea::placeholder,
+[data-okf-comment-popover] textarea::placeholder,
+#sphinx-myst-preview-content .okf-thread-actions textarea::placeholder {
+  color: var(--studio-descriptionForeground, inherit);
+  opacity: 1;
+}
+
+[data-okf-comment-compose] textarea:focus,
+[data-okf-comment-popover] textarea:focus {
+  outline: 1px solid var(--studio-focusBorder);
+  outline-offset: -1px;
+}
+
+[data-okf-comment-compose] [data-okf-comment-actions],
+[data-okf-comment-popover] [data-okf-comment-reply] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+[data-okf-comment-popover] [data-okf-comment-reply] {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--studio-editorWidget-border, rgba(128, 128, 128, 0.4));
+}
+
+[data-okf-comment-popover] [data-okf-comment-reply] textarea {
+  flex: 1 1 100%;
+}
+
+/* "Discard / Keep editing" under a changed draft: it replaces window.confirm, which a webview lacks. */
+[data-okf-comment-compose] [data-okf-comment-discard],
+[data-okf-comment-popover] [data-okf-comment-discard] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+[data-okf-comment-compose] button,
+[data-okf-comment-popover] [data-okf-comment-reply] button,
+[data-okf-comment-popover] [data-okf-comment-discard] button {
+  padding: 2px 10px;
+  border: 1px solid var(--studio-button-border, transparent);
+  border-radius: 3px;
+  background: var(--studio-button-secondaryBackground, rgba(128, 128, 128, 0.25));
+  color: var(--studio-button-secondaryForeground, inherit);
+  font: inherit;
+  cursor: pointer;
+}
+
+[data-okf-comment-compose] button[data-okf-comment-compose-save],
+[data-okf-comment-popover] button[data-okf-comment-reply-send] {
+  background: var(--studio-button-background);
+  color: var(--studio-button-foreground);
+}
+
+/* Resolve / Reopen, Delete and its question in the thread popover (T44). */
+[data-okf-comment-popover] [data-okf-comment-thread-actions] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--studio-editorWidget-border, rgba(128, 128, 128, 0.4));
+}
+
+[data-okf-comment-popover] [data-okf-comment-thread-actions] button {
+  padding: 2px 10px;
+  border: 1px solid var(--studio-button-border, transparent);
+  border-radius: 3px;
+  background: var(--studio-button-secondaryBackground, rgba(128, 128, 128, 0.25));
+  color: var(--studio-button-secondaryForeground, inherit);
+  font: inherit;
+  cursor: pointer;
+}
+
+[data-okf-comment-popover] [data-okf-comment-thread-actions] button[disabled] {
+  opacity: 0.5;
+  cursor: default;
+}
+
+[data-okf-comment-popover] [data-okf-comment-thread-actions] button[data-okf-comment-delete-yes] {
+  background: var(--studio-button-background);
+  color: var(--studio-button-foreground);
+}
+
+[data-okf-comment-popover] [data-okf-comment-action-error],
+[data-okf-comment-popover] [data-okf-comment-error] {
+  flex: 1 1 100%;
+  color: var(--studio-errorForeground, #f48771);
+  overflow-wrap: anywhere;
+}
+
+`;
+
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-028
+/** The Orphaned comments box. */
+export const COMMENT_ORPHAN_BOX_CSS = `/* The "Orphaned comments" box (T44) follows the content element, outside the patched HTML. Its top
+   margin cancels the content's bottom padding, so it sits in that empty space: the scrollable
+   height of the page only grows when the box is taller than the padding, and the end of the
+   document, the first-element gap and the insert points of the content are untouched. The box
+   passes pointer events through; only its entries take them. */
+[data-okf-orphans] {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: var(--sphinx-preview-column-width, ${DEFAULT_PREVIEW_CONTENT_WIDTH}px);
+  margin: calc(-1 * min(80vh, max(24px, calc(100vh - var(--sphinx-preview-reading-offset, 0px) - 40px)))) auto 0;
+  padding: 0 var(--sphinx-preview-content-gutter) 16px;
+  pointer-events: none;
+}
+
+[data-okf-orphans] [data-okf-orphans-title] {
+  margin-bottom: 4px;
+  padding-top: 8px;
+  border-top: 1px solid var(--studio-editorWidget-border, rgba(128, 128, 128, 0.4));
+  font-weight: 600;
+}
+
+[data-okf-orphans] button[data-okf-comment-orphan] {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 4px;
+  padding: 4px 8px;
+  border: 1px solid var(--studio-editorWidget-border, rgba(128, 128, 128, 0.4));
+  border-radius: 3px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+[data-okf-orphans] [data-okf-orphan-quote] {
+  display: block;
+  font-style: italic;
+  overflow-wrap: anywhere;
+}
+
+[data-okf-orphans] [data-okf-orphan-meta] {
+  display: block;
+  color: var(--studio-descriptionForeground, inherit);
+  font-size: 0.9em;
+  overflow-wrap: anywhere;
+}
+
+`;

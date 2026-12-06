@@ -2,6 +2,14 @@
 
 ## 2026-12-06
 
+### The three style sheets at the 800-line ceiling split, output unchanged (CR-555)
+
+Reason: `editModeStyles.ts`, `editPaletteStyles.ts` and `commentStyles.ts` sat at or 3 lines under the 800-line limit of `src/`; each is split by responsibility into sibling modules of `src/core/preview/styles/`, and the stylesheet the webview receives is byte for byte the same (SHA-256 and length of `PREVIEW_THEME_CSS`, `EDIT_MODE_CSS`, `EDIT_PALETTE_CSS` and `COMMENT_CSS` equal before and after). No requirement changes: the markers moved with the code, no normative text, scenario or lifecycle changed, no approved requirement is touched and no StRS changes.
+
+- Moved: `tableEditStyles.ts` (SwRS-MDOKFSTUDIO-TABLE-006, TABLE-048, TABLE-064), `incomingChangeStyles.ts` (REVIEW-220, REVIEW-221, REVIEW-222) and `reviewCommentStyles.ts` (REVIEW-002, REVIEW-028) take their markers from `editModeStyles.ts` and `commentStyles.ts`; in `editPaletteStyles.ts`, PALETTE-021 moved to the pill bar part and PALETTE-252 to the `/` menu part; `palettePickerStyles.ts` and `palettePanelStyles.ts` carry no marker.
+- Prose: the Method of TABLE-006 and the Criteria of TABLE-048 name `tableEditStyles.ts` for the rules that moved.
+- Verified: `just requirements-update`, `just requirements-lint`.
+
 ### The CI visual stage in four parts (CR-549)
 
 - Changed (`proposed`): SwRS-MDOKFSTUDIO-CORE-076: the visual campaign runs in four parts, in the jobs `visual`, `visual-2`, `visual-3` and `visual-4`, each a run of consecutive e2e groups split by measured duration (run 47632307349), and `report` merges the four manifests; S2, S3, S4 and S12 name the four jobs and artifacts, the scope and `checks` rows name five jobs, and S6 requires a live artifact of every part, so a run made before this change (two visual artifacts) does not qualify and the suite runs. The normative statement is unchanged. Reason: CR-549, the two visual jobs were the critical path of every pull request in the visual scope. This extends the CR-515 entry below. No approved requirement is touched and no StRS changes.
