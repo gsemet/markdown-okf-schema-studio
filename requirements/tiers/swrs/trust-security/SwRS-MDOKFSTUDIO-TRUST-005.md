@@ -46,7 +46,7 @@ annotation_exemption: false
 exemption_reason:
 derived_by: []
 implemented_in_files:
-- src/session/features/blockEdits.ts
+- src/session/features/editWaits.ts
 - src/session/features/history.ts
 - src/session/features/hostRequests.ts
 - src/session/features/links.ts
