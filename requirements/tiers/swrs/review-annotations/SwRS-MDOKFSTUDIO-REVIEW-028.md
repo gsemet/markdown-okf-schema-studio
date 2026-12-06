@@ -34,7 +34,7 @@ annotation_exemption: false
 exemption_reason:
 derived_by: []
 implemented_in_files:
-- src/core/preview/styles/commentStyles.ts
+- src/core/preview/styles/reviewCommentStyles.ts
 - src/page/modules/commentPlacements.ts
 tested_in_files:
 - test/core/preview/commentStyles.test.ts

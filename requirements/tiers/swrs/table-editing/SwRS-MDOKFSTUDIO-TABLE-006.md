@@ -42,7 +42,7 @@ annotation_exemption: false
 exemption_reason:
 derived_by: []
 implemented_in_files:
-- src/core/preview/styles/editModeStyles.ts
+- src/core/preview/styles/tableEditStyles.ts
 - src/page/features/tableCellEditor.ts
 - src/page/modules/cellEditorRoom.ts
 tested_in_files:
@@ -115,7 +115,7 @@ When a cell editor is open, the extension SHALL style its text box with the same
 
 ### Verification notes
 - Method: visual check check_cell_editor_chrome in test/visual/capture_edit_checks.py, run on scenarios table-editing/v02 to v05 (900 and 460 px, light and dark): font equality, wrapping, column widths; scenarios table-editing/v01 (sixteen columns) and v02 to v05 (buttons).
-- Method: test/core/preview/previewStyles.test.ts (the shared textarea rule with contain: inline-size in src/core/preview/styles/editModeStyles.ts).
+- Method: test/core/preview/previewStyles.test.ts (the shared textarea rule with contain: inline-size in src/core/preview/styles/tableEditStyles.ts).
 - Method: test/page/runtimeTableCellEditor.test.ts ("the table cell field is re-fitted when the preview is resized" for the window resize; "the table cell editor has Done and Cancel but no status hint" for the buttons).
 - Method: test/core/preview/previewStyles.test.ts ("in edit mode table cells keep a minimum width and the edited cell is wider": the 8em and 300 px rules are scoped to edit mode); visual check check_cell_editor_chrome asserts the edited cell is at least min(300 px, room) wide and the other columns keep their width.
 - Method: test/page/runtimeTableCellRoom.test.ts (the room property written on the edited cell: a 200 px column, the row-handle shift, a wide column, Tab to the next cell, a window resize, Escape and Done); visual scenario table-editing/v29-cell-editor-clamped-light-280 (check_cell_clamped_to_pane in test/visual/capture_table_cell_room.py: the cell, text box and both buttons inside the table's box and the viewport, the cell at least 8em and under 300 px).

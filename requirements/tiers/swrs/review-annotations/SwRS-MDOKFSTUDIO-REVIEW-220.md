@@ -32,7 +32,7 @@ relates_to:
 - SwRS-MDOKFSTUDIO-REVIEW-214
 derived_by: []
 implemented_in_files:
-- src/core/preview/styles/commentStyles.ts
+- src/core/preview/styles/incomingChangeStyles.ts
 - src/page/modules/incomingChanges.ts
 tested_in_files:
 - test/core/preview/changeBarTooltipStyles.test.ts

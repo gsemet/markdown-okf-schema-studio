@@ -26,8 +26,8 @@ annotation_exemption: false
 exemption_reason:
 derived_by: []
 implemented_in_files:
-- src/core/preview/styles/commentStyles.ts
 - src/core/preview/styles/pageChromeStyles.ts
+- src/core/preview/styles/reviewCommentStyles.ts
 tested_in_files:
 - test/core/preview/commentContrast.test.ts
 - test/integration/commentContrastWindow.ts
