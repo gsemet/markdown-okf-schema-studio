@@ -31,7 +31,7 @@ implemented_in_files:
 - src/host-vscode/activation.ts
 - src/page/features/blockEditor.ts
 - src/page/features/hostHandlers.ts
-- src/session/features/blockEdits.ts
+- src/session/features/editWaits.ts
 - src/session/previewManager.ts
 tested_in_files:
 - test/core/protocol/hostToPage.test.ts

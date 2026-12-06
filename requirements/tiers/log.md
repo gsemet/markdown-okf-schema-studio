@@ -2,6 +2,14 @@
 
 ## 2026-12-06
 
+### The block edit controller split under the line ceiling, no behaviour change (CR-556)
+
+Reason: `src/session/features/blockEdits.ts` sat 4 lines under the 800-line limit of `src/`; it is split by responsibility (the edit state in `blockEditState.ts`, the waits around the page's editors in `editWaits.ts`), and the host runs the same code. No requirement changes: the markers moved with the code, no normative text, scenario or lifecycle changed, no approved requirement is touched and no StRS changes.
+
+- Moved: SwRS-MDOKFSTUDIO-LIFE-173 (`saveDocument`) and SwRS-MDOKFSTUDIO-TRUST-005 (`flushPageEdits`) take their markers from `blockEdits.ts` to `src/session/features/editWaits.ts`.
+- Code: src/session/features/blockEdits.ts, src/session/features/blockEditState.ts, src/session/features/editWaits.ts.
+- Verified: `just requirements-update`, `just requirements-lint`.
+
 ### The three style sheets at the 800-line ceiling split, output unchanged (CR-555)
 
 Reason: `editModeStyles.ts`, `editPaletteStyles.ts` and `commentStyles.ts` sat at or 3 lines under the 800-line limit of `src/`; each is split by responsibility into sibling modules of `src/core/preview/styles/`, and the stylesheet the webview receives is byte for byte the same (SHA-256 and length of `PREVIEW_THEME_CSS`, `EDIT_MODE_CSS`, `EDIT_PALETTE_CSS` and `COMMENT_CSS` equal before and after). No requirement changes: the markers moved with the code, no normative text, scenario or lifecycle changed, no approved requirement is touched and no StRS changes.

@@ -19,7 +19,7 @@ import type { HostToPageMessage, PostedCommentThread } from "../core/protocol/ho
 import type { RenderResult, RenderStage } from "../core/render/renderPipeline";
 import type { BoundedMap } from "../core/state/boundedState";
 import type { PreviewPanelState } from "../core/state/previewState";
-import { createEditState, type EditState } from "./features/blockEdits";
+import { createEditState, type EditState } from "./features/blockEditState";
 import { createCommentsState, type CommentsState } from "./features/comments";
 import { createFrontmatterState, type FrontmatterState } from "./features/frontmatter";
 import { createIncomingState, type IncomingState } from "./features/incomingChanges";

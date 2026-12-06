@@ -1,7 +1,8 @@
 /**
  * The block edit controller: the inline block editor of the page (open, autosave, final save,
  * cancel), the edit lock that keeps page updates from destroying an open editor (STAB-02, STAB-03,
- * STAB-06), and the flush of the page's open editors before the host switches document (CR 025).
+ * STAB-06). The edit state is in `blockEditState.ts`; the waits for the page's editors and the
+ * navigation flush (CR 025) are in `editWaits.ts`.
  */
 
 import { matchLineEndings } from "../../core/edits/lineEndings";
@@ -12,19 +13,20 @@ import type { HostDocument } from "../../host-api/documentStore";
 import { checkBlankLine, checkBlockLines, type BlockRangeRefusal } from "../../core/mapping/blockRange";
 import { sourceRangeForLines } from "../../core/mapping/sourceMapping";
 import { blankRunIndent } from "../../core/mapping/blankRunContainer";
-import { insertionText, planBlankRunInsertion, planInsertion, type InsertionPlan } from "../../core/mapping/insertion";
-import { FLUSH_WAIT_MS, flushRefusalMessage, waitForAnswer, waitForSettled } from "../../core/preview/flushWait";
+import { insertionText, planBlankRunInsertion, planInsertion } from "../../core/mapping/insertion";
+import { flushRefusalMessage } from "../../core/preview/flushWait";
 import type { BlockEditMessage, PageMessageOf } from "../../core/protocol/pageToHost";
-import type { Revision } from "../../core/protocol/revision";
 import { rebaseBlockRange, type BlockRangeChange } from "../../core/state/blockRange";
-import { EditLock, type SourceRange } from "../../core/state/editLock";
+import type { SourceRange } from "../../core/state/editLock";
 import type { PageMessageRouter } from "../pageMessages";
 import type { PreviewManager } from "../previewManager";
 import type { PreviewSession } from "../previewSession";
-import { applyWrittenEdits, currentPreviewDocument, isDocumentEligible, revisionOfStage } from "../sessionDocuments";
+import { applyWrittenEdits, currentPreviewDocument, isDocumentEligible } from "../sessionDocuments";
 import { OWN_EDIT_ECHO_MS } from "./scrollSync";
 import { fireAndForget } from "../../host-api/logger";
-import { DetachedEdits, type UnsavedText } from "./detachedEdits";
+import type { ActiveBlockEdit } from "./blockEditState";
+import { DetachedEdits } from "./detachedEdits";
+import { EditWaits } from "./editWaits";
 
 type RunFields = { line: number; endLine: number; itemLine?: number; containerLine?: number };
 
@@ -41,82 +43,6 @@ function containerLineHolds(text: string, run: RunFields): boolean {
     || blankRunIndent(text, run.line, run.itemLine, run.containerLine) !== undefined;
 }
 
-/** The block edit the host holds for the page's open inline editor. */
-export interface ActiveBlockEdit {
-  editId: string;
-  documentId: string;
-  revision: Revision;
-  requestId: number;
-  line: number;
-  endLine: number;
-  sourceStartOffset: number;
-  originalText: string;
-  lastSavedText: string;
-  pendingText?: string;
-  /** Set for block insertions: where and how the new block is written. */
-  insertion?: InsertionPlan;
-  insertAfterLine?: number;
-  /**
-   * Set for a block written in place of a blank line: the line (`endLine` is `line`) and the text it held. The page
-   * never sees it (its `originalText` stays empty). An emptied editor and a cancel put this text back, byte
-   * for byte, with any separator an autosave added.
-   */
-  blankRunRegion?: { line: number; endLine: number; itemLine?: number; containerLine?: number; text: string };
-  finalRequested: boolean;
-  /** The final save asked to delete the block when its text is only whitespace (a top-level block or list item). */
-  deleteWhenEmpty?: boolean;
-  cancelRequested: boolean;
-  /** The writer cancelled the editor while this final save was in flight: the save outlives the editor (CR 475). */
-  detached?: boolean;
-  applying: boolean;
-  hasAppliedEdit: boolean;
-  lastMessage: BlockEditMessage;
-}
-
-/** The edits of one page (owned by the block edit controller). */
-export interface EditState {
-  /** Release and deferral decisions of the inline block-edit lock (STAB-02, STAB-03). */
-  lock: EditLock;
-  /** The block edit the host holds, until its final save completed. */
-  active?: ActiveBlockEdit;
-  /**
-   * Images pasted into the open editor and saved next to the document, until a block save wrote the
-   * text that refers to them (removed when the file turns out read-only, so none is left orphan).
-   */
-  pastedImages?: string[];
-  /** Frontmatter and checkbox saves whose edit is still being applied (CR 025). */
-  pendingSaves: Set<Promise<unknown>>;
-  /** Flush requests posted to the page and not answered yet, by flush id (CR 025). */
-  flushWaiters: Map<string, () => void>;
-  flushSequence: number;
-  /**
-   * The save command (CR 312) waits for the page's save request: `timer` is the bounded fallback that
-   * saves when the page never answers; `fired` marks a fallback that already saved, so the late
-   * request does not save again.
-   */
-  saveFallback?: { timer?: ReturnType<typeof setTimeout>; fired: boolean };
-  /** The text of a final save that failed, until the page says whether it shows it again (CR 475). */
-  unsaved?: UnsavedText;
-  /** An open that arrived during a detached edit, answered when that edit ends (CR 475). */
-  heldOpen?: PageMessageOf<"previewEditOpen">;
-  /** The page editor the page was asked to report the close of (`previewEditorWatch`, STAB-03). */
-  watchedPageEditorId?: string;
-  /** An explicit refresh asked for the next render: it reaches the page even over an open editor. */
-  forceNextResult?: boolean;
-  /**
-   * Test hook only (`holdEditSourcesForTests`): while set, the source of an opened block editor is
-   * queued here instead of being posted, so a real-window test can make it arrive late.
-   */
-  heldSources?: Array<() => void>;
-  /** Test hook only (`holdBlockEditAppliesForTests`): while set, a block edit's write waits here, so a final save stays in flight. */
-  heldApplies?: Array<() => void>;
-}
-
-/** A fresh {@link EditState}. */
-export function createEditState(): EditState {
-  return { lock: new EditLock(), pendingSaves: new Set(), flushWaiters: new Map(), flushSequence: 0 };
-}
-
 /** The source text a block edit replaces: the document and the offsets of the block. */
 interface BlockSource {
   document: HostDocument;
@@ -127,9 +53,11 @@ interface BlockSource {
 /** The inline block edits of the page and the lock around them. */
 export class BlockEditController {
   private readonly detached: DetachedEdits;
+  private readonly waits: EditWaits;
 
   public constructor(private readonly manager: PreviewManager) {
     this.detached = new DetachedEdits(manager, this);
+    this.waits = new EditWaits(manager);
   }
 
   /** Registers the handlers of the block editor's messages. */
@@ -700,97 +628,38 @@ export class BlockEditController {
     return true;
   }
 
-  /** Runs `work` now, or after the open inline block edit ends: the work would replace its page. */
+  /** {@link EditWaits.deferWhileEditing} */
   public deferWhileEditing(preview: PreviewSession, key: string, work: () => void): void {
-    if (preview.edits.lock.shouldDeferReload()) {
-      this.deferPageWork(preview, key, work);
-      return;
-    }
-    work();
+    this.waits.deferWhileEditing(preview, key, work);
   }
 
-  /**
-   * Queues page work behind the open edit. When the page has an inline editor open, it is asked once
-   * per editor to report the close (`previewEditorWatch`): an editor closed without a change sends
-   * nothing otherwise, and the work would wait forever (STAB-03).
-   */
+  /** {@link EditWaits.deferPageWork} */
   public deferPageWork(preview: PreviewSession, key: string, work: () => void, discard?: () => void): void {
-    preview.edits.lock.defer(key, work, discard);
-    this.watchPageEditor(preview);
+    this.waits.deferPageWork(preview, key, work, discard);
   }
 
-  /** Asks the page, once per editor, to report when its open inline editor closes (STAB-03). */
+  /** {@link EditWaits.watchPageEditor} */
   public watchPageEditor(preview: PreviewSession): void {
-    const editId = preview.edits.lock.pageEditor;
-    if (editId === undefined || preview.edits.watchedPageEditorId === editId || preview.disposed) {
-      return;
-    }
-    preview.edits.watchedPageEditorId = editId;
-    fireAndForget(this.manager.host.logger, preview.postToPage({
-      type: "previewEditorWatch",
-      documentId: preview.documentUri,
-      editId,
-    }), "postToPage");
+    this.waits.watchPageEditor(preview);
   }
 
-  /** Remembers a save until its edit is applied, so a navigation can wait for it (CR 025). */
+  /** {@link EditWaits.trackPendingSave} */
   public trackPendingSave(preview: PreviewSession, save: PromiseLike<void> | undefined): PromiseLike<void> | undefined {
-    if (!save) return save;
-    const tracked = Promise.resolve(save).finally(() => preview.edits.pendingSaves.delete(tracked));
-    preview.edits.pendingSaves.add(tracked);
-    return tracked;
+    return this.waits.trackPendingSave(preview, save);
   }
 
-  /** Waits, bounded, until the block edit and the frontmatter saves of the preview reached the document. */
-  public async settleHostEdits(preview: PreviewSession): Promise<void> {
-    await waitForSettled(() => preview.disposed || (!preview.edits.active && preview.edits.pendingSaves.size === 0));
+  /** {@link EditWaits.settleHostEdits} */
+  public settleHostEdits(preview: PreviewSession): Promise<void> {
+    return this.waits.settleHostEdits(preview);
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-LIFE-173
-  /**
-   * Saves the document the preview shows, once the texts the page sent before its request reached
-   * it (CR 312). Unlike {@link settleHostEdits} it does not wait for the block edit to end: the
-   * editor stays open, so the wait is for its pending text to be applied. Bounded by `FLUSH_WAIT_MS`;
-   * a refused or cancelled save is silent.
-   */
-  public async saveDocument(preview: PreviewSession): Promise<void> {
-    await waitForSettled(() => {
-      const edit = preview.edits.active;
-      return preview.disposed || ((edit === undefined || (edit.pendingText === undefined && !edit.applying))
-        && preview.edits.pendingSaves.size === 0);
-    });
-    const document = preview.document;
-    if (preview.disposed || !document) return;
-    await this.manager.host.documents.save(document).then(() => undefined, (error: unknown) => {
-      this.manager.host.logger.warn(`save from the preview failed: ${error instanceof Error ? error.message : String(error)}`);
-    });
+  /** {@link EditWaits.saveDocument} */
+  public saveDocument(preview: PreviewSession): Promise<void> {
+    return this.waits.saveDocument(preview);
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-TRUST-005
-  /**
-   * Asks the page to save and close what its open editors hold, then waits for the saves to reach the
-   * document (CR 025). Used before the host switches document on its own (tab follow, Back / Next):
-   * the page posts the final saves first and the answer after them, and messages arrive in order, so
-   * the host knows every save when the answer comes. A dead page or a refused save ends after
-   * `FLUSH_WAIT_MS`; the navigation is never blocked.
-   */
-  public async flushPageEdits(preview: PreviewSession): Promise<void> {
-    const stage = preview.stage;
-    if (!preview.disposed && stage && preview.page.readyRequestId !== undefined) {
-      const flushId = `flush-${++preview.edits.flushSequence}`;
-      const answered = new Promise<void>((resolve) => preview.edits.flushWaiters.set(flushId, resolve));
-      const posted = await preview.postToPage({
-        type: "previewFlushEdit",
-        flushId,
-        documentId: stage.activeDocumentIdentity,
-        revision: revisionOfStage(stage),
-        requestId: stage.requestId,
-      }).then((ok) => ok, () => false);
-      if (posted) {
-        await waitForAnswer(answered, FLUSH_WAIT_MS);
-      }
-      preview.edits.flushWaiters.delete(flushId);
-    }
-    await this.settleHostEdits(preview);
+  /** {@link EditWaits.flushPageEdits} */
+  public flushPageEdits(preview: PreviewSession): Promise<void> {
+    return this.waits.flushPageEdits(preview);
   }
 }
