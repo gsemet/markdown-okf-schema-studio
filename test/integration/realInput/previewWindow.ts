@@ -11,6 +11,7 @@ import { cutLabels, measureMermaidImageLabels } from "../../shared/mermaidImageL
 import {
   COMMAND_ID,
   deserializePreviewPanelForTests,
+  disposeActivePreviewForTests,
   getActivePreviewForTests,
   getActivePreviewPanelForTests,
   PANEL_VIEW_TYPE,
@@ -584,71 +585,96 @@ export async function scenarioPreviewGroupLock(page: Page, evidence: Evidence): 
 
       // (f) A user lock on a group to the right of the preview survives the preview closing.
       await closeAllEditors();
-      await vscode.window.showTextDocument(document, vscode.ViewColumn.One);
-      await openSidePreview(document);
-      await waitForRender(document);
-      await vscode.window.showTextDocument(fourthDocument, vscode.ViewColumn.Three);
-      assert.equal(groupCount(), 3, "source, preview and the user's group");
       // CR 559 diagnostics: one message with the groups, the active group, the focus moves of this case
       // and each group's lock state (no extension API: the workbench's `locked` class is the readout).
       const caseStart = Date.now();
-      const lockedGroups = async (): Promise<string[]> => page.locator(".editor-group-container").evaluateAll(
-        (nodes) => nodes.map((node) => (node.classList.contains("locked") ? "locked" : "open")
-          + (node.classList.contains("active") ? "+active" : "") + " " + (node.getAttribute("aria-label") ?? "")));
+      // Left to right, so position n is view column n here (the groups are side by side).
+      const pageGroups = async (): Promise<{ left: number; locked: boolean; active: boolean }[]> =>
+        page.locator(".editor-group-container").evaluateAll((nodes) => nodes.map((node) => ({
+          left: node.getBoundingClientRect().left,
+          locked: node.classList.contains("locked"),
+          active: node.classList.contains("active"),
+        })).sort((a, b) => a.left - b.left));
+      const waitForLockedColumns = async (what: string, count: number, columns: number[]): Promise<void> => {
+        let seen: Awaited<ReturnType<typeof pageGroups>> = [];
+        try {
+          await waitFor(what, async () => {
+            seen = await pageGroups();
+            const locked = seen.flatMap((group, index) => (group.locked ? [index + 1] : []));
+            return seen.length === count && locked.join() === columns.join();
+          });
+        } catch (error) {
+          throw new Error(String(error) + " Expected " + count + " groups, locked columns " + columns.join()
+            + ". Last read: " + JSON.stringify(seen), { cause: error });
+        }
+      };
       const groupDump = async (): Promise<string> => {
         const groups = vscode.window.tabGroups.all.map((group) => ({
           column: group.viewColumn, active: group.isActive, tabs: group.tabs.map((tab) => tab.label),
         }));
-        const locked = await lockedGroups().catch((error) => ["<unreadable: " + String(error) + ">"]);
+        const onPage = await pageGroups().catch((error) => "<unreadable: " + String(error) + ">");
         return " Groups: " + JSON.stringify(groups)
           + " Active group: " + String(vscode.window.tabGroups.activeTabGroup.viewColumn)
           + " Focus moves: " + JSON.stringify(previewGroupFocusMovesForTests(caseStart)
             .map((move) => ({ at: move.at - caseStart, command: move.command })))
-          + " Page groups: " + JSON.stringify(locked);
-      };
-      const withDump = async (run: () => Promise<void>): Promise<void> => {
-        try {
-          await run();
-        } catch (error) {
-          throw new Error(String(error) + await groupDump());
-        }
+          + " Page groups: " + JSON.stringify(onPage);
       };
       try {
-        await vscode.commands.executeCommand("workbench.action.focusThirdEditorGroup");
+        // The user locks the group before any preview webview exists. A webview reports its focus late
+        // (VS Code polls it), which re-activates its group: arriving between the focus and the lock
+        // command, it left the user's group unlocked (CI run 45853781390).
+        await vscode.window.showTextDocument(document, vscode.ViewColumn.One);
+        await vscode.window.showTextDocument(fourthDocument, vscode.ViewColumn.Two);
+        await vscode.commands.executeCommand("workbench.action.focusSecondEditorGroup");
         await vscode.commands.executeCommand("workbench.action.lockEditorGroup");
-        await withDump(async () => {
-          assert.equal(vscode.window.tabGroups.activeTabGroup.viewColumn, vscode.ViewColumn.Three,
-            "the user's group is the active group when the lock command ran");
-          const lockedCount = (await lockedGroups()).filter((label) => label.startsWith("locked")).length;
-          assert.equal(lockedCount, 2, "the preview group and the user's group are the two locked groups");
-        });
+        await waitForLockedColumns("the user's group to be the one locked group", 2, [2]);
+        // A side preview does not reuse a locked neighbour: its group opens between the two.
+        await openSidePreview(document);
+        await waitForRender(document);
+        await waitForLockedColumns("the preview group and the user's group to be locked", 3, [2, 3]);
+        assert.equal(groupCount(), 3, "source, preview and the user's group");
+        assert.equal(getActivePreviewPanelForTests()?.viewColumn, vscode.ViewColumn.Two, "the preview is in the middle group");
+        assert.equal(editorColumnOf(fourth), vscode.ViewColumn.Three, "the user's group is to the right of the preview");
         const middleTab = groupOf(vscode.ViewColumn.Two)?.tabs.find((tab) => tab.input instanceof vscode.TabInputWebview);
         assert.ok(middleTab, "the preview is in the middle group");
         await vscode.window.tabGroups.close(middleTab);
-        await withDump(async () => {
-          await waitFor("the middle preview to close", () => getActivePreviewPanelForTests() === undefined);
-          await waitFor("the preview group to close", () => groupCount() === 2);
-        });
+        await waitFor("the middle preview to close", () => getActivePreviewPanelForTests() === undefined);
+        await waitFor("the preview group to close", () => groupCount() === 2);
         const activeAfterClose = vscode.window.tabGroups.activeTabGroup.viewColumn;
-        for (let i = 0; i < 12; i += 1) {
+        // VS Code activates the most recently active group left: the source's, which openSidePreview
+        // activated after the user's lock. The user's group is now column 2.
+        assert.equal(activeAfterClose, vscode.ViewColumn.One,
+          "closing the preview activated the source's group, not the user's locked group");
+        for(let i = 0; i < 12; i += 1) {
           await new Promise<void>((resolve) => setTimeout(resolve, 50));
-          await withDump(async () => assert.equal(vscode.window.tabGroups.activeTabGroup.viewColumn, activeAfterClose,
-            "closing the preview did not move focus into the user's locked group"));
+          assert.equal(vscode.window.tabGroups.activeTabGroup.viewColumn, activeAfterClose,
+            "closing the preview did not move focus into the user's locked group");
         }
         await vscode.commands.executeCommand("workbench.action.focusSecondEditorGroup");
-        await withDump(async () => {
-          await quickOpen("other-t39.md", other.uri);
-          // A locked group refuses new editors, so the file lands in the other group.
-          assert.equal(editorColumnOf(other.uri), vscode.ViewColumn.One,
-            "the user's lock survived: Quick Open from the locked group opened elsewhere");
-          assert.equal(groupCount(), 2, "no group was created");
-        });
+        await quickOpen("other-t39.md", other.uri);
+        // A locked group refuses new editors, so the file lands in the other group.
+        assert.equal(editorColumnOf(other.uri), vscode.ViewColumn.One,
+          "the user's lock survived: Quick Open from the locked group opened elsewhere");
+        assert.equal(groupCount(), 2, "no group was created");
+      } catch (error) {
+        // Read before the cleanup below changes the window.
+        throw new Error(String(error) + await groupDump(), { cause: error });
       } finally {
+        // Leave no user lock behind. The user's group is column 2 or 3 depending on where the case
+        // stopped, so find it by its file, once no preview webview can take the focus back.
         try {
-          await vscode.commands.executeCommand("workbench.action.focusSecondEditorGroup");
-          await vscode.commands.executeCommand("workbench.action.unlockEditorGroup");
+          disposeActivePreviewForTests();
+          await waitFor("no preview tab to remain", () => !vscode.window.tabGroups.all.some((group) =>
+            group.tabs.some((tab) => tab.input instanceof vscode.TabInputWebview)));
+          await previewGroupUnlocksSettledForTests();
+          const usersGroup = vscode.window.tabGroups.all.find((group) => group.tabs.some((tab) =>
+            tab.input instanceof vscode.TabInputText && tab.input.uri.toString() === fourth.toString()));
+          if (usersGroup !== undefined) {
+            await vscode.window.showTextDocument(fourthDocument, usersGroup.viewColumn);
+            await vscode.commands.executeCommand("workbench.action.unlockEditorGroup");
+          }
         } catch {
-          // Best effort.
+          // Best effort: cleanup must not hide the case's own failure.
         }
       }
 
