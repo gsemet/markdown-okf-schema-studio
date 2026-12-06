@@ -115,6 +115,8 @@ const STRESS_SCENARIOS: Record<string, (page: Page, evidence: Evidence) => Promi
   "diff-preview-scroll": async () => runDiffPreviewScroll(),
   // CR 512: on demand too.
   "table-grid-paste-header": scenarioTableGridPasteFromHeader,
+  // CR 559: on demand too (CI run 45853781390: the user-lock case of RI-T39 failed once).
+  "preview-group-lock": scenarioPreviewGroupLock,
   // "wide-table-tab" is out of the stress table: its LASTCELL click was unstable (under investigation).
 };
 
