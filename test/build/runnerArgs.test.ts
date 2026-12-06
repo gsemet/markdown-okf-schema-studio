@@ -184,3 +184,49 @@ test("a scope flag runs the suite it names", () => {
   // The one launch of a scenario run (the stress job) has no part.
   assert.deepEqual(labels(integrationLaunches("trusted", undefined, { STUDIO_REAL_INPUT_SCENARIO: "stress" })), ["trusted single"]);
 });
+
+// The `perf` CI job makes three launches of the perf-547 scenario: `run-tests.js --perf-only --launch <k>`.
+// @tests_req SwRS-MDOKFSTUDIO-CORE-076#S14
+test("--perf-only --launch <k> selects one launch of the perf-547 scenario", () => {
+  for (const launch of [1, 2, 3] as const) {
+    assert.deepEqual(parseRunnerArgs(["--perf-only", "--launch", String(launch)], {}), { mode: "perf", launch });
+  }
+  assert.deepEqual(parseRunnerArgs(["--launch", "2", "--perf-only"], {}), { mode: "perf", launch: 2 });
+  // The scenario variable is accepted unset and as the scenario itself.
+  assert.deepEqual(parseRunnerArgs(["--perf-only", "--launch", "2"], { STUDIO_REAL_INPUT_SCENARIO: "perf-547" }),
+    { mode: "perf", launch: 2 });
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-CORE-076#S14
+test("a perf run the launcher cannot honour is refused, naming the reason", () => {
+  for (const [args, message] of [
+    [["--perf-only"], /needs `--launch <1\|2\|3>`/u],
+    [["--perf-only", "--launch"], /--launch needs 1, 2 or 3, got nothing/u],
+    [["--perf-only", "--launch", "0"], /--launch needs 1, 2 or 3, got "0"/u],
+    [["--perf-only", "--launch", "4"], /--launch needs 1, 2 or 3, got "4"/u],
+    [["--perf-only", "--launch", "x"], /--launch needs 1, 2 or 3, got "x"/u],
+    [["--perf-only", "--launch", "--trusted-only"], /does not go with --trusted-only/u],
+    [["--perf-only", "--launch", "1", "--launch", "2"], /--launch is given twice/u],
+    [["--perf-only", "--launch=2"], /not `--launch=<k>`/u],
+    [["--perf-only", "--launch", "2", "--trusted-only"], /does not go with --trusted-only/u],
+    [["--perf-only", "--launch", "2", "--scroll-only"], /does not go with --scroll-only/u],
+    [["--perf-only", "--launch", "2", "--part", "1"], /does not go with --part/u],
+    [["--perf-only", "--launch", "2", "--acceptance-only"], /does not go with --acceptance-only/u],
+    [["--perf-only", "--launch", "2", "--group", "diagrams"], /does not go with --group/u],
+    [["--perf-only", "--launch", "2", "--group=diagrams"], /does not go with --group/u],
+    [["--launch", "2"], /--launch is only for the perf run: add --perf-only/u],
+    [["--launch=2"], /--launch is only for the perf run/u],
+  ] as const) {
+    assert.throws(() => parseRunnerArgs(args, {}), message, args.join(" "));
+  }
+  assert.throws(() => parseRunnerArgs(["--perf-only", "--launch", "2"], { STUDIO_REAL_INPUT_SCENARIO: "probe" }),
+    /runs the perf-547 scenario; STUDIO_REAL_INPUT_SCENARIO is "probe"/u);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-CORE-076#S14
+test("the launcher process refuses a perf launch out of range at once, before any manifest", () => {
+  const launcher = path.join(process.cwd(), "out", "test", "integration", "run-tests.js");
+  const result = spawnSync(process.execPath, [launcher, "--perf-only", "--launch", "9"], { encoding: "utf8", timeout: 60_000 });
+  assert.equal(result.status, 1, result.stderr);
+  assert.match(result.stderr, /--launch needs 1, 2 or 3, got "9"/u);
+});

@@ -198,6 +198,7 @@ def test_every_job_after_a_skippable_job_opts_out_of_the_implicit_success() -> N
 
 
 # @tests_req SwRS-MDOKFSTUDIO-CORE-076#S4
+# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S14
 def test_tag_release_runs_on_a_push_to_main_when_the_checks_passed() -> None:
     condition = str(_ci_jobs()["tag-release"]["if"])
     for part in ("!cancelled()", "needs.checks.result == 'success'", "github.event_name == 'push'",
@@ -296,7 +297,7 @@ def test_preflight_skips_only_the_stages_that_need_linux_or_macos_on_windows() -
     assert static < security < skip < recipe.index("just ci-visual")
     skipped = recipe[skip:recipe.index("just ci-visual")]
     assert 'exit "$failures"' in skipped
-    assert "visual, viewer-graph, integration, acceptance, report and gallery stages skipped on Windows" in skipped
+    assert "visual, viewer-graph, integration, acceptance, perf, report and gallery stages skipped on Windows" in skipped
 
 
 def _ci_visual(tmp_path: Path, part: str, red: str = "") -> tuple["subprocess.CompletedProcess[str]", list[str]]:
@@ -550,7 +551,7 @@ def _locked_screen_run(tmp_path: Path, *arguments: str) -> "subprocess.Completed
         (["ci-integration"], "heavy=true"),
         (["ci-stress", "1"], "heavy=true"),
         (["ci-acceptance", "trust-security"], "heavy=true"),
-        (["ci-perf-547"], "perf_547=true"),
+        (["ci-perf"], "heavy=true"),
     ],
 )
 def test_ci_integration_and_stress_stop_on_a_locked_screen(
@@ -614,32 +615,39 @@ def test_the_long_paths_step_does_nothing_outside_a_git_work_tree(tmp_path: Path
 
 
 @pytest.mark.parametrize(
-    ("integration", "acceptance", "locked", "failures"),
+    ("integration", "acceptance", "perf", "locked", "failures"),
     [
-        (3, 3, "integration and acceptance", 2),
-        (3, 0, "integration", 1),
-        (0, 3, "acceptance", 1),
-        (1, 3, "acceptance", 2),
-        (0, 0, "", 0),
+        (3, 3, 0, "integration and acceptance", 2),
+        (3, 0, 0, "integration", 1),
+        (0, 3, 0, "acceptance", 1),
+        (1, 3, 0, "acceptance", 2),
+        (0, 0, 0, "", 0),
         # A red stage still has reports: report and gallery run.
-        (1, 1, "", 2),
+        (1, 1, 0, "", 2),
+        # Neither report nor gallery reads the perf run: its locked screen (3) or its failure counts one
+        # failure, and report and gallery still run; with another stage locked it adds its own failure.
+        (0, 0, 3, "", 1),
+        (0, 0, 1, "", 1),
+        (3, 0, 3, "integration", 2),
     ],
 )
 def test_preflight_skips_report_and_gallery_when_the_screen_is_locked(
-    integration: int, acceptance: int, locked: str, failures: int
+    integration: int, acceptance: int, perf: int, locked: str, failures: int
 ) -> None:
     import subprocess
 
     justfile = (ROOT / "justfile").read_text()
     recipe = justfile.split("\npreflight: ")[1].split("\n\n")[0]
-    order = ["just ci-visual", "just ci-integration", "just ci-acceptance", "just ci-report", "just ci-gallery"]
+    order = ["just ci-visual", "just ci-integration", "just ci-acceptance", "just ci-perf compare", "just ci-report",
+             "just ci-gallery"]
     assert [recipe.index(call) for call in order] == sorted(recipe.index(call) for call in order)
     assert "_require-unlocked-screen preflight" in recipe
     assert recipe.index("_require-unlocked-screen") < recipe.index("just ci-visual")
     # The real-window part of the recipe, with `just` replaced by a function giving each stage's exit code.
     part = recipe[recipe.index('locked=""'):recipe.index('if [[ "$failures" -ne 0 ]]')]
     stub = ('just() { case "$1" in ci-integration) return ' + str(integration) + ";; ci-acceptance) return "
-            + str(acceptance) + ';; *) echo "ran $1";; esac; }\nfailures=0\n')
+            + str(acceptance) + ";; ci-perf) test \"$2\" = compare || echo \"ci-perf run with $2\"; return " + str(perf)
+            + ';; *) echo "ran $1";; esac; }\nfailures=0\n')
     result = subprocess.run([_bash(), "-c", f'{stub}{part}\necho "failures=$failures"'],
                             capture_output=True, text=True, check=True)
     assert f"failures={failures}" in result.stdout.splitlines()
@@ -650,7 +658,9 @@ def test_preflight_skips_report_and_gallery_when_the_screen_is_locked(
             assert f"{stage}: skipped, {locked} did not run (screen locked)" in result.stderr
     else:
         assert ran == ["ran ci-report", "ran ci-gallery"]
-        assert "skipped" not in result.stderr
+        assert "ci-report: skipped" not in result.stderr and "ci-gallery: skipped" not in result.stderr
+    assert not any(line.startswith("ci-perf run with") for line in result.stdout.splitlines())
+    assert ("ci-perf: skipped, the screen is locked" in result.stderr) == (perf == 3)
 
 
 # @tests_req SwRS-MDOKFSTUDIO-CORE-076#S7
@@ -925,7 +935,7 @@ def test_release_check_detects_a_version_change_on_a_push_to_main() -> None:
 
 # @tests_req SwRS-MDOKFSTUDIO-CORE-076#S1
 # @tests_req SwRS-MDOKFSTUDIO-CORE-076#S2
-@pytest.mark.parametrize("name", ["integration", "acceptance", "stress"])
+@pytest.mark.parametrize("name", ["integration", "acceptance", "stress", "perf"])
 def test_heavy_jobs_run_on_every_push_to_main_and_on_a_heavy_dispatch(name: str) -> None:
     job = _ci_jobs()[name]
     assert "release-check" in _needs(job)
@@ -1077,18 +1087,18 @@ def _tag_steps() -> tuple[dict, dict]:
 # @tests_req SwRS-MDOKFSTUDIO-CORE-076#S10
 def test_tag_release_needs_the_heavy_jobs_and_runs_on_every_push_to_main() -> None:
     job = _ci_jobs()["tag-release"]
-    assert {"checks", "release-check", "integration", "acceptance", "stress"} <= set(_needs(job))
+    assert {"checks", "release-check", "integration", "acceptance", "stress", "perf"} <= set(_needs(job))
     assert "needs.release-check.result == 'success'" in str(job["if"])
-    green = {"checks": "success", "integration": "success", "acceptance": "success", "stress": "success"}
+    green = {"checks": "success", "integration": "success", "acceptance": "success", "stress": "success", "perf": "success"}
     assert _run_if(job["if"], _context("push", bump="true", **green))
     # Without a version change the heavy jobs are skipped and the job still runs (no tag).
-    skipped = {"integration": "skipped", "acceptance": "skipped", "stress": "skipped"}
+    skipped = {"integration": "skipped", "acceptance": "skipped", "stress": "skipped", "perf": "skipped"}
     assert _run_if(job["if"], _context("push", bump="false", checks="success", **skipped))
     # ... but red checks skip it, as before this change.
     assert not _run_if(job["if"], _context("push", bump="false", checks="failure", **skipped))
     # On a version change a red heavy job or red checks do not skip the job: its first step
     # explains why nothing is tagged. An integration or acceptance failure fails report, hence checks.
-    for results in ({**green, "stress": "failure"}, {**green, "checks": "failure", "integration": "failure"},
+    for results in ({**green, "stress": "failure"}, {**green, "perf": "failure"}, {**green, "checks": "failure", "integration": "failure"},
                     {**green, "checks": "failure", "acceptance": "failure"}, {**green, "checks": "failure"}):
         assert _run_if(job["if"], _context("push", bump="true", **results)), results
     # A failed release-check, another event or a cancelled run skips it.
@@ -1103,32 +1113,38 @@ def test_tag_release_needs_the_heavy_jobs_and_runs_on_every_push_to_main() -> No
 # @tests_req SwRS-MDOKFSTUDIO-CORE-076#S4
 # @tests_req SwRS-MDOKFSTUDIO-CORE-076#S10
 @pytest.mark.parametrize(
-    ("bump", "checks", "integration", "acceptance", "stress", "tags"),
+    ("bump", "checks", "integration", "acceptance", "stress", "perf", "tags"),
     [
-        ("true", "success", "success", "success", "success", True),
+        ("true", "success", "success", "success", "success", "success", True),
         # Realistic: an integration failure (or hang) fails report, then checks.
-        ("true", "failure", "failure", "success", "success", False),
-        ("true", "failure", "failure", "success", "failure", False),
-        ("true", "failure", "cancelled", "success", "success", False),
+        ("true", "failure", "failure", "success", "success", "success", False),
+        ("true", "failure", "failure", "success", "failure", "success", False),
+        ("true", "failure", "cancelled", "success", "success", "success", False),
         # Likewise one red acceptance shard.
-        ("true", "failure", "success", "failure", "success", False),
-        ("true", "failure", "success", "cancelled", "success", False),
-        ("true", "success", "success", "failure", "success", False),
-        ("true", "success", "success", "skipped", "success", False),
-        ("true", "success", "success", "success", "failure", False),
-        ("true", "success", "success", "success", "cancelled", False),
+        ("true", "failure", "success", "failure", "success", "success", False),
+        ("true", "failure", "success", "cancelled", "success", "success", False),
+        ("true", "success", "success", "failure", "success", "success", False),
+        ("true", "success", "success", "skipped", "success", "success", False),
+        ("true", "success", "success", "success", "failure", "success", False),
+        ("true", "success", "success", "success", "cancelled", "success", False),
         # A static or visual failure alone on a version change.
-        ("true", "failure", "success", "success", "success", False),
-        ("true", "success", "skipped", "skipped", "skipped", False),
-        ("false", "success", "skipped", "skipped", "skipped", True),
+        ("true", "failure", "success", "success", "success", "success", False),
+        ("true", "success", "skipped", "skipped", "skipped", "skipped", False),
+        ("false", "success", "skipped", "skipped", "skipped", "skipped", True),
+        # The perf job: any result but success refuses the tag, with checks green or not.
+        ("true", "success", "success", "success", "success", "failure", False),
+        ("true", "success", "success", "success", "success", "cancelled", False),
+        ("true", "success", "success", "success", "success", "skipped", False),
+        ("true", "failure", "success", "success", "success", "failure", False),
     ],
 )
 def test_tag_step_requires_checks_and_both_heavy_jobs_on_a_version_change(
-    bump: str, checks: str, integration: str, acceptance: str, stress: str, tags: bool
+    bump: str, checks: str, integration: str, acceptance: str, stress: str, perf: str, tags: bool
 ) -> None:
     job = _ci_jobs()["tag-release"]
     refuse, tag = _tag_steps()
-    values = _context("push", bump=bump, checks=checks, integration=integration, acceptance=acceptance, stress=stress)
+    values = _context("push", bump=bump, checks=checks, integration=integration, acceptance=acceptance, stress=stress,
+                      perf=perf)
     assert _run_if(job["if"], values)
     assert bool(_run_if(tag["if"], values)) is tags
     assert bool(_run_if(refuse["if"], values)) is not tags
@@ -1145,10 +1161,11 @@ def test_every_untagged_version_change_explains_why() -> None:
     job = _ci_jobs()["tag-release"]
     refuse, tag = _tag_steps()
     results = ["success", "failure", "cancelled", "skipped"]
-    for checks, integration, acceptance, stress in itertools.product(results, repeat=4):
+    for checks, integration, acceptance, stress, perf in itertools.product(results, repeat=5):
         for bump in ("true", "false"):
-            values = _context("push", bump=bump, checks=checks, integration=integration, acceptance=acceptance, stress=stress)
-            green = checks == "success" and (bump == "false" or integration == acceptance == stress == "success")
+            values = _context("push", bump=bump, checks=checks, integration=integration, acceptance=acceptance, stress=stress,
+                              perf=perf)
+            green = checks == "success" and (bump == "false" or integration == acceptance == stress == perf == "success")
             if bump == "false" and checks != "success":
                 assert not _run_if(job["if"], values), values
                 continue
@@ -1170,13 +1187,14 @@ def test_refused_tag_names_each_heavy_result_in_the_job_summary(tmp_path: Path) 
         "INTEGRATION": "${{ needs.integration.result }}",
         "ACCEPTANCE": "${{ needs.acceptance.result }}",
         "STRESS": "${{ needs.stress.result }}",
+        "PERF": "${{ needs.perf.result }}",
         "RUN_ID": "${{ github.run_id }}",
     }
     summary = tmp_path / "summary.md"
     result = subprocess.run(
         [_bash(), "-e", "-c", refuse["run"]],
         env={**os.environ, "GITHUB_STEP_SUMMARY": str(summary), "CHECKS": "failure", "INTEGRATION": "failure",
-             "ACCEPTANCE": "cancelled", "STRESS": "skipped", "RUN_ID": "4242"},
+             "ACCEPTANCE": "cancelled", "STRESS": "skipped", "PERF": "failure", "RUN_ID": "4242"},
         capture_output=True,
         text=True,
     )
@@ -1184,10 +1202,11 @@ def test_refused_tag_names_each_heavy_result_in_the_job_summary(tmp_path: Path) 
     text = summary.read_text()
     assert "Release not tagged" in text and "tagging was skipped" in text
     assert "- checks: failure" in text and "- integration: failure" in text and "- stress: skipped" in text
+    assert "- perf: failure" in text
     assert "- acceptance: cancelled" in text
     # The recovery path: re-run the failed jobs of this same run.
     assert "`gh run rerun 4242 --failed`" in text and "Re-run failed" in text
-    assert "checks: failure, integration: failure, acceptance: cancelled, stress: skipped" in result.stdout
+    assert "checks: failure, integration: failure, acceptance: cancelled, stress: skipped, perf: failure" in result.stdout
 
 
 # @tests_req SwRS-MDOKFSTUDIO-CORE-076#S1
@@ -1455,46 +1474,3 @@ def test_toc_loop_inputs_reach_the_recipe_and_leave_the_deadline_computed() -> N
     recipe = (ROOT / "justfile").read_text().split("\nci-toc-loop ", 1)[1].split("\n\n", 1)[0]
     assert "STUDIO_LAUNCH_TIMEOUT_MS" not in recipe
     assert "STUDIO_TOC_AFTER_README_HTML" not in recipe
-
-
-def test_the_perf_547_job_runs_only_on_demand_and_uploads_its_report_whatever_happens() -> None:
-    import yaml
-
-    perf_input = yaml.safe_load(CI.read_text())[True]["workflow_dispatch"]["inputs"]["perf_547"]
-    assert perf_input["type"] == "boolean"
-    assert perf_input["default"] is False
-    jobs = _ci_jobs()
-    job = jobs["perf-547"]
-
-    def runs(event: str, asked: object) -> bool:
-        values = _context(event)
-        values["inputs.perf_547"] = asked
-        return bool(_run_if(job["if"], values))
-
-    assert runs("workflow_dispatch", True)
-    assert not runs("workflow_dispatch", False)
-    # A pull request or a push has no inputs: the expression reads them as empty.
-    assert not runs("pull_request", "")
-    assert not runs("push", "")
-    assert job["permissions"] == {"contents": "read"}
-    # A measure, not a gate: no job waits for it.
-    assert not any("perf-547" in _needs(other) for other in jobs.values())
-    measure = next(s for s in job["steps"] if "ci-perf-547" in s.get("run", ""))
-    assert measure["run"] == f'xvfb-run --auto-servernum -s "-screen 0 {XVFB_SCREEN}" just ci-perf-547'
-    assert measure["env"] == {"STUDIO_VIEWPORT_GUARD": "strict"}
-    # About twice the healthy durations (step under 2 minutes, job under 2 min 20 s); the step
-    # stops below the job's limit, so the dump and upload steps still run.
-    assert (measure["timeout-minutes"], job["timeout-minutes"]) == (4, 5)
-    after = job["steps"][job["steps"].index(measure) + 1:]
-    assert after[0]["run"] == "just ci-hang-dump" and after[0]["if"] == "always()"
-    assert UPLOAD in after[1]["uses"] and after[1]["if"] == "always()"
-    assert after[1]["with"]["name"] == "perf-547" + ATTEMPT_SUFFIX
-    assert after[1]["with"]["path"] == "out/reports/"
-    recipe = (ROOT / "justfile").read_text().split("\nci-perf-547:", 1)[1].split("\n\n", 1)[0]
-    assert "export STUDIO_REAL_INPUT_SCENARIO=perf-547" in recipe
-    # The thread index is timed after the window run, into its report; either one failing fails the job.
-    assert "run test:integration -- --trusted-only && node out/test/probe/perf547ThreadIndex.js; then" in recipe
-    assert (ROOT / "test/probe/perf547ThreadIndex.ts").is_file()
-    assert "STUDIO_LAUNCH_TIMEOUT_MS" not in recipe
-    # The name the recipe exports is a scenario of the real-window runner.
-    assert '"perf-547": () => scenarioPerf547(' in (ROOT / "test/integration/realInput/run.ts").read_text()

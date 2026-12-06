@@ -18,6 +18,15 @@ Reason: `editModeStyles.ts`, `editPaletteStyles.ts` and `commentStyles.ts` sat a
 - Prose: the Method of TABLE-006 and the Criteria of TABLE-048 name `tableEditStyles.ts` for the rules that moved.
 - Verified: `just requirements-update`, `just requirements-lint`.
 
+### CR-518: the performance KPI job (SwRS-MDOKFSTUDIO-REVIEW-231, CORE-076 S14)
+
+- SwRS-MDOKFSTUDIO-REVIEW-231 (new, `proposed`): selection and comment creation on the issue 547
+  document stay under their maximums on the CI runner. The two maximums are placeholders until the
+  calibration commits of the `perf` job write them.
+- SwRS-MDOKFSTUDIO-CORE-076: the heavy jobs now include `perf` (S1, S4, S5, S10), and the new S14 states
+  the job, `just ci-perf`, the `--perf-only --launch` arguments and the separate report folder. The
+  one-off `perf-547` job and `ci-perf-547` target are replaced. No approved requirement is touched.
+
 ### The CI visual stage in four parts (CR-549)
 
 - Changed (`proposed`): SwRS-MDOKFSTUDIO-CORE-076: the visual campaign runs in four parts, in the jobs `visual`, `visual-2`, `visual-3` and `visual-4`, each a run of consecutive e2e groups split by measured duration (run 47632307349), and `report` merges the four manifests; S2, S3, S4 and S12 name the four jobs and artifacts, the scope and `checks` rows name five jobs, and S6 requires a live artifact of every part, so a run made before this change (two visual artifacts) does not qualify and the suite runs. The normative statement is unchanged. Reason: CR-549, the two visual jobs were the critical path of every pull request in the visual scope. This extends the CR-515 entry below. No approved requirement is touched and no StRS changes.

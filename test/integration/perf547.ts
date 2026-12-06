@@ -1,5 +1,6 @@
 /**
- * Real-window measure of a comment on a large document (issue 547): `just ci-perf-547`, or
+ * Real-window measure of a comment on a large document (issue 547): the three launches of `just ci-perf`
+ * (`run-tests.js --perf-only --launch <k>`), or one by hand with
  * `STUDIO_REAL_INPUT_SCENARIO=perf-547 npm run test:integration -- --trusted-only`.
  *
  * Opens the generated document of test/probe/perf547Document.ts (22 tables, 11 images, 9 comment

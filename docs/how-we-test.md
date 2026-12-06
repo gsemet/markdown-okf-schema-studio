@@ -42,7 +42,7 @@ One example, from the `trust-security` area:
   list `scripts/visual-scope-paths.txt`, decides); a pull request that changes none skips it, and
   `checks` accepts that. A newer push to the pull request cancels the run of its older head.
 - **Every push to `main` and every heavy dispatch** also run the levels in a real VS Code window:
-  integration, acceptance and stress.
+  integration, acceptance, stress and the performance KPIs.
 - **Manual**: mutation testing runs only when someone starts it.
 
 ## Which test proves which requirement
@@ -57,6 +57,7 @@ One example, from the `trust-security` area:
 | Real VS Code integration | `just ci-integration [PART]` | `integration` (two parts, `integration (1)` and `integration (2)`); push to `main`, heavy dispatch | SwRS scenario; StRS path **accepted** (suites that walk one) | `@tests_req <SwRS-ID>#S<n>`, `@accepts_req <StRS-ID>#S<n>` |
 | Acceptance | `just ci-acceptance [GROUP]` | `acceptance` (one shard per group with a file); push to `main`, heavy dispatch | StRS path **accepted** | `@accepts_req <StRS-ID>#S<n>` |
 | Stress | `just ci-stress [REPEAT] [SHARD]` | `stress` (two shards, `stress (1)` and `stress (2)`); push to `main`, heavy dispatch | that a passing test passes every time | none |
+| Performance KPIs | `just ci-perf [MODE]` | `perf` (one job, three window launches); push to `main`, heavy dispatch | SwRS scenario (a maximum median time on the CI runner) | `@tests_req <SwRS-ID>#S<n>` |
 | Mutation | `just mutation-core [SAMPLE]` | none; manual | strength of the SwRS tests (score per SwRS) | none |
 
 The jobs of every pull request, and `visual`, `visual-2`, `visual-3` and `visual-4`, also run on a push to `main` and on a manual dispatch.
@@ -207,6 +208,21 @@ a manual dispatch) names them.
 - Marker: none. Stress proves no requirement of its own: it checks that a passing scenario passes
   every time.
 
+### Performance KPIs
+
+Two paths of the preview in a real window have a maximum median time on the CI runner: the Comment
+button after a text selection and the highlight of a new comment, on the generated issue 547
+document. The scenario runs in three window launches, and the median of their pooled samples is each
+KPI's score, compared with its maximum (`test/shared/perfKpi.ts`).
+
+- Command: `just ci-perf [MODE]`: `enforce` (CI) fails over a maximum, `compare` (also run by `just
+  preflight`, outside Windows) prints the same scores and enforces nothing, since the maximums are
+  the CI runner's.
+- CI job: `perf`, on every push to `main` and every heavy dispatch. It is one job, with no matrix,
+  and a red `perf` blocks the tag of a version change, never a merge
+  ([CI guidelines](../.agents/guidelines/ci.guidelines.md), rule 14).
+- Marker: `@tests_req <SwRS-ID>#S<n>`, on `test/integration/perfKpiCampaign.ts`.
+
 ### Mutation
 
 StrykerJS changes the code of `src/core` and checks that the `test/core` tests fail. A second phase
@@ -221,11 +237,7 @@ well the SwRS tests catch a broken implementation. See [CONTRIBUTING](../CONTRIB
 ### Repro tools and probes
 
 The `toc-loop` job (`just ci-toc-loop`) repeats real-window steps to reproduce a flake. It runs only
-on a manual dispatch that asks for it, and never gates a merge. The `perf-547` job
-(`just ci-perf-547`) measures comments on a large generated document in a real window (issue 547),
-the wait of a comment write for the Git user name, and, in plain Node, the time to index the comment
-threads. It sets no limit and fails only when the measure cannot be taken. It runs only on a manual
-dispatch with `perf_547=true`, and never gates a merge. The probes of `test/probe` measure
+on a manual dispatch that asks for it, and never gates a merge. The probes of `test/probe` measure
 performance and frames and take chart screenshots. None of these jobs and probes has a marker of its
 own.
 
@@ -292,7 +304,7 @@ okfreq counts markers. It never reads a test result. The proof that a marked tes
 green CI job that runs it:
 
 - on a pull request: `static`, `static-windows`, `security`, `visual`, `visual-2`, `visual-3`, `visual-4` and `viewer-graph`;
-- on a heavy run: `integration`, `acceptance` and `stress`. A version change is tagged as a release
+- on a heavy run: `integration`, `acceptance`, `stress` and `perf`. A version change is tagged as a release
   only when `checks` and these jobs are green
   ([CI guidelines](../.agents/guidelines/ci.guidelines.md), rule 14).
 

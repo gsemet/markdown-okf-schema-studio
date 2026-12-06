@@ -63,6 +63,7 @@ derived_by:
 - SwRS-MDOKFSTUDIO-REVIEW-228
 - SwRS-MDOKFSTUDIO-REVIEW-229
 - SwRS-MDOKFSTUDIO-REVIEW-230
+- SwRS-MDOKFSTUDIO-REVIEW-231
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -184,4 +185,5 @@ sequenceDiagram
   - [SwRS-MDOKFSTUDIO-REVIEW-228](../../swrs/review-annotations/SwRS-MDOKFSTUDIO-REVIEW-228.md): A comment action edits the open document as one undo step and writes no file
   - [SwRS-MDOKFSTUDIO-REVIEW-229](../../swrs/review-annotations/SwRS-MDOKFSTUDIO-REVIEW-229.md): A thread of a comments file moves into the document on its first reply or state change
   - [SwRS-MDOKFSTUDIO-REVIEW-230](../../swrs/review-annotations/SwRS-MDOKFSTUDIO-REVIEW-230.md): With review comments turned off no review comment is created or changed
+  - [SwRS-MDOKFSTUDIO-REVIEW-231](../../swrs/review-annotations/SwRS-MDOKFSTUDIO-REVIEW-231.md): Selection and comment creation on a large document stay under their maximums
 <!-- okf:links:end -->

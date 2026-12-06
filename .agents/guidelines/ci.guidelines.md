@@ -28,6 +28,9 @@ The CI only runs what a developer can run locally. All logic lives in the task r
 7. **The local full gate stays one command** (`just preflight`) running the same `ci-*`
    targets in sequence. CI parallelises them, it never adds steps that preflight lacks.
    `visual-scope` only decides and runs no check; preflight runs the visual stage every time.
+   The `perf` job's target runs there as `just ci-perf compare` (three launches, the KPIs printed,
+   the maximums not enforced: they are the CI runner's), after the acceptance stage; it does not run
+   on Windows and is skipped on a locked screen, like the other real-window stages.
 8. **Failures must be readable from the target output**: each `ci-*` target ends with a clear
    pass/fail line and writes its reports under a documented folder of `out/reports/` that the
    workflow uploads.
@@ -40,7 +43,7 @@ The CI only runs what a developer can run locally. All logic lives in the task r
     [pull-request.guidelines.md](pull-request.guidelines.md)).
 11. **Every job has a `timeout-minutes`** (about twice its healthy duration: 30 for each leg of the VS Code
     integration and stress jobs, 5 for each `acceptance` shard, 15 for the others, 10 for the report
-    job; the `acceptance` job and step timeouts come from the slowest shard's measured healthy
+    job; the `perf` job has 15 and its step 12, about twice the healthy three launches; the `acceptance` job and step timeouts come from the slowest shard's measured healthy
     duration and are never above 30 and 20). A hung job must fail fast and name
     where it stopped, never run to the platform default of six hours. Never raise a timeout to
     make a slow or flaky run pass: find what waits.
@@ -86,12 +89,12 @@ The CI only runs what a developer can run locally. All logic lives in the task r
     `scripts/visual-scope-paths.txt` (job `visual-scope`, `just ci-visual-scope`), then `ci-report`
     with the real VS Code stage reported as skipped (`just ci-report visual`). Otherwise `visual`,
     `visual-2`, `visual-3`, `visual-4` and `report` are skipped and `checks` accepts it. A push to `main` and a dispatch
-    always run the visual jobs. The real VS Code window jobs, `integration`, `acceptance` and
-    `stress`, are too heavy for that path. They run on every push to `main`, so a red real-window
+    always run the visual jobs. The real VS Code window jobs, `integration`, `acceptance`,
+    `stress` and `perf`, are too heavy for that path. They run on every push to `main`, so a red real-window
     scenario shows up on the merge that causes it: a red `integration` or a red `acceptance` shard
     fails `report`, then `checks`, and `stress` stays advisory except on a version change
     (rule 14). The run's own conclusion stays green with a red advisory `stress`: read the result
-    of each job.
+    of each job. A red `perf` does not fail `report` or `checks`: it blocks only the tag (rule 14).
     A new push to a pull request cancels the CI run of its older head (the workflow's `concurrency`
     block, keyed by the pull request number); a push to `main` and a dispatch each run in a group of
     their own and always finish. Known limit: re-running the run of a superseded head cancels the
@@ -128,21 +131,20 @@ The CI only runs what a developer can run locally. All logic lives in the task r
     rounds of three steps), inside the 35-minute step of the 45-minute job; the launcher prints it.
     The job does not gate merges and is not part of `checks`; failed rounds are counted and the job
     is red if any failed.
-    A third on-demand job, `perf-547`, measures comments on a large generated document in a real
-    window (issue 547): `gh workflow run ci.yml --ref <branch> -f perf_547=true`. It uploads
-    `out/reports/probe/perf-547.json` in the artifact `perf-547-attempt-<n>` (the window figures, the
-    wait of each comment write for the Git user name, and the time of the comment thread index, taken
-    in plain Node after the window run) and sets no limit: it is
-    red only when the measure cannot be taken. It does not gate merges and is not part of `checks`.
-    Its job has 5 minutes and its measure step 4, about twice their healthy durations (rule 11): a
-    hang that keeps the heartbeat is cancelled by the step before the 10-minute budget of the
-    `real-input` step.
-14. **A release is tagged only after a green heavy run of its commit.** On a push to `main` that
+    The `perf` job measures the performance KPIs of the preview in a real window (SwRS-MDOKFSTUDIO-REVIEW-231):
+    `just ci-perf [enforce|compare]` makes three launches of the perf-547 scenario
+    (`run-tests.js --perf-only --launch <k>`, each under `out/reports/perf/runs/launch-<k>/` so that
+    `out/reports/e2e/` keeps the campaign of the integration job), scores the pooled samples
+    with `test/shared/perfKpi.ts` and, in `enforce` (the CI mode), fails when a median is over its
+    maximum or a KPI has none. It runs on every push to `main` and on a dispatch with `heavy=true`,
+    needs `release-check` only (it reads no other job's output), has no matrix and no
+    `continue-on-error`, and uploads `out/reports/perf/` (`kpi.json`, `kpi.md`, the run reports and
+    the thread index) in `e2e-perf-attempt-<n>`. Its job has 15 minutes and its step 12 (rule 11).14. **A release is tagged only after a green heavy run of its commit.** On a push to `main` that
     changes the package version, the `release-check` job detects the change
     (`scripts/version.py --bump-since`, the same test `tag-release` uses) and `stress` blocks
-    instead of being advisory. `tag-release` needs `checks` and the three heavy jobs, and tags only when all four
+    instead of being advisory. `tag-release` needs `checks` and the four heavy jobs, and tags only when all five
     results are `success`. Otherwise it creates no tag, writes "Release not tagged" with the result
-    of `checks`, `integration`, `acceptance` and `stress` to the job summary and fails (an integration
+    of `checks`, `integration`, `acceptance`, `stress` and `perf` to the job summary and fails (an integration
     or acceptance failure fails `report`, then `checks`; the summary is written all the same). If `release-check` itself
     fails or the run is cancelled, nothing is tagged and no summary is written; the run is red or
     cancelled. The Pages deploy of the tag reuses the reports of that run instead of running the
@@ -166,7 +168,7 @@ The CI only runs what a developer can run locally. All logic lives in the task r
 ## Recovering from a red heavy job on a release push
 
 Only the push that changes the version can tag it: a later push without a version change does
-not. When a flake fails `integration`, an `acceptance` shard or `stress` on that push, re-run
+not. When a flake fails `integration`, an `acceptance` shard, `stress` or `perf` on that push, re-run
 the failed jobs of the same run; no new commit and no manual tag are needed.
 
 1. Open the run: Actions, workflow **CI**, the run of the version commit on `main` (its

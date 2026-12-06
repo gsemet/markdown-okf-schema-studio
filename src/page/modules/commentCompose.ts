@@ -527,6 +527,8 @@ export function installCommentCompose(
     if (!box || !(target instanceof Element) || target.closest(`[${BOX}], [${BUTTON}]`)) return;
     dismiss();
   }, true);
+  // The mouse release the selection KPI times (the Comment button shown after it):
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-231
   const released = (): void => {
     if (!pointerDown) return;
     pointerDown = false;

@@ -534,14 +534,41 @@ own Git repository (a local `user.name`, no commit), so the report also holds `a
 each comment write waited for the Git user name. A Node step then adds `threadIndex`
 (`test/probe/perf547ThreadIndex.ts`): the time of `createDocumentIndex` and of `reanchorThreads` on
 that document and on one four times as large with 36 threads, all anchored, measured outside VS
-Code. It sets no limit and fails only when the measure cannot be taken.
+Code. The scenario itself sets no limit; the KPIs below do.
+
+### Performance KPIs
+
+Two paths of that scenario have a maximum on the CI runner (SwRS-MDOKFSTUDIO-REVIEW-231):
+`comment-selection` (the mouse release to the Comment button shown) and `comment-create` (the click
+on Save to the new highlight drawn). They are listed with their maximums in
+`test/shared/perfKpi.ts` (`PERF_KPIS`). A KPI score is the median in ms of the samples of all three
+launches pooled, and its ratio is that median over the maximum (1 or less is met).
 
 ```bash
-just ci-perf-547
+just ci-perf            # as CI: three launches, then fail when a median is over its maximum
+just ci-perf compare    # any machine: the same, the maximums are printed but not enforced
 ```
 
-On CI it runs on demand only, three times on one commit when two states are compared:
-`gh workflow run ci.yml --ref <branch> -f perf_547=true`.
+`just ci-perf` makes the three launches with `node out/test/integration/run-tests.js --perf-only
+--launch <1|2|3>` (the launch's own files go under `out/reports/perf/runs/launch-<k>/`, so the
+campaign of `out/reports/e2e/` is left alone), copies each `perf-547.json` to
+`out/reports/perf/runs/run-<k>.json`, adds the thread index, then runs
+`test/integration/perfKpiCampaign.ts`, which writes `out/reports/perf/kpi.json` and `kpi.md`. Only
+the CI runner (ubuntu-latest, virtual screen) judges: another machine compares, and a slower one
+reading `OVER (CI maximum)` is not a failure.
+
+CI runs it as the job `perf` on every push to `main` and on a dispatch with `heavy=true`; the red of
+a maximum blocks the tag of a version change, never a merge. To measure once on a branch, dispatch
+a heavy run: `gh workflow run ci.yml --ref <branch> -f heavy=true`.
+
+To set or move a maximum, run the `perf` job at least three times on the commit that holds the
+change under measure (the maximum is twice the pooled median, rounded up to the next 10 ms), then
+`node out/test/integration/perfKpiCampaign.js calibrate <kpi.json> <kpi.json> <kpi.json>` over the
+`kpi.json` of the three runs prints the run medians, the proposed maximum, its margin over the pooled
+median and its headroom over the slowest run. Write the numbers in `PERF_KPIS` and in the two
+scenarios of SwRS-MDOKFSTUDIO-REVIEW-231 in the same pull request, with the run ids, the medians and
+the CPU model in the comment of `PERF_KPIS`; a test fails when the two differ. While a KPI has
+`maximumMs: null` the job fails on it.
 
 ## Scope
 
@@ -681,9 +708,9 @@ folder is `<time>-trusted-part-<n>-<step>/`):
 `ps` output, the tails of the VS Code logs, the window state and tabs, the heartbeat and screenshots
 (through CDP, and of the X display when `import` or `xwd` exists). In CI the integration step stops
 at 20 minutes, the test step of each acceptance shard at 3 (the `toc-loop` step at 35, the
-`perf-547` step at 4), and
+`perf` step at 12), and
 `just ci-hang-dump` adds the processes and logs left behind (`post-step/`). The acceptance step and
-the `perf-547` step end before the step budget and the launch deadline can expire: a hang there that
+the `perf` step end before the step budget and the launch deadline can expire: a hang there that
 neither the heartbeat nor `bounded()` catches in time leaves `post-step/` and no watchdog dump, with
 a `STEP start` line only if it is inside a `step()` call.
 

@@ -613,6 +613,7 @@ export class CommentsController {
 
   // @implements_req SwRS-MDOKFSTUDIO-REVIEW-054
   // @implements_req SwRS-MDOKFSTUDIO-REVIEW-044
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-231
   private handleCreate(preview: PreviewSession, message: PageMessageOf<"previewCommentCreate">): Promise<void> {
     const body = normalizeBody(message.body);
     return this.answer(preview, "create", undefined, async () => {
