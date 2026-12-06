@@ -5,7 +5,7 @@
  * as large. Every thread of both anchors where it was stored: the cost of an orphan or of a search
  * for a changed quote is not measured.
  *
- * `just ci-perf-547` runs it after the window run: `node out/test/probe/perf547ThreadIndex.js
+ * `just ci-perf` runs it on the first launch's copy of the report (`out/reports/perf/runs/run-1.json`): `node out/test/probe/perf547ThreadIndex.js
  * [report]` adds `threadIndex` to the report (out/reports/probe/perf-547.json by default) and
  * prints it after `PERF-547-THREAD-INDEX`. It sets no limit; it fails only when what it measures
  * did not happen (no report, a thread that is not anchored).

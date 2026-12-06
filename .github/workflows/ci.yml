@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       heavy:
-        description: Also run the real VS Code jobs (integration in two parts of about 10 minutes each, acceptance in one shard per group of about 2 minutes each, and stress in two shards of about 8 minutes each)
+        description: Also run the real VS Code jobs (integration in two parts of about 10 minutes each, acceptance in one shard per group of about 2 minutes each, stress in two shards of about 8 minutes each, and perf, the performance KPIs, in one job of about 8 minutes)
         type: boolean
         default: false
       toc_loop:
@@ -38,8 +38,8 @@ on:
         description: Comma-separated stress scenario names to loop (heavy only; empty means all)
         type: string
         default: ""
-      perf_547:
-        description: Measure comments on a large document in a real window (issue 547); the report is out/reports/probe/perf-547.json
+      perf_calibrate:
+        description: "Temporary, removed before merge: run the perf job alone to calibrate its maximums"
         type: boolean
         default: false
 
@@ -730,15 +730,24 @@ jobs:
           path: out/reports/
           if-no-files-found: warn
 
-  # Measure of comments on a large document (issue 547): `gh workflow run ci.yml --ref <branch>
-  # -f perf_547=true`. It sets no limit: the job is red only when the measure cannot be taken.
-  # It is not part of `checks` and does not gate merges.
-  perf-547:
-    if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && inputs.perf_547 }}
+  # Heavy, like integration, acceptance and stress (every push to main, a dispatch with heavy=true,
+  # never a pull request): the performance KPIs, real-window medians on the issue 547 document against
+  # their maximums (SwRS-MDOKFSTUDIO-REVIEW-231). `just ci-perf` makes three window launches, then
+  # fails the job when a median is over its maximum (test/shared/perfKpi.ts). One job, no matrix, and
+  # no read of the integration job. Not part of `checks`: a red perf shows on the push that causes it,
+  # and on a version change it blocks the tag (tag-release). continue-on-error is off, so the run turns
+  # red and needs.perf.result reports the failure to tag-release.
+  perf:
+    needs: release-check
+    if: ${{ !cancelled() && ((github.event_name == 'workflow_dispatch' && (inputs.heavy || inputs.perf_calibrate)) || needs.release-check.result == 'success') }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
-    timeout-minutes: 5
+    # Job and step timeouts are first values (three launches and one build): set from the healthy
+    # durations of the calibration runs, never above 30 for the job and 20 for the step.
+    timeout-minutes: 15
+    outputs:
+      artifact: e2e-perf-attempt-${{ github.run_attempt }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -758,13 +767,11 @@ jobs:
         with:
           just-version: 1.58.0
       - run: just dev-ci
-      # About twice a healthy run: this step took under 2 minutes and the job under 2 min 20 s (CI
-      # runs 45895473044, 45895477080, 45896724578). A hang cancels this step, below the job's 5
-      # minutes, so the dump and upload steps still run. This limit is below the 10-minute budget of
-      # the real-input step: the watchdog writes its own dump first only for a heartbeat silent for
-      # 90 seconds; another hang leaves what ci-hang-dump collects.
-      - run: xvfb-run --auto-servernum -s "-screen 0 2600x1440x24" just ci-perf-547
-        timeout-minutes: 4
+      # Below the job's timeout: a hang cancels this step and the dump and upload steps still run.
+      # The X screen is wider than every emulated viewport (2400 px at most): input outside the real
+      # screen never reaches the webview (CR 326).
+      - run: xvfb-run --auto-servernum -s "-screen 0 2600x1440x24" just ci-perf
+        timeout-minutes: 12
         env:
           STUDIO_VIEWPORT_GUARD: strict
       - name: Collect hang diagnostics
@@ -774,7 +781,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: perf-547-attempt-${{ github.run_attempt }}
+          name: e2e-perf-attempt-${{ github.run_attempt }}
           path: out/reports/
           if-no-files-found: warn
 
@@ -956,7 +963,7 @@ jobs:
           exit 1
 
   tag-release:
-    needs: [checks, release-check, integration, acceptance, stress]
+    needs: [checks, release-check, integration, acceptance, stress, perf]
     # `checks` runs even though the heavy jobs above it are skipped; a plain `if` carries an
     # implicit success() that is false when any ancestor was skipped, so ask for the result.
     # Without a version change, red checks skip this job. On a version change the job also runs when checks failed (an integration
@@ -976,12 +983,13 @@ jobs:
           fetch-depth: 0
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
       - name: Refuse to tag a version change without a green heavy run
-        if: needs.release-check.outputs.bump == 'true' && !(needs.checks.result == 'success' && needs.integration.result == 'success' && needs.acceptance.result == 'success' && needs.stress.result == 'success')
+        if: needs.release-check.outputs.bump == 'true' && !(needs.checks.result == 'success' && needs.integration.result == 'success' && needs.acceptance.result == 'success' && needs.stress.result == 'success' && needs.perf.result == 'success')
         env:
           CHECKS: ${{ needs.checks.result }}
           INTEGRATION: ${{ needs.integration.result }}
           ACCEPTANCE: ${{ needs.acceptance.result }}
           STRESS: ${{ needs.stress.result }}
+          PERF: ${{ needs.perf.result }}
           RUN_ID: ${{ github.run_id }}
         run: |
           {
@@ -994,6 +1002,7 @@ jobs:
             echo "- integration: $INTEGRATION"
             echo "- acceptance: $ACCEPTANCE"
             echo "- stress: $STRESS"
+            echo "- perf: $PERF"
             echo
             echo "Only this push can tag this version (a later push without a version change does"
             echo "not). For a flake, re-run the failed jobs of this run (Re-run jobs > Re-run failed"
@@ -1001,11 +1010,11 @@ jobs:
             echo "when they pass, and Pages uses the reports of the newest attempt. If the failure is"
             echo "a real bug, fix it and release a new version."
           } >> "$GITHUB_STEP_SUMMARY"
-          echo "::error::Tagging skipped: checks or heavy run not green (checks: $CHECKS, integration: $INTEGRATION, acceptance: $ACCEPTANCE, stress: $STRESS)"
+          echo "::error::Tagging skipped: checks or heavy run not green (checks: $CHECKS, integration: $INTEGRATION, acceptance: $ACCEPTANCE, stress: $STRESS, perf: $PERF)"
           exit 1
       - name: Tag a committed version bump
         id: tag
-        if: needs.checks.result == 'success' && (needs.release-check.outputs.bump != 'true' || (needs.integration.result == 'success' && needs.acceptance.result == 'success' && needs.stress.result == 'success'))
+        if: needs.checks.result == 'success' && (needs.release-check.outputs.bump != 'true' || (needs.integration.result == 'success' && needs.acceptance.result == 'success' && needs.stress.result == 'success' && needs.perf.result == 'success'))
         env:
           BEFORE_SHA: ${{ github.event.before }}
         run: uv run --group release python scripts/version.py --tag-before "$BEFORE_SHA"

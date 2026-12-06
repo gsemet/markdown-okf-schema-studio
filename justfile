@@ -265,7 +265,7 @@ release-tests:
         echo "release-tests: pytest-xdist is not installed; run \`just dev\`" >&2
         exit 1
     fi
-    uv run --no-sync --group docs --group release --group requirements pytest -n auto test/build/test_release.py test/build/test_select_e2e_run.py test/build/test_guideline_isolation.py test/build/test_workflows.py test/build/test_ci_concurrency.py test/build/test_ci_parts.py test/build/test_plugin_manifests.py test/build/test_security_scan_summary.py test/build/test_table_bar_flow.py test/build/test_check_main_paths.py test/build/test_no_merge_commits.py test/build/test_changelog_refs.py test/build/test_unpack_vsix.py test/build/test_visual_parts.py test/build/test_check_runner.py test/build/test_visual_scope.py test/build/test_package_secret_scan.py
+    uv run --no-sync --group docs --group release --group requirements pytest -n auto test/build/test_release.py test/build/test_select_e2e_run.py test/build/test_guideline_isolation.py test/build/test_workflows.py test/build/test_perf_workflows.py test/build/test_ci_concurrency.py test/build/test_ci_parts.py test/build/test_plugin_manifests.py test/build/test_security_scan_summary.py test/build/test_table_bar_flow.py test/build/test_check_main_paths.py test/build/test_no_merge_commits.py test/build/test_changelog_refs.py test/build/test_unpack_vsix.py test/build/test_visual_parts.py test/build/test_check_runner.py test/build/test_visual_scope.py test/build/test_package_secret_scan.py
 
 # Check that the current version has valid release notes under docs/releases-notes/.
 release-notes-check:
@@ -641,23 +641,40 @@ ci-toc-loop $STUDIO_TOC_LOOP="30" $STUDIO_TOGGLE_DELAY_MS="0" $STUDIO_TOC_LOOP_S
         exit 1
     fi
 
-# CI job "perf-547" (workflow_dispatch input perf_547), and the local command of the same measure:
-# one trusted window opens a generated large document, drags over its text and across its table cells
-# with the mouse, and creates comments (test/integration/perf547.ts). Reports every sample and the
-# median per interaction, and of the wait for the Git user name per comment write, in
-# out/reports/probe/perf-547.json. A Node step then adds `threadIndex`, the time to index the
-# comment threads of two generated documents (test/probe/perf547ThreadIndex.ts). It sets no limit:
-# it fails only when the measure cannot be taken. It opens a VS Code window, so it is not part of
-# `check` or `preflight`.
-ci-perf-547: (_require-unlocked-screen "ci-perf-547" "perf_547=true")
+# CI job "perf" (heavy: every push to main and a dispatch with heavy=true): three window launches of the
+# scenario perf-547 (test/integration/perf547.ts, run-tests.js --perf-only --launch K), their reports
+# copied to out/reports/perf/runs/run-K.json, the index of the comment threads measured on run-1.json
+# (test/probe/perf547ThreadIndex.ts), then the KPI campaign (test/integration/perfKpiCampaign.ts) that
+# pools the samples, scores them against the maximums of test/shared/perfKpi.ts and writes
+# out/reports/perf/kpi.json and kpi.md. MODE enforce (the default, CI): a median over its maximum fails
+# the target. MODE compare (preflight on Linux and macOS): the scores are shown, the maximums hold for the
+# CI runner only. It opens VS Code windows, so it is not part of `check`; it writes nothing under
+# out/reports/e2e/ (the launches keep their files under out/reports/perf/runs/launch-K/).
+ci-perf MODE="enforce": (_require-unlocked-screen "ci-perf")
     #!/usr/bin/env bash
     set -uo pipefail
-    export STUDIO_REAL_INPUT_SCENARIO=perf-547
-    if {{ npm }} run test:integration -- --trusted-only && node out/test/probe/perf547ThreadIndex.js; then
-        echo "ci-perf-547: passed (out/reports/probe/perf-547.json)"
+    mode={{ quote(MODE) }}
+    case "$mode" in
+        enforce | compare) ;;
+        *) echo "ci-perf: MODE must be enforce or compare, got \"$mode\"" >&2; exit 2 ;;
+    esac
+    fail() { echo "ci-perf: FAILED" >&2; exit 1; }
+    rm -rf out/reports/perf
+    {{ npm }} run compile && {{ npm }} run bundle || fail
+    for launch in 1 2 3; do
+        rm -f out/reports/probe/perf-547.json
+        node out/test/integration/run-tests.js --perf-only --launch "$launch" || fail
+        mkdir -p out/reports/perf/runs
+        cp out/reports/probe/perf-547.json "out/reports/perf/runs/run-$launch.json" || fail
+    done
+    node out/test/probe/perf547ThreadIndex.js out/reports/perf/runs/run-1.json || fail
+    campaign=(node out/test/integration/perfKpiCampaign.js)
+    [[ "$mode" != "enforce" ]] || campaign+=(--enforce)
+    "${campaign[@]}" || fail
+    if [[ "$mode" == "enforce" ]]; then
+        echo "ci-perf: passed"
     else
-        echo "ci-perf-547: FAILED" >&2
-        exit 1
+        echo "ci-perf: passed (compared, maximums not enforced)"
     fi
 
 # CI job "report": merge the visual, integration and acceptance outputs into the review index and
@@ -709,7 +726,7 @@ preflight: clean format
     just ci-static || failures=$((failures + 1))
     just ci-security || failures=$((failures + 1))
     if [[ "{{ os() }}" == "windows" ]]; then
-        echo "preflight: visual, viewer-graph, integration, acceptance, report and gallery stages skipped on Windows; CI runs them"
+        echo "preflight: visual, viewer-graph, integration, acceptance, perf, report and gallery stages skipped on Windows; CI runs them"
         exit "$failures"
     fi
     if ! just _require-unlocked-screen preflight >/dev/null 2>&1; then
@@ -727,6 +744,12 @@ preflight: clean format
     acceptance=$?
     [[ "$acceptance" -eq 0 ]] || failures=$((failures + 1))
     [[ "$acceptance" -ne 3 ]] || locked="${locked:+$locked and }acceptance"
+    # Compares only (the maximums hold for the CI runner). Neither ci-report nor ci-gallery reads the
+    # perf run, so its exit 3 (screen locked) is a failure that does not join `locked`.
+    just ci-perf compare
+    perf=$?
+    [[ "$perf" -eq 0 ]] || failures=$((failures + 1))
+    [[ "$perf" -ne 3 ]] || echo "ci-perf: skipped, the screen is locked" >&2
     if [[ -n "$locked" ]]; then
         echo "ci-report: skipped, $locked did not run (screen locked)" >&2
         echo "ci-gallery: skipped, $locked did not run (screen locked)" >&2

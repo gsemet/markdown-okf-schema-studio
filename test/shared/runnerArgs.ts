@@ -22,7 +22,15 @@ export type RunnerArgs =
     readonly mode: "acceptance";
     /** `--group <id>`: only that group's files; without it, every group's files. */
     readonly group?: GroupId;
+  }
+  | {
+    /** `--perf-only --launch <k>`: one launch of the perf-547 scenario, for the `perf` job. */
+    readonly mode: "perf";
+    readonly launch: PerfLaunch;
   };
+
+/** The three window launches of the `perf` job. */
+export type PerfLaunch = 1 | 2 | 3;
 
 /** The two parts of the full integration run: each is one CI job, `just ci-integration <part>`. */
 export type IntegrationPart = "1" | "2";
@@ -69,8 +77,42 @@ function partArgument(args: readonly string[]): IntegrationPart | undefined {
   return value;
 }
 
-/** Parses the launcher's arguments (`process.argv.slice(2)`); throws on a `--group` or `--part` it refuses. */
-export function parseRunnerArgs(args: readonly string[]): RunnerArgs {
+function launchArgument(args: readonly string[]): PerfLaunch {
+  if (args.some((argument) => argument.startsWith("--launch="))) {
+    throw new Error("Write the launch as `--launch <1|2|3>`, not `--launch=<k>`.");
+  }
+  const at = args.indexOf("--launch");
+  if (at === -1) throw new Error("--perf-only needs `--launch <1|2|3>`: one run is one launch.");
+  if (args.indexOf("--launch", at + 1) !== -1) throw new Error("--launch is given twice; one run takes one launch.");
+  const value = args[at + 1];
+  if (value !== "1" && value !== "2" && value !== "3") {
+    throw new Error(`--launch needs 1, 2 or 3, got ${value === undefined ? "nothing" : JSON.stringify(value)}.`);
+  }
+  return Number(value) as PerfLaunch;
+}
+
+/** `--perf-only --launch <k>`: the one launch of the perf-547 scenario, refused with anything else. */
+function perfArguments(args: readonly string[], environment: NodeJS.ProcessEnv): RunnerArgs {
+  const flag = [...Object.values(FLAGS), "--part", "--acceptance-only", "--group"]
+    .find((other) => args.includes(other) || args.some((argument) => argument.startsWith(`${other}=`)));
+  if (flag !== undefined) throw new Error(`--perf-only runs one launch of the perf-547 scenario: it does not go with ${flag}.`);
+  const launch = launchArgument(args);
+  const scenario = environment.STUDIO_REAL_INPUT_SCENARIO;
+  if (scenario !== undefined && scenario !== "perf-547") {
+    throw new Error(`--perf-only runs the perf-547 scenario; STUDIO_REAL_INPUT_SCENARIO is ${JSON.stringify(scenario)}.`);
+  }
+  return { mode: "perf", launch };
+}
+
+/**
+ * Parses the launcher's arguments (`process.argv.slice(2)`); throws on an argument it refuses. The
+ * environment is read for `--perf-only` only.
+ */
+export function parseRunnerArgs(args: readonly string[], environment: NodeJS.ProcessEnv = process.env): RunnerArgs {
+  if (args.includes("--perf-only")) return perfArguments(args, environment);
+  if (args.includes("--launch") || args.some((argument) => argument.startsWith("--launch="))) {
+    throw new Error("--launch is only for the perf run: add --perf-only.");
+  }
   const group = groupArgument(args);
   const part = partArgument(args);
   if (args.includes("--acceptance-only")) {

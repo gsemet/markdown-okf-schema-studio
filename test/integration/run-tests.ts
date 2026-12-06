@@ -1,9 +1,11 @@
+import "../shared/perfEnvironment"; // first: sets STUDIO_PERF_LAUNCH before reportPaths.ts loads
 import { execFileSync, type ChildProcess } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
 
 import { downloadAndUnzipVSCode, runTests } from "@vscode/test-electron";
 import { runAcceptance } from "./acceptanceRunner";
+import { runPerfLaunch } from "./perfLaunch";
 import { runReloadCampaign } from "./reload-suite";
 import { runSpawnedWindow } from "./spawnedWindow";
 import { testProfileLaunchArgs, writeTestProfileSettings } from "../shared/testProfile";
@@ -12,7 +14,7 @@ import { createRunDirectories, freePort, instanceIdFromEnvironment, instanceTag,
 import { heartbeatFileFor, launchDeadlineMs, RELOAD_LAUNCH_DEADLINE_MS, stressDeadlineLine } from "../shared/hangWatchdog";
 import { resetHeartbeat, watchLaunch } from "../shared/launchWatchdog";
 import { parseRunnerArgs, type IntegrationPart, type IntegrationScope, type RunnerArgs } from "../shared/runnerArgs";
-import { integrationLaunches, type IntegrationLaunch, type TrustedLaunch } from "../shared/trustedParts";
+import { integrationLaunches, trustedLaunch, type IntegrationLaunch, type TrustedLaunch } from "../shared/trustedParts";
 
 const extensionRoot = path.resolve(__dirname, "../../..");
 const workspaceRoot = extensionRoot;
@@ -31,6 +33,14 @@ const campaignCommand = process.env.STUDIO_E2E_COMMAND ?? null;
  * runs of the same checkout can be active at the same time.
  */
 const instanceId = instanceIdFromEnvironment();
+const perfLaunch = process.env.STUDIO_PERF_LAUNCH; // set by perfEnvironment.ts in the perf mode only
+
+function gitState(): { revision: string; dirty: boolean } {
+  return {
+    revision: execFileSync("git", ["rev-parse", "HEAD"], { cwd: extensionRoot, encoding: "utf8" }).trim(),
+    dirty: execFileSync("git", ["status", "--porcelain"], { cwd: extensionRoot, encoding: "utf8" }).trim().length > 0,
+  };
+}
 
 async function codeExecutablePath(): Promise<string> {
   return fs.existsSync(localCodePath) ? localCodePath : downloadAndUnzipVSCode({});
@@ -92,8 +102,7 @@ async function runScenario(suiteName: string, untrusted: boolean, trusted?: Trus
     fs.mkdirSync(artifactRoot, { recursive: true });
     fs.mkdirSync(E2E_SCREENSHOT_ROOT, { recursive: true });
     const startedAt = Date.now();
-    const revision = execFileSync("git", ["rev-parse", "HEAD"], { cwd: extensionRoot, encoding: "utf8" }).trim();
-    const dirty = execFileSync("git", ["status", "--porcelain"], { cwd: extensionRoot, encoding: "utf8" }).trim().length > 0;
+    const { revision, dirty } = gitState();
     let passed = false;
     try {
     // Hang watchdog (test/shared/launchWatchdog.ts): runTests owns the VS Code process, which is
@@ -112,6 +121,7 @@ async function runScenario(suiteName: string, untrusted: boolean, trusted?: Trus
         STUDIO_AUDIT_REVISION: revision,
         STUDIO_AUDIT_COMMAND: process.env.STUDIO_E2E_COMMAND ?? process.argv.join(" "),
         ...(trusted?.part ? { STUDIO_TRUSTED_PART: trusted.part } : {}),
+        ...(perfLaunch ? { STUDIO_PERF_LAUNCH: perfLaunch } : {}),
         ...(campaignRunId ? { STUDIO_E2E_RUN_ID: campaignRunId } : {}),
         ...(campaignStartedAt ? { STUDIO_E2E_STARTED_AT: campaignStartedAt } : {}),
         ...(campaignCommand ? { STUDIO_E2E_COMMAND: campaignCommand } : {}),
@@ -227,8 +237,7 @@ function runIntegration(args: Extract<RunnerArgs, { mode: "integration" }>): voi
   const integrationManifest = {
     status: "running", command: process.argv.join(" "), campaignCommand, runId: campaignRunId, instanceId,
     campaignStartedAt, startedAt: new Date().toISOString(),
-    revision: execFileSync("git", ["rev-parse", "HEAD"], { cwd: extensionRoot, encoding: "utf8" }).trim(),
-    dirty: execFileSync("git", ["status", "--porcelain"], { cwd: extensionRoot, encoding: "utf8" }).trim().length > 0,
+    ...gitState(),
     scope: args.scope,
     ...(args.part ? { part: args.part } : {}),
   };
@@ -250,10 +259,24 @@ async function mainAcceptance(args: Extract<RunnerArgs, { mode: "acceptance" }>)
   await runAcceptance({ group: args.group, extensionRoot, instanceId, executable: codeExecutablePath });
 }
 
+/** One launch of the perf-547 scenario for the `perf` job; its record is its own (`perfLaunch.ts`). */
+async function mainPerf(launch: number): Promise<void> {
+  launchDeadlineMs(); // an invalid STUDIO_LAUNCH_TIMEOUT_MS fails here, before any VS Code starts
+  process.env.STUDIO_REAL_INPUT_SCENARIO = "perf-547";
+  process.exitCode = await runPerfLaunch(launch, () => runScenario("trusted-suite.js", false, trustedLaunch(undefined)), {
+    artifactRoot, command: process.argv.join(" "), instanceId, revision: gitState,
+  });
+}
+
 // Parsed first: a refused argument fails before any manifest is written and any VS Code starts.
 const runnerArgs = parseRunnerArgs(process.argv.slice(2));
 if (runnerArgs.mode === "integration") {
   runIntegration(runnerArgs);
+} else if (runnerArgs.mode === "perf") {
+  void mainPerf(runnerArgs.launch).catch((error: unknown) => {
+    console.error(error);
+    process.exitCode = 1;
+  });
 } else {
   void mainAcceptance(runnerArgs).catch((error: unknown) => {
     console.error(error);

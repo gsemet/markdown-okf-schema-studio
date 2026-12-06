@@ -3,10 +3,10 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-CORE-076
 uuid: 30314c60-b057-41f4-b74f-60d266d261bd
 title: CI tags a version change only after a green heavy run of the commit
-description: Every push to main SHALL run the heavy jobs; when the push changes
-  the package version, the CI workflow SHALL tag the commit only when they all
-  succeed, and a push without a version change SHALL still run the tag step and
-  create no tag.
+description: Every push to main SHALL run the heavy jobs (`integration`,
+  `acceptance`, `stress` and `perf`); when the push changes the package version,
+  the CI workflow SHALL tag the commit only when they all succeed, and a push
+  without a version change SHALL still run the tag step and create no tag.
 project: MDOKFSTUDIO
 scope: rendering-core
 req_lifecycle: proposed
@@ -42,6 +42,8 @@ scenarios:
   title: Parts of the visual, integration and stress jobs
 - id: S13
   title: Superseded pull request runs
+- id: S14
+  title: The performance KPI job
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -57,11 +59,14 @@ implemented_in_files:
 - test/visual/merge_parts.py
 tested_in_files:
 - test/build/mergeIntegrationParts.test.ts
+- test/build/perfLaunch.test.ts
+- test/build/reportPaths.test.ts
 - test/build/runnerArgs.test.ts
 - test/build/selectAcceptanceAttempts.test.ts
 - test/build/stressPlan.test.ts
 - test/build/test_ci_concurrency.py
 - test/build/test_ci_parts.py
+- test/build/test_perf_workflows.py
 - test/build/test_release.py
 - test/build/test_select_e2e_run.py
 - test/build/test_unpack_vsix.py
@@ -77,12 +82,12 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-Every push to main SHALL run the heavy jobs (`integration`, `acceptance` and `stress`); when the push changes the package version, the CI workflow SHALL tag the commit only when they all succeed; a push without a version change SHALL still run the tag step and create no tag. When `checks` or a heavy job of a version change does not succeed, the workflow SHALL say why in the job summary. The `acceptance` job SHALL run the acceptance files in one shard per e2e group that has one, and the report SHALL keep the newest attempt of each group and SHALL fail when such a group has no passed report of the same campaign. The Pages site of a tag SHALL reuse the end-to-end reports of that green heavy run. After "Re-run failed jobs" on that run, every job and the Pages site SHALL use the artifacts of the newest attempt of each producing job, never an older attempt's artifact of the same name. A heavy dispatch SHALL build the gallery and the site unless `gallery` is false, and only when `integration` and `report` succeed. On a pull request, the job `visual-scope` SHALL let the visual stage (`visual`, `visual-2`, `visual-3`, `visual-4` and `report`) run only when the pull request changes a path the stage reads (`scripts/visual-scope-paths.txt`); a push to main and a dispatch SHALL always run it, and `checks` SHALL accept the skipped visual jobs only for a pull request out of that scope. A new push to a pull request SHALL cancel the CI run of its older head; a push to `main`, a dispatch and their re-runs SHALL never be cancelled or queued by another CI run.
+Every push to main SHALL run the heavy jobs (`integration`, `acceptance`, `stress` and `perf`); when the push changes the package version, the CI workflow SHALL tag the commit only when they all succeed; a push without a version change SHALL still run the tag step and create no tag. When `checks` or a heavy job of a version change does not succeed, the workflow SHALL say why in the job summary. The `acceptance` job SHALL run the acceptance files in one shard per e2e group that has one, and the report SHALL keep the newest attempt of each group and SHALL fail when such a group has no passed report of the same campaign. The Pages site of a tag SHALL reuse the end-to-end reports of that green heavy run. After "Re-run failed jobs" on that run, every job and the Pages site SHALL use the artifacts of the newest attempt of each producing job, never an older attempt's artifact of the same name. A heavy dispatch SHALL build the gallery and the site unless `gallery` is false, and only when `integration` and `report` succeed. On a pull request, the job `visual-scope` SHALL let the visual stage (`visual`, `visual-2`, `visual-3`, `visual-4` and `report`) run only when the pull request changes a path the stage reads (`scripts/visual-scope-paths.txt`); a push to main and a dispatch SHALL always run it, and `checks` SHALL accept the skipped visual jobs only for a pull request out of that scope. A new push to a pull request SHALL cancel the CI run of its older head; a push to `main`, a dispatch and their re-runs SHALL never be cancelled or queued by another CI run.
 
 ### Scenario S1 (nominal): Version change on main with a green heavy run
 
 - GIVEN a push to main whose `package.json` version differs from the version before the push (`release-check` outputs `bump=true`, the same test `scripts/version.py --tag-before` applies)
-- WHEN the `integration` job, every `acceptance` shard and the `stress` job of that push run succeed and `checks` succeeds
+- WHEN the `integration` job, every `acceptance` shard, the `stress` job and the `perf` job of that push run succeed and `checks` succeeds
 - THEN `tag-release` tags the commit, `release` dispatches the **Release VSIX** workflow with the tag on the default branch, and `pages` builds the site from the merged reports artifact of the same run (`studio-reports-attempt-<n>`, the name the `report` job outputs) instead of running the suite
 
 ### Scenario S2 (nominal): Re-run of the failed jobs of a version change
@@ -107,13 +112,13 @@ Every push to main SHALL run the heavy jobs (`integration`, `acceptance` and `st
 
 - GIVEN a push to main whose `static`, `visual`, `visual-2`, `visual-3`, `visual-4` and `report` jobs succeed and whose version is unchanged (`bump=false`)
 - WHEN the workflow reaches `tag-release`
-- THEN `integration`, `acceptance` and `stress` run, with `stress` advisory, `tag-release` runs and outputs no tag, and `release` and `pages` are skipped
+- THEN `integration`, `acceptance`, `stress` and `perf` run, with `stress` advisory, `tag-release` runs and outputs no tag, and `release` and `pages` are skipped
 
 ### Scenario S5 (boundary): Failure, cancellation and other events
 
 | Input | Outcome |
 | --- | --- |
-| version change, `checks`, `integration`, `acceptance` or `stress` not `success` (failure, skipped, cancelled; an `integration` or `acceptance` failure also fails `report`, then `checks`) | `tag-release` runs, creates no tag, writes "Release not tagged" with the `checks`, `integration`, `acceptance` and `stress` results and the re-run command to the job summary, and fails; `release` and `pages` are skipped |
+| version change, `checks`, `integration`, `acceptance`, `stress` or `perf` not `success` (failure, skipped, cancelled; an `integration` or `acceptance` failure also fails `report`, then `checks`) | `tag-release` runs, creates no tag, writes "Release not tagged" with the `checks`, `integration`, `acceptance`, `stress` and `perf` results and the re-run command to the job summary, and fails; `release` and `pages` are skipped |
 | version change | `stress` blocks (`continue-on-error` is off), so its failure reaches `tag-release`; otherwise it stays advisory |
 | no version change, `checks` did not succeed | `tag-release`, `release` and `pages` are skipped |
 | `release-check` failed or was cancelled (for example `github.event.before` is not reachable) | the heavy jobs, `tag-release`, `release` and `pages` are skipped and no summary is written; the run is red |
@@ -168,9 +173,9 @@ Every push to main SHALL run the heavy jobs (`integration`, `acceptance` and `st
 
 ### Scenario S10 (nominal): Tagging needs the acceptance job
 
-- GIVEN a version-change push run whose `integration` and `stress` jobs succeed
+- GIVEN a version-change push run whose `integration`, `stress` and `perf` jobs succeed
 - WHEN one `acceptance` shard fails
-- THEN `report` and `checks` fail, `tag-release` creates no tag and names the `acceptance` result in "Release not tagged", and `release` is skipped; only when `checks` and the three heavy jobs succeed does `tag-release` tag, and `pages` take the reports of the calling run
+- THEN `report` and `checks` fail, `tag-release` creates no tag and names the `acceptance` result in "Release not tagged", and `release` is skipped; only when `checks` and the four heavy jobs succeed does `tag-release` tag, and `pages` take the reports of the calling run
 
 ### Scenario S11 (boundary): Acceptance shards of a later Pages deploy
 
@@ -225,10 +230,22 @@ Every push to main SHALL run the heavy jobs (`integration`, `acceptance` and `st
 
 Known limit: the group is keyed by the pull request number, never by the head SHA, so a re-run of a superseded pull request head's run cancels the newest head's run if it is still in progress. Re-run the newest head instead. A cancelled run's jobs end `cancelled` and `checks` is skipped with it; the newest head's run sets `checks` for the head branch protection reads.
 
+### Scenario S14 (boundary): The performance KPI job
+
+| Input | Outcome |
+| --- | --- |
+| the job `perf` of a CI run (a push to `main` with `release-check` green, or a dispatch with `heavy`) | it runs `just ci-perf` once, on its own runner, with no matrix and no `continue-on-error`, `needs: release-check` only; its job is skipped when `release-check` failed or was cancelled; it uploads `e2e-perf-attempt-<n>` (its `artifact` output) and a hang dump on a hang |
+| `just ci-perf` (MODE `enforce`, the default) | three launches of the perf-547 scenario (`run-tests.js --perf-only --launch <k>`), each copied to `out/reports/perf/runs/run-<k>.json`, then `perfKpiCampaign.js --enforce`; it writes `kpi.json` and `kpi.md`, fails when a median of the pooled samples is over its maximum or a KPI has no maximum, and ends with `ci-perf: passed` or `ci-perf: FAILED` |
+| `just ci-perf compare` | the same, except that the maximums are not enforced and it ends with `ci-perf: passed (compared, maximums not enforced)`; `just preflight` runs it after the acceptance stage and does not run on Windows |
+| `just ci-perf` with another MODE | `ci-perf: MODE must be enforce or compare, got "<value>"` and exit 2; nothing runs |
+| a launch of the runner with `--perf-only --launch <k>` | it runs the perf-547 scenario only, writes its files under `out/reports/perf/runs/launch-<k>/` and leaves `out/reports/e2e/` (the integration manifest and campaign) as they were |
+| `--perf-only` with a scope flag, `--part`, `--acceptance-only`, `--group` or a scenario other than perf-547; `--launch` without `--perf-only`, given twice, or with a value other than 1, 2 or 3 | a usage error that names the argument, and exit 2; nothing runs |
+| the tag step of a version change | `tag-release` needs `perf` and tags only when it succeeded, like the other heavy jobs |
+
 ### Verification notes
 
-- Method: test/build/test_workflows.py parses `.github/workflows/ci.yml` and `pages.yml`, evaluates the `if` expressions of the heavy jobs, `tag-release` and its steps for each event and job result, runs the refusal step's script, and checks that every `needs.<job>` reference names a job the job needs. test/build/test_release.py runs `scripts/version.py --bump-since`. test/build/test_select_e2e_run.py checks the run selection, including runs with several attempts, acceptance shards, the integration and stress legs and a run made before the parts. test/build/test_ci_parts.py checks the two-leg matrices of `integration` and `stress`, their step commands, environments, artifact names and pattern, and that `ci-integration` and `ci-stress` refuse a bad PART or SHARD with exit 2 and still stop on a locked screen; test/build/test_workflows.py also checks the `report` download of the integration parts, that every artifact name of `ci.yml` carries the attempt and that every download names the `artifact` output of a job it needs, that the acceptance matrix lists the groups with an acceptance file, and runs the `ci-acceptance` target and the Pages find step. test/build/runnerArgs.test.ts checks the launcher arguments (`--part` and its refusals), the file selection and that the two integration parts together are the full launch list without overlap, test/build/stressPlan.test.ts that the two stress shards together are the unsharded plan without overlap, that the untrusted window is in shard 2 and that a bad `STUDIO_STRESS_SHARD` throws, test/build/mergeIntegrationParts.test.ts the merge of the integration parts (both passed, one failed, one missing, a newer attempt without a report, the single-artifact layout, the campaign alignment under a pinned run id, no download), test/build/test_unpack_vsix.py the unpacking, test/build/selectAcceptanceAttempts.test.ts the attempt kept per group, and test/site/e2eCampaign.test.ts the campaign gap rule and the acceptance stage of the report. For the visual scope (S12), test/build/test_visual_scope.py runs `scripts/visual-scope.sh` and the `ci-visual-scope` recipe on scratch git repositories (a path of the list, none, an empty diff, a rename, the neighbours of an entry, more than 20 paths, a push and a dispatch, an unknown base and a base with no common history), checks the scope list names existing paths with no pattern, checks the jobs `visual-scope`, `visual`, `visual-2`, `visual-3`, `visual-4`, `report` and `checks` in `ci.yml`, and runs the step of `checks` with `bash -e -c` over the results it accepts and refuses; test/build/visualScope.test.ts bundles every build of the stage with esbuild and fails on an imported file no entry of the list covers. For the superseded pull request runs (S13), test/build/test_ci_concurrency.py reads the `concurrency` block of `ci.yml`, evaluates its group and `cancel-in-progress` for each event of the table, and checks that no job, `pages.yml` or a head SHA adds a group and that `release.yml` never cancels. For the parts of the visual stage (S12), test/build/test_workflows.py runs the `ci-visual` target in each mode and checks the four jobs (each within its time budget, none a matrix) and the order of the merge in `ci-report`; test/build/test_visual_parts.py runs the merge step on prepared part manifests, runs the shipped review check on the merged run of a campaign file written by `scripts/e2e-campaign.mjs`, with and without a pinned id, runs `capture.py` by part with the browser replaced, and checks the shipped parts against the shipped e2e groups. The campaign captured by a browser is proved by the CI jobs only.
-- Criteria: every job below a skippable job uses `!cancelled()` with an explicit `needs.<job>.result` check; a version change is tagged only when `checks` and every heavy result are `success`, and every other result of those four on a version change runs the refusal step (truth table over all results).
+- Method: test/build/test_workflows.py parses `.github/workflows/ci.yml` and `pages.yml`, evaluates the `if` expressions of the heavy jobs, `tag-release` and its steps for each event and job result, runs the refusal step's script, and checks that every `needs.<job>` reference names a job the job needs. test/build/test_release.py runs `scripts/version.py --bump-since`. test/build/test_select_e2e_run.py checks the run selection, including runs with several attempts, acceptance shards, the integration and stress legs and a run made before the parts. test/build/test_ci_parts.py checks the two-leg matrices of `integration` and `stress`, their step commands, environments, artifact names and pattern, and that `ci-integration` and `ci-stress` refuse a bad PART or SHARD with exit 2 and still stop on a locked screen; test/build/test_workflows.py also checks the `report` download of the integration parts, that every artifact name of `ci.yml` carries the attempt and that every download names the `artifact` output of a job it needs, that the acceptance matrix lists the groups with an acceptance file, and runs the `ci-acceptance` target and the Pages find step. test/build/runnerArgs.test.ts checks the launcher arguments (`--part` and its refusals), the file selection and that the two integration parts together are the full launch list without overlap, test/build/stressPlan.test.ts that the two stress shards together are the unsharded plan without overlap, that the untrusted window is in shard 2 and that a bad `STUDIO_STRESS_SHARD` throws, test/build/mergeIntegrationParts.test.ts the merge of the integration parts (both passed, one failed, one missing, a newer attempt without a report, the single-artifact layout, the campaign alignment under a pinned run id, no download), test/build/test_unpack_vsix.py the unpacking, test/build/selectAcceptanceAttempts.test.ts the attempt kept per group, and test/site/e2eCampaign.test.ts the campaign gap rule and the acceptance stage of the report. For the visual scope (S12), test/build/test_visual_scope.py runs `scripts/visual-scope.sh` and the `ci-visual-scope` recipe on scratch git repositories (a path of the list, none, an empty diff, a rename, the neighbours of an entry, more than 20 paths, a push and a dispatch, an unknown base and a base with no common history), checks the scope list names existing paths with no pattern, checks the jobs `visual-scope`, `visual`, `visual-2`, `visual-3`, `visual-4`, `report` and `checks` in `ci.yml`, and runs the step of `checks` with `bash -e -c` over the results it accepts and refuses; test/build/visualScope.test.ts bundles every build of the stage with esbuild and fails on an imported file no entry of the list covers. For the superseded pull request runs (S13), test/build/test_ci_concurrency.py reads the `concurrency` block of `ci.yml`, evaluates its group and `cancel-in-progress` for each event of the table, and checks that no job, `pages.yml` or a head SHA adds a group and that `release.yml` never cancels. For the parts of the visual stage (S12), test/build/test_workflows.py runs the `ci-visual` target in each mode and checks the four jobs (each within its time budget, none a matrix) and the order of the merge in `ci-report`; test/build/test_visual_parts.py runs the merge step on prepared part manifests, runs the shipped review check on the merged run of a campaign file written by `scripts/e2e-campaign.mjs`, with and without a pinned id, runs `capture.py` by part with the browser replaced, and checks the shipped parts against the shipped e2e groups. For the performance KPI job (S14), test/build/test_perf_workflows.py checks the `perf` job (needs, `if`, timeouts, artifact, no `continue-on-error`, the removal of the old probe job) and runs `ci-perf` with fake tools (an unknown MODE, enforce, compare, a failing launch, report and campaign), and test/build/test_workflows.py the `tag-release` truth table with `perf`; test/build/runnerArgs.test.ts checks the `--perf-only --launch` arguments and their refusals, test/build/reportPaths.test.ts that `STUDIO_PERF_LAUNCH` moves the launcher's roots (in a child process, with the load order) and test/build/perfLaunch.test.ts that a perf launch leaves the integration manifest and campaign alone. The campaign captured by a browser is proved by the CI jobs only.
+- Criteria: every job below a skippable job uses `!cancelled()` with an explicit `needs.<job>.result` check; a version change is tagged only when `checks` and every heavy result are `success`, and every other result of those five on a version change runs the refusal step (truth table over all results).
 
 <!-- okf:links:start -->
 ### Links

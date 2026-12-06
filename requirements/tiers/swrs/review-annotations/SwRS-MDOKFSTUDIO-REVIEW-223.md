@@ -53,7 +53,7 @@ When a reader saves one comment on a large document with edit mode off, the page
 
 ### Known issues
 
-- Known issue: The limit is on the number of elements, counted in Chromium without a VS Code window. It sets no limit on the time a real window takes; the manual CI job `perf-547` measures that time and asserts no threshold.
+- Known issue: The limit is on the number of elements, counted in Chromium without a VS Code window. It sets no limit on the time a real window takes; the `perf` CI job and SwRS-MDOKFSTUDIO-REVIEW-231 set a maximum on that time.
 - Known issue: Only the creation of a comment is counted; replying, resolving and deleting are not.
 - Known issue: With edit mode on the limit does not hold: on the generated review document in Chromium (2026-12-03), one save restyles about 3,200 elements, and about 1,700 with the insert-point hover rules removed from the style sheet; most of what is then left is the table row and column handles, which every content patch rebuilds. With edit mode off the same save restyles 74 elements.
 - Known issue: The count is for a document in which the save changes no wide element. A wide element that the patch changed, such as a table whose row holds the new comment, is measured again and restyled with its cells.
