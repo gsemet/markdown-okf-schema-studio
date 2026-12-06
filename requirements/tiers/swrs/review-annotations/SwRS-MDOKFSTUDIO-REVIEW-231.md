@@ -43,17 +43,22 @@ While the generated issue 547 document is shown in the preview of a real VS Code
 
 - GIVEN the generated issue 547 document (test/probe/perf547Document.ts) in the preview of a real VS Code window on the CI runner (ubuntu-latest, virtual screen)
 - WHEN text selections end by a mouse release, over three window launches
-- THEN the median time from the release to the Comment button shown is at most [maximum to calibrate] ms
+- THEN the median time from the release to the Comment button shown is at most 40 ms
 
 ### Scenario S2 (nominal): Comment creation
 
 - GIVEN the generated issue 547 document (test/probe/perf547Document.ts) in the preview of a real VS Code window on the CI runner (ubuntu-latest, virtual screen)
 - WHEN new comments are saved, over three window launches
-- THEN the median time from the click on Save to the new highlight drawn is at most [maximum to calibrate] ms
+- THEN the median time from the click on Save to the new highlight drawn is at most 1170 ms
 
 ### Rationale
 
-The maximums are twice the median measured after the fix of issue 547 (CR-516 and CR-517), a wide margin that keeps a noisy hosted runner from turning the job red. They come from at least three calibration runs of the `perf` job on the CI runner; the calibration figures (run ids, run medians, pooled median, maximum, margin, headroom over the slowest run and the CPU model of each run) are added here, and in the comment of `PERF_KPIS` (test/shared/perfKpi.ts), when the maximums are written. Until then the two numbers above are placeholders and the job fails on a KPI with no maximum. A machine other than the CI runner compares, it does not judge.
+Each maximum is twice the pooled median of three calibration runs of the `perf` job on the CI runner, rounded up to 10 ms: a wide margin that keeps a noisy hosted runner from turning the job red. The three runs are 47680158592 (AMD EPYC 9V74 80-Core), 47680166332 (AMD EPYC 7763 64-Core) and 47680174332 (AMD EPYC 9V45 96-Core), each with three window launches. The margin is the maximum over the pooled median; the headroom is the maximum over the slowest run median.
+
+- S1, text selection: run medians 17.9, 17.25 and 17.75 ms; pooled median 17.65 ms; maximum 40 ms; margin 2.27; headroom 2.23.
+- S2, comment creation: run medians 549.6, 868.7 and 448.1 ms; pooled median 584.5 ms; maximum 1170 ms; margin 2; headroom 1.35. The runs differ by a factor of 1.9 (the 7763 runner is the slowest), so the headroom is the narrowest of the two; a red on this path is first read against the CPU model of the run.
+
+The same figures are in the comment of `PERF_KPIS` (test/shared/perfKpi.ts). A machine other than the CI runner compares, it does not judge.
 
 ### Verification notes
 

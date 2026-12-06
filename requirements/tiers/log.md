@@ -21,8 +21,9 @@ Reason: `editModeStyles.ts`, `editPaletteStyles.ts` and `commentStyles.ts` sat a
 ### CR-518: the performance KPI job (SwRS-MDOKFSTUDIO-REVIEW-231, CORE-076 S14)
 
 - SwRS-MDOKFSTUDIO-REVIEW-231 (new, `proposed`): selection and comment creation on the issue 547
-  document stay under their maximums on the CI runner. The two maximums are placeholders until the
-  calibration commits of the `perf` job write them.
+  document stay under their maximums on the CI runner: 40 ms for the selection and 1170 ms for the
+  comment creation, each twice the pooled median of three calibration runs (47680158592,
+  47680166332, 47680174332), rounded up to 10 ms.
 - SwRS-MDOKFSTUDIO-CORE-076: the heavy jobs now include `perf` (S1, S4, S5, S10), and the new S14 states
   the job, `just ci-perf`, the `--perf-only --launch` arguments and the separate report folder. The
   one-off `perf-547` job and `ci-perf-547` target are replaced. No approved requirement is touched.
