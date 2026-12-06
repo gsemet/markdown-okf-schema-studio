@@ -791,7 +791,7 @@ jobs:
           if-no-files-found: warn
 
   report:
-    needs: [release-check, visual-scope, visual, visual-2, visual-3, visual-4, integration, acceptance]
+    needs: [release-check, visual-scope, visual, visual-2, visual-3, visual-4, integration, acceptance, perf]
     if: ${{ !cancelled() && needs.visual-scope.outputs.visual == 'true' }}
     runs-on: ubuntu-latest
     permissions:
@@ -868,6 +868,16 @@ jobs:
         with:
           pattern: ${{ needs.acceptance.outputs.artifact }}
           path: out/ci-artifacts/acceptance/
+      # Not into out/reports/: the perf upload holds its own `e2e/hang-dumps/` and `probe/`, which
+      # must not overwrite the integration stage's. ci-report copies only its `perf/` folder (the KPI
+      # scores, out/ci-artifacts/perf/perf/kpi.json) into the merged reports.
+      - name: Download the perf stage reports
+        if: needs.perf.outputs.artifact != ''
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: ${{ needs.perf.outputs.artifact }}
+          path: out/ci-artifacts/perf/
+          merge-multiple: true
       # Without the heavy jobs the real VS Code stages are reported as skipped (visual only).
       - run: just ci-report ${{ ((github.event_name == 'workflow_dispatch' && inputs.heavy) || needs.release-check.result == 'success') && 'all' || 'visual' }}
       - name: Publish merged reports
@@ -1053,9 +1063,9 @@ jobs:
 
   # Tags pushed with GITHUB_TOKEN do not trigger tag workflows, so deploy Pages from here.
   pages:
-    # integration, acceptance and stress: to tell Pages that this run holds green heavy reports to
-    # reuse; report: the name of its merged reports artifact (newest attempt that ran report).
-    needs: [tag-release, integration, acceptance, stress, report]
+    # integration, acceptance, stress and perf: to tell Pages that this run holds green heavy reports
+    # to reuse; report: the name of its merged reports artifact (newest attempt that ran report).
+    needs: [tag-release, integration, acceptance, stress, perf, report]
     # Same reason as tag-release: do not inherit success() from the skipped heavy ancestors.
     if: ${{ !cancelled() && needs.tag-release.result == 'success' && needs.tag-release.outputs.tag != '' }}
     permissions:
@@ -1066,6 +1076,7 @@ jobs:
     uses: ./.github/workflows/pages.yml
     with:
       tag: ${{ needs.tag-release.outputs.tag }}
-      # A tag means a version change whose heavy jobs were green (tag-release); checked again here.
-      reports_from_caller: ${{ needs.integration.result == 'success' && needs.acceptance.result == 'success' && needs.stress.result == 'success' }}
+      # A tag means a version change whose heavy jobs, perf included, were green (tag-release); checked
+      # again here.
+      reports_from_caller: ${{ needs.integration.result == 'success' && needs.acceptance.result == 'success' && needs.stress.result == 'success' && needs.perf.result == 'success' }}
       reports_artifact: ${{ needs.report.outputs.artifact }}

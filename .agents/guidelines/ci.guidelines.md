@@ -95,6 +95,8 @@ The CI only runs what a developer can run locally. All logic lives in the task r
     fails `report`, then `checks`, and `stress` stays advisory except on a version change
     (rule 14). The run's own conclusion stays green with a red advisory `stress`: read the result
     of each job. A red `perf` does not fail `report` or `checks`: it blocks only the tag (rule 14).
+    `report` also merges the stage of the KPI job `perf` when it ran; a red or missing `perf` never
+    fails `report`.
     A new push to a pull request cancels the CI run of its older head (the workflow's `concurrency`
     block, keyed by the pull request number); a push to `main` and a dispatch each run in a group of
     their own and always finish. Known limit: re-running the run of a superseded head cancels the
@@ -178,13 +180,13 @@ the failed jobs of the same run; no new commit and no manual tag are needed.
    `gh run rerun <run-id> --failed` (the run id is in the summary and in the run URL).
 3. What to expect: GitHub re-runs the failed jobs and the jobs that depend on them, including the
    ones that were skipped: the heavy job (or the failed `acceptance` shards only), then `report`
-   and `checks` (after an integration or acceptance failure), `tag-release`, then `release` (which dispatches Release VSIX, a separate run) and
+   and `checks` (after an integration, acceptance or `perf` failure: `report` needs those jobs), `tag-release`, then `release` (which dispatches Release VSIX, a separate run) and
    `pages`. The jobs that passed are not re-run and keep
    their results and outputs (`release-check` keeps `bump=true`). The re-run uses the same commit
    and the same push event, so `tag-release` tags that commit when everything is green.
 4. Artifacts per attempt: every artifact name of `ci.yml` ends with `-attempt-<n>`
    (`github.run_attempt`), and a job whose artifact is consumed later reports that name in its
-   `artifact` output (`visual`, `visual-2`, `visual-3`, `visual-4`, `report`; `integration` and `acceptance` output a pattern,
+   `artifact` output (`visual`, `visual-2`, `visual-3`, `visual-4`, `perf`, `report`; `integration` and `acceptance` output a pattern,
    below). Consumers download that
    output, never a fixed name: after "Re-run failed jobs", a download by a fixed name returned the
    attempt-1 artifact. A job that is not re-run keeps its outputs, so `report` merges the attempt-1
@@ -200,7 +202,11 @@ the failed jobs of the same run; no new commit and no manual tag are needed.
    `e2e-acceptance-<group>-attempt-<n>` and the job outputs the pattern that covers them: `report`
    downloads each artifact into its own folder, and `scripts/select-acceptance-attempts.mjs` (a step
    of `just ci-report`) keeps the newest attempt of each group, never an older one when the newest
-   holds no report. All stages carry the run id pinned by the workflow (`STUDIO_E2E_RUN_ID`), so
+   holds no report. `report` downloads the perf artifact into `out/ci-artifacts/perf/` and
+   `just ci-report` copies only its `perf/` folder into the merged reports, so the perf job's hang
+   dumps do not overwrite the integration stage's. Pages (`reports_from_caller`, or
+   `scripts/select_e2e_run.py`) reuses the reports of a run only when its `perf` job succeeded too.
+   All stages carry the run id pinned by the workflow (`STUDIO_E2E_RUN_ID`), so
    `report` accepts them however far apart they started; the two-hour limit applies only to local
    campaigns. Keep each upload and its download consistent (test/build/test_workflows.py).
 5. Once the tag exists, re-run only the failed jobs (`release`, `pages`). Never re-run all jobs

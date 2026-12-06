@@ -121,20 +121,22 @@ test("no clips folder and no presentation video give a page with no card", () =>
 
 test("the build writes the Videos page, copies the presentation video and its poster, and lists the page", () => {
   // @tests_req SwRS-MDOKFSTUDIO-CORE-098#S1
+  // @tests_req SwRS-MDOKFSTUDIO-CORE-100#S2
   withTree((root) => {
     addClip(root, "alpha", "Alpha");
     write(root, PRESENTATION_VIDEO, "the video's bytes");
     write(root, `${PRESENTATION_FOLDER}/poster.png`, "the poster's bytes");
     const site = path.join(root, "site");
     fs.mkdirSync(site);
-    const pictures = writeVideosAndManifest(root, site, ["index.html"], { name: "gallery", html: "<p>gallery</p>" });
+    const pictures = writeVideosAndManifest(root, site, ["index.html"], { name: "gallery", html: "<p>gallery</p>" }, false);
     const page = fs.readFileSync(path.join(site, "videos.html"), "utf8");
     assert.deepEqual(cards(page).map((card) => card.id), ["short-demo-01", "alpha"]);
     assert.ok(page.includes('<meta property="og:image" content="') && page.includes('og/videos.png">'), "the page names its social picture");
     assert.equal(fs.readFileSync(path.join(site, PRESENTATION_VIDEO), "utf8"), "the video's bytes");
     assert.equal(fs.readFileSync(path.join(site, PRESENTATION_FOLDER, "poster.png"), "utf8"), "the poster's bytes");
-    const manifest = JSON.parse(fs.readFileSync(path.join(site, "site-manifest.json"), "utf8")) as { pages: string[]; cards: string[] };
-    assert.deepEqual(manifest.pages, ["index.html", "videos.html"]);
+    const manifest = JSON.parse(fs.readFileSync(path.join(site, "site-manifest.json"), "utf8")) as { pages: string[]; cards: string[]; performance: boolean };
+    assert.deepEqual(manifest.pages, ["index.html", "videos.html", "performance.html"]);
+    assert.equal(manifest.performance, false, "reports without a performance run");
     assert.ok(manifest.cards.includes("og/videos.png"));
     assert.deepEqual(pictures.map((picture) => picture.name).slice(0, 2), ["gallery", "videos"]);
     assert.deepEqual(pictures.map((picture) => `og/${picture.name}.png`), manifest.cards, "every listed card is drawn");

@@ -5,10 +5,10 @@ succeeded (not skipped) and that still holds the report artifacts: ``e2e-visual`
 ``e2e-visual-2``, ``e2e-visual-3`` and ``e2e-visual-4`` (the four parts of the visual stage), ``e2e-integration-1``,
 ``e2e-integration-2`` and ``e2e-integration-3`` (the three parts of the integration stage; a run made
 before the first split holds the one ``e2e-integration``, and a run made when the stage had two parts
-is refused: it holds no ``e2e-integration-3``), ``e2e-acceptance-<group>`` for every acceptance shard and
-``studio-reports``.
+is refused: it holds no ``e2e-integration-3``), ``e2e-acceptance-<group>`` for every acceptance shard,
+``e2e-perf`` (the performance KPI job) and ``studio-reports``.
 The heavy jobs are ``integration (1)``, ``integration (2)``, ``integration (3)``, ``stress (1)``, ``stress (2)`` (a run made
-before the split has the bare ``integration`` and ``stress``) and every shard of the acceptance matrix
+before the split has the bare ``integration`` and ``stress``), ``perf`` and every shard of the acceptance matrix
 (a job named ``acceptance (<group>)``, at least one). A heavy run is either a manual one (workflow ``ci.yml``,
 event ``workflow_dispatch``) or the release push: the ``push`` run on ``main`` of a version change,
 where CI runs the heavy jobs itself. Prints ``run_id=<id>`` and ``artifact=<name>`` (the merged
@@ -52,15 +52,20 @@ ACCEPTANCE_ARTIFACT = "e2e-acceptance"
 INTEGRATION_PARTS = ("e2e-integration-1", "e2e-integration-2", "e2e-integration-3")
 # The one integration artifact of a run made before the first split (kept: that run is still accepted).
 INTEGRATION_ARTIFACT = "e2e-integration"
-STAGE_ARTIFACTS = ("e2e-visual", "e2e-visual-2", "e2e-visual-3", "e2e-visual-4", *INTEGRATION_PARTS, ACCEPTANCE_ARTIFACT)
+# The performance KPI job's upload: the Performance page of the site reads its scores.
+PERF_ARTIFACT = "e2e-perf"
+STAGE_ARTIFACTS = (
+    "e2e-visual", "e2e-visual-2", "e2e-visual-3", "e2e-visual-4", *INTEGRATION_PARTS, ACCEPTANCE_ARTIFACT, PERF_ARTIFACT)
 REQUIRED_ARTIFACTS = (*STAGE_ARTIFACTS, REPORTS_ARTIFACT)
 ATTEMPT_NAME = re.compile(r"^(?P<base>.+)-attempt-(?P<attempt>[1-9][0-9]*)$")
 # A run is a heavy run only when every heavy job succeeded; a push without a version change skips
-# them and holds no real-window reports. Each heavy job is its matrix legs (three for the integration
-# job, two for stress), or the bare job of a run made before the first split.
+# them and holds no real-window reports. integration and stress are their matrix legs (three for the
+# integration job, two for stress), or the bare job of a run made before the first split; perf is one
+# job, with no legs.
 REQUIRED_JOBS = {
     "integration": ("integration (1)", "integration (2)", "integration (3)"),
     "stress": ("stress (1)", "stress (2)"),
+    "perf": ("perf",),
 }
 # The acceptance matrix names its jobs "acceptance (<group>)"; a skipped matrix keeps the bare name.
 ACCEPTANCE_JOB_PREFIX = "acceptance ("
@@ -103,10 +108,12 @@ def jobs_problem(jobs: list[dict[str, Any]]) -> str | None:
     failed.extend(str(job["name"]) for job in shards if job.get("conclusion") != "success")
     if not failed:
         return None
-    needed = ", ".join(repr(leg) for legs in REQUIRED_JOBS.values() for leg in legs)
-    bare = " and ".join(map(repr, REQUIRED_JOBS))
+    split = {bare: legs for bare, legs in REQUIRED_JOBS.items() if legs != (bare,)}
+    needed = ", ".join(repr(leg) for legs in split.values() for leg in legs)
+    bare = " and ".join(map(repr, split))
+    whole = ", ".join(repr(name) for name in REQUIRED_JOBS if name not in split)
     return (
-        f"jobs {needed} (or {bare} of a run made before the split) and every "
+        f"jobs {needed} (or {bare} of a run made before the split), {whole} and every "
         f"'{ACCEPTANCE_JOB_PREFIX}<group>)' job must succeed; not green: {', '.join(failed)}"
     )
 

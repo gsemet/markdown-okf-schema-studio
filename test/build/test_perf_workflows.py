@@ -51,9 +51,10 @@ def test_the_perf_job_runs_where_the_heavy_jobs_run_and_needs_only_release_check
         assert _run_if(condition, values)
         for other in ("integration", "acceptance", "stress", "gallery"):
             assert not _run_if(jobs[other]["if"], values), other
-    # perf is a release gate and not a part of `checks` (CI rule 13).
+    # perf is a release gate and not a part of `checks` (CI rule 13). `report` merges its scores and
+    # `pages` reuses a run's reports only when it was green.
     assert "perf" not in _needs(jobs["checks"])
-    assert not any("perf" in _needs(other) for name, other in jobs.items() if name != "tag-release")
+    assert sorted(name for name, other in jobs.items() if "perf" in _needs(other)) == ["pages", "report", "tag-release"]
     assert "heavy" in inputs and "perf" in inputs["heavy"]["description"]
 
 

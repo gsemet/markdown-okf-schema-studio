@@ -10,6 +10,8 @@ import { buildGallery, listCaptures } from "./galleryPage";
 import { clipVideos, copyClipMedia, isClipSource } from "./siteClips";
 import { outputPathForMarkdown, rewriteLinkTarget } from "./siteLinks";
 import { headTags } from "./siteHead";
+import { PERFORMANCE_PAGE, perfPageBody, readKpiReport } from "./perfPage";
+import { loadRequirementsModel } from "./requirementsViewer/model";
 import { REQUIREMENTS_REPORT_PATH, writeRequirementsViewer } from "./requirementsViewer/write";
 import { siteHeader } from "./siteHeader";
 import { SITE_CSS } from "./siteTheme";
@@ -187,6 +189,9 @@ a.capture-open:focus-visible { outline: 3px solid var(--focus); outline-offset: 
 .capture-image img { display: block; margin: 0 auto; }
 @media (max-width: 700px) { .capture-viewer header { align-items: flex-start; } .capture-nav { flex: 1 0 100%; justify-content: space-between; order: 3; } .capture-detail { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(220px, 42%) minmax(0, 1fr); } }
 .status { padding: 1rem; border: 1px dashed var(--line); color: var(--soft); }
+.perf-table th, .perf-table td { padding: .3rem .75rem; border: 1px solid var(--line); }
+.perf-table td.number { text-align: right; font-variant-numeric: tabular-nums; }
+.perf-table [data-met="false"] { color: var(--ref); }
 footer { max-width: 920px; margin: 0 auto; padding: 0 1.25rem 3rem; color: var(--soft); font-size: .85rem; }
 </style>
 </head>
@@ -294,17 +299,31 @@ function writeVideoGallery(extensionRoot: string, outputRoot: string): { card: S
 }
 
 /**
- * The last pages of the build: writes `videos.html` with its media, then `site-manifest.json`, which
- * lists it. Returns every social card picture to draw, the screenshot gallery's first.
- * @implements_req SwRS-MDOKFSTUDIO-CORE-098
+ * Writes `performance.html` from the KPI scores of the reports, with no social card. Returns whether
+ * the reports hold a performance run.
  */
-export function writeVideosAndManifest(extensionRoot: string, outputRoot: string, markdownPages: readonly string[], galleryPicture: CardPicture): CardPicture[] {
+function writePerformancePage(outputRoot: string): boolean {
+  const report = readKpiReport(REPORTS_ROOT);
+  const model = loadRequirementsModel(REQUIREMENTS_REPORT_PATH(EXTENSION_ROOT));
+  fs.writeFileSync(path.join(outputRoot, PERFORMANCE_PAGE), pageDocument("performance", PERFORMANCE_PAGE, perfPageBody(report, model)));
+  return report !== undefined;
+}
+
+/**
+ * The last pages of the build: writes `videos.html` with its media, then `site-manifest.json`, which
+ * lists it and `performance.html`; `performance` says whether that page shows a run. Returns every
+ * social card picture to draw, the screenshot gallery's first.
+ * @implements_req SwRS-MDOKFSTUDIO-CORE-098
+ * @implements_req SwRS-MDOKFSTUDIO-CORE-100
+ */
+export function writeVideosAndManifest(extensionRoot: string, outputRoot: string, markdownPages: readonly string[], galleryPicture: CardPicture, performance: boolean): CardPicture[] {
   const videoGallery = writeVideoGallery(extensionRoot, outputRoot);
   fs.writeFileSync(path.join(outputRoot, "site-manifest.json"), JSON.stringify({
     generatedAt: new Date().toISOString(),
-    pages: [...markdownPages, videoGallery.card.page],
+    pages: [...markdownPages, videoGallery.card.page, PERFORMANCE_PAGE],
     gallery: fs.existsSync(E2E_SCREENSHOT_ROOT),
     reports: fs.existsSync(REPORTS_ROOT),
+    performance,
     cards: ["og/gallery.png", videoGallery.card.image, ...Object.values(SIMPLE_CARDS).map((entry) => entry.card.image)],
   }, null, 2) + "\n");
   return [
@@ -355,7 +374,8 @@ async function main(): Promise<void> {
   fs.writeFileSync(path.join(siteRoot, "gallery.html"), pageDocument("gallery", "gallery.html", buildGallery(), galleryPageCard));
   fs.writeFileSync(path.join(siteRoot, "reports", "index.html"), pageDocument("reports", "reports/index.html", "<h1>Reports</h1><p><a class=\"report-link\" href=\"e2e/REVIEW.md\">Open the E2E review index</a></p>"));
   const markdownPages = markdownFiles.map((sourcePath) => outputPathForMarkdown(path.relative(EXTENSION_ROOT, sourcePath).split(path.sep).join("/")));
-  await writeCardPictures(siteRoot, writeVideosAndManifest(EXTENSION_ROOT, siteRoot, markdownPages, { name: "gallery", html: cardDocument(galleryCard(captureCount, mosaic)) }));
+  const performance = writePerformancePage(siteRoot);
+  await writeCardPictures(siteRoot, writeVideosAndManifest(EXTENSION_ROOT, siteRoot, markdownPages, { name: "gallery", html: cardDocument(galleryCard(captureCount, mosaic)) }, performance));
   console.log(`Built static site at ${siteRoot}`);
 }
 
