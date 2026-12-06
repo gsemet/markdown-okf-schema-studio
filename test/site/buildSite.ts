@@ -299,20 +299,22 @@ function writeVideoGallery(extensionRoot: string, outputRoot: string): { card: S
 }
 
 /**
- * Writes `performance.html` from the KPI scores of the reports, with no social card. Returns whether
- * the reports hold a performance run.
+ * The last pages of the build: writes `performance.html` from the KPI scores of `reportsRoot`, with no
+ * social card, then the Videos page and the manifest, which says whether those reports hold a
+ * performance run. Returns every social card picture to draw.
+ * @implements_req SwRS-MDOKFSTUDIO-CORE-100
  */
-function writePerformancePage(outputRoot: string): boolean {
-  const report = readKpiReport(REPORTS_ROOT);
-  const model = loadRequirementsModel(REQUIREMENTS_REPORT_PATH(EXTENSION_ROOT));
+export function writeLastPages(extensionRoot: string, outputRoot: string, reportsRoot: string, markdownPages: readonly string[], galleryPicture: CardPicture): CardPicture[] {
+  const report = readKpiReport(reportsRoot);
+  const model = loadRequirementsModel(REQUIREMENTS_REPORT_PATH(extensionRoot));
   fs.writeFileSync(path.join(outputRoot, PERFORMANCE_PAGE), pageDocument("performance", PERFORMANCE_PAGE, perfPageBody(report, model)));
-  return report !== undefined;
+  return writeVideosAndManifest(extensionRoot, outputRoot, markdownPages, galleryPicture, report !== undefined);
 }
 
 /**
- * The last pages of the build: writes `videos.html` with its media, then `site-manifest.json`, which
- * lists it and `performance.html`; `performance` says whether that page shows a run. Returns every
- * social card picture to draw, the screenshot gallery's first.
+ * Writes `videos.html` with its media, then `site-manifest.json`, which lists it and
+ * `performance.html`; `performance` says whether that page shows a run. Returns every social card
+ * picture to draw, the screenshot gallery's first.
  * @implements_req SwRS-MDOKFSTUDIO-CORE-098
  * @implements_req SwRS-MDOKFSTUDIO-CORE-100
  */
@@ -374,8 +376,7 @@ async function main(): Promise<void> {
   fs.writeFileSync(path.join(siteRoot, "gallery.html"), pageDocument("gallery", "gallery.html", buildGallery(), galleryPageCard));
   fs.writeFileSync(path.join(siteRoot, "reports", "index.html"), pageDocument("reports", "reports/index.html", "<h1>Reports</h1><p><a class=\"report-link\" href=\"e2e/REVIEW.md\">Open the E2E review index</a></p>"));
   const markdownPages = markdownFiles.map((sourcePath) => outputPathForMarkdown(path.relative(EXTENSION_ROOT, sourcePath).split(path.sep).join("/")));
-  const performance = writePerformancePage(siteRoot);
-  await writeCardPictures(siteRoot, writeVideosAndManifest(EXTENSION_ROOT, siteRoot, markdownPages, { name: "gallery", html: cardDocument(galleryCard(captureCount, mosaic)) }, performance));
+  await writeCardPictures(siteRoot, writeLastPages(EXTENSION_ROOT, siteRoot, REPORTS_ROOT, markdownPages, { name: "gallery", html: cardDocument(galleryCard(captureCount, mosaic)) }));
   console.log(`Built static site at ${siteRoot}`);
 }
 

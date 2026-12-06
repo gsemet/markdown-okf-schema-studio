@@ -85,6 +85,7 @@ function parseReport(value: unknown): Report {
     const entry = record(item, "a KPI");
     const id = text(entry, "id", "a KPI");
     if (!known.has(id)) refuse(`unknown KPI ${id}`);
+    if (entries.has(id)) refuse(`KPI ${id} is listed twice`);
     entries.set(id, entry);
   }
   return {

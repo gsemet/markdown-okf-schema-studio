@@ -898,8 +898,8 @@ release guideline).
 
 ### Recovering from a red heavy job
 
-A flake that fails `integration`, an `acceptance` shard or `stress` on the push of a version change
-is recovered in the same CI run, with no new commit and no manual tag:
+A flake that fails `integration`, an `acceptance` shard, `stress` or `perf` on the push of a version
+change is recovered in the same CI run, with no new commit and no manual tag:
 
 1. Open the run: Actions, workflow **CI**, the run of the version commit on `main`. Its
 	`tag-release` summary says "Release not tagged" and lists each result.
@@ -912,8 +912,9 @@ is recovered in the same CI run, with no new commit and no manual tag:
 
 3. GitHub re-runs the failed jobs and the jobs that depend on them, including skipped ones:
 	the heavy job (of the `acceptance` matrix, the failed shards only), then `report` and `checks`
-	after an integration or acceptance failure, `tag-release`, then `release` (which dispatches
-	Release VSIX, a separate run) and `pages`. Jobs that passed keep their results and outputs, so `release-check`
+	(after an integration, acceptance or `perf` failure: `report` needs those jobs), `tag-release`,
+	then `release` (which dispatches Release VSIX, a separate run) and `pages`. Jobs that passed keep
+	their results and outputs, so `release-check`
 	still reports the version change. The re-run uses the same commit and push event, and
 	`tag-release` tags that commit when everything is green.
 4. Each attempt uploads its own artifacts: every artifact name of the CI workflow ends with

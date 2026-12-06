@@ -6,7 +6,7 @@
 
 Reason: the published site shows the performance KPI scores of the latest heavy run. No approved requirement is touched and no StRS changes.
 
-- SwRS-MDOKFSTUDIO-CORE-100 (new, `proposed`, derives from StRS-MDOKFSTUDIO-CORE-008): the page `performance.html`, built from `perf/kpi.json` of the reports: the scores of a heavy run (S1), no performance run (S2), a KPI over its maximum (S3) and a report the page cannot read (S4).
+- SwRS-MDOKFSTUDIO-CORE-100 (new, `proposed`, derives from StRS-MDOKFSTUDIO-CORE-008): the page `performance.html`, built from `perf/kpi.json` of the reports: the scores of a heavy run (S1), no performance run (S2), a KPI over its maximum (S3) and a report the page cannot read (S4), a KPI listed twice included.
 - Changed (text): SwRS-MDOKFSTUDIO-CORE-076: a run is reused for the Pages site only with a green `perf` job and its `e2e-perf` artifact, and `report` merges the performance stage (normative text, S3, S6, S14, verification notes).
 - Changed (text): SwRS-MDOKFSTUDIO-CORE-086 names eight links in the site header, Performance between Videos and Requirements: description, normative text, S1 and S2. The scenario titles do not change.
 - Verified: `just requirements-update`, `just requirements-lint`, `just check-markers`.
