@@ -24,7 +24,8 @@ import {
 import type { GroupId } from "../shared/e2eGroups";
 import { heartbeatFileFor } from "../shared/hangWatchdog";
 import { resetHeartbeat, watchLaunch } from "../shared/launchWatchdog";
-import { createRunDirectories, freePort, instanceTag, shortTemporaryRoot } from "../shared/runIsolation";
+import { createRunDirectories, fixtureRoot, freePort, instanceTag, shortTemporaryRoot,
+  trustedWorkspaceDefinition } from "../shared/runIsolation";
 import { testProfileLaunchArgs, writeTestProfileSettings } from "../shared/testProfile";
 import { runSpawnedWindow } from "./spawnedWindow";
 
@@ -71,14 +72,8 @@ async function launchTrusted(context: Context, file: PlannedFile): Promise<void>
   const temporaryRoot = shortTemporaryRoot();
   const workspaceDirectory = fs.mkdtempSync(path.join(temporaryRoot, `studio-${instanceTag(context.instanceId)}-w-`));
   const workspaceFile = path.join(workspaceDirectory, "liveview.code-workspace");
-  fs.writeFileSync(workspaceFile, JSON.stringify({
-    folders: [{ path: context.extensionRoot }, { path: temporaryRoot }],
-    settings: {
-      "editor.scrollBeyondLastLine": false,
-      "editor.minimap.enabled": false,
-      "workbench.startupEditor": "none",
-    },
-  }));
+  fs.mkdirSync(fixtureRoot(temporaryRoot), { recursive: true });
+  fs.writeFileSync(workspaceFile, JSON.stringify(trustedWorkspaceDefinition(context.extensionRoot, temporaryRoot)));
   const heartbeatFile = heartbeatFileFor(context.instanceId, file.name);
   resetHeartbeat(heartbeatFile);
   try {

@@ -297,7 +297,8 @@ def test_preflight_skips_only_the_stages_that_need_linux_or_macos_on_windows() -
     assert static < security < skip < recipe.index("just ci-visual")
     skipped = recipe[skip:recipe.index("just ci-visual")]
     assert 'exit "$failures"' in skipped
-    assert "visual, viewer-graph, integration, acceptance, perf, report and gallery stages skipped on Windows" in skipped
+    assert ('echo "preflight: visual, viewer-graph, integration, acceptance, perf, report and gallery stages skipped on '
+            'Windows; CI runs them (just perf-kpi compares the performance KPIs on this machine)"') in skipped
 
 
 def _ci_visual(tmp_path: Path, part: str, red: str = "") -> tuple["subprocess.CompletedProcess[str]", list[str]]:
@@ -552,6 +553,7 @@ def _locked_screen_run(tmp_path: Path, *arguments: str) -> "subprocess.Completed
         (["ci-stress", "1"], "heavy=true"),
         (["ci-acceptance", "trust-security"], "heavy=true"),
         (["ci-perf"], "heavy=true"),
+        (["perf-kpi"], "heavy=true"),
     ],
 )
 def test_ci_integration_and_stress_stop_on_a_locked_screen(

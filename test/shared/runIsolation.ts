@@ -91,11 +91,11 @@ const WINDOWS_VSCODE_CACHE_LIMIT = 80;
  * the checkout. Windows refuses a path of 260 characters or more and VS Code's TextMate worker lies
  * 171 characters below the cache folder, so under a long checkout path (a worktree) VS Code cannot
  * load it ("Failed to fetch dynamically imported module"): the cache then goes to the local
- * application data folder, shared by every such checkout, and outside the temporary folder, which a
- * trusted window opens as a workspace folder.
+ * application data folder (`%LOCALAPPDATA%`, else its usual place in the home folder), shared by
+ * every such checkout, and never to the temporary folder, which cleaners empty.
  */
 export function vscodeCachePath(checkout: string, platform: NodeJS.Platform = process.platform,
-  localData: string = process.env.LOCALAPPDATA ?? os.tmpdir()): string | undefined {
+  localData: string = process.env.LOCALAPPDATA ?? path.win32.join(os.homedir(), "AppData", "Local")): string | undefined {
   if (platform !== "win32" || path.win32.join(checkout, ".vscode-test").length <= WINDOWS_VSCODE_CACHE_LIMIT) return undefined;
   return path.win32.join(localData, "studio-vscode-test");
 }

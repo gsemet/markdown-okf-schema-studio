@@ -684,6 +684,19 @@ ci-perf MODE="enforce": (_require-unlocked-screen "ci-perf")
         echo "ci-perf: passed (compared, maximums not enforced)"
     fi
 
+# The campaign of the CI job `perf` (`ci-perf compare`) on a developer's Linux, macOS or Windows
+# machine: each score is shown next to its CI maximum, and a score over it never fails the target.
+# Compare the performance KPIs of this machine with the CI maximums; opens real VS Code windows.
+perf-kpi: (_require-unlocked-screen "perf-kpi")
+    #!/usr/bin/env bash
+    set -uo pipefail
+    if just ci-perf compare; then
+        echo "perf-kpi: done"
+    else
+        echo "perf-kpi: FAILED" >&2
+        exit 1
+    fi
+
 # CI job "report": merge the visual, integration and acceptance outputs into the review index and
 # e2e manifest, and take the perf stage: the `perf/` folder of the perf job's artifact, when it was
 # downloaded, replaces out/reports/perf/ (a missing one never fails the recipe). It first merges the four parts of the visual stage (jobs visual, visual-2, visual-3, visual-4) into the full run's manifest
@@ -740,7 +753,7 @@ preflight: clean format
     just ci-static || failures=$((failures + 1))
     just ci-security || failures=$((failures + 1))
     if [[ "{{ os() }}" == "windows" ]]; then
-        echo "preflight: visual, viewer-graph, integration, acceptance, perf, report and gallery stages skipped on Windows; CI runs them"
+        echo "preflight: visual, viewer-graph, integration, acceptance, perf, report and gallery stages skipped on Windows; CI runs them (just perf-kpi compares the performance KPIs on this machine)"
         exit "$failures"
     fi
     if ! just _require-unlocked-screen preflight >/dev/null 2>&1; then

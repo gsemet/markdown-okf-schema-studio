@@ -144,6 +144,9 @@ export async function scenarioPerf547(browser: Browser, page: Page): Promise<voi
     console.log("PERF-547 " + JSON.stringify(report, null, 2));
   } finally {
     await closeAllEditors();
+    // Windows: the Git extension still watches the fixture's repository, so a first removal ends with
+    // ENOTEMPTY. The asynchronous removal retries and lets the watchers go in between.
+    await fs.promises.rm(fixture.directory, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     fixture.dispose();
   }
 }
