@@ -28,6 +28,11 @@ the relations or the schema annotations and run `just requirements-update`.
 A heading of `tiers/log.md` is exactly `## YYYY-MM-DD`, newest first, one per date. The topic of
 an entry goes in a `### Topic` sub-heading under its date, never in the date heading.
 
+Parallel changes each add their entries as usual: `.gitattributes` marks the log `merge=union`, so a
+rebase keeps both sides' lines without a conflict. After a rebase, `just requirements-update` merges
+repeated dates and puts them back in order (`just requirements-lint` fails until it has run). A line
+that both branches edited keeps both versions after the rebase: read the log and fix it by hand.
+
 ## Main paths of a StRS
 
 A StRS describes a whole use case: A, then B, then C gives D. Testing every way through it end to

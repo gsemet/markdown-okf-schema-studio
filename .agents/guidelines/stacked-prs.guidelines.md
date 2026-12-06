@@ -2,8 +2,9 @@
 
 When several changes are in flight at the same time (for example a night run), their PRs ship as
 one GitHub stack from the start, instead of independent PRs rebased on `main` after each merge.
-Disjoint code is no reason to skip the stack: every change touches the requirements bundle
-(`tiers/log.md`, the generated indexes), so independent PRs conflict as soon as one merges.
+Disjoint code is no reason to skip the stack: every change touches the requirements bundle, and
+although the log (`tiers/log.md`) no longer makes independent PRs conflict, the generated indexes
+still do as soon as one merges.
 
 ## How a stack works
 

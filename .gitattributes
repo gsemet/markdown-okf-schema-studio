@@ -132,3 +132,8 @@
 
 # Vendored third-party files keep their upstream bytes: no line-ending conversion, no diff.
 vendor/** -text -diff linguist-vendored
+
+# Parallel changes each add an entry to the requirements log, so a rebase keeps both sides' lines
+# instead of stopping on a conflict. `just requirements-update` then merges repeated dates and puts
+# them back in order. A line both branches edited keeps both versions: read the log after a rebase.
+requirements/tiers/log.md merge=union

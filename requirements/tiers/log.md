@@ -1810,6 +1810,7 @@ Reason: CR-514, the owner's answers of 2026-11-26. All requirements below are `p
   test/visual/frontmatterCollapseScenarios.ts.
 - Owner decision after review: the toggle uses a down-pointing triangle when expanded and a
   right-pointing one when collapsed, not the Description column's left-pointing icon (SwRS-MDOKFSTUDIO-FMSCHEMA-090 verification notes).
+
 ### Restricted Mode shows images
 
 - SwRS-MDOKFSTUDIO-TRUST-002 (proposed, changed): a read-only preview (Restricted Mode, or a file
