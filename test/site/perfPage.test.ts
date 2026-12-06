@@ -29,7 +29,8 @@ interface Written {
   kpis: WrittenKpi[];
 }
 
-const COMMIT = "0123456789abcdef0123456789abcdef01234567";
+/** A full commit id whose first 7 characters differ from the rest, so the page's cut shows. */
+const COMMIT = "aaaaaaabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
 const REQUIREMENT = PERF_KPIS[0].requirement.split("#")[0];
 /** Half of every maximum, so each KPI is met with a ratio of 0.50. */
 const HALF = (kpi: PerfKpi): number => kpi.maximumMs! / 2;
@@ -76,7 +77,7 @@ test("the page shows the run and one row per KPI in PERF_KPIS order", () => {
     assert.deepEqual(report.kpis.map((kpi) => kpi.id), PERF_KPIS.map((kpi) => kpi.id).reverse(), "the file is in another order");
     const body = perfPageBody(report, model(true));
     assert.ok(body.includes("<h1>Performance</h1>"));
-    assert.ok(body.includes('commit <code>0123456</code>, run <a href="https://github.com/gsemet/markdown-okf-schema-studio/actions/runs/4242">4242</a>, '
+    assert.ok(body.includes('commit <code>aaaaaaa</code>, run <a href="https://github.com/gsemet/markdown-okf-schema-studio/actions/runs/4242">4242</a>, '
       + `2026-12-06, ${report.machine.os}, ${report.machine.cpus} CPUs`), body);
     assert.ok(body.includes("Median time of 3 window launches; a ratio of 1 or less meets the maximum."));
     assert.ok(body.includes('<table class="perf-table">'));
