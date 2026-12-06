@@ -3,15 +3,18 @@
 Usage: requirements_log.py [--check] <log file>
 
 Parallel changes each add entries to ``requirements/tiers/log.md``, and the ``merge=union`` attribute
-of ``.gitattributes`` keeps both sides' lines at a rebase. This script then puts the log back in the
-shape okfreq requires (``requirements/guidelines/project.guidelines.md``, "Log headings"):
+of ``.gitattributes`` lets a rebase combine them without a conflict (its limits are named there).
+This script then puts the log back in the shape okfreq requires
+(``requirements/guidelines/project.guidelines.md``, "Log headings"):
 
 - repeated ``## YYYY-MM-DD`` sections are merged under the first heading of that date, their ``###``
   entries kept in file order;
 - the date sections are ordered newest first (the text before the first date heading stays first);
-- exactly one blank line precedes each ``##`` and ``###`` heading.
+- exactly one blank line precedes each ``##`` and ``###`` heading;
+- the file ends with exactly one newline.
 
-No other text changes. Without ``--check`` the file is edited in place; with ``--check`` nothing is
+No other text changes. Line endings are not a finding: a rewritten file keeps its own, LF or CRLF
+(the more frequent one if it holds both). Without ``--check`` the file is edited in place; with ``--check`` nothing is
 written and the exit code is 1 when the file would change.
 """
 
@@ -57,8 +60,13 @@ def _blank_before(lines: list[str], index: int) -> int:
     return count
 
 
-def _first_problem(lines: list[str]) -> tuple[int, str] | None:
-    """The first line (1-based) the normaliser would change, with the reason."""
+def _bad_end(text: str) -> bool:
+    return not text.endswith("\n") or text.endswith("\n\n")
+
+
+def _first_problem(text: str) -> tuple[int, str] | None:
+    """The first line (1-based) the normaliser would change in the LF text, with the reason."""
+    lines = text.removesuffix("\n").split("\n")
     dates, headings = _scan(lines)
     problems: list[tuple[int, str]] = []
     seen: set[str] = set()
@@ -73,6 +81,10 @@ def _first_problem(lines: list[str]) -> tuple[int, str] | None:
     for index in headings:
         if index > 0 and _blank_before(lines, index) != 1:
             problems.append((index + 1, "a heading needs exactly one blank line before it"))
+    if _bad_end(text):
+        # The first of the trailing blank lines, or the last line when its newline is missing.
+        line = len(lines) - _blank_before(lines, len(lines)) + text.endswith("\n")
+        problems.append((line, "the file must end with exactly one newline"))
     return min(problems) if problems else None
 
 
@@ -91,12 +103,13 @@ def _normalise_blanks(lines: list[str]) -> list[str]:
 
 
 def normalise(text: str) -> tuple[str, dict[str, int]]:
-    """Return the normalised text and the counts (repeated, moved, blanks)."""
+    """Return the normalised form of an LF text and the counts (repeated, moved, blanks)."""
     lines = text.split("\n")
     if lines and lines[-1] == "":
         lines.pop()
     dates, headings = _scan(lines)
     blanks = sum(1 for index in headings if index > 0 and _blank_before(lines, index) != 1)
+    blanks += _bad_end(text)
 
     starts = [index for index, _ in dates]
     preamble = lines[: starts[0]] if starts else lines
@@ -144,10 +157,13 @@ def main(argv: list[str]) -> int:
         print("usage: requirements_log.py [--check] <log file>", file=sys.stderr)
         return 2
     path = Path(paths[0])
-    text = path.read_bytes().decode("utf-8")
+    raw = path.read_bytes().decode("utf-8")
+    crlf = raw.count("\r\n")
+    newline = "\r\n" if crlf > raw.count("\n") - crlf else "\n"
+    text = raw.replace("\r\n", "\n")
     fixed, counts = normalise(text)
     if check:
-        problem = _first_problem(text.split("\n")[:-1] if text.endswith("\n") else text.split("\n"))
+        problem = _first_problem(text)
         if problem is None and fixed == text:
             print(f"{NAME}: passed")
             return 0
@@ -158,7 +174,7 @@ def main(argv: list[str]) -> int:
     if fixed == text:
         print(f"{NAME}: unchanged")
         return 0
-    path.write_bytes(fixed.encode("utf-8"))
+    path.write_bytes(fixed.replace("\n", newline).encode("utf-8"))
     print(
         f"{NAME}: fixed {counts['repeated']} repeated dates, {counts['moved']} moved, "
         f"{counts['blanks']} blank lines"

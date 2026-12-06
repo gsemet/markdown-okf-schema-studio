@@ -279,7 +279,7 @@ job only: `just ci-static windows` leaves it out, as the commands give the same 
   derivation graph, and on a broken requirement link;
 - `scripts/requirements_log.py --check` fails when the requirements log is out of shape (repeated
   date sections, dates not newest first, a missing blank line before a heading), the shape that
-  parallel changes can leave after a merge; `just requirements-update` puts it right;
+  parallel changes can leave after a rebase; `just requirements-update` puts it right;
 - `okfreq lint --check` fails on a stale index or generated field, and on a badly headed log entry;
 - `okfreq update-coverage --check` fails when the generated coverage fields are out of date;
 - `scripts/check_main_paths.py` fails when a `### Main paths` section cites a SwRS that does not
