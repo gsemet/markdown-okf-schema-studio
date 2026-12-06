@@ -108,8 +108,10 @@ export const STRESS_SCENARIOS_BY_HOST: Readonly<Record<StressHost, readonly stri
  * (`-f stress_scenarios=diff-preview-scroll`).
  * CR 512: "table-grid-paste-header" (the reopen after a grid paste from a header cell), on demand
  * for the same margin; it is proved by repetition (`-f stress_scenarios=table-grid-paste-header`).
+ * CR 559: "preview-group-lock" (RI-T39, the user-lock case) failed once on CI run 45853781390; on
+ * demand for the same margin, proved by repetition (`-f stress_scenarios=preview-group-lock`).
  */
-export const STRESS_ON_DEMAND_SCENARIOS: readonly string[] = ["table-insert-slash", "diff-preview-scroll", "table-grid-paste-header"];
+export const STRESS_ON_DEMAND_SCENARIOS: readonly string[] = ["table-insert-slash", "diff-preview-scroll", "table-grid-paste-header", "preview-group-lock"];
 
 /** The two shards of the stress job (`just ci-stress [REPEAT] [SHARD]`, CI jobs `stress (1)` and `stress (2)`). */
 type StressShard = "1" | "2";

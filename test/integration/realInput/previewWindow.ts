@@ -14,6 +14,7 @@ import {
   getActivePreviewForTests,
   getActivePreviewPanelForTests,
   PANEL_VIEW_TYPE,
+  previewGroupFocusMovesForTests,
   previewGroupUnlocksSettledForTests,
 } from "../extensionApi";
 import {
@@ -588,26 +589,60 @@ export async function scenarioPreviewGroupLock(page: Page, evidence: Evidence): 
       await waitForRender(document);
       await vscode.window.showTextDocument(fourthDocument, vscode.ViewColumn.Three);
       assert.equal(groupCount(), 3, "source, preview and the user's group");
+      // CR 559 diagnostics: one message with the groups, the active group, the focus moves of this case
+      // and each group's lock state (no extension API: the workbench's `locked` class is the readout).
+      const caseStart = Date.now();
+      const lockedGroups = async (): Promise<string[]> => page.locator(".editor-group-container").evaluateAll(
+        (nodes) => nodes.map((node) => (node.classList.contains("locked") ? "locked" : "open")
+          + (node.classList.contains("active") ? "+active" : "") + " " + (node.getAttribute("aria-label") ?? "")));
+      const groupDump = async (): Promise<string> => {
+        const groups = vscode.window.tabGroups.all.map((group) => ({
+          column: group.viewColumn, active: group.isActive, tabs: group.tabs.map((tab) => tab.label),
+        }));
+        const locked = await lockedGroups().catch((error) => ["<unreadable: " + String(error) + ">"]);
+        return " Groups: " + JSON.stringify(groups)
+          + " Active group: " + String(vscode.window.tabGroups.activeTabGroup.viewColumn)
+          + " Focus moves: " + JSON.stringify(previewGroupFocusMovesForTests(caseStart)
+            .map((move) => ({ at: move.at - caseStart, command: move.command })))
+          + " Page groups: " + JSON.stringify(locked);
+      };
+      const withDump = async (run: () => Promise<void>): Promise<void> => {
+        try {
+          await run();
+        } catch (error) {
+          throw new Error(String(error) + await groupDump());
+        }
+      };
       try {
         await vscode.commands.executeCommand("workbench.action.focusThirdEditorGroup");
         await vscode.commands.executeCommand("workbench.action.lockEditorGroup");
+        await withDump(async () => {
+          assert.equal(vscode.window.tabGroups.activeTabGroup.viewColumn, vscode.ViewColumn.Three,
+            "the user's group is the active group when the lock command ran");
+          const lockedCount = (await lockedGroups()).filter((label) => label.startsWith("locked")).length;
+          assert.equal(lockedCount, 2, "the preview group and the user's group are the two locked groups");
+        });
         const middleTab = groupOf(vscode.ViewColumn.Two)?.tabs.find((tab) => tab.input instanceof vscode.TabInputWebview);
         assert.ok(middleTab, "the preview is in the middle group");
         await vscode.window.tabGroups.close(middleTab);
-        await waitFor("the middle preview to close", () => getActivePreviewPanelForTests() === undefined);
-        await waitFor("the preview group to close", () => groupCount() === 2);
+        await withDump(async () => {
+          await waitFor("the middle preview to close", () => getActivePreviewPanelForTests() === undefined);
+          await waitFor("the preview group to close", () => groupCount() === 2);
+        });
         const activeAfterClose = vscode.window.tabGroups.activeTabGroup.viewColumn;
         for (let i = 0; i < 12; i += 1) {
           await new Promise<void>((resolve) => setTimeout(resolve, 50));
-          assert.equal(vscode.window.tabGroups.activeTabGroup.viewColumn, activeAfterClose,
-            "closing the preview did not move focus into the user's locked group");
+          await withDump(async () => assert.equal(vscode.window.tabGroups.activeTabGroup.viewColumn, activeAfterClose,
+            "closing the preview did not move focus into the user's locked group"));
         }
         await vscode.commands.executeCommand("workbench.action.focusSecondEditorGroup");
-        await quickOpen("other-t39.md", other.uri);
-        // A locked group refuses new editors, so the file lands in the other group.
-        assert.equal(editorColumnOf(other.uri), vscode.ViewColumn.One,
-          "the user's lock survived: Quick Open from the locked group opened elsewhere");
-        assert.equal(groupCount(), 2, "no group was created");
+        await withDump(async () => {
+          await quickOpen("other-t39.md", other.uri);
+          // A locked group refuses new editors, so the file lands in the other group.
+          assert.equal(editorColumnOf(other.uri), vscode.ViewColumn.One,
+            "the user's lock survived: Quick Open from the locked group opened elsewhere");
+          assert.equal(groupCount(), 2, "no group was created");
+        });
       } finally {
         try {
           await vscode.commands.executeCommand("workbench.action.focusSecondEditorGroup");
