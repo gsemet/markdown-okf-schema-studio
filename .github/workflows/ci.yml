@@ -38,10 +38,6 @@ on:
         description: Comma-separated stress scenario names to loop (heavy only; empty means all)
         type: string
         default: ""
-      perf_calibrate:
-        description: "Temporary, removed before merge: run the perf job alone to calibrate its maximums"
-        type: boolean
-        default: false
 
 env:
   STUDIO_NPM: npm --registry=https://registry.npmjs.org/
@@ -739,13 +735,14 @@ jobs:
   # red and needs.perf.result reports the failure to tag-release.
   perf:
     needs: release-check
-    if: ${{ !cancelled() && ((github.event_name == 'workflow_dispatch' && (inputs.heavy || inputs.perf_calibrate)) || needs.release-check.result == 'success') }}
+    if: ${{ !cancelled() && ((github.event_name == 'workflow_dispatch' && inputs.heavy) || needs.release-check.result == 'success') }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
-    # Job and step timeouts are first values (three launches and one build): set from the healthy
-    # durations of the calibration runs, never above 30 for the job and 20 for the step.
-    timeout-minutes: 15
+    # Timeouts from the healthy durations of the three calibration runs (47680158592, 47680166332,
+    # 47680174332): the job took 5m11s, 6m05s and 4m57s, its xvfb step 4m44s, 5m20s and 4m28s. The
+    # job has about twice the slowest, the step is below the job; never above 30 and 20.
+    timeout-minutes: 13
     outputs:
       artifact: e2e-perf-attempt-${{ github.run_attempt }}
     steps:
@@ -771,7 +768,7 @@ jobs:
       # The X screen is wider than every emulated viewport (2400 px at most): input outside the real
       # screen never reaches the webview (CR 326).
       - run: xvfb-run --auto-servernum -s "-screen 0 2600x1440x24" just ci-perf
-        timeout-minutes: 12
+        timeout-minutes: 11
         env:
           STUDIO_VIEWPORT_GUARD: strict
       - name: Collect hang diagnostics

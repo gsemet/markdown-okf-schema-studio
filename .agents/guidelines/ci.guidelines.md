@@ -43,7 +43,7 @@ The CI only runs what a developer can run locally. All logic lives in the task r
     [pull-request.guidelines.md](pull-request.guidelines.md)).
 11. **Every job has a `timeout-minutes`** (about twice its healthy duration: 30 for each leg of the VS Code
     integration and stress jobs, 5 for each `acceptance` shard, 15 for the others, 10 for the report
-    job; the `perf` job has 15 and its step 12, about twice the healthy three launches; the `acceptance` job and step timeouts come from the slowest shard's measured healthy
+    job; the `perf` job has 13 and its step 11, from the slowest healthy job and step of the three calibration runs (6m05s and 5m20s); the `acceptance` job and step timeouts come from the slowest shard's measured healthy
     duration and are never above 30 and 20). A hung job must fail fast and name
     where it stopped, never run to the platform default of six hours. Never raise a timeout to
     make a slow or flaky run pass: find what waits.
@@ -139,7 +139,8 @@ The CI only runs what a developer can run locally. All logic lives in the task r
     maximum or a KPI has none. It runs on every push to `main` and on a dispatch with `heavy=true`,
     needs `release-check` only (it reads no other job's output), has no matrix and no
     `continue-on-error`, and uploads `out/reports/perf/` (`kpi.json`, `kpi.md`, the run reports and
-    the thread index) in `e2e-perf-attempt-<n>`. Its job has 15 minutes and its step 12 (rule 11).14. **A release is tagged only after a green heavy run of its commit.** On a push to `main` that
+    the thread index) in `e2e-perf-attempt-<n>`. Its job has 13 minutes and its step 11 (rule 11).
+14. **A release is tagged only after a green heavy run of its commit.** On a push to `main` that
     changes the package version, the `release-check` job detects the change
     (`scripts/version.py --bump-since`, the same test `tag-release` uses) and `stress` blocks
     instead of being advisory. `tag-release` needs `checks` and the four heavy jobs, and tags only when all five

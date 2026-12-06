@@ -21,8 +21,8 @@ export interface PerfKpi {
   /** The scenario of the SwRS that sets the maximum. */
   readonly requirement: string;
   /**
-   * The maximum median time in ms on the CI runner. `null` only on the calibration commits, where
-   * the campaign fails a KPI with no maximum.
+   * The maximum median time in ms on the CI runner. `null` only before a maximum is calibrated,
+   * where the campaign fails a KPI with no maximum.
    */
   readonly maximumMs: number | null;
 }
@@ -30,8 +30,16 @@ export interface PerfKpi {
 const REQUIREMENT = "SwRS-MDOKFSTUDIO-REVIEW-231";
 
 /**
- * The KPIs, in the order of the reports. Maximums: none yet (calibration commits); the run ids,
- * run medians, pooled median, margin and headroom that give each number go here when it is written.
+ * The KPIs, in the order of the reports. The maximums come from three runs of the `perf` job with
+ * the commit of CR-518, on three different runners (CPU models: AMD EPYC 9V74 80-Core, run
+ * 47680158592; AMD EPYC 7763 64-Core, run 47680166332; AMD EPYC 9V45 96-Core, run 47680174332).
+ * Each maximum is twice the pooled median of the three runs, rounded up to 10 ms; margin is the
+ * maximum over the pooled median, headroom the maximum over the slowest run median.
+ *
+ * - comment-selection: run medians 17.9, 17.25 and 17.75 ms; pooled median 17.65 ms; maximum 40 ms;
+ *   margin 2.27; headroom 2.23.
+ * - comment-create: run medians 549.6, 868.7 and 448.1 ms; pooled median 584.5 ms; maximum 1170 ms;
+ *   margin 2; headroom 1.35 (the slowest run is the 7763 runner, 868.7 ms).
  */
 export const PERF_KPIS: readonly PerfKpi[] = [
   {
@@ -39,14 +47,14 @@ export const PERF_KPIS: readonly PerfKpi[] = [
     title: "Text selection on the issue 547 document",
     series: "selectionRelease",
     requirement: `${REQUIREMENT}#S1`,
-    maximumMs: null,
+    maximumMs: 40,
   },
   {
     id: "comment-create",
     title: "Comment creation on the issue 547 document",
     series: "commentCreate",
     requirement: `${REQUIREMENT}#S2`,
-    maximumMs: null,
+    maximumMs: 1170,
   },
 ];
 

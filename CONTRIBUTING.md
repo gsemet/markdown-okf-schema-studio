@@ -562,13 +562,17 @@ a maximum blocks the tag of a version change, never a merge. To measure once on 
 a heavy run: `gh workflow run ci.yml --ref <branch> -f heavy=true`.
 
 To set or move a maximum, run the `perf` job at least three times on the commit that holds the
-change under measure (the maximum is twice the pooled median, rounded up to the next 10 ms), then
+change under measure, from a branch carrying a temporary boolean `workflow_dispatch` input (for
+example `perf_calibrate`) that the `if` of the `perf` job also accepts, and that is removed again
+once the maximums are written (the maximum is twice the pooled median, rounded up to the next 10
+ms), then
 `node out/test/integration/perfKpiCampaign.js calibrate <kpi.json> <kpi.json> <kpi.json>` over the
 `kpi.json` of the three runs prints the run medians, the proposed maximum, its margin over the pooled
 median and its headroom over the slowest run. Write the numbers in `PERF_KPIS` and in the two
 scenarios of SwRS-MDOKFSTUDIO-REVIEW-231 in the same pull request, with the run ids, the medians and
 the CPU model in the comment of `PERF_KPIS`; a test fails when the two differ. While a KPI has
-`maximumMs: null` the job fails on it.
+`maximumMs: null` the job fails on it. The job and step timeouts (13 and 11 minutes) come from the
+same three runs, from the slowest healthy job and step.
 
 ## Scope
 
