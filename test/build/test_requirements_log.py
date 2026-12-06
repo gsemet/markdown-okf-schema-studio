@@ -197,3 +197,49 @@ def test_a_prepared_log_with_every_defect_is_fixed(tmp_path: Path) -> None:
     again = _normaliser(log)
     assert again.stdout.strip() == "requirements-log: unchanged"
     assert _normaliser(log, "--check").stdout.strip() == "requirements-log: passed"
+
+
+def _crlf(text: str) -> bytes:
+    """TEXT with the line endings ``okfreq retire`` writes on Windows."""
+    return text.replace("\n", "\r\n").encode("utf-8")
+
+
+def test_a_well_formed_crlf_log_passes_the_check_and_is_left_as_it_is(tmp_path: Path) -> None:
+    log = tmp_path / "log.md"
+    content = _crlf(_first_sections(2))
+    log.write_bytes(content)
+    check = _normaliser(log, "--check")
+    assert check.returncode == 0, check.stderr
+    assert check.stdout.strip() == "requirements-log: passed"
+    assert _normaliser(log).stdout.strip() == "requirements-log: unchanged"
+    assert log.read_bytes() == content
+
+
+def test_a_faulty_crlf_log_is_fixed_with_crlf_only(tmp_path: Path) -> None:
+    log = tmp_path / "log.md"
+    log.write_bytes(_crlf(PREPARED))
+    check = _normaliser(log, "--check")
+    assert "requirements-log: line 8: a heading needs exactly one blank line before it" in check.stderr
+
+    fixed = _normaliser(log)
+    assert fixed.stdout.strip() == "requirements-log: fixed 1 repeated dates, 3 moved, 1 blank lines"
+    assert log.read_bytes() == _crlf(
+        "# Update Log\n\n"
+        "## 2026-03-01\n\n### Third\n\n- three.\n\n"
+        "## 2026-02-01\n\n### Second\n\n- second.\n\n"
+        "## 2026-01-01\n\n### First\n\n- one.\n\n### First again\n\n- two.\n"
+    )
+    assert _normaliser(log, "--check").returncode == 0
+
+
+@pytest.mark.parametrize(("ending", "line"), [("\n\n\n", 6), ("", 5)], ids=["blank-lines", "no-newline"])
+def test_a_fault_at_the_end_of_the_file_is_named_and_counted(tmp_path: Path, ending: str, line: int) -> None:
+    log = tmp_path / "log.md"
+    good = "# Update Log\n\n## 2026-01-01\n\n- one.\n"
+    log.write_bytes(_crlf(good.rstrip("\n") + ending))
+    check = _normaliser(log, "--check")
+    assert check.returncode == 1
+    assert f"requirements-log: line {line}: the file must end with exactly one newline" in check.stderr
+    fixed = _normaliser(log)
+    assert fixed.stdout.strip() == "requirements-log: fixed 0 repeated dates, 0 moved, 1 blank lines"
+    assert log.read_bytes() == _crlf(good)

@@ -29,9 +29,12 @@ A heading of `tiers/log.md` is exactly `## YYYY-MM-DD`, newest first, one per da
 an entry goes in a `### Topic` sub-heading under its date, never in the date heading.
 
 Parallel changes each add their entries as usual: `.gitattributes` marks the log `merge=union`, so a
-rebase keeps both sides' lines without a conflict. After a rebase, `just requirements-update` merges
-repeated dates and puts them back in order (`just requirements-lint` fails until it has run). A line
-that both branches edited keeps both versions after the rebase: read the log and fix it by hand.
+rebase takes the lines of both sides without a conflict. After a rebase, `just requirements-update`
+merges repeated dates and puts them back in order (`just requirements-lint` fails while the log is
+out of shape). A line that both branches edited keeps both versions, and identical lines that two
+entries add at the same place (for example the same last line, `- No requirement changes.`) can be
+kept only once, with no message: after a rebase, read the log's new entries against both branches and
+fix them by hand.
 
 ## Main paths of a StRS
 
