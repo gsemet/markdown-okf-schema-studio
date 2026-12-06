@@ -137,7 +137,7 @@ def test_static_ci_target_runs_an_online_audit_of_production_dependencies() -> N
     assert audit, "no audit target"
     assert "audit --omit=dev --audit-level=high" in audit.group(1)
     assert "--offline" not in audit.group(1)
-    static = re.search(r"(?m)^ci-static:\n((?:    .*\n)+)", justfile)
+    static = re.search(r'(?m)^ci-static SCOPE="":\n((?:    .*\n)+)', justfile)
     assert static and "just audit" in static.group(1)
 
 
@@ -1498,3 +1498,9 @@ def test_the_perf_547_job_runs_only_on_demand_and_uploads_its_report_whatever_ha
     assert "STUDIO_LAUNCH_TIMEOUT_MS" not in recipe
     # The name the recipe exports is a scenario of the real-window runner.
     assert '"perf-547": () => scenarioPerf547(' in (ROOT / "test/integration/realInput/run.ts").read_text()
+
+
+def test_static_jobs_run_their_scope_of_ci_static() -> None:
+    jobs = _ci_jobs()
+    runs = {name: [s["run"] for s in jobs[name]["steps"] if "ci-static" in str(s.get("run", ""))] for name in ("static", "static-windows")}
+    assert runs == {"static": ["just ci-static"], "static-windows": ["just ci-static windows"]}

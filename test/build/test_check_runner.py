@@ -354,3 +354,104 @@ def test_release_tests_runs_pytest_in_parallel_after_the_xdist_probe() -> None:
     files = re.findall(r"test/build/\w+\.py", recipe)
     assert len(files) == len(set(files)) >= 13
     assert "test/build/test_check_runner.py" in files
+
+
+# --- `ci-static` and its scopes, on the real recipes with stubbed steps ----------------------------
+
+
+def _scratch_project(folder: Path) -> None:
+    """A folder with the real `ci-static` and `check` recipes and the runner, and a stub for every
+    step: a stub appends its name to calls.txt, and fails when STUB_FAIL names it."""
+    names = [name for name, _ in _check_steps()] + ["audit", "sphinx-check", "requirements-report"]
+    stubs = "".join(
+        f'{name}:\n    @echo {name} >> calls.txt; [ "${{STUB_FAIL:-}}" != "{name}" ]\n\n' for name in names
+    )
+    text = (
+        "[private]\n_merge-check-base:\n    @echo origin/main\n\n"
+        'check-no-merge-commits BASE="origin/main":\n    @echo check-no-merge-commits >> calls.txt\n\n'
+        + stubs
+        + _recipe("ci-static")
+        + "\n"
+        + _recipe("check")
+    )
+    (folder / "justfile").write_text(text, encoding="utf-8", newline="\n")
+    (folder / "scripts").mkdir()
+    (folder / "scripts" / "run-steps.sh").write_bytes(RUNNER.read_bytes())
+
+
+def _without_skip() -> dict[str, str]:
+    """The environment of the test, less the skip list that `ci-static windows` sets for the run that
+    contains this test."""
+    return {key: value for key, value in os.environ.items() if key != "STUDIO_STEPS_SKIP"}
+
+
+def _ci_static(folder: Path, *arguments: str, fail: str = "") -> "tuple[subprocess.CompletedProcess[str], list[str]]":
+    calls = folder / "calls.txt"
+    calls.unlink(missing_ok=True)
+    result = subprocess.run(
+        ["just", "ci-static", *arguments],
+        cwd=folder,
+        env={**_without_skip(), "STUB_FAIL": fail, "PATH": str(Path(_bash()).parent) + os.pathsep + os.environ["PATH"]},
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        stdin=subprocess.DEVNULL,
+        timeout=120,
+    )
+    return result, (calls.read_text(encoding="utf-8").split() if calls.exists() else [])
+
+
+def _assert_sequence(calls: list[str], check_steps: set[str], after: list[str]) -> None:
+    """The merge check first, the steps of `check` in any order, then the later steps in order."""
+    assert calls[0] == "check-no-merge-commits", calls
+    assert len(calls) == 1 + len(check_steps) + len(after), calls
+    assert set(calls[1 : 1 + len(check_steps)]) == check_steps, calls
+    assert calls[1 + len(check_steps) :] == after, calls
+
+
+def test_ci_static_scopes_run_the_steps_of_check_and_leave_the_os_independent_ones_to_linux(tmp_path: Path) -> None:
+    _scratch_project(tmp_path)
+    every_step = {name for name, _ in _check_steps()}
+    assert every_step == STEPS_OF_CHECK
+    result, calls = _ci_static(tmp_path)
+    assert result.returncode == 0, result.stdout + result.stderr
+    _assert_sequence(calls, every_step, ["audit", "sphinx-check", "requirements-report"])
+    assert _lines(result.stdout)[-1] == "ci-static: passed"
+    # The steps of `windows` are those of the `check` recipe under test, less requirements-lint.
+    result, calls = _ci_static(tmp_path, "windows")
+    assert result.returncode == 0, result.stdout + result.stderr
+    _assert_sequence(calls, every_step - {"requirements-lint"}, ["sphinx-check"])
+    assert _lines(result.stdout)[-1] == "ci-static: passed"
+
+
+def test_ci_static_refuses_an_unknown_scope_and_runs_nothing(tmp_path: Path) -> None:
+    _scratch_project(tmp_path)
+    result, calls = _ci_static(tmp_path, "linux")
+    assert result.returncode == 1
+    assert _lines(result.stderr)[0] == "ci-static: unknown scope 'linux' (expected nothing or 'windows')"
+    assert result.stdout == "" and calls == []
+
+
+def test_ci_static_ends_with_failed_when_a_step_fails_in_either_scope(tmp_path: Path) -> None:
+    _scratch_project(tmp_path)
+    for arguments, failing in (((), "unit"), (("windows",), "unit"), ((), "sphinx-check"), (("windows",), "sphinx-check")):
+        result, _ = _ci_static(tmp_path, *arguments, fail=failing)
+        assert result.returncode == 1, (arguments, failing)
+        assert "ci-static: FAILED" in _lines(result.stderr), result.stderr
+        assert "ci-static: passed" not in result.stdout
+
+
+def test_the_runner_leaves_out_the_steps_named_in_studio_steps_skip(tmp_path: Path) -> None:
+    (tmp_path / "justfile").write_text(STUB_JUSTFILE, encoding="utf-8", newline="\n")
+    result = subprocess.run(
+        [_bash(), str(RUNNER), "--label", "stub", "ok", "ok-too:ok"],
+        cwd=tmp_path,
+        env={**os.environ, "STUDIO_STEPS_SKIP": "ok-too ok-more"},
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        stdin=subprocess.DEVNULL,
+        timeout=120,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "stub: ok passed" in result.stdout and "ok-too" not in result.stdout

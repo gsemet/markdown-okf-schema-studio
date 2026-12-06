@@ -357,7 +357,9 @@ Privacy & Security > Automation; allow it, or the run fails with a message that 
 permission.
 
 CI runs the same stages as parallel jobs, each calling one target after `just dev-ci`:
-`just ci-static` (`check-no-merge-commits` against the target branch, justfile format, `check`, `audit`, `sphinx-check`),
+`just ci-static` (`check-no-merge-commits` against the target branch, justfile format, `check`, `audit`, `sphinx-check`,
+`requirements-report`; the job `static`) and `just ci-static windows` (the job `static-windows`: the same, without
+`requirements-lint`, `audit` and `requirements-report`, which give the same result on every OS),
 `just ci-security` (the job `security`, after `just dev-ci security`: `security-scan`),
 `just ci-visual 1` to `just ci-visual 4` (the jobs `visual`, `visual-2`, `visual-3` and `visual-4`, one of the four parts of the screenshot
 campaign each, in parallel; `just ci-visual` runs the four parts one after the other, then merges them),
@@ -374,7 +376,7 @@ the manifest of an acceptance group, is missing or failed) and `just ci-gallery`
 from the existing outputs, no E2E re-run).
 On a pull request, CI runs only the simulated tests and the security scan, which make up the
 required `checks` job: `ci-security`,
-`ci-static` (on Linux, and again on Windows in the `static-windows` job), `ci-visual` (in two jobs:
+`ci-static` (on Linux, and as `ci-static windows` in the `static-windows` job), `ci-visual` (in two jobs:
 Playwright/Chromium against a mock host, and in part 1 then the page tests that need Chromium, run
 with `STUDIO_REQUIRE_CHROMIUM=1` so that a Chromium that cannot start fails them; the `static` jobs
 have no Chromium and skip those tests; their report is under `out/reports/breakout/`. The table and

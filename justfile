@@ -412,12 +412,27 @@ _merge-check-base:
     target="${GITHUB_BASE_REF:-${CI_MERGE_REQUEST_TARGET_BRANCH_NAME:-}}"
     echo "origin/${target:-main}"
 
-# CI job "static": no merge commit in the branch, justfile format check, TypeScript, minimum-VS-Code type, boundary, size, marker companion, settings schema, unit, contract, security and requirements checks, online npm audit, Sphinx contract, requirements report.
-ci-static:
+# CI jobs "static" (`just ci-static`, on Linux) and "static-windows" (`just ci-static windows`): no merge commit in the branch, justfile format check, then the steps of `check` (TypeScript, minimum-VS-Code type, boundary, size, marker companion, settings schema, unit, contract, security and requirements checks), online npm audit, Sphinx contract, requirements report. The scope `windows` keeps the steps whose result can depend on the OS and leaves `requirements-lint` (a step of `check`), `audit` and `requirements-report` to the Linux job: okfreq and the npm audit read the same files and the same lock file on every OS, so they give the same verdict. Any other scope is refused.
+ci-static SCOPE="":
     #!/usr/bin/env bash
     set -uo pipefail
+    case "{{ SCOPE }}" in
+        "" | windows) ;;
+        *)
+            echo "ci-static: unknown scope '{{ SCOPE }}' (expected nothing or 'windows')" >&2
+            exit 1
+            ;;
+    esac
     base="$(just _merge-check-base)"
-    if just check-no-merge-commits "$base" && just --unstable --fmt --check && just check && just audit && just sphinx-check && just requirements-report; then
+    if [[ -z "{{ SCOPE }}" ]]; then
+        if just check-no-merge-commits "$base" && just --unstable --fmt --check && just check && just audit && just sphinx-check && just requirements-report; then
+            echo "ci-static: passed"
+        else
+            echo "ci-static: FAILED" >&2
+            exit 1
+        fi
+    # The scope `windows`: the list of steps stays in `check`; the runner leaves `requirements-lint` out.
+    elif just check-no-merge-commits "$base" && just --unstable --fmt --check && STUDIO_STEPS_SKIP="requirements-lint" just check && just sphinx-check; then
         echo "ci-static: passed"
     else
         echo "ci-static: FAILED" >&2

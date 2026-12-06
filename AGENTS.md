@@ -91,7 +91,8 @@ this repository.
   the static and security stages only: CI runs the others)
 - Release notes of the current version, in `docs/releases-notes/`: `just release-notes-check`
 - CI jobs (in parallel in `.github/workflows/ci.yml`, in sequence in `just preflight`):
-  `just ci-static` (on Linux and Windows), `just ci-security` (job `security`, which runs
+  `just ci-static` (job `static`) and `just ci-static windows` (job `static-windows`: the OS-dependent
+  steps), `just ci-security` (job `security`, which runs
   `just security-scan`), `just ci-visual-scope` (job `visual-scope`: says whether the visual jobs run),
   `just ci-visual [PART]` (jobs `visual`, `visual-2`, `visual-3` and `visual-4`),
   `just ci-viewer-graph`, `just ci-integration [PART]` (jobs `integration (1)` and `integration (2)`),
