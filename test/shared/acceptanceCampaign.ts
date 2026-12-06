@@ -4,6 +4,8 @@
  * Pure: no vscode, no playwright, unit-testable. It reads names and file contents, never the
  * modules, which import vscode.
  */
+import * as path from "node:path";
+
 import { GROUPS, isGroupId, type GroupId } from "./e2eGroups";
 
 /** How a file's window is launched; the file exports it as `windowKind`. */
@@ -70,4 +72,15 @@ export function pinnedRunIdOf(campaign: unknown, environment: NodeJS.ProcessEnv)
   const { runId, startedAt, pinnedRunId } = campaign as Record<string, unknown>;
   return pinnedRunId === true && typeof runId === "string" && runId === environment.STUDIO_E2E_RUN_ID
     && typeof startedAt === "string" && startedAt === environment.STUDIO_E2E_STARTED_AT;
+}
+
+/**
+ * The path under which the suite loads its acceptance file: below the suite's own folder, as the
+ * extension host spells it. On Windows the host spells the drive `c:` and the launcher `C:`, and
+ * Node caches modules by spelling: loading the launcher's spelling loads a second extension bundle,
+ * whose test API sees none of the previews of the one VS Code activated.
+ */
+export function acceptanceModulePath(suiteDirectory: string, file: string,
+  paths: Pick<typeof path, "join" | "relative"> = path): string {
+  return paths.join(suiteDirectory, paths.relative(suiteDirectory, file));
 }

@@ -6,7 +6,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { test } from "node:test";
 
-import { ACCEPTANCE_SOURCE_DIR, pinnedRunIdOf, selectAcceptanceFiles, windowKindOf } from "../shared/acceptanceCampaign";
+import { ACCEPTANCE_SOURCE_DIR, acceptanceModulePath, pinnedRunIdOf, selectAcceptanceFiles, windowKindOf } from "../shared/acceptanceCampaign";
 import { parseRunnerArgs } from "../shared/runnerArgs";
 import { integrationLaunches, trustedLaunches, type IntegrationLaunch } from "../shared/trustedParts";
 
@@ -239,4 +239,12 @@ test("the launcher process refuses a perf launch out of range at once, before an
   const result = spawnSync(process.execPath, [launcher, "--perf-only", "--launch", "9"], { encoding: "utf8", timeout: 60_000 });
   assert.equal(result.status, 1, result.stderr);
   assert.match(result.stderr, /--launch needs 1, 2 or 3, got "9"/u);
+});
+
+// Node caches modules by the spelling of their path: a second spelling is a second extension bundle.
+test("the suite loads its acceptance file under its own spelling of the folder, drive letter included", () => {
+  assert.equal(acceptanceModulePath("c:\\repo\\out\\test\\integration", "C:\\repo\\out\\test\\integration\\acceptance\\a.js", path.win32),
+    "c:\\repo\\out\\test\\integration\\acceptance\\a.js");
+  assert.equal(acceptanceModulePath("/repo/out/test/integration", "/repo/out/test/integration/acceptance/a.js", path.posix),
+    "/repo/out/test/integration/acceptance/a.js");
 });

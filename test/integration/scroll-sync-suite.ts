@@ -7,6 +7,7 @@ import * as vscode from "vscode";
 
 import { disposeActivePreviewForTests, getActivePreviewForTests, getActivePreviewPanelForTests } from "./extensionApi";
 import { captureByLegacy, captureFile } from "../shared/captureRegistry";
+import { fixtureRoot } from "../shared/runIsolation";
 import { installWorkbenchFocusTrace, workbenchFocusDump } from "../shared/workbenchFocusDump";
 import { RealWindowEvidence } from "./evidence";
 import { setViewport } from "./realWindowViewport";
@@ -286,7 +287,7 @@ async function runScrollSyncSuite(): Promise<void> {
   assert.ok(page, "the VS Code workbench is attached");
   await installWorkbenchFocusTrace(page); // for the failure dump (workbenchFocusDump.ts)
   await setViewport(page, { width: 1440, height: 900 });
-  const directory = fs.mkdtempSync(path.join("/tmp", "studio-scroll-"));
+  const directory = fs.mkdtempSync(path.join(fixtureRoot(), "studio-scroll-"));
   const filePath = path.join(directory, "long-scroll.md");
   const sections = Array.from({ length: 800 }, (_, index) => [
     `## Section ${index + 1}`,

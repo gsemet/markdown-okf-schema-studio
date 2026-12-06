@@ -36,8 +36,34 @@ export function runCommand(command: string, args: readonly string[], timeoutMs: 
   });
 }
 
+/**
+ * The process list of Windows, which has no `ps` this module can use (Git for Windows' own refuses
+ * `-A` and does not see native processes). UTF-8 output, so a user-data path with a non-ASCII user
+ * name still matches.
+ */
+const WINDOWS_PROCESS_LIST = "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; "
+  + "Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId,CommandLine | ConvertTo-Json -Compress";
+
+interface WindowsProcess {
+  readonly ProcessId: number;
+  readonly ParentProcessId: number;
+  readonly CommandLine: string | null;
+}
+
+/** The `ConvertTo-Json` of WINDOWS_PROCESS_LIST: an array, one object for one process, or nothing. */
+export function parseWindowsProcessList(json: string): ProcessEntry[] {
+  if (json.trim() === "") return [];
+  const parsed = JSON.parse(json) as WindowsProcess | readonly WindowsProcess[];
+  return ([] as WindowsProcess[]).concat(parsed)
+    .map((entry) => ({ pid: entry.ProcessId, ppid: entry.ParentProcessId, args: entry.CommandLine ?? "" }));
+}
+
 /** Every process of the machine (pid, parent pid, command line). */
 export async function listProcesses(): Promise<ProcessEntry[]> {
+  if (process.platform === "win32") {
+    return parseWindowsProcessList(await runCommand("powershell.exe",
+      ["-NoProfile", "-NonInteractive", "-Command", WINDOWS_PROCESS_LIST]));
+  }
   const output = await runCommand("ps", ["-A", "-o", "pid=,ppid=,args="]);
   return output.split("\n").flatMap((line) => {
     const match = /^\s*(\d+)\s+(\d+)\s+(.*)$/u.exec(line);
@@ -145,6 +171,10 @@ export function copyLogTails(userDataDirectory: string, target: string, lines: n
 }
 
 async function psForest(): Promise<string> {
+  if (process.platform === "win32") { // no process tree view: the flat list, with the parent pids
+    const rows = (await listProcesses()).map((entry) => `${entry.pid}\t${entry.ppid}\t${entry.args}`);
+    return `PID\tPPID\tARGS\n${rows.join("\n")}\n`;
+  }
   try {
     return await runCommand("ps", ["-eo", "pid,ppid,etime,stat,pcpu,rss,args", "--forest"]);
   } catch {

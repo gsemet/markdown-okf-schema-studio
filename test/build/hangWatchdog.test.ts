@@ -5,7 +5,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { test } from "node:test";
 
-import { processTree, writeHangDump } from "../shared/hangDump";
+import { listProcesses, parseWindowsProcessList, processTree, writeHangDump } from "../shared/hangDump";
 import {
   currentProgress,
   heartbeatFileFor,
@@ -32,11 +32,8 @@ import { watchLaunch } from "../shared/launchWatchdog";
 import { DEFAULT_STRESS_REPEAT, STRESS_SCENARIOS_BY_HOST } from "../shared/stressPlan";
 import { tocLoopDeadlineMs } from "../shared/tocLoop";
 
-/**
- * The dump and the kill read the process list with `ps` and send POSIX signals; Windows has
- * neither, and the real VS Code jobs that use the watchdog run on Linux.
- */
-const needsPs = { skip: process.platform === "win32" ? "the hang watchdog reads the process list with ps, which Windows lacks" : false };
+/** How a process killed from outside ends: by its signal, or on Windows, which has none, with code 1. */
+const KILLED = process.platform === "win32" ? 1 : "SIGKILL";
 
 function temporaryDirectory(): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), "studio-hang-test-"));
@@ -61,12 +58,12 @@ async function waitUntilDead(pid: number, timeoutMs = 3_000): Promise<boolean> {
 }
 
 /** A process that never exits, with a grandchild that never exits either (prints its pid). */
-function spawnStuckProcess(extraArgs: readonly string[] = []): { child: ReturnType<typeof spawn>; exited: Promise<NodeJS.Signals | null>; grandchild: Promise<number> } {
+function spawnStuckProcess(extraArgs: readonly string[] = []): { child: ReturnType<typeof spawn>; exited: Promise<NodeJS.Signals | number | null>; grandchild: Promise<number> } {
   const script = "const c=require('child_process').spawn(process.execPath,['-e','setInterval(()=>{},1e3)'],{stdio:'ignore'});"
     + "console.log(c.pid);setInterval(()=>{},1e3)";
   const child = spawn(process.execPath, ["-e", script, ...(extraArgs.length > 0 ? ["--", ...extraArgs] : [])], { stdio: ["ignore", "pipe", "ignore"] });
   const grandchild = new Promise<number>((resolve) => child.stdout!.once("data", (data: Buffer) => resolve(Number(String(data).trim()))));
-  const exited = new Promise<NodeJS.Signals | null>((resolve) => child.once("exit", (_code, signal) => resolve(signal)));
+  const exited = new Promise<NodeJS.Signals | number | null>((resolve) => child.once("exit", (code, signal) => resolve(signal ?? code)));
   return { child, exited, grandchild };
 }
 
@@ -178,7 +175,32 @@ test("CR 173: processTree selects the roots, the user-data matches and their des
   assert.deepEqual(processTree(processes, [30], [], [31]).map((entry) => entry.pid), [30]);
 });
 
-test("CR 173: the hang dump writes the processes, the log tails, the host state and the heartbeat", needsPs, async () => {
+test("the Windows process list is read from one object or an array, with a missing command line left empty", () => {
+  const entry = { ProcessId: 12, ParentProcessId: 4, CommandLine: "\"C:\\Code\\Code.exe\" --type=renderer" };
+  const read = { pid: 12, ppid: 4, args: entry.CommandLine };
+  assert.deepEqual(parseWindowsProcessList(JSON.stringify(entry)), [read]);
+  assert.deepEqual(parseWindowsProcessList(`${JSON.stringify([entry, { ProcessId: 4, ParentProcessId: 0, CommandLine: null }])}\r\n`),
+    [read, { pid: 4, ppid: 0, args: "" }]);
+  assert.deepEqual(parseWindowsProcessList(""), []);
+  assert.deepEqual(parseWindowsProcessList("\r\n"), []);
+});
+
+test("processTree finds a Windows launch by its user-data path, with its drive letter and backslashes", () => {
+  const userData = "C:\\Users\\dev\\AppData\\Local\\Temp\\studio-x-d-1";
+  const processes = parseWindowsProcessList(JSON.stringify([
+    { ProcessId: 10, ParentProcessId: 1, CommandLine: `Code.exe --user-data-dir=${userData}` },
+    { ProcessId: 11, ParentProcessId: 10, CommandLine: null },
+    { ProcessId: 20, ParentProcessId: 1, CommandLine: "Code.exe --user-data-dir=C:\\Users\\dev\\AppData\\Local\\Temp\\studio-y-d-1" },
+  ]));
+  assert.deepEqual(processTree(processes, [], [userData]).map((entry) => entry.pid), [10, 11]);
+});
+
+test("the process list of Windows holds the test process itself",
+  { skip: process.platform === "win32" ? false : "reads the Windows process list" }, async () => {
+    assert.ok((await listProcesses()).some((entry) => entry.pid === process.pid && entry.args.length > 0));
+  });
+
+test("CR 173: the hang dump writes the processes, the log tails, the host state and the heartbeat", async () => {
   const directory = temporaryDirectory();
   try {
     const userData = path.join(directory, "user-data");
@@ -220,7 +242,7 @@ test("CR 173: the hang dump writes the processes, the log tails, the host state 
   }
 });
 
-test("CR 173: a launch whose heartbeat goes stale is dumped, killed with its descendants and failed", needsPs, async () => {
+test("CR 173: a launch whose heartbeat goes stale is dumped, killed with its descendants and failed", async () => {
   const directory = temporaryDirectory();
   const stuck = spawnStuckProcess();
   const grandchild = await stuck.grandchild;
@@ -239,7 +261,7 @@ test("CR 173: a launch whose heartbeat goes stale is dumped, killed with its des
       assert.match(error.message, /killed VS Code processes: \d+/u);
       return true;
     });
-    assert.equal(await stuck.exited, "SIGKILL");
+    assert.equal(await stuck.exited, KILLED);
     assert.equal(await waitUntilDead(grandchild), true, "the grandchild survived");
     const dumps = fs.readdirSync(path.join(directory, "hang-dumps"));
     assert.equal(dumps.length, 1);
@@ -252,7 +274,7 @@ test("CR 173: a launch whose heartbeat goes stale is dumped, killed with its des
   }
 });
 
-test("CR 173: a launch past its deadline is killed even without any heartbeat; a healthy one passes", needsPs, async () => {
+test("CR 173: a launch past its deadline is killed even without any heartbeat; a healthy one passes", async () => {
   const directory = temporaryDirectory();
   const stuck = spawnStuckProcess();
   const grandchild = await stuck.grandchild;
@@ -262,7 +284,7 @@ test("CR 173: a launch past its deadline is killed even without any heartbeat; a
       staleMs: 60_000, deadlineMs: 1_000, pollMs: 100, dumpRoot: path.join(directory, "hang-dumps"),
       screenshots: false, log: () => undefined,
     }, stuck.exited), /LAUNCH TIMEOUT: untrusted-suite\.js exceeded its 1000 ms deadline .*no heartbeat was ever written/u);
-    assert.equal(await stuck.exited, "SIGKILL");
+    assert.equal(await stuck.exited, KILLED);
     assert.equal(await waitUntilDead(grandchild), true, "the grandchild survived");
     assert.equal(await watchLaunch({ name: "healthy", deadlineMs: 1_000, pollMs: 100, screenshots: false },
       Promise.resolve("done")), "done");
@@ -273,7 +295,7 @@ test("CR 173: a launch past its deadline is killed even without any heartbeat; a
   }
 });
 
-test("CR 173: without a root pid the watchdog kills the launch found by its user-data directory, not a parallel one", needsPs, async () => {
+test("CR 173: without a root pid the watchdog kills the launch found by its user-data directory, not a parallel one", async () => {
   const directory = temporaryDirectory();
   const dirA = fs.mkdtempSync(path.join(directory, "studio-a-d-"));
   const dirB = fs.mkdtempSync(path.join(directory, "studio-b-d-"));
@@ -290,7 +312,7 @@ test("CR 173: without a root pid the watchdog kills the launch found by its user
       assert.match(error.message, new RegExp(`killed VS Code processes: .*\\b${launchA.child.pid}\\b`, "u"));
       return true;
     });
-    assert.equal(await launchA.exited, "SIGKILL");
+    assert.equal(await launchA.exited, KILLED);
     assert.equal(await waitUntilDead(grandchildA), true, "the grandchild of launch A survived");
     assert.equal(isAlive(launchB.child.pid!), true, "the parallel launch B was killed");
     assert.equal(isAlive(grandchildB), true, "the grandchild of launch B was killed");
