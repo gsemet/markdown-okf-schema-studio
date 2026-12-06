@@ -230,6 +230,7 @@ audit:
 # Validate the okfreq requirements bundle: schemas, links, navigation, generated coverage, the Main paths citations and the use case diagrams.
 requirements-lint:
     {{ okfreq }} validate requirements --check-links --project-root .
+    uv run --no-sync --group requirements python scripts/requirements_log.py --check requirements/tiers/log.md
     {{ okfreq }} lint requirements --check --check-links --project-root .
     {{ okfreq }} update-coverage requirements --check
     uv run --no-sync --group requirements python scripts/check_main_paths.py requirements
@@ -237,6 +238,7 @@ requirements-lint:
 
 # Refresh generated coverage fields, OKF fields (status, verified, Links) and navigation after adding requirements or markers.
 requirements-update:
+    uv run --no-sync --group requirements python scripts/requirements_log.py requirements/tiers/log.md
     {{ okfreq }} update-coverage requirements
     {{ okfreq }} lint requirements --prose --check-links --project-root .
 
@@ -265,7 +267,7 @@ release-tests:
         echo "release-tests: pytest-xdist is not installed; run \`just dev\`" >&2
         exit 1
     fi
-    uv run --no-sync --group docs --group release --group requirements pytest -n auto test/build/test_release.py test/build/test_select_e2e_run.py test/build/test_guideline_isolation.py test/build/test_workflows.py test/build/test_perf_workflows.py test/build/test_ci_concurrency.py test/build/test_ci_parts.py test/build/test_plugin_manifests.py test/build/test_security_scan_summary.py test/build/test_table_bar_flow.py test/build/test_check_main_paths.py test/build/test_no_merge_commits.py test/build/test_changelog_refs.py test/build/test_unpack_vsix.py test/build/test_visual_parts.py test/build/test_check_runner.py test/build/test_visual_scope.py test/build/test_package_secret_scan.py
+    uv run --no-sync --group docs --group release --group requirements pytest -n auto test/build/test_release.py test/build/test_select_e2e_run.py test/build/test_guideline_isolation.py test/build/test_workflows.py test/build/test_perf_workflows.py test/build/test_ci_concurrency.py test/build/test_ci_parts.py test/build/test_plugin_manifests.py test/build/test_security_scan_summary.py test/build/test_table_bar_flow.py test/build/test_check_main_paths.py test/build/test_no_merge_commits.py test/build/test_changelog_refs.py test/build/test_unpack_vsix.py test/build/test_visual_parts.py test/build/test_check_runner.py test/build/test_visual_scope.py test/build/test_package_secret_scan.py test/build/test_requirements_log.py test/build/test_check_requirement_ids.py
 
 # Check that the current version has valid release notes under docs/releases-notes/.
 release-notes-check:
@@ -404,6 +406,10 @@ site-from-run RUN_ID:
 check-no-merge-commits BASE="origin/main":
     bash "{{ replace(justfile_directory(), '\', '/') }}/scripts/check-no-merge-commits.sh" "{{ BASE }}"
 
+# Fail when a requirement id the branch adds is also added by origin/main or an origin/chantier/* branch (local refs, as fresh as the last fetch).
+requirements-ids-check BASE="origin/main":
+    uv run --no-sync --group requirements python scripts/check_requirement_ids.py "{{ BASE }}"
+
 # Print the base ref of the merge-commit check: the target branch of the pull request or merge request (GitHub or GitLab), else origin/main.
 [private]
 _merge-check-base:
@@ -412,7 +418,7 @@ _merge-check-base:
     target="${GITHUB_BASE_REF:-${CI_MERGE_REQUEST_TARGET_BRANCH_NAME:-}}"
     echo "origin/${target:-main}"
 
-# CI jobs "static" (`just ci-static`, on Linux) and "static-windows" (`just ci-static windows`): no merge commit in the branch, justfile format check, then the steps of `check` (TypeScript, minimum-VS-Code type, boundary, size, marker companion, settings schema, unit, contract, security and requirements checks), online npm audit, Sphinx contract, requirements report. The scope `windows` keeps the steps whose result can depend on the OS and leaves `requirements-lint` (a step of `check`), `audit` and `requirements-report` to the Linux job: okfreq and the npm audit read the same files and the same lock file on every OS, so they give the same verdict. Any other scope is refused.
+# CI jobs "static" (`just ci-static`, on Linux) and "static-windows" (`just ci-static windows`): no merge commit in the branch, no requirement id the branch adds that another branch adds too (`requirements-ids-check`), justfile format check, then the steps of `check` (TypeScript, minimum-VS-Code type, boundary, size, marker companion, settings schema, unit, contract, security and requirements checks), online npm audit, Sphinx contract, requirements report. The scope `windows` keeps the steps whose result can depend on the OS and leaves `requirements-lint` (a step of `check`), `audit` and `requirements-report` to the Linux job: okfreq and the npm audit read the same files and the same lock file on every OS, so they give the same verdict. Any other scope is refused.
 ci-static SCOPE="":
     #!/usr/bin/env bash
     set -uo pipefail
@@ -425,14 +431,14 @@ ci-static SCOPE="":
     esac
     base="$(just _merge-check-base)"
     if [[ -z "{{ SCOPE }}" ]]; then
-        if just check-no-merge-commits "$base" && just --unstable --fmt --check && just check && just audit && just sphinx-check && just requirements-report; then
+        if just check-no-merge-commits "$base" && just requirements-ids-check "$base" && just --unstable --fmt --check && just check && just audit && just sphinx-check && just requirements-report; then
             echo "ci-static: passed"
         else
             echo "ci-static: FAILED" >&2
             exit 1
         fi
     # The scope `windows`: the list of steps stays in `check`; the runner leaves `requirements-lint` out.
-    elif just check-no-merge-commits "$base" && just --unstable --fmt --check && STUDIO_STEPS_SKIP="requirements-lint" just check && just sphinx-check; then
+    elif just check-no-merge-commits "$base" && just requirements-ids-check "$base" && just --unstable --fmt --check && STUDIO_STEPS_SKIP="requirements-lint" just check && just sphinx-check; then
         echo "ci-static: passed"
     else
         echo "ci-static: FAILED" >&2

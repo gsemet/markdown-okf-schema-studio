@@ -85,14 +85,15 @@ this repository.
   plugin manifest check, not in `check`: `just security-scan`
 - Feature clip (manual, a real VS Code window, not in `check` or `preflight`; its storyboard parser's tests are, as `just clip-kit-test`): `just clip NAME [STEP]`
 - Mutation campaign on `src/core` (manual, hours, not in `check` or `preflight`): `just mutation-core [SAMPLE]`; see "Mutation testing of src/core" in CONTRIBUTING.md
-- Requirements: `just requirements-lint` (validate), `just requirements-update` (coverage and
-  navigation), `just requirements-report` (traceability report in `out/reports/requirements/`)
+- Requirements: `just requirements-lint` (validate), `just requirements-update` (log dates, coverage and
+  navigation), `just requirements-report` (traceability report in `out/reports/requirements/`),
+  `just requirements-ids-check [BASE]` (no requirement id added by this branch and by another branch)
 - End-to-end tests: `just e2e`; full validation and site generation: `just preflight` (on Windows,
   the static and security stages only: CI runs the others)
 - Release notes of the current version, in `docs/releases-notes/`: `just release-notes-check`
 - CI jobs (in parallel in `.github/workflows/ci.yml`, in sequence in `just preflight`):
-  `just ci-static` (job `static`) and `just ci-static windows` (job `static-windows`: the OS-dependent
-  steps), `just ci-security` (job `security`, which runs
+  `just ci-static` (job `static`, which also runs `just requirements-ids-check`) and
+  `just ci-static windows` (job `static-windows`: the OS-dependent steps), `just ci-security` (job `security`, which runs
   `just security-scan`), `just ci-visual-scope` (job `visual-scope`: says whether the visual jobs run),
   `just ci-visual [PART]` (jobs `visual`, `visual-2`, `visual-3` and `visual-4`),
   `just ci-viewer-graph`, `just ci-integration [PART]` (jobs `integration (1)`, `integration (2)` and `integration (3)`),
