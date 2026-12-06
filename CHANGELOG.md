@@ -2,8 +2,10 @@
 
 ## Unreleased
 
+## 1.15.1 - 2026-12-06
+
 - A comment that starts or ends on an image or a URL stays around it and highlights it, not the whole block, and
-  so does one on an `<img>` tag alone on its line (CR-545 comment-images, PR #607, issue #604)
+  so does one on an `<img>` tag alone on its line (commit db99bd18, CR-545 comment-images, PR #607, issue #604)
 
 ## 1.15.0 - 2026-12-04
 
