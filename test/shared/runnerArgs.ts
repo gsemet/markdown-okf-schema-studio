@@ -14,7 +14,7 @@ export type RunnerArgs =
     readonly suites: IntegrationScope;
     /** The `scope` of `integration-manifest.json`. */
     readonly scope: IntegrationScope;
-    /** `--part <1|2>`: one half of the full run, for the CI job of that part; absent for a whole run. */
+    /** `--part <1|2|3>`: one third of the full run, for the CI job of that part; absent for a whole run. */
     readonly part?: IntegrationPart;
   }
   | {
@@ -32,8 +32,8 @@ export type RunnerArgs =
 /** The three window launches of the `perf` job. */
 export type PerfLaunch = 1 | 2 | 3;
 
-/** The two parts of the full integration run: each is one CI job, `just ci-integration <part>`. */
-export type IntegrationPart = "1" | "2";
+/** The three parts of the full integration run: each is one CI job, `just ci-integration <part>`. */
+export type IntegrationPart = "1" | "2" | "3";
 
 const FLAGS = {
   reload: "--reload-only",
@@ -65,14 +65,14 @@ function groupArgument(args: readonly string[]): GroupId | undefined {
 
 function partArgument(args: readonly string[]): IntegrationPart | undefined {
   if (args.some((argument) => argument.startsWith("--part="))) {
-    throw new Error("Write the part as `--part <1|2>`, not `--part=<n>`.");
+    throw new Error("Write the part as `--part <1|2|3>`, not `--part=<n>`.");
   }
   const at = args.indexOf("--part");
   if (at === -1) return undefined;
   if (args.indexOf("--part", at + 1) !== -1) throw new Error("--part is given twice; one run takes one part.");
   const value = args[at + 1];
-  if (value !== "1" && value !== "2") {
-    throw new Error(`--part needs 1 or 2, got ${value === undefined ? "nothing" : JSON.stringify(value)}.`);
+  if (value !== "1" && value !== "2" && value !== "3") {
+    throw new Error(`--part needs 1, 2 or 3, got ${value === undefined ? "nothing" : JSON.stringify(value)}.`);
   }
   return value;
 }

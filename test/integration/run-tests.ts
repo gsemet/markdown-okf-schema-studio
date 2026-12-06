@@ -13,6 +13,7 @@ import { E2E_REPORT_ROOT, E2E_SCREENSHOT_ROOT } from "../reportPaths";
 import { createRunDirectories, freePort, instanceIdFromEnvironment, instanceTag, shortTemporaryRoot } from "../shared/runIsolation";
 import { heartbeatFileFor, launchDeadlineMs, RELOAD_LAUNCH_DEADLINE_MS, stressDeadlineLine } from "../shared/hangWatchdog";
 import { resetHeartbeat, watchLaunch } from "../shared/launchWatchdog";
+import { finishProcess } from "../shared/runnerExit";
 import { parseRunnerArgs, type IntegrationPart, type IntegrationScope, type RunnerArgs } from "../shared/runnerArgs";
 import { integrationLaunches, trustedLaunch, type IntegrationLaunch, type TrustedLaunch } from "../shared/trustedParts";
 
@@ -196,19 +197,24 @@ async function runReverseMigrationScenario(): Promise<void> {
   }
 }
 
-/** The reload campaign drives its window from here (no host suite, no heartbeat): deadline only. */
+/**
+ * The reload campaign drives its window from here (no host suite, no heartbeat): its deadline, and
+ * its window process (the launch is lost when it exits while the campaign runs). The campaign records
+ * its current step, which every failure line names.
+ */
 async function runWatchedReloadCampaign(): Promise<void> {
   const executable = await codeExecutablePath();
-  const launch: { child?: ChildProcess; userDataDirectory?: string; port?: number } = {};
+  const launch: { child?: ChildProcess; userDataDirectory?: string; port?: number; step?: string } = {};
   await watchLaunch({
     name: "reload-campaign",
     deadlineMs: RELOAD_LAUNCH_DEADLINE_MS,
     rootPid: () => launch.child?.pid,
+    progress: () => launch.step,
     get userDataDirectory() { return launch.userDataDirectory; },
     get cdpPort() { return launch.port; },
   }, runReloadCampaign(executable, extensionRoot, workspaceRoot, (child, userDataDirectory, port) => {
     Object.assign(launch, { child, userDataDirectory, port });
-  }));
+  }, (step) => { launch.step = step; }));
 }
 
 /** Runs one launch of the list `integrationLaunches` gives (trustedParts.ts). */
@@ -250,6 +256,7 @@ function runIntegration(args: Extract<RunnerArgs, { mode: "integration" }>): voi
     process.exitCode = 1;
   }).finally(() => {
     fs.writeFileSync(path.join(artifactRoot, "integration-manifest.json"), JSON.stringify({ ...integrationManifest, completedAt: new Date().toISOString() }, null, 2));
+    finishProcess(); // every launch has ended: nothing may keep the job alive (runnerExit.ts)
   });
 }
 
@@ -281,5 +288,5 @@ if (runnerArgs.mode === "integration") {
   void mainAcceptance(runnerArgs).catch((error: unknown) => {
     console.error(error);
     process.exitCode = 1;
-  });
+  }).finally(finishProcess);
 }

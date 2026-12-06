@@ -112,11 +112,12 @@ test("a run is pinned only by the campaign file of its own CI run", () => {
   assert.equal(pinnedRunIdOf(campaign, {}), false);
 });
 
-// CI runs the integration job as two parts on two runners: `just ci-integration 1|2`.
+// CI runs the integration job as three parts on three runners: `just ci-integration 1|2|3`.
 // @tests_req SwRS-MDOKFSTUDIO-CORE-076#S12
-test("--part 1 and --part 2 select one part of the full integration run", () => {
+test("--part 1, --part 2 and --part 3 select one part of the full integration run", () => {
   assert.deepEqual(parseRunnerArgs(["--part", "1"]), { mode: "integration", suites: "all", scope: "all", part: "1" });
   assert.deepEqual(parseRunnerArgs(["--part", "2"]), { mode: "integration", suites: "all", scope: "all", part: "2" });
+  assert.deepEqual(parseRunnerArgs(["--part", "3"]), { mode: "integration", suites: "all", scope: "all", part: "3" });
   // Without it the run is unchanged: no `part` key at all.
   assert.deepEqual(parseRunnerArgs([]), { mode: "integration", suites: "all", scope: "all" });
 });
@@ -124,11 +125,11 @@ test("--part 1 and --part 2 select one part of the full integration run", () => 
 // @tests_req SwRS-MDOKFSTUDIO-CORE-076#S12
 test("a --part the launcher cannot honour is refused, naming the argument", () => {
   for (const [args, message] of [
-    [["--part"], /--part needs 1 or 2, got nothing/u],
-    [["--part", "0"], /--part needs 1 or 2, got "0"/u],
-    [["--part", "3"], /--part needs 1 or 2, got "3"/u],
-    [["--part", ""], /--part needs 1 or 2, got ""/u],
-    [["--part", "--trusted-only"], /--part needs 1 or 2, got "--trusted-only"/u],
+    [["--part"], /--part needs 1, 2 or 3, got nothing/u],
+    [["--part", "0"], /--part needs 1, 2 or 3, got "0"/u],
+    [["--part", "4"], /--part needs 1, 2 or 3, got "4"/u],
+    [["--part", ""], /--part needs 1, 2 or 3, got ""/u],
+    [["--part", "--trusted-only"], /--part needs 1, 2 or 3, got "--trusted-only"/u],
     [["--part=1"], /not `--part=<n>`/u],
     [["--part", "1", "--part", "2"], /--part is given twice/u],
     [["--part", "1", "--trusted-only"], /--part .* --trusted-only/u],
@@ -147,30 +148,34 @@ test("a --part the launcher cannot honour is refused, naming the argument", () =
 // @tests_req SwRS-MDOKFSTUDIO-CORE-076#S12
 test("the launcher process refuses an unknown part at once", () => {
   const launcher = path.join(process.cwd(), "out", "test", "integration", "run-tests.js");
-  const result = spawnSync(process.execPath, [launcher, "--part", "3"], { encoding: "utf8", timeout: 60_000 });
+  const result = spawnSync(process.execPath, [launcher, "--part", "4"], { encoding: "utf8", timeout: 60_000 });
   assert.equal(result.status, 1, result.stderr);
-  assert.match(result.stderr, /--part needs 1 or 2, got "3"/u);
+  assert.match(result.stderr, /--part needs 1, 2 or 3, got "4"/u);
 });
 
 const labels = (launches: readonly IntegrationLaunch[]): string[] =>
   launches.map((launch) => (launch.kind === "trusted" ? `trusted ${launch.launch.part ?? "single"}` : launch.kind));
 
 // @tests_req SwRS-MDOKFSTUDIO-CORE-076#S12
-test("parts 1 and 2 together are the full integration run, in its order, with no launch twice", () => {
+test("parts 1, 2 and 3 together are the full integration run, in its order, with no launch twice", () => {
   const full = integrationLaunches("all", undefined, {});
   assert.deepEqual(labels(full), ["scroll", "untrusted", "trusted 1", "trusted 2", "standalone", "reverse-migration", "reload"]);
   const one = integrationLaunches("all", "1", {});
   const two = integrationLaunches("all", "2", {});
-  assert.deepEqual(labels(one), ["scroll", "untrusted", "trusted 1", "standalone", "reverse-migration", "reload"]);
+  const three = integrationLaunches("all", "3", {});
+  assert.deepEqual(labels(one), ["trusted 1"]);
   assert.deepEqual(labels(two), ["trusted 2"]);
-  // Together: every launch of the full run once, and part 1 keeps the full run's order.
+  assert.deepEqual(labels(three), ["scroll", "untrusted", "standalone", "reverse-migration", "reload"]);
+  // Together: every launch of the full run once, each part keeping the full run's order.
   // (Each call builds its own objects: launches are compared by their JSON.)
   const key = (launch: IntegrationLaunch): string => JSON.stringify(launch);
-  const inOne = new Set(one.map(key));
-  const inTwo = new Set(two.map(key));
-  assert.deepEqual(full.filter((launch) => inOne.has(key(launch))), one);
-  assert.equal(one.filter((launch) => inTwo.has(key(launch))).length, 0);
-  assert.deepEqual(full.filter((launch) => !inOne.has(key(launch))), two);
+  const parts = [one, two, three].map((part) => new Set(part.map(key)));
+  for (const launch of full) assert.equal(parts.filter((part) => part.has(key(launch))).length, 1, key(launch));
+  assert.equal(one.length + two.length + three.length, full.length);
+  for (const part of [one, two, three]) {
+    const inPart = new Set(part.map(key));
+    assert.deepEqual(full.filter((launch) => inPart.has(key(launch))), part);
+  }
   // The trusted launches are the ones `trustedLaunches` gives.
   assert.deepEqual(full.flatMap((launch) => (launch.kind === "trusted" ? [launch.launch] : [])), trustedLaunches({}));
 });
@@ -183,6 +188,11 @@ test("a scope flag runs the suite it names", () => {
   assert.deepEqual(labels(integrationLaunches("trusted", undefined, {})), ["trusted 1", "trusted 2"]);
   // The one launch of a scenario run (the stress job) has no part.
   assert.deepEqual(labels(integrationLaunches("trusted", undefined, { STUDIO_REAL_INPUT_SCENARIO: "stress" })), ["trusted single"]);
+  // A scenario run has no CI part: its one launch is in part 1 and in no other.
+  const scenario = { STUDIO_REAL_INPUT_SCENARIO: "stress" };
+  assert.deepEqual(labels(integrationLaunches("all", "1", scenario)), ["trusted single"]);
+  assert.deepEqual(labels(integrationLaunches("all", "2", scenario)), []);
+  assert.deepEqual(labels(integrationLaunches("all", "3", scenario)), ["scroll", "untrusted", "standalone", "reverse-migration", "reload"]);
 });
 
 // The `perf` CI job makes three launches of the perf-547 scenario: `run-tests.js --perf-only --launch <k>`.

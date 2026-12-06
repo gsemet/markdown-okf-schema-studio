@@ -108,11 +108,18 @@ async function ensureCampaignWindowFocused(page: Page, pid: number | undefined):
     + JSON.stringify({ windowPid: pid, frontmostPid: frontmostPid(), titlebar, ...macFocusDiagnostics() }));
 }
 
-/** `onSpawn` hands the window process, its user-data directory and CDP port to the hang watchdog. */
+/**
+ * `onSpawn` hands the window process, its user-data directory and CDP port to the hang watchdog;
+ * `onStep` tells it where the campaign is, so a failure line names the step (the campaign writes no heartbeat).
+ */
 // @tests_req SwRS-MDOKFSTUDIO-LIFE-170#S3
 // @tests_req SwRS-MDOKFSTUDIO-LIFE-170#S4
 export async function runReloadCampaign(executable: string, extensionRoot: string, workspaceRoot: string,
-  onSpawn?: (child: ChildProcess, userDataDirectory: string, port: number) => void): Promise<void> {
+  onSpawn?: (child: ChildProcess, userDataDirectory: string, port: number) => void,
+  onStep?: (step: string) => void): Promise<void> {
+  let current = "starting";
+  const step = (name: string): void => { current = name; onStep?.(name); };
+  step("preparing the fixture workspace");
   const temporary = fs.mkdtempSync("/tmp/studio-reload-");
   fs.mkdirSync(E2E_REPORT_ROOT, { recursive: true });
   fs.mkdirSync(E2E_SCREENSHOT_ROOT, { recursive: true });
@@ -129,23 +136,30 @@ export async function runReloadCampaign(executable: string, extensionRoot: strin
   fs.writeFileSync(workspaceFile, JSON.stringify({ folders: [{ path: workspaceRoot }, { path: temporary }], settings: { "workbench.startupEditor": "none" } }));
   writeTestProfileSettings(path.join(temporary, "profile")); // focus thieves off (testProfile.ts)
   const port = await freePort();
+  step("spawning VS Code");
   const child = spawn(executable, ["--no-sandbox", "--disable-updates", "--skip-welcome", "--skip-release-notes", "--disable-workspace-trust", `--user-data-dir=${path.join(temporary, "profile")}`, `--extensions-dir=${path.join(temporary, "extensions")}`, `--extensionDevelopmentPath=${extensionRoot}`, `--remote-debugging-port=${port}`, "--remote-debugging-address=127.0.0.1", workspaceFile, "--goto", sourcePath], { stdio: "ignore" });
   onSpawn?.(child, path.join(temporary, "profile"), port);
   let browser: Awaited<ReturnType<typeof chromium.connectOverCDP>> | undefined;
   let passed = false;
   try {
+    step("connecting the browser to VS Code (CDP)");
     await waitFor("the isolated VS Code browser", async () => { browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`); return true; });
     assert.ok(browser);
+    step("waiting for the workbench page");
     await waitFor("the workbench page", () => browser!.contexts()[0].pages().some(candidate => candidate.url().includes("workbench")));
     const workbench = browser.contexts()[0].pages().find(candidate => candidate.url().includes("workbench"));
     assert.ok(workbench);
     const page: Page = workbench;
+    step("setting the viewport and waiting for the workbench");
     await setViewport(page, { width: 1440, height: 900 });
     await page.locator(".monaco-workbench").waitFor();
+    step("focusing the window");
     await ensureCampaignWindowFocused(page, child.pid);
+    step("opening the preview");
     await command(page, "Markdown OKF-Schema Studio: Open Preview to Side");
     async function frameForDocument(previousNonce?: string): Promise<Frame> {
       let result: Frame | undefined;
+      step(previousNonce === undefined ? "waiting for the preview" : "waiting for the preview to come back (new nonce)");
       await waitFor("the current document preview", async () => {
         for (const candidate of page.frames()) {
           if (await candidate.locator("[data-okf-description-toggle]").count() === 0) continue;
@@ -161,6 +175,7 @@ export async function runReloadCampaign(executable: string, extensionRoot: strin
       return result;
     }
     async function capture(name: string, frame: Frame, action: string): Promise<void> {
+      step(`capture ${name}`);
       await frame.locator('html[data-okf-descriptions-collapsed="true"]').waitFor();
       assert.equal(await frame.locator("[data-okf-description-toggle]:visible").getAttribute("aria-expanded"), "false");
       assert.equal(await frame.locator("td.okf-doc:visible").count(), 0);
@@ -187,6 +202,7 @@ export async function runReloadCampaign(executable: string, extensionRoot: strin
       });
     }
     let frame = await frameForDocument();
+    step("setting the toolbar, zoom and Diff state before the first capture");
     // A fresh workspace opens with the floating toolbar collapsed: show the view controls first,
     // and the expanded toolbar is a stored choice that the reloads below keep.
     assert.equal(await frame.locator("html").getAttribute("data-sphinx-preview-toolbar-state"), "collapsed", "a fresh workspace starts with the toolbar collapsed");
@@ -200,6 +216,7 @@ export async function runReloadCampaign(executable: string, extensionRoot: strin
     assert.equal(await frame.locator("html").getAttribute("data-sphinx-preview-incoming"), "off");
     await capture("01-before-window-reload", frame, "Collapse Description and zoom to 130 % before invoking Developer: Reload Window.");
     const nonce = await frame.evaluate(() => document.querySelector<HTMLScriptElement>("script[nonce]")?.nonce);
+    step("reloading the window (Developer: Reload Window)");
     await command(page, "Developer: Reload Window");
     frame = await frameForDocument(nonce);
     assert.equal(await frame.locator("html").getAttribute("data-sphinx-preview-toolbar-state"), "expanded", "the expanded toolbar survives the window reload");
@@ -208,12 +225,14 @@ export async function runReloadCampaign(executable: string, extensionRoot: strin
     assert.equal(await frame.locator("[data-sphinx-preview-diff-toggle]").getAttribute("aria-pressed"), "false");
     await capture("02-after-window-reload", frame, "Invoke Developer: Reload Window; wait for a restored visible preview with a new script nonce.");
     const restoredNonce = await frame.evaluate(() => document.querySelector<HTMLScriptElement>("script[nonce]")?.nonce);
+    step("closing the preview tab");
     const previewTab = page.locator('.tab[data-resource-name^="webview-markdown-okf-schema-studio.preview-"]')
       .filter({ has: page.locator('.tab-label[aria-label="Studio · reload-evidence.md"]') });
     await previewTab.hover();
     await previewTab.locator('.tab-actions [role="button"][aria-label^="Close"]').click();
     await previewTab.waitFor({ state: "detached" });
     assert.equal(await page.locator('.tab[data-resource-name="reload-evidence.md"]').count(), 1);
+    step("reopening the preview");
     await command(page, "Markdown OKF-Schema Studio: Open Preview to Side");
     frame = await frameForDocument(restoredNonce);
     assert.equal(await frame.locator("html").getAttribute("data-sphinx-preview-zoom"), "130", "zoom survives closing and reopening");
@@ -232,6 +251,7 @@ export async function runReloadCampaign(executable: string, extensionRoot: strin
     async function paletteMode(target: Frame): Promise<string> {
       return await target.locator(".sphinx-preview-edit-palette").getAttribute("data-palette-mode") ?? "";
     }
+    step("palette mode: choosing strict");
     await openParagraphEditor(frame);
     assert.equal(await paletteMode(frame), "gfm", "a workspace with no choice starts in GFM");
     await frame.locator(".sphinx-preview-edit-palette select").selectOption("strict");
@@ -240,8 +260,10 @@ export async function runReloadCampaign(executable: string, extensionRoot: strin
     await frame.locator("main .sphinx-preview-block-editor textarea").press("Escape");
     await frame.locator(".sphinx-preview-edit-palette").waitFor({ state: "detached" });
     const modeNonce = await frame.evaluate(() => document.querySelector<HTMLScriptElement>("script[nonce]")?.nonce);
+    step("palette mode: reloading the window");
     await command(page, "Developer: Reload Window");
     frame = await frameForDocument(modeNonce);
+    step("palette mode: checking it after the reload");
     await openParagraphEditor(frame);
     assert.equal(await paletteMode(frame), "strict", "the palette mode survives the window reload");
     await frame.locator("main .sphinx-preview-block-editor textarea").press("Escape");
@@ -252,16 +274,23 @@ export async function runReloadCampaign(executable: string, extensionRoot: strin
     await modeTab.hover();
     await modeTab.locator('.tab-actions [role="button"][aria-label^="Close"]').click();
     await modeTab.waitFor({ state: "detached" });
+    step("palette mode: reopening the preview");
     await command(page, "Markdown OKF-Schema Studio: Open Preview to Side");
     frame = await frameForDocument(reloadedNonce);
     await openParagraphEditor(frame);
     assert.equal(await paletteMode(frame), "strict", "a new panel starts in the stored palette mode");
     await frame.locator("main .sphinx-preview-block-editor textarea").press("Escape");
+    step("writing the reload evidence");
     evidence.assertComplete();
     fs.writeFileSync(path.join(output, "INDEX.md"), "# Reload and Reopen Review\n\n1. [Before window reload](lifecycle-sync/r16-before-window-reload.png) / [notes](lifecycle-sync/r16-before-window-reload.json)\n2. [After actual window reload](lifecycle-sync/r17-after-window-reload.png) / [notes](lifecycle-sync/r17-after-window-reload.json)\n3. [After close and reopen](lifecycle-sync/r18-after-close-reopen.png) / [notes](lifecycle-sync/r18-after-close-reopen.json)\n");
     passed = true;
     fs.writeFileSync(path.join(E2E_REPORT_ROOT, "RELOAD-LATEST.md"), `# Latest Reload Evidence\n\n[Ordered captures](screenshots/${path.basename(output)}/INDEX.md)\n\n[Suite result](screenshots/${path.basename(output)}/manifest.json)\n`);
+  } catch (error) {
+    // A failure of the campaign itself names the step too, like the watchdog's lines do.
+    if (error instanceof Error) error.message += ` (last campaign step: ${current})`;
+    throw error;
   } finally {
+    step("closing the campaign (manifest, browser, window)");
     evidence.writeManifest({ suiteResult: passed ? "passed" : "failed", command: process.argv.join(" "),
       runId: process.env.STUDIO_E2E_RUN_ID ?? null,
       campaignStartedAt: process.env.STUDIO_E2E_STARTED_AT ?? null,

@@ -1,4 +1,4 @@
-"""The two parts of the integration job and the two shards of the stress job: the workflow and the recipes."""
+"""The three parts of the integration job and the two shards of the stress job: the workflow and the recipes."""
 
 from __future__ import annotations
 
@@ -30,9 +30,9 @@ def _uploads(jobs: dict[str, dict]) -> dict[str, list[str]]:
 
 
 # @tests_req SwRS-MDOKFSTUDIO-CORE-076#S12
-def test_integration_and_stress_run_as_two_legs_with_the_same_gates() -> None:
+def test_integration_runs_as_three_legs_and_stress_as_two_with_the_same_gates() -> None:
     jobs = _ci_jobs()
-    for name, axis, legs in (("integration", "part", [1, 2]), ("stress", "shard", [1, 2])):
+    for name, axis, legs in (("integration", "part", [1, 2, 3]), ("stress", "shard", [1, 2])):
         job = jobs[name]
         assert job["strategy"] == {"fail-fast": False, "matrix": {axis: legs}}, name
         assert job["timeout-minutes"] == 30, name
@@ -54,10 +54,20 @@ def test_integration_and_stress_run_as_two_legs_with_the_same_gates() -> None:
 
 
 # @tests_req SwRS-MDOKFSTUDIO-CORE-076#S12
+def test_the_stress_step_has_its_own_timeout_and_leaves_a_hang_dump_before_the_upload() -> None:
+    job = _ci_jobs()["stress"]
+    step = next(s for s in job["steps"] if "ci-stress" in s.get("run", ""))
+    assert 0 < step["timeout-minutes"] < job["timeout-minutes"] <= 30 and step["timeout-minutes"] == 25
+    after = job["steps"][job["steps"].index(step) + 1:]
+    assert after[0]["run"] == "just ci-hang-dump" and after[0]["if"] == "always()"
+    assert UPLOAD in after[1]["uses"] and after[1]["if"] == "always()"
+
+
+# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S12
 def test_ci_integration_recipe_takes_a_part_and_refuses_another() -> None:
     recipe = (ROOT / "justfile").read_text().split("\nci-integration ", 1)[1].split("\n\n", 1)[0]
     assert recipe.startswith('PART=""') and "_require-unlocked-screen" in recipe.split("\n", 1)[0]
-    assert "usage: just ci-integration [1|2]" in recipe and "exit 2" in recipe
+    assert "usage: just ci-integration [1|2|3]" in recipe and "exit 2" in recipe
     assert "{{ quote(PART) }}" in recipe and recipe.count("{{ PART }}") == 0
 
 
@@ -84,7 +94,7 @@ def test_ci_report_merges_the_integration_parts_beside_the_visual_ones_before_th
 
 
 # @tests_req SwRS-MDOKFSTUDIO-CORE-076#S12
-@pytest.mark.parametrize(("arguments", "message"), [(["ci-integration", "3"], "usage: just ci-integration [1|2]; got '3'"),
+@pytest.mark.parametrize(("arguments", "message"), [(["ci-integration", "4"], "usage: just ci-integration [1|2|3]; got '4'"),
                                                     (["ci-stress", "11", "0"], "SHARD must be 1 or 2")])
 def test_a_part_or_shard_that_does_not_exist_is_refused_before_anything_runs(
     tmp_path: Path, arguments: list[str], message: str

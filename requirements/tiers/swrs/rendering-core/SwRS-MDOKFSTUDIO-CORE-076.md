@@ -58,6 +58,7 @@ implemented_in_files:
 - test/visual/capture.py
 - test/visual/merge_parts.py
 tested_in_files:
+- test/build/integrationRunEnd.test.ts
 - test/build/mergeIntegrationParts.test.ts
 - test/build/perfLaunch.test.ts
 - test/build/reportPaths.test.ts
@@ -92,7 +93,7 @@ Every push to main SHALL run the heavy jobs (`integration`, `acceptance`, `stres
 
 ### Scenario S2 (nominal): Re-run of the failed jobs of a version change
 
-- GIVEN a version-change push run whose `integration (2)` job failed on attempt 1 ("Release not tagged") and whose `integration (1)`, `visual`, `visual-2`, `visual-3` and `visual-4` jobs and `acceptance` shards passed
+- GIVEN a version-change push run whose `integration (2)` job failed on attempt 1 ("Release not tagged") and whose `integration (1)`, `integration (3)`, `visual`, `visual-2`, `visual-3` and `visual-4` jobs and `acceptance` shards passed
 - WHEN the failed jobs are re-run (`gh run rerun {run-id} --failed`) and pass on attempt 2, hours after attempt 1
 - THEN `report` merges `e2e-visual-attempt-1`, `e2e-visual-2-attempt-1`, `e2e-visual-3-attempt-1` and `e2e-visual-4-attempt-1` (the outputs of the four visual jobs kept from attempt 1) and the acceptance shard artifacts of attempt 1 and `e2e-integration-1-attempt-1` (the output of `integration (1)` kept from attempt 1) with `e2e-integration-2-attempt-2`, so that only the failed part is re-run and `scripts/merge-integration-parts.mjs` keeps the newest attempt of each part; the stages are accepted as one campaign because all carry the run id pinned by the workflow, `tag-release` tags the commit, and `pages` builds the site from `studio-reports-attempt-2`
 
@@ -132,13 +133,14 @@ Every push to main SHALL run the heavy jobs (`integration`, `acceptance`, `stres
 
 | Run of the tagged commit | Selected by `scripts/select_e2e_run.py` |
 | --- | --- |
-| `workflow_dispatch` run, green, `integration (1)`, `integration (2)`, `stress (1)`, `stress (2)` and every acceptance shard (S11) succeeded, report artifacts present | yes |
-| `push` run on `main`, green, `integration (1)`, `integration (2)`, `stress (1)`, `stress (2)` and every acceptance shard (S11) succeeded, report artifacts present | yes |
-| a run of either event whose `integration (1)`, `integration (2)`, `stress (1)` or `stress (2)` is skipped, failed or absent | no |
+| `workflow_dispatch` run, green, `integration (1)`, `integration (2)`, `integration (3)`, `stress (1)`, `stress (2)` and every acceptance shard (S11) succeeded, report artifacts present | yes |
+| `push` run on `main`, green, `integration (1)`, `integration (2)`, `integration (3)`, `stress (1)`, `stress (2)` and every acceptance shard (S11) succeeded, report artifacts present | yes |
+| a run of either event whose `integration (1)`, `integration (2)`, `integration (3)`, `stress (1)` or `stress (2)` is skipped, failed or absent | no |
+| a run made when the integration stage had two parts: `e2e-integration-1` and `e2e-integration-2` but no `e2e-integration-3`, or green `integration (1)` and `integration (2)` but no green `integration (3)` | no; the message names `e2e-integration-3` or `integration (3)`, and Pages builds the site by running the suite |
 | a run made before the parts, with the jobs `integration` and `stress` and the artifact `e2e-integration`, all succeeded | yes |
 | `push` run on another branch, of another commit, not completed or not green | no |
 | run re-run after a failure, several attempts of the reports | yes; the newest attempt of `studio-reports` is downloaded (attempts compared as numbers) |
-| newest `studio-reports` attempt expired, or older than the newest attempt of a stage artifact (`e2e-visual`, `e2e-visual-2`, `e2e-visual-3`, `e2e-visual-4`, `e2e-integration-1`, `e2e-integration-2` or the `e2e-integration` of a run made before the parts, and the acceptance shards of S11) | no (an older attempt is never used instead) |
+| newest `studio-reports` attempt expired, or older than the newest attempt of a stage artifact (`e2e-visual`, `e2e-visual-2`, `e2e-visual-3`, `e2e-visual-4`, `e2e-integration-1`, `e2e-integration-2`, `e2e-integration-3` or the `e2e-integration` of a run made before the parts, and the acceptance shards of S11) | no (an older attempt is never used instead) |
 | no live artifact of one of the four visual parts, `e2e-visual`, `e2e-visual-2`, `e2e-visual-3` or `e2e-visual-4` (a run made before the second part, or before the fourth) | no; the suite runs |
 | artifacts without the `-attempt-<n>` suffix (runs made before it) | no; the suite runs |
 
@@ -200,13 +202,13 @@ Every push to main SHALL run the heavy jobs (`integration`, `acceptance`, `stres
 | every part manifest, without a pinned id | the campaign file of the visual stage is left as it is, so the review step refuses parts of two campaign starts (one part run again by itself beside the older other part) and accepts the parts of one `just ci-visual` without a part |
 | a missing part, render manifest or capture file of a part, a scenario in no part or unknown to the render manifest, parts from another revision or run id, or one scenario with different results in two parts | the merge fails, names the cause and writes no full manifest |
 | a failed part, or identical PNGs across the parts | the full manifest is written with status `failed`, and the merge fails and names the cause |
-| "Re-run failed jobs" on one part | `report` merges the newest attempt of each part (the other three keep their outputs) |
-| the integration stage of a CI run | the job `integration` is two legs, `integration (1)` and `integration (2)` (`just ci-integration 1` and `just ci-integration 2`), side by side with fail-fast off, each uploading `e2e-integration-<part>-attempt-<n>`; part 1 runs the scroll-sync, untrusted, trusted launch 1, standalone, reverse-migration and reload suites and part 2 runs trusted launch 2 |
+| "Re-run failed jobs" on one part | `report` merges the newest attempt of each part (the other parts keep their outputs) |
+| the integration stage of a CI run | the job `integration` is three legs, `integration (1)`, `integration (2)` and `integration (3)` (`just ci-integration 1`, `2` and `3`), side by side with fail-fast off, each uploading `e2e-integration-<part>-attempt-<n>`; part 1 runs trusted launch 1 only, part 2 runs trusted launch 2 only and part 3 runs the scroll-sync, untrusted, standalone, reverse-migration and reload launches, in the order of a run without parts; each leg keeps a 30-minute job and a 20-minute test step |
 | `just ci-integration` without a part | every launch runs, in the order of a run without parts, and the manifest holds no part |
-| `just ci-integration` with another part, or the launcher with `--part` given twice, written `--part=<n>`, with a value other than 1 or 2, or together with a scope flag or `--acceptance-only` | a usage line or an error that names the argument and exit 2; nothing runs |
-| both integration parts downloaded | `report` (`just ci-report`, before `review:finish`) merges them with `scripts/merge-integration-parts.mjs` into one full manifest (scope `all`, earliest start, latest completion) and one campaign aligned on the earliest part; `passed` only when both parts are present and `passed`, otherwise `failed` and the error names each missing or failed part and its attempt |
+| `just ci-integration` with another part, or the launcher with `--part` given twice, written `--part=<n>`, with a value other than 1, 2 or 3 (usage `just ci-integration [1|2|3]` and `--part needs 1, 2 or 3`), or together with a scope flag or `--acceptance-only` | a usage line or an error that names the argument and exit 2; nothing runs |
+| the three integration parts downloaded | `report` (`just ci-report`, before `review:finish`) merges them with `scripts/merge-integration-parts.mjs` into one full manifest (scope `all`, earliest start, latest completion) and one campaign aligned on the earliest part; `passed` only when the three parts are present and `passed`, otherwise `failed` and the error names each missing or failed part and its attempt |
 | "Re-run failed jobs" on one integration part, or a part whose newest attempt holds no report | the merge keeps the newest attempt of each part, and a part with no report in its newest attempt is missing and fails the run: an older attempt never stands in for it |
-| the stress job of a CI run | the job `stress` is two legs, `stress (1)` and `stress (2)` (`just ci-stress` with `STUDIO_STRESS_SHARD` 1 and 2), side by side with fail-fast off; the scenarios are shared between the shards, never their rounds: shard 1 runs the trusted scenarios at positions 0, 2, 4 and so on, shard 2 those at 1, 3, 5 and so on plus the untrusted window; both shards together run the plan of an unsharded run with the same repeat |
+| the stress job of a CI run | the job `stress` is two legs, `stress (1)` and `stress (2)` (`just ci-stress` with `STUDIO_STRESS_SHARD` 1 and 2), side by side with fail-fast off, each with a 25-minute test step under the job's 30-minute timeout, followed by `just ci-hang-dump` (`if: always()`) and then the upload, so a hung step leaves `out/reports/e2e/hang-dumps/post-step/`; the scenarios are shared between the shards, never their rounds: shard 1 runs the trusted scenarios at positions 0, 2, 4 and so on, shard 2 those at 1, 3, 5 and so on plus the untrusted window; both shards together run the plan of an unsharded run with the same repeat |
 | `STUDIO_STRESS_SHARD` or `just ci-stress` SHARD other than empty, 1 or 2 | the run stops and names the variable (exit 2 for the target); nothing runs |
 | no part manifest, and the manifest of a full run | the full run's manifest stands as it is |
 | a push to `main`, a dispatch, or any run whose event is not `pull_request` | `just ci-visual-scope` prints `visual=true` on stdout and, on stderr, `ci-visual-scope: <event>, the visual stage runs on every run that is not a pull request` then `ci-visual-scope: visual=true`; it runs no `git` command; `visual`, `visual-2`, `visual-3`, `visual-4` and `report` run as the rows above say |

@@ -2,11 +2,12 @@
 
 The run must be the newest heavy run of the exact commit that finished green, whose heavy jobs all
 succeeded (not skipped) and that still holds the report artifacts: ``e2e-visual`` and
-``e2e-visual-2``, ``e2e-visual-3`` and ``e2e-visual-4`` (the four parts of the visual stage), ``e2e-integration-1`` and
-``e2e-integration-2`` (the two parts of the integration stage; a run made before the split holds the
-one ``e2e-integration``), ``e2e-acceptance-<group>`` for every acceptance shard and
+``e2e-visual-2``, ``e2e-visual-3`` and ``e2e-visual-4`` (the four parts of the visual stage), ``e2e-integration-1``,
+``e2e-integration-2`` and ``e2e-integration-3`` (the three parts of the integration stage; a run made
+before the first split holds the one ``e2e-integration``, and a run made when the stage had two parts
+is refused: it holds no ``e2e-integration-3``), ``e2e-acceptance-<group>`` for every acceptance shard and
 ``studio-reports``.
-The heavy jobs are ``integration (1)``, ``integration (2)``, ``stress (1)``, ``stress (2)`` (a run made
+The heavy jobs are ``integration (1)``, ``integration (2)``, ``integration (3)``, ``stress (1)``, ``stress (2)`` (a run made
 before the split has the bare ``integration`` and ``stress``) and every shard of the acceptance matrix
 (a job named ``acceptance (<group>)``, at least one). A heavy run is either a manual one (workflow ``ci.yml``,
 event ``workflow_dispatch``) or the release push: the ``push`` run on ``main`` of a version change,
@@ -47,17 +48,18 @@ EVENTS = (EVENT, PUSH_EVENT)
 REPORTS_ARTIFACT = "studio-reports"
 # One artifact per acceptance shard, e2e-acceptance-<group>.
 ACCEPTANCE_ARTIFACT = "e2e-acceptance"
-INTEGRATION_PARTS = ("e2e-integration-1", "e2e-integration-2")
-# The one integration artifact of a run made before the split into two parts.
+# The three parts of the integration stage (`just ci-integration 1|2|3`).
+INTEGRATION_PARTS = ("e2e-integration-1", "e2e-integration-2", "e2e-integration-3")
+# The one integration artifact of a run made before the first split (kept: that run is still accepted).
 INTEGRATION_ARTIFACT = "e2e-integration"
 STAGE_ARTIFACTS = ("e2e-visual", "e2e-visual-2", "e2e-visual-3", "e2e-visual-4", *INTEGRATION_PARTS, ACCEPTANCE_ARTIFACT)
 REQUIRED_ARTIFACTS = (*STAGE_ARTIFACTS, REPORTS_ARTIFACT)
 ATTEMPT_NAME = re.compile(r"^(?P<base>.+)-attempt-(?P<attempt>[1-9][0-9]*)$")
 # A run is a heavy run only when every heavy job succeeded; a push without a version change skips
-# them and holds no real-window reports. Each heavy job is its two matrix legs, or the bare job of a
-# run made before the split into two parts.
+# them and holds no real-window reports. Each heavy job is its matrix legs (three for the integration
+# job, two for stress), or the bare job of a run made before the first split.
 REQUIRED_JOBS = {
-    "integration": ("integration (1)", "integration (2)"),
+    "integration": ("integration (1)", "integration (2)", "integration (3)"),
     "stress": ("stress (1)", "stress (2)"),
 }
 # The acceptance matrix names its jobs "acceptance (<group>)"; a skipped matrix keeps the bare name.
@@ -139,8 +141,9 @@ def newest_of(newest: dict[str, tuple[int, dict[str, Any]]], base: str) -> list[
 
 
 def required_bases(newest: dict[str, tuple[int, dict[str, Any]]]) -> tuple[str, ...]:
-    """The artifacts a run must hold: the two integration parts, or the one integration artifact of a
-    run made before the split (only when it holds no part)."""
+    """The artifacts a run must hold: the three integration parts, or the one integration artifact of a
+    run made before the first split (only when it holds no part). A run with parts 1 and 2 only is
+    refused: it misses part 3."""
     if INTEGRATION_ARTIFACT in newest and not any(part in newest for part in INTEGRATION_PARTS):
         return tuple(dict.fromkeys(INTEGRATION_ARTIFACT if base in INTEGRATION_PARTS else base for base in REQUIRED_ARTIFACTS))
     return REQUIRED_ARTIFACTS

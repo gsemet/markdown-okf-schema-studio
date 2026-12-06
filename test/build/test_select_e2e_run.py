@@ -16,9 +16,9 @@ spec.loader.exec_module(select)
 
 SHA = "a" * 40
 SHARD = "acceptance (trust-security)"
-# A green heavy run: the two legs of the integration and of the stress matrix and one shard per group of
+# A green heavy run: the three legs of the integration matrix, the two of the stress matrix and one shard per group of
 # the acceptance matrix.
-LEGS = ("integration (1)", "integration (2)", "stress (1)", "stress (2)")
+LEGS = ("integration (1)", "integration (2)", "integration (3)", "stress (1)", "stress (2)")
 GOOD_JOBS = [{"name": name, "conclusion": "success"} for name in ("static", *LEGS, SHARD)]
 # Every artifact name carries the attempt that uploaded it (ci.yml): a re-run attempt uploads new
 # artifacts next to the old ones instead of under the same name. The acceptance stage has one
@@ -162,6 +162,8 @@ def test_release_push_run_with_green_heavy_jobs_is_used() -> None:
         (concluded("stress (2)", "failure"), "stress (2)"),
         (concluded("integration (1)", "failure"), "integration (1)"),
         (concluded("integration (2)", None), "integration (2)"),
+        (concluded("integration (3)", "failure"), "integration (3)"),
+        (concluded("integration (3)", "skipped"), "integration (3)"),
         # A push without a version change: a skipped matrix is one job without a group.
         ([{"name": name, "conclusion": "skipped"} for name in ("integration", "stress", "acceptance")], "no 'acceptance (<group>)' job"),
         (concluded(SHARD, None), "no 'acceptance (<group>)' job"),
@@ -253,7 +255,7 @@ def named(*names: str, expired: tuple[str, ...] = ()) -> list[dict]:
 
 
 ATTEMPT_1 = ("e2e-visual-attempt-1", "e2e-visual-2-attempt-1", "e2e-visual-3-attempt-1", "e2e-visual-4-attempt-1",
-             "e2e-integration-1-attempt-1", "e2e-integration-2-attempt-1",
+             "e2e-integration-1-attempt-1", "e2e-integration-2-attempt-1", "e2e-integration-3-attempt-1",
              f"{ACCEPTANCE}-attempt-1", "studio-reports-attempt-1")
 
 
@@ -303,7 +305,7 @@ def test_a_report_older_than_a_stage_artifact_is_rejected() -> None:
 # @tests_req SwRS-MDOKFSTUDIO-CORE-076#S3
 def test_artifacts_without_an_attempt_suffix_are_not_used() -> None:
     # Before the attempt suffix, a name could hold any attempt: such a run falls back to the suite.
-    parts = ("e2e-integration-1", "e2e-integration-2")
+    parts = ("e2e-integration-1", "e2e-integration-2", "e2e-integration-3")
     assert chosen(named("e2e-visual", "e2e-visual-2", "e2e-visual-3", "e2e-visual-4", *parts, ACCEPTANCE, "studio-reports")) is None
     assert chosen(named("studio-reports-attempt-0", "e2e-visual-attempt-1", "e2e-visual-2-attempt-1",
                         "e2e-visual-3-attempt-1", "e2e-visual-4-attempt-1",
@@ -313,7 +315,7 @@ def test_artifacts_without_an_attempt_suffix_are_not_used() -> None:
 # @tests_req SwRS-MDOKFSTUDIO-CORE-076#S6
 # @tests_req SwRS-MDOKFSTUDIO-CORE-076#S12
 @pytest.mark.parametrize("part", ["e2e-visual", "e2e-visual-2", "e2e-visual-3", "e2e-visual-4", "e2e-integration-1",
-                                  "e2e-integration-2"])
+                                  "e2e-integration-2", "e2e-integration-3"])
 def test_a_run_without_the_reports_of_a_part_is_not_selected(part: str) -> None:
     without = named(*(name for name in ATTEMPT_1 if name != f"{part}-attempt-1"))
     assert chosen(without) is None
@@ -403,8 +405,22 @@ def test_a_run_made_before_the_split_is_still_selected() -> None:
     assert "no e2e-integration-2-attempt-<n>" in (check(run(3, "3"), jobs=legacy_jobs, artifacts=mixed) or "")
 
 
+# D9: once the integration stage has three parts, a run made when it had two is refused.
+# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S12
+def test_a_run_made_with_two_integration_parts_is_refused() -> None:
+    two_jobs = [job for job in GOOD_JOBS if job["name"] != "integration (3)"]
+    two_parts = named(*(name for name in ATTEMPT_1 if name != "e2e-integration-3-attempt-1"))
+    assert chosen(two_parts, jobs=two_jobs) is None
+    problem = check(run(3, "3"), jobs=two_jobs, artifacts=two_parts) or ""
+    assert "integration (3)" in problem
+    # Even with the three jobs green, the missing artifact is named.
+    assert "no e2e-integration-3-attempt-<n>" in (check(run(3, "3"), artifacts=two_parts) or "")
+    # The three-part run is selected.
+    assert chosen(named(*ATTEMPT_1)) == (3, "studio-reports-attempt-1")
+
+
 # @tests_req SwRS-MDOKFSTUDIO-CORE-076#S12
 def test_the_problem_of_a_run_without_its_legs_names_each_leg() -> None:
     problem = select.jobs_problem(concluded("integration (2)", "failure"))
-    assert problem and "'integration (1)', 'integration (2)'" in problem and "'stress (1)', 'stress (2)'" in problem
+    assert problem and "'integration (1)', 'integration (2)', 'integration (3)'" in problem and "'stress (1)', 'stress (2)'" in problem
     assert problem.endswith("not green: integration (2)")

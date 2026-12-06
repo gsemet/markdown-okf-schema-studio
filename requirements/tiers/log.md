@@ -41,6 +41,15 @@ Reason: Every push to a pull request left the run of the previous head running f
 - Added: SwRS-MDOKFSTUDIO-CORE-076 scenario S13 (boundary) "Superseded pull request runs" and one sentence of its normative text: the workflow-level `concurrency` block of `ci.yml` puts a pull request run in the group `ci-pr-<number>` and cancels the older run of it; a push to `main`, a dispatch and their re-runs each run in the group `ci-run-<run id>` and are never cancelled or queued. Known limit named in the scenario: re-running a superseded head's run cancels the newest head's run if it is still in progress.
 - Verified: `test/build/test_ci_concurrency.py` (`@tests_req SwRS-MDOKFSTUDIO-CORE-076#S13`), seen failing on `ci.yml` without the block and passing with it; `just requirements-update` and `just requirements-lint`.
 
+### CR-550: the heavy integration job in three parts
+
+- SwRS-MDOKFSTUDIO-CORE-076 (`proposed`; scenario S12): `integration` runs as three parts (`integration (1)`
+  and `(2)` the two trusted launches, `(3)` every other launch); the report refuses a run made with two
+  parts and a run without a green part 3; the stress step has its own 25-minute timeout and a hang dump;
+  a run that ends names the handles that still held the runner and exits; a launch whose VS Code process
+  is gone fails at once as `LAUNCH LOST`, and every failure of the reload campaign names its last step;
+  each real-input scenario logs one `passed:` or `failed:` line. No approved requirement is touched.
+
 ## 2026-12-04
 
 ### CR-545 round 8: an image that ends a directive widens again
