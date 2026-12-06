@@ -8,6 +8,7 @@ import test from "node:test";
 
 import { run } from "../integration/perfKpiCampaign";
 import { PERF_KPIS, type PerfKpi } from "../shared/perfKpi";
+import { writeLastPages } from "./buildSite";
 import { perfPageBody, readKpiReport } from "./perfPage";
 import type { ViewerModel } from "./requirementsViewer/model";
 
@@ -111,6 +112,29 @@ test("reports without a performance run say so", () => {
   }
 });
 
+test("the build writes performance.html, and the manifest says whether the reports hold a run", () => {
+  // @tests_req SwRS-MDOKFSTUDIO-CORE-100#S1
+  // @tests_req SwRS-MDOKFSTUDIO-CORE-100#S2
+  withReports({}, (reportsRoot) => {
+    // A site folder inside the reports folder, which is also a repository without videos or requirements.
+    const site = path.join(reportsRoot, "site");
+    const build = (): { page: string; performance: unknown } => {
+      fs.rmSync(site, { recursive: true, force: true });
+      fs.mkdirSync(site);
+      writeLastPages(reportsRoot, site, reportsRoot, ["index.html"], { name: "gallery", html: "<p>gallery</p>" });
+      const manifest = JSON.parse(fs.readFileSync(path.join(site, "site-manifest.json"), "utf8")) as { performance: unknown };
+      return { page: fs.readFileSync(path.join(site, "performance.html"), "utf8"), performance: manifest.performance };
+    };
+    const withRun = build();
+    assert.equal(withRun.performance, true);
+    assert.ok(withRun.page.includes('<table class="perf-table">'), "the page shows the run");
+    fs.rmSync(path.join(reportsRoot, "perf", "kpi.json"));
+    const without = build();
+    assert.equal(without.performance, false);
+    assert.ok(without.page.includes("No performance run in these reports."));
+  });
+});
+
 test("a KPI over its maximum reads so and is marked", () => {
   // @tests_req SwRS-MDOKFSTUDIO-CORE-100#S3
   const slow = PERF_KPIS[PERF_KPIS.length - 1];
@@ -132,6 +156,7 @@ test("a report the page cannot read fails, naming the file and the reason", () =
       [{ ...written, schema: 2 }, /^perf\/kpi\.json: schema is 2, not 1$/u],
       [{ ...written, kpis: [{ ...first, id: "comment-delete" }, ...others] }, /^perf\/kpi\.json: unknown KPI comment-delete$/u],
       [{ ...written, kpis: others }, new RegExp(`^perf/kpi\\.json: KPI ${first.id} is missing$`, "u")],
+      [{ ...written, kpis: [first, ...others, { ...first, met: false }] }, new RegExp(`^perf/kpi\\.json: KPI ${first.id} is listed twice$`, "u")],
       [{ ...written, kpis: [{ ...first, medianMs: "20" }, ...others] }, /^perf\/kpi\.json: KPI [a-z-]+: medianMs is not a number$/u],
       [{ ...written, kpis: [{ ...first, maximumMs: null }, ...others] }, /^perf\/kpi\.json: KPI [a-z-]+: maximumMs is not a number$/u],
       [{ ...written, kpis: [{ ...first, ratio: null }, ...others] }, /^perf\/kpi\.json: KPI [a-z-]+: ratio is not a number$/u],

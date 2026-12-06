@@ -62,7 +62,7 @@ When a maintainer builds the Pages site, the site SHALL hold a Performance page 
 
 ### Scenario S4 (refusal): A report the page cannot read
 
-- GIVEN a `perf/kpi.json` that is not JSON, has another schema, names a KPI that `PERF_KPIS` does not have, lacks one it has, or holds a `medianMs`, `maximumMs` or `ratio` that is not a number (`null` included) or a `met` that is not a boolean
+- GIVEN a `perf/kpi.json` that is not JSON, has another schema, names a KPI that `PERF_KPIS` does not have, lists a KPI twice, lacks one it has, or holds a `medianMs`, `maximumMs` or `ratio` that is not a number (`null` included) or a `met` that is not a boolean
 - WHEN the site is built
 - THEN the build fails with an error that names `perf/kpi.json` and the reason
 
