@@ -35,15 +35,77 @@ def _evaluate(expression: str, event: str, number: int, run_id: int) -> object:
     context values it reads, ``==``, ``&&``, ``||`` and ``format()``, inside ``${{ }}`` with literal
     text around. A new form fails here, on purpose: it needs a new test."""
 
+    context: dict[str, object] = {
+        "github.event_name": event,
+        "github.event.pull_request.number": number,
+        "github.run_id": run_id,
+    }
+    token_re = re.compile(r"\s*('[^']*'|==|&&|\|\||[(),]|[A-Za-z_][\w.]*)")
+
     def one(body: str) -> object:
-        body = re.sub(r"format\(\s*('[^']*')\s*,\s*([^()]*?)\s*\)", r"\1.format(\2)", body.strip())
-        body = body.replace("&&", " and ").replace("||", " or ")
-        body = body.replace("github.event.pull_request.number", "pr_number")
-        body = body.replace("github.event_name", "event_name").replace("github.run_id", "run_id")
-        assert "github" not in body, f"unknown context value in: {expression}"
-        assert re.fullmatch(r"[\w\s.'{}\-=()]*", body), f"cannot evaluate: {expression}"
-        scope = {"event_name": event, "pr_number": number, "run_id": run_id}
-        return eval(body, {"__builtins__": {}}, scope)  # noqa: S307
+        tokens: list[str] = []
+        position = 0
+        body = body.rstrip()
+        while position < len(body):
+            match = token_re.match(body, position)
+            assert match, f"cannot evaluate: {expression}"
+            tokens.append(match.group(1))
+            position = match.end()
+        cursor = 0
+
+        def peek() -> str | None:
+            return tokens[cursor] if cursor < len(tokens) else None
+
+        def take(expected: str | None = None) -> str:
+            nonlocal cursor
+            token = peek()
+            assert token is not None and expected in (None, token), f"cannot evaluate: {expression}"
+            cursor += 1
+            return token
+
+        def primary() -> object:
+            token = take()
+            if token.startswith("'"):
+                return token[1:-1]
+            if token in context:
+                return context[token]
+            assert token == "format", f"unknown form {token!r} in: {expression}"
+            take("(")
+            template = primary()
+            assert isinstance(template, str), f"format() needs a literal template in: {expression}"
+            args: list[object] = []
+            while peek() == ",":
+                take(",")
+                args.append(or_expression())
+            take(")")
+            return template.format(*args)
+
+        def equality() -> object:
+            left = primary()
+            while peek() == "==":
+                take("==")
+                left = left == primary()
+            return left
+
+        def and_expression() -> object:
+            left = equality()
+            while peek() == "&&":
+                take("&&")
+                right = equality()
+                left = right if left else left
+            return left
+
+        def or_expression() -> object:
+            left = and_expression()
+            while peek() == "||":
+                take("||")
+                right = and_expression()
+                left = left if left else right
+            return left
+
+        result = or_expression()
+        assert peek() is None, f"cannot evaluate: {expression}"
+        return result
 
     parts = re.split(r"\$\{\{(.*?)\}\}", expression.strip())
     if len(parts) == 3 and not parts[0] and not parts[2]:
