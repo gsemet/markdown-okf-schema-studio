@@ -10,7 +10,8 @@ import { runReloadCampaign } from "./reload-suite";
 import { runSpawnedWindow } from "./spawnedWindow";
 import { testProfileLaunchArgs, writeTestProfileSettings } from "../shared/testProfile";
 import { E2E_REPORT_ROOT, E2E_SCREENSHOT_ROOT } from "../reportPaths";
-import { createRunDirectories, freePort, instanceIdFromEnvironment, instanceTag, shortTemporaryRoot } from "../shared/runIsolation";
+import { createRunDirectories, fixtureRoot, freePort, instanceIdFromEnvironment, instanceTag, shortTemporaryRoot,
+  trustedWorkspaceDefinition, vscodeCachePath } from "../shared/runIsolation";
 import { heartbeatFileFor, launchDeadlineMs, RELOAD_LAUNCH_DEADLINE_MS, stressDeadlineLine } from "../shared/hangWatchdog";
 import { resetHeartbeat, watchLaunch } from "../shared/launchWatchdog";
 import { finishProcess } from "../shared/runnerExit";
@@ -44,7 +45,9 @@ function gitState(): { revision: string; dirty: boolean } {
 }
 
 async function codeExecutablePath(): Promise<string> {
-  return fs.existsSync(localCodePath) ? localCodePath : downloadAndUnzipVSCode({});
+  if (fs.existsSync(localCodePath)) return localCodePath;
+  const cachePath = vscodeCachePath(extensionRoot); // Windows, long checkout path only
+  return downloadAndUnzipVSCode(cachePath === undefined ? {} : { cachePath });
 }
 
 /**
@@ -72,22 +75,11 @@ async function runScenario(suiteName: string, untrusted: boolean, trusted?: Trus
   const directories = createRunDirectories(instanceId);
   const { userDataDirectory, extensionsDirectory } = directories;
   writeTestProfileSettings(userDataDirectory); // focus thieves off (testProfile.ts)
-  const workspaceDirectory = fs.mkdtempSync(path.join("/tmp", `studio-${instanceTag(instanceId)}-w-`));
+  const temporaryRoot = shortTemporaryRoot();
+  const workspaceDirectory = fs.mkdtempSync(path.join(temporaryRoot, `studio-${instanceTag(instanceId)}-w-`));
   const workspaceFile = path.join(workspaceDirectory, "liveview.code-workspace");
-  fs.writeFileSync(
-    workspaceFile,
-    JSON.stringify({
-      folders: [
-        { path: workspaceRoot },
-        { path: "/tmp" },
-      ],
-      settings: {
-        "editor.scrollBeyondLastLine": false,
-        "editor.minimap.enabled": false,
-        "workbench.startupEditor": "none",
-      },
-    }),
-  );
+  fs.mkdirSync(fixtureRoot(temporaryRoot), { recursive: true });
+  fs.writeFileSync(workspaceFile, JSON.stringify(trustedWorkspaceDefinition(workspaceRoot, temporaryRoot)));
   const browserSuite = suiteName === "scroll-sync-suite.js" || suiteName === "trusted-suite.js";
   // Resolved (downloaded) before the launch, so the launch deadline does not count the download.
   const executable = await codeExecutablePath();

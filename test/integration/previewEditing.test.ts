@@ -10,6 +10,7 @@ import { RealWindowEvidence } from "./evidence";
 import { setViewport } from "./realWindowViewport";
 import { saveThenWriteLinkedTarget } from "./linkedTargetSave";
 import { E2E_SCREENSHOT_ROOT } from "../reportPaths";
+import { fixtureRoot } from "../shared/runIsolation";
 import { captureDescriptionState, captureLinkState, currentContext, frontmatterId, previewFrame, replaceDocument, waitFor, waitForCurrentPreview } from "./previewEditingHelpers";
 import { stepSchemaOrderAndBadge, stepSchemaProblem } from "./previewEditingSchemaSteps";
 
@@ -270,7 +271,7 @@ async function stepLinkRepair(ctx: EditingContext): Promise<void> {
   const repairedStemRow = repairedLinkPreview.match(/<tr\b[^>]*data-okf-field="stem_target"[^]*?<\/tr>/u)?.[0] ?? "";
   assert.match(repairedStemRow, /data-sphinx-preview-navigation="okf-link:/u);
 
-  const duplicateRoot = fs.mkdtempSync(path.join("/tmp", "studio-duplicate-root-"));
+  const duplicateRoot = fs.mkdtempSync(path.join(fixtureRoot(), "studio-duplicate-root-"));
   cleanup.duplicateRoot = duplicateRoot;
   const duplicatePath = path.join(duplicateRoot, `${stemTarget}.md`);
   fs.writeFileSync(duplicatePath, "# Duplicate stem target\n", "utf8");
@@ -285,7 +286,7 @@ async function stepLinkRepair(ctx: EditingContext): Promise<void> {
     "a filename-stem link that became ambiguous must remain blocked",
   );
 
-  const symlinkOutsideRoot = fs.mkdtempSync(path.join("/tmp", "studio-symlink-outside-"));
+  const symlinkOutsideRoot = fs.mkdtempSync(path.join(fixtureRoot(), "studio-symlink-outside-"));
   cleanup.symlinkOutsideRoot = symlinkOutsideRoot;
   const symlinkOutsidePath = path.join(symlinkOutsideRoot, "outside.md");
   fs.writeFileSync(symlinkOutsidePath, "# Outside symlink target\n", "utf8");

@@ -56,6 +56,51 @@ export function shortTemporaryRoot(): string {
 }
 
 /**
+ * The folder where the suites write the fixtures that must lie inside a trusted window's workspace:
+ * the temporary root itself, except on Windows, a folder of its own below it. The Windows temporary
+ * folder is private to the user and never emptied: opened as a workspace folder, its files (more
+ * than a million on a development machine) leave the extension host unresponsive.
+ */
+export function fixtureRoot(temporaryRoot: string = shortTemporaryRoot(),
+  platform: NodeJS.Platform = process.platform): string {
+  return platform === "win32" ? path.win32.join(temporaryRoot, "studio-fixtures") : temporaryRoot;
+}
+
+/**
+ * The `.code-workspace` of a trusted window: the checkout under test, then the fixture folder. A
+ * fixture is inside the workspace only when that folder and the fixture come from the same root,
+ * drive letter included, so the launcher and the suites both take it from `fixtureRoot`.
+ */
+export function trustedWorkspaceDefinition(workspaceRoot: string, temporaryRoot: string,
+  platform: NodeJS.Platform = process.platform) {
+  return {
+    folders: [{ path: workspaceRoot }, { path: fixtureRoot(temporaryRoot, platform) }],
+    settings: {
+      "editor.scrollBeyondLastLine": false,
+      "editor.minimap.enabled": false,
+      "workbench.startupEditor": "none",
+    },
+  };
+}
+
+/** The longest cache folder under which Windows can still open the files of a VS Code build. */
+const WINDOWS_VSCODE_CACHE_LIMIT = 80;
+
+/**
+ * Where the downloaded VS Code is kept: undefined keeps `@vscode/test-electron`'s `.vscode-test` in
+ * the checkout. Windows refuses a path of 260 characters or more and VS Code's TextMate worker lies
+ * 171 characters below the cache folder, so under a long checkout path (a worktree) VS Code cannot
+ * load it ("Failed to fetch dynamically imported module"): the cache then goes to the local
+ * application data folder, shared by every such checkout, and outside the temporary folder, which a
+ * trusted window opens as a workspace folder.
+ */
+export function vscodeCachePath(checkout: string, platform: NodeJS.Platform = process.platform,
+  localData: string = process.env.LOCALAPPDATA ?? os.tmpdir()): string | undefined {
+  if (platform !== "win32" || path.win32.join(checkout, ".vscode-test").length <= WINDOWS_VSCODE_CACHE_LIMIT) return undefined;
+  return path.win32.join(localData, "studio-vscode-test");
+}
+
+/**
  * Fresh user-data and extensions directories for one VS Code launch, named after the instance so a
  * leftover is attributable. `dispose` removes both.
  */

@@ -2,10 +2,12 @@ import assert from "node:assert/strict";
 import * as fs from "node:fs";
 import * as net from "node:net";
 import * as os from "node:os";
+import * as path from "node:path";
 import test from "node:test";
 
 import { EvidenceStore } from "../shared/evidenceStore";
-import { createRunDirectories, freePort, instanceIdFromEnvironment, instanceTag, newInstanceId, shortTemporaryRoot } from "../shared/runIsolation";
+import { createRunDirectories, fixtureRoot, freePort, instanceIdFromEnvironment, instanceTag, newInstanceId,
+  shortTemporaryRoot, trustedWorkspaceDefinition, vscodeCachePath } from "../shared/runIsolation";
 
 test("instance ids are sortable, unique per call and safe in a folder name", () => {
   const first = newInstanceId(new Date("2026-10-23T03:15:00.123Z"), Buffer.from("a1b2c3d4", "hex"));
@@ -42,6 +44,30 @@ test("two runs get different user-data and extensions directories, both removed 
   }
   assert.ok(!fs.existsSync(first.userDataDirectory));
   assert.ok(!fs.existsSync(second.extensionsDirectory));
+});
+
+test("a trusted window opens the checkout and the folder under the temporary root the fixtures are written in", () => {
+  assert.deepEqual(trustedWorkspaceDefinition("/checkout", "/tmp", "linux").folders, [{ path: "/checkout" }, { path: "/tmp" }]);
+  assert.deepEqual(trustedWorkspaceDefinition("/checkout", "/tmp", "darwin").folders, [{ path: "/checkout" }, { path: "/tmp" }]);
+  assert.deepEqual(trustedWorkspaceDefinition("C:\\checkout", "C:\\Users\\dev\\Temp", "win32").folders,
+    [{ path: "C:\\checkout" }, { path: "C:\\Users\\dev\\Temp\\studio-fixtures" }]);
+  // The suites take their fixtures from the same function, so they land inside that folder.
+  assert.deepEqual(trustedWorkspaceDefinition("/checkout", shortTemporaryRoot()).folders[1], { path: fixtureRoot() });
+});
+
+test("VS Code is downloaded outside the checkout only where Windows could not open its files", () => {
+  const localData = "C:\\Users\\dev\\AppData\\Local";
+  const short = "C:\\work\\studio";
+  const long = `C:\\Users\\dev\\Projects\\studio.worktrees\\${"a".repeat(40)}`;
+  assert.equal(vscodeCachePath(short, "win32", localData), undefined);
+  assert.equal(vscodeCachePath(long, "win32", localData), path.win32.join(localData, "studio-vscode-test"));
+  assert.equal(vscodeCachePath(long, "linux", localData), undefined);
+  assert.equal(vscodeCachePath(long, "darwin", localData), undefined);
+  // The limit counts the whole cache folder, `.vscode-test` included: 80 characters stay, 81 move.
+  const checkoutOf = (cacheLength: number) => `C:\\${"a".repeat(cacheLength - "C:\\\\.vscode-test".length)}`;
+  assert.equal(path.win32.join(checkoutOf(80), ".vscode-test").length, 80);
+  assert.equal(vscodeCachePath(checkoutOf(80), "win32", localData), undefined);
+  assert.notEqual(vscodeCachePath(checkoutOf(81), "win32", localData), undefined);
 });
 
 test("simultaneous ports are free and distinct while held", async () => {
