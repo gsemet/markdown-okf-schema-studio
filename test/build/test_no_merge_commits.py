@@ -277,9 +277,13 @@ def _base_for(tmp_path: Path, **variables: str) -> str:
 
 def test_ci_static_runs_the_check_first_with_the_base_of_the_ci(tmp_path: Path) -> None:
     justfile = (ROOT / "justfile").read_text()
-    recipe = justfile.split("\nci-static:\n")[1].split("\n\n")[0]
+    recipe = justfile.split('\nci-static SCOPE="":\n')[1].split("\n\n")[0]
     assert recipe.index("just _merge-check-base") < recipe.index("just check-no-merge-commits")
     assert recipe.index("just check-no-merge-commits") < recipe.index("just check &&")
+    # The scope `windows` runs the merge check first too, with the same base.
+    windows = recipe.split("\n    elif ", 1)[1]
+    merge_check = windows.index('just check-no-merge-commits "$base"')
+    assert merge_check < windows.index("just --unstable --fmt --check") < windows.index("STUDIO_STEPS_SKIP")
     assert _base_for(tmp_path, GITHUB_BASE_REF="lower") == "origin/lower"
     assert _base_for(tmp_path, GITHUB_BASE_REF="") == "origin/main"
     assert _base_for(tmp_path, CI_MERGE_REQUEST_TARGET_BRANCH_NAME="lower") == "origin/lower"

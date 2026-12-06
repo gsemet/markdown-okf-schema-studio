@@ -12,6 +12,9 @@
 #   whose prerequisite failed is not run and is reported as such.
 # - The end is a summary (one row per step, the total wall time) and `NAME: passed` (exit 0) or
 #   `NAME: FAILED (<failed steps>)` (exit 1).
+# - STUDIO_STEPS_SKIP (step names separated by spaces) leaves those steps out of the run, as if they
+#   were not listed (`just ci-static windows` leaves out `requirements-lint` this way, so the list
+#   of steps stays in the `check` recipe only). A step that needs a skipped step is refused.
 # - On INT or TERM the runner stops the process tree of each step it started itself, then exits
 #   non-zero (130 and 143). A step is `just`, which starts npm, node, uv and python, so stopping only
 #   the child would leave its descendants running. Windows (Git Bash): `taskkill //T //F //PID` on
@@ -67,6 +70,9 @@ durations=()
 causes=() # for a step that was not run: the failed step at the root
 for spec in "$@"; do
     name=${spec%%:*}
+    case " ${STUDIO_STEPS_SKIP:-} " in
+        *" $name "*) continue ;;
+    esac
     after=""
     if [[ $spec == *:* ]]; then
         after=${spec#*:}

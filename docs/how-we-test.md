@@ -108,8 +108,8 @@ scan of the committed files. The folder `test/release` holds a lockfile audit sc
 `audit-lockfile.mjs`, that no `just` target, `package.json` script or workflow calls.
 
 - Command: `just security`, after `just compile`; `just audit`; `just ci-security`.
-- CI job: `static` and `static-windows`, through `just ci-static`, for the tests and the audit;
-  `security` (Linux), through `just ci-security`, for the scan; all on every pull request.
+- CI job: `static` and `static-windows`, through `just ci-static` and `just ci-static windows`, for
+  the tests; the audit in `static` only; `security` (Linux), through `just ci-security`, for the scan; all on every pull request.
   `just check` runs `just security` but neither `just audit` nor the scan.
 - Marker: `@tests_req <SwRS-ID>#S<n>`; a TRUST-014 path may take `@accepts_req <StRS-ID>#S<n>`. The
   scan has no marker.
@@ -260,7 +260,8 @@ In this mode, okfreq counts a StRS as **covered** when all of these hold:
 
 Acceptance markers are counted and shown, but they do not change whether a StRS is covered.
 
-`just requirements-lint`, part of `just check`, runs these commands:
+`just requirements-lint`, part of `just check`, runs these commands (in CI, in the Linux `static`
+job only: `just ci-static windows` leaves it out, as the commands give the same result on every OS):
 
 - `okfreq validate` fails on a structural error in a requirement, the configuration or the
   derivation graph, and on a broken requirement link;
@@ -273,7 +274,7 @@ Acceptance markers are counted and shown, but they do not change whether a StRS 
 Reports:
 
 - `just requirements-report` writes the traceability report under `out/reports/requirements/`,
-  with `requirements-trace.json`.
+  with `requirements-trace.json`. In CI it runs in the Linux `static` job only.
 - `okfreq trace requirements --json` is the source of that file. Its `scenario_markers` list gives,
   for each test or acceptance marker that names a known requirement, the requirement, the scenario,
   the file and the line; the same marker repeated in one file is listed once.

@@ -99,8 +99,10 @@ jobs:
           path: out/reports/
           if-no-files-found: warn
 
-  # The same static checks on Windows, so the build keeps working for Windows contributors. Its
-  # just recipes run with the Git for Windows shell of the runner (sh, bash and cygpath).
+  # The static checks whose result can depend on the OS, on Windows, so the build keeps working for
+  # Windows contributors. `requirements-lint`, `audit` and `requirements-report` run in `static` only:
+  # they are OS-independent. Its just recipes run with the Git for Windows shell of the runner (sh,
+  # bash and cygpath).
   static-windows:
     runs-on: windows-latest
     permissions:
@@ -126,7 +128,7 @@ jobs:
         with:
           just-version: 1.58.0
       - run: just dev-ci
-      - run: just ci-static
+      - run: just ci-static windows
       - name: Publish reports
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
