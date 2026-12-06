@@ -191,6 +191,53 @@ def test_ci_perf_does_not_copy_a_stale_report_of_an_earlier_launch(tmp_path: Pat
     assert len(calls) == 3, calls  # compile, bundle and the first launch only
 
 
+def _perf_kpi(tmp_path: Path, status: int, locked: str = "") -> "tuple[subprocess.CompletedProcess[str], list[str]]":
+    """Run `just perf-kpi` in ``tmp_path`` with the `just` it calls replaced by a script that logs the call
+    and exits with ``status``."""
+    import shutil
+    import subprocess
+
+    (tmp_path / "bin").mkdir()
+    fake = tmp_path / "bin" / "just"
+    fake.write_text(f'#!/usr/bin/env bash\necho "just $*" >> calls\nexit {status}\n', newline="\n")
+    fake.chmod(0o755)
+    (tmp_path / "calls").write_text("")
+    just = shutil.which("just")  # found before the fake one goes on PATH
+    assert just is not None
+    result = subprocess.run(
+        [just, "--justfile", str(ROOT / "justfile"), "--working-directory", str(tmp_path), "perf-kpi"],
+        env={**os.environ, "PATH": f"{tmp_path / 'bin'}{os.pathsep}{os.environ['PATH']}", "STUDIO_SCREEN_LOCKED": locked},
+        capture_output=True,
+        text=True,
+    )
+    return result, (tmp_path / "calls").read_text().splitlines()
+
+
+def test_perf_kpi_runs_the_campaign_in_compare_mode_and_ends_with_done(tmp_path: Path) -> None:
+    result, calls = _perf_kpi(tmp_path, 0)
+    assert result.returncode == 0, result.stderr
+    assert calls == ["just ci-perf compare"]
+    assert result.stdout.splitlines()[-1] == "perf-kpi: done"
+
+
+@pytest.mark.parametrize("status", [1, 2])
+def test_perf_kpi_fails_with_exit_1_when_the_campaign_fails(tmp_path: Path, status: int) -> None:
+    result, calls = _perf_kpi(tmp_path, status)
+    assert result.returncode == 1
+    assert calls == ["just ci-perf compare"]
+    assert "perf-kpi: FAILED" in result.stderr.splitlines()
+    assert "perf-kpi: done" not in result.stdout
+
+
+def test_perf_kpi_stops_on_a_locked_screen_before_the_campaign(tmp_path: Path) -> None:
+    result, calls = _perf_kpi(tmp_path, 0, locked="1")
+    assert result.returncode == 3
+    assert "perf-kpi: screen locked" in result.stderr
+    assert calls == []
+    recipe = _recipe((ROOT / "justfile").read_text(), "perf-kpi:")
+    assert recipe.startswith(' (_require-unlocked-screen "perf-kpi")')
+
+
 # @tests_req SwRS-MDOKFSTUDIO-CORE-076#S14
 def test_ci_perf_leaves_the_end_to_end_campaign_alone() -> None:
     recipe = _recipe((ROOT / "justfile").read_text(), "ci-perf MODE")

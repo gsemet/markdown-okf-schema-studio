@@ -4,8 +4,9 @@
  * host (step or call timeout) and by the launcher (frozen host or renderer), into
  * `out/reports/e2e/hang-dumps/<timestamp>-<step>/`, which the integration job uploads.
  *
- * Every part is bounded by DUMP_STEP_TIMEOUT_MS and failure-tolerant: a part that fails or times
- * out is listed in `dump-errors.txt` and the dump goes on. The whole dump is bounded too.
+ * Every part is bounded by DUMP_STEP_TIMEOUT_MS (the process lists by PROCESS_LIST_TIMEOUT_MS) and
+ * failure-tolerant: a part that fails or times out is listed in `dump-errors.txt` and the dump goes
+ * on. The whole dump is bounded too.
  *
  * No vscode: the host passes its window state as `hostState`. Playwright is loaded only for the
  * CDP screenshot.
@@ -23,7 +24,12 @@ export interface ProcessEntry {
   readonly pid: number;
   readonly ppid: number;
   readonly args: string;
+  /** Start time in milliseconds since 1970, where the list gives it (Windows). */
+  readonly startedAt?: number;
 }
+
+/** A first `powershell.exe` of a busy Windows machine can take longer to start than a `ps`. */
+const PROCESS_LIST_TIMEOUT_MS = process.platform === "win32" ? 20_000 : DUMP_STEP_TIMEOUT_MS;
 
 /** Runs a command with a timeout; resolves its stdout, rejects on failure or timeout. */
 export function runCommand(command: string, args: readonly string[], timeoutMs: number = DUMP_STEP_TIMEOUT_MS): Promise<string> {
@@ -42,27 +48,33 @@ export function runCommand(command: string, args: readonly string[], timeoutMs: 
  * name still matches.
  */
 const WINDOWS_PROCESS_LIST = "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; "
-  + "Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId,CommandLine | ConvertTo-Json -Compress";
+  + "Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId,CommandLine,"
+  + "@{Name='Started';Expression={if ($_.CreationDate) { ([DateTimeOffset]$_.CreationDate).ToUnixTimeMilliseconds() }}}"
+  + " | ConvertTo-Json -Compress";
 
 interface WindowsProcess {
   readonly ProcessId: number;
   readonly ParentProcessId: number;
   readonly CommandLine: string | null;
+  /** Null for the few system processes that have no creation date. */
+  readonly Started?: number | null;
 }
 
 /** The `ConvertTo-Json` of WINDOWS_PROCESS_LIST: an array, one object for one process, or nothing. */
 export function parseWindowsProcessList(json: string): ProcessEntry[] {
   if (json.trim() === "") return [];
   const parsed = JSON.parse(json) as WindowsProcess | readonly WindowsProcess[];
-  return ([] as WindowsProcess[]).concat(parsed)
-    .map((entry) => ({ pid: entry.ProcessId, ppid: entry.ParentProcessId, args: entry.CommandLine ?? "" }));
+  return ([] as WindowsProcess[]).concat(parsed).map((entry) => ({
+    pid: entry.ProcessId, ppid: entry.ParentProcessId, args: entry.CommandLine ?? "",
+    ...(typeof entry.Started === "number" ? { startedAt: entry.Started } : {}),
+  }));
 }
 
 /** Every process of the machine (pid, parent pid, command line). */
 export async function listProcesses(): Promise<ProcessEntry[]> {
   if (process.platform === "win32") {
     return parseWindowsProcessList(await runCommand("powershell.exe",
-      ["-NoProfile", "-NonInteractive", "-Command", WINDOWS_PROCESS_LIST]));
+      ["-NoProfile", "-NonInteractive", "-Command", WINDOWS_PROCESS_LIST], PROCESS_LIST_TIMEOUT_MS));
   }
   const output = await runCommand("ps", ["-A", "-o", "pid=,ppid=,args="]);
   return output.split("\n").flatMap((line) => {
@@ -74,10 +86,18 @@ export async function listProcesses(): Promise<ProcessEntry[]> {
 /**
  * The processes of one VS Code launch: the given roots, every process whose command line holds one
  * of `matchers` (the launch's user-data directory), and all their descendants. Never the caller.
+ *
+ * Windows leaves a dead parent's pid on its children and gives that pid to later processes: a
+ * "child" that started before its parent is another process's orphan, never selected.
  */
 export function processTree(processes: readonly ProcessEntry[], rootPids: readonly number[],
   matchers: readonly string[], excludePids: readonly number[] = [process.pid]): ProcessEntry[] {
   const selected = new Set<number>(rootPids);
+  const started = new Map(processes.map((entry) => [entry.pid, entry.startedAt]));
+  const predatesItsParent = (entry: ProcessEntry): boolean => {
+    const parent = started.get(entry.ppid);
+    return entry.startedAt !== undefined && parent !== undefined && entry.startedAt < parent;
+  };
   for (const entry of processes) {
     if (matchers.some((matcher) => matcher !== "" && entry.args.includes(matcher))) selected.add(entry.pid);
   }
@@ -85,7 +105,7 @@ export function processTree(processes: readonly ProcessEntry[], rootPids: readon
   while (grew) {
     grew = false;
     for (const entry of processes) {
-      if (!selected.has(entry.pid) && selected.has(entry.ppid)) {
+      if (!selected.has(entry.pid) && selected.has(entry.ppid) && !predatesItsParent(entry)) {
         selected.add(entry.pid);
         grew = true;
       }
@@ -220,9 +240,10 @@ async function rootWindowCapture(directory: string, timeoutMs: number, errors: s
 async function writeParts(request: HangDumpRequest, directory: string, errors: string[]): Promise<void> {
   const timeoutMs = request.partTimeoutMs ?? DUMP_STEP_TIMEOUT_MS;
   const write = (name: string, content: string): void => fs.writeFileSync(path.join(directory, name), content);
-  const forest = await bounded("ps --forest", timeoutMs, errors, psForest);
+  const listTimeoutMs = request.partTimeoutMs ?? PROCESS_LIST_TIMEOUT_MS;
+  const forest = await bounded("ps --forest", listTimeoutMs, errors, psForest);
   if (forest !== undefined) write("ps-forest.txt", forest);
-  const tree = await bounded("VS Code process tree", timeoutMs, errors, async () =>
+  const tree = await bounded("VS Code process tree", listTimeoutMs, errors, async () =>
     processTree(await listProcesses(), request.rootPids ?? [], request.processMatchers ?? []));
   if (tree !== undefined) write("ps-vscode.txt", tree.map((entry) => `${entry.pid}\t${entry.ppid}\t${entry.args}`).join("\n") + "\n");
   if (request.userDataDirectory !== undefined) {

@@ -20,7 +20,7 @@ import { integrationLaunches, trustedLaunch, type IntegrationLaunch, type Truste
 
 const extensionRoot = path.resolve(__dirname, "../../..");
 const workspaceRoot = extensionRoot;
-/** `STUDIO_VSCODE_EXECUTABLE` picks another VS Code build (its `Contents/MacOS/Code` on macOS). */
+/** `STUDIO_VSCODE_EXECUTABLE` picks another VS Code build (its `Contents/MacOS/Code` on macOS, its `Code.exe` on Windows). */
 const localCodePath = process.env.STUDIO_VSCODE_EXECUTABLE ?? "/Applications/Visual Studio Code.app/Contents/MacOS/Code";
 if (process.env.STUDIO_VSCODE_EXECUTABLE !== undefined && !fs.existsSync(localCodePath)) {
   throw new Error(`STUDIO_VSCODE_EXECUTABLE does not exist: ${localCodePath}`);

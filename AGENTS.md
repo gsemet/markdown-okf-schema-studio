@@ -85,6 +85,8 @@ this repository.
   plugin manifest check, not in `check`: `just security-scan`
 - Feature clip (manual, a real VS Code window, not in `check` or `preflight`; its storyboard parser's tests are, as `just clip-kit-test`): `just clip NAME [STEP]`
 - Mutation campaign on `src/core` (manual, hours, not in `check` or `preflight`): `just mutation-core [SAMPLE]`; see "Mutation testing of src/core" in CONTRIBUTING.md
+- Local comparison of the performance KPIs with the CI maximums, never failing on one (manual, real
+  VS Code windows, Linux, macOS and Windows, not in `check` or `preflight`): `just perf-kpi`
 - Requirements: `just requirements-lint` (validate), `just requirements-update` (log dates, coverage and
   navigation), `just requirements-report` (traceability report in `out/reports/requirements/`),
   `just requirements-ids-check [BASE]` (no requirement id added by this branch and by another branch)

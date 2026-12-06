@@ -55,6 +55,26 @@ test("a trusted window opens the checkout and the folder under the temporary roo
   assert.deepEqual(trustedWorkspaceDefinition("/checkout", shortTemporaryRoot()).folders[1], { path: fixtureRoot() });
 });
 
+/** A source file of the checkout under test, as shipped (the compiled test runs from `out/test/site`). */
+function source(file: string): string {
+  return fs.readFileSync(path.resolve(__dirname, "../../..", file), "utf8");
+}
+
+test("the launcher takes the workspace folder and the second folder from shortTemporaryRoot()", () => {
+  const launcher = source("test/integration/run-tests.ts");
+  assert.match(launcher, /const temporaryRoot = shortTemporaryRoot\(\);/u);
+  assert.match(launcher, /fs\.mkdtempSync\(path\.join\(temporaryRoot, `studio-\$\{instanceTag\(instanceId\)\}-w-`\)\)/u);
+  assert.match(launcher, /JSON\.stringify\(trustedWorkspaceDefinition\(workspaceRoot, temporaryRoot\)\)/u);
+  assert.equal(shortTemporaryRoot(), process.platform === "win32" ? os.tmpdir() : "/tmp");
+});
+
+// A machine without `C:\tmp` cannot create a folder under "/tmp", and a "/tmp" path has no drive letter.
+test("no real-window launcher or fixture of these suites names /tmp itself", () => {
+  for (const file of ["run-tests.ts", "acceptanceRunner.ts", "scroll-sync-suite.ts", "previewEditing.test.ts"]) {
+    assert.doesNotMatch(source(`test/integration/${file}`), /["'`]\/tmp\b/u, file);
+  }
+});
+
 test("VS Code is downloaded outside the checkout only where Windows could not open its files", () => {
   const localData = "C:\\Users\\dev\\AppData\\Local";
   const short = "C:\\work\\studio";

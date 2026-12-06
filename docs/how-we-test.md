@@ -218,6 +218,8 @@ KPI's score, compared with its maximum (`test/shared/perfKpi.ts`).
 - Command: `just ci-perf [MODE]`: `enforce` (CI) fails over a maximum, `compare` (also run by `just
   preflight`, outside Windows) prints the same scores and enforces nothing, since the maximums are
   the CI runner's.
+- On a development machine (Linux, macOS or Windows): `just perf-kpi` runs `compare`, so you read
+  your machine's scores next to the CI maximums.
 - CI job: `perf`, on every push to `main` and every heavy dispatch. It is one job, with no matrix,
   and a red `perf` blocks the tag of a version change, never a merge
   ([CI guidelines](../.agents/guidelines/ci.guidelines.md), rule 14).

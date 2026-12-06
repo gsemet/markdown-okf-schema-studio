@@ -26,17 +26,33 @@ libraries, through `just dev-ci visual`, from cached Ubuntu package archives; on
 
 ### Windows
 
-`just check`, `just ci-static` and `just ci-security` run on Windows; the visual and real VS Code
-stages run on Linux and macOS only, so `just preflight` runs the static and security stages there and
-leaves the others to CI. The recipes need a POSIX shell: install Git for Windows and put `sh`, `bash` and
+`just check`, `just ci-static` and `just ci-security` run on Windows. `just preflight` runs only
+the static and security stages there and leaves the others, the visual and real VS Code stages
+among them, to CI. The recipes need a POSIX shell: install Git for Windows and put `sh`, `bash` and
 `cygpath` on `PATH` (its `usr\bin` folder, or one shim per tool with Scoop), plus `node` (for
 example `fnm default 24` and `fnm env` in your PowerShell profile). The justfile calls `npm.cmd`
 through `fnm` on Windows. `just dev` sets `git config core.longpaths true` in the repository, so
 worktrees and checkouts whose paths pass Windows' 260-character limit do not fail with "Filename
 too long". Python 3.12 comes from `.python-version`: the next interpreter may lack
 prebuilt wheels and need a C compiler. Tests that create symbolic links are skipped unless
-Windows allows them (Developer Mode or administrator rights), and the hang-watchdog tests, which
-read the process list with `ps`, are skipped; the Linux job runs them all.
+Windows allows them (Developer Mode or administrator rights), and so are the tests of POSIX process
+groups; the Linux job runs them all. The hang-watchdog tests run on Windows too: there the watchdog
+lists the processes with a PowerShell CIM query instead of `ps`.
+
+Real VS Code windows also open on Windows: `npm run test:acceptance`, `npm run test:integration`
+and `just perf-kpi` (see "Performance KPIs") need an unlocked desktop session, and only one VS Code
+test window at a time. `npm run test:integration` has known failures on Windows, so the Linux jobs
+stay the proof of that suite. VS Code is downloaded once, or `STUDIO_VSCODE_EXECUTABLE` names a
+`Code.exe` to use. Two folders outside the checkout belong to these runs, and neither is removed by
+`just clean`:
+
+- `%TEMP%\studio-fixtures`: where the suites write the fixtures that must lie inside the test
+  window's workspace (`/tmp` on Linux and macOS).
+- `%LOCALAPPDATA%\studio-vscode-test`: the downloaded VS Code (about 1 GB) of every checkout whose
+  `.vscode-test` path is longer than 80 characters, a worktree for example. Below a longer path,
+  Windows cannot open some of VS Code's own files.
+
+Delete either one only when no test window is open.
 
 ## Dependency Updates
 
@@ -545,9 +561,15 @@ on Save to the new highlight drawn). They are listed with their maximums in
 launches pooled, and its ratio is that median over the maximum (1 or less is met).
 
 ```bash
+just perf-kpi           # your machine (Linux, macOS, Windows): compare with the CI maximums
 just ci-perf            # as CI: three launches, then fail when a median is over its maximum
-just ci-perf compare    # any machine: the same, the maximums are printed but not enforced
+just ci-perf compare    # the same, the maximums are printed but not enforced; what preflight runs
 ```
+
+`just perf-kpi` is the local comparison: it runs `just ci-perf compare`, so it measures the same
+campaign as CI, then ends with `perf-kpi: done`, or with `perf-kpi: FAILED` and exit code 1 when a
+launch or the measure failed. A score over its maximum never fails it. It opens real VS Code
+windows; on a locked screen that it can detect, it stops with exit code 3 before any launch.
 
 `just ci-perf` makes the three launches with `node out/test/integration/run-tests.js --perf-only
 --launch <1|2|3>` (the launch's own files go under `out/reports/perf/runs/launch-<k>/`, so the

@@ -195,9 +195,24 @@ test("processTree finds a Windows launch by its user-data path, with its drive l
   assert.deepEqual(processTree(processes, [], [userData]).map((entry) => entry.pid), [10, 11]);
 });
 
-test("the process list of Windows holds the test process itself",
+test("processTree leaves out a process older than its supposed parent, whose pid Windows gave out again", () => {
+  const processes = parseWindowsProcessList(JSON.stringify([
+    { ProcessId: 10, ParentProcessId: 1, CommandLine: "Code.exe", Started: 2_000 },
+    { ProcessId: 11, ParentProcessId: 10, CommandLine: "child", Started: 3_000 },
+    { ProcessId: 12, ParentProcessId: 10, CommandLine: "child of the same millisecond", Started: 2_000 },
+    { ProcessId: 13, ParentProcessId: 10, CommandLine: "orphan of an earlier process 10", Started: 1_000 },
+    { ProcessId: 14, ParentProcessId: 13, CommandLine: "its own child", Started: 4_000 },
+    { ProcessId: 15, ParentProcessId: 10, CommandLine: "no creation date", Started: null },
+  ]));
+  assert.deepEqual(processTree(processes, [10], []).map((entry) => entry.pid), [10, 11, 12, 15]);
+});
+
+test("the process list of Windows holds the test process itself, with its start time",
   { skip: process.platform === "win32" ? false : "reads the Windows process list" }, async () => {
-    assert.ok((await listProcesses()).some((entry) => entry.pid === process.pid && entry.args.length > 0));
+    const own = (await listProcesses()).find((entry) => entry.pid === process.pid);
+    assert.ok(own !== undefined && own.args.length > 0);
+    const startedAt = Date.now() - process.uptime() * 1_000;
+    assert.ok(Math.abs((own.startedAt ?? 0) - startedAt) < 10_000, `${own.startedAt} against ${startedAt}`);
   });
 
 test("CR 173: the hang dump writes the processes, the log tails, the host state and the heartbeat", async () => {
