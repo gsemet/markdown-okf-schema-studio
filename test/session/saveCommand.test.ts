@@ -6,7 +6,7 @@
  */
 
 import * as assert from "node:assert/strict";
-import { test } from "node:test";
+import { test, type TestContext } from "node:test";
 
 import type { HostServices } from "../../src/host-api/index";
 import { nodeHostPorts } from "./nodeHostPorts";
@@ -25,7 +25,24 @@ async function settle(): Promise<void> {
   }
 }
 
-function fixture(options: { editDelayMs?: number; pagePosts?: boolean } = {}) {
+/** A promise held shut by the test: the slow edit ends when the test opens it, not after a time. */
+function gate(): { promise: Promise<void>; open: () => void } {
+  let open!: () => void;
+  const promise = new Promise<void>((resolve) => {
+    open = resolve;
+  });
+  return { promise, open };
+}
+
+/** Runs some polls of the bounded wait (5 ms each, far under `FLUSH_WAIT_MS`) on the mocked clock. */
+async function tickPolls(t: TestContext, count: number): Promise<void> {
+  for (let index = 0; index < count; index += 1) {
+    t.mock.timers.tick(5);
+    await settle();
+  }
+}
+
+function fixture(options: { editDelayMs?: number; editGate?: Promise<void>; pagePosts?: boolean } = {}) {
   const store = createMemoryDocumentStore();
   const document = store.add("file:///w/a.md", MARKDOWN, "/w/a.md");
   const saves: Array<{ text: string; dirtyBefore: boolean }> = [];
@@ -36,6 +53,7 @@ function fixture(options: { editDelayMs?: number; pagePosts?: boolean } = {}) {
   };
   const originalApply = store.applyEdits.bind(store);
   store.applyEdits = async (target, edits, applyOptions) => {
+    if (options.editGate) await options.editGate;
     if (options.editDelayMs) await delay(options.editDelayMs);
     return originalApply(target, edits, applyOptions);
   };
@@ -115,12 +133,19 @@ test("CR 312: the save command asks the focused page, and its save request saves
 
 // @tests_req SwRS-MDOKFSTUDIO-LIFE-173#S1
 // @tests_req SwRS-MDOKFSTUDIO-LIFE-173#S2
-test("CR 312: an autosave applied slowly is in the document when the save runs, and the editor stays open", async () => {
-  const f = fixture({ editDelayMs: 60 });
+test("CR 312: an autosave applied slowly is in the document when the save runs, and the editor stays open", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
+  const editGate = gate();
+  const f = fixture({ editGate: editGate.promise });
   void f.typeInto("Second paragraph, typed.\n");
   const request = f.send("previewSaveRequest");
   await settle();
   assert.equal(f.saves.length, 0, "the edit is not applied yet: no save");
+  await tickPolls(t, 10);
+  assert.equal(f.saves.length, 0, "the save waits for the edit, not for a time");
+  editGate.open();
+  await settle();
+  await tickPolls(t, 2);
   await request;
   assert.equal(f.saves.length, 1);
   assert.match(f.saves[0]!.text, /Second paragraph, typed\./u, "the saved text holds the typed text");
@@ -141,15 +166,22 @@ test("CR 312: an autosave that arrives while another is applied is saved too", a
 
 // @tests_req SwRS-MDOKFSTUDIO-LIFE-173#S1
 // @tests_req SwRS-MDOKFSTUDIO-LIFE-173#S2
-test("CR 312: a frontmatter save still being applied is in the document when the save runs", async () => {
+test("CR 312: a frontmatter save still being applied is in the document when the save runs", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
   const f = fixture();
-  const pending = delay(60).then(async () => {
+  const editGate = gate();
+  const pending = editGate.promise.then(async () => {
     await f.store.applyEdits(f.document, [{ start: 0, end: 0, text: "title: Typed\n" }]);
   });
   f.manager.edits.trackPendingSave(f.preview, pending);
   const request = f.send("previewSaveRequest");
   await settle();
   assert.equal(f.saves.length, 0, "the tracked save is not applied yet: no save");
+  await tickPolls(t, 10);
+  assert.equal(f.saves.length, 0, "the save waits for the tracked save, not for a time");
+  editGate.open();
+  await settle();
+  await tickPolls(t, 2);
   await request;
   assert.equal(f.saves.length, 1);
   assert.match(f.saves[0]!.text, /^title: Typed\n/u, "the saved text holds the value");
