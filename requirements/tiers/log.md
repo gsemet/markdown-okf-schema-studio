@@ -2,6 +2,15 @@
 
 ## 2026-12-06
 
+### CR-519: the Performance page of the site (SwRS-MDOKFSTUDIO-CORE-100, CORE-076, CORE-086)
+
+Reason: the published site shows the performance KPI scores of the latest heavy run. No approved requirement is touched and no StRS changes.
+
+- SwRS-MDOKFSTUDIO-CORE-100 (new, `proposed`, derives from StRS-MDOKFSTUDIO-CORE-008): the page `performance.html`, built from `perf/kpi.json` of the reports: the scores of a heavy run (S1), no performance run (S2), a KPI over its maximum (S3) and a report the page cannot read (S4).
+- Changed (text): SwRS-MDOKFSTUDIO-CORE-076: a run is reused for the Pages site only with a green `perf` job and its `e2e-perf` artifact, and `report` merges the performance stage (normative text, S3, S6, S14, verification notes).
+- Changed (text): SwRS-MDOKFSTUDIO-CORE-086 names eight links in the site header, Performance between Videos and Requirements: description, normative text, S1 and S2. The scenario titles do not change.
+- Verified: `just requirements-update`, `just requirements-lint`, `just check-markers`.
+
 ### The block edit controller split under the line ceiling, no behaviour change (CR-556)
 
 Reason: `src/session/features/blockEdits.ts` sat 4 lines under the 800-line limit of `src/`; it is split by responsibility (the edit state in `blockEditState.ts`, the waits around the page's editors in `editWaits.ts`), and the host runs the same code. No requirement changes: the markers moved with the code, no normative text, scenario or lifecycle changed, no approved requirement is touched and no StRS changes.

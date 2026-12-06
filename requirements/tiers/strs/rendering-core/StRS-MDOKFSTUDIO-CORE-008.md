@@ -33,6 +33,7 @@ derived_by:
 - SwRS-MDOKFSTUDIO-CORE-095
 - SwRS-MDOKFSTUDIO-CORE-096
 - SwRS-MDOKFSTUDIO-CORE-098
+- SwRS-MDOKFSTUDIO-CORE-100
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -101,4 +102,5 @@ flowchart LR
   - [SwRS-MDOKFSTUDIO-CORE-095](../../swrs/rendering-core/SwRS-MDOKFSTUDIO-CORE-095.md): The published site plays a feature clip as a looping video
   - [SwRS-MDOKFSTUDIO-CORE-096](../../swrs/rendering-core/SwRS-MDOKFSTUDIO-CORE-096.md): Each screenshot of the site gallery has its own stable link
   - [SwRS-MDOKFSTUDIO-CORE-098](../../swrs/rendering-core/SwRS-MDOKFSTUDIO-CORE-098.md): The published site has a video gallery
+  - [SwRS-MDOKFSTUDIO-CORE-100](../../swrs/rendering-core/SwRS-MDOKFSTUDIO-CORE-100.md): The published site shows the performance KPI scores of its heavy run
 <!-- okf:links:end -->

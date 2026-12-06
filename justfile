@@ -267,7 +267,7 @@ release-tests:
         echo "release-tests: pytest-xdist is not installed; run \`just dev\`" >&2
         exit 1
     fi
-    uv run --no-sync --group docs --group release --group requirements pytest -n auto test/build/test_release.py test/build/test_select_e2e_run.py test/build/test_guideline_isolation.py test/build/test_workflows.py test/build/test_perf_workflows.py test/build/test_ci_concurrency.py test/build/test_ci_parts.py test/build/test_plugin_manifests.py test/build/test_security_scan_summary.py test/build/test_table_bar_flow.py test/build/test_check_main_paths.py test/build/test_no_merge_commits.py test/build/test_changelog_refs.py test/build/test_unpack_vsix.py test/build/test_visual_parts.py test/build/test_check_runner.py test/build/test_visual_scope.py test/build/test_package_secret_scan.py test/build/test_requirements_log.py test/build/test_check_requirement_ids.py
+    uv run --no-sync --group docs --group release --group requirements pytest -n auto test/build/test_release.py test/build/test_select_e2e_run.py test/build/test_guideline_isolation.py test/build/test_workflows.py test/build/test_perf_workflows.py test/build/test_perf_reports.py test/build/test_ci_concurrency.py test/build/test_ci_parts.py test/build/test_plugin_manifests.py test/build/test_security_scan_summary.py test/build/test_table_bar_flow.py test/build/test_check_main_paths.py test/build/test_no_merge_commits.py test/build/test_changelog_refs.py test/build/test_unpack_vsix.py test/build/test_visual_parts.py test/build/test_check_runner.py test/build/test_visual_scope.py test/build/test_package_secret_scan.py test/build/test_requirements_log.py test/build/test_check_requirement_ids.py
 
 # Check that the current version has valid release notes under docs/releases-notes/.
 release-notes-check:
@@ -685,7 +685,8 @@ ci-perf MODE="enforce": (_require-unlocked-screen "ci-perf")
     fi
 
 # CI job "report": merge the visual, integration and acceptance outputs into the review index and
-# e2e manifest. It first merges the four parts of the visual stage (jobs visual, visual-2, visual-3, visual-4) into the full run's manifest
+# e2e manifest, and take the perf stage: the `perf/` folder of the perf job's artifact, when it was
+# downloaded, replaces out/reports/perf/ (a missing one never fails the recipe). It first merges the four parts of the visual stage (jobs visual, visual-2, visual-3, visual-4) into the full run's manifest
 # (test/visual/merge_parts.py) and the three parts of the integration stage, of each the newest downloaded
 # attempt, into the full run's integration manifest (scripts/merge-integration-parts.mjs), before
 # review:finish reads it; of each acceptance group, the newest downloaded attempt counts.
@@ -705,6 +706,12 @@ ci-report STAGES="all":
     {{ npm }} run compile || failed=1
     {{ npm }} run review:finish -- $only || failed=1
     node scripts/select-acceptance-attempts.mjs || failed=1
+    if [[ -d out/ci-artifacts/perf/perf ]]; then
+        rm -rf out/reports/perf && mkdir -p out/reports && cp -R out/ci-artifacts/perf/perf out/reports/perf \
+            && echo "perf stage: report of the perf job"
+    else
+        echo "perf stage: no perf artifact"
+    fi
     node scripts/e2e-campaign.mjs report $only || failed=1
     if [[ "$failed" -eq 0 ]]; then
         echo "ci-report: passed"
@@ -751,8 +758,9 @@ preflight: clean format
     acceptance=$?
     [[ "$acceptance" -eq 0 ]] || failures=$((failures + 1))
     [[ "$acceptance" -ne 3 ]] || locked="${locked:+$locked and }acceptance"
-    # Compares only (the maximums hold for the CI runner). Neither ci-report nor ci-gallery reads the
-    # perf run, so its exit 3 (screen locked) is a failure that does not join `locked`.
+    # Compares only (the maximums hold for the CI runner). The site of ci-gallery shows the scores it
+    # wrote, or that there are none: neither stage needs them, so its exit 3 (screen locked) is a
+    # failure that does not join `locked`.
     just ci-perf compare
     perf=$?
     [[ "$perf" -eq 0 ]] || failures=$((failures + 1))

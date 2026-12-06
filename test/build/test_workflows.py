@@ -624,8 +624,8 @@ def test_the_long_paths_step_does_nothing_outside_a_git_work_tree(tmp_path: Path
         (0, 0, 0, "", 0),
         # A red stage still has reports: report and gallery run.
         (1, 1, 0, "", 2),
-        # Neither report nor gallery reads the perf run: its locked screen (3) or its failure counts one
-        # failure, and report and gallery still run; with another stage locked it adds its own failure.
+        # Neither report nor gallery needs the perf run (the site says when it has none): its locked screen
+        # (3) or failure counts one failure, and both still run; with a stage locked it adds its own.
         (0, 0, 3, "", 1),
         (0, 0, 1, "", 1),
         (3, 0, 3, "integration", 2),
@@ -1214,11 +1214,11 @@ def test_refused_tag_names_each_heavy_result_in_the_job_summary(tmp_path: Path) 
 # @tests_req SwRS-MDOKFSTUDIO-CORE-076#S10
 def test_pages_reuses_the_reports_of_the_release_run_when_its_heavy_jobs_are_green() -> None:
     job = _ci_jobs()["pages"]
-    assert {"tag-release", "integration", "acceptance", "stress"} <= set(_needs(job))
+    assert {"tag-release", "integration", "acceptance", "stress", "perf"} <= set(_needs(job))
     flag = job["with"]["reports_from_caller"]
-    green = {f"needs.{name}.result": "success" for name in ("integration", "acceptance", "stress")}
+    green = {f"needs.{name}.result": "success" for name in ("integration", "acceptance", "stress", "perf")}
     assert _run_if(flag, green)
-    for name in ("integration", "acceptance", "stress"):
+    for name in ("integration", "acceptance", "stress", "perf"):
         for result in ("failure", "skipped"):
             assert not _run_if(flag, {**green, f"needs.{name}.result": result}), (name, result)
     call = _pages()[True]["workflow_call"]["inputs"]["reports_from_caller"]
@@ -1278,7 +1278,7 @@ def test_every_ci_artifact_name_carries_the_attempt() -> None:
                                                    ("visual-3", "e2e-visual-3", ""), ("visual-4", "e2e-visual-4", ""),
                                                    ("integration", "e2e-integration", "part"),
                                                    ("acceptance", "e2e-acceptance", "group"),
-                                                   ("report", "studio-reports", "")])
+                                                   ("perf", "e2e-perf", ""), ("report", "studio-reports", "")])
 def test_a_consumed_artifact_is_announced_by_its_job(job: str, base: str, axis: str) -> None:
     import importlib.util
 
@@ -1322,7 +1322,7 @@ def test_every_ci_download_names_the_artifact_of_the_job_it_needs() -> None:
             else:
                 assert announced in uploads[producer]
             assert "run-id" not in step["with"], f"{name}: downloads from another run"
-    assert seen >= 7  # report (the four visual parts, integration, acceptance) and gallery
+    assert seen >= 8  # report (the four visual parts, integration, acceptance, perf) and gallery
 
 
 # @tests_req SwRS-MDOKFSTUDIO-CORE-076#S2
@@ -1334,9 +1334,9 @@ def test_report_merges_each_stage_from_the_attempt_that_produced_it() -> None:
     steps = _downloads(job["steps"])
     patterns = [s["with"]["pattern"] for s in steps]
     visual_stages = ("visual", "visual-2", "visual-3", "visual-4")
-    stages = (*visual_stages, "integration", "acceptance")
+    stages = (*visual_stages, "integration", "acceptance", "perf")
     assert patterns == [f"${{{{ needs.{stage}.outputs.artifact }}}}" for stage in stages]
-    *visual_steps, integration, shards = steps
+    *visual_steps, integration, shards, _perf = steps  # the perf step: test_perf_reports.py
     # The acceptance shards and the integration parts are not merged: ci-report keeps the newest attempt
     # of each group and of each part.
     assert shards["with"] == {"pattern": "${{ needs.acceptance.outputs.artifact }}", "path": "out/ci-artifacts/acceptance/"}

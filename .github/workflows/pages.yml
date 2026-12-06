@@ -88,7 +88,7 @@ jobs:
             exit 1
           fi
       # Reuse of CI reports. On the automatic release path, ci.yml calls this workflow from the push
-      # run of the version change, after its heavy jobs (integration, acceptance and stress)
+      # run of the version change, after its heavy jobs (integration, acceptance, stress and perf)
       # succeeded: the caller says so with reports_from_caller, and the reports are taken from that
       # same run (it is still in progress, so the selection below could not find it). Otherwise the
       # selection looks for the newest green heavy run of the commit: a manual heavy run or that
@@ -129,7 +129,8 @@ jobs:
           fi
           echo "Reports from: ${selection:-none (the suite runs below)}"
       # The merged reports artifact holds the three stages (e2e-visual with e2e-visual-2, e2e-visual-3 and e2e-visual-4,
-      # e2e-integration-1, e2e-integration-2 and e2e-integration-3, and the e2e-acceptance shards): it alone is enough.
+      # e2e-integration-1, e2e-integration-2 and e2e-integration-3, and the e2e-acceptance shards) and the perf
+      # stage (the KPI scores of e2e-perf, perf/kpi.json): it alone is enough.
       - name: Fetch the end-to-end reports of the calling run
         id: download-caller
         if: steps.reports.outputs.from_caller == 'true'

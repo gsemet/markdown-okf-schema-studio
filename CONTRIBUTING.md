@@ -561,6 +561,9 @@ CI runs it as the job `perf` on every push to `main` and on a dispatch with `hea
 a maximum blocks the tag of a version change, never a merge. To measure once on a branch, dispatch
 a heavy run: `gh workflow run ci.yml --ref <branch> -f heavy=true`.
 
+The published site's Performance page shows the scores of the latest heavy run (`performance.html`,
+built by `test/site/perfPage.ts` from the `perf/kpi.json` of the merged reports).
+
 To set or move a maximum, run the `perf` job at least three times on the commit that holds the
 change under measure, from a branch carrying a temporary boolean `workflow_dispatch` input (for
 example `perf_calibrate`) that the `if` of the `perf` job also accepts, and that is removed again

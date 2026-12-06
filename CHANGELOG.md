@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The project site has a Performance page with the scores of the latest heavy run: for selecting text to
+  comment and for creating a comment, the median time, the maximum and whether it is met (CR-519 perf-kpi-pages)
+
 ## 1.15.1 - 2026-12-06
 
 - A comment that starts or ends on an image or a URL stays around it and highlights it, not the whole block, and
