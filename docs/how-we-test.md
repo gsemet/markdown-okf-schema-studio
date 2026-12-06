@@ -40,7 +40,7 @@ One example, from the `trust-security` area:
   security, release and tooling tests. It also runs the security scan. The simulated VS Code host
   runs on a pull request that changes a path the visual stage reads (the job `visual-scope`, with the
   list `scripts/visual-scope-paths.txt`, decides); a pull request that changes none skips it, and
-  `checks` accepts that.
+  `checks` accepts that. A newer push to the pull request cancels the run of its older head.
 - **Every push to `main` and every heavy dispatch** also run the levels in a real VS Code window:
   integration, acceptance and stress.
 - **Manual**: mutation testing runs only when someone starts it.

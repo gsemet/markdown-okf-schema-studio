@@ -57,6 +57,13 @@ env:
 permissions:
   contents: read
 
+# A new push to a pull request cancels the run of its older head. Every other run (a push to main,
+# a dispatch, a re-run of either) has a group of its own, keyed by its run id, so it is never
+# queued behind, nor cancelled by, another run (ci.guidelines.md, rule 13).
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || format('run-{0}', github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   static:
     runs-on: ubuntu-latest
