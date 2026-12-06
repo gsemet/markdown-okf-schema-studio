@@ -239,7 +239,7 @@ Known limit: the group is keyed by the pull request number, never by the head SH
 | `just ci-perf compare` | the same, except that the maximums are not enforced and it ends with `ci-perf: passed (compared, maximums not enforced)`; `just preflight` runs it after the acceptance stage and does not run on Windows |
 | `just ci-perf` with another MODE | `ci-perf: MODE must be enforce or compare, got "<value>"` and exit 2; nothing runs |
 | a launch of the runner with `--perf-only --launch <k>` | it runs the perf-547 scenario only, writes its files under `out/reports/perf/runs/launch-<k>/` and leaves `out/reports/e2e/` (the integration manifest and campaign) as they were |
-| `--perf-only` with a scope flag, `--part`, `--acceptance-only`, `--group` or a scenario other than perf-547; `--launch` without `--perf-only`, given twice, or with a value other than 1, 2 or 3 | a usage error that names the argument, and exit 2; nothing runs |
+| `--perf-only` with a scope flag, `--part`, `--acceptance-only`, `--group` or a scenario other than perf-547; `--launch` without `--perf-only`, given twice, or with a value other than 1, 2 or 3 | a usage error that names the argument, and exit 1; nothing runs |
 | the tag step of a version change | `tag-release` needs `perf` and tags only when it succeeded, like the other heavy jobs |
 
 ### Verification notes
