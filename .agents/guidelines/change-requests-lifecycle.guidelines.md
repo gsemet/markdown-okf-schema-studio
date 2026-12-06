@@ -25,7 +25,7 @@ replacing this table.
 | --- | --- |
 | Requirements check | [requirements/guidelines/project.guidelines.md](../../requirements/guidelines/project.guidelines.md): "Approved requirements" at the grill, "During a change" (the SwRS, the markers, `just requirements-update`, the log entry) while coding, and its check before the PR |
 | Status table | chantier's board (`chantier board`), see "Status table" |
-| Visual evidence | the visual jobs of CI (`visual`, `visual-2`) at the pushed head: those of the pull request, or of `gh workflow run ci.yml --ref <branch>` when the pull request is out of their scope; locally, only the visual scenarios of the touched area (`npm run test:visual -- --scenario <id>` or `-- --group <id>`), never the whole visual stage as a gate; otherwise the e2e group that covers the change |
+| Visual evidence | the visual jobs of CI (`visual`, `visual-2`, `visual-3`, `visual-4`) at the pushed head: those of the pull request, or of `gh workflow run ci.yml --ref <branch>` when the pull request is out of their scope; locally, only the visual scenarios of the touched area (`npm run test:visual -- --scenario <id>` or `-- --group <id>`), never the whole visual stage as a gate; otherwise the e2e group that covers the change |
 | PR template | `.github/PULL_REQUEST_TEMPLATE.md`, filled as in [pull-request.guidelines.md](pull-request.guidelines.md) |
 | Keep awake | `caffeinate`, as in [local-worktree.guidelines.md](local-worktree.guidelines.md) |
 
@@ -125,7 +125,7 @@ These hold whoever runs the steps:
        `03-change-spec.md` asks for real-window scenarios, or rule 13 of
        [ci.guidelines.md](ci.guidelines.md) asks for it (extension host, webview). A change with
        visual effect whose pull request is out of the visual scope (it changes no path of
-       `scripts/visual-scope-paths.txt`, so CI skips `visual` and `visual-2`) gets the plain
+       `scripts/visual-scope-paths.txt`, so CI skips the four visual jobs) gets the plain
        dispatch `gh workflow run ci.yml --ref <branch>`.
   3. **Review**: the reviewer reads the CI result of the pushed head (the run whose `headSha` is
      that head, as **Reading the run** says) and does not run the suites again.

@@ -85,7 +85,7 @@ The CI only runs what a developer can run locally. All logic lives in the task r
     Playwright/Chromium visual tests against a mock host only when it changes a path of
     `scripts/visual-scope-paths.txt` (job `visual-scope`, `just ci-visual-scope`), then `ci-report`
     with the real VS Code stage reported as skipped (`just ci-report visual`). Otherwise `visual`,
-    `visual-2` and `report` are skipped and `checks` accepts it. A push to `main` and a dispatch
+    `visual-2`, `visual-3`, `visual-4` and `report` are skipped and `checks` accepts it. A push to `main` and a dispatch
     always run the visual jobs. The real VS Code window jobs, `integration`, `acceptance` and
     `stress`, are too heavy for that path. They run on every push to `main`, so a red real-window
     scenario shows up on the merge that causes it: a red `integration` or a red `acceptance` shard
@@ -177,13 +177,13 @@ the failed jobs of the same run; no new commit and no manual tag are needed.
    and the same push event, so `tag-release` tags that commit when everything is green.
 4. Artifacts per attempt: every artifact name of `ci.yml` ends with `-attempt-<n>`
    (`github.run_attempt`), and a job whose artifact is consumed later reports that name in its
-   `artifact` output (`visual`, `visual-2`, `report`; `integration` and `acceptance` output a pattern,
+   `artifact` output (`visual`, `visual-2`, `visual-3`, `visual-4`, `report`; `integration` and `acceptance` output a pattern,
    below). Consumers download that
    output, never a fixed name: after "Re-run failed jobs", a download by a fixed name returned the
    attempt-1 artifact. A job that is not re-run keeps its outputs, so `report` merges the attempt-1
    visual stage with the re-run integration stage, and Pages (`reports_artifact`, or
    `scripts/select_e2e_run.py`, which picks the newest attempt of `studio-reports`) uses the newest
-   merged reports. The two visual parts are two jobs, each with its own output, and `ci-report`
+   merged reports. The four visual parts are four jobs, each with its own output, and `ci-report`
    merges their manifests first (`test/visual/merge_parts.py`). The two integration parts upload
    `e2e-integration-<part>-attempt-<n>` and the job outputs the pattern `e2e-integration-*-attempt-*`:
    "Re-run failed jobs" re-runs the failed part only, `report` downloads each artifact into its own

@@ -1,6 +1,7 @@
-"""Merge the two parts of the visual campaign into the files a full run writes.
+"""Merge the four parts of the visual campaign into the files a full run writes.
 
-CI runs ``capture.py --part 1`` and ``--part 2`` in the jobs ``visual`` and ``visual-2``;
+CI runs ``capture.py --part 1`` to ``--part 4`` in the jobs ``visual``, ``visual-2``, ``visual-3`` and
+``visual-4``;
 ``just ci-report`` runs this step on the downloaded reports before anything reads
 ``screenshots/run-manifest.json``. ``just ci-visual`` with no part runs it too.
 
@@ -18,7 +19,7 @@ from datetime import datetime
 from capture_report import fail_identical_images, identical_images, report_names, result_counts, write_reports
 from capture_support import MANIFEST, SCREENSHOT_DIR
 
-PARTS = (1, 2)
+PARTS = (1, 2, 3, 4)
 
 
 def _refuse(cause: str) -> int:
@@ -72,7 +73,7 @@ def merge_parts(render_manifest_path: pathlib.Path, screenshot_dir: pathlib.Path
         if full.exists() and _read(full).get("partial") is False:
             print("visual parts: none, the full run's manifest stands")
             return 0
-        return _refuse(f"the manifests of part 1 and part 2 are missing and no full run manifest stands in for them in {screenshot_dir}")
+        return _refuse(f"the manifests of parts 1, 2, 3 and 4 are missing and no full run manifest stands in for them in {screenshot_dir}")
     parts = sorted((_read(path) for path in part_files), key=lambda part: part["part"])
     for part in parts:
         print(f"visual part {part['part']}: {part['status']}, {part['scenarioCount']} scenarios, {_seconds(part)} s")

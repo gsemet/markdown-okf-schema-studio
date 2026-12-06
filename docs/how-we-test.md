@@ -53,13 +53,13 @@ One example, from the `trust-security` area:
 | Contract | `just contracts`, `just sphinx-check` | `static`, `static-windows`; every pull request | SwRS scenario (no contract test carries a marker today) | `@tests_req <SwRS-ID>#S<n>` |
 | Security | `just security`, `just audit`, `just ci-security` | `static`, `static-windows`, `security`; every pull request | SwRS scenario; may accept a TRUST-014 path | `@tests_req <SwRS-ID>#S<n>`; `@accepts_req <StRS-ID>#S<n>` allowed for TRUST-014 |
 | Release and tooling | `just release-tests` | `static`, `static-windows`; every pull request | SwRS scenario; may accept a CORE-007 path | `@tests_req <SwRS-ID>#S<n>`; `@accepts_req <StRS-ID>#S<n>` allowed for CORE-007 |
-| Simulated VS Code host | `just ci-visual`, `just ci-viewer-graph` | `visual-scope`, `visual`, `visual-2`, `viewer-graph`; pull request in the visual scope (`viewer-graph`: every pull request), push to `main`, dispatch | SwRS scenario; StRS path **tested** | `@tests_req <SwRS-ID>#S<n>`, `@tests_req <StRS-ID>#S<n>` |
+| Simulated VS Code host | `just ci-visual`, `just ci-viewer-graph` | `visual-scope`, `visual`, `visual-2`, `visual-3`, `visual-4`, `viewer-graph`; pull request in the visual scope (`viewer-graph`: every pull request), push to `main`, dispatch | SwRS scenario; StRS path **tested** | `@tests_req <SwRS-ID>#S<n>`, `@tests_req <StRS-ID>#S<n>` |
 | Real VS Code integration | `just ci-integration [PART]` | `integration` (two parts, `integration (1)` and `integration (2)`); push to `main`, heavy dispatch | SwRS scenario; StRS path **accepted** (suites that walk one) | `@tests_req <SwRS-ID>#S<n>`, `@accepts_req <StRS-ID>#S<n>` |
 | Acceptance | `just ci-acceptance [GROUP]` | `acceptance` (one shard per group with a file); push to `main`, heavy dispatch | StRS path **accepted** | `@accepts_req <StRS-ID>#S<n>` |
 | Stress | `just ci-stress [REPEAT] [SHARD]` | `stress` (two shards, `stress (1)` and `stress (2)`); push to `main`, heavy dispatch | that a passing test passes every time | none |
 | Mutation | `just mutation-core [SAMPLE]` | none; manual | strength of the SwRS tests (score per SwRS) | none |
 
-The jobs of every pull request, and `visual` and `visual-2`, also run on a push to `main` and on a manual dispatch.
+The jobs of every pull request, and `visual`, `visual-2`, `visual-3` and `visual-4`, also run on a push to `main` and on a manual dispatch.
 
 The rules of the markers, which `just check-markers` holds:
 
@@ -122,7 +122,7 @@ and when a tool or the manifest test fails. `just preflight` runs it too.
 ### Release and tooling tests
 
 The Python tests of `test/build`: the release, the CI workflows, the run selection, the plugin
-manifests, the summary of the security scan, the visual checks (their two parts and the table bar
+manifests, the summary of the security scan, the visual checks (their four parts and the table bar
 layout), the unpacking of the built VSIX and other repository checks (guideline isolation, main
 paths, merge commits, changelog).
 
@@ -144,11 +144,11 @@ use case map and the identifier layout) and of `test/site` (the gallery links, t
 built pages) also run in Chromium.
 
 - Command: `just ci-visual` (visual scenarios and those page tests); `just ci-viewer-graph` (use case
-  map, gallery link and video gallery tests). The visual scenarios come in two parts:
-  `just ci-visual 1` runs the first part and those page tests, `just ci-visual 2` the second part.
-  With no part, `just ci-visual` runs both and merges their reports.
-- CI job: `visual` (part 1), `visual-2` (part 2) and `viewer-graph`. `viewer-graph` runs on every
-  pull request. `visual` and `visual-2` run on every push to `main` and every dispatch, and on a pull
+  map, gallery link and video gallery tests). The visual scenarios come in four parts:
+  `just ci-visual 1` runs the first part and those page tests, `just ci-visual 2`, `3` and `4` the
+  others. With no part, `just ci-visual` runs all four and merges their reports.
+- CI job: `visual` (part 1), `visual-2`, `visual-3`, `visual-4` (parts 2 to 4) and `viewer-graph`.
+  `viewer-graph` runs on every pull request. The four visual jobs run on every push to `main` and every dispatch, and on a pull
   request only when it changes a path of `scripts/visual-scope-paths.txt`, the paths the visual stage
   reads (`just ci-visual-scope`, job `visual-scope`); otherwise they are skipped and `checks` accepts
   it. To prove such a change in the visual jobs, dispatch `gh workflow run ci.yml --ref <branch>`.
@@ -290,7 +290,7 @@ their tests.
 okfreq counts markers. It never reads a test result. The proof that a marked test passes is the
 green CI job that runs it:
 
-- on a pull request: `static`, `static-windows`, `security`, `visual`, `visual-2` and `viewer-graph`;
+- on a pull request: `static`, `static-windows`, `security`, `visual`, `visual-2`, `visual-3`, `visual-4` and `viewer-graph`;
 - on a heavy run: `integration`, `acceptance` and `stress`. A version change is tagged as a release
   only when `checks` and these jobs are green
   ([CI guidelines](../.agents/guidelines/ci.guidelines.md), rule 14).
@@ -298,7 +298,7 @@ green CI job that runs it:
 A green job does not prove that every marked test ran:
 
 - `static` and `static-windows` have no Chromium, so they skip the unit tests that need it. `visual`,
-  `visual-2` and `viewer-graph` run only the Chromium tests of the simulated VS Code host. A marker on
+  `visual-2`, `visual-3`, `visual-4` and `viewer-graph` run only the Chromium tests of the simulated VS Code host. A marker on
   another Chromium test counts, but no CI job runs that test.
 - The `visual` job runs on Linux. There the table width checks only report their differences from
   the Windows reference; they assert the widths on Windows.
@@ -308,7 +308,7 @@ These jobs run no test level:
 - `release-check`: on a push to `main`, detects a version change;
 - `report`: merges the reports of the stages into the review index;
 - `checks`: the required status, which sums `static`, `static-windows`, `security`, `visual`,
-  `visual-2`, `viewer-graph` and `report`;
+  `visual-2`, `visual-3`, `visual-4`, `viewer-graph` and `report`;
 - `gallery`: builds the gallery and the site on a heavy dispatch;
 - `tag-release`: tags the release of a version change;
 - `release`: starts the release workflow for that tag;

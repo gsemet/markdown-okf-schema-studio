@@ -452,12 +452,12 @@ ci-visual-scope BASE="":
     fi
     bash "{{ replace(justfile_directory(), '\', '/') }}/scripts/visual-scope.sh" "$base"
 
-# CI jobs "visual" (PART=1) and "visual-2" (PART=2): one part of the visual end-to-end stage,
+# CI jobs "visual" (PART=1), "visual-2" (PART=2), "visual-3" (PART=3) and "visual-4" (PART=4): one part of the visual end-to-end stage,
 # reports under out/reports/e2e; part 1 then runs the page tests that need Chromium (table and code
 # block breakout widths, aligned-float layout, style cost of a comment, selection text of a scroll;
 # Chromium must start: STUDIO_REQUIRE_CHROMIUM=1), report under out/reports/breakout/. With no PART
 # (local runs, preflight): empty the screenshot folder and the first-gap and width-margins reports,
-# run both parts and merge their manifests into the full run's. Parts run one by one pass `ci-report` only
+# run the four parts and merge their manifests into the full run's. Parts run one by one pass `ci-report` only
 # under a pinned STUDIO_E2E_RUN_ID, as in CI. Every step runs even when an earlier one fails, so one
 # run reports all.
 ci-visual PART="":
@@ -465,8 +465,8 @@ ci-visual PART="":
     set -uo pipefail
     part={{ quote(PART) }}
     case "$part" in
-        "" | 1 | 2) ;;
-        *) echo "usage: just ci-visual [1|2]; got '$part'" >&2; exit 2 ;;
+        "" | 1 | 2 | 3 | 4) ;;
+        *) echo "usage: just ci-visual [1|2|3|4]; got '$part'" >&2; exit 2 ;;
     esac
     eval "$(node scripts/e2e-campaign.mjs begin visual)"
     failed=0
@@ -474,13 +474,15 @@ ci-visual PART="":
         rm -rf out/reports/e2e/screenshots out/reports/visual/first-gap out/reports/visual/width-margins
         mkdir -p out/reports/e2e/screenshots
     fi
-    if [ "$part" != 2 ]; then
+    if [ -z "$part" ] || [ "$part" = 1 ]; then
         {{ npm }} run test:visual -- --part 1 || failed=1
         STUDIO_REQUIRE_CHROMIUM=1 {{ npm }} run test:breakout || failed=1
     fi
-    if [ "$part" != 1 ]; then
-        {{ npm }} run test:visual -- --part 2 || failed=1
-    fi
+    for number in 2 3 4; do
+        if [ -z "$part" ] || [ "$part" = "$number" ]; then
+            {{ npm }} run test:visual -- --part "$number" || failed=1
+        fi
+    done
     if [ -z "$part" ]; then
         uv run --no-sync --group docs python test/visual/merge_parts.py || failed=1
     fi
@@ -644,7 +646,7 @@ ci-perf-547: (_require-unlocked-screen "ci-perf-547" "perf_547=true")
     fi
 
 # CI job "report": merge the visual, integration and acceptance outputs into the review index and
-# e2e manifest. It first merges the two parts of the visual stage into the full run's manifest
+# e2e manifest. It first merges the four parts of the visual stage (jobs visual, visual-2, visual-3, visual-4) into the full run's manifest
 # (test/visual/merge_parts.py) and the two parts of the integration stage, of each the newest downloaded
 # attempt, into the full run's integration manifest (scripts/merge-integration-parts.mjs), before
 # review:finish reads it; of each acceptance group, the newest downloaded attempt counts.

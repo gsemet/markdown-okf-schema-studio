@@ -329,13 +329,14 @@ def _ci_visual(tmp_path: Path, part: str, red: str = "") -> tuple["subprocess.Co
 
 
 PART_1_CALLS = ["npm run test:visual -- --part 1 chromium=", "npm run test:breakout chromium=1"]
-PART_2_CALLS = ["npm run test:visual -- --part 2 chromium="]
+PART_2_CALLS, PART_3_CALLS, PART_4_CALLS = ([f"npm run test:visual -- --part {n} chromium="] for n in (2, 3, 4))
 MERGE_CALL = "uv run --no-sync --group docs python test/visual/merge_parts.py"
 
 
 # @tests_req SwRS-MDOKFSTUDIO-CORE-076#S12
 @pytest.mark.parametrize(("part", "expected"), [("1", PART_1_CALLS), ("2", PART_2_CALLS),
-                                                ("", [*PART_1_CALLS, *PART_2_CALLS, MERGE_CALL])])
+                                                ("3", PART_3_CALLS), ("4", PART_4_CALLS),
+                                                ("", [*PART_1_CALLS, *PART_2_CALLS, *PART_3_CALLS, *PART_4_CALLS, MERGE_CALL])])
 def test_ci_visual_runs_the_table_breakout_width_tests_with_chromium_required(
     tmp_path: Path, part: str, expected: list[str]
 ) -> None:
@@ -352,12 +353,12 @@ def test_ci_visual_runs_the_table_breakout_width_tests_with_chromium_required(
     result, calls = _ci_visual(tmp_path, part)
     assert result.returncode == 0 and "ci-visual: passed" in result.stdout, result.stderr
     assert calls == expected
-    # Only the run of both parts removes them; a part job keeps what it holds.
+    # Only the run of the four parts removes them; a part job keeps what it holds.
     assert [path.exists() for path in stale] == [bool(part)] * len(stale)
     assert render_manifest.exists()
     campaign = json.loads((tmp_path / "out/reports/e2e/campaign-visual.json").read_text())
     assert campaign["command"] == "just ci-visual"
-    # Every npm step, the two parts of a run with no part included, carries the one campaign start.
+    # Every npm step, the four parts of a run with no part included, carries the one campaign start.
     starts = (tmp_path / "campaign-starts").read_text().splitlines()
     assert starts == [campaign["startedAt"]] * (len(expected) - (MERGE_CALL in expected))
     scripts = json.loads((ROOT / "package.json").read_text())["scripts"]
@@ -372,16 +373,16 @@ def test_ci_visual_runs_the_table_breakout_width_tests_with_chromium_required(
 # @tests_req SwRS-MDOKFSTUDIO-CORE-076#S12
 def test_ci_visual_runs_every_step_and_fails_when_one_is_red(tmp_path: Path) -> None:
     result, calls = _ci_visual(tmp_path, "", red="--part 1")
-    assert calls == [*PART_1_CALLS, *PART_2_CALLS, MERGE_CALL]
+    assert calls == [*PART_1_CALLS, *PART_2_CALLS, *PART_3_CALLS, *PART_4_CALLS, MERGE_CALL]
     assert result.returncode == 1 and "ci-visual: FAILED" in result.stderr
 
 
 # @tests_req SwRS-MDOKFSTUDIO-CORE-076#S12
-@pytest.mark.parametrize("part", ["3", "0", "1 2", "all"])
+@pytest.mark.parametrize("part", ["5", "0", "1 2", "all"])
 def test_ci_visual_refuses_another_part(tmp_path: Path, part: str) -> None:
     result, calls = _ci_visual(tmp_path, part)
     assert result.returncode == 2, result.stderr
-    assert f"usage: just ci-visual [1|2]; got '{part}'" in result.stderr
+    assert f"usage: just ci-visual [1|2|3|4]; got '{part}'" in result.stderr
     assert calls == [] and not (tmp_path / "out").exists()
 
 
@@ -393,23 +394,26 @@ def test_the_report_target_merges_the_visual_parts_before_anything_reads_the_run
 
 
 # @tests_req SwRS-MDOKFSTUDIO-CORE-076#S12
-def test_the_visual_stage_runs_in_two_jobs_each_within_its_time_budget() -> None:
+def test_the_visual_stage_runs_in_four_jobs_each_within_its_time_budget() -> None:
     jobs = _ci_jobs()
-    for name, part in (("visual", 1), ("visual-2", 2)):
+    names = ("visual", "visual-2", "visual-3", "visual-4")
+    for name, part in zip(names, (1, 2, 3, 4), strict=True):
         job = jobs[name]
         assert job["timeout-minutes"] == 15
-        # Side by side: each needs only the scope job, and neither needs the other part.
+        # Side by side: each needs only the scope job, and none needs another part. No matrix: four named jobs.
+        assert "strategy" not in job
+        assert next(s for s in job["steps"] if UPLOAD in str(s.get("uses", "")))["if"] == "always()"
         assert _needs(job) == ["visual-scope"] and job["if"] == "needs.visual-scope.outputs.visual == 'true'"
         runs = [s["run"] for s in job["steps"] if "just ci-visual" in str(s.get("run", ""))]
         assert runs == [f"just ci-visual {part}"]
         assert name in _needs(jobs["report"]) and name in _needs(jobs["checks"])
     restores = {name: [s["with"] for s in jobs[name]["steps"] if "actions/cache/restore@" in str(s.get("uses", ""))]
-                for name in ("visual", "visual-2")}
-    assert restores["visual-2"] == restores["visual"] and len(restores["visual"]) == 1
-    # One job saves the Ubuntu package archives; the second part only restores them.
-    assert not any("actions/cache/save@" in str(s.get("uses", "")) for s in jobs["visual-2"]["steps"])
-    upload = next(s for s in jobs["visual-2"]["steps"] if UPLOAD in str(s.get("uses", "")))
-    assert upload["if"] == "always()"
+                for name in names}
+    assert len(restores["visual"]) == 1
+    # One job saves the Ubuntu package archives; the other parts only restore them.
+    for name in names[1:]:
+        assert restores[name] == restores["visual"]
+        assert "actions/cache/save@" not in str(jobs[name]["steps"])
 
 
 def test_ci_viewer_graph_is_its_own_target_and_preflight_runs_it_after_visual() -> None:
@@ -436,7 +440,7 @@ def test_the_viewer_graph_job_has_its_own_time_budget_and_gates_the_checks() -> 
     assert not any(run.startswith("just ci-visual") for run in runs)
     assert _uploads(jobs)["viewer-graph"] == ["reports-viewer-graph" + ATTEMPT_SUFFIX]
     assert "viewer-graph" in _needs(jobs["checks"])
-    for name in ("visual", "visual-2"):
+    for name in ("visual", "visual-2", "visual-3", "visual-4"):
         assert "just ci-viewer-graph" not in [s.get("run") for s in jobs[name]["steps"]]
 
 
@@ -1051,7 +1055,7 @@ def test_stress_blocks_only_a_version_change() -> None:
 # @tests_req SwRS-MDOKFSTUDIO-CORE-076#S4
 def test_report_merges_the_real_window_stage_of_every_push_to_main() -> None:
     job = _ci_jobs()["report"]
-    assert {"visual", "visual-2", "integration", "acceptance"} <= set(_needs(job))
+    assert {"visual", "visual-2", "visual-3", "visual-4", "integration", "acceptance"} <= set(_needs(job))
     step = next(s for s in job["steps"] if "just ci-report" in str(s.get("run", "")))
     mode = re.search(r"\$\{\{(.*)\}\}", step["run"]).group(1)
     assert _run_if(mode, _context("push", bump="true")) == "all"
@@ -1252,6 +1256,7 @@ def test_every_ci_artifact_name_carries_the_attempt() -> None:
 
 # @tests_req SwRS-MDOKFSTUDIO-CORE-076#S3
 @pytest.mark.parametrize(("job", "base", "axis"), [("visual", "e2e-visual", ""), ("visual-2", "e2e-visual-2", ""),
+                                                   ("visual-3", "e2e-visual-3", ""), ("visual-4", "e2e-visual-4", ""),
                                                    ("integration", "e2e-integration", "part"),
                                                    ("acceptance", "e2e-acceptance", "group"),
                                                    ("report", "studio-reports", "")])
@@ -1298,7 +1303,7 @@ def test_every_ci_download_names_the_artifact_of_the_job_it_needs() -> None:
             else:
                 assert announced in uploads[producer]
             assert "run-id" not in step["with"], f"{name}: downloads from another run"
-    assert seen >= 5  # report (visual, visual-2, integration, acceptance) and gallery
+    assert seen >= 7  # report (the four visual parts, integration, acceptance) and gallery
 
 
 # @tests_req SwRS-MDOKFSTUDIO-CORE-076#S2
@@ -1309,10 +1314,10 @@ def test_report_merges_each_stage_from_the_attempt_that_produced_it() -> None:
     job = _ci_jobs()["report"]
     steps = _downloads(job["steps"])
     patterns = [s["with"]["pattern"] for s in steps]
-    stages = ("visual", "visual-2", "integration", "acceptance")
+    visual_stages = ("visual", "visual-2", "visual-3", "visual-4")
+    stages = (*visual_stages, "integration", "acceptance")
     assert patterns == [f"${{{{ needs.{stage}.outputs.artifact }}}}" for stage in stages]
     *visual_steps, integration, shards = steps
-    visual_patterns = patterns[:2]
     # The acceptance shards and the integration parts are not merged: ci-report keeps the newest attempt
     # of each group and of each part.
     assert shards["with"] == {"pattern": "${{ needs.acceptance.outputs.artifact }}", "path": "out/ci-artifacts/acceptance/"}
@@ -1336,13 +1341,16 @@ def test_report_merges_each_stage_from_the_attempt_that_produced_it() -> None:
     for part, attempt in ((1, 1), (2, 1), (2, 2)):
         assert fnmatch.fnmatchcase(f"e2e-integration-{part}-attempt-{attempt}", pattern)
     assert not fnmatch.fnmatchcase("e2e-visual-2-attempt-2", pattern)
-    # The visual part 2 failed on attempt 1 and was re-run: visual keeps attempt 1.
+    # The visual part 2 failed on attempt 1 and was re-run: the other three keep attempt 1.
     rerun = {"needs.visual.outputs.artifact": "e2e-visual-attempt-1",
-             "needs.visual-2.outputs.artifact": "e2e-visual-2-attempt-2"}
-    assert [_run_if(p, rerun) for p in visual_patterns] == ["e2e-visual-attempt-1", "e2e-visual-2-attempt-2"]
+             "needs.visual-2.outputs.artifact": "e2e-visual-2-attempt-2",
+             "needs.visual-3.outputs.artifact": "e2e-visual-3-attempt-1",
+             "needs.visual-4.outputs.artifact": "e2e-visual-4-attempt-1"}
+    assert [_run_if(p, rerun) for p in patterns[:4]] == [
+        "e2e-visual-attempt-1", "e2e-visual-2-attempt-2", "e2e-visual-3-attempt-1", "e2e-visual-4-attempt-1"]
     # An empty pattern would download every artifact: a job without an output (skipped, a job that
     # never started) downloads nothing.
-    for step, producer in zip(visual_steps, ("visual", "visual-2"), strict=True):
+    for step, producer in zip(visual_steps, visual_stages, strict=True):
         assert _run_if(step["if"], rerun)
         assert not _run_if(step["if"], {**rerun, f"needs.{producer}.outputs.artifact": ""})
 
