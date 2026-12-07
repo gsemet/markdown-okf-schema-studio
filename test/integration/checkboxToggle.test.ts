@@ -7,18 +7,43 @@ import * as vscode from "vscode";
 import {
   COMMAND_ID,
   disposeActivePreviewForTests,
+  getActivePreviewForTests,
 } from "./extensionApi";
+import { previewState } from "./acceptance/support";
 import { E2E_REPORT_ROOT, E2E_SCREENSHOT_ROOT } from "../reportPaths";
 import { RealWindowEvidence } from "./evidence";
 import { setViewport } from "./realWindowViewport";
 import { traceDocumentChanges, waitForActiveSourceEditor, windowFocusReport } from "./windowFocus";
 import { markProgress } from "../shared/hangWatchdog";
 import { bounded } from "./stepWatchdog";
-import { currentPreviewFrame, waitFor, waitForRender } from "./realInput/harness";
+import { currentPreviewFrame, waitFor } from "./realInput/harness";
 
-/** The harness render wait, with the condition this scenario needs: the checkboxes are rendered. */
-async function waitForCheckboxRender(document: vscode.TextDocument): Promise<void> {
-  await waitForRender(document, (html) => html.includes("myst-checkbox"));
+/** The first render of the step loads the webview itself, which the later ones find already there. */
+const FIRST_RENDER_TIMEOUT_MS = 30_000;
+
+/**
+ * Waits until the page shows the checkboxes of this version of `document`: the host's render is ready
+ * and the page reported ready for that render (a full load or a content patch). The host alone would
+ * leave a page still loading to the 10 s of the frame lookup that follows. A timeout names what the
+ * host reports.
+ */
+async function waitForCheckboxRender(document: vscode.TextDocument, timeoutMs?: number): Promise<void> {
+  try {
+    await waitFor("the page to show the checkboxes of the current document version", () => {
+      const preview = getActivePreviewForTests();
+      return preview?.documentUri === document.uri.toString()
+        && preview.phase === "ready"
+        && preview.documentVersion === document.version
+        && preview.html.includes("myst-checkbox")
+        && preview.requestId !== undefined
+        && preview.shownRequestId === preview.requestId
+        && preview.webviewReady;
+    }, timeoutMs);
+  } catch (error) {
+    throw new Error(`${String(error)} Host reports: ${JSON.stringify({
+      ...previewState(), expectedVersion: document.version, panelActive: getActivePreviewForTests()?.panelActive,
+    })}`);
+  }
 }
 
 function checkboxAtLine(frame: Frame, line: number): Locator {
@@ -106,7 +131,7 @@ export async function run(): Promise<void> {
     await bounded("waitForActiveSourceEditor of tasks.md", waitForActiveSourceEditor(document));
     await bounded(`${COMMAND_ID} on tasks.md`, vscode.commands.executeCommand(COMMAND_ID));
     markProgress("waiting for the first checkbox render");
-    await waitForCheckboxRender(document);
+    await waitForCheckboxRender(document, FIRST_RENDER_TIMEOUT_MS);
     markProgress("looking for the first checkbox frame");
     let frame = await currentPreviewFrame(page);
     markProgress("first checkbox capture");
