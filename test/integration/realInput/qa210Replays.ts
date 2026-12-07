@@ -504,9 +504,10 @@ const TOOLBAR_DOCUMENT = [
 /**
  * The text line boxes of the first `selector` element that intersect the toolbar, as
  * "left,top,right,bottom" (the heading's anchor icon left of the column's content box excluded),
- * and whether the element starts above the toolbar's bottom edge, beside it.
+ * and whether its first line box ends at or above the toolbar's bottom edge, so that a whole line
+ * is beside the toolbar. Both are measured, as fonts and theme metrics differ between machines.
  */
-async function linesUnderToolbar(page: Page, selector: string): Promise<{ hits: string[]; besideToolbar: boolean }> {
+async function linesUnderToolbar(page: Page, selector: string): Promise<{ hits: string[]; firstLineBeside: boolean }> {
   return withCurrentFrame(page, (frame) => frame.evaluate((query) => {
     const bar = document.querySelector("[data-sphinx-preview-toolbar]")!.getBoundingClientRect();
     const main = document.getElementById("sphinx-myst-preview-content")!;
@@ -514,11 +515,33 @@ async function linesUnderToolbar(page: Page, selector: string): Promise<{ hits: 
     const element = document.querySelector(query)!;
     const range = document.createRange();
     range.selectNodeContents(element);
-    const hits = [...range.getClientRects()]
-      .filter((r) => r.width > 0 && r.height > 0 && r.right > left + 1)
+    const lines = [...range.getClientRects()].filter((r) => r.width > 0 && r.height > 0 && r.right > left + 1);
+    const hits = lines
       .filter((r) => r.left < bar.right && r.right > bar.left && r.top < bar.bottom && r.bottom > bar.top)
       .map((r) => [r.left, r.top, r.right, r.bottom].map(Math.round).join(","));
-    return { hits, besideToolbar: element.getBoundingClientRect().top < bar.bottom };
+    return { hits, firstLineBeside: lines.length > 0 && lines[0]!.bottom <= bar.bottom };
+  }, selector));
+}
+
+/**
+ * Whether the toolbar's float narrows the first `selector` element: it is taller as laid out than
+ * on the full column. The full column is measured by overriding the float's published height with
+ * 0 on the content element for one synchronous layout read; the element's previous inline value is
+ * put back before the page renders again.
+ */
+async function floatNarrows(page: Page, selector: string): Promise<boolean> {
+  return withCurrentFrame(page, (frame) => frame.evaluate((query) => {
+    const main = document.getElementById("sphinx-myst-preview-content")!;
+    const element = document.querySelector(query)!;
+    const property = "--sphinx-preview-toolbar-float-height";
+    const value = main.style.getPropertyValue(property);
+    const priority = main.style.getPropertyPriority(property);
+    const laidOut = element.getBoundingClientRect().height;
+    main.style.setProperty(property, "0px");
+    const onFullColumn = element.getBoundingClientRect().height;
+    // An empty value removes the property, as when the element had none.
+    main.style.setProperty(property, value, priority);
+    return laidOut > onFullColumn;
   }, selector));
 }
 
@@ -533,6 +556,26 @@ async function clickToolbarCollapse(page: Page, wanted: "expanded" | "collapsed"
   await waitFor(`the view controls to be ${wanted}`, async () => await toolbarState(page) === wanted);
 }
 
+/**
+ * The least height of the unrolled toolbar, measured on the collapsed one: its height plus one
+ * main-row height per hidden row (gaps left out, so the floor stays under the full height). Waits
+ * for the rows to be rolled up first: the load hint shows them while the state says "collapsed".
+ */
+async function unrolledToolbarFloor(page: Page): Promise<number> {
+  let floor: number | null = null;
+  await waitFor("the view controls to be rolled up", async () => {
+    floor = await withCurrentFrame(page, (frame) => frame.evaluate(() => {
+      const more = document.querySelector("[data-sphinx-preview-toolbar-more]")!;
+      if (!more.hasAttribute("hidden") || more.hasAttribute("data-sphinx-preview-toolbar-animating")) return null;
+      const height = (selector: string): number => document.querySelector(selector)!.getBoundingClientRect().height;
+      return height("[data-sphinx-preview-toolbar]")
+        + more.querySelectorAll("[data-sphinx-preview-toolbar-row]").length * height('[data-sphinx-preview-toolbar-row="main"]');
+    }));
+    return floor !== null;
+  });
+  return floor!;
+}
+
 // @tests_req SwRS-MDOKFSTUDIO-LAYOUT-043#S1
 // @tests_req SwRS-MDOKFSTUDIO-LAYOUT-043#S4
 /**
@@ -540,6 +583,8 @@ async function clickToolbarCollapse(page: Page, wanted: "expanded" | "collapsed"
  * toolbar's rows over the top of the document, and the first heading and paragraph wrap around
  * it: no line of their text runs under the toolbar. The visual scenario v88 checks the page
  * loaded with the rows already shown; this one checks the rows shown by a click after the render.
+ * Its height and position thresholds are measured on the page, never fixed pixels: fonts and theme
+ * metrics differ between machines.
  */
 export async function scenarioToolbarExpandKeepsFirstLinesClear(page: Page): Promise<void> {
   await setViewport(page, { width: 900, height: 900 });
@@ -552,18 +597,23 @@ export async function scenarioToolbarExpandKeepsFirstLinesClear(page: Page): Pro
       const initial = await toolbarState(page);
       try {
         if (initial === "expanded") await clickToolbarCollapse(page, "collapsed");
+        const floor = await unrolledToolbarFloor(page);
         await clickToolbarCollapse(page, "expanded");
-        await waitFor("the unrolled rows to reach their full height", async () =>
-          await withCurrentFrame(page, (frame) => frame.evaluate(() =>
+        await waitFor(`the unrolled rows to reach their full height (at least ${floor} px)`, async () =>
+          await withCurrentFrame(page, (frame) => frame.evaluate((least) =>
             !window.document.querySelector("[data-sphinx-preview-toolbar-more]")!.hasAttribute("data-sphinx-preview-toolbar-animating")
-            && window.document.querySelector("[data-sphinx-preview-toolbar]")!.getBoundingClientRect().height > 120)));
+            && window.document.querySelector("[data-sphinx-preview-toolbar]")!.getBoundingClientRect().height >= least, floor)));
         assert.equal(await withCurrentFrame(page, (frame) => frame.evaluate(() => window.scrollY)), 0, "the page is at its top");
         const main = "#sphinx-myst-preview-content";
         await waitFor("the first heading and paragraph to wrap around the unrolled toolbar", async () =>
           (await linesUnderToolbar(page, `${main} > h1`)).hits.length === 0
           && (await linesUnderToolbar(page, `${main} > p`)).hits.length === 0);
-        assert.ok((await linesUnderToolbar(page, `${main} > p`)).besideToolbar,
-          "the first paragraph starts beside the toolbar, where it could be covered");
+        // The wrap check above proves nothing unless the toolbar could cover some of that text: the
+        // paragraph's first line beside it, or, when a larger font pushes that line lower, a heading
+        // beside it that the float narrows (a short heading may never reach the toolbar).
+        await waitFor("the first paragraph, or else a first heading the float narrows, to start beside the toolbar, where it could be covered",
+          async () => (await linesUnderToolbar(page, `${main} > p`)).firstLineBeside
+            || ((await linesUnderToolbar(page, `${main} > h1`)).firstLineBeside && await floatNarrows(page, `${main} > h1`)));
       } finally {
         // The toolbar state is stored for the workspace: put it back for the next scenarios.
         if (initial !== null && await toolbarState(page) !== initial) await clickToolbarCollapse(page, initial as "expanded" | "collapsed");
