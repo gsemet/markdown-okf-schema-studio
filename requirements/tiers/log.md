@@ -29,6 +29,14 @@ Reason: the real-window test of the reverse migration failed once with no code c
 
 - Changed (verification notes): SwRS-MDOKFSTUDIO-LIFE-195 names the readiness wait of the real-window test, the on-demand stress repetition and the failure diagnostics.
 - Verified: `just requirements-update`, `just requirements-lint`, `just check-markers`.
+### checkbox-toggle waits for the page (CR-564)
+
+Reason: the real-window step waited for the host's render only, and failed in CI run 47280337900 on a page that had not started its runtime 10 s later. Test-only change: no normative text, scenario or lifecycle changes, no approved requirement is touched and no StRS changes.
+
+- Changed: SwRS-MDOKFSTUDIO-BLOCK-058: the Known issue on the `checkbox-toggle` hangs (CI runs 44651927198 and 44694304978) is closed and a verification Method states the wait of the step, what its earlier failures showed and what is not known (which Playwright call hung, why the page of run 47280337900 loaded slowly).
+- Sources: none (test-only change).
+- Tests: test/integration/checkboxToggle.test.ts, test/build/checkboxToggleRenderWait.test.ts.
+- Verified: `just requirements-update`, `just requirements-lint`.
 
 ## 2026-12-06
 

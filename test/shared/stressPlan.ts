@@ -84,6 +84,7 @@ export const STRESS_SCENARIOS_BY_HOST: Readonly<Record<StressHost, readonly stri
     "find-in-preview",
     // CR 326: both failed once on a heavy run (a block editor closed by a late focus move; a hang
     // while waiting for the first checkbox render).
+    // CR-564: checkbox-toggle also failed on a page not started 10 s after the host's render; it now waits for the page.
     "palette",
     "checkbox-toggle",
     // CR 454: both real-window steps joined the default plan. The paste-url reds on CI (runs
