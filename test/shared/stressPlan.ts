@@ -113,6 +113,16 @@ export const STRESS_SCENARIOS_BY_HOST: Readonly<Record<StressHost, readonly stri
  */
 export const STRESS_ON_DEMAND_SCENARIOS: readonly string[] = ["table-insert-slash", "diff-preview-scroll", "table-grid-paste-header", "preview-group-lock"];
 
+/**
+ * On demand too, but a round is a VS Code launch of its own, not a step of a window: no window plan
+ * ever holds these names. CR 553: "reverse-migration" (`reverse-migration-suite.ts`, "workspace
+ * file: the association is written", CI run 47306965721). Each round is a fresh launch with new
+ * seeded settings files, since the migration runs once per activation. All its rounds run in shard 1
+ * (`reverseMigrationStressRounds`); it is proved by repetition
+ * (`-f stress_scenarios=reverse-migration -f stress_repeat=30`).
+ */
+export const STRESS_ON_DEMAND_LAUNCHES: readonly string[] = ["reverse-migration"];
+
 /** The two shards of the stress job (`just ci-stress [REPEAT] [SHARD]`, CI jobs `stress (1)` and `stress (2)`). */
 type StressShard = "1" | "2";
 
@@ -121,6 +131,29 @@ function stressShard(environment: { STUDIO_STRESS_SHARD?: string }): StressShard
   if (raw === "") return undefined;
   if (raw !== "1" && raw !== "2") throw new Error(`STUDIO_STRESS_SHARD must be 1 or 2 (or empty), got "${raw}"`);
   return raw;
+}
+
+/** The names of the whole run, before any window or shard takes its part. */
+function wholeStressPlan(
+  environment: { STUDIO_STRESS_REPEAT?: string; STUDIO_STRESS_SCENARIOS?: string },
+  defaultRepeat: number,
+): StressPlan {
+  const all = [...STRESS_SCENARIOS_BY_HOST.trusted, ...STRESS_SCENARIOS_BY_HOST.untrusted];
+  const named = (environment.STUDIO_STRESS_SCENARIOS ?? "").trim() !== "";
+  return stressPlan(environment, named ? [...all, ...STRESS_ON_DEMAND_SCENARIOS, ...STRESS_ON_DEMAND_LAUNCHES] : all, defaultRepeat);
+}
+
+/**
+ * The reverse-migration launches of one stress job: the rounds when `STUDIO_STRESS_SCENARIOS` names
+ * "reverse-migration" and the job is shard 1 or unsharded, else `undefined`. Shard 1 has the most
+ * time left under the 25 minutes of the step (CR 553).
+ */
+export function reverseMigrationStressRounds(
+  environment: { STUDIO_STRESS_REPEAT?: string; STUDIO_STRESS_SCENARIOS?: string; STUDIO_STRESS_SHARD?: string },
+): number | undefined {
+  const shard = stressShard(environment);
+  const plan = wholeStressPlan(environment, DEFAULT_STRESS_REPEAT);
+  return shard !== "2" && plan.scenarios.includes("reverse-migration") ? plan.repeat : undefined;
 }
 
 /**
@@ -138,9 +171,7 @@ export function hostStressPlan(
   defaultRepeat = DEFAULT_STRESS_REPEAT,
 ): StressPlan | undefined {
   const shard = stressShard(environment);
-  const all = [...STRESS_SCENARIOS_BY_HOST.trusted, ...STRESS_SCENARIOS_BY_HOST.untrusted];
-  const named = (environment.STUDIO_STRESS_SCENARIOS ?? "").trim() !== "";
-  const plan = stressPlan(environment, named ? [...all, ...STRESS_ON_DEMAND_SCENARIOS] : all, defaultRepeat);
+  const plan = wholeStressPlan(environment, defaultRepeat);
   const own = host === "trusted"
     ? [...STRESS_SCENARIOS_BY_HOST.trusted, ...STRESS_ON_DEMAND_SCENARIOS]
     : STRESS_SCENARIOS_BY_HOST[host];

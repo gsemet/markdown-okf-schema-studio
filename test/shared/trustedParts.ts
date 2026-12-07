@@ -1,4 +1,5 @@
 import type { IntegrationPart, IntegrationScope } from "./runnerArgs";
+import { reverseMigrationStressRounds } from "./stressPlan";
 
 /**
  * The launches of the trusted window. The full run is too long for one launch deadline, so it runs
@@ -89,8 +90,26 @@ export function trustedLaunches(environment: NodeJS.ProcessEnv): readonly Truste
 
 /** One launch or campaign of an integration run, in the order `run-tests.ts` runs it. */
 export type IntegrationLaunch =
-  | { readonly kind: "scroll" | "untrusted" | "standalone" | "reverse-migration" | "reload" }
+  | { readonly kind: "scroll" | "untrusted" | "standalone" | "reload" }
+  | { readonly kind: "reverse-migration"; readonly round?: LaunchRound }
   | { readonly kind: "trusted"; readonly launch: TrustedLaunch };
+
+/** One round of a launch the stress job repeats. */
+export interface LaunchRound {
+  readonly number: number;
+  readonly of: number;
+}
+
+/**
+ * The launches of `--reverse-migration-only`: one, except in a stress run (`just ci-stress`), where
+ * it is one launch per round `STUDIO_STRESS_SCENARIOS` asked for, and none when it asked for no round
+ * of this job.
+ */
+function reverseMigrationLaunches(environment: NodeJS.ProcessEnv): readonly IntegrationLaunch[] {
+  if (environment.STUDIO_REAL_INPUT_SCENARIO !== "stress") return [{ kind: "reverse-migration" }];
+  const rounds = reverseMigrationStressRounds(environment) ?? 0;
+  return Array.from({ length: rounds }, (_, index) => ({ kind: "reverse-migration", round: { number: index + 1, of: rounds } }));
+}
 
 /**
  * The launches of an integration run, in order. The full run (`all`, no part) is today's order: scroll
@@ -109,7 +128,7 @@ export function integrationLaunches(
   switch (suites) {
     case "reload": launches = [{ kind: "reload" }]; break;
     case "trusted": launches = trusted; break;
-    case "reverse-migration": launches = [{ kind: "reverse-migration" }]; break;
+    case "reverse-migration": launches = reverseMigrationLaunches(environment); break;
     case "untrusted": launches = [{ kind: "untrusted" }]; break;
     case "scroll": launches = [{ kind: "scroll" }]; break;
     default:

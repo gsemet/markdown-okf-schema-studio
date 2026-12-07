@@ -708,7 +708,10 @@ stays in the integration job (CI rule 12). `just ci-stress` runs the trusted win
 Restricted Mode window; with a shard (`just ci-stress [REPEAT] [SHARD]`, `STUDIO_STRESS_SHARD`)
 it runs the scenarios at positions 0, 2, 4 and so on of the plan (shard 1) or at positions 1, 3, 5
 and so on plus the Restricted Mode window (shard 2), all their rounds in one window, and the two CI legs
-`stress (1)` and `stress (2)` together run the whole plan. `npm run review:gallery` lists the registered captures of the latest runs per group,
+`stress (1)` and `stress (2)` together run the whole plan. A window that must be new for every round,
+the reverse-migration one, is repeated on demand as launches of their own
+(`STUDIO_STRESS_SCENARIOS=reverse-migration`, in shard 1 or an unsharded run).
+`npm run review:gallery` lists the registered captures of the latest runs per group,
 and `scripts/generate-readme-images.py --check <dir>` compares the README images, real-window ones
 included, with a baseline directory.
 

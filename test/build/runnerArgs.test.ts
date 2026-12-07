@@ -195,6 +195,26 @@ test("a scope flag runs the suite it names", () => {
   assert.deepEqual(labels(integrationLaunches("all", "3", scenario)), ["scroll", "untrusted", "standalone", "reverse-migration", "reload"]);
 });
 
+// CR 553: `just ci-stress` ends with `--reverse-migration-only`, which then launches one window per round.
+test("a stress run of --reverse-migration-only launches one window per round asked for, else none", () => {
+  const args = parseRunnerArgs(["--reverse-migration-only"]);
+  assert.ok(args.mode === "integration" && args.suites === "reverse-migration");
+  const launches = (environment: NodeJS.ProcessEnv): readonly IntegrationLaunch[] =>
+    integrationLaunches("reverse-migration", undefined, { STUDIO_REAL_INPUT_SCENARIO: "stress", ...environment });
+  const named = { STUDIO_STRESS_SCENARIOS: "reverse-migration", STUDIO_STRESS_REPEAT: "3", STUDIO_STRESS_SHARD: "1" };
+  assert.deepEqual(launches(named), [1, 2, 3].map((number) => ({ kind: "reverse-migration", round: { number, of: 3 } })));
+  assert.deepEqual(launches({ ...named, STUDIO_STRESS_SHARD: "2" }), []);
+  assert.deepEqual(launches({}), [], "the default stress run has no reverse-migration round");
+  // The integration job's launch is the one without a round.
+  assert.deepEqual(integrationLaunches("reverse-migration", undefined, {}), [{ kind: "reverse-migration" }]);
+});
+
+test("the stress recipe ends with the reverse-migration launcher run", () => {
+  const justfile = fs.readFileSync(path.join(process.cwd(), "justfile"), "utf8").replace(/\r\n/gu, "\n");
+  const recipe = justfile.split("\nci-stress ")[1]?.split("\n\n")[0] ?? "";
+  assert.match(recipe, /--untrusted-only && node out\/test\/integration\/run-tests\.js --reverse-migration-only; then/u);
+});
+
 // The `perf` CI job makes three launches of the perf-547 scenario: `run-tests.js --perf-only --launch <k>`.
 // @tests_req SwRS-MDOKFSTUDIO-CORE-076#S14
 test("--perf-only --launch <k> selects one launch of the perf-547 scenario", () => {

@@ -10,6 +10,13 @@ Reason: CI run 46893033237 failed with the page behaving correctly. The key, its
 - Test: `test/page/readerScrollInChromium.test.ts` proves the window by the order of the probe's events (a unit case holds the trace of the failed run) and repeats a run that misses it, up to 3 attempts; what the page must do is checked once, on the run that hit the window.
 - Verified (Windows, Chromium): 20 of 20 passes on the head and 20 of 20 under CPU load (16 busy processes), every run on its first attempt and with the key after the start of the hold; 10 of 10 failures with `src/` of `863355ee^`, each on the first attempt, at "the page rests at the browser's position". No local run missed the window, so the case of the failed CI run is proven by the unit case only.
 
+### CR-553: the reverse-migration window repeated on demand (SwRS-MDOKFSTUDIO-LIFE-195)
+
+Reason: the real-window test of the reverse migration failed once with no code change (CI run 47306965721): it could read the `.code-workspace` file in the middle of a save. It now waits for the state VS Code reports before it reads the files, and is repeated on demand in the stress job. No behaviour, normative text or scenario changes; no approved requirement is touched and no StRS changes.
+
+- Changed (verification notes): SwRS-MDOKFSTUDIO-LIFE-195 names the readiness wait of the real-window test, the on-demand stress repetition and the failure diagnostics.
+- Verified: `just requirements-update`, `just requirements-lint`, `just check-markers`.
+
 ## 2026-12-06
 
 ### CR-519: the Performance page of the site (SwRS-MDOKFSTUDIO-CORE-100, CORE-076, CORE-086)

@@ -35,7 +35,7 @@ on:
         type: string
         default: ""
       stress_scenarios:
-        description: Comma-separated stress scenario names to loop (heavy only; empty means all)
+        description: Comma-separated stress scenario names to loop (heavy only; empty means the default scenarios). On demand only, by name, among others reverse-migration (each round is a VS Code launch of its own, in shard 1)
         type: string
         default: ""
 
@@ -602,6 +602,8 @@ jobs:
   # Two shards that run side by side, `stress (1)` and `stress (2)` (about 8 minutes each): they
   # share the scenarios, never the rounds (test/shared/stressPlan.ts). A red shard fails
   # needs.stress.result.
+  # On demand only (`-f stress_scenarios=reverse-migration -f stress_repeat=30`): `just ci-stress`
+  # also repeats the reverse-migration launch, one fresh VS Code launch per round, all in `stress (1)`.
   # Advisory: a red stress run flags a flake to fix (CI rule 12) but does not block merges. On a
   # version change it blocks the release: continue-on-error is off, so the run turns red and
   # needs.stress.result reports the failure to tag-release.

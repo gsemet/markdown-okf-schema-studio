@@ -2,7 +2,7 @@ import * as assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { launchDeadlineMs, STRESS_DEADLINE_CEILING_MS, stressDeadlinePlan, stressLaunchDeadlineMs } from "../shared/hangWatchdog";
-import { DEFAULT_STRESS_REPEAT, hostStressPlan, MAX_STRESS_REPEAT, STRESS_ON_DEMAND_SCENARIOS, STRESS_SCENARIOS_BY_HOST, stressPlan } from "../shared/stressPlan";
+import { DEFAULT_STRESS_REPEAT, hostStressPlan, MAX_STRESS_REPEAT, reverseMigrationStressRounds, STRESS_ON_DEMAND_LAUNCHES, STRESS_ON_DEMAND_SCENARIOS, STRESS_SCENARIOS_BY_HOST, stressPlan } from "../shared/stressPlan";
 
 const AVAILABLE = ["table-tab", "list-editor", "flush-frontmatter-typed"];
 
@@ -162,4 +162,37 @@ test("each stress shard keeps the default rounds, and its launch deadline is at 
   assert.equal(launchDeadlineMs({ ...stress, STUDIO_STRESS_SHARD: "1" }), stressLaunchDeadlineMs(DEFAULT_STRESS_REPEAT, 11));
   assert.equal(launchDeadlineMs({ ...stress, STUDIO_STRESS_SHARD: "2" }), stressLaunchDeadlineMs(DEFAULT_STRESS_REPEAT, 10));
   assert.ok(stressLaunchDeadlineMs(DEFAULT_STRESS_REPEAT, 11) < STRESS_DEADLINE_CEILING_MS);
+});
+
+// CR 553: each round of "reverse-migration" is a VS Code launch of its own, on demand (CI run 47306965721).
+test("the reverse-migration rounds are selected by name and absent from the default plan", () => {
+  assert.deepEqual(STRESS_ON_DEMAND_LAUNCHES, ["reverse-migration"]);
+  const named = { STUDIO_STRESS_SCENARIOS: "reverse-migration", STUDIO_STRESS_REPEAT: "30" };
+  assert.equal(reverseMigrationStressRounds(named), 30);
+  assert.equal(reverseMigrationStressRounds({ STUDIO_STRESS_SCENARIOS: "reverse-migration" }), DEFAULT_STRESS_REPEAT);
+  for (const unnamed of [{}, { STUDIO_STRESS_SCENARIOS: "" }, { STUDIO_STRESS_SCENARIOS: "table-tab" }]) {
+    assert.equal(reverseMigrationStressRounds(unnamed), undefined, JSON.stringify(unnamed));
+  }
+  for (const host of ["trusted", "untrusted"] as const) {
+    // Neither window runs it, alone or by default; beside another name the window keeps its own.
+    assert.equal(hostStressPlan(named, host), undefined, host);
+    assert.ok(!(hostStressPlan({}, host)?.scenarios ?? []).includes("reverse-migration"), host);
+  }
+  const mixed = { STUDIO_STRESS_SCENARIOS: "reverse-migration,table-tab,slash-menu", STUDIO_STRESS_REPEAT: "3" };
+  assert.deepEqual(hostStressPlan({ ...mixed, STUDIO_STRESS_SHARD: "1" }, "trusted")?.scenarios, ["table-tab"]);
+  assert.deepEqual(hostStressPlan({ ...mixed, STUDIO_STRESS_SHARD: "2" }, "trusted")?.scenarios, ["slash-menu"]);
+  assert.equal(reverseMigrationStressRounds(mixed), 3);
+});
+
+test("all the reverse-migration rounds run in shard 1, or in a run with no shard", () => {
+  const named = { STUDIO_STRESS_SCENARIOS: "reverse-migration", STUDIO_STRESS_REPEAT: "30" };
+  assert.equal(reverseMigrationStressRounds({ ...named, STUDIO_STRESS_SHARD: "1" }), 30);
+  assert.equal(reverseMigrationStressRounds({ ...named, STUDIO_STRESS_SHARD: "" }), 30);
+  assert.equal(reverseMigrationStressRounds({ ...named, STUDIO_STRESS_SHARD: "2" }), undefined);
+  assert.throws(() => reverseMigrationStressRounds({ ...named, STUDIO_STRESS_SHARD: "3" }), /STUDIO_STRESS_SHARD/u);
+});
+
+test("an unknown stress name lists reverse-migration among the available names", () => {
+  assert.throws(() => hostStressPlan({ STUDIO_STRESS_SCENARIOS: "reverse-migraton" }, "trusted"),
+    /Unknown stress scenario\(s\) reverse-migraton; available: .*\breverse-migration\b/u);
 });

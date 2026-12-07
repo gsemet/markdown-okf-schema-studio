@@ -56,7 +56,7 @@ One example, from the `trust-security` area:
 | Simulated VS Code host | `just ci-visual`, `just ci-viewer-graph` | `visual-scope`, `visual`, `visual-2`, `visual-3`, `visual-4`, `viewer-graph`; pull request in the visual scope (`viewer-graph`: every pull request), push to `main`, dispatch | SwRS scenario; StRS path **tested** | `@tests_req <SwRS-ID>#S<n>`, `@tests_req <StRS-ID>#S<n>` |
 | Real VS Code integration | `just ci-integration [PART]` | `integration` (three parts, `integration (1)`, `integration (2)` and `integration (3)`); push to `main`, heavy dispatch | SwRS scenario; StRS path **accepted** (suites that walk one) | `@tests_req <SwRS-ID>#S<n>`, `@accepts_req <StRS-ID>#S<n>` |
 | Acceptance | `just ci-acceptance [GROUP]` | `acceptance` (one shard per group with a file); push to `main`, heavy dispatch | StRS path **accepted** | `@accepts_req <StRS-ID>#S<n>` |
-| Stress | `just ci-stress [REPEAT] [SHARD]` | `stress` (two shards, `stress (1)` and `stress (2)`); push to `main`, heavy dispatch | that a passing test passes every time | none |
+| Stress | `just ci-stress [REPEAT] [SHARD]` | `stress` (two shards, `stress (1)` and `stress (2)`); push to `main`, heavy dispatch; the reverse-migration launch is repeated on demand only (`stress (1)`) | that a passing test passes every time | none |
 | Performance KPIs | `just ci-perf [MODE]` | `perf` (one job, three window launches); push to `main`, heavy dispatch | SwRS scenario (a maximum median time on the CI runner) | `@tests_req <SwRS-ID>#S<n>` |
 | Mutation | `just mutation-core [SAMPLE]` | none; manual | strength of the SwRS tests (score per SwRS) | none |
 
@@ -196,6 +196,12 @@ The flake-prone real-window scenarios of `test/shared/stressPlan.ts` run again a
 times, in a trusted window and then in a Restricted Mode window. Some scenarios of that file are not
 part of a default run: they run only when `STUDIO_STRESS_SCENARIOS` (the `stress_scenarios` input of
 a manual dispatch) names them.
+
+The reverse migration of the retired settings runs once per activation, so it is not a scenario of
+those windows. It is repeated on demand only, under the name `reverse-migration`: each round is a
+fresh VS Code launch with new seeded settings files, with the launch deadline the `integration` job
+gives it, and the run stops at the first red round. All its rounds run in `stress (1)` (or in a run
+with no shard): `gh workflow run ci.yml --ref <branch> -f heavy=true -f stress_scenarios=reverse-migration -f stress_repeat=30`.
 
 - Command: `just ci-stress [REPEAT] [SHARD]`, meant for CI; with no shard, it runs the whole plan on
   one machine.

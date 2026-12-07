@@ -57,7 +57,7 @@ The CI only runs what a developer can run locally. All logic lives in the task r
       done`; a single VS Code call that must return is wrapped in `bounded()` so a timeout names the
       call; the extension host writes a heartbeat file every 5 s and the launcher kills a launch
       whose heartbeat is silent for 90 s or that passes its deadline (`STUDIO_LAUNCH_TIMEOUT_MS`,
-      15 min; a stress launch computes its own, 2 min plus 6 s per scenario run, at most 24 min). Every timeout writes `out/reports/e2e/hang-dumps/<time>-<step>/` (processes, VS Code
+      15 min; a stress launch computes its own, 2 min plus 6 s per scenario run, at most 24 min, except the on-demand `reverse-migration` launches, which keep the integration job's deadline). Every timeout writes `out/reports/e2e/hang-dumps/<time>-<step>/` (processes, VS Code
       log tails, window state and tabs, heartbeat, screenshots). A new step gets a budget about
       twice its healthy duration; never raise one to make a run pass.
 12. **A flake is a bug, fixed at its cause and proved by repetition.** A test that fails without a
@@ -78,7 +78,8 @@ The CI only runs what a developer can run locally. All logic lives in the task r
       (`test/shared/stressPlan.ts`) and let the `stress` job (`just ci-stress`, N rounds per window)
       pass. The job runs in two shards (`stress (1)` and `stress (2)`, `just ci-stress [REPEAT]
       [SHARD]`) that share the scenarios, never their rounds: every scenario keeps all its rounds in
-      one window. A scenario has different neighbours in a shard than in the whole plan; a failure
+      one window (except the on-demand `reverse-migration` rounds: the migration runs once per
+      activation, so each round is a fresh launch, all of them in `stress (1)`). A scenario has different neighbours in a shard than in the whole plan; a failure
       that comes from that is a flake to fix at its cause, never a reason to change the sharding. It is the one CI-only job: it repeats scenarios that preflight runs once, so it adds
       repetitions, not steps (rule 7). It is advisory: it is not part of the required `checks` job,
       so a red stress run does not block a merge, but it is a flake to fix with the steps above,

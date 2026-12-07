@@ -9,6 +9,7 @@ import { listProcesses, parseWindowsProcessList, processTree, writeHangDump } fr
 import {
   currentProgress,
   heartbeatFileFor,
+  integrationLaunchDeadlineMs,
   launchDeadlineMs,
   LAUNCH_DEADLINE_MS,
   markProgress,
@@ -373,4 +374,13 @@ test("a toc-loop launch computes its deadline from its rounds and steps unless o
   assert.throws(() => launchDeadlineMs({ ...loop, STUDIO_TOC_LOOP: "41" }), /STUDIO_TOC_LOOP/u);
   assert.match(stressDeadlineLine({ ...loop, STUDIO_TOC_LOOP: "40" }) ?? "", /^toc-loop: launch deadline 1560000 ms \(40 rounds x 3 steps/u);
   assert.equal(stressDeadlineLine({ STUDIO_REAL_INPUT_SCENARIO: "toolbar" }), undefined);
+});
+
+// CR 553: the stress job repeats the reverse-migration launch with the integration job's deadline.
+test("a repeated integration launch keeps the integration deadline inside a stress run", () => {
+  const stress = { STUDIO_REAL_INPUT_SCENARIO: "stress", STUDIO_STRESS_SCENARIOS: "reverse-migration", STUDIO_STRESS_REPEAT: "30" };
+  assert.equal(integrationLaunchDeadlineMs(stress), LAUNCH_DEADLINE_MS);
+  assert.equal(integrationLaunchDeadlineMs({ ...stress, STUDIO_LAUNCH_TIMEOUT_MS: "1000" }), 1000);
+  // The other two windows of that job have no scenario: their line shows no rounds to be read as these.
+  assert.equal(stressDeadlineLine(stress), `stress: launch deadline ${stressLaunchDeadlineMs(30, 0)} ms (no scenario for the trusted or Restricted Mode window)`);
 });

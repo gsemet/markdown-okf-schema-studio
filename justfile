@@ -609,6 +609,9 @@ ci-hang-dump:
 # for each shard (121 and 110 runs plus the Restricted Mode window).
 # Up to about 220 scenario runs per window (rounds times scenarios) fit under the ceiling: 11 rounds
 # of all 21, 60 rounds of 3, 100 rounds of 2. Above that, narrow STUDIO_STRESS_SCENARIOS.
+# Last, the on-demand reverse-migration rounds: only when STUDIO_STRESS_SCENARIOS names
+# reverse-migration, REPEAT fresh VS Code launches in shard 1 (or unsharded), each with the
+# integration job's launch deadline; else no window opens for them.
 ci-stress REPEAT=env("STUDIO_STRESS_REPEAT", "11") SHARD=env("STUDIO_STRESS_SHARD", ""): (_require-unlocked-screen "ci-stress")
     #!/usr/bin/env bash
     set -uo pipefail
@@ -623,7 +626,7 @@ ci-stress REPEAT=env("STUDIO_STRESS_REPEAT", "11") SHARD=env("STUDIO_STRESS_SHAR
         *) echo "ci-stress: SHARD must be 1 or 2 (or empty), got $shard" >&2; exit 2 ;;
     esac
     export STUDIO_REAL_INPUT_SCENARIO=stress STUDIO_STRESS_REPEAT="$repeat" STUDIO_STRESS_SHARD="$shard"
-    if {{ npm }} run test:integration -- --trusted-only && node out/test/integration/run-tests.js --untrusted-only; then
+    if {{ npm }} run test:integration -- --trusted-only && node out/test/integration/run-tests.js --untrusted-only && node out/test/integration/run-tests.js --reverse-migration-only; then
         echo "ci-stress: passed ($repeat rounds${shard:+, shard $shard})"
     else
         echo "ci-stress: FAILED" >&2
