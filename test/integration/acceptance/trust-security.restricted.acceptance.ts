@@ -8,6 +8,7 @@ import type { Page } from "playwright-core";
 import * as vscode from "vscode";
 
 import type { WindowKind } from "../../shared/acceptanceCampaign";
+import { withCleanup } from "../../shared/finallyCleanup";
 import { getActivePreviewForTests } from "../extensionApi";
 import {
   caretToEnd,
@@ -48,7 +49,7 @@ async function editsInAnUntrustedWorkspace(page: Page): Promise<void> {
     // Notifications of the Restricted Mode window would cover the preview.
     await vscode.commands.executeCommand("notifications.clearAll");
     await waitForFirstClickReady(page);
-    try {
+    await withCleanup(async () => {
       await setEditMode(page, true);
       await withCurrentFrame(page, (frame) => frame.locator("p", { hasText: paragraph }).click());
       const editing = await waitForEditor(page, EDITOR);
@@ -62,10 +63,10 @@ async function editsInAnUntrustedWorkspace(page: Page): Promise<void> {
         text: document.getText(),
       }), (state) => !state.dirty && state.text === expected);
       assert.equal(fs.readFileSync(document.uri.fsPath, "utf8"), expected, "the file does not hold the edit");
-    } finally {
-      // The next window starts with edit mode off; a failure here must not hide the path's own.
-      await setEditMode(page, false).catch((error: unknown) => console.log(`leaving edit mode failed: ${String(error)}`));
-    }
+    }, async () => {
+      // The next window starts with edit mode off.
+      await setEditMode(page, false);
+    }, "leave edit mode");
   });
 }
 

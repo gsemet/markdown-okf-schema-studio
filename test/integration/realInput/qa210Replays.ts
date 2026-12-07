@@ -7,6 +7,7 @@ import { type Page } from "playwright-core";
 import { resolveFrontmatterLinkRoots } from "../../../src/core/frontmatter/fileLinks";
 import { MarkdownStemIndex } from "../../../src/core/frontmatter/stemIndex";
 import { createNodeFileSystem } from "../../../src/node-services/nodeFileSystem";
+import { withCleanup } from "../../shared/finallyCleanup";
 import { lineDelta } from "../../shared/lineDelta";
 import { REFRESH_COMMAND_ID } from "../extensionApi";
 import {
@@ -588,14 +589,14 @@ async function unrolledToolbarFloor(page: Page): Promise<number> {
  */
 export async function scenarioToolbarExpandKeepsFirstLinesClear(page: Page): Promise<void> {
   await setViewport(page, { width: 900, height: 900 });
-  try {
+  await withCleanup(async () => {
     await withDocument("realinput-qa210-c7-1", TOOLBAR_DOCUMENT, async (document) => {
       await openSidePreview(document);
       await waitForRender(document);
       const width = await withCurrentFrame(page, (frame) => frame.evaluate(() => window.innerWidth));
       assert.ok(width <= 460, `the side preview is narrow, as in the replay (${width} px)`);
       const initial = await toolbarState(page);
-      try {
+      await withCleanup(async () => {
         if (initial === "expanded") await clickToolbarCollapse(page, "collapsed");
         const floor = await unrolledToolbarFloor(page);
         await clickToolbarCollapse(page, "expanded");
@@ -614,14 +615,12 @@ export async function scenarioToolbarExpandKeepsFirstLinesClear(page: Page): Pro
         await waitFor("the first paragraph, or else a first heading the float narrows, to start beside the toolbar, where it could be covered",
           async () => (await linesUnderToolbar(page, `${main} > p`)).firstLineBeside
             || ((await linesUnderToolbar(page, `${main} > h1`)).firstLineBeside && await floatNarrows(page, `${main} > h1`)));
-      } finally {
+      }, async () => {
         // The toolbar state is stored for the workspace: put it back for the next scenarios.
         if (initial !== null && await toolbarState(page) !== initial) await clickToolbarCollapse(page, initial as "expanded" | "collapsed");
-      }
+      }, "put the toolbar state back");
     });
-  } finally {
-    await setViewport(page, { width: 1400, height: 900 });
-  }
+  }, () => setViewport(page, { width: 1400, height: 900 }), "put the viewport back");
 }
 
 /** The QA 210 replays in run order: the integration sequence and `STUDIO_REAL_INPUT_SCENARIO=qa210-replays`. */

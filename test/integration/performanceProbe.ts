@@ -40,6 +40,7 @@ import {
 import { frameStats, installFrameProbe, rebuiltBlocks, snapshotBlocks, type FrameSample } from "../probe/frameProbe";
 import { PROBE_EDIT_PARAGRAPH, PROBE_MERMAID_COUNT, probeChapter } from "../probe/largeChapter";
 import { REPORTS_ROOT } from "../reportPaths";
+import { withCleanup } from "../shared/finallyCleanup";
 
 const TYPED = "abcdefghij";
 const SCROLL_STEPS = 120;
@@ -120,7 +121,7 @@ export async function scenarioPerformanceProbe(page: Page): Promise<void> {
   const fixture = createFixture("perf-probe", { "chapter.md": probeChapter() });
   const themeSetting = vscode.workspace.getConfiguration("workbench");
   const originalTheme = themeSetting.inspect<string>("colorTheme")?.globalValue;
-  try {
+  await withCleanup(async () => {
     const source = await vscode.workspace.openTextDocument(vscode.Uri.file(fixture.path("chapter.md")));
     await openSidePreview(source);
     await waitForRender(source);
@@ -249,10 +250,17 @@ export async function scenarioPerformanceProbe(page: Page): Promise<void> {
     fs.mkdirSync(directory, { recursive: true });
     fs.writeFileSync(path.join(directory, "window-probe.json"), `${JSON.stringify(report, null, 2)}\n`, "utf8");
     console.log("PROBE " + JSON.stringify(report, null, 2));
-  } finally {
-    await setEditMode(page, false).then(undefined, () => undefined);
-    await themeSetting.update("colorTheme", originalTheme, vscode.ConfigurationTarget.Global).then(undefined, () => undefined);
-    await closeAllEditors();
-    fixture.dispose();
-  }
+  }, () => withCleanup(
+    () => setEditMode(page, false),
+    // Nested, so each step runs even when the one before it failed.
+    () => withCleanup(
+      async () => { await themeSetting.update("colorTheme", originalTheme, vscode.ConfigurationTarget.Global); },
+      async () => {
+        await closeAllEditors();
+        fixture.dispose();
+      },
+      "close the editors and remove the fixture",
+    ),
+    "restore the color theme and close the editors",
+  ), "leave edit mode, restore the color theme and close the editors");
 }

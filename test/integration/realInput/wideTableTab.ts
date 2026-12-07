@@ -1,6 +1,7 @@
 import * as assert from "node:assert/strict";
 import { type Page } from "playwright-core";
 
+import { withCleanup } from "../../shared/finallyCleanup";
 import { withDocument } from "./common";
 import {
   bufferText,
@@ -170,7 +171,7 @@ export async function scenarioWideTableTab(page: Page, _evidence: Evidence): Pro
     await openSidePreview(document);
     await waitForRender(document);
     await setEditMode(page, true);
-    try {
+    await withCleanup(async () => {
       for (const mode of ["margin", "auto"]) {
         await setWidthMode(page, mode);
         await withCurrentFrame(page, (frame) => frame.locator("table").evaluate((table) => { table.scrollLeft = 0; }));
@@ -200,10 +201,10 @@ export async function scenarioWideTableTab(page: Page, _evidence: Evidence): Pro
         await expectEditorInView(page, `${mode}, Shift+Tab back to the last cell`, 1, 9);
         await closeCellEditor(page);
       }
-    } finally {
+    }, async () => {
       // The width mode is a saved view preference: the next scenarios start in Margin.
       await setWidthMode(page, "margin");
-    }
+    }, "set the width mode back to Margin");
     assert.equal(bufferText(document), WIDE_TABLE_DOCUMENT, "moving between cells does not change the document");
   });
 }

@@ -18,6 +18,7 @@ import {
   setViewport,
 } from "./realInput/harness";
 import { traceDocumentChanges, waitForActiveSourceEditor, windowFocusReport } from "./windowFocus";
+import { withCleanup } from "../shared/finallyCleanup";
 import { markProgress } from "../shared/hangWatchdog";
 import { bounded } from "./stepWatchdog";
 
@@ -193,11 +194,9 @@ export async function run(): Promise<void> {
     await withPlan(page, "radio-e2e", SOURCE, async (document, frame) => {
       // The workspace remembers the edit mode of an earlier preview (CR 152): note it to restore it.
       const editModeBefore = await frame.locator("html").getAttribute("data-sphinx-preview-edit-mode");
-      try {
-        await choices(page, document, frame);
-      } finally {
+      await withCleanup(() => choices(page, document, frame), async () => {
         if (editModeBefore === "on") await setEditMode(page, true);
-      }
+      }, "turn edit mode back on");
     });
     await withPlan(page, "radio-editor", LONG_SOURCE, (document) => openEditorGuard(page, document));
     await readOnlyFile(page);
@@ -319,16 +318,14 @@ async function wheelToTop(page: Page, frame: Frame): Promise<void> {
 async function openEditorGuard(page: Page, document: vscode.TextDocument): Promise<void> {
   markProgress("open a block editor, then click an option");
   await setEditMode(page, true);
-  try {
-    await clickWithEditorOpen(page, document);
-  } finally {
+  await withCleanup(() => clickWithEditorOpen(page, document), async () => {
     // The workspace remembers the edit mode for the next preview (CR 152): cancel the unchanged
     // editor, then turn edit mode off.
     await page.keyboard.press("Escape");
     await waitFor("Escape to cancel the unchanged editor", async () =>
       await (await currentPreviewFrame(page)).locator("[data-sphinx-preview-block-editor]").count() === 0);
     await setEditMode(page, false);
-  }
+  }, "close the unchanged editor and leave edit mode");
 }
 
 async function clickWithEditorOpen(page: Page, document: vscode.TextDocument): Promise<void> {
