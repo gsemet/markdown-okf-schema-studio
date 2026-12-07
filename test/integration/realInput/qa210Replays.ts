@@ -8,6 +8,7 @@ import { resolveFrontmatterLinkRoots } from "../../../src/core/frontmatter/fileL
 import { MarkdownStemIndex } from "../../../src/core/frontmatter/stemIndex";
 import { createNodeFileSystem } from "../../../src/node-services/nodeFileSystem";
 import { lineDelta } from "../../shared/lineDelta";
+import { REFRESH_COMMAND_ID } from "../extensionApi";
 import {
   bufferText,
   findCurrentFrame,
@@ -295,15 +296,24 @@ async function assertTargetBeyondDropdownCap(filePath: string, target: string): 
  */
 export async function scenarioLinkHintMatchesTable(page: Page): Promise<void> {
   await withDocument("realinput-qa210-c6-2", LINK_HINT_DOCUMENT, async (document) => {
+    // The extension's stem index learns of this new file only through its watcher, and nothing renders
+    // again when that event lands: a render that came first keeps the link unresolved (see the wait below).
     fs.writeFileSync(path.join(path.dirname(document.uri.fsPath), `${LINK_HINT_TARGET}.md`), "# Link hint target\n");
     await assertTargetBeyondDropdownCap(document.uri.fsPath, LINK_HINT_TARGET);
     await openSidePreview(document);
     await waitForRender(document);
     await setEditMode(page, true);
     const link = `tr[data-okf-field="related"] a[data-sphinx-preview-navigation^="okf-link:"]`;
-    await waitFor("the table to resolve the related target", async () => {
+    let refreshedAt = Date.now();
+    await waitFor("the table to resolve the related target (refreshing until the stem watcher's event has landed)", async () => {
       const current = await findCurrentFrame(page);
-      return current !== undefined && await current.locator(link).count() === 1;
+      if (current !== undefined && await current.locator(link).count() === 1) return true;
+      // At most once a second, so a render can finish between two refreshes.
+      if (Date.now() - refreshedAt >= 1_000) {
+        refreshedAt = Date.now();
+        await vscode.commands.executeCommand(REFRESH_COMMAND_ID);
+      }
+      return false;
     });
     await withCurrentFrame(page, (frame) => frame.locator(link).click());
     await waitForEditor(page, "[data-okf-frontmatter-editor] .okf-list-editor");
