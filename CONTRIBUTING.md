@@ -420,6 +420,11 @@ request. On a branch, start them with
 skips them, for example in a stress loop), or with "Run workflow" in the Actions tab. Run them, or
 `npm run test:integration` and `npm run test:acceptance` locally, before merging a change to the
 extension host, the webview or the real-window tests.
+In those tests, a cleanup that clicks or waits on the page (put edit mode or the width mode back,
+close an editor) goes through `withCleanup(body, cleanup, label)` of `test/shared/finallyCleanup.ts`,
+not a `finally`: when the body failed, its own error is the one reported and the cleanup's error is
+only logged; when the body passed, a failed cleanup fails the test. Older `finally` blocks remain;
+new and changed code follows this form.
 On a push to `main` that changes the package version (a release), the `release-check` job detects
 the change, and the release is tagged only when the three heavy jobs (`integration`, every
 `acceptance` shard and `stress`, the three legs of `integration` and the two of `stress` included) succeed (see "Releases" below).
