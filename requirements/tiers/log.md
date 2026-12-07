@@ -1,5 +1,15 @@
 # Update Log
 
+## 2026-12-07
+
+### CR-560: the Chromium test of the key scroll proves its window from the order of the events (SwRS-MDOKFSTUDIO-LIFE-119, LIFE-108)
+
+Reason: CI run 46893033237 failed with the page behaving correctly. The key, its scroll and the settling pass all came before the test's 400 ms hold of the main thread started, and the test's proof was tied to that hold. No approved requirement changes and no StRS changes.
+
+- Changed: tests and verification notes only, for SwRS-MDOKFSTUDIO-LIFE-119 (Method and one Known issue sentence) and SwRS-MDOKFSTUDIO-LIFE-108 (Method). No normative text, scenario or product code changed.
+- Test: `test/page/readerScrollInChromium.test.ts` proves the window by the order of the probe's events (a unit case holds the trace of the failed run) and repeats a run that misses it, up to 3 attempts; what the page must do is checked once, on the run that hit the window.
+- Verified (Windows, Chromium): 20 of 20 passes on the head and 20 of 20 under CPU load (16 busy processes), every run on its first attempt and with the key after the start of the hold; 10 of 10 failures with `src/` of `863355ee^`, each on the first attempt, at "the page rests at the browser's position". No local run missed the window, so the case of the failed CI run is proven by the unit case only.
+
 ## 2026-12-06
 
 ### CR-519: the Performance page of the site (SwRS-MDOKFSTUDIO-CORE-100, CORE-076, CORE-086)

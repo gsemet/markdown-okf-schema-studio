@@ -3,12 +3,14 @@
  * between a height change and the page's settling pass for it (CR-532). The pass takes a scroll
  * caused by the layout back to the stored anchor; the reader's scroll made in that frame must not
  * be taken back and must be reported. A clamp, which the layout itself causes, is still taken as
- * the layout's. The test hits that frame on every run: the page holds its main thread for a bounded
- * time after the frame that lays out the change, while a real key press (Playwright) is sent.
- * Probe counters, added before the page loads, prove the run hit the window; a run that misses it
- * fails. Chromium is started with smooth scrolling off, so a key scroll is not animated on any
- * platform. Skipped, with a message, when no Chromium can start here, unless STUDIO_REQUIRE_CHROMIUM=1
- * (the `visual` CI job runs it with it, see `just ci-visual 1`).
+ * the layout's. To widen that frame, the page holds its main thread for a bounded time after the
+ * frame that lays out the change, while a real key press (Playwright) is sent. The hold does not
+ * decide the proof: on a slow machine the key can come before it starts. Probe events, recorded from
+ * before the page loads, prove by their order that a run hit the window (`hitWindow`); a run that
+ * misses it is repeated, and the test fails when every attempt misses. Chromium is started with
+ * smooth scrolling off, so a key scroll is not animated on any platform. Skipped, with a message,
+ * when no Chromium can start here, unless STUDIO_REQUIRE_CHROMIUM=1 (the `visual` CI job runs it with
+ * it, see `just ci-visual 1`).
  */
 import * as assert from "node:assert/strict";
 import { test } from "node:test";
@@ -19,8 +21,10 @@ import { TIMEOUT_MS, buildPage, drawn, launch, openPage } from "./chromiumPage";
 
 /** Long enough to scroll (about 6 000 px for a 600 px window). */
 const MARKDOWN = `# Title\n\n${Array.from({ length: 150 }, (_, index) => `Paragraph ${index + 1} of the document.`).join("\n\n")}\n`;
-/** The main thread is held this long after the layout frame, while the key arrives. */
+/** The main thread is held this long after the layout frame, to widen the window the key must hit. */
 const HOLD_MS = 400;
+/** The runs of the key case before it fails for never hitting the window. */
+const ATTEMPTS = 3;
 /**
  * The reader's input. A key, not the wheel: Chromium does not hand a wheel from Playwright to the
  * page while its main thread is held (the command is answered after the hold, and the first frame
@@ -72,8 +76,9 @@ interface Probe {
  * settling pass is pending (the page's `stabilizeLayout` asks for its frame by that name), and
  * listens to `keydown` and `scroll` first, in the capture phase, so it sees them before the page does.
  * `hide` hides a paragraph above the viewport, and, once the frame that lays the change out is done,
- * holds the main thread for `holdMs` in a timer of no delay, after calling `__held`, which the test
- * answers with the key.
+ * calls `__held`, which the test answers with the key, and holds the main thread for `holdMs` in a
+ * timer of no delay. The hold widens the window but does not decide the proof: the key can reach the
+ * page, and even its scroll can come, before the timer runs.
  */
 function installProbe(): void {
   const events: ProbeEvent[] = [];
@@ -115,8 +120,9 @@ function installProbe(): void {
       const observer = new ResizeObserver(() => {
         observer.disconnect();
         record("layout");
-        // The page tells the test at the end of this task, which is before the timer below runs: the
-        // test's key then reaches the renderer while its main thread is held.
+        // The test is told now and answers with the key, which most often reaches the renderer while
+        // its main thread is held by the timer below. A late timer lets the key come first: the order
+        // of the events, not the hold, says whether the run hit the window.
         if (holdMs > 0) void (window as unknown as { __held(): Promise<void> }).__held();
         setTimeout(() => {
           if (holdMs > 0) {
@@ -140,6 +146,24 @@ function installProbe(): void {
 /** The probe's events as one line: the kind, the scroll position, the settling passes pending, and the time. */
 const traceOf = (seen: ProbeEvent[]): string => seen.map((event) => `${event.kind}@${Math.round(event.y)}${
   event.settlingPending ? `+${event.settlingPending}pending` : ""}(${Math.round(event.at - seen[0]!.at)}ms)`).join(" ");
+
+/**
+ * The key's scroll event when the run hit the one-frame window, else undefined: the window was
+ * missed. Read from the order of the events: the layout of the height change with a settling pass
+ * pending, then the key, then the first scroll after it with a pass still pending, then the first
+ * pass since the layout. The hold is not read.
+ */
+function hitWindow(seen: ProbeEvent[]): ProbeEvent | undefined {
+  const next = (kind: ProbeEvent["kind"], from: number): number => seen.findIndex((event, index) => index > from && event.kind === kind);
+  const layoutAt = next("layout", -1);
+  if (layoutAt < 0 || seen[layoutAt]!.settlingPending === 0) return undefined;
+  const keyAt = next("key", layoutAt);
+  if (keyAt < 0) return undefined;
+  const scrollAt = next("scroll", keyAt);
+  if (scrollAt < 0 || seen[scrollAt]!.settlingPending === 0) return undefined;
+  // A pass that ran between the layout and the scroll is a missed window too.
+  return next("settle-run", layoutAt) > scrollAt ? seen[scrollAt] : undefined;
+}
 
 const events = (page: Page): Promise<ProbeEvent[]> => page.evaluate(() => (window as unknown as { __probe: Probe }).__probe.events);
 const posted = (page: Page): Promise<Posted[]> => page.evaluate(() => (window as unknown as { __posted: Posted[] }).__posted);
@@ -189,6 +213,48 @@ async function settledAt(browser: NonNullable<Awaited<ReturnType<typeof launch>>
   return page;
 }
 
+interface Run {
+  page: Page;
+  hidden: Hidden;
+  /** Where the window came to rest. */
+  rest: number;
+  seen: ProbeEvent[];
+}
+
+/** One attempt at the window, on a new tab: the paragraph is hidden, the key sent, the page left to rest. */
+async function keyAfterHeightChange(browser: NonNullable<Awaited<ReturnType<typeof launch>>>, pagePath: string): Promise<Run> {
+  const page = await settledAt(browser, pagePath, START_SCROLL);
+  assert.equal(await scrollY(page), START_SCROLL);
+  // The key is sent once the layout frame is done, while the page holds its main thread.
+  let key: Promise<void> | undefined;
+  await page.exposeFunction("__held", () => {
+    key = page.keyboard.press(KEY);
+  });
+  const hidden = await page.evaluate((hold) => (window as unknown as { __probe: Probe }).__probe.hide(hold), HOLD_MS);
+  await key;
+  const rest = await atRest(page);
+  return { page, hidden, rest, seen: await events(page) };
+}
+
+/** A prepared event of the probe, for the orders the shipped page cannot be made to give on demand. */
+const prepared = (kind: ProbeEvent["kind"], y: number, at: number, settlingPending = 0): ProbeEvent => ({ kind, y, at, settlingPending });
+
+test("the window is proven by the order of the events, not by the hold", () => {
+  const start = [prepared("settle-run", 0, 0), prepared("scroll", 200, 100), prepared("layout", 200, 379, 1)];
+  // The trace of the run that failed on CI (run 46893033237): the hold started after the pass.
+  const late = [...start, prepared("key", 200, 382, 1), prepared("scroll", 725, 394, 1), prepared("settle-run", 725, 395),
+    prepared("hold-start", 725, 398), prepared("hold-end", 725, 798)];
+  assert.equal(hitWindow(late), late[4], "the failed CI trace hit the window");
+  // Two passes asked for: one ran before the key's scroll, which still had the other one pending.
+  const passFirst = [...start, prepared("key", 200, 382, 2), prepared("settle-run", 200, 390, 1), prepared("scroll", 725, 394, 1),
+    prepared("settle-run", 725, 395)];
+  assert.equal(hitWindow(passFirst), undefined, "a pass ran before the key's scroll");
+  const noPass = [...start, prepared("key", 200, 382, 1), prepared("scroll", 725, 394, 1)];
+  assert.equal(hitWindow(noPass), undefined, "no pass ran after the key's scroll");
+  const noKey = [...start, prepared("scroll", 725, 394, 1), prepared("settle-run", 725, 395)];
+  assert.equal(hitWindow(noKey), undefined, "no key reached the page");
+});
+
 // @tests_req SwRS-MDOKFSTUDIO-LIFE-119#S4
 // @tests_req SwRS-MDOKFSTUDIO-LIFE-108#S1
 test("a key scroll made after a height change and before its settling pass is kept and reported", { timeout: 180_000 }, async (t) => {
@@ -196,42 +262,36 @@ test("a key scroll made after a height change and before its settling pass is ke
   const browser = await launch(t, BROWSER_ARGS);
   if (!browser) return;
   try {
-    const page = await settledAt(browser, pagePath, START_SCROLL);
-    assert.equal(await scrollY(page), START_SCROLL);
-    // The key is sent once the layout frame is done, while the page holds its main thread.
-    let key: Promise<void> | undefined;
-    await page.exposeFunction("__held", () => {
-      key = page.keyboard.press(KEY);
-    });
-    const hidden = await page.evaluate((hold) => (window as unknown as { __probe: Probe }).__probe.hide(hold), HOLD_MS);
-    await key;
-    const rest = await atRest(page);
-    const seen = await events(page);
-    const trace = traceOf(seen);
-
-    // Proof that the run hit the one-frame window: a settling pass was waiting for its frame when
-    // the key and the scroll came, the key was seen first, and the pass ran after the scroll.
-    const holdStart = seen.findIndex((event) => event.kind === "hold-start");
-    const holdEnd = seen.findIndex((event) => event.kind === "hold-end");
-    const keyAt = seen.findIndex((event) => event.kind === "key");
-    const scrollAt = seen.findIndex((event, index) => event.kind === "scroll" && index > holdEnd);
-    const settleAt = seen.findIndex((event, index) => event.kind === "settle-run" && index > holdEnd);
-    assert.ok(hidden.lost > 0, `a paragraph above the reader was hidden (lost ${hidden.lost} px): ${trace}`);
-    assert.ok(holdStart >= 0 && keyAt > holdStart, `the key reached the page after the hold started: ${trace}`);
-    assert.ok(scrollAt > 0, `a scroll event came after the hold: ${trace}`);
-    assert.ok(seen[scrollAt]!.settlingPending > 0, `a settling pass was pending when the scroll arrived: ${trace}`);
-    assert.ok(keyAt < scrollAt, `the key was seen before the scroll: ${trace}`);
-    assert.ok(settleAt > scrollAt, `the settling pass ran after the scroll: ${trace}`);
+    // Proof that a run hit the one-frame window (`hitWindow`). A run that missed it is repeated; what
+    // the page must do is checked once, below, on the first run that hit it.
+    const missed: string[] = [];
+    let hit: (Run & { scrolled: ProbeEvent; where: string }) | undefined;
+    for (let attempt = 1; attempt <= ATTEMPTS && !hit; attempt += 1) {
+      const run = await keyAfterHeightChange(browser, pagePath);
+      const where = `attempt ${attempt}/${ATTEMPTS}: ${traceOf(run.seen)}`;
+      assert.ok(run.hidden.lost > 0, `a paragraph above the reader was hidden (lost ${run.hidden.lost} px): ${where}`);
+      const scrolled = hitWindow(run.seen);
+      if (scrolled) {
+        hit = { ...run, scrolled, where };
+      } else {
+        missed.push(where);
+        // Written now: a later attempt that times out or throws must not lose this trace.
+        t.diagnostic(`missed the window, ${where}`);
+        await run.page.close();
+      }
+    }
+    assert.ok(hit, `every attempt missed the window:\n${missed.join("\n")}`);
+    const { page, hidden, rest, scrolled, where } = hit;
 
     // Rule (a): the position is the browser's, the content moved by the reader's scroll and the
     // lost height, and the page reported it.
-    const browserAt = seen[scrollAt]!.y;
-    assert.ok(browserAt > START_SCROLL, `the key scrolled the page: ${trace}`);
+    const browserAt = scrolled.y;
+    assert.ok(browserAt > START_SCROLL, `the key scrolled the page: ${where}`);
     const sent = reports(await posted(page), hidden.postedBefore);
     assert.ok(Math.abs(rest - browserAt) <= 1,
-      `the page rests at the browser's position ${browserAt}, not ${rest}; ${sent.length} report(s) after the change: ${trace}`);
+      `the page rests at the browser's position ${browserAt}, not ${rest}; ${sent.length} report(s) after the change: ${where}`);
     const report = await reportAt(page, hidden.postedBefore, rest);
-    assert.ok(report, `the page reported the scroll to ${rest}: ${JSON.stringify(reports(await posted(page), hidden.postedBefore))}`);
+    assert.ok(report, `the page reported the scroll to ${rest}: ${JSON.stringify(reports(await posted(page), hidden.postedBefore))}: ${where}`);
 
     // The line of that position: the one a scroll to the same place reports on the page as it is now.
     const from = (await posted(page)).length;
@@ -242,9 +302,9 @@ test("a key scroll made after a height change and before its settling pass is ke
     await page.evaluate((top) => window.scrollTo({ top, behavior: "instant" }), rest);
     await atRest(page);
     const control = await reportAt(page, again, rest);
-    assert.ok(control, "a plain scroll to the same place is reported");
-    assert.equal(report.anchorLine, control.anchorLine, "the report carries the line of that position");
-    assert.equal(report.line, control.line);
+    assert.ok(control, `a plain scroll to the same place is reported: ${where}`);
+    assert.equal(report.anchorLine, control.anchorLine, `the report carries the line of that position: ${where}`);
+    assert.equal(report.line, control.line, `the report carries the same line as a plain scroll: ${where}`);
   } finally {
     await browser.close();
   }
