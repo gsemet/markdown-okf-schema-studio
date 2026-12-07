@@ -12,11 +12,11 @@ import { testProfileLaunchArgs, writeTestProfileSettings } from "../shared/testP
 import { E2E_REPORT_ROOT, E2E_SCREENSHOT_ROOT } from "../reportPaths";
 import { createRunDirectories, fixtureRoot, freePort, instanceIdFromEnvironment, instanceTag, shortTemporaryRoot,
   trustedWorkspaceDefinition, vscodeCachePath } from "../shared/runIsolation";
-import { heartbeatFileFor, launchDeadlineMs, RELOAD_LAUNCH_DEADLINE_MS, stressDeadlineLine } from "../shared/hangWatchdog";
+import { heartbeatFileFor, integrationLaunchDeadlineMs, launchDeadlineMs, RELOAD_LAUNCH_DEADLINE_MS, stressDeadlineLine } from "../shared/hangWatchdog";
 import { resetHeartbeat, watchLaunch } from "../shared/launchWatchdog";
 import { finishProcess } from "../shared/runnerExit";
 import { parseRunnerArgs, type IntegrationPart, type IntegrationScope, type RunnerArgs } from "../shared/runnerArgs";
-import { integrationLaunches, trustedLaunch, type IntegrationLaunch, type TrustedLaunch } from "../shared/trustedParts";
+import { integrationLaunches, trustedLaunch, type IntegrationLaunch, type LaunchRound, type TrustedLaunch } from "../shared/trustedParts";
 
 const extensionRoot = path.resolve(__dirname, "../../..");
 const workspaceRoot = extensionRoot;
@@ -148,9 +148,10 @@ async function runScenario(suiteName: string, untrusted: boolean, trusted?: Trus
 /**
  * The reverse-migration window (CR 477): its own user-data directory, whose `User/settings.json`
  * holds the retired `open.markdownFilesInStudio` setting on, and a `.code-workspace` file that holds
- * it too. The suite reads both files back after one activation.
+ * it too. The suite reads both files back after one activation. `deadlineMs` is set by the stress
+ * rounds only (see runReverseMigrationRound).
  */
-async function runReverseMigrationScenario(): Promise<void> {
+async function runReverseMigrationScenario(deadlineMs?: number): Promise<void> {
   const suiteName = "reverse-migration-suite.js";
   const directories = createRunDirectories(instanceId);
   const { userDataDirectory, extensionsDirectory } = directories;
@@ -171,7 +172,7 @@ async function runReverseMigrationScenario(): Promise<void> {
   const heartbeatFile = heartbeatFileFor(instanceId, suiteName);
   resetHeartbeat(heartbeatFile);
   try {
-    await watchLaunch({ name: suiteName, heartbeatFile, userDataDirectory }, runTests({
+    await watchLaunch({ name: suiteName, heartbeatFile, userDataDirectory, deadlineMs }, runTests({
       vscodeExecutablePath: executable,
       extensionDevelopmentPath: extensionRoot,
       extensionTestsPath: path.join(__dirname, suiteName),
@@ -187,6 +188,22 @@ async function runReverseMigrationScenario(): Promise<void> {
     directories.dispose();
     fs.rmSync(workspaceDirectory, { recursive: true, force: true });
   }
+}
+
+/**
+ * One round of the on-demand stress repetition (CR 553): the same fresh launch as the integration
+ * job's, with that job's deadline. The first red round stops the run.
+ */
+async function runReverseMigrationRound({ number, of }: LaunchRound): Promise<void> {
+  const label = `reverse-migration round ${number}/${of}`;
+  const startedAt = Date.now();
+  console.log(label);
+  try {
+    await runReverseMigrationScenario(integrationLaunchDeadlineMs());
+  } catch (error) {
+    throw new Error(`${label} failed: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
+  }
+  console.log(`PASS ${label} (${Date.now() - startedAt} ms)`);
 }
 
 /**
@@ -216,7 +233,7 @@ async function runLaunch(item: IntegrationLaunch): Promise<void> {
     case "untrusted": return runScenario("untrusted-suite.js", true);
     case "trusted": return runScenario(item.launch.suiteFile, false, item.launch); // two launches, each with its own deadline, or the one launch of a scenario
     case "standalone": return runScenario("standalone-suite.js", false);
-    case "reverse-migration": return runReverseMigrationScenario();
+    case "reverse-migration": return item.round === undefined ? runReverseMigrationScenario() : runReverseMigrationRound(item.round);
     case "reload": return runWatchedReloadCampaign();
   }
 }
@@ -224,8 +241,11 @@ async function runLaunch(item: IntegrationLaunch): Promise<void> {
 async function main(suites: IntegrationScope, part: IntegrationPart | undefined): Promise<void> {
   launchDeadlineMs(); // an invalid STUDIO_LAUNCH_TIMEOUT_MS or stress plan fails here, before any VS Code starts
   const deadlineLine = stressDeadlineLine();
-  if (deadlineLine !== undefined && suites !== "reload") console.log(deadlineLine);
-  for (const item of integrationLaunches(suites, part, process.env)) await runLaunch(item);
+  // The reload campaign and the reverse-migration rounds have deadlines of their own.
+  if (deadlineLine !== undefined && suites !== "reload" && suites !== "reverse-migration") console.log(deadlineLine);
+  const launches = integrationLaunches(suites, part, process.env);
+  if (launches.length === 0 && suites === "reverse-migration") console.log("stress: no reverse-migration round was asked for in this job");
+  for (const item of launches) await runLaunch(item);
 }
 
 /** The integration suites, recorded in `out/reports/e2e/integration-manifest.json`. */

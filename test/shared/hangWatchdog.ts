@@ -117,6 +117,14 @@ export function launchDeadlineMs(environment: NodeJS.ProcessEnv = process.env): 
   return Number(raw);
 }
 
+/**
+ * The deadline the integration job gives a launch, also inside a stress run: the launches the stress
+ * job repeats as they are (the reverse migration, CR 553) take no deadline from the stress formula.
+ */
+export function integrationLaunchDeadlineMs(environment: NodeJS.ProcessEnv = process.env): number {
+  return launchDeadlineMs({ STUDIO_LAUNCH_TIMEOUT_MS: environment.STUDIO_LAUNCH_TIMEOUT_MS });
+}
+
 /** The line a stress or toc-loop launch prints before its window opens (the deadline and where it comes from). */
 export function stressDeadlineLine(environment: NodeJS.ProcessEnv = process.env): string | undefined {
   if (environment.STUDIO_REAL_INPUT_SCENARIO === "toc-loop") {
@@ -129,6 +137,8 @@ export function stressDeadlineLine(environment: NodeJS.ProcessEnv = process.env)
     return `stress: launch deadline ${deadline} ms (STUDIO_LAUNCH_TIMEOUT_MS)`;
   }
   const plan = stressDeadlinePlan(environment);
+  // E.g. only reverse-migration is named: no window has rounds to show (its launches print their own).
+  if (plan.scenarios === 0) return `stress: launch deadline ${deadline} ms (no scenario for the trusted or Restricted Mode window)`;
   const capped = plan.repeat * plan.scenarios * STRESS_SCENARIO_BUDGET_MS + STRESS_START_MS > STRESS_DEADLINE_CEILING_MS;
   return `stress: launch deadline ${deadline} ms (${plan.repeat} rounds x ${plan.scenarios} scenarios, `
     + `ceiling ${STRESS_DEADLINE_CEILING_MS} ms)`
