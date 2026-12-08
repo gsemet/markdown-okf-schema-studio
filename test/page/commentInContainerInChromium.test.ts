@@ -47,14 +47,33 @@ async function selectIn(page: Page, selector: string, text: string, from: number
   }, [selector, text, from, to] as const);
 }
 
+/** What the page holds when saving a comment fails: the selection, the Comment button, the box, the messages. */
+async function commentPageState(page: Page): Promise<string> {
+  const element = async (selector: string) => ({
+    exists: await page.locator(selector).count() > 0,
+    visible: await page.locator(selector).first().isVisible(),
+  });
+  return JSON.stringify({
+    selection: await page.evaluate(() => window.getSelection()?.toString() ?? ""),
+    createButton: await element("[data-okf-comment-create]"),
+    composeBox: await element("[data-okf-comment-compose-input]"),
+    posted: await page.evaluate(() => (window as unknown as { __posted: Posted[] }).__posted.map((message) => message.type)),
+  });
+}
+
 /** Saves a comment on the current selection and returns the selection the page posts. */
 async function saveComment(page: Page): Promise<CommentSelection> {
-  await page.click("[data-okf-comment-create]", { timeout: TIMEOUT_MS });
-  await page.fill("[data-okf-comment-compose-input]", "About this.");
-  await page.click("[data-okf-comment-compose-save]", { timeout: TIMEOUT_MS });
-  const created = await page.waitForFunction(() => (window as unknown as { __posted: Posted[] }).__posted
-    .find((message) => message.type === "previewCommentCreate"), undefined, { timeout: TIMEOUT_MS });
-  return ((await created.jsonValue()) as unknown as { selection: CommentSelection }).selection;
+  try {
+    await page.click("[data-okf-comment-create]", { timeout: TIMEOUT_MS });
+    await page.fill("[data-okf-comment-compose-input]", "About this.", { timeout: TIMEOUT_MS });
+    await page.click("[data-okf-comment-compose-save]", { timeout: TIMEOUT_MS });
+    const created = await page.waitForFunction(() => (window as unknown as { __posted: Posted[] }).__posted
+      .find((message) => message.type === "previewCommentCreate"), undefined, { timeout: TIMEOUT_MS });
+    return ((await created.jsonValue()) as unknown as { selection: CommentSelection }).selection;
+  } catch (error) {
+    const state = await commentPageState(page).catch((reason: unknown) => `unreadable: ${String(reason)}`);
+    throw new Error(`${String(error)}\nThe page at the failure: ${state}`, { cause: error });
+  }
 }
 
 /** The written text shown with its threads: the highlights of `t_1`, each with its text and its cell. */

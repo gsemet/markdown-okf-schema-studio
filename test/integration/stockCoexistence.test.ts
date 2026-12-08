@@ -40,6 +40,20 @@ function customEditorTabs(viewType: string): vscode.Tab[] {
     && tab.input.viewType === viewType);
 }
 
+/** What the test hooks report about the active preview and the custom editor tabs, for a failure message. */
+function openWithState(): string {
+  const preview = getActivePreviewForTests();
+  return JSON.stringify({
+    documentUri: preview?.documentUri,
+    phase: preview?.phase,
+    status: preview?.status,
+    requestId: preview?.requestId,
+    customEditorTabs: tabs().flatMap((tab) => tab.input instanceof vscode.TabInputCustom
+      ? [{ viewType: tab.input.viewType, uri: tab.input.uri.toString(), isActive: tab.isActive }]
+      : []),
+  });
+}
+
 function snapshotStockSettings(): string {
   const configuration = vscode.workspace.getConfiguration("markdown");
   const keys = [
@@ -225,8 +239,10 @@ export async function run(): Promise<void> {
         1_000,
       )),
     ]);
-    assert.equal(getActivePreviewForTests()?.phase === "ready", false);
-    assert.equal(getActivePreviewForTests()?.status, "pending");
+    assert.equal(getActivePreviewForTests()?.phase === "ready", false,
+      `Open With of the delayed document left a ready preview active: ${openWithState()}`);
+    assert.equal(getActivePreviewForTests()?.status, "pending",
+      `Open With of the delayed document left no pending preview active: ${openWithState()}`);
     // @tests_req SwRS-MDOKFSTUDIO-LIFE-049#S4
     assert.match(getActivePreviewForTests()?.html ?? "", /data-sphinx-preview-status="pending"/u);
     await waitFor("the delayed fixture MyST view", () => {

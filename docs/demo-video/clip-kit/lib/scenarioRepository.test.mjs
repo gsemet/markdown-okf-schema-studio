@@ -28,7 +28,8 @@ function inTemporaryFolder(body) {
   try {
     body(workspace, folder);
   } finally {
-    rmSync(folder, { recursive: true, force: true });
+    // git has just written here: Windows can refuse the removal for a moment.
+    rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   }
 }
 
