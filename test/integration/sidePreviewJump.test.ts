@@ -5,11 +5,12 @@ import * as vscode from "vscode";
 import { COMMAND_ID, getActivePreviewForTests, recordSelectionChangesForTests } from "./extensionApi";
 import { LONG, openDiff, previewOf, SCHEME, textTabs, virtualOf } from "./diffHelpers";
 import { closeAllEditors, createFixture, waitFor } from "./realInput/harness";
+import { isSameFilePath } from "../shared/pathIdentity";
 
 const markedLine = (): { line: number; documentId: string } | undefined => getActivePreviewForTests()?.markedLine;
 
 const customTabsOf = (file: string): vscode.Tab[] => vscode.window.tabGroups.all.flatMap((group) => group.tabs)
-  .filter((tab) => tab.input instanceof vscode.TabInputCustom && tab.input.uri.fsPath === file);
+  .filter((tab) => tab.input instanceof vscode.TabInputCustom && isSameFilePath(tab.input.uri.fsPath, file));
 
 /** A jump as a search click or a link gives it: the file opens with its cursor at a 1-based line. */
 const jumpTo = async (file: string, line: number): Promise<void> => {
@@ -124,7 +125,7 @@ export async function run(): Promise<void> {
     await jumpTo(file("doc.md"), 30);
     await waitFor("the side preview switched to doc.md", () => previewOf(file("doc.md")), 30_000);
     await waitFor("the marker on line 30 of doc.md", () => markedLine()?.line === 30);
-    assert.ok(textTabs().some((tab) => (tab.input as vscode.TabInputText).uri.fsPath === file("doc.md")), "the text editor of doc.md stays");
+    assert.ok(textTabs().some((tab) => isSameFilePath((tab.input as vscode.TabInputText).uri.fsPath, file("doc.md"))), "the text editor of doc.md stays");
     assert.equal(customTabsOf(file("doc.md")).length, 0, "no Studio tab opened for doc.md");
   } finally {
     recording.stop();

@@ -8,6 +8,7 @@
  */
 import * as vscode from "vscode";
 
+import { withCleanup } from "../shared/finallyCleanup";
 import { writeHangDump } from "../shared/hangDump";
 import {
   currentProgress,
@@ -20,6 +21,7 @@ import {
   WHOLE_SUITE_STEPS,
   withTimeout,
 } from "../shared/hangWatchdog";
+import { throwFixtureRemovalFailures } from "../shared/removeFolders";
 
 function tabLabel(tab: vscode.Tab): string {
   return `${tab.label}${tab.isActive ? " (active)" : ""}${tab.isDirty ? " (dirty)" : ""}`;
@@ -64,8 +66,13 @@ export async function withSuiteWatchdog<T>(suite: string, run: () => Promise<T>)
   const heartbeat = startHeartbeat(suite, heartbeatFile);
   try {
     // A suite without inner steps is one step: a hang that keeps the heartbeat alive still fails
-    // within its budget, before the CI step timeout.
-    return WHOLE_SUITE_STEPS.includes(suite) ? await step(suite, run) : await run();
+    // within its budget, before the CI step timeout. A fixture folder left behind fails the suite
+    // here, after its own failure if it has one.
+    return await withCleanup(
+      () => (WHOLE_SUITE_STEPS.includes(suite) ? step(suite, run) : run()),
+      async () => throwFixtureRemovalFailures(),
+      "remove the fixture folders",
+    );
   } finally {
     heartbeat.stop();
     setHangHandler(undefined);

@@ -9,6 +9,7 @@ import * as path from "node:path";
 import * as vscode from "vscode";
 
 import type { WindowKind } from "../../shared/acceptanceCampaign";
+import { comparablePath } from "../../shared/pathIdentity";
 import { step } from "../stepWatchdog";
 
 export const windowKind: WindowKind = "vsix";
@@ -45,7 +46,7 @@ function installedStudio(): vscode.Extension<unknown> {
   assert.ok(unpacked, "STUDIO_ACCEPTANCE_EXTENSION is not set: the launcher gave no unpacked VSIX");
   const extension = vscode.extensions.getExtension(EXTENSION_ID);
   assert.ok(extension, `the window has no extension ${EXTENSION_ID}`);
-  assert.equal(fs.realpathSync(extension.extensionPath), fs.realpathSync(unpacked),
+  assert.equal(comparablePath(fs.realpathSync(extension.extensionPath)), comparablePath(fs.realpathSync(unpacked)),
     "the window runs another folder than the unpacked VSIX");
   return extension;
 }

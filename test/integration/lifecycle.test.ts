@@ -14,6 +14,7 @@ import {
   sendPreviewMessageForTests,
   setRenderOverrideForTests,
 } from "./extensionApi";
+import { comparablePath } from "../shared/pathIdentity";
 
 async function waitFor(
   description: string,
@@ -65,7 +66,7 @@ export async function run(): Promise<void> {
 
     const firstPreview = getActivePreviewForTests();
     assert.ok(firstPreview);
-    assert.equal(firstPreview.outputDirectory, fixtureDirectory);
+    assert.equal(comparablePath(firstPreview.outputDirectory), comparablePath(fixtureDirectory));
     assert.match(firstPreview.html, /Markdown OKF-Schema Studio Fixture/u);
     assert.equal(firstPreview.documentUri, firstDocument.uri.toString());
     // @tests_req SwRS-MDOKFSTUDIO-LIFE-024#S1

@@ -5,7 +5,8 @@ import * as path from "node:path";
 import { chromium, Frame, Page } from "playwright-core";
 import { E2E_REPORT_ROOT, E2E_SCREENSHOT_ROOT } from "../reportPaths";
 import { captureByLegacy } from "../shared/captureRegistry";
-import { freePort } from "../shared/runIsolation";
+import { removeFixtureFolder, throwFixtureRemovalFailures } from "../shared/removeFolders";
+import { freePort, shortTemporaryRoot } from "../shared/runIsolation";
 import { writeTestProfileSettings } from "../shared/testProfile";
 import { RealWindowEvidence } from "./evidence";
 import { setViewport } from "./realWindowViewport";
@@ -120,7 +121,7 @@ export async function runReloadCampaign(executable: string, extensionRoot: strin
   let current = "starting";
   const step = (name: string): void => { current = name; onStep?.(name); };
   step("preparing the fixture workspace");
-  const temporary = fs.mkdtempSync("/tmp/studio-reload-");
+  const temporary = fs.mkdtempSync(path.join(shortTemporaryRoot(), "studio-reload-"));
   fs.mkdirSync(E2E_REPORT_ROOT, { recursive: true });
   fs.mkdirSync(E2E_SCREENSHOT_ROOT, { recursive: true });
   // The suite writes its own INDEX.md; the shared writer handles the captures and the manifest list.
@@ -302,6 +303,8 @@ export async function runReloadCampaign(executable: string, extensionRoot: strin
     await browser?.close();
     child.kill();
     await new Promise<void>(resolve => { if (child.exitCode !== null || child.signalCode !== null) resolve(); else child.once("exit", () => resolve()); });
-    fs.rmSync(temporary, { recursive: true, force: true });
+    // A removal that fails fails a passed campaign; after a failed one it is only logged.
+    removeFixtureFolder(temporary);
+    if (passed) throwFixtureRemovalFailures();
   }
 }

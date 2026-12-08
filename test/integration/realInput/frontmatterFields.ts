@@ -5,6 +5,7 @@ import { type Page } from "playwright-core";
 
 import { getActivePreviewForTests } from "../extensionApi";
 import { lineDelta } from "../../shared/lineDelta";
+import { isSameFilePath } from "../../shared/pathIdentity";
 import {
   bufferText,
   closeAllEditors,
@@ -205,7 +206,7 @@ export async function scenarioListEditorClickAndKeys(page: Page, evidence: Evide
       await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
       await page.keyboard.up(MOD);
       await waitFor("StRS-A.md to become the active text editor", () =>
-        vscode.window.activeTextEditor?.document.uri.fsPath === fixture.path("StRS-A.md"));
+        isSameFilePath(vscode.window.activeTextEditor?.document.uri.fsPath, fixture.path("StRS-A.md")));
     } finally {
       await leaveEditModeOff();
       await closeAllEditors();

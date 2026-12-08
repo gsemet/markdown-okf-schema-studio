@@ -11,6 +11,7 @@ import {
   getActivePreviewPanelForTests,
   sendPreviewMessageForTests,
 } from "./extensionApi";
+import { comparablePath } from "../shared/pathIdentity";
 
 type OpenDialog = typeof vscode.window.showOpenDialog;
 
@@ -85,7 +86,7 @@ export async function run(): Promise<void> {
     const inside = await pick(path.join(directory, "my pics", "a (1).png"), "img-1");
     assert.equal(inside?.ok, true);
     assert.equal(inside?.path, "my pics/a (1).png");
-    assert.equal(lastOptions?.defaultUri?.fsPath, directory, "the dialog opens in the document folder");
+    assert.equal(comparablePath(lastOptions?.defaultUri?.fsPath), comparablePath(directory), "the dialog opens in the document folder");
     assert.deepEqual(lastOptions?.filters?.Images?.includes("png"), true);
     assert.equal(document.getText(), "# Chapter\n\nText.\n", "picking edits nothing");
 

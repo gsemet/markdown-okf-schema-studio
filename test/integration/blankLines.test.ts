@@ -9,6 +9,7 @@ import {
   getActivePreviewForTests,
   sendPreviewMessageForTests,
 } from "./extensionApi";
+import { removeFixtureFolder } from "../shared/removeFolders";
 
 async function waitFor(description: string, predicate: () => boolean, timeoutMs = 20_000): Promise<void> {
   const deadline = Date.now() + timeoutMs;
@@ -81,7 +82,7 @@ async function withFixture(
   } finally {
     disposeActivePreviewForTests();
     await vscode.commands.executeCommand("workbench.action.closeAllEditors");
-    fs.rmSync(directory, { recursive: true, force: true });
+    removeFixtureFolder(directory);
   }
 }
 

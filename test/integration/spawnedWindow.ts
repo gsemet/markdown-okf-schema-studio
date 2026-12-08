@@ -7,6 +7,7 @@
  */
 import { spawn } from "node:child_process";
 
+import { withCleanup } from "../shared/finallyCleanup";
 import { heartbeatFileFor } from "../shared/hangWatchdog";
 import { resetHeartbeat, watchLaunch } from "../shared/launchWatchdog";
 import { createRunDirectories, freePort } from "../shared/runIsolation";
@@ -54,7 +55,7 @@ export async function runSpawnedWindow(window: SpawnedWindow): Promise<void> {
     ...(window.extraArgs ?? []),
     window.workspace,
   ];
-  try {
+  await withCleanup(async () => {
     let child: ReturnType<typeof spawn> | undefined;
     // Hang watchdog (test/shared/launchWatchdog.ts): a frozen host or a launch past its deadline is
     // dumped and killed while the user-data directory still exists.
@@ -74,8 +75,8 @@ export async function runSpawnedWindow(window: SpawnedWindow): Promise<void> {
     if (exitCode !== 0) {
       throw new Error(`${window.label} exited with code ${exitCode}.`);
     }
-  } finally {
+  }, async () => {
     resetHeartbeat(heartbeatFile); // a dump already holds a copy
     directories.dispose();
-  }
+  }, "remove the window's folders");
 }

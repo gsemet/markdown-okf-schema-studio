@@ -549,7 +549,9 @@ export async function scenarioInsertBlocksFromPreview(page: Page, evidence: Evid
     await press(page, "Enter");
     await typeText(page, "First paragraph.");
     await withCurrentFrame(page, (frame) => frame.locator(DONE).click());
-    const first = "# Incident review checklist\n\nFirst paragraph.\n";
+    // An empty file takes the platform's line ending (CRLF on Windows): expect the document's own.
+    const written = (text: string): string => source.eol === vscode.EndOfLine.CRLF ? text.replace(/\n/g, "\r\n") : text;
+    const first = written("# Incident review checklist\n\nFirst paragraph.\n");
     try {
       await waitFor("the first block to reach the buffer", () => bufferText(source) === first);
     } catch (error) {
@@ -569,7 +571,7 @@ export async function scenarioInsertBlocksFromPreview(page: Page, evidence: Evid
     await waitForEditor(page, "[data-sphinx-preview-block-editor] textarea");
     await typeText(page, "- check logs");
     await withCurrentFrame(page, (frame) => frame.locator(DONE).click());
-    const second = "# Incident review checklist\n\n- check logs\n\nFirst paragraph.\n";
+    const second = written("# Incident review checklist\n\n- check logs\n\nFirst paragraph.\n");
     try {
       await waitFor("the list to be inserted between the heading and the paragraph", () =>
         bufferText(source) === second);

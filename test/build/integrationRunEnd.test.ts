@@ -46,7 +46,10 @@ test("CR-550: the runner names the handles that still hold it, then exits with t
   assert.equal(codes[2], 1);
 });
 
-/** Watches a launch that ends after `launchMs` unless the watchdog fires first (dumping takes a while on Windows). */
+/**
+ * Watches a launch that ends after `launchMs` unless the watchdog fires first. Its root pid is made up,
+ * so it reads no process list: on a loaded Windows machine the real one outlasts the launch.
+ */
 async function watched(alive: (polls: number) => boolean, deadlineMs: number, launchMs = 20_000): Promise<{ error?: Error; lines: string[] }> {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), "studio-lost-test-"));
   const lines: string[] = [];
@@ -55,6 +58,7 @@ async function watched(alive: (polls: number) => boolean, deadlineMs: number, la
     await watchLaunch({
       name: "reload-suite", rootPid: () => 4242, processAlive: () => alive(++polls), progress: () => "reloading the window",
       deadlineMs, pollMs: 20, dumpRoot: path.join(directory, "dumps"), screenshots: false, log: (l) => lines.push(l),
+      listProcesses: async () => [],
     }, new Promise<string>((resolve) => {
       setTimeout(() => resolve("ok"), launchMs).unref();
     }));

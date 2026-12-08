@@ -76,7 +76,8 @@ export const RELOAD_LAUNCH_DEADLINE_MS = 3 * 60_000;
 const STRESS_STEPS: readonly string[] = ["real-input", "untrusted-suite"];
 /** Bound of each command or capture of a dump, and of the whole dump. */
 export const DUMP_STEP_TIMEOUT_MS = 5_000;
-export const DUMP_TOTAL_TIMEOUT_MS = 60_000;
+/** On Windows it holds the dump's two process lists, each at its own limit (hangDump.ts), and the rest. */
+export const DUMP_TOTAL_TIMEOUT_MS = process.platform === "win32" ? 3 * 60_000 : 60_000;
 /** Lines kept from the end of each VS Code log file in a dump. */
 export const DUMP_LOG_TAIL_LINES = 300;
 

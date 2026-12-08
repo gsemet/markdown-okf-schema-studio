@@ -226,7 +226,13 @@ test("CR 173: the hang dump writes the processes, the log tails, the host state 
     fs.writeFileSync(path.join(userData, "logs", "20261028T000000", "window1", "exthost", "exthost.log"), longLog);
     const heartbeatFile = path.join(directory, "heartbeat.json");
     writeHeartbeat(heartbeatFile);
+    // A made-up process list: the machine's own is read by the test above and by the kills below.
+    const listProcesses = async () => [
+      { pid: process.pid, ppid: 1, args: "the caller" },
+      { pid: 999_999, ppid: process.pid, args: "a child of the caller" },
+    ];
     const dump = await writeHangDump({
+      listProcesses,
       root: path.join(directory, "hang-dumps"),
       step: "stock coexistence/close",
       reason: "test",
@@ -243,6 +249,7 @@ test("CR 173: the hang dump writes the processes, the log tails, the host state 
       assert.ok(files.includes(name), `${name} missing from ${files.join(", ")}`);
     }
     assert.match(fs.readFileSync(path.join(dump, "ps-forest.txt"), "utf8"), /PID/u);
+    assert.equal(fs.readFileSync(path.join(dump, "ps-vscode.txt"), "utf8"), `999999\t${process.pid}\ta child of the caller\n`);
     const tail = fs.readFileSync(path.join(dump, "logs", "20261028T000000__window1__exthost__exthost.log"), "utf8").trimEnd().split("\n");
     assert.equal(tail.length, 300);
     assert.equal(tail[0], "line 201");
@@ -251,7 +258,7 @@ test("CR 173: the hang dump writes the processes, the log tails, the host state 
     assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dump, "host-state.json"), "utf8")), { activeTab: "preview.md" });
     assert.equal(fs.readFileSync(path.join(dump, "dump-errors.txt"), "utf8"), "none\n");
     const again = await writeHangDump({ root: path.join(directory, "hang-dumps"), step: "stock coexistence/close", reason: "again",
-      screenshots: false, now: new Date("2026-10-28T19:18:50.123Z") });
+      screenshots: false, now: new Date("2026-10-28T19:18:50.123Z"), listProcesses });
     assert.equal(path.basename(again), "20261028T191850123Z-stock-coexistence-close-2");
   } finally {
     fs.rmSync(directory, { recursive: true, force: true });

@@ -9,6 +9,7 @@ import {
   getActivePreviewForTests,
   sendPreviewMessageForTests,
 } from "./extensionApi";
+import { isSameFilePath } from "../shared/pathIdentity";
 
 async function waitFor(description: string, predicate: () => boolean, timeoutMs = 20_000): Promise<void> {
   const deadline = Date.now() + timeoutMs;
@@ -81,7 +82,7 @@ export async function run(): Promise<void> {
     // Follow a link to the second document: it opens at the fragment, Back becomes possible.
     void sendPreviewMessageForTests({ type: "previewLink", ...context(), request: "second.md#target" });
     await waitFor("the second document to open", () =>
-      vscode.window.activeTextEditor?.document.uri.fsPath === secondPath);
+      isSameFilePath(vscode.window.activeTextEditor?.document.uri.fsPath, secondPath));
     await waitForReady(secondUri);
     await waitFor("Back to be enabled", () => getActivePreviewForTests()?.history.posted?.canBack === true);
     assert.deepEqual(historyOf().posted, { canBack: true, canForward: false });
@@ -92,14 +93,14 @@ export async function run(): Promise<void> {
     // Back returns to the first document at the place of the link; Next goes forward again.
     void sendPreviewMessageForTests({ type: "previewHistoryGo", ...context(), direction: "back" });
     await waitFor("Back to open the first document", () =>
-      vscode.window.activeTextEditor?.document.uri.fsPath === firstPath
-      && vscode.window.activeTextEditor.selection.active.line === 2);
+      isSameFilePath(vscode.window.activeTextEditor?.document.uri.fsPath, firstPath)
+      && vscode.window.activeTextEditor?.selection.active.line === 2);
     await waitForReady(firstUri);
     await waitFor("Next to be enabled", () => getActivePreviewForTests()?.history.posted?.canForward === true);
     assert.deepEqual(historyOf().posted, { canBack: false, canForward: true });
     void sendPreviewMessageForTests({ type: "previewHistoryGo", ...context(), direction: "forward" });
     await waitFor("Next to open the second document", () =>
-      vscode.window.activeTextEditor?.document.uri.fsPath === secondPath);
+      isSameFilePath(vscode.window.activeTextEditor?.document.uri.fsPath, secondPath));
     // The hidden page reported line 1 for the second document before Back left it.
     assert.equal(historyOf().entries[1].line, 1);
     await waitFor("the reader's line to be restored", () =>
@@ -150,7 +151,7 @@ export async function run(): Promise<void> {
     });
     void sendPreviewMessageForTests({ type: "previewHistoryGo", ...context(), direction: "back" });
     await waitFor("Back to open the first document", () =>
-      vscode.window.activeTextEditor?.document.uri.fsPath === firstPath);
+      isSameFilePath(vscode.window.activeTextEditor?.document.uri.fsPath, firstPath));
     assert.equal(historyOf().index, openIndex - 1, "Back should move the history by exactly one step");
     assert.ok(secondDocument.getText().includes("Temporary block typed last"),
       "the text typed in the block editor was lost by Back");
@@ -159,7 +160,7 @@ export async function run(): Promise<void> {
     // Forward comes back to the second document; the editor is not reopened. Restore its text.
     void sendPreviewMessageForTests({ type: "previewHistoryGo", ...context(), direction: "forward" });
     await waitFor("Next to open the second document", () =>
-      vscode.window.activeTextEditor?.document.uri.fsPath === secondPath);
+      isSameFilePath(vscode.window.activeTextEditor?.document.uri.fsPath, secondPath));
     await waitForReady(secondUri);
     assert.equal(historyOf().index, openIndex);
     assert.equal(getActivePreviewForTests()?.blockEditOpen, false);

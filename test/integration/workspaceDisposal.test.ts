@@ -9,6 +9,7 @@ import {
   getActivePreviewForTests,
   getActivePreviewPanelForTests,
 } from "./extensionApi";
+import { comparablePath } from "../shared/pathIdentity";
 
 async function waitFor(
   description: string,
@@ -48,7 +49,7 @@ export async function run(): Promise<void> {
   panel.onDidDispose(() => {
     panelDisposed = true;
   });
-  assert.equal(outputDirectory, path.dirname(fixturePath));
+  assert.equal(comparablePath(outputDirectory), comparablePath(path.dirname(fixturePath)));
   const workspaceFolders = vscode.workspace.workspaceFolders ?? [];
   assert.ok(workspaceFolders.length >= 2, "workspace disposal requires a multi-root host");
   const activeFolderIndex = workspaceFolders.findIndex(
@@ -67,8 +68,8 @@ export async function run(): Promise<void> {
   });
   assert.equal(panelDisposed, false, "removing the folder keeps the preview tab open");
   assert.equal(getActivePreviewPanelForTests(), panel, "the same panel shows the file, with restricted reads");
-  assert.equal(getActivePreviewForTests()?.outputDirectory, path.dirname(fixturePath));
-  assert.equal(outputDirectory, path.dirname(fixturePath));
+  assert.equal(comparablePath(getActivePreviewForTests()?.outputDirectory), comparablePath(path.dirname(fixturePath)));
+  assert.equal(comparablePath(outputDirectory), comparablePath(path.dirname(fixturePath)));
   assert.equal(fs.existsSync(outputDirectory), true, "workspace removal deleted the source directory");
 
   disposeActivePreviewForTests();

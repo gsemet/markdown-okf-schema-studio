@@ -52,14 +52,17 @@ export interface LaunchWatchdogOptions {
   readonly dumpRoot?: string;
   /** Off in unit tests (no CDP, no root-window capture). */
   readonly screenshots?: boolean;
+  /** Process list of the dump and the kill (default: the machine's own), for unit tests with made-up pids. */
+  readonly listProcesses?: () => Promise<ProcessEntry[]>;
   readonly log?: (line: string) => void;
 }
 
 /** Kills (SIGKILL) the processes of a launch; returns the pids it signalled. */
-export async function killProcessTree(rootPids: readonly number[], matchers: readonly string[]): Promise<number[]> {
+export async function killProcessTree(rootPids: readonly number[], matchers: readonly string[],
+  list: () => Promise<ProcessEntry[]> = listProcesses): Promise<number[]> {
   let processes: ProcessEntry[];
   try {
-    processes = await listProcesses();
+    processes = await list();
   } catch {
     processes = [];
   }
@@ -158,11 +161,12 @@ export async function watchLaunch<T>(options: LaunchWatchdogOptions, launch: Pro
           rootPids,
           processMatchers: matchers,
           screenshots: options.screenshots,
+          listProcesses: options.listProcesses,
         });
       } catch (error) {
         dump = `no dump (${String(error)})`;
       }
-      const killed = await killProcessTree(rootPids, matchers);
+      const killed = await killProcessTree(rootPids, matchers, options.listProcesses);
       reject(new Error(`${reason}; dump: ${dump}; killed VS Code processes: ${killed.join(", ") || "none found"}`));
     };
     timer = setInterval(() => void poll(), pollMs);

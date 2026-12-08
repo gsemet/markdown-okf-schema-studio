@@ -70,7 +70,7 @@ test("the launcher takes the workspace folder and the second folder from shortTe
 
 // A machine without `C:\tmp` cannot create a folder under "/tmp", and a "/tmp" path has no drive letter.
 test("no real-window launcher or fixture of these suites names /tmp itself", () => {
-  for (const file of ["run-tests.ts", "acceptanceRunner.ts", "scroll-sync-suite.ts", "previewEditing.test.ts"]) {
+  for (const file of ["run-tests.ts", "acceptanceRunner.ts", "scroll-sync-suite.ts", "previewEditing.test.ts", "reload-suite.ts"]) {
     assert.doesNotMatch(source(`test/integration/${file}`), /["'`]\/tmp\b/u, file);
   }
 });

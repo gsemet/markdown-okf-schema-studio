@@ -12,6 +12,8 @@ import {
   previewGroupUnlocksSettledForTests,
 } from "../extensionApi";
 import { E2E_SCREENSHOT_ROOT } from "../../reportPaths";
+import { comparablePath } from "../../shared/pathIdentity";
+import { removeFixtureFolder } from "../../shared/removeFolders";
 import { injectToggleDelay } from "../../shared/tocLoop";
 import { FrameLookupLog, frameUrlSkipReason, scanWebviewFrames } from "../../shared/webviewFrames";
 import { readLayoutFacts, readRoutingCounts } from "./clickRouting";
@@ -91,7 +93,7 @@ export function createFixture(prefix: string, files: Record<string, string>): {
     path: (relative: string) => path.join(directory, relative),
     dispose() {
       liveFixtureDirectories.delete(directory);
-      fs.rmSync(directory, { recursive: true, force: true });
+      removeFixtureFolder(directory);
     },
   };
 }
@@ -790,7 +792,7 @@ function bufferExcerpt(): string {
   for (const document of vscode.workspace.textDocuments) {
     const fsPath = document.uri.fsPath;
     for (const directory of liveFixtureDirectories) {
-      if (fsPath.startsWith(directory + path.sep)) return document.getText().split("\n").slice(0, 20).join("\n");
+      if (comparablePath(fsPath).startsWith(comparablePath(directory) + path.sep)) return document.getText().split("\n").slice(0, 20).join("\n");
     }
   }
   return "(fixture document not open)";
