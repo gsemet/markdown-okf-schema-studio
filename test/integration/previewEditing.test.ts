@@ -1280,10 +1280,16 @@ export async function run(): Promise<void> {
     fs.mkdirSync(referenceDirectory, { recursive: true });
     const referencePath = path.join(referenceDirectory, "PROPERTIES.md");
     fs.writeFileSync(referencePath, "# Properties\n\n## Supported fields\n");
+    // The final save of the last step starts a render: the host drops a link of a page not shown yet.
+    await waitForCurrentPreview(document);
     sendPreviewMessageForTests({ type: "previewLink", ...currentContext(document), request: "references/PROPERTIES.md#supported-fields" });
     await waitFor("the relative Markdown link to open at its fragment", () =>
       vscode.window.activeTextEditor?.document.uri.fsPath === referencePath
-      && vscode.window.activeTextEditor.selection.active.line === 2);
+      && vscode.window.activeTextEditor.selection.active.line === 2).catch((error: unknown) => {
+      const editor = vscode.window.activeTextEditor;
+      const visible = vscode.window.visibleTextEditors.map((shown) => shown.document.uri.fsPath).join(", ");
+      throw new Error(`${String(error)} Active editor: ${editor?.document.uri.fsPath ?? "none"}, caret line ${editor?.selection.active.line ?? "none"}; visible editors: ${visible || "none"}.`, { cause: error });
+    });
     await vscode.window.showTextDocument(document, vscode.ViewColumn.One);
     await waitForCurrentPreview(document);
     const wikiName = `studio-${path.basename(directory)}`;

@@ -49,21 +49,42 @@ async function editsInAnUntrustedWorkspace(page: Page): Promise<void> {
     // Notifications of the Restricted Mode window would cover the preview.
     await vscode.commands.executeCommand("notifications.clearAll");
     await waitForFirstClickReady(page);
+    // What the host sees of the file from the typing on, printed when the path fails.
+    const sequence: string[] = [];
+    const ofDocument = (kind: string, changed: vscode.TextDocument, detail = ""): void => {
+      if (changed.uri.toString() !== document.uri.toString()) return;
+      sequence.push(`${kind}: version ${changed.version}, dirty ${changed.isDirty}${detail}`);
+    };
+    const listeners = [
+      vscode.workspace.onDidChangeTextDocument((event) =>
+        ofDocument("change", event.document, `, content changes ${event.contentChanges.length}`)),
+      vscode.workspace.onDidSaveTextDocument((saved) => ofDocument("save", saved)),
+    ];
     await withCleanup(async () => {
-      await setEditMode(page, true);
-      await withCurrentFrame(page, (frame) => frame.locator("p", { hasText: paragraph }).click());
-      const editing = await waitForEditor(page, EDITOR);
-      assert.equal(await editing.locator(EDITOR).inputValue(), paragraph, "the editor does not hold the paragraph");
+      try {
+        await setEditMode(page, true);
+        await withCurrentFrame(page, (frame) => frame.locator("p", { hasText: paragraph }).click());
+        const editing = await waitForEditor(page, EDITOR);
+        assert.equal(await editing.locator(EDITOR).inputValue(), paragraph, "the editor does not hold the paragraph");
 
-      await caretToEnd(page);
-      await typeText(page, typed);
-      await press(page, `${MOD}+s`);
-      await waitForState("the typed text to be written to the document and saved", () => ({
-        dirty: document.isDirty,
-        text: document.getText(),
-      }), (state) => !state.dirty && state.text === expected);
-      assert.equal(fs.readFileSync(document.uri.fsPath, "utf8"), expected, "the file does not hold the edit");
+        await caretToEnd(page);
+        await typeText(page, typed);
+        sequence.push("save key pressed");
+        await press(page, `${MOD}+s`);
+        // The disk is part of the wait: the host can report the edited text as not dirty before VS Code
+        // has marked it dirty, so before the save has written the file.
+        const saved = await waitForState("the typed text to be written to the document and saved", () => ({
+          dirty: document.isDirty,
+          text: document.getText(),
+          disk: fs.readFileSync(document.uri.fsPath, "utf8"),
+        }), (state) => !state.dirty && state.text === expected && state.disk === expected);
+        sequence.push(`wait passed: disk ${JSON.stringify(saved.disk)}`);
+        assert.equal(fs.readFileSync(document.uri.fsPath, "utf8"), expected, "the file does not hold the edit");
+      } catch (error) {
+        throw new Error(`${String(error)}\nSeen (document.version ${document.version}):\n${sequence.join("\n")}`, { cause: error });
+      }
     }, async () => {
+      for (const listener of listeners) listener.dispose();
       // The next window starts with edit mode off.
       await setEditMode(page, false);
     }, "leave edit mode");
