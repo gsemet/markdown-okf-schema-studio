@@ -15,6 +15,8 @@ import { createRunDirectories, fixtureRoot, freePort, instanceIdFromEnvironment,
 import { heartbeatFileFor, integrationLaunchDeadlineMs, launchDeadlineMs, RELOAD_LAUNCH_DEADLINE_MS, stressDeadlineLine } from "../shared/hangWatchdog";
 import { resetHeartbeat, watchLaunch } from "../shared/launchWatchdog";
 import { finishProcess } from "../shared/runnerExit";
+import { withCleanup } from "../shared/finallyCleanup";
+import { removeFolders } from "../shared/removeFolders";
 import { parseRunnerArgs, type IntegrationPart, type IntegrationScope, type RunnerArgs } from "../shared/runnerArgs";
 import { integrationLaunches, trustedLaunch, type IntegrationLaunch, type LaunchRound, type TrustedLaunch } from "../shared/trustedParts";
 
@@ -72,8 +74,7 @@ async function runScenario(suiteName: string, untrusted: boolean, trusted?: Trus
     await runUntrustedScenario(suiteName);
     return;
   }
-  const directories = createRunDirectories(instanceId);
-  const { userDataDirectory, extensionsDirectory } = directories;
+  const { userDataDirectory, extensionsDirectory } = createRunDirectories(instanceId);
   writeTestProfileSettings(userDataDirectory); // focus thieves off (testProfile.ts)
   const temporaryRoot = shortTemporaryRoot();
   const workspaceDirectory = fs.mkdtempSync(path.join(temporaryRoot, `studio-${instanceTag(instanceId)}-w-`));
@@ -91,7 +92,7 @@ async function runScenario(suiteName: string, untrusted: boolean, trusted?: Trus
   if (debugPort !== undefined) {
     launchArgs.push(`--remote-debugging-port=${debugPort}`, "--remote-debugging-address=127.0.0.1");
   }
-  try {
+  await withCleanup(async () => {
     fs.mkdirSync(artifactRoot, { recursive: true });
     fs.mkdirSync(E2E_SCREENSHOT_ROOT, { recursive: true });
     const startedAt = Date.now();
@@ -138,11 +139,10 @@ async function runScenario(suiteName: string, untrusted: boolean, trusted?: Trus
         }
       }
     }
-  } finally {
+  }, async () => {
     resetHeartbeat(heartbeatFile); // a dump already holds a copy
-    directories.dispose();
-    fs.rmSync(workspaceDirectory, { recursive: true, force: true });
-  }
+    removeFolders([userDataDirectory, extensionsDirectory, workspaceDirectory]);
+  }, "remove the launch's folders");
 }
 
 /**
@@ -153,8 +153,7 @@ async function runScenario(suiteName: string, untrusted: boolean, trusted?: Trus
  */
 async function runReverseMigrationScenario(deadlineMs?: number): Promise<void> {
   const suiteName = "reverse-migration-suite.js";
-  const directories = createRunDirectories(instanceId);
-  const { userDataDirectory, extensionsDirectory } = directories;
+  const { userDataDirectory, extensionsDirectory } = createRunDirectories(instanceId);
   writeTestProfileSettings(userDataDirectory);
   const settingsFile = path.join(userDataDirectory, "User", "settings.json");
   fs.writeFileSync(settingsFile, JSON.stringify({
@@ -171,7 +170,7 @@ async function runReverseMigrationScenario(deadlineMs?: number): Promise<void> {
   const executable = await codeExecutablePath();
   const heartbeatFile = heartbeatFileFor(instanceId, suiteName);
   resetHeartbeat(heartbeatFile);
-  try {
+  await withCleanup(async () => {
     await watchLaunch({ name: suiteName, heartbeatFile, userDataDirectory, deadlineMs }, runTests({
       vscodeExecutablePath: executable,
       extensionDevelopmentPath: extensionRoot,
@@ -183,11 +182,10 @@ async function runReverseMigrationScenario(deadlineMs?: number): Promise<void> {
       },
       launchArgs: ["--user-data-dir", userDataDirectory, "--extensions-dir", extensionsDirectory, workspaceFile, ...testProfileLaunchArgs()],
     }));
-  } finally {
+  }, async () => {
     resetHeartbeat(heartbeatFile);
-    directories.dispose();
-    fs.rmSync(workspaceDirectory, { recursive: true, force: true });
-  }
+    removeFolders([userDataDirectory, extensionsDirectory, workspaceDirectory]);
+  }, "remove the launch's folders");
 }
 
 /**

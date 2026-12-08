@@ -14,6 +14,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 RUNNER = ROOT / "scripts" / "run-steps.sh"
 
+# A subprocess that hangs ends the test. A loaded machine is slower: on Windows under added CPU load, one
+# stubbed `just ci-static` took 261 s; without it, the longest whole test of this file took 15 s.
+SUBPROCESS_TIMEOUT_S = 600
+
 # The steps of `check` before it ran in parallel (its `check:` dependency line).
 STEPS_OF_CHECK = {
     "format", "compile", "check-min-vscode", "check-boundaries", "check-limits", "check-exports",
@@ -107,7 +111,7 @@ def _run(folder: Path, *arguments: str) -> "subprocess.CompletedProcess[str]":
         text=True,
         encoding="utf-8",
         stdin=subprocess.DEVNULL,
-        timeout=120,
+        timeout=SUBPROCESS_TIMEOUT_S,
     )
 
 
@@ -254,7 +258,7 @@ def test_an_interrupt_stops_the_process_tree_of_each_running_step(tmp_path: Path
         text=True,
         encoding="utf-8",
         stdin=subprocess.DEVNULL,
-        timeout=120,
+        timeout=SUBPROCESS_TIMEOUT_S,
     )
     pid_file = tmp_path / "grandchild.pid"
     grandchild = int(pid_file.read_text()) if pid_file.is_file() and pid_file.read_text() else 0
@@ -397,7 +401,7 @@ def _ci_static(folder: Path, *arguments: str, fail: str = "") -> "tuple[subproce
         text=True,
         encoding="utf-8",
         stdin=subprocess.DEVNULL,
-        timeout=120,
+        timeout=SUBPROCESS_TIMEOUT_S,
     )
     return result, (calls.read_text(encoding="utf-8").split() if calls.exists() else [])
 
@@ -453,7 +457,7 @@ def test_the_runner_leaves_out_the_steps_named_in_studio_steps_skip(tmp_path: Pa
         text=True,
         encoding="utf-8",
         stdin=subprocess.DEVNULL,
-        timeout=120,
+        timeout=SUBPROCESS_TIMEOUT_S,
     )
     assert result.returncode == 0, result.stdout + result.stderr
     assert "stub: ok passed" in result.stdout and "ok-too" not in result.stdout

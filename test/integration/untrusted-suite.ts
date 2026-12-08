@@ -18,6 +18,7 @@ import { runUntrusted as runMystDiagnostics } from "./mystDiagnostics.test";
 import { closeAllEditors, connectWorkbench, createEvidence, setViewport } from "./realInput/harness";
 import { scenarioRestrictedEdit } from "./realWindowGaps";
 import { attribute, findElements, parseHtml } from "../core/render/dom";
+import { isSameFilePath } from "../shared/pathIdentity";
 import { hostStressPlan } from "../shared/stressPlan";
 import { ensureTestWindowFocused } from "./windowFocus";
 import { withSuiteWatchdog } from "./stepWatchdog";
@@ -127,7 +128,7 @@ async function runRestrictedImages(): Promise<void> {
     assert.match(insideSource, /inside\.png/u);
     assert.notEqual(insideSource, "inside.png", "the image beside the document is not loaded from a webview address");
     assert.ok(
-      preview.localResourceRoots.some((root) => path.normalize(root.fsPath).toLowerCase() === path.normalize(documentFolder).toLowerCase()),
+      preview.localResourceRoots.some((root) => isSameFilePath(root.fsPath, documentFolder)),
       "the folder of the document is not an allowed folder of the page",
     );
     assert.ok(
@@ -135,7 +136,7 @@ async function runRestrictedImages(): Promise<void> {
       "the image outside the workspace is loaded",
     );
     assert.ok(
-      !preview.localResourceRoots.some((root) => path.normalize(root.fsPath).toLowerCase() === path.normalize(outsideFolder).toLowerCase()),
+      !preview.localResourceRoots.some((root) => isSameFilePath(root.fsPath, outsideFolder)),
       "the folder outside the workspace is an allowed folder of the page",
     );
     assert.ok(

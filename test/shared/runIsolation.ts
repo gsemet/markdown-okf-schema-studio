@@ -10,6 +10,8 @@ import * as net from "node:net";
 import * as os from "node:os";
 import * as path from "node:path";
 
+import { removeFolders } from "./removeFolders";
+
 /** Sortable, unique per run: `20261023T031500Z-a1b2c3d4`. */
 export function newInstanceId(now: Date = new Date(), random: Buffer = randomBytes(4)): string {
   const stamp = now.toISOString().replace(/[-:]/gu, "").replace(/\.\d+Z$/u, "Z");
@@ -112,8 +114,7 @@ export function createRunDirectories(instanceId: string, parent: string = shortT
     userDataDirectory,
     extensionsDirectory,
     dispose(): void {
-      fs.rmSync(userDataDirectory, { recursive: true, force: true });
-      fs.rmSync(extensionsDirectory, { recursive: true, force: true });
+      removeFolders([userDataDirectory, extensionsDirectory]);
     },
   };
 }

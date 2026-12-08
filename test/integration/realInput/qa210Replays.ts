@@ -9,6 +9,7 @@ import { MarkdownStemIndex } from "../../../src/core/frontmatter/stemIndex";
 import { createNodeFileSystem } from "../../../src/node-services/nodeFileSystem";
 import { withCleanup } from "../../shared/finallyCleanup";
 import { lineDelta } from "../../shared/lineDelta";
+import { isSameFilePath } from "../../shared/pathIdentity";
 import { REFRESH_COMMAND_ID } from "../extensionApi";
 import {
   bufferText,
@@ -278,7 +279,7 @@ async function assertTargetBeyondDropdownCap(filePath: string, target: string): 
     workspaceRoots: (vscode.workspace.workspaceFolders ?? []).map((folder) => folder.uri.fsPath),
     schemaDirectory: path.join(path.dirname(filePath), "_schema"),
   })).filenameRoots.map(realFolder);
-  assert.ok(roots.includes(repository),
+  assert.ok(roots.some((root) => isSameFilePath(root, repository)),
     `precondition: the link roots ${JSON.stringify(roots)} do not hold the repository ${repository}`);
   const index = await MarkdownStemIndex.build(files, [repository]);
   assert.equal((await index.get(files, target)).length, 1, `precondition: one file of the repository is named ${target}.md`);

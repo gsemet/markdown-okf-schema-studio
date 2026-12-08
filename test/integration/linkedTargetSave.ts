@@ -4,6 +4,7 @@ import * as vscode from "vscode";
 
 import { getActivePreviewForTests } from "./extensionApi";
 import { closeAllEditors, createFixture, openSidePreview, writeSchema } from "./realInput/harness";
+import { isSameFilePath } from "../shared/pathIdentity";
 
 function canonical(filePath: string): string {
   try {
@@ -82,7 +83,7 @@ async function waitForLinked(
 /** The direct watch the active preview holds for `targetPath`, if any. */
 function directWatchOf(targetPath: string): { status: string; error?: string; events: number } | undefined {
   const wanted = canonical(targetPath);
-  return getActivePreviewForTests()?.linkedTargets.find((entry) => canonical(entry.target) === wanted)?.direct;
+  return getActivePreviewForTests()?.linkedTargets.find((entry) => isSameFilePath(canonical(entry.target), wanted))?.direct;
 }
 
 function events(): number {

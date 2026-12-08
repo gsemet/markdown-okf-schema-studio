@@ -7,6 +7,7 @@ import * as vscode from "vscode";
 
 import { disposeActivePreviewForTests, getActivePreviewForTests, getActivePreviewPanelForTests } from "./extensionApi";
 import { captureByLegacy, captureFile } from "../shared/captureRegistry";
+import { comparablePath } from "../shared/pathIdentity";
 import { fixtureRoot } from "../shared/runIsolation";
 import { installWorkbenchFocusTrace, workbenchFocusDump } from "../shared/workbenchFocusDump";
 import { RealWindowEvidence } from "./evidence";
@@ -194,7 +195,12 @@ async function runBlockNavigation(
   await vscode.commands.executeCommand(
     "vscode.openWith", document.uri, "markdown-okf-schema-studio.editor", vscode.ViewColumn.One,
   );
-  await waitFor("the keyboard-navigation preview", () => getActivePreviewForTests()?.phase === "ready");
+  // The host phase is "ready" once the HTML is built; the page's script has set the toolbar only
+  // once the page itself reports (webviewReady).
+  await waitFor("the keyboard-navigation preview", () => {
+    const preview = getActivePreviewForTests();
+    return preview?.documentUri === document.uri.toString() && preview.phase === "ready" && preview.webviewReady;
+  });
   let frame = await previewFrame(page);
   const editButton = frame.locator("[data-sphinx-preview-edit-toggle]");
   const anchorButton = frame.locator("[data-sphinx-preview-anchor]");
@@ -378,7 +384,7 @@ async function runScrollSyncSuite(): Promise<void> {
     const visibleSource = vscode.window.visibleTextEditors;
     assert.equal(visibleSource.length, sourceScroll === null ? 0 : 1, "source visibility matches setup");
     if (sourceScroll !== null) {
-      assert.equal(visibleSource[0].document.uri.fsPath, filePath, "source editor targets the scroll fixture");
+      assert.equal(comparablePath(visibleSource[0].document.uri.fsPath), comparablePath(filePath), "source editor targets the scroll fixture");
       assert.equal(visibleSource[0].visibleRanges[0]?.start.line, sourceScroll);
       if (name === "preview-independent-bottom") assert.equal(sourceScroll, 0);
       if (name === "paired-aligned-bottom" || name === "source-independent-bottom") {

@@ -6,6 +6,7 @@ import * as vscode from "vscode";
 import { COMMAND_ID, getActivePreviewForTests } from "./extensionApi";
 import { LONG, openDiff, previewOf, SCHEME, textTabs, virtualOf, withLayout } from "./diffHelpers";
 import { closeAllEditors, createFixture, waitFor } from "./realInput/harness";
+import { isSameFilePath } from "../shared/pathIdentity";
 
 /** The visible editors of a diff, by the scheme of their document. */
 const editorsOfScheme = (scheme: string): vscode.TextEditor[] =>
@@ -127,7 +128,7 @@ export async function run(): Promise<void> {
       const before = new Set(vscode.window.visibleTextEditors);
       await openDiff(virtualOf(file("a.md")), vscode.Uri.file(file("a.md")));
       const isDiffEditor = (editor: vscode.TextEditor): boolean => !before.has(editor)
-        && editor.document.uri.scheme === "file" && editor.document.uri.fsPath === file("a.md");
+        && editor.document.uri.scheme === "file" && isSameFilePath(editor.document.uri.fsPath, file("a.md"));
       try {
         await waitFor("a new editor of the inline diff's real file", () => vscode.window.visibleTextEditors.some(isDiffEditor));
       } catch (error) {

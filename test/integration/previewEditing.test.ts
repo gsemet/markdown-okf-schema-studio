@@ -10,6 +10,8 @@ import { RealWindowEvidence } from "./evidence";
 import { setViewport } from "./realWindowViewport";
 import { saveThenWriteLinkedTarget } from "./linkedTargetSave";
 import { E2E_SCREENSHOT_ROOT } from "../reportPaths";
+import { isSameFilePath } from "../shared/pathIdentity";
+import { removeFixtureFolder } from "../shared/removeFolders";
 import { fixtureRoot } from "../shared/runIsolation";
 import { captureDescriptionState, captureLinkState, currentContext, frontmatterId, previewFrame, replaceDocument, waitFor, waitForCurrentPreview } from "./previewEditingHelpers";
 import { stepSchemaOrderAndBadge, stepSchemaProblem } from "./previewEditingSchemaSteps";
@@ -129,15 +131,15 @@ async function stepLinksOpen(ctx: EditingContext): Promise<void> {
   const refreshedFrame = await previewFrame(page);
   await refreshedFrame.locator('[data-okf-field="related"] a[data-sphinx-preview-navigation^="okf-link:"]').click();
   await waitFor("the frontmatter Markdown link to open at its fragment", () =>
-    vscode.window.activeTextEditor?.document.uri.fsPath === path.join(directory, "references/frontmatter-target.md")
-    && vscode.window.activeTextEditor.selection.active.line === 5);
+    isSameFilePath(vscode.window.activeTextEditor?.document.uri.fsPath, path.join(directory, "references/frontmatter-target.md"))
+    && vscode.window.activeTextEditor?.selection.active.line === 5);
   await vscode.window.showTextDocument(document, vscode.ViewColumn.One);
   await waitForCurrentPreview(document);
 
   const nestedFrame = await previewFrame(page);
   await nestedFrame.locator('[data-okf-field="metadata"] [data-sphinx-preview-navigation^="okf-link:"]').click();
   await waitFor("the nested frontmatter Markdown link to open in VS Code", () =>
-    vscode.window.activeTextEditor?.document.uri.fsPath === path.join(directory, "references/frontmatter-target.md"));
+    isSameFilePath(vscode.window.activeTextEditor?.document.uri.fsPath, path.join(directory, "references/frontmatter-target.md")));
   await vscode.window.showTextDocument(document, vscode.ViewColumn.One);
   await waitForCurrentPreview(document);
 
@@ -146,8 +148,8 @@ async function stepLinksOpen(ctx: EditingContext): Promise<void> {
     '[data-okf-field="implemented_in_files"] a[data-sphinx-preview-navigation^="okf-link:"]',
   ).click();
   await waitFor("the implementation evidence link to open at its marker", () =>
-    vscode.window.activeTextEditor?.document.uri.fsPath === implementationPath
-    && vscode.window.activeTextEditor.selection.active.line === 1);
+    isSameFilePath(vscode.window.activeTextEditor?.document.uri.fsPath, implementationPath)
+    && vscode.window.activeTextEditor?.selection.active.line === 1);
   const markerId = frontmatterId("marker-navigation-destination");
   await evidence.shoot(page, undefined, markerId);
   evidence.record(markerId, {
@@ -170,8 +172,8 @@ async function stepLinksOpen(ctx: EditingContext): Promise<void> {
     '[data-okf-field="tested_in_files"] a[data-sphinx-preview-navigation^="okf-link:"]',
   ).click();
   await waitFor("the test evidence link to open at its marker", () =>
-    vscode.window.activeTextEditor?.document.uri.fsPath === testPath
-    && vscode.window.activeTextEditor.selection.active.line === 1);
+    isSameFilePath(vscode.window.activeTextEditor?.document.uri.fsPath, testPath)
+    && vscode.window.activeTextEditor?.selection.active.line === 1);
   await vscode.window.showTextDocument(document, vscode.ViewColumn.One);
   await waitForCurrentPreview(document);
 
@@ -198,7 +200,7 @@ async function stepLinksOpen(ctx: EditingContext): Promise<void> {
     assert.equal(await arrayLinks.count(), 2);
     await arrayLinks.nth(index).click();
     await waitFor(`array frontmatter link ${index + 1} to open in VS Code`, () =>
-      vscode.window.activeTextEditor?.document.uri.fsPath === expectedPath);
+      isSameFilePath(vscode.window.activeTextEditor?.document.uri.fsPath, expectedPath));
     await vscode.window.showTextDocument(document, vscode.ViewColumn.One);
     await waitForCurrentPreview(document);
   }
@@ -208,7 +210,7 @@ async function stepLinksOpen(ctx: EditingContext): Promise<void> {
     '[data-okf-field="non_markdown_target"] a[data-sphinx-preview-navigation^="okf-link:"]',
   ).click();
   await waitFor("the non-Markdown frontmatter link to open in VS Code", () =>
-    vscode.window.activeTextEditor?.document.uri.fsPath === path.join(directory, "assets/payload.txt"));
+    isSameFilePath(vscode.window.activeTextEditor?.document.uri.fsPath, path.join(directory, "assets/payload.txt")));
   await vscode.window.showTextDocument(document, vscode.ViewColumn.One);
   await waitForCurrentPreview(document);
 
@@ -217,7 +219,7 @@ async function stepLinksOpen(ctx: EditingContext): Promise<void> {
     '[data-okf-field="outside_target"] a[data-sphinx-preview-navigation^="okf-link:"]',
   ).click();
   await waitFor("the outside-root document-relative link to open in VS Code", () =>
-    vscode.window.activeTextEditor?.document.uri.fsPath === expectedOutsidePath);
+    isSameFilePath(vscode.window.activeTextEditor?.document.uri.fsPath, expectedOutsidePath));
   assert.equal(vscode.window.activeTextEditor?.selection.active.line, 0);
   await vscode.window.showTextDocument(document, vscode.ViewColumn.One);
   await waitForCurrentPreview(document);
@@ -281,7 +283,7 @@ async function stepLinkRepair(ctx: EditingContext): Promise<void> {
     request: `okf-link:${encodeURIComponent(JSON.stringify({ fieldPath: "stem_target" }))}`,
   });
   assert.equal(
-    vscode.window.visibleTextEditors.some((editor) => editor.document.uri.fsPath === duplicatePath),
+    vscode.window.visibleTextEditors.some((editor) => isSameFilePath(editor.document.uri.fsPath, duplicatePath)),
     false,
     "a filename-stem link that became ambiguous must remain blocked",
   );
@@ -299,7 +301,7 @@ async function stepLinkRepair(ctx: EditingContext): Promise<void> {
     request: `okf-link:${encodeURIComponent(JSON.stringify({ fieldPath: "bundle_target" }))}`,
   });
   assert.equal(
-    vscode.window.visibleTextEditors.some((editor) => editor.document.uri.fsPath === symlinkOutsidePath),
+    vscode.window.visibleTextEditors.some((editor) => isSameFilePath(editor.document.uri.fsPath, symlinkOutsidePath)),
     false,
     "a bundle link whose symlink escaped at click time must remain blocked",
   );
@@ -1160,8 +1162,8 @@ export async function run(): Promise<void> {
   try {
     fs.symlinkSync(path.join(directory, "links/inside.md"), path.join(directory, "links/internal.md"));
   } catch (error) {
-    fs.rmSync(directory, { recursive: true, force: true });
-    fs.rmSync(outsideRoot, { recursive: true, force: true });
+    removeFixtureFolder(directory);
+    removeFixtureFolder(outsideRoot);
     throw new Error(`Symlink creation unavailable for trusted integration: ${String(error)}`);
   }
   fs.writeFileSync(path.join(schemaDirectory, "finding.schema.yaml"), schema, "utf8");
@@ -1284,8 +1286,8 @@ export async function run(): Promise<void> {
     await waitForCurrentPreview(document);
     sendPreviewMessageForTests({ type: "previewLink", ...currentContext(document), request: "references/PROPERTIES.md#supported-fields" });
     await waitFor("the relative Markdown link to open at its fragment", () =>
-      vscode.window.activeTextEditor?.document.uri.fsPath === referencePath
-      && vscode.window.activeTextEditor.selection.active.line === 2).catch((error: unknown) => {
+      isSameFilePath(vscode.window.activeTextEditor?.document.uri.fsPath, referencePath)
+      && vscode.window.activeTextEditor?.selection.active.line === 2).catch((error: unknown) => {
       const editor = vscode.window.activeTextEditor;
       const visible = vscode.window.visibleTextEditors.map((shown) => shown.document.uri.fsPath).join(", ");
       throw new Error(`${String(error)} Active editor: ${editor?.document.uri.fsPath ?? "none"}, caret line ${editor?.selection.active.line ?? "none"}; visible editors: ${visible || "none"}.`, { cause: error });
@@ -1297,7 +1299,7 @@ export async function run(): Promise<void> {
     fs.writeFileSync(wikiPath, "# Discovered note\n");
     sendPreviewMessageForTests({ type: "previewLink", ...currentContext(document), request: `wiki:${wikiName}` });
     await waitFor("the discovered wikilink to open in VS Code", () =>
-      vscode.window.activeTextEditor?.document.uri.fsPath === wikiPath);
+      isSameFilePath(vscode.window.activeTextEditor?.document.uri.fsPath, wikiPath));
     await stepSchemaProblem(ctx);
   } finally {
     manifest.result = "incomplete";
@@ -1305,10 +1307,10 @@ export async function run(): Promise<void> {
     disposeActivePreviewForTests();
     await vscode.commands.executeCommand("workbench.action.closeActiveEditor");
     await browser.close();
-    fs.rmSync(directory, { recursive: true, force: true });
-    fs.rmSync(outsideRoot, { recursive: true, force: true });
-    if (cleanup.duplicateRoot) fs.rmSync(cleanup.duplicateRoot, { recursive: true, force: true });
-    if (cleanup.symlinkOutsideRoot) fs.rmSync(cleanup.symlinkOutsideRoot, { recursive: true, force: true });
+    removeFixtureFolder(directory);
+    removeFixtureFolder(outsideRoot);
+    if (cleanup.duplicateRoot) removeFixtureFolder(cleanup.duplicateRoot);
+    if (cleanup.symlinkOutsideRoot) removeFixtureFolder(cleanup.symlinkOutsideRoot);
     await frontmatterConfiguration.update(
       "allowOutsideWorkspaceLinks",
       originalAllowOutsideWorkspaceLinks,

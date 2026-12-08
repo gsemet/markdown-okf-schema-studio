@@ -11,6 +11,8 @@ import {
   sendPreviewMessageForTests,
 } from "./extensionApi";
 import { withSuiteWatchdog } from "./stepWatchdog";
+import { comparablePath, isSameFilePath } from "../shared/pathIdentity";
+import { removeFixtureFolder } from "../shared/removeFolders";
 
 async function waitForPreview(): Promise<void> {
   const deadline = Date.now() + 10_000;
@@ -83,7 +85,7 @@ async function runStandaloneSuite(): Promise<void> {
     const standaloneSidePreview = getActivePreviewForTests();
     assert.ok(standaloneSidePreview);
     assert.equal(standaloneSidePreview.restrictedReads, true);
-    assert.equal(standaloneSidePreview.outputDirectory, directory);
+    assert.equal(comparablePath(standaloneSidePreview.outputDirectory), comparablePath(directory));
 
     const workspaceRoot = vscode.workspace.workspaceFolders?.[0]?.uri;
     assert.ok(workspaceRoot);
@@ -105,7 +107,7 @@ async function runStandaloneSuite(): Promise<void> {
     const restoredStandalonePreview = getActivePreviewForTests();
     assert.ok(restoredStandalonePreview);
     assert.equal(restoredStandalonePreview.restrictedReads, true);
-    assert.equal(restoredStandalonePreview.outputDirectory, directory);
+    assert.equal(comparablePath(restoredStandalonePreview.outputDirectory), comparablePath(directory));
 
     disposeActivePreviewForTests();
     await vscode.commands.executeCommand("vscode.openWith", document.uri, EDITOR_VIEW_TYPE);
@@ -114,7 +116,7 @@ async function runStandaloneSuite(): Promise<void> {
     const preview = getActivePreviewForTests();
     assert.ok(preview);
     assert.equal(preview.restrictedReads, true);
-    assert.equal(preview.outputDirectory, directory);
+    assert.equal(comparablePath(preview.outputDirectory), comparablePath(directory));
     assert.match(preview.html, /Standalone document/u);
     assert.match(preview.html, /data-okf-schema-found="false"/u);
     assert.doesNotMatch(preview.html, /data-okf-enums=/u);
@@ -122,7 +124,7 @@ async function runStandaloneSuite(): Promise<void> {
     assert.doesNotMatch(preview.html, /<button[^>]*data-sphinx-preview-edit-toggle[^>]*aria-disabled/u,
       "a standalone file stays editable");
     assert.ok(
-      preview.localResourceRoots.some((root) => root.fsPath === directory),
+      preview.localResourceRoots.some((root) => isSameFilePath(root.fsPath, directory)),
       "the standalone document directory should be the local resource root",
     );
 
@@ -143,6 +145,6 @@ async function runStandaloneSuite(): Promise<void> {
     assert.match(document.getText(), /status: active/u);
   } finally {
     disposeActivePreviewForTests();
-    fs.rmSync(directory, { recursive: true, force: true });
+    removeFixtureFolder(directory);
   }
 }

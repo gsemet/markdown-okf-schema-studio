@@ -22,8 +22,10 @@ import {
   type WindowKind,
 } from "../shared/acceptanceCampaign";
 import type { GroupId } from "../shared/e2eGroups";
+import { withCleanup } from "../shared/finallyCleanup";
 import { heartbeatFileFor } from "../shared/hangWatchdog";
 import { resetHeartbeat, watchLaunch } from "../shared/launchWatchdog";
+import { removeFolders } from "../shared/removeFolders";
 import { createRunDirectories, fixtureRoot, freePort, instanceTag, shortTemporaryRoot,
   trustedWorkspaceDefinition } from "../shared/runIsolation";
 import { testProfileLaunchArgs, writeTestProfileSettings } from "../shared/testProfile";
@@ -66,8 +68,7 @@ function fileEnvironment(context: Context, file: PlannedFile): Record<string, st
 
 /** A trusted window, through `runTests`, like the browser suites of the integration campaign. */
 async function launchTrusted(context: Context, file: PlannedFile): Promise<void> {
-  const directories = createRunDirectories(context.instanceId);
-  const { userDataDirectory, extensionsDirectory } = directories;
+  const { userDataDirectory, extensionsDirectory } = createRunDirectories(context.instanceId);
   writeTestProfileSettings(userDataDirectory); // focus thieves off (testProfile.ts)
   const temporaryRoot = shortTemporaryRoot();
   const workspaceDirectory = fs.mkdtempSync(path.join(temporaryRoot, `studio-${instanceTag(context.instanceId)}-w-`));
@@ -76,7 +77,7 @@ async function launchTrusted(context: Context, file: PlannedFile): Promise<void>
   fs.writeFileSync(workspaceFile, JSON.stringify(trustedWorkspaceDefinition(context.extensionRoot, temporaryRoot)));
   const heartbeatFile = heartbeatFileFor(context.instanceId, file.name);
   resetHeartbeat(heartbeatFile);
-  try {
+  await withCleanup(async () => {
     const executable = await context.executable();
     const debugPort = await freePort();
     await watchLaunch({ name: file.name, heartbeatFile, userDataDirectory, cdpPort: debugPort }, runTests({
@@ -95,11 +96,10 @@ async function launchTrusted(context: Context, file: PlannedFile): Promise<void>
         ...testProfileLaunchArgs(), `--remote-debugging-port=${debugPort}`, "--remote-debugging-address=127.0.0.1",
       ],
     }));
-  } finally {
+  }, async () => {
     resetHeartbeat(heartbeatFile); // a dump already holds a copy
-    directories.dispose();
-    fs.rmSync(workspaceDirectory, { recursive: true, force: true });
-  }
+    removeFolders([userDataDirectory, extensionsDirectory, workspaceDirectory]);
+  }, "remove the launch's folders");
 }
 
 /** A Restricted Mode window: spawned, with the repository as its untrusted workspace. */
@@ -122,7 +122,7 @@ async function launchRestricted(context: Context, file: PlannedFile): Promise<vo
  */
 async function launchVsix(context: Context, file: PlannedFile): Promise<void> {
   const root = fs.mkdtempSync(path.join(shortTemporaryRoot(), `studio-${instanceTag(context.instanceId)}-v-`));
-  try {
+  await withCleanup(async () => {
     const unpacked = path.join(root, "extension");
     const workspace = path.join(root, "workspace");
     fs.mkdirSync(workspace);
@@ -139,9 +139,7 @@ async function launchVsix(context: Context, file: PlannedFile): Promise<void> {
       env: { ...fileEnvironment(context, file), STUDIO_ACCEPTANCE_EXTENSION: unpacked },
       extraArgs: ["--disable-workspace-trust"],
     });
-  } finally {
-    fs.rmSync(root, { recursive: true, force: true });
-  }
+  }, async () => removeFolders([root]), "remove the VSIX folder");
 }
 
 const LAUNCHERS: Readonly<Record<WindowKind, (context: Context, file: PlannedFile) => Promise<void>>> = {

@@ -28,8 +28,12 @@ export interface ProcessEntry {
   readonly startedAt?: number;
 }
 
-/** A first `powershell.exe` of a busy Windows machine can take longer to start than a `ps`. */
-const PROCESS_LIST_TIMEOUT_MS = process.platform === "win32" ? 20_000 : DUMP_STEP_TIMEOUT_MS;
+/**
+ * `powershell.exe` is slow on a loaded Windows machine. The test that reads the list took 2.5 s without
+ * added load; under load it was cut at a 20 s limit, and it passed in 16.6 s with this one (64 busy
+ * processes on 16 logical CPUs). A list cut short leaves processes of a hung launch alive.
+ */
+const PROCESS_LIST_TIMEOUT_MS = process.platform === "win32" ? 60_000 : DUMP_STEP_TIMEOUT_MS;
 
 /** Runs a command with a timeout; resolves its stdout, rejects on failure or timeout. */
 export function runCommand(command: string, args: readonly string[], timeoutMs: number = DUMP_STEP_TIMEOUT_MS): Promise<string> {
@@ -134,6 +138,8 @@ export interface HangDumpRequest {
   readonly processMatchers?: readonly string[];
   /** Off in unit tests: no CDP connection, no root-window capture. */
   readonly screenshots?: boolean;
+  /** The process list (default: the machine's own); a unit test of the dump gives its own. */
+  readonly listProcesses?: () => Promise<ProcessEntry[]>;
   readonly partTimeoutMs?: number;
   readonly now?: Date;
 }
@@ -190,9 +196,9 @@ export function copyLogTails(userDataDirectory: string, target: string, lines: n
   return files.length;
 }
 
-async function psForest(): Promise<string> {
+async function psForest(list: () => Promise<ProcessEntry[]>): Promise<string> {
   if (process.platform === "win32") { // no process tree view: the flat list, with the parent pids
-    const rows = (await listProcesses()).map((entry) => `${entry.pid}\t${entry.ppid}\t${entry.args}`);
+    const rows = (await list()).map((entry) => `${entry.pid}\t${entry.ppid}\t${entry.args}`);
     return `PID\tPPID\tARGS\n${rows.join("\n")}\n`;
   }
   try {
@@ -241,10 +247,11 @@ async function writeParts(request: HangDumpRequest, directory: string, errors: s
   const timeoutMs = request.partTimeoutMs ?? DUMP_STEP_TIMEOUT_MS;
   const write = (name: string, content: string): void => fs.writeFileSync(path.join(directory, name), content);
   const listTimeoutMs = request.partTimeoutMs ?? PROCESS_LIST_TIMEOUT_MS;
-  const forest = await bounded("ps --forest", listTimeoutMs, errors, psForest);
+  const list = request.listProcesses ?? listProcesses;
+  const forest = await bounded("ps --forest", listTimeoutMs, errors, () => psForest(list));
   if (forest !== undefined) write("ps-forest.txt", forest);
   const tree = await bounded("VS Code process tree", listTimeoutMs, errors, async () =>
-    processTree(await listProcesses(), request.rootPids ?? [], request.processMatchers ?? []));
+    processTree(await list(), request.rootPids ?? [], request.processMatchers ?? []));
   if (tree !== undefined) write("ps-vscode.txt", tree.map((entry) => `${entry.pid}\t${entry.ppid}\t${entry.args}`).join("\n") + "\n");
   if (request.userDataDirectory !== undefined) {
     const copied = await bounded("VS Code log tails", 2 * timeoutMs, errors, async () =>
