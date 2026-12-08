@@ -29,6 +29,7 @@ Reason: the real-window test of the reverse migration failed once with no code c
 
 - Changed (verification notes): SwRS-MDOKFSTUDIO-LIFE-195 names the readiness wait of the real-window test, the on-demand stress repetition and the failure diagnostics.
 - Verified: `just requirements-update`, `just requirements-lint`, `just check-markers`.
+
 ### checkbox-toggle waits for the page (CR-564)
 
 Reason: the real-window step waited for the host's render only, and failed in CI run 47280337900 on a page that had not started its runtime 10 s later. Test-only change: no normative text, scenario or lifecycle changes, no approved requirement is touched and no StRS changes.
