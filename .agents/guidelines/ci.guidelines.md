@@ -15,7 +15,9 @@ The CI only runs what a developer can run locally. All logic lives in the task r
    for GUI tests, secrets, permissions. Nothing else. The display server is wider than every emulated
    viewport (`xvfb-run -s "-screen 0 2600x1440x24"`): input outside the real screen is dropped.
 4. **Setup is a target too.** `just dev-ci` installs exactly what CI jobs need, non-interactively,
-   from the lock files. `just dev` stays the developer entry point and may do more. A job sets up
+   from the lock files (one named exception: `just dev-ci security` also installs the gitleaks
+   binary pinned in `vendor/gitleaks/SOURCE.json`, constitution section 5). `just dev` stays the
+   developer entry point and may do more. A job sets up
    only what its target uses (`just dev-ci visual` adds Chromium, plantuml and graphviz). System
    packages come from a cache of their archives, never from a live mirror on every run: a mirror
    that serves one runner at 50 kB/s must not decide whether a job passes. When the cache holds

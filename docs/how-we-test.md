@@ -113,17 +113,20 @@ scan of the committed files. The folder `test/release` holds a lockfile audit sc
   the tests; the audit in `static` only; `security` (Linux), through `just ci-security`, for the scan; all on every pull request.
   `just check` runs `just security` but neither `just audit` nor the scan.
 - Marker: `@tests_req <SwRS-ID>#S<n>`; a TRUST-014 path may take `@accepts_req <StRS-ID>#S<n>`. The
-  scan has no marker.
+  scan itself carries no marker; the tests of its gitleaks step do.
 
 The scan, `just security-scan`, reads the tracked files of the checked-out commit with
-detect-secrets, semgrep and plugin-scanner, runs the plugin manifest test of `test/build`, and
-writes its reports to `out/reports/security/`. It fails on a blocking finding that is not allowed,
-and when a tool or the manifest test fails. `just preflight` runs it too.
+detect-secrets, semgrep, plugin-scanner and gitleaks, packages a VSIX from the working tree and runs
+gitleaks on its unpacked files, runs `test/build/test_gitleaks_binary.py` (the installed gitleaks on
+keys built at run time; only the scan runs it, because only its setup installs gitleaks) and the
+plugin manifest test of `test/build`, and writes its reports to `out/reports/security/`. It fails on
+a blocking finding that is not allowed, on a gitleaks allowance that no finding uses, and when a
+tool, the packaging or one of those tests fails. `just preflight` runs it too.
 
 ### Release and tooling tests
 
 The Python tests of `test/build`: the release, the CI workflows, the run selection, the plugin
-manifests, the summary of the security scan, the visual checks (their four parts and the table bar
+manifests, the summary of the security scan, the gitleaks pin and its install, the visual checks (their four parts and the table bar
 layout), the unpacking of the built VSIX and other repository checks (guideline isolation, main
 paths, merge commits, changelog).
 

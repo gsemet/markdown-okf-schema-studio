@@ -24,6 +24,10 @@ KIND = "Hex High Entropy String"
 DIGEST = "a" * 40
 CODE_RULE = "DANGEROUS_DYNAMIC_EXECUTION"
 OTHER_RULE = "ANOTHER_RULE"
+KEY_RULE = "gcp-api-key"
+SHOWN = "a-value"
+BUNDLE = "out/bundle/x.js"
+BUNDLE_PATTERN = r"^out/bundle/x\.js$"
 
 
 def write(root: Path, path: Path, content: object) -> None:
@@ -68,6 +72,23 @@ def allowance(path: str, rule: str = CODE_RULE) -> dict:
     return {"file": path, "rule": rule, "reason": "A deliberate line of a test."}
 
 
+def gitleaks_config(*allowed: tuple[str, str], extra: str = "") -> str:
+    """A .gitleaks.toml: one allowance per (path pattern, rule)."""
+    tables = "".join(
+        f"[[allowlists]]\ndescription = 'Not a secret.'\ntargetRules = ['{rule}']\npaths = ['{pattern}']\n"
+        for pattern, rule in allowed
+    )
+    return f"[extend]\nuseDefault = true\n{tables}{extra}"
+
+
+def leak(path: str, rule: str = KEY_RULE, line: int = 5, secret: str = "REDACTED") -> dict:
+    return {"RuleID": rule, "File": path, "StartLine": line, "Secret": secret}
+
+
+STATUSES = ("detect-secrets", "semgrep", "plugin-scanner", "manifest", "gitleaks-tree", "gitleaks-vsix",
+            "gitleaks-tests", "package")
+
+
 @pytest.fixture
 def scan(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """A repository root holding the reports of a scan that found nothing."""
@@ -77,6 +98,9 @@ def scan(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     write(tmp_path, REPORTS / "plugin-scanner.json", scanner_report())
     write(tmp_path, EXPORT / ".plugin-scanner-allowed.json", {"allowed": []})
     write(tmp_path, EXPORT / "images/logo.png", POINTER)
+    write(tmp_path, REPORTS / "gitleaks-tree.json", [])
+    write(tmp_path, REPORTS / "gitleaks-vsix.json", [])
+    write(tmp_path, EXPORT / ".gitleaks.toml", gitleaks_config())
     monkeypatch.chdir(tmp_path)
     return tmp_path
 
@@ -87,7 +111,7 @@ def judge(capsys: pytest.CaptureFixture[str]):
 
     def run(**statuses: int) -> tuple[int, str]:
         arguments = ["--commit", COMMIT]
-        for name in ("detect-secrets", "semgrep", "plugin-scanner", "manifest"):
+        for name in STATUSES:
             arguments += [f"--{name}-status", str(statuses.get(name.replace("-", "_"), 0))]
         code = summary.main(arguments)
         return code, capsys.readouterr().out
@@ -104,6 +128,9 @@ def test_empty_reports_pass_with_one_line_per_tool_and_the_commit(scan: Path, ju
         "plugin-scanner 3.61.0: 0 critical, 0 high, 0 medium, 0 low, 0 info (new 0, allowed 0, stale allowances 0)"
         in output
     )
+    assert "gitleaks: 0 findings in committed files, 0 allowed" in output
+    assert "gitleaks: 0 findings in unpacked VSIX, 0 allowed" in output
+    assert "gitleaks binary check: passed" in output
     assert "plugin manifest check: passed" in output
     assert f"security-scan: passed for commit {COMMIT} (blocking findings 0, failures 0)" in output
 
@@ -341,3 +368,138 @@ def test_a_failed_manifest_check_fails_and_is_named(scan: Path, judge) -> None:
     assert "plugin manifest check: FAILED" in output
     assert "FAILURE manifest check: test/build/test_plugin_manifests.py failed (exit status 1)" in output
     assert f"security-scan: FAILED for commit {COMMIT} (blocking findings 0, failures 1)" in output
+
+
+# @tests_req SwRS-MDOKFSTUDIO-TRUST-094#S2
+def test_a_gitleaks_finding_that_is_not_allowed_blocks_with_the_secret_redacted(scan: Path, judge) -> None:
+    write(scan, REPORTS / "gitleaks-vsix.json", [leak("out\\bundle\\x.js")])
+    code, output = judge(gitleaks_vsix=3)
+    assert code == 1
+    assert f"BLOCKING gitleaks (unpacked VSIX): {BUNDLE}:5: {KEY_RULE}, secret redacted" in output
+    assert "gitleaks: 1 findings in unpacked VSIX, 0 allowed" in output
+
+
+# @tests_req SwRS-MDOKFSTUDIO-TRUST-094#S3
+def test_a_gitleaks_finding_allowed_by_file_and_rule_passes(scan: Path, judge) -> None:
+    write(scan, REPORTS / "gitleaks-vsix.json", [leak(BUNDLE), leak(BUNDLE, line=9)])
+    write(scan, EXPORT / ".gitleaks.toml", gitleaks_config((BUNDLE_PATTERN, KEY_RULE)))
+    code, output = judge(gitleaks_vsix=3)
+    assert code == 0, output
+    assert "gitleaks: 2 findings in unpacked VSIX, 2 allowed" in output
+
+
+@pytest.mark.parametrize(
+    ("path", "rule"), [("out/bundle/y.js", KEY_RULE), (BUNDLE, "generic-api-key")], ids=["another file", "another rule"]
+)
+def test_a_gitleaks_allowance_covers_its_file_and_rule_only(scan: Path, judge, path: str, rule: str) -> None:
+    write(scan, REPORTS / "gitleaks-vsix.json", [leak(BUNDLE), leak(path, rule)])
+    write(scan, EXPORT / ".gitleaks.toml", gitleaks_config((BUNDLE_PATTERN, KEY_RULE)))
+    code, output = judge(gitleaks_vsix=3)
+    assert code == 1
+    assert f"BLOCKING gitleaks (unpacked VSIX): {path}:5: {rule}" in output
+    assert "blocking findings 1" in output
+
+
+# @tests_req SwRS-MDOKFSTUDIO-TRUST-094#S4
+def test_a_gitleaks_allowance_that_no_finding_uses_fails(scan: Path, judge) -> None:
+    write(scan, EXPORT / ".gitleaks.toml", gitleaks_config((BUNDLE_PATTERN, KEY_RULE)))
+    code, output = judge()
+    assert code == 1
+    assert f"FAILURE gitleaks: stale allowance: {BUNDLE_PATTERN}: {KEY_RULE}" in output
+
+
+# @tests_req SwRS-MDOKFSTUDIO-TRUST-094#S5
+@pytest.mark.parametrize("scope", ["tree", "vsix"])
+def test_a_missing_gitleaks_report_fails(scan: Path, judge, scope: str) -> None:
+    (scan / REPORTS / f"gitleaks-{scope}.json").unlink()
+    code, output = judge()
+    assert code == 1
+    assert "gitleaks: no result in" in output and f"gitleaks-{scope}.json" in output
+
+
+# @tests_req SwRS-MDOKFSTUDIO-TRUST-094#S5
+@pytest.mark.parametrize("status", [1, 2, 126])
+@pytest.mark.parametrize("scope", ["tree", "vsix"])
+def test_a_gitleaks_status_other_than_findings_fails(scan: Path, judge, scope: str, status: int) -> None:
+    code, output = judge(**{f"gitleaks_{scope}": status})
+    assert code == 1
+    assert f"exited with status {status}" in output
+
+
+@pytest.mark.parametrize(
+    ("report", "status", "message"),
+    [
+        ([], 3, "exited with the status of findings and reported none"),
+        ([leak(BUNDLE)], 0, "exited with status 0 and reported findings"),
+        ([leak(BUNDLE, secret=SHOWN)], 3, "holds a secret that is not redacted"),
+        ({}, 0, "is not a list of findings"),
+        ([{"RuleID": KEY_RULE}], 3, "'File'"),
+    ],
+    ids=["no finding", "findings with status 0", "not redacted", "not a list", "no file"],
+)
+def test_a_gitleaks_report_that_cannot_be_trusted_fails(
+    scan: Path, judge, report: object, status: int, message: str
+) -> None:
+    write(scan, REPORTS / "gitleaks-vsix.json", report)
+    write(scan, EXPORT / ".gitleaks.toml", gitleaks_config((BUNDLE_PATTERN, KEY_RULE)) if report else gitleaks_config())
+    code, output = judge(gitleaks_vsix=status)
+    assert code == 1
+    assert message in output and SHOWN not in output
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        "not TOML [",
+        "[extend]\nuseDefault = false\n",
+        gitleaks_config(extra="[allowlist]\npaths = ['^a$']\n"),
+        gitleaks_config(extra="[[allowlists]]\ndescription = 'x'\ntargetRules = ['r']\n"),
+        gitleaks_config(extra="[[allowlists]]\ndescription = ''\ntargetRules = ['r']\npaths = ['^a$']\n"),
+        gitleaks_config(extra="[[allowlists]]\ndescription = 'x'\ntargetRules = []\npaths = ['^a$']\n"),
+        gitleaks_config(extra="[[allowlists]]\ndescription = 'x'\ntargetRules = ['r']\npaths = ['a']\n"),
+        gitleaks_config(extra="[[allowlists]]\ndescription = 'x'\ntargetRules = ['r']\npaths = ['^a$|b']\n"),
+        gitleaks_config(
+            extra="[[allowlists]]\ndescription = 'x'\ntargetRules = ['r']\npaths = ['^a$']\nregexes = ['.']\n"
+        ),
+        gitleaks_config(extra="[[rules]]\nid = 'r'\n[[rules.allowlists]]\npaths = ['^a$']\n"),
+    ],
+    ids=[
+        "not TOML", "no default rules", "a global allowlist", "no paths", "no reason", "no rule",
+        "not anchored", "an alternative", "another key", "an allowance in a rule",
+    ],
+)
+def test_a_gitleaks_configuration_the_summary_cannot_apply_fails(scan: Path, judge, content: str) -> None:
+    write(scan, EXPORT / ".gitleaks.toml", content)
+    code, output = judge()
+    assert code == 1
+    assert "gitleaks: no result" in output and "FAILURE gitleaks: " in output
+
+
+@pytest.mark.parametrize(("name", "message"), [
+    ("package", "FAILURE package: `npm run package` failed (exit status 1)"),
+    ("gitleaks_tests", "FAILURE gitleaks check: test/build/test_gitleaks_binary.py failed (exit status 1)"),
+])
+def test_a_failed_package_or_binary_test_fails(scan: Path, judge, name: str, message: str) -> None:
+    code, output = judge(**{name: 1})
+    assert code == 1 and message in output
+
+
+def test_the_vsix_alone_is_judged_with_the_checkout_allowances_and_no_stale_one(
+    scan: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    arguments = ["--vsix-only", "--gitleaks-vsix-status", "3"]
+    unused = ("^only-in-the-committed-files$", KEY_RULE)
+    write(scan, Path(".gitleaks.toml"), gitleaks_config((BUNDLE_PATTERN, KEY_RULE), unused))
+    write(scan, REPORTS / "gitleaks-vsix.json", [leak(BUNDLE)])
+    assert summary.main(arguments) == 0
+    assert "gitleaks VSIX scan: passed (blocking findings 0, failures 0)" in capsys.readouterr().out
+    write(scan, REPORTS / "gitleaks-vsix.json", [leak(BUNDLE), leak("out/bundle/y.js")])
+    assert summary.main(arguments) == 1
+    assert "gitleaks VSIX scan: FAILED (blocking findings 1, failures 0)" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("arguments", [[], ["--vsix-only"], ["--gitleaks-vsix-status", "0"]])
+def test_a_missing_status_is_refused(scan: Path, arguments: list[str]) -> None:
+    with pytest.raises(SystemExit) as refused:
+        summary.main(arguments)
+    assert refused.value.code == 2

@@ -10,12 +10,14 @@ just dev
 
 This installs Node.js 24 from `.nvmrc`, installs the locked JavaScript dependencies with
 `fnm exec -- npm ci`, synchronizes the Python environment including the `docs` group, fills the
-two environments of the security scan, and downloads Playwright's Chromium runtime for visual
-tests. `just install` remains a compatible entry point for the same setup. Run `just dev` again
+two environments of the security scan, installs the pinned gitleaks binary, and downloads
+Playwright's Chromium runtime for visual tests. `just install` remains a compatible entry point for the same setup. Run `just dev` again
 after dependency changes or `just mr-proper`.
 
 Dependencies are downloaded from the official npm registry (`registry.npmjs.org`) and PyPI
 (`pypi.org`). Node.js releases are installed through `fnm` from the official Node.js distribution.
+The one other download is the gitleaks binary of the security scan, from the official GitHub release
+of gitleaks (see "Security scan environments").
 Linux hosts may also need Playwright system libraries; install those using your system's
 package manager or run `uv run --group docs playwright install-deps chromium` with the required
 permissions. Integration tests download their isolated VS Code test runtime on first use.
@@ -75,11 +77,26 @@ plugin-scanner pins conflict with those of semgrep, and a conflicting group inst
 the split, and `just dev` and `just update` fill both environments. When one is missing,
 `just security-scan` names it: run `just dev`.
 
+gitleaks is not a Python or npm package: `scripts/install_gitleaks.py` (run by `just dev`,
+`just update` and `just dev-ci security`) downloads the archive of this system from the official
+GitHub release, refuses it unless its size and sha256 are those of `vendor/gitleaks/SOURCE.json`
+(`binaries`: Windows x64, Linux x64 and arm64, macOS x64 and arm64), and writes only the binary to
+`.venv/gitleaks/bin/`. It downloads nothing when that binary is already of the pinned version.
+
 `just security-scan` reads the tracked files of the checked-out commit, so commit a change before
-scanning it. It writes its reports to `out/reports/security/` and fails on a blocking finding that
-is not allowed. The allowed findings, each audited, are in `.secrets.baseline` (detect-secrets), in
-`nosemgrep` comments that give their reason (semgrep, whose rules are in `.semgrep/`) and in
-`.plugin-scanner-allowed.json` (plugin-scanner).
+scanning it. gitleaks also scans a VSIX that the scan packages from the working tree, unpacked into
+`out/security/vsix/`, so it needs the locked JavaScript dependencies. The scan writes its reports to
+`out/reports/security/` and fails on a blocking finding that is not allowed. The allowed findings,
+each audited, are in `.secrets.baseline` (detect-secrets), in `nosemgrep` comments that give their
+reason (semgrep, whose rules are in `.semgrep/`), in `.plugin-scanner-allowed.json` (plugin-scanner)
+and in `.gitleaks.toml` (gitleaks).
+
+An allowance of `.gitleaks.toml` is one `[[allowlists]]` table with its `description` (the reason),
+`targetRules` and `paths` (each anchored with `^` and `$`); the scan fails on one that no finding
+uses. A `gitleaks:allow` comment and a `.gitleaksignore` file are not accepted. gitleaks' default
+configuration reads no font, image, lock file or `node_modules` content. The package step's own scan
+(`scripts/package_secret_scan.py`, see "Vendored code") stays beside it and reads every entry of the
+VSIX, without `generic-api-key`. `just release-check` runs gitleaks on the VSIX it packaged too.
 
 ### Dependency overrides
 
@@ -131,13 +148,15 @@ secret scan (`vendor/gitleaks/`, below).
   `just check`.
 - `vendor/gitleaks/` holds the rules of the package secret scan: gitleaks' `config/gitleaks.toml`
   (v8.30.1) and its MIT `LICENSE`, unedited, with a `SOURCE.json` of the same shape as the draw.io
-  one. `scripts/package_secret_scan.py` (run by `npm run package` on the written VSIX, and by the
+  one, plus `binaries`, the release archives of the same version (see "Security scan environments"). `scripts/package_secret_scan.py` (run by `npm run package` on the written VSIX, and by the
   `security` step of `just check` on the files the package ships) refuses to start, with exit code 2,
   when `gitleaks.toml` differs from the sha256 of `SOURCE.json`. To update, download `config/gitleaks.toml`
   and `LICENSE` of the new tag, record the tag, the commit, and the size and sha256 of each file in
-  `SOURCE.json`, then run `just check` and the scan on the last published VSIX to see what the new rules
-  find. The scan adds the two token rules of `scripts/package-secret-rules.toml` and skips
-  `generic-api-key`, as Open VSX does.
+  `SOURCE.json`, and under `binaries` the archive name, size and sha256 of each system, from the
+  assets and the `checksums.txt` of that release. Then run `just dev`, `just check`,
+  `just security-scan` and the scan on the last published VSIX to see what the new rules find. The scan
+  adds the two token rules of `scripts/package-secret-rules.toml` (copied in `.gitleaks.toml`) and
+  skips `generic-api-key`, as Open VSX does.
 - The extension package leaves `vendor/` out (`.vscodeignore`); the bundle carries what it needs.
   A tool that scans the source tree for its own findings reads `vendor/` too: give it an
   exclusion with the reason "unedited third-party files checked by sha256", and never a fix.
@@ -376,7 +395,8 @@ CI runs the same stages as parallel jobs, each calling one target after `just de
 `just ci-static` (`check-no-merge-commits` against the target branch, justfile format, `check`, `audit`, `sphinx-check`,
 `requirements-report`; the job `static`) and `just ci-static windows` (the job `static-windows`: the same, without
 `requirements-lint`, `audit` and `requirements-report`, which give the same result on every OS),
-`just ci-security` (the job `security`, after `just dev-ci security`: `security-scan`),
+`just ci-security` (the job `security`, after `just dev-ci security`: `security-scan`, which packages
+the VSIX and runs gitleaks),
 `just ci-visual 1` to `just ci-visual 4` (the jobs `visual`, `visual-2`, `visual-3` and `visual-4`, one of the four parts of the screenshot
 campaign each, in parallel; `just ci-visual` runs the four parts one after the other, then merges them),
 `just ci-viewer-graph`, `just ci-integration 1`, `2` and `3` (the legs `integration (1)`,

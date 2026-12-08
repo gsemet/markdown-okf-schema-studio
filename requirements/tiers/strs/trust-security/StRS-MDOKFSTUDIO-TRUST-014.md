@@ -25,6 +25,7 @@ derived_by:
 - SwRS-MDOKFSTUDIO-TRUST-075
 - SwRS-MDOKFSTUDIO-TRUST-092
 - SwRS-MDOKFSTUDIO-TRUST-093
+- SwRS-MDOKFSTUDIO-TRUST-094
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -76,4 +77,5 @@ flowchart LR
   - [SwRS-MDOKFSTUDIO-TRUST-075](../../swrs/trust-security/SwRS-MDOKFSTUDIO-TRUST-075.md): The extension is built from pinned, official dependencies
   - [SwRS-MDOKFSTUDIO-TRUST-092](../../swrs/trust-security/SwRS-MDOKFSTUDIO-TRUST-092.md): The package keeps the built-in engine bundle in the VSIX
   - [SwRS-MDOKFSTUDIO-TRUST-093](../../swrs/trust-security/SwRS-MDOKFSTUDIO-TRUST-093.md): The package step refuses a VSIX that holds a secret
+  - [SwRS-MDOKFSTUDIO-TRUST-094](../../swrs/trust-security/SwRS-MDOKFSTUDIO-TRUST-094.md): The security scan runs the pinned gitleaks on the committed files and the packaged extension
 <!-- okf:links:end -->

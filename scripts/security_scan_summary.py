@@ -3,15 +3,24 @@
 Run from the repository root; standard library only. The scan fails on a blocking finding: a
 detect-secrets finding that .secrets.baseline does not allow, or one audited there as a secret; a
 semgrep ERROR; a plugin-scanner high or critical finding that .plugin-scanner-allowed.json does not
-allow. It also fails when its result cannot be trusted: a missing or unreadable report, a tool or the
-manifest check that exited non-zero, no file scanned by semgrep, or an export that does not hold the
-Git LFS pointer texts or that holds a Python environment.
+allow; a gitleaks finding that no
+allowance of .gitleaks.toml covers. It also fails on a gitleaks allowance that no finding uses, and
+when its result cannot be trusted: a missing or unreadable report, a tool or the
+manifest check that exited non-zero (for gitleaks: other than its findings status), no file scanned
+by semgrep, or an export that does not hold the Git LFS pointer texts or that holds a Python
+environment.
+
+`--vsix-only` judges the gitleaks scan of a VSIX alone (`just release-check`): the allowances then
+come from the checkout, and an unused one is not judged, since those of the committed files have no
+scope there.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import re
+import tomllib
 from collections import Counter
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
@@ -28,6 +37,12 @@ SEMGREP_SEVERITIES = ("ERROR", "WARNING", "INFO")
 SEMGREP_BLOCKING = ("CRITICAL", "HIGH", "ERROR")
 PLUGIN_SCANNER_SEVERITIES = ("critical", "high", "medium", "low", "info")
 PLUGIN_SCANNER_BLOCKING = ("critical", "high")
+GITLEAKS_CONFIG = ".gitleaks.toml"
+GITLEAKS_SCOPES = {"tree": "committed files", "vsix": "unpacked VSIX"}
+# What scripts/gitleaks_scan.py exits with when it found something.
+GITLEAKS_FINDINGS_STATUS = 3
+# What `gitleaks --redact` leaves in place of a value it found.
+GITLEAKS_REDACTION = "REDACTED"
 
 
 @dataclass
@@ -180,6 +195,108 @@ def plugin_scanner(root: Path) -> Check:
     return check
 
 
+def gitleaks_allowances(path: Path) -> list[tuple[str, str]]:
+    """The (rule, path pattern) pairs of the `[[allowlists]]` of the gitleaks configuration.
+
+    The summary applies them itself, so only the three keys it understands are accepted: any other
+    key or table that would silence a finding is an error."""
+    try:
+        data = tomllib.loads(path.read_text(encoding="utf-8"))
+    except OSError as error:
+        raise ReportError(f"cannot read {path.as_posix()}: {error.strerror}") from error
+    except ValueError as error:
+        raise ReportError(f"{path.as_posix()} is not valid TOML: {error}") from error
+    unknown = set(data) - {"title", "extend", "rules", "allowlists"}
+    if unknown or data.get("extend") != {"useDefault": True}:
+        raise ReportError(
+            f"{path.as_posix()}: only title, [extend] useDefault = true, [[rules]] and [[allowlists]] are read"
+        )
+    if any("allowlist" in rule or "allowlists" in rule for rule in data.get("rules", [])):
+        raise ReportError(f"{path.as_posix()}: an allowance goes in a top-level [[allowlists]] table")
+    pairs: list[tuple[str, str]] = []
+    for number, entry in enumerate(data.get("allowlists", []), 1):
+        lists = [entry.get("targetRules"), entry.get("paths")]
+        if not (
+            set(entry) == {"description", "targetRules", "paths"}
+            and isinstance(entry["description"], str)
+            and entry["description"].strip()
+            and all(isinstance(value, list) and value for value in lists)
+            and all(isinstance(item, str) and item for value in lists for item in value)
+        ):
+            raise ReportError(
+                f"{path.as_posix()}: allowlist {number} needs exactly a description, targetRules and paths"
+            )
+        for pattern in entry["paths"]:
+            if not (pattern.startswith("^") and pattern.endswith("$") and "|" not in pattern):
+                raise ReportError(f"{path.as_posix()}: allowlist {number}: {pattern} must start with ^ and end with $, with no |")
+            try:
+                re.compile(pattern)
+            except re.error as error:
+                raise ReportError(f"{path.as_posix()}: allowlist {number}: {pattern}: {error}") from error
+        pairs += [(rule, pattern) for rule in entry["targetRules"] for pattern in entry["paths"]]
+    return pairs
+
+
+def gitleaks_scope(root: Path, scope: str, status: int, allowed: list[tuple[str, str]]) -> tuple[Check, set]:
+    """The findings of one gitleaks report, and the allowances they use."""
+    check = Check(f"gitleaks ({GITLEAKS_SCOPES[scope]})")
+    used: set[tuple[str, str]] = set()
+    if status not in (0, GITLEAKS_FINDINGS_STATUS):
+        check.failures.append(f"exited with status {status}")
+    try:
+        report = load_json(root / REPORTS / f"gitleaks-{scope}.json")
+        if not isinstance(report, list):
+            raise ReportError(f"gitleaks-{scope}.json is not a list of findings")
+        findings = [
+            (finding["RuleID"], slashes(finding["File"]), finding["StartLine"], finding["Secret"])
+            for finding in report
+        ]
+    except (ReportError, KeyError, TypeError) as error:
+        check.line = f"gitleaks: no result in {GITLEAKS_SCOPES[scope]}"
+        check.failures.append(str(error))
+        return check, used
+    allowed_count = 0
+    for rule, name, line, secret in findings:
+        covering = {(target, pattern) for target, pattern in allowed if target == rule and re.search(pattern, name)}
+        used |= covering
+        allowed_count += bool(covering)
+        if not covering:
+            check.blocking.append(f"{location(name, line)}: {rule}, secret redacted")
+        # Never printed: a report must not carry a secret further.
+        if secret != GITLEAKS_REDACTION:
+            check.failures.append(f"{location(name, line)}: the report holds a secret that is not redacted")
+    if status == GITLEAKS_FINDINGS_STATUS and not findings:
+        check.failures.append("exited with the status of findings and reported none")
+    if status == 0 and findings:
+        check.failures.append("exited with status 0 and reported findings")
+    check.line = f"gitleaks: {len(findings)} findings in {GITLEAKS_SCOPES[scope]}, {allowed_count} allowed"
+    return check, used
+
+
+# @implements_req SwRS-MDOKFSTUDIO-TRUST-094
+def gitleaks(root: Path, statuses: dict[str, int], config: Path, judge_unused: bool) -> list[Check]:
+    """One check per scope of `statuses`; with `judge_unused`, an unused allowance fails."""
+    try:
+        allowed = gitleaks_allowances(config)
+    except (ReportError, AttributeError, KeyError, TypeError) as error:
+        return [Check("gitleaks", "gitleaks: no result", failures=[str(error)])]
+    results = [gitleaks_scope(root, scope, status, allowed) for scope, status in statuses.items()]
+    checks = [check for check, _ in results]
+    if judge_unused:
+        used = set().union(*(pairs for _, pairs in results))
+        stale = [f"stale allowance: {pattern}: {rule}" for rule, pattern in allowed if (rule, pattern) not in used]
+        if stale:
+            checks.append(Check("gitleaks", failures=stale))
+    return checks
+
+
+def package_check(status: int) -> Check:
+    check = Check("package")
+    if status != 0:
+        check.failures.append(f"`npm run package` failed (exit status {status})")
+    return check
+
+
 def export_tree(root: Path) -> Check:
     """The export holds the committed files, LFS files as pointer texts, and no environment."""
     check = Check("export")
@@ -207,6 +324,13 @@ def judged(name: str, judge: Callable[[Path], Check], root: Path, status: int) -
     return check
 
 
+def gitleaks_tests_check(status: int) -> Check:
+    check = Check("gitleaks check", f"gitleaks binary check: {'passed' if status == 0 else 'FAILED'}")
+    if status != 0:
+        check.failures.append(f"test/build/test_gitleaks_binary.py failed (exit status {status})")
+    return check
+
+
 def manifest_check(status: int) -> Check:
     check = Check("manifest check", f"plugin manifest check: {'passed' if status == 0 else 'FAILED'}")
     if status != 0:
@@ -217,18 +341,33 @@ def manifest_check(status: int) -> Check:
 def main(arguments: Sequence[str] | None = None) -> int:
     """Print the summary of the scan; 0 when nothing blocks and nothing failed, else 1."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--commit", required=True, help="the commit that was exported")
-    for name in ("detect-secrets", "semgrep", "plugin-scanner", "manifest"):
-        parser.add_argument(f"--{name}-status", type=int, required=True, help=f"exit status of the {name} run")
+    parser.add_argument("--vsix-only", action="store_true", help="judge the gitleaks scan of a VSIX alone")
+    parser.add_argument("--commit", help="the commit that was exported")
+    full = ("detect-secrets", "semgrep", "plugin-scanner", "manifest", "gitleaks-tree", "gitleaks-tests", "package")
+    for name in (*full, "gitleaks-vsix"):
+        parser.add_argument(f"--{name}-status", type=int, help=f"exit status of the {name} run")
     options = parser.parse_args(arguments)
+    required = ["gitleaks-vsix"] if options.vsix_only else ["gitleaks-vsix", *full]
+    missing = [f"--{name}-status" for name in required if getattr(options, f"{name}-status".replace("-", "_")) is None]
+    if not options.vsix_only and options.commit is None:
+        missing.append("--commit")
+    if missing:
+        parser.error(f"the following arguments are required: {', '.join(missing)}")
     root = Path()
-    checks = [
-        judged("detect-secrets", detect_secrets, root, options.detect_secrets_status),
-        judged("semgrep", semgrep, root, options.semgrep_status),
-        judged("plugin-scanner", plugin_scanner, root, options.plugin_scanner_status),
-        manifest_check(options.manifest_status),
-        export_tree(root),
-    ]
+    if options.vsix_only:
+        checks = gitleaks(root, {"vsix": options.gitleaks_vsix_status}, root / GITLEAKS_CONFIG, judge_unused=False)
+    else:
+        scopes = {"tree": options.gitleaks_tree_status, "vsix": options.gitleaks_vsix_status}
+        checks = [
+            judged("detect-secrets", detect_secrets, root, options.detect_secrets_status),
+            judged("semgrep", semgrep, root, options.semgrep_status),
+            judged("plugin-scanner", plugin_scanner, root, options.plugin_scanner_status),
+            *gitleaks(root, scopes, root / EXPORT / GITLEAKS_CONFIG, judge_unused=True),
+            gitleaks_tests_check(options.gitleaks_tests_status),
+            manifest_check(options.manifest_status),
+            package_check(options.package_status),
+            export_tree(root),
+        ]
     print()
     for check in checks:
         if check.line:
@@ -244,7 +383,9 @@ def main(arguments: Sequence[str] | None = None) -> int:
     blocking = sum(len(check.blocking) for check in checks)
     failures = sum(len(check.failures) for check in checks)
     verdict = "FAILED" if blocking or failures else "passed"
-    print(f"security-scan: {verdict} for commit {options.commit} (blocking findings {blocking}, failures {failures})")
+    scanned = "gitleaks VSIX scan: " if options.vsix_only else "security-scan: "
+    of_commit = "" if options.vsix_only else f" for commit {options.commit}"
+    print(f"{scanned}{verdict}{of_commit} (blocking findings {blocking}, failures {failures})")
     return 1 if blocking or failures else 0
 
 

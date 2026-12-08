@@ -39,7 +39,8 @@ RULES_FILE = "gitleaks.toml"
 # Open VSX's production configuration skips `generic-api-key` (eclipse/openvsx 2255dd8c,
 # EclipseFdn/open-vsx.org 715d7054, configuration/application-production.yml). Here it flags only the
 # base64 alphabet of the draw.io viewer and an obfuscated string of the PlantUML engine, which are not
-# secrets; the gitleaks set-up item of the planning surface revisits the choice.
+# secrets. This guard keeps skipping it; gitleaks itself (`just security-scan`) keeps the rule, with
+# the allowances of .gitleaks.toml.
 SKIPPED_RULES = frozenset({"generic-api-key"})
 
 CONFIG_FIELDS = frozenset({"title", "minVersion", "allowlist", "rules"})

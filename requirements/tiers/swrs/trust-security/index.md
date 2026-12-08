@@ -33,5 +33,6 @@
 - [SwRS-MDOKFSTUDIO-TRUST-091 — A restricted-reads preview shows the images of its folders](SwRS-MDOKFSTUDIO-TRUST-091.md) — When a preview with restricted reads shows an image file, the extension SHALL load it from the folder of the document, and from the workspace folder unless that folder is broad, granting the webview those folders as local resource roots.
 - [SwRS-MDOKFSTUDIO-TRUST-092 — The package keeps the built-in engine bundle in the VSIX](SwRS-MDOKFSTUDIO-TRUST-092.md) — The package SHALL keep the folder out/bundle, which holds the built-in engine bundle and its licence, in the VSIX and exclude only build leftovers.
 - [SwRS-MDOKFSTUDIO-TRUST-093 — The package step refuses a VSIX that holds a secret](SwRS-MDOKFSTUDIO-TRUST-093.md) — When the package step has written the VSIX, the package step SHALL scan every entry of the VSIX with the vendored gitleaks rules and the two marketplace token rules, and SHALL fail on a finding.
+- [SwRS-MDOKFSTUDIO-TRUST-094 — The security scan runs the pinned gitleaks on the committed files and the packaged extension](SwRS-MDOKFSTUDIO-TRUST-094.md) — When the security scan runs, the security scan SHALL run the pinned gitleaks binary on the committed files and on the unpacked VSIX, and SHALL fail on a finding that no allowance of the gitleaks configuration names by file and rule.
 
 <!-- okfreq:index:end -->
