@@ -412,17 +412,17 @@ On a pull request, `visual`, `visual-2`, `visual-3`, `visual-4` and `report` run
 `just ci-visual-scope`, and when no changed path is in the list the five jobs are skipped and `checks`
 accepts that. A push to `main` and a dispatch always run them, and a change to the visual jobs
 themselves is proved with `gh workflow run ci.yml --ref <branch>`.
-The real VS Code window jobs (the two `ci-integration` parts, the `ci-acceptance` shards and
-the two `ci-stress` shards) are heavy, so they run on every push to `main` and never on a pull
-request. On a branch, start them with
+The real VS Code window jobs (the three `ci-integration` parts, the `ci-acceptance` shards,
+the two `ci-stress` shards and the `ci-perf` job, `perf`) are heavy, so they run on every push to
+`main` and never on a pull request. On a branch, start them with
 `gh workflow run ci.yml --ref <branch> -f heavy=true` (the gallery and site artifact,
 `studio-site-attempt-<n>`, are built too when `integration` and `report` succeed; `-f gallery=false`
 skips them, for example in a stress loop), or with "Run workflow" in the Actions tab. Run them, or
 `npm run test:integration` and `npm run test:acceptance` locally, before merging a change to the
 extension host, the webview or the real-window tests.
 On a push to `main` that changes the package version (a release), the `release-check` job detects
-the change, and the release is tagged only when the three heavy jobs (`integration`, every
-`acceptance` shard and `stress`, the three legs of `integration` and the two of `stress` included) succeed (see "Releases" below).
+the change, and the release is tagged only when the four heavy jobs (`integration`, every
+`acceptance` shard, `stress` and `perf`, the three legs of `integration` and the two of `stress` included) succeed (see "Releases" below).
 The acceptance tests (`test/integration/acceptance/`) walk main paths of the use cases in real
 VS Code, one window per file: trusted, Restricted Mode, or one whose extension under test is the
 built VSIX. `npm run test:acceptance` runs them all (`-- --group <id>` for one e2e group of
@@ -746,7 +746,7 @@ folder is `<time>-trusted-part-<n>-<step>/`):
 `ps` output, the tails of the VS Code logs, the window state and tabs, the heartbeat and screenshots
 (through CDP, and of the X display when `import` or `xwd` exists). In CI the integration step stops
 at 20 minutes, the test step of each acceptance shard at 3 (the `toc-loop` step at 35, the
-`perf` step at 12), and
+`perf` step at 11), and
 `just ci-hang-dump` adds the processes and logs left behind (`post-step/`). The acceptance step and
 the `perf` step end before the step budget and the launch deadline can expire: a hang there that
 neither the heartbeat nor `bounded()` catches in time leaves `post-step/` and no watchdog dump, with
@@ -811,14 +811,14 @@ top branch of the stack when the version PR tops it (see "The version PR on top 
 release guideline).
 
 1. Merge everything the release needs into `main`. The push runs the heavy jobs (`integration`,
-	`acceptance` and `stress`) on `main` HEAD: wait for all of them, both legs of `integration` and
-	`stress` and every `acceptance` shard included, to be green on that exact commit, reading the result of each job, because a red
+	`acceptance`, `stress` and `perf`) on `main` HEAD: wait for all of them, the three legs of `integration`,
+	the two of `stress`, every `acceptance` shard and `perf` included, to be green on that exact commit, reading the result of each job, because a red
 	`stress` does not turn this run red:
 
 	```bash
 	gh run list --workflow ci.yml --branch main --limit 3
 	gh run watch <run-id>
-	gh run view <run-id> --json jobs --jq '.jobs[] | select((.name | startswith("integration (")) or (.name | startswith("stress (")) or (.name | startswith("acceptance ("))) | "\(.name) \(.conclusion)"'
+	gh run view <run-id> --json jobs --jq '.jobs[] | select((.name | startswith("integration (")) or (.name | startswith("stress (")) or (.name | startswith("acceptance (")) or (.name == "perf")) | "\(.name) \(.conclusion)"'
 	```
 
 	A red job: fix, merge, run again. A flake: `gh run rerun <run-id> --failed` once, then treat it
@@ -898,14 +898,15 @@ release guideline).
 	objects committed and pushed, since Marketplace image URLs use the release tag.
 
 5. The push of the version commit to `main` runs the heavy jobs (`integration`,
-	`acceptance` and `stress`) in its own CI run: `release-check` sees that the pushed version changed
+	`acceptance`, `stress` and `perf`) in its own CI run: `release-check` sees that the pushed version changed
 	(`scripts/version.py --bump-since`). After successful main-branch CI, the tagging job
 	checks whether the pushed version changed and whether `vX.Y.Z` exists remotely. It
 	verifies matching lockfile versions and an increasing version, then tags the exact
-	tested commit, but only when `checks` and the three heavy jobs of that run succeeded.
+	tested commit, but only when `checks` and the four heavy jobs of that run succeeded.
 	Otherwise it creates no tag, writes "Release not tagged" with the result of `checks`,
-	`integration`, `acceptance` and `stress` to the job summary, and fails (an integration or
-	acceptance failure also fails `report` and `checks`; the summary is written all the same).
+	`integration`, `acceptance`, `stress` and `perf` to the job summary, and fails (an integration or
+	acceptance failure also fails `report` and `checks`, a `perf` failure fails neither; the summary
+	is written all the same).
 	Only that push can
 	tag the version: see "Recovering from a red heavy job" below. Ordinary pushes (no version
 	change) leave the tags unchanged. It never commits files back to

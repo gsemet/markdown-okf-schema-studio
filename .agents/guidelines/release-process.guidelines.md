@@ -64,14 +64,14 @@ named by the date of the pull request (the date may differ from the tag's; nothi
    check of `scripts/release_notes.py` and the release's asset upload take it as they take a PNG. The
    release-note file in the repository keeps the GIF, never a video link.
 4. The last merge of the stack started the heavy run on `main` HEAD. Wait for
-   `integration (1)`, `integration (2)`, `integration (3)`, every `acceptance` shard, `stress (1)` and `stress (2)` to be
+   `integration (1)`, `integration (2)`, `integration (3)`, every `acceptance` shard, `stress (1)`, `stress (2)` and `perf` to be
    green on that exact commit, and read the result of each job: a red `stress` does not turn this
    run red.
 
    ```bash
    gh run list --workflow ci.yml --branch main --limit 3
    gh run watch <run-id>
-   gh run view <run-id> --json jobs --jq '.jobs[] | select((.name | startswith("integration (")) or (.name | startswith("stress (")) or (.name | startswith("acceptance ("))) | "\(.name) \(.conclusion)"'
+   gh run view <run-id> --json jobs --jq '.jobs[] | select((.name | startswith("integration (")) or (.name | startswith("stress (")) or (.name | startswith("acceptance (")) or (.name == "perf")) | "\(.name) \(.conclusion)"'
    ```
 
    Check that the run's `headSha` is the current `main` HEAD; a merge since then starts the step
@@ -165,7 +165,7 @@ The version PR may be the top PR of a stack that is ready to merge:
    `gh workflow run ci.yml --ref <top-branch> -f heavy=true`. Find it with
    `gh run list --workflow ci.yml --branch <top-branch> --event workflow_dispatch --limit 3`. Then
    use the `gh run watch` and `gh run view ... --jq` commands of step 4, reading the result of each
-   of `integration (1)`, `integration (2)`, `integration (3)`, every `acceptance` shard, `stress (1)` and `stress (2)`.
+   of `integration (1)`, `integration (2)`, `integration (3)`, every `acceptance` shard, `stress (1)`, `stress (2)` and `perf`.
    The run's `headSha` must be the top
    branch's head; a push to any PR of the stack starts this step again. Red jobs and flakes are
    handled as in step 4.
