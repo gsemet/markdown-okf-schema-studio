@@ -482,8 +482,9 @@ def test_the_scan_groups_never_enter_the_main_environment() -> None:
     assert _environment_split_problems(justfile) == []
     for group in SCAN_GROUPS:
         assert f'UV_PROJECT_ENVIRONMENT="$root/.venv/{group}" uv sync --only-group {group}\n' in justfile
-    # detect-secrets, semgrep, plugin-scanner, the manifest check and the summary.
-    assert len(re.findall(r"\buv run\b", _recipe(justfile, "security-scan:"))) == 5
+    # detect-secrets, semgrep, plugin-scanner, the gitleaks pin check, its two scopes and its binary
+    # test, the manifest check and the summary.
+    assert len(re.findall(r"\buv run\b", _recipe(justfile, "security-scan:"))) == 9
     for header in ("dev: ", 'dev-ci STAGE="":', "update:"):
         assert "just _security-envs" in _recipe(justfile, header), header
     assert "uv sync --group" not in _recipe(justfile, "_security-envs:")
@@ -508,7 +509,7 @@ def test_a_scan_command_outside_the_scan_environments_is_refused() -> None:
     shipped = (ROOT / "justfile").read_text()
     prefix = 'UV_PROJECT_ENVIRONMENT="$root/.venv/security" uv run --no-sync --project "$root" pytest'
     assert prefix in shipped
-    problems = _environment_split_problems(shipped.replace(prefix, "uv run --no-sync pytest"))
+    problems = _environment_split_problems(shipped.replace(prefix, "uv run --no-sync pytest", 1))
     assert len(problems) == 1 and problems[0].startswith("runs outside the scan environments"), problems
 
 
@@ -520,10 +521,13 @@ def test_the_security_job_runs_the_scan_alone_and_gates_the_checks() -> None:
     assert job["timeout-minutes"] == 15
     assert "needs" not in job and "if" not in job, "the scan runs on every pull request and push"
     steps = job["steps"]
-    assert [s["run"] for s in steps if "run" in s] == ["just dev-ci security", "just ci-security"]
+    # Two targets; the other commands fetch the Git LFS files the VSIX packs.
+    assert [s["run"] for s in steps if "run" in s] == [
+        "git lfs pull", "git lfs fsck", "just dev-ci security", "just ci-security"]
     assert [s["uses"].split("@")[0] for s in steps if "uses" in s] == [
-        "actions/checkout", "astral-sh/setup-uv", "extractions/setup-just", "actions/upload-artifact"]
-    assert "with" not in steps[0], "the export reads only HEAD and no LFS object"
+        "actions/checkout", "actions/setup-node", "astral-sh/setup-uv", "extractions/setup-just",
+        "actions/upload-artifact"]
+    assert steps[0]["with"] == {"lfs": True}, "the VSIX packs the content of the LFS files"
     upload = steps[-1]
     assert upload["if"] == "always()"
     assert upload["with"]["name"] == "reports-security" + ATTEMPT_SUFFIX

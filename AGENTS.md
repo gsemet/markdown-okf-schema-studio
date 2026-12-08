@@ -60,15 +60,16 @@ this repository.
   `.python-version`).
 - Windows: `just check` and `just ci-static` work with Git for Windows' `sh`, `bash` and
   `cygpath` on `PATH`; see "Windows" in CONTRIBUTING.md.
-- `just dev` installs Node.js, JavaScript and Python dependencies, the security scan environments,
-  and Playwright Chromium (`just install` also works); JavaScript dependencies alone:
+- `just dev` installs Node.js, JavaScript and Python dependencies, the security scan environments
+  and the pinned gitleaks binary, and Playwright Chromium (`just install` also works); JavaScript dependencies alone:
   `fnm exec -- npm ci`. On Windows it
   also runs `git config core.longpaths true` in the repository, so a base checkout or a new
   worktree does not fail with "Filename too long".
 - In a new worktree or a clean checkout, run `just dev` first, before any build, check, test or
   gate; see [local-worktree.guidelines.md](.agents/guidelines/local-worktree.guidelines.md).
 - `just update` upgrades dependencies; `just dev-ci` (`just dev-ci visual`) sets up a CI machine
-  from the lock files; `just dev-ci security` sets up only the security scan environments.
+  from the lock files; `just dev-ci security` sets up only what the security scan uses: the locked
+  dependencies it builds the VSIX with, its environments and the pinned gitleaks.
 
 ## Main targets
 
@@ -81,8 +82,9 @@ this repository.
 - Merge commits in the branch (base `origin/main` by default; `ci-static` runs it first): `just check-no-merge-commits [BASE]`
 - Settings schema of `package.json` from the settings registry: `just generate-settings`
 - Python Sphinx source-mapping contract: `just sphinx-check`
-- Security scan of the committed files of `HEAD` (detect-secrets, semgrep, plugin-scanner) and the
-  plugin manifest check, not in `check`: `just security-scan`
+- Security scan of the committed files of `HEAD` (detect-secrets, semgrep, plugin-scanner, gitleaks),
+  gitleaks on a VSIX it packages from the working tree, and the plugin manifest check, not in
+  `check`: `just security-scan`
 - Feature clip (manual, a real VS Code window, not in `check` or `preflight`; its storyboard parser's tests are, as `just clip-kit-test`): `just clip NAME [STEP]`
 - Mutation campaign on `src/core` (manual, hours, not in `check` or `preflight`): `just mutation-core [SAMPLE]`; see "Mutation testing of src/core" in CONTRIBUTING.md
 - Local comparison of the performance KPIs with the CI maximums, never failing on one (manual, real

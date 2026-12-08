@@ -1,5 +1,18 @@
 # Update Log
 
+## 2026-12-08
+
+### gitleaks on the committed files and the packaged extension
+
+Reason: the security scan now runs the official gitleaks binary, beside the package step's own scan.
+
+- Added SwRS-MDOKFSTUDIO-TRUST-094 (proposed), derived from StRS-MDOKFSTUDIO-TRUST-014: the pinned
+  gitleaks on the committed files and the unpacked VSIX, the allowances of `.gitleaks.toml` and the
+  refusal of a download that differs from the pin.
+- SwRS-MDOKFSTUDIO-TRUST-093 is unchanged.
+- Verified: `test/build/test_gitleaks_binary.py`, `test/build/test_gitleaks_pin.py` and
+  `test/build/test_security_scan_summary.py`.
+
 ## 2026-12-07
 
 ### CR-560: the Chromium test of the key scroll proves its window from the order of the events (SwRS-MDOKFSTUDIO-LIFE-119, LIFE-108)

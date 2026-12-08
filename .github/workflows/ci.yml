@@ -133,9 +133,10 @@ jobs:
           path: out/reports/
           if-no-files-found: warn
 
-  # The security scan of the committed files (just security-scan): detect-secrets, semgrep,
-  # plugin-scanner and the plugin manifest check, all from uv.lock. It needs no Node.js and no secret,
-  # and the export it scans holds the Git LFS pointer texts, so it fetches no LFS object.
+  # The security scan (just security-scan): detect-secrets, semgrep, plugin-scanner and the plugin
+  # manifest check from uv.lock, and the pinned gitleaks binary (vendor/gitleaks/SOURCE.json) on the
+  # committed files and on the VSIX. It needs no secret. Node.js and the Git LFS objects are for the
+  # VSIX it packages; the export of the committed files still holds the pointer texts.
   security:
     runs-on: ubuntu-latest
     permissions:
@@ -143,6 +144,16 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          lfs: true
+      - name: Fetch Git LFS objects
+        run: git lfs pull
+      - name: Verify Git LFS objects
+        run: git lfs fsck
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
           enable-cache: true

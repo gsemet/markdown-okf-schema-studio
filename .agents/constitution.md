@@ -57,6 +57,9 @@ Details: [pull-request.guidelines.md](guidelines/pull-request.guidelines.md),
 ## 5. Dependencies
 
 - Dependencies come from the official PyPI and npm registries and are pinned by the lock files.
+  One named exception: the gitleaks binary of the security scan comes from its official GitHub
+  release, its version, size and sha256 pinned in `vendor/gitleaks/SOURCE.json`; a download that
+  differs is refused.
 - An agent adds, upgrades or installs a dependency only when its task allows it.
 
 ## 6. The writing skill

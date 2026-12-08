@@ -1,0 +1,39 @@
+# The gitleaks configuration of the security scan (`just security-scan`): gitleaks' default rules, the
+# project's two token rules, and the allowed findings, each with its file, rule and reason.
+#
+# The rules below are those of scripts/package-secret-rules.toml, the one source of both secret scans:
+# edit that file, then copy it here (test/build/test_gitleaks_pin.py fails when they differ).
+#
+# An allowance is one [[allowlists]] table with exactly `description` (the reason), `targetRules`
+# (the rule ids) and `paths` (the files, each a regex anchored with ^ and $). A path is relative to
+# the scanned folder: the repository root for the committed files, the extension's root for the
+# unpacked VSIX. The scan fails on an allowance that no finding uses.
+
+title = "security scan: gitleaks"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "openvsx-access-token"
+description = "Found an Open VSX access token, which could publish extensions under the owner's namespace."
+regex = '''\b(ovsx(?:at|ap|tp)_[A-Za-z0-9]{43})\b'''
+entropy = 3
+keywords = ["ovsx"]
+
+[[rules]]
+id = "vsce-azure-devops-token"
+description = "Found an Azure DevOps personal access token given to vsce, which could publish extensions to the Visual Studio Marketplace."
+regex = '''(?i)\bVSCE_(?:TOKEN|PAT)\b["']?[ \t]*[=:][ \t]*["']?([a-z0-9]{52})\b'''
+entropy = 3.5
+keywords = ["vsce_token", "vsce_pat"]
+
+[[allowlists]]
+description = "The hashed values of the audited detect-secrets findings: hashes, not secrets."
+targetRules = ["generic-api-key"]
+paths = ['''^\.secrets\.baseline$''']
+
+[[allowlists]]
+description = "An obfuscated string of the PlantUML engine bundled from node_modules, not a secret."
+targetRules = ["generic-api-key"]
+paths = ['''^out/bundle/plantumlPreview\.js$''']

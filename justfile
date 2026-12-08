@@ -37,26 +37,39 @@ _security-envs:
     UV_PROJECT_ENVIRONMENT="$root/.venv/security" uv sync --only-group security
     UV_PROJECT_ENVIRONMENT="$root/.venv/plugin-scanner" uv sync --only-group plugin-scanner
 
-# Set up Node.js, JavaScript and Python dependencies, the security scan environments, and Chromium
-# for tests; on Windows, also turn on Git long paths (`core.longpaths`) for the repository.
+# Install the pinned gitleaks binary of the security scan into .venv/gitleaks/bin/: the official
+# release archive, size and sha256 checked against vendor/gitleaks/SOURCE.json. Downloads nothing when
+# that version is already there. Needs the main environment.
+[private]
+_gitleaks:
+    uv run --no-sync python -I scripts/install_gitleaks.py
+
+# Set up Node.js, JavaScript and Python dependencies, the security scan environments and the pinned
+# gitleaks, and Chromium for tests; on Windows, also turn on Git long paths (`core.longpaths`) for the repository.
 dev: _git-long-paths
     fnm install
     {{ npm }} ci
     uv sync --group docs --group release --group requirements
     just _security-envs
+    just _gitleaks
     uv run --no-sync --group docs playwright install chromium
 
 # Set up a CI machine (CI only: npm ci replaces node_modules) from the lock files; the runner provides Node.js.
 # `just dev-ci visual` also installs what only the visual stage uses: Chromium with its system
 # libraries and fonts, plantuml and graphviz. `just dev-ci security` installs only what the security
-# stage uses: its two environments, no npm dependency.
+# stage uses: its two environments, the pinned gitleaks and the npm dependencies that package the VSIX.
 dev-ci STAGE="":
     #!/usr/bin/env bash
     set -euo pipefail
     case "{{ STAGE }}" in
         "" | visual) ;;
         security)
+            {{ npm }} ci
+            # The main environment first: the package step and the install script run in it, and a
+            # .venv/ that holds only the nested environments is not one. --inexact removes nothing.
+            uv sync --no-default-groups --inexact
             just _security-envs
+            just _gitleaks
             uv pip check --python .venv/security
             uv pip check --python .venv/plugin-scanner
             exit 0
@@ -131,6 +144,7 @@ update:
     {{ npm }} ci
     uv sync --upgrade --group docs --group release --group requirements
     just _security-envs
+    just _gitleaks
     uv run --no-sync --group docs playwright install chromium
 
 update-guidelines:
@@ -267,7 +281,7 @@ release-tests:
         echo "release-tests: pytest-xdist is not installed; run \`just dev\`" >&2
         exit 1
     fi
-    uv run --no-sync --group docs --group release --group requirements pytest -n auto test/build/test_release.py test/build/test_select_e2e_run.py test/build/test_guideline_isolation.py test/build/test_workflows.py test/build/test_perf_workflows.py test/build/test_perf_reports.py test/build/test_ci_concurrency.py test/build/test_ci_parts.py test/build/test_plugin_manifests.py test/build/test_security_scan_summary.py test/build/test_table_bar_flow.py test/build/test_check_main_paths.py test/build/test_no_merge_commits.py test/build/test_changelog_refs.py test/build/test_unpack_vsix.py test/build/test_visual_parts.py test/build/test_check_runner.py test/build/test_visual_scope.py test/build/test_package_secret_scan.py test/build/test_requirements_log.py test/build/test_check_requirement_ids.py
+    uv run --no-sync --group docs --group release --group requirements pytest -n auto test/build/test_release.py test/build/test_select_e2e_run.py test/build/test_guideline_isolation.py test/build/test_workflows.py test/build/test_perf_workflows.py test/build/test_perf_reports.py test/build/test_ci_concurrency.py test/build/test_ci_parts.py test/build/test_plugin_manifests.py test/build/test_security_scan_summary.py test/build/test_gitleaks_pin.py test/build/test_table_bar_flow.py test/build/test_check_main_paths.py test/build/test_no_merge_commits.py test/build/test_changelog_refs.py test/build/test_unpack_vsix.py test/build/test_visual_parts.py test/build/test_check_runner.py test/build/test_visual_scope.py test/build/test_package_secret_scan.py test/build/test_requirements_log.py test/build/test_check_requirement_ids.py
 
 # Check that the current version has valid release notes under docs/releases-notes/.
 release-notes-check:
@@ -277,9 +291,10 @@ release-notes-check:
 security:
     {{ npm }} run test:security
 
-# Security scan of the committed files of HEAD (detect-secrets, semgrep, plugin-scanner) and the
-# plugin manifest check: reports under out/reports/security/, one summary line per tool, fails on a
-# blocking finding (scripts/security_scan_summary.py). Needs the environments of `just dev`.
+# Security scan of the committed files of HEAD (detect-secrets, semgrep, plugin-scanner, gitleaks),
+# gitleaks on the unpacked VSIX, and the plugin manifest check: reports under out/reports/security/,
+# one summary line per tool, fails on a blocking finding (scripts/security_scan_summary.py). The VSIX,
+# which holds out/bundle/, is packaged from the working tree, not from HEAD. Needs `just dev`.
 security-scan:
     #!/usr/bin/env bash
     set -uo pipefail
@@ -294,7 +309,12 @@ security-scan:
             exit 1
         fi
     done
-    rm -rf out/security/tree out/reports/security
+    UV_PROJECT_ENVIRONMENT="$root/.venv/security" uv run --no-sync --project "$root" python scripts/install_gitleaks.py --check || exit 1
+    if [[ ! -d node_modules ]]; then
+        echo "security-scan: node_modules is missing, the VSIX cannot be packaged; run 'just dev'" >&2
+        exit 1
+    fi
+    rm -rf out/security/tree out/security/vsix out/reports/security
     mkdir -p out/security/tree out/reports/security
     commit="$(git rev-parse HEAD)" || exit 1
     # The tools read the tracked files of that commit. With the LFS filter off on every system the
@@ -324,12 +344,41 @@ security-scan:
                 UV_PROJECT_ENVIRONMENT="$root/.venv/plugin-scanner" uv run --no-sync --project "$root" plugin-scanner scan . --format "$format" --output "$root/out/reports/security/plugin-scanner.$format"
         ) || plugin_scanner=$?
     done
+    # gitleaks reads the committed baseline, not the one detect-secrets rewrote.
+    cp out/reports/security/detect-secrets-allowed.json out/security/tree/.secrets.baseline
+    UV_PROJECT_ENVIRONMENT="$root/.venv/security" uv run --no-sync --project "$root" python scripts/gitleaks_scan.py --tree out/security/tree
+    gitleaks_tree=$?
+    # What ships: the VSIX of this checkout, then gitleaks on its unpacked files. A VSIX that the
+    # package's own secret guard refused is still written, so gitleaks reads it too.
+    vsix=out/reports/package/markdown-okf-schema-studio.vsix
+    rm -f "$vsix"
+    echo "security-scan: packaging the VSIX from the working tree"
+    {{ npm }} run package
+    package=$?
+    UV_PROJECT_ENVIRONMENT="$root/.venv/security" uv run --no-sync --project "$root" python scripts/gitleaks_scan.py --vsix "$vsix"
+    gitleaks_vsix=$?
+    # Proves on the installed binary that a key in a bundle fails the scan.
+    UV_PROJECT_ENVIRONMENT="$root/.venv/security" uv run --no-sync --project "$root" pytest test/build/test_gitleaks_binary.py
+    gitleaks_tests=$?
     # The manifest check reads the checkout, as in `just check`.
     UV_PROJECT_ENVIRONMENT="$root/.venv/security" uv run --no-sync --project "$root" pytest test/build/test_plugin_manifests.py
     manifest=$?
     UV_PROJECT_ENVIRONMENT="$root/.venv/security" uv run --no-sync --project "$root" python scripts/security_scan_summary.py \
         --commit "$commit" --detect-secrets-status "$detect_secrets" --semgrep-status "$semgrep" \
-        --plugin-scanner-status "$plugin_scanner" --manifest-status "$manifest"
+        --plugin-scanner-status "$plugin_scanner" --manifest-status "$manifest" \
+        --gitleaks-tree-status "$gitleaks_tree" --gitleaks-vsix-status "$gitleaks_vsix" \
+        --gitleaks-tests-status "$gitleaks_tests" --package-status "$package"
+
+# gitleaks on the unpacked files of the packaged VSIX, with the allowances of .gitleaks.toml
+# (`release-check`; `security-scan` runs the same scan among its own).
+[private]
+_gitleaks-vsix:
+    #!/usr/bin/env bash
+    set -uo pipefail
+    export PYTHONUTF8=1
+    status=0
+    uv run --no-sync python scripts/gitleaks_scan.py --vsix out/reports/package/markdown-okf-schema-studio.vsix || status=$?
+    uv run --no-sync python scripts/security_scan_summary.py --vsix-only --gitleaks-vsix-status "$status"
 
 # Validate the Sphinx source-mapping contract.
 sphinx-check:
@@ -445,7 +494,7 @@ ci-static SCOPE="":
         exit 1
     fi
 
-# CI job "security": the security scan of the committed files (`security-scan`).
+# CI job "security": the security scan of the committed files and of the VSIX (`security-scan`).
 ci-security:
     #!/usr/bin/env bash
     set -uo pipefail
@@ -833,13 +882,14 @@ install-vsix PROFILE="": package
     fi
     echo "Installed $vsix. Reload the VS Code window to activate it."
 
-# Run release validation and package the extension.
+# Run release validation, package the extension and run gitleaks on the packaged files.
 release-check:
     {{ npm }} ci
     {{ npm }} run check-types
     {{ npm }} test
     just sphinx-check
     {{ npm }} run package
+    just _gitleaks-vsix
 
 # Mutation campaign on src/core (CR-450, not part of check or preflight; hours on the whole of src/core): compile, TS 7 checker self-test (stops on failure), core phase, others phase (holes only), report in out/reports/mutation/summary.md. Optional sample: comma-separated globs of src/core files (or env STUDIO_MUTATION_FILES).
 mutation-core sample="":
