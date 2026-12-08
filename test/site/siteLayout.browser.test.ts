@@ -4,8 +4,9 @@
  * requirements viewer is written by `writeViewerPages` from the fixture model and its trace, then all
  * is served on 127.0.0.1: a table spans its column with left headers, short first-column labels do not
  * wrap and long ones do, a wide table scrolls in its own box, the Tested by list has the side margin of
- * the scenario columns and the ten figures of the requirements home sit in two rows of five. Skipped,
- * with a message, when no Chromium can start, unless STUDIO_REQUIRE_CHROMIUM=1.
+ * the scenario columns and the ten figures of the requirements home sit in two rows of five. Requests to
+ * any other origin are aborted, so the test never waits on a host outside the machine. Skipped, with a
+ * message, when no Chromium can start, unless STUDIO_REQUIRE_CHROMIUM=1.
  */
 import * as assert from "node:assert/strict";
 import * as fs from "node:fs";
@@ -110,6 +111,7 @@ async function withSite(t: TestContext, check: (open: (route: string, width: num
     const open = async (route: string, width: number): Promise<Page> => {
       const page = await browser.newPage({ viewport: { width, height: 900 } });
       page.on("pageerror", (error) => errors.push(error.message));
+      await page.route("**/*", (intercepted) => (new URL(intercepted.request().url()).origin === origin ? intercepted.continue() : intercepted.abort()));
       await page.goto(`${origin}/${route}`, { waitUntil: "networkidle" });
       await pinSiteFonts(page);
       return page;
