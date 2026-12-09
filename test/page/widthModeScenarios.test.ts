@@ -1,7 +1,8 @@
 /**
  * Requirement tests of the Auto breakout and the figure mark in the page runtime
  * (`modules/widthMode.ts`): the sizes relative to the column, the Mermaid wrapper, the layout
- * triggers, and the figure mark of a paragraph that is not a lone image.
+ * triggers, the image paragraphs (a linked image, several images: LAYOUT-023 S10), and the figure
+ * mark of a paragraph that is not a lone image.
  */
 import * as assert from "node:assert/strict";
 import { test } from "node:test";
@@ -100,4 +101,91 @@ test("a paragraph with an image and a sentence, or with two images, is not a fig
   lone.textContent = "Now it has text.";
   measure(harness);
   assert.equal(lone.getAttribute("data-sphinx-preview-figure"), null, "a mark left on a paragraph that no longer qualifies is removed");
+});
+
+interface ParagraphImage {
+  naturalWidth: number;
+  attributes?: Record<string, string>;
+  /** Alone in a link, or inside a `span` (an image the rule does not count). */
+  inside?: "link" | "span";
+  /** The computed `display` of the image (`none`: the other theme's variant). */
+  display?: string;
+}
+
+/** A top-level paragraph holding only these images, each one built as the renderer builds it. */
+function imageParagraph(harness: Harness, images: ParagraphImage[]): RuntimeElement {
+  const holders = images.map((spec) => {
+    const element = new RuntimeElement(spec.attributes ?? {}, harness.windowState, 0, 40, "img");
+    Object.assign(element, { naturalWidth: spec.naturalWidth, hasAttribute: (name: string) => element.getAttribute(name) !== null });
+    if (spec.display) element.computedStyle = { display: spec.display };
+    if (!spec.inside) return element;
+    const holder = new RuntimeElement({}, harness.windowState, 0, 40, spec.inside === "link" ? "a" : "span");
+    holder.appendChild(element);
+    return holder;
+  });
+  return paragraphOf(harness, holders);
+}
+
+const breakoutOf = (element: RuntimeElement): string => element.style.getPropertyValue("--sphinx-preview-breakout");
+
+// A 700 px column in a 1000 px pane, so the available area is 968 px and the largest breakout 268 px.
+function assertParagraph(images: ParagraphImage[], breakout: string | null): void {
+  const harness = autoFixture();
+  const paragraph = imageParagraph(harness, images);
+  measure(harness);
+  assert.equal(paragraph.getAttribute("data-sphinx-preview-wide"), breakout === null ? null : "");
+  assert.equal(breakoutOf(paragraph), breakout ?? "");
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-LAYOUT-023#S10
+test("S10: a paragraph holding only a linked image of 900 px is marked wide", () => {
+  assertParagraph([{ naturalWidth: 900, inside: "link" }], "200px");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-LAYOUT-023#S10
+test("S10: a paragraph of a 400 px image then a 900 px image widens to the widest, not the first", () => {
+  assertParagraph([{ naturalWidth: 400 }, { naturalWidth: 900 }], "200px");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-LAYOUT-023#S10
+test("S10: a paragraph of two linked images, 400 px and 900 px, is marked wide", () => {
+  assertParagraph([{ naturalWidth: 400, inside: "link" }, { naturalWidth: 900, inside: "link" }], "200px");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-LAYOUT-023#S10
+test("S10: an image sized in a percentage adds nothing to the paragraph", () => {
+  assertParagraph([{ naturalWidth: 3000, attributes: { "data-okf-width": "50%" } }, { naturalWidth: 900 }], "200px");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-LAYOUT-023#S10
+test("S10: a paragraph whose images are all sized relative to the column is not marked wide", () => {
+  assertParagraph([
+    { naturalWidth: 3000, attributes: { "data-okf-width": "50%" } },
+    { naturalWidth: 3000, attributes: { "data-okf-width": "20em" } },
+  ], null);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-LAYOUT-023#S10
+test("S10: the author's pixel width of an image replaces its intrinsic width in a paragraph", () => {
+  assertParagraph([{ naturalWidth: 600 }, { naturalWidth: 3000, attributes: { "data-okf-width": "800" } }], "100px");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-LAYOUT-023#S10
+test("S10: a paragraph holding a 3000 px image is capped at the available area", () => {
+  assertParagraph([{ naturalWidth: 400 }, { naturalWidth: 3000 }], "268px");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-LAYOUT-023#S10
+test("S10: a gain of 1 px in a paragraph of images is not marked", () => {
+  assertParagraph([{ naturalWidth: 400 }, { naturalWidth: 701 }], null);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-LAYOUT-023#S10
+test("S10: an image that is not displayed adds nothing to the paragraph", () => {
+  assertParagraph([{ naturalWidth: 400 }, { naturalWidth: 3000, display: "none" }], null);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-LAYOUT-023#S10
+test("S10: an image inside a span is not an image of the paragraph", () => {
+  assertParagraph([{ naturalWidth: 900, inside: "span" }], null);
 });

@@ -616,10 +616,15 @@ test("T10b: a wide block nested in a container is not measured", () => {
   const image = make("img", 900, 900, paragraph);
   // The harness elements lack these two image members: with them, a measured image fails the assertions.
   Object.assign(image, { naturalWidth: 900, hasAttribute: (name: string) => image.getAttribute(name) !== null });
+  // A wide linked image alone in a paragraph inside a block quote.
+  const linkedParagraph = make("p", 660, 900, quote);
+  const link = make("a", 660, 900, linkedParagraph);
+  const linked = make("img", 900, 900, link);
+  Object.assign(linked, { naturalWidth: 900, hasAttribute: (name: string) => linked.getAttribute(name) !== null });
   const card = make("div", 700, 700);
   const block = code(660, 900, card);
   harness.widthButton.dispatch("click");
-  for (const element of [admonition, table, quote, paragraph, image, card, block]) {
+  for (const element of [admonition, table, quote, paragraph, image, linkedParagraph, link, linked, card, block]) {
     assert.equal(element.getAttribute("data-sphinx-preview-wide"), null, element.tagName);
     assert.equal(breakoutOf(element), "", element.tagName);
   }

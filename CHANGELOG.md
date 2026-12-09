@@ -5,6 +5,8 @@
 - The project site has a Performance page with the scores of the latest heavy run: for selecting text to
   comment and for creating a comment, the median time, the maximum and whether it is met (CR-519 perf-kpi-pages, PR #627)
 - Test-only: a guard-rail test checks that the preview's content security policy stays first and single against a `>` in the attributes of a raw `<head>` or `<meta>` (CR-576, PR #655)
+- In Auto width, a linked image alone in a paragraph now breaks out of the text column like an unlinked one, and
+  a paragraph of several images, linked or not, widens to its widest image (CR-573 auto-width-images)
 
 ## 1.15.1 - 2026-12-06
 

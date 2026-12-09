@@ -4,12 +4,14 @@
  */
 import * as assert from "node:assert/strict";
 import * as fs from "node:fs";
+import * as path from "node:path";
 import { test } from "node:test";
 
 import type { Page } from "playwright-core";
 
 import { planContentPatch } from "../../src/core/preview/contentPatch";
 import { buildPage, drawn, launch, openPage, TIMEOUT_MS } from "./chromiumPage";
+import { png } from "./pngFixture";
 
 const row = (cell: (column: number) => string): string => `| ${Array.from({ length: 9 }, (_, i) => cell(i)).join(" | ")} |`;
 const table = (name: string): string => [
@@ -145,6 +147,47 @@ test("Auto measures again only what a content update changed, and everything whe
       await page.setViewportSize({ width: 700, height: 600 });
       await rest(page);
       assert.deepEqual(await measured(page), [0, 1, 2], "every candidate");
+    } finally {
+      await browser.close();
+    }
+  });
+
+// @tests_req SwRS-MDOKFSTUDIO-LAYOUT-023#S6
+// @tests_req SwRS-MDOKFSTUDIO-LAYOUT-023#S10
+test("Auto measures an image paragraph again when its second image changes to a wider one",
+  { timeout: 120_000 }, async (t) => {
+    // The renderer keeps an image only when its file exists: the folder is made first, then the page.
+    const folder = await buildPage("A page whose folder takes the pictures.\n");
+    const files: Record<string, number> = { "first.png": 300, "second.png": 300, "second-wide.png": 1500 };
+    for (const [name, width] of Object.entries(files)) fs.writeFileSync(path.join(path.dirname(folder), name), png(width, 100));
+    const pagePath = await buildPage(["# Title", "![first](first.png) ![second](second.png)", TAIL].join("\n\n") + "\n", undefined, folder);
+    const browser = await launch(t);
+    if (!browser) return;
+    try {
+      const page = await openPage(browser, pagePath);
+      await auto(page);
+      const read = (): Promise<{ wide: boolean; breakout: string; width: number; column: number }> => page.evaluate(() => {
+        const content = document.getElementById("sphinx-myst-preview-content")!;
+        const paragraph = [...content.querySelectorAll<HTMLElement>(":scope > p")].find((candidate) => candidate.querySelector("img"))!;
+        const style = getComputedStyle(content);
+        return {
+          wide: paragraph.hasAttribute("data-sphinx-preview-wide"),
+          breakout: paragraph.style.getPropertyValue("--sphinx-preview-breakout"),
+          width: paragraph.getBoundingClientRect().width,
+          column: content.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight),
+        };
+      });
+      assert.equal((await read()).wide, false, "two narrow images fit the column");
+      await page.evaluate(() => {
+        const second = document.querySelector<HTMLImageElement>('#sphinx-myst-preview-content img[alt="second"]')!;
+        second.src = second.src.replace("second.png", "second-wide.png");
+      });
+      await page.waitForFunction(() => document.querySelector<HTMLImageElement>('#sphinx-myst-preview-content img[alt="second"]')!
+        .naturalWidth === 1500, undefined, { timeout: TIMEOUT_MS });
+      await rest(page);
+      const after = await read();
+      assert.equal(after.wide, true, "the paragraph is measured again and widens to its second image");
+      assert.ok(Math.abs(after.width - (after.column + Number.parseInt(after.breakout, 10))) <= 1, `${after.width} is the column plus its breakout`);
     } finally {
       await browser.close();
     }
