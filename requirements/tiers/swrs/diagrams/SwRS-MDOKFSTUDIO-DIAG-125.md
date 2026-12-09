@@ -88,7 +88,6 @@ When a document holds an svg fence or a raw svg element that fills a whole block
 | An svg fence of 20,000 nested `g` elements (under the 400,000-character limit) | The document renders; the picture is cut where the page cuts nesting deeper than 256 levels, with its marker |
 | A picture nested less than 250 levels deep | Rendered as today, warnings included |
 
-
 ### Verification notes
 
 - Method: test/security/svgSanitizer.test.ts (20,000 nested groups cut at 256 levels, a 200-level picture kept whole with its reference renamed, a removal below the cut still reported, 3,000 nested tspans in a title); test/security/trustReq.pageBuild.requirements.test.ts (the page of a 20,000-deep picture holds the depth marker)

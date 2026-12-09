@@ -95,7 +95,6 @@ When a document contains a vega-lite or vega fenced code block, the extension SH
 | A vega-lite fence whose YAML holds one or several aliases inside their own anchor | The figure shows the message "A chart specification cannot contain itself: …" and the Chart source section; the preview does not hang; no data file is read |
 | A YAML spec with an anchor reused elsewhere, not inside itself | The chart draws as today |
 
-
 ### Verification notes
 
 - Method: test/core/render/chartData.test.ts (a specification that contains itself is refused with its message, a single loop included; a reused anchor is accepted with the same value; the data urls of a cyclic object are listed at once)
