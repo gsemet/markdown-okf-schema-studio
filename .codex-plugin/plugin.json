@@ -1,7 +1,7 @@
 {
   "name": "markdown-okf-schema-studio",
   "version": "1.15.1",
-  "description": "Agent skill that teaches how to write Markdown that renders well in Markdown OKF-Schema Studio, the VS Code Markdown preview.",
+  "description": "Agent plugin with two skills: one that teaches how to write Markdown that renders well in Markdown OKF-Schema Studio, the VS Code Markdown preview, and one that reviews Markdown files with the writer through their comments.",
   "author": {
     "name": "Gaetan Semet",
     "url": "https://github.com/gsemet"
@@ -18,11 +18,12 @@
   ],
   "interface": {
     "displayName": "Markdown OKF-Schema Studio",
-    "shortDescription": "Skill that teaches how to write Markdown that renders well in Markdown OKF-Schema Studio.",
-    "longDescription": "Agent skill that teaches how to write Markdown that renders well in Markdown OKF-Schema Studio, the VS Code Markdown preview.",
+    "shortDescription": "Skills to write Markdown for Markdown OKF-Schema Studio and to review it with the writer through comments.",
+    "longDescription": "Agent plugin with two skills: one that teaches how to write Markdown that renders well in Markdown OKF-Schema Studio, the VS Code Markdown preview, and one that reviews Markdown files with the writer through their comments.",
     "developerName": "Gaetan Semet",
     "category": "Productivity",
     "capabilities": [
+      "Interactive",
       "Read",
       "Write"
     ],

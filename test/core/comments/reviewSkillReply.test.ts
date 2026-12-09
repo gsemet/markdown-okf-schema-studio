@@ -1,0 +1,82 @@
+/**
+ * The format check across languages: the comment CLI of the review skill (Python) writes a reply that
+ * the thread reader of the extension (TypeScript) reads back as the last message of an open, anchored
+ * thread. The shipped script runs through `uv run --no-sync python -I` on a copy of a document.
+ */
+import * as assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import * as fs from "node:fs";
+import * as os from "node:os";
+import * as path from "node:path";
+import { test } from "node:test";
+
+import { markerText, serializeThreadBlock } from "../../../src/core/comments/inFileFormat";
+import { readThreadSource } from "../../../src/core/comments/inFileSource";
+
+const repositoryRoot = path.resolve(__dirname, "../../../..");
+const SCRIPT = path.join(repositoryRoot, "skills", "review", "scripts", "comment.py");
+const THREAD = "t_1a2b3c4d";
+const BODY = "Use a < b & c, not --> here.\nSecond line.";
+
+/** A document with one open thread, with `eol` between its lines. */
+function document(eol: string): string {
+  const block = serializeThreadBlock(
+    THREAD,
+    false,
+    [{ id: "c_5e6f7a8b", author: "Ada", createdAt: "2026-12-03T13:00:00.000Z", body: "Is week 3 realistic?" }],
+    eol,
+  );
+  const lines = [
+    "# Plan",
+    "",
+    `The export ships ${markerText(THREAD, "start")}in week 3${markerText(THREAD, "end")} after review.`,
+    "",
+    block,
+    "",
+  ];
+  return lines.join(eol);
+}
+
+async function replyAndRead(eol: string): Promise<void> {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "review-skill-reply-"));
+  try {
+    const file = path.join(folder, "doc.md");
+    fs.writeFileSync(file, document(eol));
+    const run = spawnSync(
+      "uv",
+      ["run", "--no-sync", "python", "-I", SCRIPT, "reply", file, THREAD, "--name", "Claude", "--body", BODY],
+      { cwd: repositoryRoot, encoding: "utf8" },
+    );
+    assert.equal(run.error, undefined, `uv did not start: ${String(run.error)}`);
+    assert.equal(run.status, 0, run.stderr);
+    const written = fs.readFileSync(file, "utf8");
+    if (eol === "\r\n") assert.equal(written.replace(/\r\n/gu, "").includes("\n"), false, "a bare LF was written");
+    else assert.equal(written.includes("\r"), false, "a CR was written");
+    const { threads } = await readThreadSource(written);
+    assert.equal(threads.length, 1);
+    const thread = threads[0]!;
+    assert.equal(thread.reason, undefined);
+    assert.equal(thread.resolved, false);
+    assert.equal(thread.starts.length, 1);
+    assert.equal(thread.ends.length, 1);
+    assert.equal(thread.comments.length, 2);
+    const last = thread.comments[1]!;
+    assert.equal(last.author, "Claude");
+    assert.equal(last.body, BODY);
+    assert.match(last.id, /^c_[0-9a-f]{8}$/u);
+    assert.match(last.createdAt, /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/u);
+  } finally {
+    fs.rmSync(folder, { recursive: true, force: true });
+  }
+}
+
+// @tests_req StRS-MDOKFSTUDIO-REVIEW-019#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-233#S1
+test("a reply of the review skill is the last message of an open anchored thread (LF)", async () => {
+  await replyAndRead("\n");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-233#S1
+test("a reply of the review skill keeps a CRLF document in CRLF and is read the same", async () => {
+  await replyAndRead("\r\n");
+});

@@ -1,0 +1,87 @@
+---
+name: review
+description: Review loop on Markdown files with the writer. Watch the files you just edited or
+  were pointed to, wake on each change, and react to the writer's comments and remarks, in the
+  chat (default) or inside the file as replies in Markdown OKF-Schema Studio comment threads
+  (inline). Use when the writer asks to review, watch or discuss a Markdown document through its
+  comments.
+argument-hint: "[inline] [file ...]"
+---
+
+# Review Markdown files with the writer
+
+A loop between the writer and you on Markdown files: wait until a file changes, read what changed,
+react, wait again. The command is `/markdown-okf-schema-studio:review [inline] [file ...]`.
+
+- Default: you react in the agent chat.
+- `inline` (the first argument): you reply inside the file, in the comment threads, with
+  `scripts/comment.py`.
+
+The two scripts sit in `scripts/` next to this file. They need `uv` (`uv run <script>`); without
+`uv`, `python3` 3.11 or later runs the same script, since they need no dependency.
+
+## Procedure
+
+1. **Files.** Watch the Markdown files named after the arguments, otherwise the ones you edited in
+   this conversation or the writer pointed to. If none is known, ask the writer in the chat which
+   files to watch, then start.
+2. **Wait.** Run `uv run <skill folder>/scripts/watch.py FILE...`. Add `--fresh` on the first wait
+   of the review only (the files as they are now are the starting point); never on a later wait:
+   the watcher then compares with what it last reported, so a comment saved while you were working
+   is reported at once. Give the shell call a timeout above the watcher's `--timeout` (10 minutes
+   for the default of 540 s); if the host's shell calls are shorter, lower `--timeout` below that
+   limit. Exit code 0: a change, printed as a diff per file (step 3). Exit code 3: no change before
+   the timeout; run it again, saying nothing. Exit code 2: a file cannot be read; tell the writer.
+3. **Judge.** Read the diff. Decide whether it holds a comment or a remark for you: a new review
+   thread or a new message in a thread (a message by another name than yours), a
+   `<!-- TODO: ... -->` note, another HTML comment, or text that addresses you. An ordinary edit
+   by the writer gets no reaction: wait again. When the diff is not enough, `uv run
+   <skill folder>/scripts/comment.py list FILE` shows each thread with its passage and messages
+   (`--json` for a machine-readable form).
+4. **Default mode.** For a clear instruction (fix a typo, research a point, update a passage), do
+   it and say in the chat what you did, in one or two lines per comment. For an ambiguous comment,
+   ask in the chat. Then choose: keep watching (step 2) or leave, and say so in the chat when
+   leaving.
+5. **Inline mode.** React as in step 4, but answer in the file. Reply in the thread with your own
+   name as author (for example `Claude`, `Codex`, `Copilot`):
+
+   ```bash
+   uv run <skill folder>/scripts/comment.py reply FILE THREAD_ID --name Claude --body "Done: ..."
+   ```
+
+   For a long or multi-line reply use `--body-file PATH` (`-` reads standard input). A clear
+   instruction is done and the reply says what was done; an ambiguous comment gets the question as
+   the reply. Never resolve or delete a thread: the writer resolves it. A remark outside a thread
+   (a `<!-- TODO -->`, a plain HTML comment, plain text addressed to you) has no thread to reply
+   in: answer it in the chat, say that it was answered there, and never open a new thread. Then
+   wait again (step 2).
+6. **Own edits.** The watcher keeps what it last reported, so your own edits and replies show up
+   in the next diff. You know what you changed and your replies carry your name: do not react to
+   them, and when a diff holds only your own changes, wait again, saying nothing.
+7. **Leave.** Stop watching when the writer asks you to, in the chat or in a comment, and say so
+   in the chat.
+
+`comment.py reply` refuses (exit code 1, message on stderr, file unchanged) when the thread does
+not exist or is duplicated, is not closed, holds 200 comments, or when the reply is empty or longer
+than 10 000 characters. Read the message and fix the call; do not edit the thread by hand.
+
+## Comment syntax
+
+A review thread is two markers around a passage, `<!-- COMMENT:t_1a2b3c4d:start -->` and
+`<!-- COMMENT:t_1a2b3c4d:end -->`, and a hidden block below it:
+
+```text
+<!-- COMMENT:t_1a2b3c4d:thread
+<comment id="c_5e6f7a8b" name="Ada" date="2026-12-03T13:00:00.000Z">
+Is week 3 realistic?
+</comment>
+-->
+```
+
+Each message is a `<comment>` element; `&`, `<` and `>` are escaped in its body. A header ending
+with the word `resolved` (`<!-- COMMENT:t_1a2b3c4d:thread resolved`) means the writer closed the
+thread. Replies are written by `comment.py`, never by hand. The Markdown OKF-Schema Studio
+extension is not needed to run the loop: the writer adds comments in its preview, or writes them
+by hand.
+
+<!-- @implements_req SwRS-MDOKFSTUDIO-REVIEW-234 -->

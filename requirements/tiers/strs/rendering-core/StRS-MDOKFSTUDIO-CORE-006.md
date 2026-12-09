@@ -69,5 +69,5 @@ flowchart LR
 
 - Derived by:
   - [SwRS-MDOKFSTUDIO-CORE-073](../../swrs/rendering-core/SwRS-MDOKFSTUDIO-CORE-073.md): The writing skill's examples render without error
-  - [SwRS-MDOKFSTUDIO-CORE-074](../../swrs/rendering-core/SwRS-MDOKFSTUDIO-CORE-074.md): The writing skill is packaged as an installable agent plugin
+  - [SwRS-MDOKFSTUDIO-CORE-074](../../swrs/rendering-core/SwRS-MDOKFSTUDIO-CORE-074.md): The agent skills are packaged as an installable agent plugin
 <!-- okf:links:end -->

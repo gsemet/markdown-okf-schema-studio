@@ -214,6 +214,13 @@ an AI agent which Markdown Studio renders well (cards, tabs, admonitions, charts
 repository root is a plugin, so every host below reads the same `skills/` folder. Install the plugin
 with your host; copying the skill folder is only a last resort.
 
+The plugin carries a second skill, `review`, for a review loop with the agent on Markdown files:
+`/markdown-okf-schema-studio:review [file ...]` watches the files, wakes when one changes and
+reacts to your comments in the agent chat, and `/markdown-okf-schema-studio:review inline [file ...]`
+replies inside the file, in the comment threads Studio shows in the preview. You resolve the
+threads. The skill needs `uv` (or Python 3.11 or later) to run its two small scripts, and no
+other dependency.
+
 1. [Claude Code](https://code.claude.com/docs/en/plugin-marketplaces): add the repository as a
    marketplace, then install the plugin from it.
 
@@ -259,9 +266,9 @@ with your host; copying the skill folder is only a last resort.
    `plugin.json` follows the open Agent Plugins 1.0.0 format. The specification defines no install
    command, so use your client's own.
 
-Last resort, for a host without plugin support: copy the folder
-`skills/writing-for-markdown-okf-schema-studio/` into `.agents/skills/` (or `.github/skills/`,
-`.claude/skills/`) of your project or home folder.
+Last resort, for a host without plugin support: copy the folders
+`skills/writing-for-markdown-okf-schema-studio/` and `skills/review/` into `.agents/skills/`
+(or `.github/skills/`, `.claude/skills/`) of your project or home folder.
 
 The plugin version always equals the extension version.
 
