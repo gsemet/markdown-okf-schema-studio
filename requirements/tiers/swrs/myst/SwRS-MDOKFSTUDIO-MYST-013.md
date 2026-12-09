@@ -41,6 +41,7 @@ implemented_in_files:
 - src/core/render/mystContextTags.ts
 tested_in_files:
 - test/core/render/contextTagDepth.test.ts
+- test/core/render/contextTagSplit.test.ts
 - test/core/render/mystFeatures.test.ts
 - test/security/trustReq.pageBuild.requirements.test.ts
 - test/session/alertBlockEditOpen.test.ts
