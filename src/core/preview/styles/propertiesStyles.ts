@@ -459,6 +459,23 @@ html[data-okf-frontmatter-collapsed="true"] #sphinx-myst-preview-content [data-o
   border-bottom: 0;
 }
 
+/* The pending link is an anchor so that it can be followed, but it keeps the look it had as plain
+   text: the cell's colour for its text, underline and spinner, in every theme and state (an anchor
+   takes the link colour of the page and of the host's webview styles, and an outline on mouse
+   focus). Only the keyboard focus ring below is new. */
+#sphinx-myst-preview-content [data-okf-properties] .okf-frontmatter-link.okf-link-pending,
+#sphinx-myst-preview-content [data-okf-properties] .okf-frontmatter-link.okf-link-pending:link,
+#sphinx-myst-preview-content [data-okf-properties] .okf-frontmatter-link.okf-link-pending:visited,
+#sphinx-myst-preview-content [data-okf-properties] .okf-frontmatter-link.okf-link-pending:hover,
+#sphinx-myst-preview-content [data-okf-properties] .okf-frontmatter-link.okf-link-pending:active,
+#sphinx-myst-preview-content [data-okf-properties] .okf-frontmatter-link.okf-link-pending:focus {
+  color: inherit;
+}
+
+#sphinx-myst-preview-content [data-okf-properties] .okf-frontmatter-link.okf-link-pending:focus:not(:focus-visible) {
+  outline: none;
+}
+
 #sphinx-myst-preview-content [data-okf-properties] .okf-link-pending-text {
   border-bottom: 1px solid currentColor;
   text-decoration: none;
