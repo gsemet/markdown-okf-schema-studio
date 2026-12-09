@@ -1,10 +1,10 @@
-"""Check the agent plugin manifests that package the writing skill.
+"""Check the agent plugin manifests that package the agent skills.
 
 Every manifest `version` equals `package.json`; the GitHub Copilot catalog follows the Copilot CLI
 `marketplace.json` reference; the Agent Plugins manifest validates against the
 published 1.0.0 JSON Schema (pinned copy under `test/fixtures/agent-plugins/`); the Codex manifest
 carries a complete `interface` object whose assets are files of the repository; every host reads
-the single skill tree, never a copy; the VSIX does not ship the manifests.
+the single skill trees, never a copy; the VSIX does not ship the manifests.
 
 `just security-scan` runs this file in an environment that has pytest and jsonschema: it imports
 no other package outside the standard library.
@@ -27,6 +27,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 SKILL = "writing-for-markdown-okf-schema-studio"
+REVIEW_SKILL = "review"
 PLUGIN = "markdown-okf-schema-studio"
 SCHEMA = ROOT / "test/fixtures/agent-plugins/plugin.schema.1.0.0.json"
 COPILOT_CATALOG = Path(".github/plugin/marketplace.json")
@@ -171,7 +172,7 @@ def test_agent_plugins_schema_rejects_unknown_keys() -> None:
 
 
 def test_hosts_share_one_names_and_one_skill_tree() -> None:
-    """All manifests name the same plugin and point at the repository root; one SKILL.md exists."""
+    """All manifests name the same plugin and point at the repository root; exactly one SKILL.md of each skill exists."""
     assert load(Path(".claude-plugin/plugin.json"))["name"] == PLUGIN
     claude = load(Path(".claude-plugin/marketplace.json"))
     codex = load(Path(".agents/plugins/marketplace.json"))
@@ -189,6 +190,17 @@ def test_hosts_share_one_names_and_one_skill_tree() -> None:
         if SKILL in p.parts and p.parts[0] != "out" and "node_modules" not in p.parts and ".venv" not in p.parts
     ]
     assert copies == [Path("skills") / SKILL / "SKILL.md"], f"duplicate skill copies: {copies}"
+    assert (ROOT / "skills" / REVIEW_SKILL / "SKILL.md").is_file()
+    reviews = [
+        p
+        for p in found
+        if p.name == "SKILL.md"
+        and p.parent.name == REVIEW_SKILL
+        and p.parts[0] not in ("out", "node_modules", ".venv")
+        and "node_modules" not in p.parts
+        and ".venv" not in p.parts
+    ]
+    assert reviews == [Path("skills") / REVIEW_SKILL / "SKILL.md"], f"duplicate review skill copies: {reviews}"
     for manifest in (Path("plugin.json"), Path(".claude-plugin/plugin.json"), CODEX_MANIFEST):
         # No manifest redirects the skill location: the default root `skills/` scan applies.
         assert "skills" not in load(manifest)

@@ -32,6 +32,7 @@ In scope:
 - the VS Code extension, in particular a document that makes the preview run code, read a file
   outside the folders it may read, or load a remote resource;
 - the writing skill, `skills/writing-for-markdown-okf-schema-studio/`;
+- the review skill, `skills/review/`, and its two scripts, which read and write the Markdown files you point it at;
 - the plugin manifests that ship the skill to agent hosts.
 
 A vulnerability in VS Code, in another extension, in PlantUML installed on your machine or in an

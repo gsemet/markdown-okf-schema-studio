@@ -2,6 +2,15 @@
 
 ## 2026-12-09
 
+### CR-574: the review skill, an agent watches Markdown files and answers comments (StRS-MDOKFSTUDIO-REVIEW-019, SwRS-MDOKFSTUDIO-REVIEW-232 to 234, SwRS-MDOKFSTUDIO-CORE-074)
+
+Reason: a second agent skill, `review`, runs a review loop between a writer and an agent on Markdown files: a watcher script wakes the agent on a change, a comment CLI replies in the Studio comment threads. No approved requirement changes.
+
+- Added StRS-MDOKFSTUDIO-REVIEW-019 (proposed): a writer reviews a Markdown document with an agent through its comments.
+- Added SwRS-MDOKFSTUDIO-REVIEW-232 (the watcher reports a quiet change with its diff, keeps the last report between waits), SwRS-MDOKFSTUDIO-REVIEW-233 (the comment CLI replies in a thread in the format Studio reads and leaves it open) and SwRS-MDOKFSTUDIO-REVIEW-234 (the skill declares its two forms and stays self-contained), all proposed.
+- SwRS-MDOKFSTUDIO-CORE-074 now covers the two skills: its text and S1 name each skill folder, S2 gains the row for a second `SKILL.md` of the review skill.
+- Verified: `test/build/test_review_skill.py`, `test/core/comments/reviewSkillReply.test.ts` and `test/build/test_plugin_manifests.py`.
+
 ### CR-570: the highlight of an anchored thread, block by block (SwRS-MDOKFSTUDIO-REVIEW-227)
 
 Reason: an owner reported two threads with no visible highlight, one in a heading that starts with a number and one in a paragraph that opens with bold text. Both render and highlight correctly in Chromium on the current code, so the scenario now states what every block shows. No approved requirement changes and no StRS changes.
