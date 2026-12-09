@@ -9,14 +9,21 @@ import { isPaletteMode } from "../../core/configuration/editingConfiguration";
 import type { PageStateMessageUnion } from "../../core/protocol/pageToHost";
 import { isPreviewThemeMode } from "../../core/state/previewTheme";
 import { parsePreviewPanelState } from "../../core/state/previewState";
+import type { PreviewPanel } from "../../host-api/previewPanel";
+import type { PreviewRuntimeContext } from "../../core/protocol/bootContext";
 import type { PageMessageRouter } from "../pageMessages";
 import type { PreviewManager } from "../previewManager";
 import type { PreviewSession } from "../previewSession";
 import { isDocumentEligible, revisionOfStage } from "../sessionDocuments";
 import { fireAndForget } from "../../host-api/logger";
 
+type CarriedView = NonNullable<PreviewRuntimeContext["carriedView"]>;
+
 /** The page's view state and the reader's choices. */
 export class ViewStateController {
+  /** Per panel, so it outlives a session that is replaced in the same panel (like the histories). */
+  private readonly carried = new WeakMap<PreviewPanel, CarriedView>();
+
   public constructor(private readonly manager: PreviewManager) {}
 
   /** Registers the handlers of the page's view messages. */
@@ -107,9 +114,32 @@ export class ViewStateController {
     }
     preview.state = state;
     preview.states.set(preview.documentUri, state);
-    if (typeof state.descriptionsCollapsed === "boolean") {
+    this.carryFromMessage(preview, message);
+    // @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-014
+    // The workspace choice follows the reader's press only, never a state the page merely reports.
+    if (message.viewToggle === "descriptions" && typeof state.descriptionsCollapsed === "boolean") {
       this.manager.choices.recordCollapsedDescriptions(preview.documentUri, state.descriptionsCollapsed);
     }
+  }
+
+  // @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-092
+  /** The panel's carried display choices, in memory only; undefined before the page reported any. */
+  public carriedViewOf(panel: PreviewPanel): CarriedView | undefined {
+    return this.carried.get(panel);
+  }
+
+  // @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-092
+  /** Keeps the state the page shows, each control apart, for the next page of the panel. */
+  private carryFromMessage(preview: PreviewSession, message: PageStateMessageUnion): void {
+    const { descriptionsCollapsed, frontmatterCollapsed } = message;
+    if (typeof descriptionsCollapsed !== "boolean" && typeof frontmatterCollapsed !== "boolean") {
+      return;
+    }
+    this.carried.set(preview.panel, {
+      ...this.carried.get(preview.panel),
+      ...(typeof descriptionsCollapsed === "boolean" ? { descriptionsCollapsed } : {}),
+      ...(typeof frontmatterCollapsed === "boolean" ? { frontmatterCollapsed } : {}),
+    });
   }
 
   // @implements_req SwRS-MDOKFSTUDIO-REVIEW-152

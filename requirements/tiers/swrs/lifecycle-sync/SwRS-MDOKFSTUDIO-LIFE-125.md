@@ -42,6 +42,7 @@ implemented_in_files:
 - src/session/features/viewState.ts
 - src/session/previewManager.ts
 tested_in_files:
+- test/core/protocol/pageToHost.test.ts
 - test/core/state/boundedState.test.ts
 - test/host/lifeReq.requirements.test.ts
 - test/integration/lifecycle.test.ts
@@ -68,7 +69,7 @@ When the page reports its reading state while the reader scrolls, the extension 
 ### Scenario S3 (nominal): The host records the state of a report
 - GIVEN a previewState with line 4 and scroll 88 for the current render
 - WHEN the host receives it
-- THEN the preview's state holds sourceLine 4 and scrollTop 88; a previewScroll, a previewReveal and a previewRefresh also carry the state and record it the same way
+- THEN the preview's state holds sourceLine 4 and scrollTop 88; a previewScroll, a previewReveal and a previewRefresh also carry the state and record it the same way; the Description and frontmatter states it reports go to the panel's carried state (SwRS-MDOKFSTUDIO-FMSCHEMA-092), and the workspace Description choice is written only for a report that says the reader pressed that toggle (viewToggle descriptions)
 
 ### Scenario S4 (refusal): Invalid state report
 | Input | Outcome |
@@ -79,6 +80,8 @@ When the page reports its reading state while the reader scrolls, the extension 
 | focusedBlockId longer than 200 characters, or selectedText longer than 4096 characters | that field is left out of the recorded state |
 | openDisclosures | only safe integers from 0 to 9999 are kept, at most the first 100 |
 | descriptionsCollapsed not a boolean | the previous Description state is kept |
+| frontmatterCollapsed not a boolean | the carried frontmatter state is kept |
+| viewToggle other than descriptions or frontmatter | ignored: nothing is written to the workspace |
 
 ### Scenario S5 (nominal): Switching back to a document restores its state
 | Input | Outcome |

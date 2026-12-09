@@ -67,6 +67,27 @@ export function installPageInput(rt: PageRuntime): PageInput {
       ...(snapshot.selectedText ? { selectedText: snapshot.selectedText } : {}),
       ...(snapshot.openDisclosures ? { openDisclosures: snapshot.openDisclosures } : {}),
       descriptionsCollapsed: state.descriptionsCollapsed,
+      frontmatterCollapsed: state.frontmatterCollapsed,
+    });
+  }
+
+  // @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-092
+  /**
+   * Reports the page state after a display choice changed, so the host carries it to the next page
+   * of the panel. `viewToggle` is set only for a reader's press of that control's toggle.
+   */
+  function postViewState(viewToggle?: "descriptions" | "frontmatter"): void {
+    // The snapshot carries the document id too: posted in the place of the message's own.
+    const { documentId, ...snapshot } = rt.scroll.stateSnapshot(
+      state.anchor?.line ?? rt.scroll.lineAtScroll(window.scrollY));
+    host.postMessage({
+      type: "previewState",
+      documentId,
+      revision: context.revision,
+      requestId: context.requestId,
+      ...snapshot,
+      frontmatterCollapsed: state.frontmatterCollapsed,
+      ...(viewToggle ? { viewToggle } : {}),
     });
   }
 
@@ -143,6 +164,7 @@ export function installPageInput(rt: PageRuntime): PageInput {
     refreshPreview,
     applyDescriptionVisibility,
     applyFrontmatterVisibility,
+    postViewState,
     // @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-039
     bindClicks() {
       // Registered first so a checkbox click never opens a block editor or reveals the source.
@@ -158,6 +180,7 @@ export function installPageInput(rt: PageRuntime): PageInput {
           state.frontmatterCollapsed = false;
           applyFrontmatterVisibility();
           rt.scroll.measure();
+          postViewState();
         }
         const row = document.querySelector?.(
           "tr[data-okf-field].okf-error, tr[data-okf-field].okf-warning, tr[data-okf-field].okf-info");
@@ -180,16 +203,7 @@ export function installPageInput(rt: PageRuntime): PageInput {
         state.descriptionsCollapsed = !state.descriptionsCollapsed;
         applyDescriptionVisibility();
         rt.scroll.measure();
-        // The snapshot carries the document id too: posted in the place of the message's own.
-        const { documentId, ...snapshot } = rt.scroll.stateSnapshot(
-          state.anchor?.line ?? rt.scroll.lineAtScroll(window.scrollY));
-        host.postMessage({
-          type: "previewState",
-          documentId,
-          revision: context.revision,
-          requestId: context.requestId,
-          ...snapshot,
-        });
+        postViewState("descriptions");
       });
       // @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-090
       document.addEventListener("click", (event) => {
@@ -201,6 +215,7 @@ export function installPageInput(rt: PageRuntime): PageInput {
         state.frontmatterCollapsed = !state.frontmatterCollapsed;
         applyFrontmatterVisibility();
         rt.scroll.measure();
+        postViewState("frontmatter");
       });
       // @implements_req SwRS-MDOKFSTUDIO-FMEDIT-019
       // The press decides the field: it never prevents a default, so focus and selection behave as

@@ -382,5 +382,7 @@ export interface PageInput {
   refreshPreview(): void;
   applyDescriptionVisibility(): void;
   applyFrontmatterVisibility(): void;
+  /** Reports the page state after a display choice changed; `viewToggle` marks a reader's press. */
+  postViewState(viewToggle?: "descriptions" | "frontmatter"): void;
   bindClicks(): void;
 }

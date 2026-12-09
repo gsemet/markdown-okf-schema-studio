@@ -54,6 +54,11 @@ export interface PageStateFields {
   openDisclosures?: number[];
   /** Not checked by the validator: reported page state, normalized by the host. */
   descriptionsCollapsed?: boolean;
+  // @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-092
+  /** Not checked by the validator: whether the frontmatter properties are folded; the host keeps it per panel only. */
+  frontmatterCollapsed?: boolean;
+  /** Not checked by the validator: set when the reader pressed that toggle (the only press the workspace choice follows). */
+  viewToggle?: "descriptions" | "frontmatter";
   /** Not checked by the validator: how a reveal was started. */
   activation?: "click" | "keyboard";
 }

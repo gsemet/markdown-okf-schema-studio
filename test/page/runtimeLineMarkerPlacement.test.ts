@@ -383,6 +383,21 @@ test("a row line expands a collapsed properties table and marks the row; a fence
   assert.equal(top(overlays(harness)[0]), "0px");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-092#S3
+// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-090#S3
+test("a table that started collapsed from the carried state expands on a row line, marks the row and reports it", () => {
+  const harness = createRuntimeHarness({ frontmatterHeight: 160, firstMappedSourceLine: 22, carriedView: { frontmatterCollapsed: true } });
+  const section = frontmatter(harness);
+  assert.equal(harness.frontmatterToggleButton.getAttribute("aria-expanded"), "false");
+  reveal(harness, 8);
+  assert.equal(harness.frontmatterToggleButton.getAttribute("aria-expanded"), "true");
+  assert.equal(section.getAttribute("aria-current"), "location");
+  const report = harness.messages.at(-1);
+  assert.equal(report?.type, "previewState");
+  assert.equal(report?.frontmatterCollapsed, false);
+  assert.equal(report?.viewToggle, undefined);
+});
+
 // @tests_req SwRS-MDOKFSTUDIO-LIFE-179#S2
 // @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-090#S1
 test("a properties table the reader collapses again hides the marker, and a later placement never expands it", () => {

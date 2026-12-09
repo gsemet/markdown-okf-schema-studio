@@ -2,6 +2,16 @@
 
 ## 2026-12-09
 
+### CR-580: the Description column and the frontmatter properties keep their state across documents (SwRS-MDOKFSTUDIO-FMSCHEMA-092, FMSCHEMA-014, FMSCHEMA-090, LIFE-125)
+
+Reason: the owner asked that hiding the Description column or folding the frontmatter properties hold while moving to another document in the same preview panel (owner decision: carry the state shown on screen, automatic expansions included; the stored Description choice changes only on a reader's press). No approved requirement changes.
+
+- Added SwRS-MDOKFSTUDIO-FMSCHEMA-092 (proposed): the panel keeps the latest state of each control in memory and starts every page of the panel with it.
+- Changed (proposed): SwRS-MDOKFSTUDIO-FMSCHEMA-014 (S3 stores on a press; S4 rows for the carried state and the narrow start; the known issue), SwRS-MDOKFSTUDIO-FMSCHEMA-090 (S3 rows: a page loaded in the panel starts in the carried state), SwRS-MDOKFSTUDIO-LIFE-125 (S3 and S4: the two new page-state fields). SwRS-MDOKFSTUDIO-LIFE-137 is deprecated: its field-type rule for the new fields sits in LIFE-125 S4.
+- Changed (proposed, not approved): StRS-MDOKFSTUDIO-FMSCHEMA-001 (user need, intent, rationale and an option of path S1 gain the choices that hold across documents); its re-approval, if it is approved, goes to the owner.
+- Sources: src/session/features/viewState.ts, src/session/features/rendering.ts, src/core/protocol/bootContext.ts, src/core/protocol/pageToHostMessages.ts, src/page/runtime.ts, src/page/features/pageInput.ts, src/page/features/lineMarker.ts.
+- Tests: test/host/lifeReq.requirements.test.ts, test/page/runtimeScroll.test.ts, test/page/runtimeFrontmatterFields.test.ts, test/page/runtimeLineMarkerPlacement.test.ts, test/core/protocol/pageToHost.test.ts, test/integration/previewEditing.test.ts.
+
 ### CR-574: the review skill, an agent watches Markdown files and answers comments (StRS-MDOKFSTUDIO-REVIEW-019, SwRS-MDOKFSTUDIO-REVIEW-232 to 234, SwRS-MDOKFSTUDIO-CORE-074)
 
 Reason: a second agent skill, `review`, runs a review loop between a writer and an agent on Markdown files: a watcher script wakes the agent on a change, a comment CLI replies in the Studio comment threads. No approved requirement changes.

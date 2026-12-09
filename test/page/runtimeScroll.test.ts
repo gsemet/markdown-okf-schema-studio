@@ -40,6 +40,47 @@ test("Description column toggles persist and restore both states", () => {
   assert.equal(harness.getWebviewState().descriptionsCollapsed, false);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-092#S1
+// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-014#S4
+test("a carried Description state wins over the saved state, the initial state and the width", () => {
+  const carriedCollapsed = createRuntimeHarness({ viewportWidth: 900, carriedView: { descriptionsCollapsed: true },
+    initialState: { descriptionsCollapsed: false }, savedDescriptionsCollapsed: false });
+  assert.equal(carriedCollapsed.documentElement.getAttribute("data-okf-descriptions-collapsed"), "true");
+  assert.equal(carriedCollapsed.descriptionButton.getAttribute("aria-expanded"), "false");
+  const carriedShown = createRuntimeHarness({ viewportWidth: 471, carriedView: { descriptionsCollapsed: false },
+    initialState: { descriptionsCollapsed: true } });
+  assert.equal(carriedShown.descriptionButton.getAttribute("aria-expanded"), "true");
+  const onlyFrontmatter = createRuntimeHarness({ viewportWidth: 471, carriedView: { frontmatterCollapsed: true } });
+  assert.equal(onlyFrontmatter.descriptionButton.getAttribute("aria-expanded"), "false", "no carried value: the width default");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-092#S1
+// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-014#S3
+test("a press of the Description toggle reports viewToggle and both states; the other control is unchanged", () => {
+  const harness = createRuntimeHarness({ viewportWidth: 900, carriedView: { frontmatterCollapsed: true } });
+  harness.dispatchDocument("click", { target: harness.descriptionButton });
+  const press = harness.messages.at(-1);
+  assert.equal(press?.type, "previewState");
+  assert.equal(press?.viewToggle, "descriptions");
+  assert.equal(press?.descriptionsCollapsed, true);
+  assert.equal(press?.frontmatterCollapsed, true);
+  assert.equal(harness.frontmatterToggleButton.getAttribute("aria-expanded"), "false");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-092#S3
+test("a page without a properties table reports the carried states unchanged and never a press", () => {
+  const harness = createRuntimeHarness({ viewportWidth: 900, carriedView: { descriptionsCollapsed: true, frontmatterCollapsed: true } });
+  const ready = harness.messages.find((message) => message.type === "previewReady");
+  assert.equal(ready?.descriptionsCollapsed, true);
+  assert.equal(ready?.frontmatterCollapsed, true);
+  assert.equal(ready?.viewToggle, undefined);
+  harness.refreshButton.dispatch("click");
+  const refresh = harness.messages.at(-1);
+  assert.equal(refresh?.type, "previewRefresh");
+  assert.equal(refresh?.descriptionsCollapsed, true);
+  assert.equal(refresh?.frontmatterCollapsed, true);
+});
+
 test("narrow previews default to collapsed descriptions without overriding an explicit choice", () => {
   const narrow = createRuntimeHarness({ viewportWidth: 471 });
   assert.equal(narrow.descriptionButton.getAttribute("aria-expanded"), "false");
@@ -479,6 +520,21 @@ test("the badge click scrolls to and focuses the first issue row and highlights 
   assert.equal(harness.frontmatterValueCell.focusOptions !== undefined || harness.windowState.scrollY !== 900, true);
   harness.flushTimers();
   assert.equal(harness.frontmatterValueCell.getAttribute("data-okf-issue-highlight"), null);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-092#S3
+// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-090#S3
+test("the badge click expands a table that started collapsed from the carried state and reports it", () => {
+  const harness = createRuntimeHarness({ viewportHeight: 600, carriedView: { frontmatterCollapsed: true } });
+  harness.frontmatterRow.setAttribute("class", "okf-error okf-known");
+  const badge = new RuntimeElement({ "data-okf-badge": "" }, harness.windowState, 0, 20, "button");
+  assert.equal(harness.frontmatterToggleButton.getAttribute("aria-expanded"), "false");
+  harness.dispatchDocument("click", { target: badge, preventDefault: () => undefined });
+  assert.equal(harness.frontmatterToggleButton.getAttribute("aria-expanded"), "true");
+  const report = harness.messages.at(-1);
+  assert.equal(report?.type, "previewState");
+  assert.equal(report?.frontmatterCollapsed, false);
+  assert.equal(report?.viewToggle, undefined);
 });
 
 test("switching frontmatter tooltip links removes the old tooltip and absent ARIA metadata", () => {

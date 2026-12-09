@@ -176,6 +176,7 @@ export function installContentPatch(rt: PageRuntime): ContentPatch {
       ...(readyState.selectedText ? { selectedText: readyState.selectedText } : {}),
       ...(readyState.openDisclosures ? { openDisclosures: readyState.openDisclosures } : {}),
       descriptionsCollapsed: state.descriptionsCollapsed,
+      frontmatterCollapsed: state.frontmatterCollapsed,
       // The host holds its edit lock only while this page has an editor open.
       blockEditOpen: state.activeBlockEdit !== undefined,
     });

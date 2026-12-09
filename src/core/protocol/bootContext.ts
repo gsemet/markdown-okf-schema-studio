@@ -57,6 +57,13 @@ export interface PreviewRuntimeContext extends ScrollContext, Partial<PreviewBoo
   warningsInProblems?: boolean;
   /** The panel state the page restores (scroll, focus, selection, open disclosures). */
   initialState?: Pick<PreviewPanelState, "sourceLine" | "scrollTop" | "focusedBlockId" | "selectedText" | "openDisclosures" | "descriptionsCollapsed">;
+  // @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-092
+  /**
+   * The reader's latest display choices in this panel, carried to every page it loads (kept in the
+   * host's memory per panel, never stored). Absent fields leave the page to its start rules; not
+   * part of the content patch key.
+   */
+  carriedView?: { descriptionsCollapsed?: boolean; frontmatterCollapsed?: boolean };
 }
 
 /**

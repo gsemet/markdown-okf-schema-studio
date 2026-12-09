@@ -23,8 +23,10 @@ scenarios:
   title: Edit the frontmatter
 user_need: As a writer, I read my document metadata as a table above the text,
   safely, without opening the YAML; I read values in the form I typed them, hide
-  the Description column when I need room, turn the table off or adjust how
-  frontmatter is checked, and see validation results update while I type.
+  the Description column and fold the properties when I need room, keep those
+  choices while I move between documents in the same preview, turn the table off
+  or adjust how frontmatter is checked, and see validation results update while
+  I type.
 derived_by:
 - SwRS-MDOKFSTUDIO-FMSCHEMA-001
 - SwRS-MDOKFSTUDIO-FMSCHEMA-002
@@ -50,6 +52,7 @@ derived_by:
 - SwRS-MDOKFSTUDIO-FMSCHEMA-075
 - SwRS-MDOKFSTUDIO-FMSCHEMA-076
 - SwRS-MDOKFSTUDIO-FMSCHEMA-090
+- SwRS-MDOKFSTUDIO-FMSCHEMA-092
 default_owner_email: gaetan@xeberon.net
 supersedes:
 - StRS-MDOKFSTUDIO-FMSCHEMA-002
@@ -67,7 +70,7 @@ When a writer opens a document that starts with YAML frontmatter, the Studio SHA
 
 ### Preserved stakeholder intent
 
-As a writer, I read my document metadata as a table above the text, safely, without opening the YAML; I read values in the form I typed them, hide the Description column when I need room, turn the table off or adjust how frontmatter is checked, and see validation results update while I type.
+As a writer, I read my document metadata as a table above the text, safely, without opening the YAML; I read values in the form I typed them, hide the Description column and fold the properties when I need room, keep those choices while I move between documents in the same preview, turn the table off or adjust how frontmatter is checked, and see validation results update while I type.
 
 ### Rationale and constraints
 
@@ -76,6 +79,7 @@ As a writer, I read my document metadata as a table above the text, safely, with
 - Frontmatter without a string type, or whose type has no schema, shows a generic two-column table in source key order.
 - Values read like YAML in a lean table that fits the preview width and never pushes the page sideways.
 - A toggle in the column headers collapses and restores the Description column; the choice survives a refresh and a narrow preview starts collapsed.
+- The Description column and the folded properties keep their state when the panel shows another document, and when it loads a page again; the state lives in the panel's memory only.
 - The frontmatter table setting is a boolean, on by default; off, the body still renders and neither the table nor the raw YAML is shown.
 - The frontmatter is re-analysed 300 ms after the last change; while a field editor is open the new table waits.
 
@@ -113,6 +117,7 @@ sequenceDiagram
    - SwRS-MDOKFSTUDIO-FMSCHEMA-090: the writer presses the toggle next to the title and the table is hidden below the header
    - Option SwRS-MDOKFSTUDIO-FMSCHEMA-006 (nominal): each value is shown as YAML reads it, a boolean as a read-only checkbox
    - Option SwRS-MDOKFSTUDIO-FMSCHEMA-005 (nominal): without a type, a two-column Names and Values table lists the keys in source order
+   - Option SwRS-MDOKFSTUDIO-FMSCHEMA-092 (nominal): the writer moves to another document in the same preview and the Description column and the folded properties keep their state
 3. The table is hidden below its header
 
 #### Path S2: Edit the frontmatter
@@ -151,7 +156,8 @@ sequenceDiagram
   - [SwRS-MDOKFSTUDIO-FMSCHEMA-045](../../swrs/frontmatter-schema/SwRS-MDOKFSTUDIO-FMSCHEMA-045.md): A frontmatter setting change re-analyses the open previews
   - [SwRS-MDOKFSTUDIO-FMSCHEMA-075](../../swrs/frontmatter-schema/SwRS-MDOKFSTUDIO-FMSCHEMA-075.md): The body still renders when the table is off
   - [SwRS-MDOKFSTUDIO-FMSCHEMA-076](../../swrs/frontmatter-schema/SwRS-MDOKFSTUDIO-FMSCHEMA-076.md): Invalid YAML does not stop the body from rendering
-  - [SwRS-MDOKFSTUDIO-FMSCHEMA-090](../../swrs/frontmatter-schema/SwRS-MDOKFSTUDIO-FMSCHEMA-090.md): The frontmatter properties table collapses under its header and is shown again on every page load
+  - [SwRS-MDOKFSTUDIO-FMSCHEMA-090](../../swrs/frontmatter-schema/SwRS-MDOKFSTUDIO-FMSCHEMA-090.md): The frontmatter properties table collapses under its header and keeps its state across the page loads of a panel
+  - [SwRS-MDOKFSTUDIO-FMSCHEMA-092](../../swrs/frontmatter-schema/SwRS-MDOKFSTUDIO-FMSCHEMA-092.md): The Description column and the frontmatter properties keep the reader's state across the documents of a panel
 - Supersedes:
   - [StRS-MDOKFSTUDIO-FMSCHEMA-002](StRS-MDOKFSTUDIO-FMSCHEMA-002.md): Invalid frontmatter is explained and the body still renders
   - [StRS-MDOKFSTUDIO-FMSCHEMA-003](StRS-MDOKFSTUDIO-FMSCHEMA-003.md): Property values read like YAML

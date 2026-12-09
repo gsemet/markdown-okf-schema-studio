@@ -41,6 +41,7 @@ implemented_in_files:
 - src/core/state/boundedState.ts
 - src/page/features/pageInput.ts
 - src/page/runtime.ts
+- src/session/features/viewState.ts
 - src/session/workspaceChoices.ts
 tested_in_files:
 - test/core/frontmatter/propertiesTable.test.ts
@@ -75,7 +76,7 @@ When a writer presses the toggle in a column header of a schema table, the exten
 ### Scenario S3 (nominal): The choice is stored for the workspace
 
 - GIVEN a writer collapsed the Description column of a.md
-- WHEN the page reports its state, then the preview is refreshed or reopened for a.md
+- WHEN the writer presses the toggle (the page then reports its state with the press), then the preview is refreshed or reopened for a.md
 - THEN the workspace state holds a.md as collapsed and the column is still collapsed in a new preview of a.md
 
 ### Scenario S4 (boundary): Start state of the column
@@ -87,6 +88,9 @@ When a writer presses the toggle in a column header of a schema table, the exten
 | A document with an explicit remembered choice, in a narrow preview | The explicit choice is kept; the narrow default does not override it |
 | A restored panel state with descriptionsCollapsed false, and a stored choice of true for the document | The saved panel value is used and the stored one is not applied |
 | A new session for a document without a saved panel value | The stored choice of the document is read and applied |
+| A carried state in the panel (SwRS-MDOKFSTUDIO-FMSCHEMA-092) | It is used before the saved webview state, the panel state, the stored choice and the width default |
+| A page that starts narrow, with no press of the toggle | Nothing is stored: the width default is never written as a choice |
+| A page state that carries a Description state but no press of the toggle | The panel's state and carried state follow it; the workspace state is unchanged |
 
 ### Scenario S5 (boundary): At most 200 documents
 
@@ -112,10 +116,11 @@ When a writer presses the toggle in a column header of a schema table, the exten
 ### Known issues
 
 - Known issue: resizing the preview after page start does not change the choice.
-- Known issue: the stored choice is read only when a session is created and not after a switch inside one session; see SwRS-MDOKFSTUDIO-LIFE-125.
+- Known issue: the stored choice is read only when a session is created and not after a switch inside one session; after a switch the state carried in the panel applies (SwRS-MDOKFSTUDIO-FMSCHEMA-092) and the stored choice of the arrival document is neither read nor written; see SwRS-MDOKFSTUDIO-LIFE-125.
 
 ### Related requirements
 
+- SwRS-MDOKFSTUDIO-FMSCHEMA-092: the state carried across the documents of a panel.
 - SwRS-MDOKFSTUDIO-LIFE-125: the reading state of recent documents, saved within bounds.
 
 ### Verification notes
