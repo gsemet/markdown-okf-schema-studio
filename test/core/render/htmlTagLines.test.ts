@@ -50,6 +50,7 @@ function pieces(seed: number, count: number): string {
   return value;
 }
 
+// @tests_req SwRS-MDOKFSTUDIO-BLOCK-014#S3
 test("the tag lines of the HTML blocks are those of the plain algorithm", () => {
   let found = 0;
   for (let seed = 1; seed <= 500; seed += 1) {

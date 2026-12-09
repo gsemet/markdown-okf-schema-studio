@@ -61,6 +61,7 @@ implemented_in_files:
 - src/page/modules/linkNavigation.ts
 tested_in_files:
 - test/core/preview/previewStyles.test.ts
+- test/core/render/htmlTagLines.test.ts
 - test/core/render/includeMapping.test.ts
 - test/integration/realInput/editorWidgets.ts
 - test/page/blockReq.requirements.test.ts

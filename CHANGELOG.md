@@ -3,7 +3,7 @@
 ## Unreleased
 
 - A very deeply nested context-tag block now renders much faster: a document with 20,000 nested levels builds in
-  under a second instead of about half a minute (CR-582 fix-main-ci-deep-page-build-test)
+  under a second instead of about half a minute (CR-582 fix-main-ci-deep-page-build-test, PR #663)
 - The Description column and the frontmatter properties keep the reader's choice when moving to another document
   in the same preview panel (CR-580 keep-frontmatter-display-choices, PR #662)
 - Commenting a whole heading writes the start marker right after the `#` marks instead of at the end of the line

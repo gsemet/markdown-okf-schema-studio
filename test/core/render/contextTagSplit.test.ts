@@ -96,6 +96,7 @@ const DOCUMENTS: Record<string, string> = {
   "a block deeper than 256": `intro\n\n${nested(300, "# deep\ntext")}\n`,
 };
 
+// @tests_req SwRS-MDOKFSTUDIO-CORE-012#S7
 // @tests_req SwRS-MDOKFSTUDIO-MYST-013#S8
 test("the context tag split builds the tree of the plain algorithm from parsed documents", async () => {
   const { mystParse } = await loadEngine();
@@ -111,6 +112,7 @@ test("the context tag split builds the tree of the plain algorithm from parsed d
   ]);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-CORE-012#S7
 // @tests_req SwRS-MDOKFSTUDIO-MYST-013#S8
 test("the context tag split builds the tree of the plain algorithm from raw blocks, with or without positions", async () => {
   const { mystParse } = await loadEngine();
@@ -130,6 +132,7 @@ test("the context tag split builds the tree of the plain algorithm from raw bloc
   }
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-CORE-012#S7
 // @tests_req SwRS-MDOKFSTUDIO-MYST-013#S8
 test("the context tag split builds the tree of the plain algorithm for every short body of mixed lines", async () => {
   const { mystParse } = await loadEngine();
