@@ -1,5 +1,14 @@
 # Update Log
 
+## 2026-12-09
+
+### CR-570: the highlight of an anchored thread, block by block (SwRS-MDOKFSTUDIO-REVIEW-227)
+
+Reason: an owner reported two threads with no visible highlight, one in a heading that starts with a number and one in a paragraph that opens with bold text. Both render and highlight correctly in Chromium on the current code, so the scenario now states what every block shows. No approved requirement changes and no StRS changes.
+
+- SwRS-MDOKFSTUDIO-REVIEW-227 S1 gains a table of the blocks that hold markers (paragraph, heading, heading that starts with a number, paragraph that opens with bold text, list item, table cell, quote, definition term, note line, link text): the words between the markers are highlighted and pressing the highlight opens the thread.
+- Verified: `test/page/commentHighlightBlocksInChromium.test.ts` and, for the unchanged rendered block and heading ID, `test/core/render/commentMarkers.test.ts`.
+
 ## 2026-12-08
 
 ### gitleaks on the committed files and the packaged extension

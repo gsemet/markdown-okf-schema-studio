@@ -362,6 +362,47 @@ test("a marker between two raw tags of one paragraph keeps them in that paragrap
   assert.match(html, /<span hidden data-okf-comment-end="t_1"><\/span>/u);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-227#S1
+test("a heading after a number and a paragraph that opens with bold text render the same with markers", async () => {
+  const start = "<!-- COMMENT:t_1:start -->";
+  const end = "<!-- COMMENT:t_1:end -->";
+  const bare = (html: string): string => html
+    .replace(/<(span|div) hidden data-okf-comment-(?:start|end)="t_1"><\/\1>/gu, "")
+    .replace(/\sdata-(?:[a-z]+-)*line="[^"]*"/gu, "")
+    .replace(/>\s+</gu, "><")
+    .trim();
+  const thread = "<!-- COMMENT:t_1:thread\n<comment id=\"c_1\" name=\"Ada\" date=\"2026-12-09T09:29:45.615Z\">\nWhy?\n</comment>\n-->\n";
+  // The two sources of CR 570, as the owner wrote them: [the text with markers, the text without].
+  for (const [marked, plain, selector, words] of [
+    [`## Decisions\n\n### D01. ${start}One daemon per user, thin clients around it${end}\n\n${thread}\n**Decision.** Text.\n`,
+      "## Decisions\n\n### D01. One daemon per user, thin clients around it\n\n**Decision.** Text.\n",
+      "h3", "One daemon per user, thin clients around it"],
+    [`**Why.** Sign-in.\n\n**Rejected.** A ${start}self-contained CLI${end} per call: it pays.\n\n${thread}\nServes.\n`,
+      "**Why.** Sign-in.\n\n**Rejected.** A self-contained CLI per call: it pays.\n\nServes.\n",
+      "p", "self-contained CLI"],
+  ] as const) {
+    const { doc, html } = await render(marked);
+    const reference = await render(plain);
+    assert.equal(bare(html), bare(reference.html), marked);
+    for (const side of ["start", "end"]) {
+      const found = findElements(doc, (e) => attribute(e, `data-okf-comment-${side}`) === "t_1");
+      assert.equal(found.length, 1, html);
+      assert.equal(found[0]!.tagName, "span", "a marker inside a line of text is an inline element");
+    }
+    // The markers sit in the block that holds the words, between the same two pieces of text.
+    const block = findElements(doc, (e) => e.tagName === selector && textContent(e).includes(words))[0];
+    assert.ok(block, html);
+    assert.equal(findElements(block, (e) => attribute(e, "data-okf-comment-start") === "t_1").length, 1, html);
+    assert.equal(findElements(block, (e) => attribute(e, "data-okf-comment-end") === "t_1").length, 1, html);
+    if (selector === "h3") {
+      const heading = (d: ReturnType<typeof parseHtml>): string[] => findElement(d, (e) => e.tagName === "h3")!.attrs
+        .map((a) => `${a.name}=${a.value}`).sort();
+      assert.deepEqual(heading(doc), heading(reference.doc), "the heading's id and attributes do not change");
+    }
+  }
+});
+
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-133#S6
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S7
 test("review thread markers become empty hidden elements and a thread block renders nothing", async () => {

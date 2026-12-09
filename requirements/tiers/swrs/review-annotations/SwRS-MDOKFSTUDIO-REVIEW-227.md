@@ -37,7 +37,9 @@ implemented_in_files:
 - src/session/features/documentComments.ts
 tested_in_files:
 - test/core/comments/inFileThreads.test.ts
+- test/core/render/commentMarkers.test.ts
 - test/integration/realInput/tableCommentUndo.ts
+- test/page/commentHighlightBlocksInChromium.test.ts
 - test/page/modules/commentDocumentThreads.test.ts
 - test/session/documentComments.requirements.test.ts
 - test/visual/scenarioDefinitions2.ts
@@ -56,6 +58,21 @@ When a shown document holds thread blocks, the extension SHALL post each thread 
 - WHEN the page shows the threads
 - THEN only the second sentence is highlighted
 - AND no quote search is used for a thread of the document
+
+The block that holds the words does not matter. In each block below, the page highlights exactly the words between the two markers, shows no badge and no Orphaned comments entry for the thread, and pressing the highlight opens the thread popover:
+
+| Block holding the markers | Example | Highlighted | Pressing it |
+| --- | --- | --- | --- |
+| Paragraph | `Intro <start>some words<end> end.` | `some words` | Opens the thread |
+| Heading | `### Daemon <start>per user<end> design` | `per user` | Opens the thread |
+| Heading that starts with a number | `### D01. <start>One daemon per user<end>` | `One daemon per user` | Opens the thread |
+| Paragraph that opens with bold text | `**Rejected.** A <start>self-contained CLI<end> per call` | `self-contained CLI` | Opens the thread |
+| List item, with or without a bold lead | `- Second <start>item words<end> here` | `item words` | Opens the thread |
+| Table cell, with or without a bold lead | `\| Back <start>end<end> done \| 120 ms \|` | `end` | Opens the thread |
+| Quote, with or without a bold lead | `> Quoted <start>some words<end> here` | `some words` | Opens the thread |
+| Definition term, note line, link text, heading link | A link whose text holds `<start>docs page<end>` | `docs page` | Opens the thread |
+
+The highlight is drawn in the colour of the preview theme (Dark, White or Cream), which differs from the page background; with the Comments button off, no highlight is drawn (SwRS-MDOKFSTUDIO-REVIEW-152). The rendered block, and a heading's ID, are the same with and without the markers (SwRS-MDOKFSTUDIO-REVIEW-226 S4).
 
 ### Scenario S2 (boundary): Orphan reasons
 
@@ -98,6 +115,7 @@ Markers whose thread block is missing are ignored and stay hidden. An orphaned t
 ### Verification notes
 
 - Method: test/core/comments/inFileThreads.test.ts, test/session/documentComments.requirements.test.ts, test/page/modules/commentDocumentThreads.test.ts and test/integration/realInput/tableCommentUndo.ts (a deleted row takes the markers, the thread is orphaned with its reason, undo brings it back).
+- Method (S1, block types): test/page/commentHighlightBlocksInChromium.test.ts renders each block of the table with its thread block in Chromium, reads the highlighted words, the badges and orphan entries, presses each highlight and reads the popover, and reads the screen colour of the highlight on each theme; its test of the two sources an owner reported (a heading `### D01. <start>…<end>` and `**Rejected.** A <start>…<end> per call`) also reads them with CRLF line ends. test/core/render/commentMarkers.test.ts checks that those two sources render, without the hidden marker elements, as the same text without markers, heading ID included.
 - Criteria: Each document gives the state and reason of its row, and the highlight covers the marked passage only.
 
 <!-- okf:links:start -->
