@@ -3,7 +3,8 @@
 ## Unreleased
 
 - Test-only: the integration step that saves commented documents closes the preview before its save checks, so the
-  preview can no longer take the focus back and leave the save unsent (CR-583 flaky-comment-write-save-timeout)
+  preview can no longer take the focus back and leave the save unsent
+  (CR-583 flaky-comment-write-save-timeout, PR #665)
 - A very deeply nested context-tag block now renders much faster: a document with 20,000 nested levels builds in
   under a second instead of about half a minute (CR-582 fix-main-ci-deep-page-build-test, PR #663)
 - The Description column and the frontmatter properties keep the reader's choice when moving to another document
