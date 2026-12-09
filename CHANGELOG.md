@@ -22,6 +22,16 @@
 - A deeply nested SVG or context-tag block, a chart spec whose YAML alias points into itself, or a chart data file
   that names itself no longer hangs or crashes the preview; a chart spec that contains itself now shows a message
   saying so (CR-577 cyber-medium-4-recursion-and-data-expansion, PR #656)
+- Fewer ways around the file and URL checks: the preview page, the exported HTML and the Open in browser copy keep
+  the document's text and the status messages where they belong, the exported file drops a script URL written with
+  a tab, a control character or an SVG `set` or `animate`, and a schema `$ref` that leaves the schema folder is not
+  read (a warning shows it); for the PlantUML JAR, the include check also covers comments, line continuations,
+  `!define` paths, `#` in a folder name, `%load_json`, `!theme ... from` and `<img:>`, and refuses a diagram
+  whose includes cannot all be checked (more than 8 deep, more than 64 files, a file over 5 MiB or unreadable, or more than 8 MiB of included text to scan);
+  an include that uses a `!define` with parameters, a `!definelong` or a word defined twice is refused as
+  computed, even when it stays inside the folder; and for a file outside a workspace folder the JAR reads no
+  dot-folder and nothing from the home folder, a relative JAR or executable path is refused, and on Windows a
+  bare `java` or `plantuml` is started only from the `PATH`, never from the document's folder (CR-578, PR #TBD)
 
 ## 1.15.1 - 2026-12-06
 

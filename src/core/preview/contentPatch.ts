@@ -271,5 +271,5 @@ export function reportsReloadedDocument(
  * Nonces are random and long, so a plain replacement cannot touch anything else.
  */
 export function reuseNonce(html: string, nonce: string, loadedNonce: string): string {
-  return nonce === "" || loadedNonce === "" ? html : html.replaceAll(nonce, loadedNonce);
+  return nonce === "" || loadedNonce === "" ? html : html.replaceAll(nonce, () => loadedNonce);
 }

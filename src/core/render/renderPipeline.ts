@@ -348,6 +348,7 @@ export async function renderPreviewDocument(options: RenderOptions): Promise<Ren
           workspaceRoot: options.workspaceRoot,
           trusted: options.isWorkspaceTrusted(),
           files: options.files,
+          restrictedReads: options.restrictedReads === true,
           signal: deferredController.signal,
         }).catch((error: unknown) => ({
           diagrams: [],

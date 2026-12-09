@@ -276,12 +276,27 @@ function embedImages(root: HtmlParent, imageData: (src: string) => string | unde
   return missing;
 }
 
+/** The SMIL animation attributes that carry a value a browser can use as a URL (`values` holds a list). */
+const ANIMATION_VALUE_ATTRIBUTES = new Set(["to", "from", "by"]);
+
+/**
+ * True when a browser reads `value` as a `javascript:` URL: it removes every tab, line feed and
+ * carriage return, trims the leading C0 controls and spaces, then reads the scheme (what follows the
+ * scheme does not matter, so the end of the value is not trimmed).
+ */
+function isScriptUrl(value: string): boolean {
+  const url = value.replace(/[\t\n\r]/gu, "").replace(/^[\x00-\x20\s]+/u, "");
+  return /^javascript:/iu.test(url);
+}
+
 /** The last guard: no event attribute, no script URL, no URL that points into the host. */
 function guardAttributes(root: HtmlParent): void {
   walkElements(root, (element) => {
     element.attrs = element.attrs.filter((entry) => {
       if (/^on/iu.test(entry.name) || entry.name === "data-sphinx-preview-navigation") return false;
-      if (URL_ATTRIBUTES.has(entry.name) && /^\s*javascript:|vscode-(?:webview|resource|cdn)/iu.test(entry.value)) return false;
+      if (URL_ATTRIBUTES.has(entry.name) && (isScriptUrl(entry.value) || /vscode-(?:webview|resource|cdn)/iu.test(entry.value))) return false;
+      if (ANIMATION_VALUE_ATTRIBUTES.has(entry.name) && isScriptUrl(entry.value)) return false;
+      if (entry.name === "values" && entry.value.split(";").some(isScriptUrl)) return false;
       return true;
     });
   });

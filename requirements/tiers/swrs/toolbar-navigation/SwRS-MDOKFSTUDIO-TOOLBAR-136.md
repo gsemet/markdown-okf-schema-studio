@@ -22,6 +22,8 @@ scenarios:
   title: Theme, width and images travel with the file
 - id: S3
   title: Math, missing images and zoom
+- id: S4
+  title: A disguised script URL is dropped
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -65,9 +67,18 @@ When the extension writes the exported file, it SHALL embed the styles, the prev
 | An image that cannot be read | It is left out and the closing message counts it |
 | The preview zoomed to 150 % | The file is written at 100 % |
 
+### Scenario S4 (refusal): A disguised script URL is dropped
+
+| Input | Outcome |
+| --- | --- |
+| A link whose address starts with `javascript:` written with a tab, a line break or a leading control character or space inside or before the scheme | The attribute is dropped |
+| A SMIL `set` or `animate` element whose `to`, `from`, `by` or `values` holds such an address | The attribute is dropped |
+| A link with an `https:` address, or `values="0;1"` | The attribute is kept |
+
 ### Verification notes
 
 - Method: test/core/export/htmlExport.test.ts (no script, embedded styles, tokens and width, KaTeX only with math, the images), test/session/htmlExport.test.ts (the file reads and the missing-image note), test/visual/capture_export_html.py (the file opened with JavaScript off, scenarios toolbar-navigation/v41 and v42).
+- Method: test/core/export/htmlExport.test.ts (a disguised script URL is dropped: a tab inside the scheme, a leading control and the SMIL animation values; the safe values are kept).
 - Criteria: the pattern `<script|<link|@import|vscode-|javascript:| on[a-z]+=` has no match in the file.
 
 <!-- okf:links:start -->

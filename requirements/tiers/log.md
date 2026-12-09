@@ -78,6 +78,20 @@ Reason: cyber finding c7a4533f (CWE-79, HIGH) reported that `injectContentSecuri
 - Added scenario S6 to SwRS-MDOKFSTUDIO-TRUST-012 as a test-only guard rail (cyber finding c7a4533f). The normative text is unchanged; `injectContentSecurityPolicy` is unchanged (a tree path was measured at +135% on a large page and dropped by the owner).
 - Verified: `test/security/trustReq.pageBuild.requirements.test.ts` (two cases on the shipped pipeline, passing on the base code).
 
+### CR-578: the file-access and URL bypasses of cyber group 1 (TRUST-011, LIFE-059, TOOLBAR-136, DIAG-084, DIAG-088, FMSCHEMA-023, FMSCHEMA-024)
+
+Reason: the cyber scan found text and URLs that reach the preview page, the exported file, a schema reference or the PlantUML JAR by a form the earlier checks did not see. No approved requirement changes; each new scenario states a refusal the product already promised.
+
+- SwRS-MDOKFSTUDIO-TRUST-011 gains S3 and a normative sentence: the document text, an attribute holding markup, a comment holding `-->`, an end tag as text and a diagnostic holding `$'` stay where they were put in the page, once.
+- SwRS-MDOKFSTUDIO-LIFE-059 gains S7 (the status messages of the preview keep their place, whatever they hold).
+- SwRS-MDOKFSTUDIO-TOOLBAR-136 gains S4: a disguised script URL (a tab, a control character, an SVG `set` or `animate`) does not reach the exported file.
+- SwRS-MDOKFSTUDIO-DIAG-084 also refuses a diagram with more than 8 MiB of included text to scan (a file read again counts again), and a file that uses a word before defining it is scanned again on the next include.
+- SwRS-MDOKFSTUDIO-DIAG-084 gains S9 (an escaping read hidden behind a comment, a line continuation, a lone CR, a `!define`, a `#` in a folder name, `%load_json`, `!theme ... from` or `<img:>`), S10 (an include tree the check cannot read whole) and S11 (the JAR for a file outside a workspace folder), and its normative text and description follow.
+- SwRS-MDOKFSTUDIO-DIAG-088 (superseded by DIAG-084) notes the restricted-reads exception: a relative jarPath is refused.
+- SwRS-MDOKFSTUDIO-FMSCHEMA-023 gains S11 (a reference that leaves the schema folder is not read, with one warning).
+- Removed the known issue "a reference such as `../../x.yaml` is read even when it leaves the schema folder" from SwRS-MDOKFSTUDIO-FMSCHEMA-023 and SwRS-MDOKFSTUDIO-FMSCHEMA-024.
+- Verified: `test/security/trustReq.pageBuild.requirements.test.ts`, `test/core/preview/previewStatus.test.ts`, `test/core/export/htmlExport.test.ts`, `test/core/render/plantUmlJarIncludes.test.ts`, `test/core/render/plantUmlRenderer.test.ts`, `test/core/render/plantUmlEngine.test.ts`, `test/core/frontmatter/schemaRefBoundary.test.ts` and `test/node-services/schemaFiles.test.ts`.
+
 ## 2026-12-08
 
 ### gitleaks on the committed files and the packaged extension

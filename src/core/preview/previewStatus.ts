@@ -76,6 +76,7 @@ export function statusMarkup(
   return `<aside data-sphinx-preview-status="${status}" role="status" aria-live="polite"><strong>${PREVIEW_STATUS_LABELS[status]}</strong>${detail}${diagnosticItems}</aside>`;
 }
 
+// @implements_req SwRS-MDOKFSTUDIO-LIFE-059
 export function setPreviewStatus(
   html: string,
   status: PreviewStatus,
@@ -87,8 +88,11 @@ export function setPreviewStatus(
     /<aside\s+data-sphinx-preview-status="[^"]+"[^>]*>[\s\S]*?<\/aside>/iu,
     "",
   );
-  if (/<body(?:\s[^>]*)?>/iu.test(withoutStatus)) {
-    return withoutStatus.replace(/(<body(?:\s[^>]*)?>)/iu, `$1${markup}`);
+  const bodyStart = /<body(?:\s[^>]*)?>/iu.exec(withoutStatus);
+  if (bodyStart) {
+    // Sliced, not replaced: a `$'`, `` $` `` or `$&` of a diagnostic would be a replacement pattern.
+    const end = bodyStart.index + bodyStart[0].length;
+    return withoutStatus.slice(0, end) + markup + withoutStatus.slice(end);
   }
   return `${withoutStatus}${markup}`;
 }

@@ -6,6 +6,7 @@ import type { AssetResolver } from "../host-api/assetResolver";
 import { type DiagramScriptSettings, diagramScripts } from "../core/render/diagramKinds";
 import { escapeHtml } from "../core/syntax/markdownSyntax";
 
+// @implements_req SwRS-MDOKFSTUDIO-TRUST-011
 export function injectRuntimeTags(html: string, tag: string): string {
   if (/<\/body>/iu.test(html)) {
     return html.replace(/<\/body>/iu, () => `${tag}</body>`);

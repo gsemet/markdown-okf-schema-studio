@@ -61,6 +61,15 @@ export interface PlantUmlRenderOptions {
    * engine (see `PlantUmlController.engineFor`).
    */
   processes?: PlantUmlProcesses;
+  /**
+   * The document has restricted reads (a file outside any workspace folder): its folder is the
+   * workspace root, and the JAR gets the include rules of the built-in engine, no relative program
+   * path, and on Windows a bare `java` or `plantuml` taken from the `PATH` only.
+   */
+  restrictedReads?: boolean;
+  /** The environment and platform of the program lookup (the host's own by default); for tests. */
+  environment?: NodeJS.ProcessEnv;
+  platform?: NodeJS.Platform;
 }
 
 // A render that finished is reused for the same source under the same invocation, so editing
@@ -261,6 +270,47 @@ function resolveExecutablePath(executablePath: string, workspaceRoot: string): s
   return executablePath;
 }
 
+const hasPathSeparator = (command: string): boolean => command.includes("/") || command.includes("\\");
+
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-084
+/**
+ * The absolute path a shell-less spawn would start for the bare name `command` from the `PATH`
+ * alone, or undefined. Each absolute entry of the `PATH` is tried in order (surrounding quotes
+ * removed; an empty or relative entry is skipped, since it would mean the document's folder): the
+ * name as written when it is a `.com` or `.exe`, then the name with `.com`, then with `.exe`, as
+ * libuv tries them. The working folder is never searched, and a `.cmd` or `.bat`, which the spawn
+ * cannot start, is never found.
+ */
+export async function resolveCommandOnPath(
+  files: PlantUmlFiles,
+  command: string,
+  environment: NodeJS.ProcessEnv = process.env,
+  platform: NodeJS.Platform = process.platform,
+): Promise<string | undefined> {
+  const flavor = platform === "win32" ? path.win32 : path.posix;
+  const key = Object.keys(environment).find((name) => name.toUpperCase() === "PATH");
+  const entries = (key === undefined ? "" : environment[key] ?? "").split(platform === "win32" ? ";" : ":");
+  const extension = flavor.extname(command).toLowerCase();
+  const names = [...(extension === ".com" || extension === ".exe" ? [command] : []), `${command}.com`, `${command}.exe`];
+  for (const entry of entries) {
+    const directory = entry.trim().replace(/^"(.*)"$/u, "$1");
+    if (!directory || !flavor.isAbsolute(directory)) {
+      continue;
+    }
+    for (const name of names) {
+      const candidate = flavor.join(directory, name);
+      try {
+        if ((await files.stat(candidate)).kind === "file") {
+          return candidate;
+        }
+      } catch {
+        // Not in this entry.
+      }
+    }
+  }
+  return undefined;
+}
+
 function isMissingExecutable(error: unknown): boolean {
   return typeof error === "object"
     && error !== null
@@ -356,20 +406,33 @@ export async function renderPlantUmlDiagrams(
     };
   }
 
+  const restricted = options.restrictedReads === true;
+  const environment = options.environment ?? process.env;
+  const platform = options.platform ?? process.platform;
+  const refuseAll = (message: string, status: "error" | "unavailable"): PlantUmlRenderResult => ({
+    diagrams: sources.map(({ line }) => (status === "error" ? errorResult : unavailableResult)(message, line)),
+    diagnostics: sources.map(({ line }) => diagnostic(message, line)),
+  });
   const configuredPath = options.jarPath?.trim();
+  const executable = options.executablePath?.trim() || "plantuml";
   let command: string;
   let args: readonly string[];
   let jarIdentity: string | undefined = "";
   if (configuredPath) {
+    // A relative program path would be resolved against the document's folder: refused, not run.
+    if (restricted && !path.isAbsolute(configuredPath)) {
+      return refuseAll(
+        `The PlantUML JAR path "${configuredPath}" is relative; a file outside a workspace folder needs an absolute `
+        + "markdownOkfSchemaStudio.plantuml.jarPath.",
+        "error",
+      );
+    }
     const jarPath = resolvedJarPath(configuredPath, options.workspaceRoot);
     const jarError = await validateJarPath(files, jarPath);
     if (jarError) {
-      return {
-        diagrams: sources.map(({ line }) => errorResult(jarError, line)),
-        diagnostics: sources.map(({ line }) => diagnostic(jarError, line)),
-      };
+      return refuseAll(jarError, "error");
     }
-    command = await resolveJavaCommand(files);
+    command = await resolveJavaCommand(files, environment, platform);
     jarIdentity = await jarIdentityOf(files, jarPath);
     args = [
       `-Dplantuml.allowlist.path=${options.workspaceRoot}`,
@@ -377,11 +440,22 @@ export async function renderPlantUmlDiagrams(
       "-jar", jarPath, "-pipe", "-tsvg",
     ];
   } else {
-    command = resolveExecutablePath(
-      options.executablePath?.trim() || "plantuml",
-      options.workspaceRoot,
-    );
+    if (restricted && hasPathSeparator(executable) && !path.isAbsolute(executable)) {
+      return refuseAll(
+        `The PlantUML executable path "${executable}" is relative; a file outside a workspace folder needs an absolute path.`,
+        "error",
+      );
+    }
+    command = resolveExecutablePath(executable, options.workspaceRoot);
     args = ["-pipe", "-tsvg"];
+  }
+  if (restricted && platform === "win32" && !hasPathSeparator(command) && !path.isAbsolute(command)) {
+    // Looked up on the PATH only: the runner's own search must not meet the document's folder.
+    const found = await resolveCommandOnPath(files, command, environment, platform);
+    if (found === undefined) {
+      return refuseAll(missingExecutableMessage(command), "unavailable");
+    }
+    command = found;
   }
   // The runner adds these to the host's own environment.
   const env: Record<string, string> = {
@@ -423,7 +497,7 @@ export async function renderPlantUmlDiagrams(
 
   const outcomes = await Promise.all(sources.map(async ({ source, line }) => {
     try {
-      const escape = await findEscapingPlantUmlInclude(options.files, source, options.workspaceRoot);
+      const escape = await findEscapingPlantUmlInclude(options.files, source, options.workspaceRoot, restricted);
       if (escape) {
         throw new Error(escape);
       }

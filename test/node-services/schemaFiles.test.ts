@@ -6,6 +6,7 @@ import * as path from "node:path";
 import { mock, test } from "node:test";
 
 import { nodeSchemaFiles } from "../../src/node-services/schemaFiles";
+import { needsSymlinks } from "../shared/symlinks";
 
 // @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-019#S7
 test("the schema directory listing is read once while the directory is unchanged and again after a change", (t) => {
@@ -51,4 +52,17 @@ test("a listing read right after the folder changed is not reused: a file added 
     spy.mock.restore();
     clock.mock.restore();
   }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-023#S11
+test("realpath gives the real path of a file and of a link, and undefined for a missing path", needsSymlinks, (t) => {
+  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "okf-schema-real-")));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const file = path.join(root, "target.yaml");
+  fs.writeFileSync(file, "type: object\n");
+  const link = path.join(root, "link.yaml");
+  fs.symlinkSync(file, link, "file");
+  assert.equal(nodeSchemaFiles.realpath(file), fs.realpathSync.native(file));
+  assert.equal(nodeSchemaFiles.realpath(link), fs.realpathSync.native(file), "the link is followed");
+  assert.equal(nodeSchemaFiles.realpath(path.join(root, "missing.yaml")), undefined);
 });

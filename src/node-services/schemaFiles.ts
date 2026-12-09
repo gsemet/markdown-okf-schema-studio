@@ -24,6 +24,14 @@ function isFile(candidate: string): boolean {
   }
 }
 
+function realpath(candidate: string): string | undefined {
+  try {
+    return fs.realpathSync.native(candidate);
+  } catch {
+    return undefined;
+  }
+}
+
 // The file names of a schema directory change only when an entry is added, removed or renamed,
 // and that moves the directory's own modification time. A render lists the directory, so the
 // listing (a readdir and one stat per entry) is kept while one stat of the directory still shows
@@ -81,5 +89,6 @@ export const nodeSchemaFiles: SchemaFiles = {
   isDirectory,
   isFile,
   listFiles,
+  realpath,
   readText: (schemaPath) => fs.readFileSync(schemaPath, "utf8"),
 };

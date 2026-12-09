@@ -30,6 +30,8 @@ scenarios:
   title: Status page
 - id: S6
   title: Patch rebuilds the status region
+- id: S7
+  title: A dollar sign in a diagnostic stays text
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -38,6 +40,7 @@ implemented_in_files:
 - src/page/features/statusRegion.ts
 - src/session/webview.ts
 tested_in_files:
+- test/core/preview/previewStatus.test.ts
 - test/integration/stockCoexistence.test.ts
 - test/page/runtimeContentPatch.test.ts
 default_owner_email: gaetan@xeberon.net
@@ -89,6 +92,12 @@ When the extension writes a status, it SHALL write an aside with role status and
 | a patch whose status lines carry codes | each line keeps its code attribute |
 | a patch whose status line carries a code that is not a string | the patch is refused and the page content stays as it was |
 
+### Scenario S7 (boundary): A dollar sign in a diagnostic stays text
+
+- GIVEN a page with a status, and a diagnostic whose text holds `$'`, `` $` `` or `$&`
+- WHEN the status is set on the page
+- THEN the page grows by the status markup only, once, at the start of the body, with the characters as text, and the scripts of the page are not copied
+
 ### Related requirements
 
 - SwRS-MDOKFSTUDIO-TRUST-012: the nonce of the status page.
@@ -98,6 +107,7 @@ When the extension writes a status, it SHALL write an aside with role status and
 - Method: test/integration/stockCoexistence.test.ts builds pending and error status pages and asserts the strong label followed by the message span, the body marker, the neutral editor tokens and the nonce in style-src.
 - Method: test/page/runtimeContentPatch.test.ts "T34: the patch rebuilds the status region from plain text" (status with diagnostics, markup in a message, region replaced), "T34: a page loaded without a status region gets one as the first child of the body" and "CR 050: a patch keeps the code of each status line and refuses a malformed one" (code attribute); the host markup escaping (escapeHtml in statusMarkup, the quote in a code) has no direct test.
 - Method: test/page/pageMessages.test.ts (host message previewPendingOverlay: pending notice).
+- Method: test/core/preview/previewStatus.test.ts (a dollar sign in a diagnostic: the length of the page, the place of the markup, one copy of the scripts; a second status replaces the first).
 - Criteria: the aside has the two ARIA attributes and the three kinds of child; no element is created from message text; the page html matches the body marker, the token definitions and the nonce; document.body.firstChild is the new aside.
 
 <!-- okf:links:start -->

@@ -71,7 +71,6 @@ When a schema node is exactly a relative `$ref` to another schema file of the sc
 
 - Method: Unit test of the reference resolver for the extension fallback only; the other scenarios have no test (probed against the resolver).
 - Criteria: Only a node made of a single `$ref` key is inlined; a missing target leaves a reference to the schema root.
-- Known issue: a reference such as `../../x.yaml` is read even when it leaves the schema folder (only a trusted workspace reaches this code).
 - Known issue: a file reference with a standard JSON-pointer fragment such as `base.schema.yaml#/defs/s` leaves the property that holds it without a schema (the pointer is split with an empty first segment, so the lookup returns undefined); the property stays listed, but Ajv refuses the whole schema ("schema is invalid: data/properties/a must be object,boolean"), the table shows the red row "Schema validation failed to run: ..." and every validation is lost; a fragment without the leading slash such as `base.schema.yaml#defs` selects the key.
 - Known issue: the set of inlined files is shared by the whole resolution and never emptied, so a second reference to a file that is already inlined (no cycle) becomes a reference to the schema root and the field is validated against the whole schema.
 - Known issue: a missing target becomes a reference to the schema root, not an unresolved reference.
