@@ -31,7 +31,7 @@
   an include that uses a `!define` with parameters, a `!definelong` or a word defined twice is refused as
   computed, even when it stays inside the folder; and for a file outside a workspace folder the JAR reads no
   dot-folder and nothing from the home folder, a relative JAR or executable path is refused, and on Windows a
-  bare `java` or `plantuml` is started only from the `PATH`, never from the document's folder (CR-578, PR #TBD)
+  bare `java` or `plantuml` is started only from the `PATH`, never from the document's folder (CR-578, PR #659)
 
 ## 1.15.1 - 2026-12-06
 
