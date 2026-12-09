@@ -468,3 +468,13 @@ test("an img cell of a list-table, a glued address and a list-table in a note ke
       assert.deepEqual(result.marks, marks, source);
     }
   });
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S1
+test("a comment on a whole heading is written after its # marks and highlights the heading text",
+  { timeout: 120_000 }, async (t) => {
+    const source = "Intro paragraph.\n\n## Results\n\nBody text.\n";
+    const result = await commentOn(t, source, (page) => selectIn(page, "h2", "Results", 0, 7));
+    if (!result) return;
+    assert.ok(result.written.includes(`Intro paragraph.\n\n## ${S}Results${E}\n`), result.written);
+    assert.deepEqual(result.marks.map((mark) => mark.text), ["Results"]);
+  });

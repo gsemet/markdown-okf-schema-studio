@@ -6,7 +6,7 @@
 
 import type { TextEdit } from "../core/edits/textEdit";
 import type { Revision } from "../core/protocol/revision";
-import type { HostEvent } from "./events";
+import type { Disposable, HostEvent } from "./events";
 
 export type { TextEdit } from "../core/edits/textEdit";
 
@@ -83,6 +83,12 @@ export interface DocumentChange {
   reason?: "undo" | "redo";
 }
 
+/**
+ * What a host asks before it writes a document: the edits to apply first, planned on the text about
+ * to be saved (no edit: an empty list). The host applies them before the file is written.
+ */
+export type WillSaveParticipant = (document: HostDocument) => PromiseLike<readonly TextEdit[]>;
+
 /** The documents the host holds and how their text changes. */
 export interface DocumentStore {
   /** The document with this id when the host holds it now; undefined otherwise. */
@@ -107,4 +113,10 @@ export interface DocumentStore {
   save(document: HostDocument): PromiseLike<boolean>;
   /** Fires after every change of a document's text, the store's own edits included. */
   readonly onDidChange: HostEvent<DocumentChange>;
+  /**
+   * Registers a participant of the save: before the store writes a document, it applies the edits the
+   * participants return, so the saved file holds them. A host whose editor reports the save itself
+   * (VS Code) does not implement it; its activation forwards that event to the session instead.
+   */
+  onWillSave?(participant: WillSaveParticipant): Disposable;
 }

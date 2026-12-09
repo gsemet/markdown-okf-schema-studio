@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Commenting a whole heading writes the start marker right after the `#` marks instead of at the end of the line
+  above, and documents written with the old placement are repaired at their next save (issue #636)
 - The project site has a Performance page with the scores of the latest heavy run: for selecting text to
   comment and for creating a comment, the median time, the maximum and whether it is met (CR-519 perf-kpi-pages, PR #627)
 - Test-only: a guard-rail test checks that the preview's content security policy stays first and single against a `>` in the attributes of a raw `<head>` or `<meta>` (CR-576, PR #655)

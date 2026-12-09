@@ -44,6 +44,7 @@ derived_by:
 - SwRS-MDOKFSTUDIO-REVIEW-225
 - SwRS-MDOKFSTUDIO-REVIEW-226
 - SwRS-MDOKFSTUDIO-REVIEW-230
+- SwRS-MDOKFSTUDIO-REVIEW-235
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -133,6 +134,7 @@ sequenceDiagram
   - [SwRS-MDOKFSTUDIO-REVIEW-225](../../swrs/review-annotations/SwRS-MDOKFSTUDIO-REVIEW-225.md): Review threads in a Markdown source are read from markers and a thread block
   - [SwRS-MDOKFSTUDIO-REVIEW-226](../../swrs/review-annotations/SwRS-MDOKFSTUDIO-REVIEW-226.md): A new thread is written around its passage without changing the rendered page
   - [SwRS-MDOKFSTUDIO-REVIEW-230](../../swrs/review-annotations/SwRS-MDOKFSTUDIO-REVIEW-230.md): With review comments turned off no review comment is created or changed
+  - [SwRS-MDOKFSTUDIO-REVIEW-235](../../swrs/review-annotations/SwRS-MDOKFSTUDIO-REVIEW-235.md): A start marker written before a heading is moved after its # marks when the document is saved
 - Depends on:
   - [SwRS-MDOKFSTUDIO-BLOCK-058](../../swrs/block-editing/SwRS-MDOKFSTUDIO-BLOCK-058.md): Every host source edit is one undo step, renders once and reports a failed apply
 <!-- okf:links:end -->

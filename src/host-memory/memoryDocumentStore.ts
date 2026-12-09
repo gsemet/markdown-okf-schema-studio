@@ -12,8 +12,9 @@ import type {
   DocumentStore,
   EndOfLine,
   HostDocument,
+  WillSaveParticipant,
 } from "../host-api/documentStore";
-import { EventSource } from "../host-api/events";
+import { EventSource, type Disposable } from "../host-api/events";
 import { RevisionCounter, type Revision } from "../core/protocol/revision";
 
 /** The zero-based line of `offset` in `text` (lines split as an editor does: LF, CRLF or CR). */
@@ -69,6 +70,8 @@ export interface MemoryDocumentStore extends DocumentStore {
   readonly applied: ReadonlyArray<{ id: string; edits: readonly TextEdit[]; options?: ApplyEditOptions }>;
   /** Makes the next `applyEdits` calls resolve to false without changing anything (a refusing host). */
   refuseEdits(refuse: boolean): void;
+  /** Registers a participant that `save` runs before it writes (always present on the memory store). */
+  onWillSave(participant: WillSaveParticipant): Disposable;
 }
 
 /** Creates an empty in-memory document store. Ids of file documents are `file://` URIs. */
@@ -80,6 +83,7 @@ export function createMemoryDocumentStore(options: MemoryDocumentStoreOptions = 
   /** Edits being applied, per document id: the change event fires while its edit is in flight. */
   const applying = new Map<string, number>();
   let refusing = false;
+  const participants = new Set<WillSaveParticipant>();
 
   const add = (id: string, text: string, path?: string): MemoryDocument => {
     const document = new MemoryDocument(id, path, text, revisions);
@@ -87,7 +91,7 @@ export function createMemoryDocumentStore(options: MemoryDocumentStoreOptions = 
     return document;
   };
 
-  return {
+  const store: MemoryDocumentStore = {
     add,
     applied,
     refuseEdits: (refuse) => {
@@ -141,10 +145,20 @@ export function createMemoryDocumentStore(options: MemoryDocumentStoreOptions = 
     async save(document) {
       const stored = documents.get(document.id);
       if (!stored) return false;
+      // The participants of the save edit the text before it is written, as the host's will-save does.
+      for (const participant of [...participants]) {
+        const edits = await participant(stored);
+        if (edits.length > 0) await store.applyEdits(stored, edits);
+      }
       if (options.write) await options.write(stored);
       stored.isDirty = false;
       return true;
     },
     onDidChange: changes.event,
+    onWillSave(participant) {
+      participants.add(participant);
+      return { dispose: () => participants.delete(participant) };
+    },
   };
+  return store;
 }

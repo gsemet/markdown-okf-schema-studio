@@ -166,6 +166,14 @@ export class StudioActivation {
       }),
       host.documents.onDidChange((event) => manager.events.onDocumentChanged(event)),
       vscode.workspace.onDidSaveTextDocument((document) => manager.events.onDocumentSaved(host.documents.of(document))),
+      // @implements_req SwRS-MDOKFSTUDIO-REVIEW-235
+      // The edits that repair an old comment marker placement are applied before the file is written.
+      vscode.workspace.onWillSaveTextDocument((event) => {
+        if (event.document.languageId !== "markdown") return;
+        const document = event.document;
+        event.waitUntil(manager.events.onDocumentWillSave(host.documents.of(document)).then((edits) => edits.map((edit) =>
+          vscode.TextEdit.replace(new vscode.Range(document.positionAt(edit.start), document.positionAt(edit.end)), edit.text))));
+      }),
       host.workspace.onDidGrantTrust(() => manager.events.onTrustGranted()),
       host.settings.onDidChange((event) => manager.events.onSettingsChanged(event)),
       vscode.window.onDidChangeActiveTextEditor((editor) =>
