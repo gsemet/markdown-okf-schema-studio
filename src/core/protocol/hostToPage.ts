@@ -259,6 +259,13 @@ export interface BaselineHunk {
 export interface PreviewBaselineDiffMessage extends RenderMessage<"previewBaselineDiff"> {
   html: string;
   hunks: readonly BaselineHunk[];
+  /**
+   * False when no comparison with the last commit can be made for the shown document (not known to Git,
+   * HEAD text not renderable, untrusted workspace, not a `file:` document): `html` is empty, `hunks` empty,
+   * and the page says so while the side-by-side mode is on. True otherwise (a document identical to its
+   * last commit is available, with no hunk).
+   */
+  available: boolean;
 }
 
 /**
@@ -479,6 +486,7 @@ export function createHostMessageFilter(): HostMessageFilter {
   // @implements_req SwRS-MDOKFSTUDIO-REVIEW-009
   const isValidBaselineDiff = (message: Readonly<Record<string, unknown>>): boolean => {
     if (typeof message.html !== "string" || message.html.length > MAX_BASELINE_LENGTH) return false;
+    if (typeof message.available !== "boolean") return false;
     const hunks = message.hunks;
     return Array.isArray(hunks) && hunks.length <= MAX_BASELINE_HUNKS && hunks.every((hunk) => {
       if (!hunk || typeof hunk !== "object") return false;

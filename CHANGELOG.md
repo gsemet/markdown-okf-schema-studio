@@ -32,6 +32,9 @@
   computed, even when it stays inside the folder; and for a file outside a workspace folder the JAR reads no
   dot-folder and nothing from the home folder, a relative JAR or executable path is refused, and on Windows a
   bare `java` or `plantuml` is started only from the `PATH`, never from the document's folder (CR-578, PR #659)
+- The Side-by-side mode now stays on, or off, when you follow a link, go Back or Next, or open another document in the
+  same preview: each document shows its own cards at once, and a document with nothing to compare (not known to Git,
+  an untrusted workspace, not a file) says so instead of showing nothing (CR-579 keep-side-by-side-mode-across-navigation, PR #660)
 
 ## 1.15.1 - 2026-12-06
 

@@ -84,6 +84,8 @@ export interface ToolbarState {
   /** True in the Studio pane of a source/Studio pair: the anchor button is the pair's link and stays usable. */
   sourceStudioPair?: boolean;
   initialPaletteMode: PaletteMode;
+  /** The panel's side-by-side choice: the page starts with the mode on or off (kept across documents). */
+  initialSideBySide?: boolean;
   /** True when the page offers the Comment button and the reply box (Restricted Mode and standalone files too). */
   commentsEnabled: boolean;
 }

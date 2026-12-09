@@ -16,6 +16,7 @@ __pycache__/
 npm-debug.log*
 .playwright-*/
 /test/integration/fixtures/frontmatter-edit-*/
+/test/integration/fixtures/incoming-nav-untracked.md
 /.cache/
 /output/
 /.stryker-tmp/

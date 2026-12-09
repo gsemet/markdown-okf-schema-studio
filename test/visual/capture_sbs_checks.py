@@ -33,6 +33,7 @@ def check_side_by_side(page: Page, toolbar, page_name: str, failures: list[Failu
                 requestId: Number(root.getAttribute('data-sphinx-preview-request-id')),
                 html: `<p data-line="${start}" data-end-line="${end}">Text of the last commit</p>`,
                 hunks: [{ baseStart: start, baseEnd: end, start, end }],
+                available: true,
               }, '*');
             }""",
             [start, end],
@@ -89,3 +90,42 @@ def check_side_by_side(page: Page, toolbar, page_name: str, failures: list[Failu
     )
     if gone["cards"] or gone["replaced"]:
         failures.append(Failure(page_name, f"turning the diff off left cards or hidden originals behind: {gone}"))
+    check_unavailable_message(page, button, page_name, failures)
+
+
+# @tests_req SwRS-MDOKFSTUDIO-REVIEW-236#S1
+def check_unavailable_message(page: Page, button, page_name: str, failures: list[Failure]) -> None:
+    """A document with no comparison with its last commit (CR 579): the mode stays on, no card is made and one status line at the top of the content says so; edit mode and turning the mode off hide it."""
+    button.click()
+    try:
+        page.evaluate(
+            """() => {
+              const root = document.documentElement;
+              window.postMessage({
+                type: 'previewBaselineDiff',
+                documentId: root.getAttribute('data-sphinx-preview-document-id'),
+                revision: Number(root.getAttribute('data-sphinx-preview-document-version')),
+                requestId: Number(root.getAttribute('data-sphinx-preview-request-id')),
+                html: '',
+                hunks: [],
+                available: false,
+              }, '*');
+            }"""
+        )
+        page.wait_for_timeout(150)
+        message = page.locator("#sphinx-myst-preview-content > [data-okf-sbs-unavailable]")
+        if message.count() != 1 or message.get_attribute("role") != "status" or not message.is_visible():
+            failures.append(Failure(page_name, "an unavailable baseline did not show its status message at the top of the content"))
+            return
+        if page.locator("[data-okf-sbs-card]").count() != 0:
+            failures.append(Failure(page_name, "an unavailable baseline made a card"))
+        page.evaluate("document.documentElement.setAttribute('data-sphinx-preview-edit-mode', 'on')")
+        in_edit_mode = message.is_hidden()
+        page.evaluate("document.documentElement.removeAttribute('data-sphinx-preview-edit-mode')")
+        if not in_edit_mode:
+            failures.append(Failure(page_name, "edit mode must hide the no-comparison message"))
+    finally:
+        button.click()
+        page.wait_for_timeout(100)
+    if page.locator("[data-okf-sbs-unavailable]").count() != 0:
+        failures.append(Failure(page_name, "turning the diff off left the no-comparison message behind"))

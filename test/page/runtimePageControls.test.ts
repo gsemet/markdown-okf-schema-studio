@@ -747,12 +747,92 @@ test("CR147: the Side-by-side button toggles the diff, posts the state and is di
 test("CR147: a baseline sent while the diff is off is answered by telling the host it is off", () => {
   const harness = createRuntimeHarness();
   const ids = { documentId: "file:///active.md", revision: 7, requestId: 11 };
-  harness.dispatchMessage({ type: "previewBaselineDiff", ...ids, html: "<p data-line=\"1\">x</p>", hunks: [] });
+  harness.dispatchMessage({ type: "previewBaselineDiff", ...ids, html: "<p data-line=\"1\">x</p>", hunks: [], available: true });
   const posted = harness.messages.filter((message) => message.type === "previewSideBySideChanged");
   assert.equal(posted.length, 1);
   assert.equal(posted[0].on, false);
-  harness.dispatchMessage({ type: "previewBaselineDiff", ...ids, requestId: 3, html: "", hunks: [] });
+  harness.dispatchMessage({ type: "previewBaselineDiff", ...ids, requestId: 3, html: "", hunks: [], available: true });
   assert.equal(harness.messages.filter((message) => message.type === "previewSideBySideChanged").length, 1, "a stale one is dropped");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-008#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-009#S4
+test("CR579: a page booted with the panel's choice on starts pressed and never tells the host it is off", () => {
+  const harness = createRuntimeHarness({ initialSideBySide: true });
+  const root = harness.documentElement;
+  const button = harness.sideBySideButton;
+  const ids = { documentId: "file:///active.md", revision: 7, requestId: 11 };
+  const posted = (): Array<Record<string, unknown>> =>
+    harness.messages.filter((message) => message.type === "previewSideBySideChanged");
+  // Before any baseline: the mode the reader left.
+  assert.equal(root.getAttribute("data-sphinx-preview-sbs"), "on");
+  assert.equal(button.getAttribute("aria-pressed"), "true");
+  assert.equal(button.getAttribute("title"), "Hide side-by-side changes since last commit");
+  assert.equal(button.getAttribute("data-tooltip"), "Hide side-by-side changes since last commit");
+  // The baseline of the page: no message to the host (a page that is on is not "reloaded off").
+  harness.dispatchMessage({ type: "previewBaselineDiff", ...ids, html: "<p data-line=\"1\">x</p>", hunks: [], available: true });
+  assert.equal(posted().length, 0, "a page that starts on never posts on: false by itself");
+  assert.equal(root.getAttribute("data-sphinx-preview-sbs"), "on");
+  // The button turns it off as it does for any page.
+  button.dispatch("click");
+  assert.equal(root.getAttribute("data-sphinx-preview-sbs"), "off");
+  assert.equal(posted().at(-1)?.on, false);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-008#S1
+test("CR579: a page booted with the choice off or absent starts as before and answers a baseline with off", () => {
+  const ids = { documentId: "file:///active.md", revision: 7, requestId: 11 };
+  for (const configuration of [{ initialSideBySide: false }, {}]) {
+    const harness = createRuntimeHarness(configuration);
+    assert.equal(harness.documentElement.getAttribute("data-sphinx-preview-sbs"), "off");
+    assert.equal(harness.sideBySideButton.getAttribute("aria-pressed"), "false");
+    assert.equal(harness.sideBySideButton.getAttribute("title"), "Show side-by-side changes since last commit");
+    harness.dispatchMessage({ type: "previewBaselineDiff", ...ids, html: "", hunks: [], available: true });
+    const posted = harness.messages.filter((message) => message.type === "previewSideBySideChanged");
+    assert.deepEqual(posted.map((message) => message.on), [false]);
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-236#S1
+test("CR579: an unavailable baseline of a page that is on shows one status message at the top of the content", () => {
+  const harness = createRuntimeHarness({ initialSideBySide: true });
+  const ids = { documentId: "file:///active.md", revision: 7, requestId: 11 };
+  const messages = (): typeof harness.previewContent[] =>
+    harness.previewContent.childElements.filter((child) => child.getAttribute("data-okf-sbs-unavailable") !== null);
+  assert.equal(messages().length, 0, "nothing before a baseline says so");
+  harness.dispatchMessage({ type: "previewBaselineDiff", ...ids, html: "", hunks: [], available: false });
+  assert.equal(messages().length, 1);
+  const [message] = messages();
+  assert.equal(message.getAttribute("role"), "status");
+  assert.equal(message.textContent, "No comparison with the last commit is available for this document.");
+  assert.equal(harness.previewContent.firstChild, message, "at the top of the content");
+  // A second unavailable baseline keeps the one message (no copy).
+  harness.dispatchMessage({ type: "previewBaselineDiff", ...ids, html: "", hunks: [], available: false });
+  assert.equal(messages().length, 1);
+  assert.equal(harness.messages.filter((m) => m.type === "previewSideBySideChanged").length, 0);
+  // An available baseline takes it back.
+  harness.dispatchMessage({ type: "previewBaselineDiff", ...ids, html: "", hunks: [], available: true });
+  assert.equal(messages().length, 0);
+  // The mode off takes it back too, and a page that is off shows none.
+  harness.dispatchMessage({ type: "previewBaselineDiff", ...ids, html: "", hunks: [], available: false });
+  assert.equal(messages().length, 1);
+  harness.sideBySideButton.dispatch("click");
+  assert.equal(messages().length, 0);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-236#S2
+test("CR579: the message goes when preview.showIncomingChanges goes off while the page is on, and comes back with it", () => {
+  const harness = createRuntimeHarness({ initialSideBySide: true });
+  const ids = { documentId: "file:///active.md", revision: 7, requestId: 11 };
+  const messages = (): typeof harness.previewContent[] =>
+    harness.previewContent.childElements.filter((child) => child.getAttribute("data-okf-sbs-unavailable") !== null);
+  harness.dispatchMessage({ type: "previewBaselineDiff", ...ids, html: "", hunks: [], available: false });
+  assert.equal(messages().length, 1);
+  harness.dispatchMessage({ type: "previewIncomingChanges", ...ids, enabled: false, ranges: [] });
+  assert.equal(messages().length, 0, "no message with the setting off");
+  assert.equal(harness.documentElement.getAttribute("data-sphinx-preview-sbs"), "on", "the panel's choice is kept");
+  harness.dispatchMessage({ type: "previewIncomingChanges", ...ids, enabled: true, ranges: [] });
+  assert.equal(messages().length, 1, "and applies again when the setting comes back");
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-214#S2

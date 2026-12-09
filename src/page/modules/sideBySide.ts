@@ -6,6 +6,9 @@ const CONTENT_ID = "sphinx-myst-preview-content";
 const CARD = "data-okf-sbs-card";
 const CARD_SINGLE = "data-okf-sbs-single";
 const REPLACED = "data-okf-sbs-replaced";
+const UNAVAILABLE = "data-okf-sbs-unavailable";
+/** What the page says, while the mode is on, for a document with no comparison with its last commit. */
+const UNAVAILABLE_TEXT = "No comparison with the last commit is available for this document.";
 /** Content the diff never touches: open editors, included files, cards already made. */
 const EXCLUDED = "[data-sphinx-preview-block-editor], [data-sphinx-preview-editing], [data-sphinx-preview-included], [data-okf-sbs-card]";
 /** Parts of a block that cannot stand alone in a card: the whole list or table is the block. */
@@ -23,10 +26,14 @@ export interface SideBySideContext {
   documentId: string;
   revision: number;
   requestId: number;
+  /** The panel's side-by-side choice: the page starts with the mode on (host boot context). */
+  initialSideBySide?: boolean;
 }
 
 interface Baseline {
   revision: number;
+  /** False: no comparison with the last commit can be made for this document (the page says so). */
+  available: boolean;
   hunks: readonly LineHunk[];
   content: DocumentFragment;
 }
@@ -190,21 +197,53 @@ export function installSideBySide(
   context: SideBySideContext,
   onLayoutChange: () => void,
 ): {
-  setBaseline(message: { html: string; hunks: readonly LineHunk[]; revision: number }): void;
+  setBaseline(message: { html: string; hunks: readonly LineHunk[]; revision: number; available: boolean }): void;
   toggleSingle(target: ChangeTarget): void;
   apply(): void;
   sync(): void;
   on(): boolean;
 } {
   const button = document.querySelector("[data-sphinx-preview-sbs-toggle]");
-  let on = false;
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-008
+  // The panel's choice: a page loaded for another document of the panel starts in the mode the reader left.
+  let on = context.initialSideBySide === true;
   let baseline: Baseline | undefined;
 
   const editing = (): boolean => document.documentElement.getAttribute("data-sphinx-preview-edit-mode") === "on";
+  // preview.showIncomingChanges off (set by the host, see incomingChanges.ts): no card and no message.
+  const disabled = (): boolean => document.documentElement.getAttribute("data-okf-incoming-changes") === "false";
 
   // What the diff put in the page, so taking it back never searches the page (and works after a patch).
   let cards: Element[] = [];
   let replaced: Element[] = [];
+
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-236
+  // The message of a document with no comparison: one element at the top of the content, never copied.
+  let message: Element | undefined;
+
+  /**
+   * Puts the message at the top of the content when it is due and takes it back when it is not; true when
+   * the page changed. A message already in place stays as it is (a status region says it once).
+   */
+  const showUnavailable = (): boolean => {
+    const main = document.getElementById(CONTENT_ID);
+    const due = on && main && !editing() && !disabled() && baseline && !baseline.available && baseline.revision === context.revision;
+    if (!due) {
+      const had = message !== undefined;
+      message?.remove();
+      message = undefined;
+      return had;
+    }
+    if (message && message.parentNode === main && main.firstChild === message) return false;
+    if (!message) {
+      message = document.createElement("div");
+      message.setAttribute(UNAVAILABLE, "");
+      message.setAttribute("role", "status");
+      message.textContent = UNAVAILABLE_TEXT;
+    }
+    main.insertBefore(message, main.firstChild);
+    return true;
+  };
 
   const clear = (): boolean => {
     const had = cards.length > 0 || replaced.length > 0;
@@ -249,8 +288,8 @@ export function installSideBySide(
   const render = (): void => {
     const main = document.getElementById(CONTENT_ID);
     const only = on ? undefined : single;
-    if ((!on && !only) || !main || editing() || !baseline || baseline.revision !== context.revision
-      || baseline.hunks.length === 0) return;
+    if ((!on && !only) || !main || editing() || disabled() || !baseline || baseline.revision !== context.revision
+      || !baseline.available || baseline.hunks.length === 0) return;
     const { hunks, content } = baseline;
     // One removal: its hunk only. One block: the cards of the blocks that hold it or lie inside it.
     const wanted = only && "removed" in only
@@ -323,8 +362,9 @@ export function installSideBySide(
 
   const draw = (): void => {
     const hadCards = clear();
+    const messaged = showUnavailable();
     render();
-    if (hadCards || cards.length > 0) onLayoutChange();
+    if (hadCards || cards.length > 0 || messaged) onLayoutChange();
   };
 
   /** The page content changed or the mode switched: a single card was made for text that may be gone. */
@@ -388,13 +428,18 @@ export function installSideBySide(
     // @implements_req SwRS-MDOKFSTUDIO-REVIEW-009
     setBaseline(message) {
       if (!on && !single) {
-        // A reloaded page starts with the diff off while the host still sends it: tell the host.
+        // A page the reader turned off while the host still sends it: tell the host.
         post();
         return;
       }
       const template = document.createElement("template");
-      template.innerHTML = message.html;
-      baseline = { revision: message.revision, hunks: message.hunks, content: template.content };
+      template.innerHTML = message.available ? message.html : "";
+      baseline = {
+        revision: message.revision,
+        available: message.available,
+        hunks: message.available ? message.hunks : [],
+        content: template.content,
+      };
       draw();
       // Nothing differs any more (or the card cannot be made): the click leaves nothing open.
       if (single && cards.length === 0) single = undefined;

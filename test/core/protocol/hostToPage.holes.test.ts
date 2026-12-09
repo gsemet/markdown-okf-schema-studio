@@ -95,7 +95,7 @@ test("the next render of a patch is a plain object with safe integers, and its p
   assert.equal(accepts(patch({ next: { revision: 8, requestId: 12, initialAnchor: 0 } })), true);
 });
 
-const baseline = (extra: Record<string, unknown>) => accepts({ type: "previewBaselineDiff", ...page, ...extra });
+const baseline = (extra: Record<string, unknown>) => accepts({ type: "previewBaselineDiff", ...page, available: true, ...extra });
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-009#S4
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-009#S7

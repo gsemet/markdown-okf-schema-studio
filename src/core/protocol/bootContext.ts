@@ -47,6 +47,8 @@ export interface PreviewRuntimeContext extends ScrollContext, Partial<PreviewBoo
   sourceStudioPair?: boolean;
   /** The workspace's palette mode (stored choice, else the setting); saved state wins on load. */
   initialPaletteMode?: "strict" | "gfm" | "myst" | "full";
+  /** The panel's side-by-side choice (changes since the last commit): true starts the page with the mode on. */
+  initialSideBySide?: boolean;
   /** Fractional source line to show at the preview reading line on load (see anchorPolicy). */
   initialAnchor?: number;
   /** Set after an inline save: the edited element's source line and viewport top (rule R7). */

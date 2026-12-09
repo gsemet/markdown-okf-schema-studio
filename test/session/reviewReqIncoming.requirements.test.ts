@@ -1,6 +1,7 @@
 /**
  * The incoming-change marks and the comment switch on the host side (requirements REVIEW-155,
- * REVIEW-195, REVIEW-197, REVIEW-198, REVIEW-199): the controllers run against stub ports and a
+ * REVIEW-195, REVIEW-197, REVIEW-198, REVIEW-199, and the side-by-side choice and its unavailable
+ * answer, REVIEW-006, REVIEW-008, REVIEW-236): the controllers run against stub ports and a
  * stub preview, the clock is the `node:test` mock clock.
  */
 
@@ -51,6 +52,7 @@ function fixture(t: TestContext, uri = "file:///w/a.md"): Fixture {
   const manager: any = { host, sharedRenders: { invalidate: () => undefined }, choices: { viewPreferences: { get incomingChanges() { return state.diff; } } } };
   const preview: any = {
     disposed: false,
+    panel: {},
     documentUri: uri,
     stage: {
       activeDocumentPath: "/w/a.md",
@@ -236,8 +238,10 @@ test("the value of preview.showComments is posted to the page when the settings 
 function sideBySideFixture(t: TestContext, html: string | null = "<p data-line=\"2\">two</p>") {
   const f = fixture(t);
   const renders: string[] = [];
-  const controller = new IncomingChangesController(f.manager, async (_manager, _preview, _stage, text) => {
+  const stages: unknown[] = [];
+  const controller = new IncomingChangesController(f.manager, async (_manager, _preview, stage, text) => {
     renders.push(text);
+    stages.push(stage);
     return html ?? undefined;
   });
   f.manager.incoming = controller;
@@ -248,7 +252,7 @@ function sideBySideFixture(t: TestContext, html: string | null = "<p data-line=\
     t.mock.timers.tick(1);
     await flush();
   };
-  return { ...f, controller, renders, baselines, run };
+  return { ...f, controller, renders, stages, baselines, run };
 }
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-006#S1
@@ -265,6 +269,7 @@ test("CR147: with the side-by-side diff on, the page gets the HEAD rendering and
     type: "previewBaselineDiff",
     html: "<p data-line=\"2\">two</p>",
     hunks: [{ baseStart: 2, baseEnd: 2, start: 2, end: 2 }, { baseStart: 4, baseEnd: 4, start: 4, end: 4 }],
+    available: true,
     documentId: "file:///w/a.md",
     revision: 7,
     requestId: 3,
@@ -303,7 +308,7 @@ test("CR147: the baseline does not depend on the Diff button and is empty for an
   // A file Git does not know: an empty baseline, no render.
   f.state.head = undefined;
   await f.run();
-  assert.deepEqual([(f.baselines()[1] as any).html, (f.baselines()[1] as any).hunks], ["", []]);
+  assert.deepEqual([(f.baselines()[1] as any).html, (f.baselines()[1] as any).hunks, (f.baselines()[1] as any).available], ["", [], false]);
 
 });
 
@@ -374,4 +379,214 @@ test("CR463: a click asks for the HEAD rendering once, without the Side-by-side 
   // One request, one answer: the next refresh posts no baseline again.
   await f.run();
   assert.equal(f.baselines().length, 1);
+});
+
+/** A second session of the same panel: what a switch to another root creates (a fresh state, same panel). */
+function sessionOfSamePanel(f: Fixture, path: string, uri: string): any {
+  const next: any = {
+    ...f.preview,
+    documentUri: uri,
+    incoming: createIncomingState(),
+    stage: { ...f.preview.stage, activeDocumentPath: path, activeDocumentIdentity: uri, activeDocumentRevision: 1 },
+  };
+  f.manager.sessions = () => new Set([next]);
+  return next;
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-008#S3
+test("CR579: the side-by-side choice belongs to the panel and a new session of it starts with it", async (t) => {
+  const f = sideBySideFixture(t);
+  assert.equal(f.controller.sideBySideChoice(f.preview), false, "a new panel starts off");
+  f.controller.setSideBySide(f.preview, true);
+  t.mock.timers.tick(1);
+  await flush();
+
+  // The panel switches to another root: a new session starts on, and posts the baseline without a click.
+  const next = sessionOfSamePanel(f, "/w/b.md", "file:///w/b.md");
+  assert.equal(f.controller.sideBySideChoice(next), true);
+  t.after(() => f.controller.clear(next));
+  f.controller.schedule(next, 0);
+  t.mock.timers.tick(1);
+  await flush();
+  const last = f.baselines()[f.baselines().length - 1] as any;
+  assert.equal(last.documentId, "file:///w/b.md");
+  assert.equal(last.available, true);
+
+  // Turning it off on the new session is the panel's choice too: the next session starts off.
+  f.controller.setSideBySide(next, false);
+  const third = sessionOfSamePanel(f, "/w/c.md", "file:///w/c.md");
+  assert.equal(f.controller.sideBySideChoice(third), false);
+
+  // Another panel is not affected.
+  const other: any = { ...f.preview, panel: {}, incoming: createIncomingState() };
+  assert.equal(f.controller.sideBySideChoice(other), false);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-006#S5
+test("CR579: the HEAD rendering is kept per document: two documents with one HEAD text each get their own", async (t) => {
+  const f = sideBySideFixture(t);
+  f.controller.setSideBySide(f.preview, true);
+  t.mock.timers.tick(1);
+  await flush();
+  assert.equal(f.renders.length, 1);
+
+  // The same document again: not rendered again.
+  await f.run();
+  assert.equal(f.renders.length, 1);
+
+  // Another document, same HEAD text: rendered for itself, and posted with its own identity.
+  const next = sessionOfSamePanel(f, "/w/b.md", "file:///w/b.md");
+  t.after(() => f.controller.clear(next));
+  next.incoming = f.preview.incoming;
+  next.stage.requestId = 9;
+  f.controller.schedule(next, 0);
+  t.mock.timers.tick(1);
+  await flush();
+  assert.equal(f.renders.length, 2, "the rendering of a.md is not reused for b.md");
+  const last = f.baselines()[f.baselines().length - 1] as any;
+  assert.deepEqual([last.documentId, last.requestId, last.available], ["file:///w/b.md", 9, true]);
+});
+
+const answer = (message: any) => [message.available, message.html, message.hunks];
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-006#S2
+test("CR579: with the mode on, a file Git does not know posts available false", async (t) => {
+  const f = sideBySideFixture(t);
+  f.state.head = undefined;
+  f.controller.setSideBySide(f.preview, true);
+  t.mock.timers.tick(1);
+  await flush();
+  assert.deepEqual(f.baselines().map(answer), [[false, "", []]]);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-006#S2
+test("CR579: with the mode on, a HEAD text that cannot be rendered posts available false", async (t) => {
+  const f = sideBySideFixture(t, null);
+  f.controller.setSideBySide(f.preview, true);
+  t.mock.timers.tick(1);
+  await flush();
+  assert.deepEqual(f.baselines().map(answer), [[false, "", []]]);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-006#S1
+test("CR579: a document that equals HEAD has a comparison with no hunk: available true", async (t) => {
+  const f = sideBySideFixture(t);
+  f.preview.stage.sourceText = HEAD;
+  f.controller.setSideBySide(f.preview, true);
+  t.mock.timers.tick(1);
+  await flush();
+  assert.deepEqual(f.baselines().map(answer), [[true, "", []]]);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-006#S6
+test("CR579: an untrusted workspace posts available false and reads nothing from Git", async (t) => {
+  const f = sideBySideFixture(t);
+  f.state.trusted = false;
+  f.controller.setSideBySide(f.preview, true);
+  t.mock.timers.tick(1);
+  await flush();
+  assert.deepEqual(f.baselines().map(answer), [[false, "", []]]);
+  assert.equal(f.headReads(), 0);
+  assert.deepEqual(f.renders, []);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-006#S6
+test("CR579: a document that is not a file posts available false and reads nothing from Git", async (t) => {
+  const f = sideBySideFixture(t);
+  f.preview.documentUri = "untitled:Untitled-1";
+  f.controller.setSideBySide(f.preview, true);
+  t.mock.timers.tick(1);
+  await flush();
+  assert.deepEqual(f.baselines().map(answer), [[false, "", []]]);
+  assert.equal(f.headReads(), 0);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-006#S6
+test("CR579: with the mode off no unavailable answer is posted", async (t) => {
+  const f = sideBySideFixture(t);
+  f.state.trusted = false;
+  await f.run();
+  assert.deepEqual(f.baselines(), []);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-006#S6
+test("CR579: with preview.showIncomingChanges off no unavailable answer is posted", async (t) => {
+  const f = sideBySideFixture(t);
+  f.state.trusted = false;
+  f.preview.configuration.showIncomingChanges = false;
+  f.controller.setSideBySide(f.preview, true);
+  t.mock.timers.tick(1);
+  await flush();
+  assert.deepEqual(f.baselines(), []);
+});
+
+/** Moves the session to another document (a link, Back or Next): the stage changes, the session stays. */
+function navigate(f: ReturnType<typeof sideBySideFixture>, path: string, requestId: number): any {
+  const stage = { ...f.preview.stage, activeDocumentPath: path, activeDocumentIdentity: `file://${path}`, requestId };
+  f.preview.documentUri = stage.activeDocumentIdentity;
+  f.preview.stage = stage;
+  return stage;
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-008#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-006#S5
+test("CR579: with the mode on, a link to another document and Back each post the baseline of that document", async (t) => {
+  const f = sideBySideFixture(t);
+  f.controller.setSideBySide(f.preview, true);
+  t.mock.timers.tick(1);
+  await flush();
+  const stageA = f.preview.stage;
+  const lastBaseline = (): any => f.baselines()[f.baselines().length - 1];
+  assert.equal(lastBaseline().documentId, "file:///w/a.md");
+
+  // A link to b.md: the page of b.md boots on, and the host posts the baseline of b.md, rendered for b.md.
+  const stageB = navigate(f, "/w/b.md", 4);
+  assert.equal(f.controller.sideBySideChoice(f.preview), true, "the boot context of b.md says on");
+  await f.run();
+  assert.deepEqual([lastBaseline().documentId, lastBaseline().requestId, lastBaseline().available], ["file:///w/b.md", 4, true]);
+  assert.deepEqual(f.stages, [stageA, stageB], "each document is rendered for its own stage");
+
+  // Back to a.md: a.md's own baseline, rendered again for a.md (the cache holds one document).
+  const stageA2 = navigate(f, "/w/a.md", 5);
+  assert.equal(f.controller.sideBySideChoice(f.preview), true, "the boot context of a.md says on");
+  await f.run();
+  assert.deepEqual([lastBaseline().documentId, lastBaseline().requestId, lastBaseline().available], ["file:///w/a.md", 5, true]);
+  assert.deepEqual(f.stages, [stageA, stageB, stageA2]);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-008#S4
+test("CR579: with the mode off, a link and Back leave it off and post no baseline", async (t) => {
+  const f = sideBySideFixture(t);
+  await f.run();
+  navigate(f, "/w/b.md", 4);
+  assert.equal(f.controller.sideBySideChoice(f.preview), false);
+  await f.run();
+  navigate(f, "/w/a.md", 5);
+  assert.equal(f.controller.sideBySideChoice(f.preview), false);
+  await f.run();
+  assert.deepEqual(f.baselines(), []);
+  assert.deepEqual(f.renders, []);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-006#S6
+test("CR579: a document unknown to Git says unavailable, the mode stays on and the next tracked document has its cards", async (t) => {
+  const f = sideBySideFixture(t);
+  f.controller.setSideBySide(f.preview, true);
+  t.mock.timers.tick(1);
+  await flush();
+  const lastBaseline = (): any => f.baselines()[f.baselines().length - 1];
+  assert.equal(lastBaseline().available, true);
+
+  navigate(f, "/w/untracked.md", 4);
+  f.state.head = undefined;
+  await f.run();
+  assert.deepEqual(answer(lastBaseline()), [false, "", []]);
+  assert.equal(f.preview.incoming.sideBySide, true, "the mode is still on");
+
+  navigate(f, "/w/c.md", 5);
+  f.state.head = HEAD;
+  await f.run();
+  assert.equal(lastBaseline().documentId, "file:///w/c.md");
+  assert.equal(lastBaseline().available, true);
+  assert.equal(lastBaseline().hunks.length, 2);
 });

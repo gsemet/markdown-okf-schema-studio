@@ -358,7 +358,7 @@ async function showFixture(root: string) {
     previewTitle: () => "doc",
     frontmatter: { setState: () => undefined },
     diagnostics: { publish: () => undefined },
-    incoming: { schedule: () => undefined },
+    incoming: { schedule: () => undefined, sideBySideChoice: () => false },
     comments: { schedule: () => undefined },
     plantUml: Object.assign(new PlantUmlController({} as never), { scheduleDeferredWork: () => undefined }),
   };

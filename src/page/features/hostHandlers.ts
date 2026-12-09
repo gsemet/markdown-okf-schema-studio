@@ -62,12 +62,15 @@ export function registerHostHandlers(rt: PageRuntime): void {
     if (parts.commentThreads.setThreads(message.threads)) rt.scroll.measure();
   });
   hostMessages.on("previewIncomingChanges", (message) => {
+    const was = parts.incomingChanges.enabled();
     parts.incomingChanges.setEnabled(message.enabled !== false);
     parts.incomingChanges.setRanges(message.ranges, message.removed);
+    // The setting went off or came back: the cards and the no-comparison message follow it.
+    if (was !== parts.incomingChanges.enabled()) parts.sideBySide.apply();
   });
   // @implements_req SwRS-MDOKFSTUDIO-REVIEW-009
   hostMessages.on("previewBaselineDiff", (message) => {
-    parts.sideBySide.setBaseline({ html: message.html, hunks: message.hunks, revision: message.revision });
+    parts.sideBySide.setBaseline({ html: message.html, hunks: message.hunks, revision: message.revision, available: message.available });
   });
   // @implements_req SwRS-MDOKFSTUDIO-BLOCK-205
   hostMessages.on("previewFlushEdit", (message) => {

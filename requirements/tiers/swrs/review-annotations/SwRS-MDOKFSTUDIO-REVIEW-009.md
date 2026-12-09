@@ -16,15 +16,15 @@ description: "While the side-by-side diff is on and a baseline for the current r
   again when the diff goes off or the baseline is stale; the baseline message previewBaselineDiff
   is accepted only with an html string of at most 20 MiB and at most 100 000 hunks
   of non-negative integer lines whose ends are not more than one before their starts,
-  for the current render, and any other is dropped; the removed and added words are
-  the character ranges found by comparing the block at the last commit with the current
-  block word by word, consecutive changed words merged into one range, all words of
-  both texts being marked when the comparison would exceed 4 000 000 word pairs; the
-  changed blocks are found from line hunks that give the last-commit lines and the
-  current lines as 1-based inclusive ranges, with an empty side for lines only added
-  or only removed, merged with the hunk next to them when only blank lines separate
-  them, ignoring differences of line endings, and reported as one hunk when more than
-  20 000 lines differ or more than 2000 edits are needed."
+  and a boolean available, for the current render, and any other is dropped; the removed
+  and added words are the character ranges found by comparing the block at the last
+  commit with the current block word by word, consecutive changed words merged into
+  one range, all words of both texts being marked when the comparison would exceed
+  4 000 000 word pairs; the changed blocks are found from line hunks that give the
+  last-commit lines and the current lines as 1-based inclusive ranges, with an empty
+  side for lines only added or only removed, merged with the hunk next to them when
+  only blank lines separate them, ignoring differences of line endings, and reported
+  as one hunk when more than 20 000 lines differ or more than 2000 edits are needed."
 project: markdown-okf-schema-studio
 scope: review-annotations
 req_lifecycle: proposed
@@ -80,7 +80,7 @@ supersedes:
 
 ### Normative behavior
 
-While the side-by-side diff is on and a baseline for the current render is held, the page SHALL replace each block that changed since the last commit by a card with the rendered block at the last commit on the left and the rendered current block on the right, keep on the left of a block that lies inside one hunk only the block at the last commit that shares the most words with it (each kept by one block at most) and show the other blocks at the last commit of that hunk as removed blocks in their source order, mark the removed words on the left and the added words on the right, leave the left empty for an added block and show a removed block with an empty right side, leave unchanged blocks as they are, and show the original blocks again when the diff goes off or the baseline is stale; the baseline message previewBaselineDiff is accepted only with an html string of at most 20 MiB and at most 100 000 hunks of non-negative integer lines whose ends are not more than one before their starts, for the current render, and any other is dropped; the removed and added words are the character ranges found by comparing the block at the last commit with the current block word by word, consecutive changed words merged into one range, all words of both texts being marked when the comparison would exceed 4 000 000 word pairs; the changed blocks are found from line hunks that give the last-commit lines and the current lines as 1-based inclusive ranges, with an empty side for lines only added or only removed, merged with the hunk next to them when only blank lines separate them, ignoring differences of line endings, and reported as one hunk when more than 20 000 lines differ or more than 2000 edits are needed.
+While the side-by-side diff is on and a baseline for the current render is held, the page SHALL replace each block that changed since the last commit by a card with the rendered block at the last commit on the left and the rendered current block on the right, keep on the left of a block that lies inside one hunk only the block at the last commit that shares the most words with it (each kept by one block at most) and show the other blocks at the last commit of that hunk as removed blocks in their source order, mark the removed words on the left and the added words on the right, leave the left empty for an added block and show a removed block with an empty right side, leave unchanged blocks as they are, and show the original blocks again when the diff goes off or the baseline is stale; the baseline message previewBaselineDiff is accepted only with an html string of at most 20 MiB and at most 100 000 hunks of non-negative integer lines whose ends are not more than one before their starts, and a boolean available, for the current render, and any other is dropped; the removed and added words are the character ranges found by comparing the block at the last commit with the current block word by word, consecutive changed words merged into one range, all words of both texts being marked when the comparison would exceed 4 000 000 word pairs; the changed blocks are found from line hunks that give the last-commit lines and the current lines as 1-based inclusive ranges, with an empty side for lines only added or only removed, merged with the hunk next to them when only blank lines separate them, ignoring differences of line endings, and reported as one hunk when more than 20 000 lines differ or more than 2000 edits are needed.
 
 ### Scenario S1 (nominal): Cards for changed blocks
 
@@ -106,13 +106,14 @@ While the side-by-side diff is on and a baseline for the current render is held,
 
 | Input | Outcome |
 | --- | --- |
-| previewBaselineDiff with an html string and hunks of non-negative integers whose ends are at least one before their starts | accepted for the current render |
+| previewBaselineDiff with an html string, hunks of non-negative integers whose ends are at least one before their starts and a boolean available | accepted for the current render |
 
 ### Scenario S4 (refusal): Dropped baseline messages
 
 | Input | Outcome |
 | --- | --- |
-| previewBaselineDiff with a non-string html, no hunks, a negative or fractional line, an end more than one before its start, or a null hunk | dropped |
+| previewBaselineDiff with a non-string html, no hunks, a negative or fractional line, an end more than one before its start, a null hunk, or no boolean available | dropped |
+| A baseline with available false | no card is made; the page shows the no-comparison message of SwRS-MDOKFSTUDIO-REVIEW-236 |
 | An html of more than 20 MiB, or more than 100 000 hunks | dropped |
 | A baseline message of a stale render | dropped |
 
@@ -157,6 +158,7 @@ While the side-by-side diff is on and a baseline for the current render is held,
 ### Related requirements
 
 - SwRS-MDOKFSTUDIO-REVIEW-006: the baseline it shows.
+- SwRS-MDOKFSTUDIO-REVIEW-236: the message of a baseline marked unavailable.
 - SwRS-MDOKFSTUDIO-REVIEW-207: the green bars it replaces while on.
 
 ### Verification notes

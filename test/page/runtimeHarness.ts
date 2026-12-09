@@ -602,6 +602,8 @@ export function createRuntimeHarness(configuration: Partial<{
   frontmatterRowAttributes: Record<string, string>;
   pairedTextEditor: boolean;
   initialPaletteMode: "strict" | "gfm" | "myst" | "full";
+  /** The panel's side-by-side choice the host puts in the boot context (absent: off). */
+  initialSideBySide: boolean;
   initialViewPreferences: ViewPreferences;
   commentsEnabled: boolean;
   intersectionObserver: boolean;

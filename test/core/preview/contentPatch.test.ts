@@ -225,6 +225,9 @@ test("T34: the runtime context key covers the startup settings and nothing the p
   }
   // Fields outside the key (identifiers, theme, pairing, anchor) are not even inputs.
   assert.equal(runtimeContextKey({ ...base, revision: 9, requestId: 4, themeKind: 2, initialAnchor: 7 } as never), key);
+  // CR 579: the side-by-side choice is followed by the page itself, a toggle never forces a full reload.
+  assert.equal(runtimeContextKey({ ...base, initialSideBySide: true } as never), key);
+  assert.equal(runtimeContextKey({ ...base, initialSideBySide: false } as never), key);
 });
 
 test("T34: status lines that the runtime would reject keep the patch from being sent", () => {
