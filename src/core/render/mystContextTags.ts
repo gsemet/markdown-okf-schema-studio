@@ -161,6 +161,42 @@ function groupContextTagChildren(children: MystNode[]): MystNode[] {
  */
 const MAX_CONTEXT_TAG_SPLIT_DEPTH = 256;
 
+/** True when `first` opens the context tag that `last` closes. */
+function isContextTagPair(first: string, last: string): boolean {
+  const opening = contextTagBoundary({ type: "html", value: first });
+  const closing = contextTagBoundary({ type: "html", value: last });
+  return opening?.kind === "open" && closing?.kind === "close" && opening.name === closing.name;
+}
+
+/** An opening tag line that starts an HTML block for the parser, whose tag names hold no `_`. */
+const HTML_BLOCK_OPEN = /^<[a-z][a-z0-9-]*>$/u;
+
+/** A line the parser does not keep as written in an HTML block: it ends the block, or is rewritten. */
+const NOT_VERBATIM = /^[ \t]*$|[\r\0]/u;
+
+/**
+ * How many of the tag pairs around `lines` one parse splits (at least the outer one). The lines
+ * inside a pair parse to one HTML block that holds them as written when they start with the tag of
+ * the next pair, none of them ends or changes the block and no GitHub alert is rewritten. Parsing
+ * them would only give them back, so only the lines inside the last of these pairs are parsed.
+ */
+function contextTagLevels(lines: readonly string[], depth: number): number {
+  const inside = lines.slice(1, -1);
+  if (inside.some((line) => NOT_VERBATIM.test(line)) || expandGithubAlertsWithLines(inside.join("\n")).sourceLines) {
+    return 1;
+  }
+  let levels = 1;
+  while (
+    depth + levels < MAX_CONTEXT_TAG_SPLIT_DEPTH
+    && lines.length - 2 * levels >= 3
+    && HTML_BLOCK_OPEN.test(lines[levels])
+    && isContextTagPair(lines[levels], lines[lines.length - 1 - levels])
+  ) {
+    levels += 1;
+  }
+  return levels;
+}
+
 // @implements_req SwRS-MDOKFSTUDIO-CORE-012
 // @implements_req SwRS-MDOKFSTUDIO-MYST-013
 function splitGroupedContextTagHtml(
@@ -172,44 +208,36 @@ function splitGroupedContextTagHtml(
     return undefined;
   }
   const lines = node.value.split(/\r?\n/u);
-  if (lines.length < 3) {
-    return undefined;
-  }
-  const opening = contextTagBoundary({ type: "html", value: lines[0] });
-  const closing = contextTagBoundary({ type: "html", value: lines.at(-1) });
-  if (
-    opening?.kind !== "open"
-    || closing?.kind !== "close"
-    || !opening.name
-    || opening.name !== closing.name
-  ) {
+  if (lines.length < 3 || !isContextTagPair(lines[0], lines[lines.length - 1])) {
     return undefined;
   }
 
   const sourceLine = node.position?.start?.line;
   const endLine = node.position?.end?.line
     ?? (sourceLine === undefined ? undefined : sourceLine + lines.length - 1);
-  const expanded = expandGithubAlertsWithLines(lines.slice(1, -1).join("\n"));
+  const levels = contextTagLevels(lines, depth);
+  const expanded = expandGithubAlertsWithLines(lines.slice(levels, -levels).join("\n"));
   const body = mystParse(expanded.text, MYST_PARSE_OPTIONS);
   // The body's lines count from the line after the opening tag, as in the raw block.
   mapAlertSourceLines(body, expanded);
-  repairGroupedContextTagHtml(body, mystParse, depth + 1);
-  if (sourceLine !== undefined) {
-    offsetNodeLines(body, sourceLine);
+  repairGroupedContextTagHtml(body, mystParse, depth + levels);
+  // Each level starts one line below the level around it and ends one line above it. The levels
+  // under the outer one count from line 0 in a block with no position.
+  const firstLine = sourceLine ?? 0;
+  if (sourceLine !== undefined || levels > 1) {
+    offsetNodeLines(body, firstLine + levels - 1);
   }
-  return [
-    {
-      type: "html",
-      value: lines[0],
-      position: sourceLine === undefined ? undefined : { start: { line: sourceLine } },
-    },
-    ...(body.children ?? []),
-    {
-      type: "html",
-      value: lines.at(-1),
-      position: endLine === undefined ? undefined : { end: { line: endLine } },
-    },
-  ];
+  const openings = lines.slice(0, levels).map((value, level): MystNode => ({
+    type: "html",
+    value,
+    position: level === 0 && sourceLine === undefined ? undefined : { start: { line: firstLine + level } },
+  }));
+  const closings = lines.slice(-levels).map((value, index): MystNode => {
+    const level = levels - 1 - index;
+    const line = level === 0 ? endLine : firstLine + lines.length - 1 - level;
+    return { type: "html", value, position: line === undefined ? undefined : { end: { line } } };
+  });
+  return openings.concat(body.children ?? [], closings);
 }
 
 /**

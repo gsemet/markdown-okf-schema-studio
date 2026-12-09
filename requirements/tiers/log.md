@@ -2,6 +2,13 @@
 
 ## 2026-12-09
 
+### CR-582: a very deeply nested context-tag block renders in linear time (SwRS-MDOKFSTUDIO-MYST-013)
+
+Reason: the 20,000-level page-build test timed out in CI on main. The work grew with the square of the depth (the line of each HTML tag was counted from the start of its block) and the context-tag split parsed the whole block again at each of its 256 levels. No requirement text changes, no approved requirement changes.
+
+- Same tree, rendered HTML, diagnostics and bounds. Sources: src/core/render/mystContextTags.ts, src/core/render/mystBoxLines.ts.
+- Tests: test/core/render/contextTagSplit.test.ts (new, listed on MYST-013), test/core/render/htmlTagLines.test.ts (new).
+
 ### CR-580: the Description column and the frontmatter properties keep their state across documents (SwRS-MDOKFSTUDIO-FMSCHEMA-092, FMSCHEMA-014, FMSCHEMA-090, LIFE-125)
 
 Reason: the owner asked that hiding the Description column or folding the frontmatter properties hold while moving to another document in the same preview panel (owner decision: carry the state shown on screen, automatic expansions included; the stored Description choice changes only on a reader's press). No approved requirement changes.

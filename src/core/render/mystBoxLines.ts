@@ -119,11 +119,15 @@ function htmlTags(node: MystNode): Tag[] {
   const first = node.position?.start?.line;
   if (node.type !== "html" || first === undefined || node.data?.included === true) return under;
   const value = node.value ?? "";
+  // The tags come in order, so each line end is counted once.
+  let line = first;
+  let lineEnd = value.indexOf("\n");
   return [...value.matchAll(HTML_TAG)].flatMap((found) => {
     const [, slash, written, selfClosed] = found;
     const name = written?.toLowerCase();
     if (name === undefined || selfClosed || VOID_ELEMENTS.has(name)) return [];
-    return [{ name, closing: slash === "/", line: first + value.slice(0, found.index).split("\n").length - 1 }];
+    for (; lineEnd !== -1 && lineEnd < found.index; lineEnd = value.indexOf("\n", lineEnd + 1)) line += 1;
+    return [{ name, closing: slash === "/", line }];
   });
 }
 
@@ -134,15 +138,22 @@ function htmlTags(node: MystNode): Tag[] {
  */
 export function htmlTagLines(root: MystNode): Lines[] {
   const open: Tag[] = [];
+  /** Where the tags of each name stand in `open`, so that a closing tag finds its own at once. */
+  const places = new Map<string, number[]>();
   const pairs: Lines[] = [];
   for (const tag of htmlTags(root)) {
     if (!tag.closing) {
+      const known = places.get(tag.name);
+      if (known) known.push(open.length);
+      else places.set(tag.name, [open.length]);
       open.push(tag);
       continue;
     }
-    const at = open.map((other) => other.name).lastIndexOf(tag.name);
-    if (at === -1) continue;
-    const [opening] = open.splice(at) as [Tag];
+    const at = places.get(tag.name)?.at(-1);
+    if (at === undefined) continue;
+    const opening = open[at]!;
+    // The elements opened inside it and not closed are dropped with it.
+    while (open.length > at) places.get(open.pop()!.name)!.pop();
     if (tag.line > opening.line) pairs.push({ start: opening.line, end: tag.line });
   }
   return pairs;
