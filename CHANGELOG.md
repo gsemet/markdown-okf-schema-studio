@@ -16,7 +16,7 @@
 - Splitting a Studio tab (the Split Editor button, Open to the Side or Open With beside) now makes a linked pair: the
   Markdown text on the left, Studio on the right. They scroll together, both panes follow the next Markdown file you
   open or link to in either, the anchor button unlinks and relinks them, and the pair survives a window reload
-  (CR-575 source-studio-split, PR number given when the pull request opens)
+  (CR-575 source-studio-split, PR #657)
 
 ## 1.15.1 - 2026-12-06
 
