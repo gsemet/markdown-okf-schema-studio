@@ -97,7 +97,6 @@ When a Vega-Lite or Vega chart names a relative data url, the extension SHALL re
 | --- | --- |
 | A JSON data file whose rows name a `data` `url`, itself included | The rows are given to the chart as written; no further file is inlined; the preview does not hang |
 
-
 ### Verification notes
 
 - Method: test/core/render/chartData.test.ts (a data file that names itself and a row field that looks like a data source are kept as written)

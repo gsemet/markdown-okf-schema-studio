@@ -112,7 +112,6 @@ When a document holds a lower-case context tag alone on its line with a matching
 | Nested context tag pairs 256 deep or less | Rendered as today: same page |
 | A heading, a label, an `include` directive and an unknown directive nested deeper than 256 levels | Not parsed: the heading is not in the outline, the label does not resolve, the include is not read, no warning is reported for them |
 
-
 ### Verification notes
 
 - Method: test/core/render/contextTagDepth.test.ts (4,000 nested pairs render with at most 257 parses; 5, 100 and 256 levels give one panel per level; Markdown below level 256 is not parsed); test/security/trustReq.pageBuild.requirements.test.ts (the page of a 4,000-deep block holds the depth marker)

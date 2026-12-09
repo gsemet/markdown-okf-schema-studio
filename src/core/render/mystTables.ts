@@ -116,6 +116,7 @@ function rawHtmlChildren(node: RawHtmlNode): unknown[] {
 export function normalizeRawHtmlTable(node: MystNode, line?: number): void {
   const value = node.value ?? "";
   // No `<table` in any case, no table element: skip the parse of a deep raw block.
+  // parse5 makes a table element only from a literal `<table` start tag, so this never skips a table.
   if (!/<table/iu.test(value)) {
     return;
   }
