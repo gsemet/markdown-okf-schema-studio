@@ -8,6 +8,7 @@ Reason: an owner reported two threads with no visible highlight, one in a headin
 
 - SwRS-MDOKFSTUDIO-REVIEW-227 S1 gains a table of the blocks that hold markers (paragraph, heading, heading that starts with a number, paragraph that opens with bold text, list item, table cell, quote, definition term, note line, link text): the words between the markers are highlighted and pressing the highlight opens the thread.
 - Verified: `test/page/commentHighlightBlocksInChromium.test.ts` and, for the unchanged rendered block and heading ID, `test/core/render/commentMarkers.test.ts`.
+
 ### CR-572: Mermaid diagrams are compact by default and clean in every theme (SwRS-MDOKFSTUDIO-DIAG-001, DIAG-005, DIAG-009)
 
 Reason: a diagram drawn at Mermaid's own 16px and spacings was too big on screen, and its node text and edge labels sat off centre and in an offset frame. No StRS changes and no approved requirement is touched (the three SwRS are proposed).
