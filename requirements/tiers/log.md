@@ -11,6 +11,7 @@ Reason: the owner asked that hiding the Description column or folding the frontm
 - Changed (proposed, not approved): StRS-MDOKFSTUDIO-FMSCHEMA-001 (user need, intent, rationale and an option of path S1 gain the choices that hold across documents); its re-approval, if it is approved, goes to the owner.
 - Sources: src/session/features/viewState.ts, src/session/features/rendering.ts, src/core/protocol/bootContext.ts, src/core/protocol/pageToHostMessages.ts, src/page/runtime.ts, src/page/features/pageInput.ts, src/page/features/lineMarker.ts.
 - Tests: test/host/lifeReq.requirements.test.ts, test/page/runtimeScroll.test.ts, test/page/runtimeFrontmatterFields.test.ts, test/page/runtimeLineMarkerPlacement.test.ts, test/core/protocol/pageToHost.test.ts, test/integration/previewEditing.test.ts.
+
 ### CR-579: the side-by-side mode is kept when navigating between documents (StRS-MDOKFSTUDIO-REVIEW-018, SwRS-MDOKFSTUDIO-REVIEW-006, 008, 009, 236)
 
 Reason: the owner reported that the Side-by-side mode switched itself off when following a link to another document. The choice now belongs to the preview panel and a page starts with it; each document is compared with its own last commit; a document with no comparison says so. No approved requirement changes (all are proposed).
