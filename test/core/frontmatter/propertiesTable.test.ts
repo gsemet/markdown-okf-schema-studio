@@ -207,6 +207,48 @@ test("pending links show a spinner after their text", () => {
   assert.match(markup, /class="okf-frontmatter-link okf-link-pending"/u);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-063#S9
+test("a pending link is a keyboard-focusable link carrying its own navigation request", () => {
+  const pending: FrontmatterLinkResult = {
+    value: "docs/pending.md",
+    fieldPath: "references[1]",
+    arrayIndex: 1,
+    syntax: "plain",
+    resolution: "document-relative",
+    target: "docs/pending.md",
+    normalizedTarget: "docs/pending.md",
+    resolvedPath: undefined,
+    query: undefined,
+    fragment: undefined,
+    label: undefined,
+    status: "pending",
+    code: undefined,
+    severity: undefined,
+    message: "",
+  };
+  const first = { ...pending, fieldPath: "references[0]", arrayIndex: 0, value: "docs/a.md", target: "docs/a.md" };
+  const request = (link: FrontmatterLinkResult): string =>
+    `okf-link:${encodeURIComponent(JSON.stringify({ fieldPath: link.fieldPath, arrayIndex: link.arrayIndex }))}`;
+  const markup = renderPropertiesTable(resultWith({
+    fields: [fieldWith({
+      name: "references",
+      value: ["docs/a.md", "docs/pending.md"],
+      valueKind: "list",
+      fieldType: "list",
+      linkResults: [first, pending],
+    })],
+  }), true);
+
+  for (const link of [first, pending]) {
+    assert.ok(markup.includes(
+      `<a href="#" role="link" tabindex="0" class="okf-frontmatter-link okf-link-pending" data-sphinx-preview-navigation="${request(link)}" data-okf-link-status="pending" aria-busy="true" title="Loading linked file">`,
+    ), `the item ${link.arrayIndex} is an activatable link with its own request`);
+  }
+  assert.notEqual(request(first), request(pending));
+  assert.equal(markup.match(/<span class="okf-link-spinner" role="status" aria-label="File links are being resolved"/gu)?.length, 2);
+  assert.doesNotMatch(markup, /<span class="okf-frontmatter-link okf-link-pending"/u);
+});
+
 test("deferred replacement removes pending link spinners", () => {
   const pending: FrontmatterLinkResult = {
     value: "docs/target.md",

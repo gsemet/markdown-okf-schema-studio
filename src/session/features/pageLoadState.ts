@@ -34,6 +34,13 @@ export interface PageLoadState {
    * which carry the latest table themselves.
    */
   propertiesTableAwaited?: number;
+  /**
+   * The properties table the host patched into the loaded document since its assignment. The
+   * panel's html keeps the first paint, so a page the host discards while the panel is hidden and
+   * reloads when it is shown again starts from the pending links: it gets this table again when it
+   * reports ready. Cleared by a new document or a content patch (they carry the table themselves).
+   */
+  patchedPropertiesTable?: string;
   /** The folders the page may load files from, as last set on the panel. */
   resourceRoots: readonly string[];
   /** Generation of the deferred work of the current render (link enrichment, PlantUML). */

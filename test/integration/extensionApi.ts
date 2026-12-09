@@ -15,6 +15,7 @@ export const {
   getSourceStudioPairForTests,
   holdEditSourcesForTests,
   holdBlockEditAppliesForTests,
+  holdLinkEnrichmentForTests,
   listCitationKeysForTests,
   listDocumentTargetsForTests,
   noteKeystrokeForTests,

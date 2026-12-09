@@ -408,6 +408,62 @@ export function pendingFrontmatterLinks(
     error ? resultForError(item, annotation, parsed, error) : pendingResult(item, annotation!, parsed!));
 }
 
+/** Resolves one collected link against the roots: its valid, invalid or unavailable result. */
+async function resolveCollectedLink(
+  collected: CollectedLink,
+  frontmatter: Record<string, unknown>,
+  options: FileLinkInspectionOptions,
+  roots: FrontmatterLinkRoots,
+): Promise<FrontmatterLinkResult> {
+  const { item, annotation, parsed, error } = collected;
+  if (error) return resultForError(item, annotation, parsed, error);
+  const link = parsed!;
+  const annotated = annotation!;
+  const resolved = annotated.resolution === "filename-stem"
+    ? await resolveFilenameStem(
+      options.files,
+      link.target,
+      roots.filenameRoots,
+      item.fieldPath,
+      options.stemIndex,
+    )
+    : await resolveExact(
+      link.target,
+      annotated.resolution,
+      options,
+      roots.bundleRoot,
+      roots.projectRoot,
+      roots.navigationRoots,
+      item.fieldPath,
+    );
+  if ("code" in resolved) return resultForError(item, annotated, link, resolved);
+  return {
+    value: item.value,
+    fieldPath: item.fieldPath,
+    arrayIndex: item.arrayIndex,
+    basenameMarker: annotated.basenameMarker,
+    idMarker: annotated.idMarker,
+    syntax: annotated.syntax,
+    resolution: annotated.resolution,
+    target: link.target,
+    normalizedTarget: resolved.normalizedTarget,
+    resolvedPath: resolved.path,
+    ...await linkedFileDetails(options.files, resolved.path, annotated, frontmatter, options.filePath),
+    workspaceRelativePath: workspaceRelativePath(
+      resolved.path,
+      roots.navigationRoots,
+      options.filePath,
+    ),
+    query: link.query,
+    fragment: link.fragment,
+    label: link.label,
+    status: "valid",
+    code: undefined,
+    severity: undefined,
+    message: "",
+  };
+}
+
 // @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-063
 export async function inspectFrontmatterLinks(
   frontmatter: Record<string, unknown>,
@@ -416,59 +472,31 @@ export async function inspectFrontmatterLinks(
 ): Promise<FrontmatterLinkResult[]> {
   const roots = await resolveFrontmatterLinkRoots(options);
   const results: FrontmatterLinkResult[] = [];
-  for (const { item, annotation, parsed, error } of collectLinks(frontmatter, schema)) {
-    if (error) {
-      results.push(resultForError(item, annotation, parsed, error));
-      continue;
-    }
-    const link = parsed!;
-    const annotated = annotation!;
-    const resolved = annotated.resolution === "filename-stem"
-      ? await resolveFilenameStem(
-        options.files,
-        link.target,
-        roots.filenameRoots,
-        item.fieldPath,
-        options.stemIndex,
-      )
-      : await resolveExact(
-        link.target,
-        annotated.resolution,
-        options,
-        roots.bundleRoot,
-        roots.projectRoot,
-        roots.navigationRoots,
-        item.fieldPath,
-      );
-    if ("code" in resolved) {
-      results.push(resultForError(item, annotated, link, resolved));
-      continue;
-    }
-    results.push({
-      value: item.value,
-      fieldPath: item.fieldPath,
-      arrayIndex: item.arrayIndex,
-      basenameMarker: annotated.basenameMarker,
-      idMarker: annotated.idMarker,
-      syntax: annotated.syntax,
-      resolution: annotated.resolution,
-      target: link.target,
-      normalizedTarget: resolved.normalizedTarget,
-      resolvedPath: resolved.path,
-      ...await linkedFileDetails(options.files, resolved.path, annotated, frontmatter, options.filePath),
-      workspaceRelativePath: workspaceRelativePath(
-        resolved.path,
-        roots.navigationRoots,
-        options.filePath,
-      ),
-      query: link.query,
-      fragment: link.fragment,
-      label: link.label,
-      status: "valid",
-      code: undefined,
-      severity: undefined,
-      message: "",
-    });
+  for (const collected of collectLinks(frontmatter, schema)) {
+    results.push(await resolveCollectedLink(collected, frontmatter, options, roots));
   }
   return results;
+}
+
+/** Which link of a field a click or a keyboard activation names. */
+export interface FrontmatterLinkIdentity {
+  fieldPath: string;
+  arrayIndex?: number;
+}
+
+/**
+ * Resolves the one link `identity` names, reading no target of another link; the same result as
+ * that link has in `inspectFrontmatterLinks`. Undefined when no link matches.
+ */
+// @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-073
+export async function inspectFrontmatterLink(
+  frontmatter: Record<string, unknown>,
+  schema: Record<string, unknown>,
+  options: FileLinkInspectionOptions,
+  identity: FrontmatterLinkIdentity,
+): Promise<FrontmatterLinkResult | undefined> {
+  const collected = collectLinks(frontmatter, schema).find(({ item }) =>
+    item.fieldPath === identity.fieldPath && item.arrayIndex === identity.arrayIndex);
+  if (!collected) return undefined;
+  return resolveCollectedLink(collected, frontmatter, options, await resolveFrontmatterLinkRoots(options));
 }

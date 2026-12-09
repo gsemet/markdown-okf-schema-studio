@@ -303,6 +303,16 @@ export function holdBlockEditAppliesForTests(): { held(): number; release(): voi
 }
 
 /**
+ * Holds the link enrichment of the active preview: while held, a due enrichment waits and the
+ * properties table keeps its pending links. `hold(false)` lets it run. A preview must be active.
+ */
+export function holdLinkEnrichmentForTests(hold: boolean): void {
+  const preview = activePreview();
+  if (!preview) throw new Error("holdLinkEnrichmentForTests needs an active preview.");
+  preview.frontmatter.linkEnrichmentHeld = hold;
+}
+
+/**
  * Records every selection change of the text editors from now on, with the kind VS Code reported,
  * the selection count, the first line and the jump the host read from it (trial J1). `stop()` ends
  * the recording. The extension must be active.

@@ -8,17 +8,21 @@ import { checkFrontmatterCandidate, FRONTMATTER_STALE, planFrontmatterSave } fro
 import type { LinkedTargetWatch } from "../../host-api/linkedTargets";
 import {
   analyzeFrontmatter,
+  analyzeFrontmatterLink,
   analyzeFrontmatterWithLinks,
+  withPendingLinksUnavailable,
   type FrontmatterOptions,
   type FrontmatterResult,
 } from "../../core/frontmatter/okfFrontmatter";
+import type { FrontmatterLinkIdentity } from "../../core/frontmatter/fileLinks";
+import type { FrontmatterLinkResult } from "../../core/frontmatter/fileLinkTypes";
 import { renderPropertiesTable, replacePropertiesTableHtml } from "../../core/frontmatter/propertiesTable";
 import type { HostDocument } from "../../host-api/documentStore";
 import type { SourceMappingOptions } from "../../core/mapping/sourceMapping";
 import { flushRefusalMessage } from "../../core/preview/flushWait";
 import type { PageMessageOf } from "../../core/protocol/pageToHost";
 import type { Revision } from "../../core/protocol/revision";
-import type { RenderResult } from "../../core/render/renderPipeline";
+import type { RenderResult, RenderStage } from "../../core/render/renderPipeline";
 import type { PageMessageRouter } from "../pageMessages";
 import type { PreviewManager } from "../previewManager";
 import type { PreviewSession } from "../previewSession";
@@ -47,6 +51,8 @@ export interface FrontmatterState {
   linkResultsRevision?: number;
   refreshTimer?: NodeJS.Timeout;
   linkEnrichmentTimer?: NodeJS.Timeout;
+  /** Test hook only (`holdLinkEnrichmentForTests`): while set, a due link enrichment waits, so the links stay pending. */
+  linkEnrichmentHeld?: boolean;
   linkedTargetWatchers?: Map<string, LinkedTargetWatcher>;
 }
 
@@ -113,6 +119,21 @@ export class FrontmatterController {
       files: this.manager.host.files,
       inspectLinks: true,
     });
+  }
+
+  /** Resolves only the link `identity` names, through the host's file system; undefined when there is none. */
+  public analyzeLink(
+    preview: PreviewSession,
+    filePath: string,
+    sourceText: string,
+    identity: FrontmatterLinkIdentity,
+    workspaceRoots: string[] = preview.sessionRoots,
+  ): Promise<FrontmatterLinkResult | undefined> {
+    return analyzeFrontmatterLink({
+      ...this.optionsFor(preview, filePath, sourceText, workspaceRoots),
+      files: this.manager.host.files,
+      inspectLinks: true,
+    }, identity);
   }
 
   /** Records an analysis; with resolved links, watches each linked target that the table shows. */
@@ -185,15 +206,20 @@ export class FrontmatterController {
     if (state.linkEnrichmentTimer) {
       clearTimeout(state.linkEnrichmentTimer);
     }
-    state.linkEnrichmentTimer = setTimeout(() => {
+    const due = (): void => {
+      if (state.linkEnrichmentHeld) {
+        state.linkEnrichmentTimer = setTimeout(due, LINK_ENRICHMENT_DEBOUNCE_MS);
+        return;
+      }
       state.linkEnrichmentTimer = undefined;
-      // A rejection is logged and leaves the table as it is (links pending): never unhandled.
+      // A rejection is logged, never unhandled; a failed resolution shows its links unavailable.
       fireAndForget(
         manager.host.logger,
         this.enrichLinks(preview, documentUri, revision, result, generation),
         "link enrichment",
       );
-    }, LINK_ENRICHMENT_DEBOUNCE_MS);
+    };
+    state.linkEnrichmentTimer = setTimeout(due, LINK_ENRICHMENT_DEBOUNCE_MS);
   }
 
   /**
@@ -218,16 +244,28 @@ export class FrontmatterController {
       || (result !== undefined && !manager.rendering.isCurrentRender(preview, result, generation))) {
       return;
     }
-    const frontmatter = await this.analyzeWithLinks(preview, manager.pathOf(current), current.getText());
-    if (preview.disposed
+    const stale = (): boolean => preview.disposed
       || !manager.has(preview)
       || preview.documentUri !== documentUri
       || preview.document !== current
       || current.revision !== revision
-      || (result !== undefined && !manager.rendering.isCurrentRender(preview, result, generation))) {
-      return;
+      || (result !== undefined && !manager.rendering.isCurrentRender(preview, result, generation));
+    let frontmatter: FrontmatterResult;
+    let resolved = true;
+    try {
+      frontmatter = await this.analyzeWithLinks(preview, manager.pathOf(current), current.getText());
+    } catch (error) {
+      if (stale()) return;
+      // @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-063
+      // The resolution failed: no pending link stays, each says why (a click or a later change retries).
+      const shown = preview.frontmatter;
+      if (shown.documentUri !== documentUri || shown.revision !== revision || !shown.result) throw error;
+      frontmatter = withPendingLinksUnavailable(shown.result, error instanceof Error ? error.message : String(error));
+      resolved = false;
+      manager.host.logger.error("link enrichment failed.", error);
     }
-    this.setState(preview, frontmatter, documentUri, revision, true);
+    if (stale()) return;
+    this.setState(preview, frontmatter, documentUri, revision, resolved);
     const stage = preview.stage;
     const sourceMapping = stage && stage.activeDocumentIdentity === documentUri ? {
       documentId: stage.activeDocumentIdentity,
@@ -327,19 +365,44 @@ export class FrontmatterController {
       // preview.webview is the host's record of the page; the loaded document is patched by the
       // message, so the panel's html is deliberately not assigned (no reload).
       preview.webview = { ...preview.webview, html };
-      preview.page.propertiesTableSeq += 1;
-      preview.page.propertiesTableAwaited = preview.page.propertiesTableSeq;
-      fireAndForget(this.manager.host.logger, preview.postToPage({
-        type: "previewPropertiesTable",
-        documentId: stage.activeDocumentIdentity,
-        revision: revisionOfStage(stage),
-        requestId: stage.requestId,
-        seq: preview.page.propertiesTableSeq,
-        markup,
-      }), "postToPage");
+      preview.page.patchedPropertiesTable = markup;
+      this.postPropertiesTable(preview, stage, markup);
       return;
     }
     this.manager.rendering.setPanelHtml(preview, html);
+  }
+
+  private postPropertiesTable(preview: PreviewSession, stage: RenderStage, markup: string): void {
+    preview.page.propertiesTableSeq += 1;
+    preview.page.propertiesTableAwaited = preview.page.propertiesTableSeq;
+    fireAndForget(this.manager.host.logger, preview.postToPage({
+      type: "previewPropertiesTable",
+      documentId: stage.activeDocumentIdentity,
+      revision: revisionOfStage(stage),
+      requestId: stage.requestId,
+      seq: preview.page.propertiesTableSeq,
+      markup,
+    }), "postToPage");
+  }
+
+  // @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-063
+  /**
+   * A page reports ready for the render it was assigned: when the host patched a table into the
+   * document since (the page was discarded while its panel was hidden and reloaded from the first
+   * paint), it gets that table again. A page patched by content (another request id) is left alone.
+   */
+  public repostPatchedTable(preview: PreviewSession, requestId: number): void {
+    const { page } = preview;
+    const stage = preview.stage;
+    if (preview.disposed
+      || page.patchedPropertiesTable === undefined
+      || !stage
+      || requestId !== stage.requestId
+      || requestId !== page.assignedRequestId
+      || preview.document?.revision !== stage.activeDocumentRevision) {
+      return;
+    }
+    this.postPropertiesTable(preview, stage, page.patchedPropertiesTable);
   }
 
   // @implements_req SwRS-MDOKFSTUDIO-FMEDIT-067

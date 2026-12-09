@@ -80,7 +80,9 @@ function formatLinkedValue(value: unknown, link: FrontmatterLinkResult | undefin
     return `<span class="okf-link-with-details">${anchor}${line}${preview}</span>`;
   }
   if (link.status === "pending") {
-    return `<span class="okf-frontmatter-link okf-link-${status}" data-okf-link-status="${status}" aria-busy="true" title="${escapeHtml(linkTitle(link))}"><span class="okf-link-pending-text">${display}</span><span class="okf-link-spinner" role="status" aria-label="File links are being resolved" title="File links are being resolved"></span></span>`;
+    // @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-063
+    // An activatable link, like a valid one: a click resolves this link alone and follows it.
+    return `<a href="#" role="link" tabindex="0" class="okf-frontmatter-link okf-link-${status}" data-sphinx-preview-navigation="${escapeHtml(linkRequest(link))}" data-okf-link-status="${status}" aria-busy="true" title="${escapeHtml(linkTitle(link))}"><span class="okf-link-pending-text">${display}</span><span class="okf-link-spinner" role="status" aria-label="File links are being resolved" title="File links are being resolved"></span></a>`;
   }
   return `<span class="okf-frontmatter-link okf-link-${status}" data-okf-link-status="${status}"${statusCode} tabindex="0" title="${escapeHtml(linkTitle(link))}">${display}${statusLabel}</span>`;
 }

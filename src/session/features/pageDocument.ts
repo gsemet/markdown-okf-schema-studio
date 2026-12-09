@@ -69,6 +69,7 @@ export class PageDocumentController {
       // A new document supersedes a patch that was waiting for its acknowledgement.
       this.clearContentPatchTimer(target);
       target.page.propertiesTableAwaited = undefined;
+      target.page.patchedPropertiesTable = undefined;
       // The replaced document takes its overlay with it; the new one is not pending until told so.
       this.clearPendingOverlay(target);
     }
@@ -241,6 +242,7 @@ export class PageDocumentController {
     preview.probe.contentPatches += 1;
     // The patch carries the page's whole content, the latest properties table included.
     preview.page.propertiesTableAwaited = undefined;
+    preview.page.patchedPropertiesTable = undefined;
     preview.page.recordKeepsLoadedNonce = true;
     preview.page.patchedRequestId = next.requestId;
     this.settlePendingOutsideChange(preview);

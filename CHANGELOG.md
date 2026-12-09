@@ -6,6 +6,8 @@
   under a second instead of about half a minute (CR-582 fix-main-ci-deep-page-build-test, PR #663)
 - The Description column and the frontmatter properties keep the reader's choice when moving to another document
   in the same preview panel (CR-580 keep-frontmatter-display-choices, PR #662)
+- A frontmatter link in the properties table that stays on its loading state can now be clicked and followed, and a
+  failed link resolution or a Studio tab shown again no longer leaves links loading (CR-581 pending-frontmatter-link-click)
 - Commenting a whole heading writes the start marker right after the `#` marks instead of at the end of the line
   above, and documents written with the old placement are repaired at their next save (issue #636)
 - The project site has a Performance page with the scores of the latest heavy run: for selecting text to

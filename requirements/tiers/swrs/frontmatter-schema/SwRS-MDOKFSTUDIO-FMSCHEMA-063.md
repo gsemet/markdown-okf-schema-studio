@@ -37,18 +37,28 @@ scenarios:
   title: Links resolved after the render
 - id: S8
   title: Document changed meanwhile
+- id: S9
+  title: Pending link can be activated
+- id: S10
+  title: Failed resolution leaves no pending link
+- id: S11
+  title: Shown again after the resolution
 annotation_exemption: false
 exemption_reason:
 derived_by: []
 implemented_in_files:
 - src/core/frontmatter/fileLinks.ts
+- src/core/frontmatter/okfFrontmatter.ts
 - src/core/frontmatter/propertiesTable.ts
 - src/session/features/frontmatter.ts
 tested_in_files:
 - test/core/frontmatter/linkFiles.memory.test.ts
 - test/core/frontmatter/propertiesTable.test.ts
 - test/integration/previewEditing.test.ts
+- test/integration/realInput/pendingLink.ts
+- test/page/runtimeFrontmatterFields.test.ts
 - test/page/runtimeScroll.test.ts
+- test/session/linkEnrichment.test.ts
 - test/visual/scenarioDefinitions1.ts
 default_owner_email: gaetan@xeberon.net
 supersedes:
@@ -119,6 +129,24 @@ When a properties table with annotated link values is rendered, the extension SH
 - WHEN the timer fires
 - THEN a stale result is dropped and nothing is patched, and while an editor is open the swap waits
 
+### Scenario S9 (nominal): Pending link can be activated
+
+- GIVEN a table in its first paint with a pending link
+- WHEN the writer clicks it or presses Enter on it
+- THEN the link is an anchor carrying its own navigation request, so the activation posts that request exactly like a resolved link; the link shows no Studio tooltip
+
+### Scenario S10 (refusal): Failed resolution leaves no pending link
+
+- GIVEN the resolution of the links fails
+- WHEN the failure is caught
+- THEN each pending link is shown as unavailable with the W15 message "The linked files could not be resolved: {reason}", and the table is patched
+
+### Scenario S11 (nominal): Shown again after the resolution
+
+- GIVEN the panel was hidden and discarded while its links were pending, and the resolution finished meanwhile
+- WHEN the panel is shown again and the page signals ready
+- THEN the host posts the resolved table again, so the shown table has no pending link and needs no refresh
+
 ### Known issues
 
 - Known issue: a pending link still carries the native title "Loading linked file" and its spinner the native title "File links are being resolved", so the browser may show a plain tooltip.
@@ -130,7 +158,7 @@ When a properties table with annotated link values is rendered, the extension SH
 
 ### Verification notes
 
-- Method: test/core/frontmatter/propertiesTable.test.ts (valid link, list of links, not found, root unavailable, labels, first paint), test/integration/previewEditing.test.ts (valid link, problem tooltip), test/integration/realInput/markers.ts (keyboard focus and tooltip of a problem), test/page/runtimeScroll.test.ts (tooltip of a problem), test/visual/scenarioDefinitions1.ts (first paint, pending link, resolved after render, document changed meanwhile; the timer is also covered by a unit test of the frontmatter controller).
+- Method: test/core/frontmatter/propertiesTable.test.ts (valid link, list of links, not found, root unavailable, labels, first paint), test/integration/previewEditing.test.ts (valid link, problem tooltip), test/integration/realInput/markers.ts (keyboard focus and tooltip of a problem), test/page/runtimeScroll.test.ts (tooltip of a problem), test/session/linkEnrichment.test.ts (the pending anchor, a failed resolution, the table posted again to a reloaded page), test/page/runtimeFrontmatterFields.test.ts (click, Enter and edit mode on a pending link, no tooltip), test/integration/realInput/pendingLink.ts (a real click, hide and show), test/visual/scenarioDefinitions1.ts (first paint, pending link, resolved after render, document changed meanwhile; the timer is also covered by a unit test of the frontmatter controller).
 - Criteria: The link carries the navigation request okf-link and the status valid. The tooltip of a problem is shown by the Studio link tooltip on hover and focus. The first render and the 300 ms table refresh do not touch the file system for links. A new request restarts the 150 ms timer.
 
 <!-- okf:links:start -->

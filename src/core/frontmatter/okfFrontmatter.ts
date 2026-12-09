@@ -16,7 +16,9 @@ import * as path from "../path/hostPath";
 import { parseDocument } from "yaml";
 import type { FileLinkInspectionOptions, FrontmatterLinkResult } from "./fileLinkTypes";
 import {
+  inspectFrontmatterLink,
   inspectFrontmatterLinks,
+  type FrontmatterLinkIdentity,
   filenameStemSuggestions,
   pendingFrontmatterLinks,
 } from "./fileLinks";
@@ -385,6 +387,46 @@ export async function analyzeFrontmatterWithLinks(options: FrontmatterWithLinksO
     }
   }
   return withSourceLines(completeAnalysis(prepared, fields, linkResults), options.sourceText);
+}
+
+/**
+ * Resolves only the link `identity` names (a click on a pending link), with the same inspection
+ * settings as {@link analyzeFrontmatterWithLinks}; no other target is read, no stem suggestion
+ * and no field is built. Undefined when the frontmatter has no such link.
+ */
+// @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-073
+export async function analyzeFrontmatterLink(
+  options: FrontmatterWithLinksOptions,
+  identity: FrontmatterLinkIdentity,
+): Promise<FrontmatterLinkResult | undefined> {
+  const prepared = prepareAnalysis(options);
+  if (!("effective" in prepared)) return undefined;
+  const inspection: FileLinkInspectionOptions = { ...prepared.linkInspectionOptions, files: options.files };
+  return inspectFrontmatterLink(prepared.frontmatter, prepared.schema, inspection, identity);
+}
+
+/**
+ * The analysis with every `pending` link replaced by an unavailable one (code W15) that says why:
+ * the link resolution failed, so no spinner must stay. The other links keep their result.
+ */
+// @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-063
+export function withPendingLinksUnavailable(result: FrontmatterResult, reason: string): FrontmatterResult {
+  const unavailable = (link: FrontmatterLinkResult): FrontmatterLinkResult => link.status === "pending"
+    ? {
+      ...link,
+      status: "unavailable",
+      code: "W15",
+      severity: "warning",
+      message: `The linked files could not be resolved: ${reason}`,
+    }
+    : link;
+  return {
+    ...result,
+    ...(result.linkResults ? { linkResults: result.linkResults.map(unavailable) } : {}),
+    fields: result.fields.map((field) => field.linkResults
+      ? { ...field, linkResults: field.linkResults.map(unavailable) }
+      : field),
+  };
 }
 
 function withSourceLines(result: FrontmatterResult, sourceText: string): FrontmatterResult {

@@ -25,7 +25,8 @@ test("a malformed frontmatter link request is refused with its own reason", asyn
     navigator: {},
     pathOf: (value: { path: string }) => value.path,
     frontmatter: {
-      analyzeWithLinks: () => ({ fields: [], linkResults: [] }),
+      analyzeLink: () => Promise.resolve(undefined),
+      scheduleLinkEnrichment: () => undefined,
       setState: () => undefined,
     },
   } as unknown as PreviewManager;

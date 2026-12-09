@@ -20,6 +20,7 @@ export {
   getLivePreviewRolesForTests,
   holdEditSourcesForTests,
   holdBlockEditAppliesForTests,
+  holdLinkEnrichmentForTests,
   listCitationKeysForTests,
   listDocumentTargetsForTests,
   pinPreviewForTests,
