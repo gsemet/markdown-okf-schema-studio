@@ -35,15 +35,15 @@ function nodeTypes(root: MystNode): Set<string> {
 }
 
 // @tests_req SwRS-MDOKFSTUDIO-MYST-013#S8
-test("4,000 nested context tag pairs in one block render, with at most 257 parses", { timeout: 60_000 }, async () => {
+test("20,000 nested context tag pairs in one block render, with at most 257 parses", { timeout: 60_000 }, async () => {
   const { mystParse } = await loadEngine();
   let calls = 0;
   const counting: typeof mystParse = (...args) => { calls += 1; return mystParse(...args); };
-  const root: MystNode = { type: "root", children: [{ type: "html", value: nested(4000).trimEnd(), position: { start: { line: 1 }, end: { line: 8001 } } }] };
+  const root: MystNode = { type: "root", children: [{ type: "html", value: nested(20_000).trimEnd(), position: { start: { line: 1 }, end: { line: 40_001 } } }] };
   repairGroupedContextTagHtml(root, counting);
   assert.ok(calls >= 1 && calls <= 257, `${calls} parses`);
 
-  const result = await render(nested(4000));
+  const result = await render(nested(20_000));
   const panels = findElements(parseHtml(result.html), (element) => hasClass(element, "myst-context-admonition"));
   assert.ok(panels.length > 0 && panels.length <= 256, `${panels.length} panels`);
 });

@@ -50,8 +50,13 @@ export interface TableAlignmentSpec {
 }
 
 function countRawTables(node: RawHtmlNode): number {
-  return Number(node.tagName?.toLowerCase() === "table")
-    + (node.childNodes ?? []).reduce((count, child) => count + countRawTables(child), 0);
+  let count = 0;
+  const stack: RawHtmlNode[] = [node];
+  for (let current = stack.pop(); current !== undefined; current = stack.pop()) {
+    count += Number(current.tagName?.toLowerCase() === "table");
+    stack.push(...(current.childNodes ?? []));
+  }
+  return count;
 }
 
 // @implements_req SwRS-MDOKFSTUDIO-GFM-031
@@ -109,7 +114,12 @@ function rawHtmlChildren(node: RawHtmlNode): unknown[] {
 
 /** Rebuilds a raw HTML block that holds a table from the allowed tags and attributes only. */
 export function normalizeRawHtmlTable(node: MystNode, line?: number): void {
-  const fragment = parseFragment(node.value ?? "") as unknown as RawHtmlNode;
+  const value = node.value ?? "";
+  // No `<table` in any case, no table element: skip the parse of a deep raw block.
+  if (!/<table/iu.test(value)) {
+    return;
+  }
+  const fragment = parseFragment(value) as unknown as RawHtmlNode;
   if (!containsRawTable(fragment)) {
     return;
   }
