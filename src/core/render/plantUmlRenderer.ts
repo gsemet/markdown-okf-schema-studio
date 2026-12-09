@@ -227,8 +227,14 @@ function errorResult(message: string, line?: number): PlantUmlDiagramRender {
   return { status: "error", message, ...(line === undefined ? {} : { line }) };
 }
 
-function resolvedJarPath(jarPath: string, workspaceRoot: string): string {
-  return path.isAbsolute(jarPath) ? jarPath : path.resolve(workspaceRoot, jarPath);
+// Absolute for the platform the program runs on (a `C:\...` path on Windows) or for the host running
+// this code; the two are the same outside a test that names a platform.
+function isAbsoluteOn(platform: NodeJS.Platform, value: string): boolean {
+  return (platform === "win32" ? path.win32 : path.posix).isAbsolute(value) || path.isAbsolute(value);
+}
+
+function resolvedJarPath(jarPath: string, workspaceRoot: string, platform: NodeJS.Platform): string {
+  return isAbsoluteOn(platform, jarPath) ? jarPath : path.resolve(workspaceRoot, jarPath);
 }
 
 // @implements_req SwRS-MDOKFSTUDIO-DIAG-089
@@ -250,7 +256,7 @@ export async function resolveJavaCommand(
   platform: NodeJS.Platform = process.platform,
 ): Promise<string> {
   const javaHome = environment.JAVA_HOME?.trim();
-  if (javaHome && path.isAbsolute(javaHome)) {
+  if (javaHome && isAbsoluteOn(platform, javaHome)) {
     const candidate = path.join(javaHome, "bin", platform === "win32" ? "java.exe" : "java");
     try {
       if ((await files.stat(candidate)).kind === "file") {
@@ -263,9 +269,9 @@ export async function resolveJavaCommand(
   return "java";
 }
 
-function resolveExecutablePath(executablePath: string, workspaceRoot: string): string {
-  if (path.isAbsolute(executablePath) || executablePath.includes("/") || executablePath.includes("\\")) {
-    return path.isAbsolute(executablePath) ? executablePath : path.resolve(workspaceRoot, executablePath);
+function resolveExecutablePath(executablePath: string, workspaceRoot: string, platform: NodeJS.Platform): string {
+  if (isAbsoluteOn(platform, executablePath) || executablePath.includes("/") || executablePath.includes("\\")) {
+    return isAbsoluteOn(platform, executablePath) ? executablePath : path.resolve(workspaceRoot, executablePath);
   }
   return executablePath;
 }
@@ -318,8 +324,8 @@ function isMissingExecutable(error: unknown): boolean {
     && error.code === "ENOENT";
 }
 
-function missingExecutableMessage(command: string): string {
-  const pathHint = path.isAbsolute(command) ? "" : " on PATH";
+function missingExecutableMessage(command: string, platform: NodeJS.Platform): string {
+  const pathHint = isAbsoluteOn(platform, command) ? "" : " on PATH";
   return `PlantUML executable "${command}" was not found${pathHint}. `
     + "Set markdownOkfSchemaStudio.plantuml.jarPath to a valid JAR path.";
 }
@@ -420,14 +426,14 @@ export async function renderPlantUmlDiagrams(
   let jarIdentity: string | undefined = "";
   if (configuredPath) {
     // A relative program path would be resolved against the document's folder: refused, not run.
-    if (restricted && !path.isAbsolute(configuredPath)) {
+    if (restricted && !isAbsoluteOn(platform, configuredPath)) {
       return refuseAll(
         `The PlantUML JAR path "${configuredPath}" is relative; a file outside a workspace folder needs an absolute `
         + "markdownOkfSchemaStudio.plantuml.jarPath.",
         "error",
       );
     }
-    const jarPath = resolvedJarPath(configuredPath, options.workspaceRoot);
+    const jarPath = resolvedJarPath(configuredPath, options.workspaceRoot, platform);
     const jarError = await validateJarPath(files, jarPath);
     if (jarError) {
       return refuseAll(jarError, "error");
@@ -440,20 +446,20 @@ export async function renderPlantUmlDiagrams(
       "-jar", jarPath, "-pipe", "-tsvg",
     ];
   } else {
-    if (restricted && hasPathSeparator(executable) && !path.isAbsolute(executable)) {
+    if (restricted && hasPathSeparator(executable) && !isAbsoluteOn(platform, executable)) {
       return refuseAll(
         `The PlantUML executable path "${executable}" is relative; a file outside a workspace folder needs an absolute path.`,
         "error",
       );
     }
-    command = resolveExecutablePath(executable, options.workspaceRoot);
+    command = resolveExecutablePath(executable, options.workspaceRoot, platform);
     args = ["-pipe", "-tsvg"];
   }
-  if (restricted && platform === "win32" && !hasPathSeparator(command) && !path.isAbsolute(command)) {
+  if (restricted && platform === "win32" && !hasPathSeparator(command) && !isAbsoluteOn(platform, command)) {
     // Looked up on the PATH only: the runner's own search must not meet the document's folder.
     const found = await resolveCommandOnPath(files, command, environment, platform);
     if (found === undefined) {
-      return refuseAll(missingExecutableMessage(command), "unavailable");
+      return refuseAll(missingExecutableMessage(command, platform), "unavailable");
     }
     command = found;
   }
@@ -505,7 +511,7 @@ export async function renderPlantUmlDiagrams(
       return { diagram: { status: "rendered", svg, ...(line === undefined ? {} : { line }) } as PlantUmlDiagramRender };
     } catch (error) {
       const message = isMissingExecutable(error)
-        ? missingExecutableMessage(command)
+        ? missingExecutableMessage(command, platform)
         : error instanceof Error ? error.message : String(error);
       const diagram = isMissingExecutable(error)
         ? unavailableResult(message, line)
