@@ -12,7 +12,7 @@
 - Mermaid diagrams are smaller by default and cleaner in every theme (CR-572 mermaid-too-big, PR #654)
 - A new agent skill, `review` (`/markdown-okf-schema-studio:review`, and `review inline`), watches the Markdown
   files an agent edited and answers the writer's comments in the chat or as replies in Studio comment threads
-  (CR-574 review-skill)
+  (CR-574 review-skill, PR #651)
 
 ## 1.15.1 - 2026-12-06
 
