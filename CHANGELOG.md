@@ -3,7 +3,7 @@
 ## Unreleased
 
 - The Description column and the frontmatter properties keep the reader's choice when moving to another document
-  in the same preview panel (CR-580 keep-frontmatter-display-choices)
+  in the same preview panel (CR-580 keep-frontmatter-display-choices, PR #662)
 - Commenting a whole heading writes the start marker right after the `#` marks instead of at the end of the line
   above, and documents written with the old placement are repaired at their next save (issue #636)
 - The project site has a Performance page with the scores of the latest heavy run: for selecting text to
