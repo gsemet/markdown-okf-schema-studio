@@ -38,6 +38,8 @@ scenarios:
   title: Compile failure in a narrow preview
 - id: S10
   title: Warning row in a forced preview mode
+- id: S11
+  title: A reference that leaves the schema folder
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -49,9 +51,11 @@ implemented_in_files:
 tested_in_files:
 - test/core/frontmatter/diagReq.frontmatter.requirements.test.ts
 - test/core/frontmatter/okfFrontmatter.test.ts
+- test/core/frontmatter/schemaRefBoundary.test.ts
 - test/core/frontmatter/schemaRegistry.test.ts
 - test/core/preview/fieldIssueStyles.test.ts
 - test/integration/previewEditingSchemaSteps.ts
+- test/node-services/schemaFiles.test.ts
 - test/visual/scenarioDefinitions2.ts
 default_owner_email: gaetan@xeberon.net
 supersedes:
@@ -132,11 +136,19 @@ When a schema file is written in YAML, JSON or JSON5, the extension SHALL load i
 - WHEN the preview is rendered
 - THEN the text and the background of the row take their colours from the palette of the mode, whatever the VS Code theme: the background is as light or as dark as the page, the text has a contrast of at least 3:1 against what is painted behind it, and the row looks the same on both VS Code themes
 
+### Scenario S11 (refusal): A reference that leaves the schema folder
+
+| Input | Outcome |
+| --- | --- |
+| A `$ref` such as `../../x.yaml`, or a folder next to the schema folder whose name starts like it | The file is not read, the node becomes a reference to the schema root and the table shows one warning row that names the reference |
+| An absolute `$ref`, with or without an extension | The file is not read, with the same row |
+| A symbolic link in the schema folder that points outside it, to a file or to a folder | The file is not read, with the same row |
+| A symbolic link that stays inside the schema folder, or a file in a subfolder | The file is inlined and the table shows no row |
+
 ### Known issues
 
 - Known issue: the reference cycle scenario has no test.
 - Known issue: JSON5 support is minimal: trailing commas and unquoted keys fail as a schema that cannot be parsed.
-- Known issue: a reference such as `../../x.yaml` is read even when it leaves the schema folder (only a trusted workspace reaches this code).
 - Known issue: a file reference with a standard JSON-pointer fragment such as `base.schema.yaml#/defs/s` leaves the property that holds it without a schema (the pointer is split with an empty first segment, so the lookup returns undefined); the property stays listed, but Ajv refuses the whole schema ("schema is invalid: data/properties/a must be object,boolean"), the table shows the red row "Schema validation failed to run: ..." and every validation is lost; a fragment without the leading slash such as `base.schema.yaml#defs` selects the key.
 - Known issue: the set of inlined files is shared by the whole resolution and never emptied, so a second reference to a file that is already inlined (no cycle) becomes a reference to the schema root and the field is validated against the whole schema.
 - Known issue: a missing target becomes a reference to the schema root, not an unresolved reference.
@@ -153,6 +165,7 @@ When a schema file is written in YAML, JSON or JSON5, the extension SHALL load i
 - Method: test/core/preview/fieldIssueStyles.test.ts, test `a warning row about the whole document takes the warning colour and wraps its message` (how the warning row is shown: schema that cannot be parsed).
 - Method: test/core/preview/fieldIssueStyles.test.ts, test `in a forced preview mode the whole-document warning row takes its colours from the mode's palette` (warning row in a forced preview mode; the colours are computed from the shipped stylesheet with the tokens of a dark and of a light VS Code theme, not in a browser).
 - Method: test/visual/scenarioDefinitions2.ts, visual scenarios `v34-schema-warning-row-light-900` and `v35-schema-warning-row-dark-900` (how the warning row is shown: schema that cannot be parsed; in a browser, in the Current mode, with the warning colour a light and a dark VS Code theme set).
+- Method: test/core/frontmatter/schemaRefBoundary.test.ts (a reference that leaves the schema folder: climbing, absolute, sibling folder, symbolic links, subfolder, second analysis) and test/node-services/schemaFiles.test.ts (the real path of a file and of a link).
 - Criteria: Only comment stripping is supported: trailing commas, unquoted keys and single-quote conversions are not. Only a node made of a single `$ref` key is inlined; a missing target leaves a reference to the schema root. The summary is 0 errors, 1 warning, 0 infos for a JSON or JSON5 failure, and the fields are listed in source order without documentation. The standard JSON-pointer scenario has no test (probed against the resolver).
 
 <!-- okf:links:start -->

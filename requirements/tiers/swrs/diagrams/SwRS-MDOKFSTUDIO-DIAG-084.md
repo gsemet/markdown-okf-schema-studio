@@ -12,11 +12,19 @@ description: 'When useJar is true in a trusted workspace, the extension SHALL re
   profile ALLOWLIST with the workspace folder as its allowlist path and an image size
   limit of 4096, writing the diagram text to its standard input and taking as the
   picture the output from the first svg start tag to the last svg end tag. Before
-  any process starts, the extension SHALL refuse a diagram with an include directive
-  whose file (or whose nested include) leaves the workspace folder, by parent segments,
-  an absolute path, a sibling folder sharing the folder-name prefix or a symbolic
-  link, or is computed by a function or variable, and show a message instead of the
-  picture.'
+  any process starts, the extension SHALL refuse a diagram with an include directive,
+  a %load_json, a !theme ... from or an <img:...> whose file (or whose nested include)
+  leaves the workspace folder, by parent segments, an absolute path, a sibling folder
+  sharing the folder-name prefix or a symbolic link, or is computed by a function
+  or variable, comments, line continuations and !define macros included, the definitions
+  carrying across the include tree in reading order, and show a message instead of
+  the picture. It SHALL refuse an include that uses a !define with parameters, a !definelong
+  or a word defined more than once, and a diagram whose includes cannot all be read
+  for the check (deeper than 8, more than 64 files, a file over 5 MiB or unreadable,
+  or more than 8 MiB of included text to scan). For a document with restricted reads,
+  it SHALL apply the include rules of the built-in engine, refuse a relative jarPath
+  or executablePath, and on Windows start a bare java or plantuml only from an absolute
+  path found on the PATH, never from the document''s folder.'
 project: markdown-okf-schema-studio
 scope: diagrams
 req_lifecycle: proposed
@@ -44,6 +52,12 @@ scenarios:
   title: Include leaves the workspace folder
 - id: S8
   title: One process per diagram, at most 2 at once
+- id: S9
+  title: An escaping read hidden from a plain line check
+- id: S10
+  title: An include tree the check cannot read whole
+- id: S11
+  title: The JAR for a file outside a workspace folder
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -55,6 +69,7 @@ tested_in_files:
 - test/core/configuration/plantUmlConfiguration.test.ts
 - test/core/render/diagReq.jar.requirements.test.ts
 - test/core/render/diagramFileLimits.test.ts
+- test/core/render/plantUmlEngine.test.ts
 - test/core/render/plantUmlJarIncludes.test.ts
 - test/core/render/plantUmlRenderer.test.ts
 - test/node-services/processRunner.test.ts
@@ -74,7 +89,9 @@ supersedes:
 
 When useJar is true in a trusted workspace, the extension SHALL render each PlantUML diagram by starting its own process in the workspace folder, at most 2 at once, and return the pictures in document order, running java with the arguments -jar, the resolved JAR path, -pipe and -tsvg when jarPath is not empty and the plantuml command with -pipe and -tsvg otherwise, each process under the PlantUML security profile ALLOWLIST with the workspace folder as its allowlist path and an image size limit of 4096, writing the diagram text to its standard input and taking as the picture the output from the first svg start tag to the last svg end tag.
 
-Before any process starts, the extension SHALL refuse a diagram with an include directive whose file (or whose nested include) leaves the workspace folder, by parent segments, an absolute path, a sibling folder sharing the folder-name prefix or a symbolic link, or is computed by a function or variable, and show a message instead of the picture.
+Before any process starts, the extension SHALL refuse a diagram with an include directive, a `%load_json`, a `!theme ... from` or an `<img:...>` whose file (or whose nested include) leaves the workspace folder, by parent segments, an absolute path, a sibling folder sharing the folder-name prefix or a symbolic link, or is computed by a function or variable, comments, line continuations and `!define` macros included, the definitions carrying across the include tree in reading order, and show a message instead of the picture.
+
+It SHALL refuse an include that uses a `!define` with parameters, a `!definelong` or a word defined more than once. It SHALL also refuse a diagram whose includes cannot all be read for the check (deeper than 8, more than 64 files, a file over 5 MiB or unreadable, or more than 8 MiB of included text to scan). For a document with restricted reads, it SHALL apply the include rules of the built-in engine, refuse a relative jarPath or executablePath, and on Windows start a bare java or plantuml only from an absolute path found on the PATH, never from the document's folder.
 
 ### Scenario S1 (nominal): JAR configured
 - GIVEN useJar true, a trusted workspace and an existing JAR path
@@ -127,6 +144,41 @@ Before any process starts, the extension SHALL refuse a diagram with an include 
 | diagrams that finish in another order than the page order | the pictures come back in document order |
 | a document without PlantUML diagrams | no process starts and the result is empty |
 
+### Scenario S9 (refusal): An escaping read hidden from a plain line check
+| Input | Outcome |
+| --- | --- |
+| an include behind a block comment, behind a line continuation, or after a lone CR, naming a file outside the workspace folder | no process is started, and the diagram shows the message that the include is outside the workspace folder |
+| a `#` or a `?` in a folder name that climbs out (`dummy#1/../../x.puml`) | the same refusal: the name is read whole, cut only at the last `!` |
+| a `!define` path (`!define UP ..`) used in an include, defined in the same file or in an included file read earlier | the same refusal |
+| `%load_json("../x.json")`, `!theme name from ../dir` or `<img:../x.png>` | the same refusal; the JSON file and the image are checked, not read further |
+| the same constructs naming a file inside the workspace folder | the diagram is rendered |
+| an included file read again after a `!define` changed a definition since it was read (`!include a.puml`, `!define P ..`, `!include a.puml`, with `!include P/x.puml` in `a.puml`) | the file is checked again with the new definitions: refused as outside, or as computed when the word was defined twice; a definition that no include uses refuses nothing |
+| a `!define` inside a block comment, followed by the real one | not a definition: a harmless include is rendered; an include inside a comment is still checked |
+| a URL in an include, `%load_json` or `<img:>` (`https:`, `data:`, `ftp:`) | passed through to the JAR; a `file:` URL is refused with the message that the include is computed and cannot be checked |
+| a line of 100,000 `<img:` with no `>`, or a long run of spaces after a directive | checked in linear time (well under a second) |
+| an include whose argument uses a `!define` with parameters, a `!definelong` or a word defined twice | refused with the message that the include is computed and cannot be checked, even when it would stay inside |
+
+### Scenario S10 (refusal): An include tree the check cannot read whole
+| Input | Outcome |
+| --- | --- |
+| a chain of includes 9 files deep | no process is started, and the diagram shows the message that the includes could not be checked (too many, too deep or too large) and a warning is reported |
+| 65 distinct included files | the same refusal |
+| an included file over 5 MiB, or one that cannot be read | the same refusal |
+| a chain 8 deep, 64 files, a file of exactly 5 MiB, or a file read twice | the diagram is rendered; a repeated file counts once |
+| a file read again after each of 300 definitions | refused with the same message: at most 256 scans of files are made |
+| a 5 MiB file read again after each of 256 definitions | refused with the same message: at most 8 MiB of included text is scanned, a file read again counting again |
+| a file that uses a word before it defines it, included twice | scanned again the second time: the include the word now stands for is checked |
+| an include of a file that does not exist | passed to the JAR, which reports it |
+
+### Scenario S11 (refusal): The JAR for a file outside a workspace folder
+| Input | Outcome |
+| --- | --- |
+| a document with restricted reads, an include in a dot-folder of its folder | refused with the message of the built-in engine (`PlantUML file <name> could not be read.`); the same include is read in a workspace folder |
+| a document with restricted reads whose folder is the home folder, any include | refused with the same message; a diagram with no include is rendered |
+| a relative jarPath, or a relative executablePath with a separator | no process is started, and the diagram shows that the path is relative and that a file outside a workspace folder needs an absolute path |
+| Windows, a bare `java` or `plantuml` | started from its absolute path found on the PATH (an absolute entry, `.com` or `.exe`), never from the document's folder; a name found nowhere there gives the message that the executable was not found on PATH, and no process is started |
+| an absolute jarPath, a plain diagram | the diagram is rendered |
+
 ### Known issues
 
 - Known issue: The JAR and PATH pipeline asks for no dark variant, so its picture is the same in the light and dark preview.
@@ -147,6 +199,7 @@ Before any process starts, the extension SHALL refuse a diagram with an include 
 - Method: test/core/configuration/plantUmlConfiguration.test.ts (reads and trims the configured PlantUML JAR path; uses an empty path for non-string configuration values: boundary rows for padding and non-string).
 - Method: test/core/render/plantUmlCache.test.ts `at most two PlantUML processes run at once` (the limit of 2 and the queue).
 - Method: test/core/render/diagReq.jar.requirements.test.ts `the JAR pipeline runs one process per diagram, at most 2 at once, results in document order` (three diagrams and a scripted spawner: 2 processes start, the third starts only when one finishes, 3 processes in all, the pictures come back in document order although they finish in another order; runs in a few milliseconds; the same test checks that a document without PlantUML starts no process).
+- Method: test/core/render/plantUmlJarIncludes.test.ts S9 to S11 rows (each escaping form refused and its inside counterpart rendered; a file read again after a changed definition, the definition in a comment, the URL rows and the long hostile line; the chain, file-count, size and unreadable rows; the dot-folder and home-folder rows with restricted reads), test/core/render/plantUmlRenderer.test.ts (the PATH lookup with an injected environment and platform, the relative-path refusals, the include rules handed to the JAR) and test/core/render/plantUmlEngine.test.ts (the pipeline hands restricted reads to the renderer). The JAR semantics the check follows (comments, continuations, `!define`, `#` in a name, `!theme from`, `<img:>`) are taken from the security report, not proved here: a Verifier confirms them against a real JAR. Observed with Node 24 on Windows: a spawn without a shell does not search the working folder for a bare name, so the PATH lookup is a hardening, not a reproduced bypass; a `.cmd` or `.bat` on the PATH is never started.
 - Criteria: The spawned command and arguments match; the picture equals the SVG span; trim and empty fallback hold; the resolved path equals the workspace folder joined with the setting; input on stdin and cwd is the workspace folder; process count equals diagram count and never exceeds 2 at once; results are in document order. The blank-path row is checked only through these tests, with no test of its own.
 
 <!-- okf:links:start -->

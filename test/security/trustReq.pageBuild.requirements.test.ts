@@ -2,7 +2,9 @@
  * Requirement tests of the page build (`buildPreviewWebviewHtml`, which sanitizes the rendered HTML
  * and adds the policy and the extension scripts) for rows no other test checked: embed, object and
  * form, a srcset with no safe candidate, wiki links, a bad anchor, xlink:href, the stylesheet
- * removals, a policy meta in the body and the nonce of the diagram scripts and the maths style.
+ * removals, a policy meta in the body and the nonce of the diagram scripts and the maths style. The page insertions of the host (the
+ * accessibility style, the toolbar, the status and the runtime scripts) are checked against attribute
+ * values and comments that hold a fake tag.
  * Each test asserts the behaviour of the current code.
  */
 import * as assert from "node:assert/strict";
@@ -13,10 +15,13 @@ import { afterEach, test } from "node:test";
 
 import { parse, serialize } from "parse5";
 
-import { renderPreviewDocument } from "../../src/core/render/renderPipeline";
-import { buildPreviewWebviewHtml } from "../../src/session/webview";
+import { statusMarkup } from "../../src/core/preview/previewStatus";
+import { escapeHtml } from "../../src/core/syntax/markdownSyntax";
+import { renderPreviewDocument, type PreviewDiagnostic } from "../../src/core/render/renderPipeline";
+import { buildPreviewWebviewHtml, setPreviewStatus } from "../../src/session/webview";
 import { fakeAssetResolver } from "../shared/fakeAssets";
 import { createNodeFileSystem } from "../../src/node-services/nodeFileSystem";
+import { attribute, findElement, findElements, parseHtml, type HtmlElement } from "../core/render/dom";
 
 const directories: string[] = [];
 
@@ -280,4 +285,120 @@ test("a 20,000-deep svg fence and a 20,000-deep context tag block build a page w
     if (/type="application\/json"/u.test(script)) continue;
     assert.match(script, new RegExp(`nonce="${nonce}"`, "u"), script);
   }
+});
+
+/** A Markdown file built through the shipped pipeline, with the scroll context on, and its status. */
+async function builtFromMarkdown(markdown: string): Promise<{ html: string; withStatus: string; diagnostics: PreviewDiagnostic[] }> {
+  const directory = folder();
+  const documentPath = path.join(directory, "page.md");
+  fs.writeFileSync(documentPath, markdown);
+  const rendered = await renderPreviewDocument({
+    files: createNodeFileSystem(),
+    document: { uri: { scheme: "file", fsPath: documentPath }, languageId: "markdown", version: 1, getText: () => markdown },
+    workspaceRoot: directory, requestId: 1, isWorkspaceTrusted: () => true, plantUmlEngine: "builtin",
+  });
+  const assets = fakeAssetResolver({ cspSource: "vscode-webview://csp", url: (filePath) => `webview:/${filePath}`, extensionRoot: directory });
+  const built = await buildPreviewWebviewHtml(createNodeFileSystem(), rendered.html, rendered.stage.outputDirectory, assets, {
+    documentId: rendered.stage.activeDocumentIdentity, revision: 1, requestId: 1, activeSourceFile: rendered.stage.activeDocumentPath,
+  }, directory, undefined, 960, true, [], "builtin");
+  const diagnostics = rendered.diagnostics;
+  return {
+    html: built.html,
+    withStatus: setPreviewStatus(built.html, "success", undefined, diagnostics),
+    diagnostics,
+  };
+}
+
+const elementChildren = (element: HtmlElement): HtmlElement[] =>
+  element.childNodes.filter((node): node is HtmlElement => "tagName" in node);
+
+const isScript = (element: HtmlElement, name: string): boolean => element.tagName === "script" && attribute(element, name) !== undefined;
+
+/** The four insertions of the host are at their place and no element came out of the document's text. */
+function assertInsertionsInPlace(html: string, withStatus: string): void {
+  const document = parseHtml(html);
+  assert.equal(findElements(document, (element) => element.tagName === "img").length, 0, "no element came out of the attribute or the comment");
+  const head = findElement(document, (element) => element.tagName === "head");
+  const body = findElement(document, (element) => element.tagName === "body");
+  assert.ok(head && body, html);
+  const accessibility = elementChildren(head).filter((element) => attribute(element, "data-sphinx-preview-accessibility") !== undefined);
+  assert.equal(accessibility.length, 1, "one accessibility style");
+  assert.equal(elementChildren(head).at(-1), accessibility[0], "the accessibility style is the last element of the head");
+  assert.ok(attribute(elementChildren(body)[0], "data-sphinx-preview-toolbar") !== undefined, "the toolbar is the first child of the body");
+  const last = elementChildren(body).slice(-2);
+  assert.ok(isScript(last[0], "data-sphinx-preview-runtime-context"), "the boot context is among the last elements of the body");
+  assert.ok(isScript(last[1], "data-sphinx-preview-scroll-sync"), "the preview.js script is the last element of the body");
+  const statusBody = findElement(parseHtml(withStatus), (element) => element.tagName === "body");
+  assert.ok(statusBody && attribute(elementChildren(statusBody)[0], "data-sphinx-preview-status") !== undefined, "the status is the first child of the body");
+  assert.equal(findElements(parseHtml(withStatus), (element) => element.tagName === "img").length, 0);
+  // Every script of the page is the host's (nonced); no script came out of an attribute or a comment.
+  for (const script of findElements(document, (element) => element.tagName === "script")) {
+    if (attribute(script, "type") !== "application/json") {
+      assert.ok(attribute(script, "nonce") !== undefined, "every script carries the page nonce");
+    }
+    assert.ok(!/alert/u.test(JSON.stringify(script.childNodes.map((node) => ("value" in node ? node.value : "")))), "no script of the document");
+  }
+}
+
+const SPLICE_VECTORS: ReadonlyArray<readonly [string, string]> = [
+  ["a meta content with a head end tag", '<meta name="a" content="</head><img src=x>">\n\n# Title\n\ntext\n'],
+  ["a meta content with a body start tag", '<meta name="a" content="<body><img src=x>">\n\n# Title\n\ntext\n'],
+  ["a meta content with a body end tag", '<meta name="a" content="</body><img src=x>">\n\n# Title\n\ntext\n'],
+  ["a first-line comment with a head end tag", "<!-- </head><img src=x> -->\n\n# Title\n\ntext\n"],
+  ["a first-line comment with a body start tag", "<!-- <body><img src=x> -->\n\n# Title\n\ntext\n"],
+  ["a trailing comment with a body end tag", "# Title\n\ntext\n\n<!-- </body><img src=x> -->\n"],
+  ["an attribute value with a body end tag", '<a title="</body><img src=x>">x</a>\n'],
+  ["an attribute value with a head end tag and a body start tag", '<a title="</head><body><img src=x>">x</a>\n'],
+  ["an inline comment with a body end tag", "text <!-- </body><img src=x> --> more\n"],
+  ["an attribute value with a closing quote and a script", '<a title="&quot;><script>alert(1)</script>">x</a>\n'],
+  ["an attribute value with a comment end and markup", '<a title="--><img src=x>">x</a>\n'],
+  ["an attribute value with a html end tag", '<a title="</html><img src=x>">x</a>\n'],
+  ["a code span with every end tag as text", "`</head>` `<body>` `</body>` `</html>`\n"],
+  ["escaped end tags as text", "&lt;/body&gt; &lt;/html&gt; and &lt;img src=x&gt;\n"],
+];
+
+for (const [name, markdown] of SPLICE_VECTORS) {
+  // @tests_req SwRS-MDOKFSTUDIO-TRUST-011#S3
+  test(`${name} cannot move the host's insertions or carry markup out of its element`, async () => {
+    const { html, withStatus } = await builtFromMarkdown(markdown);
+    assertInsertionsInPlace(html, withStatus);
+  });
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-011#S3
+test("the text of a document that holds an end tag stays where it was, once", async () => {
+  const { html } = await builtFromMarkdown("`</head>` `</body>` `</html>` and `<body>`\n");
+  const text = findElement(parseHtml(html), (element) => element.tagName === "main");
+  assert.ok(text, html);
+  assert.equal(html.match(/<\/html>/gu)?.length, 1, "one real html end tag; the one of the text is escaped");
+  assert.equal(html.match(/&lt;\/html&gt;/gu)?.length, 1, "the text of the document keeps its end tag, escaped");
+  assert.equal(html.match(/data-sphinx-preview-accessibility/gu)?.length, 1);
+  assert.equal(html.match(/data-sphinx-preview-toolbar /gu)?.length, 1);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-011#S3
+test("a diagnostic whose text holds a dollar sign is shown as written, once, at the start of the body", async () => {
+  const markdown = "![x](#tbl:$')\n\n![y](#tbl:$&)\n\n![z](#tbl:$`)\n";
+  const { html, withStatus, diagnostics } = await builtFromMarkdown(markdown);
+  const messages = diagnostics.map((diagnostic) => diagnostic.message);
+  assert.ok(messages.some((message) => message.includes("$'")), `a diagnostic holds $': ${JSON.stringify(messages)}`);
+  const statusBody = findElement(parseHtml(withStatus), (element) => element.tagName === "body");
+  assert.ok(statusBody && attribute(elementChildren(statusBody)[0], "data-sphinx-preview-status") !== undefined, "the status is the first child of the body");
+  assert.equal(withStatus.match(/data-sphinx-preview-status=/gu)?.length, 1, "one status");
+  for (const message of messages) {
+    assert.ok(withStatus.includes(`${escapeHtml(message)}</li>`), `${message} is shown as written`);
+  }
+  const scripts = html.match(/<script\b/gu)?.length ?? 0;
+  assert.equal(withStatus.match(/<script\b/gu)?.length, scripts, "the page keeps one copy of its scripts");
+  assert.equal(withStatus.length, html.length + statusMarkup("success", undefined, diagnostics).length, "the page grows by the status markup only");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-011#S3
+test("a normal page keeps each insertion where it always was: the style before the head end, the toolbar after the body start, the scripts before the body end", async () => {
+  const { html, withStatus } = await builtFromMarkdown("# Title\n\nA paragraph with a [link](https://example.com).\n");
+  assert.match(html, /<style nonce="[^"]+" data-sphinx-preview-accessibility>[^<]*<\/style><\/head><body><div data-sphinx-preview-toolbar /u);
+  assert.match(html, /<script nonce="[^"]+" src="[^"]*preview\.js" data-sphinx-preview-scroll-sync><\/script><\/body><\/html>$/u);
+  assert.match(html, /<\/div><main id="sphinx-myst-preview-content"/u, "the sticky headings and the content follow the toolbar");
+  assert.match(withStatus, /<body><aside data-sphinx-preview-status="success" role="status" aria-live="polite"><strong>Preview ready<\/strong><\/aside><div data-sphinx-preview-toolbar /u);
+  assertInsertionsInPlace(html, withStatus);
 });

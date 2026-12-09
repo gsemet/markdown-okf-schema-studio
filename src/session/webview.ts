@@ -93,6 +93,7 @@ function injectRuntimeFile(html: string, context: PreviewRuntimeContext, runtime
   );
 }
 
+// @implements_req SwRS-MDOKFSTUDIO-TRUST-011
 function injectAccessibilityStyles(html: string, css: string, nonce: string): string {
   const style = `<style nonce="${escapeHtml(nonce)}" data-sphinx-preview-accessibility>${css}</style>`;
   if (/<\/head>/iu.test(html)) {

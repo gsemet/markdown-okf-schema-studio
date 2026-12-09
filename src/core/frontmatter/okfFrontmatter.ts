@@ -190,48 +190,74 @@ function isEmptySchema(schema: unknown): boolean {
 
 const REF_SUFFIX_FALLBACKS = ["", ".json", ".json5", ".yaml", ".yml"] as const;
 
-function refTargetExists(files: SchemaFiles, schemaDir: string, ref: string): string | undefined {
+/** What a `$ref` base names: a file of the schema folder, a file outside it (refused), or nothing. */
+type RefTarget = { path: string } | { refused: true } | undefined;
+
+/** True when `target` is `folder` or below it, compared by path segments. */
+function isInsideFolder(folder: string, target: string): boolean {
+  const relative = path.relative(folder, target);
+  return relative !== ".." && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative);
+}
+
+function refTarget(files: SchemaFiles, schemaDir: string, ref: string): RefTarget {
   const base = ref.split("#", 1)[0];
   if (!base) {
     return undefined;
+  }
+  // The schema folder only: an absolute base is refused, a relative one must stay inside by real path.
+  if (path.isAbsolute(base)) {
+    return { refused: true };
   }
   for (const suffix of REF_SUFFIX_FALLBACKS) {
     const candidate = path.resolve(schemaDir, `${base}${suffix}`);
     const exists = files.isFile(candidate);
     activeDependencies?.push(() => files.isFile(candidate) === exists);
     if (exists) {
-      return candidate;
+      const real = files.realpath(candidate);
+      const realFolder = files.realpath(schemaDir);
+      activeDependencies?.push(() => files.realpath(candidate) === real && files.realpath(schemaDir) === realFolder);
+      return real !== undefined && realFolder !== undefined && isInsideFolder(realFolder, real)
+        ? { path: candidate }
+        : { refused: true };
     }
   }
   return undefined;
 }
+
+// The references refused while a schema was resolved, kept with the resolved schema (the registry
+// returns the same object while it is valid), so every analysis of the schema shows them.
+const refusedReferences = new WeakMap<object, readonly string[]>();
 
 function resolveCandidateSchema(files: SchemaFiles, candidate: SchemaCandidate): Record<string, unknown> {
   return getResolvedSchema(candidate.path, (dependencies) => {
     const outer = activeDependencies;
     activeDependencies = dependencies;
     try {
-      return resolveSchemaRefs(files, parseSchemaFile(files, candidate), path.dirname(candidate.path));
+      const refused: string[] = [];
+      const resolved = resolveSchemaRefs(files, parseSchemaFile(files, candidate), path.dirname(candidate.path), new Set(), refused);
+      if (refused.length > 0 && resolved !== null && typeof resolved === "object") refusedReferences.set(resolved, refused);
+      return resolved;
     } finally {
       activeDependencies = outer;
     }
   });
 }
 
-function fileExistsForTests(files: SchemaFiles, schemaDir: string, ref: string): string | undefined {
-  return refTargetExists(files, schemaDir, ref);
-}
-
+// @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-023
 /**
  * Recursively inlines relative `$ref`s inside the schema directory, the same
  * way `okf-schema` resolves `base.schema.yaml`-style references. Cycles are
- * broken by keeping the first (already-inlined) copy.
+ * broken by keeping the first (already-inlined) copy. The references are confined to the schema
+ * folder by real path: an absolute path, a path that leaves the folder and a symbolic link that
+ * points outside it are not read; the node becomes a reference to the schema root, and the
+ * reference is added to `refused`.
  */
 export function resolveSchemaRefs(
   files: SchemaFiles,
   schema: unknown,
   schemaDir: string,
   seen: Set<string> = new Set(),
+  refused: string[] = [],
 ): Record<string, unknown> {
   const inlineRef = (ref: string): unknown => {
     const base = ref.split("#", 1)[0];
@@ -239,7 +265,12 @@ export function resolveSchemaRefs(
     if (!base) {
       return { $ref: pointer };
     }
-    const target = fileExistsForTests(files, schemaDir, base);
+    const found = refTarget(files, schemaDir, base);
+    if (found && "refused" in found) {
+      if (!refused.includes(ref)) refused.push(ref);
+      return { $ref: pointer };
+    }
+    const target = found?.path;
     if (!target || seen.has(target)) {
       return { $ref: pointer };
     }
@@ -249,7 +280,7 @@ export function resolveSchemaRefs(
     if (pointer.length > 1) {
       node = lookupJsonPointer(parsed, pointer.slice(1));
     }
-    return resolveSchemaRefs(files, node, schemaDir, seen);
+    return resolveSchemaRefs(files, node, schemaDir, seen, refused);
   };
 
   const walk = (node: unknown): unknown => {
@@ -486,6 +517,9 @@ function prepareAnalysis(options: FrontmatterOptions): FrontmatterResult | Pendi
     };
   }
 
+  for (const ref of refusedReferences.get(schema) ?? []) {
+    info.push({ severity: "warning", message: `Schema reference "${ref}" leaves the schema folder and was not read.`, origin: "schema" });
+  }
   const effective = effectiveProperties(schema, frontmatter);
   const missingRequiredFields = [...effective.required].filter(
     (name) => !Object.hasOwn(frontmatter, name),

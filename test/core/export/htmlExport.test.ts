@@ -379,3 +379,26 @@ test("the page-only definition and footnote lines are not exported", () => {
   assert.doesNotMatch(bodyOf(html), /data-okf-(?:definition|footnote)-line/u);
   assert.match(bodyOf(html), /one<\/dd>/u);
 });
+
+// @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-136#S4
+test("a disguised script URL is dropped: a tab inside the scheme, a leading control and the SMIL animation values", () => {
+  const { html } = build(
+    '<a href="java&#x09;script:alert(1)">tab</a><a href="java&#x0A;scr&#x0D;ipt:alert(2)">line breaks</a>'
+    + '<a href="&#x01;javascript:alert(3)">control</a><a href="  &#x1F; JavaScript:alert(4)">spaces</a>'
+    + '<svg><a href="#x"><text>t</text></a>'
+    + '<set attributeName="href" to="javascript:alert(5)"></set>'
+    + '<set attributeName="href" to="java&#x09;script:alert(6)"></set>'
+    + '<animate attributeName="href" from="javascript:alert(7)" to="https://example.com/"></animate>'
+    + '<animate attributeName="href" by="&#x01;javascript:alert(8)"></animate>'
+    + '<animate attributeName="href" values="0;javascript:alert(9)"></animate>'
+    + '<animate attributeName="href" values="https://example.com/a;java&#x09;script:alert(10)"></animate>'
+    + '<animate attributeName="opacity" values="0;1" from="0" to="1"></animate></svg>'
+    + '<a href="https://example.com/page">kept</a>',
+  );
+  assert.doesNotMatch(html, /java\s*script|javascript/iu);
+  assert.doesNotMatch(html, /alert\(/u);
+  assert.match(html, /<a href="https:\/\/example\.com\/page">kept<\/a>/u);
+  assert.match(html, /<animate attributeName="opacity" values="0;1" from="0" to="1">/u);
+  assert.match(html, /<animate attributeName="href" to="https:\/\/example\.com\/">/u);
+  assert.match(html, /<a href="#x">/u);
+});

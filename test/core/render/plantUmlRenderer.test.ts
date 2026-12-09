@@ -11,6 +11,7 @@ import {
   PLANTUML_TIMEOUT_MS,
   PLANTUML_LIMIT_SIZE,
   PLANTUML_SECURITY_PROFILE,
+  resolveCommandOnPath,
   resolveJavaCommand,
   renderPlantUmlDiagrams,
 } from "../../../src/core/render/plantUmlRenderer";
@@ -335,4 +336,122 @@ test("an injected picture takes its element's alternative and width, and a messa
   assert.match(images[1]!, /alt="PlantUML diagram"/u);
   assert.doesNotMatch(images[1]!, /data-okf-width/u);
   assert.match(injected, /<p class="myst-plantuml-error myst-diagram-error">Syntax Error<\/p>/u);
+});
+
+let uniqueCount = 0;
+/** A diagram no other test drew: a finished render of the same source and invocation is reused. */
+const unique = (): string => diagramHtml(`@startuml\nAlice -> Bob: restricted ${uniqueCount += 1}\n@enduml`);
+
+/** A file system that holds exactly `paths` (as files), for a program lookup on a path style the host may not have. */
+function filesHolding(...paths: string[]): { stat: (target: string) => Promise<{ kind: "file"; size: number }> } {
+  return {
+    stat: (target) => paths.includes(target) ? Promise.resolve({ kind: "file", size: 1 }) : Promise.reject(new Error("ENOENT")),
+  };
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-084#S11
+test("a bare program name is looked up on the PATH only, in order, as the spawn does", async () => {
+  const win = (...names: string[]): ReturnType<typeof filesHolding> => filesHolding(...names);
+  const environment = { Path: 'C:\\Tools;"C:\\Quoted Tools";;relative\\bin;.;C:\\Last' };
+  assert.equal(await resolveCommandOnPath(win("C:\\Tools\\java.exe"), "java", environment, "win32"), "C:\\Tools\\java.exe");
+  assert.equal(await resolveCommandOnPath(win("C:\\Quoted Tools\\java.exe"), "java", environment, "win32"), "C:\\Quoted Tools\\java.exe", "quotes removed");
+  assert.equal(await resolveCommandOnPath(win("C:\\Last\\java.com", "C:\\Last\\java.exe"), "java", environment, "win32"), "C:\\Last\\java.com", ".com before .exe");
+  assert.equal(await resolveCommandOnPath(win("C:\\Tools\\java.exe", "C:\\Last\\java.exe"), "java", environment, "win32"), "C:\\Tools\\java.exe", "first entry first");
+  assert.equal(await resolveCommandOnPath(win("C:\\Tools\\plantuml.exe"), "plantuml.exe", environment, "win32"), "C:\\Tools\\plantuml.exe", "the name as written");
+  // Nothing from a relative or empty entry (the document's folder), nothing the spawn cannot start.
+  assert.equal(await resolveCommandOnPath(win("relative\\bin\\java.exe", "java.exe", "\\java.exe"), "java", environment, "win32"), undefined);
+  assert.equal(await resolveCommandOnPath(win("C:\\Tools\\java.cmd", "C:\\Tools\\java.bat", "C:\\Tools\\java"), "java", environment, "win32"), undefined, ".cmd, .bat and a bare file");
+  assert.equal(await resolveCommandOnPath(win(), "java", {}, "win32"), undefined, "no PATH");
+  assert.equal(await resolveCommandOnPath(filesHolding("/opt/bin/java.exe"), "java", { PATH: "/opt/bin:rel" }, "linux"), "/opt/bin/java.exe");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-084#S11
+test("with restricted reads on Windows a bare java or plantuml is the one found on the PATH, or none is started", async () => {
+  await withWorkspace(async (workspace) => {
+    const environment = { Path: "C:\\Tools" };
+    const files = { ...nodeFiles, stat: (target: string) => /^C:\\Tools\\(?:java|plantuml)\.exe$/u.test(target)
+      ? Promise.resolve({ kind: "file" as const, size: 1 })
+      : nodeFiles.stat(target) };
+    const common = { workspaceRoot: workspace.root, trusted: true, restrictedReads: true, environment, platform: "win32" as const };
+
+    const jar = fakeRunner();
+    await renderPlantUmlDiagrams(unique(), { ...common, jarPath: workspace.jarPath, processes: jar, files });
+    assert.equal(jar.calls[0]?.command, "C:\\Tools\\java.exe");
+
+    const program = fakeRunner();
+    await renderPlantUmlDiagrams(unique(), { ...common, processes: program, files });
+    assert.equal(program.calls[0]?.command, "C:\\Tools\\plantuml.exe");
+
+    // Not on the PATH: unavailable, and no process is started (a spawn could find one in the cwd).
+    const none = fakeRunner();
+    const result = await renderPlantUmlDiagrams(unique(), { ...common, environment: {}, jarPath: workspace.jarPath, processes: none, files });
+    assert.equal(none.calls.length, 0);
+    assert.equal(result.diagrams[0]?.status, "unavailable");
+    assert.match(result.diagrams[0]?.message ?? "", /PlantUML executable "java" was not found on PATH\./u);
+    assert.match(result.diagnostics[0]?.message ?? "", /was not found on PATH/u);
+
+    // Without restricted reads, or off Windows: the name is left to the runner, as before.
+    for (const extra of [{ restrictedReads: false }, { platform: "linux" as const }]) {
+      const plain = fakeRunner();
+      await renderPlantUmlDiagrams(unique(), { ...common, ...extra, environment: {}, jarPath: workspace.jarPath, processes: plain, files });
+      assert.equal(plain.calls[0]?.command, "java");
+    }
+    // An absolute program, or one from JAVA_HOME, is run as given.
+    const home = fakeRunner();
+    await renderPlantUmlDiagrams(unique(), { ...common, environment: {}, executablePath: "C:\\Elsewhere\\plantuml.exe", processes: home, files });
+    assert.equal(home.calls[0]?.command, "C:\\Elsewhere\\plantuml.exe");
+  });
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-084#S11
+test("with restricted reads a relative JAR or executable path is refused and no process is started", async () => {
+  await withWorkspace(async (workspace) => {
+    for (const [options, expected] of [
+      [{ jarPath: "tools/plantuml.jar" }, /The PlantUML JAR path "tools\/plantuml\.jar" is relative; a file outside a workspace folder needs an absolute markdownOkfSchemaStudio\.plantuml\.jarPath\./u],
+      [{ jarPath: "plantuml.jar" }, /The PlantUML JAR path "plantuml\.jar" is relative/u],
+      [{ executablePath: "./bin/plantuml" }, /The PlantUML executable path ".\/bin\/plantuml" is relative; a file outside a workspace folder needs an absolute path\./u],
+      [{ executablePath: "bin\\plantuml.exe" }, /executable path "bin\\plantuml\.exe" is relative/u],
+    ] as const) {
+      const runner = fakeRunner();
+      const result = await renderPlantUmlDiagrams(unique(), {
+        workspaceRoot: workspace.root, trusted: true, restrictedReads: true, ...options, ...hostOf(runner),
+      });
+      assert.equal(runner.calls.length, 0, JSON.stringify(options));
+      assert.equal(result.diagrams[0]?.status, "error");
+      assert.match(result.diagrams[0]?.message ?? "", expected);
+      assert.match(result.diagnostics[0]?.message ?? "", expected);
+    }
+
+    // The same settings run as before in a workspace folder, and an absolute path is accepted.
+    fs.mkdirSync(path.join(workspace.root, "tools"));
+    fs.copyFileSync(workspace.jarPath, path.join(workspace.root, "tools", "plantuml.jar"));
+    for (const extra of [{ restrictedReads: false }, {}]) {
+      const runner = fakeRunner();
+      await renderPlantUmlDiagrams(unique(), { workspaceRoot: workspace.root, trusted: true, ...extra, jarPath: "tools/plantuml.jar", ...hostOf(runner) });
+      assert.equal(runner.calls.length, 1);
+    }
+    const absolute = fakeRunner();
+    await renderPlantUmlDiagrams(unique(), { workspaceRoot: workspace.root, trusted: true, restrictedReads: true, jarPath: workspace.jarPath, platform: "linux", ...hostOf(absolute) });
+    assert.equal(absolute.calls.length, 1);
+  });
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-084#S11
+test("with restricted reads the JAR is given the include rules of the built-in engine", async () => {
+  await withWorkspace(async (workspace) => {
+    fs.mkdirSync(path.join(workspace.root, ".private"));
+    fs.writeFileSync(path.join(workspace.root, ".private", "x.puml"), "A -> B\n");
+    const source = "@startuml\n!include .private/x.puml\n@enduml";
+    for (const [restrictedReads, started] of [[true, 0], [false, 1]] as const) {
+      const runner = fakeRunner();
+      const result = await renderPlantUmlDiagrams(diagramHtml(source), {
+        workspaceRoot: workspace.root, trusted: true, restrictedReads, jarPath: workspace.jarPath, platform: "linux",
+        ...hostOf(runner),
+      });
+      assert.equal(runner.calls.length, started, String(restrictedReads));
+      if (!started) {
+        assert.match(result.diagrams[0]?.message ?? "", /PlantUML file \.private\/x\.puml could not be read\./u);
+      }
+    }
+  });
 });

@@ -93,3 +93,30 @@ test("the jar engine on a host without a process runner reports the diagrams una
   assert.equal(plantUml.diagrams[0]?.status, "unavailable");
   assert.match(plantUml.diagrams[0]?.message ?? "", /host that can run programs/u);
 });
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-084#S11
+test("the pipeline hands restricted reads to the JAR renderer: a relative JAR path is refused only for a file outside a workspace folder", async () => {
+  const outcome = async (restrictedReads: boolean, requestId: number) => {
+    const runner = fakeRunner();
+    const result = await renderPreviewDocument({
+      document: inlineDocument(source),
+      workspaceRoot,
+      requestId,
+      isWorkspaceTrusted: () => true,
+      restrictedReads,
+      plantUmlEngine: "jar",
+      plantUmlJarPath: "tools/not-there.jar",
+      ...withHost(runner),
+    });
+    return { diagram: (await result.resolvePlantUml()).diagrams[0], started: started(runner) };
+  };
+
+  const restricted = await outcome(true, 5);
+  assert.equal(restricted.diagram?.status, "error");
+  assert.match(restricted.diagram?.message ?? "", /The PlantUML JAR path "tools\/not-there\.jar" is relative/u);
+  assert.deepEqual(restricted.started, []);
+
+  const inWorkspace = await outcome(false, 6);
+  assert.doesNotMatch(inWorkspace.diagram?.message ?? "", /is relative/u, "in a workspace folder the path is resolved against it, as before");
+  assert.deepEqual(inWorkspace.started, []);
+});
