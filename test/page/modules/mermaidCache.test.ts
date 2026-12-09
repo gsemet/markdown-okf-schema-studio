@@ -25,6 +25,17 @@ test("PERF-07: a theme change or a source change draws again", () => {
   assert.notEqual(diagramKey(theme, "a"), diagramKey({ ...theme, fontFamily: "a" }, ""), "keys cannot collide across the separator");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-009#S2
+test("the spacings of the diagram types are part of the key: a new spacing draws again", () => {
+  const cache = createMermaidCache(4);
+  const compact = { ...theme, sizing: { flowchart: { useMaxWidth: false, nodeSpacing: 30 } } };
+  const roomier = { ...theme, sizing: { flowchart: { useMaxWidth: false, nodeSpacing: 50 } } };
+  const key = diagramKey(compact, "graph TD; A-->B");
+  cache.store(key, "data:svg-1");
+  assert.equal(cache.plan(key, diagramKey(roomier, "graph TD; A-->B")).action, "render");
+  assert.equal(cache.plan(key, diagramKey({ ...compact }, "graph TD; A-->B")).action, "keep", "the same spacings keep the drawing");
+});
+
 test("PERF-07: the cache holds a bounded number of drawings, least recently used first out", () => {
   const cache = createMermaidCache(2);
   cache.store("a", "A");

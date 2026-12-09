@@ -47,6 +47,7 @@ import { DIAGRAM_FILE_ERROR_SCENARIOS, DIAGRAM_FILE_SCENARIOS } from "./diagramF
 import { EXCALIDRAW_SCENARIOS } from "./excalidrawScenarios";
 import { SVG_PICTURE_SCENARIOS } from "./svgPictureScenarios";
 import { CHART_THEME_SCENARIOS } from "./chartThemeScenarios";
+import { DIAGRAM_COMPACT_SCENARIOS } from "./diagramCompactScenarios";
 import { FRONTMATTER_VALUE_SCENARIOS } from "./frontmatterValueScenarios";
 import { WIDTH_SCROLL_SCENARIOS } from "./widthScrollScenarios";
 import { BREAKOUT_HANDLE_SCENARIOS } from "./breakoutHandleScenarios";
@@ -498,6 +499,7 @@ export const SCENARIO_DEFINITIONS_1: ScenarioDefinition[] = [
   ...DRAWIO_SCENARIOS,
   ...DIAGRAM_FILE_SCENARIOS,
   ...DIAGRAM_FILE_ERROR_SCENARIOS,
+  ...DIAGRAM_COMPACT_SCENARIOS,
   ...FRONTMATTER_VALUE_SCENARIOS,
   ...WIDTH_SCROLL_SCENARIOS,
   ...BREAKOUT_HANDLE_SCENARIOS,

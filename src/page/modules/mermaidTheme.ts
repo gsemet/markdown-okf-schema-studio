@@ -29,14 +29,28 @@ const TABLEAU10 = ["#4e79a7", "#f28e2c", "#e15759", "#76b7b2", "#59a14f", "#edc9
 /** The classes of the texts of a treemap. */
 const TREEMAP_LABEL_CLASSES = ["treemapLabel", "treemapValue", "treemapSectionLabel", "treemapSectionValue"];
 
+/** The colour an edge label is drawn on when the page gives none: a light page. */
+const EDGE_LABEL_BACKGROUND_FALLBACK = "#ffffff";
+
 // @implements_req SwRS-MDOKFSTUDIO-DIAG-005
 /**
- * The style sheet given to Mermaid as `themeCSS`: lighter tints for the treemap, so the label
- * colour reaches 4.5:1. Mermaid writes `fill-opacity` as an attribute, which a rule beats, and an
- * author's own `fill-opacity` is inline, which beats the rule. No `!important`.
+ * The style sheet given to Mermaid as `themeCSS`, which applies inside the image (SwRS DIAG-005):
+ * - lighter tints for the treemap, so the label colour reaches 4.5:1. Mermaid writes `fill-opacity`
+ *   as an attribute, which a rule beats, and an author's own `fill-opacity` is inline, which beats
+ *   the rule;
+ * - an edge label drawn on the page background, whole: Mermaid fills it half transparent with the
+ *   edge label colour, so a line shows through the text and, whatever the colour, a box shows
+ *   beside it. With the page background (the same value as the `edgeLabelBackground` theme
+ *   variable, which the page gives Mermaid) the box reads as no frame and still hides the line.
+ * No `!important`: an author's `classDef`, `style` and `linkStyle` still win.
  */
-export function mermaidThemeCss(): string {
-  return "rect.treemapSection { fill-opacity: 0.25; }\nrect.treemapLeaf { fill-opacity: 0.2; }";
+export function mermaidThemeCss(edgeLabelBackground: string = EDGE_LABEL_BACKGROUND_FALLBACK): string {
+  return [
+    "rect.treemapSection { fill-opacity: 0.25; }",
+    "rect.treemapLeaf { fill-opacity: 0.2; }",
+    `.edgeLabel rect, .edgeLabel .label rect { fill: ${edgeLabelBackground}; opacity: 1; }`,
+    `.edgeLabel, .edgeLabel p, .labelBkg { background-color: ${edgeLabelBackground}; }`,
+  ].join("\n");
 }
 
 // @implements_req SwRS-MDOKFSTUDIO-DIAG-005

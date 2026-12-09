@@ -14,8 +14,25 @@
 // @implements_req SwRS-MDOKFSTUDIO-DIAG-001
 export const MERMAID_FONT_FAMILY = '-apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, Ubuntu, "Helvetica Neue", Arial, sans-serif';
 
-/** Mermaid's own default label size, written out so both sides use it. */
-export const MERMAID_FONT_SIZE = "16px";
+/**
+ * The label size Mermaid draws every diagram that sets none with, written out so both sides use
+ * it. It is not the size the reader sees: the page shows the picture scaled down by
+ * `MERMAID_DISPLAY_SCALE`, so the text reads at `MERMAID_FONT_SIZE` x `MERMAID_DISPLAY_SCALE`
+ * (20px x 0.7 = 14px, two points under Mermaid's own 16px, never under 12px) and the whole picture,
+ * boxes and spacings Mermaid fixes itself, is that much smaller. A diagram that sets its own size
+ * in an `init` directive or its front matter is measured, drawn and shown at that size instead
+ * (`mermaidAuthorSize.ts`): no scale.
+ */
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-001
+export const MERMAID_FONT_SIZE = "20px";
+
+/**
+ * The one factor the page shows a drawn diagram at (width and height of its image) when the
+ * diagram sets no size of its own and no `:width:` (SwRS DIAG-001 S8). The effective text size,
+ * `MERMAID_FONT_SIZE` x this, is 14px.
+ */
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-001
+export const MERMAID_DISPLAY_SCALE = 0.7;
 
 /** The class of the element the page gives Mermaid to measure and draw a diagram in. */
 export const MERMAID_MEASURE_CLASS = "myst-mermaid-measure";

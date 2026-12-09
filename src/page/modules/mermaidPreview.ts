@@ -1,5 +1,7 @@
-import { MERMAID_FONT_FAMILY, MERMAID_FONT_SIZE, MERMAID_MEASURE_CLASS } from "../../core/render/mermaidFont";
+import { MERMAID_DISPLAY_SCALE, MERMAID_FONT_FAMILY, MERMAID_FONT_SIZE, MERMAID_MEASURE_CLASS } from "../../core/render/mermaidFont";
 import { chartCategories, chartThemeFrom, labelColourOn } from "./chartTheme";
+import { authorFontSize } from "./mermaidAuthorSize";
+import { displaySize } from "./mermaidDisplaySize";
 import { createMermaidCache, diagramKey } from "./mermaidCache";
 import { showMermaidError } from "./mermaidError";
 import { sizeDrawnDiagram } from "./figureSizes";
@@ -46,6 +48,9 @@ function normalizeSvgForDataImage(svg: string): string {
   return svg.replace(/<br>/gu, "<br />");
 }
 
+/** The shadow colour under a node when the theme gives none (`--studio-widget-shadow`). */
+const SHADOW_FALLBACK = "rgba(0, 0, 0, 0.2)";
+
 const diagramSelector = ".myst-mermaid-diagram";
 const diagrams = Array.from(document.querySelectorAll<HTMLElement>(diagramSelector));
 // Mermaid ids must be unique across every render of the page, including renders of replaced content.
@@ -57,12 +62,45 @@ const drawnKeys = new WeakMap<HTMLElement, string>();
 const drawings = createMermaidCache();
 let initializedTheme: string | undefined;
 
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-001
+/**
+ * The spacings of a diagram drawn with no size of its own: about 60 % of Mermaid 12.4's defaults
+ * (rounded up), per diagram type, so a diagram is compact by default (its label size is
+ * `MERMAID_FONT_SIZE`, 14px). Mermaid's defaults, from its config schema:
+ * - `flowchart`: `nodeSpacing` 50, `rankSpacing` 50, `padding` 15, `diagramPadding` 8;
+ * - `state` and `class`: `nodeSpacing` 50 and `rankSpacing` 50 (a missing value is 50);
+ * - `er`: `nodeSpacing` 140, `rankSpacing` 80, `entityPadding` 15, `diagramPadding` 20;
+ * - `sequence`: `actorMargin` 50, `boxMargin` 10.
+ * Mermaid 12.4's default `elk` layout ignores `nodeSpacing` and `rankSpacing` (it uses its own
+ * 40px base) and its flowchart `padding` (the default look sizes nodes itself): these values take
+ * effect where Mermaid reads them (the other layouts, `entityPadding`, `actorMargin`, `boxMargin`,
+ * `diagramPadding`) and stay in the config so a diagram that sets its layout gets them too.
+ * `diagramSizing` merges them per type with `useMaxWidth: false`. A diagram's own `%%{init}%%`
+ * directive or front matter `config:` is merged over this by Mermaid at each draw, so a value the
+ * author sets wins and the others keep these.
+ */
+const COMPACT_SPACINGS = {
+  flowchart: { nodeSpacing: 30, rankSpacing: 30, padding: 8, diagramPadding: 5 },
+  state: { nodeSpacing: 30, rankSpacing: 30 },
+  class: { nodeSpacing: 30, rankSpacing: 30 },
+  er: { nodeSpacing: 84, rankSpacing: 48, entityPadding: 9, diagramPadding: 12 },
+  sequence: { actorMargin: 30, boxMargin: 6 },
+} as const;
+
 const mermaidReady = import("mermaid").then(({ default: mermaid }) => {
+  // Every type that sizes itself by `useMaxWidth`, and every type with compact spacings (a type
+  // Mermaid lists no `useMaxWidth` for still gets its spacings).
+  const sizedTypes = new Set([
+    ...Object.entries(mermaid.mermaidAPI.getConfig())
+      .filter(([, config]) => config && typeof config === "object" && "useMaxWidth" in config)
+      .map(([name]) => name),
+    ...Object.keys(COMPACT_SPACINGS),
+  ]);
   const diagramSizing = Object.fromEntries(
-    Object.entries(mermaid.mermaidAPI.getConfig())
-      .filter(([, config]) =>
-        config && typeof config === "object" && "useMaxWidth" in config)
-      .map(([name]) => [name, { useMaxWidth: false }]),
+    [...sizedTypes].map((name) => [name, {
+      useMaxWidth: false,
+      ...COMPACT_SPACINGS[name as keyof typeof COMPACT_SPACINGS],
+    }]),
   ) as NonNullable<Parameters<typeof mermaid.initialize>[0]>;
 
   const renderDiagrams = async (pending: readonly HTMLElement[]): Promise<void> => {
@@ -92,11 +130,20 @@ const mermaidReady = import("mermaid").then(({ default: mermaid }) => {
       secondaryColor: themeVariable("--studio-textBlockQuote-background", "#f0f0f0"),
       tertiaryColor: themeVariable("--studio-editor-background", "#ffffff"),
       ...scaleColours,
+      // An edge label sits on the page background, so it reads as no frame and covers the line
+      // under its text (Mermaid's default is the secondary colour: a beige box).
+      edgeLabelBackground: theme.background,
+      // The shadow under a node: lighter than Mermaid's (one pixel down, one of blur), in the
+      // theme's own shadow colour, as the preview's widgets use it.
+      dropShadow: `drop-shadow(0px 1px 1px ${themeVariable("--studio-widget-shadow", SHADOW_FALLBACK)})`,
       fontFamily: MERMAID_FONT_FAMILY,
       fontSize: MERMAID_FONT_SIZE,
     };
-    // Mermaid's theme and the diagram style sheet are one input: both are in the keys below.
-    const themeInput = { ...themeVariables, themeCSS: mermaidThemeCss() };
+    // Mermaid's theme, the diagram style sheet and the spacings are one input: all are in the keys
+    // below, so a diagram drawn with other values is drawn again, never reused (DIAG-009).
+    // The scale the picture is shown at is part of the input too, though it is applied when the image
+    // is shown: a change of it is a change of what the reader sees.
+    const themeInput = { ...themeVariables, themeCSS: mermaidThemeCss(theme.background), sizing: diagramSizing, displayScale: MERMAID_DISPLAY_SCALE };
     const themeKey = JSON.stringify(themeInput);
     const ensureInitialized = (): void => {
       if (initializedTheme === themeKey) return;
@@ -114,11 +161,20 @@ const mermaidReady = import("mermaid").then(({ default: mermaid }) => {
 
     // @implements_req SwRS-MDOKFSTUDIO-DIAG-001
     // @implements_req SwRS-MDOKFSTUDIO-DIAG-135
-    const showImage = (diagram: HTMLElement, src: string): void => {
+    const showImage = (diagram: HTMLElement, src: string, scaled: boolean): void => {
       const image = document.createElement("img");
       image.className = "myst-mermaid-image";
       image.alt = diagram.getAttribute("data-diagram-alt") || "Mermaid diagram";
       image.src = src;
+      // A diagram drawn at the default label size is shown scaled down by one constant, so its text
+      // reads at the effective size. The author's `:width:` sets the shown width itself (the page
+      // sets it through the style, which beats these attributes), and a diagram that sets its own
+      // label size is shown as drawn. `max-width: 100%` still caps a wide picture to the column.
+      const shown = scaled && !diagram.hasAttribute("data-okf-width") ? displaySize(src, MERMAID_DISPLAY_SCALE) : undefined;
+      if (shown) {
+        image.setAttribute("width", String(shown.width));
+        image.setAttribute("height", String(shown.height));
+      }
       diagram.replaceChildren(image);
       diagram.dataset.renderState = "rendered";
       sizeDrawnDiagram(diagram, image);
@@ -138,8 +194,9 @@ const mermaidReady = import("mermaid").then(({ default: mermaid }) => {
         return;
       }
       drawnKeys.set(diagram, key);
+      const authorSize = authorFontSize(source);
       if (plan.action === "reuse") {
-        showImage(diagram, plan.image);
+        showImage(diagram, plan.image, authorSize === undefined);
         return;
       }
       ensureInitialized();
@@ -149,6 +206,10 @@ const mermaidReady = import("mermaid").then(({ default: mermaid }) => {
       // and size of the image (`.myst-mermaid-measure`), then the element goes away.
       const measure = document.createElement("div");
       measure.className = MERMAID_MEASURE_CLASS;
+      // A diagram that sets its own label size (an `init` directive or its front matter) is drawn
+      // at that size, so it is measured at that size too, or its labels would be cut. The policy
+      // allows a style set from script, not a style attribute.
+      if (authorSize) measure.style.setProperty("font-size", authorSize);
       document.body.appendChild(measure);
       try {
         const rendered = await mermaid.render(id, source, measure);
@@ -158,7 +219,7 @@ const mermaidReady = import("mermaid").then(({ default: mermaid }) => {
         // Defence only: passes run one at a time on `renderQueue` and a pass plans each node once, so
         // the node's key cannot change while Mermaid draws. If passes ever ran in parallel, the
         // drawing would stay in the cache and only the drawing of the node's current key be shown.
-        if (drawnKeys.get(diagram) === key) showImage(diagram, src);
+        if (drawnKeys.get(diagram) === key) showImage(diagram, src, authorSize === undefined);
       } catch (err) {
         // Defence only, as above: the key cannot change while Mermaid draws.
         if (drawnKeys.get(diagram) !== key) return;

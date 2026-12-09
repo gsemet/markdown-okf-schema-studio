@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { PREVIEW_ACCESSIBILITY_CSS, PREVIEW_THEME_CSS, previewContentWidthCss } from "../../../src/core/preview/previewStyles";
 import { renderPreviewToolbar } from "../../../src/core/preview/previewToolbar";
+import { MERMAID_FONT_SIZE } from "../../../src/core/render/mermaidFont";
 
 
 test("frontmatter link tooltips wrap text in a fixed theme-aware pointer-transparent surface", () => {
@@ -423,6 +424,15 @@ test("Mermaid diagrams keep SVG images contained and source inspectable", () => 
     PREVIEW_THEME_CSS,
     /#sphinx-myst-preview-content details\.myst-mermaid-source\s*\{/u,
   );
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-001#S4
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-001#S8
+test("the Mermaid measure element has the pinned size and no paragraph margin, as the image has", () => {
+  assert.equal(MERMAID_FONT_SIZE, "20px");
+  assert.match(PREVIEW_THEME_CSS, new RegExp(`\\.myst-mermaid-measure\\s*\\{[^}]*font-size: ${MERMAID_FONT_SIZE};`, "u"));
+  assert.match(PREVIEW_THEME_CSS, /\.myst-mermaid-measure p\s*\{\s*margin: 0;\s*\}/u,
+    "a node label is a paragraph: its browser margin would be measured into the box and put the text off centre");
 });
 
 test("figure captions are centred and de-emphasised", () => {
