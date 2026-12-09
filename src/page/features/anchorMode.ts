@@ -24,8 +24,12 @@ export interface AnchorMode {
   anchored(): boolean;
   /** Sets the anchor mode and shows it on the button. */
   applyAnchorMode(enabled: boolean): void;
-  /** Enables the button when a text editor shows the file; disabled, it never looks pressed. */
-  applyPairing(paired: boolean): void;
+  /**
+   * Enables the button when a text editor shows the file, or when the page is the Studio pane of a
+   * source/Studio pair (`inSourceStudioPair`: the button is the pair's link); disabled, it never
+   * looks pressed.
+   */
+  applyPairing(paired: boolean, inSourceStudioPair?: boolean): void;
   /**
    * Lets the button toggle the mode, and tells the host when the saved state's mode differs from
    * the setting (the host keeps its copy).
@@ -41,6 +45,8 @@ export interface AnchorMode {
 export function installAnchorMode(document: Document, router: HostMessageRouter, deps: AnchorModeDeps): AnchorMode {
   const { host, context, settings, savedState } = deps;
   const anchorButton = document.querySelector?.<HTMLButtonElement>("[data-sphinx-preview-anchor]");
+  /** True while the page is the Studio pane of a source/Studio pair. */
+  let inPair = false;
   let anchorToEditor: boolean = typeof savedState?.anchorToEditor === "boolean"
     ? savedState.anchorToEditor
     : settings.scrollPreviewWithEditor;
@@ -50,18 +56,26 @@ export function installAnchorMode(document: Document, router: HostMessageRouter,
     settings.scrollPreviewWithEditor = enabled;
     anchorButton?.setAttribute?.("data-anchor-mode", enabled ? "on" : "off");
     anchorButton?.setAttribute?.("aria-pressed", String(enabled));
-    const tooltip = enabled
-      ? "Preview and text editor scroll together"
-      : "Preview and text editor scroll independently";
+    // @implements_req SwRS-MDOKFSTUDIO-LIFE-201
+    const tooltip = inPair
+      ? (enabled
+        ? "Source and Studio scroll together and follow the same document"
+        : "Source and Studio scroll and navigate independently")
+      : (enabled
+        ? "Preview and text editor scroll together"
+        : "Preview and text editor scroll independently");
     anchorButton?.setAttribute?.("title", tooltip);
     anchorButton?.setAttribute?.("data-tooltip", tooltip);
   }
 
   // @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-120
-  function applyPairing(paired: boolean): void {
+  function applyPairing(paired: boolean, inSourceStudioPair = false): void {
     if (!anchorButton) return;
-    anchorButton.disabled = !paired;
-    if (!paired) {
+    inPair = inSourceStudioPair;
+    // In the Studio pane of a pair the button stays enabled: an unlinked pair could never be relinked.
+    const usable = paired || inSourceStudioPair;
+    anchorButton.disabled = !usable;
+    if (!usable) {
       const tooltip = "No text editor shows this file";
       anchorButton.setAttribute?.("title", tooltip);
       anchorButton.setAttribute?.("data-tooltip", tooltip);
@@ -85,7 +99,7 @@ export function installAnchorMode(document: Document, router: HostMessageRouter,
   }
 
   router.on("previewPairing", (message) => {
-    applyPairing(message.pairedTextEditor !== false);
+    applyPairing(message.pairedTextEditor !== false, message.sourceStudioPair === true);
   });
   return {
     anchored: () => anchorToEditor,

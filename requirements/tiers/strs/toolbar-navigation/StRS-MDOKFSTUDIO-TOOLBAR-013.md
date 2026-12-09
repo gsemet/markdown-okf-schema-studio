@@ -47,6 +47,7 @@ As a reader, I choose per preview panel whether scrolling the text editor scroll
 
 - The first scroll mode comes from the setting `markdownOkfSchemaStudio.preview.scrollPreviewWithEditor`; the button overrides it for the panel.
 - The button is disabled and never looks pressed while no text editor shows the file.
+- In the Studio pane of a source/Studio pair the button stays enabled, because it is the pair's link: it also switches whether the panes follow the same document.
 - The cursor mark is controlled by the setting `markdownOkfSchemaStudio.preview.markEditorSelection`, off by default.
 - The mark goes to the block that contains the cursor line.
 - The mark is refreshed when the editor scrolls or the preview is rendered again, not on every cursor move.

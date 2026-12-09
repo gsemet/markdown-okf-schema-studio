@@ -61,6 +61,7 @@ As a writer, I open a rendered preview of the Markdown file I am editing beside 
 - Files that a reader opens while the side preview has focus are shown in another editor group than the preview, so the preview is not replaced by them.
 - Closing the preview releases the group it locked, but never a group that holds anything else.
 - Several previews can be open at once, the side preview and one or more Open With tabs; each keeps its own state, render and file watching, and shows its own document and its own place.
+- Splitting a Studio tab, with Split Editor, Open to the Side or Open With beside, makes a source/Studio pair: the text of the file on one side and Studio on the other (see StRS-MDOKFSTUDIO-LIFE-024).
 - Refresh Preview acts on one preview, the newest one still open.
 
 ### Use case diagram

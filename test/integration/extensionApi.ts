@@ -12,6 +12,7 @@ export const {
   getActivePreviewForTests,
   getActivePreviewPanelForTests,
   getLivePreviewRolesForTests,
+  getSourceStudioPairForTests,
   holdEditSourcesForTests,
   holdBlockEditAppliesForTests,
   listCitationKeysForTests,

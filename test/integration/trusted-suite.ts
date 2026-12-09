@@ -55,6 +55,7 @@ import { run as runMystDiagnostics } from "./mystDiagnostics.test";
 import { run as runOpenAtLine } from "./openAtLine.test";
 import { run as runOpenAtLineProbe } from "./openAtLineProbe.test";
 import { run as runOpenAtLineStudio } from "./openAtLineStudio.test";
+import { run as runSourceStudioPair } from "./sourceStudioPair.test";
 import { run as runProjectFeatures } from "./projectFeatures.test";
 import { run as runSerializer } from "./serializer.test";
 import { run as runSourceMapping } from "./sourceMapping.test";
@@ -231,6 +232,7 @@ const STEP_RUNNERS: Readonly<Record<TrustedStepName, () => Promise<unknown>>> = 
   "open-at-line": runOpenAtLine,
   "open-at-line-probe": runOpenAtLineProbe,
   "open-at-line-studio": runOpenAtLineStudio,
+  "source-studio-pair": runSourceStudioPair,
   "checkbox-toggle": runCheckboxToggle,
   "radio-choice": runRadioChoice,
   "table-empty-column": runTableEmptyColumn,
@@ -300,7 +302,7 @@ async function runNamedStep(name: TrustedStepName): Promise<void> {
 /** The steps of the one launch a STUDIO_REAL_INPUT_SCENARIO run makes. */
 function scenarioSteps(scenario: string | undefined): readonly TrustedStepName[] {
   // These scenarios need no fixture document: they run without the shared preview.md checks.
-  if (scenario === "drop-files" || scenario === "paste-url" || scenario === "block-actions") return ["setup", scenario];
+  if (scenario === "drop-files" || scenario === "paste-url" || scenario === "block-actions" || scenario === "source-studio-pair") return ["setup", scenario];
   const opening = ["setup", "preview-smoke"] as const;
   if (scenario === "window-switch-keys") return [...opening, "window-switch-keys"];
   if (scenario === "empty-column") return [...opening, "table-empty-column"];

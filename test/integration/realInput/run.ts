@@ -76,6 +76,7 @@ import { scenarioRevertAfterExternalWriteRendersCell, scenarioUndoUnderCellEdito
 import { scenarioFlushBeforeBack, scenarioFlushBeforeLink, scenarioFlushBeforeTabSwitch, scenarioFlushCellAndFrontmatter, scenarioFlushFrontmatterKeptAsTyped } from "./flushBeforeNavigate";
 import { scenarioLinkClickEditsInEditMode } from "./linkEditMode";
 import { QA210_REPLAYS } from "./qa210Replays";
+import { scenarioSourceStudioSplit } from "./sourceStudioPair";
 
 /** One scenario of the default run, named in `test/shared/realInputNames.ts`. */
 type Step = readonly [DefaultRunName, () => Promise<unknown>];
@@ -264,6 +265,7 @@ export async function run(): Promise<void> {
       "live-chart": () => scenarioLiveChart(page, evidence),
       "alert-type-pick-probe": () => scenarioAlertTypePickProbe(page),
       "link-edit-mode": () => scenarioLinkClickEditsInEditMode(page, evidence),
+      "source-studio-split": () => scenarioSourceStudioSplit(page, evidence),
       "qa210-replays": async () => {
         for (const replay of QA210_REPLAYS) await replay(page);
       },
@@ -376,6 +378,8 @@ export async function run(): Promise<void> {
       ["title-bar-button", () => scenarioTitleBarButton(page, evidence)],
       ["toolbar", () => scenarioToolbarState(page, evidence)],
       ["preview-group-lock", () => scenarioPreviewGroupLock(page, evidence)],
+      // CR-575: the split of a Studio tab, a link of the Studio pane and an Explorer click, by real input.
+      ["source-studio-split", () => scenarioSourceStudioSplit(page, evidence)],
       // RI-T43 describes the document-assignment path, which the setting keeps available.
       ["pending-overlay-without-reload", () => withIncrementalUpdates(false, () => scenarioPendingOverlayWithoutReload(page, evidence))],
       ["properties-table-without-reload", () => scenarioPropertiesTableWithoutReload(page, evidence)],

@@ -20,6 +20,8 @@ export type { PageIdentity } from "../protocol/envelope";
 export interface PageLiveState {
   /** A visible text editor shows the page's file: the anchor button can be used. */
   pairedTextEditor: boolean;
+  /** The page is the Studio pane's of a source/Studio pair: the anchor button stays usable. */
+  sourceStudioPair?: boolean;
   /** `vscode.ColorThemeKind` of the active color theme. */
   themeKind: number;
 }
@@ -36,7 +38,7 @@ export function pageLiveStateMessages(ready: PageIdentity, live: PageLiveState):
     requestId: ready.requestId,
   };
   return [
-    { type: "previewPairing", ...identity, pairedTextEditor: live.pairedTextEditor },
+    { type: "previewPairing", ...identity, pairedTextEditor: live.pairedTextEditor, sourceStudioPair: live.sourceStudioPair === true },
     { type: "themeChanged", ...identity, themeKind: live.themeKind },
   ];
 }

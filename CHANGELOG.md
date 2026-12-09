@@ -13,6 +13,10 @@
 - A new agent skill, `review` (`/markdown-okf-schema-studio:review`, and `review inline`), watches the Markdown
   files an agent edited and answers the writer's comments in the chat or as replies in Studio comment threads
   (CR-574 review-skill, PR #651)
+- Splitting a Studio tab (the Split Editor button, Open to the Side or Open With beside) now makes a linked pair: the
+  Markdown text on the left, Studio on the right. They scroll together, both panes follow the next Markdown file you
+  open or link to in either, the anchor button unlinks and relinks them, and the pair survives a window reload
+  (CR-575 source-studio-split, PR number given when the pull request opens)
 
 ## 1.15.1 - 2026-12-06
 

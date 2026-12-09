@@ -159,7 +159,7 @@ export const PREVIEW_SETTINGS = {
   scrollPreviewWithEditor: startupSetting<boolean>({
     type: "boolean",
     default: true,
-    markdownDescription: "Makes the preview follow the editor: scrolling the source editor scrolls the preview to the same place. **On**: the preview follows. **Off**: the preview stays where it is. The toolbar anchor button in each preview panel overrides this setting for that panel.",
+    markdownDescription: "Makes the preview follow the editor: scrolling the source editor scrolls the preview to the same place, and when a Studio tab is split into source and Studio, the two panes also follow the Markdown document opened in either of them. **On**: they follow. **Off**: the preview stays where it is and each pane keeps its own document. The toolbar anchor button in each preview panel overrides this setting for that panel.",
     order: 30,
   }, asStored, bootFlag(true)),
   /** The text editor follows the page's scroll position. */

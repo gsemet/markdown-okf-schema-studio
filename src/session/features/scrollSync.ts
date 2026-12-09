@@ -90,6 +90,9 @@ export class ScrollSyncController {
         if (preview.page.loadedContext) {
           preview.page.loadedContext = { ...preview.page.loadedContext, scrollPreviewWithEditor: value.anchorToEditor };
         }
+        // @implements_req SwRS-MDOKFSTUDIO-LIFE-201
+        // In the Studio pane of a source/Studio pair the button is the pair's link: the host learns it.
+        this.manager.sourceStudioPair?.anchorModeChanged(preview.panel.column, value.anchorToEditor);
         if (value.anchorToEditor) {
           this.syncEditorToPreview(undefined);
         }
@@ -407,6 +410,11 @@ export class ScrollSyncController {
     }
   }
 
+  /** True when the page is the Studio pane's of the source/Studio pair (the anchor button stays usable). */
+  public inSourceStudioPair(preview: PreviewSession): boolean {
+    return preview.inStudioTab && this.manager.sourceStudioPair?.isStudioPane(preview.panel.column) === true;
+  }
+
   /** Tells the page whether a visible text editor shows its document (the anchor button). */
   public notifyPairing(preview: PreviewSession): void {
     const stage = preview.stage;
@@ -419,6 +427,7 @@ export class ScrollSyncController {
       revision: revisionOfStage(stage),
       requestId: stage.requestId,
       pairedTextEditor: this.visibleEditorFor(preview) !== undefined,
+      sourceStudioPair: this.inSourceStudioPair(preview),
     }), "postToPage");
   }
 
@@ -433,6 +442,7 @@ export class ScrollSyncController {
     }
     for (const message of pageLiveStateMessages(ready, {
       pairedTextEditor: this.visibleEditorFor(preview) !== undefined,
+      sourceStudioPair: this.inSourceStudioPair(preview),
       themeKind: this.manager.host.theme.kind,
     })) {
       fireAndForget(this.manager.host.logger, preview.postToPage(message), "postToPage");

@@ -511,3 +511,13 @@ test("CR-483: Open in Studio at This Line is a palette and title command for Mar
   assert.deepEqual(packageJson.contributes.configuration.flatMap((category) => Object.keys(category.properties)).filter((key) => key.startsWith("markdownOkfSchemaStudio.open.")), [],
     "no setting for how a file opens");
 });
+
+// @tests_req SwRS-MDOKFSTUDIO-LIFE-201#S1
+test("the source/Studio pair adds no command, no menu and no setting: the anchor setting says what it starts", () => {
+  const manifest = JSON.parse(fs.readFileSync(path.join(extensionRoot, "package.json"), "utf8")) as {
+    contributes: { commands: Array<{ command: string }>; configuration: ConfigurationCategory[] };
+  };
+  assert.equal(manifest.contributes.commands.some((entry) => /pair|split/iu.test(entry.command)), false, "no dedicated command: the split is VS Code's");
+  const setting = contributedSettings(manifest.contributes.configuration)["markdownOkfSchemaStudio.preview.scrollPreviewWithEditor"];
+  assert.match(String(setting?.markdownDescription), /split into source and Studio/u);
+});

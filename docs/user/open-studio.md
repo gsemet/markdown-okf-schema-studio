@@ -16,6 +16,17 @@ Use **Open With...** on a Markdown tab and select **Markdown OKF-Schema Studio**
 
 [![Studio opened as the custom editor for a Markdown file](../../images/readme/open-with-editor.png)](../../images/readme/open-with-editor.png)
 
+To read the raw text beside Studio, split a Studio tab with VS Code's **Split Editor**: the raw text
+opens on the left (on top for Split Editor Down) and Studio stays on the right (below). **Open to the
+Side** and **Open With...** into another group on the same file make the same pair, since VS Code
+reports them the same way. While the **Anchor** button of the Studio pane is on, the two panes scroll
+together, and a link, an Explorer click, Quick Open, Back or Next that opens another Markdown file in
+either pane moves both: the raw text on the left, Studio on the right. Turn the Anchor off and each
+pane keeps its own document; turn it on again and the left pane shows the document of the Studio pane.
+A non-Markdown file opened in a pane leaves the pair on its last Markdown file. The pair comes back
+after a window reload, and closing one of its panes ends it. Only one pair exists per window: a split
+while a pair exists is VS Code's own split.
+
 For a side-by-side source and preview, select the book icon in the editor title bar or run
 **Markdown OKF-Schema Studio: Open Preview to Side** from the Command Palette. The button and the command
 also work from a text diff (a Git diff, a file compare, the search and replace preview): the preview shows

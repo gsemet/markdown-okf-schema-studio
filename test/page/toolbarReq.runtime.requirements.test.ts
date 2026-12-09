@@ -56,3 +56,17 @@ test("the Anchor button ignores a pairing of another document, revision or reque
   assert.equal(harness.anchorButton.disabled, false);
   assert.equal(harness.anchorButton.getAttribute("aria-label"), "Anchor preview to text editor");
 });
+
+// @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-120#S12
+// @tests_req SwRS-MDOKFSTUDIO-LIFE-201#S1
+test("in the Studio pane of a source/Studio pair the Anchor button stays enabled and speaks of the pair", () => {
+  const harness = createRuntimeHarness();
+  harness.dispatchMessage({ type: "previewPairing", ...OWN, pairedTextEditor: false, sourceStudioPair: true });
+  assert.equal(harness.anchorButton.disabled, false, "no text editor of the file is not a reason to disable the pair link");
+  const title = harness.anchorButton.getAttribute("title");
+  assert.match(title ?? "", /^Source and Studio (scroll together and follow the same document|scroll and navigate independently)$/);
+  // Outside a pair the same message disables the button again, with the usual tooltip.
+  harness.dispatchMessage({ type: "previewPairing", ...OWN, pairedTextEditor: false });
+  assert.equal(harness.anchorButton.disabled, true);
+  assert.equal(harness.anchorButton.getAttribute("title"), "No text editor shows this file");
+});

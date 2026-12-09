@@ -14,7 +14,7 @@ import { reverseMigrationStressRounds } from "./stressPlan";
 export const TRUSTED_PART_STEPS = {
   "1": [
     "setup", "preview-smoke", "project-features", "hostile-html", "stock-coexistence", "open-at-line",
-    "open-at-line-probe", "open-at-line-studio", "checkbox-toggle", "radio-choice", "table-empty-column",
+    "open-at-line-probe", "open-at-line-studio", "source-studio-pair", "checkbox-toggle", "radio-choice", "table-empty-column",
     "edit-toolbar-cover", "tall-block-scroll", "block-actions", "find-in-preview",
     "edit-keys", "save-key", "grid-card-editor-blur", "paste-url", "drop-files", "window-switch-keys",
     "preview-history", "export-html", "palette-mode", "label-rename", "inline-thread", "block-move",

@@ -22,9 +22,13 @@ export const EDITOR_VIEW_TYPE = "markdown-okf-schema-studio.editor";
 const STUDIO_TAB_WAIT_MS = 4500;
 const STUDIO_TAB_POLL_MS = 25;
 
-/** The Studio tab of `uri` in any editor group, or undefined. A custom tab of another view type never counts. */
-function findStudioTab(uri: vscode.Uri): { viewColumn: vscode.ViewColumn } | undefined {
+/**
+ * The Studio tab of `uri` in any editor group (only the group at `within` when given), or
+ * undefined. A custom tab of another view type never counts.
+ */
+function findStudioTab(uri: vscode.Uri, within?: vscode.ViewColumn): { viewColumn: vscode.ViewColumn } | undefined {
   for (const group of vscode.window.tabGroups.all) {
+    if (within !== undefined && group.viewColumn !== within) continue;
     const found = group.tabs.some((tab) => tab.input instanceof vscode.TabInputCustom
       && tab.input.viewType === EDITOR_VIEW_TYPE
       && tab.input.uri.fsPath === uri.fsPath);
@@ -43,6 +47,12 @@ function textTabIsActive(uri: vscode.Uri, viewColumn: vscode.ViewColumn): boolea
 /** The lines handed to Studio tabs: the pending hand-off and the VS Code calls that open a tab for it. */
 export class StudioLines {
   public readonly pending: PendingLines;
+  /**
+   * The editor group where a link followed from a Studio tab opens its Studio tab, when the
+   * source/Studio pair claims it (the link comes from the pair's linked Studio pane); undefined
+   * otherwise.
+   */
+  public paneForLinks: (() => vscode.ViewColumn | undefined) | undefined;
 
   public constructor(pending: PendingLines = new PendingLines()) {
     this.pending = pending;
@@ -52,14 +62,16 @@ export class StudioLines {
    * Opens `uri` in a Studio tab at the 1-based `line`. A Studio tab of the file open in any group is
    * revealed in its own group and given the line (no second tab); otherwise a Studio tab opens in
    * `viewColumn` and takes the pending line when VS Code resolves it. Closes no tab. A failed open
-   * forgets the pending line and rethrows.
+   * forgets the pending line and rethrows. With `within`, only a Studio tab of that group counts
+   * (the Studio pane of the source/Studio pair never reveals a tab of another group).
    */
   public async openStudioAt(
     uri: vscode.Uri,
     line: number | undefined,
     viewColumn: vscode.ViewColumn,
+    within?: vscode.ViewColumn,
   ): Promise<"studio-created" | "studio-existing"> {
-    const existing = findStudioTab(uri);
+    const existing = findStudioTab(uri, within);
     const id = uri.toString();
     try {
       if (existing) {
@@ -91,6 +103,10 @@ export class StudioLines {
     viewColumn: vscode.ViewColumn,
     openAsVscodeDecides: () => PromiseLike<unknown>,
   ): Promise<ShowDocumentOutcome> {
+    // @implements_req SwRS-MDOKFSTUDIO-LIFE-200
+    // From the linked pair's Studio pane the target opens in the Studio pane, never in a Studio tab elsewhere.
+    const pane = this.paneForLinks?.();
+    if (pane !== undefined) return this.openStudioAt(uri, line, pane, pane);
     const existing = findStudioTab(uri);
     if (existing) return this.openStudioAt(uri, line, existing.viewColumn);
     const id = uri.toString();

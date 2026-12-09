@@ -2,7 +2,7 @@
  * The names of the scenarios of the default real-input run (`STUDIO_REAL_INPUT_SCENARIO` unset), in
  * run order: the trusted step `real-input` of part 2 logs one `passed: real-input/<name>` line for
  * each (scenarioLog.ts). `realInput/run.ts` builds its list from them and refuses a list that differs,
- * so a log of a healthy run holds exactly 99 such lines. A name that is a key of the stress or
+ * so a log of a healthy run holds exactly 100 such lines. A name that is a key of the stress or
  * single-scenario tables of `run.ts` is that key; every other name is the scenario's name in
  * kebab case. No vscode: the unit tests read this list.
  */
@@ -31,6 +31,7 @@ export const DEFAULT_RUN_NAMES = [
   "flush-before-link", "link-edit-mode", "flush-before-back", "flush-before-tab-switch",
   "flush-cell-frontmatter", "flush-frontmatter-typed", "find-after-click", "find-wide-table", "live-chart",
   "save-position", "status-page-two-lines", "title-bar-button", "toolbar", "preview-group-lock",
+  "source-studio-split",
   "pending-overlay-without-reload", "properties-table-without-reload", "content-patched-in-place",
   "large-document-patched", "incoming-changes", "review-threads", "image-paste", "figure-insert",
 ] as const;

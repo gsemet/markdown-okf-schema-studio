@@ -9,6 +9,7 @@ import { removeFixtureFolder, throwFixtureRemovalFailures } from "../shared/remo
 import { freePort, shortTemporaryRoot } from "../shared/runIsolation";
 import { writeTestProfileSettings } from "../shared/testProfile";
 import { RealWindowEvidence } from "./evidence";
+import { PAIR_RELOAD_ASSOCIATIONS, PAIR_RELOAD_FILES, runPairReloadSteps } from "./reloadPair";
 import { setViewport } from "./realWindowViewport";
 import { activateMacProcess, frontmostPid, macFocusDiagnostics } from "./macWindow";
 
@@ -134,7 +135,8 @@ export async function runReloadCampaign(executable: string, extensionRoot: strin
   fs.writeFileSync(sourcePath, "---\ntype: finding\ndescription: Reload persistence evidence\n---\n# Reload evidence\n\nPersistent Description preference.\n");
   fs.writeFileSync(path.join(temporary, "index.md"), "# Reload fixture bundle\n");
   const workspaceFile = path.join(temporary, "reload.code-workspace");
-  fs.writeFileSync(workspaceFile, JSON.stringify({ folders: [{ path: workspaceRoot }, { path: temporary }], settings: { "workbench.startupEditor": "none" } }));
+  fs.writeFileSync(workspaceFile, JSON.stringify({ folders: [{ path: workspaceRoot }, { path: temporary }], settings: { "workbench.startupEditor": "none", "workbench.editorAssociations": PAIR_RELOAD_ASSOCIATIONS } }));
+  for (const name of PAIR_RELOAD_FILES) fs.writeFileSync(path.join(temporary, name), `# ${name}\n\nThe pair document ${name}.\n`);
   writeTestProfileSettings(path.join(temporary, "profile")); // focus thieves off (testProfile.ts)
   const port = await freePort();
   step("spawning VS Code");
@@ -281,6 +283,7 @@ export async function runReloadCampaign(executable: string, extensionRoot: strin
     await openParagraphEditor(frame);
     assert.equal(await paletteMode(frame), "strict", "a new panel starts in the stored palette mode");
     await frame.locator("main .sphinx-preview-block-editor textarea").press("Escape");
+    await runPairReloadSteps(page, step, path.join(temporary, "profile")); // the source/Studio pair over a reload (CR-575)
     step("writing the reload evidence");
     evidence.assertComplete();
     fs.writeFileSync(path.join(output, "INDEX.md"), "# Reload and Reopen Review\n\n1. [Before window reload](lifecycle-sync/r16-before-window-reload.png) / [notes](lifecycle-sync/r16-before-window-reload.json)\n2. [After actual window reload](lifecycle-sync/r17-after-window-reload.png) / [notes](lifecycle-sync/r17-after-window-reload.json)\n3. [After close and reopen](lifecycle-sync/r18-after-close-reopen.png) / [notes](lifecycle-sync/r18-after-close-reopen.json)\n");

@@ -59,8 +59,10 @@ width;
   or record as a list item, such as [MarkSpec](https://driftsys.github.io/markspec/)
   specifications, where the requirements have no headings of their own. An item whose first line
   has no letter or digit is left out; the rail of a narrow pane keeps one tick per heading only.
-- `preview.scrollPreviewWithEditor` (default on): editor scrolling moves the preview; the toolbar
-  anchor button overrides it per panel.
+- `preview.scrollPreviewWithEditor` (default on): editor scrolling moves the preview, and in a split
+  source/Studio pair (see [Open Studio](open-studio.md)) the two panes also follow the Markdown
+  document opened in either of them; the toolbar anchor button overrides it per panel. A change of
+  the setting applies to the next pair, not to a pair already made.
 - `preview.scrollEditorWithPreview` (default on): preview scrolling and clicks reveal the source.
 - `preview.markEditorSelection` (default off): mark the cursor's source line in the preview.
 

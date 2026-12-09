@@ -12,6 +12,7 @@ import * as path from "../core/path/hostPath";
 import type { HostDocument } from "../host-api/documentStore";
 import type { HostServices } from "../host-api/index";
 import type { PanelGroups, PreviewPanel } from "../host-api/previewPanel";
+import type { SourceStudioPairView } from "../host-api/sourceStudioPair";
 import type { WorkspaceFolderInfo } from "../host-api/workspaceInfo";
 import { createPreviewNavigator, type PreviewNavigator } from "./previewNavigator";
 import { FLUSH_WAIT_MS, LatestRequest } from "../core/preview/flushWait";
@@ -63,6 +64,8 @@ export class PreviewManager {
   public readonly events: HostEvents;
   /** Renders shared by the previews of one document (one render per document, revision, options). */
   public readonly sharedRenders = new SharedRenders();
+  /** The host's view of the source/Studio pair, set by a host that has editor groups. */
+  public sourceStudioPair: SourceStudioPairView | undefined;
   /** The host watchers shared by the previews (one per root and pattern). */
   public readonly sharedWatchers: SharedWatchers;
   /** The linked-target watches shared by the previews (one per target, capped). */

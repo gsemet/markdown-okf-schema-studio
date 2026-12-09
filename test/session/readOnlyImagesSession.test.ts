@@ -72,7 +72,7 @@ async function show(options: { renderedHtml?: string } = {}): Promise<{
   const manager: any = ignored();
   manager.has = () => true;
   manager.host = { schemaFiles: nodeSchemaFiles, files: createNodeFileSystem(), documents: { idOf: () => undefined } };
-  manager.scroll = { initialAnchorLine: () => undefined, takePendingPin: () => undefined, visibleEditorFor: () => undefined };
+  manager.scroll = { initialAnchorLine: () => undefined, takePendingPin: () => undefined, visibleEditorFor: () => undefined, inSourceStudioPair: () => false };
   manager.choices = { editMode: false, initialPaletteMode: () => "auto", refreshThreadAuthor: () => undefined };
   manager.previewTitle = () => "doc";
   const preview: any = {

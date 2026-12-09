@@ -23,6 +23,7 @@ export {
   listCitationKeysForTests,
   listDocumentTargetsForTests,
   pinPreviewForTests,
+  getSourceStudioPairForTests,
   previewGroupFocusMovesForTests,
   previewGroupUnlocksSettledForTests,
   recordSelectionChangesForTests,

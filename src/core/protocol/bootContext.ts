@@ -43,6 +43,8 @@ export interface PreviewRuntimeContext extends ScrollContext, Partial<PreviewBoo
   themeKind?: number;
   /** False when no visible text editor shows the previewed document. */
   pairedTextEditor?: boolean;
+  /** True in the Studio pane of a source/Studio pair: the anchor button stays usable. */
+  sourceStudioPair?: boolean;
   /** The workspace's palette mode (stored choice, else the setting); saved state wins on load. */
   initialPaletteMode?: "strict" | "gfm" | "myst" | "full";
   /** Fractional source line to show at the preview reading line on load (see anchorPolicy). */
