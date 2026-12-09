@@ -104,6 +104,12 @@ export const SVG_THEME_VARIABLES: Readonly<Record<string, string>> = {
 /** Declarations an inline picture does not need: dropped without a word. */
 const SILENT_ATTRIBUTES = new Set(["xmlns", "xmlns:xlink", "version", "baseprofile"]);
 const MAX_SOURCE_LENGTH = 400_000;
+/**
+ * Deepest element nesting the preview keeps; deeper content is cut with a visible marker. Shared by
+ * the page sanitizer (`html-sanitizer.ts`) and the picture sanitizer, which attaches no output
+ * element below it (the page would cut it anyway).
+ */
+export const MAX_SANITIZER_DEPTH = 256;
 const SAFE_ID = /^[A-Za-z_][\w.:-]{0,100}$/u;
 const LOCAL_REFERENCE = /^#([A-Za-z_][\w.:-]{0,100})$/u;
 const URL_FUNCTION = /url\(\s*(['"]?)([^)'"]*)\1\s*\)/giu;
@@ -136,11 +142,15 @@ interface Run {
 }
 
 /** The ids the picture declares: first pass, so a reference that comes before its target is renamed too. */
-function collectIds(node: ParsedNode, ids: Set<string>): void {
-  for (const attribute of node.attrs ?? []) {
-    if (attribute.name.toLowerCase() === "id" && SAFE_ID.test(attribute.value)) ids.add(attribute.value);
+function collectIds(root: ParsedNode, ids: Set<string>): void {
+  const stack: ParsedNode[] = [root];
+  for (let node = stack.pop(); node !== undefined; node = stack.pop()) {
+    for (const attribute of node.attrs ?? []) {
+      if (attribute.name.toLowerCase() === "id" && SAFE_ID.test(attribute.value)) ids.add(attribute.value);
+    }
+    const children = node.childNodes ?? [];
+    for (let index = children.length - 1; index >= 0; index -= 1) stack.push(children[index]!);
   }
-  for (const child of node.childNodes ?? []) collectIds(child, ids);
 }
 
 /** Resolves the `var()` of a value: an unknown name without fallback takes the text colour. */
@@ -237,29 +247,71 @@ function sanitizeAttributes(
   return properties;
 }
 
-function textOf(node: ParsedNode): string {
-  if (node.nodeName === "#text") return node.value ?? "";
-  return (node.childNodes ?? []).map(textOf).join("");
+/** All the text under a node, in document order (an explicit stack: no depth limit, no recursion). */
+function textOf(root: ParsedNode): string {
+  let text = "";
+  const stack: ParsedNode[] = [root];
+  for (let node = stack.pop(); node !== undefined; node = stack.pop()) {
+    if (node.nodeName === "#text") {
+      text += node.value ?? "";
+      continue;
+    }
+    const children = node.childNodes ?? [];
+    for (let index = children.length - 1; index >= 0; index -= 1) stack.push(children[index]!);
+  }
+  return text;
 }
 
-function sanitizeNode(node: ParsedNode, ids: ReadonlySet<string>, run: Run): SvgNode[] {
-  if (node.nodeName === "#text") return node.value ? [{ type: "text", value: node.value }] : [];
-  if (!node.tagName) return [];
-  const tagName = ELEMENT_BY_LOWERCASE.get(node.tagName.toLowerCase());
-  if (tagName === undefined) {
-    run.removed.add(`<${node.tagName}>`);
-    return [];
+interface SanitizeFrame {
+  readonly node: ParsedNode;
+  /** The output element to attach to; undefined at the root and below {@link MAX_SANITIZER_DEPTH}. */
+  readonly parent: SvgElement | undefined;
+  /** The level within the picture: the `<svg>` element is level 1. */
+  readonly level: number;
+}
+
+/**
+ * Sanitizes the tree from its `<svg>` element, in pre-order with an explicit stack, so a deep
+ * picture cannot overflow the call stack. Every element is examined (so `run.removed` is complete);
+ * an output element is attached only up to level {@link MAX_SANITIZER_DEPTH}.
+ */
+function sanitizeTree(root: ParsedNode, ids: ReadonlySet<string>, run: Run): SvgElement | undefined {
+  let result: SvgElement | undefined;
+  const stack: SanitizeFrame[] = [{ node: root, parent: undefined, level: 1 }];
+  for (let frame = stack.pop(); frame !== undefined; frame = stack.pop()) {
+    const { node, parent, level } = frame;
+    if (node.nodeName === "#text") {
+      if (node.value && parent) parent.children.push({ type: "text", value: node.value });
+      continue;
+    }
+    if (!node.tagName) continue;
+    const tagName = ELEMENT_BY_LOWERCASE.get(node.tagName.toLowerCase());
+    if (tagName === undefined) {
+      run.removed.add(`<${node.tagName}>`);
+      continue;
+    }
+    const properties = sanitizeAttributes(node, tagName, ids, run);
+    if ((tagName === "use" || tagName === "textPath") && properties.href === undefined) {
+      // Without a target in the picture the element draws nothing.
+      run.removed.add(`<${node.tagName}> without a local target`);
+      continue;
+    }
+    const attached = level <= MAX_SANITIZER_DEPTH;
+    const element: SvgElement = { type: "element", tagName, properties, children: [] };
+    if (attached) {
+      if (parent) parent.children.push(element);
+      else if (level === 1) result = element;
+    }
+    if (TEXT_ONLY.has(tagName)) {
+      if (attached) element.children.push({ type: "text", value: textOf(node) });
+      continue;
+    }
+    const children = node.childNodes ?? [];
+    for (let index = children.length - 1; index >= 0; index -= 1) {
+      stack.push({ node: children[index]!, parent: attached ? element : undefined, level: level + 1 });
+    }
   }
-  const properties = sanitizeAttributes(node, tagName, ids, run);
-  if ((tagName === "use" || tagName === "textPath") && properties.href === undefined) {
-    // Without a target in the picture the element draws nothing.
-    run.removed.add(`<${node.tagName}> without a local target`);
-    return [];
-  }
-  const children = TEXT_ONLY.has(tagName)
-    ? [{ type: "text" as const, value: textOf(node) }]
-    : (node.childNodes ?? []).flatMap((child) => sanitizeNode(child, ids, run));
-  return [{ type: "element", tagName, properties, children }];
+  return result;
 }
 
 function findSvg(node: ParsedNode): ParsedNode | undefined {
@@ -299,6 +351,6 @@ export function sanitizeSvg(source: string, idPrefix: string): SanitizedSvg | un
   const ids = new Set<string>();
   collectIds(svg, ids);
   const run: Run = { prefix: idPrefix, removed: new Set() };
-  const [element] = sanitizeNode(svg, ids, run);
-  return element?.type === "element" ? { element, removed: [...run.removed] } : undefined;
+  const element = sanitizeTree(svg, ids, run);
+  return element ? { element, removed: [...run.removed] } : undefined;
 }

@@ -27,10 +27,13 @@ scenarios:
   title: A file outside the folders, missing, too large or of another format
 - id: S4
   title: A chart read from a file reads its data next to the file
+- id: S5
+  title: The contents of a data file are data
 annotation_exemption: false
 exemption_reason:
 derived_by: []
 implemented_in_files:
+- src/core/render/chartData.ts
 - src/core/render/chartInline.ts
 - src/core/render/diagramKindSteps.ts
 - src/page/modules/vegaChart.ts
@@ -84,8 +87,20 @@ When a Vega-Lite or Vega chart names a relative data url, the extension SHALL re
 
 - SwRS-MDOKFSTUDIO-TRUST-025: the allowed-roots rule, which the chart data files follow
 
+### Scenario S5 (boundary): The contents of a data file are data
+
+- GIVEN a JSON data file whose rows hold a `data` field with a `url`, the file's own name included
+- WHEN the preview renders
+- THEN the rows are given to the chart as written, no further file is inlined and the preview does not hang
+
+| Input | Outcome |
+| --- | --- |
+| A JSON data file whose rows name a `data` `url`, itself included | The rows are given to the chart as written; no further file is inlined; the preview does not hang |
+
+
 ### Verification notes
 
+- Method: test/core/render/chartData.test.ts (a data file that names itself and a row field that looks like a data source are kept as written)
 - Method: test/core/render/chartRendering.test.ts (a relative file is read, a remote url is not, a file outside the folders, a missing file and an absolute path are refused, Restricted Mode)
 - Method: test/core/render/chartData.test.ts (the data urls of a specification, remote urls, the CSV reader, the refusal messages)
 - Method: test/page/modules/vegaChart.test.ts (a chart draws the rows of a CSV file with new Function refused, the loader serves only what it was given)

@@ -24,6 +24,8 @@ scenarios:
   title: Active content and shared ids
 - id: S3
   title: Inline svg and unreadable source
+- id: S4
+  title: A deeply nested picture
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -34,6 +36,7 @@ tested_in_files:
 - test/core/render/svgRendering.test.ts
 - test/page/svgBreakout.test.ts
 - test/security/svgSanitizer.test.ts
+- test/security/trustReq.pageBuild.requirements.test.ts
 - test/visual/svgPictureScenarios.ts
 default_owner_email: gaetan@xeberon.net
 ---
@@ -74,8 +77,21 @@ When a document holds an svg fence or a raw svg element that fills a whole block
 | a document comment that looks like a picture placeholder | stays a comment; the placeholder holds a per-render random token |
 | svg left unclosed | not a picture; the scan stops at the next fence or after 2000 lines |
 
+### Scenario S4 (boundary): A deeply nested picture
+
+- GIVEN an svg fence of 20,000 nested `g` elements, or a picture nested less than 250 levels deep
+- WHEN the preview renders
+- THEN the document renders and the deep picture is cut where the page cuts nesting deeper than 256 levels, with its marker; the shallow picture renders as before, warnings included
+
+| Input | Outcome |
+| --- | --- |
+| An svg fence of 20,000 nested `g` elements (under the 400,000-character limit) | The document renders; the picture is cut where the page cuts nesting deeper than 256 levels, with its marker |
+| A picture nested less than 250 levels deep | Rendered as today, warnings included |
+
+
 ### Verification notes
 
+- Method: test/security/svgSanitizer.test.ts (20,000 nested groups cut at 256 levels, a 200-level picture kept whole with its reference renamed, a removal below the cut still reported, 3,000 nested tspans in a title); test/security/trustReq.pageBuild.requirements.test.ts (the page of a 20,000-deep picture holds the depth marker)
 - Method: test/security/svgSanitizer.test.ts (one case per hostile input, id renaming, text-only title and desc)
 - Method: test/core/render/svgRendering.test.ts (fence, raw block, inline svg, hostile picture, two pictures with the same ids, unreadable source)
 - Method: test/page/svgBreakout.test.ts (Auto breaks out a picture wider than the column, keeps a narrower one and one sized in %)

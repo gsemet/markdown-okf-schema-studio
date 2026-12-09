@@ -154,12 +154,21 @@ function groupContextTagChildren(children: MystNode[]): MystNode[] {
   return grouped;
 }
 
+/**
+ * How many context tag levels one HTML block is split into. The page sanitizer cuts content nested
+ * deeper than 256 levels anyway (SwRS-MDOKFSTUDIO-TRUST-036), so a deeper split is never shown; the
+ * bound keeps a crafted block from being re-parsed once per level without end.
+ */
+const MAX_CONTEXT_TAG_SPLIT_DEPTH = 256;
+
 // @implements_req SwRS-MDOKFSTUDIO-CORE-012
+// @implements_req SwRS-MDOKFSTUDIO-MYST-013
 function splitGroupedContextTagHtml(
   node: MystNode,
   mystParse: MystEngine["mystParse"],
+  depth: number,
 ): MystNode[] | undefined {
-  if (node.type !== "html" || node.value === undefined) {
+  if (depth >= MAX_CONTEXT_TAG_SPLIT_DEPTH || node.type !== "html" || node.value === undefined) {
     return undefined;
   }
   const lines = node.value.split(/\r?\n/u);
@@ -184,7 +193,7 @@ function splitGroupedContextTagHtml(
   const body = mystParse(expanded.text, MYST_PARSE_OPTIONS);
   // The body's lines count from the line after the opening tag, as in the raw block.
   mapAlertSourceLines(body, expanded);
-  repairGroupedContextTagHtml(body, mystParse);
+  repairGroupedContextTagHtml(body, mystParse, depth + 1);
   if (sourceLine !== undefined) {
     offsetNodeLines(body, sourceLine);
   }
@@ -207,17 +216,17 @@ function splitGroupedContextTagHtml(
  * Re-parses a raw HTML block the parser kept whole from an opening to a closing context tag: the
  * tag lines stay HTML and the Markdown between them is parsed (GitHub alerts included).
  */
-export function repairGroupedContextTagHtml(node: MystNode, mystParse: MystEngine["mystParse"]): void {
+export function repairGroupedContextTagHtml(node: MystNode, mystParse: MystEngine["mystParse"], depth = 0): void {
   if (!node.children) {
     return;
   }
   const children: MystNode[] = [];
   for (const child of node.children) {
-    const replacement = splitGroupedContextTagHtml(child, mystParse);
+    const replacement = splitGroupedContextTagHtml(child, mystParse, depth);
     if (replacement) {
       children.push(...replacement);
     } else {
-      repairGroupedContextTagHtml(child, mystParse);
+      repairGroupedContextTagHtml(child, mystParse, depth);
       children.push(child);
     }
   }

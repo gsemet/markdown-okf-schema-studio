@@ -2,7 +2,7 @@ import { parse, serialize, type DefaultTreeAdapterTypes } from "parse5";
 import { directiveAttributeRule } from "../directives/registry";
 import { markAlignedFloat } from "../preview/alignedFloat";
 import { isSafeOkfColor, SAFE_COLOR_NAME_PATTERN } from "./spanColors";
-import { isSafeSvgPresentationValue, SVG_ATTRIBUTE_NAMES } from "./svgSanitizer";
+import { isSafeSvgPresentationValue, MAX_SANITIZER_DEPTH, SVG_ATTRIBUTE_NAMES } from "./svgSanitizer";
 
 import {
   ResourcePolicy,
@@ -210,8 +210,7 @@ function removeNode(removed: Set<HtmlNode>, child: HtmlNode): void {
   removed.add(child);
 }
 
-/** Deepest element nesting the preview keeps; deeper content is cut with a visible marker. */
- const MAX_SANITIZER_DEPTH = 256;
+/** Content nested deeper than {@link MAX_SANITIZER_DEPTH} is cut with this visible marker. */
 const DEPTH_MARKER_TEXT = "[Content cut: nesting is too deep for the preview.]";
 
 interface WalkFrame {

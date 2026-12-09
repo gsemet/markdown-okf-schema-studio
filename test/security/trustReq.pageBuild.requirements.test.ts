@@ -257,3 +257,27 @@ test("a page whose text mentions http-equiv parses to the same document as one t
   const policies = (head?.childNodes ?? []).filter((node) => node.attrs?.some((a) => a.name === "http-equiv"));
   assert.equal(policies.length, 1);
 });
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-125#S4
+// @tests_req SwRS-MDOKFSTUDIO-MYST-013#S8
+test("a 20,000-deep svg fence and a 4,000-deep context tag block build a page with the depth marker and no foreign script", { timeout: 120_000 }, async () => {
+  const directory = folder();
+  const documentPath = path.join(directory, "page.md");
+  const markdown = `\`\`\`svg\n<svg>${"<g>".repeat(20_000)}${"</g>".repeat(20_000)}</svg>\n\`\`\`\n\n`
+    + `${"<ctx-x>\n".repeat(4000)}body\n${"</ctx-x>\n".repeat(4000)}`;
+  fs.writeFileSync(documentPath, markdown);
+  const rendered = await renderPreviewDocument({
+    files: createNodeFileSystem(),
+    document: { uri: { scheme: "file", fsPath: documentPath }, languageId: "markdown", version: 1, getText: () => markdown },
+    workspaceRoot: directory, requestId: 1, isWorkspaceTrusted: () => true, plantUmlEngine: "builtin",
+  });
+  const assets = fakeAssetResolver({ cspSource: "vscode-webview://csp", url: (filePath) => `webview:/${filePath}`, extensionRoot: directory });
+  const html = (await buildPreviewWebviewHtml(createNodeFileSystem(), rendered.html, directory, assets, undefined, undefined, undefined, undefined, true, [], "builtin")).html;
+  assert.match(html, /\[Content cut: nesting is too deep for the preview\.\]/u);
+  const nonce = /'nonce-([^']+)'/u.exec(html)?.[1];
+  assert.ok(nonce);
+  for (const script of html.match(/<script\b[^>]*>/gu) ?? []) {
+    if (/type="application\/json"/u.test(script)) continue;
+    assert.match(script, new RegExp(`nonce="${nonce}"`, "u"), script);
+  }
+});

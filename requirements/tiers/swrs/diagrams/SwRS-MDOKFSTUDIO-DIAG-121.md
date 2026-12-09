@@ -27,6 +27,8 @@ scenarios:
   title: The Chart source shows only when the chart fails
 - id: S5
   title: A directive with a body
+- id: S6
+  title: A self-referencing specification
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -82,8 +84,21 @@ When a document contains a vega-lite or vega fenced code block, the extension SH
 - WHEN the preview renders
 - THEN each directive is the same figure as the fence of its language (S1, S2), with the options on the diagram element (SwRS-MDOKFSTUDIO-DIAG-135), and the render reports no diagnostic
 
+### Scenario S6 (refusal): A self-referencing specification
+
+- GIVEN a chart specification whose YAML holds an alias inside its own anchor, or one anchor reused elsewhere that does not loop
+- WHEN the preview renders
+- THEN a self-referencing specification is refused: the figure shows the message "A chart specification cannot contain itself: a YAML alias points back into its own anchor." with the Chart source section, the preview does not hang and no data file is read; an anchor reused elsewhere draws as before
+
+| Input | Outcome |
+| --- | --- |
+| A vega-lite fence whose YAML holds one or several aliases inside their own anchor | The figure shows the message "A chart specification cannot contain itself: …" and the Chart source section; the preview does not hang; no data file is read |
+| A YAML spec with an anchor reused elsewhere, not inside itself | The chart draws as today |
+
+
 ### Verification notes
 
+- Method: test/core/render/chartData.test.ts (a specification that contains itself is refused with its message, a single loop included; a reused anchor is accepted with the same value; the data urls of a cyclic object are listed at once)
 - Method: test/core/render/chartRendering.test.ts (the figure of a vega-lite and a vega fence, other fences, a broken specification); test/core/render/chartData.test.ts (the fence languages, JSON and YAML specifications)
 - Method: test/core/render/diagramKindsShipped.test.ts (the directives with a body for both chart kinds, the figure of a fence)
 - Method: test/page/chartCsp.test.ts (the figures of a real page become charts; in reading and edit mode and in the HTML export the Chart source is hidden under a drawn chart and shown, closed, under a chart in error)
