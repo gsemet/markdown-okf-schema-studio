@@ -15,10 +15,12 @@ import {
   readPlantUmlEngineSettings,
 } from "../core/configuration/plantUmlConfiguration";
 import { PREVIEW_CONFIGURATION_SECTION, readPreviewConfiguration } from "../core/configuration/previewConfiguration";
+import { planMarkerRepair } from "../core/comments/inFileRepair";
 import { invalidateStemIndex } from "../core/frontmatter/fileLinks";
 import { invalidateConfCache, locateConfFor } from "../core/myst/confLocator";
 import { isOutsideChange, isTypingChange, touchesSelection } from "../core/preview/updatedRanges";
 import type { BlockRangeChange } from "../core/state/blockRange";
+import type { TextEdit } from "../core/edits/textEdit";
 import { isUnchangedSave } from "../core/state/editLock";
 import type { DocumentChange, HostDocument } from "../host-api/documentStore";
 import type { Disposable } from "../host-api/events";
@@ -369,6 +371,27 @@ export class HostEvents {
         && this.manager.frontmatter.watchesLinkedTarget(session, saved)) {
         this.manager.frontmatter.scheduleLinkEnrichment(session, session.documentUri, session.document.revision);
       }
+    }
+  }
+
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-235
+  /**
+   * A Markdown document is about to be saved: the edits that move its old misplaced thread start
+   * markers (see `planMarkerRepair`), which the host applies before it writes the file. None when the
+   * source holds none, or with `preview.showComments` off (the save goes on unchanged, with no
+   * message). No preview needs to be open, and the workspace trust is not asked, as for thread writes.
+   */
+  public async onDocumentWillSave(document: HostDocument): Promise<TextEdit[]> {
+    const text = document.getText();
+    if (!text.includes("COMMENT:")) return [];
+    const { showComments } = readPreviewConfiguration(this.manager.host.settings.section(PREVIEW_CONFIGURATION_SECTION));
+    if (!showComments) return [];
+    try {
+      return await planMarkerRepair(text);
+    } catch (error) {
+      // A repair that fails never blocks the save.
+      this.manager.host.logger.error("The comment marker repair failed.", error);
+      return [];
     }
   }
 

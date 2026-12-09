@@ -329,6 +329,7 @@ export async function run(): Promise<void> {
     await settings.update("authorName", undefined, vscode.ConfigurationTarget.Global);
     assert.ok((await authorOf("Anonymous or OS")).length > 0);
     assert.equal(fs.existsSync(sidecarPath), false, "a new comment never creates a comments file");
+    await repairOnSave(extensionRoot);
   } finally {
     await settings.update("authorName", undefined, vscode.ConfigurationTarget.Workspace).then(undefined, () => undefined);
     await settings.update("authorName", originalAuthor, vscode.ConfigurationTarget.Global);
@@ -338,6 +339,47 @@ export async function run(): Promise<void> {
     }
     disposeActivePreviewForTests();
     await vscode.commands.executeCommand("workbench.action.closeAllEditors");
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-235#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-235#S2
+/**
+ * A start marker the old planner wrote before a heading moves after its `#` marks when the dirty
+ * document is saved: the file on disk holds the repair, the editor is not dirty after the save, and
+ * one Undo brings the old marker back. A document with no misplaced marker is saved as typed.
+ */
+async function repairOnSave(extensionRoot: string): Promise<void> {
+  const start = "<!-- COMMENT:t_1a2b3c4d:start -->";
+  const end = "<!-- COMMENT:t_1a2b3c4d:end -->";
+  const block = "<!-- COMMENT:t_1a2b3c4d:thread\n<comment id=\"c_1\" name=\"Ada\" date=\"2026-12-03T13:00:00.000Z\">\nwhy?\n</comment>\n-->";
+  const old = `Scanner output.${start}\n\n## Title here${end}\n\n${block}\n`;
+  const repaired = `Scanner output.\n\n## ${start}Title here${end}\n\n${block}\n`;
+  const directory = fs.mkdtempSync(path.join(extensionRoot, "test", "integration", "fixtures", "comment-repair-"));
+  try {
+    for (const [name, text, expected, moved] of [
+      ["old.md", old, repaired, true],
+      ["clean.md", repaired, repaired, false],
+    ] as const) {
+      const filePath = path.join(directory, name);
+      fs.writeFileSync(filePath, text);
+      const document = await vscode.workspace.openTextDocument(vscode.Uri.file(filePath));
+      const editor = await vscode.window.showTextDocument(document, vscode.ViewColumn.One);
+      await editor.edit((edit) => edit.insert(new vscode.Position(document.lineCount - 1, 0), "Added.\n"));
+      assert.equal(document.isDirty, true);
+      await vscode.commands.executeCommand("workbench.action.files.save");
+      await waitFor("the save to finish", () => !document.isDirty);
+      assert.equal(fs.readFileSync(filePath, "utf8"), `${expected}Added.\n`, `${name}: the file holds the repair`);
+      assert.equal(document.getText(), `${expected}Added.\n`);
+      if (moved) {
+        await vscode.commands.executeCommand("undo");
+        assert.equal(document.getText(), `${old}Added.\n`, "one Undo brings the old marker back");
+        await vscode.commands.executeCommand("workbench.action.files.revert");
+      }
+      await vscode.commands.executeCommand("workbench.action.closeActiveEditor");
+    }
+  } finally {
     fs.rmSync(directory, { recursive: true, force: true });
   }
 }

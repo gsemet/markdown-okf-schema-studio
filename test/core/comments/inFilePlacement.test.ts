@@ -806,3 +806,36 @@ test("in a backtick-fenced note, words through an image on the next line of thei
   assert.ok(after.includes(`one ${S}words\n![x](a.png)${E}\n\`\`\``), JSON.stringify(after));
   assert.equal(await studio(after), await studio(source));
 });
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S4
+test("a start at the first character of a heading's text stays after its # marks", async () => {
+  const title = "References for implementation and review";
+  const issue = `...scanner output.\n\n## ${title}\n\nText.\n`;
+  const rows: Array<[string, string, CommentSelection, string]> = [
+    // The case of the issue: the line before the heading is unchanged.
+    ["the issue", issue, words(3, title, "References", "review"), `...scanner output.\n\n## ${S}${title}${E}\n`],
+    ["no blank line before", "Scanner output.\n## Title here\n", words(2, "Title here", "Title", "here"),
+      `Scanner output.\n## ${S}Title here${E}\n`],
+    ["first line of the document", "# Title here\n\nText.\n", words(1, "Title here", "Title", "here"), `# ${S}Title here${E}\n`],
+    ["in a quote", "Intro.\n\n> ## Title here\n", words(3, "Title here", "Title", "here"), `> ## ${S}Title here${E}\n`],
+    ["in a list item", "Intro.\n\n- ## Title here\n", words(3, "Title here", "Title", "here"), `- ## ${S}Title here${E}\n`],
+    ["first line of a note", "Intro.\n\n:::{note}\n## Title here\n:::\n", words(4, "Title here", "Title", "here"),
+      `:::{note}\n## ${S}Title here${E}\n`],
+    ["the first word only", "Intro.\n\n### Title here today\n", words(3, "Title here today", "Title"), `### ${S}Title${E} here today\n`],
+  ];
+  for (const [name, source, selection, expected] of rows) {
+    const after = await place(source, selection);
+    assert.ok(after.includes(expected), `${name}: ${JSON.stringify(after)} holds ${JSON.stringify(expected)}`);
+
+    await assertUnchanged(source, after);
+  }
+  // A selection that starts in the paragraph before keeps its start there: the selection decides.
+  const across = await place("Scanner output here.\n\n## Title here\n", {
+    kind: "offsets", start: 8, end: "Scanner output here.\n\n## Title".length,
+  });
+  assert.ok(across.startsWith(`Scanner ${S}output here.`), across);
+  await assertUnchanged("Scanner output here.\n\n## Title here\n", across);
+  // The paragraph line is byte for byte what it was.
+  assert.ok((await place(issue, words(3, title, "References", "review"))).startsWith("...scanner output.\n\n## "));
+});

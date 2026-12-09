@@ -379,6 +379,7 @@ export function createFakeVscode(options: FakeVscodeOptions) {
   const events = {
     changeTextDocument: new Emitter<unknown>(),
     saveTextDocument: new Emitter<unknown>(),
+    willSaveTextDocument: new Emitter<unknown>(),
     closeTextDocument: new Emitter<unknown>(),
     grantTrust: new Emitter<void>(),
     changeConfiguration: new Emitter<unknown>(),
@@ -598,6 +599,7 @@ export function createFakeVscode(options: FakeVscodeOptions) {
     }, "workspace.fs"),
     onDidChangeTextDocument: events.changeTextDocument.event,
     onDidSaveTextDocument: events.saveTextDocument.event,
+    onWillSaveTextDocument: events.willSaveTextDocument.event,
     onDidCloseTextDocument: events.closeTextDocument.event,
     onDidOpenTextDocument: new Emitter<unknown>().event,
     onDidGrantWorkspaceTrust: events.grantTrust.event,
@@ -633,6 +635,13 @@ export function createFakeVscode(options: FakeVscodeOptions) {
       public constructor(public readonly base: unknown, public readonly pattern: string) {}
     },
     WorkspaceEdit,
+    TextEdit: class {
+      public constructor(public readonly range: Range, public readonly newText: string) {}
+
+      public static replace(range: Range, newText: string): unknown {
+        return new this(range, newText);
+      }
+    },
     TabInputWebview,
     TabInputText,
     TabInputTextDiff,

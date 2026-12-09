@@ -18,6 +18,14 @@ Reason: in Auto, a linked image alone in a paragraph stayed in the column, and a
 - Tests: test/page/widthModeScenarios.test.ts, test/page/runtimePageControls.test.ts, test/page/imageParagraphBreakout.test.ts, test/page/widthVerdictsInChromium.test.ts.
 - Verified: `just requirements-update`, `just requirements-lint`, `just check-markers`.
 
+### CR-571: a comment on a title starts after the `#` marks, old markers repaired on save (SwRS-MDOKFSTUDIO-REVIEW-226, REVIEW-235)
+
+Reason: a comment on a whole ATX heading put its start marker at the end of the previous line, so the highlight captured that line. No StRS changes.
+
+- Changed SwRS-MDOKFSTUDIO-REVIEW-226 (S1, S2): a passage starting at the first character of an ATX heading's text takes its start marker after the `#` marks and the space; setext headings keep the old rule.
+- Added SwRS-MDOKFSTUDIO-REVIEW-235 (proposed), derived from StRS-MDOKFSTUDIO-REVIEW-015: on save, a start marker already written at the end of the line before a heading moves after the heading's `#` marks, as part of the save; only that misplaced marker moves; it follows the show-comments setting and runs in an untrusted workspace.
+- Verified: `test/core/comments/inFilePlacement.test.ts`, `test/core/comments/inFileRepair.test.ts`, `test/session/commentRepairOnSave.test.ts` and `test/page/commentInContainerInChromium.test.ts`. `test/integration/commentWrite.test.ts` is written but was not run in a real VS Code window.
+
 ### CR-576: guard rail, an attribute value cannot move or remove the preview policy (SwRS-MDOKFSTUDIO-TRUST-012)
 
 Reason: cyber finding c7a4533f (CWE-79, HIGH) reported that `injectContentSecurityPolicy` finds the end of the head tag and of a policy meta with the first `>`. The vectors are unreachable through the shipped pipeline: the renderer drops a raw head or meta and the serializer escapes `>` in attribute values.

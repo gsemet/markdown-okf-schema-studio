@@ -5,7 +5,8 @@
  * inline marker at its source offset, in a paragraph, a heading, a list item, a table cell or an
  * admonition line. A start at the beginning of a line's content (where `<!--` would open an HTML
  * block) moves to the end of the previous text line (before its hard break, if any), or to a line of
- * its own before the block.
+ * its own before the block. The exception is the first character of an ATX heading's text: the
+ * content of the heading is inline, so the start stays right after the `#` marks.
  * Where no such place keeps both pages, the range widens to the whole top-level block that holds
  * that boundary; code, math, diagrams, figures and raw tables always do. Every placement is checked
  * by reading and rendering the result before it is returned.
@@ -84,7 +85,11 @@ function lineOf(scan: RawScan, offset: number): number {
   return low;
 }
 
-/** Only indentation and block markers before the offset: a comment there starts an HTML block. */
+/**
+ * Only indentation and block markers before the offset: a comment there starts an HTML block. The
+ * `#` marks of an ATX heading are listed for a start in a line's lead, but `inlinePlaces()` keeps a
+ * start at the first character of a heading's text after them (the heading content is inline).
+ */
 const LINE_LEAD = /^[ \t]*(?:(?:>|[-+*](?=[ \t])|\d{1,9}[.)](?=[ \t])|#{1,6}(?=[ \t])|:(?=[ \t])|\[[ xX]\](?=[ \t])|\[\^[^\]\s]+\]:)[ \t]*)*$/u;
 
 /** The 0-based index of the last non-blank line before `index`, or -1. */
@@ -334,6 +339,9 @@ function inlinePlaces(source: string, scan: RawScan, offset: number, side: "star
     if (!image || offset !== image.to) return [here];
     return [here, { kind: "inline", offset: line.end, lead: lineEnding(source) + image.indent }];
   }
+  // The content of an ATX heading is inline: a start at its first character stays after the `#` marks.
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-226
+  if (line.kind === "atx" && offset === line.start + line.textFrom) return [here];
   if (!LINE_LEAD.test(source.slice(line.start, offset))) {
     return [here, ...gluedAddressStarts(source, line, offset).flatMap((start) => inlinePlaces(source, scan, start, side))];
   }
