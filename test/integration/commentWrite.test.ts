@@ -7,6 +7,7 @@ import {
   COMMAND_ID,
   disposeActivePreviewForTests,
   getActivePreviewForTests,
+  previewGroupUnlocksSettledForTests,
   sendPreviewMessageForTests,
 } from "./extensionApi";
 
@@ -329,6 +330,10 @@ export async function run(): Promise<void> {
     await settings.update("authorName", undefined, vscode.ConfigurationTarget.Global);
     assert.ok((await authorOf("Anonymous or OS")).length > 0);
     assert.equal(fs.existsSync(sidecarPath), false, "a new comment never creates a comments file");
+    // repairOnSave needs no preview; its files.save and undo act on the focused editor group, and a
+    // webview reports its focus late: it can take the group back after showTextDocument.
+    disposeActivePreviewForTests();
+    await previewGroupUnlocksSettledForTests();
     await repairOnSave(extensionRoot);
   } finally {
     await settings.update("authorName", undefined, vscode.ConfigurationTarget.Workspace).then(undefined, () => undefined);
