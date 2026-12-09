@@ -11,6 +11,8 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { afterEach, test } from "node:test";
 
+import { parse, serialize } from "parse5";
+
 import { renderPreviewDocument } from "../../src/core/render/renderPipeline";
 import { buildPreviewWebviewHtml } from "../../src/session/webview";
 import { fakeAssetResolver } from "../shared/fakeAssets";
@@ -180,4 +182,78 @@ test("the Mermaid and PlantUML scripts and the maths style carry the page nonce"
     if (/type="application\/json"/u.test(script)) continue;
     assert.match(script, new RegExp(`nonce="${nonce}"`, "u"), script);
   }
+});
+
+interface ParsedNode {
+  nodeName: string;
+  attrs?: { name: string; value: string }[];
+  childNodes?: ParsedNode[];
+}
+
+const findNodes = (node: ParsedNode, name: string): ParsedNode[] => [
+  ...(node.nodeName === name ? [node] : []),
+  ...(node.childNodes ?? []).flatMap((child) => findNodes(child, name)),
+];
+
+async function buildFromMarkdown(markdown: string, directory = folder()): Promise<string> {
+  const documentPath = path.join(directory, "page.md");
+  fs.writeFileSync(documentPath, markdown);
+  const rendered = await renderPreviewDocument({
+    files: createNodeFileSystem(),
+    document: { uri: { scheme: "file", fsPath: documentPath }, languageId: "markdown", version: 1, getText: () => markdown },
+    workspaceRoot: directory, requestId: 1, isWorkspaceTrusted: () => true, plantUmlEngine: "builtin",
+  });
+  const assets = fakeAssetResolver({ cspSource: "vscode-webview://csp", url: (filePath) => `webview:/${filePath}`, extensionRoot: directory });
+  return (await buildPreviewWebviewHtml(createNodeFileSystem(), rendered.html, directory, assets, undefined, undefined, undefined, undefined, true, [], "builtin")).html;
+}
+
+async function buildFromPage(page: string): Promise<string> {
+  const directory = folder();
+  const assets = fakeAssetResolver({ cspSource: "vscode-webview://csp", url: (filePath) => `webview:/${filePath}`, extensionRoot: directory });
+  return (await buildPreviewWebviewHtml(createNodeFileSystem(), page, directory, assets, undefined, undefined, undefined, undefined, true, [], "builtin")).html;
+}
+
+function checkPolicyAndScripts(html: string): void {
+  const nonce = /'nonce-([^']+)'/u.exec(html)?.[1];
+  assert.ok(nonce, html);
+  const document = parse(html) as unknown as ParsedNode;
+  const [head] = findNodes(document, "head");
+  assert.ok(head, html);
+  const elements = (head.childNodes ?? []).filter((node) => node.nodeName !== "#text" && node.nodeName !== "#comment");
+  const policies = elements.filter((node) => node.nodeName === "meta" && node.attrs?.some((a) => a.name === "http-equiv" && a.value.toLowerCase() === "content-security-policy"));
+  assert.equal(policies.length, 1, html);
+  assert.equal(elements[0], policies[0], "the policy is the first element of the head");
+  assert.match(policies[0]?.attrs?.find((a) => a.name === "content")?.value ?? "", /^default-src 'none'/u);
+  for (const script of findNodes(document, "script")) {
+    if (script.attrs?.some((a) => a.name === "type" && a.value === "application/json")) continue;
+    assert.equal(script.attrs?.find((a) => a.name === "nonce")?.value, nonce, `script without the page nonce in ${html}`);
+  }
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-012#S6
+test("a head or a meta with a > in an attribute cannot move or remove the policy, from a document or from a page", async () => {
+  const vector1 = '<head title=">" class="><script>alert(1)</script>">';
+  const vector2 = '<meta name="author" content="http-equiv=content-security-policy" title="><script src=x></script>">';
+  for (const vector of [vector1, vector2]) {
+    // The renderer may drop the element before the page build; the page build must hold on its own.
+    checkPolicyAndScripts(await buildFromMarkdown(`${vector}\n\nparagraph\n`));
+    checkPolicyAndScripts(await buildFromPage(`<html>${vector.startsWith("<head") ? vector : `<head>${vector}`}</head><body><p>paragraph</p></body></html>`));
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-012#S6
+test("a page whose text mentions http-equiv parses to the same document as one that does not", async () => {
+  const body = "```mermaid\ngraph TD; A-->B\n```\n\n$$\n\\sqrt{x^2}\n$$\n\n";
+  const directory = folder();
+  const normalize = (html: string, text: string): string => {
+    const nonce = /'nonce-([^']+)'/u.exec(html)?.[1] ?? "";
+    assert.ok(nonce);
+    return serialize(parse(html)).split(nonce).join("NONCE").split(`about ${text}`).join("about TEXT");
+  };
+  const mentioned = await buildFromMarkdown(`${body}about http-equiv\n`, directory);
+  const plain = await buildFromMarkdown(`${body}about something\n`, directory);
+  assert.equal(normalize(mentioned, "http-equiv"), normalize(plain, "something"));
+  const head = findNodes(parse(mentioned) as unknown as ParsedNode, "head")[0];
+  const policies = (head?.childNodes ?? []).filter((node) => node.attrs?.some((a) => a.name === "http-equiv"));
+  assert.equal(policies.length, 1);
 });

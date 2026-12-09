@@ -9,6 +9,13 @@ Reason: an owner reported two threads with no visible highlight, one in a headin
 - SwRS-MDOKFSTUDIO-REVIEW-227 S1 gains a table of the blocks that hold markers (paragraph, heading, heading that starts with a number, paragraph that opens with bold text, list item, table cell, quote, definition term, note line, link text): the words between the markers are highlighted and pressing the highlight opens the thread.
 - Verified: `test/page/commentHighlightBlocksInChromium.test.ts` and, for the unchanged rendered block and heading ID, `test/core/render/commentMarkers.test.ts`.
 
+### CR-576: guard rail, an attribute value cannot move or remove the preview policy (SwRS-MDOKFSTUDIO-TRUST-012)
+
+Reason: cyber finding c7a4533f (CWE-79, HIGH) reported that `injectContentSecurityPolicy` finds the end of the head tag and of a policy meta with the first `>`. The vectors are unreachable through the shipped pipeline: the renderer drops a raw head or meta and the serializer escapes `>` in attribute values.
+
+- Added scenario S6 to SwRS-MDOKFSTUDIO-TRUST-012 as a test-only guard rail (cyber finding c7a4533f). The normative text is unchanged; `injectContentSecurityPolicy` is unchanged (a tree path was measured at +135% on a large page and dropped by the owner).
+- Verified: `test/security/trustReq.pageBuild.requirements.test.ts` (two cases on the shipped pipeline, passing on the base code).
+
 ## 2026-12-08
 
 ### gitleaks on the committed files and the packaged extension
