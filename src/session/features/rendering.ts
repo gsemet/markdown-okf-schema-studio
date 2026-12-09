@@ -571,6 +571,7 @@ export class RenderingController extends PageDocumentController {
     const { manager } = this;
     manager.view.recordPreviewState(preview, value);
     preview.page.readyRequestId = value.requestId;
+    manager.frontmatter.repostPatchedTable(preview, value.requestId);
     if (preview.edits.active) {
       // A page of another render, or one that reports no open editor, has no inline editor: the
       // lock would block every later edit (STAB-02).

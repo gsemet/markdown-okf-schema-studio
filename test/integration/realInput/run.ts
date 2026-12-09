@@ -75,6 +75,7 @@ import { scenarioWideTableTab } from "./wideTableTab";
 import { scenarioRevertAfterExternalWriteRendersCell, scenarioUndoUnderCellEditorRendersTable } from "./tableStaleRender";
 import { scenarioFlushBeforeBack, scenarioFlushBeforeLink, scenarioFlushBeforeTabSwitch, scenarioFlushCellAndFrontmatter, scenarioFlushFrontmatterKeptAsTyped } from "./flushBeforeNavigate";
 import { scenarioLinkClickEditsInEditMode } from "./linkEditMode";
+import { scenarioPendingLinkClickFollows, scenarioPendingLinkResolvesAfterHideShow } from "./pendingLink";
 import { QA210_REPLAYS } from "./qa210Replays";
 import { scenarioSourceStudioSplit } from "./sourceStudioPair";
 
@@ -265,6 +266,8 @@ export async function run(): Promise<void> {
       "live-chart": () => scenarioLiveChart(page, evidence),
       "alert-type-pick-probe": () => scenarioAlertTypePickProbe(page),
       "link-edit-mode": () => scenarioLinkClickEditsInEditMode(page, evidence),
+      "pending-link-click": () => scenarioPendingLinkClickFollows(page, evidence),
+      "pending-link-hide-show": () => scenarioPendingLinkResolvesAfterHideShow(page, evidence),
       "source-studio-split": () => scenarioSourceStudioSplit(page, evidence),
       "qa210-replays": async () => {
         for (const replay of QA210_REPLAYS) await replay(page);
@@ -365,6 +368,8 @@ export async function run(): Promise<void> {
       ["hidden-preview-catches-up", () => scenarioHiddenPreviewCatchesUp(page, evidence)],
       ["flush-before-link", () => scenarioFlushBeforeLink(page, evidence)],
       ["link-edit-mode", () => scenarioLinkClickEditsInEditMode(page, evidence)],
+      ["pending-link-click", () => scenarioPendingLinkClickFollows(page, evidence)],
+      ["pending-link-hide-show", () => scenarioPendingLinkResolvesAfterHideShow(page, evidence)],
       ["flush-before-back", () => scenarioFlushBeforeBack(page, evidence)],
       ["flush-before-tab-switch", () => scenarioFlushBeforeTabSwitch(page, evidence)],
       ["flush-cell-frontmatter", () => scenarioFlushCellAndFrontmatter(page, evidence)],

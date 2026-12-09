@@ -52,6 +52,66 @@ test("T21: in reading mode a click on an okf link navigates", () => {
   assert.equal(posted?.request, "okf-link:abc");
 });
 
+/** The pending link of the first paint: an activatable link, its spinner inside. */
+function addPendingOkfLink(harness: RuntimeHarness): RuntimeElement {
+  const link = new RuntimeElement({
+    href: "#",
+    role: "link",
+    tabindex: "0",
+    class: "okf-frontmatter-link okf-link-pending",
+    "data-sphinx-preview-navigation": "okf-link:pending",
+    "data-okf-link-status": "pending",
+    "aria-busy": "true",
+    title: "Loading linked file",
+  }, harness.windowState, 0, 20, "a");
+  harness.frontmatterValueDisplay.appendChild(link);
+  return link;
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-073#S7
+test("a click or Enter on a pending link posts its link request once", () => {
+  const harness = createRuntimeHarness();
+  const link = addPendingOkfLink(harness);
+  harness.dispatchDocument("click", t21ClickEvent(link));
+  assert.deepEqual(harness.messages.filter((message) => message.type === "previewLink").map((message) => message.request),
+    ["okf-link:pending"]);
+  const enter = createRuntimeHarness();
+  const focused = addPendingOkfLink(enter);
+  enter.dispatchDocument("keydown", { key: "Enter", target: focused, preventDefault: noop, stopPropagation: noop });
+  assert.deepEqual(enter.messages.filter((message) => message.type === "previewLink").map((message) => message.request),
+    ["okf-link:pending"]);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-073#S3
+// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-073#S7
+test("in edit mode a plain click on a pending link opens the field editor and Cmd or Ctrl click follows it", () => {
+  const harness = createRuntimeHarness();
+  const link = addPendingOkfLink(harness);
+  harness.editModeButton.dispatch("click");
+  harness.dispatchDocument("click", t21ClickEvent(link));
+  assert.equal(openedFrontmatterEditors(harness).length, 1);
+  assert.equal(harness.messages.some((message) => message.type === "previewLink"), false);
+  for (const modifier of [{ metaKey: true }, { ctrlKey: true }]) {
+    const other = createRuntimeHarness();
+    const pending = addPendingOkfLink(other);
+    other.editModeButton.dispatch("click");
+    other.dispatchDocument("click", t21ClickEvent(pending, modifier));
+    assert.equal(openedFrontmatterEditors(other).length, 0);
+    assert.equal(other.messages.filter((message) => message.type === "previewLink").length, 1);
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-063#S6
+test("hovering or focusing a pending link shows no Studio tooltip", () => {
+  const harness = createRuntimeHarness();
+  const link = addPendingOkfLink(harness);
+  const before = harness.createdElements.length;
+  harness.dispatchDocument("mouseover", { target: link });
+  harness.dispatchDocument("focusin", { target: link });
+  assert.equal(harness.createdElements.length, before);
+  assert.equal(link.getAttribute("title"), "Loading linked file");
+});
+
 interface ListHarness {
   harness: RuntimeHarness;
   rows: () => RuntimeElement[];

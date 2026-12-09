@@ -28,7 +28,7 @@ export const DEFAULT_RUN_NAMES = [
   "crlf-alert-edit-keeps-line-endings", "toolbar-expand-keeps-first-lines-clear",
   "insert-blocks-from-preview", "insert-after-final-figure", "block-move-keys", "block-selection",
   "block-move-selection", "image-editing", "focus-change-keeps-preview-still", "hidden-preview-catches-up",
-  "flush-before-link", "link-edit-mode", "flush-before-back", "flush-before-tab-switch",
+  "flush-before-link", "link-edit-mode", "pending-link-click", "pending-link-hide-show", "flush-before-back", "flush-before-tab-switch",
   "flush-cell-frontmatter", "flush-frontmatter-typed", "find-after-click", "find-wide-table", "live-chart",
   "save-position", "status-page-two-lines", "title-bar-button", "toolbar", "preview-group-lock",
   "source-studio-split",

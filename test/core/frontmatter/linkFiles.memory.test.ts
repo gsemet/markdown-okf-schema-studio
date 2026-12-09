@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import * as path from "node:path";
 import { test } from "node:test";
 
-import { inspectFrontmatterLinks } from "../../../src/core/frontmatter/fileLinks";
+import { inspectFrontmatterLink, inspectFrontmatterLinks } from "../../../src/core/frontmatter/fileLinks";
 import type { LinkFiles } from "../../../src/core/frontmatter/linkFiles";
 import {
   getCachedMarkdownStemIndex,
@@ -152,4 +152,46 @@ test("a linked file with a BOM and a marker gives its details through the port",
   }, { files: f.files, filePath: f.at("docs/doc.md"), workspaceRoots: [f.root] }))[0]!;
   assert.equal(result.status, "valid");
   assert.equal(result.resolvedPath, f.at("docs/target.md"));
+});
+
+const severalLinks = {
+  type: "object",
+  properties: {
+    design: { type: "string", "x-okf-link": { resolution: "document-relative", syntax: "plain" } },
+    missing: { type: "string", "x-okf-link": { resolution: "document-relative", syntax: "plain" } },
+    named: { type: "string", "x-okf-link": { resolution: "filename-stem", syntax: "plain" } },
+  },
+};
+const severalLinksValue = { design: "design.md", missing: "gone.md", named: "unique" };
+
+// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-073#S7
+test("one link resolves alone, with the result it has among all the links", async () => {
+  const f = fixture();
+  f.memory.addFile("/ws/docs/doc.md", "# d\n");
+  f.memory.addFile("/ws/docs/design.md", "# design\n");
+  f.memory.addFile("/ws/other/unique.md", "# u\n");
+  const touched: string[] = [];
+  const spy: LinkFiles = {
+    stat: (target) => { touched.push(`stat ${target}`); return f.files.stat(target); },
+    readFile: (target) => { touched.push(`read ${target}`); return f.files.readFile(target); },
+    readDirectory: f.files.readDirectory,
+    isSymbolicLink: f.files.isSymbolicLink,
+    realpath: (target) => { touched.push(`realpath ${target}`); return f.files.realpath(target); },
+  };
+  const options = { files: spy, filePath: f.at("docs/doc.md"), workspaceRoots: [f.root] };
+  const all = await inspectFrontmatterLinks(severalLinksValue, severalLinks, options);
+  assert.deepEqual(all.map((link) => link.status), ["valid", "invalid", "valid"]);
+  const targets = { design: "design.md", missing: "gone.md", named: "unique.md" };
+  for (const [fieldPath, own] of Object.entries(targets)) {
+    touched.length = 0;
+    const one = await inspectFrontmatterLink(severalLinksValue, severalLinks, options, { fieldPath });
+    assert.deepEqual(one, all.find((link) => link.fieldPath === fieldPath), fieldPath);
+    for (const [other, name] of Object.entries(targets)) {
+      if (other === fieldPath || name === own) continue;
+      assert.deepEqual(touched.filter((call) => call.endsWith(name) || call.includes(`${path.sep}${name}`)), [],
+        `resolving ${fieldPath} reads nothing of ${other}`);
+    }
+  }
+  assert.equal(await inspectFrontmatterLink(severalLinksValue, severalLinks, options, { fieldPath: "title" }), undefined);
+  assert.equal(await inspectFrontmatterLink(severalLinksValue, severalLinks, options, { fieldPath: "design", arrayIndex: 0 }), undefined);
 });

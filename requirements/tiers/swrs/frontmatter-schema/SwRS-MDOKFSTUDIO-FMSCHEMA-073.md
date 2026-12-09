@@ -31,14 +31,26 @@ scenarios:
   title: Unusable link
 - id: S5
   title: Link result without a message
+- id: S6
+  title: Only the clicked link is resolved
+- id: S7
+  title: Pending link
+- id: S8
+  title: Page or revision changed during the resolution
 annotation_exemption: false
 exemption_reason:
 derived_by: []
 implemented_in_files:
+- src/core/frontmatter/fileLinks.ts
+- src/core/frontmatter/okfFrontmatter.ts
 - src/session/features/links.ts
 tested_in_files:
+- test/core/frontmatter/linkFiles.memory.test.ts
 - test/integration/previewEditing.test.ts
+- test/integration/realInput/pendingLink.ts
+- test/page/runtimeFrontmatterFields.test.ts
 - test/session/diagReq.links.requirements.test.ts
+- test/session/linkEnrichment.test.ts
 - test/session/links.test.ts
 default_owner_email: gaetan@xeberon.net
 supersedes:
@@ -84,6 +96,24 @@ When a writer activates a frontmatter link (click or Enter in read mode, Cmd or 
 - WHEN the request is handled
 - THEN the reason reads The frontmatter link is unavailable.
 
+### Scenario S6 (nominal): Only the clicked link is resolved
+
+- GIVEN a document with several links, some pending
+- WHEN the writer activates one of them
+- THEN the host resolves only that link (by its field path and index), never the others, and reuses the recorded result when the page and revision are unchanged
+
+### Scenario S7 (nominal): Pending link
+
+- GIVEN a link that is still pending on the first paint
+- WHEN the writer clicks it or presses Enter on it in read mode, or presses Cmd or Ctrl and clicks it in edit mode
+- THEN it is followed like a resolved link; in edit mode a plain click opens the field editor
+
+### Scenario S8 (refusal): Page or revision changed during the resolution
+
+- GIVEN the document, the revision or the preview changed while the clicked link was being resolved
+- WHEN the resolution returns
+- THEN the result is never followed, nothing opens and no warning is shown
+
 ### Related requirements
 
 - SwRS-MDOKFSTUDIO-FMSCHEMA-063: the link, its status and its tooltip.
@@ -91,7 +121,7 @@ When a writer activates a frontmatter link (click or Enter in read mode, Cmd or 
 
 ### Verification notes
 
-- Method: test/integration/previewEditing.test.ts (follow with a marker, edit mode, broken link, outside link, warning with its reason, no message), test/session/links.test.ts (the marker line is found with the identity of the text the link was analysed from).
+- Method: test/integration/previewEditing.test.ts (follow with a marker, edit mode, broken link, outside link, warning with its reason, no message), test/session/links.test.ts (the marker line is found with the identity of the text the link was analysed from, only the clicked link is resolved, a stale result is dropped), test/core/frontmatter/linkFiles.memory.test.ts (the resolution of one link), test/page/runtimeFrontmatterFields.test.ts (click, Enter and edit mode on a pending link), test/integration/realInput/pendingLink.ts (a real click on a pending link).
 - Criteria: Filename-stem links are re-resolved at click time. When no line carries the marker, the target still opens, at the top. The refusal opens nothing: no editor is opened and the history is unchanged. The warning is shown once per activation.
 
 <!-- okf:links:start -->

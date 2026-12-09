@@ -13,7 +13,7 @@ import {
   type FrontmatterResult,
 } from "../../core/frontmatter/okfFrontmatter";
 import { resolveFrontmatterLinkRoots } from "../../core/frontmatter/fileLinks";
-import type { FrontmatterLinkRoots } from "../../core/frontmatter/fileLinkTypes";
+import type { FrontmatterLinkResult, FrontmatterLinkRoots } from "../../core/frontmatter/fileLinkTypes";
 import { resourcePathPart } from "../../core/security/resource-policy";
 import type { TextRange } from "../../host-api/documentStore";
 import { decodePath, markdownFragmentRange, markdownMarkerLine } from "../../core/navigation/previewNavigation";
@@ -93,37 +93,50 @@ export class LinkController {
           fieldPath?: unknown;
           arrayIndex?: unknown;
         };
+        // What the click started from: a change of either during the resolution drops the result.
+        const startUri = preview.documentUri;
         const currentDocument = preview.document && preview.document.id === preview.documentUri
           ? preview.document
           : await host.documents.open(host.documents.idOf(stage.activeDocumentPath));
+        const revision = currentDocument.revision;
+        const stale = (): boolean => preview.disposed
+          || preview.documentUri !== startUri
+          || currentDocument.revision !== revision;
         const currentPath = manager.pathOf(currentDocument);
         // Read the text before any await: the link analysis and the marker identity below come from
         // the same snapshot, as they did when the analysis was synchronous.
         const currentText = currentDocument.getText();
         const frontmatterState = preview.frontmatter;
+        const arrayIndex = typeof identity.arrayIndex === "number" ? identity.arrayIndex : undefined;
         const canReuseResolvedLinks = frontmatterState.result !== undefined
           && frontmatterState.documentUri === currentDocument.id
           && frontmatterState.revision === currentDocument.revision
           && frontmatterState.linkResultsRevision === currentDocument.revision;
         const cachedFrontmatter = canReuseResolvedLinks ? frontmatterState.result : undefined;
         const cachedLink = cachedFrontmatter?.linkResults?.find((candidate) =>
-          candidate.fieldPath === identity.fieldPath
-          && candidate.arrayIndex === (typeof identity.arrayIndex === "number" ? identity.arrayIndex : undefined));
-        const freshFrontmatter = cachedFrontmatter && cachedLink?.resolution !== "filename-stem"
-          ? cachedFrontmatter
-          : await manager.frontmatter.analyzeWithLinks(preview, currentPath, currentText, analysisRoots);
-        if (!canReuseResolvedLinks && preview.documentUri === currentDocument.id) {
-          manager.frontmatter.setState(
-            preview,
-            freshFrontmatter,
-            currentDocument.id,
-            currentDocument.revision,
-            true,
-          );
+          candidate.fieldPath === identity.fieldPath && candidate.arrayIndex === arrayIndex);
+        let link: FrontmatterLinkResult | undefined;
+        if (cachedFrontmatter && cachedLink?.resolution !== "filename-stem") {
+          link = cachedLink;
+        } else {
+          // @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-073
+          // Only the clicked link is resolved; the rest of the table catches up through the enrichment.
+          if (frontmatterState.linkResultsRevision !== currentDocument.revision
+            && preview.documentUri === currentDocument.id) {
+            manager.frontmatter.scheduleLinkEnrichment(preview, currentDocument.id, currentDocument.revision);
+          }
+          link = typeof identity.fieldPath === "string"
+            ? await manager.frontmatter.analyzeLink(
+              preview,
+              currentPath,
+              currentText,
+              { fieldPath: identity.fieldPath, arrayIndex },
+              analysisRoots,
+            )
+            : undefined;
         }
-        const link = freshFrontmatter.linkResults?.find((candidate) =>
-          candidate.fieldPath === identity.fieldPath
-          && candidate.arrayIndex === (typeof identity.arrayIndex === "number" ? identity.arrayIndex : undefined));
+        // @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-073
+        if (stale()) return { kind: "dropped" as const };
         if (!link || link.status !== "valid" || !link.resolvedPath) {
           return {
             kind: "blocked" as const,
@@ -139,6 +152,7 @@ export class LinkController {
           workspaceRoots: analysisRoots,
           schemaDirectory: findSchemaDirectory(host.schemaFiles, currentPath, preview.workspaceRoot),
         });
+        if (stale()) return { kind: "dropped" as const };
         const candidatePath = cachedFrontmatterLinkCandidate(link, currentPath, resolvedRoots);
         const navigation = await navigator.validateResolvedPreviewNavigation(
           candidatePath ?? link.resolvedPath,
@@ -154,6 +168,7 @@ export class LinkController {
           preview.frontmatterConfiguration.allowOutsideWorkspaceLinks
             && link.resolution === "document-relative",
         );
+        if (stale()) return { kind: "dropped" as const };
         if (navigation.kind !== "local" || !link.basenameMarker) return navigation;
         const markerIdentity = frontmatterLinkIdentity(
           currentText,
@@ -169,6 +184,7 @@ export class LinkController {
         } catch {
           return navigation;
         }
+        if (stale()) return { kind: "dropped" as const };
         const markerLine = markdownMarkerLine(targetSource, link.basenameMarker, markerIdentity);
         return markerLine === undefined ? navigation : { ...navigation, markerLine };
       } catch {
@@ -200,6 +216,8 @@ export class LinkController {
     try {
       const targets = await Promise.all((message.requests ?? []).map(async (request) => {
         const navigation = await this.resolve(preview, request);
+        // Only a frontmatter-link click resolves to `dropped`; discovery never asks for one.
+        if (navigation.kind === "dropped") return { request, kind: "blocked" as const, reason: "The document changed." };
         // The page shows the reason as a tooltip: a missing file names the path of the link.
         return navigation.kind === "blocked" && navigation.reason === "The navigation target is unavailable."
           ? { request, ...navigation, reason: `File not found: ${decodePath(resourcePathPart(request)) ?? request}` }
@@ -236,6 +254,8 @@ export class LinkController {
       return;
     }
     if (preview.disposed || preview.stage?.activeDocumentIdentity !== stage.activeDocumentIdentity) return;
+    // The document or its revision changed during the resolution: silent, as for a changed stage.
+    if (navigation.kind === "dropped") return;
     if (navigation.kind === "blocked") {
       // @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-073
       fireAndForget(host.logger, host.ui.showWarning(`Markdown OKF-Schema Studio could not follow the link: ${navigation.reason}`), "showWarning");
