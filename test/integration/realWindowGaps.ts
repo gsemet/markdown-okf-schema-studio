@@ -225,6 +225,113 @@ export async function scenarioIncomingChanges(page: Page, evidence: Evidence): P
     await waitFor("the fixture buffer to be reverted", () => !document.isDirty && document.getText() === committed);
     await closeAllEditors();
   }
+  await sideBySideNavigationSteps(page);
+}
+
+/** Tracked pair of CR 579: A links to B and to a note Git does not know (written and removed by the scenario). */
+const NAV_DIRECTORY = path.join(extensionRoot, "test", "integration", "fixtures");
+const NAV_A = path.join(NAV_DIRECTORY, "incoming-nav-a.md");
+const NAV_B = path.join(NAV_DIRECTORY, "incoming-nav-b.md");
+const NAV_UNTRACKED = path.join(NAV_DIRECTORY, "incoming-nav-untracked.md");
+
+/** Replaces the first line that starts with `start` in the buffer of `document` (not saved). */
+async function editBufferLine(document: vscode.TextDocument, start: string, text: string): Promise<void> {
+  const line = document.getText().split("\n").findIndex((candidate) => candidate.startsWith(start));
+  assert.ok(line >= 0, `${path.basename(document.uri.fsPath)} holds a line starting with ${start}`);
+  const edit = new vscode.WorkspaceEdit();
+  edit.replace(document.uri, document.lineAt(line).range, text);
+  assert.equal(await vscode.workspace.applyEdit(edit), true);
+}
+
+async function revertBuffer(document: vscode.TextDocument, committed: string): Promise<void> {
+  await vscode.window.showTextDocument(document, vscode.ViewColumn.One);
+  await vscode.commands.executeCommand("workbench.action.files.revert");
+  await waitFor(`${path.basename(document.uri.fsPath)} to be reverted`, () => !document.isDirty && document.getText() === committed);
+}
+
+// @accepts_req StRS-MDOKFSTUDIO-REVIEW-018#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-008#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-236#S1
+/**
+ * CR 579: the Side-by-side mode stays on while the reader moves between documents of the panel. With
+ * the mode on, a link to a second tracked document shows that document's cards and not the first's,
+ * Back shows the first's again, and a link to a document Git does not know keeps the mode on, shows
+ * the message and no card. Both tracked buffers differ from HEAD and are never saved.
+ */
+async function sideBySideNavigationSteps(page: Page): Promise<void> {
+  const committedA = fs.readFileSync(NAV_A, "utf8");
+  const committedB = fs.readFileSync(NAV_B, "utf8");
+  fs.writeFileSync(NAV_UNTRACKED, "# Untracked note\n\nGit does not know this file.\n");
+  const uriA = vscode.Uri.file(NAV_A);
+  await waitForGitRepository(uriA);
+  const documentA = await vscode.workspace.openTextDocument(uriA);
+  const documentB = await vscode.workspace.openTextDocument(vscode.Uri.file(NAV_B));
+  const untracked = await vscode.workspace.openTextDocument(vscode.Uri.file(NAV_UNTRACKED));
+  const cardTexts = (): Promise<string[]> =>
+    withCurrentFrame(page, (frame) => frame.locator("[data-okf-sbs-card]").allInnerTexts());
+  /** The page shows one card, the one of `word`, and none of `other`: the mode is on and the baseline is the document's own. */
+  const waitForCardOf = (word: string, other: string): Promise<void> =>
+    waitFor(`the card of ${word} and none of ${other}`, async () => {
+      const texts = await cardTexts();
+      return texts.length === 1 && texts[0]!.includes(word) && !texts.some((text) => text.includes(other));
+    }, 20_000);
+  const follow = (name: string): Promise<void> =>
+    withCurrentFrame(page, (frame) => frame.locator("a", { hasText: name }).first().click());
+  try {
+    assert.equal(documentA.getText(), committedA, "the first fixture starts as committed");
+    assert.equal(documentB.getText(), committedB, "the second fixture starts as committed");
+    await editBufferLine(documentA, "Alpha paragraph will change", "Alpha paragraph changed in the buffer.");
+    await editBufferLine(documentB, "Bravo paragraph will change", "Bravo paragraph changed in the buffer.");
+    await openSidePreview(documentA);
+    await waitForPreviewReady(documentA);
+    await leaveEditMode(page);
+    await withCurrentFrame(page, (frame) => frame.locator("[data-sphinx-preview-sbs-toggle]").click());
+    await waitForCardOf("Alpha", "Bravo");
+
+    // A link to the second tracked document: the mode stays on and its own cards show.
+    await follow("the second note");
+    await waitForPreviewReady(documentB);
+    await waitForCardOf("Bravo", "Alpha");
+    await withCurrentFrame(page, async (frame) => {
+      assert.equal(await frame.locator("html").getAttribute("data-sphinx-preview-sbs"), "on");
+      assert.equal(await frame.locator("[data-sphinx-preview-sbs-toggle]").getAttribute("aria-pressed"), "true");
+      assert.equal(await frame.locator("[data-okf-sbs-unavailable]").count(), 0, "a comparison exists: no message");
+    });
+
+    // Back to the first document: its own cards, not the second's.
+    await withCurrentFrame(page, (frame) => frame.locator("[data-sphinx-preview-back]").click());
+    await waitForPreviewReady(documentA);
+    await waitForCardOf("Alpha", "Bravo");
+
+    // A link to a document Git does not know: still on, one message, no card.
+    await follow("a note Git does not know");
+    await waitForPreviewReady(untracked);
+    await waitFor("the no-comparison message", () => withCurrentFrame(page, async (frame) =>
+      await frame.locator("[data-okf-sbs-unavailable]").count() === 1));
+    await withCurrentFrame(page, async (frame) => {
+      assert.match(await frame.locator("[data-okf-sbs-unavailable]").innerText(), /No comparison with the last commit is available/u);
+      assert.equal(await frame.locator("[data-okf-sbs-unavailable]").getAttribute("role"), "status");
+      assert.equal(await frame.locator("[data-okf-sbs-card]").count(), 0, "no card without a comparison");
+      assert.equal(await frame.locator("html").getAttribute("data-sphinx-preview-sbs"), "on", "the mode stays on");
+      assert.equal(await frame.locator("[data-sphinx-preview-sbs-toggle]").getAttribute("aria-pressed"), "true");
+    });
+
+    // Back to a tracked document: the message is gone and its cards are back.
+    await withCurrentFrame(page, (frame) => frame.locator("[data-sphinx-preview-back]").click());
+    await waitForPreviewReady(documentA);
+    await waitForCardOf("Alpha", "Bravo");
+    await withCurrentFrame(page, async (frame) => {
+      assert.equal(await frame.locator("[data-okf-sbs-unavailable]").count(), 0, "the message went with the page");
+    });
+  } finally {
+    disposeActivePreviewForTests();
+    await revertBuffer(documentA, committedA);
+    await revertBuffer(documentB, committedB);
+    await closeAllEditors();
+    fs.rmSync(NAV_UNTRACKED, { force: true });
+  }
+  assert.equal(fs.readFileSync(NAV_A, "utf8"), committedA, "the source files are never rewritten");
+  assert.equal(fs.readFileSync(NAV_B, "utf8"), committedB, "the source files are never rewritten");
 }
 
 /** Position of the middle of `word` inside the first paragraph containing it, relative to that paragraph. */

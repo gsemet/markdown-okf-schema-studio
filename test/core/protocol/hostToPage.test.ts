@@ -42,7 +42,7 @@ const WELL_FORMED: { readonly [T in HostToPageType]: Record<string, unknown> } =
   previewShowComments: { showComments: true },
   previewSourceText: { text: "# Title" },
   previewIncomingChanges: { enabled: true, ranges: [] },
-  previewBaselineDiff: { html: "<p>x</p>", hunks: [{ baseStart: 1, baseEnd: 1, start: 1, end: 1 }] },
+  previewBaselineDiff: { html: "<p>x</p>", hunks: [{ baseStart: 1, baseEnd: 1, start: 1, end: 1 }], available: true },
   previewComments: { threads: [] },
   previewCommentResult: { ok: true, kind: "create" },
   previewFlushEdit: { flushId: "flush-1" },
@@ -167,7 +167,7 @@ test("values that are not host messages are refused", () => {
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-009#S3
 test("CR147: a baseline message needs an html string and well-formed hunks", () => {
-  const send = (extra: Record<string, unknown>): boolean => filter.accepts({ type: "previewBaselineDiff", ...page, ...extra }, page);
+  const send = (extra: Record<string, unknown>): boolean => filter.accepts({ type: "previewBaselineDiff", ...page, available: true, ...extra }, page);
   const hunk = { baseStart: 2, baseEnd: 1, start: 2, end: 3 };
   assert.equal(send({ html: "", hunks: [hunk] }), true, "an empty base side ends one line before its start");
   assert.equal(send({ html: "x", hunks: [] }), true);
@@ -179,6 +179,15 @@ test("CR147: a baseline message needs an html string and well-formed hunks", () 
   assert.equal(send({ html: "x", hunks: [null] }), false);
   assert.equal(send({ html: "x".repeat(20 * 1024 * 1024 + 1), hunks: [] }), false);
   assert.equal(send({ html: "x", hunks: new Array(100_001).fill(hunk) }), false);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-009#S4
+test("CR579: a baseline message without a boolean available is dropped", () => {
+  const send = (extra: Record<string, unknown>): boolean => filter.accepts({ type: "previewBaselineDiff", ...page, html: "", hunks: [], ...extra }, page);
+  assert.equal(send({ available: true }), true);
+  assert.equal(send({ available: false }), true, "an unavailable baseline has an empty html and no hunk");
+  assert.equal(send({}), false, "no available field");
+  for (const value of ["true", 1, 0, null, undefined, [], {}]) assert.equal(send({ available: value }), false, JSON.stringify(value));
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-LIFE-173#S1

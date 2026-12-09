@@ -4,6 +4,8 @@ import * as path from "node:path";
 import { test } from "node:test";
 
 import { lineHunks } from "../../src/core/mapping/lineDiff";
+import { isChromeProbe, type ChromeProbe } from "../../src/core/export/chromeMarks";
+import { isPageChrome } from "../../src/page/features/rawCopy";
 import { installSideBySide } from "../../src/page/modules/sideBySide";
 import { DomDocument, DomElement } from "./sideBySideDom";
 
@@ -42,7 +44,7 @@ interface Opened {
   cards(): DomElement[];
 }
 
-function open(pageHtml = PAGE_HTML): Opened {
+function open(pageHtml = PAGE_HTML, initialSideBySide?: boolean): Opened {
   const document = new DomDocument(pageHtml);
   document.documentElement.setAttribute("data-sphinx-preview-sbs", "off");
   const posted: unknown[] = [];
@@ -50,7 +52,7 @@ function open(pageHtml = PAGE_HTML): Opened {
   const module = installSideBySide(
     document as unknown as Document,
     { postMessage: (message: unknown) => posted.push(message) },
-    { documentId: "file:///a.md", revision: 7, requestId: 1 },
+    { documentId: "file:///a.md", revision: 7, requestId: 1, ...(initialSideBySide === undefined ? {} : { initialSideBySide }) },
     () => { layouts.count += 1; },
   );
   return {
@@ -68,7 +70,7 @@ function toggle(opened: Opened): void {
 }
 
 function sendBaseline(opened: Opened): void {
-  opened.module.setBaseline({ html: BASELINE_HTML, hunks: lineHunks(BASE_TEXT, CURRENT_TEXT), revision: 7 });
+  opened.module.setBaseline({ html: BASELINE_HTML, hunks: lineHunks(BASE_TEXT, CURRENT_TEXT), revision: 7, available: true });
 }
 
 function setEditMode(opened: Opened, on: boolean): void {
@@ -228,7 +230,7 @@ test("CR234: a paragraph removed next to an edited one is a removed card, the ed
   assert.equal(current.split("\n")[2], "This paragraph changed in the buffer and is not saved.", "the page lines follow the buffer");
   const opened = open(INCOMING_PAGE_HTML);
   toggle(opened);
-  opened.module.setBaseline({ html: INCOMING_BASELINE_HTML, hunks: lineHunks(committed, current), revision: 7 });
+  opened.module.setBaseline({ html: INCOMING_BASELINE_HTML, hunks: lineHunks(committed, current), revision: 7, available: true });
   const all = cardViews(opened);
   assert.deepEqual(all.map((card) => [card.kind, card.left, card.right]), [
     ["removed", "This paragraph stays as committed.", ""],
@@ -265,6 +267,7 @@ test("CR234: two blocks inside one hunk do not share a last-commit block: the cl
     html: '<p data-line="1">Alpha stays</p><p data-line="3">The quick red fox</p><p data-line="5">Omega tail</p>',
     hunks,
     revision: 7,
+    available: true,
   });
   assert.deepEqual(cardViews(opened).map((card) => [card.kind, card.left, card.right]), [
     ["changed", "The quick red fox", "The quick brown fox"],
@@ -337,6 +340,7 @@ test("CR463: a click on a removed-lines marker shows the removed card of that hu
     html: '<p data-line="1">Alpha</p><p data-line="3">Gone paragraph</p><p data-line="5">Omega</p>',
     hunks,
     revision: 7,
+    available: true,
   });
   const views = cardViews(opened);
   assert.equal(views.length, 1);
@@ -357,7 +361,7 @@ test("CR463: after a content change with the diff off, the next click on the sam
   const module = installSideBySide(document as unknown as Document, { postMessage: (message: unknown) => posted.push(message) }, context, () => undefined);
   const target = { element: document.getElementById("changed") as unknown as Element };
   module.toggleSingle(target);
-  module.setBaseline({ html: BASELINE_HTML, hunks: lineHunks(BASE_TEXT, CURRENT_TEXT), revision: 7 });
+  module.setBaseline({ html: BASELINE_HTML, hunks: lineHunks(BASE_TEXT, CURRENT_TEXT), revision: 7, available: true });
   assert.equal(document.body.querySelectorAll("[data-okf-sbs-card]").length, 2);
   // The page content changes (a new revision): the card goes, and so does the open state.
   context.revision = 8;
@@ -367,7 +371,7 @@ test("CR463: after a content change with the diff off, the next click on the sam
   const before = posted.length;
   module.toggleSingle(target);
   assert.equal(posted.length, before + 1);
-  module.setBaseline({ html: BASELINE_HTML, hunks: lineHunks(BASE_TEXT, CURRENT_TEXT), revision: 8 });
+  module.setBaseline({ html: BASELINE_HTML, hunks: lineHunks(BASE_TEXT, CURRENT_TEXT), revision: 8, available: true });
   assert.equal(document.body.querySelectorAll("[data-okf-sbs-card]").length, 2);
 });
 
@@ -383,4 +387,147 @@ test("CR463: a click on a bar whose card is not showing opens it again instead o
   assert.equal(opened.posted.length, before + 1, "the second click asks the host again");
   sendBaseline(opened);
   assert.equal(opened.cards().length, 2);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-008#S1
+test("CR579: a page that starts on is pressed, labelled to hide, draws the cards of its baseline and never posts off", () => {
+  const opened = open(PAGE_HTML, true);
+  const button = opened.document.querySelector("[data-sphinx-preview-sbs-toggle]")!;
+  assert.equal(opened.module.on(), true);
+  assert.equal(opened.document.documentElement.getAttribute("data-sphinx-preview-sbs"), "on");
+  assert.equal(button.getAttribute("aria-pressed"), "true");
+  assert.equal(button.getAttribute("title"), "Hide side-by-side changes since last commit");
+  assert.equal(opened.cards().length, 0, "no card before the baseline");
+  sendBaseline(opened);
+  assert.equal(opened.cards().length, 3);
+  assert.deepEqual(opened.posted, [], "a page that starts on tells the host nothing by itself");
+  // The button turns it off and tells the host.
+  toggle(opened);
+  assert.equal(opened.cards().length, 0);
+  assert.deepEqual(opened.posted.map((message) => (message as { on: boolean }).on), [false]);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-008#S1
+test("CR579: a page that starts with the choice off or absent is as before: off, and a baseline is answered with off", () => {
+  for (const initial of [false, undefined]) {
+    const opened = open(PAGE_HTML, initial);
+    assert.equal(opened.module.on(), false);
+    assert.equal(opened.document.documentElement.getAttribute("data-sphinx-preview-sbs"), "off");
+    sendBaseline(opened);
+    assert.equal(opened.cards().length, 0);
+    assert.deepEqual(opened.posted.map((message) => (message as { on: boolean }).on), [false]);
+  }
+});
+
+function unavailable(opened: Opened, revision = 7): void {
+  opened.module.setBaseline({ html: "", hunks: [], revision, available: false });
+}
+
+function messages(opened: Opened): DomElement[] {
+  return opened.document.body.querySelectorAll("[data-okf-sbs-unavailable]");
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-236#S1
+test("CR579: an unavailable baseline while on shows one status message at the top of the content and no card", () => {
+  const opened = open(PAGE_HTML, true);
+  unavailable(opened);
+  assert.equal(messages(opened).length, 1);
+  const message = messages(opened)[0];
+  assert.equal(message.getAttribute("role"), "status");
+  assert.equal(message.textContent, "No comparison with the last commit is available for this document.");
+  assert.equal(message.parentNode, opened.document.getElementById("sphinx-myst-preview-content"));
+  assert.equal(message.parentNode?.children[0], message, "the first element of the content");
+  assert.equal(opened.cards().length, 0);
+  assert.equal(opened.document.documentElement.getAttribute("data-sphinx-preview-sbs"), "on", "the mode stays on");
+  assert.ok(opened.layouts.count > 0, "the page is told the layout changed");
+  // The same answer again leaves the one message (no second element, nothing re-announced).
+  unavailable(opened);
+  assert.equal(messages(opened).length, 1);
+  assert.equal(messages(opened)[0], message);
+  assert.deepEqual(opened.posted, []);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-236#S2
+test("CR579: the message goes when an available baseline arrives, the mode goes off, edit mode starts or the content is replaced", () => {
+  const opened = open(PAGE_HTML, true);
+  unavailable(opened);
+  assert.equal(messages(opened).length, 1);
+  // An available baseline: cards, no message.
+  sendBaseline(opened);
+  assert.equal(messages(opened).length, 0);
+  assert.equal(opened.cards().length, 3);
+  // Edit mode hides it and leaving edit mode brings it back.
+  unavailable(opened);
+  assert.equal(messages(opened).length, 1);
+  assert.equal(opened.cards().length, 0);
+  setEditMode(opened, true);
+  assert.equal(messages(opened).length, 0, "no message in edit mode");
+  setEditMode(opened, false);
+  assert.equal(messages(opened).length, 1, "the diff state is as it was");
+  // The mode off takes it back, and turning it on shows it again for the held baseline.
+  toggle(opened);
+  assert.equal(messages(opened).length, 0);
+  toggle(opened);
+  assert.equal(messages(opened).length, 1);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-236#S2
+test("CR579: replaced content takes the message back until the baseline of its render arrives", () => {
+  const document = new DomDocument(PAGE_HTML);
+  const context = { documentId: "file:///a.md", revision: 7, requestId: 1, initialSideBySide: true };
+  const module = installSideBySide(document as unknown as Document, { postMessage: () => undefined }, context, () => undefined);
+  module.setBaseline({ html: "", hunks: [], revision: 7, available: false });
+  assert.equal(document.body.querySelectorAll("[data-okf-sbs-unavailable]").length, 1);
+  context.revision = 8;
+  module.apply();
+  assert.equal(document.body.querySelectorAll("[data-okf-sbs-unavailable]").length, 0, "the baseline of the older render says nothing now");
+  module.setBaseline({ html: "", hunks: [], revision: 8, available: false });
+  assert.equal(document.body.querySelectorAll("[data-okf-sbs-unavailable]").length, 1);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-236#S2
+test("CR579: a page that is off shows no message, and a message of another render draws nothing", () => {
+  const off = open();
+  unavailable(off);
+  assert.equal(messages(off).length, 0);
+  const other = open(PAGE_HTML, true);
+  unavailable(other, 6);
+  assert.equal(messages(other).length, 0, "an unavailable baseline of another revision says nothing");
+  other.module.setBaseline({ html: BASELINE_HTML, hunks: lineHunks(BASE_TEXT, CURRENT_TEXT), revision: 6, available: true });
+  assert.equal(other.cards().length, 0, "a baseline of another revision draws no card");
+  assert.equal(other.document.body.querySelectorAll("[data-okf-sbs-replaced]").length, 0);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-236#S2
+test("CR579: with preview.showIncomingChanges off, no message and no card show, and both come back with the setting", () => {
+  const opened = open(PAGE_HTML, true);
+  const root = opened.document.documentElement;
+  unavailable(opened);
+  assert.equal(messages(opened).length, 1);
+  root.setAttribute("data-okf-incoming-changes", "false");
+  opened.module.apply();
+  assert.equal(messages(opened).length, 0);
+  // A baseline that arrives while the setting is off draws nothing either.
+  sendBaseline(opened);
+  assert.equal(opened.cards().length, 0);
+  unavailable(opened);
+  assert.equal(messages(opened).length, 0);
+  assert.equal(opened.module.on(), true, "the choice is kept");
+  root.setAttribute("data-okf-incoming-changes", "true");
+  opened.module.apply();
+  assert.equal(messages(opened).length, 1, "the held baseline says so again");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-236#S3
+test("CR579: the message is page chrome: no copy and no export carries it", () => {
+  const opened = open(PAGE_HTML, true);
+  unavailable(opened);
+  const probe = (element: DomElement): ChromeProbe => ({
+    tagName: element.tagName.toLowerCase(),
+    hasClass: () => false,
+    attributeNames: () => Array.from(element.attrs.keys()),
+  });
+  assert.equal(isPageChrome(probe(messages(opened)[0])), true, "the raw copy leaves it out");
+  assert.equal(isChromeProbe(probe(messages(opened)[0])), true, "the HTML export leaves it out");
+  assert.equal(isPageChrome(probe(opened.element("keep"))), false);
 });

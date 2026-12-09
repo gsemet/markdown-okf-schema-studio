@@ -49,6 +49,18 @@ const CARD_ASSERTIONS: ContentAssertion[] = [
     expr: "document.documentElement.scrollWidth - innerWidth <= 1" },
 ];
 
+const UNAVAILABLE = "#sphinx-myst-preview-content > [data-okf-sbs-unavailable]";
+
+const UNAVAILABLE_ASSERTIONS: ContentAssertion[] = [
+  { message: "one visible status message is the first element of the content and says that no comparison is available", selector: UNAVAILABLE, min: 1,
+    expr: `(() => { const all = document.querySelectorAll('[data-okf-sbs-unavailable]'); const message = document.querySelector('${UNAVAILABLE}'); return all.length === 1 && !!message && message.getAttribute('role') === 'status' && message === message.parentElement.firstElementChild && message.getBoundingClientRect().height > 0 && message.textContent === 'No comparison with the last commit is available for this document.'; })()` },
+  { message: "the Side-by-side button is pressed, the mode is on and no card is made", selector: UNAVAILABLE, min: 1,
+    expr: "document.documentElement.getAttribute('data-sphinx-preview-sbs') === 'on' && document.querySelector('[data-sphinx-preview-sbs-toggle]').getAttribute('aria-pressed') === 'true' && document.querySelectorAll('[data-okf-sbs-card]').length === 0" },
+  { message: "the message stays inside the pane", selector: UNAVAILABLE, min: 1, insidePane: true },
+  { message: "the page does not scroll sideways", selector: UNAVAILABLE, min: 1,
+    expr: "document.documentElement.scrollWidth - innerWidth <= 1" },
+];
+
 export const CHANGE_BAR_CARD_SCENARIOS: ScenarioDefinition[] = (["light", "dark"] as const).flatMap((theme, index) => [
   {
     // @tests_req SwRS-MDOKFSTUDIO-REVIEW-221#S1
@@ -78,6 +90,7 @@ export const CHANGE_BAR_CARD_SCENARIOS: ScenarioDefinition[] = (["light", "dark"
           type: "previewBaselineDiff",
           html: "<h2 data-line=\"7\">Heading of the last commit</h2>",
           hunks: [{ baseStart: 7, baseEnd: 7, start: 7, end: 7 }],
+          available: true,
         },
         waitMs: 400,
       },
@@ -85,5 +98,20 @@ export const CHANGE_BAR_CARD_SCENARIOS: ScenarioDefinition[] = (["light", "dark"
     contentAssertions: CARD_ASSERTIONS,
     description: `A click on the first green change bar, ${theme} theme: the side-by-side card of that heading only opens in place, `
       + "the last commit left and the text now right, and the other blocks keep their original.",
+  },
+  {
+    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-236#S1
+    id: `review-annotations/v${38 + index}-no-comparison-message-${theme}-900`,
+    fixture: "44-change-bar",
+    theme,
+    ...WIDE,
+    scroll: { kind: "top" as const },
+    pageActions: [
+      { click: "[data-sphinx-preview-sbs-toggle]", waitMs: 200 },
+      { hostMessage: { type: "previewBaselineDiff", html: "", hunks: [], available: false }, waitMs: 300 },
+    ],
+    contentAssertions: UNAVAILABLE_ASSERTIONS,
+    description: `A document with no comparison with its last commit, ${theme} theme: the Side-by-side button is pressed, no card is made `
+      + "and one status line at the top of the content says that no comparison is available, in the look of the card labels.",
   },
 ]);

@@ -20,6 +20,8 @@ derives_from: []
 scenarios:
 - id: S1
   title: Compare a changed block with its last-commit version
+- id: S2
+  title: Keep the comparison while moving between documents
 user_need: As a writer, I read what I changed in a block next to what the block
   said at the last commit, word by word, unsaved edits included, and I go back
   to the plain document when I do not need the comparison.
@@ -27,6 +29,7 @@ derived_by:
 - SwRS-MDOKFSTUDIO-REVIEW-006
 - SwRS-MDOKFSTUDIO-REVIEW-008
 - SwRS-MDOKFSTUDIO-REVIEW-009
+- SwRS-MDOKFSTUDIO-REVIEW-236
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -42,7 +45,8 @@ As a writer, I read what I changed in a block next to what the block said at the
 
 ### Rationale and constraints
 
-- Files that Git does not know, other schemes and untrusted workspaces show nothing and have an empty baseline.
+- Files that Git does not know, other schemes and untrusted workspaces have no comparison: the preview shows no card and says so in one message while the diff is on.
+- The choice belongs to the preview panel: it stays while the writer moves between documents (a link, Back, Next, another document of the panel), and a new panel starts with the diff off.
 - Only the changed blocks become cards; the cards show no editing control, so the button is disabled in edit mode.
 - The word marks never change the text of either side.
 - Turning the diff off puts the original blocks back untouched.
@@ -82,6 +86,18 @@ sequenceDiagram
    - SwRS-MDOKFSTUDIO-REVIEW-008: pressing the button again turns the diff off
 5. The original blocks are back
 
+#### Path S2: Keep the comparison while moving between documents
+
+1. The writer has turned the Side-by-side diff on in a preview panel
+   - SwRS-MDOKFSTUDIO-REVIEW-008: the panel keeps the choice and a page it loads starts with it
+2. The writer follows a link, goes Back or Next, or opens another document in the panel
+   - SwRS-MDOKFSTUDIO-REVIEW-006: the host compares each document with its own last commit, never with another document's
+3. The new document is tracked by Git and differs from its last commit
+   - SwRS-MDOKFSTUDIO-REVIEW-009: its changed blocks are cards at once, with no click
+   - Option SwRS-MDOKFSTUDIO-REVIEW-236 (refusal): the document has no comparison (not known to Git, an untrusted workspace, not a file) and the page says so in one message instead of showing nothing
+4. The writer turns the diff off in the new document
+   - SwRS-MDOKFSTUDIO-REVIEW-008: the next document starts with it off
+
 <!-- okf:links:start -->
 ### Links
 
@@ -91,4 +107,5 @@ sequenceDiagram
   - [SwRS-MDOKFSTUDIO-REVIEW-006](../../swrs/review-annotations/SwRS-MDOKFSTUDIO-REVIEW-006.md): The host posts the baseline rendering while the side-by-side diff is on and takes only a well-formed switch message
   - [SwRS-MDOKFSTUDIO-REVIEW-008](../../swrs/review-annotations/SwRS-MDOKFSTUDIO-REVIEW-008.md): The Side-by-side button switches the diff and is disabled in edit mode
   - [SwRS-MDOKFSTUDIO-REVIEW-009](../../swrs/review-annotations/SwRS-MDOKFSTUDIO-REVIEW-009.md): A changed block shows as a side-by-side diff with its word marks, cut by line hunks, and a malformed baseline message is dropped
+  - [SwRS-MDOKFSTUDIO-REVIEW-236](../../swrs/review-annotations/SwRS-MDOKFSTUDIO-REVIEW-236.md): A document with no comparison with its last commit says so while the side-by-side diff is on
 <!-- okf:links:end -->

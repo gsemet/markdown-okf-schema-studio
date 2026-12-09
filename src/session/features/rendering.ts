@@ -215,6 +215,7 @@ export class RenderingController extends PageDocumentController {
         pairedTextEditor: manager.scroll.visibleEditorFor(preview) !== undefined,
         sourceStudioPair: manager.scroll.inSourceStudioPair(preview),
         initialPaletteMode: manager.choices.initialPaletteMode(),
+        initialSideBySide: manager.incoming.sideBySideChoice(preview),
         commentsEnabled: true,
       },
       manager.view.carriedViewOf(preview.panel),

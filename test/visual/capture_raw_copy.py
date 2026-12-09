@@ -174,6 +174,7 @@ def check_raw_copy_side_by_side(page: Page, scenario: dict, source: str, failure
           requestId: Number(root.getAttribute('data-sphinx-preview-request-id')),
           html: `<p data-line="${start}" data-end-line="${end}">Words of the last commit only</p>`,
           hunks: [{ baseStart: start, baseEnd: end, start, end }],
+          available: true,
         }, '*');
       }""",
       [start, end],

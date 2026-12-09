@@ -42,6 +42,7 @@ export class DomElement extends DomNode {
   constructor(public tagName: string) { super(); }
 
   get children(): DomElement[] { return this.childNodes.filter((node): node is DomElement => node instanceof DomElement); }
+  get firstChild(): DomNode | null { return this.childNodes[0] ?? null; }
   get previousElementSibling(): DomElement | null {
     const list = this.parentNode?.children ?? [];
     return list[list.indexOf(this) - 1] ?? null;
