@@ -32,9 +32,10 @@ Reason: the owner reported that the Side-by-side mode switched itself off when f
 
 Reason: a click on a frontmatter link that was still pending did nothing, and a panel hidden then shown again kept its first-paint spinner. No approved requirement changes and no StRS changes.
 
-- SwRS-MDOKFSTUDIO-FMSCHEMA-063: added S9 (the pending link is an anchor that can be activated), S10 (a failed resolution leaves no pending link) and S11 (a reloaded page gets the resolved table again).
+- SwRS-MDOKFSTUDIO-FMSCHEMA-063: the description and S5 (first paint) now say the pending link is a keyboard-focusable link carrying the navigation request okf-link and the status pending, with its spinner and busy mark, in the colour of the surrounding text; added S9 (the pending link is an anchor that can be activated), S10 (a failed resolution leaves no pending link) and S11 (a reloaded page gets the resolved table again).
 - SwRS-MDOKFSTUDIO-FMSCHEMA-073: added S6 (only the clicked link is resolved), S7 (a pending link is followed) and S8 (a result for a changed page or revision is never followed).
-- Tests: test/session/linkEnrichment.test.ts, test/session/links.test.ts, test/core/frontmatter/propertiesTable.test.ts, test/core/frontmatter/linkFiles.memory.test.ts, test/page/runtimeFrontmatterFields.test.ts, test/integration/realInput/pendingLink.ts (real clicks).
+- Sources: src/core/preview/styles/propertiesStyles.ts (the pending link keeps the colour of its cell and shows no outline on a pointer focus).
+- Tests: test/session/linkEnrichment.test.ts, test/session/links.test.ts, test/core/frontmatter/propertiesTable.test.ts, test/core/frontmatter/linkFiles.memory.test.ts, test/page/runtimeFrontmatterFields.test.ts, test/page/pendingLinkLookInChromium.test.ts (the look in Chromium), test/integration/realInput/pendingLink.ts (real clicks).
 
 ### CR-574: the review skill, an agent watches Markdown files and answers comments (StRS-MDOKFSTUDIO-REVIEW-019, SwRS-MDOKFSTUDIO-REVIEW-232 to 234, SwRS-MDOKFSTUDIO-CORE-074)
 
