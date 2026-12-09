@@ -210,6 +210,7 @@ export class RenderingController extends PageDocumentController {
       manager.scroll.takePendingPin(preview, result.stage.activeDocumentIdentity, result.stage.activeDocumentRevision),
       {
         pairedTextEditor: manager.scroll.visibleEditorFor(preview) !== undefined,
+        sourceStudioPair: manager.scroll.inSourceStudioPair(preview),
         initialPaletteMode: manager.choices.initialPaletteMode(),
         commentsEnabled: true,
       },

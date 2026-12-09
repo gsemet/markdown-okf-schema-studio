@@ -81,6 +81,8 @@ export const CONTENT_PATCH_ACK_TIMEOUT_MS = 2_000;
 /** The toolbar state a page starts with. */
 export interface ToolbarState {
   pairedTextEditor: boolean;
+  /** True in the Studio pane of a source/Studio pair: the anchor button is the pair's link and stays usable. */
+  sourceStudioPair?: boolean;
   initialPaletteMode: PaletteMode;
   /** True when the page offers the Comment button and the reply box (Restricted Mode and standalone files too). */
   commentsEnabled: boolean;

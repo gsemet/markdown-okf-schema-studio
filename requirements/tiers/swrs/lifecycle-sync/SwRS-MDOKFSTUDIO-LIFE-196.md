@@ -8,8 +8,9 @@ description: "When the reader follows a link to a Markdown file, or Back or Next
   a place in another Markdown file, in a Studio tab, the extension SHALL hand the
   target's line or anchor to the Studio tab that shows the target: it SHALL reveal
   a Studio tab of the target already open in any group in its own group instead of
-  opening a second one, and SHALL hand a pending line to a new Studio tab once, removing
-  it as soon as it is delivered."
+  opening a second one (except in the Studio pane of a source/Studio pair, where the
+  target opens in that pane), and SHALL hand a pending line to a new Studio tab once,
+  removing it as soon as it is delivered."
 project: markdown-okf-schema-studio
 scope: lifecycle-sync
 req_lifecycle: proposed
@@ -43,7 +44,7 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the reader follows a link to a Markdown file, or Back or Next to a place in another Markdown file, in a Studio tab, the extension SHALL hand the target's line or anchor to the Studio tab that shows the target: it SHALL reveal a Studio tab of the target already open in any group in its own group instead of opening a second one, and SHALL hand a pending line to a new Studio tab once, removing it as soon as it is delivered.
+When the reader follows a link to a Markdown file, or Back or Next to a place in another Markdown file, in a Studio tab, the extension SHALL hand the target's line or anchor to the Studio tab that shows the target: it SHALL reveal a Studio tab of the target already open in any group in its own group instead of opening a second one (except in the Studio pane of a source/Studio pair, where the target opens in that pane), and SHALL hand a pending line to a new Studio tab once, removing it as soon as it is delivered.
 
 ### Scenario S1 (nominal): Nominal case
 

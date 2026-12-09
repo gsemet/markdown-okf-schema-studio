@@ -104,3 +104,17 @@ test("a new render starts at the stored anchor, else at the editor's first visib
     (unpaired.scroll as unknown as { initialAnchorLine(session: unknown): number | undefined }).initialAnchorLine(unpaired.preview),
     undefined, "without a visible editor of the document there is no anchor");
 });
+
+// @tests_req SwRS-MDOKFSTUDIO-LIFE-201#S1
+// @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-120#S12
+test("only a Studio tab in the pair's Studio pane is told it is in a source/Studio pair", () => {
+  const { scroll } = setup();
+  const inPair = scroll as unknown as { inSourceStudioPair(session: unknown): boolean };
+  const manager = (scroll as unknown as { manager: { sourceStudioPair: unknown } }).manager;
+  const studioTab = { inStudioTab: true, panel: { column: 2 } };
+  assert.equal(inPair.inSourceStudioPair(studioTab), false, "no pair: no pane is the Studio pane");
+  manager.sourceStudioPair = { isStudioPane: (column: number | undefined) => column === 2, anchorModeChanged: () => undefined };
+  assert.equal(inPair.inSourceStudioPair(studioTab), true);
+  assert.equal(inPair.inSourceStudioPair({ inStudioTab: true, panel: { column: 1 } }), false, "the source pane's column");
+  assert.equal(inPair.inSourceStudioPair({ inStudioTab: false, panel: { column: 2 } }), false, "a side preview panel is no Studio tab");
+});

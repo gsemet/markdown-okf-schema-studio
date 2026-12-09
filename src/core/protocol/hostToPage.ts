@@ -311,6 +311,8 @@ export interface PreviewPlantUmlIncludesChangedMessage {
 /** Whether a visible text editor shows the page's document (the anchor button can be used). */
 export interface PreviewPairingMessage extends RenderMessage<"previewPairing"> {
   pairedTextEditor: boolean;
+  /** True when the page is the Studio pane's of a source/Studio pair: the anchor button is the pair's link and stays usable. */
+  sourceStudioPair?: boolean;
 }
 
 /** The color theme kind of the host changed. */

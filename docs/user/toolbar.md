@@ -5,7 +5,10 @@ narrow and covers little of the page:
 
 - **Main:** Refresh, Edit (writable previews only), Export to HTML (see below), and a chevron
   button that hides or shows rows 2 to 4.
-- **Navigation:** Anchor (link the preview scroll to the text editor), Theme, Back and Next.
+- **Navigation:** Anchor (link the preview scroll to the text editor; in the Studio pane of a
+  source/Studio pair it links scrolling **and** document following, stays enabled while the pair
+  exists and, turned on again, shows the Studio pane's document in the source pane, see
+  [Open Studio](open-studio.md)), Theme, Back and Next.
 - **View:** Width, Fold (folds every section, or unfolds them all when any is folded; see
   [Folding sections](folding.md)), Zoom out and Zoom in.
 - **Review:** Table of contents, Side-by-side (see below), the incoming-changes (Diff) toggle and the

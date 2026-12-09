@@ -342,6 +342,12 @@ export function previewGroupFocusMovesForTests(since = 0): GroupFocusMove[] {
   return current?.groups.moves(since) ?? [];
 }
 
+/** Whether the window has a source/Studio pair, its link (the anchor mode of its Studio pane) and its stored record. */
+export function getSourceStudioPairForTests(): { exists: boolean; linked: boolean | undefined; record: unknown } {
+  const pair = current?.sourceStudioPair;
+  return { exists: pair?.exists === true, linked: pair?.linked, record: pair?.storedRecord };
+}
+
 /** Closes every preview with its panel. */
 export function disposeActivePreviewForTests(): void {
   current?.manager.disposeAll(true);

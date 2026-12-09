@@ -10,6 +10,12 @@ words. Add new terms here, alphabetical, one line each; keep code names in backt
 - **Alert**: GitHub `> [!TYPE]` callout; inserted by the Alert button of the GFM group, whose type list opens at the caret (`popoverAtCaret` in `src/page/modules/editActions.ts`).
 - **Anchor icon**: marker rendered for a MyST `(label)=` target (`span.okf-anchor`, tooltip "Anchor: name"; first child of the next paragraph or heading, else in a `div.okf-anchor-row`).
 - **Anchor button**: toolbar toggle that ties preview scrolling to the editor (`data-sphinx-preview-anchor`).
+- **Editor pairing**: a text editor shows the page's file; the page is then "paired" (`pairedTextEditor`, the `previewPairing` message, `HostCapabilities.editorPairing`, the `TextEditors` port; SwRS-MDOKFSTUDIO-TOOLBAR-120 and TOOLBAR-122); it enables the anchor button outside a source/Studio pair. Not the source/Studio pair.
+- **Source/Studio pair**: the two editor groups made by splitting a Studio tab (also by Open to the Side or Open With beside, which look the same to the extension), one in each role (`src/core/navigation/sourceStudioPair.ts`, `src/host-vscode/sourceStudioPair.ts`); one pair per window. The code says `sourceStudioPair`, never bare `pair` or `paired`, so it does not collide with editor pairing.
+- **Source pane**: the group of the source/Studio pair that shows the text editor (the lower `viewColumn`: left, or top).
+- **Studio pane**: the group of the source/Studio pair that shows the Studio tab.
+- **Document following**: both panes of a linked source/Studio pair move to the Markdown document made active in either, each in its role.
+- **Pair link**: scrolling together and document following of a source/Studio pair, switched by the one anchor button of the Studio pane (the page's `scrollPreviewWithEditor` anchor mode).
 - **Area**: a feature category of the extension (one of the 16 groups of `test/shared/e2eGroups.ts`, an okfreq scope); "feature category" is the wording of share cards.
 - **Bench**: where a test runs: the **Simulated VS Code host** (every pull request) or a real VS Code window (heavy jobs).
 - **Block editor**: raw Markdown text box that replaces a mapped block in edit mode (`.sphinx-preview-block-editor`, `openBlockEditor` in `src/page/features/blockEditor.ts`).

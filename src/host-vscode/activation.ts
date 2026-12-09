@@ -33,6 +33,9 @@ import { startEditorJumps, type EditorJumps } from "./editorJumps";
 import { StudioSelections } from "./studioSelections";
 import { EDITOR_VIEW_TYPE as STUDIO_EDITOR_VIEW_TYPE, StudioLines } from "./studioTabs";
 import { OPEN_IN_STUDIO_AT_LINE_COMMAND_ID, openInStudioAtLine } from "./openInStudioAtLine";
+import { SourceStudioPair } from "./sourceStudioPair";
+import { replaceStudioTabWithText } from "./studioAsText";
+import { PREVIEW_CONFIGURATION_SECTION, readPreviewConfiguration } from "../core/configuration/previewConfiguration";
 
 // @implements_req SwRS-MDOKFSTUDIO-LIFE-001
 /** The command that opens the side preview. */
@@ -76,6 +79,8 @@ export class StudioActivation {
   public readonly studioLines = new StudioLines();
   /** The jumps of the text editors, set by {@link start}. */
   public editorJumps: EditorJumps | undefined;
+  /** The source/Studio pair of the window, set by {@link start}. */
+  public sourceStudioPair: SourceStudioPair | undefined;
   /** The extension context of this activation, set by {@link start}. */
   private context: vscode.ExtensionContext | undefined;
   /** True once {@link ensureServicesStarted} ran: the engine warm-up, the watchers and the diagnostics. */
@@ -115,8 +120,20 @@ export class StudioActivation {
     // The only reader of the selection event for jumps: the side preview marker reads it.
     const editorJumps = startEditorJumps({ selections: this.studioSelections });
     this.editorJumps = editorJumps;
+    // @implements_req SwRS-MDOKFSTUDIO-LIFE-199
+    const sourceStudioPair = new SourceStudioPair({
+      manager,
+      studioSelections: this.studioSelections,
+      logger: host.logger,
+      state: context.workspaceState,
+      startingLink: () => readPreviewConfiguration(host.settings.section(PREVIEW_CONFIGURATION_SECTION)).scrollPreviewWithEditor,
+    });
+    this.sourceStudioPair = sourceStudioPair;
+    manager.sourceStudioPair = sourceStudioPair;
+    this.studioLines.paneForLinks = () => sourceStudioPair.paneForLinks();
     context.subscriptions.push(
       editorJumps,
+      ...sourceStudioPair.start(),
       editorJumps.onJump((jump) => manager.events.onEditorJumped(jump.uri.toString(), jump.line)),
       // @implements_req SwRS-MDOKFSTUDIO-LIFE-176
       vscode.commands.registerCommand(SHOW_INTRODUCTIONS_COMMAND_ID, async () => {
@@ -250,6 +267,9 @@ export class StudioActivation {
   /** Disposes the sessions (not their panels) and what the activation holds; stops only what was started. */
   public stop(): void {
     const { manager } = this;
+    manager.sourceStudioPair = undefined;
+    this.studioLines.paneForLinks = undefined;
+    this.sourceStudioPair = undefined;
     manager.disposeAll(false);
     manager.events.disposeStemRootWatchers();
     manager.choices.unload();
@@ -289,20 +309,8 @@ export class StudioActivation {
       ), "showInformation");
       return;
     }
-    const documentUri = input.uri.toString();
-    const line = manager.latest((preview) => !preview.followsActiveEditor && preview.documentUri === documentUri)
-      ?.state?.sourceLine;
-    // Studio's own selection: a jump to this very line is not one.
-    this.studioSelections.expect(documentUri, line === undefined ? 0 : line - 1, "no-mark");
     try {
-      const document = await vscode.workspace.openTextDocument(input.uri);
-      const at = new vscode.Position(line === undefined ? 0 : line - 1, 0);
-      await vscode.window.showTextDocument(document, {
-        viewColumn: group.viewColumn,
-        preview: false,
-        selection: new vscode.Range(at, at),
-      });
-      await vscode.window.tabGroups.close(tab, true);
+      await replaceStudioTabWithText({ manager, studioSelections: this.studioSelections }, group, tab, input);
     } catch (error) {
       fireAndForget(host.logger, host.ui.showError(
         "Cannot open " + input.uri.fsPath + " as text: " + (error instanceof Error ? error.message : String(error)),
@@ -458,6 +466,12 @@ export class StudioActivation {
       const workspaceFolder = host.workspace.folderOf(document.path);
       preview = manager.createSession(panel, document, workspaceFolder, undefined, false);
       preview.inStudioTab = true;
+      // @implements_req SwRS-MDOKFSTUDIO-LIFE-200
+      // A Studio tab that opens in the Studio pane of the pair takes the pair's link: following keeps it.
+      const pairLink = this.sourceStudioPair?.linkForNewStudioTab(panel.column);
+      if (pairLink !== undefined) {
+        preview.configuration = { ...preview.configuration, scrollPreviewWithEditor: pairLink };
+      }
       // @implements_req SwRS-MDOKFSTUDIO-LIFE-196
       // A line handed to this Studio tab (a link, Back or Next, the command) is taken once, here.
       const pendingLine = this.studioLines.pending.take(document.id);

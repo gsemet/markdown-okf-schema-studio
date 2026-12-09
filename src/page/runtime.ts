@@ -477,7 +477,7 @@ export function startPreviewRuntime(context: PreviewRuntimeContext, transport: H
 
   themeMode.applyPreviewThemeMode(themeMode.mode());
   anchorMode.applyAnchorMode(anchorMode.anchored());
-  anchorMode.applyPairing(context.pairedTextEditor !== false);
+  anchorMode.applyPairing(context.pairedTextEditor !== false, context.sourceStudioPair === true);
   themeMode.bindButton();
   rt.refreshButton?.addEventListener?.("click", rt.input.refreshPreview);
   anchorMode.start();

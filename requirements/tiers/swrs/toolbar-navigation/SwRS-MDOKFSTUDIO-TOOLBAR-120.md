@@ -6,11 +6,13 @@ title: "The Anchor button switches whether the preview follows the editor"
 description: "When the reader presses the enabled Anchor button, or the page learns
   whether a text editor shows its document, the extension SHALL show the anchor mode
   and the pairing on the button (data-anchor-mode, aria-pressed, label, title and
-  tooltip, disabled while no text editor shows the file) and, when the mode is turned
-  on, post to the preview the first visible line of each visible text editor that
-  shows its document; a pairing message for another document, document version or
-  request than the page's leaves the button unchanged, and the host accepts a mode
-  change only when anchorToEditor is a boolean."
+  tooltip, disabled while no text editor shows the file, except in the Studio pane
+  of a source/Studio pair, where it stays enabled, switches the pair link and says
+  Source and Studio scroll together and follow the same document or scroll and navigate
+  independently) and, when the mode is turned on, post to the preview the first visible
+  line of each visible text editor that shows its document; a pairing message for
+  another document, document version or request than the page's leaves the button
+  unchanged, and the host accepts a mode change only when anchorToEditor is a boolean."
 project: markdown-okf-schema-studio
 scope: toolbar-navigation
 req_lifecycle: proposed
@@ -49,6 +51,8 @@ scenarios:
   title: Boolean
 - id: S11
   title: Not a boolean
+- id: S12
+  title: Studio pane of a pair
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -64,6 +68,7 @@ tested_in_files:
 - test/page/runtimePageControls.test.ts
 - test/page/runtimeScroll.test.ts
 - test/page/toolbarReq.runtime.requirements.test.ts
+- test/session/lifeReq.requirements.test.ts
 - test/session/toolbarReq.requirements.test.ts
 default_owner_email: gaetan@xeberon.net
 supersedes:
@@ -75,7 +80,7 @@ supersedes:
 
 ### Normative behavior
 
-When the reader presses the enabled Anchor button, or the page learns whether a text editor shows its document, the extension SHALL show the anchor mode and the pairing on the button (data-anchor-mode, aria-pressed, label, title and tooltip, disabled while no text editor shows the file) and, when the mode is turned on, post to the preview the first visible line of each visible text editor that shows its document; a pairing message for another document, document version or request than the page's leaves the button unchanged, and the host accepts a mode change only when anchorToEditor is a boolean.
+When the reader presses the enabled Anchor button, or the page learns whether a text editor shows its document, the extension SHALL show the anchor mode and the pairing on the button (data-anchor-mode, aria-pressed, label, title and tooltip, disabled while no text editor shows the file, except in the Studio pane of a source/Studio pair, where it stays enabled, switches the pair link and says Source and Studio scroll together and follow the same document or scroll and navigate independently) and, when the mode is turned on, post to the preview the first visible line of each visible text editor that shows its document; a pairing message for another document, document version or request than the page's leaves the button unchanged, and the host accepts a mode change only when anchorToEditor is a boolean.
 
 ### Scenario S1 (nominal): The button switches the mode
 
@@ -133,6 +138,12 @@ When the reader presses the enabled Anchor button, or the page learns whether a 
 - GIVEN a message for the page's document
 - WHEN the page receives it
 - THEN the button follows it
+
+### Scenario S12 (nominal): Studio pane of a pair
+
+- GIVEN the Studio pane of a source/Studio pair and previewPairing with sourceStudioPair true and pairedTextEditor false
+- WHEN the page applies it
+- THEN the button is enabled and its title and tooltip say Source and Studio scroll together and follow the same document, or scroll and navigate independently when the mode is off
 
 ### Scenario S10 (nominal): Boolean
 

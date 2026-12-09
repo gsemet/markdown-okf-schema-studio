@@ -54,6 +54,7 @@ As a writer, I scroll the source and the preview shows the same passage; as a re
 - Scrolling in either pane never edits the document.
 - While a block or field editor is open its screen position is the anchor.
 - The reader chooses in the settings whether the preview follows the editor and whether the editor follows the preview.
+- Splitting a Studio tab makes a source/Studio pair, where the same anchor also carries the Markdown document opened in either pane (see StRS-MDOKFSTUDIO-LIFE-024).
 - A change of these settings reloads the preview page.
 
 ### Use case diagram
