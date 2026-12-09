@@ -8,6 +8,7 @@ Reason: an owner reported two threads with no visible highlight, one in a headin
 
 - SwRS-MDOKFSTUDIO-REVIEW-227 S1 gains a table of the blocks that hold markers (paragraph, heading, heading that starts with a number, paragraph that opens with bold text, list item, table cell, quote, definition term, note line, link text): the words between the markers are highlighted and pressing the highlight opens the thread.
 - Verified: `test/page/commentHighlightBlocksInChromium.test.ts` and, for the unchanged rendered block and heading ID, `test/core/render/commentMarkers.test.ts`.
+
 ### CR-573: Auto width widens a linked image and a paragraph of several images (SwRS-MDOKFSTUDIO-LAYOUT-023)
 
 Reason: in Auto, a linked image alone in a paragraph stayed in the column, and a paragraph of several images was measured from its first image only (a Known issue of LAYOUT-023). Both now widen like a lone image: a top-level paragraph that holds no text and only images, each one bare or alone in a link, widens to its widest image within the limits a single image already has. No StRS changes (StRS-MDOKFSTUDIO-LAYOUT-003 already asks for wide elements to break out).
