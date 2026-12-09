@@ -78,7 +78,7 @@ When the JAR pipeline renders a diagram text that an earlier successful render a
 
 - GIVEN a drawn diagram whose source or theme colours changed
 - WHEN the page draws it
-- THEN Mermaid runs again; the theme colours of the key hold the chart palette and the diagram style sheet as well as the theme variables, and a theme attribute change that leaves the colours as they were draws nothing
+- THEN Mermaid runs again; the theme colours of the key hold the chart palette, the diagram style sheet, the spacings of the diagram types and the display scale as well as the theme variables, and a theme attribute change that leaves the colours as they were draws nothing
 
 ### Scenario S3 (nominal): A content patch draws only new diagrams
 
@@ -132,6 +132,7 @@ The page draws the diagrams that have no render state and leaves the diagrams th
 ### Verification notes
 
 - Method: test/page/modules/mermaidCache.test.ts (unchanged diagram after a node replacement, changed source or theme: same source and theme give no second run, a different source or theme gives a new run)
+- Method: test/page/modules/mermaidCache.test.ts `the spacings of the diagram types are part of the key: a new spacing draws again` (changed source or theme: another spacing gives another key)
 - Method: test/page/modules/chartViewCache.test.ts (the keep, reuse and render plans, an attached view never reused, 16 views, the least recently used one evicted, finalize only when detached)
 - Method: test/page/chartCsp.test.ts (two identical charts get two views, the return to a theme shows the same svg element)
 - Method: test/page/rendererBridge.test.ts (page events reach the diagram renderers: a content patch draws only new diagrams)

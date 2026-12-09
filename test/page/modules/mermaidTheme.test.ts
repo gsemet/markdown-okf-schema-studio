@@ -194,3 +194,14 @@ test("the diagram style sheet sets the two treemap tints and has no !important",
   assert.match(css, /rect\.treemapLeaf\s*\{\s*fill-opacity:\s*0\.2;\s*\}/u);
   assert.doesNotMatch(css, /!important/u);
 });
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-005#S8
+test("the diagram style sheet draws an edge label whole, in the colour it is given, with a white fallback", () => {
+  const css = mermaidThemeCss("#1f1f1f");
+  assert.match(css, /\.edgeLabel rect[^{]*\{\s*fill:\s*#1f1f1f;\s*opacity:\s*1;\s*\}/u, "the box covers the line under the text");
+  assert.match(css, /\.labelBkg[^{]*\{\s*background-color:\s*#1f1f1f;\s*\}/u);
+  assert.match(css, /\.edgeLabel p[^{]*\{\s*background-color:\s*#1f1f1f;\s*\}/u);
+  assert.doesNotMatch(css, /!important/u);
+  assert.match(mermaidThemeCss(), /fill:\s*#ffffff/u, "a light page when none is given");
+  assert.doesNotMatch(css, /#ffffff/u, "the colour given is the only one");
+});

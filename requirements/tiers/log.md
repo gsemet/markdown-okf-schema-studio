@@ -8,6 +8,16 @@ Reason: an owner reported two threads with no visible highlight, one in a headin
 
 - SwRS-MDOKFSTUDIO-REVIEW-227 S1 gains a table of the blocks that hold markers (paragraph, heading, heading that starts with a number, paragraph that opens with bold text, list item, table cell, quote, definition term, note line, link text): the words between the markers are highlighted and pressing the highlight opens the thread.
 - Verified: `test/page/commentHighlightBlocksInChromium.test.ts` and, for the unchanged rendered block and heading ID, `test/core/render/commentMarkers.test.ts`.
+### CR-572: Mermaid diagrams are compact by default and clean in every theme (SwRS-MDOKFSTUDIO-DIAG-001, DIAG-005, DIAG-009)
+
+Reason: a diagram drawn at Mermaid's own 16px and spacings was too big on screen, and its node text and edge labels sat off centre and in an offset frame. No StRS changes and no approved requirement is touched (the three SwRS are proposed).
+
+- Changed: SwRS-MDOKFSTUDIO-DIAG-001: the normative text says the text reads at 14px (drawn at 20px, `MERMAID_FONT_SIZE`, and shown scaled by `MERMAID_DISPLAY_SCALE` 0.7) with compact spacings unless the diagram sets its own size; S4 names `MERMAID_FONT_SIZE` and a measure element with no paragraph margin; new S8 (compact by default, `:width:` changes the shown width only) and S9 (a size the author sets wins); a Known issue on the elk layout, which ignores node and rank spacing (the size comes from the display scale).
+- Changed: SwRS-MDOKFSTUDIO-DIAG-005: S1 gains the edge label background (the page background) and the node shadow (`--studio-widget-shadow`); new S8 (node text centred, edge label whole on the page background, borders at most 1px, a lighter shadow, no `!important`).
+- Changed: SwRS-MDOKFSTUDIO-DIAG-009: S2 says the key holds the spacings of the diagram types and the display scale.
+- Sources: `src/core/render/mermaidFont.ts`, `src/page/modules/mermaidDisplaySize.ts`, `src/core/preview/styles/contentBlockStyles.ts`, `src/page/modules/mermaidPreview.ts`, `mermaidAuthorSize.ts`, `mermaidCache.ts`, `mermaidTheme.ts`.
+- Tests: `test/page/mermaidCompact.test.ts` (headless Chromium), `test/page/modules/mermaidPreviewEntry.test.ts`, `mermaidAuthorSize.test.ts`, `mermaidDisplaySize.test.ts`, `mermaidCache.test.ts`, `mermaidTheme.test.ts`, `test/core/preview/previewStyles.test.ts`, visual scenarios diagrams v39 to v42.
+- Verified: `just requirements-update`, `just requirements-lint`.
 
 ### CR-573: Auto width widens a linked image and a paragraph of several images (SwRS-MDOKFSTUDIO-LAYOUT-023)
 

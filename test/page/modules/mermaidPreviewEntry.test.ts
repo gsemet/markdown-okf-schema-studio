@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
+import * as fs from "node:fs";
+import * as path from "node:path";
 import { before, test } from "node:test";
+import { pathToFileURL } from "node:url";
 
+import { MERMAID_DISPLAY_SCALE, MERMAID_FONT_SIZE } from "../../../src/core/render/mermaidFont";
 import { bundleEntry, EntryDocument, type EntryElement, runEntry, type EntryRun } from "./entryHarness";
 
 /**
@@ -45,6 +49,8 @@ interface Page {
 interface MermaidInitialization {
   readonly themeVariables: Record<string, string>;
   readonly themeCSS: string;
+  /** The per-type spacings and `useMaxWidth`, spread at the top of the configuration. */
+  readonly [type: string]: unknown;
 }
 
 function openPage(sources: readonly string[]): { page: Page; diagrams: EntryElement[] } {
@@ -305,4 +311,193 @@ test("a Mermaid image drawn again after a theme change keeps the writer's altern
   assert.match(decodeURIComponent(shown(diagrams[0]!)!), /light/u);
   assert.equal(altOf(picture()), "The flow of A to B");
   assert.equal(picture().getAttribute("data-okf-width"), "40%");
+});
+
+/** The spacings the page tightens, by diagram type. */
+const SPACING_NAMES: Record<string, readonly string[]> = {
+  flowchart: ["nodeSpacing", "rankSpacing", "padding", "diagramPadding"],
+  state: ["nodeSpacing", "rankSpacing"],
+  class: ["nodeSpacing", "rankSpacing"],
+  er: ["nodeSpacing", "rankSpacing", "entityPadding", "diagramPadding"],
+  sequence: ["actorMargin", "boxMargin"],
+};
+
+/**
+ * Mermaid's own spacing defaults, read from the installed package. Most are in its default
+ * configuration; the state and class diagrams keep theirs in the code (`conf?.nodeSpacing || 50`),
+ * so those are read from the diagram's file.
+ */
+async function mermaidDefaults(): Promise<Record<string, Record<string, number>>> {
+  const dist = path.resolve(__dirname, "../../../../node_modules/mermaid/dist");
+  const loaded = await import(pathToFileURL(path.join(dist, "mermaid.core.mjs")).href) as {
+    default: { mermaidAPI: { getConfig(): Record<string, Record<string, unknown> | undefined> } };
+  };
+  const config = loaded.default.mermaidAPI.getConfig();
+  const chunks = path.join(dist, "chunks", "mermaid.core");
+  const inCode = (prefix: string, name: string): number => {
+    const file = fs.readdirSync(chunks).find((entry) => entry.startsWith(`${prefix}-`) && entry.endsWith(".mjs"));
+    assert.ok(file, `Mermaid's ${prefix} file is in the package`);
+    const found = new RegExp(`data4Layout\\.${name} = conf\\?\\.${name} \\|\\| (\\d+)`, "u").exec(fs.readFileSync(path.join(chunks, file), "utf8"));
+    assert.ok(found, `Mermaid's default ${name} of ${prefix} is in its code`);
+    return Number(found[1]);
+  };
+  const defaults: Record<string, Record<string, number>> = {};
+  for (const [type, names] of Object.entries(SPACING_NAMES)) {
+    const own: Record<string, number> = {};
+    for (const name of names) {
+      const value = config[type]?.[name];
+      own[name] = typeof value === "number" ? value : inCode(type === "state" ? "stateDiagram-v2" : "classDiagram-v2", name);
+    }
+    defaults[type] = own;
+  }
+  return defaults;
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-001#S4
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-001#S8
+test("Mermaid is initialized with the pinned label size and spacings of at most 60 % of its defaults", async () => {
+  const installed = await mermaidDefaults();
+  const { page } = openPage(["graph TD; A-->B"]);
+  await page.run.settle();
+  const initialization = page.initializations[0]!;
+  assert.equal(initialization.themeVariables.fontSize, MERMAID_FONT_SIZE, "the size the page pins is the one Mermaid draws with");
+  for (const [type, defaults] of Object.entries(installed)) {
+    const config = initialization[type] as Record<string, unknown> | undefined;
+    assert.ok(config, `${type} has a configuration`);
+    assert.equal(config.useMaxWidth, false, `${type} keeps its natural width`);
+    for (const [name, value] of Object.entries(defaults)) {
+      const set: unknown = config[name];
+      assert.equal(typeof set, "number", `${type}.${name} is set`);
+      assert.ok((set as number) <= Math.ceil(value * 0.6), `${type}.${name} is ${String(set)}, at most ${Math.ceil(value * 0.6)}`);
+    }
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-005#S8
+test("Mermaid gets the page background as its edge label colour and a light shadow in the theme's shadow colour", async () => {
+  const { page } = openPage(["graph TD; A-->B"]);
+  page.theme.tokens["background-color"] = "rgb(250, 250, 250)";
+  await page.run.settle();
+  const light = page.initializations[0]!;
+  assert.equal(light.themeVariables.edgeLabelBackground, "#fafafa", "the colour of the page, not Mermaid's beige");
+  assert.equal(light.themeVariables.dropShadow, "drop-shadow(0px 1px 1px rgba(0, 0, 0, 0.2))", "the fallback shadow colour");
+  assert.match(light.themeCSS, /\.edgeLabel rect[^}]*fill:\s*#fafafa;\s*opacity:\s*1/u, "the label background is whole");
+  assert.doesNotMatch(light.themeCSS, /!important/u);
+
+  const shadowed = openPage(["graph TD; A-->B"]);
+  shadowed.page.theme.tokens["--studio-widget-shadow"] = "rgb(1, 2, 3)";
+  await shadowed.page.run.settle();
+  assert.equal(shadowed.page.initializations[0]!.themeVariables.dropShadow, "drop-shadow(0px 1px 1px rgb(1, 2, 3))");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-005#S8
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-009#S2
+test("a new page background draws the diagram again with its edge label colour", async () => {
+  const { page } = openPage(["graph TD; A-->B"]);
+  await page.run.settle();
+  page.calls[0]!.resolve({ svg: "<svg>light</svg>" });
+  await page.run.settle();
+  page.theme.tokens["background-color"] = "rgb(32, 32, 32)";
+  page.run.observers.forEach((notify) => notify());
+  await page.run.settle();
+  assert.equal(page.initializations.length, 2);
+  assert.equal(page.initializations[1]!.themeVariables.edgeLabelBackground, "#202020");
+  assert.match(page.initializations[1]!.themeCSS, /fill:\s*#202020/u);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-001#S9
+test("a diagram that sets its own font size is measured at that size, one that does not at the pinned size", async () => {
+  const { page } = openPage([
+    "%%{init: {'themeVariables': {'fontSize': '28px'}}}%%\ngraph TD; A-->B",
+    "graph TD; C-->D",
+  ]);
+  await page.run.settle();
+  const measured = (index: number): Map<string, string> => (page.calls[index]!.container as unknown as { styles: Map<string, string> }).styles;
+  assert.equal(measured(0).get("font-size"), "28px");
+  page.calls[0]!.resolve({ svg: "<svg>one</svg>" });
+  await page.run.settle();
+  assert.equal(measured(1).has("font-size"), false, "the style sheet's pinned size applies");
+  assert.equal(page.initializations.length, 1, "the author's size is Mermaid's to merge: the page configuration is the same");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-001#S9
+test("the width of a diagram changes its shown width only: Mermaid gets the same configuration", async () => {
+  const plain = openPage(["graph TD; A-->B"]);
+  await plain.page.run.settle();
+  const widthened = openPage(["graph TD; A-->B"]);
+  widthened.diagrams[0]!.setAttribute("data-okf-width", "40%");
+  await widthened.page.run.settle();
+  assert.deepEqual(widthened.page.initializations, plain.page.initializations);
+  assert.equal(widthened.page.calls[0]!.source, plain.page.calls[0]!.source);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-009#S2
+test("a change of the shadow colour alone draws the diagram again, with the new shadow", async () => {
+  const { page } = openPage(["graph TD; A-->B"]);
+  await page.run.settle();
+  page.calls[0]!.resolve({ svg: "<svg>first</svg>" });
+  await page.run.settle();
+  page.theme.tokens["--studio-widget-shadow"] = "rgb(9, 9, 9)";
+  page.run.observers.forEach((notify) => notify());
+  await page.run.settle();
+  assert.equal(page.calls.length, 2, "a new shadow colour redraws");
+  assert.equal(page.initializations[1]!.themeVariables.dropShadow, "drop-shadow(0px 1px 1px rgb(9, 9, 9))");
+});
+
+const SVG_OF = (width: number, height: number): string => `<svg viewBox="0 0 ${width} ${height}">drawn</svg>`;
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-001#S8
+test("a diagram drawn at the default label size is shown at the display scale, in whole pixels, whatever its size", async () => {
+  const { page, diagrams } = openPage(["graph TD; A-->B"]);
+  await page.run.settle();
+  page.calls[0]!.resolve({ svg: SVG_OF(661, 554) });
+  await page.run.settle();
+  const image = diagrams[0]!.querySelector("img")!;
+  assert.equal(image.getAttribute("width"), String(Math.round(661 * MERMAID_DISPLAY_SCALE)));
+  assert.equal(image.getAttribute("height"), String(Math.round(554 * MERMAID_DISPLAY_SCALE)));
+  assert.ok(MERMAID_DISPLAY_SCALE < 1, "a scale under 1 never enlarges a picture");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-001#S8
+test("the effective label size, the pinned size times the display scale, is at least 12px and 14px where the sizes allow", () => {
+  const effective = Number.parseFloat(MERMAID_FONT_SIZE) * MERMAID_DISPLAY_SCALE;
+  assert.ok(effective >= 12, `the effective size is ${effective}px`);
+  assert.ok(Math.abs(effective - 14) < 1e-9, `and 14px: ${effective}px`);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-001#S9
+test("a diagram with a width or its own label size is not scaled again: the width sets its size, an own size is shown as drawn", async () => {
+  const { page, diagrams } = openPage([
+    "graph TD; A-->B",
+    "%%{init: {'themeVariables': {'fontSize': '28px'}}}%%\ngraph TD; C-->D",
+  ]);
+  diagrams[0]!.setAttribute("data-okf-width", "40%");
+  await page.run.settle();
+  page.calls[0]!.resolve({ svg: SVG_OF(661, 554) });
+  await page.run.settle();
+  page.calls[1]!.resolve({ svg: SVG_OF(661, 554) });
+  await page.run.settle();
+  const [widthened, own] = diagrams.map((diagram) => diagram.querySelector("img")!);
+  assert.equal(widthened!.getAttribute("data-okf-width"), "40%");
+  assert.equal(widthened!.getAttribute("width"), null, "the width of the writer is the only size");
+  assert.equal(own!.getAttribute("width"), null, "a diagram that sets its own label size is shown as drawn");
+  assert.equal(own!.getAttribute("height"), null);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-009#S2
+test("a reused drawing is shown at the display scale too", async () => {
+  const { page, diagrams } = openPage(["graph TD; A-->B"]);
+  await page.run.settle();
+  page.calls[0]!.resolve({ svg: SVG_OF(400, 200) });
+  await page.run.settle();
+  page.theme.background = "#202020";
+  page.run.observers.forEach((notify) => notify());
+  await page.run.settle();
+  page.calls[1]!.resolve({ svg: SVG_OF(500, 300) });
+  await page.run.settle();
+  page.theme.background = "#f0f0f0";
+  page.run.observers.forEach((notify) => notify());
+  await page.run.settle();
+  assert.equal(page.calls.length, 2, "the first drawing comes back from the cache");
+  assert.equal(diagrams[0]!.querySelector("img")!.getAttribute("width"), String(Math.round(400 * MERMAID_DISPLAY_SCALE)));
 });

@@ -30,6 +30,8 @@ scenarios:
   title: Palette diagrams take the chart palette
 - id: S7
   title: A Sankey is repainted with the palette
+- id: S8
+  title: Node text, edge labels, borders and shadows are clean in every theme
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -40,12 +42,14 @@ implemented_in_files:
 tested_in_files:
 - test/core/preview/themeTokens.test.ts
 - test/page/chartCsp.test.ts
+- test/page/mermaidCompact.test.ts
 - test/page/modules/chartTheme.test.ts
 - test/page/modules/diagReq.pageDiagrams.requirements.test.ts
 - test/page/modules/mermaidPreviewEntry.test.ts
 - test/page/modules/mermaidTheme.test.ts
 - test/visual/capture_chart_theme.py
 - test/visual/chartThemeScenarios.ts
+- test/visual/diagramCompactScenarios.ts
 - test/visual/scenarioDefinitions1.ts
 default_owner_email: gaetan@xeberon.net
 supersedes:
@@ -71,6 +75,8 @@ The palette diagrams (treemap, mindmap, timeline, kanban and radar) take the cha
 | Text and line colours | --studio-editor-foreground | as the value given to Mermaid |
 | Border colour | --sphinx-preview-border | as the value given to Mermaid |
 | Secondary and tertiary colours | --studio-textBlockQuote-background and --studio-editor-background | as the value given to Mermaid |
+| Edge label background | the page background (the body background colour), as `edgeLabelBackground` | as the value given to Mermaid, and in the drawn picture |
+| Node shadow | --studio-widget-shadow (fallback rgba(0, 0, 0, 0.2)), as `dropShadow`: one pixel down, one of blur | as the value given to Mermaid, and in the drawn picture |
 
 - GIVEN a dark preview theme that defines those variables
 - WHEN the page draws a Mermaid diagram
@@ -125,6 +131,20 @@ The two palettes of eight colours (light and dark) are fixed colours, not fallba
 - WHEN the page draws them
 - THEN each node, gradient stop and link that has one of the ten default colours of Mermaid takes the palette colour of the same index (the tenth and ninth fold onto the eight colours), a link is no longer multiplied with the page, and a colour that is not one of the ten, such as an author's `nodeColors` entry, is kept
 
+### Scenario S8 (nominal): Node text, edge labels, borders and shadows are clean in every theme
+
+| Part of the picture | Outcome |
+| --- | --- |
+| Node text | centred in its shape, within 2px, horizontally and vertically (the label box is measured as the image draws it: the measure element gives a label paragraph no margin) |
+| Edge label | drawn whole on the page background (opacity 1, the colour of the page), covering the text and the line under it, with no frame offset from the text |
+| Borders | at most 1px on nodes and clusters |
+| Shadow | lighter than Mermaid's (an offset of at most 1px and a blur of at most 1px, in a translucent colour), never removed |
+| Style sheet | no `!important`: an author's `classDef`, `style` and `linkStyle` still win |
+
+- GIVEN a flowchart and a state diagram whose edges carry labels, in the light, dark, cream and high contrast previews
+- WHEN the page draws them
+- THEN each part of the picture is as the table says, and the picture stays readable in high contrast (forced colours)
+
 ### Known issues
 
 - Known issue: The redraw evidence covers dark, white and cream; the light mode relies on the same observer.
@@ -143,6 +163,8 @@ The two palettes of eight colours (light and dark) are fixed colours, not fallba
 - Method: test/page/modules/diagReq.pageDiagrams.requirements.test.ts `the Mermaid border, secondary and tertiary colours come from their theme variables, with fixed fallbacks` (the theme values given to Mermaid: border, secondary and tertiary colours from their variables; with empty variables or the keyword CANVAS, the fallbacks #f0f0f0, #1f1f1f, #808080 and #ffffff)
 - Method: test/page/modules/diagReq.pageDiagrams.requirements.test.ts `a theme attribute change that leaves the Mermaid colours as they were draws nothing` (the theme colours stay the same: Mermaid is neither run nor initialised again and the same picture stays)
 - Method: test/page/modules/chartTheme.test.ts (the contrast ratio, the background fallbacks, the label colour on each palette colour of both themes at least 4.5:1)
+- Method: test/page/mermaidCompact.test.ts (headless Chromium: the text of every node within 2px of the middle of its shape, an edge label drawn on the page background with no offset frame, borders at most 1px, a drop shadow of at most 1px, in the light and dark themes, for a state diagram and a flowchart)
+- Method: test/visual/diagramCompactScenarios.ts (visual scenarios diagrams v39 to v42: the diagrams in light, dark, cream and high contrast)
 - Method: test/page/modules/mermaidTheme.test.ts (the Sankey repaint by index of the ten colours, the author's colours kept, no multiplied link, the treemap labels in the foreground with the author's fill kept, the diagram style sheet with the two tints and no !important)
 - Method: test/page/chartCsp.test.ts (in a real page: the treemap default labels in the foreground and an author's `classDef` fill and colour kept, a Sankey painted with the first five palette colours and no default colour of Mermaid or multiplied link, and no policy violation beyond the measurement baseline)
 - Criteria: Node fills follow --studio-textCodeBlock-background in every checked theme mode; node fills follow the theme after each switch and the label count is unchanged; the picture loads and is readable with no host colour variable; label count equals the source and every ratio is at least 4.5; the border, secondary and tertiary colours given to Mermaid equal their variables or their fallbacks; an attribute change with unchanged colours draws nothing; each palette label reaches 4.5:1 and the treemap labels are in the foreground; a default Sankey carries only palette colours and an author's colour is kept.
