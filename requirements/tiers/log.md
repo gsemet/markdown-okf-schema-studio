@@ -10,6 +10,7 @@ Reason: a second agent skill, `review`, runs a review loop between a writer and 
 - Added SwRS-MDOKFSTUDIO-REVIEW-232 (the watcher reports a quiet change with its diff, keeps the last report between waits), SwRS-MDOKFSTUDIO-REVIEW-233 (the comment CLI replies in a thread in the format Studio reads and leaves it open) and SwRS-MDOKFSTUDIO-REVIEW-234 (the skill declares its two forms and stays self-contained), all proposed.
 - SwRS-MDOKFSTUDIO-CORE-074 now covers the two skills: its text and S1 name each skill folder, S2 gains the row for a second `SKILL.md` of the review skill.
 - Verified: `test/build/test_review_skill.py`, `test/core/comments/reviewSkillReply.test.ts` and `test/build/test_plugin_manifests.py`.
+
 ### CR-575: splitting a Studio tab makes a source/Studio pair (StRS-MDOKFSTUDIO-LIFE-024, SwRS-MDOKFSTUDIO-LIFE-199 to 203)
 
 Reason: the owner asked that splitting a Studio tab show the raw text beside Studio, with both panes scrolling together and following the Markdown document opened in either. Owner answer A-3: Open to the Side, Open With beside and `vscode.open` beside make the same pair as Split Editor, with no dedicated command and no heuristic; one pair per window.
