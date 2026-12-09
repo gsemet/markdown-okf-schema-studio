@@ -2,33 +2,35 @@
 
 ## Unreleased
 
+## 1.16.0 - 2026-12-10
+
 - Test-only: the integration step that saves commented documents closes the preview before its save checks, so the
   preview can no longer take the focus back and leave the save unsent
   (CR-583 flaky-comment-write-save-timeout, PR #665)
 - A very deeply nested context-tag block now renders much faster: a document with 20,000 nested levels builds in
   under a second instead of about half a minute (CR-582 fix-main-ci-deep-page-build-test, PR #663)
 - The Description column and the frontmatter properties keep the reader's choice when moving to another document
-  in the same preview panel (CR-580 keep-frontmatter-display-choices, PR #662)
+  in the same preview panel (commit 4ff1faab, CR-580 keep-frontmatter-display-choices, PR #662)
 - A frontmatter link in the properties table that stays on its loading state can now be clicked and followed, and a
   failed link resolution or a Studio tab shown again no longer leaves links loading (CR-581 pending-frontmatter-link-click, PR #661)
 - Commenting a whole heading writes the start marker right after the `#` marks instead of at the end of the line
-  above, and documents written with the old placement are repaired at their next save (issue #636)
+  above, and documents written with the old placement are repaired at their next save (commit a5f4b439, issue #636)
 - The project site has a Performance page with the scores of the latest heavy run: for selecting text to
-  comment and for creating a comment, the median time, the maximum and whether it is met (CR-519 perf-kpi-pages, PR #627)
-- Test-only: a guard-rail test checks that the preview's content security policy stays first and single against a `>` in the attributes of a raw `<head>` or `<meta>` (CR-576, PR #655)
+  comment and for creating a comment, the median time, the maximum and whether it is met (commit 98958d09, CR-519 perf-kpi-pages, PR #627)
+- Test-only: a guard-rail test checks that the preview's content security policy stays first and single against a `>` in the attributes of a raw `<head>` or `<meta>` (commit dc6771aa, CR-576, PR #655)
 - In Auto width, a linked image alone in a paragraph now breaks out of the text column like an unlinked one, and
-  a paragraph of several images, linked or not, widens to its widest image (CR-573 auto-width-images, PR #650)
-- Mermaid diagrams are smaller by default and cleaner in every theme (CR-572 mermaid-too-big, PR #654)
+  a paragraph of several images, linked or not, widens to its widest image (commit 847ff836, CR-573 auto-width-images, PR #650)
+- Mermaid diagrams are smaller by default and cleaner in every theme (commit bbbab288, CR-572 mermaid-too-big, PR #654)
 - A new agent skill, `review` (`/markdown-okf-schema-studio:review`, and `review inline`), watches the Markdown
   files an agent edited and answers the writer's comments in the chat or as replies in Studio comment threads
-  (CR-574 review-skill, PR #651)
+  (commit ffaff19c, CR-574 review-skill, PR #651)
 - Splitting a Studio tab (the Split Editor button, Open to the Side or Open With beside) now makes a linked pair: the
   Markdown text on the left, Studio on the right. They scroll together, both panes follow the next Markdown file you
   open or link to in either, the anchor button unlinks and relinks them, and the pair survives a window reload
-  (CR-575 source-studio-split, PR #657)
+  (commit ef9d5778, CR-575 source-studio-split, PR #657)
 - A deeply nested SVG or context-tag block, a chart spec whose YAML alias points into itself, or a chart data file
   that names itself no longer hangs or crashes the preview; a chart spec that contains itself now shows a message
-  saying so (CR-577 cyber-medium-4-recursion-and-data-expansion, PR #656)
+  saying so (commit de21fbdc, CR-577 cyber-medium-4-recursion-and-data-expansion, PR #656)
 - Fewer ways around the file and URL checks: the preview page, the exported HTML and the Open in browser copy keep
   the document's text and the status messages where they belong, the exported file drops a script URL written with
   a tab, a control character or an SVG `set` or `animate`, and a schema `$ref` that leaves the schema folder is not
@@ -38,10 +40,10 @@
   an include that uses a `!define` with parameters, a `!definelong` or a word defined twice is refused as
   computed, even when it stays inside the folder; and for a file outside a workspace folder the JAR reads no
   dot-folder and nothing from the home folder, a relative JAR or executable path is refused, and on Windows a
-  bare `java` or `plantuml` is started only from the `PATH`, never from the document's folder (CR-578, PR #659)
+  bare `java` or `plantuml` is started only from the `PATH`, never from the document's folder (commit 77650f89, CR-578, PR #659)
 - The Side-by-side mode now stays on, or off, when you follow a link, go Back or Next, or open another document in the
   same preview: each document shows its own cards at once, and a document with nothing to compare (not known to Git,
-  an untrusted workspace, not a file) says so instead of showing nothing (CR-579 keep-side-by-side-mode-across-navigation, PR #660)
+  an untrusted workspace, not a file) says so instead of showing nothing (commit c5272aaa, CR-579 keep-side-by-side-mode-across-navigation, PR #660)
 
 ## 1.15.1 - 2026-12-06
 
