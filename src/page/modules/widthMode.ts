@@ -89,13 +89,33 @@ export function installWidthMode(
     return (hidden ?? cell).textContent ?? "";
   };
 
-  // The element that breaks out: a top-level block, or the paragraph holding only an image.
+  // @implements_req SwRS-MDOKFSTUDIO-LAYOUT-023
+  // The images of an image paragraph: each a direct child of the paragraph, or the only shown child
+  // of a link that is a direct child of it (the hidden elements of comment markers do not count).
+  const imagesOf = (paragraph: Element): Element[] => {
+    const images: Element[] = [];
+    for (const child of Array.from(paragraph.children ?? [])) {
+      if (child.tagName === "IMG") {
+        images.push(child);
+      } else if (child.tagName === "A") {
+        const shown = Array.from(child.children ?? []).filter((inner) => !inner.matches?.(MARKER_ELEMENTS));
+        if (shown.length === 1 && shown[0].tagName === "IMG") images.push(shown[0]);
+      }
+    }
+    return images;
+  };
+
+  // @implements_req SwRS-MDOKFSTUDIO-LAYOUT-023
+  // The element that breaks out: a top-level block, or the top-level paragraph holding no text and
+  // images (each one bare, or alone in a link).
   const wrapperOf = (element: Element, content: HTMLElement): Element | undefined => {
     if (element.parentElement === content) return element;
-    const parent = element.parentElement;
-    if (element.tagName === "IMG" && parent && parent.tagName === "P" && parent.parentElement === content
-      && (parent.textContent ?? "").trim() === "") {
-      return parent;
+    if (element.tagName !== "IMG") return undefined;
+    let paragraph = element.parentElement;
+    if (paragraph?.tagName === "A") paragraph = paragraph.parentElement;
+    if (paragraph && paragraph.tagName === "P" && paragraph.parentElement === content
+      && (paragraph.textContent ?? "").trim() === "" && imagesOf(paragraph).includes(element)) {
+      return paragraph;
     }
     return undefined;
   };
@@ -104,11 +124,34 @@ export function installWidthMode(
   // The elements that may break out in Auto: an element whose source editor is open, or a figure
   // sized relative to the column, keeps the column width. A table whose cell is being edited stays
   // rendered, so its cell editor (a textarea inside the cell) does not count: it keeps its breakout.
-  // The element that declares a wrapper's size: its image, or the <svg> of a picture written inline
-  // (an `svg` fence, see render/svgPictures.ts), which declares it with its width attribute.
-  const sizedElement = (wrapper: Element): Element | null | undefined => {
-    if (wrapper.tagName === "IMG") return wrapper;
-    return wrapper.querySelector?.(wrapper.matches?.(".myst-svg-figure") ? "svg" : "img");
+  // The elements that declare a wrapper's size: the shown images of an image paragraph, the image
+  // of the other wrappers, or the <svg> of a picture written inline (an `svg` fence, see
+  // render/svgPictures.ts), which declares it with its width attribute.
+  const sizedElements = (wrapper: Element): Element[] => {
+    if (wrapper.tagName === "IMG") return [wrapper];
+    if (wrapper.tagName === "P") {
+      // An image that is not displayed (the other theme's variant) adds nothing to the paragraph.
+      return imagesOf(wrapper).filter((image) => window.getComputedStyle?.(image)?.display !== "none");
+    }
+    const sizing = wrapper.querySelector?.(wrapper.matches?.(".myst-svg-figure") ? "svg" : "img");
+    return sizing ? [sizing] : [];
+  };
+
+  // The size an image asks for: an image sized in %, em or rem asks for a size relative to the
+  // column and adds no width of its own.
+  const relativeSized = (image: Element): boolean => {
+    const sized = image.getAttribute("data-okf-width") ?? (image.tagName.toLowerCase() === "svg" ? image.getAttribute("width") : null);
+    return Boolean(sized && /(?:%|r?em)$/u.test(sized));
+  };
+
+  // The width of one image: an image is capped by the column, so its own size is the natural width,
+  // the pixel width attribute when it has one (an SVG has no intrinsic size), else the intrinsic width.
+  const imageWidth = (image: Element): number => {
+    if (relativeSized(image)) return 0;
+    // A pixel width asked for by the author replaces the intrinsic size, which may be larger.
+    const declared = parseFloat(image.getAttribute("data-okf-width") ?? image.getAttribute("width") ?? "") || 0;
+    const intrinsic = image.hasAttribute("data-okf-width") ? 0 : (image as HTMLImageElement).naturalWidth ?? 0;
+    return Math.max(declared, intrinsic);
   };
 
   const eligibleWrappers = (content: HTMLElement): Element[] => {
@@ -116,10 +159,10 @@ export function installWidthMode(
     for (const element of Array.from(content.querySelectorAll("table, figure, img, pre, .myst-mermaid-diagram, .myst-diagram"))) {
       const wrapper = wrapperOf(element, content);
       if (!wrapper || wrappers.includes(wrapper)) continue;
-      // A figure sized in %, em or rem asks for a size relative to the column: it never breaks out.
-      const sizing = sizedElement(wrapper);
-      const sized = sizing?.getAttribute("data-okf-width") ?? (sizing?.tagName.toLowerCase() === "svg" ? sizing.getAttribute("width") : null);
-      if (sized && /(?:%|r?em)$/u.test(sized)) continue;
+      // A figure sized in %, em or rem asks for a size relative to the column: it never breaks out,
+      // nor does a paragraph whose images all are.
+      const sizing = sizedElements(wrapper);
+      if (sizing.length > 0 && sizing.every(relativeSized)) continue;
       if (wrapper.getAttribute("data-sphinx-preview-editing") === "true"
         || wrapper.querySelector?.('[data-sphinx-preview-editing="true"]')
         || Array.from(wrapper.querySelectorAll?.("textarea") ?? []).some(
@@ -351,12 +394,8 @@ export function installWidthMode(
     // The code blocks whose code overflows: a 1 px overflow already shows a whole scroll bar.
     const overflowing = new Set<Element>();
     const widths = measured.map((wrapper) => {
-      const image = sizedElement(wrapper);
-      // An image is capped by the column, so its own size is the natural width: the pixel width
-      // attribute when it has one (an SVG has no intrinsic size), else the intrinsic width.
-      const declared = parseFloat(image?.getAttribute("data-okf-width") ?? image?.getAttribute("width") ?? "") || 0;
-      // A pixel width asked for by the author replaces the intrinsic size, which may be larger.
-      const intrinsic = image?.hasAttribute("data-okf-width") ? 0 : (image as HTMLImageElement | null)?.naturalWidth ?? 0;
+      // The widest of the images that declare the wrapper's size (an image paragraph holds several).
+      const imagesNeed = Math.max(0, ...sizedElements(wrapper).map(imageWidth));
       // scrollWidth is rounded down: a table of 1038.2px given 1038px would squeeze its cells and
       // wrap them, so the fractional box width counts too and the result is rounded up.
       const box = wrapper.getBoundingClientRect?.()?.width ?? 0;
@@ -367,7 +406,7 @@ export function installWidthMode(
       const laidOut = code && code.clientWidth > 0 ? code : null;
       if (laidOut && laidOut.scrollWidth > laidOut.clientWidth) overflowing.add(wrapper);
       const codeNeed = laidOut ? box - laidOut.clientWidth + laidOut.scrollWidth : 0;
-      return Math.ceil(Math.max(wrapper.scrollWidth, declared, intrinsic, box, codeNeed));
+      return Math.ceil(Math.max(wrapper.scrollWidth, imagesNeed, box, codeNeed));
     });
     for (const wrapper of measured) {
       wrapper.removeAttribute(measuring);
