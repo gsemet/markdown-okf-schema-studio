@@ -179,3 +179,39 @@ test("keeps an author's accessible name as text and renames the ids it points at
   assert.equal(result.element.properties["aria-label"], "Revenue (EUR), see https://e.test");
   assert.equal(result.element.properties["aria-labelledby"], "p1-t");
 });
+
+function nestedGroups(count: number, inner = ""): string {
+  return `<svg>${"<g>".repeat(count)}${inner}${"</g>".repeat(count)}</svg>`;
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-125#S4
+test("a picture of 20,000 nested groups returns a tree cut at 256 levels", { timeout: 10_000 }, () => {
+  const result = sanitizeSvg(nestedGroups(20_000), "p-");
+  assert.ok(result);
+  let levels = 0;
+  for (let node: SvgNode | undefined = result.element; node?.type === "element"; node = node.children[0]) levels += 1;
+  assert.equal(levels, 256);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-125#S4
+test("a picture 200 levels deep keeps its full tree, renames a reference to a deep id and lists the script removed", { timeout: 10_000 }, () => {
+  const levels = (inner: string, count: number): string => "<g>".repeat(count) + inner + "</g>".repeat(count);
+  const source = `<svg>${"<g>".repeat(149)}<g fill="url(#deep)"><script>x</script>${levels('<rect id="deep"/>', 50)}</g>${"</g>".repeat(149)}</svg>`;
+  const { html: out, removed } = sanitize(source, "p-");
+  const expected = `<svg>${"<g>".repeat(149)}<g fill="url(#p-deep)">${"<g>".repeat(50)}<rect id="p-deep"></rect>${"</g>".repeat(50)}</g>${"</g>".repeat(149)}</svg>`;
+  assert.equal(out, expected);
+  assert.deepEqual(removed, ["<script>"]);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-125#S4
+test("an element below the cut depth is still examined: its removal is reported", { timeout: 10_000 }, () => {
+  const { removed } = sanitize(`<svg>${"<g>".repeat(289)}<script>x</script>${"</g>".repeat(289)}</svg>`, "p-");
+  assert.deepEqual(removed, ["<script>"]);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-125#S4
+test("a title with 3,000 nested tspans keeps all of its text", { timeout: 10_000 }, () => {
+  const source = `<svg><title>${"<tspan>".repeat(3000)}deep text${"</tspan>".repeat(3000)}</title></svg>`;
+  const { html: out } = sanitize(source, "p-");
+  assert.equal(out, "<svg><title>deep text</title></svg>");
+});

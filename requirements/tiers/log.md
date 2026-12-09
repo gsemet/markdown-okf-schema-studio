@@ -19,6 +19,11 @@ Reason: the owner asked that splitting a Studio tab show the raw text beside Stu
 - Changed (proposed, not approved): SwRS-MDOKFSTUDIO-TOOLBAR-120 (the button stays enabled in the Studio pane, new pair tooltips, scenario S12) and SwRS-MDOKFSTUDIO-LIFE-196 (a link from the Studio pane opens in that pane); StRS-MDOKFSTUDIO-LIFE-001, LIFE-010 and TOOLBAR-013 (one rationale line each).
 - Sources: src/core/navigation/sourceStudioPair.ts, src/host-vscode/sourceStudioPair.ts, src/host-vscode/studioAsText.ts, src/host-vscode/activation.ts, src/host-vscode/studioTabs.ts, src/session/features/scrollSync.ts, src/page/features/anchorMode.ts.
 - Tests: test/core/navigation/sourceStudioPair.test.ts, test/host/sourceStudioPair.test.ts, test/page/toolbarReq.runtime.requirements.test.ts, test/session/lifeReq.requirements.test.ts, test/security/package-contract.test.ts, test/integration/sourceStudioPair.test.ts, test/integration/realInput/sourceStudioPair.ts (real clicks), test/integration/reloadPair.ts (a real window reload).
+### CR-577: bounded recursion and data expansion (SwRS-MDOKFSTUDIO-DIAG-121, DIAG-122, DIAG-125, MYST-013)
+
+Reason: cyber findings 27c13972, 3cd47c3d, 806a4db8, f16d9587 and b27fc994: a deep SVG, a self-referencing chart spec, a self-naming chart data file and deeply nested context tags could hang or crash the preview. No approved requirement changes and no StRS changes.
+
+- Added DIAG-121 S6, DIAG-122 S5, DIAG-125 S4 and MYST-013 S8 (cyber findings 27c13972, 3cd47c3d, 806a4db8, f16d9587, b27fc994).
 
 ### CR-570: the highlight of an anchored thread, block by block (SwRS-MDOKFSTUDIO-REVIEW-227)
 

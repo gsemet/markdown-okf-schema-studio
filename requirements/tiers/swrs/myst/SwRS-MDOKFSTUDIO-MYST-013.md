@@ -32,13 +32,17 @@ scenarios:
   title: Context tags group inside containers and split raw HTML blocks
 - id: S7
   title: A raw HTML block with tags and Markdown is split
+- id: S8
+  title: Deeply nested context tags in one HTML block
 annotation_exemption: false
 exemption_reason:
 derived_by: []
 implemented_in_files:
 - src/core/render/mystContextTags.ts
 tested_in_files:
+- test/core/render/contextTagDepth.test.ts
 - test/core/render/mystFeatures.test.ts
+- test/security/trustReq.pageBuild.requirements.test.ts
 - test/session/alertBlockEditOpen.test.ts
 - test/visual/scenarioDefinitions1.ts
 default_owner_email: gaetan@xeberon.net
@@ -96,8 +100,22 @@ When a document holds a lower-case context tag alone on its line with a matching
 - WHEN the preview renders
 - THEN the block is split and the alert is rendered
 
+### Scenario S8 (boundary): Deeply nested context tags in one HTML block
+
+- GIVEN context tag pairs nested in one raw HTML block with no blank line between them
+- WHEN the preview renders
+- THEN at most 256 levels are split into panels, the content deeper than that is cut by the page's nesting marker, and nesting of 256 levels or less renders as before
+
+| Input | Outcome |
+| --- | --- |
+| 4,000 nested context tag pairs with no blank line between them | The document renders; at most 256 levels are split into panels; the content deeper than that is cut by the page's nesting marker |
+| Nested context tag pairs 256 deep or less | Rendered as today: same page |
+| A heading, a label, an `include` directive and an unknown directive nested deeper than 256 levels | Not parsed: the heading is not in the outline, the label does not resolve, the include is not read, no warning is reported for them |
+
+
 ### Verification notes
 
+- Method: test/core/render/contextTagDepth.test.ts (4,000 nested pairs render with at most 257 parses; 5, 100 and 256 levels give one panel per level; Markdown below level 256 is not parsed); test/security/trustReq.pageBuild.requirements.test.ts (the page of a 4,000-deep block holds the depth marker)
 - Method: test/core/render/mystFeatures.test.ts (standalone, tag pattern and inline tag: "standalone hyphenated context tags render as mapped Markdown admonitions"; nested and nested unpaired inner tag: "nested context tags preserve each wrapper range"; unpaired and non-context tags: "unsupported context boundaries stay literal and fenced XML stays code")
 - Method: test/visual/scenarioDefinitions1.ts (grouping inside containers and split raw HTML block: visual scenario `context-tags-${theme}-wide`)
 - Criteria: Only the pattern `[a-z][a-z0-9_-]*` with a matching closing tag becomes a panel; each pair maps to its own lines; grouping works in all listed containers.

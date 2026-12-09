@@ -68,6 +68,8 @@ export function inlineChartFiles(spec: Record<string, unknown>, chart: Partial<C
   const files = chart.files ?? {};
   const errors = chart.errors ?? {};
   const copy = structuredClone(spec);
+  // The entries `inline` filled in: their `values` come from a file, are data, and are not walked.
+  const filled = new WeakSet<object>();
   const inline = (source: unknown): void => {
     const entry = source as { url?: unknown; values?: unknown; format?: unknown } | null;
     if (entry === null || typeof entry !== "object" || typeof entry.url !== "string") return;
@@ -81,6 +83,7 @@ export function inlineChartFiles(spec: Record<string, unknown>, chart: Partial<C
     const format = dataFormat(url, entry.format);
     const rest = { ...(entry.format as Record<string, unknown> | undefined) };
     delete entry.url;
+    filled.add(entry);
     if (format.type === "csv" || format.type === "tsv" || format.type === "dsv") {
       entry.values = parseDelimited(text, format.delimiter ?? (format.type === "tsv" ? "\t" : ","));
       delete rest.type;
@@ -98,16 +101,20 @@ export function inlineChartFiles(spec: Record<string, unknown>, chart: Partial<C
       throw new Error(`Chart data file ${url} has the format ${format.type}, which the preview does not read (csv, tsv and json are).`);
     }
   };
+  const path = new Set<object>();
   const visit = (value: unknown, depth: number): void => {
-    if (depth > 64 || value === null || typeof value !== "object") return;
+    if (depth > 64 || value === null || typeof value !== "object" || path.has(value)) return;
+    path.add(value);
     if (Array.isArray(value)) {
       for (const item of value) visit(item, depth + 1);
-      return;
+    } else {
+      for (const [key, child] of Object.entries(value)) {
+        if (key === "data") for (const source of Array.isArray(child) ? child : [child]) inline(source);
+        if (key === "values" && filled.has(value)) continue;
+        visit(child, depth + 1);
+      }
     }
-    for (const [key, child] of Object.entries(value)) {
-      if (key === "data") for (const source of Array.isArray(child) ? child : [child]) inline(source);
-      visit(child, depth + 1);
-    }
+    path.delete(value);
   };
   visit(copy, 0);
   return copy;

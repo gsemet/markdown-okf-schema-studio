@@ -17,6 +17,9 @@
   Markdown text on the left, Studio on the right. They scroll together, both panes follow the next Markdown file you
   open or link to in either, the anchor button unlinks and relinks them, and the pair survives a window reload
   (CR-575 source-studio-split, PR #657)
+- A deeply nested SVG or context-tag block, a chart spec whose YAML alias points into itself, or a chart data file
+  that names itself no longer hangs or crashes the preview; a chart spec that contains itself now shows a message
+  saying so (CR-577 cyber-medium-4-recursion-and-data-expansion, PR #TBD)
 
 ## 1.15.1 - 2026-12-06
 

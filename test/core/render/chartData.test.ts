@@ -90,3 +90,50 @@ test("inlineChartFiles refuses a remote url, a refused file, an unread file and 
   assert.throws(() => inlineChartFiles({ data: { url: "a.dat", format: { type: "topojson" } } }, { files: { "a.dat": "{}" } }), /format topojson, which the preview does not read/u);
   assert.throws(() => inlineChartFiles({ data: { url: "a.json" } }, { files: { "a.json": "{oops" } }), /is not valid JSON/u);
 });
+
+const SELF_REFERENCE = "A chart specification cannot contain itself: a YAML alias points back into its own anchor.";
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-121#S6
+test("parseChartSource refuses a spec whose YAML alias points into its own anchor, a single loop included", { timeout: 10_000 }, () => {
+  for (const source of ["a: &a\n  b: *a\n  c: *a\n", "a: &a\n  - *a\n  - *a\n", "a: &a\n  b: *a\n"]) {
+    assert.deepEqual(parseChartSource(source), { ok: false, error: SELF_REFERENCE }, source);
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-121#S6
+test("parseChartSource still accepts an anchor reused elsewhere, with the same value", { timeout: 10_000 }, () => {
+  const result = parseChartSource("base: &b {mark: bar}\nlayer: [*b, *b]\n");
+  assert.ok(result.ok);
+  assert.deepEqual(result.spec.layer, [{ mark: "bar" }, { mark: "bar" }]);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-121#S6
+test("chartDataUrls returns at once on a cyclic object and keeps the urls it reaches", { timeout: 10_000 }, () => {
+  const cyclic: Record<string, unknown> = { data: { url: "a.csv" } };
+  const layer: Record<string, unknown> = { data: { url: "b.csv" } };
+  layer.a = cyclic;
+  layer.b = cyclic;
+  cyclic.layer = [layer, layer];
+  assert.deepEqual(chartDataUrls(cyclic), ["a.csv", "b.csv"]);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-122#S1
+test("chartDataUrls lists an acyclic spec in order, a shared object included", () => {
+  const shared = { data: { url: "s.csv" } };
+  const spec = { data: { url: "first.csv" }, layer: [shared, { data: [{ url: "second.json" }], layer: [shared] }] };
+  assert.deepEqual(chartDataUrls(spec), ["first.csv", "s.csv", "second.json"]);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-122#S5
+test("inlineChartFiles gives the rows of a data file as written, even one that names itself", { timeout: 10_000 }, () => {
+  const text = '{"data":[{"url":"a.json"},{"url":"a.json"},{"url":"a.json"},{"url":"a.json"}]}';
+  const inlined = inlineChartFiles({ data: { url: "a.json" } }, { files: { "a.json": text } });
+  assert.deepEqual((inlined.data as { values: unknown }).values, JSON.parse(text));
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-122#S5
+test("inlineChartFiles keeps a row field that looks like a data source as written", { timeout: 10_000 }, () => {
+  const text = '[{"x":1,"data":{"url":"other.json"}}]';
+  const inlined = inlineChartFiles({ data: { url: "rows.json" } }, { files: { "rows.json": text } });
+  assert.deepEqual((inlined.data as { values: unknown }).values, JSON.parse(text));
+});
