@@ -122,6 +122,58 @@ async function stepDescriptionColumn(ctx: EditingContext): Promise<void> {
   }
 }
 
+/** The Description column and the frontmatter properties keep their state when the side preview follows another document. */
+// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-092#S1
+// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-092#S2
+async function stepStateAcrossDocuments(ctx: EditingContext): Promise<void> {
+  const { page, document, directory } = ctx;
+  const other = await vscode.workspace.openTextDocument(path.join(directory, "references/frontmatter-target.md"));
+  const follow = async (target: vscode.TextDocument): Promise<void> => {
+    await vscode.window.showTextDocument(target, vscode.ViewColumn.One);
+    await waitFor("the preview to show the document it follows", () => {
+      const preview = getActivePreviewForTests();
+      return preview?.documentUri === target.uri.toString() && preview.phase === "ready"
+        && preview.requestId !== undefined && preview.shownRequestId === preview.requestId;
+    });
+  };
+  const press = async (selector: string, expected: "true" | "false"): Promise<void> => {
+    const frame = await previewFrame(page);
+    const toggle = frame.locator(`${selector}:visible`);
+    if (await toggle.getAttribute("aria-expanded") !== expected) await toggle.click();
+  };
+  const expectState = async (descriptions: "true" | "false" | undefined, frontmatter: "true" | "false"): Promise<void> => {
+    const frame = await previewFrame(page);
+    if (descriptions !== undefined) {
+      await frame.locator(`html[data-okf-descriptions-collapsed="${descriptions}"]`).waitFor();
+    }
+    // An expanded table has no attribute on a page that never collapsed it.
+    await frame.locator(frontmatter === "true" ? 'html[data-okf-frontmatter-collapsed="true"]'
+      : 'html:not([data-okf-frontmatter-collapsed="true"])').waitFor();
+    assert.equal(await frame.locator("[data-okf-frontmatter-toggle]:visible").getAttribute("aria-expanded"),
+      String(frontmatter === "false"));
+  };
+  await setViewport(page, { width: 2400, height: 1100 });
+  // On A: both collapsed ("aria-expanded" false is the collapsed state of a control).
+  await press("[data-okf-description-toggle]", "false");
+  await press("[data-okf-frontmatter-toggle]", "false");
+  await expectState("true", "true");
+  await follow(other);
+  await expectState("true", "true");
+  // On B (a table without a Description column): expand the properties, then return to A.
+  await press("[data-okf-frontmatter-toggle]", "true");
+  await expectState("true", "false");
+  await follow(document);
+  await expectState("true", "false");
+  // On A: expand the Description column too; both stay expanded on B and back on A.
+  await press("[data-okf-description-toggle]", "true");
+  await expectState("false", "false");
+  await follow(other);
+  await expectState("false", "false");
+  await follow(document);
+  await expectState("false", "false");
+  await waitForCurrentPreview(document);
+}
+
 /** Each frontmatter link opens its target at its fragment or marker line; the line badge follows the file. */
 // @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-073#S1
 // @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-063#S2
@@ -1237,6 +1289,7 @@ export async function run(): Promise<void> {
     assert.match(initialBundleRow, /data-okf-link-status="valid"/u);
     assert.match(schemaPreview.html, /data-okf-enums="\[&quot;draft&quot;,&quot;active&quot;\]"/u);
     await stepDescriptionColumn(ctx);
+    await stepStateAcrossDocuments(ctx);
     await setViewport(page, { width: 2400, height: 1100 });
     const longDescription = "Saved target metadata with a deliberately long description. ".repeat(12).trim();
     fs.writeFileSync(path.join(directory, "references/frontmatter-target.md"), `---\ndescription: ${longDescription}\n---\n# Target\n\n## Supported\n`, "utf8");

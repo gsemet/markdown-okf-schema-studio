@@ -392,6 +392,7 @@ export function installScrollCore(rt: PageRuntime): ScrollCore {
       ...(snapshot.selectedText ? { selectedText: snapshot.selectedText } : {}),
       ...(snapshot.openDisclosures ? { openDisclosures: snapshot.openDisclosures } : {}),
       descriptionsCollapsed: state.descriptionsCollapsed,
+      frontmatterCollapsed: state.frontmatterCollapsed,
     });
   }
 

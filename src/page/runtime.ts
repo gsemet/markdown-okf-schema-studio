@@ -387,9 +387,13 @@ export function startPreviewRuntime(context: PreviewRuntimeContext, transport: H
   const savedState = vscode.getState?.();
   const saved = savedState as RuntimeSavedState | undefined;
   // @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-014
-  state.descriptionsCollapsed = (saved?.documentId === context.documentId ? saved.descriptionsCollapsed : undefined)
+  // @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-092
+  // The panel's carried choices win: the reader's latest state holds across the documents of a panel.
+  state.descriptionsCollapsed = context.carriedView?.descriptionsCollapsed
+    ?? (saved?.documentId === context.documentId ? saved.descriptionsCollapsed : undefined)
     ?? context.initialState?.descriptionsCollapsed
     ?? (window.innerWidth <= 640);
+  state.frontmatterCollapsed = context.carriedView?.frontmatterCollapsed ?? false;
   // The preview theme mode and the host theme kind (features/themeMode.ts).
   const themeMode = installThemeMode(document, window, hostMessages, {
     host: vscode,

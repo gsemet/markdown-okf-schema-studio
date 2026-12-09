@@ -633,3 +633,30 @@ test("the frontmatter toggle collapses the table, survives a content patch and s
   assert.notEqual(fresh.documentElement.getAttribute("data-okf-frontmatter-collapsed"), "true");
   assert.equal(fresh.frontmatterToggleButton.getAttribute("aria-expanded"), "true");
 });
+
+// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-092#S2
+// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-090#S3
+test("a page booted with the carried collapsed state starts collapsed; a carried expanded state starts expanded", () => {
+  const collapsed = createRuntimeHarness({ viewportWidth: 900, carriedView: { frontmatterCollapsed: true } });
+  assert.equal(collapsed.documentElement.getAttribute("data-okf-frontmatter-collapsed"), "true");
+  assert.equal(collapsed.frontmatterToggleButton.getAttribute("aria-expanded"), "false");
+  assert.equal(collapsed.frontmatterToggleButton.getAttribute("aria-label"), "Expand frontmatter properties");
+  assert.equal(collapsed.frontmatterToggleButton.getAttribute("title"), "Expand frontmatter properties");
+  const expanded = createRuntimeHarness({ viewportWidth: 900, carriedView: { frontmatterCollapsed: false } });
+  assert.notEqual(expanded.documentElement.getAttribute("data-okf-frontmatter-collapsed"), "true");
+  assert.equal(expanded.frontmatterToggleButton.getAttribute("aria-expanded"), "true");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-092#S2
+test("a press of the frontmatter toggle posts previewState with viewToggle and both states", () => {
+  const harness = createRuntimeHarness({ viewportWidth: 900, carriedView: { descriptionsCollapsed: true } });
+  harness.dispatchDocument("click", { target: harness.frontmatterToggleButton });
+  const press = harness.messages.at(-1);
+  assert.equal(press?.type, "previewState");
+  assert.equal(press?.viewToggle, "frontmatter");
+  assert.equal(press?.frontmatterCollapsed, true);
+  assert.equal(press?.descriptionsCollapsed, true);
+  harness.dispatchDocument("click", { target: harness.frontmatterToggleButton });
+  assert.equal(harness.messages.at(-1)?.frontmatterCollapsed, false);
+  assert.equal(harness.descriptionButton.getAttribute("aria-expanded"), "false", "the Description column is unchanged");
+});

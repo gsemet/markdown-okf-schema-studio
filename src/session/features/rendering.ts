@@ -106,6 +106,7 @@ export class RenderingController extends PageDocumentController {
   }
 
   // @implements_req SwRS-MDOKFSTUDIO-LIFE-170
+  // @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-092
   /** The runtime context of a page that shows `stage` (read by the page at startup). */
   public runtimeContext(
     stage: RenderStage,
@@ -114,6 +115,7 @@ export class RenderingController extends PageDocumentController {
     initialAnchor?: number,
     initialPin?: { line: number; viewportTop: number },
     toolbarState?: ToolbarState,
+    carriedView?: PreviewRuntimeContext["carriedView"],
   ): PreviewRuntimeContext {
     const { host, choices } = this.manager;
     choices.refreshThreadAuthor(host.documents.idOf(stage.activeDocumentPath));
@@ -136,6 +138,7 @@ export class RenderingController extends PageDocumentController {
       ...(host.workspace.trusted ? {} : { warningsInProblems: false }),
       ...(previewThemeMode ? { previewThemeMode } : {}),
       initialViewPreferences: choices.viewPreferences,
+      ...(carriedView ? { carriedView } : {}),
       ...(state && state.documentId === stage.activeDocumentIdentity
         ? {
           initialState: {
@@ -214,6 +217,7 @@ export class RenderingController extends PageDocumentController {
         initialPaletteMode: manager.choices.initialPaletteMode(),
         commentsEnabled: true,
       },
+      manager.view.carriedViewOf(preview.panel),
     );
     // @implements_req SwRS-MDOKFSTUDIO-TRUST-002
     // A preview with restricted reads loads images from its document folder and its workspace folder, never from

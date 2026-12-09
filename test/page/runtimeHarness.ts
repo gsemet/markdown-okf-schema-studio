@@ -590,6 +590,7 @@ export function createRuntimeHarness(configuration: Partial<{
   frontmatterHeight: number;
   mapFrontmatter: boolean;
   initialState: { descriptionsCollapsed: boolean };
+  carriedView: { descriptionsCollapsed?: boolean; frontmatterCollapsed?: boolean };
   initialPin: { line: number; viewportTop: number };
   initialAnchor: number;
   savedDescriptionsCollapsed: boolean;

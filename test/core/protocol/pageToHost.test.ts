@@ -527,6 +527,16 @@ test("previewScroll and previewReveal accept a source line, an anchor line and a
   }
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-LIFE-125#S4
+test("the frontmatter state and the press marker of a page state are reported fields the host checks itself", () => {
+  const base = { documentId: "doc", revision: 1, requestId: 1 };
+  for (const type of ["previewState", "previewReady", "previewRefresh", "previewScroll"]) {
+    assert.equal(isRegisteredPreviewMessage({ type, ...base, frontmatterCollapsed: true, viewToggle: "frontmatter" }), true, type);
+    assert.equal(isRegisteredPreviewMessage({ type, ...base, frontmatterCollapsed: "yes", viewToggle: "other" }), true,
+      `${type}: a wrong type does not drop the message; the host ignores the field`);
+  }
+});
+
 // @tests_req SwRS-MDOKFSTUDIO-LIFE-032#S8
 test("previewRefresh carries the reading state as optional fields and refuses the fields of other types", () => {
   const base = { type: "previewRefresh", documentId: "doc", revision: 1, requestId: 1 };

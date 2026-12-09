@@ -961,6 +961,140 @@ test("switching back to a document brings back its remembered state", async (t) 
   assert.equal(session.state?.sourceLine, 80, "the scroll line of A is back");
 });
 
+/** The carried display choices of the boot context of the last page the panel loaded. */
+function carriedOf(panel: FakeWebviewPanel): { descriptionsCollapsed?: boolean; frontmatterCollapsed?: boolean } | undefined {
+  const match = /<script[^>]*data-sphinx-preview-runtime-context[^>]*>([^<]*)<\/script>/u.exec(lastRendered(panel));
+  return (JSON.parse(match![1]!) as { carriedView?: { descriptionsCollapsed?: boolean; frontmatterCollapsed?: boolean } }).carriedView;
+}
+
+/** The page of the panel reports its state, as a press of a toggle does when `viewToggle` is given. */
+async function reportView(studio: Studio, panel: FakeWebviewPanel, fields: Record<string, unknown>): Promise<void> {
+  const identity = identityOfDocument(lastRendered(panel))!;
+  panel.fromPage.fire({ type: "previewState", ...identity, sourceLine: 1, scrollTop: 0, ...fields });
+  await studio.advance(10);
+}
+
+/** Moves the active editor to `file`; the side preview follows it and renders. */
+async function followTo(studio: Studio, panel: FakeWebviewPanel, file: string): Promise<void> {
+  const before = lastRendered(panel);
+  await fake.controls.showDocument(file);
+  fake.controls.events.changeActiveEditor.fire(fake.vscode.window.activeTextEditor);
+  await studio.advance(2_000);
+  await studio.until(() => lastRendered(panel) !== before, "the page of the next document");
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-092#S1
+// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-014#S4
+test("the Description column state holds across documents in both directions and never becomes the stored choice of the arrival document", async (t) => {
+  const studio = start(t);
+  const fileA = writeFile("# A\n\nFirst.\n");
+  const fileB = writeFile("# B\n\nSecond.\n");
+  const idA = Uri.file(fileA).toString();
+  const idB = Uri.file(fileB).toString();
+  const { panel } = await studio.openSide(fileA);
+  await studio.advance(100);
+  assert.equal(carriedOf(panel), undefined, "a new panel starts with nothing carried");
+  await studio.ready(panel, undefined, { descriptionsCollapsed: false });
+  await followTo(studio, panel, fileB);
+  assert.deepEqual(carriedOf(panel), { descriptionsCollapsed: false });
+  await studio.ready(panel, undefined, { descriptionsCollapsed: false });
+  await reportView(studio, panel, { descriptionsCollapsed: true, viewToggle: "descriptions" });
+  assert.equal(studio.manager.choices.collapsedDescriptionsOf(idB), true, "a press is stored");
+  await followTo(studio, panel, fileA);
+  assert.equal(carriedOf(panel)?.descriptionsCollapsed, true,
+    "A comes back collapsed although its own panel state said shown");
+  assert.equal(studio.manager.choices.collapsedDescriptionsOf(idA), undefined, "arriving stores nothing for A");
+  await studio.ready(panel, undefined, { descriptionsCollapsed: true });
+  assert.equal(studio.manager.choices.collapsedDescriptionsOf(idA), undefined, "a report without a press stores nothing");
+  await reportView(studio, panel, { descriptionsCollapsed: false, viewToggle: "descriptions" });
+  assert.equal(studio.manager.choices.collapsedDescriptionsOf(idA), false, "a press on A is stored for A");
+  await followTo(studio, panel, fileB);
+  assert.equal(carriedOf(panel)?.descriptionsCollapsed, false, "B follows A: shown");
+  assert.equal(studio.manager.choices.collapsedDescriptionsOf(idB), true, "the stored choice of B is unchanged");
+  await followTo(studio, panel, fileA);
+  assert.equal(carriedOf(panel)?.descriptionsCollapsed, false);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-092#S3
+// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-014#S4
+test("a narrow page that reports its width default stores no Description choice", async (t) => {
+  const studio = start(t);
+  const file = writeFile("# Narrow\n\nText.\n");
+  const { panel } = await studio.openSide(file);
+  await studio.advance(100);
+  await studio.ready(panel, undefined, { descriptionsCollapsed: true });
+  await studio.ready(panel, undefined, { descriptionsCollapsed: true, viewToggle: "other" });
+  assert.equal(studio.manager.choices.collapsedDescriptionsOf(Uri.file(file).toString()), undefined);
+  assert.deepEqual(carriedOf(panel) ?? {}, {}, "the carried state is for the next page: this one was loaded before");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-092#S2
+// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-090#S3
+test("the frontmatter state holds across documents in both directions, apart from the Description column", async (t) => {
+  const studio = start(t);
+  const fileA = writeFile("# A\n\nFirst.\n");
+  const fileB = writeFile("# B\n\nSecond.\n");
+  const { panel } = await studio.openSide(fileA);
+  await studio.advance(100);
+  await studio.ready(panel, undefined, { descriptionsCollapsed: false, frontmatterCollapsed: false });
+  await reportView(studio, panel, { descriptionsCollapsed: false, frontmatterCollapsed: true, viewToggle: "frontmatter" });
+  await followTo(studio, panel, fileB);
+  assert.deepEqual(carriedOf(panel), { descriptionsCollapsed: false, frontmatterCollapsed: true });
+  await reportView(studio, panel, { descriptionsCollapsed: true, frontmatterCollapsed: true, viewToggle: "descriptions" });
+  await followTo(studio, panel, fileA);
+  assert.deepEqual(carriedOf(panel), { descriptionsCollapsed: true, frontmatterCollapsed: true });
+  await reportView(studio, panel, { descriptionsCollapsed: true, frontmatterCollapsed: false, viewToggle: "frontmatter" });
+  await followTo(studio, panel, fileB);
+  assert.deepEqual(carriedOf(panel), { descriptionsCollapsed: true, frontmatterCollapsed: false },
+    "one control changed, the other kept");
+  await reportView(studio, panel, { frontmatterCollapsed: "yes", descriptionsCollapsed: 3, viewToggle: "frontmatter" });
+  await followTo(studio, panel, fileA);
+  assert.deepEqual(carriedOf(panel), { descriptionsCollapsed: true, frontmatterCollapsed: false },
+    "a field of the wrong type is ignored");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-092#S3
+test("a document without frontmatter in between, a reload of the page and an automatic expansion keep the carried state", async (t) => {
+  const studio = start(t);
+  const fileA = writeFile("---\ntitle: A\n---\n\nFirst.\n");
+  const plain = writeFile("# Plain\n\nNo frontmatter.\n");
+  const fileC = writeFile("---\ntitle: C\n---\n\nThird.\n");
+  const { panel } = await studio.openSide(fileA);
+  await studio.advance(100);
+  await studio.ready(panel, undefined, { descriptionsCollapsed: true, frontmatterCollapsed: true });
+  await followTo(studio, panel, plain);
+  // The page of a document without a table reports the values it booted with, unchanged.
+  await studio.ready(panel, undefined, carriedOf(panel) ?? {});
+  await followTo(studio, panel, fileC);
+  assert.deepEqual(carriedOf(panel), { descriptionsCollapsed: true, frontmatterCollapsed: true });
+  await reportView(studio, panel, { descriptionsCollapsed: true, frontmatterCollapsed: false });
+  const before = lastRendered(panel);
+  await runAndSettle(studio, REFRESH_COMMAND_ID);
+  await studio.until(() => lastRendered(panel) !== before || carriedOf(panel)?.frontmatterCollapsed === false, "the reloaded page");
+  assert.deepEqual(carriedOf(panel), { descriptionsCollapsed: true, frontmatterCollapsed: false },
+    "an expansion the page reported is the state carried");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-092#S3
+test("a session replaced in the same panel keeps the carried state; a new panel starts with nothing", async (t) => {
+  const studio = start(t);
+  const fileA = writeFile("# A\n\nFirst.\n");
+  const fileB = writeFile("# B\n\nSecond.\n", outsideRoot);
+  const { panel } = await studio.openSide(fileA);
+  const first = studio.manager.active!;
+  await studio.advance(100);
+  await studio.ready(panel, undefined, { descriptionsCollapsed: true, frontmatterCollapsed: true });
+  await followTo(studio, panel, fileB);
+  assert.equal(first.disposed, true, "the session was replaced");
+  assert.deepEqual(carriedOf(panel), { descriptionsCollapsed: true, frontmatterCollapsed: true });
+  const stored = writeFile("# Stored\n");
+  studio.manager.choices.recordCollapsedDescriptions(Uri.file(stored).toString(), false);
+  const otherPanel = await openWith(studio, stored);
+  assert.notEqual(otherPanel, panel);
+  assert.equal(carriedOf(otherPanel), undefined, "another panel carries nothing");
+  assert.equal(studio.manager.active!.state?.descriptionsCollapsed, false, "it reads the stored choice");
+});
+
 // @tests_req SwRS-MDOKFSTUDIO-LIFE-038#S1
 test("a change of a file renders only the previews that show it, each on its own schedule", async (t) => {
   const studio = start(t);
@@ -1126,7 +1260,8 @@ test("a state report records its fields within bounds and leaves out the ones th
   const { panel } = await studio.openSide(writeFile("# Bounds\n\nText.\n"));
   await studio.advance(100);
   const session = studio.manager.active!;
-  await studio.ready(panel, undefined, { sourceLine: 4, scrollTop: 88, descriptionsCollapsed: true });
+  // The workspace choice follows the reader's press only: this report says the reader pressed the toggle.
+  await studio.ready(panel, undefined, { sourceLine: 4, scrollTop: 88, descriptionsCollapsed: true, viewToggle: "descriptions" });
   assert.deepEqual([session.state?.sourceLine, session.state?.scrollTop, session.state?.descriptionsCollapsed], [4, 88, true]);
   await studio.ready(panel, undefined, {
     sourceLine: 5,

@@ -211,6 +211,7 @@ export function installLineMarker(rt: PageRuntime): LineMarker {
     if (onPropertyRow && state.frontmatterCollapsed) {
       state.frontmatterCollapsed = false;
       rt.input.applyFrontmatterVisibility();
+      rt.input.postViewState();
       changed = true;
     }
     return changed;
