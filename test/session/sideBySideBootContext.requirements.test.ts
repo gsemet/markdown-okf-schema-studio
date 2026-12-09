@@ -62,6 +62,7 @@ function showFixture(root: string, incoming: IncomingChangesController, panel: o
     host: { schemaFiles: nodeSchemaFiles, files: createNodeFileSystem(), documents: { idOf: () => undefined } },
     scroll: { initialAnchorLine: () => undefined, takePendingPin: () => undefined, visibleEditorFor: () => undefined, inSourceStudioPair: () => false },
     choices: { initialPaletteMode: () => "auto" },
+    view: { carriedViewOf: () => undefined },
     previewTitle: () => "doc",
     frontmatter: { setState: () => undefined },
     diagnostics: { publish: () => undefined },
