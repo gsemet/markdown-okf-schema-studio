@@ -127,8 +127,18 @@ export function normalizeTableAlignment(value: unknown): string | undefined {
 
 /** True when the raw HTML fragment holds a `<table>`. */
 export function containsRawTable(node: RawHtmlNode): boolean {
-  return node.tagName?.toLowerCase() === "table"
-    || (node.childNodes ?? []).some(containsRawTable);
+  // Iterative, depth first in document order: a raw fragment can be tens of thousands of levels deep.
+  const stack: RawHtmlNode[] = [node];
+  for (let current = stack.pop(); current !== undefined; current = stack.pop()) {
+    if (current.tagName?.toLowerCase() === "table") {
+      return true;
+    }
+    const children = current.childNodes ?? [];
+    for (let index = children.length - 1; index >= 0; index -= 1) {
+      stack.push(children[index]);
+    }
+  }
+  return false;
 }
 
 /** The title an admonition takes from a leading heading or a lone bold paragraph, and the rest. */

@@ -260,11 +260,11 @@ test("a page whose text mentions http-equiv parses to the same document as one t
 
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-125#S4
 // @tests_req SwRS-MDOKFSTUDIO-MYST-013#S8
-test("a 20,000-deep svg fence and a 4,000-deep context tag block build a page with the depth marker and no foreign script", { timeout: 120_000 }, async () => {
+test("a 20,000-deep svg fence and a 20,000-deep context tag block build a page with the depth marker and no foreign script", { timeout: 120_000 }, async () => {
   const directory = folder();
   const documentPath = path.join(directory, "page.md");
   const markdown = `\`\`\`svg\n<svg>${"<g>".repeat(20_000)}${"</g>".repeat(20_000)}</svg>\n\`\`\`\n\n`
-    + `${"<ctx-x>\n".repeat(4000)}body\n${"</ctx-x>\n".repeat(4000)}`;
+    + `${"<ctx-x>\n".repeat(20_000)}body\n${"</ctx-x>\n".repeat(20_000)}`;
   fs.writeFileSync(documentPath, markdown);
   const rendered = await renderPreviewDocument({
     files: createNodeFileSystem(),
