@@ -91,14 +91,20 @@ else your operating system user name. The setting can be set per user, per works
 
 ### Known limits
 
-The range widens to the whole block (the whole quote, list or note around it), because no marker fits
-there without changing what a Markdown viewer shows or what the preview draws:
+In these places the highlight can be wider than the passage (often the whole quote, list or note
+around it), or the thread shows a badge instead, because no marker fits there without changing what
+a Markdown viewer shows or what the preview draws. A limit marked *selection only* holds for a
+passage you select in the preview: a thread moved from an earlier comments file (see "Comments files
+from earlier versions" below) keeps its markers around its passage there. The other limits hold for
+both.
 
 - A footnote definition whose whole text is one token with no space, such as `[^1]: ![alt](a.png)`,
   `[^1]: <https://example.com/x>`, `[^1]: https://example.com/x`,
   `[^1]: <img src="a.png" alt="alt">` or `[^1]: Word.`. At top level, the definition and the
   definition lines under it with no blank line are taken in. The footnote's own text is not
-  highlighted; a comment on it alone shows a badge when it is at top level.
+  highlighted; a comment on it alone shows a badge when it is at top level, except a moved thread on
+  a Markdown image (`[^1]: ![alt](a.png)`, not an `<img>` tag), which shows neither a highlight nor a
+  badge.
 - The same for one such token followed only by a title in parentheses or quotes, which other viewers
   read as a link definition: `[^1]: See (accessed today)`, `[^1]: See "accessed today"` or
   `[^1]: https://e.org/x (accessed today)`.
@@ -116,43 +122,88 @@ there without changing what a Markdown viewer shows or what the preview draws:
     Where the page shows the two footnotes in the other order, the thread shows a badge;
   - at top level, a definition right under body text, with no blank line: the highlight starts at
     the end of that text and takes what the page shows from there to the passage.
-- A passage in the first paragraph of a definition of a definition list that display math (`$$`)
-  follows with no blank line.
-- A passage in the words under a heading inside a list item of a tight list (`- ## Title`, then
-  `  plain words`).
-- A passage that starts in words under a target line inside a list item, a quote or a note, such as
-  `alpha words` under `  (tgt)=` after `- one` and a blank line: the highlight also takes the text
-  before the target.
+- *Selection only.* A passage in the first paragraph of a definition of a definition list that
+  display math (`$$`) follows with no blank line.
+- *Selection only.* A passage in the words under a heading that opens an item of a tight list
+  (`- ## Title`, then `  plain words`; also a numbered item or a heading underlined with `---`), at
+  top level, nested or in a quote, but not in a note or an alert: the highlight starts at the heading,
+  or at the item above it in a nested list.
+- A passage that starts at the first character of a paragraph or a list item that comes right after
+  one of these blocks (a passage that starts later in the line is not affected):
+  - a footnote definition and a blank line, or a footnote definition that is a heading
+    (`[^1]: ## Title`): the thread shows a badge (for a tab item, see the tab limit below);
+  - a block of raw HTML (an element such as `<div>raw</div>`, not an HTML comment) and a blank line:
+    the thread shows a badge, or, in a quote or an alert, the highlight starts at the start of the
+    quote or alert;
+  - inside a quote, an alert, a list or a directive (such as a note, a warning, a dropdown, a tab or a
+    card): a table, or a rule (`***`), a target line (`(tgt)=`), display math (`$$`), a `%` comment
+    or a link definition (`[l]: https://e.org`), with or without a blank line. The highlight starts at
+    the start of the quote, alert, list or directive, with its title or tab labels;
+  - inside a quote or an alert: a fenced code block and a blank line, with the same wider highlight.
+- At top level, a passage that starts at the first character of a line right under display math
+  (`$$`) with no blank line is refused ("The comment cannot be placed here."). The first **Reply**,
+  **Resolve** or **Reopen** of a moved thread whose passage starts there, or right under a `%` comment
+  with no blank line, is refused the same way.
 - A passage that starts or ends in words under a tag line that opens a block of raw HTML, such as
-  `caption words` on the line under `<img src="a.png">`, or on the image of that tag line. Inside a
-  list item, under a tag line that closes its own tag (`- <div>alpha</div>`, then `  more words`),
-  the markers stay around the words and the thread shows a badge.
-- A passage in a paragraph or a list item where the `(…)` part of a link, or an HTML tag other than
-  `<img>`, is broken over two lines (`see [docs](`, then `b.md) now`).
-- A passage in a paragraph, a quote or a list item that holds `$$…$$` math written inside a line
-  (`a $$x + y$$ now`).
+  `caption words` on the line under `<img src="a.png">`, or on the image of that tag line: the
+  highlight takes the image and the words, and a moved thread whose passage is in the words shows a
+  badge. Inside a list item, under a tag line that closes its own tag (`- <div>alpha</div>`, then
+  `  more words`), the markers stay around the words and the thread shows a badge.
+- A passage that starts in a block of raw HTML inside a list item, a quote or a note and ends after
+  it: the highlight starts at the start of the list item, quote or note.
+- *Selection only.* A passage in a paragraph or a list item where the `(…)` part of a link, or an
+  HTML tag other than `<img>`, is broken over two lines (`see [docs](`, then `b.md) now`).
+- *Selection only.* A passage in a paragraph, a quote or a list item that holds `$$…$$` math written
+  inside a line (`a $$x + y$$ now`).
 - An end inside a block of raw HTML outside any quote, list or note, such as
   `<div>hello world</div>`: it can have no highlight, and its thread then shows a badge. A passage
   that runs from the text before such a block to the text after it highlights the block.
-- A passage that ends on an `<img>` tag on its own line in one of these places. The thread can then
-  show a badge instead of a wider highlight:
-  - right under a footnote definition of one token, such as `[^1]: first`, also with a title or
-    indented lines under it (under `[^1]: first note` the comment stays on the image);
-  - right under a block of raw HTML such as `<div>raw</div>`, at top level or in a quote, an alert,
-    a list item, a note or another directive;
-  - at the end of a note, a dropdown, a tab, a card or another directive, after a link definition
-    (`[l]: https://e.org`), with or without a blank line, or after a footnote definition or a block of
-    raw HTML and a blank line;
-  - in a list item, after a block of raw HTML and a blank line.
-- A passage in a paragraph, a quote or a list item with a later line that starts like a numbered
-  item without being one (`2019. was good`, `2) was good`).
+- A passage that starts or ends on an `<img>` tag on its own line, in these places:
+  - right under a footnote definition, with no blank line, whose text is one token (`[^1]: first`,
+    also with a title or indented lines under it) or ends in a list or a quote: the page shows the
+    image in the footnote, and the highlight leaves the image out. A thread on the tag alone (a moved
+    thread) shows a badge at top level; elsewhere it highlights the quote, list item, note, directive
+    or alert from its start. A passage from the words before to the tag highlights those words, or
+    the note, directive or alert from its start. In a tab item, both highlight the whole tab set;
+  - right under a footnote definition of several words with no blank line (`[^1]: first note`): a
+    thread on the tag alone stays on the image, but a passage from the words before to the tag
+    highlights all that the page shows from those words to the image, which it shows in the
+    footnotes (in a tab item, from the tab labels);
+  - right under a block of raw HTML (not an HTML comment) with no blank line: at top level the thread
+    shows a badge, except for a passage you select from the tag to words after it, which also
+    highlights the raw HTML; inside a quote, an alert, a list item or a directive, the highlight starts
+    at the start of it, with its title or tab labels;
+  - right under a footnote definition that is a heading (`[^1]: ## Title`), or after a footnote
+    definition and a blank line: a passage you select from the tag to words after it shows a badge.
+    A thread on the tag alone shows one too right under the heading, and, after the blank line, where
+    the tag closes a note, a warning, an admonition, a dropdown, a card or a tab item;
+  - where the tag closes a note, a warning, an admonition, a dropdown, a card or a tab item, after a
+    table, or after a rule, a target line, display math, a `%` comment or a link definition with or
+    without a blank line, or after a footnote definition that ends in an indented heading, an indented
+    code block, a fenced code block, a rule or a table: a passage that starts on the tag is
+    highlighted from the start of the directive, with its title or tab labels;
+  - where the tag closes a note, a warning, an admonition, a dropdown, a card or a tab item after a
+    block of raw HTML (not an HTML comment) and a blank line: a thread on the tag alone shows a
+    badge, and in a note, a warning, an admonition or a tab item the image gets about 15 pixels of
+    space under it; a passage you select from the tag to words after it is highlighted from the start
+    of the directive;
+  - inside a quote, an alert, a list item or a note that the tag does not close, right under a `%`
+    comment, a target line or display math with no blank line, or after a target line and a blank
+    line outside a list item: a passage that starts on the tag is highlighted from the start of the
+    quote, alert, list item or note.
+- *Selection only.* A passage in a paragraph, a quote or a list item with a later line that starts
+  like a numbered item without being one (`2019. was good`, `2) was good`).
 - A passage that ends on a literal backslash the preview shows at the end of a line
   (`words here\`).
-- A passage that starts or ends in a `list-table` written inside a note or another admonition
-  (`{seealso}` and `{admonition}` included), a `{dropdown}`, a version note (`{versionadded}`,
-  `{versionchanged}`, `{deprecated}`), a quote or an alert (`:::{list-table}` under `::::{note}` or
-  `::::{dropdown}`, `> :::{list-table}`). A list table that a `{tab-item}` holds inside a note,
-  another admonition or a dropdown takes inline markers.
+- *Selection only.* A passage that starts or ends in a `list-table` written inside a note or another
+  admonition (`{seealso}` and `{admonition}` included), a `{dropdown}`, a quote or an alert
+  (`:::{list-table}` under `::::{note}` or `::::{dropdown}`, `> :::{list-table}`). A list table that a
+  `{tab-item}` holds inside a note, another admonition or a dropdown takes inline markers.
+- *Selection only.* A passage in a tab item that holds display math (`$$`) or a footnote
+  definition: the highlight takes the whole tab set, with its labels and its other tabs. Inside a
+  note, a tab item that holds display math is highlighted alone, with its label.
+- A passage in a version note (`{versionadded}`, `{versionchanged}`, `{deprecated}`): the highlight
+  takes the whole note with its title.
 
 Other limits:
 
