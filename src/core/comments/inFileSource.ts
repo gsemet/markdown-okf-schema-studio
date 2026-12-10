@@ -6,7 +6,7 @@
 
 import { matchFrontmatterBlock } from "../frontmatter/frontmatterParse";
 import { RAW_DIRECTIVES, scanSource } from "../mapping/rawCopyScan";
-import { rawDetailsBody } from "../render/mystBlockTransforms";
+import { detailsClose, rawDetailsBody } from "../render/mystBlockTransforms";
 import { loadEngine, MYST_PARSE_OPTIONS, type MystEngine } from "../render/mystEngine";
 import { bareUrls, prepareDollarAmounts } from "../render/mystInlineTransforms";
 import type { MystNode } from "../render/mystNode";
@@ -56,10 +56,64 @@ interface Walk {
   found: (index: number, topLevel: boolean) => void;
   /** The content of the code blocks met, in page order; absent when no thread has a code target. */
   codes?: string[];
+  /**
+   * For each code block that stands among comments: the numbers of those right before and after it,
+   * and whether no other block holds it.
+   */
+  around: Array<{ before: ReadonlySet<number>; after: ReadonlySet<number>; top: boolean }>;
+}
+
+/** The directives that show their content as a code block. */
+const CODE_DIRECTIVES = new Set(["code", "code-block", "sourcecode", "code-cell"]);
+
+/** The numbers of the probed comments a node is made of, when it holds HTML comments and nothing else. */
+function commentsOnly(node: MystNode): number[] | undefined {
+  const value = node.type === "html" ? (node.value ?? "").trim() : "";
+  if (!/^(?:<!--(?:(?!-->)[\s\S])*-->\s*)+$/u.test(value)) return undefined;
+  return [...value.matchAll(PROBED)].map((match) => Number(match[1]));
+}
+
+const isCodeBlock = (node: MystNode): boolean => shownCode(node) !== undefined
+  || (node.type === "mystDirective" && CODE_DIRECTIVES.has(node.name ?? "") && holdsCode(node));
+
+const holdsCode = (node: MystNode): boolean =>
+  (node.children ?? []).some((child) => shownCode(child) !== undefined || holdsCode(child));
+
+/** A paragraph with the comment lines at its two ends apart: a tight list joins them to its text. */
+function commentsApart(node: MystNode): MystNode[] {
+  if (node.type !== "paragraph") return [node];
+  const children = node.children ?? [];
+  let from = 0;
+  let to = children.length;
+  while (from < to && commentsOnly(children[from]!)) from += 1;
+  while (to > from && commentsOnly(children[to - 1]!)) to -= 1;
+  const text = from < to ? [{ ...node, children: children.slice(from, to) }] : [];
+  return [...children.slice(0, from), ...text, ...children.slice(to)];
+}
+
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-244
+/** Notes, for each code block of `siblings`, the comments that surround it and nothing else. */
+function noteWrappedCode(siblings: readonly MystNode[], around: Walk["around"], top: boolean): void {
+  const nodes = siblings.flatMap(commentsApart);
+  const comments = nodes.map(commentsOnly);
+  // Where the last `<details>` opened so far ends: what stands before is held by it.
+  let detailsEnd = -1;
+  nodes.forEach((node, at) => {
+    detailsEnd = Math.max(detailsEnd, detailsClose(nodes, at));
+    if (comments[at]) return;
+    const before = new Set<number>();
+    const after = new Set<number>();
+    for (let left = at - 1; left >= 0 && comments[left]; left -= 1) comments[left]!.forEach((index) => before.add(index));
+    for (let right = at + 1; right < nodes.length && comments[right]; right += 1) {
+      comments[right]!.forEach((index) => after.add(index));
+    }
+    // The kind is only looked at between comments: telling a drawn picture from its code costs.
+    if (before.size > 0 && after.size > 0 && isCodeBlock(node)) around.push({ before, after, top: top && at > detailsEnd });
+  });
 }
 
 function walk(node: MystNode, context: Walk, depth: number, top: boolean): void {
-  const { engine, found, codes } = context;
+  const { engine, found, codes, around } = context;
   const parse = (text: string): MystNode => engine.mystParse(text, MYST_PARSE_OPTIONS);
   if (node.type === "html") {
     const value = (node.value ?? "").trim();
@@ -68,7 +122,7 @@ function walk(node: MystNode, context: Walk, depth: number, top: boolean): void 
       found(Number(match[1]), top && alone);
     }
     const details = codes && depth < 8 ? rawDetailsBody(value) : undefined;
-    if (details) walk(parse(details), { engine, codes, found: () => undefined }, depth + 1, false);
+    if (details) walk(parse(details), { engine, codes, around: [], found: () => undefined }, depth + 1, false);
     return;
   }
   const code = codes ? shownCode(node) : undefined;
@@ -77,9 +131,11 @@ function walk(node: MystNode, context: Walk, depth: number, top: boolean): void 
   const raw = node.type === "mystDirective" && !node.children?.length
     && !RAW_DIRECTIVES.has(node.name ?? "") && node.value?.includes(PROBE);
   // A directive the parser keeps as text may hold Markdown; one the renderer does not expand shows no code block.
-  if (raw && depth < 8) walk(parse(node.value!), { engine, found }, depth + 1, false);
+  if (raw && depth < 8) walk(parse(node.value!), { engine, found, around }, depth + 1, false);
   // The page moves footnotes to its end and offers no comment on their code.
-  const inner = node.type === "footnoteDefinition" ? { engine, found } : context;
+  const inner = node.type === "footnoteDefinition" ? { engine, found, around: [] } : context;
+  // The `+++` wrapper of a section holds no code in the sense of a note, a list or a quote.
+  noteWrappedCode(node.children ?? [], inner.around, top && node.type === "block");
   for (const child of node.children ?? []) walk(child, inner, depth, top && node.type === "block");
 }
 
@@ -121,6 +177,32 @@ function findTargets(threads: DocumentThread[], codes: string[], codesBefore: Re
   }
 }
 
+/** True when the comment stands on a line of its own, behind indentation, quote and list markers at most. */
+function ownLine(source: string, comment: SourceComment): boolean {
+  const from = Math.max(source.lastIndexOf("\n", comment.start), source.lastIndexOf("\r", comment.start)) + 1;
+  const to = /[\r\n]|$/u.exec(source.slice(comment.end))!.index + comment.end;
+  return /^(?:[ \t>]|(?:[-+*]|\d{1,9}[.)])(?=[ \t]))*$/u.test(source.slice(from, comment.start)) && source.slice(comment.end, to).trim() === "";
+}
+
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-244
+/** Says of each anchored thread whether its code target can be set, and on what its markers stand. */
+function findRetargetable(
+  source: string,
+  threads: DocumentThread[],
+  candidates: readonly SourceComment[],
+  around: Walk["around"],
+): void {
+  const numbers = new Map(candidates.map((candidate, index) => [candidate.start, index]));
+  for (const thread of threads) {
+    if (thread.reason) continue;
+    const start = thread.starts[0]!;
+    const end = thread.ends[0]!;
+    if (!ownLine(source, start) || !ownLine(source, end)) continue;
+    const wraps = around.find((block) => block.before.has(numbers.get(start.start)!) && block.after.has(numbers.get(end.start)!));
+    thread.retarget = !wraps ? "content" : wraps.top ? "codeBlock" : "innerCodeBlock";
+  }
+}
+
 async function parseThreadSource(source: string): Promise<ThreadSource> {
   const candidates = findThreadComments(source);
   if (candidates.length === 0) return { seen: [], threads: [] };
@@ -138,12 +220,15 @@ async function parseThreadSource(source: string): Promise<ThreadSource> {
     hits.set(index, topLevel);
     codesBefore.set(candidates[index]!.start, codes?.length ?? 0);
   };
-  for (const child of root.children ?? []) walk(child, { engine, found, codes }, 0, true);
+  const around: Walk["around"] = [];
+  noteWrappedCode(root.children ?? [], around, true);
+  for (const child of root.children ?? []) walk(child, { engine, found, codes, around }, 0, true);
   const seen = [...hits]
     .sort((left, right) => left[0] - right[0])
     .map(([index, topLevel]) => ({ ...candidates[index]!, topLevel }));
   const threads = readThreads(source, seen);
   if (codes) findTargets(threads, codes, codesBefore);
+  findRetargetable(source, threads, candidates, around);
   return { seen, threads };
 }
 

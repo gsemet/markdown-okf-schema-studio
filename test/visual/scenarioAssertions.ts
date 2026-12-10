@@ -477,9 +477,9 @@ export const CODE_TARGET_THREADS_MESSAGE = {
     type: "previewComments",
     threads: [
       documentThread("t_visual05", 48, 55, "Marie Dubois", "Should this round the result?",
-        { target: { kind: "code", block: 1, from: 36, to: 50 } }),
+        { target: { kind: "code", block: 1, from: 36, to: 50 }, retarget: "codeBlock" }),
       documentThread("t_visual06", 66, 73, "Tom Becker", "The arguments were in another order here.",
-        { target: { kind: "code", block: 1 }, targetNotFound: true }),
+        { target: { kind: "code", block: 1 }, targetNotFound: true, retarget: "codeBlock" }),
     ],
   },
 };
@@ -575,6 +575,23 @@ export const CODE_TARGET_ASSERTIONS: ContentAssertion[] = [
   { message: "it is not listed with the orphaned comments", selector: "[data-okf-orphans]", count: 0 },
   { message: "its popover says that the target is not found", selector: `${POPOVER} [data-okf-comment-target="not-found"]`, count: 1, visible: true, text: "Target not found" },
   { message: "the thread popover stays inside the pane", selector: POPOVER, insidePane: true },
+];
+export const CODE_GRIP_ASSERTIONS: ContentAssertion[] = [
+  { message: "the open popover is the one of the thread on the code", selector: POPOVER, count: 1, visible: true, text: "Should this round the result?" },
+  { message: "the highlight has one grip at each end, each drawn", selector: MAIN,
+    expr: "[...document.querySelectorAll('[data-okf-comment-grip]')].map(g => g.getAttribute('data-okf-comment-grip') + ' ' + (getComputedStyle(g, '::before').content !== 'none')).join() === 'start true,end true'" },
+  { message: "the grips stand at the two ends of the highlight", selector: MAIN,
+    expr: "(() => { const marks = [...document.querySelectorAll('mark[data-okf-comment-thread=\"t_visual05\"]')]; const at = e => document.querySelector('[data-okf-comment-grip=\"' + e + '\"]').getBoundingClientRect().left; return Math.abs(at('start') - marks[0].getBoundingClientRect().left) <= 1 && Math.abs(at('end') - marks.at(-1).getBoundingClientRect().right) <= 1; })()" },
+  { message: "the code reads as written", selector: MAIN,
+    expr: "document.querySelector('#sphinx-myst-preview-content pre').textContent.includes('    return width * height')" },
+  { message: "the thread popover stays inside the pane", selector: POPOVER, insidePane: true },
+];
+export const SET_TARGET_ASSERTIONS: ContentAssertion[] = [
+  { message: "Set target is offered for the thread whose passage is gone", selector: "[data-okf-comment-retarget] button", count: 1, visible: true, text: "Set target" },
+  { message: "beside the Comment button", selector: "[data-okf-comment-create]", count: 1, visible: true },
+  { message: "the two buttons do not overlap", selector: "[data-okf-comment-retarget]",
+    expr: "(() => { const a = document.querySelector('[data-okf-comment-retarget]').getBoundingClientRect(); const b = document.querySelector('[data-okf-comment-create]').getBoundingClientRect(); return a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top; })()" },
+  { message: "Set target stays inside the pane", selector: "[data-okf-comment-retarget]", insidePane: true },
 ];
 export const ORPHAN_LIST_ASSERTIONS: ContentAssertion[] = [
   { message: "the anchored thread is highlighted in the text", selector: `${MAIN} mark[data-okf-comment-thread]`, count: 1 },

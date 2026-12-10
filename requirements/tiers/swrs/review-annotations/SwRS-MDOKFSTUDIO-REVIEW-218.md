@@ -24,14 +24,18 @@ scenarios:
   title: A changed draft is asked about, inside the editor
 - id: S3
   title: While the question shows
+- id: S4
+  title: A reply draft keeps Set target offered
 annotation_exemption: false
 exemption_reason:
 derived_by: []
 implemented_in_files:
+- src/page/modules/codeRetarget.ts
 - src/page/modules/commentCompose.ts
 - src/page/modules/commentEditorBehaviour.ts
 - src/page/modules/commentThreads.ts
 tested_in_files:
+- test/page/modules/codeRetarget.test.ts
 - test/page/modules/commentCompose.test.ts
 - test/page/modules/commentEditorBehaviour.test.ts
 default_owner_email: gaetan@xeberon.net
@@ -71,15 +75,24 @@ When a reader presses Escape, wherever the focus is, or presses outside while th
 | the reader presses the highlight of the same thread, or of another thread, while the popover holds a changed draft | the popover asks and does not close or switch |
 | Cancel in the new comment box | the box closes without a question (Cancel is the explicit answer) |
 
+### Scenario S4 (boundary): A reply draft keeps Set target offered
+
+- GIVEN a thread popover with a reply draft, on a thread that can take a target
+- WHEN the reader presses outside it, on the code, and selects a passage
+- THEN the popover asks Discard or Keep editing, and Set target is offered
+- AND pressing Set target, or a grip, is not a press outside: nothing is asked again and the draft is kept
+
 ### Related requirements
 
 - SwRS-MDOKFSTUDIO-REVIEW-044: Save, Cancel and the answer of the host.
 - SwRS-MDOKFSTUDIO-REVIEW-021: opening the thread popover.
 - SwRS-MDOKFSTUDIO-REVIEW-217: the place of the editors.
+- SwRS-MDOKFSTUDIO-REVIEW-242: Set target.
 
 ### Verification notes
 
 - Method: test/page/modules/commentEditorBehaviour.test.ts, unit tests `CR 265: Escape closes an empty or unchanged comment box wherever the focus is`, `CR 265: Escape on a changed comment draft asks Discard or Keep editing, then acts on the answer`, `CR 265: a press outside closes an unchanged comment box and asks about a changed one`, `CR 265: Escape on a changed reply draft asks Discard or Keep editing` and `CR 265: a press outside the popover asks about a changed reply draft and closes an empty one`; test/page/modules/commentCompose.test.ts, `T43: Escape cancels the box, Cmd/Ctrl+Enter saves, an empty body posts nothing` (a blank box and Escape).
+- Method: test/page/modules/codeRetarget.test.ts (A reply draft keeps Set target offered).
 - Untested: Escape while the question shows, the question surviving a re-apply, the highlight pressed with a changed draft, and Cancel with a changed draft; no window test ran.
 - Criteria: a draft is changed when its trimmed text is not empty. The question is built with textContent; its buttons carry data-okf-comment-discard-yes and data-okf-comment-discard-keep. The keydown handler for Escape runs for any target while a box or popover is open and stops the event. pointerdown and mousedown outside act once: a second press finds the question or no editor.
 

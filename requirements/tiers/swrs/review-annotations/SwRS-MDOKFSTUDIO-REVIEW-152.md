@@ -62,6 +62,7 @@ tested_in_files:
 - test/core/preview/previewStylesGutter.test.ts
 - test/integration/realInput/blockKeys.ts
 - test/page/modules/chipToggle.test.ts
+- test/page/modules/codeRetarget.test.ts
 - test/page/modules/commentThreads.test.ts
 - test/page/modules/commentsToggle.test.ts
 - test/page/runtimeCommentsHidden.test.ts
@@ -125,6 +126,7 @@ Comments are hidden while either trigger is off: the setting (master switch, whi
 | Highlight of a resolved thread | no dotted underline; the quoted text stays as plain text | the dotted underline is back |
 | Thread badge | not displayed | displayed |
 | Orphaned comments box | not displayed | displayed |
+| Grips and Set target of a code target | none | offered again where they apply |
 
 ### Scenario S8 (nominal): A former highlight behaves as plain text
 
@@ -170,6 +172,7 @@ Comments are hidden while either trigger is off: the setting (master switch, whi
 - Method: test/core/preview/previewStyles.test.ts (`comments hidden by the button or the setting: highlights lose their paint, badges and the orphan box go`, both attributes).
 - Method: test/page/modules/commentThreads.test.ts (`comments hidden: a click, Enter or Space on a highlight, badge or orphan entry opens nothing and is not swallowed`, `comments hidden: highlights leave the Tab order and come back when comments are shown`, `comments hidden: an open popover closes and does not come back with the threads or with Show`, both attributes) and test/page/runtimeCommentsHidden.test.ts (`comments hidden: a click on a former highlight reveals the source line and opens no popover`, the whole page).
 - Method: real window real-input scenario `scenarioHiddenReviewMarks` (test/integration/realInput/blockKeys.ts): with the Comments button off the former highlight cannot take the focus and has no highlight colour, and a real click on it in edit mode opens the block editor and no popover.
+- Method: test/page/modules/codeRetarget.test.ts (no grip and no Set target while the comments are hidden).
 - Method: test/page/runtimeCommentsHidden.test.ts (`the setting false closes the open thread popover and a click on the highlight is plain text; true restores it`): the page message previewShowComments with showComments false removes the open popover through hostHandlers, a click on the former highlight reveals its source line and opens nothing, showComments true brings the popover back.
 - Untested: the Tab order after the setting changed, at runtime level (the runtime harness has no text nodes, so no highlight is placed; it is asserted on the thread module in commentThreads.test.ts and in a real window for the button); the badge layout shift and the reading line kept across it (the layout callback is the one of the chips); the text-selection Comment button while the Comments button is off (SwRS-MDOKFSTUDIO-REVIEW-038).
 - Criteria: package.json declares the setting as boolean with default true and the boot flag is on for every value but false; the page attribute data-okf-show-comments is false and the stylesheet hides the two kinds and the button; postShowComments runs in onSettingsChanged and after a page load; the pressed state and the three texts match the state; the page attribute data-sphinx-preview-comments is off after the button, the post carries preference comments with value false, the layout callback runs so that the reading position is kept, and the stylesheet hides the comment and the thread kinds (not the TODO kind). Under either attribute (data-sphinx-preview-comments off or data-okf-show-comments false) the stylesheet gives mark[data-okf-comment-thread] a transparent background, no text decoration, no radius and an inherited cursor, and display none to button[data-okf-comment-badge] and [data-okf-orphans]; the thread interceptor and the Enter and Space handler neither prevent nor stop an event on a holder and open no popover; the marks carry no tabindex, role or aria-haspopup; a popover open when comments become hidden, by the button or by the previewShowComments message of the setting, is removed and not reopened by a re-apply.

@@ -47,6 +47,7 @@ import {
   editDocument,
   postedDocumentThreads,
   placedTargetBlock,
+  planCodeRetarget,
   UNSAVED_DOCUMENT,
   type CommentOutcome,
   type PlannedComment,
@@ -94,7 +95,7 @@ const AUTHOR_WAIT_SAMPLES = 50;
 /** The sidecar exists (or may) but could not be read; not the same as "there is none". */
 const UNREADABLE: unique symbol = Symbol("unreadable sidecar");
 
-type CommentKind = "create" | "reply" | "resolve" | "delete";
+type CommentKind = "create" | "reply" | "resolve" | "delete" | "retarget";
 
 const GONE = "the thread no longer exists";
 
@@ -135,6 +136,7 @@ export class CommentsController {
     router.on("previewCommentReply", (message, preview) => this.handleReply(preview, message));
     router.on("previewCommentResolve", (message, preview) => this.handleResolve(preview, message));
     router.on("previewCommentDelete", (message, preview) => this.handleDelete(preview, message));
+    router.on("previewCommentRetarget", (message, preview) => this.handleRetarget(preview, message));
   }
 
   /** True when an editor holds the file `filePath` with unsaved changes. */
@@ -686,6 +688,14 @@ export class CommentsController {
       const removed = await this.removeFromFile(preview, threadId);
       return removed.ok ? removed : this.refuse(removed.reason);
     });
+  }
+
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-244
+  /** Only a thread of the document takes a code target; one of the comments file is not found there. */
+  private handleRetarget(preview: PreviewSession, message: PageMessageOf<"previewCommentRetarget">): Promise<void> {
+    const { threadId, target } = message;
+    return this.answer(preview, "retarget", threadId, () =>
+      this.changeDocument(preview, (source) => planCodeRetarget(source, threadId, target)));
   }
 
   /** Stops the timer and the sidecar watch of a preview. */

@@ -36,6 +36,7 @@ derived_by: []
 implemented_in_files:
 - src/page/modules/commentThreads.ts
 tested_in_files:
+- test/page/modules/codeRetarget.test.ts
 - test/page/modules/commentThreads.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
@@ -78,6 +79,7 @@ When a reader presses Resolve or Reopen in a thread popover, or presses Delete a
 | a reply waiting for the host | Resolve and Delete are disabled |
 | a resolve waiting for the host | Reply is disabled |
 | a delete waiting for the host | the other actions of the popover of that thread are disabled |
+| a dragged end of the target waiting for the host | Reply, Resolve and Delete are disabled |
 
 ### Related requirements
 
@@ -89,6 +91,7 @@ When a reader presses Resolve or Reopen in a thread popover, or presses Delete a
 ### Verification notes
 
 - Method: test/page/modules/commentThreads.test.ts, `T44: Resolve sends the flag, waits for ok, and the mark changes style after the re-post` (Resolve and Reopen), `T44: Delete asks inside the popover first; No cancels, Yes sends and waits for ok` (Delete confirmation), `T44: a refused resolve shows the reason as text in an alert and can be retried` (refused resolve; the no-answer text and the default text are not asserted), `T44: a refused delete keeps the thread, shows the reason and returns to the buttons` (refused delete; the no-answer case is not asserted), `T44 r2: a pending reply disables Resolve and Delete, and a pending resolve disables Reply` (one action at a time).
+- Method: test/page/modules/codeRetarget.test.ts (a dragged end waiting for the host).
 - Method: real window review-annotations/r06-thread-resolved (Resolve changes the highlight).
 - Criteria: The button label follows the resolved flag and no style changes before the re-post; no window.confirm call and one delete message follows Yes; the alert holds the reason cut at 500 characters, or the timeout text; confirming is cleared after a refusal and after the timeout; the disabled attribute is set on the other controls while an action is pending.
 

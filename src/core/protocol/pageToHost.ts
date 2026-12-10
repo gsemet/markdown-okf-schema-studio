@@ -385,6 +385,9 @@ const stateMessage = (type: PageStateType, payload: MessageValidator = () => tru
     && message.threadId !== "" && typeof message.resolved === "boolean",
   previewCommentDelete: (message) => isBoundedString(message.threadId, MAX_BODY_LENGTH)
     && message.threadId !== "",
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-243
+  previewCommentRetarget: (message) => isBoundedString(message.threadId, MAX_BODY_LENGTH)
+    && message.threadId !== "" && isCodeTarget(message.target),
   // @implements_req SwRS-MDOKFSTUDIO-BLOCK-259
   // The page's answer to a host flush request (CR 025): it posted the final save of every open
   // editor before this message, so the host can wait for those saves. It edits nothing.

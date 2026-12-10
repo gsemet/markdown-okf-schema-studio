@@ -128,6 +128,100 @@ button[data-okf-comment-create]:hover {
   background: var(--studio-button-hoverBackground, var(--studio-button-background));
 }
 
+/* "Set target": the secondary button beside the Comment button, and why it changed nothing. */
+div[data-okf-comment-retarget] {
+  position: fixed;
+  z-index: 50;
+  max-width: calc(100vw - 16px);
+  font-size: 0.85em;
+  text-align: right;
+}
+
+div[data-okf-comment-retarget] button {
+  padding: 2px 10px;
+  border: 1px solid var(--studio-button-border, var(--studio-focusBorder, transparent));
+  border-radius: 3px;
+  background: var(--studio-editorWidget-background, var(--studio-editor-background));
+  color: var(--studio-editorWidget-foreground, var(--studio-editor-foreground));
+  box-shadow: 0 2px 6px var(--studio-widget-shadow, rgba(0, 0, 0, 0.36));
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+div[data-okf-comment-retarget] button[disabled] {
+  cursor: default;
+}
+
+div[data-okf-comment-retarget] [data-okf-comment-error] {
+  max-width: 16em;
+  margin-top: 4px;
+  padding: 2px 6px;
+  background: var(--studio-editorWidget-background, var(--studio-editor-background));
+  color: var(--studio-errorForeground, #f48771);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+/* The grips of a code target: an empty element at each end of the highlight, drawn out of the flow
+   so that no character of the code moves. */
+#sphinx-myst-preview-content span[data-okf-comment-grip] {
+  position: relative;
+  user-select: none;
+}
+
+#sphinx-myst-preview-content span[data-okf-comment-grip]::before {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  top: -0.1em;
+  left: -5px;
+  box-sizing: border-box;
+  width: 10px;
+  height: 1.4em;
+  border-right: 4px solid transparent;
+  border-left: 4px solid transparent;
+  background: var(--studio-focusBorder, #007fd4);
+  background-clip: padding-box;
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+#sphinx-myst-preview-content span[data-okf-comment-grip]::after {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  left: -4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--studio-focusBorder, #007fd4);
+  pointer-events: none;
+}
+
+#sphinx-myst-preview-content span[data-okf-comment-grip="start"]::after {
+  top: -0.5em;
+}
+
+#sphinx-myst-preview-content span[data-okf-comment-grip="end"]::after {
+  top: 1.1em;
+}
+
+/* While a grip is dragged the popover leaves the code under it to be seen and read by the pointer. */
+html[data-okf-grip-dragging],
+html[data-okf-grip-dragging] * {
+  cursor: ew-resize !important;
+  user-select: none;
+}
+
+html[data-okf-grip-dragging] [data-okf-comment-popover] {
+  visibility: hidden;
+}
+
+html[data-okf-grip-dragging] #sphinx-myst-preview-content span[data-okf-comment-grip]::before {
+  pointer-events: none;
+}
+
 [data-okf-comment-compose] {
   position: fixed;
   z-index: 51;

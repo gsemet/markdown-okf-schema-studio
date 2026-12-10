@@ -1,3 +1,5 @@
+import type { CodeTarget } from "../../core/comments/codeTarget";
+import { GRIP, installCodeRetarget, RETARGET } from "./codeRetarget";
 import { MAX_TEXT, sanitize, type PageCommentThread } from "./commentThreadData";
 import { DISCARD, DISCARD_KEEP, DISCARD_YES, discardQuestion, floatingTop } from "./commentEditorBehaviour";
 import { createCommentPlacements } from "./commentPlacements";
@@ -45,6 +47,9 @@ import { BADGE, MARK, ORPHAN, POPOVER } from "./commentPlan";
  * Each entry opens the same popover. The page never writes anything for an orphan: the thread
  * stays in the file untouched.
  *
+ * `hooks.retarget` (writable previews only) lets the target of a thread on a code block be moved:
+ * grips on the highlight of the open thread and "Set target" (`codeRetarget.ts`).
+ *
  * T45: the host re-anchors threads against the document text and posts `orphaned` with each
  * thread. `orphaned: true` goes straight to the box; `orphaned: false` trusts the posted lines
  * (the page never searches the quote elsewhere for such a thread). Threads without the field
@@ -71,6 +76,7 @@ export function installCommentThreads(
     reply?: (threadId: string, body: string) => void;
     resolve?: (threadId: string, resolved: boolean) => void;
     remove?: (threadId: string) => void;
+    retarget?: (threadId: string, target: CodeTarget) => void;
   },
   trace?: (event: string, detail: string) => void,
 ): {
@@ -87,6 +93,8 @@ export function installCommentThreads(
   visibilityChanged(): void;
   /** Feeds a `previewCommentResult` of the host; true when it answered a reply. */
   result(message: { kind?: unknown; threadId?: unknown; ok?: unknown; reason?: unknown }): boolean;
+  /** The selection the Comment button is shown for, where "Set target" is offered beside it. */
+  selected(at?: { range: Range; left: number; top: number }): void;
 } {
   const REPLY_INPUT = "data-okf-comment-reply-input";
   const REPLY_SEND = "data-okf-comment-reply-send";
@@ -123,6 +131,20 @@ export function installCommentThreads(
     }
   };
   const placements = createCommentPlacements(document, paintFocus);
+  // Its listeners come before the ones below: a press or a click on a grip stops there.
+  const retarget = installCodeRetarget(document, window, {
+    ...(hooks?.retarget ? { send: hooks.retarget } : {}),
+    thread: (key) => threads.find((thread) => thread.id === key),
+    openId: () => openId,
+    hidden,
+    replace() {
+      retarget.clearGrips();
+      placements.update(threads.map(retarget.shown), retarget.dragged());
+      openTarget = placements.holders().find((holder) => idOf(holder) === openId) ?? openTarget;
+      retarget.paintGrips();
+    },
+    repaint: () => paintReply(),
+  });
 
   /** The ID the host knows a thread by (the page keys a repeated ID apart). */
   const hostId = (key: string): string => threads.find((thread) => thread.id === key)?.hostId ?? key;
@@ -164,7 +186,8 @@ export function installCommentThreads(
   // A resolve, a delete or a reply of this thread is waiting for the host: the others wait too.
   const pendingFor = (threadId: string | undefined): boolean =>
     (act !== undefined && act.threadId === threadId && act.timer !== undefined)
-    || (sent !== undefined && sent.threadId === threadId && sent.timer !== undefined);
+    || (sent !== undefined && sent.threadId === threadId && sent.timer !== undefined)
+    || retarget.pending(threadId);
 
   const actionButton = (label: string, attribute: string, disabled: boolean): Element => {
     const element = document.createElement("button");
@@ -196,7 +219,7 @@ export function installCommentThreads(
       }
       if (hooks?.remove) row.appendChild(actionButton("Delete", "data-okf-comment-delete", busy));
     }
-    const message = act !== undefined && act.threadId === openId ? act.error : "";
+    const message = retarget.alert(openId) || (act !== undefined && act.threadId === openId ? act.error : "");
     if (message !== "") {
       const line = document.createElement("div");
       line.setAttribute(ACTION_ERROR, "true");
@@ -226,18 +249,21 @@ export function installCommentThreads(
       }, ANSWER_TIMEOUT_MS) as number | undefined,
     };
     act = mine;
+    retarget.dismiss();
     paintReply();
     send(hostId(threadId));
   };
 
   const close = (why?: string): void => {
     if (why !== undefined && popover) trace?.("comment popover closed", `${why}, thread ${openId ?? "none"}`);
+    const closing = openId;
     popover?.remove();
     popover = undefined;
     openId = undefined;
     confirming = undefined;
     discarding = undefined;
     openTarget = undefined;
+    retarget.closed(closing, why);
   };
 
   // @implements_req SwRS-MDOKFSTUDIO-REVIEW-218
@@ -281,13 +307,19 @@ export function installCommentThreads(
   // stays open (a render re-posts the same threads) when its thread is still there; the holder is
   // its mark, badge or orphan entry. Not while hidden. True when a block may have moved.
   const place = (afresh: boolean): boolean => {
+    const moved = placeAgain(afresh);
+    retarget.paint();
+    return moved;
+  };
+  const placeAgain = (afresh: boolean): boolean => {
     const reopen = hidden() ? undefined : openId;
     const draft = replyInput()?.value;
     const asking = confirming;
     const discardAsked = discarding;
+    retarget.cancelDrag();
     close();
     if (afresh) placements.update([]);
-    const moved = placements.update(threads);
+    const moved = placements.update(threads.map(retarget.shown), retarget.dragged());
     if (reopen === undefined) return moved;
     if (threads.length === 0) {
       trace?.("comment popover closed", `re-apply without threads, thread ${reopen}`);
@@ -373,7 +405,8 @@ export function installCommentThreads(
       item.appendChild(body);
       root.appendChild(item);
     }
-    if (hooks && (typeof hooks.resolve === "function" || typeof hooks.remove === "function")) {
+    if (hooks && (typeof hooks.resolve === "function" || typeof hooks.remove === "function"
+      || typeof hooks.retarget === "function")) {
       const row = document.createElement("div");
       row.setAttribute(ACTIONS, "true");
       root.appendChild(row);
@@ -400,6 +433,7 @@ export function installCommentThreads(
     openId = thread.id;
     position(target);
     paintReply();
+    retarget.opened();
   };
 
   const holderOf = (target: Element): Element | null => target.closest(`[${MARK}], [${BADGE}], [${ORPHAN}]`);
@@ -495,6 +529,12 @@ export function installCommentThreads(
   document.addEventListener("keydown", (event) => {
     const target = event.target;
     if (event.key === "Escape") {
+      // During a drag Escape drops it, and the popover stays.
+      if (retarget.cancelDrag()) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        return;
+      }
       if (!popover) return;
       // While the question shows, Escape means Keep editing.
       if (discarding !== undefined) {
@@ -524,7 +564,8 @@ export function installCommentThreads(
   const pressOutside = (event: Event): void => {
     const target = event.target;
     if (!popover || discarding !== undefined) return;
-    if (target instanceof Element && (target.closest(`[${POPOVER}]`) || holderOf(target))) return;
+    // @implements_req SwRS-MDOKFSTUDIO-REVIEW-218
+    if (target instanceof Element && (target.closest(`[${POPOVER}], [${GRIP}], [${RETARGET}]`) || holderOf(target))) return;
     closeOrAsk(`pointerdown outside on ${target instanceof Element ? target.tagName.toLowerCase() : "no element"}`);
   };
   document.addEventListener("pointerdown", pressOutside, true);
@@ -533,7 +574,9 @@ export function installCommentThreads(
   document.addEventListener("scroll", () => { if (openTarget) position(openTarget); }, { capture: true, passive: true });
 
   return {
+    selected: retarget.selected,
     result(message) {
+      if (message.kind === "retarget") return retarget.result(message);
       if ((message.kind === "resolve" || message.kind === "delete") && act !== undefined) {
         if (!act.waiting || act.kind !== message.kind || message.threadId !== hostId(act.threadId)) return false;
         if (act.timer !== undefined) window.clearTimeout(act.timer);
@@ -576,6 +619,7 @@ export function installCommentThreads(
     visibilityChanged() {
       if (hidden()) close("comments hidden");
       placements.marks().forEach(paintFocus);
+      retarget.paint();
     },
     openThread(id) {
       if (hidden()) return false;

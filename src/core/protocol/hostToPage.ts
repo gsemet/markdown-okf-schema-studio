@@ -282,6 +282,12 @@ export type PostedCommentThread = CommentThread & {
    */
   target?: { kind: "code"; block: number; from?: number; to?: number };
   targetNotFound?: boolean;
+  /**
+   * The thread's code target can be set: its markers stand on lines of their own around a code
+   * block that no other block holds, around a code block inside such a block, or around other
+   * content. Sent for a thread with a target or on a code block.
+   */
+  retarget?: "codeBlock" | "innerCodeBlock" | "content";
 };
 
 /** The review comment threads of the document (T42), orphaned ones flagged. */
@@ -289,7 +295,7 @@ export interface PreviewCommentsMessage extends RenderMessage<"previewComments">
   threads: readonly PostedCommentThread[];
 }
 
-/** How a comment create, reply, resolve or delete ended. */
+/** How a comment create, reply, resolve, delete or retarget ended. */
 export interface PreviewCommentResultMessage extends RenderMessage<"previewCommentResult"> {
   ok: boolean;
   reason?: string;

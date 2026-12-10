@@ -4,10 +4,10 @@ id: SwRS-MDOKFSTUDIO-REVIEW-230
 uuid: adab1fc6-4ece-41ba-803d-09042673d8df
 title: With review comments turned off no review comment is created or changed
 description: While the setting preview.showComments is off, the extension SHALL
-  offer no Comment button, comment shortcut or Thread action, post no review
-  thread, and refuse every create, reply, resolve and delete message with the
-  reason that review comments are turned off, changing neither the document nor
-  the comments file.
+  offer no Comment button, comment shortcut, Thread action, grip or Set target
+  button, post no review thread, and refuse every create, reply, resolve, delete
+  and retarget message with the reason that review comments are turned off,
+  changing neither the document nor the comments file.
 project: markdown-okf-schema-studio
 scope: review-annotations
 req_lifecycle: proposed
@@ -39,10 +39,12 @@ implemented_in_files:
 - src/session/features/sourceEdits.ts
 tested_in_files:
 - test/integration/reviewComments.test.ts
+- test/page/modules/codeRetarget.test.ts
 - test/page/modules/commentCompose.test.ts
 - test/page/modules/editActions.test.ts
 - test/session/codeTargetComments.test.ts
 - test/session/documentComments.requirements.test.ts
+- test/session/retargetComments.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -50,7 +52,7 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-While the setting preview.showComments is off, the extension SHALL offer no Comment button, comment shortcut or Thread action, post no review thread, and refuse every create, reply, resolve and delete message with the reason that review comments are turned off, changing neither the document nor the comments file.
+While the setting preview.showComments is off, the extension SHALL offer no Comment button, comment shortcut, Thread action, grip or Set target button, post no review thread, and refuse every create, reply, resolve, delete and retarget message with the reason that review comments are turned off, changing neither the document nor the comments file.
 
 ### Scenario S1 (nominal): The shipped default offers review comments
 
@@ -65,11 +67,12 @@ While the setting preview.showComments is off, the extension SHALL offer no Comm
 | Text is selected | No Comment button |
 | Cmd+Alt+M or Ctrl+Alt+M is pressed | No comment box |
 | An editor palette or the slash menu is opened | No Thread action |
+| A passage of a code block is selected, or a thread was open on one | No grip and no Set target |
 
 ### Scenario S3 (refusal): The host refuses every comment and thread message
 
 - GIVEN preview.showComments off
-- WHEN the host receives previewCommentCreate, previewCommentReply, previewCommentResolve, previewCommentDelete, previewThreadReply or previewThreadDelete
+- WHEN the host receives previewCommentCreate, previewCommentReply, previewCommentResolve, previewCommentDelete, previewCommentRetarget, previewThreadReply or previewThreadDelete
 - THEN it refuses with "Review comments are turned off (preview.showComments)."
 - AND the document and the comments file are unchanged byte for byte
 
@@ -88,6 +91,7 @@ While the setting preview.showComments is off, the extension SHALL offer no Comm
 ### Verification notes
 
 - Method: test/session/documentComments.requirements.test.ts, test/page/modules/commentCompose.test.ts, test/page/modules/editActions.test.ts and test/integration/reviewComments.test.ts.
+- Method: test/page/modules/codeRetarget.test.ts (no grip and no Set target) and test/session/retargetComments.test.ts (the retarget refused).
 - Criteria: Nothing is offered or posted, each message is refused with the text, and both files are byte for byte as before.
 
 <!-- okf:links:start -->

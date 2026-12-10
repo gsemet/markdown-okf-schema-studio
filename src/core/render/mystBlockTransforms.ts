@@ -127,6 +127,23 @@ export function rawDetailsBody(value: string): string | undefined {
   return body === undefined || /<details/iu.test(body) ? undefined : body.trim();
 }
 
+// @implements_req SwRS-MDOKFSTUDIO-CORE-071
+/**
+ * The index of the `</details>` block that closes the `<details>` head block at `at` among
+ * `siblings`, or -1 when that block is no head or is never closed.
+ */
+export function detailsClose(siblings: readonly MystNode[], at: number): number {
+  const html = (index: number): string => (siblings[index]!.type === "html" ? (siblings[index]!.value ?? "").trim() : "");
+  if (!RAW_DETAILS_HEAD.test(html(at))) return -1;
+  let depth = 1;
+  for (let scan = at + 1; scan < siblings.length; scan += 1) {
+    if (RAW_DETAILS_HEAD.test(html(scan))) depth += 1;
+    else if (/^<\/details>$/iu.test(html(scan))) depth -= 1;
+    if (depth === 0) return scan;
+  }
+  return -1;
+}
+
 function rawDetailsNode(
   open: boolean,
   summary: string | undefined,
@@ -170,22 +187,7 @@ export function normalizeRawDetailsAndKbd(
     const value = child.type === "html" ? (child.value ?? "").trim() : "";
     const head = RAW_DETAILS_HEAD.exec(value);
     if (head) {
-      let depth = 1;
-      let close = -1;
-      for (let scan = index + 1; scan < source.length && close === -1; scan += 1) {
-        if (source[scan].type !== "html") {
-          continue;
-        }
-        const text = (source[scan].value ?? "").trim();
-        if (RAW_DETAILS_HEAD.test(text)) {
-          depth += 1;
-        } else if (/^<\/details>$/iu.test(text)) {
-          depth -= 1;
-          if (depth === 0) {
-            close = scan;
-          }
-        }
-      }
+      const close = detailsClose(source, index);
       if (close !== -1) {
         const body = source.slice(index + 1, close);
         const closeEnd = source[close].position?.end;

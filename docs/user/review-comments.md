@@ -265,7 +265,30 @@ When the code changes, the Studio looks for the same text in the same code block
 position first, else the nearest place where it appears (of two at the same distance, the one after).
 It never looks in another code block and never rewrites what the thread holds. When the text is no
 longer there, the thread stays on its block, a badge marks it and its popover says "Target not
-found: the commented passage is no longer in this code block."
+found: the commented passage is no longer in this code block." Use **Set target**, below, to name
+the passage again.
+
+### Move or set the passage
+
+With the popover of a thread open, the highlight of its passage has a grip at each end. Drag a grip
+to move that end, to the character, inside the same code block, and release it to save. A grip stops
+one character short of the other end, at the first and last character of the block and at 10 000
+characters; Escape during a drag cancels it. Grips are for the pointer only.
+
+**Set target** names the passage from a selection. With the popover open, select a passage in a code
+block and press **Set target**, next to **Comment**. Pressing in the code closes the popover, and
+**Set target** stays offered for that thread until the selection is gone; a reply you typed is kept.
+It is offered for a thread that already has a passage, found or not, and for a thread on a whole
+code block.
+
+Code in a list, a quote, a note or another block that holds the code block has no grips, whether the
+markers stand around that block or inside it: use **Set target** there, in any code block between the
+two markers. A thread on such a container with no
+passage yet, and a thread whose markers stand inside a line of text, take no target.
+
+Either way the Studio rewrites the `<target>` element alone, as one undo step: the markers, the
+messages and the code stay as they are. A change that cannot be applied is refused with the reason,
+as for **Resolve**.
 
 A passage of more than 10 000 characters shows no **Comment** button. Code shown by
 `{literalinclude}`, included content, a diagram, math and a code block written as HTML

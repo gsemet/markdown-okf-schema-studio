@@ -3,8 +3,10 @@
  * and the one path every change of them takes into the editor buffer. Nothing here writes a file.
  */
 
-import { findCodeTarget } from "../../core/comments/codeTarget";
+import { type CodeTarget, findCodeTarget } from "../../core/comments/codeTarget";
+import { planRetarget } from "../../core/comments/inFileFormat";
 import { readThreadSource } from "../../core/comments/inFileSource";
+import { editableThread } from "../../core/comments/inFileThreads";
 import { codesBeforeMarker } from "../../core/comments/shownCode";
 import { applyTextEdits, sourceLines, type TextEdit } from "../../core/edits/textEdit";
 import type { PostedCommentThread } from "../../core/protocol/hostToPage";
@@ -45,7 +47,7 @@ export async function postedDocumentThreads(source: string): Promise<PostedComme
     const start = thread.starts[0]?.start ?? thread.ends[0]?.start ?? thread.block.start;
     const end = thread.ends[0]?.start ?? start;
     const line = lineAt(start);
-    const { target, found } = thread;
+    const { target, found, retarget } = thread;
     return {
       id: thread.id,
       anchor: { line, endLine: Math.max(line, lineAt(end)), quote: "", prefix: "", suffix: "" },
@@ -60,6 +62,8 @@ export async function postedDocumentThreads(source: string): Promise<PostedComme
         target: { kind: target.kind, block: target.block, ...(found ? { from: found.from, to: found.to } : {}) },
         ...(found ? {} : { targetNotFound: true }),
       } : {}),
+      // A thread without a target takes one only where its markers wrap a code block.
+      ...(retarget && (target || retarget !== "content") ? { retarget } : {}),
     };
   });
 }
@@ -79,6 +83,25 @@ export async function placedTargetBlock(source: string, edits: readonly TextEdit
   const block = thread.target.block - codesBeforeMarker((await renderMyst(written)).html, threadId);
   const code = thread.codes?.[block - 1];
   return code !== undefined && findCodeTarget(code, thread.target)?.exact ? block : undefined;
+}
+
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-244
+/**
+ * The edit that gives the thread `threadId` the code target `target`, when the passage stands at its
+ * positions in that code block between the markers today and the thread may take it there; else the
+ * refusal, and no edit.
+ */
+export async function planCodeRetarget(source: string, threadId: string, target: CodeTarget): Promise<PlannedComment> {
+  const thread = editableThread((await readThreadSource(source)).threads, threadId);
+  if (thread === undefined) return { refused: DOCUMENT_CHANGED };
+  if ("refused" in thread) return thread;
+  // Markers inside a line, an orphan, or no target on markers around more than a code block.
+  if (!thread.retarget || (!thread.target && thread.retarget === "content")) return { refused: DOCUMENT_CHANGED };
+  const edits = planRetarget(source, thread.block, target);
+  // The code blocks between the markers are read of a thread with a target: the text as written has one.
+  const written = (await readThreadSource(applyTextEdits(source, edits))).threads.find((one) => one.id === threadId);
+  const code = written?.codes?.[target.block - 1];
+  return code !== undefined && findCodeTarget(code, target)?.exact ? { edits } : { refused: DOCUMENT_CHANGED };
 }
 
 /** The document of a preview a thread action may change, else the refusal. */

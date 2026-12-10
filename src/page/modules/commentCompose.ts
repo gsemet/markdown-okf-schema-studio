@@ -46,6 +46,8 @@ export function installCommentCompose(
     revision?(): number;
     busy(): boolean;
     beforeOpen?(): void;
+    /** The selection the Comment button is shown for, and where the button is; none when it goes. */
+    selection?(at?: { range: Range; left: number; top: number }): void;
   },
 ): {
   refresh(): void;
@@ -62,10 +64,12 @@ export function installCommentCompose(
   const INPUT = "data-okf-comment-compose-input";
   const SAVE = "data-okf-comment-compose-save";
   const CANCEL = "data-okf-comment-compose-cancel";
+  // "Set target" (codeRetarget.ts): pressed like the Comment button, it keeps the selection.
+  const BESIDE = "data-okf-comment-retarget";
   const SKIP = "pre, code, script, style, textarea, svg, .katex, .math, .math-inline, .math-display, "
     + ".myst-mermaid-figure, .myst-plantuml-figure, .myst-vega-figure, .myst-diagram-figure, [data-okf-properties], "
     + ".okf-comment, .okf-chip, [data-sphinx-preview-block-editor], [data-sphinx-preview-editing], "
-    + `[data-sphinx-preview-included], [data-okf-comment-popover], [${BOX}], [${BUTTON}]`;
+    + `[data-sphinx-preview-included], [data-okf-comment-popover], [${BOX}], [${BUTTON}], [${BESIDE}]`;
   const MAX_QUOTE = 500;
   const CONTENT_ID = "sphinx-myst-preview-content";
   const MAX_BODY = 10000;
@@ -226,13 +230,14 @@ export function installCommentCompose(
     return start && end && end.endLine >= start.line ? { kind: "range", start, end } : blocks;
   };
 
-  const place = (element: Element, rect: { left: number; right: number; bottom: number }, width: number): void => {
+  const place = (element: Element, rect: { left: number; right: number; bottom: number }, width: number) => {
     const viewportWidth = window.innerWidth || 800;
     const viewportHeight = window.innerHeight || 600;
     const left = Math.max(8, Math.min(rect.right - width / 2, viewportWidth - width - 8));
     const top = Math.max(8, Math.min(rect.bottom + 6, viewportHeight - 48));
     (element as HTMLElement).style.setProperty("left", `${left}px`);
     (element as HTMLElement).style.setProperty("top", `${top}px`);
+    return { left, top };
   };
 
   // @implements_req SwRS-MDOKFSTUDIO-REVIEW-217
@@ -252,6 +257,7 @@ export function installCommentCompose(
   const hideButton = (): void => {
     button?.remove();
     button = undefined;
+    hooks.selection?.();
   };
 
   // @implements_req SwRS-MDOKFSTUDIO-REVIEW-038
@@ -266,7 +272,9 @@ export function installCommentCompose(
       document.body.appendChild(created);
       button = created;
     }
-    if (current) place(button, current.rect, 90);
+    if (!current) return;
+    const at = place(button, current.rect, 90);
+    hooks.selection?.({ range: current.range, ...at });
   };
 
   const close = (): void => {
@@ -530,7 +538,7 @@ export function installCommentCompose(
 
   document.addEventListener("mousedown", (event) => {
     const target = event.target;
-    if (target instanceof Element && target.closest(`[${BUTTON}]`)) {
+    if (target instanceof Element && target.closest(`[${BUTTON}], [${BESIDE}]`)) {
       // Keeps the selection while the button is pressed.
       event.preventDefault();
       return;
@@ -542,7 +550,7 @@ export function installCommentCompose(
   // A press outside the box as a pointer event (a mouse also sends mousedown right after).
   document.addEventListener("pointerdown", (event) => {
     const target = event.target;
-    if (!box || !(target instanceof Element) || target.closest(`[${BOX}], [${BUTTON}]`)) return;
+    if (!box || !(target instanceof Element) || target.closest(`[${BOX}], [${BUTTON}], [${BESIDE}]`)) return;
     dismiss();
   }, true);
   // The mouse release the selection KPI times (the Comment button shown after it):

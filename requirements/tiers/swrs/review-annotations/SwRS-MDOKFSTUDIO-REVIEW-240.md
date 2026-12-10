@@ -22,6 +22,8 @@ scenarios:
   title: A passage that is not found
 - id: S3
   title: The code block is gone
+- id: S4
+  title: A new target ends the report
 annotation_exemption: false
 exemption_reason:
 default_owner_email: gaetan@xeberon.net
@@ -34,6 +36,7 @@ tested_in_files:
 - test/integration/commentWrite.test.ts
 - test/page/modules/commentCodeTargets.test.ts
 - test/session/codeTargetComments.test.ts
+- test/session/retargetComments.test.ts
 - test/visual/scenarioDefinitions2.ts
 ---
 
@@ -63,9 +66,16 @@ When the preview shows an anchored thread whose code target is not found, it SHA
 - WHEN the page shows the threads
 - THEN the whole block between the markers shows the badge, and its popover shows the same line
 
+### Scenario S4 (nominal): A new target ends the report
+
+- GIVEN a thread whose code target is not found
+- WHEN the reader gives it a new passage with Set target and the host writes it
+- THEN the threads posted again hold the new passage with no missing target, and the badge and the line are gone
+
 ### Verification notes
 
 - Method: test. `test/page/modules/commentCodeTargets.test.ts` (the badge and the popover) and `test/session/codeTargetComments.test.ts` (the posted threads); visual scenarios on `test/visual/fixtures/45-review-threads.md`.
+- Method: test. `test/session/retargetComments.test.ts` and `test/integration/realInput/codeRetarget.ts` (a new target ends the report).
 - Criteria: One badge at the stated place, the stated line in the popover, and no orphan entry.
 
 <!-- okf:links:start -->

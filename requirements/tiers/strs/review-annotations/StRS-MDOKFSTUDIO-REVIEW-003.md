@@ -5,21 +5,21 @@ uuid: 347cc625-ce06-44bf-a651-807bf80c9a9e
 title: A reviewer comments, replies, resolves and deletes, and no comment is
   lost
 description: "When a reviewer selects text in the preview and saves a comment, or
-  replies to, resolves, reopens or deletes a thread, the Studio SHALL write that change
-  into the open document, as hidden markers and a hidden thread block, in one undo
-  step under the name of its author, left for the reviewer or autosave to save, create
-  no comments file, move a thread read from one into the document on its first action,
-  keep every change made in quick succession, and, when a change cannot be saved,
-  keep the typed text on screen and tell the reviewer why."
+  replies to, resolves, reopens or deletes a thread, or moves its target, the Studio
+  SHALL write that change into the open document, as hidden markers and a hidden thread
+  block, in one undo step under the name of its author, left for the reviewer or autosave
+  to save, create no comments file, move a thread read from one into the document
+  on its first action, keep every change made in quick succession, and, when a change
+  cannot be saved, keep the typed text on screen and tell the reviewer why."
 project: markdown-okf-schema-studio
 scope: review-annotations
 req_lifecycle: approved
 status: stable
 approved_by: gaetan@xeberon.net
-approved_at: '2026-12-10T14:06:48+01:00'
+approved_at: '2026-12-10T19:30:47+01:00'
 verified:
   by: human:gaetan@xeberon.net
-  at: '2026-12-10T14:06:48+01:00'
+  at: '2026-12-10T19:30:47+01:00'
 origin: native
 tier: StRS
 derives_from: []
@@ -68,6 +68,10 @@ derived_by:
 - SwRS-MDOKFSTUDIO-REVIEW-238
 - SwRS-MDOKFSTUDIO-REVIEW-239
 - SwRS-MDOKFSTUDIO-REVIEW-240
+- SwRS-MDOKFSTUDIO-REVIEW-241
+- SwRS-MDOKFSTUDIO-REVIEW-242
+- SwRS-MDOKFSTUDIO-REVIEW-243
+- SwRS-MDOKFSTUDIO-REVIEW-244
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -75,7 +79,7 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When a reviewer selects text in the preview and saves a comment, or replies to, resolves, reopens or deletes a thread, the Studio SHALL write that change into the open document, as hidden markers and a hidden thread block, in one undo step under the name of its author, left for the reviewer or autosave to save, create no comments file, move a thread read from one into the document on its first action, keep every change made in quick succession, and, when a change cannot be saved, keep the typed text on screen and tell the reviewer why.
+When a reviewer selects text in the preview and saves a comment, or replies to, resolves, reopens or deletes a thread, or moves its target, the Studio SHALL write that change into the open document, as hidden markers and a hidden thread block, in one undo step under the name of its author, left for the reviewer or autosave to save, create no comments file, move a thread read from one into the document on its first action, keep every change made in quick succession, and, when a change cannot be saved, keep the typed text on screen and tell the reviewer why.
 
 ### Preserved stakeholder intent
 
@@ -86,6 +90,7 @@ As a reviewer, I attach a comment to the exact words I am talking about, answer 
 - The Studio never saves the document for a comment action and never creates a comments file.
 - A thread of a comments file moves into the document on its first reply, resolve or reopen; a delete removes it from the comments file only.
 - Selections in diagrams, math, the properties table and open editors offer no comment; a selection inside one code block comments on that exact passage, the code left unchanged.
+- A thread of a comments file takes no target.
 - Deleting asks for confirmation inside the thread.
 - Deleting the last thread of a comments file keeps the file with an empty list.
 - Reasons a change cannot be saved include a damaged comments file, a comments file with unsaved changes in an editor and a document that is not saved yet.
@@ -113,7 +118,7 @@ sequenceDiagram
         Host-->>Page: the reason
         Page-->>Reviewer: the typed text stays
     end
-    Reviewer->>Page: reply, resolve, reopen or delete (confirmed)
+    Reviewer->>Page: reply, resolve, reopen, delete (confirmed) or move its target
     Page->>Host: the change for that thread
     Host->>Doc: change only the ranges of that thread
 ```
@@ -144,6 +149,10 @@ sequenceDiagram
 
 1. The thread popover is open
    - SwRS-MDOKFSTUDIO-REVIEW-044: the reader sends a reply and the thread id and the trimmed text go to the host
+   - Option SwRS-MDOKFSTUDIO-REVIEW-241 (nominal): the reader drags an end of the highlight of a code target
+   - Option SwRS-MDOKFSTUDIO-REVIEW-242 (nominal): the reader selects a passage of the code and presses Set target
+   - Option SwRS-MDOKFSTUDIO-REVIEW-244 (nominal): the host writes the new target into that thread block only
+   - Option SwRS-MDOKFSTUDIO-REVIEW-244 (refusal): a target that cannot be written is refused with its reason and changes nothing
 2. The reply is sent to the host
    - SwRS-MDOKFSTUDIO-REVIEW-228: the host writes the reply into the thread block of that thread only
    - Option SwRS-MDOKFSTUDIO-REVIEW-229 (nominal): a thread of a comments file moves into the document with the reply
@@ -194,4 +203,8 @@ sequenceDiagram
   - [SwRS-MDOKFSTUDIO-REVIEW-238](../../swrs/review-annotations/SwRS-MDOKFSTUDIO-REVIEW-238.md): A code target is found again at its stored start, else at the nearest occurrence
   - [SwRS-MDOKFSTUDIO-REVIEW-239](../../swrs/review-annotations/SwRS-MDOKFSTUDIO-REVIEW-239.md): The passage of a code target is highlighted and opens its thread
   - [SwRS-MDOKFSTUDIO-REVIEW-240](../../swrs/review-annotations/SwRS-MDOKFSTUDIO-REVIEW-240.md): A thread whose code target is not found badges its code block and says so
+  - [SwRS-MDOKFSTUDIO-REVIEW-241](../../swrs/review-annotations/SwRS-MDOKFSTUDIO-REVIEW-241.md): Grips at both ends of a code target's highlight drag its ends
+  - [SwRS-MDOKFSTUDIO-REVIEW-242](../../swrs/review-annotations/SwRS-MDOKFSTUDIO-REVIEW-242.md): Set target gives a thread the selected code passage
+  - [SwRS-MDOKFSTUDIO-REVIEW-243](../../swrs/review-annotations/SwRS-MDOKFSTUDIO-REVIEW-243.md): A retarget message is validated and handled whatever revision it names
+  - [SwRS-MDOKFSTUDIO-REVIEW-244](../../swrs/review-annotations/SwRS-MDOKFSTUDIO-REVIEW-244.md): The host writes a new code target into the thread block alone
 <!-- okf:links:end -->

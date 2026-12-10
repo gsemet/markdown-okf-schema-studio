@@ -4,11 +4,11 @@ id: SwRS-MDOKFSTUDIO-REVIEW-228
 uuid: cf1ccad1-b9f0-40eb-acf0-ada6b83f43b5
 title: A comment action edits the open document as one undo step and writes no
   file
-description: When the host handles a create, reply, resolve, reopen or delete
-  for a thread of the document, the extension SHALL apply only the ranges of
-  that action to the open document as one undo step, leave the document unsaved
-  and write no file, and refuse with its reason an action it cannot apply,
-  changing nothing.
+description: When the host handles a create, reply, resolve, reopen, delete or
+  retarget for a thread of the document, the extension SHALL apply only the
+  ranges of that action to the open document as one undo step, leave the
+  document unsaved and write no file, and refuse with its reason an action it
+  cannot apply, changing nothing.
 project: markdown-okf-schema-studio
 scope: review-annotations
 req_lifecycle: proposed
@@ -40,6 +40,7 @@ tested_in_files:
 - test/integration/reviewComments.test.ts
 - test/session/codeTargetComments.test.ts
 - test/session/documentComments.requirements.test.ts
+- test/session/retargetComments.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -47,7 +48,7 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the host handles a create, reply, resolve, reopen or delete for a thread of the document, the extension SHALL apply only the ranges of that action to the open document as one undo step, leave the document unsaved and write no file, and refuse with its reason an action it cannot apply, changing nothing.
+When the host handles a create, reply, resolve, reopen, delete or retarget for a thread of the document, the extension SHALL apply only the ranges of that action to the open document as one undo step, leave the document unsaved and write no file, and refuse with its reason an action it cannot apply, changing nothing.
 
 ### Scenario S1 (nominal): A create leaves the document unsaved and creates no file
 
@@ -64,6 +65,7 @@ When the host handles a create, reply, resolve, reopen or delete for a thread of
 | Reply | One comment element before the closing `-->` of the thread block |
 | Resolve | The header line of the thread block gains `resolved` |
 | Reopen | The header line loses `resolved` |
+| Retarget | The target element of the thread block is replaced, or added before its first comment |
 
 Every other byte of the document stays as it was, and each action is one undo step.
 
@@ -80,6 +82,8 @@ Every other byte of the document stays as it was, and each action is one undo st
 | --- | --- |
 | Markers missing, duplicated or out of order | Run on the reader's act; delete also removes every marker of the ID |
 | "another thread block uses this ID" or "the thread block is not valid" | Refused with "Fix the thread block in the Markdown source first." and nothing changes |
+
+A retarget of an orphaned thread is refused (SwRS-MDOKFSTUDIO-REVIEW-244).
 
 ### Scenario S5 (refusal): Refused actions
 
@@ -100,10 +104,12 @@ Each refusal answers the page ok false with the reason, shows the warning "The c
 - SwRS-MDOKFSTUDIO-REVIEW-044: the comment box that keeps the typed text until the answer.
 - SwRS-MDOKFSTUDIO-REVIEW-054: the create message and the limits of a new thread.
 - SwRS-MDOKFSTUDIO-REVIEW-229: the same actions on a thread of a comments file.
+- SwRS-MDOKFSTUDIO-REVIEW-244: the target a retarget writes, and its refusals.
 
 ### Verification notes
 
 - Method: test/session/codeTargetComments.test.ts (a comment on a passage of a code block).
+- Method: test/session/retargetComments.test.ts (a retarget is one write in its own undo step, and its refusal for an orphaned thread).
 - Method: test/session/documentComments.requirements.test.ts, test/core/comments/inFileThreads.test.ts and test/integration/commentWrite.test.ts.
 - Criteria: The buffer differs from the text before only in the ranges of the action, the file on disk is unchanged, and a refused action leaves both as they were.
 

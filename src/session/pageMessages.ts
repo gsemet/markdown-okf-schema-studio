@@ -88,6 +88,7 @@ export const PAGE_MESSAGE_GATES: { readonly [T in PageToHostType]: PageMessageGa
   previewCommentReply: "comment",
   previewCommentResolve: "comment",
   previewCommentDelete: "comment",
+  previewCommentRetarget: "comment",
   previewPlantUmlInclude: "document",
   previewShowProblems: "document",
   previewSaveRequest: "document",

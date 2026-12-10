@@ -196,6 +196,7 @@ export function startPreviewRuntime(context: PreviewRuntimeContext, transport: H
       reply: (threadId, body) => postCommentMessage("previewCommentReply", { threadId, body }),
       resolve: (threadId, resolved) => postCommentMessage("previewCommentResolve", { threadId, resolved }),
       remove: (threadId) => postCommentMessage("previewCommentDelete", { threadId }),
+      retarget: (threadId, target) => postCommentMessage("previewCommentRetarget", { threadId, target }),
     }
     : undefined,
   // Diagnostics only: the page trace names what closed an open thread popover.
@@ -208,6 +209,7 @@ export function startPreviewRuntime(context: PreviewRuntimeContext, transport: H
     revision: () => context.revision,
     busy: () => Boolean(editInFlight(state) || state.activeFrontmatterEdit || blockSelection.isActive()),
     beforeOpen: () => commentThreads.close(),
+    selection: commentThreads.selected,
   }) : undefined;
   bindEditModeCaptureClicks(rt);
   const linkNavigation = installLinkNavigation(document, window, vscode, context,

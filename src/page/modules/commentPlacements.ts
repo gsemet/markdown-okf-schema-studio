@@ -57,13 +57,13 @@ export function createCommentPlacements(
   paintMark: (mark: Element) => void,
 ): {
   /**
-   * Places the threads. True when a block of the content can have moved, comments shown or hidden:
+   * Places the threads, the thread `first` taking its text before the others. True when a block of the content can have moved, comments shown or hidden:
    * a highlight was added or removed (its line can wrap anew, and it counts for `:last-child`
    * rules), a badge below a block was added, moved or removed, or a block that holds another
    * element got its first badge inside or lost its last one. Resolved states, labels and the orphan
    * box move no block of the content.
    */
-  update(threads: readonly PageCommentThread[]): boolean;
+  update(threads: readonly PageCommentThread[], first?: string): boolean;
   marks(): readonly Element[];
   /** The elements that open a thread: highlights, badges, orphan entries. */
   holders(): Element[];
@@ -321,8 +321,8 @@ export function createCommentPlacements(
 
   return {
     // @implements_req SwRS-MDOKFSTUDIO-REVIEW-224
-    update(threads) {
-      const places = planThreads(document, threads, new Set<Node>(marks));
+    update(threads, first) {
+      const places = planThreads(document, threads, new Set<Node>(marks), first);
       const marked = updateMarks(threads, places);
       updateImages(threads, places);
       const badged = updateBadges(threads, places);
