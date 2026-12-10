@@ -694,3 +694,78 @@ def test_list_json_holds_the_same_threads(thread_doc: tuple[Path, str]) -> None:
     assert [(m["name"], m["body"]) for m in messages] == [("Ada", "Is week 3 realistic?"), ("Claude", "Answer & more.")]
     assert re.fullmatch(r"c_[0-9a-f]{8}", messages[1]["id"]) and messages[1]["date"].endswith("Z")
     assert threads[1]["messages"][0]["body"] == "Fine & done."
+
+
+TARGETED = """# Plan
+
+<!-- COMMENT:t_5a6b7c8d:start -->
+
+```python
+def area(width, height):
+    return width * height
+```
+
+<!-- COMMENT:t_5a6b7c8d:end -->
+
+<!-- COMMENT:t_5a6b7c8d:thread
+<target kind="code" block="1" start="2:12" end="2:25">
+width * height
+</target>
+<comment id="c_5e6f7a8b" name="Ada" date="2026-12-10T13:00:00.000Z">
+Should this round the result?
+</comment>
+-->
+"""
+
+
+@pytest.fixture(params=["\n", "\r\n"], ids=["lf", "crlf"])
+def targeted_doc(request: pytest.FixtureRequest, tmp_path: Path) -> Path:
+    path = tmp_path / "targeted.md"
+    write(path, TARGETED, request.param)
+    return path
+
+
+# @tests_req SwRS-MDOKFSTUDIO-REVIEW-233#S4
+def test_list_shows_the_code_target_of_a_thread(targeted_doc: Path) -> None:
+    out = run(COMMENT, "list", targeted_doc).stdout
+    assert out.index("  passage:") < out.index("  target: block 1, 2:12 to 2:25\n    width * height\n")
+    assert out.index("width * height\n") < out.index("c_5e6f7a8b Ada")
+    threads = json.loads(run(COMMENT, "list", targeted_doc, "--json").stdout)
+    assert threads[0]["target"] == {"block": 1, "start": "2:12", "end": "2:25", "text": "width * height"}
+    assert [m["body"] for m in threads[0]["messages"]] == ["Should this round the result?"]
+
+
+# @tests_req SwRS-MDOKFSTUDIO-REVIEW-233#S4
+def test_list_unescapes_and_cuts_the_target_text(tmp_path: Path) -> None:
+    path = tmp_path / "long.md"
+    text = "a &lt; b &amp;&amp; c --&gt; d\n&lt;comment id=&quot;c_00000000&quot;&gt;\n" + "x" * 300
+    write(path, TARGETED.replace("width * height\n</target>", text + "\n</target>"))
+    threads = json.loads(run(COMMENT, "list", path, "--json").stdout)
+    shown = threads[0]["target"]["text"]
+    assert shown.startswith('a < b && c --> d\n<comment id="c_00000000">\nxxx') and len(shown) == 200
+    assert [m["id"] for m in threads[0]["messages"]] == ["c_5e6f7a8b"]
+
+
+# @tests_req SwRS-MDOKFSTUDIO-REVIEW-233#S4
+def test_reply_keeps_the_code_target_byte_for_byte(targeted_doc: Path) -> None:
+    before = targeted_doc.read_bytes()
+    closing = before.index(b"-->", before.index(b":thread"))
+    result = reply(targeted_doc, "t_5a6b7c8d", "Yes, to two digits.")
+    assert result.returncode == 0, result.stderr
+    after = targeted_doc.read_bytes()
+    assert after.startswith(before[:closing]) and after.endswith(before[closing:])
+
+
+# @tests_req SwRS-MDOKFSTUDIO-REVIEW-233#S4
+def test_list_of_a_thread_without_a_target_holds_none(tmp_path: Path) -> None:
+    path = tmp_path / "plain.md"
+    write(path, DOCUMENT)
+    assert all("target" not in thread for thread in json.loads(run(COMMENT, "list", path, "--json").stdout))
+    assert "target:" not in run(COMMENT, "list", path).stdout
+
+
+# @tests_req SwRS-MDOKFSTUDIO-REVIEW-233#S4
+def test_skill_describes_the_target_element() -> None:
+    text = SKILL.read_text(encoding="utf-8")
+    assert '<target kind="code" block="1" start="2:12" end="2:25">' in text
+    assert "never write or edit it" in " ".join(text.split())

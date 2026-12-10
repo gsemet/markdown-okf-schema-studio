@@ -15,8 +15,13 @@ const LIGHT_SCOPES = [
   `${DARK_OFF}[data-sphinx-preview-theme-mode="current"] body:is(.vscode-light, .vscode-high-contrast-light) ${CONTENT} code.shiki`,
 ];
 
+const OPEN_MARK = 'mark[data-okf-comment-thread]:not([data-okf-comment-resolved="true"])';
+const DARK_COMMENT_TINT = "#2a1a00";
+const LIGHT_COMMENT_TINT = "#fff1b8";
+
 // @implements_req SwRS-MDOKFSTUDIO-CODE-039
 // @implements_req SwRS-MDOKFSTUDIO-CODE-040
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-239
 /**
  * Code blocks: the VS Code Dark+ token colours, the dark background and the line numbers.
  *
@@ -48,6 +53,23 @@ ${DARK_ON} ${CONTENT} pre.myst-code-block-diff:has(> code) .myst-code-filename {
 
 ${DARK_ON} ${CONTENT} pre:has(> code) .myst-code-line-emphasized {
   background: rgba(255, 255, 255, 0.14);
+}
+
+/* The passage of a review comment in a code block: an amber underline, and a tint only where it
+   keeps the 4.5:1 contrast of the token colours (no lighter than the dark code background, no
+   darker than a light one). The text-highlight colour of the host would not keep it. */
+${CONTENT} pre ${OPEN_MARK} {
+  background: transparent;
+  text-decoration: underline 2px var(--studio-editorWarning-foreground, #cca700);
+  text-underline-offset: 3px;
+}
+
+${DARK_ON} ${CONTENT} pre:has(> code) ${OPEN_MARK} {
+  background: ${DARK_COMMENT_TINT};
+}
+
+${LIGHT_SCOPES.map((scope) => `${scope} ${OPEN_MARK}`).join(",\n")} {
+  background: ${LIGHT_COMMENT_TINT};
 }
 
 /* Token colours and font styles. */

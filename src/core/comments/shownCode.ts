@@ -1,0 +1,68 @@
+/**
+ * The code blocks a reader can select in, found in a parse of the source the way the renderer builds
+ * the page: the page counts the `pre > code` elements between the markers of a thread, this module
+ * counts the same blocks of the parsed tree, so a block rank means the same code block on both sides.
+ */
+
+import { type DefaultTreeAdapterMap, parseFragment } from "parse5";
+
+import { diagramKindOfFence } from "../render/diagramKinds";
+import { neutralizeDirectiveErrors } from "../render/mystDirectiveErrors";
+import { MYST_PARSE_OPTIONS, type MystEngine } from "../render/mystEngine";
+import { expandVersionAdmonitions } from "../render/mystBlockTransforms";
+import { expandGrids } from "../render/mystGridToctree";
+import { restoreDollarPlaceholders } from "../render/mystInlineTransforms";
+import type { MystNode } from "../render/mystNode";
+import { type RawSvgBlocks, restoreRawSvgBlocks } from "../render/svgPictures";
+import { sanitizeSvg } from "../security/svgSanitizer";
+import { lfText, NOT_DOCUMENT_CODE_ATTRIBUTES, NOT_DOCUMENT_CODE_CLASSES } from "./codeTarget";
+
+/**
+ * Applies to a parse of `svg.text` the passes of the renderer that change which code blocks the page
+ * shows: grids, cards, tab sets and version admonitions hold Markdown the parser keeps as text, a
+ * directive it cannot build is shown as code, and so is a raw `<svg>` that cannot be drawn.
+ */
+export function expandAsShown(root: MystNode, engine: MystEngine, svg: RawSvgBlocks): void {
+  const lines = svg.text.split(/\r\n|\r|\n/u);
+  const parse = (fragment: string): MystNode => engine.mystParse(fragment, MYST_PARSE_OPTIONS);
+  restoreRawSvgBlocks(root, svg.sources, svg.token);
+  expandGrids(root, parse, { lines, firstLine: 1 });
+  expandVersionAdmonitions(root, engine.mystParse, lines, () => undefined);
+  neutralizeDirectiveErrors(root, lines);
+  restoreDollarPlaceholders(root);
+}
+
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-237
+/** The content of `node` when the page shows it as a code block: not a diagram, not a drawn picture. */
+export function shownCode(node: MystNode): string | undefined {
+  if (node.type !== "code" || diagramKindOfFence(node.lang)) return undefined;
+  const value = node.value ?? "";
+  return node.lang?.toLowerCase() === "svg" && sanitizeSvg(value, "okf-svg-count-") ? undefined : lfText(value);
+}
+
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-054
+/**
+ * How many code blocks the page counts before the start marker of `threadId`, in the element of its
+ * content that holds the marker; `html` is the render of the text with the markers. A comment is
+ * selected before its markers exist, so the page counts its rank in that whole element, which holds
+ * code the markers do not go around when it is made of several source blocks (raw HTML holding
+ * Markdown, a `+++` section).
+ */
+export function codesBeforeMarker(html: string, threadId: string): number {
+  let count = 0;
+  const reachesMarker = (node: DefaultTreeAdapterMap["node"], inPre: boolean, counted: boolean): boolean => {
+    if (!("attrs" in node)) return false;
+    const attributes = new Map(node.attrs.map((attribute) => [attribute.name, attribute.value]));
+    if (attributes.get("data-okf-comment-start") === threadId) return true;
+    const classes = (attributes.get("class") ?? "").split(/\s+/u);
+    const ofDocument = counted && !NOT_DOCUMENT_CODE_CLASSES.some((name) => classes.includes(name))
+      && !NOT_DOCUMENT_CODE_ATTRIBUTES.some((name) => attributes.has(name));
+    if (ofDocument && inPre && node.tagName === "code") count += 1;
+    return node.childNodes.some((child) => reachesMarker(child, node.tagName === "pre", ofDocument));
+  };
+  for (const element of parseFragment(html).childNodes) {
+    count = 0;
+    if (reachesMarker(element, false, true)) return count;
+  }
+  return 0;
+}

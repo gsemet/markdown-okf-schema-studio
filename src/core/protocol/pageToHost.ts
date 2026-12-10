@@ -20,6 +20,7 @@
  * types validate their own payload only, and bound the document id.
  */
 
+import { isCodeTarget } from "../comments/codeTarget";
 import { MAX_BODY_LENGTH } from "../comments/commentModel";
 import { MAX_SELECTION_TEXT } from "../comments/inFileFormat";
 import { isExportSnapshot } from "../export/exportSnapshot";
@@ -372,7 +373,9 @@ const stateMessage = (type: PageStateType, payload: MessageValidator = () => tru
   // @implements_req SwRS-MDOKFSTUDIO-REVIEW-054
   // Review comments (T43): a new thread on a selection and a reply. The host picks the author, the
   // ids and the time; it writes the thread into the document.
-  previewCommentCreate: (message) => isCommentSelection(message.selection) && isCommentBody(message.body),
+  previewCommentCreate: (message) => isCommentSelection(message.selection) && isCommentBody(message.body)
+    // @implements_req SwRS-MDOKFSTUDIO-REVIEW-237
+    && (message.target === undefined || isCodeTarget(message.target)),
   // @implements_req SwRS-MDOKFSTUDIO-REVIEW-074
   previewCommentReply: (message) => isBoundedString(message.threadId, MAX_BODY_LENGTH)
     && message.threadId !== "" && isCommentBody(message.body),

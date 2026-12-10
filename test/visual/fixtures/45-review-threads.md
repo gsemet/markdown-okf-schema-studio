@@ -42,3 +42,41 @@ Name the person, not only the role.
 The sentence this was about is gone.
 </comment>
 -->
+
+## Written on a passage of code
+
+<!-- COMMENT:t_visual05:start -->
+
+```python
+def area(width, height):
+    return width * height
+```
+
+<!-- COMMENT:t_visual05:end -->
+
+<!-- COMMENT:t_visual05:thread
+<target kind="code" block="1" start="2:12" end="2:25">
+width * height
+</target>
+<comment id="c_visual05" name="Marie Dubois" date="2026-10-20T13:00:00.000Z">
+Should this round the result?
+</comment>
+-->
+
+<!-- COMMENT:t_visual06:start -->
+
+```python
+def volume(width, height, depth):
+    return area(width, height) * depth
+```
+
+<!-- COMMENT:t_visual06:end -->
+
+<!-- COMMENT:t_visual06:thread
+<target kind="code" block="1" start="2:12" end="2:30">
+area(depth, height)
+</target>
+<comment id="c_visual06" name="Tom Becker" date="2026-10-20T14:00:00.000Z">
+The arguments were in another order here.
+</comment>
+-->

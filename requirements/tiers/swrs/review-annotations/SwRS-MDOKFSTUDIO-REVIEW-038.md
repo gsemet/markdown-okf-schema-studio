@@ -4,8 +4,9 @@ id: SwRS-MDOKFSTUDIO-REVIEW-038
 uuid: 4a80fb13-0b4b-4162-a6e0-82cab820bc35
 title: Selected body text offers a Comment button and a keyboard shortcut
 description: "While preview.showComments is on, when a reader selects text inside
-  mapped body blocks of a preview, the page SHALL show a Comment button near the selection,
-  and open the comment box for that selection on Cmd+Alt+M (macOS) or Ctrl+Alt+M (elsewhere)."
+  mapped body blocks of a preview, or inside one code block, the page SHALL show a
+  Comment button near the selection, and open the comment box for that selection on
+  Cmd+Alt+M (macOS) or Ctrl+Alt+M (elsewhere)."
 project: markdown-okf-schema-studio
 scope: review-annotations
 req_lifecycle: proposed
@@ -40,10 +41,13 @@ scenarios:
 - id: S10
   title: The shortcut pressed before the frame answers the selection as it is
     then
+- id: S11
+  title: A passage inside one code block
 annotation_exemption: false
 exemption_reason:
 derived_by: []
 implemented_in_files:
+- src/page/modules/codeSelection.ts
 - src/page/modules/commentCompose.ts
 - src/page/modules/shownContent.ts
 tested_in_files:
@@ -59,7 +63,7 @@ supersedes:
 
 ### Normative behavior
 
-While preview.showComments is on, when a reader selects text inside mapped body blocks of a preview, the page SHALL show a Comment button near the selection, and open the comment box for that selection on Cmd+Alt+M (macOS) or Ctrl+Alt+M (elsewhere).
+While preview.showComments is on, when a reader selects text inside mapped body blocks of a preview, or inside one code block, the page SHALL show a Comment button near the selection, and open the comment box for that selection on Cmd+Alt+M (macOS) or Ctrl+Alt+M (elsewhere).
 
 ### Scenario S1 (nominal): A selection in body blocks shows the button
 
@@ -74,7 +78,7 @@ While preview.showComments is on, when a reader selects text inside mapped body 
 | Input | Outcome |
 | --- | --- |
 | a caret without selected text | no button is shown |
-| a selection ending inside a code block | no button is shown |
+| a selection with one end inside a code block and the other outside it | no button is shown |
 | a selection starting or ending in math | no button is shown |
 | a selection ending inside the properties table | no button is shown |
 | a selection ending inside an open editor | no button is shown |
@@ -147,8 +151,16 @@ A change of the page is a change of the content, or a switch of the page that sh
 | Given the button shown, then a selection change and no animation frame yet | Input | Outcome |
 | --- | --- | --- |
 | the selection collapsed | Cmd+Alt+M or Ctrl+Alt+M | no box opens, the key is left alone and the button goes |
-| a selection that offers no comment, such as one inside a code block | Cmd+Alt+M or Ctrl+Alt+M | no box opens, the key is left alone and the button goes |
+| a selection that offers no comment, such as one with one end in a code block | Cmd+Alt+M or Ctrl+Alt+M | no box opens, the key is left alone and the button goes |
 | another selection that offers a comment | Cmd+Alt+M or Ctrl+Alt+M | the box opens on that selection and the key is consumed |
+
+### Scenario S11 (boundary): A passage inside one code block
+
+| Selection, both ends in one code block | Outcome |
+| --- | --- |
+| one character to 10 000 characters of the passage, whatever the length of the block | the button is shown and the shortcut opens the box |
+| more than 10 000 characters of the passage | no button is shown |
+| in a diagram figure, math, included content, a footnote, an open editor or a code block written as raw HTML | no passage is offered: as before this requirement |
 
 ### Related requirements
 
@@ -156,12 +168,13 @@ A change of the page is a change of the content, or a switch of the page that sh
 
 ### Verification notes
 
-- Method: test/page/modules/commentCompose.test.ts (`T43: a selection inside one block shows the Comment button near the range and posts its two ends` and `T43: a selection across blocks names the block and the offset of each end` check the first scenario; `T43: no button for a collapsed selection, code, properties, editors, chips, included content or unmapped text` checks the refusal table; `T43: the button is hidden while busy (block editor, block selection) and while the mouse drags` checks the busy scenario; `T43: the button never cancels the selection: mousedown is prevented, other mouse events are left alone` checks the press scenario; `T43: Cmd/Ctrl+C and Shift+click are not intercepted` checks the copy scenario; `T43: the keyboard shortcut opens the box for the current selection` checks the shortcut row with a selection); real window review-annotations/r04-thread-created (button and creation).
+- Method: test/page/modules/commentCompose.test.ts (`T43: a selection inside one block shows the Comment button near the range and posts its two ends` and `T43: a selection across blocks names the block and the offset of each end` check the first scenario; `T43: no button for a collapsed selection, half in code, properties, editors, chips, included content or unmapped text` checks the refusal table; `T43: the button is hidden while busy (block editor, block selection) and while the mouse drags` checks the busy scenario; `T43: the button never cancels the selection: mousedown is prevented, other mouse events are left alone` checks the press scenario; `T43: Cmd/Ctrl+C and Shift+click are not intercepted` checks the copy scenario; `T43: the keyboard shortcut opens the box for the current selection` checks the shortcut row with a selection); real window review-annotations/r04-thread-created (button and creation).
 - Method: test/page/modules/diagReq.diagrams.requirements.test.ts (`a selection inside a Mermaid or PlantUML figure offers no comment; one in a paragraph does`: the figure row and the paragraph row).
 - Method: test/page/modules/commentCompose.test.ts (`selection changes between two frames are answered once, at the frame`: the once-per-frame table; `a scroll moves the Comment button with its text and does not read the selection again` and `a scroll hides the Comment button while the pointer is down or the page is busy, as a selection change does`: the first two scroll rows).
 - Method: test/page/modules/commentCompose.test.ts (`the shortcut pressed before the frame answers the selection as it is then, collapsed or changed`: the three rows of the shortcut table, and that the frame after them reads nothing again).
 - Method: in Chromium on the real preview, in the `visual` CI job, test/page/frameReadsInChromium.test.ts (`a scroll after the page took away or hid the selected text removes the Comment button`: the first three rows of the change table; `a change of the page has the selection read again, once, and a scroll never does`: its last row and the first scroll row, in read and edit mode).
 - Method: test/page/modules/commentCompose.test.ts (`with review comments turned off there is no Comment button and the shortcut does nothing`).
+- Method: test/page/modules/commentCompose.test.ts (`no code passage in a diagram, included content, footnotes, an editor or raw HTML code` and `a code passage longer than 10 000 offers nothing; a shorter one of a longer block does`: the passage inside one code block).
 - Untested: the shortcut with no selection and with Shift held; a scroll with no button.
 - Criteria: A button with attribute data-okf-comment-create and the aria-label exists after a valid selection and no such element exists in each refusal case. The button disappears while the busy predicate is true or the pointer is down. Only the mousedown on the button is default-prevented. Neither Cmd/Ctrl+C nor Shift+click is default-prevented nor stopped. open() returns true only with a selection; only then the event is prevented. The compose skip list contains both figure classes. A scroll calls no getRangeAt of the selection; the changes of one task cause one call. open() before the frame of a selection change reads the selection first, and that frame then reads nothing.
 

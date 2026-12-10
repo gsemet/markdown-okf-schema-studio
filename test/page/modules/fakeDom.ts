@@ -4,6 +4,7 @@ export type Listener = (event: any) => void;
 /** A minimal DOM: elements and text nodes, the selectors the module uses, and event dispatch. */
 export class FakeNode {
   parentNode: FakeElement | null = null;
+  get parentElement(): FakeElement | null { return this.parentNode; }
   get nodeType(): number { return this instanceof FakeElement ? 1 : 3; }
   get previousSibling(): FakeNode | null {
     const list = this.parentNode?.childNodes ?? [];

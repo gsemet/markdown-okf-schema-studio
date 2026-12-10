@@ -16,10 +16,10 @@ scope: review-annotations
 req_lifecycle: approved
 status: stable
 approved_by: gaetan@xeberon.net
-approved_at: '2026-12-03T18:35:16+01:00'
+approved_at: '2026-12-10T14:06:48+01:00'
 verified:
   by: human:gaetan@xeberon.net
-  at: '2026-12-03T18:35:16+01:00'
+  at: '2026-12-10T14:06:48+01:00'
 origin: native
 tier: StRS
 derives_from: []
@@ -64,6 +64,10 @@ derived_by:
 - SwRS-MDOKFSTUDIO-REVIEW-229
 - SwRS-MDOKFSTUDIO-REVIEW-230
 - SwRS-MDOKFSTUDIO-REVIEW-231
+- SwRS-MDOKFSTUDIO-REVIEW-237
+- SwRS-MDOKFSTUDIO-REVIEW-238
+- SwRS-MDOKFSTUDIO-REVIEW-239
+- SwRS-MDOKFSTUDIO-REVIEW-240
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -81,7 +85,7 @@ As a reviewer, I attach a comment to the exact words I am talking about, answer 
 
 - The Studio never saves the document for a comment action and never creates a comments file.
 - A thread of a comments file moves into the document on its first reply, resolve or reopen; a delete removes it from the comments file only.
-- Selections in code, diagrams, math, the properties table and open editors offer no comment.
+- Selections in diagrams, math, the properties table and open editors offer no comment; a selection inside one code block comments on that exact passage, the code left unchanged.
 - Deleting asks for confirmation inside the thread.
 - Deleting the last thread of a comments file keeps the file with an empty list.
 - Reasons a change cannot be saved include a damaged comments file, a comments file with unsaved changes in an editor and a document that is not saved yet.
@@ -186,4 +190,8 @@ sequenceDiagram
   - [SwRS-MDOKFSTUDIO-REVIEW-229](../../swrs/review-annotations/SwRS-MDOKFSTUDIO-REVIEW-229.md): A thread of a comments file moves into the document on its first reply or state change
   - [SwRS-MDOKFSTUDIO-REVIEW-230](../../swrs/review-annotations/SwRS-MDOKFSTUDIO-REVIEW-230.md): With review comments turned off no review comment is created or changed
   - [SwRS-MDOKFSTUDIO-REVIEW-231](../../swrs/review-annotations/SwRS-MDOKFSTUDIO-REVIEW-231.md): Selection and comment creation on a large document stay under their maximums
+  - [SwRS-MDOKFSTUDIO-REVIEW-237](../../swrs/review-annotations/SwRS-MDOKFSTUDIO-REVIEW-237.md): A thread block targets a passage of a code block with a target element
+  - [SwRS-MDOKFSTUDIO-REVIEW-238](../../swrs/review-annotations/SwRS-MDOKFSTUDIO-REVIEW-238.md): A code target is found again at its stored start, else at the nearest occurrence
+  - [SwRS-MDOKFSTUDIO-REVIEW-239](../../swrs/review-annotations/SwRS-MDOKFSTUDIO-REVIEW-239.md): The passage of a code target is highlighted and opens its thread
+  - [SwRS-MDOKFSTUDIO-REVIEW-240](../../swrs/review-annotations/SwRS-MDOKFSTUDIO-REVIEW-240.md): A thread whose code target is not found badges its code block and says so
 <!-- okf:links:end -->

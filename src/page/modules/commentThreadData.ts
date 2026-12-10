@@ -25,6 +25,10 @@ export interface PageCommentThread {
   source?: "document" | "json";
   /** Why a thread of the document is orphaned. */
   reason?: string;
+  /** The passage of a code block the thread comments on: its offsets in that block when it is found. */
+  target?: { kind: "code"; block: number; from?: number; to?: number };
+  /** The passage of the target is no longer in its code block. */
+  targetNotFound?: boolean;
   /** The thread's ID as the host knows it, when the page keys it otherwise (an ID used twice). */
   hostId?: string;
 }
@@ -34,6 +38,14 @@ const MAX_THREADS = 1000;
 const MAX_COMMENTS = 200;
 
 const text = (value: unknown): string => (typeof value === "string" ? value.slice(0, MAX_TEXT) : "");
+
+const codeTargetOf = (value: unknown): PageCommentThread["target"] => {
+  if (!value || typeof value !== "object") return undefined;
+  const { kind, block, from, to } = value as { kind?: unknown; block: number; from: number; to: number };
+  if (kind !== "code" || !Number.isSafeInteger(block) || block < 1) return undefined;
+  const found = Number.isSafeInteger(from) && Number.isSafeInteger(to) && from >= 0 && to > from;
+  return { kind, block, ...(found ? { from, to } : {}) };
+};
 
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-001
 // Keeps only well-formed threads, as fresh objects (the host validated them already).
@@ -61,6 +73,7 @@ export const sanitize = (value: unknown): PageCommentThread[] => {
     let key = id;
     for (let copy = 2; keys.has(key); copy += 1) key = `${id}#${copy}`;
     keys.add(key);
+    const target = codeTargetOf(raw.target);
     result.push({
       id: key,
       ...(key === id ? {} : { hostId: id }),
@@ -77,6 +90,8 @@ export const sanitize = (value: unknown): PageCommentThread[] => {
       createdAt: text(raw.createdAt),
       comments,
       ...(typeof raw.orphaned === "boolean" ? { orphaned: raw.orphaned } : {}),
+      ...(target ? { target } : {}),
+      ...(target && raw.targetNotFound === true ? { targetNotFound: true } : {}),
     });
   }
   return result;

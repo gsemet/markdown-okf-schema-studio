@@ -52,8 +52,8 @@ The two scripts sit in `scripts/` next to this file. They need `uv` (`uv run <sc
    thread or a new message in a thread (a message by another name than yours), a
    `<!-- TODO: ... -->` note, another HTML comment, or text that addresses you. An ordinary edit
    by the writer gets no reaction: wait again. When the diff is not enough, `uv run
-   <skill folder>/scripts/comment.py list FILE` shows each thread with its passage and messages
-   (`--json` for a machine-readable form).
+   <skill folder>/scripts/comment.py list FILE` shows each thread with its passage, its code
+   target if it has one, and its messages (`--json` for a machine-readable form).
 4. **Default mode.** For a clear instruction (fix a typo, research a point, update a passage), do
    it and say in the chat what you did, in one or two lines per comment. For an ambiguous comment,
    ask in the chat. Then choose: keep watching (step 2) or leave. When leaving, stop a running
@@ -93,6 +93,21 @@ Is week 3 realistic?
 </comment>
 -->
 ```
+
+A thread on a passage of a code block also holds one `<target>` element, before its first message:
+
+```text
+<target kind="code" block="1" start="2:12" end="2:25">
+width * height
+</target>
+```
+
+It names what the writer comments on: the exact text, the code block it is in (`block`, counted
+among the code blocks between the two markers) and the `line:column` of its first and last
+characters in that code. It is not a message, and you never write or edit it: the code itself holds
+no marker. `comment.py list` shows it with its thread, so read it to know which part of the code the
+writer means. If you change that code, leave the element as it is: the Studio finds the text again
+in the same block, or tells the writer that it is not found.
 
 Each message is a `<comment>` element; `&`, `<` and `>` are escaped in its body. A header ending
 with the word `resolved` (`<!-- COMMENT:t_1a2b3c4d:thread resolved`) means the writer closed the

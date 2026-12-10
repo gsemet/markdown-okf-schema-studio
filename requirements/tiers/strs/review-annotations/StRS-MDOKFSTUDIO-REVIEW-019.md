@@ -81,6 +81,6 @@ sequenceDiagram
 
 - Derived by:
   - [SwRS-MDOKFSTUDIO-REVIEW-232](../../swrs/review-annotations/SwRS-MDOKFSTUDIO-REVIEW-232.md): The watcher reports a quiet change with its diff against what it last reported
-  - [SwRS-MDOKFSTUDIO-REVIEW-233](../../swrs/review-annotations/SwRS-MDOKFSTUDIO-REVIEW-233.md): The comment CLI replies in a thread in the format Studio reads and leaves it open
+  - [SwRS-MDOKFSTUDIO-REVIEW-233](../../swrs/review-annotations/SwRS-MDOKFSTUDIO-REVIEW-233.md): The comment CLI lists a thread with its code target and replies in the format Studio reads, leaving it open
   - [SwRS-MDOKFSTUDIO-REVIEW-234](../../swrs/review-annotations/SwRS-MDOKFSTUDIO-REVIEW-234.md): The review skill declares its two forms and stays self-contained
 <!-- okf:links:end -->

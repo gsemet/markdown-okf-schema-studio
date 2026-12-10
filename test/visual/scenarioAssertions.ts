@@ -471,6 +471,18 @@ export const DOCUMENT_THREADS_MESSAGE = {
   },
 };
 export const ORPHAN_THREADS_MESSAGE = { data: { type: "previewComments", threads: [THREAD_ENTRY_OPEN, THREAD_ENTRY_ORPHAN_OPEN, THREAD_ENTRY_ORPHAN_RESOLVED] } };
+/** The two threads on a passage of code of `45-review-threads`: one passage found, one no longer in its block. */
+export const CODE_TARGET_THREADS_MESSAGE = {
+  data: {
+    type: "previewComments",
+    threads: [
+      documentThread("t_visual05", 48, 55, "Marie Dubois", "Should this round the result?",
+        { target: { kind: "code", block: 1, from: 36, to: 50 } }),
+      documentThread("t_visual06", 66, 73, "Tom Becker", "The arguments were in another order here.",
+        { target: { kind: "code", block: 1 }, targetNotFound: true }),
+    ],
+  },
+};
 
 /** CR 124: one open thread (a root comment and a reply) on the intro paragraph of `54-readme-showcase`. */
 export const README_SHOWCASE_THREAD_MESSAGE = {
@@ -548,6 +560,20 @@ export const DOCUMENT_THREAD_ASSERTIONS: ContentAssertion[] = [
     expr: "!document.getElementById('sphinx-myst-preview-content').innerText.includes('COMMENT:')" },
   { message: "the thread with no marker is listed with its reason", selector: "[data-okf-orphans] button[data-okf-comment-orphan]", count: 1, visible: true, text: "both markers are missing" },
   { message: "the popover of the clicked orphan entry shows its comment", selector: POPOVER, count: 1, visible: true, text: "The sentence this was about is gone." },
+  { message: "the thread popover stays inside the pane", selector: POPOVER, insidePane: true },
+];
+export const CODE_TARGET_ASSERTIONS: ContentAssertion[] = [
+  { message: "exactly the commented characters of the code are highlighted", selector: MAIN,
+    expr: "[...document.querySelectorAll('mark[data-okf-comment-thread=\"t_visual05\"]')].map(m => m.textContent).join('') === 'width * height'" },
+  { message: "the highlight stands inside the code block", selector: MAIN,
+    expr: "document.querySelector('mark[data-okf-comment-thread=\"t_visual05\"]').closest('pre') !== null" },
+  { message: "the code reads as written", selector: MAIN,
+    expr: "document.querySelector('#sphinx-myst-preview-content pre').textContent.includes('    return width * height')" },
+  { message: "the passage that is not found is not highlighted", selector: `${MAIN} mark[data-okf-comment-thread="t_visual06"]`, count: 0 },
+  { message: "it shows one badge, beside its code block", selector: "[data-okf-comment-badge=\"t_visual06\"]", count: 1, visible: true,
+    expr: "(() => { const pre = [...document.querySelectorAll('#sphinx-myst-preview-content pre')].at(-1).getBoundingClientRect(); const badge = document.querySelector('[data-okf-comment-badge=\"t_visual06\"]').getBoundingClientRect(); return badge.top >= pre.top - 40 && badge.top <= pre.bottom + 40; })()" },
+  { message: "it is not listed with the orphaned comments", selector: "[data-okf-orphans]", count: 0 },
+  { message: "its popover says that the target is not found", selector: `${POPOVER} [data-okf-comment-target="not-found"]`, count: 1, visible: true, text: "Target not found" },
   { message: "the thread popover stays inside the pane", selector: POPOVER, insidePane: true },
 ];
 export const ORPHAN_LIST_ASSERTIONS: ContentAssertion[] = [

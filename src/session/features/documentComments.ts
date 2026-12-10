@@ -3,10 +3,13 @@
  * and the one path every change of them takes into the editor buffer. Nothing here writes a file.
  */
 
+import { findCodeTarget } from "../../core/comments/codeTarget";
 import { readThreadSource } from "../../core/comments/inFileSource";
-import { sourceLines, type TextEdit } from "../../core/edits/textEdit";
+import { codesBeforeMarker } from "../../core/comments/shownCode";
+import { applyTextEdits, sourceLines, type TextEdit } from "../../core/edits/textEdit";
 import type { PostedCommentThread } from "../../core/protocol/hostToPage";
 import { STALE_REQUEST } from "../../core/protocol/staleRequest";
+import { renderMyst } from "../../core/render/mystRenderer";
 import type { DocumentStore, HostDocument } from "../../host-api/documentStore";
 import type { PreviewSession } from "../previewSession";
 import { applyWrittenEdits, isDocumentEligible } from "../sessionDocuments";
@@ -42,6 +45,7 @@ export async function postedDocumentThreads(source: string): Promise<PostedComme
     const start = thread.starts[0]?.start ?? thread.ends[0]?.start ?? thread.block.start;
     const end = thread.ends[0]?.start ?? start;
     const line = lineAt(start);
+    const { target, found } = thread;
     return {
       id: thread.id,
       anchor: { line, endLine: Math.max(line, lineAt(end)), quote: "", prefix: "", suffix: "" },
@@ -51,8 +55,30 @@ export async function postedDocumentThreads(source: string): Promise<PostedComme
       source: "document",
       orphaned: thread.reason !== undefined,
       ...(thread.reason ? { reason: thread.reason } : {}),
+      // @implements_req SwRS-MDOKFSTUDIO-REVIEW-240
+      ...(target && !thread.reason ? {
+        target: { kind: target.kind, block: target.block, ...(found ? { from: found.from, to: found.to } : {}) },
+        ...(found ? {} : { targetNotFound: true }),
+      } : {}),
     };
   });
+}
+
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-054
+/**
+ * The rank, among the code blocks between the markers of a thread just planned, of the block the
+ * page's target names, when its passage stands there at its positions; else none. The page counts
+ * the rank in one of its elements: the code that element holds ahead of the start marker comes off.
+ * No other block is looked at, so a passage never moves to another block with the same text.
+ */
+export async function placedTargetBlock(source: string, edits: readonly TextEdit[], threadId: string): Promise<number | undefined> {
+  const written = applyTextEdits(source, edits);
+  const { threads } = await readThreadSource(written);
+  const thread = threads.find((candidate) => candidate.id === threadId);
+  if (!thread?.target) return undefined;
+  const block = thread.target.block - codesBeforeMarker((await renderMyst(written)).html, threadId);
+  const code = thread.codes?.[block - 1];
+  return code !== undefined && findCodeTarget(code, thread.target)?.exact ? block : undefined;
 }
 
 /** The document of a preview a thread action may change, else the refusal. */

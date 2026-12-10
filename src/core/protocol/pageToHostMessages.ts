@@ -4,6 +4,7 @@
  * are in `pageToHost.ts`, which re-exports every type of this module.
  */
 
+import type { CodeTarget } from "../comments/codeTarget";
 import type { ExportSnapshot } from "../export/exportSnapshot";
 import type { CommentSelection } from "../comments/inFileFormat";
 import type { PreviewThemeMode } from "../state/previewTheme";
@@ -396,6 +397,8 @@ export interface PreviewDropFilesMessage extends PageMessageBase<"previewDropFil
 export interface PreviewCommentCreateMessage extends PageMessageBase<"previewCommentCreate"> {
   selection: CommentSelection;
   body: string;
+  /** The passage of a code block the thread is about; `selection` is then the whole blocks around it. */
+  target?: CodeTarget;
 }
 
 /** A reply to a review comment thread. */

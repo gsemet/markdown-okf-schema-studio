@@ -10,6 +10,16 @@ Reason: the owner asked that the review watcher work with the tools an agent has
 - Sources: skills/review/scripts/watch.py, skills/review/SKILL.md.
 - Tests: test/build/test_review_skill.py.
 
+### CR-588: a reviewer comments on an exact passage inside a code block (StRS-MDOKFSTUDIO-REVIEW-003, SwRS-MDOKFSTUDIO-REVIEW-237 to 240)
+
+Reason: a comment could not be started inside a code block. The code is never altered: the markers stand around the whole block and a target element of the thread block names the passage.
+
+- Approved requirement changed, with the owner's agreement recorded in the change's specification: StRS-MDOKFSTUDIO-REVIEW-003 (a selection inside one code block comments on that exact passage).
+- Added (proposed): SwRS-MDOKFSTUDIO-REVIEW-237 (the target element), 238 (finding the passage again), 239 (the highlight), 240 (a passage that is not found).
+- Changed (proposed): SwRS-MDOKFSTUDIO-REVIEW-021, 038, 049, 054, 225, 226, 227, 228 and 233.
+- Sources: src/core/comments/codeTarget.ts, src/core/comments/shownCode.ts, src/core/comments/inFileFormat.ts, src/core/comments/inFileThreads.ts, src/core/comments/inFileSource.ts, src/page/modules/codeSelection.ts, src/page/modules/commentCompose.ts, src/page/modules/commentPlan.ts, src/page/modules/commentThreads.ts, src/session/features/comments.ts, src/session/features/documentComments.ts, src/core/preview/styles/codeBlockStyles.ts, skills/review/scripts/comment.py.
+- Tests: test/core/comments/codeTarget.test.ts, test/session/codeTargetComments.test.ts, test/page/modules/commentCodeTargets.test.ts, test/page/modules/commentCompose.test.ts, test/core/preview/codeBlockStyles.test.ts, test/integration/commentWrite.test.ts, test/core/render/writingSkill.test.ts, test/build/test_review_skill.py, test/core/comments/reviewSkillReply.test.ts.
+
 ## 2026-12-09
 
 ### CR-582: a very deeply nested context-tag block renders in linear time (SwRS-MDOKFSTUDIO-MYST-013)

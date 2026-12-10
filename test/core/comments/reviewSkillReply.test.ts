@@ -80,3 +80,38 @@ test("a reply of the review skill is the last message of an open anchored thread
 test("a reply of the review skill keeps a CRLF document in CRLF and is read the same", async () => {
   await replyAndRead("\r\n");
 });
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-233#S4
+test("a reply into a thread with a code target keeps it, and Studio finds the passage", async () => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "review-skill-reply-"));
+  try {
+    const file = path.join(folder, "doc.md");
+    const block = serializeThreadBlock(
+      THREAD,
+      false,
+      [{ id: "c_5e6f7a8b", author: "Ada", createdAt: "2026-12-10T13:00:00.000Z", body: "Round it?" }],
+      "\n",
+      { kind: "code", block: 1, start: { line: 2, column: 12 }, end: { line: 2, column: 25 }, text: "width * height" },
+    );
+    const code = ["```python", "def area(width, height):", "    return width * height", "```"];
+    const before = [markerText(THREAD, "start"), "", ...code, "", markerText(THREAD, "end"), "", block, ""].join("\n");
+    fs.writeFileSync(file, before);
+    const run = spawnSync(
+      "uv",
+      ["run", "--no-sync", "python", "-I", SCRIPT, "reply", file, THREAD, "--name", "Claude", "--body", "Done."],
+      { cwd: repositoryRoot, encoding: "utf8" },
+    );
+    assert.equal(run.status, 0, run.stderr);
+    const { threads } = await readThreadSource(fs.readFileSync(file, "utf8"));
+    const thread = threads[0]!;
+    assert.equal(thread.reason, undefined);
+    assert.deepEqual(
+      thread.comments.map((comment) => comment.body),
+      ["Round it?", "Done."],
+    );
+    assert.equal(thread.target?.text, "width * height");
+    assert.ok(thread.found, "the target is found");
+  } finally {
+    fs.rmSync(folder, { recursive: true, force: true });
+  }
+});

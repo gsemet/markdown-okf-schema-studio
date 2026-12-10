@@ -272,7 +272,17 @@ export interface PreviewBaselineDiffMessage extends RenderMessage<"previewBaseli
  * A review thread as the page gets it: kept in the Markdown file (`document`) or read from its
  * `.comments.json` file (`json`). An orphaned thread of the document says why.
  */
-export type PostedCommentThread = CommentThread & { source: "document" | "json"; orphaned?: boolean; reason?: string };
+export type PostedCommentThread = CommentThread & {
+  source: "document" | "json";
+  orphaned?: boolean;
+  reason?: string;
+  /**
+   * The code block passage of an anchored thread of the document: the rank of the code block between
+   * its markers, and where the passage is in the content of that block (absent: not found).
+   */
+  target?: { kind: "code"; block: number; from?: number; to?: number };
+  targetNotFound?: boolean;
+};
 
 /** The review comment threads of the document (T42), orphaned ones flagged. */
 export interface PreviewCommentsMessage extends RenderMessage<"previewComments"> {

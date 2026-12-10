@@ -35,6 +35,8 @@ scenarios:
   title: What the page tells about a selection
 - id: S7
   title: Markers and thread blocks render hidden
+- id: S8
+  title: A passage of a code block
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -52,6 +54,7 @@ implemented_in_files:
 - src/page/modules/commentPlan.ts
 - src/page/modules/firstBlockMark.ts
 tested_in_files:
+- test/core/comments/codeTarget.test.ts
 - test/core/comments/inFilePlacement.test.ts
 - test/core/render/commentMarkers.test.ts
 - test/page/commentInContainerInChromium.test.ts
@@ -147,6 +150,7 @@ When the extension writes a new thread, it SHALL place its two markers around th
 | --- | --- |
 | Text in paragraphs, headings, list items, admonitions or table cells, both ends in one table included | For each end, the source lines of its element, the element's rendered text and the offset in it |
 | An end the page cannot read this way | The source lines of the selected blocks, as a block selection |
+| A passage inside one code block | The source lines of the block and its code target (SwRS-MDOKFSTUDIO-REVIEW-049) |
 
 ### Scenario S7 (nominal): Markers and thread blocks render hidden
 
@@ -159,6 +163,12 @@ When the extension writes a new thread, it SHALL place its two markers around th
 A block editor and the cell editor of a table show the source, markers included, such as
 `<!-- COMMENT:t_1a2b3c4d:start -->week 3<!-- COMMENT:t_1a2b3c4d:end -->` in a cell (known limit).
 
+### Scenario S8 (nominal): A passage of a code block
+
+- GIVEN a passage inside a code block, at top level, in a list item or in a note, with LF or CRLF line endings
+- WHEN the new thread is written
+- THEN block markers surround the whole top-level block, every line of the code is unchanged, and the passage is named by the target element of the thread block
+
 ### Related requirements
 
 - SwRS-MDOKFSTUDIO-REVIEW-225: the written form of the markers and the thread block.
@@ -168,6 +178,7 @@ A block editor and the cell editor of a table show the source, markers included,
 ### Verification notes
 
 - Method: test/core/comments/inFilePlacement.test.ts, test/core/render/commentMarkers.test.ts, test/page/modules/commentCompose.test.ts, test/page/modules/markdownTable.test.ts (markers kept by the table editor) and test/page/commentInContainerInChromium.test.ts (a selection in a pipe cell, over two cells, at the first word of a note and of a list item, after a hard break, inside a code span, a role or inline math, around an image in a cell, alone in a list item, linked or centred, around an autolink and a bare URL, after other markup, an `<img>` tag that is a block of its own, in a `list-table` cell too, a web address glued to the text before it and words under a tag line that opens a block of raw HTML, written and highlighted in Chromium), test/page/modules/commentDocumentThreads.test.ts (the highlight of an image).
+- Method: test/core/comments/codeTarget.test.ts (a passage of a code block: markers around the top-level block, code unchanged, same rendered HTML).
 - Criteria: Each placement matches its row, and the rendered HTML without marker elements is equal before and after.
 
 <!-- okf:links:start -->

@@ -121,6 +121,12 @@ export function labelLinkRoles(node: MystNode): void {
 const RAW_DETAILS_HEAD = /^<details((?:\s+open(?:=(?:""|"open"))?)?)\s*>\s*(?:<summary>([^<]*)<\/summary>)?\s*$/iu;
 const RAW_DETAILS_WHOLE = /^<details((?:\s+open(?:=(?:""|"open"))?)?)\s*>\s*(?:<summary>([^<]*)<\/summary>)?([\s\S]*?)<\/details>\s*$/iu;
 
+/** The Markdown inside a `<details>` element written in one HTML block, else `undefined`. */
+export function rawDetailsBody(value: string): string | undefined {
+  const body = RAW_DETAILS_WHOLE.exec(value.trim())?.[3];
+  return body === undefined || /<details/iu.test(body) ? undefined : body.trim();
+}
+
 function rawDetailsNode(
   open: boolean,
   summary: string | undefined,

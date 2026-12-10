@@ -206,12 +206,15 @@ test("with review comments turned off there is no Comment button and the shortcu
   assert.equal(box(), null);
 });
 
-test("T43: no button for a collapsed selection, code, properties, editors, chips, included content or unmapped text", () => {
+test("T43: no button for a collapsed selection, half in code, properties, editors, chips, included content or unmapped text", () => {
   const { document, select, button, clear } = setup();
-  const code = document.add("pre", { "data-line": "1" });
-  const codeText = document.add("code", {}, code, "const a = 1");
-  select([textOf(codeText), 0], [textOf(codeText), 5], "const");
-  assert.equal(button(), null, "code");
+  const code = document.add("pre", {});
+  const codeText = document.add("code", { "data-line": "1" }, code, "const a = 1");
+  const after = document.add("p", { "data-line": "2" }, document.content, "after the code");
+  select([textOf(codeText), 6], [textOf(after), 5], "a = 1after");
+  assert.equal(button(), null, "one end in code");
+  select([textOf(after), 0], [textOf(codeText), 5], "afterconst");
+  assert.equal(button(), null, "the other end in code");
   const properties = document.add("section", { "data-okf-properties": "", "data-line": "2" });
   const cell = document.add("td", {}, properties, "value");
   select([textOf(cell), 0], [textOf(cell), 3], "val");
@@ -516,4 +519,110 @@ test("the shortcut pressed before the frame answers the selection as it is then,
     frame();
     assert.equal(textReads(), reads, `${next}: the frame does not read the answered change again`);
   }
+});
+
+/** A setup whose content is the one the module looks up, with a Shiki code block of lines. */
+function codeSetup() {
+  const made = setup();
+  (made.document as any).getElementById = (id: string) => id === "sphinx-myst-preview-content" ? made.document.content : null;
+  const codeBlock = (lines: string[], attrs: Record<string, string> = mapped(3, 3 + lines.length + 1),
+    parent: FakeElement = made.document.content) => {
+    const pre = made.document.add("pre", {}, parent);
+    const code = made.document.add("code", attrs, pre);
+    // A highlighted block: one span per line, each with its newline, tokens in spans of their own.
+    const spans = lines.map((line) => {
+      const span = made.document.add("span", { class: "myst-code-line" }, code);
+      made.document.add("span", {}, span, line);
+      span.appendChild(made.document.createTextNode("\n"));
+      return span;
+    });
+    return { pre, code, tokens: spans.map((span) => textOf(span.childNodes[0] as FakeElement)) };
+  };
+  const save = (body = "x") => {
+    saveComment(made.button, made.box, made.click, body);
+    made.compose.result({ kind: "create", ok: true });
+    return made.posted.at(-1)!.fields;
+  };
+  return { ...made, codeBlock, save };
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-038#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-049#S6
+test("a selection over lines and token spans of a code block posts its exact passage and rank", () => {
+  const { document, select, button, box, save, codeBlock } = codeSetup();
+  const { pre, tokens } = codeBlock(["const first = 1;", "const second = 2;"]);
+  // A filename label sits beside the code: it is no part of its text.
+  pre.insertBefore(document.createElement("span"), pre.firstChild).textContent = "file.ts";
+  select([tokens[0]!, 6], [tokens[1]!, 12], "first = 1;\nconst second");
+  assert.ok(button(), "the button shows over code");
+  assert.deepEqual(save().target, {
+    kind: "code", block: 1, start: { line: 1, column: 7 }, end: { line: 2, column: 12 }, text: "first = 1;\nconst second",
+  });
+  select([tokens[0]!, 6], [tokens[0]!, 11], "first");
+  const calls = document.fire("keydown", { target: document.body, key: "m", altKey: true, ctrlKey: true });
+  assert.equal(calls.prevented, 1, "the shortcut opens the box too");
+  assert.equal(box()!.querySelector("[data-okf-comment-quote]")!.textContent, "first");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-049#S6
+test("a code passage is named by the lines of its block and by the rank of the block in its block of the page", () => {
+  const { document, select, save } = codeSetup();
+  const list = document.add("ul", mapped(1, 20));
+  const item = document.add("li", mapped(1, 20), list);
+  const first = document.add("code", mapped(2, 4), document.add("pre", {}, item), "one\n");
+  // A one-line block of an unknown language has no line span.
+  const second = document.add("code", mapped(6, 8), document.add("pre", {}, item), "x \u{1F600} y\n");
+  select([textOf(second), 2], [textOf(second), 6], "\u{1F600} y");
+  const fields = save();
+  assert.deepEqual(fields.selection, { kind: "block", line: 6, endLine: 8 });
+  assert.deepEqual(fields.target,
+    { kind: "code", block: 2, start: { line: 1, column: 3 }, end: { line: 1, column: 5 }, text: "\u{1F600} y" });
+  select([textOf(first), 0], [textOf(first), 4], "one\n");
+  assert.deepEqual(save().target,
+    { kind: "code", block: 1, start: { line: 1, column: 1 }, end: { line: 1, column: 3 }, text: "one" },
+    "the line break after the passage is left out");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-049#S6
+test("a triple click on the last line of a code block, and a selection ending on its pre, stay in the block", () => {
+  const { document, select, save, codeBlock } = codeSetup();
+  const { pre, tokens } = codeBlock(["alpha", "omega"]);
+  const after = document.add("p", mapped(9), document.content, "after");
+  select([tokens[1]!, 0], [textOf(after), 0], "omega\n\n");
+  assert.deepEqual(save().target.text, "omega");
+  select([tokens[0]!, 2], [pre, 1], "pha\nomega");
+  assert.deepEqual(save().target,
+    { kind: "code", block: 1, start: { line: 1, column: 3 }, end: { line: 2, column: 5 }, text: "pha\nomega" });
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-038#S11
+test("no code passage in a diagram, included content, footnotes, an editor or raw HTML code", () => {
+  const { document, select, button, save, codeBlock } = codeSetup();
+  for (const [name, attrs] of [
+    ["figure", { class: "myst-diagram-figure" }], ["included", { "data-sphinx-preview-included": "" }],
+    ["section", { "data-footnotes": "" }], ["editor", { "data-sphinx-preview-block-editor": "" }],
+  ] as const) {
+    const { tokens } = codeBlock(["graph"], mapped(3, 5), document.add("div", attrs));
+    select([tokens[0]!, 0], [tokens[0]!, 5], "graph");
+    assert.equal(button(), null, name);
+  }
+  // Raw HTML `<pre><code>` reaches the page without its `pre`: it stays a comment on its block, as before.
+  const raw = document.add("p", { ...mapped(12), class: "okf-html-block" });
+  const code = document.add("code", {}, raw, "raw code");
+  select([textOf(code), 0], [textOf(code), 3], "raw");
+  assert.equal(save().target, undefined);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-038#S11
+test("a code passage longer than 10 000 offers nothing; a shorter one of a longer block does", () => {
+  const { document, select, button, box, codeBlock, save } = codeSetup();
+  const { tokens } = codeBlock(["a".repeat(10001)]);
+  select([tokens[0]!, 0], [tokens[0]!, 10001], "a".repeat(10001));
+  assert.equal(button(), null, "no button");
+  const calls = document.fire("keydown", { target: document.body, key: "m", altKey: true, ctrlKey: true });
+  assert.equal(calls.prevented, 0, "the shortcut does nothing");
+  assert.equal(box(), null);
+  select([tokens[0]!, 1], [tokens[0]!, 10001], "a".repeat(10000));
+  assert.ok(button(), "10 000 characters of a longer block");
+  assert.equal(save().target.text.length, 10000);
 });

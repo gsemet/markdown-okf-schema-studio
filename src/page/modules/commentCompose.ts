@@ -1,7 +1,9 @@
 import { MAX_SELECTION_TEXT, type CommentSelection, type SelectionEdge } from "../../core/comments/inFileFormat";
+import type { CodeTarget } from "../../core/comments/codeTarget";
 import type { RawCopyEdge } from "../../core/mapping/rawCopy";
 import { RawCopyTree, type RawCopyPoint } from "../../core/mapping/rawCopyTree";
 import { domTree, isPageChrome } from "../features/rawCopy";
+import { codePassage } from "./codeSelection";
 import { DISCARD_KEEP, DISCARD_YES, discardQuestion, floatingTop, isGone } from "./commentEditorBehaviour";
 import { watchShownContent } from "./shownContent";
 
@@ -19,12 +21,14 @@ import { watchShownContent } from "./shownContent";
  * and does not read it. The selection of the message is what the host needs to find the passage in
  * the source: each end's mapped element (its lines and rendered text) and the end's offset in it
  * (a table cell, a list item and an admonition line too), or, where an end cannot be read, the range
- * of lines of the blocks.
+ * of lines of the blocks. A selection inside one code block also names the exact passage, as the
+ * `target` of the message (see `codeSelection.ts`); its selection is the lines of that block.
  *
  * Nothing here takes over the selection: the button only cancels its own mousedown, every other
  * mouse and key event keeps its default, and the button is not shown while the mouse drags, while
  * `hooks.busy()` is true (a block editor is open, blocks are selected), or when a selection end is
- * in code, the properties table, an editor, a comment chip or included content. While review
+ * in the properties table, an editor, a comment chip or included content, or one end only is in a
+ * code block, or the selected passage of a code block is longer than a thread can hold. While review
  * comments are turned off (`preview.showComments`) there is no button and the shortcut does
  * nothing. Every string shown in the box (the quote) goes through `textContent`.
  *
@@ -84,6 +88,8 @@ export function installCommentCompose(
     live: () => Rect;
     /** The render the passage was read from. */
     revision: number | undefined;
+    /** The passage of a code block the selection is in. */
+    target?: CodeTarget;
   }
   let current: Picked | undefined;
   // The open box follows this rectangle, read again at every scroll; the question replaces its buttons.
@@ -155,11 +161,14 @@ export function installCommentCompose(
     const quote = collapse(selection.toString()).trim().slice(0, MAX_QUOTE);
     if (quote === "") return undefined;
     const range = selection.getRangeAt(0);
-    const startBlock = blockAt(range.startContainer);
-    let endBlock = blockAt(range.endContainer);
+    const content = document.getElementById?.(CONTENT_ID) ?? null;
+    const passage = codePassage(range, selection.toString(), content);
+    // A code block takes its source lines from itself or from the mapped block around it.
+    const startBlock = passage ? passage.code.closest("[data-line]") ?? undefined : blockAt(range.startContainer);
+    let endBlock = passage ? startBlock : blockAt(range.endContainer);
     if (!startBlock || !endBlock) return undefined;
     let cut = false;
-    if (range.endOffset === 0 && endBlock !== startBlock && !startBlock.contains(endBlock)) {
+    if (!passage && range.endOffset === 0 && endBlock !== startBlock && !startBlock.contains(endBlock)) {
       const before = blockBefore(endBlock);
       cut = before !== undefined;
       endBlock = before ?? endBlock;
@@ -185,6 +194,7 @@ export function installCommentCompose(
       rect: { left: rectangle.left, top: rectangle.top, right: rectangle.right, bottom: rectangle.bottom },
       live,
       revision: hooks.revision?.(),
+      ...(passage ? { target: passage.target } : {}),
     };
   };
 
@@ -204,6 +214,7 @@ export function installCommentCompose(
   // Read when the box opens, not at every selection change: it numbers the nodes of the content.
   const selectionOf = (picked: Picked): CommentSelection => {
     const blocks: CommentSelection = { kind: "block", line: picked.line, endLine: picked.endLine };
+    if (picked.target) return blocks;
     const first: RawCopyPoint<Node> = { node: picked.range.startContainer, offset: picked.range.startOffset };
     const last: RawCopyPoint<Node> = picked.cut
       ? { node: picked.endBlock, offset: picked.endBlock.childNodes.length }
@@ -427,7 +438,11 @@ export function installCommentCompose(
     }, ANSWER_TIMEOUT_MS);
     // The revision of the render the selection names, not of the one shown at Save: the host then
     // knows the lines may have moved under the open box.
-    hooks.post("previewCommentCreate", { selection: pendingSelection, body, ...(pendingRevision === undefined ? {} : { revision: pendingRevision }) });
+    hooks.post("previewCommentCreate", {
+      selection: pendingSelection, body,
+      ...(pendingTarget ? { target: pendingTarget } : {}),
+      ...(pendingRevision === undefined ? {} : { revision: pendingRevision }),
+    });
   };
 
   const result = (message: { kind?: unknown; threadId?: unknown; ok?: unknown; reason?: unknown }): boolean => {
@@ -446,6 +461,7 @@ export function installCommentCompose(
     return true;
   };
   let pendingSelection: CommentSelection | undefined;
+  let pendingTarget: CodeTarget | undefined;
   let pendingRevision: number | undefined;
 
   // @implements_req SwRS-MDOKFSTUDIO-REVIEW-044
@@ -456,7 +472,7 @@ export function installCommentCompose(
     if (unanswered) refresh();
     current = readSelection() ?? current;
     if (!current || hooks.busy() || turnedOff()) return false;
-    return showBox(current.quote, selectionOf(current), current.live, current.revision);
+    return showBox(current.quote, selectionOf(current), current.live, current.revision, current.target);
   };
 
   // @implements_req SwRS-MDOKFSTUDIO-PALETTE-114
@@ -469,9 +485,11 @@ export function installCommentCompose(
     }, hooks.revision?.());
   };
 
-  const showBox = (quoted: string, selection: CommentSelection, live: () => Rect, revision: number | undefined): boolean => {
+  const showBox = (quoted: string, selection: CommentSelection, live: () => Rect, revision: number | undefined,
+    target?: CodeTarget): boolean => {
     hooks.beforeOpen?.();
     pendingSelection = selection;
+    pendingTarget = target;
     pendingRevision = revision;
     const root = document.createElement("div");
     root.setAttribute(BOX, "true");

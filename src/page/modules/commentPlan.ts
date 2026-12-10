@@ -1,4 +1,5 @@
 import { GENERATED_TITLE } from "../../core/comments/inFileFormat";
+import { codesIn } from "./codeSelection";
 import { locate, type PageCommentThread } from "./commentThreadData";
 
 /**
@@ -8,7 +9,8 @@ import { locate, type PageCommentThread } from "./commentThreadData";
  * (commentPlacements.ts changes the page). One plan reads the `[data-line]` blocks of the document
  * at most once, and walks the text of each block it searches once. A thread written in the document
  * takes the text between its two marker elements; a thread of a comments file is found by its
- * quote, and a marker element never cuts the text a quote is found in.
+ * quote, and a marker element never cuts the text a quote is found in. A thread with a code target
+ * takes the characters of its passage in the code block of its rank between its markers.
  */
 
 /** The attributes of the elements the review comments add to the page. */
@@ -129,6 +131,8 @@ interface Found {
   starts: Markers;
   ends: Markers;
   images: Array<{ element: Element; order: number }>;
+  /** The code blocks, collected only when a thread targets one. */
+  codes?: Array<{ element: Element; order: number }>;
 }
 
 const runOf = (members: Node[], breaks: number[]): TextRun => {
@@ -186,10 +190,10 @@ export function planThreads(
   const known = new Map<Node, TextRun>(); // by first node: nested blocks share their runs
   const walked = new Map<Element, TextRun[]>();
   /** The runs of a block in document order; `markers` also hears where each marker and image sits. */
-  const walkRuns = (block: Element, markers?: Found): TextRun[] => {
+  const walkRuns = (block: Element, markers?: Found,
+    skipped = (element: Element): boolean => markers ? skippedBetweenMarkers(element) : element.matches(SKIP)): TextRun[] => {
     const found: TextRun[] = [];
     let order = 0;
-    const skipped = (element: Element): boolean => markers ? skippedBetweenMarkers(element) : element.matches(SKIP);
     const walk = (node: Node): void => {
       let members: Node[] = [];
       let length = 0;
@@ -228,6 +232,9 @@ export function planThreads(
           if (markers && (child as Element).tagName.toUpperCase() === "IMG") {
             markers.images.push({ element: child as Element, order: order++ });
           } else if (!skipped(child as Element)) walk(child);
+          else if (markers?.codes) {
+            for (const element of codesIn(child as Element)) markers.codes.push({ element, order: order++ });
+          }
         }
       }
       end();
@@ -246,7 +253,8 @@ export function planThreads(
   let content: (Found & { runs: TextRun[] }) | undefined;
   const readContent = (): NonNullable<typeof content> => {
     if (content) return content;
-    const markers: Found = { starts: new Map(), ends: new Map(), images: [] };
+    const targeted = threads.some((thread) => thread.target !== undefined);
+    const markers: Found = { starts: new Map(), ends: new Map(), images: [], ...(targeted ? { codes: [] } : {}) };
     const root = document.getElementById?.("sphinx-myst-preview-content") ?? document.body;
     content = { runs: walkRuns(root, markers), ...markers };
     return content;
@@ -317,6 +325,38 @@ export function planThreads(
     return pieces.length + pictures.length > 0 ? { kind: "mark", pieces, images: pictures } : undefined;
   };
 
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-239
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-240
+  /**
+   * The passage of a thread with a code target, in the code block of its rank between its markers;
+   * the badge on that block when the passage is not found there (or an earlier thread took its text);
+   * nothing when there is no such block.
+   */
+  const targeted = (thread: PageCommentThread): ThreadPlace | undefined => {
+    const { starts, ends, codes } = readContent();
+    const start = starts.get(thread.id);
+    const stop = ends.get(thread.id);
+    if (!start || !stop || !thread.target || !codes) return undefined;
+    const { block, from, to } = thread.target;
+    const code = codes.filter(({ order }) => order > start.order && order < stop.order)[block - 1]?.element;
+    if (!code) return undefined;
+    const pieces: MarkPiece[] = [];
+    if (from !== undefined && to !== undefined && !thread.targetNotFound) {
+      let at = 0;
+      for (const run of walkRuns(code, undefined, (element) => element.matches(`[${BADGE}]`))) {
+        for (const [low, high] of run.free) {
+          const left = Math.max(low, from - at);
+          const right = Math.min(high, to - at);
+          if (right > left) pieces.push(...piecesOf(run, left, right));
+        }
+        at += run.text.length;
+      }
+      for (const piece of pieces) claim(piece.run, piece.offset, piece.offset + piece.length);
+    }
+    return pieces.length > 0 ? { kind: "mark", pieces }
+      : { kind: "badge", block: code.parentNode as Element, after: true };
+  };
+
   // @implements_req SwRS-MDOKFSTUDIO-REVIEW-017
   const highlight = (thread: PageCommentThread): ThreadPlace | undefined => {
     const quote = thread.anchor.quote;
@@ -380,7 +420,7 @@ export function planThreads(
 
   // The threads of the document take their text first: their markers say exactly which.
   const exact = threads.map((thread) => (thread.source === "document" && thread.orphaned !== true
-    ? between(thread) : undefined));
+    ? (thread.target ? targeted : between)(thread) : undefined));
   return threads.map((thread, index) => (thread.orphaned === true ? undefined
     : exact[index] ?? (thread.source === "document" ? undefined : highlight(thread)) ?? badge(thread))
     ?? { kind: "orphan" });

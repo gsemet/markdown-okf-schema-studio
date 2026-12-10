@@ -7,6 +7,7 @@
  */
 
 import { sourceLines, type SourceLines, type TextEdit } from "../edits/textEdit";
+import { type CodeRange, type CodeTarget, isCodeTarget } from "./codeTarget";
 import { MAX_BODY_LENGTH, MAX_COMMENTS_PER_THREAD, MAX_THREADS } from "./commentModel";
 import {
   headerLine,
@@ -57,6 +58,12 @@ export interface DocumentThread {
   id: string;
   resolved: boolean;
   comments: ThreadComment[];
+  /** The passage of a code block the thread is about; absent: the whole commented passage. */
+  target?: CodeTarget;
+  /** Where the code target is found in its block, for an anchored thread; absent: not found. */
+  found?: CodeRange & { exact: boolean };
+  /** The contents of the code blocks between its markers, for a thread with a target. */
+  codes?: readonly string[];
   /** Why the thread is orphaned; absent when it is anchored. */
   reason?: OrphanReason;
   /** The whole thread block comment. */
@@ -109,29 +116,76 @@ function openingTag(line: string): Omit<ThreadComment, "body"> | undefined {
   return { id, author: author.trim() === "" ? "Anonymous" : author, createdAt };
 }
 
+const TARGET_OPENING = /^<target((?:[ \t]+[a-z]+="[^"<>]*")*)[ \t]*>$/u;
+const TARGET_POSITION = /^([1-9]\d*):([1-9]\d*)$/u;
+
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-237
+/** The code target of an opening `<target>` line and its body lines, else `undefined`. */
+function readTarget(line: string, body: readonly string[]): CodeTarget | undefined {
+  const attributes = new Map<string, string>();
+  for (const [, name, value] of TARGET_OPENING.exec(line)![1]!.matchAll(ATTRIBUTE)) {
+    if (attributes.has(name!)) return undefined;
+    attributes.set(name!, value!);
+  }
+  const position = (name: string) => {
+    const match = TARGET_POSITION.exec(attributes.get(name) ?? "");
+    return match ? { line: Number(match[1]), column: Number(match[2]) } : undefined;
+  };
+  const block = attributes.get("block") ?? "";
+  const target = {
+    kind: attributes.get("kind"),
+    block: /^[1-9]\d*$/u.test(block) ? Number(block) : 0,
+    start: position("start"),
+    end: position("end"),
+    text: unescapeThreadBody(body.join("\n")),
+  };
+  return attributes.size === 4 && isCodeTarget(target) ? target : undefined;
+}
+
+interface ThreadBlock {
+  resolved: boolean;
+  comments: ThreadComment[];
+  target?: CodeTarget;
+  valid: boolean;
+}
+
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-225
-/** The messages of a thread block (`<!--` to `-->`), and whether every part of it could be read. */
-function readThreadBlock(text: string): { resolved: boolean; comments: ThreadComment[]; valid: boolean } {
-  const lines = text.split(/\r\n?|\n/u).map((line) => line.replace(/[ \t]+$/u, ""));
+/** The target and messages of a thread block (`<!--` to `-->`), and whether every part of it could be read. */
+function readThreadBlock(text: string): ThreadBlock {
+  // The bodies are the file's own lines, trailing spaces included; the tags may be followed by spaces.
+  const raw = text.split(/\r\n?|\n/u);
+  const lines = raw.map((line) => line.replace(/[ \t]+$/u, ""));
   const header = threadHeader(lines[0] ?? "");
   const comments: ThreadComment[] = [];
   let valid = header !== undefined && lines.length > 1 && lines[lines.length - 1] === "-->";
   const stop = lines.length - 1;
+  let target: CodeTarget | undefined;
+  let targets = 0;
   for (let index = 1; index < stop; index += 1) {
     if (lines[index] === "") continue;
+    // One target, before the first message.
+    if (TARGET_OPENING.test(lines[index]!)) {
+      const end = lines.indexOf("</target>", index + 1);
+      if (end > index && end < stop) {
+        target = readTarget(lines[index]!, raw.slice(index + 1, end));
+        targets += 1;
+        if (!target || targets > 1 || comments.length > 0) valid = false;
+        index = end;
+        continue;
+      }
+    }
     const opening = openingTag(lines[index]!);
     const close = opening ? lines.indexOf("</comment>", index + 1) : -1;
     if (!opening || close < 0 || close >= stop) {
       valid = false;
       continue;
     }
-    // The body is the file's own lines, trailing spaces included.
-    const body = unescapeThreadBody(text.split(/\r\n?|\n/u).slice(index + 1, close).join("\n"));
+    const body = unescapeThreadBody(raw.slice(index + 1, close).join("\n"));
     if (body.length > MAX_BODY_LENGTH || comments.length >= MAX_COMMENTS_PER_THREAD) valid = false;
     else comments.push({ ...opening, body });
     index = close;
   }
-  return { resolved: header?.resolved ?? false, comments, valid };
+  return { resolved: header?.resolved ?? false, comments, ...(target ? { target } : {}), valid };
 }
 
 function reasonOf(
@@ -175,6 +229,7 @@ export function readThreads(source: string, seen: readonly SeenComment[]): Docum
       id,
       resolved: read.resolved,
       comments: read.comments,
+      ...(read.target ? { target: read.target } : {}),
       ...(reason ? { reason } : {}),
       block: { start: comment.start, end: comment.end },
       starts: own.starts,
@@ -339,7 +394,7 @@ export function planCreate(
   source: string,
   seen: readonly SeenComment[],
   places: { start: MarkerPlace; end: MarkerPlace; after: number },
-  thread: { id: string; resolved: boolean; comments: readonly ThreadComment[] },
+  thread: { id: string; resolved: boolean; comments: readonly ThreadComment[]; target?: CodeTarget },
 ): TextEdit[] {
   const eol = lineEnding(source);
   const lines = sourceLines(source);
@@ -360,7 +415,8 @@ export function planCreate(
     marker = { start: offset, end: offset, text: eol + (end.spaced ? eol : "") + markerText(thread.id, "end") };
     after = Math.max(after, end.line);
   }
-  const block = blockEdit(source, after, seen, serializeThreadBlock(thread.id, thread.resolved, thread.comments, eol));
+  const text = serializeThreadBlock(thread.id, thread.resolved, thread.comments, eol, thread.target);
+  const block = blockEdit(source, after, seen, text);
   edits.push(marker);
   // Two insertions at one offset keep this order: the marker, then the block.
   edits.push(block);

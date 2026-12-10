@@ -200,6 +200,28 @@ test("every review thread example of the writing skill reads back anchored and s
   }
 });
 
+/** The two shipped files that show a thread on a passage of a code block. */
+const CODE_TARGET_DOCUMENTS = [
+  path.join(referencesDirectory, "examples.md"),
+  path.resolve(__dirname, "../../../../docs/user/review-comments.md"),
+];
+
+// @tests_req SwRS-MDOKFSTUDIO-CORE-073#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-237#S1
+test("the code target example of the writing skill and of the user guide is found at its start, the code unchanged", async () => {
+  for (const file of CODE_TARGET_DOCUMENTS) {
+    const example = examplesOf(file).find((text) => text.includes('<target kind="code"'));
+    assert.ok(example, `${path.basename(file)} shows no code target`);
+    const { threads } = await readThreadSource(example);
+    assert.deepEqual(threads.map((thread) => [thread.reason, thread.target?.text, thread.found?.exact]), [[undefined, "width * height", true]], path.basename(file));
+    const { html, diagnostics } = await renderExample(example);
+    assert.deepEqual(diagnostics, [], path.basename(file));
+    assert.doesNotMatch(html, /okf-comment-chip|data-okf-comment-kind|Should this|COMMENT:|&lt;target/u, "no chip, no message and no marker text");
+    const code = findElements(parseHtml(html), (element) => element.tagName === "code");
+    assert.deepEqual(code.map((element) => textContent(element)), ["def area(width, height):\n    return width * height\n"]);
+  }
+});
+
 /** The section of `references/examples.md` that shows charts and diagrams in the theme's colours. */
 const THEME_COLOUR_HEADING = "## Charts and diagrams in theme colours";
 
