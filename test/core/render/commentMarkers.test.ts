@@ -362,6 +362,24 @@ test("a marker between two raw tags of one paragraph keeps them in that paragrap
   assert.match(html, /<span hidden data-okf-comment-end="t_1"><\/span>/u);
 });
 
+// A marker element after the image's paragraph would be the last child of the container and take
+// the space the style removes under its last paragraph.
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S4
+test("an end marker on the line under an img that closes a container goes into the image's paragraph", async () => {
+  const image = "<img src=\"a.png\" alt=\"alt\">";
+  const end = "<!-- COMMENT:t_1:end -->";
+  for (const [before, after] of [[":::{note}\nwords\n\n", "\n:::\n"], ["> [!NOTE]\n> words\n>\n> ", "\n"]] as const) {
+    const under = before.startsWith(">") ? `\n> ${end}` : `\n${end}`;
+    const { doc, html } = await render(`${before}${image}${under}${after}`);
+    const paragraph = findElement(doc, (e) => hasClass(e, "okf-html-block"))!;
+    assert.ok(findElement(paragraph, (e) => attribute(e, "data-okf-comment-end") === "t_1"), html);
+    // The marker has no line of its own: the paragraph still ends on the image's line.
+    const bare = await render(`${before}${image}${after}`);
+    const reference = findElement(bare.doc, (e) => hasClass(e, "okf-html-block"))!;
+    for (const name of ["data-line", "data-end-line"]) assert.equal(attribute(paragraph, name), attribute(reference, name), html);
+  }
+});
+
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S4
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-227#S1
 test("a heading after a number and a paragraph that opens with bold text render the same with markers", async () => {

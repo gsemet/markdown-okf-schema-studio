@@ -67,6 +67,7 @@ implemented_in_files:
 - src/session/features/documentComments.ts
 tested_in_files:
 - test/core/comments/commentEditing.test.ts
+- test/core/comments/inFilePlacement.test.ts
 - test/core/comments/reviewReq.requirements.test.ts
 - test/core/protocol/pageToHost.test.ts
 - test/host-vscode/fileRename.test.ts

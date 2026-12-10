@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- A comment now highlights exactly the selected passage, instead of the whole block, for words of a footnote
+  definition, of a tight list item written over two lines, of a table without outer pipes or in a quote or an
+  alert, of a paragraph before `$$` math, of an indented heading and of a block ending in a literal backslash, and
+  for an `<img>` tag that closes a note, another directive or a GitHub alert; "Copy as Markdown" takes exactly
+  these words too. So does a comment in a paragraph or a tight list item that breaks a code span or `$…$` math
+  over two lines, or in such an item that starts with a tag such as `<kbd>`. A comment on a web address written as
+  a `[https://…]` reference link that has a definition now marks that link, not its whole paragraph (CR-586
+  comment-highlight-exact-remaining-cases)
 - feat: a reviewer can comment on an exact passage inside a code block; the code is left unchanged, the passage
   is highlighted, found again when the code moves and reported as "Target not found" when it is gone
   (CR-588 code-comments, PR #674)

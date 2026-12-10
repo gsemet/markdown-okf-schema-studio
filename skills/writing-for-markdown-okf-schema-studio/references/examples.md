@@ -232,7 +232,8 @@ its own before and after the whole block. At top level, in a quote or in a loose
 tag that is a block of its own (a blank line or a list marker before it) takes both markers on its
 line when the passage is only that tag: `<!-- COMMENT:t_1a2b3c4d:start --><img src="a.png"><!-- COMMENT:t_1a2b3c4d:end -->`.
 When the passage starts earlier, its end marker goes on the line under the tag (with the quote or
-list prefix), never after it on the same line. For example:
+list prefix), never after it on the same line, also when the tag closes a directive or an alert (the
+marker stays inside it). For example:
 
 ````markdown
 | Step | Time |
@@ -275,17 +276,25 @@ around it):
   footnote or definition list indented four spaces or more (`    See https://example.com/x now`
   after `[^1]: First.` and a blank line);
 - words, or the image, of a tag line that opens a block of raw HTML with words under it
-  (`<img src="a.png">` then `caption words` on the next line);
-- a passage that ends on an `<img>` tag that is a block of its own and the last content of a
-  directive (such as a note, a warning, a dropdown, a tab item or a card's header or body) or of a
-  GitHub alert (`<img src="a.png">`, then `:::`);
-- a passage that ends on a literal backslash at the end of a line, any passage in a paragraph,
-  heading or list item whose last line ends in one (`words here\`), and any passage in a list
-  table with such a row (`  - y\`);
-- words of a footnote definition, a tight list item written over two lines (top level or quote), a
-  table without outer pipes, a table in a quote or an alert, a paragraph that `$$` follows with no
-  blank line (not the first paragraph of an item of a tight list, nested or in a quote too:
-  `- words` or `> - words` before `$$`), an indented heading after a list item;
+  (`<img src="a.png">` then `caption words` on the next line). Inside a list item, under a tag line
+  that closes its own tag (`- <div>alpha</div>`), the thread shows a badge instead;
+- a passage in a paragraph or list item where the `(…)` part of a link, or an HTML tag other than
+  `<img>`, is broken over two lines;
+- a passage in a paragraph, quote or list item that holds `$$…$$` math written inside a line
+  (`a $$x + y$$ now`);
+- a passage that ends on a literal backslash at the end of a line (`words here\`);
+- a passage that starts at the first character of a footnote definition (right under another
+  definition, or at top level right under body text, the highlight takes instead the passage and
+  what the page shows before it);
+- a passage that ends on an `<img>` tag on its own line right under a one-token footnote definition
+  (`[^1]: first`, not `[^1]: first note`) or a block of raw HTML (`<div>raw</div>`), in a quote, an
+  alert, a list item or a directive too. The same, after a blank line, under raw HTML in a list
+  item, and for the tag that closes a directive after a footnote definition or raw HTML; also for
+  that closing tag after a link definition. The thread can show a badge;
+- a passage in a paragraph, quote or list item with a later line that starts like a numbered item
+  without being one (`2019. was good`);
+- the first paragraph of a definition of a definition list that `$$` follows with no blank line;
+- the words under a heading inside a tight list item (`- ## Title`, then `  plain words`);
 - a list table written inside a note or another admonition, a `{dropdown}`, a version note
   (`{versionadded}`, `{versionchanged}`, `{deprecated}`), a quote or an alert, except one that a
   `{tab-item}` holds inside a note, another admonition or a dropdown.

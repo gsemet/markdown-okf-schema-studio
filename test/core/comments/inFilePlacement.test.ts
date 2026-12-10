@@ -6,10 +6,11 @@ import MarkdownIt from "markdown-it";
 import type { CommentThread } from "../../../src/core/comments/commentModel";
 import type { CommentSelection, SelectionEdge } from "../../../src/core/comments/inFileFormat";
 import { planJsonMove } from "../../../src/core/comments/inFileMove";
-import { CANNOT_PLACE_COMMENT, planNewThread, type NewThread, type SourceRange } from "../../../src/core/comments/inFilePlacement";
+import { CANNOT_PLACE_COMMENT, onlyPassage, planNewThread, type NewThread, type SourceRange } from "../../../src/core/comments/inFilePlacement";
 import { readThreadSource } from "../../../src/core/comments/inFileSource";
 import { planDelete } from "../../../src/core/comments/inFileThreads";
 import { applyTextEdits, type TextEdit } from "../../../src/core/edits/textEdit";
+import { RAW_COPY_PLACEHOLDER } from "../../../src/core/mapping/rawCopyKinds";
 import { renderMyst } from "../../../src/core/render/mystRenderer";
 import { parseHtml, textContent } from "../render/dom";
 
@@ -529,11 +530,11 @@ test("an img tag that is a block of raw HTML of its own takes markers around exa
   }
 });
 
-// A marker element after an image that ends a container is its last child and brings back the space
-// under the image, which only the layout shows: such an end widens around the whole block.
+// The end marker goes inside the paragraph the page makes around the image, so it adds no space
+// under an image that ends a container (the page test measures the height).
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S2
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S4
-test("an end on an img block that is the last content of a directive or an alert widens around the block", async () => {
+test("an end on an img block that closes a directive or an alert stays right after the image", async () => {
   const IMG = "<img src=\"a.png\" alt=\"alt\">";
   const written = async (block: string): Promise<string> => {
     const source = `Intro.\n\n${block}\n\nAfter.\n`;
@@ -547,27 +548,150 @@ test("an end on an img block that is the last content of a directive or an alert
     assert.equal(applyTextEdits(after, planDelete(after, threads[0]!)!), source);
     return after;
   };
-  // [the block that ends on the image, its last line]
-  const widened: Array<[string, string]> = [
-    [`:::{note}\nwords first\n\n${IMG}\n:::`, ":::"],
-    [`\`\`\`{note}\nwords first\n\n${IMG}\n\`\`\``, "```"],
-    [`:::{admonition} Mine\nwords first\n\n${IMG}\n\n:::`, ":::"],
-    [`:::{card}\nwords first\n\n${IMG}\n+++\nFoot\n:::`, ":::"],
-    [`::::{note}\n:::{tip}\nwords first\n:::\n\n${IMG}\n::::`, "::::"],
-    [`> [!NOTE]\n> words first\n>\n> ${IMG}`, `> ${IMG}`],
-  ];
-  for (const [block, last] of widened) {
-    const after = await written(block);
-    assert.ok(after.includes(`${last}\n${E}\n`), JSON.stringify(after));
-  }
-  // More content after the image, or a quote around it: the end stays after the image.
-  const exact: Array<[string, string]> = [
+  // [the block, what it holds with the end marker]
+  const rows: Array<[string, string]> = [
+    [`:::{note}\nwords first\n\n${IMG}\n:::`, `${IMG}\n${E}\n:::`],
+    // A directive fenced with backticks shows its markers as code: an <img> tag there still widens.
+    [`\`\`\`{note}\nwords first\n\n${IMG}\n\`\`\``, `\`\`\`\n${E}\n`],
+    [`:::{admonition} Mine\nwords first\n\n${IMG}\n\n:::`, `${IMG}\n${E}\n\n:::`],
+    [`:::{card}\nwords first\n\n${IMG}\n+++\nFoot\n:::`, `${IMG}\n${E}\n+++`],
+    [`::::{note}\n:::{tip}\nwords first\n:::\n\n${IMG}\n::::`, `${IMG}\n${E}\n::::`],
+    [`> [!NOTE]\n> words first\n>\n> ${IMG}`, `> ${IMG}\n> ${E}\n`],
+    [`:::{note}\nwords first\n\n<!-- c -->\n${IMG}\n:::`, `${IMG}\n${E}\n:::`],
     [`:::{note}\nwords first\n\n${IMG}\n\nmore\n:::`, `${IMG}\n${E}\n\nmore`],
     [`:::{note}\nwords first\n\n> ${IMG}\n:::`, `> ${IMG}\n> ${E}\n:::`],
   ];
-  for (const [block, expected] of exact) {
+  for (const [block, expected] of rows) {
     const after = await written(block);
     assert.ok(after.includes(expected), `${JSON.stringify(after)} holds ${JSON.stringify(expected)}`);
+  }
+  // A selection of the image alone, in a note, an alert and a card: [source, the image's line, written].
+  const alone: Array<[string, number, string]> = [
+    [`Intro.\n\n:::{note}\n${IMG}\n:::\n`, 4, `:::{note}\n${IMG}${E}\n:::`],
+    [`Intro.\n\n> [!NOTE]\n> ${IMG}\n`, 4, `> ${IMG}${E}\n`],
+    [`Intro.\n\n> [!NOTE]\n> words\n>\n> ${IMG}\n`, 6, `> ${S}${IMG}${E}\n`],
+    [`Intro.\n\n::::{card}\n${IMG}\n::::\n`, 4, `${IMG}${E}\n::::`],
+  ];
+  for (const [source, line, expected] of alone) {
+    const after = await place(source, posted(line, line, "", 0, 1));
+    assert.ok(after.includes(expected), `${JSON.stringify(after)} holds ${JSON.stringify(expected)}`);
+    assert.equal(await studio(after), await studio(source), `Studio page of ${JSON.stringify(after)}`);
+  }
+});
+
+// A footnote definition, or a block of raw HTML, above an <img> tag with no blank line holds the
+// tag's line: an end marker there would be a last element of the container, or be dropped.
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S4
+test("an end on an img tag that a footnote or raw HTML holds widens out of the directive or the alert", async () => {
+  const IMG = "<img src=\"a.png\" alt=\"alt\">";
+  // [the container, written after the image, the first selected text]
+  const rows: Array<[string, string, string]> = [
+    [`:::{note}\nwords first x[^1]\n\n[^1]: first\n${IMG}\n:::`, `${IMG}\n:::\n${E}`, "words"],
+    [`:::{dropdown} Mine\nwords first x[^1]\n\n[^1]: first\n    second\n${IMG}\n:::`, `${IMG}\n:::\n${E}`, "words"],
+    [`> [!NOTE]\n> words first x[^1]\n>\n> [^1]: first\n> ${IMG}`, `> ${IMG}\n${E}`, "words"],
+    [`:::{note}\nwords first\n\n<div>raw</div>\n${IMG}\n:::`, `${IMG}\n:::\n${E}`, IMG],
+  ];
+  for (const [block, expected, from] of rows) {
+    const source = `Intro.\n\n${block}\n\nAfter.\n`;
+    const after = await place(source, around(source, from, IMG));
+    assert.ok(after.includes(expected), `${JSON.stringify(after)} holds ${JSON.stringify(expected)}`);
+    assert.equal(await studio(after), await studio(source), `Studio page of ${JSON.stringify(after)}`);
+  }
+});
+
+// Moving a comment into the source selects by source offsets.
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S4
+test("a footnote definition right under body text takes a comment on its first words", async () => {
+  const rows: Array<[string, string, string]> = [
+    ["x[^1] body\n[^1]: The note.", "The note", `x[^1] body${S}\n[^1]: The note${E}.`],
+    ["x[^1] body\n[^1]: The note.", "The", `x[^1] body${S}\n[^1]: The${E} note.`],
+    ["x[^1] y[^2] body\n[^1]: The note.\n[^2]: Another one.", "The note", `body${S}\n[^1]: The note${E}.\n[^2]:`],
+  ];
+  for (const [block, passage, expected] of rows) {
+    const source = `Intro.\n\n${block}\n\nAfter.\n`;
+    const after = await place(source, around(source, passage));
+    assert.ok(after.includes(expected), `${JSON.stringify(after)} holds ${JSON.stringify(expected)}`);
+    await assertUnchanged(source, after);
+  }
+});
+
+// The texts and offsets are those the preview posts.
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S4
+test("footnote words, tight items, tables, math, headings, backslashes and shortcut links take inline markers", async () => {
+  const body = (text: string): string => `Intro.\n\n${text}\n\nAfter.\n`;
+  const item = "first words here\nand second line";
+  const grid = (head: string): string => `\n\n\n${head}\n\n\n\n\none\ntwo\n\n\n`;
+  const bare = "Alpha | Beta\n--- | ---\none | two";
+  const quoted = "| alpha | bravo |\n> | --- | --- |\n> | one | two |";
+  const math = "plain words\n$$\nx = 1\n$$";
+  const backslash = "some plain words here\\";
+  const url = "https://e.org/path/page";
+  // A line break the page does not show, inside a code span, inline math or a role.
+  const code = "run just check now please";
+  const formula = `math ${RAW_COPY_PLACEHOLDER} and words`;
+  const role = `see ${RAW_COPY_PLACEHOLDER} now please`;
+  const key = "Ctrl first words\nand second line";
+  const rows: Array<[string, CommentSelection, string]> = [
+    [body("x[^1]\n\n[^1]: The first note."), posted(5, 5, "The first note. ", 4, 9), `[^1]: The ${S}first${E} note.`],
+    [body("> x[^1]\n>\n> [^1]: The first note."), posted(5, 5, "The first note. ", 4, 9), `> [^1]: The ${S}first${E} note.`],
+    [body("> [!NOTE]\n> x[^1]\n>\n> [^1]: The first note."), posted(6, 6, "The first note. ", 4, 9),
+      `> [^1]: The ${S}first${E} note.`],
+    [body("- first words here\n  and second line\n- two"), posted(3, 3, item, 21, 27), `  and ${S}second${E} line`],
+    [body("> - first words here\n>   and second line\n> - two"), posted(3, 3, item, 21, 27), `>   and ${S}second${E} line`],
+    [body("- run `just\n  check` now please\n- two"), posted(3, 3, code, 19, 25), `  check\` now ${S}please${E}`],
+    [body("> - run `just\n>   check` now please\n> - two"), posted(3, 3, code, 19, 25), `>   check\` now ${S}please${E}`],
+    [body("- run `just\n  check` now please\n- two"), posted(3, 3, code, 9, 14), `run ${S}\`just\n  check\`${E} now`],
+    [body("- run `a\\b <x>\n  {y} &amp;` now please\n- two"), posted(3, 3, "run a\\b <x> {y} &amp; now please", 26, 32),
+      `now ${S}please${E}`],
+    [body("run `a\\b\nc\\*d` now please"), posted(3, 4, "run a\\b c\\*d now please", 17, 23), `now ${S}please${E}`],
+    [body("- math $x +\n  y$ and words\n- two"), posted(3, 3, formula, 11, 16), `y$ and ${S}words${E}`],
+    [body("math $x +\ny$ and words"), posted(3, 4, formula, 11, 16), `y$ and ${S}words${E}`],
+    [body("- see {math}`a +\n  b` now please\n- two"), posted(3, 3, role, 10, 16), `now ${S}please${E}`],
+    [body("- <kbd>Ctrl</kbd> first words\n  and second line\n- two"), posted(3, 3, key, 21, 27), `  and ${S}second${E} line`],
+    [body("- <kbd>Ctrl</kbd> first words\n  and second line\n- two"), posted(3, 3, key, 5, 10), `</kbd> ${S}first${E} words`],
+    [body(bare), posted(3, 5, grid("Alpha\nBeta"), 22, 25), `one | ${S}two${E}`],
+    [body(bare), posted(3, 5, grid("Alpha\nBeta"), 9, 13), `Alpha | ${S}Beta${E}\n--- | ---`],
+    [body(`> ${quoted}`), posted(3, 5, grid("alpha\nbravo"), 23, 26), `> | one | ${S}two${E} |`],
+    [body(`> [!NOTE]\n> ${quoted}`), posted(4, 6, grid("alpha\nbravo"), 23, 26), `> | one | ${S}two${E} |`],
+    [body(math), posted(3, 6, "plain words\n", 6, 11), `plain ${S}words${E}\n$$`],
+    [body(`:::{note}\n${math}\n:::`), posted(4, 7, "plain words\n", 6, 11), `plain ${S}words${E}\n$$`],
+    [body("> plain words\n> $$\n> x = 1\n> $$"), posted(3, 6, "plain words\n", 6, 11), `> plain ${S}words${E}\n> $$`],
+    [body("1. item\n\n    ## Head title"), posted(5, 5, "Head title", 5, 10), `## Head ${S}title${E}`],
+    [body("1. item\n    ## Head title"), posted(4, 4, "Head title", 5, 10), `## Head ${S}title${E}`],
+    [body(`${backslash}\n<div>raw</div>`), posted(3, 3, backslash, 5, 10), `some ${S}plain${E} words`],
+    [body(`## ${backslash}`), posted(3, 3, backslash, 5, 10), `## some ${S}plain${E} words`],
+    [body(`- ${backslash}\n- two`), posted(3, 3, backslash, 5, 10), `- some ${S}plain${E} words`],
+    [body(`${backslash}\n---`), posted(3, 4, backslash, 5, 10), `some ${S}plain${E} words`],
+    [body("a | b\n--- | --- | ---"), posted(3, 4, "a | b\n--- | --- | ---", 4, 5), `a | ${S}b${E}`],
+    [body(":::{list-table}\n* - x\n  - y\\\n:::"), posted(3, 6, "\nx\ny\\\n", 1, 2), `* - x${E}`],
+    [body(`See [${url}] now\n\n[${url}]: b.md`), posted(3, 3, `See ${url} now`, 18, 22), `See ${S}[${url}]${E} now`],
+  ];
+  for (const [source, selection, expected] of rows) {
+    const after = await place(source, selection);
+    assert.ok(after.includes(expected), `${JSON.stringify(after)} holds ${JSON.stringify(expected)}`);
+    await assertUnchanged(source, after);
+  }
+  // From body words into a footnote definition that takes no marker, only the end widens.
+  const into = body("some body words[^1]\n\n[^1]: Word.");
+  const range: CommentSelection = {
+    kind: "range", start: edge(3, `some body words${RAW_COPY_PLACEHOLDER}`, 5), end: edge(5, "Word. ", 4),
+  };
+  const widened = await place(into, range);
+  assert.ok(widened.includes(`some ${S}body words[^1]\n\n[^1]: Word.\n${E}`), JSON.stringify(widened));
+  await assertUnchanged(into, widened);
+  // A marker right after the `: ` of a definition would break it: a passage from its first character
+  // widens, around the quote that holds the definition when there is one.
+  const starts: Array<[string, number, string]> = [
+    [body("x[^1]\n\n[^1]: The first note."), 5, `${S}\n[^1]: The first note.\n${E}`],
+    [body("> x[^1]\n>\n> [^1]: The first note."), 5, `${S}\n> x[^1]\n>\n> [^1]: The first note.\n${E}`],
+  ];
+  for (const [source, line, expected] of starts) {
+    const after = await place(source, posted(line, line, "The first note. ", 0, 9));
+    assert.ok(after.includes(expected), JSON.stringify(after));
   }
 });
 
@@ -838,4 +962,10 @@ test("a start at the first character of a heading's text stays after its # marks
   await assertUnchanged("Scanner output here.\n\n## Title here\n", across);
   // The paragraph line is byte for byte what it was.
   assert.ok((await place(issue, words(3, title, "References", "review"))).startsWith("...scanner output.\n\n## "));
+});
+
+// Found at its lines, so a comment from an older render of the page is not refused.
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-054#S5
+test("an indented code block that starts with # is not read as a heading", () => {
+  assert.equal(onlyPassage("Intro.\n\n    # a comment\n", words(3, "# a comment\n", "comment")), true);
 });
