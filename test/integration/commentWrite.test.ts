@@ -225,6 +225,8 @@ export async function run(): Promise<void> {
     await waitFor("no thread to be shown", () => getActivePreviewForTests()?.comments.last?.length === 0);
     assert.equal(fs.existsSync(sidecarPath), false);
 
+    await commentOnCode(document, filePath);
+
     // Threads still in a comments file are shown, and move or go one at a time.
     // @tests_req SwRS-MDOKFSTUDIO-REVIEW-229#S1
     // @tests_req SwRS-MDOKFSTUDIO-REVIEW-229#S2
@@ -346,6 +348,50 @@ export async function run(): Promise<void> {
     await vscode.commands.executeCommand("workbench.action.closeAllEditors");
     fs.rmSync(directory, { recursive: true, force: true });
   }
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-228#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-238#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-240#S1
+/**
+ * A thread on a passage of a code block: markers around the block and a target element, the code left
+ * as it was. The page is told where the passage is after an edit above it, then that it is not found.
+ */
+async function commentOnCode(document: vscode.TextDocument, filePath: string): Promise<void> {
+  const fence = "```py\nfirst = 1\nanswer = 42\n```";
+  const edit = async (from: string, to: string): Promise<void> => {
+    const change = new vscode.WorkspaceEdit();
+    const start = document.getText().indexOf(from);
+    assert.ok(start >= 0, `the document holds "${from}"`);
+    change.replace(document.uri,
+      new vscode.Range(document.positionAt(start), document.positionAt(start + from.length)), to);
+    assert.equal(await vscode.workspace.applyEdit(change), true);
+  };
+  const posted = () => getActivePreviewForTests()?.comments.last?.[0];
+  await edit(document.getText(), `# Notes\n\n${fence}\n`);
+  const outcome = await act(document, "previewCommentCreate", {
+    selection: { kind: "block", line: 3, endLine: 6 },
+    target: { kind: "code", block: 1, start: { line: 2, column: 1 }, end: { line: 2, column: 6 }, text: "answer" },
+    body: "Why this value?",
+  });
+  assert.deepEqual([outcome.ok, outcome.kind], [true, "create"]);
+  assert.equal(await document.save(), true);
+  const saved = fs.readFileSync(filePath, "utf8").replace(/\r\n/gu, "\n");
+  const id = outcome.threadId!;
+  assert.ok(saved.includes(`<!-- COMMENT:${id}:start -->\n`), "the start marker stands before the block");
+  assert.ok(saved.includes(fence), "the code is unchanged");
+  assert.ok(saved.includes('<target kind="code" block="1" start="2:1" end="2:6">\nanswer\n</target>'), saved);
+  await waitFor("the passage to be found", () => posted()?.target?.from === 10 && posted()?.target?.to === 16);
+
+  await edit("first = 1", "# a new first line\nfirst = 1");
+  await waitFor("the passage to be found lower", () => posted()?.target?.from === 29 && posted()?.target?.to === 35);
+  await edit("answer = 42", "reply = 42");
+  await waitFor("the passage not to be found", () => posted()?.targetNotFound === true);
+  assert.equal(posted()?.target?.from, undefined);
+
+  assert.equal((await act(document, "previewCommentDelete", { threadId: id })).ok, true);
+  assert.equal(document.getText().includes("COMMENT:"), false);
+  await waitFor("no thread to be shown", () => getActivePreviewForTests()?.comments.last?.length === 0);
 }
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-235#S1

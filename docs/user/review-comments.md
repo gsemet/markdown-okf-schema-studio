@@ -23,8 +23,10 @@ Done, see the new wording.
 The preview highlights the text between the two markers, in preview and in edit mode. Click a
 highlight to read the thread in a popover: author, date, the comments as plain text, and a
 "Resolved" note for closed threads (dimmed). The highlight covers the selected text only, in a table
-cell, a list item or a note too. When the passage cannot be highlighted (a code block, a diagram or
-math), a small badge marks the block instead.
+cell, a list item or a note too, and the exact passage commented inside a code block (see
+[Comment on a passage of code](#comment-on-a-passage-of-code)). When the passage cannot be
+highlighted (a diagram or math, or a thread on a whole code block), a small badge marks the block
+instead.
 
 Because the threads are in the file, they travel with it: any editor or agent that rewrites the
 document keeps a thread on its passage as long as the two markers and the thread block are kept, and
@@ -72,8 +74,9 @@ shows no **Comment** button.
 Elsewhere (inside a link address, a fenced code block, a figure, a `csv-table` or a diagram) the
 range widens to the whole block, with each marker on its own line.
 
-The Comment button is not shown while a block editor is open, or over code blocks, diagrams, display
-math or the properties table. The markers are part of the source, so a block editor shows them in its
+The Comment button is not shown while a block editor is open, or over diagrams, display math or the
+properties table; inside a code block it comments on the selected passage, see
+[Comment on a passage of code](#comment-on-a-passage-of-code). The markers are part of the source, so a block editor shows them in its
 text. Keep both when you rewrite the passage. Edit mode never offers a marker, a thread block or a
 blank line inside one as a block of its own.
 
@@ -150,6 +153,54 @@ Other limits:
 - In a table written in HTML (`<table>`), the thread is kept but its text is not highlighted.
 - The block editor and the table cell editor show the markers as they are written, such as
   `<!-- COMMENT:t_1a2b3c4d:start -->week 3<!-- COMMENT:t_1a2b3c4d:end -->` in a cell.
+
+## Comment on a passage of code
+
+Select any passage inside one code block, down to a single character, and click **Comment** (or press
+Cmd+Alt+M or Ctrl+Alt+M). This works in a fenced code block (backticks or tildes), an indented code
+block and the `{code}`, `{code-block}`, `{sourcecode}` and `{code-cell}` directives. The preview
+highlights exactly that passage, across syntax colours and lines.
+
+The code is never changed. The two markers stand around the whole block, each on its own line, and
+the thread block holds a `<target>` element that names the passage:
+
+````markdown
+<!-- COMMENT:t_1a2b3c4d:start -->
+
+```python
+def area(width, height):
+    return width * height
+```
+
+<!-- COMMENT:t_1a2b3c4d:end -->
+
+<!-- COMMENT:t_1a2b3c4d:thread
+<target kind="code" block="1" start="2:12" end="2:25">
+width * height
+</target>
+<comment id="c_5e6f7a8b" name="Ada" date="2026-12-10T13:00:00.000Z">
+Should this round the result?
+</comment>
+-->
+````
+
+- The text is the selected passage, with `&`, `<` and `>` written `&amp;`, `&lt;` and `&gt;`.
+- `block` is the rank of the code block among the code blocks between the two markers: 1, unless
+  they surround a note, a list or a quote that holds several.
+- `start` and `end` are the `line:column` of the first and the last selected character, both counted
+  from 1 in the code the preview shows (no fence, option line or indentation of the container), one
+  column per character, an emoji included.
+
+When the code changes, the Studio looks for the same text in the same code block: at its stored
+position first, else the nearest place where it appears (of two at the same distance, the one after).
+It never looks in another code block and never rewrites what the thread holds. When the text is no
+longer there, the thread stays on its block, a badge marks it and its popover says "Target not
+found: the commented passage is no longer in this code block."
+
+A passage of more than 10 000 characters shows no **Comment** button. Code shown by
+`{literalinclude}`, included content, a diagram, math and a code block written as HTML
+(`<pre><code>`) take no comment on a passage. A version of the Studio that does not know `<target>`
+lists such a thread as orphaned ("the thread block is not valid") and does not rewrite it.
 
 ## Orphaned threads
 

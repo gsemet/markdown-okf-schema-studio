@@ -14,7 +14,8 @@ description: "When the host receives a create message from a preview of a saved 
   a create message is dropped without an answer unless its selection is either two
   ends, each with valid source lines, a rendered text of at most 200 000 characters
   and an offset inside that text, or a range of valid source lines, and its body has
-  1 to 10 000 characters."
+  1 to 10 000 characters, and any code target it carries is one a thread block can
+  hold."
 project: markdown-okf-schema-studio
 scope: review-annotations
 req_lifecycle: proposed
@@ -51,15 +52,19 @@ scenarios:
   title: Invalid create messages
 - id: S11
   title: Accepted limits of a create message
+- id: S12
+  title: A code block rank counted over several blocks
 annotation_exemption: false
 exemption_reason:
 derived_by: []
 implemented_in_files:
 - src/core/comments/commentStore.ts
 - src/core/comments/inFilePlacement.ts
+- src/core/comments/shownCode.ts
 - src/core/protocol/pageToHost.ts
 - src/host-vscode/vscodeHost.ts
 - src/session/features/comments.ts
+- src/session/features/documentComments.ts
 tested_in_files:
 - test/core/comments/commentEditing.test.ts
 - test/core/comments/reviewReq.requirements.test.ts
@@ -67,6 +72,7 @@ tested_in_files:
 - test/host-vscode/fileRename.test.ts
 - test/integration/commentWrite.test.ts
 - test/node-services/nodeServices.test.ts
+- test/session/codeTargetComments.test.ts
 - test/session/documentComments.requirements.test.ts
 - test/session/reviewReqComments.requirements.test.ts
 default_owner_email: gaetan@xeberon.net
@@ -78,7 +84,7 @@ supersedes:
 
 ### Normative behavior
 
-When the host receives a create message from a preview of a saved document, the extension SHALL write into the document a thread that is not resolved and holds one comment, with thread and comment ids and the time chosen by the host, where the sent selection is, refusing with a reason and a warning, and changing nothing, what the document or its limits do not allow; it SHALL run the changes of one review comments file one after another on its latest content, writing through a temporary file renamed onto it and never into a comments file that is a symbolic link; and a create message is dropped without an answer unless its selection is either two ends, each with valid source lines, a rendered text of at most 200 000 characters and an offset inside that text, or a range of valid source lines, and its body has 1 to 10 000 characters.
+When the host receives a create message from a preview of a saved document, the extension SHALL write into the document a thread that is not resolved and holds one comment, with thread and comment ids and the time chosen by the host, where the sent selection is, refusing with a reason and a warning, and changing nothing, what the document or its limits do not allow; it SHALL run the changes of one review comments file one after another on its latest content, writing through a temporary file renamed onto it and never into a comments file that is a symbolic link; and a create message is dropped without an answer unless its selection is either two ends, each with valid source lines, a rendered text of at most 200 000 characters and an offset inside that text, or a range of valid source lines, and its body has 1 to 10 000 characters, and any code target it carries is one a thread block can hold (SwRS-MDOKFSTUDIO-REVIEW-237).
 
 ### Scenario S1 (nominal): First comment on a text
 
@@ -120,6 +126,7 @@ When the host refuses a comment change, it answers the page ok false with the re
 | The document holds 1000 threads | "the document holds too many threads." |
 | The selected text of an older render is not found at the sent lines or renders at more than one place of the document, a selection of whole blocks of an older render, or the document changes while the change is planned | "The document changed meanwhile. Try again." |
 | The file is read-only in VS Code | "This file is read-only in VS Code." |
+| The passage of a code target is not at its positions in the named code block | "The document changed meanwhile. Try again." |
 | No place keeps the page as it was with the markers | "The comment cannot be placed here." |
 | A change of the comments file while it is open in an editor with unsaved changes | "{name} has unsaved changes in an editor; save or close it first." |
 | A change that makes the serialized comments file larger than 2 MiB (the UTF-8 length above MAX_SIDECAR_BYTES) | "the comments file would become too large." |
@@ -166,6 +173,7 @@ When the host refuses a comment change, it answers the page ok false with the re
 | An offset below 0 or after the end of the text | dropped without an answer and nothing is written |
 | A body of 0 characters | dropped without an answer and nothing is written |
 | A body of 10 001 characters | dropped without an answer and nothing is written |
+| A code target that a thread block cannot hold | dropped without an answer and nothing is written |
 
 ### Scenario S11 (boundary): Accepted limits of a create message
 
@@ -173,6 +181,13 @@ When the host refuses a comment change, it answers the page ok false with the re
 | --- | --- |
 | An end with a text of 200 000 characters and an offset at its end | accepted |
 | A body of 1 character, a body of 10 000 characters | accepted |
+
+### Scenario S12 (boundary): A code block rank counted over several blocks
+
+- GIVEN a page that shows the code of several source blocks in one element (raw HTML holding Markdown, a `+++` section) and a create message whose target counts its rank in that element
+- WHEN the host places the markers
+- THEN the rank written is the sent rank less the number of code blocks that element holds before the start marker
+- AND the create is refused with "The document changed meanwhile. Try again." when the code block of that rank between the markers is missing or does not hold the passage at its positions, even when another code block holds the same text at the same positions
 
 ### Related requirements
 
@@ -191,6 +206,7 @@ When the host refuses a comment change, it answers the page ok false with the re
 - Method: test/session/reviewReqComments.requirements.test.ts, a comment for a document that is not a file is refused with 'save the document first.' (the not-a-file row).
 - Method: test/node-services/nodeServices.test.ts, `the Node file system reports a link itself, a dangling one included, and not a missing path`.
 - Method: test/integration/commentWrite.test.ts (First comment on a text in a real window).
+- Method: test/session/codeTargetComments.test.ts (a comment on a passage of a code block, its refusals and the rank counted over several blocks).
 - Method: test/core/protocol/pageToHost.test.ts (unit test `T43: previewCommentCreate and previewCommentReply validate selection, id and body limits`: valid create message, invalid create messages, accepted limits).
 - Method: real window review-annotations/r04-thread-created (First comment on a text).
 - Criteria: The ids match the stated forms; the text outside the markers and the thread block is unchanged; a refused change leaves the document text and the comments file byte for byte; the validator accepts the boundary values and refuses one more.

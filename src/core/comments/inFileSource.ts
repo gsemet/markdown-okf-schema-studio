@@ -6,10 +6,14 @@
 
 import { matchFrontmatterBlock } from "../frontmatter/frontmatterParse";
 import { RAW_DIRECTIVES, scanSource } from "../mapping/rawCopyScan";
+import { rawDetailsBody } from "../render/mystBlockTransforms";
 import { loadEngine, MYST_PARSE_OPTIONS, type MystEngine } from "../render/mystEngine";
 import { bareUrls, prepareDollarAmounts } from "../render/mystInlineTransforms";
 import type { MystNode } from "../render/mystNode";
+import { prepareRawSvg } from "../render/svgPictures";
+import { findCodeTarget } from "./codeTarget";
 import { findThreadComments, readThreads, type DocumentThread, type SeenComment, type SourceComment } from "./inFileThreads";
+import { expandAsShown, shownCode } from "./shownCode";
 
 /** One top-level block of a source, as 0-based lines of the whole file (`endLine` included). */
 export interface TopBlock {
@@ -45,27 +49,38 @@ function marked(source: string, candidates: readonly SourceComment[]): string {
   return out + source.slice(copied);
 }
 
-/** Calls `found` for the number of every probed comment the tree holds as HTML. */
-function walk(
-  node: MystNode,
-  engine: MystEngine,
-  depth: number,
-  top: boolean,
-  found: (index: number, topLevel: boolean) => void,
-): void {
+/** What one walk of a parsed tree collects. */
+interface Walk {
+  engine: MystEngine;
+  /** Called for the number of every probed comment the tree holds as HTML. */
+  found: (index: number, topLevel: boolean) => void;
+  /** The content of the code blocks met, in page order; absent when no thread has a code target. */
+  codes?: string[];
+}
+
+function walk(node: MystNode, context: Walk, depth: number, top: boolean): void {
+  const { engine, found, codes } = context;
+  const parse = (text: string): MystNode => engine.mystParse(text, MYST_PARSE_OPTIONS);
   if (node.type === "html") {
     const value = (node.value ?? "").trim();
     for (const match of value.matchAll(PROBED)) {
       const alone = match.index === 0 && value.indexOf("-->") === value.length - 3;
       found(Number(match[1]), top && alone);
     }
+    const details = codes && depth < 8 ? rawDetailsBody(value) : undefined;
+    if (details) walk(parse(details), { engine, codes, found: () => undefined }, depth + 1, false);
     return;
   }
+  const code = codes ? shownCode(node) : undefined;
+  // A comment written inside a code block was probed too: the content is the file's own.
+  if (code !== undefined) codes!.push(code.replace(PROBED, "<!--"));
   const raw = node.type === "mystDirective" && !node.children?.length
     && !RAW_DIRECTIVES.has(node.name ?? "") && node.value?.includes(PROBE);
-  // A directive the parser keeps as text (a grid, a tab set) holds Markdown the renderer parses.
-  if (raw && depth < 8) walk(engine.mystParse(node.value!, MYST_PARSE_OPTIONS), engine, depth + 1, false, found);
-  for (const child of node.children ?? []) walk(child, engine, depth, top && node.type === "block", found);
+  // A directive the parser keeps as text may hold Markdown; one the renderer does not expand shows no code block.
+  if (raw && depth < 8) walk(parse(node.value!), { engine, found }, depth + 1, false);
+  // The page moves footnotes to its end and offers no comment on their code.
+  const inner = node.type === "footnoteDefinition" ? { engine, found } : context;
+  for (const child of node.children ?? []) walk(child, inner, depth, top && node.type === "block");
 }
 
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-225
@@ -94,21 +109,42 @@ const RECENT_READS = 4;
  */
 const recentReads = new Map<string, ThreadSource>();
 
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-238
+/** Finds the passage of each anchored thread with a code target among the code blocks between its markers. */
+function findTargets(threads: DocumentThread[], codes: string[], codesBefore: ReadonlyMap<number, number>): void {
+  for (const thread of threads) {
+    if (!thread.target || thread.reason) continue;
+    thread.codes = codes.slice(codesBefore.get(thread.starts[0]!.start), codesBefore.get(thread.ends[0]!.start));
+    const code = thread.codes[thread.target.block - 1];
+    const found = code === undefined ? undefined : findCodeTarget(code, thread.target);
+    if (found) thread.found = found;
+  }
+}
+
 async function parseThreadSource(source: string): Promise<ThreadSource> {
   const candidates = findThreadComments(source);
   if (candidates.length === 0) return { seen: [], threads: [] };
   const engine = await loadEngine();
   const { text } = parserText(marked(source, candidates));
-  const root = engine.mystParse(text, MYST_PARSE_OPTIONS);
+  // The code blocks are only counted when a thread block names one.
+  const codes: string[] | undefined = candidates.some((candidate) => candidate.body.includes("<target")) ? [] : undefined;
+  const svg = codes ? prepareRawSvg(text) : undefined;
+  const root = engine.mystParse(svg?.text ?? text, MYST_PARSE_OPTIONS);
+  if (svg) expandAsShown(root, engine, svg);
   const hits = new Map<number, boolean>();
+  const codesBefore = new Map<number, number>();
   const found = (index: number, topLevel: boolean): void => {
-    if (index < candidates.length) hits.set(index, topLevel);
+    if (index >= candidates.length) return;
+    hits.set(index, topLevel);
+    codesBefore.set(candidates[index]!.start, codes?.length ?? 0);
   };
-  for (const child of root.children ?? []) walk(child, engine, 0, true, found);
+  for (const child of root.children ?? []) walk(child, { engine, found, codes }, 0, true);
   const seen = [...hits]
     .sort((left, right) => left[0] - right[0])
     .map(([index, topLevel]) => ({ ...candidates[index]!, topLevel }));
-  return { seen, threads: readThreads(source, seen) };
+  const threads = readThreads(source, seen);
+  if (codes) findTargets(threads, codes, codesBefore);
+  return { seen, threads };
 }
 
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-226

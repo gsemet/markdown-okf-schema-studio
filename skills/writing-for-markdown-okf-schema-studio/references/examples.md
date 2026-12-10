@@ -187,6 +187,32 @@ Agreed, keep week 3.
 -->
 ````
 
+A thread on a passage of a code block. The code holds no marker: the markers stand around the whole
+block, each on its own line, and one `target` element, before the first message, names the passage.
+`block` is the rank of the code block among the code blocks between the markers (1 for one block),
+`start` and `end` are the `line:column` of the first and the last character of the passage, counted
+from 1 in the code without its fence, and the body is that text, with `&`, `<` and `>` escaped.
+
+````markdown
+<!-- COMMENT:t_5a6b7c8d:start -->
+
+```python
+def area(width, height):
+    return width * height
+```
+
+<!-- COMMENT:t_5a6b7c8d:end -->
+
+<!-- COMMENT:t_5a6b7c8d:thread
+<target kind="code" block="1" start="2:12" end="2:25">
+width * height
+</target>
+<comment id="c_5e6f7a8b" name="Ada" date="2026-12-10T13:00:00.000Z">
+Should this round the result?
+</comment>
+-->
+````
+
 Where the markers go. Around words of a paragraph, a heading, a table cell, a list item, a quote or
 an admonition, the markers go right around them. A marker never begins a line of text: a passage that
 starts at the first character of a line (a list item, a table row, a line of a note) has its start

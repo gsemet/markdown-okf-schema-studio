@@ -107,3 +107,20 @@ test("code text and line numbers keep WCAG AA contrast on the dark background; l
   }
   assert.ok(contrastRatio("#ffffff", "#000000") > 20.9, "the ratio of black on white is 21:1");
 });
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-239#S1
+test("a commented passage of code keeps WCAG AA contrast on both code backgrounds", () => {
+  const tintOf = (scope: RegExp): string => {
+    const rule = [...PREVIEW_THEME_CSS.matchAll(/([^{}]*)\{([^}]*)\}/gu)]
+      .find(([, selector, body]) => scope.test(selector!) && selector!.includes("data-okf-comment-thread") && body!.includes("#"));
+    return /background: (#[0-9a-f]{6});/u.exec(rule?.[2] ?? "")?.[1] ?? "";
+  };
+  const dark = tintOf(/dark-background="false"\]\)/u);
+  const light = tintOf(/theme-mode="cream"/u);
+  for (const color of [...darkPaletteColors(), DARK_CODE_SURFACE.foreground]) {
+    assert.ok(contrastRatio(color, dark) >= MINIMUM_CONTRAST, `${color} on ${dark} is ${contrastRatio(color, dark).toFixed(2)}:1`);
+  }
+  for (const color of lightPaletteColors()) {
+    assert.ok(contrastRatio(color, light) >= MINIMUM_CONTRAST, `${color} on ${light} is ${contrastRatio(color, light).toFixed(2)}:1`);
+  }
+});

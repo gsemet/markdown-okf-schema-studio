@@ -21,6 +21,7 @@ import { RAW_COPY_PLACEHOLDER } from "../mapping/rawCopyKinds";
 import { enclosingNodes, RAW_DIRECTIVES, scanSource, type RawNode, type RawScan } from "../mapping/rawCopyScan";
 import { diagramKindOfDirective } from "../render/diagramKinds";
 import { renderMyst } from "../render/mystRenderer";
+import type { CodeTarget } from "./codeTarget";
 import type { CommentSelection, SelectionEdge, ThreadComment } from "./inFileFormat";
 import { readThreadSource, shownUrls, topLevelBlocks, type TopBlock } from "./inFileSource";
 import { lineEnding, planCreate, type MarkerPlace } from "./inFileThreads";
@@ -38,6 +39,7 @@ export interface NewThread {
   id: string;
   resolved: boolean;
   comments: readonly ThreadComment[];
+  target?: CodeTarget;
 }
 
 /** The edits of a new thread, and whether both ends of the selection were found in the source. */

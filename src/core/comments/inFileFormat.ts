@@ -5,6 +5,9 @@
  *     <!-- COMMENT:t_1a2b3c4d:start -->passage<!-- COMMENT:t_1a2b3c4d:end -->
  *
  *     <!-- COMMENT:t_1a2b3c4d:thread
+ *     <target kind="code" block="1" start="2:12" end="2:25">   (optional: a passage of a code block)
+ *     the selected text
+ *     </target>
  *     <comment id="c_5e6f7a8b" name="Ada" date="2026-12-03T13:00:00.000Z">
  *     the message
  *     </comment>
@@ -13,6 +16,7 @@
  * Pure module with no host API and no parser, so the renderer, the host and the page share it.
  */
 
+import type { CodeTarget } from "./codeTarget";
 import { cleanThreadAuthor } from "./inlineThread";
 
 /** One message of a thread block, as the file holds it. */
@@ -128,14 +132,27 @@ export function serializeComment(comment: ThreadComment, eol: string): string {
   ].join(eol);
 }
 
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-237
+/** The `<target>` element of a code target, its text escaped as a message is. */
+function serializeTarget(target: CodeTarget, eol: string): string {
+  const { block, start, end, text } = target;
+  return [
+    `<target kind="code" block="${block}" start="${start.line}:${start.column}" end="${end.line}:${end.column}">`,
+    ...escapeThreadText(text).split(/\r\n?|\n/u),
+    "</target>",
+  ].join(eol);
+}
+
 /** A whole thread block, with `eol` between its lines and none after the last. */
 export function serializeThreadBlock(
   id: string,
   resolved: boolean,
   comments: readonly ThreadComment[],
   eol: string,
+  target?: CodeTarget,
 ): string {
-  return [headerLine(id, resolved), ...comments.map((comment) => serializeComment(comment, eol)), "-->"].join(eol);
+  const parts = [headerLine(id, resolved), ...(target ? [serializeTarget(target, eol)] : [])];
+  return [...parts, ...comments.map((comment) => serializeComment(comment, eol)), "-->"].join(eol);
 }
 
 /** A line that opens a message of a thread block, whatever its values. */

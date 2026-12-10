@@ -7,7 +7,8 @@ description: "When a reader saves a comment on a selection, the page SHALL send 
   each end the source lines of the rendered element that holds it, that element's
   rendered text and the offset of the end in it, a selection inside one table included,
   and SHALL send the lines of the blocks instead where it cannot read an end this
-  way."
+  way, a selection inside one code block sending the lines of that block and the exact
+  passage."
 project: markdown-okf-schema-studio
 scope: review-annotations
 req_lifecycle: proposed
@@ -28,10 +29,13 @@ scenarios:
   title: Long selection, table and unreadable ends
 - id: S5
   title: The document changes while the box is open
+- id: S6
+  title: A passage inside one code block
 annotation_exemption: false
 exemption_reason:
 derived_by: []
 implemented_in_files:
+- src/page/modules/codeSelection.ts
 - src/page/modules/commentCompose.ts
 tested_in_files:
 - test/page/commentInContainerInChromium.test.ts
@@ -43,7 +47,7 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When a reader saves a comment on a selection, the page SHALL send for each end the source lines of the rendered element that holds it, that element's rendered text and the offset of the end in it, a selection inside one table included, and SHALL send the lines of the blocks instead where it cannot read an end this way.
+When a reader saves a comment on a selection, the page SHALL send for each end the source lines of the rendered element that holds it, that element's rendered text and the offset of the end in it, a selection inside one table included, and SHALL send the lines of the blocks instead where it cannot read an end this way, a selection inside one code block sending the lines of that block and the exact passage.
 
 ### Scenario S1 (nominal): Selection across blocks
 
@@ -79,6 +83,13 @@ When a reader saves a comment on a selection, the page SHALL send for each end t
 - THEN the create message carries the revision of the render the selection was read from, not of the render shown at Save
 - AND the host answers it as a selection of an older render (SwRS-MDOKFSTUDIO-REVIEW-054)
 
+### Scenario S6 (nominal): A passage inside one code block
+
+- GIVEN a selection with both ends in the content of one code block, across token spans and lines
+- WHEN the comment is saved
+- THEN the page sends the lines of the block and a target: the rank of the code block among those of its block of the page, the line and column of the first and last selected characters, in code points, and the selected text without the line breaks at its ends
+- AND a triple click on the last line stays in the block
+
 ### Related requirements
 
 - SwRS-MDOKFSTUDIO-REVIEW-044: the comment box that sends the selection.
@@ -88,6 +99,7 @@ When a reader saves a comment on a selection, the page SHALL send for each end t
 ### Verification notes
 
 - Method: test/page/modules/commentCompose.test.ts, unit tests `T43: a selection across blocks names the block and the offset of each end` (Selection across blocks), `T43: a selection inside one block shows the Comment button near the range and posts its two ends` (Selection inside one block), `T43: a triple-click selection that ends at offset 0 of the next block stays in its own block` and `a selection that ends at offset 0 of a block finds the block before it among nested blocks, without a search of the document` (Triple click), `T43: the box shows the quote whitespace-collapsed and capped at 500` (the long quote row) and `a selection inside one table posts its two ends like any block, and a block without source lines its line range` (table and unreadable rows), and `the create names the render the box opened on, whatever the page shows at Save` (The document changes while the box is open).
+- Method: test/page/modules/commentCompose.test.ts (`a selection over lines and token spans of a code block posts its exact passage and rank`, `a code passage is named by the lines of its block and by the rank of the block in its block of the page` and `a triple click on the last line of a code block, and a selection ending on its pre, stay in the block`).
 - Untested: the 200 000 characters row.
 - Criteria: The posted selection holds the data-line and data-end-line of each end's element, its rendered text and the offset in that text; the box quote is at most 500 characters.
 

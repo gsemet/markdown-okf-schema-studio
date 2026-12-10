@@ -2,13 +2,13 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-REVIEW-233
 uuid: 88b87d76-9161-4db8-a024-1846ae20f320
-title: The comment CLI replies in a thread in the format Studio reads and leaves
-  it open
+title: The comment CLI lists a thread with its code target and replies in the
+  format Studio reads, leaving it open
 description: When the agent replies to a thread, the comment CLI SHALL insert
   one comment element before the closing marker of that thread block in the
   format Studio reads, keep the thread open or resolved as it was, keep every
   other byte of the file, and refuse a reply it cannot write without changing
-  the file.
+  the file, and its list SHALL show the code target of a thread that holds one.
 project: markdown-okf-schema-studio
 scope: review-annotations
 req_lifecycle: proposed
@@ -24,6 +24,8 @@ scenarios:
   title: Refusals
 - id: S3
   title: The threads are listed
+- id: S4
+  title: A thread with a code target
 annotation_exemption: false
 exemption_reason:
 default_owner_email: gaetan@xeberon.net
@@ -35,11 +37,11 @@ tested_in_files:
 - test/core/comments/reviewSkillReply.test.ts
 ---
 
-## The comment CLI replies in a thread in the format Studio reads and leaves it open
+## The comment CLI lists a thread with its code target and replies in the format Studio reads, leaving it open
 
 ### Normative behavior
 
-When the agent replies to a thread, the comment CLI SHALL insert one comment element before the closing marker of that thread block in the format Studio reads, keep the thread open or resolved as it was, keep every other byte of the file, and refuse a reply it cannot write without changing the file.
+When the agent replies to a thread, the comment CLI SHALL insert one comment element before the closing marker of that thread block in the format Studio reads, keep the thread open or resolved as it was, keep every other byte of the file, and refuse a reply it cannot write without changing the file, and its list SHALL show the code target of a thread that holds one.
 
 ### Scenario S1 (nominal): A reply lands in the thread
 
@@ -65,6 +67,14 @@ When the agent replies to a thread, the comment CLI SHALL insert one comment ele
 - GIVEN a Markdown file with an open and a resolved thread, and a thread block shown in a fenced code block
 - WHEN `comment.py list FILE` runs, with or without `--json`
 - THEN each real thread is listed in file order with its id, `open` or `resolved`, its passage between the markers (first 200 characters) and its messages (id, name, date, unescaped body); the fenced example is not listed
+
+### Scenario S4 (nominal): A thread with a code target
+
+- GIVEN a thread whose block holds a target element
+- WHEN `comment.py list FILE` runs, with or without `--json`
+- THEN after the passage it shows the block rank, the start and end positions and the unescaped text of the target (first 200 characters), which is not listed as a message; a thread without a target shows none
+- AND a reply leaves the target element byte for byte, and Studio reads the thread with its passage found
+- AND `skills/review/SKILL.md` says what the element names and that the agent never writes or edits it
 
 ### Verification notes
 

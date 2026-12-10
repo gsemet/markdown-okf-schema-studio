@@ -34,6 +34,7 @@ ID = r"[A-Za-z0-9_-]{1,64}"
 HEADER = re.compile(rf"^<!--[ \t]*COMMENT:({ID}):thread([ \t]+resolved)?[ \t]*$")
 OPENING = re.compile(r'^<comment((?:[ \t]+[a-z]+="[^"<>]*")*)[ \t]*>$')
 ATTRIBUTE = re.compile(r'([a-z]+)="([^"]*)"')
+TARGET = re.compile(r'^<target((?:[ \t]+[a-z]+="[^"<>]*")*)[ \t]*>$')
 FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
 MARKER = re.compile(rf"<!--[ \t]*COMMENT:({ID}):(start|end)[ \t]*-->")
 COMMENT_IDS = re.compile(r'\bid="(c_[0-9a-f]{8})"')
@@ -52,12 +53,23 @@ class Message:
 
 
 @dataclass
+class Target:
+    """The exact passage of a code block that a thread is about."""
+
+    block: int
+    start: str
+    end: str
+    text: str
+
+
+@dataclass
 class Thread:
     id: str
     resolved: bool
     header: int
     closing: int | None
     messages: list[Message] = field(default_factory=list)
+    target: Target | None = None
 
 
 def unescape(value: str) -> str:
@@ -84,25 +96,56 @@ def bare(line: str) -> str:
     return line.rstrip("\r\n").rstrip(" \t")
 
 
+def element_end(lines: list[str], start: int, closing: int, name: str) -> int | None:
+    return next((i for i in range(start + 1, closing) if bare(lines[i]) == f"</{name}>"), None)
+
+
+def element_body(lines: list[str], start: int, end: int) -> str:
+    return unescape("\n".join(line.rstrip("\r\n") for line in lines[start + 1 : end]))
+
+
+def parse_target(lines: list[str], header: int, closing: int) -> Target | None:
+    """The `<target kind="code">` element that stands before the messages, if the block holds one."""
+    index = header + 1
+    while index < closing and not OPENING.match(bare(lines[index])):
+        match = TARGET.match(bare(lines[index]))
+        if not match:
+            index += 1
+            continue
+        end = element_end(lines, index, closing, "target")
+        attributes = dict(ATTRIBUTE.findall(match.group(1)))
+        block = attributes.get("block", "")
+        if end is None or attributes.get("kind") != "code" or not block.isdigit():
+            return None
+        return Target(
+            int(block), attributes.get("start", ""), attributes.get("end", ""), element_body(lines, index, end)
+        )
+    return None
+
+
 def parse_messages(lines: list[str], header: int, closing: int) -> list[Message]:
+    """The `<comment>` elements of a block. A `<target>` element is not a message and is skipped."""
     messages: list[Message] = []
     index = header + 1
     while index < closing:
+        if TARGET.match(bare(lines[index])):
+            target_end = element_end(lines, index, closing, "target")
+            index = index + 1 if target_end is None else target_end + 1
+            continue
         match = OPENING.match(bare(lines[index]))
         if not match:
             index += 1
             continue
-        end = next((i for i in range(index + 1, closing) if bare(lines[i]) == "</comment>"), None)
+        end = element_end(lines, index, closing, "comment")
         if end is None:
             break
         attributes = dict(ATTRIBUTE.findall(match.group(1)))
-        body = "\n".join(line.rstrip("\r\n") for line in lines[index + 1 : end])
         messages.append(
             Message(
                 attributes.get("id", ""),
                 unescape(attributes.get("name", "")),
                 unescape(attributes.get("date", "")),
-                unescape(body),
+                element_body(lines, index, end),
             )
         )
         index = end + 1
@@ -138,6 +181,7 @@ def scan(lines: list[str]) -> tuple[list[Thread], list[bool]]:
             thread = Thread(header.group(1), header.group(2) is not None, index, closing)
             if closing is not None:
                 thread.messages = parse_messages(lines, index, closing)
+                thread.target = parse_target(lines, index, closing)
             threads.append(thread)
             index = (closing if closing is not None else index) + 1
             continue
@@ -161,6 +205,10 @@ def passage(lines: list[str], outside: list[bool], thread_id: str) -> str:
     return re.sub(r"\s+", " ", inner).strip()[:200]
 
 
+def describe_target(target: Target) -> dict:
+    return {"block": target.block, "start": target.start, "end": target.end, "text": target.text[:200]}
+
+
 def describe(path: str) -> list[dict]:
     lines = split_lines(read_source(path))
     threads, outside = scan(lines)
@@ -169,6 +217,7 @@ def describe(path: str) -> list[dict]:
             "id": thread.id,
             "state": "resolved" if thread.resolved else "open",
             "passage": passage(lines, outside, thread.id),
+            **({"target": describe_target(thread.target)} if thread.target else {}),
             "messages": [
                 {"id": m.id, "name": m.name, "date": m.date, "body": m.body} for m in thread.messages
             ],
@@ -185,6 +234,11 @@ def do_list(args: argparse.Namespace) -> int:
     for thread in threads:
         print(f"{thread['id']} {thread['state']}")
         print(f"  passage: {thread['passage']}")
+        if "target" in thread:
+            target = thread["target"]
+            print(f"  target: block {target['block']}, {target['start']} to {target['end']}")
+            for line in target["text"].split("\n"):
+                print(f"    {line}")
         for message in thread["messages"]:
             print(f"  {message['id']} {message['name']} {message['date']}")
             for line in message["body"].split("\n"):

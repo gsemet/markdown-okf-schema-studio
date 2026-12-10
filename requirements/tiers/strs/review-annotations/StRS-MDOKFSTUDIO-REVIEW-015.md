@@ -45,6 +45,8 @@ derived_by:
 - SwRS-MDOKFSTUDIO-REVIEW-226
 - SwRS-MDOKFSTUDIO-REVIEW-230
 - SwRS-MDOKFSTUDIO-REVIEW-235
+- SwRS-MDOKFSTUDIO-REVIEW-237
+- SwRS-MDOKFSTUDIO-REVIEW-238
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -135,6 +137,8 @@ sequenceDiagram
   - [SwRS-MDOKFSTUDIO-REVIEW-226](../../swrs/review-annotations/SwRS-MDOKFSTUDIO-REVIEW-226.md): A new thread is written around its passage without changing the rendered page
   - [SwRS-MDOKFSTUDIO-REVIEW-230](../../swrs/review-annotations/SwRS-MDOKFSTUDIO-REVIEW-230.md): With review comments turned off no review comment is created or changed
   - [SwRS-MDOKFSTUDIO-REVIEW-235](../../swrs/review-annotations/SwRS-MDOKFSTUDIO-REVIEW-235.md): A start marker written before a heading is moved after its # marks when the document is saved
+  - [SwRS-MDOKFSTUDIO-REVIEW-237](../../swrs/review-annotations/SwRS-MDOKFSTUDIO-REVIEW-237.md): A thread block targets a passage of a code block with a target element
+  - [SwRS-MDOKFSTUDIO-REVIEW-238](../../swrs/review-annotations/SwRS-MDOKFSTUDIO-REVIEW-238.md): A code target is found again at its stored start, else at the nearest occurrence
 - Depends on:
   - [SwRS-MDOKFSTUDIO-BLOCK-058](../../swrs/block-editing/SwRS-MDOKFSTUDIO-BLOCK-058.md): Every host source edit is one undo step, renders once and reports a failed apply
 <!-- okf:links:end -->

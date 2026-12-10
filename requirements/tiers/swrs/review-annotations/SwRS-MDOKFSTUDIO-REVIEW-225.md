@@ -92,6 +92,7 @@ When the extension reads or writes a review thread of a Markdown source, it SHAL
 | A date that is not an ISO 8601 UTC date and time of a real day | The thread is not valid |
 | A comment element without its closing line | The thread is not valid |
 | A thread comment inside a list item, a quote or a paragraph | The thread is not valid |
+| A target element that cannot be read (SwRS-MDOKFSTUDIO-REVIEW-237) | The thread is not valid |
 | An empty author name | The author is read as "Anonymous" |
 
 ### Scenario S6 (boundary): Messages typed in the editor are escaped on save
@@ -106,6 +107,7 @@ When the extension reads or writes a review thread of a Markdown source, it SHAL
 
 - SwRS-MDOKFSTUDIO-REVIEW-226: where a new thread is written.
 - SwRS-MDOKFSTUDIO-REVIEW-227: the states of a thread that is read.
+- SwRS-MDOKFSTUDIO-REVIEW-237: the target element of a thread on a passage of a code block.
 - SwRS-MDOKFSTUDIO-PALETTE-114: the Thread action that inserts a block to type in.
 
 ### Verification notes

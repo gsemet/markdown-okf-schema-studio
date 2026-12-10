@@ -39,6 +39,8 @@ import {
   MYST_GALLERY_ASSERTIONS,
   NARROW,
   NARROW360,
+  CODE_TARGET_ASSERTIONS,
+  CODE_TARGET_THREADS_MESSAGE,
   DOCUMENT_THREAD_ASSERTIONS,
   DOCUMENT_THREADS_MESSAGE,
   ORPHAN_LIST_ASSERTIONS,
@@ -1266,6 +1268,20 @@ export const SCENARIO_DEFINITIONS_2: ScenarioDefinition[] = [
       + "on the words of one table cell highlighting only them, no marker or thread block shown as text, a thread with no marker listed with its "
       + "reason, and the popover of the clicked orphan entry.",
   },
+  ...(["light", "dark"] as const).map((theme, index) => ({
+    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-239#S1
+    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-240#S2
+    id: `review-annotations/v${40 + index}-review-threads-on-code-${theme}-900`,
+    fixture: "45-review-threads",
+    theme,
+    ...WIDE,
+    scroll: { kind: "selector" as const, value: "#sphinx-myst-preview-content pre", offset: 100 },
+    render: { hostMessages: [CODE_TARGET_THREADS_MESSAGE] },
+    pageActions: [{ click: '[data-okf-comment-badge="t_visual06"]' }],
+    contentAssertions: CODE_TARGET_ASSERTIONS,
+    description: `Two review threads on a passage of code, ${theme} theme: the exact characters of the first are highlighted in their `
+      + "code block, the second, whose passage is gone, shows a badge beside its block and a popover that says the target is not found.",
+  })),
   {
     id: "review-annotations/v20-comment-chips-hidden-light-900",
     fixture: "31-comments",

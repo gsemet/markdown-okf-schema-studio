@@ -41,6 +41,7 @@ tested_in_files:
 - test/integration/reviewComments.test.ts
 - test/page/modules/commentCompose.test.ts
 - test/page/modules/editActions.test.ts
+- test/session/codeTargetComments.test.ts
 - test/session/documentComments.requirements.test.ts
 default_owner_email: gaetan@xeberon.net
 ---

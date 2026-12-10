@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- feat: a reviewer can comment on an exact passage inside a code block; the code is left unchanged, the passage
+  is highlighted, found again when the code moves and reported as "Target not found" when it is gone
+  (CR-588 code-comments)
 - The `review` skill's watcher now streams each change to an agent that has a monitor tool, with no restart
   between two comments, and a saved comment reaches the agent after 3 s of quiet instead of 10 s
   (CR-587 adapt-review-watcher-to-available-monitoring, PR #672)

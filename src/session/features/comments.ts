@@ -46,6 +46,7 @@ import {
   DOCUMENT_CHANGED,
   editDocument,
   postedDocumentThreads,
+  placedTargetBlock,
   UNSAVED_DOCUMENT,
   type CommentOutcome,
   type PlannedComment,
@@ -624,11 +625,20 @@ export class CommentsController {
         if ((await readThreadSource(source)).threads.length >= MAX_THREADS) {
           return { refused: "the document holds too many threads." };
         }
-        const placed = await planNewThread(source, message.selection, { id: newId("t_"), resolved: false, comments: [comment] });
+        const thread = { id: newId("t_"), resolved: false, comments: [comment], target: message.target };
+        let placed = await planNewThread(source, message.selection, thread);
         // A selection of an older render is only trusted where its exact text is still found at its
         // lines and nowhere else: it never moves to another passage.
         if (message.revision !== revision && !(placed.exact && onlyPassage(source, message.selection))) {
           return { refused: DOCUMENT_CHANGED };
+        }
+        // The text of a code target must be at its positions in that block of the document today.
+        if (thread.target && "edits" in placed) {
+          const block = await placedTargetBlock(source, placed.edits, thread.id);
+          if (block === undefined) return { refused: DOCUMENT_CHANGED };
+          if (block !== thread.target.block) {
+            placed = await planNewThread(source, message.selection, { ...thread, target: { ...thread.target, block } });
+          }
         }
         return placed;
       });

@@ -105,6 +105,10 @@ export const COMMENT_REVIEW_POPOVER_CSS = `/* Review comments: a highlighted quo
   overflow-wrap: anywhere;
 }
 
+[data-okf-comment-popover] [data-okf-comment-target] {
+  font-style: italic;
+}
+
 /* Comment button of a text selection, the box that writes a comment, and the reply box (T43). */
 button[data-okf-comment-create] {
   position: fixed;

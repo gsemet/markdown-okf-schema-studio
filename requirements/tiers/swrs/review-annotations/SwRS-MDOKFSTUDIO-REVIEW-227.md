@@ -90,7 +90,7 @@ Markers whose thread block is missing are ignored and stay hidden. An orphaned t
 
 ### Scenario S3 (boundary): A range with no text to highlight
 
-- GIVEN a thread whose markers surround only a code block, a diagram or a math block
+- GIVEN a thread with no code target whose markers surround only a code block, or a thread whose markers surround only a diagram or a math block
 - WHEN the page shows the threads
 - THEN that block shows the comment badge, and the thread is not orphaned
 
@@ -111,6 +111,8 @@ Markers whose thread block is missing are ignored and stay hidden. An orphaned t
 
 - SwRS-MDOKFSTUDIO-REVIEW-012: when the threads are posted.
 - SwRS-MDOKFSTUDIO-REVIEW-028: the entry of the Orphaned comments box.
+- SwRS-MDOKFSTUDIO-REVIEW-239: the highlight of a passage of a code block.
+- SwRS-MDOKFSTUDIO-REVIEW-240: a passage that is not found.
 
 ### Verification notes
 

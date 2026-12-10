@@ -58,6 +58,7 @@ Exception: while comments are hidden (the Comments button off or the setting pre
 | Given | When | Then |
 | --- | --- | --- |
 | a highlighted quote | the reader clicks it | the popover opens, and the click edits no block and follows no link |
+| a highlighted passage inside a code block (SwRS-MDOKFSTUDIO-REVIEW-239) | the reader clicks it | the popover opens |
 | the popover is open | the reader clicks the same highlight again | the popover closes, or asks Discard or Keep editing when the reply box holds text |
 | a popover open for one thread | the reader clicks the highlight of another thread | the popover of the second thread replaces the first |
 | comments hidden (button off or setting false) | the reader clicks a former highlight | no popover opens and the click acts as on plain text (SwRS-MDOKFSTUDIO-REVIEW-152) |
@@ -75,6 +76,7 @@ Exception: while comments are hidden (the Comments button off or the setting pre
 - GIVEN a thread with a first comment and a reply
 - WHEN the popover opens
 - THEN both entries appear in order, each with author, date in the local format and body
+- AND a thread whose code target is not found shows that line above them (SwRS-MDOKFSTUDIO-REVIEW-240)
 - GIVEN a comment body made of an HTML tag
 - WHEN the popover opens
 - THEN the tag is shown as text

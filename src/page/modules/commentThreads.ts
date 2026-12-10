@@ -348,6 +348,13 @@ export function installCommentThreads(
       state.textContent = "Resolved";
       root.appendChild(state);
     }
+    // @implements_req SwRS-MDOKFSTUDIO-REVIEW-240
+    if (thread.targetNotFound) {
+      const line = document.createElement("div");
+      line.setAttribute("data-okf-comment-target", "not-found");
+      line.textContent = "Target not found: the commented passage is no longer in this code block.";
+      root.appendChild(line);
+    }
     for (const comment of thread.comments) {
       const item = document.createElement("div");
       item.setAttribute("data-okf-comment-entry", "true");
