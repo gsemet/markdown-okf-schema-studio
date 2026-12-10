@@ -14,7 +14,7 @@
 
 import MarkdownIt from "markdown-it";
 import { applyTextEdits, sourceLines, type TextEdit } from "../edits/textEdit";
-import { alignRendered, buildLineTable, entityAt, renderedCharacters, type LineTable } from "../mapping/rawCopyAlignment";
+import { alignElement, buildLineTable, entityAt, renderedCharacters, type LineTable } from "../mapping/rawCopyAlignment";
 import { regionAt } from "../mapping/rawCopyBalance";
 import { definedReferences, imageOrAutolinkEnd, parseInline } from "../mapping/rawCopyInline";
 import { RAW_COPY_PLACEHOLDER } from "../mapping/rawCopyKinds";
@@ -49,7 +49,7 @@ export type PlacedThread = { edits: TextEdit[]; exact: boolean } | { refused: st
 function edgeOffset(source: string, table: LineTable, edge: SelectionEdge, side: "start" | "end", furtherImages = true): number | undefined {
   const rendered = renderedCharacters(edge.text);
   if (rendered.length === 0) return undefined;
-  const spans = alignRendered(source, table, edge.line, Math.max(edge.line, edge.endLine), rendered, furtherImages);
+  const spans = alignElement(source, table, edge.line, Math.max(edge.line, edge.endLine), edge.text, rendered, furtherImages);
   if (!spans) return undefined;
   const before = renderedCharacters(edge.text.slice(0, edge.offset)).length;
   return side === "start" ? spans[before]?.start : spans[before - 1]?.end;
@@ -68,7 +68,7 @@ export function onlyPassage(source: string, selection: CommentSelection): boolea
     const span = Math.max(edge.line, edge.endLine) - edge.line;
     const found = new Set<number>();
     for (let line = 1; line + span <= table.starts.length && found.size < 2; line += 1) {
-      const first = alignRendered(source, table, line, line + span, rendered)?.[0];
+      const first = alignElement(source, table, line, line + span, edge.text, rendered)?.[0];
       if (first) found.add(first.start);
     }
     return found.size === 1;
@@ -175,7 +175,10 @@ function inlineConstructs(text: string, page: PageReferences): Array<[number, nu
       index += 2;
       continue;
     }
-    const link = addresses.get(index) ?? imageOrAutolinkEnd(text, index, page.defines);
+    // A shortcut reference link that shows its URL: a marker inside the brackets would break the label.
+    const shortcut = char === "[" ? /^\[((?:https?:\/\/|www\.)[^[\]\s]*)\](?![([])/iu.exec(text.slice(index)) : null;
+    const link = shortcut && page.defines(shortcut[1]!) ? index + shortcut[0].length
+      : addresses.get(index) ?? imageOrAutolinkEnd(text, index, page.defines);
     if (link > index) {
       found.push([index, link]);
       index = link;
@@ -276,39 +279,6 @@ function endsImageLine(source: string, scan: RawScan, offset: number, page: Page
   return paragraph === undefined || paragraph.text.trim() === text.slice(at);
 }
 
-/** A line that shows nothing: blank, a `%` comment, a link or footnote definition. */
-const SHOWS_NOTHING = /^[ \t>]*(?:$|%|\[[^\]]+\]:)/u;
-/** A line that is a card's header or footer separator. */
-const CARD_SEPARATOR = /^[ \t>]*(?:\^\^\^|\+\+\+)[ \t]*$/u;
-/** A `(label)=` target line. */
-const TARGET = /^[ \t>]*\(\S+\)=[ \t]*$/u;
-
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-226
-/**
- * Whether `offset` ends an `<img>` block of its own that is the last content of a directive, of a
- * card's header or body, or of an alert. A marker element there is the container's last child and
- * brings back the space under the image: such an end takes no inline marker and widens.
- */
-function endsContainerImage(source: string, scan: RawScan, offset: number): boolean {
-  const index = lineOf(scan, offset - 1);
-  const line = scan.lines[index]!;
-  const holder = line.chain[line.chain.length - 1]?.node;
-  if (holder?.kind !== "fence" && holder?.kind !== "alert") return false;
-  if (imgAlone(source, line)?.to !== offset) return false;
-  const text = (at: number): string => source.slice(scan.lines[at]!.start, scan.lines[at]!.end);
-  // A block of its own: only more such tags up to a line that is no paragraph text.
-  let first = index;
-  while (first > 0 && imgAlone(source, scan.lines[first - 1]!)) first -= 1;
-  const above = scan.lines[first - 1]?.kind;
-  if ((above === "para" || above === "table") && !openingAt(scan, first - 1)
-    && ![SHOWS_NOTHING, CARD_SEPARATOR, TARGET].some((pattern) => pattern.test(text(first - 1)))) return false;
-  let next = index + 1;
-  while (next < scan.lines.length && SHOWS_NOTHING.test(text(next))) next += 1;
-  return next === scan.lines.length || next === holder.closeLine
-    || !scan.lines[next]!.chain.some((part) => part.node === holder)
-    || (/\{(?:grid-item-)?card\}/u.test(text(holder.firstLine)) && CARD_SEPARATOR.test(text(next)));
-}
-
 /** A web address at the very start of a text. */
 const ADDRESS_HERE = /^(?:https?:\/\/|www\.)/iu;
 
@@ -348,6 +318,9 @@ function inlinePlaces(source: string, scan: RawScan, offset: number, side: "star
     return [here, ...gluedAddressStarts(source, line, offset).flatMap((start) => inlinePlaces(source, scan, start, side))];
   }
   const beside = image && offset === image.from ? [here] : [];
+  // A start at the first character of a footnote definition is first tried there, as in a heading.
+  const first = offset === line.start + line.textFrom
+    && line.chain.some((part) => part.node.kind === "footnote" && part.node.firstLine === index) ? [here] : [];
   // The soft line break, the item marker or the cell border before the start joins the range.
   let previous = previousText(scan, index);
   // A body row of a table without outer pipes: after the header row, never after the delimiter row.
@@ -374,7 +347,7 @@ function inlinePlaces(source: string, scan: RawScan, offset: number, side: "star
       places.push({ kind: "inline", offset: textEnd(source, scan, before) });
     }
   }
-  return [...places, ...beside];
+  return [...first, ...places, ...beside];
 }
 
 /** The top-level block that holds the 0-based line, if any. */
@@ -537,12 +510,28 @@ export async function planNewThread(
   if (!startBlock || !endBlock || endBlock.line < startBlock.line) return { refused: CANNOT_PLACE_COMMENT, exact };
   const boundary = (block: TopBlock, offset: number | undefined, side: "start" | "end"): Boundary => ({
     block,
-    inline: offset === undefined || wholeBlock(block.type) || (side === "end" && endsContainerImage(source, scan, offset))
-      ? [] : inlinePlaces(source, scan, offset, side),
+    inline: offset === undefined || wholeBlock(block.type) ? [] : inlinePlaces(source, scan, offset, side),
   });
   let before: string | undefined;
   let plainBefore: string | undefined;
-  for (const attempt of attempts(boundary(startBlock, startOffset, "start"), boundary(endBlock, endOffset, "end"))) {
+  // The page shows a footnote at its end: a start outside the footnote the passage starts in, or a
+  // block marker beside an inline one in a footnote, would highlight what lies between. Such an
+  // attempt comes last, for a passage that no other places.
+  const footnoteAt = (offset: number): RawNode | undefined =>
+    scan.lines[lineOf(scan, offset)]!.chain.find((part) => part.node.kind === "footnote")?.node;
+  const inFootnote = (place: MarkerPlace): boolean => place.kind === "inline" && footnoteAt(place.offset) !== undefined;
+  const home = startOffset === undefined ? undefined : footnoteAt(startOffset);
+  const farther = ({ start, end }: Attempt): number => Number(
+    (start.kind !== end.kind && (inFootnote(start) || inFootnote(end)))
+    || (home !== undefined && start.kind === "inline" && footnoteAt(start.offset) !== home));
+  // The end marker after an `<img>` tag of its own must be on the page, and not as an element of its
+  // own that ends a container, which brings back the space above it: a footnote or a block of raw
+  // HTML can hold the tag's line, where the renderer cannot keep the marker with the image.
+  const endsImg = endOffset !== undefined && imgAlone(source, scan.lines[lineOf(scan, endOffset - 1)]!)?.to === endOffset;
+  const endMarker = `data-okf-comment-end="${thread.id}"`;
+  const lastChild = new RegExp(`<div[^>]*\\s${endMarker}[^>]*></div>\\s*</(?:div|aside|details)>`, "u");
+  const list = attempts(boundary(startBlock, startOffset, "start"), boundary(endBlock, endOffset, "end"));
+  for (const attempt of list.sort((one, other) => farther(one) - farther(other))) {
     const edits = planCreate(source, seen, { ...attempt, after: endBlock.endLine }, thread);
     const after = applyTextEdits(source, edits);
     // The plain reader first: it is the cheapest check.
@@ -565,7 +554,8 @@ export async function planNewThread(
     const framed = start.kind === "inline" && start.lead === undefined && inDirective(start)
       && endsImageLine(source, scan, start.offset, page!)
       && new RegExp(`<div[^>]*\\sdata-okf-comment-start="${thread.id}"`, "u").test(html);
-    if (!dropped && !framed && comparable(html) === before) return { edits, exact };
+    const strayed = endsImg && attempt.end.kind === "inline" && (!html.includes(endMarker) || lastChild.test(html));
+    if (!dropped && !framed && !strayed && comparable(html) === before) return { edits, exact };
   }
   return { refused: CANNOT_PLACE_COMMENT, exact };
 }

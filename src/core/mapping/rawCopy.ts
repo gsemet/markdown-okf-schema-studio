@@ -5,7 +5,7 @@
  */
 
 import {
-  alignRendered,
+  alignElement,
   buildLineTable,
   renderedCharacters,
   type LineTable,
@@ -79,7 +79,8 @@ function resolveEdge(source: string, table: LineTable, edge: RawCopyEdge, side: 
   }
   const rendered = renderedCharacters(edge.text);
   const before = renderedCharacters(edge.text.slice(0, Math.max(0, edge.offset))).length;
-  const spans = rendered.length === 0 ? undefined : alignRendered(source, table, innermost.line, innermost.endLine, rendered);
+  const spans = rendered.length === 0 ? undefined
+    : alignElement(source, table, innermost.line, innermost.endLine, edge.text, rendered);
   if (!spans || before > spans.length) return { kind: "unplaced", frames };
   // The start edge sits on the character after it, the end edge just after the character before it.
   const offset = side === "start"

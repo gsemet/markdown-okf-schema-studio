@@ -302,3 +302,44 @@ test("interface chrome inside a block is not part of the text an edge is placed 
   assert.equal(copyRaw(page, { text: "world", offset: 2 }, { text: "again.", offset: "end" }), "rld again.");
   assert.equal(copyRaw(page, { text: "C1" }, { text: "again.", offset: "end" }), "world again.");
 });
+
+// The page adds a back link to the end of a footnote: it is not part of the footnote's text.
+// @tests_req SwRS-MDOKFSTUDIO-BLOCK-273#S1
+test("words of a footnote are copied exactly, the back link left out", async () => {
+  for (const source of [
+    "x[^1]\n\n[^1]: The first note.\n",
+    "> x[^1]\n>\n> [^1]: The first note.\n",
+    "> [!NOTE]\n> x[^1]\n>\n> [^1]: The first note.\n",
+  ]) {
+    const page = await renderPage(source);
+    assert.equal(copyRaw(page, { text: "first" }, { text: "first", offset: "end" }), "first", source);
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-BLOCK-273#S1
+test("words of a tight item, of a table, before math, of a heading, of a line before a backslash or of dashes are copied exactly", async () => {
+  for (const [source, word] of [
+    ["Alpha | Beta\n--- | ---\none | two\n", "two"],
+    ["> | alpha | bravo |\n> | --- | --- |\n> | one | two |\n", "two"],
+    ["plain words\n$$\nx = 1\n$$\n", "words"],
+    ["1. item\n\n    ## Head title\n", "title"],
+    ["some plain words here\\\n<div>raw</div>\n", "plain"],
+    ["- first words here\n  and second line\n- two\n", "second"],
+    ["> - first words here\n>   and second line\n> - two\n", "second"],
+    ["- run `just\n  check` now please\n- two\n", "please"],
+    ["- math $x +\n  y$ and words\n- two\n", "words"],
+    ["- <kbd>Ctrl</kbd> first words\n  and second line\n- two\n", "second"],
+    ["> [!NOTE]\n> | alpha | bravo |\n> | --- | --- |\n> | one | two |\n", "two"],
+    [":::{list-table}\n* - x\n  - words y\\\n:::\n", "words"],
+    // A setext underline ends the heading: the backslash above it is literal.
+    ["some words\\\n---\n", "words"],
+    ["some words\\\n===\n", "words"],
+    // An indented code block that starts with `#` is not a heading.
+    ["Intro.\n\n    # a comment\n", "comment"],
+    // No table: the delimiter-like line has one cell more than the line above, and shows as text.
+    ["a | b\n--- | --- | ---\n", "b"],
+  ] as const) {
+    const page = await renderPage(source);
+    assert.equal(copyRaw(page, { text: word }, { text: word, offset: "end" }), word, source);
+  }
+});

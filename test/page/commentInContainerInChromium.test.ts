@@ -47,6 +47,18 @@ async function selectIn(page: Page, selector: string, text: string, from: number
   }, [selector, text, from, to] as const);
 }
 
+/** Selects the first `word` of the page's text. */
+const selectWord = (page: Page, word: string): Promise<void> => page.evaluate((word) => {
+  const walker = document.createTreeWalker(document.querySelector("#sphinx-myst-preview-content")!, NodeFilter.SHOW_TEXT);
+  let node = walker.nextNode()!;
+  while (!node.textContent!.includes(word)) node = walker.nextNode()!;
+  const range = document.createRange();
+  range.setStart(node, node.textContent!.indexOf(word));
+  range.setEnd(node, node.textContent!.indexOf(word) + word.length);
+  window.getSelection()!.removeAllRanges();
+  window.getSelection()!.addRange(range);
+}, word);
+
 /** What the page holds when saving a comment fails: the selection, the Comment button, the box, the messages. */
 async function commentPageState(page: Page): Promise<string> {
   const element = async (selector: string) => ({
@@ -386,16 +398,7 @@ test("words under a tag line that opens a block of raw HTML are highlighted by m
       ["Intro.\n\n- <span>\n  caption words\n- two\n\nAfter.\n", `${S}\n- <span>\n  caption words\n- two\n${E}`],
     ];
     for (const [source, written] of rows) {
-      const result = await commentOn(t, source, (page) => page.evaluate(() => {
-        const walker = document.createTreeWalker(document.querySelector("#sphinx-myst-preview-content")!, NodeFilter.SHOW_TEXT);
-        let node = walker.nextNode()!;
-        while (!node.textContent!.includes("caption")) node = walker.nextNode()!;
-        const range = document.createRange();
-        range.setStart(node, node.textContent!.indexOf("caption"));
-        range.setEnd(node, node.textContent!.indexOf("caption") + "caption".length);
-        window.getSelection()!.removeAllRanges();
-        window.getSelection()!.addRange(range);
-      }));
+      const result = await commentOn(t, source, (page) => selectWord(page, "caption"));
       if (!result) return;
       assert.ok(result.written.includes(written), JSON.stringify(result.written));
       assert.ok(result.marks.some((mark) => mark.text.includes("caption words")), JSON.stringify(result.marks));
@@ -477,4 +480,54 @@ test("a comment on a whole heading is written after its # marks and highlights t
     if (!result) return;
     assert.ok(result.written.includes(`Intro paragraph.\n\n## ${S}Results${E}\n`), result.written);
     assert.deepEqual(result.marks.map((mark) => mark.text), ["Results"]);
+  });
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-049#S1
+test("words of a footnote, a tight item, a table, a paragraph before math, a heading and a backslash line are highlighted alone",
+  { timeout: 240_000 }, async (t) => {
+    for (const [source, word] of [
+      ["Intro.\n\nx[^1]\n\n[^1]: The first note.\n", "first"],
+      ["Intro.\n\n- first words here\n  and second line\n- two\n", "second"],
+      ["Intro.\n\nAlpha | Beta\n--- | ---\none | two\n", "two"],
+      ["Intro.\n\n> | alpha | bravo |\n> | --- | --- |\n> | one | two |\n", "two"],
+      ["Intro.\n\nplain words\n$$\nx = 1\n$$\n", "words"],
+      ["Intro.\n\n1. item\n\n    ## Head title\n", "title"],
+      ["Intro.\n\nsome plain words here\\\n<div>raw</div>\n", "plain"],
+      ["Intro.\n\nsome plain words here\\\n---\n", "plain"],
+    ] as const) {
+      const result = await commentOn(t, source, (page) => selectWord(page, word));
+      if (!result) return;
+      assert.deepEqual(result.marks.map((mark) => mark.text), [word], JSON.stringify(result.written));
+    }
+  });
+
+// A marker element that ends the note would bring back the 14px under its last paragraph.
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S4
+test("a passage that ends on an img closing a note is framed there and adds no space under the image",
+  { timeout: 240_000 }, async (t) => {
+    const image = "<img src=\"a.png\" alt=\"alt text\">";
+    const source = `Intro.\n\n:::{note}\nwords first\n\n<!-- c -->\n${image}\n:::\n\nAfter.\n`;
+    const result = await commentBetween(t, source, ["p.admonition-title + p", 0], [".admonition img", "after"]);
+    if (!result) return;
+    assert.ok(result.written.includes(`${image}\n${E}\n:::`), JSON.stringify(result.written));
+    assert.deepEqual(result.marks, ["words first", IMAGE]);
+    const browser = await launch(t);
+    if (!browser) return;
+    try {
+      const pagePath = await buildPage(source);
+      fs.writeFileSync(path.join(path.dirname(pagePath), "a.png"), Buffer.from(PICTURE, "base64"));
+      const height = async (target: string): Promise<number> => {
+        const page = await openPage(browser, target);
+        await page.waitForFunction(() => [...document.images].every((img) => img.complete), undefined, { timeout: TIMEOUT_MS });
+        await drawn(page);
+        return page.evaluate(() => document.querySelector("#sphinx-myst-preview-content .admonition")!.getBoundingClientRect().height);
+      };
+      const before = await height(pagePath);
+      const after = await height(await buildPage(result.written, undefined, pagePath));
+      assert.ok(Math.abs(after - before) < 7, `the note is ${before}px high without markers and ${after}px with them`);
+    } finally {
+      await browser.close();
+    }
   });

@@ -9,6 +9,7 @@
  */
 
 import { diagramKindOfDirective } from "../render/diagramKinds";
+import { opensHtmlBlock } from "../syntax/blockQuoteRange";
 import { imageOrAutolinkEnd } from "./rawCopyInline";
 import { RAW_COPY_PLACEHOLDER } from "./rawCopyKinds";
 
@@ -54,6 +55,14 @@ const LITERAL_DIRECTIVES = new Set([
 
 const THEMATIC_BREAK = /^[ \t]{0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*$|^[ \t]{0,3}=+[ \t]*$/u;
 const DELIMITER_ROW = /^[ \t]*\|?[ \t]*:?-+:?[ \t]*(?:\|[ \t]*:?-+:?[ \t]*)*\|?[ \t]*$/u;
+/** A line that ends the block above it: blank, a fence, a list marker or a setext underline. */
+const BLOCK_END = /^[ \t>]*(?:$|`{3,}|~{3,}|:{3,}|[-*+][ \t]|\d{1,9}[.)][ \t]|(?:=+|-+)[ \t]*$)/u;
+/** The markers before the content of a line of a quote or a list item. */
+const CONTAINER_LEAD = /^[ \t>]*(?:(?:[-*+]|\d{1,9}[.)])[ \t]+)?/u;
+/** A line that opens a list item, in a quote or not. */
+const ITEM_LINE = /^[ \t>]*(?:[-*+]|\d{1,9}[.)])[ \t]/u;
+/** Inline math and a role: constructs that can wrap over lines, whose line break the page does not show. */
+const WRAPPED_PATTERNS = [/^\$[^$]+\$/u, /^\{[\w:.+-]+\}(`+)(?:(?!\1)[^])+?\1(?!`)/u];
 const FENCE_OPEN = /^[ \t]*(`{3,}|~{3,}|:{3,})(.*)$/u;
 const OPTION_LINE = /^[ \t]*:[\w-]+:(?:[ \t]|$)/u;
 const ENTITY = /^&(#\d+|#x[0-9a-f]+|[a-z][a-z0-9]*);/iu;
@@ -98,16 +107,31 @@ function closingParenthesis(line: string, open: number): number {
   return -1;
 }
 
-/** Where the Markdown of a line starts (block markers skipped) and ends, or `undefined` for a line that renders no text. */
-function blockContent(line: string): { from: number; to: number } | undefined {
+/** The text of a line without its quote markers. */
+const unquoted = (line: string): string => line.replace(/^(?:[ \t]{0,3}>[ \t]?)+/u, "");
+
+/** The number of cells of a table row, outer pipes or not. */
+const cellCount = (row: string): number =>
+  unquoted(row).trim().replace(/^\||(?<!\\)\|$/gu, "").split(/(?<!\\)\|/u).length;
+
+/**
+ * Where the Markdown of a line starts (block markers skipped) and ends, or `undefined` for a line that
+ * renders no text. A heading may be indented four spaces or more (`indented`): where such a line opens
+ * the lines read and the page does not show its `#`. Else it continues a paragraph, or is code.
+ */
+function blockContent(line: string, indented: boolean): { from: number; to: number } | undefined {
   if (THEMATIC_BREAK.test(line) || /^[ \t]*(?:\(\S+\)=|%.*|\+\+\+.*)$/u.test(line)) return undefined;
   if (/^[ \t]{0,3}\[[^\]\n]+\]:[ \t]*\S/u.test(line) && !/^[ \t]*\[\^/u.test(line)) return undefined;
   let from = 0;
   let to = line.length;
-  const footnote = /^[ \t]*\[\^[^\]\n]+\]:[ \t]*/u.exec(line);
-  if (footnote) from = footnote[0].length;
   for (let guard = 0; guard < 8; guard += 1) {
     const rest = line.slice(from);
+    // A footnote definition label, also behind quote and list markers.
+    const footnote = /^[ \t]*\[\^[^\]\n]+\]:[ \t]*/u.exec(rest);
+    if (footnote) {
+      from += footnote[0].length;
+      continue;
+    }
     const quote = /^[ \t]{0,3}>[ \t]?/u.exec(rest);
     if (quote) {
       from += quote[0].length;
@@ -119,7 +143,7 @@ function blockContent(line: string): { from: number; to: number } | undefined {
       from += list[0].length;
       continue;
     }
-    const heading = /^[ \t]{0,3}#{1,6}(?:[ \t]+|$)/u.exec(rest);
+    const heading = (indented ? /^[ \t]*#{1,6}(?:[ \t]+|$)/u : /^[ \t]{0,3}#{1,6}(?:[ \t]+|$)/u).exec(rest);
     if (heading) {
       from += heading[0].length;
       to -= /[ \t]+#+[ \t]*$/u.exec(line)?.[0].length ?? 0;
@@ -135,13 +159,19 @@ function blockContent(line: string): { from: number; to: number } | undefined {
 /** Where an image starts: `![` or an `<img>` tag, in any case. */
 const IMAGE_OPEN = /^(?:!\[|<img(?=[\s/>]|$))/iu;
 
+/** The length of the inline math or the role that starts `text`, or -1. */
+const wrappedLength = (text: string): number =>
+  WRAPPED_PATTERNS.map((pattern) => pattern.exec(text)).find((match) => match !== null)?.[0].length ?? -1;
+
 /**
- * The end offset of the image or `<img>` tag that starts at `from`, on the 1-based line `number`,
- * and closes on a later line of its paragraph (their quote markers and indentation are not part of
- * it), or -1.
+ * The end offset of the construct (an image, an `<img>` tag, inline math, a role) that starts at
+ * `from`, on the 1-based line `number`, and closes on a later line of its paragraph (their quote
+ * markers and indentation are not part of it), or -1. `lengthOf` gives the construct's length.
  */
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-226
-function wrappedImageEnd(source: string, table: LineTable, from: number, number: number, lastLine: number): number {
+function wrappedEnd(
+  source: string, table: LineTable, from: number, number: number, lastLine: number, lengthOf: (text: string) => number,
+): number {
   let joined = source.slice(from, table.ends[number - 1]);
   const lines = [{ at: 0, offset: from }];
   for (let next = number + 1; next <= lastLine; next += 1) {
@@ -150,7 +180,7 @@ function wrappedImageEnd(source: string, table: LineTable, from: number, number:
     if (prefix === text.length) break;
     lines.push({ at: joined.length + 1, offset: table.starts[next - 1]! + prefix });
     joined += `\n${text.slice(prefix)}`;
-    const end = imageOrAutolinkEnd(joined, 0);
+    const end = lengthOf(joined);
     if (end > 0) {
       const line = [...lines].reverse().find((candidate) => candidate.at < end)!;
       return line.offset + end - line.at;
@@ -165,7 +195,7 @@ function wrappedImageEnd(source: string, table: LineTable, from: number, number:
  * lines do not render exactly that text. With `furtherImages` false, the only images read are
  * `![…](…)` and `![…][…]` with no nested bracket.
  */
-export function alignRendered(
+function alignRendered(
   source: string,
   table: LineTable,
   firstLine: number,
@@ -177,6 +207,8 @@ export function alignRendered(
   const spans: SourceSpan[] = [];
   const fences: Fence[] = [];
   let inComment = false;
+  // The length of the backtick run of a code span that is open over lines, else 0.
+  let openCode = 0;
   let options: "none" | "lines" | "yaml" = "none";
   // The 1-based line being read, and the offset an image that wraps over lines was read to.
   let current = firstLine;
@@ -242,7 +274,10 @@ export function alignRendered(
           index += length;
           continue;
         }
-        const wrapped = opensImage && !pipes ? wrappedImageEnd(source, table, offset + index, current, lastLine) : -1;
+        const wrapped = !pipes && (opensImage || char === "$" || char === "{")
+          ? wrappedEnd(source, table, offset + index, current, lastLine,
+            opensImage ? (joined) => imageOrAutolinkEnd(joined, 0) : wrappedLength)
+          : -1;
         if (wrapped > 0) {
           take(offset + index, wrapped - offset - index);
           resume = wrapped;
@@ -254,11 +289,14 @@ export function alignRendered(
       if (char === "`") {
         let run = 1;
         while (line[index + run] === "`") run += 1;
-        const closer = new RegExp("(?<!`)`{" + run + "}(?!`)", "u").exec(line.slice(index + run));
+        const closer = codeCloser(run).exec(line.slice(index + run));
         if (closer) {
           const innerEnd = index + run + closer.index;
           if (!literalLine(line.slice(index + run, innerEnd), offset + index + run)) return false;
           index = innerEnd + run;
+        } else if (closesLater(run)) {
+          openCode = run;
+          return literalLine(line.slice(index + run), offset + index + run);
         } else {
           index += run;
         }
@@ -267,6 +305,8 @@ export function alignRendered(
       if (char === "\\") {
         const escaped = line[index + 1];
         if (escaped === undefined) {
+          // A literal backslash where no line follows in its block; else a hard break.
+          if (want === "\\" && (current === lastLine || BLOCK_END.test(lineAt(current + 1)))) take(offset + index, 1);
           index += 1;
         } else if (isAsciiPunctuation(escaped)) {
           if (want !== escaped) return false;
@@ -332,6 +372,16 @@ export function alignRendered(
     return true;
   };
 
+  const codeCloser = (run: number): RegExp => new RegExp("(?<!`)`{" + run + "}(?!`)", "u");
+  // Whether a later line of the same paragraph closes a code span opened by a run of `run` backticks.
+  const closesLater = (run: number): boolean => {
+    const closer = codeCloser(run);
+    for (let at = current + 1; at <= lastLine && !BLOCK_END.test(lineAt(at)); at += 1) {
+      if (closer.test(lineAt(at))) return true;
+    }
+    return false;
+  };
+
   // A body row of a table written without outer pipes: every line above it up to the delimiter row
   // holds a pipe. Read from the source, so a frame of one row is enough.
   const rows = new Map<number, boolean>();
@@ -344,14 +394,14 @@ export function alignRendered(
       walked.push(at);
       const above = at > 1 ? lineAt(at - 1) : "";
       if (!lineAt(at).includes("|") || !above.includes("|")) found = false;
-      else if (DELIMITER_ROW.test(above)) found = true;
+      else if (DELIMITER_ROW.test(unquoted(above))) found = true;
     }
     for (const at of walked) rows.set(at, found);
     return found;
   };
 
   const markdownLine = (line: string, offset: number, pipes: boolean): boolean => {
-    const content = blockContent(line);
+    const content = blockContent(line, current === firstLine && rendered[spans.length] !== "#");
     return content === undefined || inlineLine(line, offset, content.from, content.to, pipes);
   };
 
@@ -370,6 +420,18 @@ export function alignRendered(
       inComment = false;
       from = close + 3;
       if (!inlineLine(line, offset, from, line.length, false)) return undefined;
+      continue;
+    }
+    if (openCode) {
+      // The content of a code span is literal; quote markers and indentation are not part of it.
+      from = /^(?:[ \t]*>)*[ \t]*/u.exec(line)![0].length;
+      const closer = codeCloser(openCode).exec(line.slice(from));
+      const innerEnd = closer ? from + closer.index : line.length;
+      if (!literalLine(line.slice(from, innerEnd), offset + from)) return undefined;
+      if (!closer) continue;
+      const after = innerEnd + openCode;
+      openCode = 0;
+      if (!inlineLine(line, offset, after, line.length, false)) return undefined;
       continue;
     }
     const top = fences[fences.length - 1];
@@ -395,6 +457,8 @@ export function alignRendered(
       if (!literalLine(line, offset)) return undefined;
       continue;
     }
+    // Display math under a paragraph is a block of its own, among the lines the paragraph names.
+    if (spans.length === rendered.length && /^[ \t>]*\$\$/u.test(line)) break;
     const open = FENCE_OPEN.exec(line);
     if (open && !(open[1]![0] === "`" && open[2]!.includes("`"))) {
       const info = open[2]!.trim();
@@ -405,12 +469,46 @@ export function alignRendered(
       options = name === undefined && open[1]![0] !== ":" ? "none" : "lines";
       continue;
     }
-    const pipes = /^[ \t]*\|/u.test(line) || /\|[ \t]*$/u.test(line)
-      || (number > firstLine && DELIMITER_ROW.test(lineAt(number - 1)) && lineAt(number - 1).includes("|"))
-      || (number < lastLine && DELIMITER_ROW.test(lineAt(number + 1)) && lineAt(number + 1).includes("|"))
+    // A delimiter row, under a header row of as many cells: also without outer pipes, also in a quote.
+    if (line.includes("|") && DELIMITER_ROW.test(unquoted(line)) && number > 1 && lineAt(number - 1).includes("|")
+      && cellCount(line) === cellCount(lineAt(number - 1))) continue;
+    const pipes = /^[ \t]*\|/u.test(unquoted(line)) || /\|[ \t]*$/u.test(line)
+      || (number > firstLine && DELIMITER_ROW.test(unquoted(lineAt(number - 1))) && lineAt(number - 1).includes("|"))
+      || (number < lastLine && DELIMITER_ROW.test(unquoted(lineAt(number + 1))) && lineAt(number + 1).includes("|"))
       || bareRow(number);
     if (pipes && DELIMITER_ROW.test(line) && line.includes("|")) continue;
     if (!markdownLine(line, offset, pipes)) return undefined;
   }
   return spans.length === rendered.length ? spans : undefined;
+}
+
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-226
+// @implements_req SwRS-MDOKFSTUDIO-BLOCK-273
+/**
+ * {@link alignRendered} for the element of the page that renders `text`, on its lines
+ * `firstLine..lastLine`. An element the page names by its first line only (an item of a tight list)
+ * can run over one line more per line break of its text, or, since a line break inside a code span,
+ * inline math or a role does not show there, up to the end of the item's paragraph. A line that
+ * opens a block of raw HTML takes no more line: a marker on the lines under it would be dropped.
+ */
+export function alignElement(
+  source: string,
+  table: LineTable,
+  firstLine: number,
+  lastLine: number,
+  text: string,
+  rendered: readonly string[],
+  furtherImages = true,
+): SourceSpan[] | undefined {
+  const spans = alignRendered(source, table, firstLine, lastLine, rendered, furtherImages);
+  if (spans || lastLine > firstLine) return spans;
+  const lineAt = (number: number): string => source.slice(table.starts[number - 1], table.ends[number - 1]);
+  const first = lineAt(firstLine);
+  if (opensHtmlBlock(first.replace(CONTAINER_LEAD, ""))) return undefined;
+  const more = text.trim().split("\n").length - 1;
+  const shown = more > 0 ? alignRendered(source, table, firstLine, firstLine + more, rendered, furtherImages) : undefined;
+  if (shown || !ITEM_LINE.test(first)) return shown;
+  let end = firstLine;
+  while (end < table.starts.length && !BLOCK_END.test(lineAt(end + 1))) end += 1;
+  return end > firstLine + more ? alignRendered(source, table, firstLine, end, rendered, furtherImages) : undefined;
 }

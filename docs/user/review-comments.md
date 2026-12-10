@@ -104,31 +104,50 @@ there without changing what a Markdown viewer shows or what the preview draws:
   `[^1]: https://e.org/x (accessed today)`.
 - A passage that starts or ends in a later paragraph, heading or table of a footnote or definition
   list indented four spaces or more, such as `    Second plain words here` after `[^1]: First.` or
-  `: First.` and a blank line. In a footnote, a comment inside such a part shows a badge; a
-  definition list is highlighted whole.
-- A passage that starts or ends in words of a footnote definition (`[^1]: The first note.`).
-- A passage in a list item written over two lines in a tight list, at top level or in a quote.
-- A passage in a table written without outer pipes, or in a table inside a quote or an alert.
-- A passage in a paragraph that display math (`$$`) follows with no blank line, such as at top
-  level, in a quote, a note, a warning or a dropdown, in a definition list, in a loose list or in a
-  list item's second paragraph. The first paragraph of an item of a tight list, at top level, nested
-  or in a quote, takes exact markers (`- words` then `  $$`, `> - words` then `>   $$`).
-- A passage in an indented heading after a list item (`    ## Head title` under `1. item`).
+  `: First.` and a blank line. A comment inside such a part of a footnote shows a badge, or, where a
+  quote, an alert, a note or a list holds the footnote and other content, that content is
+  highlighted. A definition list is highlighted whole.
+- A passage that starts at the first character of a footnote definition (`[^1]: The first note.`,
+  from `The`). The footnote's words are not highlighted: the thread shows a badge, or, where a quote,
+  an alert, a note or a list holds the definition and other content, that content is highlighted.
+  Two places differ, and highlight more than the passage:
+  - a definition right under another one, with no blank line: the highlight also takes the link back
+    of the footnote above, and more of the page where that footnote is one token (`[^1]: Word.`).
+    Where the page shows the two footnotes in the other order, the thread shows a badge;
+  - at top level, a definition right under body text, with no blank line: the highlight starts at
+    the end of that text and takes what the page shows from there to the passage.
+- A passage in the first paragraph of a definition of a definition list that display math (`$$`)
+  follows with no blank line.
+- A passage in the words under a heading inside a list item of a tight list (`- ## Title`, then
+  `  plain words`).
 - A passage that starts in words under a target line inside a list item, a quote or a note, such as
   `alpha words` under `  (tgt)=` after `- one` and a blank line: the highlight also takes the text
   before the target.
 - A passage that starts or ends in words under a tag line that opens a block of raw HTML, such as
-  `caption words` on the line under `<img src="a.png">`, or on the image of that tag line.
+  `caption words` on the line under `<img src="a.png">`, or on the image of that tag line. Inside a
+  list item, under a tag line that closes its own tag (`- <div>alpha</div>`, then `  more words`),
+  the markers stay around the words and the thread shows a badge.
+- A passage in a paragraph or a list item where the `(…)` part of a link, or an HTML tag other than
+  `<img>`, is broken over two lines (`see [docs](`, then `b.md) now`).
+- A passage in a paragraph, a quote or a list item that holds `$$…$$` math written inside a line
+  (`a $$x + y$$ now`).
 - An end inside a block of raw HTML outside any quote, list or note, such as
   `<div>hello world</div>`: it can have no highlight, and its thread then shows a badge. A passage
   that runs from the text before such a block to the text after it highlights the block.
-- A passage that ends on an `<img>` tag that stands as a block of its own and is the last content
-  of a directive (such as a note, a warning, a dropdown, a tab item or a card's header or body) or
-  of a GitHub alert, such as `<img src="a.png">` on the line before the closing `:::`: a marker
-  there would add space under the image.
-- A passage that ends on a literal backslash the preview shows at the end of a line, any passage in
-  a paragraph, heading or list item whose last line ends in one (`words here\`), and any passage in
-  a `list-table` with a row that ends in one (`  - y\`).
+- A passage that ends on an `<img>` tag on its own line in one of these places. The thread can then
+  show a badge instead of a wider highlight:
+  - right under a footnote definition of one token, such as `[^1]: first`, also with a title or
+    indented lines under it (under `[^1]: first note` the comment stays on the image);
+  - right under a block of raw HTML such as `<div>raw</div>`, at top level or in a quote, an alert,
+    a list item, a note or another directive;
+  - at the end of a note, a dropdown, a tab, a card or another directive, after a link definition
+    (`[l]: https://e.org`), with or without a blank line, or after a footnote definition or a block of
+    raw HTML and a blank line;
+  - in a list item, after a block of raw HTML and a blank line.
+- A passage in a paragraph, a quote or a list item with a later line that starts like a numbered
+  item without being one (`2019. was good`, `2) was good`).
+- A passage that ends on a literal backslash the preview shows at the end of a line
+  (`words here\`).
 - A passage that starts or ends in a `list-table` written inside a note or another admonition
   (`{seealso}` and `{admonition}` included), a `{dropdown}`, a version note (`{versionadded}`,
   `{versionchanged}`, `{deprecated}`), a quote or an alert (`:::{list-table}` under `::::{note}` or

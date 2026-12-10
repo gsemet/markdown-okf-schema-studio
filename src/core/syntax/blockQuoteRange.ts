@@ -36,6 +36,8 @@ const HTML_BLOCK_7 = new RegExp(
   + "\\s*/?>|</[A-Za-z][A-Za-z0-9-]*\\s*>)[ \\t]*$",
   "u",
 );
+/** Whether `content`, a line without its container markers, opens an HTML block (kinds 1 to 7). */
+export const opensHtmlBlock = (content: string): boolean => HTML_BLOCK_START.test(content) || HTML_BLOCK_7.test(content);
 const ATX_HEADING = /^ {0,3}#{1,6}(?:[ \t]|$)/u;
 const CODE_FENCE = /^ {0,3}(?:`{3,}|~{3,})/u;
 const COLON_FENCE = /^ {0,3}:{3,}/u;

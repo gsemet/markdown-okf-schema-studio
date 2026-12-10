@@ -218,12 +218,16 @@ function blockProperties(node: MystNode, openTag: string | undefined, line: numb
 /**
  * The thread marker `kids[index]` as a part of the inline run before it, else undefined. A marker
  * between two parts of one run stays in it: the page without the marker has one paragraph there.
+ * So does an end marker right after an `<img>` tag: as an element of its own it would be the last
+ * child of a container and bring back the space under the image.
  */
-function markerInRun(kids: MystNode[], index: number): MystNode | undefined {
+function markerInRun(run: readonly MystNode[], kids: MystNode[], index: number): MystNode | undefined {
   const marker = kids[index]!;
   if (!isThreadMarker(marker)) return undefined;
   const next = kids.slice(index + 1).find((kid) => !isThreadMarker(kid));
-  return next && isRawPhrasing(next) ? { ...marker, data: { ...marker.data, hName: "span" } } : undefined;
+  const last = [...run].reverse().find((kid) => !isThreadMarker(kid));
+  const endsImage = last !== undefined && tagOf(last) === "img" && "data-okf-comment-end" in propsOf(marker);
+  return endsImage || (next && isRawPhrasing(next)) ? { ...marker, data: { ...marker.data, hName: "span" } } : undefined;
 }
 
 /** Block elements at the top of a block parent get their source lines; inline runs get a paragraph. */
@@ -234,15 +238,17 @@ function finishBlockLevel(kids: MystNode[]): MystNode[] {
     while (run.length > 0 && run[0].type === "text" && (run[0].value ?? "").trim() === "") run.shift();
     while (run.length > 0 && run[run.length - 1].type === "text" && (run[run.length - 1].value ?? "").trim() === "") run.pop();
     if (run.length > 0) {
-      const first = run[0].position?.start?.line;
-      const last = run[run.length - 1].position?.end?.line ?? first;
+      // A marker has no position and is no part of the paragraph's content.
+      const content = run.filter((kid) => !isThreadMarker(kid));
+      const first = content[0]?.position?.start?.line;
+      const last = content.at(-1)?.position?.end?.line ?? first;
       const paragraph: MystNode = {
         type: "paragraph",
         ...(first === undefined ? {} : { position: { start: { line: first }, end: { line: last ?? first } } }),
         data: { htmlWrap: true },
         children: run,
       };
-      const only = run.length === 1 && run[0].type === "rawHtmlElement" ? run[0] : undefined;
+      const only = content.length === 1 && content[0]!.type === "rawHtmlElement" ? content[0] : undefined;
       const tag = only ? tagOf(only) : "";
       if (only && !UNTITLED_TAGS.has(tag) && first !== undefined) {
         const open = only.data?.openTag as string | undefined;
@@ -253,7 +259,7 @@ function finishBlockLevel(kids: MystNode[]): MystNode[] {
     run = [];
   };
   for (const [index, kid] of kids.entries()) {
-    const part = isRawPhrasing(kid) ? kid : run.length > 0 ? markerInRun(kids, index) : undefined;
+    const part = isRawPhrasing(kid) ? kid : run.length > 0 ? markerInRun(run, kids, index) : undefined;
     if (part) {
       run.push(part);
       continue;

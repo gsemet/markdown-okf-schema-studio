@@ -29,6 +29,7 @@ exemption_reason:
 derived_by: []
 implemented_in_files:
 - src/core/mapping/rawCopy.ts
+- src/core/mapping/rawCopyAlignment.ts
 - src/core/mapping/rawCopyEdges.ts
 tested_in_files:
 - test/core/mapping/rawCopy.test.ts

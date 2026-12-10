@@ -66,8 +66,10 @@ export class RawCopyTree<N> {
     };
   }
 
+  /** Chrome of the page, and the link of a footnote back to its reference, which the source does not write. */
   private isChrome(node: N): boolean {
-    return !this.tree.isText(node) && this.chrome(this.probe(node));
+    return !this.tree.isText(node) && (this.chrome(this.probe(node))
+      || (this.tree.tagName(node) === "a" && this.tree.attribute(node, "data-footnote-backref") !== null));
   }
 
   /** The outermost chrome element holding `node` (or `node` itself), if any. */
