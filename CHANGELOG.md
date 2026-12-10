@@ -4,7 +4,7 @@
 
 - feat: a reviewer can move the ends of the passage a comment names inside a code block with two grips, and set
   that passage again from a selection with "Set target", also on a comment whose passage was deleted or that has
-  none yet (CR-589 code-comments)
+  none yet (CR-589 code-comments, PR #676)
 - A comment now highlights exactly the selected passage, where it highlighted its whole block, other words or only
   a badge, for words of a footnote definition, of a tight list item written over two lines, of a table without
   outer pipes or in a quote or an alert, of a paragraph before `$$` math, of an indented heading and of a block
