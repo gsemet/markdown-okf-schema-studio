@@ -142,6 +142,8 @@ test("a missing source that comes back renders again by itself", async (t) => {
   fs.writeFileSync(file, "# Back\n\nReturned text.\n", "utf8");
   watcher.created.fire(Uri.file(file));
   await studio.advance(300);
+  // The timers have fired; the render they started may still be reading the disk.
+  await studio.until(() => /Returned text\./u.test(lastHtml(panel)), "the page of the returned source");
   assert.match(lastHtml(panel), /Returned text\./u);
   assert.doesNotMatch(lastHtml(panel), /Preview source missing/u);
 });

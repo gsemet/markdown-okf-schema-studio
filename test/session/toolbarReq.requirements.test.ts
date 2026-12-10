@@ -611,21 +611,28 @@ test("one search per wikilink name runs at a time", async () => {
   try {
     let release!: () => void;
     const gate = new Promise<string[]>((done) => { release = () => done([]); });
-    let searched!: () => void;
-    const firstSearch = new Promise<void>((done) => { searched = done; });
     f.manager.host.workspace.findFiles = (search) => {
       f.searches.push(search.pattern);
-      searched();
       return gate;
     };
+    // Each request reads the disk before it asks for the search, in no fixed order or time: the
+    // search is held until both have asked.
+    let asked = 0;
+    let bothAsked!: () => void;
+    const bothSearching = new Promise<void>((done) => { bothAsked = done; });
+    const resolveNavigation = f.manager.navigator.resolvePreviewNavigation;
+    f.manager.navigator.resolvePreviewNavigation = (request, source, root, discover, ...rest) =>
+      resolveNavigation(request, source, root, (name) => {
+        const found = discover(name);
+        asked += 1;
+        if (asked === 2) bothAsked();
+        return found;
+      }, ...rest);
     const both = Promise.all([
       f.manager.links.resolve(f.preview, "wiki:Note"),
       f.manager.links.resolve(f.preview, "wiki:Note"),
     ]);
-    // Waits for the first search rather than a fixed delay, which a loaded machine can outrun;
-    // the settle after it leaves a second search the time to start.
-    await firstSearch;
-    await settle();
+    await bothSearching;
     assert.equal(f.searches.length, 1, "two requests share one search");
     release();
     await both;
