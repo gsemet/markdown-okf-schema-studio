@@ -4,11 +4,17 @@ id: SwRS-MDOKFSTUDIO-REVIEW-232
 uuid: 43479d52-6cf3-42f6-bf7a-941bc3a91d68
 title: The watcher reports a quiet change with its diff against what it last
   reported
-description: When the writer saves a watched Markdown file and no watched file
-  changes for the delay, the watcher SHALL exit with code 0 and print the
-  unified diff of the file against the content it last reported, keep that
-  content between waits, and report nothing for a touch, a reverted change or an
-  untouched file.
+description: >-
+  When the writer saves a watched Markdown file and no watched file changes for
+  the delay (3 s by default), the watcher SHALL print the unified diff of the
+  file against the content it last reported, keep that content between waits,
+  report nothing for a touch, a reverted change or an untouched file, and exit
+  with code 0; with `--stream` it SHALL instead flush each report, write the
+  state after it, take the reported content as the new baseline and keep
+  watching, each file's part of a report starting at a `changed:` or `deleted:`
+  line with possibly several per report and no end-of-report line, with no
+  timeout unless `--timeout` is passed (counted from the start and again from
+  each report), and print the refusal of an unreadable file on stdout too.
 project: markdown-okf-schema-studio
 scope: review-annotations
 req_lifecycle: proposed
@@ -26,6 +32,10 @@ scenarios:
   title: The last report is kept between waits
 - id: S4
   title: A file that cannot be read
+- id: S5
+  title: The stream wait reports each change and keeps watching
+- id: S6
+  title: With no delay given, a change is reported after 3 s of quiet
 annotation_exemption: false
 exemption_reason:
 default_owner_email: gaetan@xeberon.net
@@ -40,17 +50,21 @@ tested_in_files:
 
 ### Normative behavior
 
-When the writer saves a watched Markdown file and no watched file changes for the delay, the watcher SHALL exit with code 0 and print the unified diff of the file against the content it last reported, keep that content between waits, and report nothing for a touch, a reverted change or an untouched file.
+When the writer saves a watched Markdown file and no watched file changes for the delay (3 s by default), the watcher SHALL print the unified diff of the file against the content it last reported, keep that content between waits, and report nothing for a touch, a reverted change or an untouched file.
+
+In the one-shot wait (without `--stream`) the watcher SHALL then exit with code 0.
+
+In the stream wait (`--stream`) the watcher SHALL print and flush each report and keep watching: it writes the state after each report and takes the reported content as the new baseline. Each file's part of a report starts at a `changed:` or `deleted:` line, one report may hold several, and no end-of-report line is added. It has no timeout unless `--timeout` is passed, counted from the start and again from each report. The refusal of a file that cannot be read is also printed on stdout.
 
 ### Scenario S1 (nominal): A quiet change is reported with its diff
 
-- GIVEN `skills/review/scripts/watch.py` runs on a Markdown file with a delay of 0.5 s
+- GIVEN `skills/review/scripts/watch.py` runs without `--stream` on a Markdown file with a delay of 0.5 s
 - WHEN the file is saved with other content, or three times 0.2 s apart, or deleted
 - THEN the script exits with code 0 once no watched file has changed for the delay, prints `changed: <path>` and the unified diff (or `deleted: <path>`), once for the burst, and prints nothing for a watched file that did not change
 
 ### Scenario S2 (boundary): Nothing is reported without a change
 
-- GIVEN the script runs on a Markdown file
+- GIVEN the script runs without `--stream` on a Markdown file
 - WHEN the file is saved with the same content (a touch), or changed and put back to its baseline, until the timeout
 - THEN the script exits with code 3 and prints `no change in <timeout> s`, and the state it keeps is as it was
 
@@ -63,8 +77,20 @@ When the writer saves a watched Markdown file and no watched file changes for th
 ### Scenario S4 (refusal): A file that cannot be read
 
 - GIVEN a watched path that does not exist or cannot be read as UTF-8
-- WHEN the script starts
-- THEN it exits with code 2 and prints `watch: cannot read <path>: <reason>` on stderr, before any wait, and the state folder is unchanged
+- WHEN the script starts, with or without `--stream`
+- THEN it exits with code 2 and prints `watch: cannot read <path>: <reason>` on stderr, before any wait, and the state folder is unchanged; with `--stream` it prints the same line on stdout too
+
+### Scenario S5 (nominal): The stream wait reports each change and keeps watching
+
+- GIVEN the script runs with `--stream` on a Markdown file
+- WHEN the file is saved twice, each time followed by the delay of quiet; or the script is killed after a report and the file is saved again; or nothing is saved
+- THEN each save is printed and flushed while the script keeps running, the second report is the diff against the first, and the state holds what was last reported, so a run without `--fresh` reports the save made after the kill with its diff against the last stream report; a deleted file is reported as `deleted: <path>` and its new content against empty content; a touch or a reverted change prints nothing; with no `--timeout` passed the script does not end by itself; with `--timeout <n>` it prints `no change in <n> s` and exits with code 3 once `<n>` s have passed with no report, counted from the start and again from each report
+
+### Scenario S6 (nominal): With no delay given, a change is reported after 3 s of quiet
+
+- GIVEN the script runs on a Markdown file with no `--delay`
+- WHEN the file is saved once with other content
+- THEN the change is reported once no watched file has changed for 3 s
 
 ### Verification notes
 

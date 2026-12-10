@@ -4,12 +4,23 @@
 # ///
 """Wait until Markdown files change, then print what changed.
 
-watch.py FILE... [--fresh] [--delay SECONDS] [--timeout SECONDS] [--interval SECONDS]
+watch.py FILE... [--stream] [--fresh] [--delay SECONDS] [--timeout SECONDS] [--interval SECONDS]
 [--state-dir DIR]
 
-Exit 0: a change was reported (a unified diff per changed file on stdout).
+A change is reported once no watched file has changed for --delay seconds (default 3). A report
+holds, for each file that changed, a `changed: <path>` line and a unified diff, or a
+`deleted: <path>` line.
+
+Without --stream (the one-shot wait), the script ends after one report, or after --timeout seconds
+(default 540) with no change.
+With --stream (the stream wait), it prints each report and keeps watching. It has no timeout unless
+--timeout is passed, counted from the start and again from each report. A file that cannot be read
+at the start is also said on stdout.
+
+Exit 0: a change was reported (one-shot wait).
 Exit 3: no change before the timeout.
 Exit 2: a file cannot be read, or the arguments are wrong.
+Exit 130: interrupted.
 
 The script keeps the content it last reported for each file in the state folder, so the next
 wait reports a change saved while no watcher ran.
@@ -30,6 +41,7 @@ from pathlib import Path
 
 CHANGED, TIMED_OUT, REFUSED = 0, 3, 2
 INTERRUPTED = 130
+ONE_SHOT_TIMEOUT = 540.0
 
 
 def state_file(state_dir: Path, path: Path) -> Path:
@@ -104,15 +116,23 @@ def parse(argv: list[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(prog="watch.py", description=__doc__.split("\n")[0])
     parser.add_argument("files", nargs="+", metavar="FILE")
     parser.add_argument("--fresh", action="store_true", help="start from the files as they are now")
-    parser.add_argument("--delay", type=float, default=10.0)
-    parser.add_argument("--timeout", type=float, default=540.0)
+    parser.add_argument("--stream", action="store_true", help="report each change and keep watching")
+    parser.add_argument("--delay", type=float, default=3.0, help="quiet seconds before a report (default 3)")
+    parser.add_argument(
+        "--timeout",
+        type=float,
+        help="seconds with no report before the script ends (default 540; none with --stream)",
+    )
     parser.add_argument("--interval", type=float, default=1.0)
     parser.add_argument(
         "--state-dir",
         type=Path,
         default=Path(tempfile.gettempdir()) / "markdown-okf-schema-studio-review",
     )
-    return parser.parse_args(argv)
+    args = parser.parse_args(argv)
+    if args.timeout is None and not args.stream:
+        args.timeout = ONE_SHOT_TIMEOUT
+    return args
 
 
 def number(value: float) -> str:
@@ -141,7 +161,10 @@ def run(args: argparse.Namespace) -> int:
             contents.append((path, read_text(path)))
         except (OSError, UnicodeDecodeError) as error:
             reason = getattr(error, "strerror", None) or str(error)
-            print(f"watch: cannot read {name}: {reason}", file=sys.stderr)
+            refusal = f"watch: cannot read {name}: {reason}"
+            print(refusal, file=sys.stderr)
+            if args.stream:
+                print(refusal, flush=True)
             return REFUSED
     watched: list[Watched] = []
     for path, content in contents:
@@ -160,17 +183,26 @@ def run(args: argparse.Namespace) -> int:
         now = time.monotonic()
         if any(item.differs for item in watched) and now - last_change >= args.delay:
             report(watched)
+            # Out before the state records it: a monitor reads it while the script keeps running.
+            sys.stdout.flush()
             for item in watched:
                 entry = state_file(args.state_dir, item.path)
                 if item.seen is None:
                     entry.unlink(missing_ok=True)
                 else:
                     write_atomic(entry, item.seen)
-            return CHANGED
-        if now - start >= args.timeout:
-            print(f"no change in {number(args.timeout)} s")
-            return TIMED_OUT
-        time.sleep(max(0.0, min(args.interval, args.timeout - (now - start))))
+                item.baseline = item.seen
+            if not args.stream:
+                return CHANGED
+            start = time.monotonic()
+            continue
+        pause = args.interval
+        if args.timeout is not None:
+            if now - start >= args.timeout:
+                print(f"no change in {number(args.timeout)} s")
+                return TIMED_OUT
+            pause = min(pause, args.timeout - (now - start))
+        time.sleep(max(0.0, pause))
         for item in watched:
             if item.poll():
                 last_change = time.monotonic()

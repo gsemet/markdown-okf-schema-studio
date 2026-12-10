@@ -25,13 +25,29 @@ The two scripts sit in `scripts/` next to this file. They need `uv` (`uv run <sc
 1. **Files.** Watch the Markdown files named after the arguments, otherwise the ones you edited in
    this conversation or the writer pointed to. If none is known, ask the writer in the chat which
    files to watch, then start.
-2. **Wait.** Run `uv run <skill folder>/scripts/watch.py FILE...`. Add `--fresh` on the first wait
-   of the review only (the files as they are now are the starting point); never on a later wait:
-   the watcher then compares with what it last reported, so a comment saved while you were working
-   is reported at once. Give the shell call a timeout above the watcher's `--timeout` (10 minutes
-   for the default of 540 s); if the host's shell calls are shorter, lower `--timeout` below that
-   limit. Exit code 0: a change, printed as a diff per file (step 3). Exit code 3: no change before
-   the timeout; run it again, saying nothing. Exit code 2: a file cannot be read; tell the writer.
+2. **Wait.** Choose by the tools you have, in this order:
+   1. A tool that wakes you on each output line of a running command (for example Claude Code's
+      `Monitor`): the **stream wait**. Start `uv run <skill folder>/scripts/watch.py --stream FILE...`
+      with it, give it the longest duration it allows, and pass no `--timeout` (the stream has none
+      by default). The watcher keeps running and prints each change: go to step 3 with each report,
+      then keep listening; never start a second watcher. One report may arrive in several
+      notifications; each file's part starts at a `changed:` or `deleted:` line, and one report may
+      hold several. In the steps below, "wait again" then means: keep listening.
+   2. Otherwise: the **one-shot wait**. Run `uv run <skill folder>/scripts/watch.py FILE...` as a
+      blocking shell call, never as a background command. Give the call a timeout above the
+      watcher's `--timeout` (10 minutes for the default of 540 s); if the host's shell calls are
+      shorter, lower `--timeout` below that limit. Exit code 0: a change, printed as a diff per
+      file (step 3). Exit code 3: no change before the timeout; run it again, saying nothing.
+
+   For both waits:
+
+   - Add `--fresh` on the first start of the review only (the files as they are now are the starting
+     point), never later: the watcher then compares with what it last reported, so a comment saved
+     meanwhile is reported at once.
+   - Exit code 2, or a `watch: cannot read` line in the stream (a file cannot be read), stops the
+     review: tell the writer.
+   - Otherwise, whenever the stream ends without you stopping it (the tool's expiry, a kill, an
+     exit), start it again without `--fresh`: the watcher reports what was saved meanwhile.
 3. **Judge.** Read the diff. Decide whether it holds a comment or a remark for you: a new review
    thread or a new message in a thread (a message by another name than yours), a
    `<!-- TODO: ... -->` note, another HTML comment, or text that addresses you. An ordinary edit
@@ -40,8 +56,8 @@ The two scripts sit in `scripts/` next to this file. They need `uv` (`uv run <sc
    (`--json` for a machine-readable form).
 4. **Default mode.** For a clear instruction (fix a typo, research a point, update a passage), do
    it and say in the chat what you did, in one or two lines per comment. For an ambiguous comment,
-   ask in the chat. Then choose: keep watching (step 2) or leave, and say so in the chat when
-   leaving.
+   ask in the chat. Then choose: keep watching (step 2) or leave. When leaving, stop a running
+   stream with the monitoring tool's own stop, and say so in the chat.
 5. **Inline mode.** React as in step 4, but answer in the file. Reply in the thread with your own
    name as author (for example `Claude`, `Codex`, `Copilot`):
 
@@ -58,8 +74,8 @@ The two scripts sit in `scripts/` next to this file. They need `uv` (`uv run <sc
 6. **Own edits.** The watcher keeps what it last reported, so your own edits and replies show up
    in the next diff. You know what you changed and your replies carry your name: do not react to
    them, and when a diff holds only your own changes, wait again, saying nothing.
-7. **Leave.** Stop watching when the writer asks you to, in the chat or in a comment, and say so
-   in the chat.
+7. **Leave.** Stop watching when the writer asks you to, in the chat or in a comment: stop a
+   running stream with the monitoring tool's own stop, and say so in the chat.
 
 `comment.py reply` refuses (exit code 1, message on stderr, file unchanged) when the thread does
 not exist or is duplicated, is not closed, holds 200 comments, or when the reply is empty or longer

@@ -1,5 +1,15 @@
 # Update Log
 
+## 2026-12-10
+
+### CR-587: the review watcher streams changes to an agent with a monitor tool (SwRS-MDOKFSTUDIO-REVIEW-232, 234)
+
+Reason: the owner asked that the review watcher work with the tools an agent has, and that a saved comment reach it sooner. No approved requirement changes and no StRS changes.
+
+- Changed (proposed): SwRS-MDOKFSTUDIO-REVIEW-232 (default delay 3 s; the `--stream` wait; new S5 and S6; S1 and S2 name the one-shot wait; S4 covers both waits), SwRS-MDOKFSTUDIO-REVIEW-234 (text, description and S1: the skill chooses the stream wait or the one-shot wait by the agent's tools, restarts an ended stream without `--fresh` and stops it on leaving).
+- Sources: skills/review/scripts/watch.py, skills/review/SKILL.md.
+- Tests: test/build/test_review_skill.py.
+
 ## 2026-12-09
 
 ### CR-582: a very deeply nested context-tag block renders in linear time (SwRS-MDOKFSTUDIO-MYST-013)
