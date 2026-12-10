@@ -9,7 +9,7 @@
   these words too. So does a comment in a paragraph or a tight list item that breaks a code span or `$…$` math
   over two lines, or in such an item that starts with a tag such as `<kbd>`. A comment on a web address written as
   a `[https://…]` reference link that has a definition now marks that link, not its whole paragraph (CR-586
-  comment-highlight-exact-remaining-cases)
+  comment-highlight-exact-remaining-cases, PR #675)
 - feat: a reviewer can comment on an exact passage inside a code block; the code is left unchanged, the passage
   is highlighted, found again when the code moves and reported as "Target not found" when it is gone
   (CR-588 code-comments, PR #674)
