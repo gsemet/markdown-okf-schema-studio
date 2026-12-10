@@ -10,11 +10,15 @@ import ast
 import hashlib
 import json
 import os
+import queue
 import re
+import runpy
 import subprocess
 import sys
+import threading
 import time
 import tomllib
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
@@ -133,6 +137,26 @@ def test_skill_front_matter_and_size() -> None:
     assert 0 < len(fields["description"]) < 1024
     assert "inline" in fields["argument-hint"]
     assert len(SKILL.read_text(encoding="utf-8").splitlines()) <= 160
+
+
+def skill_step(number: int) -> str:
+    """The text of one step of the procedure, line wraps removed."""
+    text = SKILL.read_text(encoding="utf-8")
+    match = re.search(rf"^{number}\. \*\*.*?(?=^\d\. \*\*|^`comment\.py reply`)", text, re.S | re.M)
+    assert match, f"SKILL.md has no step {number}"
+    return " ".join(match.group(0).split())
+
+
+# @tests_req SwRS-MDOKFSTUDIO-REVIEW-234#S1
+def test_skill_chooses_a_wait_by_the_agents_tools() -> None:
+    """The per-line tool gives the stream wait, otherwise a blocking one-shot wait; both are left."""
+    wait = skill_step(2)
+    order = ["each output line", "stream wait", "--stream", "one-shot wait", "blocking shell call"]
+    positions = [wait.index(words) for words in order]
+    assert positions == sorted(positions), dict(zip(order, positions, strict=True))
+    assert "without `--fresh`" in wait
+    for step in (4, 7):
+        assert "stop a running stream" in skill_step(step).lower()
 
 
 # @tests_req SwRS-MDOKFSTUDIO-REVIEW-234#S1
@@ -303,6 +327,216 @@ def test_watch_state_file_is_named_by_the_hash_and_leaves_no_temporary_file(doc:
     assert finish(process)[0] == 0
     assert [p.name for p in state.iterdir()] == [hashlib.sha256(str(doc.resolve()).encode("utf-8")).hexdigest()]
     assert (state / next(state.iterdir()).name).read_text(encoding="utf-8") == "# Title\n\nSecond.\n"
+
+
+# --- the stream wait ---
+
+STREAM = ["--stream", "--delay", "0.5", "--interval", "0.1"]
+
+
+class Stream:
+    """A running watcher whose stdout is read line by line, while it runs, through its pipe."""
+
+    def __init__(self, files: list[Path], state: Path, *options: str) -> None:
+        # An unbuffered child would hide a report that the watcher does not flush.
+        env = {key: value for key, value in os.environ.items() if key != "PYTHONUNBUFFERED"}
+        self.process = subprocess.Popen(
+            [sys.executable, str(WATCH), *map(str, files), "--state-dir", str(state), *(options or STREAM)],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            encoding="utf-8",
+            env=env,
+        )
+        self.lines: queue.Queue[str] = queue.Queue()
+        self.reader = threading.Thread(target=self._read, daemon=True)
+        self.reader.start()
+
+    def _read(self) -> None:
+        assert self.process.stdout
+        for line in self.process.stdout:
+            self.lines.put(line)
+
+    def until(self, wanted: str) -> str:
+        """The lines printed up to the one that is `wanted`, read within a deadline."""
+        deadline = time.monotonic() + 20
+        seen: list[str] = []
+        while wanted + "\n" not in seen:
+            try:
+                seen.append(self.lines.get(timeout=max(0.0, deadline - time.monotonic())))
+            except queue.Empty:
+                raise AssertionError(f"no line {wanted!r} in {seen}") from None
+        return "".join(seen)
+
+    def rest(self) -> str:
+        """What was printed and not read yet, once the process has ended."""
+        self.process.wait(timeout=60)
+        self.reader.join(timeout=60)
+        return "".join(self.lines.get() for _ in range(self.lines.qsize()))
+
+    def stop(self) -> str:
+        self.process.kill()
+        return self.rest()
+
+
+@pytest.fixture
+def stream() -> Iterator[type[Stream]]:
+    """Start streams, and stop each one left running when the test ends."""
+    started: list[Stream] = []
+
+    class Tracked(Stream):
+        def __init__(self, files: list[Path], state: Path, *options: str) -> None:
+            super().__init__(files, state, *options)
+            started.append(self)
+
+    yield Tracked
+    for item in started:
+        item.stop()
+
+
+def state_of(state: Path, path: Path) -> Path:
+    return state / hashlib.sha256(str(path.resolve()).encode("utf-8")).hexdigest()
+
+
+def wait_for_state(state: Path, path: Path) -> None:
+    """Wait until the state entry holds the file's content: it is written after the report."""
+    entry, expected = state_of(state, path), path.read_bytes()
+    deadline = time.monotonic() + 20
+    while time.monotonic() < deadline:
+        # The size first: on Windows, reading the entry while the watcher replaces it would stop it.
+        if entry.stat().st_size == len(expected) and entry.read_bytes() == expected:
+            return
+        time.sleep(0.05)
+    raise AssertionError(f"the state entry does not hold {expected!r}")
+
+
+# @tests_req SwRS-MDOKFSTUDIO-REVIEW-232#S5
+def test_watch_stream_reports_each_change_against_the_last_report(doc: Path, tmp_path: Path, stream: type[Stream]) -> None:
+    state = tmp_path / "state"
+    watcher = stream([doc], state)
+    settle(watcher.process, state)
+    write(doc, "# Title\n\nSecond.\n")
+    first = watcher.until("+Second.")
+    assert f"changed: {doc}\n" in first and "-First." in first
+    assert watcher.process.poll() is None
+    wait_for_state(state, doc)
+    write(doc, "# Title\n\nThird one.\n")
+    second = watcher.until("+Third one.")
+    assert second.startswith(f"changed: {doc}\n") and "-Second." in second and "First." not in second
+    assert watcher.process.poll() is None
+    assert watcher.stop() == ""
+
+
+# @tests_req SwRS-MDOKFSTUDIO-REVIEW-232#S5
+def test_watch_stream_reports_a_deleted_file_then_its_new_content(doc: Path, tmp_path: Path, stream: type[Stream]) -> None:
+    state = tmp_path / "state"
+    watcher = stream([doc], state)
+    settle(watcher.process, state)
+    doc.unlink()
+    watcher.until(f"deleted: {doc}")
+    deadline = time.monotonic() + 20
+    while state_of(state, doc).exists() and time.monotonic() < deadline:
+        time.sleep(0.05)
+    assert not state_of(state, doc).exists()
+    write(doc, "# Title\n\nBack.\n")
+    again = watcher.until("+Back.")
+    assert again.startswith(f"changed: {doc}\n") and "+# Title" in again and "First." not in again
+
+
+# @tests_req SwRS-MDOKFSTUDIO-REVIEW-232#S5
+def test_watch_stream_prints_nothing_for_a_touch_or_a_reverted_change(doc: Path, tmp_path: Path, stream: type[Stream]) -> None:
+    other = tmp_path / "other.md"
+    write(other, "Other.\n")
+    state = tmp_path / "state"
+    watcher = stream([doc, other], state, "--stream", "--delay", "2", "--interval", "0.1")
+    deadline = time.monotonic() + 30
+    while not state_of(state, other).exists() and time.monotonic() < deadline:
+        time.sleep(0.05)
+    assert state_of(state, other).exists(), "the watcher did not start"
+    write(doc, doc.read_text(encoding="utf-8"))
+    os.utime(doc, None)
+    write(other, "Changed.\n")
+    time.sleep(0.3)
+    write(other, "Other.\n")
+    time.sleep(3)
+    assert watcher.process.poll() is None
+    assert watcher.stop() == ""
+
+
+# @tests_req SwRS-MDOKFSTUDIO-REVIEW-232#S5
+def test_watch_stream_killed_after_a_report_loses_nothing(doc: Path, tmp_path: Path, stream: type[Stream]) -> None:
+    state = tmp_path / "state"
+    watcher = stream([doc], state)
+    settle(watcher.process, state)
+    write(doc, "# Title\n\nSecond.\n")
+    watcher.until("+Second.")
+    wait_for_state(state, doc)
+    watcher.stop()
+    write(doc, "# Title\n\nThird.\n")
+    code, out, _ = watch([doc], state)
+    assert code == 0
+    assert "-Second." in out and "+Third." in out and "First." not in out
+
+
+# @tests_req SwRS-MDOKFSTUDIO-REVIEW-232#S5
+def test_watch_stream_has_no_timeout_by_default(doc: Path, tmp_path: Path, stream: type[Stream]) -> None:
+    state = tmp_path / "state"
+    watcher = stream([doc], state)
+    settle(watcher.process, state)
+    time.sleep(3)
+    assert watcher.process.poll() is None
+    assert watcher.stop() == ""
+    # A few seconds cannot tell no timeout from a long one: read the parsed value of the script.
+    parse = runpy.run_path(str(WATCH))["parse"]
+    assert parse(["--stream", str(doc)]).timeout is None
+    assert parse([str(doc)]).timeout == 540
+
+
+# @tests_req SwRS-MDOKFSTUDIO-REVIEW-232#S5
+def test_watch_stream_ends_after_a_passed_timeout(doc: Path, tmp_path: Path, stream: type[Stream]) -> None:
+    state = tmp_path / "state"
+    watcher = stream([doc], state, *STREAM, "--timeout", "1")
+    assert watcher.rest() == "no change in 1 s\n"
+    assert watcher.process.returncode == 3
+    assert state_of(state, doc).read_bytes() == doc.read_bytes()
+
+
+# @tests_req SwRS-MDOKFSTUDIO-REVIEW-232#S5
+def test_watch_stream_counts_a_passed_timeout_again_from_each_report(doc: Path, tmp_path: Path, stream: type[Stream]) -> None:
+    state = tmp_path / "state"
+    watcher = stream([doc], state, "--stream", "--delay", "1.5", "--interval", "0.1", "--timeout", "4")
+    settle(watcher.process, state)
+    write(doc, "# Title\n\nSecond.\n")
+    watcher.until("+Second.")
+    reported = time.monotonic()
+    assert watcher.rest() == "no change in 4 s\n"
+    # Counted from the start only, the end would come about 2.4 s after the report.
+    assert time.monotonic() - reported >= 3.4
+    assert watcher.process.returncode == 3
+    assert state_of(state, doc).read_bytes() == doc.read_bytes()
+
+
+# @tests_req SwRS-MDOKFSTUDIO-REVIEW-232#S4
+def test_watch_stream_says_a_refusal_on_both_outputs(doc: Path, tmp_path: Path) -> None:
+    state = tmp_path / "state"
+    missing = tmp_path / "missing.md"
+    code, out, err = watch([doc, missing], state, "--stream")
+    assert code == 2
+    assert out == err and out.startswith(f"watch: cannot read {missing}: ")
+    assert not state.exists()
+
+
+# @tests_req SwRS-MDOKFSTUDIO-REVIEW-232#S6
+def test_watch_waits_three_quiet_seconds_by_default(doc: Path, tmp_path: Path) -> None:
+    state = tmp_path / "state"
+    process = start_watch([doc], state, "--interval", "0.1", "--timeout", "20")
+    settle(process, state)
+    write(doc, "# Title\n\nSecond.\n")
+    saved = time.monotonic()
+    code, out, _ = finish(process)
+    waited = time.monotonic() - saved
+    assert code == 0 and "+Second." in out
+    assert 2.9 <= waited <= 8, f"reported {waited:.1f} s after the save"
 
 
 # --- the comment CLI ---

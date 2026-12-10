@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- The `review` skill's watcher now streams each change to an agent that has a monitor tool, with no restart
+  between two comments, and a saved comment reaches the agent after 3 s of quiet instead of 10 s
+  (CR-587 adapt-review-watcher-to-available-monitoring)
+
 ## 1.16.0 - 2026-12-10
 
 - Test-only: the integration step that saves commented documents closes the preview before its save checks, so the
