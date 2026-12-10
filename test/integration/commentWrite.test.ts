@@ -377,7 +377,8 @@ async function commentOnCode(document: vscode.TextDocument, filePath: string): P
   assert.deepEqual([outcome.ok, outcome.kind], [true, "create"]);
   assert.equal(await document.save(), true);
   const saved = fs.readFileSync(filePath, "utf8").replace(/\r\n/gu, "\n");
-  const id = outcome.threadId!;
+  // A create result carries no thread ID: the document does.
+  const id = threadsIn(saved)[0]!.id;
   assert.ok(saved.includes(`<!-- COMMENT:${id}:start -->\n`), "the start marker stands before the block");
   assert.ok(saved.includes(fence), "the code is unchanged");
   assert.ok(saved.includes('<target kind="code" block="1" start="2:1" end="2:6">\nanswer\n</target>'), saved);
