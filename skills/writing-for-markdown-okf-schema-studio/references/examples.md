@@ -267,37 +267,70 @@ Freeze or review?
 -->
 ````
 
-Known limits, where the markers go around the whole top-level block (the whole quote, note or list
-around it):
+Known limits, where the preview highlights more than the passage (often the whole quote, note, list
+or directive around it, from its start) or shows a badge instead. "Selection only" marks a limit of a
+passage selected in the preview: a thread moved from an earlier `.comments.json` file keeps its
+markers around its passage there.
 
 - a footnote definition whose whole text is one token (`[^1]: ![alt](a.png)`, `[^1]: Word.`), or
-  one token followed only by a title (`[^1]: See (accessed today)`);
+  one token followed only by a title (`[^1]: See (accessed today)`); a moved thread on
+  `[^1]: ![alt](a.png)` shows neither a highlight nor a badge;
 - a passage that starts or ends in a later paragraph, heading or table of a
   footnote or definition list indented four spaces or more (`    See https://example.com/x now`
   after `[^1]: First.` and a blank line);
-- words, or the image, of a tag line that opens a block of raw HTML with words under it
-  (`<img src="a.png">` then `caption words` on the next line). Inside a list item, under a tag line
-  that closes its own tag (`- <div>alpha</div>`), the thread shows a badge instead;
-- a passage in a paragraph or list item where the `(…)` part of a link, or an HTML tag other than
-  `<img>`, is broken over two lines;
-- a passage in a paragraph, quote or list item that holds `$$…$$` math written inside a line
-  (`a $$x + y$$ now`);
-- a passage that ends on a literal backslash at the end of a line (`words here\`);
 - a passage that starts at the first character of a footnote definition (right under another
   definition, or at top level right under body text, the highlight takes instead the passage and
   what the page shows before it);
-- a passage that ends on an `<img>` tag on its own line right under a one-token footnote definition
-  (`[^1]: first`, not `[^1]: first note`) or a block of raw HTML (`<div>raw</div>`), in a quote, an
-  alert, a list item or a directive too. The same, after a blank line, under raw HTML in a list
-  item, and for the tag that closes a directive after a footnote definition or raw HTML; also for
-  that closing tag after a link definition. The thread can show a badge;
-- a passage in a paragraph, quote or list item with a later line that starts like a numbered item
-  without being one (`2019. was good`);
-- the first paragraph of a definition of a definition list that `$$` follows with no blank line;
-- the words under a heading inside a tight list item (`- ## Title`, then `  plain words`);
-- a list table written inside a note or another admonition, a `{dropdown}`, a version note
-  (`{versionadded}`, `{versionchanged}`, `{deprecated}`), a quote or an alert, except one that a
-  `{tab-item}` holds inside a note, another admonition or a dropdown.
+- selection only: the first paragraph of a definition of a definition list that `$$` follows with
+  no blank line;
+- selection only: the words under a heading that opens an item of a tight list (`- ## Title`, then
+  `  plain words`), at top level, nested or in a quote, not in a note or an alert;
+- a passage that starts at the first character of a paragraph or list item right after a footnote
+  definition and a blank line, or right under a footnote definition that is a heading (a badge);
+  after raw HTML such as `<div>raw</div>` (not an HTML comment) and a blank line (a badge, or the
+  whole quote or alert); inside a quote, an alert, a list or a directive, after a table, or after a
+  rule, a target line, `$$`, a `%` comment or a link definition with or without a blank line (the
+  whole container from its start); inside a quote or an alert, after a fenced code block and a blank
+  line. A start later in the line is exact. At top level,
+  a start right under `$$` with no blank line is refused, and so is moving a thread there or right
+  under a `%` comment with no blank line;
+- words, or the image, of a tag line that opens a block of raw HTML with words under it
+  (`<img src="a.png">` then `caption words` on the next line); a moved thread on the words shows a
+  badge. Inside a list item, under a tag line that closes its own tag (`- <div>alpha</div>`), the
+  thread shows a badge instead;
+- a passage that starts in raw HTML inside a list item, a quote or a note and ends after it;
+- selection only: a passage in a paragraph or list item where the `(…)` part of a link, or an HTML
+  tag other than `<img>`, is broken over two lines;
+- selection only: a passage in a paragraph, quote or list item that holds `$$…$$` math written
+  inside a line (`a $$x + y$$ now`);
+- a passage that ends on a literal backslash at the end of a line (`words here\`);
+- a passage that starts or ends on an `<img>` tag on its own line:
+  - right under a footnote definition with no blank line whose text is one token (`[^1]: first`)
+    or ends in a list or a quote: the image shows in the footnote and is not highlighted; the tag
+    alone shows a badge at top level. Under `[^1]: first note`, the tag alone is exact, but a passage
+    from words before it highlights all the page shows up to the image in the footnotes;
+  - right under raw HTML (not an HTML comment) with no blank line: a badge at top level (a passage
+    from the tag to words after it takes the raw HTML), the whole container from its start elsewhere;
+  - starting on the tag right under a heading footnote, or after a footnote and a blank line: a
+    badge; the tag alone too right under the heading, or after the blank line where it closes a
+    note, a warning, an admonition, a dropdown, a card or a tab item;
+  - starting on the tag that closes a note, a warning, an admonition, a dropdown, a card or a tab
+    item, after a table, a rule, a target line, `$$`, a `%` comment, a link definition, or a footnote
+    ending in an indented heading, an indented code block, a fence, a rule or a table: the directive
+    from its start. After raw HTML (not an HTML comment) and a blank line, the tag alone shows a
+    badge (and about 15 px of space under the image in a note, a warning, an admonition or a tab
+    item);
+  - starting on the tag inside a quote, an alert, a list item or a note it does not close, right
+    under a `%` comment, a target line or `$$` with no blank line, or after a target line and a blank
+    line outside a list item: the container from its start;
+- selection only: a passage in a paragraph, quote or list item with a later line that starts like a
+  numbered item without being one (`2019. was good`);
+- selection only: a list table written inside a note or another admonition, a `{dropdown}`, a quote
+  or an alert, except one that a `{tab-item}` holds inside a note, another admonition or a dropdown;
+- selection only: a passage in a tab item that holds `$$` or a footnote definition takes the whole
+  tab set (inside a note, a tab item with `$$` is highlighted alone);
+- a passage in a version note (`{versionadded}`, `{versionchanged}`, `{deprecated}`) takes the
+  whole note with its title.
 
 A web address that touches the text before it (`ab_https://example.com/x`) is not a link: put the
 start marker before its underscores, or before the whole word, never between them and the address.

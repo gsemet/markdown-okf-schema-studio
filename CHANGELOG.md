@@ -2,13 +2,19 @@
 
 ## Unreleased
 
-- A comment now highlights exactly the selected passage, instead of the whole block, for words of a footnote
-  definition, of a tight list item written over two lines, of a table without outer pipes or in a quote or an
-  alert, of a paragraph before `$$` math, of an indented heading and of a block ending in a literal backslash, and
-  for an `<img>` tag that closes a note, another directive or a GitHub alert; "Copy as Markdown" takes exactly
-  these words too. So does a comment in a paragraph or a tight list item that breaks a code span or `$…$` math
-  over two lines, or in such an item that starts with a tag such as `<kbd>`. A comment on a web address written as
-  a `[https://…]` reference link that has a definition now marks that link, not its whole paragraph (CR-586
+- A comment now highlights exactly the selected passage, where it highlighted its whole block, other words or only
+  a badge, for words of a footnote definition, of a tight list item written over two lines, of a table without
+  outer pipes or in a quote or an alert, of a paragraph before `$$` math, of an indented heading and of a block
+  ending in a literal backslash; "Copy as Markdown" takes exactly these words too, with
+  `preview.rawCopy.balanceEdges` off (the default). A comment also highlights exactly its passage in a tight list
+  item that breaks a code span, a `{code}` role or `$…$` math over two lines or that starts with a tag such as
+  `<kbd>`, and in a paragraph that breaks such a role or such math over two lines. A comment that ends on an
+  `<img>` tag closing a note, a dropdown, a tab, a card or a GitHub alert no longer adds about 15 pixels of space
+  under the image when an HTML comment stands right above it, and in a tab no longer highlights the other tab; a
+  comment moved from a comments file onto such a tag in an alert no longer highlights from the alert's first line
+  when a fenced code block comes before it. A comment on a web address written as a `[https://…]` reference link
+  that has a definition now marks that link, not its whole paragraph. The shapes that still highlight more, or
+  show only a badge, are listed in the known limits of Review Comments (CR-586
   comment-highlight-exact-remaining-cases, PR #675)
 - feat: a reviewer can comment on an exact passage inside a code block; the code is left unchanged, the passage
   is highlighted, found again when the code moves and reported as "Target not found" when it is gone
