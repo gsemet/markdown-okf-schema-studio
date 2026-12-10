@@ -71,6 +71,7 @@ import { scenarioTableInContainer } from "./tableInContainer";
 import { scenarioTableShortDelimiter } from "./tableShortDelimiter";
 import { scenarioColumnMoveKeepsBlockIdAtRowEnd, scenarioTailedTableMovesAndOpensCellEditor } from "./tableRowTokens";
 import { scenarioUndoRestoresCommentMark } from "./tableCommentUndo";
+import { scenarioCommentRetarget } from "./codeRetarget";
 import { scenarioWideTableTab } from "./wideTableTab";
 import { scenarioRevertAfterExternalWriteRendersCell, scenarioUndoUnderCellEditorRendersTable } from "./tableStaleRender";
 import { scenarioFlushBeforeBack, scenarioFlushBeforeLink, scenarioFlushBeforeTabSwitch, scenarioFlushCellAndFrontmatter, scenarioFlushFrontmatterKeptAsTyped } from "./flushBeforeNavigate";
@@ -261,6 +262,7 @@ export async function run(): Promise<void> {
         await scenarioTailedTableMovesAndOpensCellEditor(page);
       },
       "table-comment-undo": () => scenarioUndoRestoresCommentMark(page),
+      "comment-retarget": () => scenarioCommentRetarget(page),
       "find-after-click": () => scenarioFindRightAfterClick(page),
       "find-wide-table": () => scenarioFindWideTable(page),
       "live-chart": () => scenarioLiveChart(page, evidence),
@@ -342,6 +344,8 @@ export async function run(): Promise<void> {
       ["table-stale-render-revert", () => scenarioRevertAfterExternalWriteRendersCell(page)],
       // QA replay 271-c1b-3: an undone row delete brings the comment mark back.
       ["table-comment-undo", () => scenarioUndoRestoresCommentMark(page)],
+      // CR-589: a grip dragged and "Set target", by real mouse.
+      ["comment-retarget", () => scenarioCommentRetarget(page)],
       ["table-structure", () => scenarioTableStructure(page)],
       ["table-moves", () => scenarioTableMoves(page)],
       ["list-item-moves", () => scenarioListItemMoves(page)],

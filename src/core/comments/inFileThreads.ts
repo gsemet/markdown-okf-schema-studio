@@ -64,6 +64,12 @@ export interface DocumentThread {
   found?: CodeRange & { exact: boolean };
   /** The contents of the code blocks between its markers, for a thread with a target. */
   codes?: readonly string[];
+  /**
+   * How the markers of a thread whose code target can be set stand, on lines of their own: around a
+   * code block that no other block holds, around a code block inside such a block (a note, a list, a
+   * quote), or around other content. Absent: markers inside a line, or an orphaned thread.
+   */
+  retarget?: "codeBlock" | "innerCodeBlock" | "content";
   /** Why the thread is orphaned; absent when it is anchored. */
   reason?: OrphanReason;
   /** The whole thread block comment. */

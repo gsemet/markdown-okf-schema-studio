@@ -2,7 +2,7 @@
  * The names of the scenarios of the default real-input run (`STUDIO_REAL_INPUT_SCENARIO` unset), in
  * run order: the trusted step `real-input` of part 2 logs one `passed: real-input/<name>` line for
  * each (scenarioLog.ts). `realInput/run.ts` builds its list from them and refuses a list that differs,
- * so a log of a healthy run holds exactly 100 such lines. A name that is a key of the stress or
+ * so a log of a healthy run holds exactly 101 such lines. A name that is a key of the stress or
  * single-scenario tables of `run.ts` is that key; every other name is the scenario's name in
  * kebab case. No vscode: the unit tests read this list.
  */
@@ -19,7 +19,7 @@ export const DEFAULT_RUN_NAMES = [
   "edit-mode-no-reflow", "table-tab", "table-toolbar", "wide-table-tab", "table-escape",
   "label-rename-above-table", "table-short-delimiter", "table-grid-paste", "table-grid-paste-header",
   "raw-copy", "table-in-container", "table-row-tokens", "table-row-tokens-tailed", "table-stale-render",
-  "table-stale-render-revert", "table-comment-undo", "table-structure", "table-moves", "list-item-moves",
+  "table-stale-render-revert", "table-comment-undo", "comment-retarget", "table-structure", "table-moves", "list-item-moves",
   "line-ending-leave", "boolean-one-click", "list-editor", "list-link-completion",
   "frontmatter-actions-layout", "required-and-positioned-add", "custom-key-and-open-new-field",
   "add-field-position-and-escape", "readable-link-diagnostics", "refused-value-keeps-editor-usable",

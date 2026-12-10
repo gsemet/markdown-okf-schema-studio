@@ -418,6 +418,12 @@ export interface PreviewCommentDeleteMessage extends PageMessageBase<"previewCom
   threadId: string;
 }
 
+/** A new code target for a review comment thread. */
+export interface PreviewCommentRetargetMessage extends PageMessageBase<"previewCommentRetarget"> {
+  threadId: string;
+  target: CodeTarget;
+}
+
 /** The page's answer to a host flush request: its final saves were posted before it. */
 export interface PreviewEditFlushedMessage extends PageMessageBase<"previewEditFlushed"> {
   flushId: string;
@@ -505,6 +511,7 @@ export type PageToHostMessage =
   | PreviewCommentReplyMessage
   | PreviewCommentResolveMessage
   | PreviewCommentDeleteMessage
+  | PreviewCommentRetargetMessage
   | PreviewEditFlushedMessage
   | PreviewEditClosedMessage
   | PreviewEditReopenMessage

@@ -29,6 +29,8 @@ export interface PageCommentThread {
   target?: { kind: "code"; block: number; from?: number; to?: number };
   /** The passage of the target is no longer in its code block. */
   targetNotFound?: boolean;
+  /** The target can be set; `codeBlock`: the markers wrap a code block no other block holds. */
+  retarget?: "codeBlock" | "innerCodeBlock" | "content";
   /** The thread's ID as the host knows it, when the page keys it otherwise (an ID used twice). */
   hostId?: string;
 }
@@ -36,6 +38,7 @@ export interface PageCommentThread {
 export const MAX_TEXT = 10000;
 const MAX_THREADS = 1000;
 const MAX_COMMENTS = 200;
+const RETARGETS: readonly unknown[] = ["codeBlock", "innerCodeBlock", "content"];
 
 const text = (value: unknown): string => (typeof value === "string" ? value.slice(0, MAX_TEXT) : "");
 
@@ -92,6 +95,7 @@ export const sanitize = (value: unknown): PageCommentThread[] => {
       ...(typeof raw.orphaned === "boolean" ? { orphaned: raw.orphaned } : {}),
       ...(target ? { target } : {}),
       ...(target && raw.targetNotFound === true ? { targetNotFound: true } : {}),
+      ...(RETARGETS.includes(raw.retarget) ? { retarget: raw.retarget } : {}),
     });
   }
   return result;

@@ -16,6 +16,7 @@
  * Pure module with no host API and no parser, so the renderer, the host and the page share it.
  */
 
+import type { TextEdit } from "../edits/textEdit";
 import type { CodeTarget } from "./codeTarget";
 import { cleanThreadAuthor } from "./inlineThread";
 
@@ -141,6 +142,27 @@ function serializeTarget(target: CodeTarget, eol: string): string {
     ...escapeThreadText(text).split(/\r\n?|\n/u),
     "</target>",
   ].join(eol);
+}
+
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-244
+/**
+ * The one change that gives the thread block at `block` of `source`, a valid one, the code target
+ * `target`: its `<target>` element is replaced, else the element goes after the header line, before
+ * the first message. The line ending is the block's own.
+ */
+export function planRetarget(source: string, block: { start: number; end: number }, target: CodeTarget): TextEdit[] {
+  const text = source.slice(block.start, block.end);
+  const eol = /\r\n|\n|\r/u.exec(text)![0];
+  // A target stands before the first message, with only empty lines between it and the header.
+  const written = /^([^\r\n]*(?:\r\n|\n|\r))(?:[ \t]*(?:\r\n|\n|\r))*/u.exec(text)!;
+  const element = serializeTarget(target, eol);
+  const current = /^<target[ \t][^<>]*>[\s\S]*?[\r\n]<\/target>/u.exec(text.slice(written[0].length));
+  if (current) {
+    const start = block.start + written[0].length;
+    return [{ start, end: start + current[0].length, text: element }];
+  }
+  const start = block.start + written[1]!.length;
+  return [{ start, end: start, text: element + eol }];
 }
 
 /** A whole thread block, with `eol` between its lines and none after the last. */

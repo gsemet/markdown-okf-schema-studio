@@ -336,6 +336,28 @@ test("T44: previewCommentResolve and previewCommentDelete validate the thread id
   }
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-243#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-243#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-054#S13
+test("CR 589: previewCommentRetarget validates the thread id and the code target", () => {
+  const target = { kind: "code", block: 1, start: { line: 1, column: 1 }, end: { line: 2, column: 6 }, text: "a\nanswer" };
+  const message = { type: "previewCommentRetarget", documentId: "doc", revision: 1, requestId: 1, threadId: "t_0a0b0c0d", target };
+  // A render older than the current one is well formed: the host checks the text, not the revision.
+  for (const patch of [{}, { revision: 0 }, { target: { ...target, text: "x".repeat(10_000) } }]) {
+    assert.equal(isRegisteredPreviewMessage({ ...message, ...patch }), true, JSON.stringify(patch).slice(0, 60));
+  }
+  const bad = (patch: object) => ({ target: { ...target, ...patch } });
+  for (const patch of [
+    { threadId: "" }, { threadId: 3 }, { threadId: undefined }, { threadId: "t".repeat(10_001) },
+    { target: undefined }, { target: null }, bad({ kind: "text" }), bad({ block: 0 }), bad({ block: 1.5 }),
+    bad({ start: { line: 0, column: 1 } }), bad({ start: "1:1" }), bad({ end: { line: 2, column: 0 } }),
+    bad({ end: { line: 1, column: 0 } }), bad({ start: { line: 3, column: 1 } }),
+    bad({ start: { line: 2, column: 7 } }), bad({ text: "" }), bad({ text: "x".repeat(10_001) }), bad({ text: 5 }),
+  ]) {
+    assert.equal(isRegisteredPreviewMessage({ ...message, ...patch }), false, JSON.stringify(patch).slice(0, 60));
+  }
+});
+
 // @tests_req SwRS-MDOKFSTUDIO-BLOCK-259#S4
 // @tests_req SwRS-MDOKFSTUDIO-BLOCK-259#S5
 // @tests_req SwRS-MDOKFSTUDIO-FMEDIT-016#S9

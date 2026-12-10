@@ -54,6 +54,8 @@ scenarios:
   title: Accepted limits of a create message
 - id: S12
   title: A code block rank counted over several blocks
+- id: S13
+  title: A retarget message carries a code target under the same rules
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -190,6 +192,12 @@ When the host refuses a comment change, it answers the page ok false with the re
 - THEN the rank written is the sent rank less the number of code blocks that element holds before the start marker
 - AND the create is refused with "The document changed meanwhile. Try again." when the code block of that rank between the markers is missing or does not hold the passage at its positions, even when another code block holds the same text at the same positions
 
+### Scenario S13 (boundary): A retarget message carries a code target under the same rules
+
+- GIVEN a previewCommentRetarget message
+- WHEN it is validated
+- THEN its code target is held to the rules of the target of a create message, and a target that a thread block cannot hold drops the message without an answer (SwRS-MDOKFSTUDIO-REVIEW-243)
+
 ### Related requirements
 
 - SwRS-MDOKFSTUDIO-REVIEW-044: the comment box that shows the answer of the host.
@@ -198,6 +206,7 @@ When the host refuses a comment change, it answers the page ok false with the re
 - SwRS-MDOKFSTUDIO-REVIEW-226: where the markers and the thread block are written.
 - SwRS-MDOKFSTUDIO-REVIEW-228: how a change of the document is applied and refused.
 - SwRS-MDOKFSTUDIO-REVIEW-230: the setting off refuses every change.
+- SwRS-MDOKFSTUDIO-REVIEW-243: the validation of a retarget message.
 
 ### Verification notes
 
@@ -209,6 +218,7 @@ When the host refuses a comment change, it answers the page ok false with the re
 - Method: test/integration/commentWrite.test.ts (First comment on a text in a real window).
 - Method: test/session/codeTargetComments.test.ts (a comment on a passage of a code block, its refusals and the rank counted over several blocks).
 - Method: test/core/protocol/pageToHost.test.ts (unit test `T43: previewCommentCreate and previewCommentReply validate selection, id and body limits`: valid create message, invalid create messages, accepted limits).
+- Method: test/core/protocol/pageToHost.test.ts (`CR 589: previewCommentRetarget validates the thread id and the code target`: the retarget message).
 - Method: real window review-annotations/r04-thread-created (First comment on a text).
 - Criteria: The ids match the stated forms; the text outside the markers and the thread block is unchanged; a refused change leaves the document text and the comments file byte for byte; the validator accepts the boundary values and refuses one more.
 

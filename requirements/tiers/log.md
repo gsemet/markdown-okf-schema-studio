@@ -2,6 +2,18 @@
 
 ## 2026-12-10
 
+### CR-589: a reviewer moves or sets the target of a comment on a code block (StRS-MDOKFSTUDIO-REVIEW-003, SwRS-MDOKFSTUDIO-REVIEW-241 to 244)
+
+Reason: the passage a comment names could not be corrected, and a comment on a block whose passage was deleted had no way to name a new one. Grips move the ends of the highlight of the open thread, and "Set target" sets the target from a selection. The host rewrites the target element of the thread block alone.
+
+- Approved requirement changed, with the owner's agreement recorded in the change's specification: StRS-MDOKFSTUDIO-REVIEW-003 (a reviewer moves the target of a code comment, or sets one).
+- Added (proposed): SwRS-MDOKFSTUDIO-REVIEW-241 (the grips), 242 ("Set target"), 243 (the retarget message), 244 (the host write).
+- Changed (proposed): SwRS-MDOKFSTUDIO-REVIEW-054, 086, 152, 218, 228, 230 and 240.
+- Round 2: the grips stand at the ends of the stored passage even under an earlier thread's highlight (241#S9); markers inside a note, a list or a quote around a code block give no grips (241#S6); the popover is hidden while a grip is dragged (241#S2).
+- Round 3: hand-written markers in a tight list item or a raw `<details>` count as code held in a container (241#S6, 242#S3, 244); a refused "Set target" shows its reason after the selection collapsed (242#S8).
+- Sources: src/page/modules/commentPlan.ts, src/page/modules/commentPlacements.ts, src/core/comments/inFileFormat.ts, src/core/comments/inFileThreads.ts, src/core/comments/inFileSource.ts, src/core/protocol/pageToHost.ts, src/core/protocol/pageToHostMessages.ts, src/core/protocol/hostToPage.ts, src/page/modules/codeRetarget.ts, src/page/modules/codeSelection.ts, src/page/modules/commentThreads.ts, src/page/modules/commentThreadData.ts, src/page/modules/commentCompose.ts, src/page/runtime.ts, src/session/pageMessages.ts, src/session/features/comments.ts, src/session/features/documentComments.ts, src/core/preview/styles/reviewCommentStyles.ts.
+- Tests: test/core/comments/retargetPlan.test.ts, test/core/protocol/pageToHost.test.ts, test/page/modules/codeRetarget.test.ts, test/session/retargetComments.test.ts, test/integration/realInput/codeRetarget.ts, test/visual/scenarioDefinitions2.ts.
+
 ### CR-587: the review watcher streams changes to an agent with a monitor tool (SwRS-MDOKFSTUDIO-REVIEW-232, 234)
 
 Reason: the owner asked that the review watcher work with the tools an agent has, and that a saved comment reach it sooner. No approved requirement changes and no StRS changes.

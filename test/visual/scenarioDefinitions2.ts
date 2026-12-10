@@ -39,11 +39,13 @@ import {
   MYST_GALLERY_ASSERTIONS,
   NARROW,
   NARROW360,
+  CODE_GRIP_ASSERTIONS,
   CODE_TARGET_ASSERTIONS,
   CODE_TARGET_THREADS_MESSAGE,
   DOCUMENT_THREAD_ASSERTIONS,
   DOCUMENT_THREADS_MESSAGE,
   ORPHAN_LIST_ASSERTIONS,
+  SET_TARGET_ASSERTIONS,
   LIST_ROW_HANDLE_ASSERTIONS,
   NARROW_ROW_HANDLE_ASSERTIONS,
   WIDE_ROW_HANDLE_ASSERTIONS,
@@ -1282,6 +1284,36 @@ export const SCENARIO_DEFINITIONS_2: ScenarioDefinition[] = [
     description: `Two review threads on a passage of code, ${theme} theme: the exact characters of the first are highlighted in their `
       + "code block, the second, whose passage is gone, shows a badge beside its block and a popover that says the target is not found.",
   })),
+  ...(["light", "dark"] as const).map((theme, index) => ({
+    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-241#S1
+    id: `review-annotations/v${42 + index}-code-target-grips-${theme}-900`,
+    fixture: "45-review-threads",
+    theme,
+    ...WIDE,
+    scroll: { kind: "selector" as const, value: "#sphinx-myst-preview-content pre", offset: 100 },
+    render: { commentsEnabled: true as const, hostMessages: [CODE_TARGET_THREADS_MESSAGE] },
+    pageActions: [{ click: 'mark[data-okf-comment-thread="t_visual05"]' }],
+    contentAssertions: CODE_GRIP_ASSERTIONS,
+    description: `The popover of a thread on a passage of code is open, ${theme} theme: a grip stands at each end of its highlight.`,
+  })),
+  {
+    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-242#S4
+    id: "review-annotations/v44-set-target-light-900",
+    fixture: "45-review-threads",
+    theme: "light",
+    ...WIDE,
+    scroll: { kind: "selector" as const, value: "#sphinx-myst-preview-content pre", offset: 100 },
+    render: { commentsEnabled: true as const, hostMessages: [CODE_TARGET_THREADS_MESSAGE] },
+    pageActions: [
+      { click: '[data-okf-comment-badge="t_visual06"]' },
+      // A press and a Shift press select between them; a drag of this page action selects nothing in a code block.
+      { click: '#sphinx-myst-preview-content pre >> nth=-1 >> text="def"', waitMs: 0 },
+      { click: '#sphinx-myst-preview-content pre >> nth=-1 >> text="depth" >> nth=0', modifiers: ["Shift"], waitMs: 800 },
+    ],
+    contentAssertions: SET_TARGET_ASSERTIONS,
+    description: "A passage of a code block is selected after the popover of a thread whose passage is gone: Set target is offered beside "
+      + "the Comment button.",
+  },
   {
     id: "review-annotations/v20-comment-chips-hidden-light-900",
     fixture: "31-comments",

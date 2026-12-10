@@ -63,6 +63,7 @@ words. Add new terms here, alphabetical, one line each; keep code names in backt
 - **Figure editor**: form for `{figure}` options above the block text box (`src/page/modules/figureDirective.ts`, `src/page/modules/figurePanel.ts`).
 - **Fresh workspace**: a workspace that has stored no theme mode, toolbar state or palette mode; it starts with the built-in defaults (`DEFAULT_PREVIEW_THEME_MODE` cream, `DEFAULT_VIEW_PREFERENCES.toolbarCollapsed`, `editing.defaultPaletteMode` gfm). A stored choice always wins. The visual mock host pins `PINNED_WORKSPACE_CHOICES` (`test/visual/renderOptions.ts`) except for `freshWorkspace` pages.
 - **First-element gap**: fixed 40 px space above the first rendered element; `--sphinx-preview-first-clearance` (`src/page/modules/firstClearance.ts`) adds room only under the toolbar.
+- **Grip**: one end of the highlight of a found code target that can be dragged to move or resize it, shown while the popover of its thread is open and only when the thread's markers wrap the code block itself (`data-okf-comment-grip`, `src/page/modules/codeRetarget.ts`).
 - **Host adapter**: the implementation of the ports for one host, the only code that calls that host's API (`src/host-vscode/` for VS Code).
 - **Host API**: the host-neutral interfaces (ports) the core and the extension reach the host through: documents, files, settings, workspace, UI, Git, diagnostics, watchers, processes, assets and navigation (`src/host-api/`); no host API, DOM or Node imports.
 - **Hover detail**: the themed box shown over a chart mark, with the mark's fields as key and value rows (`div.myst-vega-tooltip`, `src/page/modules/chartTooltip.ts`); shown for every Vega-Lite mark unless it has `"tooltip": null`, and for a Vega mark only when its `encode` defines a tooltip.
@@ -96,6 +97,7 @@ words. Add new terms here, alphabetical, one line each; keep code names in backt
 - **Runtime context**: the settings and ids the host passes to the runtime (`PreviewRuntimeContext`).
 - **Scenario (SwRS)**: a transition scenario of a behaviour, declared as `{id: S<n>, title}` in the `scenarios:` of the SwRS and written as `### Scenario S<n> (<kind>): <title>`; a test names it with `@tests_req <SwRS-ID>#S<n>`, and the behaviour page of the Requirements viewer marks one with no test as "missing".
 - **Scroll anchor**: the block and offset that keep the reading position stable across re-renders (`docs/scroll-anchoring.md`).
+- **Set target**: the button of a selection in a code block that makes it the comment target of the thread open, or last open, in the page (`data-okf-comment-retarget`, `previewCommentRetarget`, `src/page/modules/codeRetarget.ts`).
 - **Shell**: the part of the preview page outside the content container; unchanged between renders of one document.
 - **Shell key**: string identifying the shell, compared to decide whether a content patch is possible (`shellKey` in `src/core/preview/contentPatch.ts`).
 - **Side channel**: host-to-page message carrying data that is not rendered HTML, for example `previewPropertiesTable`.

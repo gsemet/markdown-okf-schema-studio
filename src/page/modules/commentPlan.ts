@@ -161,13 +161,16 @@ const piecesOf = (run: TextRun, from: number, to: number): MarkPiece[] => {
 };
 
 /**
- * The place of every thread, in the order of the threads: an earlier thread takes its text first.
+ * The place of every thread, in the order of the threads: an earlier thread takes its text first,
+ * after the thread `first` when one is named (the passage being dragged).
  * `marks` are the highlights now in the page, read as the plain text they wrap.
  */
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-241
 export function planThreads(
   document: Document,
   threads: readonly PageCommentThread[],
   marks: ReadonlySet<Node>,
+  first?: string,
 ): ThreadPlace[] {
   let read: Block[] | undefined;
   const blocks = (): Block[] => read ??= readBlocks(document);
@@ -419,8 +422,11 @@ export function planThreads(
   };
 
   // The threads of the document take their text first: their markers say exactly which.
-  const exact = threads.map((thread) => (thread.source === "document" && thread.orphaned !== true
-    ? (thread.target ? targeted : between)(thread) : undefined));
+  const place = (thread: PageCommentThread): ThreadPlace | undefined => (
+    thread.source === "document" && thread.orphaned !== true ? (thread.target ? targeted : between)(thread) : undefined);
+  const ahead = threads.findIndex((thread) => thread.id === first);
+  const claimed = ahead < 0 ? undefined : place(threads[ahead]!);
+  const exact = threads.map((thread, index) => (index === ahead ? claimed : place(thread)));
   return threads.map((thread, index) => (thread.orphaned === true ? undefined
     : exact[index] ?? (thread.source === "document" ? undefined : highlight(thread)) ?? badge(thread))
     ?? { kind: "orphan" });

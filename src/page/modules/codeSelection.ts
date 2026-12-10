@@ -23,7 +23,7 @@ export const codesIn = (root: Element): Element[] => [
 ].filter(isCodeContent);
 
 /** The text of a code block as its source holds it: the shown text less its last line break. */
-const codeText =(code: Element): string => (code.textContent ?? "").replace(/\n$/u, "");
+export const codeText = (code: Element): string => (code.textContent ?? "").replace(/\n$/u, "");
 
 // The code block a selection boundary is in; a boundary on its `pre` itself counts too.
 function codeAt(node: Node): Element | undefined {
@@ -47,6 +47,26 @@ function offsetIn(code: Element, container: Node, offset: number): number {
     for (let before = node.previousSibling; before; before = before.previousSibling) total += length(before);
   }
   return total;
+}
+
+/** The offset in the text of `code` of a caret inside it; none for a caret anywhere else. */
+export const caretOffset = (code: Element, node: Node, offset: number): number | undefined =>
+  codeAt(node) === code ? Math.min(offsetIn(code, node, offset), codeText(code).length) : undefined;
+
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-242
+/**
+ * The code blocks of the document between the two markers of thread `id`, in page order: the
+ * `block` rank of a code target counts these.
+ */
+export function codesBetween(root: Element, id: string): Element[] {
+  const nodes = Array.from(root.querySelectorAll("code, [data-okf-comment-start], [data-okf-comment-end]"));
+  const marker = (end: string): number => nodes.findIndex((node) =>
+    node.getAttribute(`data-okf-comment-${end}`) === id && !node.closest("[data-okf-sbs-card]"));
+  const start = marker("start");
+  const end = marker("end");
+  if (start < 0 || end < 0) return [];
+  const codes = new Set(codesIn(root));
+  return nodes.slice(start + 1, end).filter((node) => codes.has(node));
 }
 
 /** The rank of `code` among the code blocks of the block of the content that holds it. */
