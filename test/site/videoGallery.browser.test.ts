@@ -145,6 +145,8 @@ test("the Videos page loads no video file until a click on a picture, which play
     const alpha = page.locator("figure#alpha video");
     await recordPlayback(alpha);
     assert.deepEqual(await clickPicture(alpha), { paused: false, events: "play" }, "the first click plays the video");
+    // The first frame may come after the click's wait: the file is only requested by that click.
+    await page.waitForFunction((video) => (video as HTMLVideoElement).currentTime > 0, await alpha.elementHandle());
     assert.ok(await alpha.evaluate((video) => (video as HTMLVideoElement).currentTime > 0), "the picture moves");
     assert.deepEqual([...new Set(videoRequests)], [FILES[1]], "a click on a card requests its file and no other");
     assert.deepEqual(await clickPicture(alpha), { paused: true, events: "play pause" }, "a click on the playing video pauses it, once");
