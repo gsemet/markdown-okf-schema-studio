@@ -65,6 +65,8 @@ supersedes:
 
 While preview.showComments is on, when a reader selects text inside mapped body blocks of a preview, or inside one code block, the page SHALL show a Comment button near the selection, and open the comment box for that selection on Cmd+Alt+M (macOS) or Ctrl+Alt+M (elsewhere).
 
+A comment on a picture needs no selection and no button: a drag on a picture that takes frames opens the comment box (SwRS-MDOKFSTUDIO-REVIEW-249).
+
 ### Scenario S1 (nominal): A selection in body blocks shows the button
 
 | Given | When | Then |

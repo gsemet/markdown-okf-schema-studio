@@ -769,3 +769,80 @@ def test_skill_describes_the_target_element() -> None:
     text = SKILL.read_text(encoding="utf-8")
     assert '<target kind="code" block="1" start="2:12" end="2:25">' in text
     assert "never write or edit it" in " ".join(text.split())
+
+
+IMAGE_TARGETED = """# Screens
+
+Open <!-- COMMENT:t_6b7c8d9e:start -->![Settings](images/a&b.png)<!-- COMMENT:t_6b7c8d9e:end -->
+
+<!-- COMMENT:t_6b7c8d9e:thread
+<target kind="image" image="1" src="images/a&amp;b.png">
+<frame x="1210" y="36" width="388.5" height="96"/>
+<frame x="64" y="702.25" width="260" height="88"/>
+</target>
+<comment id="c_1a2b3c4d" name="Ada" date="2026-12-10T13:00:00.000Z">
+Align these.
+</comment>
+-->
+
+<!-- COMMENT:t_7c8d9e0f:start -->
+
+```svg
+<svg viewBox="0 0 10 10"></svg>
+```
+
+<!-- COMMENT:t_7c8d9e0f:end -->
+
+<!-- COMMENT:t_7c8d9e0f:thread
+<target kind="image" image="1" picture="svg">
+<frame x="1" y="2" width="3" height="4"/>
+</target>
+<comment id="c_2b3c4d5e" name="Ada" date="2026-12-10T13:00:00.000Z">
+Wrong colour.
+</comment>
+-->
+"""
+
+
+# @tests_req SwRS-MDOKFSTUDIO-REVIEW-233#S5
+def test_list_shows_the_picture_target_of_a_thread(tmp_path: Path) -> None:
+    path = tmp_path / "screens.md"
+    write(path, IMAGE_TARGETED)
+    out = run(COMMENT, "list", path).stdout
+    assert "  target: image 1, images/a&b.png\n    frame 1210 36 388.5 96\n    frame 64 702.25 260 88\n" in out
+    assert "  target: image 1, inline SVG\n    frame 1 2 3 4\n" in out
+    threads = json.loads(run(COMMENT, "list", path, "--json").stdout)
+    assert threads[0]["target"] == {
+        "kind": "image",
+        "image": 1,
+        "src": "images/a&b.png",
+        "frames": [
+            {"x": 1210, "y": 36, "width": 388.5, "height": 96},
+            {"x": 64, "y": 702.25, "width": 260, "height": 88},
+        ],
+    }
+    assert threads[1]["target"] == {
+        "kind": "image",
+        "image": 1,
+        "picture": "svg",
+        "frames": [{"x": 1, "y": 2, "width": 3, "height": 4}],
+    }
+    assert [message["body"] for message in threads[0]["messages"]] == ["Align these."]
+
+
+# @tests_req SwRS-MDOKFSTUDIO-REVIEW-233#S5
+@pytest.mark.parametrize("eol", ["\n", "\r\n"])
+def test_reply_keeps_the_picture_target_byte_for_byte(eol: str, tmp_path: Path) -> None:
+    path = tmp_path / "screens.md"
+    write(path, IMAGE_TARGETED, eol)
+    before = path.read_bytes()
+    result = reply(path, "t_6b7c8d9e", "Done.")
+    assert result.returncode == 0, result.stderr
+    after = path.read_bytes()
+    assert before[before.index(b"<target") : before.index(b"</target>")] in after
+    closing = before.index(b"-->", before.index(b"Align these."))
+    assert after.startswith(before[:closing]) and after.endswith(before[closing:])
+
+
+def test_skill_describes_the_picture_target() -> None:
+    assert '<target kind="image" image="1" src="images/settings.png">' in SKILL.read_text(encoding="utf-8")

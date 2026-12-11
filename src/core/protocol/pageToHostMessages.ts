@@ -5,6 +5,7 @@
  */
 
 import type { CodeTarget } from "../comments/codeTarget";
+import type { ImageTargetRequest } from "../comments/imageTarget";
 import type { ExportSnapshot } from "../export/exportSnapshot";
 import type { CommentSelection } from "../comments/inFileFormat";
 import type { PreviewThemeMode } from "../state/previewTheme";
@@ -397,8 +398,11 @@ export interface PreviewDropFilesMessage extends PageMessageBase<"previewDropFil
 export interface PreviewCommentCreateMessage extends PageMessageBase<"previewCommentCreate"> {
   selection: CommentSelection;
   body: string;
-  /** The passage of a code block the thread is about; `selection` is then the whole blocks around it. */
-  target?: CodeTarget;
+  /**
+   * The passage of a code block the thread is about (`selection` is then the whole blocks around it),
+   * or frames drawn on a picture (`selection` is then the picture).
+   */
+  target?: CodeTarget | ImageTargetRequest;
 }
 
 /** A reply to a review comment thread. */

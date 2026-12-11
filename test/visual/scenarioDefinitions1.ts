@@ -32,6 +32,7 @@ import { OPTION_LIST_SCENARIOS } from "./optionListScenarios";
 import { SLASH_ADMONITION_SCENARIOS } from "./slashAdmonitionScenarios";
 import { RADIO_PLAN_SCENARIOS } from "./radioPlanScenarios";
 import { REVIEW_MARKS_HIDDEN_SCENARIOS } from "./reviewMarksHiddenScenarios";
+import { IMAGE_FRAME_SCENARIOS } from "./imageFrameScenarios";
 import { GRID_CARD_EDITING_SCENARIOS } from "./gridCardEditingScenarios";
 import { LINK_EDIT_MODE_SCENARIOS } from "./linkEditModeScenarios";
 import { CHANGE_BAR_TOOLTIP_SCENARIOS } from "./changeBarTooltipScenarios";
@@ -484,6 +485,7 @@ export const SCENARIO_DEFINITIONS_1: ScenarioDefinition[] = [
   ...ADMONITION_TYPE_PICKER_SCENARIOS,
   ...CARD_GRID_FORM_SCENARIOS,
   ...REVIEW_MARKS_HIDDEN_SCENARIOS,
+  ...IMAGE_FRAME_SCENARIOS,
   ...LINE_MARKER_SCENARIOS,
   ...FRONTMATTER_CHANGE_BAR_SCENARIOS,
   ...CHANGE_BAR_TOOLTIP_SCENARIOS,

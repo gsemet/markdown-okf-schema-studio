@@ -117,6 +117,7 @@ export function setup(): Setup {
       },
       delete: async (path: string) => { files.delete(path); },
       isSymbolicLink: async (path: string) => links.has(path),
+      realpath: async (path: string) => path,
     },
     ui: { showWarning: (text: string) => { warnings.push(text); return Promise.resolve(); } },
     logger: { error: () => undefined, warn: () => undefined, info: () => undefined },

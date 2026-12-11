@@ -72,6 +72,7 @@ import { scenarioTableShortDelimiter } from "./tableShortDelimiter";
 import { scenarioColumnMoveKeepsBlockIdAtRowEnd, scenarioTailedTableMovesAndOpensCellEditor } from "./tableRowTokens";
 import { scenarioUndoRestoresCommentMark } from "./tableCommentUndo";
 import { scenarioCommentRetarget } from "./codeRetarget";
+import { scenarioCommentFrames } from "./imageFrames";
 import { scenarioWideTableTab } from "./wideTableTab";
 import { scenarioRevertAfterExternalWriteRendersCell, scenarioUndoUnderCellEditorRendersTable } from "./tableStaleRender";
 import { scenarioFlushBeforeBack, scenarioFlushBeforeLink, scenarioFlushBeforeTabSwitch, scenarioFlushCellAndFrontmatter, scenarioFlushFrontmatterKeptAsTyped } from "./flushBeforeNavigate";
@@ -263,6 +264,7 @@ export async function run(): Promise<void> {
       },
       "table-comment-undo": () => scenarioUndoRestoresCommentMark(page),
       "comment-retarget": () => scenarioCommentRetarget(page),
+      "comment-frames": () => scenarioCommentFrames(page),
       "find-after-click": () => scenarioFindRightAfterClick(page),
       "find-wide-table": () => scenarioFindWideTable(page),
       "live-chart": () => scenarioLiveChart(page, evidence),
@@ -346,6 +348,8 @@ export async function run(): Promise<void> {
       ["table-comment-undo", () => scenarioUndoRestoresCommentMark(page)],
       // CR-589: a grip dragged and "Set target", by real mouse.
       ["comment-retarget", () => scenarioCommentRetarget(page)],
+      // CR-590: frames drawn on an image, by real mouse.
+      ["comment-frames", () => scenarioCommentFrames(page)],
       ["table-structure", () => scenarioTableStructure(page)],
       ["table-moves", () => scenarioTableMoves(page)],
       ["list-item-moves", () => scenarioListItemMoves(page)],

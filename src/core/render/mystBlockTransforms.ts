@@ -8,7 +8,7 @@ import { parseFragment } from "parse5";
 
 import { unmapBlocksUnder } from "./mystBoxLines";
 import { MYST_PARSE_OPTIONS, type MystEngine } from "./mystEngine";
-import type { MystNode, RawHtmlNode } from "./mystNode";
+import { mergeProperties, type MystNode, type RawHtmlNode } from "./mystNode";
 
 /** Applies to a tree parsed by a pass what the earlier passes did to the document's tree. */
 type ConvertParsed = (root: MystNode) => void;
@@ -196,6 +196,8 @@ export function normalizeRawDetailsAndKbd(
           ...(closeEnd ? { end: { ...closeEnd } } : {}),
         });
         normalizeRawDetailsAndKbd(wrapper, mystParse, convertParsed);
+        // The blocks between two tag lines stay blocks of the document (`tagLines`, for `markPictureLines`).
+        wrapper.data = { ...wrapper.data, tagLines: true };
         output.push(wrapper);
         index = close;
         continue;
@@ -245,7 +247,7 @@ export function normalizeRawDetailsAndKbd(
         // The sanitizer keeps only restricted colours from the style (data-okf-color/-background).
         const colours: MystNode = {
           type: "rawColourSpan",
-          data: { hName: "span", hProperties: { style: colourSpan[1] ?? colourSpan[2] ?? "" } },
+          data: { hName: "span", hProperties: { style: colourSpan[1] ?? colourSpan[2] ?? "" }, tagLines: true },
           children: source.slice(index + 1, close),
         };
         normalizeRawDetailsAndKbd(colours, mystParse, convertParsed);
@@ -346,29 +348,76 @@ function rawImageNode(value: string): MystNode | undefined {
 
 // @implements_req SwRS-MDOKFSTUDIO-CORE-003
 // @implements_req SwRS-MDOKFSTUDIO-CORE-008
+// @implements_req SwRS-MDOKFSTUDIO-BLOCK-014
 /**
  * MyST lifts a paragraph that holds only an image to a bare block-level image (as does an `{image}`
  * directive), which would render as an unmapped `<img>`; wrapping it back keeps its source lines for editing and insertion.
  */
 export function wrapBareBlockImages(root: MystNode): void {
-  const wrap = (image: MystNode, position: MystNode["position"]): MystNode =>
-    ({ type: "paragraph", position, children: [image] });
+  // The paragraph of an included block stays flagged as included.
+  const wrap = (image: MystNode, { position, data }: MystNode): MystNode =>
+    ({ type: "paragraph", position, ...(data?.included === true ? { data: { included: true } } : {}), children: [image] });
   root.children = root.children?.map((child): MystNode => {
     if (child.type === "image" && child.position) {
-      return wrap(child, child.position);
+      return wrap(child, child);
     }
     // A raw `<img …>` block is dropped by the HTML writer; it becomes a regular image block.
     const rawImage = child.type === "html" && child.position ? rawImageNode(child.value ?? "") : undefined;
     if (rawImage) {
-      return wrap(rawImage, child.position);
+      return wrap(rawImage, child);
     }
     // An `{image}` directive holds a position-less image; it takes the directive's line range.
     if (child.type === "mystDirective" && child.name === "image" && child.position
       && child.children?.length === 1 && child.children[0].type === "image") {
-      child.children = [wrap(child.children[0], child.position)];
+      child.children = [wrap(child.children[0], child)];
     }
     return child;
   });
+}
+
+/** A node the page shows as a picture: an image, a drawn SVG picture or an HTML `<img>`. */
+const isPicture = (node: MystNode): boolean => node.type === "image" || node.type === "svgPicture"
+  || (node.type === "rawHtmlElement" && node.data?.hName === "img");
+
+function markPictures(node: MystNode, lines: Record<string, number>): void {
+  // A footnote picture is anchored by `data-okf-footnote-line`: its definition does not say where it is.
+  if (node.data?.included === true || node.type === "footnoteDefinition") return;
+  if (isPicture(node)) mergeProperties(node, lines);
+  else for (const child of node.children ?? []) markPictures(child, lines);
+}
+
+const writtenLine = (node: MystNode): unknown =>
+  (node.data?.hProperties as Record<string, unknown> | undefined)?.["data-line"];
+
+/** Whether the one element a block's wrappers hold says the block's `line`: the page reads it from there. */
+function wrapsLine(node: MystNode, line: number): boolean {
+  const only = node.children?.length === 1 ? node.children[0]! : undefined;
+  return only !== undefined && (writtenLine(only) === undefined ? wrapsLine(only, line) : writtenLine(only) === line);
+}
+
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-246
+/**
+ * Gives each picture of a block that is no mapped block of the page the lines of that block, in
+ * page-only attributes (never `data-line`): a frame comment on that picture is sent with them, as the
+ * lines under it may not say the line the host counts it by. The blocks are those the host counts
+ * pictures by (core/comments/inFileSource.ts): the root's, those of a `+++` section and those between
+ * two tag lines (`<details>`, `<span style>`).
+ */
+export function markPictureLines(parent: MystNode): void {
+  for (const node of parent.children ?? []) {
+    if (node.type === "block" || node.data?.tagLines === true) {
+      markPictureLines(node);
+      continue;
+    }
+    const start = node.position?.start?.line;
+    if (start === undefined || writtenLine(node) !== undefined || wrapsLine(node, start) || node.type === "svgPicture") {
+      continue;
+    }
+    markPictures(node, {
+      "data-okf-picture-line": start,
+      "data-okf-picture-end-line": Math.max(start, node.position?.end?.line ?? start),
+    });
+  }
 }
 
 /** Shifts the source lines of the tree by the lines of frontmatter removed before parsing. */

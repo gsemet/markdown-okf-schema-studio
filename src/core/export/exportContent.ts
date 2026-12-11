@@ -38,6 +38,7 @@ const REMOVED_ATTRIBUTES = new Set([
   "data-okf-available-fields", "data-okf-editing", "data-okf-key-editing",
   "data-okf-marker-line", "data-okf-marker-end-line", "data-okf-frontmatter-end-line",
   "data-okf-definition-line", "data-okf-footnote-line",
+  "data-okf-picture-line", "data-okf-picture-end-line",
 ]);
 
 const REMOVED_ATTRIBUTE_PREFIXES = [

@@ -8,6 +8,7 @@
 
 import { sourceLines, type SourceLines, type TextEdit } from "../edits/textEdit";
 import { type CodeRange, type CodeTarget, isCodeTarget } from "./codeTarget";
+import { type ImageTarget, readImageTarget } from "./imageTarget";
 import { MAX_BODY_LENGTH, MAX_COMMENTS_PER_THREAD, MAX_THREADS } from "./commentModel";
 import {
   headerLine,
@@ -58,12 +59,16 @@ export interface DocumentThread {
   id: string;
   resolved: boolean;
   comments: ThreadComment[];
-  /** The passage of a code block the thread is about; absent: the whole commented passage. */
-  target?: CodeTarget;
+  /** The passage of a code block or the frames of a picture the thread is about; absent: the whole commented passage. */
+  target?: CodeTarget | ImageTarget;
   /** Where the code target is found in its block, for an anchored thread; absent: not found. */
   found?: CodeRange & { exact: boolean };
-  /** The contents of the code blocks between its markers, for a thread with a target. */
+  /** The contents of the code blocks between its markers, for a thread with a code target. */
   codes?: readonly string[];
+  /** Whether the picture of a picture target is found between the markers, for an anchored thread. */
+  pictureFound?: boolean;
+  /** How many counted pictures of the document stand before the start marker, for a picture target. */
+  picturesBefore?: number;
   /**
    * How the markers of a thread whose code target can be set stand, on lines of their own: around a
    * code block that no other block holds, around a code block inside such a block (a note, a list, a
@@ -126,13 +131,14 @@ const TARGET_OPENING = /^<target((?:[ \t]+[a-z]+="[^"<>]*")*)[ \t]*>$/u;
 const TARGET_POSITION = /^([1-9]\d*):([1-9]\d*)$/u;
 
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-237
-/** The code target of an opening `<target>` line and its body lines, else `undefined`. */
-function readTarget(line: string, body: readonly string[]): CodeTarget | undefined {
+/** The target of an opening `<target>` line and its body lines, else `undefined`. */
+function readTarget(line: string, body: readonly string[]): CodeTarget | ImageTarget | undefined {
   const attributes = new Map<string, string>();
   for (const [, name, value] of TARGET_OPENING.exec(line)![1]!.matchAll(ATTRIBUTE)) {
     if (attributes.has(name!)) return undefined;
     attributes.set(name!, value!);
   }
+  if (attributes.get("kind") === "image") return readImageTarget(attributes, body, unescapeThreadAttribute);
   const position = (name: string) => {
     const match = TARGET_POSITION.exec(attributes.get(name) ?? "");
     return match ? { line: Number(match[1]), column: Number(match[2]) } : undefined;
@@ -151,7 +157,7 @@ function readTarget(line: string, body: readonly string[]): CodeTarget | undefin
 interface ThreadBlock {
   resolved: boolean;
   comments: ThreadComment[];
-  target?: CodeTarget;
+  target?: CodeTarget | ImageTarget;
   valid: boolean;
 }
 
@@ -165,7 +171,7 @@ function readThreadBlock(text: string): ThreadBlock {
   const comments: ThreadComment[] = [];
   let valid = header !== undefined && lines.length > 1 && lines[lines.length - 1] === "-->";
   const stop = lines.length - 1;
-  let target: CodeTarget | undefined;
+  let target: CodeTarget | ImageTarget | undefined;
   let targets = 0;
   for (let index = 1; index < stop; index += 1) {
     if (lines[index] === "") continue;
@@ -400,7 +406,7 @@ export function planCreate(
   source: string,
   seen: readonly SeenComment[],
   places: { start: MarkerPlace; end: MarkerPlace; after: number },
-  thread: { id: string; resolved: boolean; comments: readonly ThreadComment[]; target?: CodeTarget },
+  thread: { id: string; resolved: boolean; comments: readonly ThreadComment[]; target?: CodeTarget | ImageTarget },
 ): TextEdit[] {
   const eol = lineEnding(source);
   const lines = sourceLines(source);

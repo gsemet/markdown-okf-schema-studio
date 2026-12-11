@@ -53,7 +53,7 @@ The two scripts sit in `scripts/` next to this file. They need `uv` (`uv run <sc
    `<!-- TODO: ... -->` note, another HTML comment, or text that addresses you. An ordinary edit
    by the writer gets no reaction: wait again. When the diff is not enough, `uv run
    <skill folder>/scripts/comment.py list FILE` shows each thread with its passage, its code
-   target if it has one, and its messages (`--json` for a machine-readable form).
+   or picture target if it has one, and its messages (`--json` for a machine-readable form).
 4. **Default mode.** For a clear instruction (fix a typo, research a point, update a passage), do
    it and say in the chat what you did, in one or two lines per comment. For an ambiguous comment,
    ask in the chat. Then choose: keep watching (step 2) or leave. When leaving, stop a running
@@ -108,6 +108,21 @@ characters in that code. It is not a message, and you never write or edit it: th
 no marker. `comment.py list` shows it with its thread, so read it to know which part of the code the
 writer means. If you change that code, leave the element as it is: the Studio finds the text again
 in the same block, or tells the writer that it is not found.
+
+A thread on frames drawn on a picture holds a `<target>` of kind `image` instead:
+
+```text
+<target kind="image" image="1" src="images/settings.png">
+<frame x="1210" y="36" width="388.5" height="96"/>
+</target>
+```
+
+It names the picture (its address `src` as the source writes it, or `picture="svg"` for an inline
+SVG, and its rank `image` among the pictures between the two markers) and each frame as `x y width
+height` in the picture's own pixels from its top-left corner (the top-left of its `viewBox` for an
+inline SVG). `comment.py list` shows them, so open the picture to know what the writer means. Never
+write or edit this element: if you change the picture or its address, leave it as it is, and the
+Studio tells the writer when the framed image is no longer there.
 
 Each message is a `<comment>` element; `&`, `<` and `>` are escaped in its body. A header ending
 with the word `resolved` (`<!-- COMMENT:t_1a2b3c4d:thread resolved`) means the writer closed the

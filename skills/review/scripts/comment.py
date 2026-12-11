@@ -35,6 +35,9 @@ HEADER = re.compile(rf"^<!--[ \t]*COMMENT:({ID}):thread([ \t]+resolved)?[ \t]*$"
 OPENING = re.compile(r'^<comment((?:[ \t]+[a-z]+="[^"<>]*")*)[ \t]*>$')
 ATTRIBUTE = re.compile(r'([a-z]+)="([^"]*)"')
 TARGET = re.compile(r'^<target((?:[ \t]+[a-z]+="[^"<>]*")*)[ \t]*>$')
+FRAME = re.compile(r'<frame((?:\s+[a-z]+="[^"<>]*")*)\s*/>')
+FRAME_NUMBER = re.compile(r"\d{1,9}(\.\d{1,2})?")
+FRAME_KEYS = ("x", "y", "width", "height")
 FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
 MARKER = re.compile(rf"<!--[ \t]*COMMENT:({ID}):(start|end)[ \t]*-->")
 COMMENT_IDS = re.compile(r'\bid="(c_[0-9a-f]{8})"')
@@ -63,13 +66,22 @@ class Target:
 
 
 @dataclass
+class ImageTarget:
+    """The frames of a picture that a thread is about."""
+
+    image: int
+    src: str | None
+    frames: list[tuple[str, str, str, str]]
+
+
+@dataclass
 class Thread:
     id: str
     resolved: bool
     header: int
     closing: int | None
     messages: list[Message] = field(default_factory=list)
-    target: Target | None = None
+    target: Target | ImageTarget | None = None
 
 
 def unescape(value: str) -> str:
@@ -104,8 +116,24 @@ def element_body(lines: list[str], start: int, end: int) -> str:
     return unescape("\n".join(line.rstrip("\r\n") for line in lines[start + 1 : end]))
 
 
-def parse_target(lines: list[str], header: int, closing: int) -> Target | None:
-    """The `<target kind="code">` element that stands before the messages, if the block holds one."""
+def image_target(attributes: dict[str, str], body: str) -> ImageTarget | None:
+    """A `<target kind="image">` element: its rank, its address (none for an inline SVG) and its frames."""
+    rank = attributes.get("image", "")
+    frames = [dict(ATTRIBUTE.findall(match.group(1))) for match in FRAME.finditer(body)]
+    if not rank.isdigit() or not frames or any(
+        not FRAME_NUMBER.fullmatch(frame.get(key, "")) for frame in frames for key in FRAME_KEYS
+    ):
+        return None
+    src = attributes.get("src")
+    return ImageTarget(
+        int(rank),
+        None if src is None else unescape(src),
+        [(frame["x"], frame["y"], frame["width"], frame["height"]) for frame in frames],
+    )
+
+
+def parse_target(lines: list[str], header: int, closing: int) -> Target | ImageTarget | None:
+    """The `<target>` element (kind `code` or `image`) before the messages, if the block holds one."""
     index = header + 1
     while index < closing and not OPENING.match(bare(lines[index])):
         match = TARGET.match(bare(lines[index]))
@@ -114,6 +142,8 @@ def parse_target(lines: list[str], header: int, closing: int) -> Target | None:
             continue
         end = element_end(lines, index, closing, "target")
         attributes = dict(ATTRIBUTE.findall(match.group(1)))
+        if end is not None and attributes.get("kind") == "image":
+            return image_target(attributes, element_body(lines, index, end))
         block = attributes.get("block", "")
         if end is None or attributes.get("kind") != "code" or not block.isdigit():
             return None
@@ -205,7 +235,18 @@ def passage(lines: list[str], outside: list[bool], thread_id: str) -> str:
     return re.sub(r"\s+", " ", inner).strip()[:200]
 
 
-def describe_target(target: Target) -> dict:
+def number(written: str) -> int | float:
+    return float(written) if "." in written else int(written)
+
+
+def describe_target(target: Target | ImageTarget) -> dict:
+    if isinstance(target, ImageTarget):
+        return {
+            "kind": "image",
+            "image": target.image,
+            **({"picture": "svg"} if target.src is None else {"src": target.src}),
+            "frames": [dict(zip(FRAME_KEYS, map(number, frame))) for frame in target.frames],
+        }
     return {"block": target.block, "start": target.start, "end": target.end, "text": target.text[:200]}
 
 
@@ -226,6 +267,17 @@ def describe(path: str) -> list[dict]:
     ]
 
 
+def print_target(target: dict) -> None:
+    if target.get("kind") == "image":
+        print(f"  target: image {target['image']}, {target.get('src', 'inline SVG')}")
+        for frame in target["frames"]:
+            print(f"    frame {' '.join(str(frame[key]) for key in FRAME_KEYS)}")
+        return
+    print(f"  target: block {target['block']}, {target['start']} to {target['end']}")
+    for line in target["text"].split("\n"):
+        print(f"    {line}")
+
+
 def do_list(args: argparse.Namespace) -> int:
     threads = describe(args.file)
     if args.json:
@@ -235,10 +287,7 @@ def do_list(args: argparse.Namespace) -> int:
         print(f"{thread['id']} {thread['state']}")
         print(f"  passage: {thread['passage']}")
         if "target" in thread:
-            target = thread["target"]
-            print(f"  target: block {target['block']}, {target['start']} to {target['end']}")
-            for line in target["text"].split("\n"):
-                print(f"    {line}")
+            print_target(thread["target"])
         for message in thread["messages"]:
             print(f"  {message['id']} {message['name']} {message['date']}")
             for line in message["body"].split("\n"):

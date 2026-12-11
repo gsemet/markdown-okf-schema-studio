@@ -31,6 +31,8 @@ scenarios:
   title: The document changes while the box is open
 - id: S6
   title: A passage inside one code block
+- id: S7
+  title: Frames on a picture
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -39,6 +41,7 @@ implemented_in_files:
 - src/page/modules/commentCompose.ts
 tested_in_files:
 - test/page/commentInContainerInChromium.test.ts
+- test/page/imageFramesInChromium.test.ts
 - test/page/modules/commentCompose.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
@@ -47,7 +50,7 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When a reader saves a comment on a selection, the page SHALL send for each end the source lines of the rendered element that holds it, that element's rendered text and the offset of the end in it, a selection inside one table included, and SHALL send the lines of the blocks instead where it cannot read an end this way, a selection inside one code block sending the lines of that block and the exact passage.
+When a reader saves a comment on a selection, the page SHALL send for each end the source lines of the rendered element that holds it, that element's rendered text and the offset of the end in it, a selection inside one table included, and SHALL send the lines of the blocks instead where it cannot read an end this way, a selection inside one code block sending the lines of that block and the exact passage, and a comment on frames of a picture sending the lines of the picture's element, the picture and the frames.
 
 ### Scenario S1 (nominal): Selection across blocks
 
@@ -90,16 +93,24 @@ When a reader saves a comment on a selection, the page SHALL send for each end t
 - THEN the page sends the lines of the block and a target: the rank of the code block among those of its block of the page, the line and column of the first and last selected characters, in code points, and the selected text without the line breaks at its ends
 - AND a triple click on the last line stays in the block
 
+### Scenario S7 (nominal): Frames on a picture
+
+- GIVEN frames drawn on a picture
+- WHEN the comment is saved
+- THEN the page sends the lines of the element that holds the picture and a target: the rank of the picture among those of that element, the address the page shows or that it is an inline SVG picture, its native width and height and the frames in native pixels
+
 ### Related requirements
 
 - SwRS-MDOKFSTUDIO-REVIEW-044: the comment box that sends the selection.
 - SwRS-MDOKFSTUDIO-REVIEW-054: the accepted shape of the create message.
 - SwRS-MDOKFSTUDIO-REVIEW-226: where the host writes the markers for this selection.
+- SwRS-MDOKFSTUDIO-REVIEW-247: the native pixels of the frames.
 
 ### Verification notes
 
 - Method: test/page/modules/commentCompose.test.ts, unit tests `T43: a selection across blocks names the block and the offset of each end` (Selection across blocks), `T43: a selection inside one block shows the Comment button near the range and posts its two ends` (Selection inside one block), `T43: a triple-click selection that ends at offset 0 of the next block stays in its own block` and `a selection that ends at offset 0 of a block finds the block before it among nested blocks, without a search of the document` (Triple click), `T43: the box shows the quote whitespace-collapsed and capped at 500` (the long quote row) and `a selection inside one table posts its two ends like any block, and a block without source lines its line range` (table and unreadable rows), and `the create names the render the box opened on, whatever the page shows at Save` (The document changes while the box is open).
 - Method: test/page/modules/commentCompose.test.ts (`a selection over lines and token spans of a code block posts its exact passage and rank`, `a code passage is named by the lines of its block and by the rank of the block in its block of the page` and `a triple click on the last line of a code block, and a selection ending on its pre, stay in the block`).
+- Method: test/page/imageFramesInChromium.test.ts (Frames on a picture).
 - Untested: the 200 000 characters row.
 - Criteria: The posted selection holds the data-line and data-end-line of each end's element, its rendered text and the offset in that text; the box quote is at most 500 characters.
 

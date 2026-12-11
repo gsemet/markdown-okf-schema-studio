@@ -213,6 +213,29 @@ Should this round the result?
 -->
 ````
 
+A thread on frames drawn on a picture (a Markdown image, an `<img>`, an `{image}`, a `{figure}`, an
+SVG file or an inline SVG). The picture is never changed: the markers stand around it (around the
+whole block for a `{figure}`, an `{image}`, an `svg` fence or a raw `<svg>` block), and one `target`
+element names it and each frame. `src` is the address as the source writes it (an inline SVG has
+`picture="svg"` instead), `image` is the rank of the picture among the pictures between the markers
+(1 for one picture), and each `frame` (at most 20) is in the pixels of the picture itself, from its
+top-left corner (of its `viewBox` for an inline SVG), with at most two decimals. A picture with no
+size of its own takes no frame.
+
+````markdown
+Open <!-- COMMENT:t_8b9c0d1e:start -->![The settings page](images/settings.png)<!-- COMMENT:t_8b9c0d1e:end --> to change it.
+
+<!-- COMMENT:t_8b9c0d1e:thread
+<target kind="image" image="1" src="images/settings.png">
+<frame x="1210" y="36" width="388.5" height="96"/>
+<frame x="64" y="702" width="260" height="88"/>
+</target>
+<comment id="c_6f7a8b9c" name="Ada" date="2026-12-11T13:00:00.000Z">
+Should these two buttons look the same?
+</comment>
+-->
+````
+
 Where the markers go. Around words of a paragraph, a heading, a table cell, a list item, a quote or
 an admonition, the markers go right around them. A marker never begins a line of text: a passage that
 starts at the first character of a line (a list item, a table row, a line of a note) has its start

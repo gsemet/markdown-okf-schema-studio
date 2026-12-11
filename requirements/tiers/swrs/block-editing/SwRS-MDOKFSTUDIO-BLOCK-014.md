@@ -51,6 +51,7 @@ derived_by: []
 implemented_in_files:
 - src/core/preview/styles/contentBlockStyles.ts
 - src/core/preview/styles/editModeStyles.ts
+- src/core/render/mystBlockTransforms.ts
 - src/core/render/mystBoxLines.ts
 - src/core/render/mystRenderer.ts
 - src/page/features/blockEditor.ts
@@ -65,6 +66,7 @@ tested_in_files:
 - test/core/render/includeMapping.test.ts
 - test/integration/realInput/editorWidgets.ts
 - test/page/blockReq.requirements.test.ts
+- test/page/imageFramesShownInChromium.test.ts
 - test/page/linkEditModeClick.test.ts
 - test/page/runtimeBlockEditor.test.ts
 - test/page/runtimeContentPatch.test.ts

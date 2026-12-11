@@ -6,7 +6,8 @@
 import { type CodeTarget, findCodeTarget } from "../../core/comments/codeTarget";
 import { planRetarget } from "../../core/comments/inFileFormat";
 import { readThreadSource } from "../../core/comments/inFileSource";
-import { editableThread } from "../../core/comments/inFileThreads";
+import { type DocumentThread, editableThread } from "../../core/comments/inFileThreads";
+import type { ImageTarget } from "../../core/comments/imageTarget";
 import { codesBeforeMarker } from "../../core/comments/shownCode";
 import { applyTextEdits, sourceLines, type TextEdit } from "../../core/edits/textEdit";
 import type { PostedCommentThread } from "../../core/protocol/hostToPage";
@@ -25,6 +26,21 @@ export type CommentOutcome = { ok: true } | { ok: false; reason: string };
 
 /** The edits of one action, or why it cannot run. */
 export type PlannedComment = { edits: readonly TextEdit[] } | { refused: string };
+
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-240
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-251
+/** What the page is told of a thread's target, found or not. */
+function postedTarget(
+  thread: DocumentThread,
+  target: CodeTarget | ImageTarget,
+): Pick<PostedCommentThread, "target" | "targetNotFound"> {
+  if (target.kind === "image") return { target, ...(thread.pictureFound ? {} : { targetNotFound: true }) };
+  const found = thread.found;
+  return {
+    target: { kind: "code", block: target.block, ...(found ? { from: found.from, to: found.to } : {}) },
+    ...(found ? {} : { targetNotFound: true }),
+  };
+}
 
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-227
 /** The threads of `source` as the page gets them, in the order of their blocks. */
@@ -47,7 +63,7 @@ export async function postedDocumentThreads(source: string): Promise<PostedComme
     const start = thread.starts[0]?.start ?? thread.ends[0]?.start ?? thread.block.start;
     const end = thread.ends[0]?.start ?? start;
     const line = lineAt(start);
-    const { target, found, retarget } = thread;
+    const { target, retarget } = thread;
     return {
       id: thread.id,
       anchor: { line, endLine: Math.max(line, lineAt(end)), quote: "", prefix: "", suffix: "" },
@@ -57,11 +73,7 @@ export async function postedDocumentThreads(source: string): Promise<PostedComme
       source: "document",
       orphaned: thread.reason !== undefined,
       ...(thread.reason ? { reason: thread.reason } : {}),
-      // @implements_req SwRS-MDOKFSTUDIO-REVIEW-240
-      ...(target && !thread.reason ? {
-        target: { kind: target.kind, block: target.block, ...(found ? { from: found.from, to: found.to } : {}) },
-        ...(found ? {} : { targetNotFound: true }),
-      } : {}),
+      ...(target && !thread.reason ? postedTarget(thread, target) : {}),
       // A thread without a target takes one only where its markers wrap a code block.
       ...(retarget && (target || retarget !== "content") ? { retarget } : {}),
     };
@@ -79,10 +91,11 @@ export async function placedTargetBlock(source: string, edits: readonly TextEdit
   const written = applyTextEdits(source, edits);
   const { threads } = await readThreadSource(written);
   const thread = threads.find((candidate) => candidate.id === threadId);
-  if (!thread?.target) return undefined;
-  const block = thread.target.block - codesBeforeMarker((await renderMyst(written)).html, threadId);
+  if (thread?.target?.kind !== "code") return undefined;
+  const target = thread.target;
+  const block = target.block - codesBeforeMarker((await renderMyst(written)).html, threadId);
   const code = thread.codes?.[block - 1];
-  return code !== undefined && findCodeTarget(code, thread.target)?.exact ? block : undefined;
+  return code !== undefined && findCodeTarget(code, target)?.exact ? block : undefined;
 }
 
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-244

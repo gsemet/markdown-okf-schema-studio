@@ -1,6 +1,8 @@
 import { GENERATED_TITLE } from "../../core/comments/inFileFormat";
+import type { ImageFrame } from "../../core/comments/imageTarget";
 import { codesIn } from "./codeSelection";
-import { locate, type PageCommentThread } from "./commentThreadData";
+import { codeTarget, locate, type PageCommentThread } from "./commentThreadData";
+import { isSvgPicture, onePerPicture } from "./imagePictures";
 
 /**
  * Where each review thread belongs in the page. This module only reads: it answers for the content
@@ -10,7 +12,8 @@ import { locate, type PageCommentThread } from "./commentThreadData";
  * at most once, and walks the text of each block it searches once. A thread written in the document
  * takes the text between its two marker elements; a thread of a comments file is found by its
  * quote, and a marker element never cuts the text a quote is found in. A thread with a code target
- * takes the characters of its passage in the code block of its rank between its markers.
+ * takes the characters of its passage in the code block of its rank between its markers; a thread
+ * with a picture target takes the picture of its rank there, and no text.
  */
 
 /** The attributes of the elements the review comments add to the page. */
@@ -75,6 +78,8 @@ export interface MarkPiece {
 export type ThreadPlace =
   /** `images` take the highlight themselves: they hold no text to wrap. */
   | { kind: "mark"; pieces: MarkPiece[]; images?: Element[] }
+  /** The frames of a picture; without any, the pictures are only outlined. */
+  | { kind: "frames"; pictures: Element[]; frames: readonly ImageFrame[] }
   | { kind: "badge"; block: Element; after: boolean }
   | { kind: "orphan" };
 
@@ -130,7 +135,8 @@ type Markers = Map<string, MarkerPosition>;
 interface Found {
   starts: Markers;
   ends: Markers;
-  images: Array<{ element: Element; order: number }>;
+  /** The images, and the inline SVG pictures (`svg`). */
+  images: Array<{ element: Element; order: number; svg?: true }>;
   /** The code blocks, collected only when a thread targets one. */
   codes?: Array<{ element: Element; order: number }>;
 }
@@ -234,6 +240,8 @@ export function planThreads(
           if (child.nodeType !== 1) continue;
           if (markers && (child as Element).tagName.toUpperCase() === "IMG") {
             markers.images.push({ element: child as Element, order: order++ });
+          } else if (markers && isSvgPicture(child as Element)) {
+            markers.images.push({ element: child as Element, order: order++, svg: true });
           } else if (!skipped(child as Element)) walk(child);
           else if (markers?.codes) {
             for (const element of codesIn(child as Element)) markers.codes.push({ element, order: order++ });
@@ -256,7 +264,7 @@ export function planThreads(
   let content: (Found & { runs: TextRun[] }) | undefined;
   const readContent = (): NonNullable<typeof content> => {
     if (content) return content;
-    const targeted = threads.some((thread) => thread.target !== undefined);
+    const targeted = threads.some((thread) => thread.target?.kind === "code");
     const markers: Found = { starts: new Map(), ends: new Map(), images: [], ...(targeted ? { codes: [] } : {}) };
     const root = document.getElementById?.("sphinx-myst-preview-content") ?? document.body;
     content = { runs: walkRuns(root, markers), ...markers };
@@ -322,7 +330,7 @@ export function planThreads(
     for (const piece of pieces) claim(piece.run, piece.offset, piece.offset + piece.length);
     // @implements_req SwRS-MDOKFSTUDIO-REVIEW-226
     const pictures = images
-      .filter(({ element, order }) => order > start.order && order < stop.order && !taken.has(element))
+      .filter(({ element, order, svg }) => !svg && order > start.order && order < stop.order && !taken.has(element))
       .map(({ element }) => element);
     for (const picture of pictures) taken.add(picture);
     return pieces.length + pictures.length > 0 ? { kind: "mark", pieces, images: pictures } : undefined;
@@ -339,8 +347,9 @@ export function planThreads(
     const { starts, ends, codes } = readContent();
     const start = starts.get(thread.id);
     const stop = ends.get(thread.id);
-    if (!start || !stop || !thread.target || !codes) return undefined;
-    const { block, from, to } = thread.target;
+    const target = codeTarget(thread);
+    if (!start || !stop || !target || !codes) return undefined;
+    const { block, from, to } = target;
     const code = codes.filter(({ order }) => order > start.order && order < stop.order)[block - 1]?.element;
     if (!code) return undefined;
     const pieces: MarkPiece[] = [];
@@ -358,6 +367,26 @@ export function planThreads(
     }
     return pieces.length > 0 ? { kind: "mark", pieces }
       : { kind: "badge", block: code.parentNode as Element, after: true };
+  };
+
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-250
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-251
+  /**
+   * The picture of the rank of a picture target between the markers of its thread, with its frames;
+   * outlined only when the target is not found, and every picture there when that rank is empty;
+   * nothing when no picture is left, so the thread gets the badge of its block.
+   */
+  const framed = (thread: PageCommentThread): ThreadPlace | undefined => {
+    const { starts, ends, images } = readContent();
+    const start = starts.get(thread.id);
+    const stop = ends.get(thread.id);
+    if (!start || !stop || thread.target?.kind !== "image") return undefined;
+    const between = onePerPicture(images.filter(({ order }) => order > start.order && order < stop.order)
+      .map(({ element }) => element));
+    const ranked = between[thread.target.image - 1];
+    if (ranked && !thread.targetNotFound) return { kind: "frames", pictures: [ranked], frames: thread.target.frames };
+    const pictures = ranked ? [ranked] : between;
+    return pictures.length > 0 ? { kind: "frames", pictures, frames: [] } : undefined;
   };
 
   // @implements_req SwRS-MDOKFSTUDIO-REVIEW-017
@@ -422,8 +451,10 @@ export function planThreads(
   };
 
   // The threads of the document take their text first: their markers say exactly which.
+  const ofTarget = { code: targeted, image: framed };
   const place = (thread: PageCommentThread): ThreadPlace | undefined => (
-    thread.source === "document" && thread.orphaned !== true ? (thread.target ? targeted : between)(thread) : undefined);
+    thread.source === "document" && thread.orphaned !== true
+      ? (thread.target ? ofTarget[thread.target.kind] : between)(thread) : undefined);
   const ahead = threads.findIndex((thread) => thread.id === first);
   const claimed = ahead < 0 ? undefined : place(threads[ahead]!);
   const exact = threads.map((thread, index) => (index === ahead ? claimed : place(thread)));

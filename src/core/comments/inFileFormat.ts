@@ -8,6 +8,13 @@
  *     <target kind="code" block="1" start="2:12" end="2:25">   (optional: a passage of a code block)
  *     the selected text
  *     </target>
+ *
+ * The target of a picture holds the frames drawn on it instead:
+ *
+ *     <target kind="image" image="1" src="images/settings.png">
+ *     <frame x="1210" y="36" width="388.5" height="96"/>
+ *     </target>
+ *
  *     <comment id="c_5e6f7a8b" name="Ada" date="2026-12-03T13:00:00.000Z">
  *     the message
  *     </comment>
@@ -18,6 +25,7 @@
 
 import type { TextEdit } from "../edits/textEdit";
 import type { CodeTarget } from "./codeTarget";
+import type { ImageTarget } from "./imageTarget";
 import { cleanThreadAuthor } from "./inlineThread";
 
 /** One message of a thread block, as the file holds it. */
@@ -133,9 +141,21 @@ export function serializeComment(comment: ThreadComment, eol: string): string {
   ].join(eol);
 }
 
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-245
+/** The `<target>` element of a picture target: its address escaped as an attribute, one line per frame. */
+function serializeImageTarget(target: ImageTarget, eol: string): string {
+  const picture = target.picture === "svg" ? `picture="svg"` : `src="${escapeAttribute(target.src ?? "")}"`;
+  return [
+    `<target kind="image" image="${target.image}" ${picture}>`,
+    ...target.frames.map(({ x, y, width, height }) => `<frame x="${x}" y="${y}" width="${width}" height="${height}"/>`),
+    "</target>",
+  ].join(eol);
+}
+
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-237
-/** The `<target>` element of a code target, its text escaped as a message is. */
-function serializeTarget(target: CodeTarget, eol: string): string {
+/** The `<target>` element of a target: the text of a code target escaped as a message is. */
+function serializeTarget(target: CodeTarget | ImageTarget, eol: string): string {
+  if (target.kind === "image") return serializeImageTarget(target, eol);
   const { block, start, end, text } = target;
   return [
     `<target kind="code" block="${block}" start="${start.line}:${start.column}" end="${end.line}:${end.column}">`,
@@ -171,7 +191,7 @@ export function serializeThreadBlock(
   resolved: boolean,
   comments: readonly ThreadComment[],
   eol: string,
-  target?: CodeTarget,
+  target?: CodeTarget | ImageTarget,
 ): string {
   const parts = [headerLine(id, resolved), ...(target ? [serializeTarget(target, eol)] : [])];
   return [...parts, ...comments.map((comment) => serializeComment(comment, eol)), "-->"].join(eol);

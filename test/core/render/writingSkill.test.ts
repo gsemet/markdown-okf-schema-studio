@@ -200,8 +200,8 @@ test("every review thread example of the writing skill reads back anchored and s
   }
 });
 
-/** The two shipped files that show a thread on a passage of a code block. */
-const CODE_TARGET_DOCUMENTS = [
+/** The two shipped files that show a thread on a target: a passage of a code block, frames on a picture. */
+const TARGET_DOCUMENTS = [
   path.join(referencesDirectory, "examples.md"),
   path.resolve(__dirname, "../../../../docs/user/review-comments.md"),
 ];
@@ -209,16 +209,36 @@ const CODE_TARGET_DOCUMENTS = [
 // @tests_req SwRS-MDOKFSTUDIO-CORE-073#S1
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-237#S1
 test("the code target example of the writing skill and of the user guide is found at its start, the code unchanged", async () => {
-  for (const file of CODE_TARGET_DOCUMENTS) {
+  for (const file of TARGET_DOCUMENTS) {
     const example = examplesOf(file).find((text) => text.includes('<target kind="code"'));
     assert.ok(example, `${path.basename(file)} shows no code target`);
     const { threads } = await readThreadSource(example);
-    assert.deepEqual(threads.map((thread) => [thread.reason, thread.target?.text, thread.found?.exact]), [[undefined, "width * height", true]], path.basename(file));
+    assert.deepEqual(threads.map((thread) => [thread.reason, thread.target?.kind === "code" && thread.target.text, thread.found?.exact]), [[undefined, "width * height", true]], path.basename(file));
     const { html, diagnostics } = await renderExample(example);
     assert.deepEqual(diagnostics, [], path.basename(file));
     assert.doesNotMatch(html, /okf-comment-chip|data-okf-comment-kind|Should this|COMMENT:|&lt;target/u, "no chip, no message and no marker text");
     const code = findElements(parseHtml(html), (element) => element.tagName === "code");
     assert.deepEqual(code.map((element) => textContent(element)), ["def area(width, height):\n    return width * height\n"]);
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-CORE-073#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-245#S1
+test("the image target example of the writing skill and of the user guide is found, the picture unchanged", async () => {
+  for (const file of TARGET_DOCUMENTS) {
+    const example = examplesOf(file).find((text) => text.includes('<target kind="image"'));
+    assert.ok(example, `${path.basename(file)} shows no image target`);
+    const { threads } = await readThreadSource(example);
+    assert.deepEqual(
+      threads.map((thread) => [thread.reason, thread.target?.kind === "image" && thread.target.frames.length, thread.pictureFound]),
+      [[undefined, 2, true]],
+      path.basename(file),
+    );
+    const { html, diagnostics } = await renderExample(example);
+    assert.deepEqual(diagnostics, [], path.basename(file));
+    assert.doesNotMatch(html, /okf-comment-chip|data-okf-comment-kind|Should these|COMMENT:|&lt;(?:target|frame)/u, "no chip, no message and no marker text");
+    const images = findElements(parseHtml(html), (element) => element.tagName === "img");
+    assert.equal(images.length, 1, path.basename(file));
   }
 });
 
