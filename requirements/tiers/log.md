@@ -1,5 +1,15 @@
 # Update Log
 
+## 2026-12-12
+
+### CR-610: the writing skill always writes radio groups with list markers (SwRS-MDOKFSTUDIO-CORE-073)
+
+Reason: an agent wrote radio choices with no list marker, which Markdown merges into one paragraph, so the preview showed no radio and no warning. The skill now has a "Radio groups" section with one example and its common mistakes, and a definition-list example in `references/examples.md`.
+
+- Changed (proposed): SwRS-MDOKFSTUDIO-CORE-073 (S1: definition lists, the radio group example, the list-marker rule, the pointer to `references/examples.md`; S2: the limit of `SKILL.md` is 179 lines).
+- Sources: skills/writing-for-markdown-okf-schema-studio/SKILL.md, skills/writing-for-markdown-okf-schema-studio/references/examples.md.
+- Tests: test/core/render/writingSkill.test.ts.
+
 ## 2026-12-11
 
 ### CR-596: the embeddable Studio, its web host and its public API (StRS-MDOKFSTUDIO-LIFE-025, SwRS-MDOKFSTUDIO-LIFE-204 to SwRS-MDOKFSTUDIO-LIFE-211, SwRS-MDOKFSTUDIO-TRUST-100, SwRS-MDOKFSTUDIO-TRUST-101, SwRS-MDOKFSTUDIO-BLOCK-289, SwRS-MDOKFSTUDIO-REVIEW-256, SwRS-MDOKFSTUDIO-CORE-102 to SwRS-MDOKFSTUDIO-CORE-104)

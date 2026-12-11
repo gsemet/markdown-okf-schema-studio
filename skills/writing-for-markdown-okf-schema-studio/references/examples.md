@@ -83,6 +83,16 @@ $$
 - [ ] Renderer started
 ````
 
+A definition list: a term, then its definition on the next line after `: `:
+
+````markdown
+Parser
+: Reads the Markdown into a tree.
+
+Renderer
+: Turns the tree into the preview page.
+````
+
 A PlantUML sequence and a PlantUML diagram kept in its own file (`diagrams/flow.puml`):
 
 ````markdown

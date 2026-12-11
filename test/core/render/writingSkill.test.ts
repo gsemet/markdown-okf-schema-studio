@@ -14,7 +14,7 @@ const skillDirectory = path.resolve(__dirname, "../../../../skills/writing-for-m
 const skillFile = path.join(skillDirectory, "SKILL.md");
 const referencesDirectory = path.join(skillDirectory, "references");
 
-const MAX_SKILL_LINES = 160;
+const MAX_SKILL_LINES = 180;
 
 function skillSources(): string[] {
   const files = [skillFile];
@@ -94,6 +94,7 @@ const FAMILIES: Array<{ name: string; source: RegExp; html: RegExp }> = [
   { name: "math", source: /^\$\$$/mu, html: /class="math-display"/u },
   { name: "list table", source: /^`{3,}\{list-table\}/mu, html: /<table/u },
   { name: "label and reference", source: /\{ref\}`/u, html: /<a href="#cost">/u },
+  { name: "definition list", source: /^: /mu, html: /<dl[^>]*>[\s\S]*<dt[^>]*>[\s\S]*Parser[\s\S]*<\/dt>[\s\S]*<dd/u },
   { name: "task list", source: /^- \[x\]/mu, html: /class="myst-checkbox/u },
   { name: "radio choice in a plan", source: /^- \(x\) /mu, html: /role="radiogroup"[^>]*aria-labelledby=[\s\S]*role="radio"[^>]*aria-checked="true"/u },
   { name: "figure", source: /^`{3,}\{figure\}/mu, html: /<figure[^>]*><img src="diagrams\/layers\.svg"/u },
@@ -274,6 +275,91 @@ test("SKILL.md states the Sankey ASCII-only limit and points to the chart and di
     const line = text.split("\n").find((entry) => entry.startsWith(`| ${row} |`));
     assert.ok(line, `the ${row} row exists`);
     assert.match(line, /references\/examples\.md/u, `the ${row} row points to the examples`);
+  }
+});
+
+/** The `## Radio groups` section of SKILL.md, up to the next `## ` heading. */
+function radioGroupsSection(): string {
+  const text = fs.readFileSync(skillFile, "utf8");
+  const start = text.indexOf("\n## Radio groups\n");
+  assert.ok(start >= 0, 'SKILL.md has no "## Radio groups" section');
+  const rest = text.slice(start + 1);
+  const next = rest.slice(3).search(/^## /mu);
+  return next < 0 ? rest : rest.slice(0, next + 3);
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-CORE-073#S1
+test("the radio group example of SKILL.md renders as one labelled group", async () => {
+  const section = radioGroupsSection();
+  const fenceText = `${section}\n`;
+  const examples = [...fenceText.matchAll(/^(`{4,})markdown\n([\s\S]*?)\n\1$/gmu)].map((match) => match[2]!);
+  assert.equal(examples.length, 1, "the section holds exactly one markdown example");
+  const example = examples[0]!;
+  const choices = example.split("\n").filter((line) => /\((?:x| )\)/u.test(line));
+  assert.ok(choices.length >= 2 && choices.length <= 3, `${choices.length} choices`);
+  for (const line of choices) assert.match(line, /^- \(/u, `a choice without a list marker: ${line}`);
+  const { html, diagnostics } = await renderExample(example);
+  assert.deepEqual(diagnostics, []);
+  assert.equal(html.match(/role="radiogroup"/gu)?.length, 1, "one radio group");
+  assert.match(html, /role="radiogroup"[^>]*aria-labelledby=/u);
+  const radios = html.match(/role="radio"/gu)?.length ?? 0;
+  assert.ok(radios >= 2 && radios <= 3, `${radios} radios`);
+  assert.equal(html.match(/aria-checked="true"/gu)?.length, 1, "exactly one preselected choice");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-CORE-073#S1
+test("SKILL.md says how to write a radio group", () => {
+  const text = fs.readFileSync(skillFile, "utf8");
+  const lines = text.split("\n");
+  const choices = lines.find((line) => line.startsWith("| Choices |"));
+  assert.ok(choices, "the Choices row exists");
+  assert.ok(choices.includes("each line starts with `- `"), "the Choices row names the list marker");
+  assert.ok(choices.includes('(see "Radio groups" below)'), "the Choices row points to the section");
+  const taste = text.replace(/\n {2}/gu, " ").split("\n").find((line) => /radio group\*\*/u.test(line) && line.startsWith("- Alternatives"));
+  assert.ok(taste, "the Taste item names the radio group");
+  assert.ok(taste.includes('(see "Radio groups")'), "the Taste item points to the section");
+  const section = radioGroupsSection();
+  const list = section.slice(section.indexOf("Common mistakes:")).replace(/\n {2}/gu, " ");
+  assert.ok(list.includes("Common mistakes:"), "the section has its Common mistakes list");
+  assert.match(list, /no `- ` before[^\n]*one paragraph/u, "mistake a");
+  assert.match(list, /all choices on one line/u, "mistake b");
+  assert.match(list, /`\[ \]`[^\n]*task list/u, "mistake c");
+  assert.match(list, /several `\(x\)`[^\n]*forbidden/u, "mistake d");
+  const sentence = text.replace(/\n(?!\n)/gu, " ");
+  assert.ok(sentence.includes("(radio groups, definitions, `{ref}`, review threads)"), "the sentence names the syntaxes");
+  assert.match(sentence, /Before writing a document, open \[references\/examples\.md\]\(references\/examples\.md\) for any syntax of the table that has no code example in SKILL\.md/u);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-CORE-073#S1
+test("every syntax the sentence of SKILL.md names has an example in references/examples.md", async () => {
+  const text = fs.readFileSync(skillFile, "utf8").replace(/\n(?!\n)/gu, " ");
+  const named = /\(radio groups, definitions, `\{ref\}`, review threads\)/u.exec(text);
+  assert.ok(named, "the sentence names its syntaxes");
+  const mapping: Record<string, string> = {
+    "radio groups": "radio choice in a plan",
+    definitions: "definition list",
+    "`{ref}`": "label and reference",
+    "review threads": "comment thread",
+  };
+  const names = named[0].slice(1, -1).split(", ");
+  const examples = examplesOf(path.join(referencesDirectory, "examples.md"));
+  for (const name of names) {
+    const familyName = mapping[name];
+    assert.ok(familyName, `no family mapped to the named syntax: ${name}`);
+    const family = FAMILIES.find((entry) => entry.name === familyName);
+    assert.ok(family, `unknown family ${familyName}`);
+    let rendered = false;
+    for (const example of examples.filter((candidate) => family.source.test(candidate))) {
+      if (family.html.test((await renderExample(example)).html)) rendered = true;
+    }
+    assert.ok(rendered, `references/examples.md has no rendered example of: ${name}`);
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-CORE-073#S1
+test("the radio group section of SKILL.md stays at 100 columns", () => {
+  for (const line of radioGroupsSection().split("\n")) {
+    assert.ok(line.length <= 100, `more than 100 columns: ${line}`);
   }
 });
 
