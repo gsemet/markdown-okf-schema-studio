@@ -4,18 +4,18 @@
  * on (the defaults) and off.
  */
 
-import { MAIN } from "./scenarioAssertions";
+import { MAIN, NARROW } from "./scenarioAssertions";
 import type { ScenarioDefinition } from "./scenarioAssertions";
 import type { ContentAssertion } from "./scenarios";
 
-/** The content of the `pre` blocks of the fixture, by position: Python, YAML, shell, shell (one line), plain, MyST. */
+/** The content of the `pre` blocks of the fixture, by position: Python, YAML, shell, shell (one line), plain, MyST, Python (long line). */
 const PRE = `${MAIN} pre`;
 const lineNumber = (preIndex: number, lineIndex: number): string =>
   `(getComputedStyle(document.querySelectorAll('${PRE}')[${preIndex}].querySelectorAll('.myst-code-line')[${lineIndex}], '::before').content)`;
 
 const BLOCKS: ContentAssertion[] = [
-  { message: "the six code blocks of the fixture are rendered", selector: PRE, count: 6 },
-  { message: "the blocks of the highlighted languages carry the Shiki class", selector: `${MAIN} code.shiki`, count: 5 },
+  { message: "the seven code blocks of the fixture are rendered", selector: PRE, count: 7 },
+  { message: "the blocks of the highlighted languages carry the Shiki class", selector: `${MAIN} code.shiki`, count: 6 },
   { message: "the unknown language stays plain text: no token span in it", selector: PRE, expr: `document.querySelectorAll('${PRE}')[4].querySelector('[class*="sd-"]') === null && document.querySelectorAll('${PRE}')[4].textContent === 'depot :: promote\\ndepot :: drain\\n'` },
   { message: "the text of a numbered block is its source text, line numbers excluded", selector: PRE, expr: `document.querySelectorAll('${PRE}')[0].textContent.startsWith('downloaded = self._download_file_in_cache(\\n    expected_sha256=expected_sha256,') && !/^\\s*[0-9]+\\s/m.test(document.querySelectorAll('${PRE}')[0].textContent)` },
   { message: "selecting a numbered block selects its source text only, no line number", selector: PRE, expr: `(() => { const pre = document.querySelectorAll('${PRE}')[0]; const selection = getSelection(); selection.selectAllChildren(pre); const text = selection.toString(); selection.removeAllRanges(); return text.trimEnd() === pre.textContent.trimEnd() && text.startsWith('downloaded = self._download_file_in_cache(\\n') && !/^\\s*[0-9]+\\s/m.test(text); })()` },
@@ -25,7 +25,7 @@ const BLOCKS: ContentAssertion[] = [
 /** Dark background on (the default). */
 export const DARK_BACKGROUND_ASSERTIONS: ContentAssertion[] = [
   ...BLOCKS,
-  { message: "every code block is drawn on the Dark+ background with its default text colour", selector: PRE, count: 6, expr: `[...document.querySelectorAll('${PRE}')].every((pre) => getComputedStyle(pre).backgroundColor === 'rgb(30, 30, 30)' && getComputedStyle(pre).color === 'rgb(212, 212, 212)')` },
+  { message: "every code block is drawn on the Dark+ background with its default text colour", selector: PRE, count: 7, expr: `[...document.querySelectorAll('${PRE}')].every((pre) => getComputedStyle(pre).backgroundColor === 'rgb(30, 30, 30)' && getComputedStyle(pre).color === 'rgb(212, 212, 212)')` },
   { message: "Python control keywords and comments take their Dark+ colours", selector: `${PRE} code.language-python`, expr: `(() => { const code = document.querySelector('${PRE} code.language-python'); const color = (cls) => getComputedStyle(code.querySelector('.' + cls)).color; return color('sd-c586c0') === 'rgb(197, 134, 192)' && color('sd-6a9955') === 'rgb(106, 153, 85)'; })()` },
   { message: "YAML keys and the shell string take their Dark+ colours", selector: PRE, expr: `(() => { const color = (pre, cls) => getComputedStyle(document.querySelectorAll('${PRE}')[pre].querySelector('.' + cls)).color; return color(1, 'sd-569cd6') === 'rgb(86, 156, 214)' && color(2, 'sd-ce9178') === 'rgb(206, 145, 120)'; })()` },
   { message: "inline code keeps its own look: no dark background", selector: `${MAIN} :not(pre) > code`, min: 3, expr: `[...document.querySelectorAll('${MAIN} :not(pre) > code')].every((code) => getComputedStyle(code).backgroundColor !== 'rgb(30, 30, 30)')` },
@@ -50,7 +50,7 @@ export const NO_AUTOMATIC_NUMBER_ASSERTIONS: ContentAssertion[] = [
 /** Dark background off: the theme background and the Light+ colours. */
 export const LIGHT_BLOCK_ASSERTIONS: ContentAssertion[] = [
   ...BLOCKS,
-  { message: "the code blocks keep the soft background of the theme, not the Dark+ one", selector: PRE, count: 6, expr: `[...document.querySelectorAll('${PRE}')].every((pre) => getComputedStyle(pre).backgroundColor !== 'rgb(30, 30, 30)')` },
+  { message: "the code blocks keep the soft background of the theme, not the Dark+ one", selector: PRE, count: 7, expr: `[...document.querySelectorAll('${PRE}')].every((pre) => getComputedStyle(pre).backgroundColor !== 'rgb(30, 30, 30)')` },
   { message: "the Python tokens use the Light+ colours, not the Dark+ ones", selector: `${PRE} code.language-python`, expr: `(() => { const code = document.querySelector('${PRE} code.language-python'); const color = (cls) => getComputedStyle(code.querySelector('.' + cls)).color; return color('sd-c586c0') !== 'rgb(197, 134, 192)' && color('sd-6a9955') !== 'rgb(106, 153, 85)'; })()` },
 ];
 
@@ -112,5 +112,15 @@ export const CODE_BLOCK_COMFORT_SCENARIOS: ScenarioDefinition[] = [
     render: { codeBlocksDarkBackground: false },
     contentAssertions: [...LIGHT_BLOCK_ASSERTIONS, ...LINE_NUMBER_ASSERTIONS.slice(0, 5)],
     description: "Cream theme with the dark background setting off: the code blocks keep the theme background and use the Light+ colours; the numbers stay.",
+  },
+  {
+    // @tests_req SwRS-MDOKFSTUDIO-CODE-007#S6
+    id: "code-blocks/v24-right-margin-end-dark-460",
+    fixture: "67-code-block-comfort",
+    theme: "dark",
+    ...NARROW,
+    horizontalOverflow: true,
+    scroll: { kind: "selector", value: "h2:nth-of-type(4)" },
+    description: "A numbered Python block with a long line at 460 px, captured scrolled to its end: the last character stops before the right border, with the margin of the left side.",
   },
 ];

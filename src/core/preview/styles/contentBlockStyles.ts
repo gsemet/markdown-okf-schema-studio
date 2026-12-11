@@ -162,6 +162,7 @@ ${directiveStyle("admonition")}
   border-inline-start: 4px solid var(--sphinx-preview-border);
   border-radius: 0 4px 4px 0;
   background: var(--studio-textBlockQuote-background, rgba(128, 128, 128, 0.08));
+  --okf-code-overlay: var(--studio-textBlockQuote-background, rgba(128, 128, 128, 0.08));
   color: var(--studio-descriptionForeground, inherit);
 }
 
@@ -255,6 +256,7 @@ html[data-sphinx-preview-theme-mode="white"] #sphinx-myst-preview-content :not(p
 
 #sphinx-myst-preview-content .myst-code-line-emphasized {
   background: color-mix(in srgb, var(--studio-editor-findMatchHighlightBackground, #ea5c0055) 35%, transparent);
+  --okf-code-tint: color-mix(in srgb, var(--studio-editor-findMatchHighlightBackground, #ea5c0055) 35%, transparent);
 }
 
 #sphinx-myst-preview-content :where(.myst-diff-line-addition, .myst-diff-line-deletion) {
@@ -265,11 +267,13 @@ html[data-sphinx-preview-theme-mode="white"] #sphinx-myst-preview-content :not(p
 #sphinx-myst-preview-content .myst-diff-line-addition {
   border-inline-start: 3px solid var(--sphinx-preview-diff-addition);
   background: color-mix(in srgb, var(--sphinx-preview-diff-addition) 18%, transparent);
+  --okf-code-tint: color-mix(in srgb, var(--sphinx-preview-diff-addition) 18%, transparent);
 }
 
 #sphinx-myst-preview-content .myst-diff-line-deletion {
   border-inline-start: 3px solid var(--sphinx-preview-diff-deletion);
   background: color-mix(in srgb, var(--sphinx-preview-diff-deletion) 18%, transparent);
+  --okf-code-tint: color-mix(in srgb, var(--sphinx-preview-diff-deletion) 18%, transparent);
 }
 
 #sphinx-myst-preview-content .myst-code-cell-output {
@@ -582,6 +586,7 @@ ${gridColumnCss()}
   border: 1px solid var(--sphinx-preview-border);
   border-radius: 6px;
   background: var(--studio-textBlockQuote-background, rgba(128, 128, 128, 0.08));
+  --okf-code-overlay: var(--studio-textBlockQuote-background, rgba(128, 128, 128, 0.08));
   color: var(--studio-editor-foreground, inherit);
 }
 

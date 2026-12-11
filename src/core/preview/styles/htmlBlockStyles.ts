@@ -38,6 +38,8 @@ html[data-sphinx-preview-edit-mode="on"] ${CONTENT} .okf-html-block[data-okf-tag
   border: 1px solid var(--sphinx-preview-border);
   border-inline-start: 4px solid var(--sphinx-preview-accent);
   background: color-mix(in srgb, var(--sphinx-preview-accent) 14%, var(--studio-editor-background, Canvas));
+  --okf-code-container: color-mix(in srgb, var(--sphinx-preview-accent) 14%, var(--studio-editor-background, Canvas));
+  --okf-code-overlay: initial;
 }
 
 html[data-sphinx-preview-edit-mode="on"] ${CONTENT} .okf-html-block[data-okf-tag]::before {

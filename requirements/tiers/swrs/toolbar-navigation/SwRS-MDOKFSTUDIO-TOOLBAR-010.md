@@ -76,6 +76,7 @@ While the find bar holds a query, the extension SHALL paint every match in the r
 - GIVEN a wide table scrolled to its last column and a word that exists only in its second column
 - WHEN the reader types it and presses Enter
 - THEN the table's box scrolls so that the hit text lies inside it with a 16 px margin, and the page does not scroll sideways
+- AND in a code block the margin is at least its 1em right margin, so that the hit is not under it
 
 ### Scenario S4 (boundary): What is searched
 | Input | Outcome |
@@ -110,7 +111,7 @@ While the find bar holds a query, the extension SHALL paint every match in the r
 ### Verification notes
 
 - Method: test/page/modules/findIndex.test.ts (text blocks, white space, mapping a match back to its text nodes, no match across blocks, the limit).
-- Method: test/page/modules/findBar.test.ts (count, Enter, Shift+Enter, F3, wrap-around, hidden and folded text, reveal of the folded section, scroll only outside the pane, a hit left or right of a sideways-scrolled table box brought inside it with the margin, no scrollLeft write for a hit already inside, search again after a content update).
+- Method: test/page/modules/findBar.test.ts (count, Enter, Shift+Enter, F3, wrap-around, hidden and folded text, reveal of the folded section, scroll only outside the pane, a hit left or right of a sideways-scrolled table box brought inside it with the margin, a hit under the right margin of a code block with a font larger than 16 px, no scrollLeft write for a hit already inside, search again after a content update).
 - Method: toolbar-navigation/v41-find-hit-in-wide-table-light-393 (test/visual/capture_find_wide_table.py, headless: the hit of a table scrolled to its end lies inside the table's box and the pane, window.scrollX stays 0) and test/integration/realInput/findWideTable.ts (scenario find-wide-table, real VS Code window).
 - Method: test/core/preview/previewStyles.test.ts (the match paint reads the theme tokens and has a forced-colours rule).
 - Method: test/integration/findInPreview.test.ts, real VS Code window (matches in a table, an admonition and a link; a folded section unfolds; cream and dark shots).

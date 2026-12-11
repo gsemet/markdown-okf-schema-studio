@@ -62,14 +62,17 @@ export const TABLE_CSS = `
    above them. The frontmatter properties table keeps no background. */
 #sphinx-myst-preview-content table:not(.okf-properties) th {
   background: color-mix(in srgb, var(--studio-focusBorder, Highlight) 24%, transparent);
+  --okf-code-overlay: color-mix(in srgb, var(--studio-focusBorder, Highlight) 24%, transparent);
 }
 
 #sphinx-myst-preview-content table:not(.okf-properties) tbody tr:nth-child(even) {
   background: color-mix(in srgb, var(--studio-editor-foreground, CanvasText) 3%, transparent);
+  --okf-code-overlay: color-mix(in srgb, var(--studio-editor-foreground, CanvasText) 3%, transparent);
 }
 
 #sphinx-myst-preview-content table:not(.okf-properties) tbody tr:hover {
   background: color-mix(in srgb, var(--studio-focusBorder, Highlight) 12%, transparent);
+  --okf-code-overlay: color-mix(in srgb, var(--studio-focusBorder, Highlight) 12%, transparent);
 }
 
 #sphinx-myst-preview-content :where(th, td)[align="left"] { text-align: left; }

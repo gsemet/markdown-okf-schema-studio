@@ -19,6 +19,24 @@ const OPEN_MARK = 'mark[data-okf-comment-thread]:not([data-okf-comment-resolved=
 const DARK_COMMENT_TINT = "#2a1a00";
 const LIGHT_COMMENT_TINT = "#fff1b8";
 
+// The code blocks that keep the right margin: not the front matter YAML, the source or error text of
+// a diagram, or the placeholder of an unknown directive.
+// @implements_req SwRS-MDOKFSTUDIO-CODE-007
+const CODE_PRE = `${CONTENT} pre:has(> code):not(.okf-value-yaml, .myst-diagram-source > pre, [class*="-error-details"] > pre, .myst-directive pre)`;
+// What the block shows behind its text, so that a cover painted with it cannot be told from the block:
+// its own colour, over the translucent tint around it (`--okf-code-overlay`: a quote, a card, a table
+// row, a side-by-side pane), over the box that carries it (`--okf-code-container`: an admonition, an
+// HTML frame), over the page. Each of those rules sets its variable next to its background.
+const layer = (colour: string): string => `linear-gradient(${colour}, ${colour})`;
+const COVER_BACKGROUND = [
+  layer("var(--okf-code-surface)"),
+  layer("var(--okf-code-overlay, transparent)"),
+  layer("var(--okf-code-container, transparent)"),
+  "var(--studio-editor-background, Canvas)",
+].join(", ");
+const DIFF_PRE = `${CODE_PRE}.myst-code-block-diff`;
+const TINTED_DIFF_LINE = `${DIFF_PRE} .myst-code-line:is(.myst-diff-line-addition, .myst-diff-line-deletion, .myst-code-line-emphasized)`;
+
 // @implements_req SwRS-MDOKFSTUDIO-CODE-039
 // @implements_req SwRS-MDOKFSTUDIO-CODE-040
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-239
@@ -53,6 +71,7 @@ ${DARK_ON} ${CONTENT} pre.myst-code-block-diff:has(> code) .myst-code-filename {
 
 ${DARK_ON} ${CONTENT} pre:has(> code) .myst-code-line-emphasized {
   background: rgba(255, 255, 255, 0.14);
+  --okf-code-tint: rgba(255, 255, 255, 0.14);
 }
 
 /* The passage of a review comment in a code block: an amber underline, and a tint only where it
@@ -128,5 +147,97 @@ ${BOTH_ON} ${CONTENT} pre.myst-code-block-diff:has(> code) code[data-myst-auto-n
 ${DARK_ON} ${CONTENT} pre:has(> code) code[data-myst-line-numbers="true"] .myst-code-line::before,
 ${DARK_ON} ${CONTENT} pre:has(> code) code[data-myst-auto-numbers="true"] .myst-code-line::before {
   color: ${DARK_LINE_NUMBER_COLOR};
+}
+
+/* The right margin of a code block (1em), at every horizontal scroll position. A scroll box clips at
+   its border, not at its padding, so a cover the colour of the block is held against the right
+   border, over the right padding: the text goes under it, and at the end of the scroll the longest
+   line stops against it. The second column of the grid is the room a long line takes beyond the
+   block, so that one cover spans the whole height of the block and nothing else of it moves. The file
+   name spans both columns: held in the first one, it would widen a block that shrinks to its content
+   (a table cell, a flex item). A name wider than a block that scrolls therefore stays on one line and
+   goes under the cover too. */
+:where(${CODE_PRE}):where(:not([hidden])) {
+  display: grid;
+  grid-template-columns: 100% auto;
+  align-content: start;
+}
+
+:where(${CODE_PRE}) > .myst-code-filename {
+  grid-column: 1 / -1;
+  grid-row: 1;
+}
+
+:where(${CODE_PRE}) > code {
+  grid-column: 1 / -1;
+  grid-row: 2;
+}
+
+${CODE_PRE}::after {
+  content: "";
+  grid-column: 1 / -1;
+  grid-row: 1 / 3;
+  justify-self: end;
+  position: sticky;
+  right: -1em;
+  width: 1em;
+  margin-right: -1em;
+  background: ${COVER_BACKGROUND};
+  pointer-events: none;
+}
+
+/* A diff block has no right padding: its cover is at its edge and its lines end with the margin. */
+${DIFF_PRE} {
+  isolation: isolate;
+}
+
+${DIFF_PRE}::after {
+  right: 0;
+  margin-right: 0;
+}
+
+${CONTENT} .myst-code-block-diff .myst-code-line {
+  padding-inline-end: 1em;
+}
+
+/* The lines of a diff block are coloured to the border: the cover of a coloured line takes its colour. */
+${TINTED_DIFF_LINE}::after {
+  content: "";
+  display: block;
+  position: sticky;
+  right: 0;
+  z-index: 1;
+  width: 1em;
+  height: 1.45em;
+  margin: -1.45em -1em 0 auto;
+  background: ${layer("var(--okf-code-tint, transparent)")}, ${COVER_BACKGROUND};
+  pointer-events: none;
+}
+
+${CODE_PRE} {
+  --okf-code-surface: var(--studio-textCodeBlock-background, rgba(128, 128, 128, 0.15));
+}
+
+${DIFF_PRE} {
+  --okf-code-surface: transparent;
+}
+
+${DARK_ON} ${CODE_PRE} {
+  --okf-code-surface: ${DARK_CODE_SURFACE.background};
+}
+
+@media (forced-colors: active) {
+  ${CODE_PRE}::after,
+  ${TINTED_DIFF_LINE}::after {
+    background: Canvas;
+  }
+
+  ${DIFF_PRE} .myst-code-line.myst-diff-line-addition::after {
+    background: Highlight;
+  }
+
+  ${DIFF_PRE} .myst-code-line.myst-diff-line-deletion::after {
+    background: Mark;
+  }
 }
 `;

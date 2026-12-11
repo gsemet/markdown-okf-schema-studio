@@ -124,3 +124,28 @@ test("a commented passage of code keeps WCAG AA contrast on both code background
     assert.ok(contrastRatio(color, light) >= MINIMUM_CONTRAST, `${color} on ${light} is ${contrastRatio(color, light).toFixed(2)}:1`);
   }
 });
+
+/** The bodies of the shipped rules with a selector that matches `selector`, in the order of the sheet. */
+function bodiesOf(selector: RegExp): string {
+  return [...PREVIEW_THEME_CSS.replaceAll(/\/\*[\s\S]*?\*\//gu, "").matchAll(/([^{}]+)\{([^{}]*)\}/gu)]
+    .filter(([, selectors]) => selector.test(selectors!.trim()))
+    .map(([, , body]) => body!)
+    .join("\n");
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-CODE-007#S6
+test("every code block keeps a right margin: a 1em cover held against the right border", () => {
+  // The cover of a plain block, in the padding, stays in place at every horizontal scroll position.
+  const cover = bodiesOf(/^#sphinx-myst-preview-content pre:has\(> code\)(?!.*myst-code-).*::after$/u);
+  assert.match(cover, /position: sticky;/u);
+  assert.match(cover, /\bwidth: 1em;/u);
+  assert.match(cover, /\bright: -1em;/u, "sticky offsets count from the padding edge of the scroll box");
+  assert.match(cover, /\bbackground:/u, "it hides the text behind it");
+  // A diff block, dark or light, has no right padding: its cover sits at its edge, and its lines end with the margin.
+  const diff = bodiesOf(/^#sphinx-myst-preview-content pre:has\(> code\).*\.myst-code-block-diff::after$/u);
+  assert.match(diff, /\bright: 0;/u);
+  const diffLine = bodiesOf(/^#sphinx-myst-preview-content \.myst-code-block-diff \.myst-code-line$/u);
+  assert.match(diffLine, /padding-inline-end: 1em;/u, "the light diff block, whose lines carry no inset");
+  const darkDiffLine = bodiesOf(/data-okf-code-dark-background="false"\]\) #sphinx-myst-preview-content pre\.myst-code-block-diff:has\(> code\) \.myst-code-line$/u);
+  assert.match(darkDiffLine, /padding-inline: 1em;/u, "the dark diff block");
+});
