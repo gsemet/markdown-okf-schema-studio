@@ -303,6 +303,37 @@ test("the open thread's frames move and resize, and the whole target is sent on 
     assert.equal(await popover(page), undefined);
     assert.equal(await count(page, GRIPS), 0);
     assert.equal(await count(page, "[data-okf-frame-edited]"), 0);
+    // The reason of the refused change is not kept for the next opening.
+    await openThread(page, "wide0001");
+    assert.doesNotMatch((await popover(page)) ?? "", /The document changed meanwhile/u);
+  } finally {
+    await browser.close();
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-252#S5
+test("a preview that does not offer Reply has no grip and no remove control", async (t) => {
+  const browser = await launch(t);
+  if (!browser) return;
+  try {
+    const built = await pageWith(marked("![Big](big.svg)", "wide0001"));
+    const html = fs.readFileSync(built, "utf8");
+    assert.ok(html.includes('"commentsEnabled":true'));
+    fs.writeFileSync(built, html.replace('"commentsEnabled":true', '"commentsEnabled":false'));
+    const page = await openPage(browser, built);
+    await page.setViewportSize({ width: 800, height: 1100 });
+    await hintOver(page);
+    await page.evaluate(async () => {
+      await Promise.all([...document.images].map((image) => image.decode().catch(() => undefined)));
+    });
+    await show(page, [framed("wide0001", [[100, 100, 400, 300], [800, 400, 400, 300]])]);
+    await openThread(page, "wide0001");
+    assert.equal(await page.locator("[data-okf-comment-reply-input]").count(), 0);
+    assert.equal(await count(page, FRAMES), 2);
+    assert.equal(await count(page, GRIPS), 0);
+    assert.equal(await count(page, REMOVE), 0);
+    await drag(page, await at(page, BIG, 300, 250), await at(page, BIG, 500, 350));
+    assert.equal((await retargets(page)).length, 0);
   } finally {
     await browser.close();
   }
@@ -513,6 +544,16 @@ test("a click without a movement on a picture that takes frames does nothing", a
       assert.equal(followed.length > 0, linked, `${block}: ${followed.join()}`);
       await page.close();
     }
+    // The highlight of a thread on a whole linked picture is not followed.
+    const page = await opened(browser, marked("[![Big](big.svg)](other.md)", "wide0001"),
+      [entry("wide0001", { wrapsOnePicture: true })]);
+    await openThread(page, "wide0001");
+    const whole = (await posted(page)).length;
+    await page.mouse.click(...await at(page, BIG, 1000, 700));
+    await drawn(page);
+    assert.deepEqual((await posted(page)).slice(whole).map((message) => message.type)
+      .filter((type) => /edit|open|link|reveal|retarget/iu.test(type)), []);
+    assert.notEqual(await popover(page), undefined);
   } finally {
     await browser.close();
   }

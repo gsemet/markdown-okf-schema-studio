@@ -251,8 +251,8 @@ export function installImageRetarget(
       if (!remove) {
         remove = around.appendChild(control("button", FRAME_REMOVE, "true"));
         remove.setAttribute("type", "button");
-      // Pointer only: out of the Tab order.
-      remove.setAttribute("tabindex", "-1");
+        // Pointer only: out of the Tab order.
+        remove.setAttribute("tabindex", "-1");
         remove.textContent = "×";
       }
       remove.setAttribute("aria-label", `Remove frame ${index + 1}`);

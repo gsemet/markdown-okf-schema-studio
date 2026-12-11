@@ -8,6 +8,7 @@ Reason: the frames of a saved image comment could not be corrected. With the pop
 
 - StRS-MDOKFSTUDIO-REVIEW-003 is unchanged.
 - Review: a frame stays inside a native size cut to two decimals (252); the remove control has no keyboard way (253#S3); a click without a movement on a picture that takes frames does nothing, a linked one still followed in preview mode (254#S5); the popover beside a low picture stays inside the window (217#S4).
+- Review, last round: closing the popover drops the reason of a refused frame change (252#S3); a click on the thread's own highlight or outline on a linked picture is not followed (254#S5).
 - Added (proposed): SwRS-MDOKFSTUDIO-REVIEW-252 (move and resize), 253 (remove), 254 (draw on an existing thread), 255 (the host write).
 - Changed (proposed): SwRS-MDOKFSTUDIO-REVIEW-021, 054, 217, 218, 228, 230, 243, 249 and 251.
 - Test of CR-590 changed with SwRS-MDOKFSTUDIO-REVIEW-249#S7: it asserted that a drag draws nothing while a popover is open; such a drag now draws a frame of the open thread (254).
