@@ -4,22 +4,23 @@ id: StRS-MDOKFSTUDIO-REVIEW-003
 uuid: 347cc625-ce06-44bf-a651-807bf80c9a9e
 title: A reviewer comments, replies, resolves and deletes, and no comment is
   lost
-description: "When a reviewer selects text in the preview and saves a comment, or
-  replies to, resolves, reopens or deletes a thread, or moves its target, the Studio
-  SHALL write that change into the open document, as hidden markers and a hidden thread
-  block, in one undo step under the name of its author, left for the reviewer or autosave
-  to save, create no comments file, move a thread read from one into the document
-  on its first action, keep every change made in quick succession, and, when a change
-  cannot be saved, keep the typed text on screen and tell the reviewer why."
+description: "When a reviewer selects text or draws frames on an image in the preview
+  and saves a comment, or replies to, resolves, reopens or deletes a thread, or moves
+  its target, the Studio SHALL write that change into the open document, as hidden
+  markers and a hidden thread block, in one undo step under the name of its author,
+  left for the reviewer or autosave to save, create no comments file, move a thread
+  read from one into the document on its first action, keep every change made in quick
+  succession, and, when a change cannot be saved, keep the typed text on screen and
+  tell the reviewer why."
 project: markdown-okf-schema-studio
 scope: review-annotations
 req_lifecycle: approved
 status: stable
 approved_by: gaetan@xeberon.net
-approved_at: '2026-12-10T19:30:47+01:00'
+approved_at: '2026-12-11T00:27:00+01:00'
 verified:
   by: human:gaetan@xeberon.net
-  at: '2026-12-10T19:30:47+01:00'
+  at: '2026-12-11T00:27:00+01:00'
 origin: native
 tier: StRS
 derives_from: []
@@ -72,6 +73,13 @@ derived_by:
 - SwRS-MDOKFSTUDIO-REVIEW-242
 - SwRS-MDOKFSTUDIO-REVIEW-243
 - SwRS-MDOKFSTUDIO-REVIEW-244
+- SwRS-MDOKFSTUDIO-REVIEW-245
+- SwRS-MDOKFSTUDIO-REVIEW-246
+- SwRS-MDOKFSTUDIO-REVIEW-247
+- SwRS-MDOKFSTUDIO-REVIEW-248
+- SwRS-MDOKFSTUDIO-REVIEW-249
+- SwRS-MDOKFSTUDIO-REVIEW-250
+- SwRS-MDOKFSTUDIO-REVIEW-251
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -79,7 +87,7 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When a reviewer selects text in the preview and saves a comment, or replies to, resolves, reopens or deletes a thread, or moves its target, the Studio SHALL write that change into the open document, as hidden markers and a hidden thread block, in one undo step under the name of its author, left for the reviewer or autosave to save, create no comments file, move a thread read from one into the document on its first action, keep every change made in quick succession, and, when a change cannot be saved, keep the typed text on screen and tell the reviewer why.
+When a reviewer selects text or draws frames on an image in the preview and saves a comment, or replies to, resolves, reopens or deletes a thread, or moves its target, the Studio SHALL write that change into the open document, as hidden markers and a hidden thread block, in one undo step under the name of its author, left for the reviewer or autosave to save, create no comments file, move a thread read from one into the document on its first action, keep every change made in quick succession, and, when a change cannot be saved, keep the typed text on screen and tell the reviewer why.
 
 ### Preserved stakeholder intent
 
@@ -90,6 +98,7 @@ As a reviewer, I attach a comment to the exact words I am talking about, answer 
 - The Studio never saves the document for a comment action and never creates a comments file.
 - A thread of a comments file moves into the document on its first reply, resolve or reopen; a delete removes it from the comments file only.
 - Selections in diagrams, math, the properties table and open editors offer no comment; a selection inside one code block comments on that exact passage, the code left unchanged.
+- A comment on an image can point at one or several frames of it, the image left unchanged.
 - A thread of a comments file takes no target.
 - Deleting asks for confirmation inside the thread.
 - Deleting the last thread of a comments file keeps the file with an empty list.
@@ -130,6 +139,7 @@ sequenceDiagram
 1. A reader has selected text in a body block
    - SwRS-MDOKFSTUDIO-REVIEW-038: a Comment button appears near the selection
    - Option SwRS-MDOKFSTUDIO-REVIEW-038 (refusal): no button for a collapsed selection
+   - Option SwRS-MDOKFSTUDIO-REVIEW-249 (nominal): the reader draws frames on an image, and the comment box opens
 2. The Comment button is shown
    - SwRS-MDOKFSTUDIO-REVIEW-217: the comment box opens next to its text, inside the window
 3. The comment box is open
@@ -207,4 +217,11 @@ sequenceDiagram
   - [SwRS-MDOKFSTUDIO-REVIEW-242](../../swrs/review-annotations/SwRS-MDOKFSTUDIO-REVIEW-242.md): Set target gives a thread the selected code passage
   - [SwRS-MDOKFSTUDIO-REVIEW-243](../../swrs/review-annotations/SwRS-MDOKFSTUDIO-REVIEW-243.md): A retarget message is validated and handled whatever revision it names
   - [SwRS-MDOKFSTUDIO-REVIEW-244](../../swrs/review-annotations/SwRS-MDOKFSTUDIO-REVIEW-244.md): The host writes a new code target into the thread block alone
+  - [SwRS-MDOKFSTUDIO-REVIEW-245](../../swrs/review-annotations/SwRS-MDOKFSTUDIO-REVIEW-245.md): A thread block names the frames of a picture in a target element
+  - [SwRS-MDOKFSTUDIO-REVIEW-246](../../swrs/review-annotations/SwRS-MDOKFSTUDIO-REVIEW-246.md): Images and inline SVG pictures take frames, diagrams and broken pictures do not
+  - [SwRS-MDOKFSTUDIO-REVIEW-247](../../swrs/review-annotations/SwRS-MDOKFSTUDIO-REVIEW-247.md): Frames are stored in the pixels of the picture itself
+  - [SwRS-MDOKFSTUDIO-REVIEW-248](../../swrs/review-annotations/SwRS-MDOKFSTUDIO-REVIEW-248.md): A picture target is found by its rank and its address between the markers
+  - [SwRS-MDOKFSTUDIO-REVIEW-249](../../swrs/review-annotations/SwRS-MDOKFSTUDIO-REVIEW-249.md): A drag on a picture draws frames and saves a comment on them
+  - [SwRS-MDOKFSTUDIO-REVIEW-250](../../swrs/review-annotations/SwRS-MDOKFSTUDIO-REVIEW-250.md): The frames of a thread are drawn over its picture
+  - [SwRS-MDOKFSTUDIO-REVIEW-251](../../swrs/review-annotations/SwRS-MDOKFSTUDIO-REVIEW-251.md): A framed picture that is no longer there is told, not lost
 <!-- okf:links:end -->

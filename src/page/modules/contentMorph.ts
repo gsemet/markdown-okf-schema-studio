@@ -54,6 +54,8 @@ export const SOURCE_POSITION_ATTRIBUTES = [
   "data-okf-label-line",
   "data-okf-definition-line",
   "data-okf-footnote-line",
+  "data-okf-picture-line",
+  "data-okf-picture-end-line",
   "data-okf-frontmatter-end-line",
   "data-myst-checkbox-line",
   "data-myst-radio-line",

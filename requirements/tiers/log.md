@@ -1,5 +1,17 @@
 # Update Log
 
+## 2026-12-11
+
+### CR-590: a reviewer comments one or several frames drawn on an image (StRS-MDOKFSTUDIO-REVIEW-003, SwRS-MDOKFSTUDIO-REVIEW-245 to 251)
+
+Reason: a comment could not point at a part of a picture. The reader drags frames on it, the image is never altered: the markers stand around the picture and a target element of the thread block names it and the frames in its native pixels.
+
+- Approved requirement changed, with the owner's agreement recorded in the change's specification: StRS-MDOKFSTUDIO-REVIEW-003 (a reviewer comments frames drawn on an image).
+- Added (proposed): SwRS-MDOKFSTUDIO-REVIEW-245 (the target element), 246 (which pictures take frames, wherever the picture stands; none on a picture that begins its line of a footnote), 247 (native pixels), 248 (finding the picture again), 249 (drawing and saving), 250 (the frames shown), 251 (a picture that is not found).
+- Changed (proposed): SwRS-MDOKFSTUDIO-REVIEW-021, 038, 049, 054, 218, 225, 226, 227, 228, 230, 233, 237 and 244.
+- Sources: src/core/comments/imageTarget.ts, src/core/comments/shownPictures.ts, src/core/comments/inFileFormat.ts, src/core/comments/inFilePlacement.ts, src/core/comments/inFileSource.ts, src/core/comments/inFileThreads.ts, src/core/protocol/pageToHost.ts, src/core/protocol/pageToHostMessages.ts, src/core/protocol/hostToPage.ts, src/core/render/mystBlockTransforms.ts, src/core/render/mystRenderer.ts, src/core/export/exportContent.ts, src/page/modules/contentMorph.ts, src/page/modules/imagePictures.ts, src/page/modules/imageOverlay.ts, src/page/modules/imageDrawing.ts, src/page/modules/commentCompose.ts, src/page/modules/commentThreads.ts, src/page/modules/commentThreadData.ts, src/page/modules/commentPlan.ts, src/page/modules/commentPlacements.ts, src/page/modules/codeRetarget.ts, src/page/runtime.ts, src/session/features/imageComments.ts, src/session/features/documentComments.ts, src/session/features/comments.ts, src/core/preview/styles/reviewCommentStyles.ts, skills/review/scripts/comment.py.
+- Tests: test/core/comments/imageTarget.test.ts, test/session/imageComments.test.ts, test/page/imageFramesInChromium.test.ts, test/page/imageFramesShownInChromium.test.ts, test/integration/realInput/imageFrames.ts, test/visual/capture_image_frame_checks.py, test/visual/imageFrameScenarios.ts, test/core/render/writingSkill.test.ts, test/build/test_review_skill.py, test/core/comments/reviewSkillReply.test.ts.
+
 ## 2026-12-10
 
 ### CR-589: a reviewer moves or sets the target of a comment on a code block (StRS-MDOKFSTUDIO-REVIEW-003, SwRS-MDOKFSTUDIO-REVIEW-241 to 244)

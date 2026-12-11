@@ -59,6 +59,7 @@ import { installCodeCopy } from "./modules/codeCopy";
 import { installCommentCompose } from "./modules/commentCompose";
 import { installCommentThreads } from "./modules/commentThreads";
 import { installCommentsToggle } from "./modules/commentsToggle";
+import { installImageDrawing } from "./modules/imageDrawing";
 import { installContentMorph, morphKey, planKeyedMorph } from "./modules/contentMorph";
 import { installDiagramRuntime } from "./modules/diagramRuntime";
 import { createEditActions } from "./modules/editActions";
@@ -191,6 +192,17 @@ export function startPreviewRuntime(context: PreviewRuntimeContext, transport: H
     ...fields,
   });
   const commentsEnabled = context.commentsEnabled === true;
+  // The block editor, a save in flight or a block selection: no new comment then.
+  const commentingBusy = (): boolean =>
+    Boolean(editInFlight(state) || state.activeFrontmatterEdit || blockSelection.isActive());
+  // Installed first: a drag on a picture draws a comment frame, and its click reaches no one else.
+  if (commentsEnabled) {
+    installImageDrawing(document, window, {
+      compose: () => commentCompose,
+      popoverOpen: () => commentThreads.isOpen(),
+      busy: commentingBusy,
+    });
+  }
   const commentThreads = installCommentThreads(document, window, commentsEnabled
     ? {
       reply: (threadId, body) => postCommentMessage("previewCommentReply", { threadId, body }),
@@ -207,7 +219,7 @@ export function startPreviewRuntime(context: PreviewRuntimeContext, transport: H
   const commentCompose = commentsEnabled ? installCommentCompose(document, window, {
     post: postCommentMessage,
     revision: () => context.revision,
-    busy: () => Boolean(editInFlight(state) || state.activeFrontmatterEdit || blockSelection.isActive()),
+    busy: commentingBusy,
     beforeOpen: () => commentThreads.close(),
     selection: commentThreads.selected,
   }) : undefined;

@@ -368,6 +368,7 @@ async function commentOnCode(document: vscode.TextDocument, filePath: string): P
     assert.equal(await vscode.workspace.applyEdit(change), true);
   };
   const posted = () => getActivePreviewForTests()?.comments.last?.[0];
+  const passage = () => posted()?.target as { from?: number; to?: number } | undefined;
   await edit(document.getText(), `# Notes\n\n${fence}\n`);
   const outcome = await act(document, "previewCommentCreate", {
     selection: { kind: "block", line: 3, endLine: 6 },
@@ -382,13 +383,13 @@ async function commentOnCode(document: vscode.TextDocument, filePath: string): P
   assert.ok(saved.includes(`<!-- COMMENT:${id}:start -->\n`), "the start marker stands before the block");
   assert.ok(saved.includes(fence), "the code is unchanged");
   assert.ok(saved.includes('<target kind="code" block="1" start="2:1" end="2:6">\nanswer\n</target>'), saved);
-  await waitFor("the passage to be found", () => posted()?.target?.from === 10 && posted()?.target?.to === 16);
+  await waitFor("the passage to be found", () => passage()?.from === 10 && passage()?.to === 16);
 
   await edit("first = 1", "# a new first line\nfirst = 1");
-  await waitFor("the passage to be found lower", () => posted()?.target?.from === 29 && posted()?.target?.to === 35);
+  await waitFor("the passage to be found lower", () => passage()?.from === 29 && passage()?.to === 35);
   await edit("answer = 42", "reply = 42");
   await waitFor("the passage not to be found", () => posted()?.targetNotFound === true);
-  assert.equal(posted()?.target?.from, undefined);
+  assert.equal(passage()?.from, undefined);
 
   assert.equal((await act(document, "previewCommentDelete", { threadId: id })).ok, true);
   assert.equal(document.getText().includes("COMMENT:"), false);

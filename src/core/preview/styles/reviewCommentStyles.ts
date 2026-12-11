@@ -34,6 +34,76 @@ export const COMMENT_REVIEW_POPOVER_CSS = `/* Review comments: a highlighted quo
   outline: 2px solid var(--studio-focusBorder, Highlight);
 }
 
+/* The frames of a picture comment, saved or being drawn, in layers after the content: no picture
+   moves, and a copy or an export of the content sees none. */
+[data-okf-comment-frames],
+[data-okf-comment-drafts] {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  z-index: 4;
+}
+
+[data-okf-comment-frame],
+[data-okf-comment-outline],
+[data-okf-comment-draft] {
+  position: absolute;
+  box-sizing: border-box;
+  cursor: pointer;
+}
+
+[data-okf-comment-frame],
+[data-okf-comment-draft] {
+  border: 4px solid var(--studio-editor-findMatchHighlightBackground, rgba(234, 92, 0, 0.33));
+}
+
+[data-okf-comment-draft] {
+  cursor: crosshair;
+}
+
+[data-okf-comment-outline] {
+  outline: 4px solid var(--studio-editor-findMatchHighlightBackground, rgba(234, 92, 0, 0.33));
+  outline-offset: 1px;
+}
+
+[data-okf-comment-frame][data-okf-comment-resolved="true"] {
+  border: 2px dotted var(--studio-descriptionForeground, currentColor);
+}
+
+[data-okf-comment-outline][data-okf-comment-resolved="true"] {
+  outline: 2px dotted var(--studio-descriptionForeground, currentColor);
+}
+
+[data-okf-comment-frame]:focus-visible,
+[data-okf-comment-outline]:focus-visible {
+  outline: 2px solid var(--studio-focusBorder, Highlight);
+}
+
+[data-okf-draft-remove] {
+  position: absolute;
+  top: -10px;
+  right: -10px;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid var(--studio-focusBorder, #007fd4);
+  border-radius: 50%;
+  background: var(--studio-editor-background, #fff);
+  color: var(--studio-editor-foreground, #000);
+  font-size: 14px;
+  line-height: 18px;
+  cursor: pointer;
+}
+
+html[data-sphinx-preview-comments="off"] [data-okf-comment-frames],
+html[data-okf-show-comments="false"] [data-okf-comment-frames],
+html[data-sphinx-preview-comments="off"] [data-okf-comment-drafts],
+html[data-okf-show-comments="false"] [data-okf-comment-drafts] {
+  display: none;
+}
+
 #sphinx-myst-preview-content [data-okf-comment-badged] {
   position: relative;
 }

@@ -14,6 +14,7 @@ import { prepareRawSvg } from "../render/svgPictures";
 import { findCodeTarget } from "./codeTarget";
 import { findThreadComments, readThreads, type DocumentThread, type SeenComment, type SourceComment } from "./inFileThreads";
 import { expandAsShown, shownCode } from "./shownCode";
+import { canonicalAddress, nodePictures, type ShownPicture } from "./shownPictures";
 
 /** One top-level block of a source, as 0-based lines of the whole file (`endLine` included). */
 export interface TopBlock {
@@ -53,9 +54,20 @@ function marked(source: string, candidates: readonly SourceComment[]): string {
 interface Walk {
   engine: MystEngine;
   /** Called for the number of every probed comment the tree holds as HTML. */
-  found: (index: number, topLevel: boolean) => void;
+  /** `ahead` counts the pictures the node of the comment shows before it: a block of HTML holds both. */
+  found: (index: number, topLevel: boolean, ahead?: () => number) => void;
   /** The content of the code blocks met, in page order; absent when no thread has a code target. */
   codes?: string[];
+  /** The counted pictures met, in tree order; absent when no thread has a target. */
+  pictures?: ShownPicture[];
+  /** The 0-based line, in the file, of the block walked; `lineOffset` is the front matter's. */
+  line: number;
+  lineOffset: number;
+  /** Inside a footnote, whose nodes give their own line; inside re-parsed text, which keeps the line. */
+  footnote?: boolean;
+  fixed?: boolean;
+  /** Inside an image or a figure directive. */
+  directive?: boolean;
   /**
    * For each code block that stands among comments: the numbers of those right before and after it,
    * and whether no other block holds it.
@@ -112,28 +124,48 @@ function noteWrappedCode(siblings: readonly MystNode[], around: Walk["around"], 
   });
 }
 
-function walk(node: MystNode, context: Walk, depth: number, top: boolean): void {
-  const { engine, found, codes, around } = context;
+/** Notes the pictures `node` writes itself. */
+function notePictures(node: MystNode, { pictures, line, directive }: Walk): void {
+  if (!pictures) return;
+  for (const picture of nodePictures(node)) pictures.push({ ...picture, line, ...(directive ? { directive: true } : {}) });
+}
+
+function walk(node: MystNode, outer: Walk, depth: number, top: boolean): void {
+  const start = node.position?.start?.line;
+  const context = !outer.fixed && (top || outer.footnote) && start !== undefined
+    ? { ...outer, line: start - 1 + outer.lineOffset } : outer;
+  const { engine, found, codes, around, pictures, line, lineOffset } = context;
   const parse = (text: string): MystNode => engine.mystParse(text, MYST_PARSE_OPTIONS);
   if (node.type === "html") {
     const value = (node.value ?? "").trim();
     for (const match of value.matchAll(PROBED)) {
       const alone = match.index === 0 && value.indexOf("-->") === value.length - 3;
-      found(Number(match[1]), top && alone);
+      found(Number(match[1]), top && alone, () => {
+        const ahead: ShownPicture[] = [];
+        const before = { ...node, value: value.slice(0, match.index) };
+        walk(before, { ...context, codes: undefined, found: () => undefined, pictures: ahead, fixed: true }, depth, false);
+        return ahead.length;
+      });
     }
-    const details = codes && depth < 8 ? rawDetailsBody(value) : undefined;
-    if (details) walk(parse(details), { engine, codes, around: [], found: () => undefined }, depth + 1, false);
+    const details = (codes || pictures) && depth < 8 ? rawDetailsBody(value) : undefined;
+    // The body of a `<details>` is read as Markdown, its `<img>` tags with it.
+    if (details) walk(parse(details), { ...context, around: [], found: () => undefined, fixed: true }, depth + 1, false);
+    else notePictures(node, context);
     return;
   }
+  notePictures(node, context);
   const code = codes ? shownCode(node) : undefined;
   // A comment written inside a code block was probed too: the content is the file's own.
   if (code !== undefined) codes!.push(code.replace(PROBED, "<!--"));
   const raw = node.type === "mystDirective" && !node.children?.length
     && !RAW_DIRECTIVES.has(node.name ?? "") && node.value?.includes(PROBE);
   // A directive the parser keeps as text may hold Markdown; one the renderer does not expand shows no code block.
-  if (raw && depth < 8) walk(parse(node.value!), { engine, found, around }, depth + 1, false);
+  if (raw && depth < 8) walk(parse(node.value!), { engine, found, around, line, lineOffset, fixed: true }, depth + 1, false);
+  const directive = node.type === "mystDirective" && (node.name === "image" || node.name === "figure");
   // The page moves footnotes to its end and offers no comment on their code.
-  const inner = node.type === "footnoteDefinition" ? { engine, found, around: [] } : context;
+  const inner: Walk = node.type === "footnoteDefinition"
+    ? { engine, found, around: [], pictures, line, lineOffset, footnote: true }
+    : directive ? { ...context, directive } : context;
   // The `+++` wrapper of a section holds no code in the sense of a note, a list or a quote.
   noteWrappedCode(node.children ?? [], inner.around, top && node.type === "block");
   for (const child of node.children ?? []) walk(child, inner, depth, top && node.type === "block");
@@ -169,11 +201,29 @@ const recentReads = new Map<string, ThreadSource>();
 /** Finds the passage of each anchored thread with a code target among the code blocks between its markers. */
 function findTargets(threads: DocumentThread[], codes: string[], codesBefore: ReadonlyMap<number, number>): void {
   for (const thread of threads) {
-    if (!thread.target || thread.reason) continue;
+    if (thread.target?.kind !== "code" || thread.reason) continue;
     thread.codes = codes.slice(codesBefore.get(thread.starts[0]!.start), codesBefore.get(thread.ends[0]!.start));
     const code = thread.codes[thread.target.block - 1];
     const found = code === undefined ? undefined : findCodeTarget(code, thread.target);
     if (found) thread.found = found;
+  }
+}
+
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-248
+/**
+ * Says of each anchored thread with a picture target whether the picture of its rank between the
+ * markers has its address. No other picture of the document is looked at.
+ */
+function findPictures(threads: DocumentThread[], pictures: ShownPicture[], before: ReadonlyMap<number, number>): void {
+  for (const thread of threads) {
+    const target = thread.target;
+    if (target?.kind !== "image" || thread.reason) continue;
+    const from = before.get(thread.starts[0]!.start)!;
+    const picture = pictures.slice(from, before.get(thread.ends[0]!.start))[target.image - 1];
+    thread.picturesBefore = from;
+    thread.pictureFound = picture !== undefined && (target.picture === "svg"
+      ? picture.svg === true
+      : !picture.svg && canonicalAddress(picture.url!) === canonicalAddress(target.src!));
   }
 }
 
@@ -194,7 +244,8 @@ function findRetargetable(
 ): void {
   const numbers = new Map(candidates.map((candidate, index) => [candidate.start, index]));
   for (const thread of threads) {
-    if (thread.reason) continue;
+    // The passage of a picture target is never set again.
+    if (thread.reason || thread.target?.kind === "image") continue;
     const start = thread.starts[0]!;
     const end = thread.ends[0]!;
     if (!ownLine(source, start) || !ownLine(source, end)) continue;
@@ -207,29 +258,47 @@ async function parseThreadSource(source: string): Promise<ThreadSource> {
   const candidates = findThreadComments(source);
   if (candidates.length === 0) return { seen: [], threads: [] };
   const engine = await loadEngine();
-  const { text } = parserText(marked(source, candidates));
-  // The code blocks are only counted when a thread block names one.
+  const { text, lineOffset } = parserText(marked(source, candidates));
+  // The code blocks and pictures are only counted when a thread block names one.
   const codes: string[] | undefined = candidates.some((candidate) => candidate.body.includes("<target")) ? [] : undefined;
   const svg = codes ? prepareRawSvg(text) : undefined;
   const root = engine.mystParse(svg?.text ?? text, MYST_PARSE_OPTIONS);
   if (svg) expandAsShown(root, engine, svg);
+  const pictures: ShownPicture[] | undefined = codes ? [] : undefined;
   const hits = new Map<number, boolean>();
   const codesBefore = new Map<number, number>();
-  const found = (index: number, topLevel: boolean): void => {
+  const picturesBefore = new Map<number, number>();
+  const found = (index: number, topLevel: boolean, ahead?: () => number): void => {
     if (index >= candidates.length) return;
     hits.set(index, topLevel);
     codesBefore.set(candidates[index]!.start, codes?.length ?? 0);
+    picturesBefore.set(candidates[index]!.start, (pictures?.length ?? 0) + (pictures && ahead ? ahead() : 0));
   };
   const around: Walk["around"] = [];
   noteWrappedCode(root.children ?? [], around, true);
-  for (const child of root.children ?? []) walk(child, { engine, found, codes, around }, 0, true);
+  for (const child of root.children ?? []) walk(child, { engine, found, codes, around, pictures, line: 0, lineOffset }, 0, true);
   const seen = [...hits]
     .sort((left, right) => left[0] - right[0])
     .map(([index, topLevel]) => ({ ...candidates[index]!, topLevel }));
   const threads = readThreads(source, seen);
   if (codes) findTargets(threads, codes, codesBefore);
+  if (pictures) findPictures(threads, pictures, picturesBefore);
   findRetargetable(source, threads, candidates, around);
   return { seen, threads };
+}
+
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-246
+/** The counted pictures of `source`, in the order of the parsed tree (footnotes last). */
+export async function readShownPictures(source: string): Promise<ShownPicture[]> {
+  const engine = await loadEngine();
+  const { text, lineOffset } = parserText(source);
+  const svg = prepareRawSvg(text);
+  const root = engine.mystParse(svg.text, MYST_PARSE_OPTIONS);
+  expandAsShown(root, engine, svg);
+  const pictures: ShownPicture[] = [];
+  const context: Walk = { engine, found: () => undefined, around: [], pictures, line: 0, lineOffset };
+  for (const child of root.children ?? []) walk(child, context, 0, true);
+  return pictures;
 }
 
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-226

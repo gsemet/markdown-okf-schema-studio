@@ -2,12 +2,25 @@
  * The thread data the page receives from the host, and the check that keeps only well-formed
  * threads. Thread content comes from the document or from a file next to it and is untrusted.
  */
+import { isImageTarget, type ImageTarget, MAX_IMAGE_FRAMES } from "../../core/comments/imageTarget";
+
 export interface PageCommentEntry {
   id: string;
   author: string;
   createdAt: string;
   body: string;
 }
+
+export interface PageCodeTarget {
+  kind: "code";
+  block: number;
+  from?: number;
+  to?: number;
+}
+
+/** The code target of a thread, when it has one. */
+export const codeTarget = (thread: PageCommentThread): PageCodeTarget | undefined =>
+  (thread.target?.kind === "code" ? thread.target : undefined);
 
 export interface PageCommentThread {
   id: string;
@@ -25,8 +38,11 @@ export interface PageCommentThread {
   source?: "document" | "json";
   /** Why a thread of the document is orphaned. */
   reason?: string;
-  /** The passage of a code block the thread comments on: its offsets in that block when it is found. */
-  target?: { kind: "code"; block: number; from?: number; to?: number };
+  /**
+   * The passage of a code block the thread comments on (its offsets in that block when it is found),
+   * or the frames of a picture.
+   */
+  target?: PageCodeTarget | ImageTarget;
   /** The passage of the target is no longer in its code block. */
   targetNotFound?: boolean;
   /** The target can be set; `codeBlock`: the markers wrap a code block no other block holds. */
@@ -42,12 +58,30 @@ const RETARGETS: readonly unknown[] = ["codeBlock", "innerCodeBlock", "content"]
 
 const text = (value: unknown): string => (typeof value === "string" ? value.slice(0, MAX_TEXT) : "");
 
-const codeTargetOf = (value: unknown): PageCommentThread["target"] => {
+const codeTargetOf = (value: unknown): PageCodeTarget | undefined => {
   if (!value || typeof value !== "object") return undefined;
   const { kind, block, from, to } = value as { kind?: unknown; block: number; from: number; to: number };
   if (kind !== "code" || !Number.isSafeInteger(block) || block < 1) return undefined;
   const found = Number.isSafeInteger(from) && Number.isSafeInteger(to) && from >= 0 && to > from;
   return { kind, block, ...(found ? { from, to } : {}) };
+};
+
+// A copy with only the fields of a picture target, checked like the one of a thread block.
+const imageTargetOf = (value: unknown): ImageTarget | undefined => {
+  if (!value || typeof value !== "object") return undefined;
+  const { kind, image, src, picture, frames } = value as Partial<Record<keyof ImageTarget, unknown>>;
+  if (kind !== "image" || !Array.isArray(frames) || frames.length > MAX_IMAGE_FRAMES) return undefined;
+  const target = {
+    kind,
+    image,
+    ...(src === undefined ? {} : { src }),
+    ...(picture === undefined ? {} : { picture }),
+    frames: frames.map((frame) => {
+      const { x, y, width, height } = (frame ?? {}) as Record<string, unknown>;
+      return { x, y, width, height };
+    }),
+  };
+  return isImageTarget(target) ? target : undefined;
 };
 
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-001
@@ -76,7 +110,7 @@ export const sanitize = (value: unknown): PageCommentThread[] => {
     let key = id;
     for (let copy = 2; keys.has(key); copy += 1) key = `${id}#${copy}`;
     keys.add(key);
-    const target = codeTargetOf(raw.target);
+    const target = codeTargetOf(raw.target) ?? imageTargetOf(raw.target);
     result.push({
       id: key,
       ...(key === id ? {} : { hostId: id }),

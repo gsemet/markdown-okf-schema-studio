@@ -25,6 +25,7 @@ import { convertRadioGroups } from "./radioGroups";
 import {
   expandVersionAdmonitions,
   labelLinkRoles,
+  markPictureLines,
   normalizeCaptionlessReferences,
   mapQuoteDirectives,
   normalizeFigureCaptions,
@@ -419,6 +420,8 @@ const TREE_PASSES: ReadonlyArray<RenderPass<RenderState>> = [
     name: "normalize nodes",
     run: (state) => walk(state.ast, state.diagnostics),
   },
+  // After the source lines are set: it marks what holds an image and got none.
+  { name: "picture lines", run: (state) => markPictureLines(state.ast) },
   {
     name: "table alignments",
     run: (state) => {

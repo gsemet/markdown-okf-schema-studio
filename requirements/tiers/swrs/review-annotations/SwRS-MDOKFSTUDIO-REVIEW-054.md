@@ -77,6 +77,7 @@ tested_in_files:
 - test/node-services/nodeServices.test.ts
 - test/session/codeTargetComments.test.ts
 - test/session/documentComments.requirements.test.ts
+- test/session/imageComments.test.ts
 - test/session/reviewReqComments.requirements.test.ts
 default_owner_email: gaetan@xeberon.net
 supersedes:
@@ -87,7 +88,7 @@ supersedes:
 
 ### Normative behavior
 
-When the host receives a create message from a preview of a saved document, the extension SHALL write into the document a thread that is not resolved and holds one comment, with thread and comment ids and the time chosen by the host, where the sent selection is, refusing with a reason and a warning, and changing nothing, what the document or its limits do not allow; it SHALL run the changes of one review comments file one after another on its latest content, writing through a temporary file renamed onto it and never into a comments file that is a symbolic link; and a create message is dropped without an answer unless its selection is either two ends, each with valid source lines, a rendered text of at most 200 000 characters and an offset inside that text, or a range of valid source lines, and its body has 1 to 10 000 characters, and any code target it carries is one a thread block can hold (SwRS-MDOKFSTUDIO-REVIEW-237).
+When the host receives a create message from a preview of a saved document, the extension SHALL write into the document a thread that is not resolved and holds one comment, with thread and comment ids and the time chosen by the host, where the sent selection is, refusing with a reason and a warning, and changing nothing, what the document or its limits do not allow; it SHALL run the changes of one review comments file one after another on its latest content, writing through a temporary file renamed onto it and never into a comments file that is a symbolic link; and a create message is dropped without an answer unless its selection is either two ends, each with valid source lines, a rendered text of at most 200 000 characters and an offset inside that text, or a range of valid source lines, and its body has 1 to 10 000 characters, and any code target it carries is one a thread block can hold (SwRS-MDOKFSTUDIO-REVIEW-237), and any picture target it carries is complete and within its limits (SwRS-MDOKFSTUDIO-REVIEW-249).
 
 ### Scenario S1 (nominal): First comment on a text
 
@@ -177,6 +178,7 @@ When the host refuses a comment change, it answers the page ok false with the re
 | A body of 0 characters | dropped without an answer and nothing is written |
 | A body of 10 001 characters | dropped without an answer and nothing is written |
 | A code target that a thread block cannot hold | dropped without an answer and nothing is written |
+| A picture target with a missing or out-of-range field, or with no frame or more than 20 | dropped without an answer and nothing is written |
 
 ### Scenario S11 (boundary): Accepted limits of a create message
 
@@ -216,6 +218,7 @@ When the host refuses a comment change, it answers the page ok false with the re
 - Method: test/session/reviewReqComments.requirements.test.ts, a comment for a document that is not a file is refused with 'save the document first.' (the not-a-file row).
 - Method: test/node-services/nodeServices.test.ts, `the Node file system reports a link itself, a dangling one included, and not a missing path`.
 - Method: test/integration/commentWrite.test.ts (First comment on a text in a real window).
+- Method: test/session/imageComments.test.ts (the malformed picture target of the invalid messages).
 - Method: test/session/codeTargetComments.test.ts (a comment on a passage of a code block, its refusals and the rank counted over several blocks).
 - Method: test/core/protocol/pageToHost.test.ts (unit test `T43: previewCommentCreate and previewCommentReply validate selection, id and body limits`: valid create message, invalid create messages, accepted limits).
 - Method: test/core/protocol/pageToHost.test.ts (`CR 589: previewCommentRetarget validates the thread id and the code target`: the retarget message).

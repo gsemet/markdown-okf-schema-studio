@@ -52,6 +52,7 @@ import {
   type CommentOutcome,
   type PlannedComment,
 } from "./documentComments";
+import { planImageThread } from "./imageComments";
 
 /** A thread of the comments file as the page gets it. */
 type FileThread = CommentThread & { orphaned: boolean };
@@ -627,7 +628,17 @@ export class CommentsController {
         if ((await readThreadSource(source)).threads.length >= MAX_THREADS) {
           return { refused: "the document holds too many threads." };
         }
-        const thread = { id: newId("t_"), resolved: false, comments: [comment], target: message.target };
+        const { target } = message;
+        const unplaced = { id: newId("t_"), resolved: false, comments: [comment] };
+        if (target?.kind === "image") {
+          const addresses = {
+            files: this.manager.host.files,
+            documentPath: preview.stage!.activeDocumentPath,
+            resources: preview.webview.resources ?? new Map<string, string>(),
+          };
+          return planImageThread(addresses, source, target, unplaced, message.revision !== revision);
+        }
+        const thread = { ...unplaced, target };
         let placed = await planNewThread(source, message.selection, thread);
         // A selection of an older render is only trusted where its exact text is still found at its
         // lines and nowhere else: it never moves to another passage.

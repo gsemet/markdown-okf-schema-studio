@@ -109,8 +109,41 @@ test("a reply into a thread with a code target keeps it, and Studio finds the pa
       thread.comments.map((comment) => comment.body),
       ["Round it?", "Done."],
     );
-    assert.equal(thread.target?.text, "width * height");
+    assert.equal(thread.target?.kind === "code" && thread.target.text, "width * height");
     assert.ok(thread.found, "the target is found");
+  } finally {
+    fs.rmSync(folder, { recursive: true, force: true });
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-233#S5
+test("a reply into a thread with a picture target keeps it, and Studio finds the picture", async () => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "review-skill-reply-"));
+  try {
+    const file = path.join(folder, "doc.md");
+    const block = serializeThreadBlock(
+      THREAD,
+      false,
+      [{ id: "c_5e6f7a8b", author: "Ada", createdAt: "2026-12-10T13:00:00.000Z", body: "Align these." }],
+      "\n",
+      { kind: "image", image: 1, src: "images/a&b.png", frames: [{ x: 40, y: 20, width: 120.5, height: 100 }] },
+    );
+    const picture = `Open ${markerText(THREAD, "start")}![Settings](images/a&b.png)${markerText(THREAD, "end")}`;
+    fs.writeFileSync(file, [picture, "", block, ""].join("\n"));
+    const run = spawnSync(
+      "uv",
+      ["run", "--no-sync", "python", "-I", SCRIPT, "reply", file, THREAD, "--name", "Claude", "--body", "Done."],
+      { cwd: repositoryRoot, encoding: "utf8" },
+    );
+    assert.equal(run.status, 0, run.stderr);
+    const written = fs.readFileSync(file, "utf8");
+    assert.ok(written.includes(block.slice(block.indexOf("<target"), block.indexOf("</target>"))), "the target is kept");
+    const { threads } = await readThreadSource(written);
+    const thread = threads[0]!;
+    assert.equal(thread.reason, undefined);
+    assert.equal(thread.comments.length, 2);
+    assert.equal(thread.target?.kind, "image");
+    assert.equal(thread.pictureFound, true);
   } finally {
     fs.rmSync(folder, { recursive: true, force: true });
   }

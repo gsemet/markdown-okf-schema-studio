@@ -1,5 +1,6 @@
 import { MAX_SELECTION_TEXT, type CommentSelection, type SelectionEdge } from "../../core/comments/inFileFormat";
 import type { CodeTarget } from "../../core/comments/codeTarget";
+import type { ImageTargetRequest } from "../../core/comments/imageTarget";
 import type { RawCopyEdge } from "../../core/mapping/rawCopy";
 import { RawCopyTree, type RawCopyPoint } from "../../core/mapping/rawCopyTree";
 import { domTree, isPageChrome } from "../features/rawCopy";
@@ -24,6 +25,9 @@ import { watchShownContent } from "./shownContent";
  * of lines of the blocks. A selection inside one code block also names the exact passage, as the
  * `target` of the message (see `codeSelection.ts`); its selection is the lines of that block.
  *
+ * The frames drawn on a picture (imageDrawing.ts) write their comment in the same box: it quotes
+ * what the drawing says, and Save works only while a frame is drawn.
+ *
  * Nothing here takes over the selection: the button only cancels its own mousedown, every other
  * mouse and key event keeps its default, and the button is not shown while the mouse drags, while
  * `hooks.busy()` is true (a block editor is open, blocks are selected), or when a selection end is
@@ -37,6 +41,18 @@ import { watchShownContent } from "./shownContent";
  * shows the reason (`textContent`, role="alert") so Save can be pressed again. If no answer comes
  * within 15 seconds the box says so and Save works again; the text stays.
  */
+/** The comment the frames drawn on a picture are written in. */
+export interface PictureDraft {
+  selection: CommentSelection;
+  quote(): string;
+  /** Where the picture is now: the box follows it. */
+  live(): { left: number; top: number; right: number; bottom: number };
+  /** The target of the message; `undefined` while no frame is drawn. */
+  target(): ImageTargetRequest | undefined;
+  /** The box closed: the frames go with it. */
+  closed(): void;
+}
+
 export function installCommentCompose(
   document: Document,
   window: Window & typeof globalThis,
@@ -58,6 +74,12 @@ export function installCommentCompose(
   openBlock(block: Element, line: number, endLine: number): boolean;
   close(): void;
   isOpen(): boolean;
+  /** Opens the box on the frames of a picture. */
+  openPicture(draft: PictureDraft): boolean;
+  /** The frames of the open box changed. */
+  pictureChanged(): void;
+  /** A press outside the box: a blank one closes, a written one asks first. */
+  dismiss(): void;
 } {
   const BUTTON = "data-okf-comment-create";
   const BOX = "data-okf-comment-compose";
@@ -286,6 +308,9 @@ export function installCommentCompose(
     question = undefined;
     anchorRect = undefined;
     lastRect = undefined;
+    const draft = picture;
+    picture = undefined;
+    draft?.closed();
   };
 
   const draftChanged = (): boolean => {
@@ -423,7 +448,7 @@ export function installCommentCompose(
   const setSending = (value: boolean): void => {
     const save = box?.querySelector(`[${SAVE}]`);
     if (!save) return;
-    if (value) save.setAttribute("disabled", "true");
+    if (value || (picture && !picture.target())) save.setAttribute("disabled", "true");
     else save.removeAttribute("disabled");
   };
 
@@ -435,7 +460,8 @@ export function installCommentCompose(
   const submit = (): void => {
     const input = box?.querySelector(`[${INPUT}]`) as unknown as { value: string } | null | undefined;
     const body = input && typeof input.value === "string" ? input.value.trim() : "";
-    if (body === "" || body.length > MAX_BODY || !pendingSelection || sending !== undefined) return;
+    const target = picture ? picture.target() : pendingTarget;
+    if (body === "" || body.length > MAX_BODY || !pendingSelection || sending !== undefined || (picture && !target)) return;
     setError("");
     setSending(true);
     awaiting = true;
@@ -448,7 +474,7 @@ export function installCommentCompose(
     // knows the lines may have moved under the open box.
     hooks.post("previewCommentCreate", {
       selection: pendingSelection, body,
-      ...(pendingTarget ? { target: pendingTarget } : {}),
+      ...(target ? { target } : {}),
       ...(pendingRevision === undefined ? {} : { revision: pendingRevision }),
     });
   };
@@ -471,6 +497,8 @@ export function installCommentCompose(
   let pendingSelection: CommentSelection | undefined;
   let pendingTarget: CodeTarget | undefined;
   let pendingRevision: number | undefined;
+  // The frames the open box comments, in place of a selection.
+  let picture: PictureDraft | undefined;
 
   // @implements_req SwRS-MDOKFSTUDIO-REVIEW-044
   // @implements_req SwRS-MDOKFSTUDIO-REVIEW-038
@@ -491,6 +519,22 @@ export function installCommentCompose(
       const now = block.getBoundingClientRect();
       return { left: now.left, top: now.top, right: now.right, bottom: now.bottom };
     }, hooks.revision?.());
+  };
+
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-249
+  const openPicture = (draft: PictureDraft): boolean => {
+    if (box || hooks.busy() || turnedOff()) return false;
+    showBox(draft.quote(), draft.selection, draft.live, hooks.revision?.());
+    picture = draft;
+    return true;
+  };
+
+  const pictureChanged = (): void => {
+    const quote = box?.querySelector("[data-okf-comment-quote]");
+    if (!quote || !picture) return;
+    quote.textContent = picture.quote();
+    setSending(sending !== undefined);
+    placeBox();
   };
 
   const showBox = (quoted: string, selection: CommentSelection, live: () => Rect, revision: number | undefined,
@@ -627,5 +671,5 @@ export function installCommentCompose(
     }
   }, true);
 
-  return { refresh, result, open, openBlock, close, isOpen: () => box !== undefined };
+  return { refresh, result, open, openBlock, close, isOpen: () => box !== undefined, openPicture, pictureChanged, dismiss };
 }

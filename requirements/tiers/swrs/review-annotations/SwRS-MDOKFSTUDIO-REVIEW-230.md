@@ -35,10 +35,12 @@ implemented_in_files:
 - src/page/features/hostHandlers.ts
 - src/page/modules/commentCompose.ts
 - src/page/modules/editActions.ts
+- src/page/modules/imageDrawing.ts
 - src/session/features/comments.ts
 - src/session/features/sourceEdits.ts
 tested_in_files:
 - test/integration/reviewComments.test.ts
+- test/page/imageFramesShownInChromium.test.ts
 - test/page/modules/codeRetarget.test.ts
 - test/page/modules/commentCompose.test.ts
 - test/page/modules/editActions.test.ts
@@ -65,6 +67,7 @@ While the setting preview.showComments is off, the extension SHALL offer no Comm
 | With preview.showComments off | Outcome |
 | --- | --- |
 | Text is selected | No Comment button |
+| A picture is dragged | No frame and no comment box |
 | Cmd+Alt+M or Ctrl+Alt+M is pressed | No comment box |
 | An editor palette or the slash menu is opened | No Thread action |
 | A passage of a code block is selected, or a thread was open on one | No grip and no Set target |
@@ -91,6 +94,7 @@ While the setting preview.showComments is off, the extension SHALL offer no Comm
 ### Verification notes
 
 - Method: test/session/documentComments.requirements.test.ts, test/page/modules/commentCompose.test.ts, test/page/modules/editActions.test.ts and test/integration/reviewComments.test.ts.
+- Method: test/page/imageFramesShownInChromium.test.ts (no frame drawing).
 - Method: test/page/modules/codeRetarget.test.ts (no grip and no Set target) and test/session/retargetComments.test.ts (the retarget refused).
 - Criteria: Nothing is offered or posted, each message is refused with the text, and both files are byte for byte as before.
 

@@ -1,5 +1,6 @@
 import { BADGE, MARK, ORPHAN, planThreads, type MarkPiece, type TextRun, type ThreadPlace } from "./commentPlan";
 import type { PageCommentThread } from "./commentThreadData";
+import { createImageOverlay } from "./imageOverlay";
 
 /** On a block that holds a badge. */
 export const BADGED = "data-okf-comment-badged";
@@ -54,6 +55,7 @@ const sitsAt = (mark: Element, place: MarkPiece): boolean =>
  */
 export function createCommentPlacements(
   document: Document,
+  window: Window & typeof globalThis,
   paintMark: (mark: Element) => void,
 ): {
   /**
@@ -74,6 +76,7 @@ export function createCommentPlacements(
   let badges: Element[] = [];
   let badgedBlocks = new Set<Element>();
   let orphans: { box: Element; title: Element; entries: OrphanEntry[] } | undefined;
+  const frames = createImageOverlay(document, window, paintMark);
 
   // Puts back the text a mark wrapped and merges it with its neighbouring text nodes. Returns the
   // text node that now holds it.
@@ -325,11 +328,16 @@ export function createCommentPlacements(
       const places = planThreads(document, threads, new Set<Node>(marks), first);
       const marked = updateMarks(threads, places);
       updateImages(threads, places);
+      frames.update(places.flatMap((place, index) => {
+        if (place.kind !== "frames") return [];
+        const { id, resolved, comments } = threads[index]!;
+        return [{ id, resolved, comments: comments.length, pictures: place.pictures, frames: place.frames }];
+      }));
       const badged = updateBadges(threads, places);
       updateOrphans(threads.filter((_thread, index) => places[index]!.kind === "orphan"));
       return marked || badged;
     },
-    marks: () => [...marks, ...images],
-    holders: () => [...marks, ...images, ...badges, ...(orphans?.entries.map((entry) => entry.element) ?? [])],
+    marks: () => [...marks, ...images, ...frames.boxes()],
+    holders: () => [...marks, ...images, ...frames.boxes(), ...badges, ...(orphans?.entries.map((entry) => entry.element) ?? [])],
   };
 }

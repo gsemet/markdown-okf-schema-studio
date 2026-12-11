@@ -40,6 +40,7 @@ tested_in_files:
 - test/integration/reviewComments.test.ts
 - test/session/codeTargetComments.test.ts
 - test/session/documentComments.requirements.test.ts
+- test/session/imageComments.test.ts
 - test/session/retargetComments.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
@@ -56,7 +57,7 @@ When the host handles a create, reply, resolve, reopen, delete or retarget for a
 - WHEN the host handles it
 - THEN the open document gains the two markers and the thread block in one undo step
 - AND the document is unsaved, the file on disk is unchanged until a save, and no comments file is created
-- AND one undo removes the whole comment, the target element of a passage of a code block included
+- AND one undo removes the whole comment, the target element of a passage of a code block or of a picture included
 
 ### Scenario S2 (nominal): Reply, resolve and reopen change only their ranges
 
@@ -95,6 +96,7 @@ Each refusal answers the page ok false with the reason, shows the warning "The c
 | A Markdown edit is open in the preview | "Save or cancel the open Markdown edit before changing a thread." |
 | The document changed between the plan and the apply, or a create of an older render whose exact text is not found at its lines, or is also somewhere else | "The document changed meanwhile. Try again." |
 | A create whose passage of a code block is not at its positions | "The document changed meanwhile. Try again." |
+| A create on a picture whose address is not the one at its rank, or, from an older render, is shown by more than one picture | "The document changed meanwhile. Try again." |
 | A file VS Code holds read-only | "This file is read-only in VS Code." |
 | A reply to a thread of 200 comments | "A thread holds at most 200 comments." |
 | The thread no longer exists | "the thread no longer exists." |
@@ -109,6 +111,7 @@ Each refusal answers the page ok false with the reason, shows the warning "The c
 ### Verification notes
 
 - Method: test/session/codeTargetComments.test.ts (a comment on a passage of a code block).
+- Method: test/session/imageComments.test.ts (a comment on frames of a picture, one undo step, and its refusals).
 - Method: test/session/retargetComments.test.ts (a retarget is one write in its own undo step, and its refusal for an orphaned thread).
 - Method: test/session/documentComments.requirements.test.ts, test/core/comments/inFileThreads.test.ts and test/integration/commentWrite.test.ts.
 - Criteria: The buffer differs from the text before only in the ranges of the action, the file on disk is unchanged, and a refused action leaves both as they were.

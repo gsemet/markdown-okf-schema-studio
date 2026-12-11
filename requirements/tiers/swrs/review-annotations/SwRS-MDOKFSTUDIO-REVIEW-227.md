@@ -27,6 +27,8 @@ scenarios:
   title: An orphan entry shows its reason
 - id: S5
   title: Document threads and comments file threads together
+- id: S6
+  title: A thread on a picture
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -42,6 +44,7 @@ tested_in_files:
 - test/page/commentHighlightBlocksInChromium.test.ts
 - test/page/modules/commentDocumentThreads.test.ts
 - test/session/documentComments.requirements.test.ts
+- test/session/imageComments.test.ts
 - test/visual/scenarioDefinitions2.ts
 default_owner_email: gaetan@xeberon.net
 ---
@@ -107,15 +110,24 @@ Markers whose thread block is missing are ignored and stay hidden. An orphaned t
 | A thread block in the document and a thread of another ID in the file | Both, each with its source |
 | The same ID in both | Only the thread of the document |
 
+### Scenario S6 (nominal): A thread on a picture
+
+- GIVEN a thread of the document with a picture target
+- WHEN the threads are posted
+- THEN it is anchored and posted with its target, and with `targetNotFound` when the picture is not found between its markers (SwRS-MDOKFSTUDIO-REVIEW-248)
+- AND a picture that is not found never makes the thread orphaned
+
 ### Related requirements
 
 - SwRS-MDOKFSTUDIO-REVIEW-012: when the threads are posted.
 - SwRS-MDOKFSTUDIO-REVIEW-028: the entry of the Orphaned comments box.
 - SwRS-MDOKFSTUDIO-REVIEW-239: the highlight of a passage of a code block.
 - SwRS-MDOKFSTUDIO-REVIEW-240: a passage that is not found.
+- SwRS-MDOKFSTUDIO-REVIEW-251: a picture that is not found.
 
 ### Verification notes
 
+- Method: test/session/imageComments.test.ts (A thread on a picture).
 - Method: test/core/comments/inFileThreads.test.ts, test/session/documentComments.requirements.test.ts, test/page/modules/commentDocumentThreads.test.ts and test/integration/realInput/tableCommentUndo.ts (a deleted row takes the markers, the thread is orphaned with its reason, undo brings it back).
 - Method (S1, block types): test/page/commentHighlightBlocksInChromium.test.ts renders each block of the table with its thread block in Chromium, reads the highlighted words, the badges and orphan entries, presses each highlight and reads the popover, and reads the screen colour of the highlight on each theme; its test of the two sources an owner reported (a heading `### D01. <start>…<end>` and `**Rejected.** A <start>…<end> per call`) also reads them with CRLF line ends. test/core/render/commentMarkers.test.ts checks that those two sources render, without the hidden marker elements, as the same text without markers, heading ID included.
 - Criteria: Each document gives the state and reason of its row, and the highlight covers the marked passage only.

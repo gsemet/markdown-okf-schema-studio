@@ -80,3 +80,72 @@ area(depth, height)
 The arguments were in another order here.
 </comment>
 -->
+
+## Written on a picture
+
+<!-- COMMENT:t_visual07:start -->
+
+![Fleet loop](../external-img/fleet-loop.svg)
+
+<!-- COMMENT:t_visual07:end -->
+
+<!-- COMMENT:t_visual07:thread
+<target kind="image" image="1" src="../external-img/fleet-loop.svg">
+<frame x="30" y="12" width="90" height="30"/>
+<frame x="150" y="66" width="100" height="36"/>
+</target>
+<comment id="c_visual07" name="Marie Dubois" date="2026-10-20T15:00:00.000Z">
+These two steps should use the same words.
+</comment>
+-->
+
+<!-- COMMENT:t_visual08:start -->
+
+```svg
+<svg viewBox="0 0 400 120" width="400" height="120" aria-label="Release train">
+<rect x="10" y="30" width="110" height="60" fill="#386c91"/>
+<rect x="145" y="30" width="110" height="60" fill="#4c7a3d"/>
+<rect x="280" y="30" width="110" height="60" fill="#8a5a9e"/>
+</svg>
+```
+
+<!-- COMMENT:t_visual08:end -->
+
+<!-- COMMENT:t_visual08:thread
+<target kind="image" image="1" picture="svg">
+<frame x="141" y="26" width="118" height="68"/>
+</target>
+<comment id="c_visual08" name="Tom Becker" date="2026-10-20T16:00:00.000Z">
+Name the middle car.
+</comment>
+-->
+
+<!-- COMMENT:t_visual09:start -->
+
+![Depot graph](../external-img/depot-graph.svg)
+
+<!-- COMMENT:t_visual09:end -->
+
+<!-- COMMENT:t_visual09:thread resolved
+<target kind="image" image="1" src="../external-img/depot-graph.svg">
+<frame x="10" y="10" width="40" height="20"/>
+</target>
+<comment id="c_visual09" name="Marie Dubois" date="2026-10-20T17:00:00.000Z">
+The first depot was renamed.
+</comment>
+-->
+
+<!-- COMMENT:t_visual10:start -->
+
+![Toolbar](../external-img/markdown-logo.png)
+
+<!-- COMMENT:t_visual10:end -->
+
+<!-- COMMENT:t_visual10:thread
+<target kind="image" image="1" src="../external-img/old-toolbar.png">
+<frame x="4" y="4" width="40" height="20"/>
+</target>
+<comment id="c_visual10" name="Tom Becker" date="2026-10-20T18:00:00.000Z">
+This button moved.
+</comment>
+-->

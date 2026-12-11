@@ -37,6 +37,8 @@ scenarios:
   title: Markers and thread blocks render hidden
 - id: S8
   title: A passage of a code block
+- id: S9
+  title: A comment on a picture
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -55,6 +57,7 @@ implemented_in_files:
 - src/page/modules/firstBlockMark.ts
 tested_in_files:
 - test/core/comments/codeTarget.test.ts
+- test/core/comments/imageTarget.test.ts
 - test/core/comments/inFilePlacement.test.ts
 - test/core/render/commentMarkers.test.ts
 - test/page/commentInContainerInChromium.test.ts
@@ -189,15 +192,26 @@ A block editor and the cell editor of a table show the source, markers included,
 - WHEN the new thread is written
 - THEN block markers surround the whole top-level block, every line of the code is unchanged, and the passage is named by the target element of the thread block
 
+### Scenario S9 (nominal): A comment on a picture
+
+| Picture commented | Markers |
+| --- | --- |
+| A Markdown image, a reference image or an `<img>` tag, where an inline marker keeps the page | Around the picture, as the rows of S2 |
+| An `{image}` directive, a `{figure}`, an `svg` fence, a raw `<svg>` block, or a picture that takes no inline marker | Block markers surround the whole top-level block |
+
+The picture is unchanged, the rendered page keeps its look, both markers are on the page, and the picture and its frames are named by the target element of the thread block (SwRS-MDOKFSTUDIO-REVIEW-245).
+
 ### Related requirements
 
 - SwRS-MDOKFSTUDIO-REVIEW-225: the written form of the markers and the thread block.
 - SwRS-MDOKFSTUDIO-REVIEW-054: the create message the host handles.
 - SwRS-MDOKFSTUDIO-REVIEW-049: the passage the page sends.
+- SwRS-MDOKFSTUDIO-REVIEW-249: a comment on frames of a picture.
 
 ### Verification notes
 
 - Method: test/core/comments/inFilePlacement.test.ts, test/core/render/commentMarkers.test.ts, test/page/modules/commentCompose.test.ts, test/page/modules/markdownTable.test.ts (markers kept by the table editor) and test/page/commentInContainerInChromium.test.ts (a selection in a pipe cell, over two cells, at the first word of a note and of a list item, after a hard break, inside a code span, a role or inline math, around an image in a cell, alone in a list item, linked or centred, around an autolink and a bare URL, after other markup, an `<img>` tag that is a block of its own, in a `list-table` cell too, a web address glued to the text before it and words under a tag line that opens a block of raw HTML, words of a footnote, of a tight item, of a table, of a paragraph before display math, of a heading and of a line before a literal backslash, and an image that closes a note with the note's height, written and highlighted in Chromium), test/page/modules/commentDocumentThreads.test.ts (the highlight of an image). The known-limit rows of S2 on a start at the first character of a line after another block, on an `<img>` tag under a footnote definition or a block of raw HTML or closing a directive, on raw HTML in a container, on tab items and on version notes were checked in Chromium with probes, for a selection on the page and for a selection given as source offsets, not by a test.
+- Method: test/core/comments/imageTarget.test.ts and test/session/imageComments.test.ts (A comment on a picture).
 - Method: test/core/comments/codeTarget.test.ts (a passage of a code block: markers around the top-level block, code unchanged, same rendered HTML).
 - Criteria: Each placement matches its row, and the rendered HTML without marker elements is equal before and after.
 

@@ -1262,6 +1262,8 @@ export const SCENARIO_DEFINITIONS_2: ScenarioDefinition[] = [
     fixture: "45-review-threads",
     theme: "light",
     ...WIDE,
+    // Tall enough for the Orphaned comments box under the picture threads to stay in view with the text above.
+    height: 2600,
     scroll: { kind: "selector" as const, value: "#sphinx-myst-preview-content h2", offset: 60 },
     render: { hostMessages: [DOCUMENT_THREADS_MESSAGE] },
     pageActions: [{ click: "[data-okf-orphans] button[data-okf-comment-orphan]" }],

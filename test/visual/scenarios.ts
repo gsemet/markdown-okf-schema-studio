@@ -289,6 +289,8 @@ export interface Scenario {
    * press brings them back. The page is left hidden for the screenshot.
    */
   commentMarksHiddenChecks?: boolean;
+  /** CR 590: draws on every picture at 70 % and 200 % and in each width mode; saved frames stay over their area. */
+  imageFrameChecks?: boolean;
   /** A refused checkbox toggle puts the box back and shows the reason next to it. */
   checkboxRefusalChecks?: boolean;
   /** Opens and closes an inline comment thread, checks its box, the reply and delete controls and the show-comments switch. */

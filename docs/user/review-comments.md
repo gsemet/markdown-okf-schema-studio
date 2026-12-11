@@ -67,9 +67,10 @@ several lines, takes that whole construct: its marker goes just outside it, neve
 highlight covers the whole construct. An image, an `<img>` tag and a URL written as `<...>` or bare
 are taken whole in the same way, an `<img>` tag alone on its line included
 (`> <img src="a.png" alt="alt">`). A URL in the text of a link (`[https://e.org/x docs](b.md)`) is
-words like any others. An image has no text to highlight, so it gets a frame. To comment
-on an image, select it with some of the text before or after it: a selection that holds no text
-shows no **Comment** button.
+words like any others. An image has no text to highlight: a comment on the whole image shows an
+outline around it. To comment on a whole image, select it with some of the text before or after it:
+a selection that holds no text shows no **Comment** button. To comment on parts of an image, draw
+on it, see [Comment on frames of an image](#comment-on-frames-of-an-image).
 
 Elsewhere (inside a link address, a fenced code block, a figure, a `csv-table` or a diagram) the
 range widens to the whole block, with each marker on its own line.
@@ -294,6 +295,60 @@ A passage of more than 10 000 characters shows no **Comment** button. Code shown
 `{literalinclude}`, included content, a diagram, math and a code block written as HTML
 (`<pre><code>`) take no comment on a passage. A version of the Studio that does not know `<target>`
 lists such a thread as orphaned ("the thread block is not valid") and does not rewrite it.
+
+## Comment on frames of an image
+
+Drag on a picture to draw a frame: the **Comment** box opens. Drag again on the same picture to add
+frames, up to 20 on one thread, and press the **×** of a frame to remove it. **Save** needs at least
+one frame; **Cancel**, Escape or a press outside the box drops the frames. A frame is at least 8 by
+8 pixels as you draw it. Drawing works in preview and in edit mode, with a mouse or a pen, not by
+touch. A press without a drag does what it did before: it follows the link of a linked image, or
+opens the comment under it.
+
+These pictures take frames: a Markdown image (inline or by reference), an `<img>` tag, an `{image}`
+directive, a `{figure}`, an SVG file shown as an image, and an inline SVG (an `svg` fence or an
+`<svg>` block of its own). Others take none: a diagram or a chart, a diagram file shown as an
+image, an `<svg>` inside a sentence, a broken image, a picture with no size of its own (an inline
+SVG with no `viewBox`, `width` or `height`), a picture of included content, a picture that begins
+its line of a footnote (`[^1]: ![alt](a.png)`; write a word before it), and any picture while a
+block editor is open.
+
+The picture is never changed: the frames are drawn over it, and an export or "Copy as Markdown"
+shows none. The two markers stand around the picture, and the thread block holds a `<target>`
+element that names it:
+
+````markdown
+Open <!-- COMMENT:t_2b3c4d5e:start -->![The settings page](images/settings.png)<!-- COMMENT:t_2b3c4d5e:end --> to change it.
+
+<!-- COMMENT:t_2b3c4d5e:thread
+<target kind="image" image="1" src="images/settings.png">
+<frame x="1210" y="36" width="388.5" height="96"/>
+<frame x="64" y="702" width="260" height="88"/>
+</target>
+<comment id="c_6f7a8b9c" name="Ada" date="2026-12-11T13:00:00.000Z">
+Should these two buttons look the same?
+</comment>
+-->
+````
+
+- `src` is the address of the picture as the source writes it. An inline SVG has `picture="svg"`
+  and no `src`.
+- `image` is the rank of the picture among the pictures between the two markers: 1, unless they
+  surround several.
+- Each `frame` is `x`, `y`, `width` and `height` in the pixels of the picture itself, from its
+  top-left corner (the top-left of the `viewBox` for an inline SVG), with at most two decimals.
+  Zoom, the width of the page and the `width` option of the image do not change them.
+
+Press a frame, or reach it with Tab and press Enter, to open its thread. Where two frames overlap,
+the smaller one opens. The frames of a resolved thread are dotted. A file replaced by another under
+the same address keeps its frames; on a smaller one, a frame is cut to the picture, and where every
+frame falls outside it, an outline goes around the whole picture.
+
+When the picture is removed from between the markers or its address changes, the thread stays on
+its block, a badge or an outline marks it and its popover says "Target not found: the framed image
+is no longer here." Moving, resizing or removing the frames of a saved thread, and drawing frames
+on a comment on a whole image, are not possible yet. A version of the Studio that does not know an
+image target lists such a thread as orphaned ("the thread block is not valid").
 
 ## Orphaned threads
 

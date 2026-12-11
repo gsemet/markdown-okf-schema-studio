@@ -16,6 +16,7 @@
  */
 
 import type { CommentThread } from "../comments/commentModel";
+import type { ImageTarget } from "../comments/imageTarget";
 import type { PageIdentity, RenderIdentity } from "./envelope";
 
 /** A message addressed to the exact render a page shows. */
@@ -277,10 +278,11 @@ export type PostedCommentThread = CommentThread & {
   orphaned?: boolean;
   reason?: string;
   /**
-   * The code block passage of an anchored thread of the document: the rank of the code block between
-   * its markers, and where the passage is in the content of that block (absent: not found).
+   * The target of an anchored thread of the document. A code block passage: the rank of the code
+   * block between its markers, and where the passage is in the content of that block (absent: not
+   * found). Frames on a picture: the target as the file holds it.
    */
-  target?: { kind: "code"; block: number; from?: number; to?: number };
+  target?: { kind: "code"; block: number; from?: number; to?: number } | ImageTarget;
   targetNotFound?: boolean;
   /**
    * The thread's code target can be set: its markers stand on lines of their own around a code

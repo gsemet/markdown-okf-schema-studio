@@ -47,7 +47,7 @@ VSCodium and Cursor install the same ID from [Open VSX](https://open-vsx.org/ext
 | README HTML | `<div align>`, `<p align>`, `<img width>`, `<picture>`, `<details>`, `<kbd>`, `<sub>`, `<sup>` |
 | Choices | two or more list items in a row that start with `( )` or `(x)`: a radio group; the reader's click moves the `x` in the file |
 | Metadata | YAML front matter shows as a properties table (OKF, validated by OKF-Schema) |
-| Review | `<!-- TODO: text -->` shows as a chip; a review thread is `<!-- COMMENT:<id>:start -->` and `<!-- COMMENT:<id>:end -->` around a passage plus a hidden `<!-- COMMENT:<id>:thread` block, shown as a highlight, with a `<target>` element for a passage of a code block (see "Review threads" below); never write `<!-- THREAD ... -->` any more (older ones still show as chips) |
+| Review | `<!-- TODO: text -->` shows as a chip; a review thread is `<!-- COMMENT:<id>:start -->` and `<!-- COMMENT:<id>:end -->` around a passage plus a hidden `<!-- COMMENT:<id>:thread` block, shown as a highlight, with a `<target>` element for a passage of a code block or frames on a picture (see "Review threads" below); never write `<!-- THREAD ... -->` any more (older ones still show as chips) |
 
 The palette mode (Strict, GFM, MyST, Full) only chooses the buttons of the reader's editing
 palette. Every syntax above renders in every mode: write MyST freely, never downgrade to GFM.
@@ -124,7 +124,7 @@ Costly, fast.
 
 ## Review threads
 
-The markers and the thread block share the thread ID (`t_` and 8 hex); each message is a `comment` element (`id` `c_` and 8 hex, `name`, UTC `date`); a reply is one more `comment` before `-->`. Markers go around words in a paragraph, a table cell, a list item or an admonition; a start marker never begins a line of text: put it at the end of the line before, or, for the first line of a note or alert with no title, on its own line before the container (never after `:::{note}` or `> [!NOTE]`). A marker never goes inside a code span, a role, inline math, an image, a URL or an `<img>` tag: put it just outside the whole construct. For a passage of a code block, never mark the code: put the markers around the whole block and name the passage in a `<target>` element of the thread block. Rules: [references/examples.md](references/examples.md).
+The markers and the thread block share the thread ID (`t_` and 8 hex); each message is a `comment` element (`id` `c_` and 8 hex, `name`, UTC `date`); a reply is one more `comment` before `-->`. Markers go around words in a paragraph, a table cell, a list item or an admonition; a start marker never begins a line of text: put it at the end of the line before, or, for the first line of a note or alert with no title, on its own line before the container (never after `:::{note}` or `> [!NOTE]`). A marker never goes inside a code span, a role, inline math, an image, a URL or an `<img>` tag: put it just outside the whole construct. For a passage of a code block, never mark the code: put the markers around the whole block and name the passage in a `<target>` element of the thread block. For a comment on parts of a picture, put the markers around the picture and name it and its frames in a `<target kind="image">` element. Rules: [references/examples.md](references/examples.md).
 
 ````markdown
 The export ships <!-- COMMENT:t_1a2b3c4d:start -->in week 3<!-- COMMENT:t_1a2b3c4d:end --> after review.

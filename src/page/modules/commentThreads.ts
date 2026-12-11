@@ -88,6 +88,8 @@ export function installCommentThreads(
   /** Places the threads again from nothing, after the content was replaced. */
   apply(): void;
   close(): void;
+  /** Whether a thread popover is open. */
+  isOpen(): boolean;
   openThread(id: string): boolean;
   /** The comments were hidden or shown: closes an open popover when hidden, updates the Tab order. */
   visibilityChanged(): void;
@@ -130,7 +132,7 @@ export function installCommentThreads(
       else if (mark.getAttribute(name) !== value) mark.setAttribute(name, value);
     }
   };
-  const placements = createCommentPlacements(document, paintFocus);
+  const placements = createCommentPlacements(document, window, paintFocus);
   // Its listeners come before the ones below: a press or a click on a grip stops there.
   const retarget = installCodeRetarget(document, window, {
     ...(hooks?.retarget ? { send: hooks.retarget } : {}),
@@ -381,10 +383,13 @@ export function installCommentThreads(
       root.appendChild(state);
     }
     // @implements_req SwRS-MDOKFSTUDIO-REVIEW-240
+    // @implements_req SwRS-MDOKFSTUDIO-REVIEW-251
     if (thread.targetNotFound) {
       const line = document.createElement("div");
       line.setAttribute("data-okf-comment-target", "not-found");
-      line.textContent = "Target not found: the commented passage is no longer in this code block.";
+      line.textContent = thread.target?.kind === "image"
+        ? "Target not found: the framed image is no longer here."
+        : "Target not found: the commented passage is no longer in this code block.";
       root.appendChild(line);
     }
     for (const comment of thread.comments) {
@@ -615,6 +620,7 @@ export function installCommentThreads(
     },
     apply: () => { place(true); },
     close: () => close("closed by the page"),
+    isOpen: () => popover !== undefined,
     // @implements_req SwRS-MDOKFSTUDIO-REVIEW-152
     visibilityChanged() {
       if (hidden()) close("comments hidden");

@@ -117,7 +117,7 @@ test("a rank counted over the code of several blocks in one element of the page 
 
     assert.deepEqual(results(s), [[true, undefined]], source);
     const [thread] = await threadsIn(document);
-    assert.deepEqual([thread!.target!.block, thread!.found], [written, { from: 10, to: 16, exact: true }], source);
+    assert.deepEqual([thread!.target?.kind === "code" && thread!.target.block, thread!.found], [written, { from: 10, to: 16, exact: true }], source);
     s.controller.clear(preview);
   }
 });

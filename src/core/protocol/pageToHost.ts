@@ -21,6 +21,7 @@
  */
 
 import { isCodeTarget } from "../comments/codeTarget";
+import { isImageTargetRequest } from "../comments/imageTarget";
 import { MAX_BODY_LENGTH } from "../comments/commentModel";
 import { MAX_SELECTION_TEXT } from "../comments/inFileFormat";
 import { isExportSnapshot } from "../export/exportSnapshot";
@@ -375,7 +376,8 @@ const stateMessage = (type: PageStateType, payload: MessageValidator = () => tru
   // ids and the time; it writes the thread into the document.
   previewCommentCreate: (message) => isCommentSelection(message.selection) && isCommentBody(message.body)
     // @implements_req SwRS-MDOKFSTUDIO-REVIEW-237
-    && (message.target === undefined || isCodeTarget(message.target)),
+    // @implements_req SwRS-MDOKFSTUDIO-REVIEW-249
+    && (message.target === undefined || isCodeTarget(message.target) || isImageTargetRequest(message.target)),
   // @implements_req SwRS-MDOKFSTUDIO-REVIEW-074
   previewCommentReply: (message) => isBoundedString(message.threadId, MAX_BODY_LENGTH)
     && message.threadId !== "" && isCommentBody(message.body),

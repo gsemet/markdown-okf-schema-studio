@@ -103,6 +103,14 @@ export async function openPage(
 }
 
 /**
+ * Waits for the load hint of the toolbar to be over: its rows unroll and then roll up, at once on a
+ * press, and what a test drags on moves with them.
+ */
+export const hintOver = (page: Page): Promise<unknown> => page.waitForFunction(() =>
+  !document.querySelector("[data-sphinx-preview-toolbar-hint], [data-sphinx-preview-toolbar-animating]"),
+  undefined, { timeout: TIMEOUT_MS });
+
+/**
  * Lets the page draw twice: what waits for a frame has run, and so has the layout pass of a height
  * change. A scroll that comes before that pass is taken back by it, and the page reports nothing.
  */

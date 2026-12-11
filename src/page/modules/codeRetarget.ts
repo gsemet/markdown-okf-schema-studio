@@ -8,7 +8,7 @@ import { codeTargetAt, type CodeTarget } from "../../core/comments/codeTarget";
 import { MAX_BODY_LENGTH } from "../../core/comments/commentModel";
 import { caretOffset, codePassage, codesBetween, codeText } from "./codeSelection";
 import { MARK } from "./commentPlan";
-import type { PageCommentThread } from "./commentThreadData";
+import { codeTarget, type PageCodeTarget, type PageCommentThread } from "./commentThreadData";
 
 /** The attributes of the two elements the page adds; the export and a copy leave them out. */
 export const GRIP = "data-okf-comment-grip";
@@ -145,12 +145,16 @@ export function installCodeRetarget(
   let pressed = false;
   let swallow = false;
 
-  const samePlace = (target: PageCommentThread["target"], place: Place): boolean =>
+  const shownTarget = (key: string): PageCodeTarget | undefined => {
+    const thread = deps.thread(key);
+    return thread && codeTarget(thread);
+  };
+  const samePlace = (target: PageCodeTarget | undefined, place: Place): boolean =>
     target?.from === place.from && target.to === place.to;
 
   const shown = (thread: PageCommentThread): PageCommentThread =>
-    (moved && thread.id === moved.key && samePlace(thread.target, moved.was)
-      ? { ...thread, target: { ...thread.target!, ...moved.now } } : thread);
+    (moved && thread.id === moved.key && samePlace(codeTarget(thread), moved.was)
+      ? { ...thread, target: { ...codeTarget(thread)!, ...moved.now } } : thread);
 
   const waiting = (): boolean => pending?.timer !== undefined;
 
@@ -172,8 +176,8 @@ export function installCodeRetarget(
     const key = deps.openId();
     const thread = key === undefined ? undefined : deps.thread(key);
     if (!deps.send || deps.hidden() || !thread || thread.retarget !== "codeBlock" || thread.orphaned === true
-      || thread.targetNotFound || thread.target?.from === undefined) return;
-    const place = shown(thread).target!;
+      || thread.targetNotFound || codeTarget(thread)?.from === undefined) return;
+    const place = codeTarget(shown(thread))!;
     const content = document.getElementById?.(CONTENT_ID) ?? document.body;
     const code = codesBetween(content, thread.id)[place.block - 1];
     if (!code) return;
@@ -292,7 +296,7 @@ export function installCodeRetarget(
   const startDrag = (grip: Element): void => {
     const key = deps.openId();
     const thread = key === undefined ? undefined : deps.thread(key);
-    const target = thread?.target;
+    const target = thread && codeTarget(thread);
     const code = grip.closest("code");
     if (!thread || !code || waiting() || target?.from === undefined || target.to === undefined) return;
     const place = { from: target.from, to: target.to };
@@ -419,7 +423,7 @@ export function installCodeRetarget(
 
   return {
     shown,
-    dragged: () => (moved && samePlace(deps.thread(moved.key)?.target, moved.was) ? moved.key : undefined),
+    dragged: () => (moved && samePlace(shownTarget(moved.key), moved.was) ? moved.key : undefined),
     clearGrips,
     paintGrips,
     selected(at) {
@@ -464,7 +468,7 @@ export function installCodeRetarget(
       if (grip) {
         // The highlight stays where it was dragged until the threads are posted again.
         const thread = deps.thread(key);
-        if (thread && moved && samePlace(thread.target, moved.was)) thread.target = { ...thread.target!, ...moved.now };
+        if (thread && moved && samePlace(codeTarget(thread), moved.was)) thread.target = { ...codeTarget(thread)!, ...moved.now };
         moved = undefined;
         deps.repaint();
       } else {

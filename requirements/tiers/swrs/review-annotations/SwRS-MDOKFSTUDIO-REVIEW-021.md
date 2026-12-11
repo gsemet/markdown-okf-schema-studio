@@ -39,6 +39,7 @@ derived_by: []
 implemented_in_files:
 - src/page/modules/commentThreads.ts
 tested_in_files:
+- test/page/imageFramesShownInChromium.test.ts
 - test/page/modules/commentThreads.test.ts
 - test/page/modules/reviewReq.requirements.test.ts
 - test/page/runtimeCommentsHidden.test.ts
@@ -49,7 +50,7 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When a reader clicks, or presses Enter or Space on, a thread highlight, a thread badge or an orphaned comments entry while comments are shown, the extension SHALL toggle the popover of that thread, which lists every comment as plain text and stays inside the pane.
+When a reader clicks, or presses Enter or Space on, a thread highlight, a thread frame on a picture, a thread badge or an orphaned comments entry while comments are shown, the extension SHALL toggle the popover of that thread, which lists every comment as plain text and stays inside the pane.
 
 Exception: while comments are hidden (the Comments button off or the setting preview.showComments false), the marks are plain text and open no popover (SwRS-MDOKFSTUDIO-REVIEW-152).
 
@@ -59,6 +60,7 @@ Exception: while comments are hidden (the Comments button off or the setting pre
 | --- | --- | --- |
 | a highlighted quote | the reader clicks it | the popover opens, and the click edits no block and follows no link |
 | a highlighted passage inside a code block (SwRS-MDOKFSTUDIO-REVIEW-239) | the reader clicks it | the popover opens |
+| a frame of a thread on a picture, or the outline of a picture that shows no frame (SwRS-MDOKFSTUDIO-REVIEW-250) | the reader clicks it | the popover opens |
 | the popover is open | the reader clicks the same highlight again | the popover closes, or asks Discard or Keep editing when the reply box holds text |
 | a popover open for one thread | the reader clicks the highlight of another thread | the popover of the second thread replaces the first |
 | comments hidden (button off or setting false) | the reader clicks a former highlight | no popover opens and the click acts as on plain text (SwRS-MDOKFSTUDIO-REVIEW-152) |
@@ -67,8 +69,8 @@ Exception: while comments are hidden (the Comments button off or the setting pre
 
 | Input | Outcome |
 | --- | --- |
-| Enter on a focused highlight, badge or orphaned comments entry | the popover opens (or closes) and the key does nothing else |
-| Space on a focused highlight, badge or orphaned comments entry | the popover opens (or closes) and the key does nothing else |
+| Enter on a focused highlight, frame, badge or orphaned comments entry | the popover opens (or closes) and the key does nothing else |
+| Space on a focused highlight, frame, badge or orphaned comments entry | the popover opens (or closes) and the key does nothing else |
 | any other key on a focused highlight | the popover state does not change |
 
 ### Scenario S3 (nominal): The popover lists every comment as text
@@ -76,7 +78,7 @@ Exception: while comments are hidden (the Comments button off or the setting pre
 - GIVEN a thread with a first comment and a reply
 - WHEN the popover opens
 - THEN both entries appear in order, each with author, date in the local format and body
-- AND a thread whose code target is not found shows that line above them (SwRS-MDOKFSTUDIO-REVIEW-240)
+- AND a thread whose code target or picture target is not found shows its line above them (SwRS-MDOKFSTUDIO-REVIEW-240, SwRS-MDOKFSTUDIO-REVIEW-251)
 - GIVEN a comment body made of an HTML tag
 - WHEN the popover opens
 - THEN the tag is shown as text

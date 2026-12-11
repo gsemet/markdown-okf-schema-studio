@@ -22,6 +22,7 @@ import { enclosingNodes, RAW_DIRECTIVES, scanSource, type RawNode, type RawScan 
 import { diagramKindOfDirective } from "../render/diagramKinds";
 import { renderMyst } from "../render/mystRenderer";
 import type { CodeTarget } from "./codeTarget";
+import type { ImageTarget } from "./imageTarget";
 import type { CommentSelection, SelectionEdge, ThreadComment } from "./inFileFormat";
 import { readThreadSource, shownUrls, topLevelBlocks, type TopBlock } from "./inFileSource";
 import { lineEnding, planCreate, type MarkerPlace } from "./inFileThreads";
@@ -39,7 +40,7 @@ export interface NewThread {
   id: string;
   resolved: boolean;
   comments: readonly ThreadComment[];
-  target?: CodeTarget;
+  target?: CodeTarget | ImageTarget;
 }
 
 /** The edits of a new thread, and whether both ends of the selection were found in the source. */
@@ -547,7 +548,11 @@ export async function planNewThread(
     if (!made || made.reason || read.threads.length !== threads.length + 1) continue;
     before ??= comparable((await renderMyst(source)).html);
     const { html } = await renderMyst(after);
-    const dropped = shown.some((side) => attempt[side].kind === "inline" && !html.includes(`data-okf-comment-${side}="${thread.id}"`));
+    const missing = (side: "start" | "end"): boolean => !html.includes(`data-okf-comment-${side}="${thread.id}"`);
+    // A picture target is drawn between the two marker elements of the page: both must be there,
+    // also those on lines of their own.
+    const dropped = thread.target?.kind === "image" ? missing("start") || missing("end")
+      : shown.some((side) => attempt[side].kind === "inline" && missing(side));
     // A start right after an image that is a paragraph of its own keeps the page only as a block of
     // its own (the renderer's image rules). In a backtick-fenced directive it takes none either.
     const { start } = attempt;

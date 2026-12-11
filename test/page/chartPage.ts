@@ -163,6 +163,8 @@ export async function openPreviewPage(
     readonly launched?: (browser: Browser) => void;
     /** Also serves the page runtime (`out/bundle/preview.js`) and boots it: the zoom, edit, find and morph. */
     readonly pageRuntime?: boolean;
+    /** With `pageRuntime`: the page takes review comments. */
+    readonly comments?: boolean;
     /** The size of the page viewport (default 900 x 1300): a narrow one scales the charts down. */
     readonly viewport?: { readonly width: number; readonly height: number };
     /** Runs on the page before it loads (spies on `Worker`, `WebAssembly`, requests). */
@@ -232,6 +234,7 @@ export async function openPreviewPage(
     ? {
       activeSourceFile: documentPath, documentId: pathToFileURL(documentPath).toString(), revision: 1, requestId: 1,
       previewThemeMode: "current" as const,
+      ...(options.comments ? { commentsEnabled: true } : {}),
       initialViewPreferences: { zoom: 100, widthMode: "auto" as const, toc: false, incomingChanges: true, comments: true, toolbarCollapsed: false },
     }
     : undefined;
