@@ -32,13 +32,18 @@ function applyCaps(result: ProcessResult, options: ProcessOptions): ProcessResul
   return capped;
 }
 
-/** A ProcessRunner whose programs are answered by `handler`; the calls are recorded. */
+/**
+ * A ProcessRunner whose programs are answered by `handler`; the calls are recorded. Its machine is
+ * the one the tests run on.
+ */
 export function fakeRunner(
   handler: (call: RunCall) => ProcessResult | Promise<ProcessResult> = () => exited(),
 ): FakeProcessRunner {
   const calls: RunCall[] = [];
   return {
     calls,
+    environment: process.env,
+    platform: process.platform,
     run(command, args, options = {}) {
       const call = { command, args, options };
       calls.push(call);

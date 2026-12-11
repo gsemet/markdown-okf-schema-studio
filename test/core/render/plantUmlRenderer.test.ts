@@ -77,7 +77,7 @@ test("renders PlantUML through the configured external JAR and injects an image"
     assert.deepEqual(
       { command: call?.command, args: call?.args.filter((arg) => !arg.startsWith("-D")), cwd: call?.options.cwd },
       {
-        command: await resolveJavaCommand(nodeFiles),
+        command: await resolveJavaCommand(nodeFiles, process.env, process.platform),
         args: ["-jar", workspace.jarPath, "-pipe", "-tsvg"],
         cwd: workspace.root,
       },
@@ -293,7 +293,7 @@ test("the JAR and the PATH command run under the allowlist security profile with
       `-DPLANTUML_LIMIT_SIZE=${PLANTUML_LIMIT_SIZE}`,
       "-jar", workspace.jarPath, "-pipe", "-tsvg",
     ]);
-    assert.equal(runner.calls[0]?.command, await resolveJavaCommand(nodeFiles));
+    assert.equal(runner.calls[0]?.command, await resolveJavaCommand(nodeFiles, process.env, process.platform));
   });
 });
 
@@ -400,6 +400,23 @@ test("with restricted reads on Windows a bare java or plantuml is the one found 
     const home = fakeRunner();
     await renderPlantUmlDiagrams(unique(), { ...common, environment: {}, executablePath: "C:\\Elsewhere\\plantuml.exe", processes: home, files });
     assert.equal(home.calls[0]?.command, "C:\\Elsewhere\\plantuml.exe");
+  });
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-084#S11
+test("the program is looked up in the environment and platform of the machine that runs it", async () => {
+  await withWorkspace(async (workspace) => {
+    // A machine unlike the one this code runs on: its PATH and platform come with its processes.
+    const runner = { ...fakeRunner(), environment: { Path: "C:\\Remote" }, platform: "win32" };
+    const files = { ...nodeFiles, stat: (target: string) => target === "C:\\Remote\\java.exe"
+      ? Promise.resolve({ kind: "file" as const, size: 1 })
+      : nodeFiles.stat(target) };
+
+    await renderPlantUmlDiagrams(unique(), {
+      workspaceRoot: workspace.root, trusted: true, restrictedReads: true, jarPath: workspace.jarPath, processes: runner, files,
+    });
+
+    assert.equal(runner.calls[0]?.command, "C:\\Remote\\java.exe");
   });
 });
 

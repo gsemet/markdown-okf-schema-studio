@@ -19,6 +19,13 @@ export interface FileStat {
 
 /** File access by absolute file system path. Every method rejects when the operation fails. */
 export interface FileSystem {
+  /**
+   * The home folder of the machine these files are on, when it has one: a preview with restricted
+   * reads treats it, and every folder above it, as too broad to serve.
+   */
+  readonly homeFolder?: string;
+  /** True when this file system does not tell paths apart by letter case; absent means it does. */
+  readonly caseInsensitivePaths?: boolean;
   /** Metadata of `path`; rejects with a not-found error (see {@link isFileNotFound}) when it does not exist. */
   stat(path: string): Promise<FileStat>;
   /** The bytes of a file. */

@@ -144,13 +144,14 @@ export class LinkController {
           };
         }
         const suffix = `${link.query ? `?${link.query}` : ""}${link.fragment !== undefined ? `#${link.fragment}` : ""}`;
+        if (manager.schemaPreload) await manager.schemaPreload.prepare(currentPath, preview.workspaceRoot);
         const resolvedRoots = await resolveFrontmatterLinkRoots({
           files: host.files,
           filePath: currentPath,
           bundleRoot: preview.frontmatterConfiguration.bundleRoot,
           projectRoot: preview.frontmatterConfiguration.projectRoot,
           workspaceRoots: analysisRoots,
-          schemaDirectory: findSchemaDirectory(host.schemaFiles, currentPath, preview.workspaceRoot),
+          schemaDirectory: findSchemaDirectory(manager.schemaPreload?.schemaFiles ?? host.schemaFiles!, currentPath, preview.workspaceRoot),
         });
         if (stale()) return { kind: "dropped" as const };
         const candidatePath = cachedFrontmatterLinkCandidate(link, currentPath, resolvedRoots);
@@ -178,9 +179,10 @@ export class LinkController {
         if (!markerIdentity) return navigation;
         let targetSource: string;
         try {
-          targetSource = Buffer.from(
+          // A leading byte order mark is kept, so the text is that of the file.
+          targetSource = new TextDecoder("utf-8", { ignoreBOM: true }).decode(
             await host.files.readFile(navigation.path),
-          ).toString("utf8");
+          );
         } catch {
           return navigation;
         }

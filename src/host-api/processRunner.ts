@@ -46,6 +46,10 @@ export interface ProcessResult {
 
 /** Starts programs. */
 export interface ProcessRunner {
+  /** The environment of the machine the programs run on; its `PATH` and `JAVA_HOME` find them. */
+  readonly environment: Readonly<Record<string, string | undefined>>;
+  /** That machine's platform, as Node names it (`win32`, `linux`, `darwin`). */
+  readonly platform: string;
   /** Runs `command` with `args` and resolves when it ended; rejects when it could not be started. */
   run(command: string, args: readonly string[], options?: ProcessOptions): Promise<ProcessResult>;
 }

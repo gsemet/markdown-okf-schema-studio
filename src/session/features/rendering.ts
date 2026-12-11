@@ -70,7 +70,7 @@ function sameResourceRoots(previous: readonly string[], next: readonly string[])
  * (`workspaceFolder`, unless it is broad); a trusted one loads from its resource root.
  */
 export async function previewLocalResourceRoots(
-  files: Pick<PolicyFiles, "realpath">,
+  files: Pick<PolicyFiles, "realpath" | "homeFolder" | "caseInsensitivePaths">,
   resourceRoot: string,
   restrictedReads: boolean,
   workspaceFolder?: string,
@@ -236,8 +236,12 @@ export class RenderingController extends PageDocumentController {
     if (bundleRoot !== undefined) {
       localResourceRoots.push(bundleRoot);
     }
+    // A host without `SchemaFiles`: its schema folder is loaded before the synchronous analysis.
+    if (manager.schemaPreload && !preview.restrictedReads) {
+      await manager.schemaPreload.prepare(result.stage.activeDocumentPath, preview.workspaceRoot);
+    }
     const frontmatter = analyzeFrontmatter({
-      schemaFiles: manager.host.schemaFiles,
+      schemaFiles: manager.schemaPreload?.schemaFiles ?? manager.host.schemaFiles!,
       filePath: result.stage.activeDocumentPath,
       sourceText: result.stage.sourceText,
       stopDir: preview.workspaceRoot,

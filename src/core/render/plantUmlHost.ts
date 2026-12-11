@@ -34,6 +34,10 @@ export interface PlantUmlRunResult {
 
 /** Runs the jar or the executable; rejects when the program could not be started. */
 export interface PlantUmlProcesses {
+  /** The environment of the machine the programs run on. */
+  readonly environment: Readonly<Record<string, string | undefined>>;
+  /** That machine's platform, as Node names it (`win32`, `linux`, `darwin`). */
+  readonly platform: string;
   run(command: string, args: readonly string[], options?: PlantUmlRunOptions): Promise<PlantUmlRunResult>;
 }
 

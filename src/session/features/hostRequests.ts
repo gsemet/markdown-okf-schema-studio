@@ -7,6 +7,7 @@
 
 import { STALE_REQUEST } from "../../core/edits/sourceEdits";
 import * as path from "../../core/path/hostPath";
+import { decodeBase64 } from "../../core/files/base64";
 
 import { IMAGE_EXTENSIONS, isImageFileName, relativeImageReference } from "../../core/mapping/imageReference";
 import { docReference, documentTargets } from "../../core/mapping/mystTargets";
@@ -316,7 +317,7 @@ export class HostRequestController {
     const announced = imageTypeOfMime(String(message.mime));
     const encoded = String(message.dataBase64);
     if (!announced || !isBase64(encoded)) return refuse("That clipboard image type is not supported.");
-    const bytes = Buffer.from(encoded, "base64");
+    const bytes = decodeBase64(encoded);
     if (bytes.length > MAX_PASTED_IMAGE_BYTES) return refuse("The image is larger than 10 MB.");
     const sniffed = sniffImage(bytes);
     if (sniffed === undefined || sniffed !== announced) {

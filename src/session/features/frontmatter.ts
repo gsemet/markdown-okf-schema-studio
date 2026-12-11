@@ -49,8 +49,8 @@ export interface FrontmatterState {
   revision?: number;
   /** Revision the frontmatter links were resolved for (link enrichment). */
   linkResultsRevision?: number;
-  refreshTimer?: NodeJS.Timeout;
-  linkEnrichmentTimer?: NodeJS.Timeout;
+  refreshTimer?: ReturnType<typeof setTimeout>;
+  linkEnrichmentTimer?: ReturnType<typeof setTimeout>;
   /** Test hook only (`holdLinkEnrichmentForTests`): while set, a due link enrichment waits, so the links stay pending. */
   linkEnrichmentHeld?: boolean;
   linkedTargetWatchers?: Map<string, LinkedTargetWatcher>;
@@ -81,7 +81,7 @@ export class FrontmatterController {
     workspaceRoots: string[],
   ): Omit<FrontmatterOptions, "inspectLinks"> {
     return {
-      schemaFiles: this.manager.host.schemaFiles,
+      schemaFiles: this.manager.schemaPreload?.schemaFiles ?? this.manager.host.schemaFiles!,
       filePath,
       sourceText,
       stopDir: preview.workspaceRoot,

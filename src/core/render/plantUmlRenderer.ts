@@ -67,9 +67,9 @@ export interface PlantUmlRenderOptions {
    * path, and on Windows a bare `java` or `plantuml` taken from the `PATH` only.
    */
   restrictedReads?: boolean;
-  /** The environment and platform of the program lookup (the host's own by default); for tests. */
-  environment?: NodeJS.ProcessEnv;
-  platform?: NodeJS.Platform;
+  /** The environment and platform of the program lookup (those of `processes` by default). */
+  environment?: PlantUmlProcesses["environment"];
+  platform?: string;
 }
 
 // A render that finished is reused for the same source under the same invocation, so editing
@@ -229,11 +229,11 @@ function errorResult(message: string, line?: number): PlantUmlDiagramRender {
 
 // Absolute for the platform the program runs on (a `C:\...` path on Windows) or for the host running
 // this code; the two are the same outside a test that names a platform.
-function isAbsoluteOn(platform: NodeJS.Platform, value: string): boolean {
+function isAbsoluteOn(platform: string, value: string): boolean {
   return (platform === "win32" ? path.win32 : path.posix).isAbsolute(value) || path.isAbsolute(value);
 }
 
-function resolvedJarPath(jarPath: string, workspaceRoot: string, platform: NodeJS.Platform): string {
+function resolvedJarPath(jarPath: string, workspaceRoot: string, platform: string): string {
   return isAbsoluteOn(platform, jarPath) ? jarPath : path.resolve(workspaceRoot, jarPath);
 }
 
@@ -252,8 +252,8 @@ async function validateJarPath(files: PlantUmlFiles, jarPath: string): Promise<s
 // An explicit Java: JAVA_HOME when it holds a java binary, else the one on the PATH.
 export async function resolveJavaCommand(
   files: PlantUmlFiles,
-  environment: NodeJS.ProcessEnv = process.env,
-  platform: NodeJS.Platform = process.platform,
+  environment: PlantUmlProcesses["environment"],
+  platform: string,
 ): Promise<string> {
   const javaHome = environment.JAVA_HOME?.trim();
   if (javaHome && isAbsoluteOn(platform, javaHome)) {
@@ -269,7 +269,7 @@ export async function resolveJavaCommand(
   return "java";
 }
 
-function resolveExecutablePath(executablePath: string, workspaceRoot: string, platform: NodeJS.Platform): string {
+function resolveExecutablePath(executablePath: string, workspaceRoot: string, platform: string): string {
   if (isAbsoluteOn(platform, executablePath) || executablePath.includes("/") || executablePath.includes("\\")) {
     return isAbsoluteOn(platform, executablePath) ? executablePath : path.resolve(workspaceRoot, executablePath);
   }
@@ -290,8 +290,8 @@ const hasPathSeparator = (command: string): boolean => command.includes("/") || 
 export async function resolveCommandOnPath(
   files: PlantUmlFiles,
   command: string,
-  environment: NodeJS.ProcessEnv = process.env,
-  platform: NodeJS.Platform = process.platform,
+  environment: PlantUmlProcesses["environment"],
+  platform: string,
 ): Promise<string | undefined> {
   const flavor = platform === "win32" ? path.win32 : path.posix;
   const key = Object.keys(environment).find((name) => name.toUpperCase() === "PATH");
@@ -324,7 +324,7 @@ function isMissingExecutable(error: unknown): boolean {
     && error.code === "ENOENT";
 }
 
-function missingExecutableMessage(command: string, platform: NodeJS.Platform): string {
+function missingExecutableMessage(command: string, platform: string): string {
   const pathHint = isAbsoluteOn(platform, command) ? "" : " on PATH";
   return `PlantUML executable "${command}" was not found${pathHint}. `
     + "Set markdownOkfSchemaStudio.plantuml.jarPath to a valid JAR path.";
@@ -413,8 +413,8 @@ export async function renderPlantUmlDiagrams(
   }
 
   const restricted = options.restrictedReads === true;
-  const environment = options.environment ?? process.env;
-  const platform = options.platform ?? process.platform;
+  const environment = options.environment ?? processes.environment;
+  const platform = options.platform ?? processes.platform;
   const refuseAll = (message: string, status: "error" | "unavailable"): PlantUmlRenderResult => ({
     diagrams: sources.map(({ line }) => (status === "error" ? errorResult : unavailableResult)(message, line)),
     diagnostics: sources.map(({ line }) => diagnostic(message, line)),

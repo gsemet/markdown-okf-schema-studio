@@ -7,6 +7,7 @@
  */
 
 import * as path from "../../core/path/hostPath";
+import { encodeBase64 } from "../../core/files/base64";
 
 import { buildHtmlExport, collectImageSources, snapshotHasMath, type HtmlExportInputs } from "../../core/export/htmlExport";
 import { katexFontUrls } from "../../core/export/exportStyles";
@@ -36,7 +37,7 @@ const IMAGE_MIME_TYPES: Readonly<Record<string, string>> = {
   ".ico": "image/x-icon",
 };
 
-const dataUri = (mime: string, bytes: Uint8Array): string => `data:${mime};base64,${Buffer.from(bytes).toString("base64")}`;
+const dataUri = (mime: string, bytes: Uint8Array): string => `data:${mime};base64,${encodeBase64(bytes)}`;
 
 /** The warning about the links the file leaves out: the count and at most 20 targets, then "and N more". */
 export function removedLinksWarning(targets: readonly string[]): { message: string; detail: string } {

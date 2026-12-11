@@ -39,9 +39,11 @@ exemption_reason:
 derived_by: []
 implemented_in_files:
 - src/core/frontmatter/okfFrontmatter.ts
+- src/core/frontmatter/preloadedSchemaFiles.ts
 - src/node-services/schemaFiles.ts
 tested_in_files:
 - test/core/frontmatter/okfFrontmatter.test.ts
+- test/host-memory/preloadedSchemas.test.ts
 - test/integration/previewEditingSchemaSteps.ts
 - test/node-services/schemaFiles.test.ts
 default_owner_email: gaetan@xeberon.net

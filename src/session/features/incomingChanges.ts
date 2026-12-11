@@ -15,7 +15,7 @@ import { fireAndForget } from "../../host-api/logger";
 /** Incoming-change marks of one page (owned by the incoming changes controller). */
 export interface IncomingState {
   /** Debounce timer of the marks. */
-  timer?: NodeJS.Timeout;
+  timer?: ReturnType<typeof setTimeout>;
   /** Watch on the HEAD commit of the repository of the shown file, and the file it was made for. */
   watch?: { path: string; subscription: { dispose(): void } };
   /** The page may show marks (ranges were posted and not cleared since the page loaded). */

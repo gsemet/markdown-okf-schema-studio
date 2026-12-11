@@ -36,10 +36,13 @@ exemption_reason:
 derived_by: []
 implemented_in_files:
 - src/core/security/resource-policy.ts
+- src/node-services/nodeFileSystem.ts
 - src/session/features/rendering.ts
 - src/session/webview.ts
 tested_in_files:
+- test/host-memory/browserRenderWorker.test.ts
 - test/security/readOnlyRoot.requirements.test.ts
+- test/security/resource-policy.memory.test.ts
 - test/session/readOnlyImages.test.ts
 default_owner_email: gaetan@xeberon.net
 ---

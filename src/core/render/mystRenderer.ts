@@ -20,6 +20,7 @@ import {
   type IncludeBudget,
   includeBudgetDiagnostic,
 } from "./includeBudget";
+import { loadHighlighter } from "./lazyModules";
 import { expandSvgPictures, prepareRawSvg, restoreRawSvgBlocks } from "./svgPictures";
 import { convertRadioGroups } from "./radioGroups";
 import {
@@ -74,15 +75,10 @@ import {
 import type { MystIncludeSource, MystRenderContext, MystRenderResult, RenderDiagnostic } from "./mystTypes";
 
 // @implements_req SwRS-MDOKFSTUDIO-CODE-001
-/**
- * Shiki and its grammars are about 2.3 MB of the bundle and only a document with a code block needs
- * them. The extension bundle (esbuild.mjs) points this `require` at `lazy/highlight.js`, which loads
- * on the first highlighted document; in the unit tests it is the module itself.
- */
+// The highlighter loads on the first document with a code block (see lazyModules.ts).
 function highlightCodeBlocks(html: string): string {
   if (!html.includes("<code")) return html;
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  return (require("./highlight") as typeof import("./highlight")).highlightCodeBlocks(html);
+  return loadHighlighter().highlightCodeBlocks(html);
 }
 
 export { parseMystSource, preloadMystEngine } from "./mystEngine";
