@@ -3,12 +3,14 @@ import * as path from "../core/path/hostPath";
 import type { AssetResolver } from "../host-api/assetResolver";
 import { type FrontmatterResult } from "../core/frontmatter/okfFrontmatter";
 import { renderPropertiesTable } from "../core/frontmatter/propertiesTable";
-import { createContentSecurityPolicy, createNonce } from "../core/security/csp";
+import { createContentSecurityPolicy, createNonce, createStandaloneContentSecurityPolicy } from "../core/security/csp";
 import {
   PREVIEW_ACCESSIBILITY_CSS,
   PREVIEW_THEME_CSS,
   previewContentWidthCss,
 } from "../core/preview/previewStyles";
+import { assetPlaceholder } from "../core/preview/standalonePage";
+import { withStandaloneTheme } from "../core/preview/standaloneTheme";
 import { renderPreviewStickyHeadings, renderPreviewToolbar } from "../core/preview/previewToolbar";
 import {
   injectContentSecurityPolicy,
@@ -62,40 +64,57 @@ export {
   type PreviewStatusDiagnosticItem,
 } from "../core/preview/previewStatus";
 
+/** The policy of a page: a standalone one names no host source. */
+function pagePolicy(cspSource: string, nonce: string, standalone: boolean | undefined): string {
+  return standalone ? createStandaloneContentSecurityPolicy(nonce, cspSource) : createContentSecurityPolicy(cspSource, nonce);
+}
+
 // @implements_req SwRS-MDOKFSTUDIO-LIFE-059
 // @implements_req SwRS-MDOKFSTUDIO-TRUST-012
+// @implements_req SwRS-MDOKFSTUDIO-TRUST-096
 export function buildStatusWebviewHtml(
   status: PreviewStatus,
   cspSource: string,
   message?: string,
   diagnostics: readonly PreviewStatusDiagnostic[] = [],
+  /** The resolver's `inlineBundles`: the status page is a standalone one. */
+  standalone?: boolean,
 ): string {
   const nonce = createNonce();
-  const csp = createContentSecurityPolicy(cspSource, nonce);
+  const csp = pagePolicy(cspSource, nonce, standalone);
   const html = `<!doctype html><html><head><meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="${csp}"><title>Markdown OKF-Schema Studio</title></head><body data-sphinx-preview-status-page>${statusMarkup(status, message, diagnostics)}</body></html>`;
   return injectAccessibilityStyles(html, PREVIEW_ACCESSIBILITY_CSS, nonce);
 }
 
 // @implements_req SwRS-MDOKFSTUDIO-TRUST-007
 /**
- * The runtime as a file (PERF-11): the boot context of this render in an inert JSON element, then
- * the bundled runtime script (src/page/main.ts), which reads it. Only the JSON changes from one
- * render to the next. Without a bundle URL (a host that serves no bundle) the page gets the context
- * only: the runtime exists as the bundle file alone.
+ * The element that runs the runtime bundle (src/page/main.ts): the file by its URL (PERF-11), or its
+ * placeholder in a standalone page. Without a bundle URL (a host that serves no bundle) there is
+ * none: the runtime exists as the bundle file alone.
  */
-function injectRuntimeFile(html: string, context: PreviewRuntimeContext, runtimeUri: string | undefined, nonce: string): string {
+// @implements_req SwRS-MDOKFSTUDIO-TRUST-096
+function runtimeElement(assets: AssetResolver, nonce: string): string {
+  if (assets.inlineBundles) return assetPlaceholder("runtime", nonce, "data-sphinx-preview-scroll-sync");
+  const uri = assets.bundleUri("preview.js");
+  return uri === undefined
+    ? ""
+    : `<script nonce="${escapeHtml(nonce)}" src="${escapeHtml(uri)}" data-sphinx-preview-scroll-sync></script>`;
+}
+
+/**
+ * The boot context of this render in an inert JSON element, then the runtime, which reads it. Only
+ * the JSON changes from one render to the next.
+ */
+function injectRuntimeFile(html: string, context: PreviewRuntimeContext, runtime: string): string {
   return injectRuntimeTags(
     html,
-    `<script type="application/json" ${RUNTIME_CONTEXT_ATTRIBUTE}>${serializeRuntimeContext(context)}</script>`
-      + (runtimeUri === undefined
-        ? ""
-        : `<script nonce="${escapeHtml(nonce)}" src="${escapeHtml(runtimeUri)}" data-sphinx-preview-scroll-sync></script>`),
+    `<script type="application/json" ${RUNTIME_CONTEXT_ATTRIBUTE}>${serializeRuntimeContext(context)}</script>${runtime}`,
   );
 }
 
 // @implements_req SwRS-MDOKFSTUDIO-TRUST-011
-function injectAccessibilityStyles(html: string, css: string, nonce: string): string {
-  const style = `<style nonce="${escapeHtml(nonce)}" data-sphinx-preview-accessibility>${css}</style>`;
+function injectAccessibilityStyles(html: string, css: string, nonce: string, before = ""): string {
+  const style = `${before}<style nonce="${escapeHtml(nonce)}" data-sphinx-preview-accessibility>${css}</style>`;
   if (/<\/head>/iu.test(html)) {
     return html.replace(/<\/head>/iu, () => `${style}</head>`);
   }
@@ -269,35 +288,48 @@ export async function buildPreviewWebviewHtml(
   policy.takeUnprimed();
   const { rewritten, stylesheetDiagnostics, resources } = pass;
   const withPlantUml = injectPlantUmlDiagrams(rewritten.html, plantUmlDiagrams);
-  const csp = createContentSecurityPolicy(assets.cspSource, nonce);
-  const bundleUri = (file: string): string | undefined => assets.bundleUri(file);
+  const inline = assets.inlineBundles;
+  const csp = pagePolicy(assets.cspSource, nonce, inline);
   // The static stylesheet is a bundled file (PERF-11), imported by the page's one nonce style
-  // element, which keeps only the rule that depends on the settings.
-  const stylesheetUri = bundleUri("preview.css");
+  // element, which keeps only the rule that depends on the settings. A standalone page takes the
+  // file's text in an element of its own, before that one.
+  const stylesheetUri = inline ? undefined : assets.bundleUri("preview.css");
   const accessibleHtml = injectAccessibilityStyles(
     scrollContext ? injectPreviewThemeControl(withPlantUml) : withPlantUml,
-    stylesheetUri
-      ? `@import url("${stylesheetUri.replace(/["\\\n]/gu, encodeURIComponent)}");${previewContentWidthCss(maxContentWidth)}`
-      : `${PREVIEW_ACCESSIBILITY_CSS}${PREVIEW_THEME_CSS}${previewContentWidthCss(maxContentWidth)}`,
+    inline
+      ? previewContentWidthCss(maxContentWidth)
+      : stylesheetUri
+        ? `@import url("${stylesheetUri.replace(/["\\\n]/gu, encodeURIComponent)}");${previewContentWidthCss(maxContentWidth)}`
+        : `${PREVIEW_ACCESSIBILITY_CSS}${PREVIEW_THEME_CSS}${previewContentWidthCss(maxContentWidth)}`,
     nonce,
+    inline ? assetPlaceholder("styles", nonce) : "",
   );
-  const katexStylesheetUri = assets.bundleUri("katex", "katex.min.css");
-  const withMath = katexStylesheetUri !== undefined
-    ? renderMathHtml(accessibleHtml, katexStylesheetUri, nonce)
+  const katexStylesheet = inline
+    ? { element: assetPlaceholder("katex", nonce, "data-studio-math-stylesheet") }
+    : assets.bundleUri("katex", "katex.min.css");
+  const withMath = katexStylesheet !== undefined
+    ? renderMathHtml(accessibleHtml, katexStylesheet, nonce)
     : accessibleHtml;
-  const withDiagrams = injectDiagramRenderers(withMath, rewritten.html, { plantUmlRenderer }, assets, nonce);
-  const runtimeUri = bundleUri("preview.js");
-  const html = !scrollContext
-    ? withDiagrams
-    : injectRuntimeFile(withDiagrams, scrollContext, runtimeUri, nonce);
+  const runtime = scrollContext ? runtimeElement(assets, nonce) : "";
+  const withRuntime = (page: string): string =>
+    scrollContext ? injectRuntimeFile(page, scrollContext, runtime) : page;
+  const withEngines = (page: string): string =>
+    injectDiagramRenderers(page, rewritten.html, { plantUmlRenderer }, assets, nonce);
+  // Inline scripts run in document order and nothing defers them: in a standalone page the runtime
+  // comes first, so that it listens before an engine speaks to it. With URLs the engines are
+  // deferred or modules, which run after the runtime wherever they are written.
+  const html = inline ? withEngines(withRuntime(withMath)) : withRuntime(withEngines(withMath));
   const withFrontmatter = injectPropertiesTable(
     html,
     frontmatter
       ? renderPropertiesTable(frontmatter.result, frontmatter.tableEnabled, scrollContext)
       : "",
   );
+  // A standalone page has no `--vscode-*` variable: it gets the token set of its host's theme kind.
+  // @implements_req SwRS-MDOKFSTUDIO-THEME-057
+  const themed = inline ? withStandaloneTheme(withFrontmatter, scrollContext?.themeKind, nonce) : withFrontmatter;
   return {
-    html: injectContentSecurityPolicy(withFrontmatter, csp),
+    html: injectContentSecurityPolicy(themed, csp),
     diagnostics: [...policy.diagnostics, ...rewritten.diagnostics, ...stylesheetDiagnostics],
     nonce,
     frontmatter: frontmatter?.result,

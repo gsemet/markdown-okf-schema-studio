@@ -32,6 +32,7 @@ derived_by:
 - SwRS-MDOKFSTUDIO-DIAG-125
 - SwRS-MDOKFSTUDIO-DIAG-126
 - SwRS-MDOKFSTUDIO-DIAG-127
+- SwRS-MDOKFSTUDIO-DIAG-144
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -109,6 +110,7 @@ sequenceDiagram
   - [SwRS-MDOKFSTUDIO-DIAG-125](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-125.md): SVG blocks are drawn inline after the sanitizer rebuilt them
   - [SwRS-MDOKFSTUDIO-DIAG-126](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-126.md): A picture takes its colours from the preview theme
   - [SwRS-MDOKFSTUDIO-DIAG-127](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-127.md): A click on a picture opens its source editor
+  - [SwRS-MDOKFSTUDIO-DIAG-144](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-144.md): A standalone page draws each diagram kind from its own inlined engine
 - Depends on:
   - [SwRS-MDOKFSTUDIO-DIAG-009](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-009.md): Diagrams are drawn once per source and theme and late results are dropped
   - [SwRS-MDOKFSTUDIO-DIAG-129](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-129.md): A diagram renderer script loads only when the page holds a figure of its engine

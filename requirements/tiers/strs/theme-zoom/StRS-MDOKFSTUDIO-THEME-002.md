@@ -37,6 +37,8 @@ derived_by:
 - SwRS-MDOKFSTUDIO-THEME-031
 - SwRS-MDOKFSTUDIO-THEME-034
 - SwRS-MDOKFSTUDIO-THEME-056
+- SwRS-MDOKFSTUDIO-THEME-057
+- SwRS-MDOKFSTUDIO-THEME-058
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -119,4 +121,6 @@ Each theme paints the whole page; Current follows the host.
   - [SwRS-MDOKFSTUDIO-THEME-031](../../swrs/theme-zoom/SwRS-MDOKFSTUDIO-THEME-031.md): Cream text meets a 4.5 to 1 contrast and keeps the body colour after an admonition
   - [SwRS-MDOKFSTUDIO-THEME-034](../../swrs/theme-zoom/SwRS-MDOKFSTUDIO-THEME-034.md): A host colour that is set is used, an unset one keeps the fallback
   - [SwRS-MDOKFSTUDIO-THEME-056](../../swrs/theme-zoom/SwRS-MDOKFSTUDIO-THEME-056.md): The toolbar takes the forced mode colours
+  - [SwRS-MDOKFSTUDIO-THEME-057](../../swrs/theme-zoom/SwRS-MDOKFSTUDIO-THEME-057.md): A standalone page has the light and dark look of VS Code
+  - [SwRS-MDOKFSTUDIO-THEME-058](../../swrs/theme-zoom/SwRS-MDOKFSTUDIO-THEME-058.md): A standalone page follows a theme change with no reload
 <!-- okf:links:end -->

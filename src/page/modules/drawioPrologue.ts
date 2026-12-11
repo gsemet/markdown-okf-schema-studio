@@ -16,6 +16,45 @@ const NEVER_REQUESTED = "data:,";
 
 const scope = globalThis as unknown as Record<string, unknown>;
 
+/** A `Storage` kept in memory, for the time the page runs. */
+function memoryStorage(): Storage {
+  const items = new Map<string, string>();
+  return {
+    get length(): number {
+      return items.size;
+    },
+    key: (index) => [...items.keys()][index] ?? null,
+    getItem: (key) => items.get(key) ?? null,
+    setItem: (key, value) => {
+      items.set(key, String(value));
+    },
+    removeItem: (key) => {
+      items.delete(key);
+    },
+    clear: () => items.clear(),
+  };
+}
+
+// In an opaque origin (a sandboxed frame without `allow-same-origin`) reading the browser's storage
+// throws a SecurityError. Where it does, the viewer finds a storage kept in memory, and no database;
+// the drawer takes both away again. Elsewhere the page keeps the real ones, untouched.
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-144
+const standIns: Array<[name: string, standIn: unknown]> = [["localStorage", memoryStorage()], ["indexedDB", undefined]];
+const restores: Array<() => void> = [];
+for (const [name, standIn] of standIns) {
+  try {
+    void scope[name];
+  } catch {
+    const real = Object.getOwnPropertyDescriptor(scope, name);
+    Object.defineProperty(scope, name, { configurable: true, value: standIn });
+    restores.push(() => {
+      if (real) Object.defineProperty(scope, name, real);
+      else delete scope[name];
+    });
+  }
+}
+if (restores.length > 0) scope["studioRestoreDrawioStorage"] = (): void => restores.forEach((restore) => restore());
+
 for (const name of ["PROXY_URL", "STYLE_PATH", "SHAPES_PATH", "STENCIL_PATH", "DRAW_MATH_URL", "GRAPH_IMAGE_PATH", "mxImageBasePath", "mxBasePath"]) {
   scope[name] = NEVER_REQUESTED;
 }

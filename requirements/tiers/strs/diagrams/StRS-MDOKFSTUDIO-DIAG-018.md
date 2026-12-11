@@ -34,6 +34,7 @@ derived_by:
 - SwRS-MDOKFSTUDIO-DIAG-140
 - SwRS-MDOKFSTUDIO-DIAG-141
 - SwRS-MDOKFSTUDIO-DIAG-142
+- SwRS-MDOKFSTUDIO-DIAG-144
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -106,6 +107,7 @@ sequenceDiagram
   - [SwRS-MDOKFSTUDIO-DIAG-140](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-140.md): A draw.io drawing follows the preview theme by its adaptiveColors and redraws on a change
   - [SwRS-MDOKFSTUDIO-DIAG-141](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-141.md): A draw.io file with several pages shows its first page and the page option picks one
   - [SwRS-MDOKFSTUDIO-DIAG-142](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-142.md): A broken draw.io source shows the message and its source
+  - [SwRS-MDOKFSTUDIO-DIAG-144](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-144.md): A standalone page draws each diagram kind from its own inlined engine
 - Depends on:
   - [SwRS-MDOKFSTUDIO-DIAG-129](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-129.md): A diagram renderer script loads only when the page holds a figure of its engine
   - [SwRS-MDOKFSTUDIO-DIAG-134](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-134.md): A diagram directive with a path and an image link draw a diagram file

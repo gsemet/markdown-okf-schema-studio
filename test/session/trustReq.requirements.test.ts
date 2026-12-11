@@ -322,6 +322,7 @@ function renderedSession(roots: string[][]): PreviewSession {
     panel: {
       html: "<html>previous</html>",
       cspSource: "vscode-webview://csp",
+      assets: {},
       setResourceRoots: (next: string[]) => roots.push(next),
     },
   } as unknown as PreviewSession;

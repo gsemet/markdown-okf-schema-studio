@@ -30,6 +30,7 @@ derived_by:
 - SwRS-MDOKFSTUDIO-TRUST-036
 - SwRS-MDOKFSTUDIO-TRUST-042
 - SwRS-MDOKFSTUDIO-TRUST-050
+- SwRS-MDOKFSTUDIO-TRUST-096
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -94,4 +95,5 @@ sequenceDiagram
   - [SwRS-MDOKFSTUDIO-TRUST-036](../../swrs/trust-security/SwRS-MDOKFSTUDIO-TRUST-036.md): The sanitizer removes active content and keeps the rest
   - [SwRS-MDOKFSTUDIO-TRUST-042](../../swrs/trust-security/SwRS-MDOKFSTUDIO-TRUST-042.md): The sanitizer rewrites links and records each removal
   - [SwRS-MDOKFSTUDIO-TRUST-050](../../swrs/trust-security/SwRS-MDOKFSTUDIO-TRUST-050.md): The sanitizer adds source-mapping attributes to mapped elements
+  - [SwRS-MDOKFSTUDIO-TRUST-096](../../swrs/trust-security/SwRS-MDOKFSTUDIO-TRUST-096.md): A standalone page holds all it runs as inline text under its own policy
 <!-- okf:links:end -->

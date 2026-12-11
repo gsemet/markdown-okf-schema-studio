@@ -4,6 +4,30 @@ export function createNonce(): string {
   return btoa(String.fromCharCode(...bytes)).replace(/\+/gu, "-").replace(/\//gu, "_");
 }
 
+// @implements_req SwRS-MDOKFSTUDIO-TRUST-096
+/**
+ * The policy of a standalone page (see `src/core/preview/standalonePage.ts`): everything it runs and
+ * styles itself with is inline text with the nonce, so no source of the host is allowed. `sources`
+ * are the origins of the document's own images and media.
+ */
+export function createStandaloneContentSecurityPolicy(nonce: string, sources = ""): string {
+  const media = sources === "" ? "data:" : `data: ${sources}`;
+  return [
+    "default-src 'none'",
+    `img-src ${media}`,
+    `style-src 'nonce-${nonce}'`,
+    "font-src data:",
+    `media-src ${media}`,
+    `script-src 'nonce-${nonce}'`,
+    "connect-src 'none'",
+    "frame-src 'none'",
+    "object-src 'none'",
+    "worker-src 'none'",
+    "base-uri 'none'",
+    "form-action 'none'",
+  ].join("; ");
+}
+
 // @implements_req SwRS-MDOKFSTUDIO-TRUST-012
 export function createContentSecurityPolicy(cspSource: string, nonce: string): string {
   return [

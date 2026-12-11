@@ -33,6 +33,7 @@ derived_by:
 - SwRS-MDOKFSTUDIO-DIAG-131
 - SwRS-MDOKFSTUDIO-DIAG-132
 - SwRS-MDOKFSTUDIO-DIAG-133
+- SwRS-MDOKFSTUDIO-DIAG-144
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -107,6 +108,7 @@ sequenceDiagram
   - [SwRS-MDOKFSTUDIO-DIAG-131](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-131.md): The Excalidraw engine draws with bundled fonts and no request, worker or WebAssembly
   - [SwRS-MDOKFSTUDIO-DIAG-132](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-132.md): An Excalidraw drawing follows the preview theme and redraws on a change
   - [SwRS-MDOKFSTUDIO-DIAG-133](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-133.md): A broken Excalidraw scene shows the message and its source
+  - [SwRS-MDOKFSTUDIO-DIAG-144](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-144.md): A standalone page draws each diagram kind from its own inlined engine
 - Depends on:
   - [SwRS-MDOKFSTUDIO-DIAG-129](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-129.md): A diagram renderer script loads only when the page holds a figure of its engine
   - [SwRS-MDOKFSTUDIO-DIAG-134](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-134.md): A diagram directive with a path and an image link draw a diagram file

@@ -67,7 +67,12 @@ function typeset(source: string, displayMode: boolean): string {
 }
 
 // @implements_req SwRS-MDOKFSTUDIO-MYST-024
-export function renderMathHtml(html: string, stylesheetUri: string, nonce: string): string {
+// @implements_req SwRS-MDOKFSTUDIO-MYST-103
+/**
+ * The page with its formulas typeset, and the KaTeX stylesheet in its head when it has one:
+ * `stylesheet` is the URL a `<link>` names, or the element a standalone page takes instead.
+ */
+export function renderMathHtml(html: string, stylesheet: string | { readonly element: string }, nonce: string): string {
   if (!/class="[^"]*\b(?:math-inline|math-display|math)\b/u.test(html)) return html;
   const document = parse(html);
   const styles = new Map<string, string>();
@@ -125,9 +130,9 @@ export function renderMathHtml(html: string, stylesheetUri: string, nonce: strin
     const head = document.childNodes.find((node): node is HtmlElement => "tagName" in node && node.tagName === "html")
       ?.childNodes.find((node): node is HtmlElement => "tagName" in node && node.tagName === "head");
     if (head) {
-      const assets = parseFragment('<link rel="stylesheet" data-studio-math-stylesheet><style data-studio-math-styles></style>');
-      const link = assets.childNodes[0] as HtmlElement;
-      link.attrs.push({ name: "href", value: stylesheetUri });
+      const link = typeof stylesheet === "string" ? '<link rel="stylesheet" data-studio-math-stylesheet>' : stylesheet.element;
+      const assets = parseFragment(`${link}<style data-studio-math-styles></style>`);
+      if (typeof stylesheet === "string") (assets.childNodes[0] as HtmlElement).attrs.push({ name: "href", value: stylesheet });
       const style = assets.childNodes[1] as HtmlElement;
       style.attrs.push({ name: "nonce", value: nonce });
       style.childNodes.push({

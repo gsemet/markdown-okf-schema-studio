@@ -508,7 +508,7 @@ export class RenderingController extends PageDocumentController {
     preview.shownStatus = undefined;
     this.setResourceRoots(preview, []);
     preview.webview = {
-      html: buildStatusWebviewHtml("missing-source", preview.panel.cspSource, message),
+      html: buildStatusWebviewHtml("missing-source", preview.panel.cspSource, message, [], preview.panel.assets.inlineBundles),
       diagnostics: [],
       nonce: "",
     };

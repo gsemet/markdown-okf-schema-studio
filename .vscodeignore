@@ -58,3 +58,4 @@ plugin.json
 .plugin-scanner-allowed.json
 .gitleaks.toml
 out/security/**
+out/embed/**

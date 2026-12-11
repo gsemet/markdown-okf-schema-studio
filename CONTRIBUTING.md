@@ -342,6 +342,35 @@ and the code that needs the page or a host in its own layer.
    type without a gate or a validator, and a host-to-page type without a filter rule. Run
    `npx tsc -p .` and `npm run test:unit`.
 
+### The theme of a page
+
+The page paints with `--studio-*` tokens (`THEME_TOKEN_NAMES` in `src/core/preview/themeTokens.ts`),
+never with a `--vscode-*` variable. In VS Code the stylesheet maps each token to the variable of the
+same name (`:root, body`, the lowest specificity). A host that is not VS Code (a resolver in inline
+mode, `src/core/preview/standalonePage.ts`) sets no such variable, so the builder gives the page the
+theme itself, and the contract is:
+
+- `STANDALONE_THEMES` holds the light and the dark token set, typed so that a missing name fails the
+  compile, in the colours of Default Light Modern and Default Dark Modern (`test/visual/themes.ts` is
+  the reference).
+- In inline mode only, `withStandaloneTheme` (`src/core/preview/standaloneTheme.ts`) writes both sets in
+  one `<style nonce data-studio-theme-tokens>` element, under `body.vscode-light` and
+  `body.vscode-dark`, and puts the class of the host's theme kind on `body` (VS Code kinds 2 and 3 are
+  dark, the others light). The element is not in `preview.css`, which every page shares, and a page of
+  VS Code has neither the element nor the class. The page has no `style` attribute: the policy allows
+  styles by nonce only.
+- A `themeChanged` message makes the page swap that class (`applyTheme` in
+  `src/page/features/themeMode.ts`): one class change, with no reload. The figures already watch the
+  `class` of `body`, so they draw again in the new theme.
+- Specificity decides who wins: the class sets (`body.vscode-dark`, 0,1,1) beat the mapping
+  (0,0,1) and lose to the forced Dark, White and Cream modes (`html[data-sphinx-preview-theme-mode]
+  body`, 0,1,2), which stay on top; "Current" shows the host's theme.
+- The theme is not part of the content-patch shell key (`src/core/preview/contentPatch.ts` ignores the
+  theme element and the theme class), so a render built for another theme kind is still patched in
+  place.
+
+When a token is added to `THEME_TOKEN_NAMES`, give it a value in both standalone sets.
+
 ## Checks
 
 [How we test](docs/how-we-test.md) explains each test level and the requirement it proves.

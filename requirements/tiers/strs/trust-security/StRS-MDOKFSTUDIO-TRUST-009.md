@@ -36,6 +36,7 @@ derived_by:
 - SwRS-MDOKFSTUDIO-TRUST-065
 - SwRS-MDOKFSTUDIO-TRUST-086
 - SwRS-MDOKFSTUDIO-TRUST-090
+- SwRS-MDOKFSTUDIO-TRUST-097
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -114,4 +115,5 @@ sequenceDiagram
   - [SwRS-MDOKFSTUDIO-TRUST-065](../../swrs/trust-security/SwRS-MDOKFSTUDIO-TRUST-065.md): A page message is matched to the shown render or document by the gate of its type
   - [SwRS-MDOKFSTUDIO-TRUST-086](../../swrs/trust-security/SwRS-MDOKFSTUDIO-TRUST-086.md): The warning banner close message has a bounded key
   - [SwRS-MDOKFSTUDIO-TRUST-090](../../swrs/trust-security/SwRS-MDOKFSTUDIO-TRUST-090.md): Every page request is answered once by its id and result type, or ends with a readable error
+  - [SwRS-MDOKFSTUDIO-TRUST-097](../../swrs/trust-security/SwRS-MDOKFSTUDIO-TRUST-097.md): A framed page talks to its parent frame only
 <!-- okf:links:end -->

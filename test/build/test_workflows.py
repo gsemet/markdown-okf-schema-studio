@@ -367,7 +367,8 @@ def test_ci_visual_runs_the_table_breakout_width_tests_with_chromium_required(
     chromium_files = [
         f"out/test/page/{name}.test.js"
         for name in ("tableBreakout", "codeBlockBreakout", "codeBlockRightMargin", "alignedFloatLayout", "commentRestyle", "frameReadsInChromium", "readerScrollInChromium",
-                     "commentThreadActionInChromium", "renderWorkerInChromium")
+                     "commentThreadActionInChromium", "renderWorkerInChromium", "standaloneFrameInChromium",
+                     "standaloneEnginesInChromium", "standaloneThemeInChromium")
     ]
     assert scripts["test:breakout"].endswith(" ".join(chromium_files))
 

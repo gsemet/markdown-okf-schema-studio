@@ -2,6 +2,15 @@
 
 ## 2026-12-11
 
+### CR-595: a standalone, self-contained editor page (SwRS-MDOKFSTUDIO-TRUST-096, SwRS-MDOKFSTUDIO-TRUST-097, SwRS-MDOKFSTUDIO-DIAG-144, SwRS-MDOKFSTUDIO-MYST-103, SwRS-MDOKFSTUDIO-THEME-057, SwRS-MDOKFSTUDIO-THEME-058)
+
+Reason: a host with no VS Code and no file URL (a browser editor) needs the preview page as one text: the page the builder writes, with the runtime, the styles, the formulas' style sheet and the diagram engines as inline elements, in an `iframe sandbox="allow-scripts"` with a `srcdoc`. The VS Code page, its policy and its VSIX do not change.
+
+- Added (proposed): SwRS-MDOKFSTUDIO-TRUST-096 (the standalone page: an inline-mode resolver gets placeholders instead of bundle URLs, a policy that names no host source, and a page assembled with escaped asset text), SwRS-MDOKFSTUDIO-TRUST-097 (the transport of a framed page: envelopes to the parent frame, the parent's messages only, the saved state in the page), SwRS-MDOKFSTUDIO-DIAG-144 (every engine draws in the opaque origin; a lacking engine leaves its figure as today; the draw.io storage stand-in), SwRS-MDOKFSTUDIO-MYST-103 (the formulas' style sheet with its fonts as `data:` URLs), SwRS-MDOKFSTUDIO-THEME-057 (a standalone page carries a light and a dark theme with a value for every theme token, in the colours of Default Light Modern and Default Dark Modern, picked by the host's theme kind), SwRS-MDOKFSTUDIO-THEME-058 (a `themeChanged` switches the page by one body class change with no reload; the shell key ignores the theme; a forced mode stays on top).
+- Markers: SwRS-MDOKFSTUDIO-MYST-024 also in src/core/render/mathRenderer.ts (the style sheet may be an element placeholder).
+- Sources: src/core/protocol/framePage.ts, src/page/frameTransport.ts, src/core/preview/standalonePage.ts, src/core/security/csp.ts, src/host-api/assetResolver.ts, src/session/webview.ts, src/session/webviewScripts.ts, src/page/modules/drawioPrologue.ts, scripts/embed-page-assets.mjs, src/core/preview/themeTokens.ts, src/core/preview/standaloneTheme.ts, src/core/preview/contentPatch.ts, src/page/features/themeMode.ts.
+- Tests: test/session/standalonePage.test.ts, test/session/standaloneTheme.test.ts, test/core/preview/standaloneTheme.test.ts, test/page/themeMode.standalone.test.ts, test/page/frameTransport.test.ts, test/page/modules/drawioPrologue.test.ts, test/page/standaloneFrameInChromium.test.ts (the transport, the status page, a message of a sibling frame), test/page/standaloneEnginesInChromium.test.ts (one document per engine; only Mermaid and PlantUML allow the style violations), test/page/standaloneThemeInChromium.test.ts, test/security/package-contract.test.ts, test/build/visualScope.test.ts.
+
 ### CR-608: a code block keeps a right margin (SwRS-MDOKFSTUDIO-CODE-007, SwRS-MDOKFSTUDIO-LAYOUT-023, SwRS-MDOKFSTUDIO-TOOLBAR-010)
 
 Reason: a long line ran into the right border of its block, at scroll start and at the end of the scroll. A code block now keeps 1em between its text and its right border; a line that ends within that margin scrolls, or widens the block in Auto width.

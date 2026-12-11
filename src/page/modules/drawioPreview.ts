@@ -299,7 +299,9 @@ const drawer: DiagramDrawer = {
 // The viewer's HTML sanitiser keeps the attribute a label's inline style waits in (see `quietLabel`).
 viewerGlobals().DOM_PURIFY_CONFIG.ADD_ATTR.push(HELD_STYLE);
 
-// The viewer has loaded: the page document answers for its own `head` again (see `drawioPrologue.ts`).
+// The viewer has loaded: the page document answers for its own `head` again, and the browser for its
+// own storage (see `drawioPrologue.ts`).
 delete (document as { getElementsByTagName?: unknown }).getElementsByTagName;
+(globalThis as { studioRestoreDrawioStorage?: () => void }).studioRestoreDrawioStorage?.();
 
 (((globalThis as { studioDiagramDrawers?: DiagramDrawer[] }).studioDiagramDrawers) ??= []).push(drawer);

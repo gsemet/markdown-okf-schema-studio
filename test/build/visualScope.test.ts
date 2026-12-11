@@ -21,6 +21,9 @@ const bundles = require(path.join(root, "scripts", "page-bundle.mjs")) as {
   mermaidBundleOptions(options?: { minify?: boolean }): BuildOptions;
   excalidrawBundleOptions(options?: { minify?: boolean }): BuildOptions;
 };
+const { browserBundleOptions } = require(path.join(root, "scripts", "check-browser-build.mjs")) as {
+  browserBundleOptions(): BuildOptions;
+};
 const katexEntry = createRequire(path.join(root, "package.json")).resolve("katex");
 
 const read = (file: string): string => fs.readFileSync(path.join(root, file), "utf8");
@@ -55,6 +58,8 @@ const COVERED_BUILDS: Build[] = [
   { entry: "src/core/preview/pageBuildEntry.ts", options: nodeOptions("src/core/preview/pageBuildEntry.ts") },
   // esbuild.mjs builds the render worker with the extension's options (the js-yaml alias, the lazy requires).
   { entry: "src/node-services/renderWorker.ts", outfile: "out/bundle/renderWorker.js", options: { ...bundles.extensionBundleOptions(), entryPoints: ["src/node-services/renderWorker.ts"] } },
+  // scripts/embed-page-assets.mjs builds the render worker of the embeddable page with the browser options of the check.
+  { entry: "src/host-memory/browserRenderWorker.ts", options: { ...browserBundleOptions(), entryPoints: ["src/host-memory/browserRenderWorker.ts"] } },
   // The lazy modules: `lazy/highlight` is a source file, `lazy/katex` a package entry (a node_modules path).
   { entry: "src/core/render/highlight.ts", options: bundles.lazyModuleOptions({ katexEntry }) },
 ];
@@ -76,7 +81,7 @@ const EXCLUDED_BUILDS: Build[] = [
 
 /** What esbuild.mjs and scripts/page-bundle.mjs hold today: a new build changes a count and fails the test below. */
 const BUILD_CALLS_OF_ESBUILD_MJS = 10;
-const ENTRY_POINTS_OF = { "esbuild.mjs": 5, "scripts/page-bundle.mjs": 5 } as const;
+const ENTRY_POINTS_OF = { "esbuild.mjs": 5, "scripts/page-bundle.mjs": 5, "scripts/embed-page-assets.mjs": 1 } as const;
 
 /** The build tools, bundled as Node scripts: a file they import must be in the list as well. */
 const BUILD_TOOLS = ["esbuild.mjs", "scripts/register-myst-patches.mjs", "scripts/node-test.mjs", "scripts/e2e-campaign.mjs"];
@@ -134,21 +139,22 @@ test("every entry of the visual scope list names a file or a folder of the repos
 
 // @tests_req SwRS-MDOKFSTUDIO-CORE-076#S12
 test("every build of esbuild.mjs is either covered by the closure test or excluded by name", () => {
-  const found = [builtEntries("esbuild.mjs"), builtEntries("scripts/page-bundle.mjs")];
+  const found = [builtEntries("esbuild.mjs"), builtEntries("scripts/page-bundle.mjs"), builtEntries("scripts/embed-page-assets.mjs")];
   const known = [...COVERED_BUILDS, ...EXCLUDED_BUILDS];
   const hint = "add the build to COVERED_BUILDS (a visual scenario loads it) or EXCLUDED_BUILDS (with its reason) in test/build/visualScope.test.ts";
   assert.deepEqual(
     [...new Set(found.flatMap((builds) => builds.entries))].sort(),
     known.map((item) => item.entry).sort(),
-    `the entries written in esbuild.mjs and scripts/page-bundle.mjs differ from the known builds; ${hint}`,
+    `the entries written in esbuild.mjs, scripts/page-bundle.mjs and scripts/embed-page-assets.mjs differ from the known builds; ${hint}`,
   );
   assert.deepEqual(
     found.flatMap((builds) => builds.outfiles).sort(),
     known.flatMap((item) => (item.outfile ? [item.outfile] : [])).sort(),
-    `the output files written in esbuild.mjs and scripts/page-bundle.mjs differ from the known builds; ${hint}`,
+    `the output files written in esbuild.mjs, scripts/page-bundle.mjs and scripts/embed-page-assets.mjs differ from the known builds; ${hint}`,
   );
   // A build whose entry is not a string literal would escape the two scans above.
   assert.equal(read("esbuild.mjs").match(/\bbuild\(/gu)?.length, BUILD_CALLS_OF_ESBUILD_MJS, `a build call was added to or removed from esbuild.mjs; ${hint}`);
+  assert.equal(read("scripts/embed-page-assets.mjs").match(/\bbuild\(/gu)?.length, 1, `a build call was added to or removed from scripts/embed-page-assets.mjs; ${hint}`);
   for (const [file, count] of Object.entries(ENTRY_POINTS_OF)) {
     assert.equal(read(file).match(/entryPoints:/gu)?.length, count, `an entryPoints was added to or removed from ${file}; ${hint}`);
   }

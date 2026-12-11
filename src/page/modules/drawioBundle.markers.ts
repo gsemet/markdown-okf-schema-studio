@@ -5,5 +5,5 @@
 // out/bundle/drawioPreview.js, with a copy of the licences), which is outside the source directories
 // that carry markers, so the marker lives here, next to the bundle's entry module, and names the
 // build entry in esbuild.mjs.
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-139 — writeFileSync("out/bundle/drawioPreview.js", await buildDrawioBundle());
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-139 — writeFileSync("out/bundle/drawioPreview.js", await buildDrawioBundle({ onMetafile: (metafile) => drawioMetafiles.push(metafile) }));
 export {};

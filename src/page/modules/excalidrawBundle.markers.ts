@@ -4,5 +4,5 @@
 // out/bundle/excalidrawPreview.js, with the stub plugin of scripts/excalidraw-bundle.mjs and a copy
 // of the licences), which is outside the source directories that carry markers, so the marker lives
 // here, next to the bundle's entry module, and names the build entry in esbuild.mjs.
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-131 — await build(excalidrawBundleOptions());
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-131 — await build(excalidrawBundleOptions({ metafile: true }));
 export {};

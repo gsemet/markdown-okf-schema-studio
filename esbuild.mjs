@@ -5,6 +5,7 @@ import * as path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { buildDrawioBundle, readDrawioVendor } from "./scripts/drawio-bundle.mjs";
+import { buildEmbedPageAssets } from "./scripts/embed-page-assets.mjs";
 import { mystPatchPlugin } from "./scripts/myst-patches.mjs";
 import { excalidrawBundleOptions, extensionBundleOptions, lazyModuleOptions, mermaidBundleOptions, pageBundleOptions } from "./scripts/page-bundle.mjs";
 
@@ -46,7 +47,7 @@ await build(mermaidBundleOptions());
 
 // The chart runtime (Vega-Lite, Vega and the CSP-safe vega-interpreter) is its own bundle: the host
 // adds it only to a page that has a chart figure, like Mermaid and PlantUML. No eval, no network.
-await build({
+const vega = await build({
   entryPoints: ["src/page/modules/vegaPreview.ts"],
   outfile: "out/bundle/vegaPreview.js",
   bundle: true,
@@ -54,12 +55,13 @@ await build({
   target: "es2020",
   format: "iife",
   minify: true,
+  metafile: true,
   logLevel: "info",
 });
 
 // The PlantUML engine (@plantuml/core, MIT) needs a DOM, so it runs in the webview. Smetana layout
 // only: viz-global.js (Graphviz as WebAssembly) would need 'wasm-unsafe-eval' in the CSP.
-await build({
+const plantuml = await build({
   entryPoints: ["src/page/modules/plantumlPreview.ts"],
   outfile: "out/bundle/plantumlPreview.js",
   bundle: true,
@@ -67,20 +69,22 @@ await build({
   target: "es2020",
   format: "iife",
   minify: true,
+  metafile: true,
   logLevel: "info",
 });
 
 // The Excalidraw drawer (@excalidraw/excalidraw and React, fonts as base64) is a classic script too,
 // loaded only on a page with an Excalidraw figure. No editor is mounted; the stubs of
 // scripts/excalidraw-bundle.mjs remove the locales, Mermaid, and the worker and WebAssembly font subsetting.
-await build(excalidrawBundleOptions());
+const excalidraw = await build(excalidrawBundleOptions({ metafile: true }));
 
 // The draw.io drawer is a classic script too, loaded only on a page with a draw.io figure: the
 // prologue, the two vendored viewer files (verbatim, checked by sha256) and the drawer, joined by
 // scripts/drawio-bundle.mjs. Like the other bundles it reads src/ and writes out/ in the working
 // directory; the vendored files come from the folder of this script, wherever it is run from.
 mkdirSync("out/bundle/drawio", { recursive: true });
-writeFileSync("out/bundle/drawioPreview.js", await buildDrawioBundle());
+const drawioMetafiles = [];
+writeFileSync("out/bundle/drawioPreview.js", await buildDrawioBundle({ onMetafile: (metafile) => drawioMetafiles.push(metafile) }));
 
 const require = createRequire(import.meta.url);
 
@@ -103,9 +107,10 @@ writeFileSync("out/bundle/preview.css", pageAssetsModule.exports.previewStyleshe
 
 // The preview runtime is a browser bundle with normal imports (src/page/main.ts), loaded by the page
 // as a cacheable file next to the JSON element that carries its boot context (PERF-11).
-await build({
+const preview = await build({
   ...pageBundleOptions({ highlightLanguages: pageAssetsModule.exports.highlightLanguages(), minify: true }),
   outfile: "out/bundle/preview.js",
+  metafile: true,
 });
 
 const katexDirectory = path.dirname(require.resolve("katex"));
@@ -131,3 +136,19 @@ writeFileSync("out/bundle/drawio/LICENSE", [
   readFileSync(fileURLToPath(new URL("./scripts/drawio-notices.txt", import.meta.url)), "utf8"),
   readDrawioVendor().files["LICENSE"].toString("utf8"),
 ].join(""), "utf8");
+
+// The same assets as text modules, for the standalone page of a host that serves no file by URL
+// (out/embed/page/, not in the VSIX).
+await buildEmbedPageAssets({
+  metafiles: {
+    runtime: [preview.metafile],
+    vega: [vega.metafile],
+    plantuml: [plantuml.metafile],
+    excalidraw: [excalidraw.metafile],
+    drawio: drawioMetafiles,
+  },
+  katexStylesheet: pageAssetsModule.exports.standaloneKatexStylesheet(
+    readFileSync(path.join(katexDirectory, "katex.min.css"), "utf8"),
+    (font) => `data:font/woff2;base64,${readFileSync(path.join(katexDirectory, font)).toString("base64")}`,
+  ),
+});
