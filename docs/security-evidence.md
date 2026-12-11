@@ -93,15 +93,15 @@ What the preview reads and runs is narrowed:
   `test/core/configuration/plantUmlConfiguration.test.ts`, `test/core/render/plantUmlEngine.test.ts`).
 - That program is started only in a trusted workspace (SwRS-MDOKFSTUDIO-DIAG-089,
   `test/core/render/plantUmlEngine.test.ts`).
-- It is Java with the configured JAR, or `plantuml` when no JAR is configured, run in the workspace
-  folder with the source on standard input (SwRS-MDOKFSTUDIO-DIAG-084,
+- It is Java with the configured JAR, or `plantuml` when no JAR is configured, run for a document of a
+  workspace folder in that folder, with the source on standard input (SwRS-MDOKFSTUDIO-DIAG-084,
   `test/core/render/plantUmlRenderer.test.ts`), without a shell
   (`test/node-services/nodeServices.test.ts`).
-- Its environment sets `PLANTUML_SECURITY_PROFILE` to `ALLOWLIST`, `PLANTUML_LIMIT_SIZE` to 4096 and
-  `PLANTUML_ALLOWLIST_PATH` to the workspace folder; Java also gets the size limit and the allowlist
-  path as properties (SwRS-MDOKFSTUDIO-DIAG-084, `test/core/render/plantUmlRenderer.test.ts`). The
-  `plantuml` command gets that profile through its environment only, so it honours it only with a
-  recent PlantUML (SwRS-MDOKFSTUDIO-DIAG-084).
+- Its environment sets `PLANTUML_SECURITY_PROFILE` to `ALLOWLIST`, `PLANTUML_LIMIT_SIZE` to 4096 and,
+  for a document of a workspace folder, `PLANTUML_ALLOWLIST_PATH` to that folder; Java also gets the
+  size limit and the allowlist path as properties (SwRS-MDOKFSTUDIO-DIAG-084,
+  `test/core/render/plantUmlRenderer.test.ts`). The `plantuml` command gets that profile through its
+  environment only, so it honours it only with a recent PlantUML (SwRS-MDOKFSTUDIO-DIAG-084).
 - Java is `bin/java` of `JAVA_HOME` when that is an absolute path that holds it, and `java` from
   `PATH` otherwise; `plantuml` comes from `PATH` (SwRS-MDOKFSTUDIO-DIAG-084,
   `test/core/render/plantUmlRenderer.test.ts`).
