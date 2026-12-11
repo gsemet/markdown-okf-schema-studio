@@ -101,7 +101,7 @@ export class SessionFactory {
       workspaceFolder,
       restrictedReads,
       webview: {
-        html: buildStatusWebviewHtml(initialStatus, panel.cspSource, initialMessage),
+        html: buildStatusWebviewHtml(initialStatus, panel.cspSource, initialMessage, [], panel.assets.inlineBundles),
         diagnostics: [],
         nonce: "",
       },

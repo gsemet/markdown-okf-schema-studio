@@ -60,6 +60,7 @@ scripts/excalidraw-bundle.mjs
 scripts/excalidraw-licenses.txt
 scripts/drawio-bundle.mjs
 scripts/drawio-notices.txt
+scripts/embed-page-assets.mjs
 vendor/drawio/
 scripts/register-myst-patches.mjs
 scripts/myst-patches.mjs

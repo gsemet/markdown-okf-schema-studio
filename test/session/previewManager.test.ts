@@ -94,6 +94,7 @@ function renderFixture() {
       html: "",
       title: "",
       cspSource: "csp",
+      assets: {},
       bundleRoot: undefined,
       column: 1,
       setResourceRoots: () => undefined,

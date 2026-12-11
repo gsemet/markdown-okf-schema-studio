@@ -1,15 +1,14 @@
 /**
- * Entry of the page bundle `out/bundle/preview.js` in a VS Code webview: reads the boot context the
- * host wrote into the page as JSON, wraps the webview API in a {@link HostTransport} and starts the
- * runtime. Another host ships its own entry with its own transport.
+ * Entry of the page bundle `out/bundle/preview.js`: reads the boot context the host wrote into the
+ * page as JSON, picks the {@link HostTransport} of the page (the VS Code webview API where it exists,
+ * else the parent frame of a standalone page) and starts the runtime.
  */
 
 import { readBootContext } from "./bootContext";
-import { createVsCodeTransport, type HostTransport, type VsCodeWebviewApi } from "./hostTransport";
+import { createPageTransport } from "./frameTransport";
+import type { HostTransport } from "./hostTransport";
 import { startPreviewRuntime } from "./runtime";
 
-declare function acquireVsCodeApi(): VsCodeWebviewApi;
-
 const context = readBootContext(document);
-const transport: HostTransport = createVsCodeTransport(acquireVsCodeApi(), window);
+const transport: HostTransport = createPageTransport(window, document);
 startPreviewRuntime(context, transport);

@@ -91,7 +91,7 @@ function fixture(sessionCount: number) {
     fs.writeFileSync(file, `# Doc ${index}\n`);
     const document = store.add(`file://${file}`, `# Doc ${index}\n`, file);
     const panel = {
-      visible: false, active: false, html: "", title: "", cspSource: "csp", bundleRoot: undefined, column: 1,
+      visible: false, active: false, html: "", title: "", cspSource: "csp", assets: {}, bundleRoot: undefined, column: 1,
       setResourceRoots: () => undefined,
       onDidReceiveMessage: noEvent, onDidChangeLayout: noEvent, onDidDispose: noEvent, onDidChangeViewState: noEvent,
       dispose: () => undefined,

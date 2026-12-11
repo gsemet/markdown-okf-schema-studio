@@ -17,6 +17,7 @@ import { parse, serialize, type DefaultTreeAdapterTypes } from "parse5";
 
 import { MAX_PAGE_TEXT_LENGTH } from "../protocol/hostToPage";
 import { ALIGNED_FLOAT_ATTRIBUTE } from "./alignedFloat";
+import { STANDALONE_THEME_ATTRIBUTE, STANDALONE_THEME_BODY_CLASSES } from "./standaloneTheme";
 
 import {
   PREVIEW_STARTUP_SETTING_KEYS,
@@ -67,6 +68,23 @@ function isRuntimeScript(node: TreeNode): node is TreeElement {
     && (hasAttribute(node, "data-sphinx-preview-scroll-sync") || hasAttribute(node, "data-sphinx-preview-runtime-context"));
 }
 
+/** The element that holds the token sets of a standalone page's theme. */
+function isStandaloneTheme(node: TreeNode): boolean {
+  return "tagName" in node && node.tagName === "style" && hasAttribute(node, STANDALONE_THEME_ATTRIBUTE);
+}
+
+/**
+ * The attributes of `body` without the class of a standalone page's theme: the page switches it when
+ * the host's theme changes (`themeChanged`), so it is not part of the shell.
+ */
+function withoutThemeClass(attrs: TreeElement["attrs"]): TreeElement["attrs"] {
+  return attrs.flatMap((attribute) => {
+    if (attribute.name !== "class") return [attribute];
+    const kept = attribute.value.split(/\s+/u).filter((name) => name !== "" && !STANDALONE_THEME_BODY_CLASSES.includes(name));
+    return kept.length === 0 ? [] : [{ ...attribute, value: kept.join(" ") }];
+  });
+}
+
 let parsedPages = 0;
 
 /** How many pages `analyze` has parsed so far (a test reads it to check what a plan parses). */
@@ -99,6 +117,12 @@ function analyze(html: string): PageAnalysis {
         child.attrs = child.attrs.filter((attribute) => attribute.name !== ALIGNED_FLOAT_ATTRIBUTE);
         continue;
       }
+      if (isStandaloneTheme(child)) {
+        // The token sets are written for the theme of the render; the page follows the theme itself.
+        child.childNodes = [];
+        continue;
+      }
+      if (child.tagName === "body") child.attrs = withoutThemeClass(child.attrs);
       if (isRuntimeScript(child)) {
         // The runtime context embeds the identifiers of its render; the patch updates them itself.
         child.childNodes = [];
@@ -176,6 +200,7 @@ export function extractMainContent(html: string): MainContent | undefined {
 
 // @implements_req SwRS-MDOKFSTUDIO-LIFE-071
 // @implements_req SwRS-MDOKFSTUDIO-THEME-043
+// @implements_req SwRS-MDOKFSTUDIO-THEME-058
 /**
  * The page without its content, its status region and the identifiers embedded in the runtime
  * script and in the nonces. Equal keys mean that the loaded page already has the right shell.

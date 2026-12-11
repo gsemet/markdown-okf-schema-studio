@@ -178,7 +178,7 @@ export class PageDocumentController {
       preview.stage = undefined;
       preview.state = undefined;
       preview.webview = {
-        html: buildStatusWebviewHtml("pending", preview.panel.cspSource, message),
+        html: buildStatusWebviewHtml("pending", preview.panel.cspSource, message, [], preview.panel.assets.inlineBundles),
         diagnostics: [],
         nonce: "",
       };

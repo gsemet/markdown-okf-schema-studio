@@ -1,10 +1,13 @@
 /**
  * The page's colours: the host theme kind (`themeChanged`) and the preview theme mode the toolbar
  * theme button cycles through (current, dark, white, cream). The stylesheet maps each mode to the
- * neutral `--studio-*` tokens (src/core/preview/themeTokens.ts).
+ * neutral `--studio-*` tokens (src/core/preview/themeTokens.ts). In a standalone page (a host that is
+ * not VS Code) the host's theme kind also picks the body class that selects the token set.
  */
 
 import type { PreviewRuntimeContext } from "../../core/protocol/bootContext";
+import { STANDALONE_THEME_ATTRIBUTE, STANDALONE_THEME_BODY_CLASSES } from "../../core/preview/standaloneTheme";
+import { STANDALONE_THEME_CLASSES, standaloneThemeOf } from "../../core/preview/themeTokens";
 import { DEFAULT_PREVIEW_THEME_MODE, type PreviewThemeMode } from "../../core/state/previewTheme";
 import type { HostMessageRouter } from "../hostMessages";
 import type { PageHostApi, PageSavedState } from "../pageHost";
@@ -66,7 +69,18 @@ export function installThemeMode(
 
   // @implements_req SwRS-MDOKFSTUDIO-THEME-016
   // @implements_req SwRS-MDOKFSTUDIO-CORE-050
+  // @implements_req SwRS-MDOKFSTUDIO-THEME-058
   function applyTheme(themeKind: number | undefined): void {
+    // A standalone page holds both token sets and follows the class of its body: the one class
+    // change is the whole switch, and the figures see it as the one they already watch.
+    const classes = document.body?.classList;
+    if (classes && themeKind !== undefined && document.querySelector?.(`style[${STANDALONE_THEME_ATTRIBUTE}]`)) {
+      const themeClass = STANDALONE_THEME_CLASSES[standaloneThemeOf(themeKind)];
+      if (!classes.contains(themeClass)) {
+        classes.remove(...STANDALONE_THEME_BODY_CLASSES);
+        classes.add(themeClass);
+      }
+    }
     const target = document.documentElement ?? document.body;
     const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
     target?.setAttribute?.("data-sphinx-preview-theme", String(themeKind ?? "default"));

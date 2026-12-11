@@ -26,6 +26,7 @@ derived_by:
 - SwRS-MDOKFSTUDIO-MYST-028
 - SwRS-MDOKFSTUDIO-MYST-029
 - SwRS-MDOKFSTUDIO-MYST-102
+- SwRS-MDOKFSTUDIO-MYST-103
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -79,4 +80,5 @@ sequenceDiagram
   - [SwRS-MDOKFSTUDIO-MYST-028](../../swrs/myst/SwRS-MDOKFSTUDIO-MYST-028.md): Sphinx-style math delimiters are typeset
   - [SwRS-MDOKFSTUDIO-MYST-029](../../swrs/myst/SwRS-MDOKFSTUDIO-MYST-029.md): Long display equations scroll inside their box
   - [SwRS-MDOKFSTUDIO-MYST-102](../../swrs/myst/SwRS-MDOKFSTUDIO-MYST-102.md): Dollar prices stay text and keep their emphasis
+  - [SwRS-MDOKFSTUDIO-MYST-103](../../swrs/myst/SwRS-MDOKFSTUDIO-MYST-103.md): A standalone page typesets maths with fonts held in the page
 <!-- okf:links:end -->

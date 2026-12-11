@@ -53,9 +53,9 @@ export function readDrawioVendor(vendorDirectory = DRAWIO_VENDOR_URL) {
  * One IIFE of the project's own code, for the part before or after the vendored files.
  *
  * @param {string} entry relative to esbuild's working directory
- * @param {{ minify: boolean; absWorkingDir?: string }} options
+ * @param {{ minify: boolean; absWorkingDir?: string; onMetafile?: (metafile: import("esbuild").Metafile) => void }} options
  */
-async function ownPart(entry, { minify, absWorkingDir }) {
+async function ownPart(entry, { minify, absWorkingDir, onMetafile }) {
   const result = await build({
     entryPoints: [entry],
     bundle: true,
@@ -65,8 +65,10 @@ async function ownPart(entry, { minify, absWorkingDir }) {
     format: "iife",
     minify,
     logLevel: "silent",
+    metafile: onMetafile !== undefined,
     ...(absWorkingDir === undefined ? {} : { absWorkingDir }),
   });
+  if (result.metafile) onMetafile?.(result.metafile);
   // esbuild opens a module's output with a top-level "use strict": that would make the whole script
   // strict, and the vendored viewer assigns undeclared globals (`mxForceIncludes = false`). The
   // directive moves inside the IIFE, so only the project's own code stays strict.
@@ -80,13 +82,14 @@ async function ownPart(entry, { minify, absWorkingDir }) {
  * so a minified file never joins the next one. The vendored code is not passed through esbuild: it
  * relies on its top-level declarations becoming globals.
  *
- * @param {{ minify?: boolean; absWorkingDir?: string; vendorDirectory?: URL | string }} [options]
+ * @param {{ minify?: boolean; absWorkingDir?: string; vendorDirectory?: URL | string; onMetafile?: (metafile: import("esbuild").Metafile) => void }} [options]
+ * `onMetafile` receives the metafile of each part of the project's own code
  * @returns {Promise<Buffer>}
  */
-export async function buildDrawioBundle({ minify = true, absWorkingDir, vendorDirectory } = {}) {
+export async function buildDrawioBundle({ minify = true, absWorkingDir, vendorDirectory, onMetafile } = {}) {
   const { files } = readDrawioVendor(vendorDirectory);
   const guard = Buffer.from("\n;\n", "utf8");
-  const prologue = await ownPart("src/page/modules/drawioPrologue.ts", { minify, absWorkingDir });
-  const drawer = await ownPart("src/page/modules/drawioPreview.ts", { minify, absWorkingDir });
+  const prologue = await ownPart("src/page/modules/drawioPrologue.ts", { minify, absWorkingDir, onMetafile });
+  const drawer = await ownPart("src/page/modules/drawioPreview.ts", { minify, absWorkingDir, onMetafile });
   return Buffer.concat([prologue, guard, ...DRAWIO_VENDORED_SCRIPTS.flatMap((name) => [files[name], guard]), drawer, guard]);
 }
