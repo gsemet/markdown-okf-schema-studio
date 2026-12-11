@@ -36,6 +36,7 @@ import { scenarioReadmeHtml } from "../readmeHtmlWindow";
 import { scenarioMystBlocks } from "../mystBlocksWindow";
 import { scenarioPerformanceProbe } from "../performanceProbe";
 import { scenarioPerf547 } from "../perf547";
+import { scenarioPerfComplex } from "../perfComplex";
 import * as fs from "node:fs";
 import { E2E_REPORT_ROOT } from "../../reportPaths";
 import {
@@ -239,6 +240,7 @@ export async function run(): Promise<void> {
       "toc-loop": () => runTocLoop(page),
       probe: () => scenarioPerformanceProbe(page),
       "perf-547": () => scenarioPerf547(browser, page),
+      "perf-complex": () => scenarioPerfComplex(browser, page),
       "link-prefill": () => scenarioLinkPanelPrefill(page, evidence),
       "table-moves": () => scenarioTableMoves(page),
       "list-item-moves": () => scenarioListItemMoves(page),

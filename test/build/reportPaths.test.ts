@@ -77,3 +77,15 @@ test("the first import of the launcher sets STUDIO_PERF_LAUNCH before the report
   assert.deepEqual(run(["--perf-only", "--launch", "9"]), { root: path.join(REPORTS, "e2e"), variable: null });
   assert.deepEqual(run(["--trusted-only"]), { root: path.join(REPORTS, "e2e"), variable: null });
 });
+
+test("a performance campaign run keeps the launcher's files under out/reports/perf-campaign", () => {
+  const folder = path.join(REPORTS, "perf-campaign", "runs", "500k-1");
+  const { status, stderr, paths } = roots({ STUDIO_PERF_CAMPAIGN_RUN: "500k-1" });
+  assert.equal(status, 0, stderr);
+  for (const name of ["E2E_REPORT_ROOT", "E2E_SCREENSHOT_ROOT", "HANG_DUMP_ROOT", "heartbeat"]) {
+    assert.ok(under(paths[name], folder), `${name} ${paths[name]} is under ${folder}`);
+  }
+  const refused = roots({ STUDIO_PERF_CAMPAIGN_RUN: "../e2e" });
+  assert.notEqual(refused.status, 0);
+  assert.match(refused.stderr, /STUDIO_PERF_CAMPAIGN_RUN/u);
+});

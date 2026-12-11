@@ -3,7 +3,9 @@
  * perf-547 scenario, recorded in `launch-manifest.json` of its own folder
  * (`out/reports/perf/runs/launch-<k>/`, `E2E_REPORT_ROOT` with `STUDIO_PERF_LAUNCH` set). It writes
  * no `integration-manifest.json`, so a perf run leaves the integration stage's report alone. The VS
- * Code launch is a parameter, so a unit test replaces it with a stub.
+ * Code launch is a parameter, so a unit test replaces it with a stub. The campaign mode
+ * (`--campaign-only --run <name>`) records its launches the same way, under
+ * `out/reports/perf-campaign/runs/<name>/`.
  */
 import * as fs from "node:fs";
 import * as path from "node:path";
@@ -18,7 +20,7 @@ export interface PerfLaunchContext {
 
 /** Runs the launch and records it; resolves to the exit code (1 when the launch failed). */
 export async function runPerfLaunch(
-  launch: number,
+  launch: number | string,
   runScenario: () => Promise<void>,
   context: PerfLaunchContext,
 ): Promise<number> {

@@ -1,0 +1,361 @@
+/**
+ * The figures of the performance campaign (`just perf-campaign`): the thresholds, the pooling of the
+ * launch reports of the scenario `perf-complex` (perfComplex.ts) and the Markdown summary. Pure: no
+ * vscode, no playwright, no file system, so unit tests feed it launch reports.
+ */
+import { series } from "../probe/perfComplexMeasure";
+
+export type Journey = "open" | "scroll" | "select" | "comment" | "type" | "live";
+export const JOURNEYS: readonly Journey[] = ["open", "scroll", "select", "comment", "type", "live"];
+
+export interface Metric {
+  readonly journey: Journey;
+  readonly key: string;
+  readonly label: string;
+  /** Milliseconds a median should stay under; absent: reported with no threshold. */
+  readonly limitMs?: number;
+}
+
+/** The measured figures and the threshold of each (information only: they never fail the command). */
+export const METRICS: readonly Metric[] = [
+  { journey: "open", key: "firstContent", label: "open, first readable content", limitMs: 2000 },
+  { journey: "open", key: "complete", label: "open, complete with every diagram" },
+  { journey: "scroll", key: "wheelToFrame", label: "scroll, wheel to frame", limitMs: 100 },
+  { journey: "select", key: "releaseToButton", label: "selection to Comment button", limitMs: 100 },
+  { journey: "comment", key: "buttonToBox", label: "Comment button to compose box", limitMs: 100 },
+  { journey: "comment", key: "saveToHighlight", label: "Save to highlight (comment creation)", limitMs: 500 },
+  { journey: "type", key: "editModeToggle", label: "edit-mode toggle", limitMs: 100 },
+  { journey: "type", key: "blockOpen", label: "block open (click to editor)", limitMs: 100 },
+  { journey: "type", key: "keyToCharacter", label: "keystroke in preview editor", limitMs: 100 },
+  { journey: "type", key: "commitToRender", label: "block commit to re-rendered", limitMs: 500 },
+  { journey: "live", key: "keyToPreview", label: "keystroke in source editor to preview", limitMs: 100 },
+];
+
+/** A launch report of perfComplex.ts, as parsed JSON: only the parts read here are checked. */
+export type LaunchReport = Record<string, any>;
+
+export interface Figure {
+  readonly journey: Journey;
+  readonly key: string;
+  readonly label: string;
+  readonly limitMs?: number;
+  readonly median: number;
+  readonly p95: number;
+  readonly count: number;
+  readonly overThreshold: boolean;
+}
+
+export interface NamedReport {
+  readonly name: string;
+  readonly report: LaunchReport;
+}
+
+const valuesOf = (value: unknown): number[] => {
+  if (Array.isArray(value)) return value.filter((item): item is number => typeof item === "number" && item > 0);
+  const samples = (value as { samples?: unknown } | undefined)?.samples;
+  return Array.isArray(samples) ? samples.filter((item): item is number => typeof item === "number") : [];
+};
+
+/** Pools the samples of the launches of one document, for the journeys that were asked for. */
+export function pooledFigures(reports: readonly NamedReport[], journeys: readonly Journey[]): Figure[] {
+  const figures: Figure[] = [];
+  for (const metric of METRICS) {
+    if (!journeys.includes(metric.journey)) continue;
+    const samples = reports.flatMap(({ report }) => valuesOf(report[metric.journey]?.[metric.key])).filter((ms) => ms >= 0);
+    if (samples.length === 0) continue;
+    const { median, p95, count } = series(samples);
+    figures.push({
+      ...metric, median, p95, count, overThreshold: metric.limitMs !== undefined && median > metric.limitMs,
+    });
+  }
+  return figures;
+}
+
+/** The journeys with a figure over its threshold. */
+export function journeysOver(figures: readonly Figure[]): Journey[] {
+  return JOURNEYS.filter((journey) => figures.some((figure) => figure.journey === journey && figure.overThreshold));
+}
+
+/** What a launch report says went wrong with the measure: a missing, failed or unfinished journey. */
+export function measureFailures({ name, report }: NamedReport, journeys: readonly Journey[]): string[] {
+  const failures: string[] = [];
+  if (!report.completedAt) failures.push(`${name}: the scenario did not complete`);
+  for (const journey of journeys) {
+    const result = report[journey];
+    if (result?.failed) {
+      failures.push(`${name}: ${journey} failed: ${String(result.failed)}`);
+      continue;
+    }
+    for (const metric of METRICS.filter((item) => item.journey === journey)) {
+      const raw = result?.[metric.key];
+      if (valuesOf(raw).length === 0) failures.push(`${name}: no sample of ${journey}.${metric.key}`);
+      else if (valuesOf(raw).some((ms) => ms < 0)) failures.push(`${name}: ${metric.label}: the preview never completed`);
+    }
+  }
+  return failures;
+}
+
+// ------------------------------------------------------------------------------- memory and CPU
+
+export interface MemoryAfterOpen {
+  readonly extensionHostRssMB: number;
+  readonly extensionHostHeapMB: number;
+  readonly webviewHeapMB: number;
+  readonly webviewElements: number;
+  readonly webviewDomNodes: number;
+  readonly rendererWorkingSetMB: number;
+}
+
+export interface CpuShare {
+  readonly role: string;
+  /** Percent of one core. */
+  readonly percent: number;
+}
+
+export interface DocumentResources {
+  /** Median over the launches; absent when no launch read the memory. */
+  memoryAfterOpen?: MemoryAfterOpen;
+  childProcesses: string[];
+  /** CPU during each journey that reads it, mean over the launches. */
+  cpu: Record<string, CpuShare[]>;
+}
+
+const round = (value: number): number => Math.round(value * 10) / 10;
+const median = (values: readonly number[]): number => series(values).median;
+const childNames = (processes: any[] | undefined): string[] =>
+  (processes ?? []).map((item) => String(item.role)).filter((role) => role.startsWith("child ")).map((role) => role.slice(6));
+const workingSet = (processes: any[] | undefined, role: string): number =>
+  round((processes ?? []).filter((item) => item.role === role).reduce((sum, item) => sum + item.workingSetMB, 0));
+
+/** CPU entries of one measure summed by role. */
+const byRole = (entries: any[]): Map<string, number> => {
+  const roles = new Map<string, number>();
+  for (const entry of entries) roles.set(entry.role, (roles.get(entry.role) ?? 0) + entry.percentOfOneCore);
+  return roles;
+};
+
+/** The mean share of each role over the measures, a role absent from one counting as zero. */
+function meanShares(measures: any[][]): CpuShare[] {
+  const sums = new Map<string, number>();
+  for (const measure of measures) {
+    for (const [role, percent] of byRole(measure)) sums.set(role, (sums.get(role) ?? 0) + percent);
+  }
+  return [...sums].map(([role, sum]) => ({ role, percent: round(sum / measures.length) })).sort((a, b) => b.percent - a.percent);
+}
+
+const cpuMeasures: Record<string, (report: LaunchReport) => any[][]> = {
+  open: (report) => (report.open?.runs ?? []).map((run: any) => run.cpu).filter(Boolean),
+  comment: (report) => (report.comment?.cpu ? [report.comment.cpu] : []),
+  type: (report) => (report.type?.typingCpu ? [report.type.typingCpu] : []),
+  live: (report) => (report.live?.cpu ? [report.live.cpu] : []),
+};
+
+export function resourcesOf(reports: readonly NamedReport[]): DocumentResources {
+  const after = reports.map(({ report }) => report.memoryAfterOpen).filter(Boolean);
+  const resources: DocumentResources = {
+    childProcesses: [...new Set(after.flatMap((memory) => childNames(memory.processes)))].sort(),
+    cpu: {},
+  };
+  if (after.length > 0) {
+    resources.memoryAfterOpen = {
+      extensionHostRssMB: median(after.map((memory) => memory.host.rssMB)),
+      extensionHostHeapMB: median(after.map((memory) => memory.host.heapUsedMB)),
+      webviewHeapMB: median(after.map((memory) => memory.webview.heapUsedMB)),
+      webviewElements: median(after.map((memory) => memory.webview.elements)),
+      webviewDomNodes: median(after.map((memory) => memory.webview.domNodes)),
+      rendererWorkingSetMB: median(after.map((memory) => workingSet(memory.processes, "renderer"))),
+    };
+  }
+  for (const [journey, measuresOf] of Object.entries(cpuMeasures)) {
+    const measures = reports.flatMap(({ report }) => measuresOf(report));
+    if (measures.length > 0) resources.cpu[journey] = meanShares(measures);
+  }
+  return resources;
+}
+
+// ------------------------------------------------------------------------------------ session
+
+/** Least-squares slope of `values` against their index; null with fewer than two values. */
+export function slopeOf(values: readonly number[]): number | null {
+  if (values.length < 2) return null;
+  const x = (values.length - 1) / 2;
+  const y = values.reduce((sum, value) => sum + value, 0) / values.length;
+  let up = 0;
+  let down = 0;
+  values.forEach((value, index) => {
+    up += (index - x) * (value - y);
+    down += (index - x) ** 2;
+  });
+  return round(up / down);
+}
+
+export interface MemoryTrend {
+  readonly label: string;
+  readonly start: number | null;
+  readonly cycles: number[];
+  /** Per cycle, from the second one when there are three or more (the first one warms up). */
+  readonly slopePerCycle: number | null;
+  readonly restClosed: number | null;
+}
+
+export interface SessionSummary {
+  readonly minutes: number;
+  readonly cycles: number;
+  readonly memory: MemoryTrend[];
+  readonly childProcesses: string[];
+  readonly cpuAtRest: { closed: CpuShare[]; open: CpuShare[]; seconds: number };
+}
+
+export function sessionSummary(report: LaunchReport): SessionSummary | undefined {
+  const session = report.session;
+  const cycles: any[] = session?.cycles ?? [];
+  if (cycles.length === 0 || !session.restClosed || !session.restOpen) return undefined;
+  const rest = session.restClosed;
+  const trend = (label: string, of: (cycle: any) => number, start: number | null, restClosed: number | null): MemoryTrend => {
+    const values = cycles.map(of);
+    return { label, start, cycles: values, slopePerCycle: slopeOf(values.length >= 3 ? values.slice(1) : values), restClosed };
+  };
+  return {
+    minutes: session.minutes,
+    cycles: cycles.length,
+    memory: [
+      trend("extension host heap (MB)", (cycle) => cycle.host.heapUsedMB, session.atStart.host.heapUsedMB, rest.host.heapUsedMB),
+      trend("extension host RSS (MB)", (cycle) => cycle.host.rssMB, session.atStart.host.rssMB, rest.host.rssMB),
+      trend("webview JS heap, previews open (MB)", (cycle) => cycle.webviewWithPreviewsOpen.heapUsedMB, null, null),
+      trend("webview elements, previews open", (cycle) => cycle.webviewWithPreviewsOpen.elements, null, null),
+      trend("renderer processes, everything closed (MB)", (cycle) => workingSet(cycle.processesClosed, "renderer"),
+        workingSet(session.atStart.processes, "renderer"), workingSet(rest.processes, "renderer")),
+    ],
+    childProcesses: [...new Set(cycles.flatMap((cycle) => childNames(cycle.processesOpen)))].sort(),
+    cpuAtRest: { closed: meanShares([rest.cpu]), open: meanShares([session.restOpen.cpu]), seconds: rest.seconds },
+  };
+}
+
+// ------------------------------------------------------------------------------------- privacy
+
+/** `value` with every home folder replaced by `~`, in all its strings: a report may be published. */
+export function withoutHomePaths<T>(value: T, home: string): T {
+  const forms = [home, home.replaceAll("\\", "/"), home.replaceAll("\\", "\\\\")].filter((form) => form.length > 1);
+  const clean = (text: string): string => forms
+    .reduce((result, form) => result.split(form).join("~"), text)
+    .replace(/(?:[a-z](?::|%3a))?(?:[\\/]|%2f|%5c)+(?:users|home)(?:[\\/]|%2f|%5c)+[^\\/%"'\s)]+/giu, "~");
+  const walk = (item: unknown): unknown => {
+    if (typeof item === "string") return clean(item);
+    if (Array.isArray(item)) return item.map(walk);
+    if (item && typeof item === "object") {
+      return Object.fromEntries(Object.entries(item).map(([key, entry]) => [key, walk(entry)]));
+    }
+    return item;
+  };
+  return walk(value) as T;
+}
+
+// ------------------------------------------------------------------------------------ summary
+
+export interface DocumentResult {
+  readonly name: string;
+  readonly journeys: Journey[];
+  readonly launches: number;
+  readonly counts: Record<string, number>;
+  readonly sha256: string;
+  readonly figures: Figure[];
+  readonly resources: DocumentResources;
+}
+
+export interface CampaignReport {
+  readonly schema: 1;
+  readonly startedAt: string;
+  completedAt?: string;
+  readonly commit: { sha: string; dirty: boolean };
+  readonly machine: { cpu: string; logicalCores: number; totalMemoryGB: number; os: string; build: string };
+  versions: Record<string, unknown>;
+  readonly options: Record<string, unknown>;
+  launches: { name: string; exit: number | null; seconds: number; waitedSeconds: number; loadBefore: number; loadAfter: number }[];
+  documents: DocumentResult[];
+  session?: SessionSummary;
+  profiles: Record<string, Record<string, unknown>>;
+  failures: string[];
+}
+
+const table = (head: string[], rows: (string | number)[][]): string[] => [
+  `| ${head.join(" | ")} |`,
+  `|${head.map(() => "---").join("|")}|`,
+  ...rows.map((row) => `| ${row.join(" | ")} |`),
+  "",
+];
+const shares = (list: readonly CpuShare[]): string =>
+  list.filter((item) => item.percent >= 0.1).map((item) => `${item.role} ${item.percent}`).join(", ") || "none";
+const orDash = (value: number | null): string => (value === null ? "-" : String(value));
+
+function documentSection(document: DocumentResult): string[] {
+  const lines = [`## Document ${document.name}`, ""];
+  lines.push(`${document.counts.bytes} bytes, ${document.counts.lines} lines, ${document.counts.threads} threads; `
+    + `${document.launches} launch(es); SHA-256 ${document.sha256.slice(0, 16)}.`, "");
+  lines.push(...table(["figure (ms)", "threshold", "median", "p95", "samples", "over"],
+    document.figures.map((figure) => [figure.label, figure.limitMs ?? "none", figure.median, figure.p95, figure.count,
+      figure.overThreshold ? "yes" : ""])));
+  const memory = document.resources.memoryAfterOpen;
+  if (memory) {
+    lines.push("Memory after opening (median of the launches); a threshold applies to growth only, see the session.", "",
+      ...table(["extension host RSS (MB)", "host heap (MB)", "webview JS heap (MB)", "webview elements", "DOM nodes", "renderer processes (MB)"],
+        [[memory.extensionHostRssMB, memory.extensionHostHeapMB, memory.webviewHeapMB, memory.webviewElements,
+          memory.webviewDomNodes, memory.rendererWorkingSetMB]]));
+  }
+  lines.push(`Child processes seen: ${document.resources.childProcesses.join(", ") || "none"}.`, "");
+  const cpu = Object.entries(document.resources.cpu);
+  if (cpu.length > 0) {
+    lines.push(...table(["journey", "CPU while it runs (percent of one core)"], cpu.map(([journey, list]) => [journey, shares(list)])));
+  }
+  return lines;
+}
+
+function sessionSection(session: SessionSummary): string[] {
+  return [
+    "## Work session", "",
+    `${session.minutes} minutes, ${session.cycles} cycle(s). Threshold: memory that grows and does not come back.`, "",
+    ...table(["memory", "at start", "first cycle", "last cycle", "slope per cycle", "rest, all closed"],
+      session.memory.map((trend) => [trend.label, orDash(trend.start), trend.cycles[0]!, trend.cycles.at(-1)!,
+        orDash(trend.slopePerCycle), orDash(trend.restClosed)])),
+    `Child processes seen: ${session.childProcesses.join(", ") || "none"}.`, "",
+    `CPU at rest over ${session.cpuAtRest.seconds} s (percent of one core), no numeric limit, judged by reading: all closed: `
+      + `${shares(session.cpuAtRest.closed)}; one preview open: ${shares(session.cpuAtRest.open)}.`, "",
+  ];
+}
+
+function profileSection(profiles: CampaignReport["profiles"]): string[] {
+  const lines: string[] = [];
+  for (const [document, journeys] of Object.entries(profiles)) {
+    lines.push(`## CPU profiles of ${document}`, "", "Self time of the hottest functions; the whole list is in the JSON.", "");
+    for (const [journey, value] of Object.entries(journeys)) {
+      const profile = value as any;
+      const top = (list: any[] | undefined): string =>
+        (list ?? []).slice(0, 3).map((item) => `${item.fn} (${item.at}) ${item.selfMs} ms`).join("; ") || "none";
+      lines.push(`- ${journey}: host: ${top(profile.extensionHost?.hotSpots)}. Preview: ${top(profile.renderer?.hotSpots)}.`);
+    }
+    lines.push("");
+  }
+  return lines;
+}
+
+/** The Markdown summary of the same figures as the JSON report. */
+export function campaignMarkdown(report: CampaignReport): string {
+  const { commit, machine, versions } = report;
+  const lines = [
+    "# Performance campaign", "",
+    `Commit \`${commit.sha}\`${commit.dirty ? " (with uncommitted changes)" : ""}, started ${report.startedAt}.`, "",
+    `Machine: ${machine.cpu} (${machine.logicalCores} logical processors), ${machine.totalMemoryGB} GB, ${machine.os} (${machine.build}).`, "",
+    `Versions: ${Object.entries(versions).map(([name, value]) => `${name} ${String(value)}`).join(", ") || "not read"}.`, "",
+    "Thresholds are information: a figure over one never fails the command.", "",
+  ];
+  if (report.failures.length > 0) {
+    lines.push("## Failures", "", ...report.failures.map((failure) => `- ${failure}`), "");
+  }
+  for (const document of report.documents) lines.push(...documentSection(document));
+  if (report.session) lines.push(...sessionSection(report.session));
+  lines.push(...profileSection(report.profiles));
+  lines.push("## Launches", "",
+    ...table(["launch", "exit", "seconds", "waited for a quiet machine (s)", "load before (%)", "load after (%)"],
+      report.launches.map((launch) => [launch.name, launch.exit ?? "-", launch.seconds, launch.waitedSeconds,
+        launch.loadBefore, launch.loadAfter])));
+  return `${lines.join("\n").trimEnd()}\n`;
+}

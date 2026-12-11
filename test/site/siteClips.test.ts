@@ -7,7 +7,7 @@ import test from "node:test";
 import { renderMyst } from "../../src/core/render/mystRenderer";
 import { EXTENSION_ROOT } from "../reportPaths";
 import { renderedMarkdownFiles } from "./buildSite";
-import { clipVideos, copyClipMedia, isClipSource } from "./siteClips";
+import { clipVideos, copyClipMedia, isClipSource, isPerformanceReport } from "./siteClips";
 
 const CLIP = "docs/demo-video/clips/x";
 const IMG = '<p><img src="../demo-video/clips/x/x.gif" alt="A &quot;clip&quot;"></p>';
@@ -341,4 +341,14 @@ test("a clip's storyboard and stage documents are not site pages", () => {
   const rendered = renderedMarkdownFiles().map((file) => path.relative(EXTENSION_ROOT, file).split(path.sep).join("/"));
   assert.ok(rendered.includes("docs/user/settings.md"));
   assert.deepEqual(rendered.filter((file) => file.startsWith("docs/demo-video/clips/")), []);
+});
+
+test("a performance report under docs/performance is not a site page; the other docs pages are", () => {
+  // @tests_req SwRS-MDOKFSTUDIO-CORE-101#S1
+  // @tests_req SwRS-MDOKFSTUDIO-CORE-101#S2
+  assert.equal(isPerformanceReport("docs\\performance\\2027-01-01-performance-analysis.md"), true);
+  assert.equal(isPerformanceReport("docs/user/settings.md"), false);
+  const rendered = renderedMarkdownFiles().map((file) => path.relative(EXTENSION_ROOT, file).split(path.sep).join("/"));
+  assert.deepEqual(rendered.filter((file) => file.startsWith("docs/performance/")), []);
+  assert.ok(rendered.includes("docs/user/settings.md") && rendered.includes("docs/how-we-test.md"));
 });

@@ -268,3 +268,17 @@ test("the suite loads its acceptance file under its own spelling of the folder, 
   assert.equal(acceptanceModulePath("/repo/out/test/integration", "/repo/out/test/integration/acceptance/a.js", path.posix),
     "/repo/out/test/integration/acceptance/a.js");
 });
+
+// `just perf-campaign` makes each of its launches with `run-tests.js --campaign-only --run <name>`.
+test("--campaign-only --run <name> selects one launch of the performance campaign", () => {
+  assert.deepEqual(parseRunnerArgs(["--campaign-only", "--run", "500k-1"], {}), { mode: "campaign", run: "500k-1" });
+  for (const [args, message] of [
+    [["--campaign-only"], /--run/u],
+    [["--campaign-only", "--run", "../e2e"], /--run/u],
+    [["--campaign-only", "--run", "session", "--trusted-only"], /--campaign-only/u],
+  ] as const) {
+    assert.throws(() => parseRunnerArgs(args, {}), message, args.join(" "));
+  }
+  assert.throws(() => parseRunnerArgs(["--campaign-only", "--run", "session"], { STUDIO_REAL_INPUT_SCENARIO: "probe" }),
+    /STUDIO_REAL_INPUT_SCENARIO/u);
+});

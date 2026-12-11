@@ -749,6 +749,19 @@ perf-kpi: (_require-unlocked-screen "perf-kpi")
         exit 1
     fi
 
+# The campaign on very complex generated documents, replayed at this checkout in real VS Code windows
+# (about 1 h; `--journey comment --document 500k --launches 1` takes minutes). Reports under
+# out/reports/perf-campaign/; a figure over its threshold never fails it. Arguments: see "Performance
+# campaign" in CONTRIBUTING.md.
+# Measure this checkout on very complex documents; opens real VS Code windows.
+[positional-arguments]
+perf-campaign *ARGS: (_require-unlocked-screen "perf-campaign")
+    #!/usr/bin/env bash
+    set -euo pipefail
+    {{ npm }} run compile
+    {{ npm }} run bundle
+    node out/test/integration/perfCampaign.js "$@"
+
 # CI job "report": merge the visual, integration and acceptance outputs into the review index and
 # e2e manifest, and take the perf stage: the `perf/` folder of the perf job's artifact, when it was
 # downloaded, replaces out/reports/perf/ (a missing one never fails the recipe). It first merges the four parts of the visual stage (jobs visual, visual-2, visual-3, visual-4) into the full run's manifest

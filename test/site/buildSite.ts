@@ -7,7 +7,7 @@ import { defaultTreeAdapter, html as parse5Html, parseFragment, serialize } from
 import { renderMyst } from "../../src/core/render/mystRenderer";
 import { E2E_SCREENSHOT_ROOT, EXTENSION_ROOT, REPORTS_ROOT } from "../reportPaths";
 import { buildGallery, listCaptures } from "./galleryPage";
-import { clipVideos, copyClipMedia, isClipSource } from "./siteClips";
+import { clipVideos, copyClipMedia, isClipSource, isPerformanceReport } from "./siteClips";
 import { outputPathForMarkdown, rewriteLinkTarget } from "./siteLinks";
 import { headTags } from "./siteHead";
 import { PERFORMANCE_PAGE, perfPageBody, readKpiReport } from "./perfPage";
@@ -335,9 +335,12 @@ export function writeVideosAndManifest(extensionRoot: string, outputRoot: string
   ];
 }
 
-/** The Markdown files the site renders: the README, Contributing and the docs pages, never a clip's own production files. */
+/** The Markdown files the site renders: the README, Contributing and the docs pages, never a clip's own production files or a performance report. */
 export function renderedMarkdownFiles(): string[] {
-  const docs = walkMarkdown(path.join(EXTENSION_ROOT, "docs")).filter((file) => !isClipSource(path.relative(EXTENSION_ROOT, file).split(path.sep).join("/")));
+  const docs = walkMarkdown(path.join(EXTENSION_ROOT, "docs")).filter((file) => {
+    const repoPath = path.relative(EXTENSION_ROOT, file).split(path.sep).join("/");
+    return !isClipSource(repoPath) && !isPerformanceReport(repoPath);
+  });
   return [path.join(EXTENSION_ROOT, "README.md"), path.join(EXTENSION_ROOT, "CONTRIBUTING.md"), ...docs];
 }
 

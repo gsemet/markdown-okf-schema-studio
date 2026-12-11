@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Test-only: `just perf-campaign` measures a checkout on very complex generated documents, and the report of the
+  first campaign is kept under `docs/performance/` (CR-593 performance-report-and-tools)
 - chore: the package step refuses a VSIX that holds a file outside the list of what the extension ships, and names
   it (CR-599 fix-security-docs-and-package-check, PR #681)
 - feat: a reviewer can move, resize, remove and add the frames of a saved image comment while its popover is open;

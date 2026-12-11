@@ -27,6 +27,16 @@ export function isClipSource(repoRelativePath: string): boolean {
   return repoRelativePath.replaceAll("\\", "/").startsWith(`${CLIPS_ROOT}/`) && repoRelativePath.endsWith(".md");
 }
 
+/**
+ * A dated performance report under `docs/performance/`: kept and reviewed in the repository, not
+ * published on the site.
+ *
+ * @implements_req SwRS-MDOKFSTUDIO-CORE-101
+ */
+export function isPerformanceReport(repoRelativePath: string): boolean {
+  return repoRelativePath.replaceAll("\\", "/").startsWith("docs/performance/") && repoRelativePath.endsWith(".md");
+}
+
 function videoFor(img: HtmlNode, sourcePage: string, fileExists: (repoRelativePath: string) => boolean): string | undefined {
   const src = img.attrs?.find((candidate) => candidate.name === "src")?.value;
   if (!src || !src.endsWith(".gif") || /^(?:[a-z][a-z0-9+.-]*:|\/\/)/iu.test(src)) return undefined;
