@@ -63,7 +63,7 @@ When the target of a picture thread is not found, the page SHALL keep the thread
 
 - GIVEN a thread whose address no longer matches
 - WHEN the reviewer opens it
-- THEN the popover shows the line "Target not found: the framed image is no longer here." above the messages, and the thread is not in the Orphaned comments box
+- THEN the popover shows the line "Target not found: the framed image is no longer here." above the messages, and the thread is not in the Orphaned comments box; a frame drawn then on a picture between its markers replaces the target (SwRS-MDOKFSTUDIO-REVIEW-254)
 
 ### Scenario S4 (nominal): In a VS Code window
 

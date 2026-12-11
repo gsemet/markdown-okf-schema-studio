@@ -19,7 +19,7 @@ export const DEFAULT_RUN_NAMES = [
   "edit-mode-no-reflow", "table-tab", "table-toolbar", "wide-table-tab", "table-escape",
   "label-rename-above-table", "table-short-delimiter", "table-grid-paste", "table-grid-paste-header",
   "raw-copy", "table-in-container", "table-row-tokens", "table-row-tokens-tailed", "table-stale-render",
-  "table-stale-render-revert", "table-comment-undo", "comment-retarget", "comment-frames", "table-structure", "table-moves", "list-item-moves",
+  "table-stale-render-revert", "table-comment-undo", "comment-retarget", "comment-frames", "comment-frames-change", "table-structure", "table-moves", "list-item-moves",
   "line-ending-leave", "boolean-one-click", "list-editor", "list-link-completion",
   "frontmatter-actions-layout", "required-and-positioned-add", "custom-key-and-open-new-field",
   "add-field-position-and-escape", "readable-link-diagnostics", "refused-value-keeps-editor-usable",

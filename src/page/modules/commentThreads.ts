@@ -1,9 +1,12 @@
 import type { CodeTarget } from "../../core/comments/codeTarget";
+import type { ImageRetarget } from "../../core/comments/imageTarget";
 import { GRIP, installCodeRetarget, RETARGET } from "./codeRetarget";
 import { MAX_TEXT, sanitize, type PageCommentThread } from "./commentThreadData";
 import { DISCARD, DISCARD_KEEP, DISCARD_YES, discardQuestion, floatingTop } from "./commentEditorBehaviour";
 import { createCommentPlacements } from "./commentPlacements";
 import { BADGE, MARK, ORPHAN, POPOVER } from "./commentPlan";
+import { FRAME, OUTLINE } from "./imageOverlay";
+import { installImageRetarget } from "./imageRetarget";
 
 /**
  * Review comments in the page (T42).
@@ -48,7 +51,8 @@ import { BADGE, MARK, ORPHAN, POPOVER } from "./commentPlan";
  * stays in the file untouched.
  *
  * `hooks.retarget` (writable previews only) lets the target of a thread on a code block be moved:
- * grips on the highlight of the open thread and "Set target" (`codeRetarget.ts`).
+ * grips on the highlight of the open thread and "Set target" (`codeRetarget.ts`); and the frames of
+ * a thread on a picture be moved, resized, removed and added (`imageRetarget.ts`).
  *
  * T45: the host re-anchors threads against the document text and posts `orphaned` with each
  * thread. `orphaned: true` goes straight to the box; `orphaned: false` trusts the posted lines
@@ -76,7 +80,7 @@ export function installCommentThreads(
     reply?: (threadId: string, body: string) => void;
     resolve?: (threadId: string, resolved: boolean) => void;
     remove?: (threadId: string) => void;
-    retarget?: (threadId: string, target: CodeTarget) => void;
+    retarget?: (threadId: string, target: CodeTarget | ImageRetarget) => void;
   },
   trace?: (event: string, detail: string) => void,
 ): {
@@ -132,21 +136,34 @@ export function installCommentThreads(
       else if (mark.getAttribute(name) !== value) mark.setAttribute(name, value);
     }
   };
-  const placements = createCommentPlacements(document, window, paintFocus);
+  const placements = createCommentPlacements(document, window, paintFocus, () => image.paint());
   // Its listeners come before the ones below: a press or a click on a grip stops there.
   const retarget = installCodeRetarget(document, window, {
     ...(hooks?.retarget ? { send: hooks.retarget } : {}),
     thread: (key) => threads.find((thread) => thread.id === key),
     openId: () => openId,
     hidden,
-    replace() {
-      retarget.clearGrips();
-      placements.update(threads.map(retarget.shown), retarget.dragged());
-      openTarget = placements.holders().find((holder) => idOf(holder) === openId) ?? openTarget;
-      retarget.paintGrips();
-    },
+    replace: () => replaceShown(),
     repaint: () => paintReply(),
   });
+  const image = installImageRetarget(document, window, {
+    ...(hooks?.retarget ? { send: hooks.retarget } : {}),
+    thread: (key) => threads.find((thread) => thread.id === key),
+    openId: () => openId,
+    hidden,
+    replace: () => replaceShown(),
+    repaint: () => paintReply(),
+  });
+
+  /** Places the threads, each with the target it waits for an answer on. */
+  const placeShown = (): boolean =>
+    placements.update(threads.map((thread) => image.shown(retarget.shown(thread))), retarget.dragged());
+  const replaceShown = (): void => {
+    retarget.clearGrips();
+    placeShown();
+    openTarget = placements.holders().find((holder) => idOf(holder) === openId) ?? openTarget;
+    retarget.paintGrips();
+  };
 
   /** The ID the host knows a thread by (the page keys a repeated ID apart). */
   const hostId = (key: string): string => threads.find((thread) => thread.id === key)?.hostId ?? key;
@@ -189,7 +206,7 @@ export function installCommentThreads(
   const pendingFor = (threadId: string | undefined): boolean =>
     (act !== undefined && act.threadId === threadId && act.timer !== undefined)
     || (sent !== undefined && sent.threadId === threadId && sent.timer !== undefined)
-    || retarget.pending(threadId);
+    || retarget.pending(threadId) || image.pending(threadId);
 
   const actionButton = (label: string, attribute: string, disabled: boolean): Element => {
     const element = document.createElement("button");
@@ -221,7 +238,8 @@ export function installCommentThreads(
       }
       if (hooks?.remove) row.appendChild(actionButton("Delete", "data-okf-comment-delete", busy));
     }
-    const message = retarget.alert(openId) || (act !== undefined && act.threadId === openId ? act.error : "");
+    const message = retarget.alert(openId) || image.alert(openId)
+      || (act !== undefined && act.threadId === openId ? act.error : "");
     if (message !== "") {
       const line = document.createElement("div");
       line.setAttribute(ACTION_ERROR, "true");
@@ -252,6 +270,7 @@ export function installCommentThreads(
     };
     act = mine;
     retarget.dismiss();
+    image.dismiss();
     paintReply();
     send(hostId(threadId));
   };
@@ -266,6 +285,7 @@ export function installCommentThreads(
     discarding = undefined;
     openTarget = undefined;
     retarget.closed(closing, why);
+    image.paint();
   };
 
   // @implements_req SwRS-MDOKFSTUDIO-REVIEW-218
@@ -319,9 +339,10 @@ export function installCommentThreads(
     const asking = confirming;
     const discardAsked = discarding;
     retarget.cancelDrag();
+    image.cancelDrag();
     close();
     if (afresh) placements.update([]);
-    const moved = placements.update(threads.map(retarget.shown), retarget.dragged());
+    const moved = placeShown();
     if (reopen === undefined) return moved;
     if (threads.length === 0) {
       trace?.("comment popover closed", `re-apply without threads, thread ${reopen}`);
@@ -355,16 +376,34 @@ export function installCommentThreads(
   };
 
   // @implements_req SwRS-MDOKFSTUDIO-REVIEW-217
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-252
   const position = (target: Element): void => {
     if (!popover) return;
     openTarget = target;
-    const rectangle = target.getBoundingClientRect();
+    // A thread whose frames can be changed leaves its whole picture within reach: the popover goes
+    // beside it, else above or below it.
+    const framing = image.area();
+    const rectangle = framing ?? target.getBoundingClientRect();
     const width = Math.min(360, Math.max(200, (window.innerWidth || 800) - 16));
-    const left = Math.max(8, Math.min(rectangle.left, (window.innerWidth || 800) - width - 8));
-    const top = floatingTop(popover, rectangle, window.innerHeight || 600);
-    (popover as HTMLElement).style.setProperty("width", `${width}px`);
-    (popover as HTMLElement).style.setProperty("left", `${left}px`);
-    (popover as HTMLElement).style.setProperty("top", `${top}px`);
+    const beside = framing !== undefined && framing.right + 8 + width <= (window.innerWidth || 800);
+    const left = beside ? framing.right + 8
+      : Math.max(8, Math.min(rectangle.left, (window.innerWidth || 800) - width - 8));
+    const style = (popover as HTMLElement).style;
+    // Before the height is read: it depends on the width.
+    style.setProperty("width", `${width}px`);
+    style.setProperty("left", `${left}px`);
+    style.setProperty("max-height", "");
+    if (framing && !beside) {
+      // Room above or below the picture that the popover can scroll in: it does not cover the picture.
+      const room = Math.max(framing.top, (window.innerHeight || 600) - framing.bottom) - 14;
+      if (room >= 96 && (popover.getBoundingClientRect?.().height ?? 0) > room) style.setProperty("max-height", `${room}px`);
+    }
+    const viewport = window.innerHeight || 600;
+    // Beside a picture in view, it goes up as far as it takes to stay inside the window.
+    const top = beside && rectangle.bottom >= 0 && rectangle.top <= viewport
+      ? Math.max(8, Math.min(rectangle.top, viewport - (popover.getBoundingClientRect?.().height ?? 0) - 8))
+      : floatingTop(popover, rectangle, viewport);
+    style.setProperty("top", `${top}px`);
   };
 
   // @implements_req SwRS-MDOKFSTUDIO-REVIEW-044
@@ -439,6 +478,7 @@ export function installCommentThreads(
     position(target);
     paintReply();
     retarget.opened();
+    image.paint();
   };
 
   const holderOf = (target: Element): Element | null => target.closest(`[${MARK}], [${BADGE}], [${ORPHAN}]`);
@@ -535,7 +575,7 @@ export function installCommentThreads(
     const target = event.target;
     if (event.key === "Escape") {
       // During a drag Escape drops it, and the popover stays.
-      if (retarget.cancelDrag()) {
+      if (retarget.cancelDrag() || image.cancelDrag()) {
         event.preventDefault();
         event.stopImmediatePropagation();
         return;
@@ -570,18 +610,31 @@ export function installCommentThreads(
     const target = event.target;
     if (!popover || discarding !== undefined) return;
     // @implements_req SwRS-MDOKFSTUDIO-REVIEW-218
-    if (target instanceof Element && (target.closest(`[${POPOVER}], [${GRIP}], [${RETARGET}]`) || holderOf(target))) return;
+    if (target instanceof Element) {
+      if (target.closest(`[${POPOVER}], [${GRIP}], [${RETARGET}]`) || image.owns(target)) return;
+      const holder = holderOf(target);
+      // A text, a badge or an entry opens its own thread; so do a picture or a frame of this one, but
+      // a press on a picture or a frame of another thread is a press outside this popover.
+      if (holder && (idOf(holder) === openId || !holder.matches(`img, [${FRAME}], [${OUTLINE}]`))) return;
+    }
     closeOrAsk(`pointerdown outside on ${target instanceof Element ? target.tagName.toLowerCase() : "no element"}`);
   };
   document.addEventListener("pointerdown", pressOutside, true);
   document.addEventListener("mousedown", pressOutside, true);
+  // A drag on a picture of the open thread that takes no frames is a press outside too (CR 591). It
+  // starts a native drag, which no click follows: the press alone is left to the click, which closes.
+  document.addEventListener("dragstart", (event) => {
+    const target = event.target;
+    if (!popover || discarding !== undefined || !(target instanceof Element) || image.owns(target)) return;
+    if (target.matches(`img[${MARK}]`) && idOf(target) === openId) closeOrAsk("drag on a picture that takes no frame");
+  }, true);
   // The popover follows its text: scroll events of the page and of any scrolling container.
   document.addEventListener("scroll", () => { if (openTarget) position(openTarget); }, { capture: true, passive: true });
 
   return {
     selected: retarget.selected,
     result(message) {
-      if (message.kind === "retarget") return retarget.result(message);
+      if (message.kind === "retarget") return retarget.result(message) || image.result(message);
       if ((message.kind === "resolve" || message.kind === "delete") && act !== undefined) {
         if (!act.waiting || act.kind !== message.kind || message.threadId !== hostId(act.threadId)) return false;
         if (act.timer !== undefined) window.clearTimeout(act.timer);
@@ -626,6 +679,7 @@ export function installCommentThreads(
       if (hidden()) close("comments hidden");
       placements.marks().forEach(paintFocus);
       retarget.paint();
+      image.paint();
     },
     openThread(id) {
       if (hidden()) return false;

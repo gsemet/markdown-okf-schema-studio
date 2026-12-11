@@ -78,3 +78,92 @@ export async function scenarioCommentFrames(page: Page): Promise<void> {
       .locator("[data-okf-comment-popover]").textContent())?.includes("Target not found: the framed image is no longer here.") === true));
   });
 }
+
+const TARGET_OPENING = '<target kind="image" image="1" src="screen.svg">';
+const THREAD = [
+  "# Frames", "", "<!-- COMMENT:t_0a0b0c0d:start -->", "", IMAGE, "", "<!-- COMMENT:t_0a0b0c0d:end -->", "",
+  "<!-- COMMENT:t_0a0b0c0d:thread", TARGET_OPENING,
+  '<frame x="40" y="20" width="120" height="100"/>', '<frame x="240" y="40" width="120" height="120"/>', "</target>",
+  '<comment id="c_1" name="Ada" date="2026-12-11T10:00:00Z">', "Align these.", "</comment>", "-->", "",
+].join("\n");
+
+const framesIn = (written: string): number[][] =>
+  [...written.matchAll(/<frame x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"\/>/gu)]
+    .map((match) => match.slice(1).map(Number));
+
+/**
+ * The frames of a saved thread changed with the mouse while its popover is open: one dragged, the
+ * other removed, each one step of the editor's undo and the image line unchanged; then, the address
+ * changed in the text editor, a frame drawn with the popover open replaces the lost target.
+ * @tests_req SwRS-MDOKFSTUDIO-REVIEW-255#S5
+ * @tests_req SwRS-MDOKFSTUDIO-REVIEW-252#S1
+ * @tests_req SwRS-MDOKFSTUDIO-REVIEW-254#S3
+ */
+export async function scenarioCommentFramesChange(page: Page): Promise<void> {
+  await withDocument("realinput-comment-frames-change", THREAD, async (document) => {
+    for (const name of ["screen.svg", "other.svg"]) {
+      fs.writeFileSync(path.join(path.dirname(document.uri.fsPath), name), SCREEN);
+    }
+    const text = (): string => bufferText(document).replace(/\r\n/gu, "\n");
+    const count = (selector: string) => withCurrentFrame(page, (frame) => frame.locator(selector).count());
+    const loaded = () => waitFor("the image to load", async () => await withCurrentFrame(page, (frame) => frame
+      .locator('img[alt="Screen"]').evaluate((image) => (image as HTMLImageElement).naturalWidth === 400)));
+    /** The point at these fractions of the image's box. */
+    const at = async ([x, y]: [number, number]): Promise<[number, number]> => {
+      const box = await withCurrentFrame(page, (frame) => frame.locator('img[alt="Screen"]').boundingBox());
+      assert.ok(box, "the image");
+      return [box.x + box.width * x, box.y + box.height * y];
+    };
+    const drag = async (from: [number, number], to: [number, number]): Promise<void> => {
+      await page.mouse.move(...await at(from));
+      await page.mouse.down();
+      await page.mouse.move(...await at(to), { steps: 6 });
+      await page.mouse.up();
+    };
+    await openSidePreview(document);
+    await waitForRender(document);
+    await loaded();
+    await waitFor("the two frames", async () => await count("[data-okf-comment-frame]") === 2);
+    await page.mouse.click(...await at([0.25, 0.35]));
+    await waitFor("the grips of both frames", async () => await count("[data-okf-frame-handles]") === 2);
+
+    await drag([0.25, 0.35], [0.35, 0.45]);
+    await waitFor("the moved frame in the file", () => framesIn(text())[0]?.[0] !== 40);
+    const moved = text();
+    [80, 40, 120, 100].forEach((value, index) => assert.ok(Math.abs(framesIn(moved)[0]![index]! - value) <= 4, moved));
+    await withCurrentFrame(page, (frame) => frame.locator('[data-okf-frame-handles="1"] [data-okf-frame-remove]').click());
+    await waitFor("one frame left in the file", () => framesIn(text()).length === 1);
+    const removed = text();
+    assert.deepEqual(framesIn(removed), [framesIn(moved)[0]], removed);
+    assert.ok(removed.includes(`\n${IMAGE}\n`), removed);
+    await waitFor("one frame and no remove control", async () => await count("[data-okf-comment-frame]") === 1
+      && await count("[data-okf-frame-remove]") === 0);
+
+    await vscode.window.showTextDocument(document, vscode.ViewColumn.One);
+    await vscode.commands.executeCommand("undo");
+    await waitFor("one undo to bring the removed frame back", () => text() === moved);
+    await vscode.commands.executeCommand("redo");
+    await waitFor("it removed again", () => text() === removed);
+
+    const change = new vscode.WorkspaceEdit();
+    const from = document.getText().indexOf("screen.svg)");
+    change.replace(document.uri,
+      new vscode.Range(document.positionAt(from), document.positionAt(from + "screen.svg".length)), "other.svg");
+    assert.equal(await vscode.workspace.applyEdit(change), true);
+    await openSidePreview(document);
+    await waitForRender(document);
+    await loaded();
+    await waitFor("the outline of the lost frames", async () => await count("[data-okf-comment-outline]") === 1);
+    const mention = async (): Promise<boolean> => await withCurrentFrame(page, async (frame) => (await frame
+      .locator("[data-okf-comment-popover]").allTextContents()).join("").includes("Target not found"));
+    if (await count("[data-okf-comment-popover]") === 0) {
+      await withCurrentFrame(page, (frame) => frame.locator("[data-okf-comment-outline]").click());
+    }
+    await waitFor("the mention", mention);
+    await drag([0.2, 0.2], [0.5, 0.7]);
+    await waitFor("the new target in the file", () => text().includes('src="other.svg">'));
+    assert.equal(framesIn(text()).length, 1, text());
+    await waitFor("the mention gone and the frame shown", async () => !await mention()
+      && await count("[data-okf-comment-frame]") === 1 && await count("[data-okf-comment-outline]") === 0);
+  });
+}

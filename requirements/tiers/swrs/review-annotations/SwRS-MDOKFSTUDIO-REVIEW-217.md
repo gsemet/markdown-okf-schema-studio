@@ -22,6 +22,8 @@ scenarios:
   title: The editor follows its text on scroll
 - id: S3
   title: The editor grows
+- id: S4
+  title: The popover of a thread that takes frames leaves its picture reachable
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -31,6 +33,8 @@ implemented_in_files:
 - src/page/modules/commentThreads.ts
 tested_in_files:
 - test/page/modules/commentEditorBehaviour.test.ts
+- test/page/modules/imageRetarget.test.ts
+- test/visual/imageFrameScenarios.ts
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -61,6 +65,13 @@ When a reader opens the new comment box or the thread popover with its reply box
 
 When an error line or the Discard question is added to the new comment box, or a Discard question to the thread popover, the editor is placed again so that it stays inside the window.
 
+### Scenario S4 (boundary): The popover of a thread that takes frames leaves its picture reachable
+
+- GIVEN a thread popover open on a preview that offers Reply, whose frames can be changed or drawn
+- WHEN the page places it
+- THEN it stands beside, below or above the pictures that take frames, shorter when need be and never under 96 px, so that it covers none of them; only when no side has that room is it placed as another popover
+- AND beside a picture low in the window it goes up as far as it takes to stay inside the window; out of view with the picture, it leaves with it
+
 ### Related requirements
 
 - SwRS-MDOKFSTUDIO-REVIEW-044: the new comment box.
@@ -69,6 +80,7 @@ When an error line or the Discard question is added to the new comment box, or a
 
 ### Verification notes
 
+- Method: test/page/modules/imageRetarget.test.ts (S4, the popover covers no part of the picture and stays inside the window beside a low one, in real Chromium).
 - Method: test/page/modules/commentEditorBehaviour.test.ts, unit tests `CR 265: a new comment box near the bottom of the window opens above its text, entirely visible`, `CR 265: a new comment box with room below stays below its text`, `CR 265: a new comment box follows its text on scroll, even off screen, and keeps the draft`, `CR 265: the thread popover with its reply box near the bottom of the window opens above its text` and `CR 265: the thread popover follows its text on scroll and keeps the reply draft` (editors of 200 px in a window of 600 px; the rectangle of the text is read again at every scroll).
 - Untested: the no-room-above case and the narrow window, the placement after an error line or the Discard question, and the real pixel layout (no window test ran).
 - Criteria: `floatingTop` returns the bottom of the text plus 6 when the editor fits below with an 8 px edge, else the top of the text minus 6 minus the editor height when that is at least 8, else the window height minus the editor height minus 8, at least 8; when the text is entirely out of view it returns the bottom of the text plus 6 unclamped. A capture listener on scroll of the document places the open editor again. The editor is never closed by a scroll.

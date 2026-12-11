@@ -160,7 +160,7 @@ test("saved frames: overlap, keyboard, resolved, cut, outline and not found", as
   }
 });
 
-test("a drag on a saved frame draws a new one, not on another picture, with a popover or with comments hidden", async (t) => {
+test("a drag on a saved frame draws a new one, not on another picture, with comments hidden or for the open thread", async (t) => {
   // @tests_req SwRS-MDOKFSTUDIO-REVIEW-249#S7
   // @tests_req SwRS-MDOKFSTUDIO-REVIEW-230#S2
   const browser = await launch(t);
@@ -170,13 +170,17 @@ test("a drag on a saved frame draws a new one, not on another picture, with a po
     await hintOver(page);
     await show(page, [thread("wide0001", 3, [[100, 100, 1000, 600]])]);
 
-    // With the popover open, a drag draws nothing.
+    // With the popover open, a drag outside the saved frames draws a frame for the open thread, not
+    // for a new comment (CR 591): the popover stays and the whole target is sent.
     const frame = await rectOf(page, FRAMES);
     await page.mouse.click(frame.left + frame.width / 2, frame.top + frame.height / 2);
     await drawn(page);
     assert.notEqual(await popover(page), undefined);
-    await drag(page, "Big", [0.2, 0.2], [0.4, 0.4]);
+    await drag(page, "Big", [0.75, 0.8], [0.9, 0.95]);
     assert.equal(await quote(page), undefined);
+    assert.notEqual(await popover(page), undefined);
+    assert.equal((await boxes(page, FRAMES)).length, 2);
+    assert.equal((await posted(page)).filter((message) => message.type === "previewCommentRetarget").length, 1);
     await page.keyboard.press("Escape");
 
     // With no popover, a drag that starts on a saved frame draws a new frame.

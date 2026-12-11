@@ -346,9 +346,29 @@ frame falls outside it, an outline goes around the whole picture.
 
 When the picture is removed from between the markers or its address changes, the thread stays on
 its block, a badge or an outline marks it and its popover says "Target not found: the framed image
-is no longer here." Moving, resizing or removing the frames of a saved thread, and drawing frames
-on a comment on a whole image, are not possible yet. A version of the Studio that does not know an
-image target lists such a thread as orphaned ("the thread block is not valid").
+is no longer here." A version of the Studio that does not know an image target lists such a thread
+as orphaned ("the thread block is not valid").
+
+### Change the frames of a saved comment
+
+Open the thread, resolved or not. While its popover is open, each of its frames takes eight grips
+and a **×**, in preview and in edit mode, with a mouse or a pen (there is no keyboard way):
+
+- drag inside a frame to move it, or drag a corner or an edge to resize it; it stays inside the
+  picture and a side stops at 8 pixels as shown;
+- press **×** to remove the frame; the last frame has none;
+- drag on the picture, outside its frames, to add a frame, up to 20.
+
+A click on the picture, without a drag, does nothing; in preview mode a linked picture is still
+followed.
+
+Each change is written to the file at once, as one step of the editor's undo, and only the
+`<target>` element changes. Escape during a drag drops it. When a change cannot be written, the
+frames go back and the popover says why.
+
+A comment on a whole picture takes frames too, when its two markers surround that picture and
+nothing else: open it and drag on the picture. A comment whose target is not found takes a new one:
+open it and draw a frame on any picture between its markers.
 
 ## Orphaned threads
 

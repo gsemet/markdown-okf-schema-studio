@@ -25,7 +25,7 @@
 
 import type { TextEdit } from "../edits/textEdit";
 import type { CodeTarget } from "./codeTarget";
-import type { ImageTarget } from "./imageTarget";
+import { type ImageTarget, sameFrame, writtenFrames } from "./imageTarget";
 import { cleanThreadAuthor } from "./inlineThread";
 
 /** One message of a thread block, as the file holds it. */
@@ -171,18 +171,61 @@ function serializeTarget(target: CodeTarget | ImageTarget, eol: string): string 
  * the first message. The line ending is the block's own.
  */
 export function planRetarget(source: string, block: { start: number; end: number }, target: CodeTarget): TextEdit[] {
+  return replaceTarget(source, block, (_, eol) => serializeTarget(target, eol));
+}
+
+/**
+ * The one change that writes the `<target>` element of the block at `block`: what `element` makes of
+ * the element the block holds replaces it, else goes after the header line.
+ */
+function replaceTarget(
+  source: string,
+  block: { start: number; end: number },
+  element: (current: string | undefined, eol: string) => string,
+): TextEdit[] {
   const text = source.slice(block.start, block.end);
   const eol = /\r\n|\n|\r/u.exec(text)![0];
   // A target stands before the first message, with only empty lines between it and the header.
   const written = /^([^\r\n]*(?:\r\n|\n|\r))(?:[ \t]*(?:\r\n|\n|\r))*/u.exec(text)!;
-  const element = serializeTarget(target, eol);
   const current = /^<target[ \t][^<>]*>[\s\S]*?[\r\n]<\/target>/u.exec(text.slice(written[0].length));
   if (current) {
     const start = block.start + written[0].length;
-    return [{ start, end: start + current[0].length, text: element }];
+    return [{ start, end: start + current[0].length, text: element(current[0], eol) }];
   }
   const start = block.start + written[1]!.length;
-  return [{ start, end: start, text: element + eol }];
+  return [{ start, end: start, text: element(undefined, eol) + eol }];
+}
+
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-245
+/**
+ * The picture element `written` with the frames of `target`: a frame whose values it already holds
+ * keeps its own text, and so does the opening line when the picture is the same.
+ */
+function rewriteImageTarget(written: string, stored: ImageTarget, target: ImageTarget, eol: string): string {
+  const lines = serializeImageTarget(target, eol).split(eol);
+  const samePicture = stored.image === target.image && stored.src === target.src && stored.picture === target.picture;
+  const kept = writtenFrames(written);
+  const frames = target.frames.map((frame, index) => {
+    const at = kept.findIndex((one) => sameFrame(one.frame, frame));
+    return at < 0 ? lines[index + 1]! : kept.splice(at, 1)[0]!.text;
+  });
+  const opening = samePicture ? written.slice(0, /[\r\n]/u.exec(written)!.index) : lines[0]!;
+  return [opening, ...frames, "</target>"].join(eol);
+}
+
+/**
+ * The one change that gives the thread block at `block` of `source`, a valid one holding the picture
+ * target `stored` or none, the picture target `target`.
+ */
+export function planImageTarget(
+  source: string,
+  block: { start: number; end: number },
+  stored: ImageTarget | undefined,
+  target: ImageTarget,
+): TextEdit[] {
+  return replaceTarget(source, block, (current, eol) => current === undefined || stored === undefined
+    ? serializeImageTarget(target, eol)
+    : rewriteImageTarget(current, stored, target, eol));
 }
 
 /** A whole thread block, with `eol` between its lines and none after the last. */

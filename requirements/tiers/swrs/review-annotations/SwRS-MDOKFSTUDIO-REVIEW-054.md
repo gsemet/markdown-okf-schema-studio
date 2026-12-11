@@ -55,7 +55,7 @@ scenarios:
 - id: S12
   title: A code block rank counted over several blocks
 - id: S13
-  title: A retarget message carries a code target under the same rules
+  title: A retarget message carries a target under the same rules
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -194,11 +194,11 @@ When the host refuses a comment change, it answers the page ok false with the re
 - THEN the rank written is the sent rank less the number of code blocks that element holds before the start marker
 - AND the create is refused with "The document changed meanwhile. Try again." when the code block of that rank between the markers is missing or does not hold the passage at its positions, even when another code block holds the same text at the same positions
 
-### Scenario S13 (boundary): A retarget message carries a code target under the same rules
+### Scenario S13 (boundary): A retarget message carries a target under the same rules
 
 - GIVEN a previewCommentRetarget message
 - WHEN it is validated
-- THEN its code target is held to the rules of the target of a create message, and a target that a thread block cannot hold drops the message without an answer (SwRS-MDOKFSTUDIO-REVIEW-243)
+- THEN a code target is held to the rules of the target of a create message and a picture target to those of SwRS-MDOKFSTUDIO-REVIEW-243, and a target that a thread block cannot hold drops the message without an answer
 
 ### Related requirements
 

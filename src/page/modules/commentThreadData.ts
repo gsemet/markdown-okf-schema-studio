@@ -45,6 +45,8 @@ export interface PageCommentThread {
   target?: PageCodeTarget | ImageTarget;
   /** The passage of the target is no longer in its code block. */
   targetNotFound?: boolean;
+  /** A thread without a target whose markers wrap one picture and nothing else: frames can narrow it. */
+  wrapsOnePicture?: true;
   /** The target can be set; `codeBlock`: the markers wrap a code block no other block holds. */
   retarget?: "codeBlock" | "innerCodeBlock" | "content";
   /** The thread's ID as the host knows it, when the page keys it otherwise (an ID used twice). */
@@ -130,6 +132,7 @@ export const sanitize = (value: unknown): PageCommentThread[] => {
       ...(target ? { target } : {}),
       ...(target && raw.targetNotFound === true ? { targetNotFound: true } : {}),
       ...(RETARGETS.includes(raw.retarget) ? { retarget: raw.retarget } : {}),
+      ...(!target && raw.wrapsOnePicture === true ? { wrapsOnePicture: true as const } : {}),
     });
   }
   return result;

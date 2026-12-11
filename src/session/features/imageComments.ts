@@ -1,13 +1,15 @@
 /**
- * A new review thread on frames of a picture, on the host side. The page names the picture by its
- * rank in an element of the page and by the address it shows; the host finds that picture in the open
- * text, writes the address as the source writes it and the rank between the markers it places.
+ * The frames of a review thread on a picture, on the host side: a new thread, and a change of the
+ * frames of a thread. The page names the picture by its rank (in an element of the page, or between
+ * the markers) and by the address it shows; the host finds that picture in the open text and writes
+ * the address as the source writes it and the rank between the markers.
  */
 
-import type { CommentSelection, ThreadComment } from "../../core/comments/inFileFormat";
+import { type CommentSelection, planImageTarget, type ThreadComment } from "../../core/comments/inFileFormat";
 import { CANNOT_PLACE_COMMENT, planNewThread, type SourceRange } from "../../core/comments/inFilePlacement";
 import { readShownPictures, readThreadSource, topLevelBlocks } from "../../core/comments/inFileSource";
-import type { ImageTargetRequest } from "../../core/comments/imageTarget";
+import { editableThread } from "../../core/comments/inFileThreads";
+import { type ImageRetarget, type ImageTargetRequest, isInside, sameFrame } from "../../core/comments/imageTarget";
 import { canonicalAddress, type ShownPicture, writtenAddress } from "../../core/comments/shownPictures";
 import { applyTextEdits, sourceLines, type TextEdit } from "../../core/edits/textEdit";
 import { definedReferences, imageOrAutolinkEnd } from "../../core/mapping/rawCopyInline";
@@ -37,7 +39,11 @@ async function shows({ files, documentPath, resources }: ShownAddresses, src: st
   }
 }
 
-async function isRequested(addresses: ShownAddresses, request: ImageTargetRequest, picture: ShownPicture): Promise<boolean> {
+async function isRequested(
+  addresses: ShownAddresses,
+  request: Pick<ImageTargetRequest, "src" | "picture">,
+  picture: Pick<ShownPicture, "url" | "others" | "svg">,
+): Promise<boolean> {
   if (request.picture === "svg") return picture.svg === true;
   if (picture.svg) return false;
   for (const url of [picture.url!, ...(picture.others ?? [])]) {
@@ -129,4 +135,44 @@ export async function planImageThread(
     if (inLine && !("refused" in inLine)) return inLine;
   }
   return around({ kind: "block", line: picture.line + 1, endLine: picture.line + 1 });
+}
+
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-255
+/**
+ * The edit that gives the thread `threadId` the frames of `sent`, written into its `<target>` alone:
+ * on the picture of its found target, on a picture between its markers when that target is not found,
+ * or, with no target, on the one picture its markers wrap. A frame the target holds is written as it
+ * stands; another one must lie inside the picture. Else the refusal, and no edit.
+ */
+export async function planImageRetarget(
+  addresses: ShownAddresses,
+  source: string,
+  threadId: string,
+  sent: ImageRetarget,
+): Promise<PlannedComment> {
+  const changed = { refused: DOCUMENT_CHANGED };
+  const thread = editableThread((await readThreadSource(source)).threads, threadId);
+  if (thread === undefined) return changed;
+  if ("refused" in thread) return thread;
+  const stored = thread.target;
+  if (thread.reason || stored?.kind === "code") return changed;
+  const found = stored !== undefined && thread.pictureFound === true;
+  // The frames of a found target never leave their picture.
+  if (found && sent.image !== stored.image) return changed;
+  const picture = stored ? thread.pictures?.[sent.image - 1] : sent.image === 1 ? thread.lonePicture : undefined;
+  if (!picture || !await isRequested(addresses, sent, picture)) return changed;
+  const kept = [...stored?.frames ?? []];
+  for (const frame of sent.frames) {
+    const at = kept.findIndex((one) => sameFrame(one, frame));
+    if (at >= 0) kept.splice(at, 1);
+    else if (!isInside(frame, sent)) return changed;
+  }
+  const address = picture.svg
+    ? { picture: "svg" as const }
+    : { src: found ? stored.src! : writtenAddress(source, picture.url!, thread.starts[0]!.start, thread.ends[0]!.start) };
+  const edits = planImageTarget(source, thread.block, stored, {
+    kind: "image", image: sent.image, ...address, frames: sent.frames,
+  });
+  const written = (await readThreadSource(applyTextEdits(source, edits))).threads.find((one) => one.id === threadId);
+  return written?.pictureFound ? { edits } : changed;
 }

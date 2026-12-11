@@ -14,7 +14,7 @@ import { prepareRawSvg } from "../render/svgPictures";
 import { findCodeTarget } from "./codeTarget";
 import { findThreadComments, readThreads, type DocumentThread, type SeenComment, type SourceComment } from "./inFileThreads";
 import { expandAsShown, shownCode } from "./shownCode";
-import { canonicalAddress, nodePictures, type ShownPicture } from "./shownPictures";
+import { canonicalAddress, lonePicture, nodePictures, type ShownPicture, type Written } from "./shownPictures";
 
 /** One top-level block of a source, as 0-based lines of the whole file (`endLine` included). */
 export interface TopBlock {
@@ -69,10 +69,10 @@ interface Walk {
   /** Inside an image or a figure directive. */
   directive?: boolean;
   /**
-   * For each code block that stands among comments: the numbers of those right before and after it,
-   * and whether no other block holds it.
+   * For each code block or lone picture that stands among comments: the numbers of those right
+   * before and after it, and whether no other block holds it.
    */
-  around: Array<{ before: ReadonlySet<number>; after: ReadonlySet<number>; top: boolean }>;
+  around: Array<{ before: ReadonlySet<number>; after: ReadonlySet<number>; top: boolean; picture?: Written }>;
 }
 
 /** The directives that show their content as a code block. */
@@ -104,8 +104,8 @@ function commentsApart(node: MystNode): MystNode[] {
 }
 
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-244
-/** Notes, for each code block of `siblings`, the comments that surround it and nothing else. */
-function noteWrappedCode(siblings: readonly MystNode[], around: Walk["around"], top: boolean): void {
+/** Notes, for each code block and lone picture of `siblings`, the comments that surround it and nothing else. */
+function noteWrapped(siblings: readonly MystNode[], around: Walk["around"], top: boolean): void {
   const nodes = siblings.flatMap(commentsApart);
   const comments = nodes.map(commentsOnly);
   // Where the last `<details>` opened so far ends: what stands before is held by it.
@@ -120,7 +120,13 @@ function noteWrappedCode(siblings: readonly MystNode[], around: Walk["around"], 
       comments[right]!.forEach((index) => after.add(index));
     }
     // The kind is only looked at between comments: telling a drawn picture from its code costs.
-    if (before.size > 0 && after.size > 0 && isCodeBlock(node)) around.push({ before, after, top: top && at > detailsEnd });
+    if (before.size === 0 || after.size === 0) return;
+    if (isCodeBlock(node)) {
+      around.push({ before, after, top: top && at > detailsEnd });
+      return;
+    }
+    const picture = lonePicture(node);
+    if (picture) around.push({ before, after, top: false, picture });
   });
 }
 
@@ -167,7 +173,7 @@ function walk(node: MystNode, outer: Walk, depth: number, top: boolean): void {
     ? { engine, found, around: [], pictures, line, lineOffset, footnote: true }
     : directive ? { ...context, directive } : context;
   // The `+++` wrapper of a section holds no code in the sense of a note, a list or a quote.
-  noteWrappedCode(node.children ?? [], inner.around, top && node.type === "block");
+  noteWrapped(node.children ?? [], inner.around, top && node.type === "block");
   for (const child of node.children ?? []) walk(child, inner, depth, top && node.type === "block");
 }
 
@@ -219,11 +225,39 @@ function findPictures(threads: DocumentThread[], pictures: ShownPicture[], befor
     const target = thread.target;
     if (target?.kind !== "image" || thread.reason) continue;
     const from = before.get(thread.starts[0]!.start)!;
-    const picture = pictures.slice(from, before.get(thread.ends[0]!.start))[target.image - 1];
+    thread.pictures = pictures.slice(from, before.get(thread.ends[0]!.start));
+    const picture = thread.pictures[target.image - 1];
     thread.picturesBefore = from;
     thread.pictureFound = picture !== undefined && (target.picture === "svg"
       ? picture.svg === true
       : !picture.svg && canonicalAddress(picture.url!) === canonicalAddress(target.src!));
+  }
+}
+
+/** The place of each candidate comment, by its offset. */
+const numbered = (candidates: readonly SourceComment[]): Map<number, number> =>
+  new Map(candidates.map((candidate, index) => [candidate.start, index]));
+
+/** What the markers of an anchored thread surround with nothing else, among the blocks noted. */
+function wrappedBy(
+  thread: DocumentThread,
+  numbers: ReadonlyMap<number, number>,
+  blocks: Walk["around"],
+): Walk["around"][number] | undefined {
+  const start = numbers.get(thread.starts[0]!.start)!;
+  const end = numbers.get(thread.ends[0]!.start)!;
+  return blocks.find((block) => block.before.has(start) && block.after.has(end));
+}
+
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-254
+/** Says of each anchored thread without a target which one picture its markers wrap, and nothing else. */
+function findLonePictures(threads: DocumentThread[], candidates: readonly SourceComment[], around: Walk["around"]): void {
+  const numbers = numbered(candidates);
+  const pictures = around.filter((block) => block.picture);
+  for (const thread of threads) {
+    if (thread.reason || thread.target) continue;
+    const picture = wrappedBy(thread, numbers, pictures)?.picture;
+    if (picture) thread.lonePicture = picture;
   }
 }
 
@@ -242,14 +276,15 @@ function findRetargetable(
   candidates: readonly SourceComment[],
   around: Walk["around"],
 ): void {
-  const numbers = new Map(candidates.map((candidate, index) => [candidate.start, index]));
+  const numbers = numbered(candidates);
+  const codes = around.filter((block) => !block.picture);
   for (const thread of threads) {
     // The passage of a picture target is never set again.
     if (thread.reason || thread.target?.kind === "image") continue;
     const start = thread.starts[0]!;
     const end = thread.ends[0]!;
     if (!ownLine(source, start) || !ownLine(source, end)) continue;
-    const wraps = around.find((block) => block.before.has(numbers.get(start.start)!) && block.after.has(numbers.get(end.start)!));
+    const wraps = wrappedBy(thread, numbers, codes);
     thread.retarget = !wraps ? "content" : wraps.top ? "codeBlock" : "innerCodeBlock";
   }
 }
@@ -261,7 +296,8 @@ async function parseThreadSource(source: string): Promise<ThreadSource> {
   const { text, lineOffset } = parserText(marked(source, candidates));
   // The code blocks and pictures are only counted when a thread block names one.
   const codes: string[] | undefined = candidates.some((candidate) => candidate.body.includes("<target")) ? [] : undefined;
-  const svg = codes ? prepareRawSvg(text) : undefined;
+  // A raw `<svg>` block is a picture the markers of a thread without a target may wrap.
+  const svg = codes || /<svg/iu.test(text) ? prepareRawSvg(text) : undefined;
   const root = engine.mystParse(svg?.text ?? text, MYST_PARSE_OPTIONS);
   if (svg) expandAsShown(root, engine, svg);
   const pictures: ShownPicture[] | undefined = codes ? [] : undefined;
@@ -275,7 +311,7 @@ async function parseThreadSource(source: string): Promise<ThreadSource> {
     picturesBefore.set(candidates[index]!.start, (pictures?.length ?? 0) + (pictures && ahead ? ahead() : 0));
   };
   const around: Walk["around"] = [];
-  noteWrappedCode(root.children ?? [], around, true);
+  noteWrapped(root.children ?? [], around, true);
   for (const child of root.children ?? []) walk(child, { engine, found, codes, around, pictures, line: 0, lineOffset }, 0, true);
   const seen = [...hits]
     .sort((left, right) => left[0] - right[0])
@@ -284,6 +320,7 @@ async function parseThreadSource(source: string): Promise<ThreadSource> {
   if (codes) findTargets(threads, codes, codesBefore);
   if (pictures) findPictures(threads, pictures, picturesBefore);
   findRetargetable(source, threads, candidates, around);
+  findLonePictures(threads, candidates, around);
   return { seen, threads };
 }
 

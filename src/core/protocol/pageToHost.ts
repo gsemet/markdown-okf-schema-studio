@@ -21,7 +21,7 @@
  */
 
 import { isCodeTarget } from "../comments/codeTarget";
-import { isImageTargetRequest } from "../comments/imageTarget";
+import { isImageRetarget, isImageTargetRequest } from "../comments/imageTarget";
 import { MAX_BODY_LENGTH } from "../comments/commentModel";
 import { MAX_SELECTION_TEXT } from "../comments/inFileFormat";
 import { isExportSnapshot } from "../export/exportSnapshot";
@@ -388,8 +388,9 @@ const stateMessage = (type: PageStateType, payload: MessageValidator = () => tru
   previewCommentDelete: (message) => isBoundedString(message.threadId, MAX_BODY_LENGTH)
     && message.threadId !== "",
   // @implements_req SwRS-MDOKFSTUDIO-REVIEW-243
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-054
   previewCommentRetarget: (message) => isBoundedString(message.threadId, MAX_BODY_LENGTH)
-    && message.threadId !== "" && isCodeTarget(message.target),
+    && message.threadId !== "" && (isCodeTarget(message.target) || isImageRetarget(message.target)),
   // @implements_req SwRS-MDOKFSTUDIO-BLOCK-259
   // The page's answer to a host flush request (CR 025): it posted the final save of every open
   // editor before this message, so the host can wait for those saves. It edits nothing.

@@ -47,6 +47,21 @@ export interface ImageTargetRequest {
   frames: ImageFrame[];
 }
 
+/**
+ * What the page sends to change the frames of a thread's picture target: the whole new target, with
+ * `image` the rank between the markers and the native size the changed frames are checked against.
+ */
+export interface ImageRetarget {
+  kind: "image";
+  image: number;
+  /** The address the page's `<img>` has; absent for an inline SVG picture. */
+  src?: string;
+  picture?: "svg";
+  width: number;
+  height: number;
+  frames: ImageFrame[];
+}
+
 export const MAX_IMAGE_FRAMES = 20;
 
 /** The longest address a request or a thread block carries. */
@@ -55,6 +70,7 @@ const MAX_SRC_LENGTH = 100_000;
 const TOLERANCE = 1e-6;
 const FRAME_NUMBER = /^\d{1,9}(?:\.\d{1,2})?$/u;
 const FRAME = /<frame((?:[ \t\r\n]+[a-z]+="[^"<>]*")*)[ \t\r\n]*\/>/gu;
+const FRAME_AS_WRITTEN = new RegExp(`[ \\t]*${FRAME.source}[ \\t]*`, "gu");
 const ATTRIBUTE = /([a-z]+)="([^"]*)"/gu;
 const FRAME_KEYS = ["x", "y", "width", "height"] as const;
 
@@ -91,6 +107,27 @@ export function isImageTarget(value: unknown): value is ImageTarget {
   return kind === "image" && isRank(image) && hasAddress(src, picture) && areFrames(frames);
 }
 
+const isSize = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value) && value > 0;
+
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-243
+/**
+ * The shape of an image retarget. Whether a frame lies inside the native size is not checked here:
+ * a frame the thread already holds may leave a picture replaced by a smaller one.
+ */
+export function isImageRetarget(value: unknown): value is ImageRetarget {
+  if (typeof value !== "object" || value === null) return false;
+  const { kind, image, src, picture, width, height, frames } = value as ImageRetarget;
+  return kind === "image" && isRank(image) && hasAddress(src, picture) && areFrames(frames) && isSize(width) && isSize(height);
+}
+
+/** Whether two frames have the same values, however each is written. */
+export const sameFrame = (left: ImageFrame, right: ImageFrame): boolean =>
+  FRAME_KEYS.every((key) => left[key] === right[key]);
+
+/** Whether a frame lies inside a picture of `width` by `height` native pixels. */
+export const isInside = (frame: ImageFrame, { width, height }: { width: number; height: number }): boolean =>
+  frame.x + frame.width <= width + TOLERANCE && frame.y + frame.height <= height + TOLERANCE;
+
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-249
 /** Whether `value` is what the page may send: every frame inside the native size it gives. */
 export function isImageTargetRequest(value: unknown): value is ImageTargetRequest {
@@ -98,8 +135,8 @@ export function isImageTargetRequest(value: unknown): value is ImageTargetReques
   const { kind, image, line, endLine, src, picture, width, height, frames } = value as ImageTargetRequest;
   if (kind !== "image" || !isRank(image) || !isRank(line) || !isRank(endLine) || endLine < line) return false;
   if (!hasAddress(src, picture) || !areFrames(frames)) return false;
-  if (!(Number.isFinite(width) && width > 0 && Number.isFinite(height) && height > 0)) return false;
-  return frames.every((frame) => frame.x + frame.width <= width + TOLERANCE && frame.y + frame.height <= height + TOLERANCE);
+  if (!isSize(width) || !isSize(height)) return false;
+  return frames.every((frame) => isInside(frame, { width, height }));
 }
 
 /** The attributes of a tag, or `undefined` for a name written twice. */
@@ -112,16 +149,28 @@ function attributesOf(written: string): Map<string, string> | undefined {
   return attributes;
 }
 
+/** The frame the attributes written in a `<frame>` tag give, or `undefined`. */
+function frameOf(written: string): ImageFrame | undefined {
+  const attributes = attributesOf(written);
+  if (!attributes || attributes.size !== FRAME_KEYS.length) return undefined;
+  const values = FRAME_KEYS.map((key) => attributes.get(key) ?? "");
+  if (!values.every((value) => FRAME_NUMBER.test(value))) return undefined;
+  const [x, y, width, height] = values.map(Number);
+  return { x: x!, y: y!, width: width!, height: height! };
+}
+
+/** The frames of a valid target element, each with its own text, the blanks around it on its line included. */
+export function writtenFrames(element: string): Array<{ text: string; frame: ImageFrame }> {
+  return [...element.matchAll(FRAME_AS_WRITTEN)].map((match) => ({ text: match[0], frame: frameOf(match[1]!)! }));
+}
+
 /** The frames written in the lines of a target element, or `undefined` when anything else is there. */
 function readFrames(body: string): ImageFrame[] | undefined {
   const frames: ImageFrame[] = [];
   for (const [, written] of body.matchAll(FRAME)) {
-    const attributes = attributesOf(written!);
-    if (!attributes || attributes.size !== FRAME_KEYS.length) return undefined;
-    const values = FRAME_KEYS.map((key) => attributes.get(key) ?? "");
-    if (!values.every((value) => FRAME_NUMBER.test(value))) return undefined;
-    const [x, y, width, height] = values.map(Number);
-    frames.push({ x: x!, y: y!, width: width!, height: height! });
+    const frame = frameOf(written!);
+    if (!frame) return undefined;
+    frames.push(frame);
   }
   return body.replace(FRAME, "").trim() === "" ? frames : undefined;
 }

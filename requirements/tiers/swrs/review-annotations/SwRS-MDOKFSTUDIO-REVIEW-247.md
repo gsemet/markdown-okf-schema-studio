@@ -26,10 +26,11 @@ annotation_exemption: false
 exemption_reason:
 derived_by: []
 implemented_in_files:
-- src/page/modules/imageDrawing.ts
 - src/page/modules/imagePictures.ts
+- src/page/modules/imageRetarget.ts
 tested_in_files:
 - test/page/imageFramesInChromium.test.ts
+- test/page/modules/imageRetarget.test.ts
 - test/visual/capture_image_frame_checks.py
 - test/visual/imageFrameScenarios.ts
 default_owner_email: gaetan@xeberon.net

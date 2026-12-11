@@ -10,6 +10,7 @@ import { sourceLines, type SourceLines, type TextEdit } from "../edits/textEdit"
 import { type CodeRange, type CodeTarget, isCodeTarget } from "./codeTarget";
 import { type ImageTarget, readImageTarget } from "./imageTarget";
 import { MAX_BODY_LENGTH, MAX_COMMENTS_PER_THREAD, MAX_THREADS } from "./commentModel";
+import type { Written } from "./shownPictures";
 import {
   headerLine,
   isThreadId,
@@ -69,6 +70,10 @@ export interface DocumentThread {
   pictureFound?: boolean;
   /** How many counted pictures of the document stand before the start marker, for a picture target. */
   picturesBefore?: number;
+  /** The counted pictures between the markers, for an anchored thread with a picture target. */
+  pictures?: readonly Written[];
+  /** The one picture the markers wrap, and nothing else, for an anchored thread without a target. */
+  lonePicture?: Written;
   /**
    * How the markers of a thread whose code target can be set stand, on lines of their own: around a
    * code block that no other block holds, around a code block inside such a block (a note, a list, a

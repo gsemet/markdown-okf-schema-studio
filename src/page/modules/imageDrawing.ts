@@ -11,18 +11,14 @@ import { MAX_IMAGE_FRAMES } from "../../core/comments/imageTarget";
 import type { PictureDraft } from "./commentCompose";
 import { FRAME, OUTLINE, pictureUnder } from "./imageOverlay";
 import {
-  type Area, CONTENT_ID, countedPictures, drawnArea, frameArea, inSight, intersect, isSvgPicture, nativeSize,
-  onePerPicture, overlayLayer, placeIn, shownVariant, type Size, watchPictures,
+  type Area, CONTENT_ID, countedPictures, DRAG, drawnArea, drawnRectangle, frameArea, inSight, intersect, isSvgPicture,
+  nativeFrame, nativeSize, onePerPicture, overlayLayer, PICTURES, placeIn, sameImage, shownVariant, type Size,
+  SMALLEST, watchPictures,
 } from "./imagePictures";
 
 const DRAFTS_LAYER = "data-okf-comment-drafts";
 const DRAFT = "data-okf-comment-draft";
 const REMOVE = "data-okf-draft-remove";
-const PICTURES = "img, figure.myst-svg-figure > svg[role=\"img\"]";
-/** How far a pressed pointer moves, in CSS pixels, before the press is a drag. */
-const DRAG = 3;
-/** The shortest side a drawn frame keeps, in CSS pixels. */
-const SMALLEST = 8;
 /** The end line of an element that only says where it starts (a footnote). */
 const TO_THE_END = 1_000_000_000;
 
@@ -71,11 +67,6 @@ export interface DrawingHooks {
   popoverOpen(): boolean;
   busy(): boolean;
 }
-
-const round = (value: number): number => Math.round(value * 100) / 100;
-
-const sameImage = (one: Element, other: Element): boolean =>
-  (one.closest("picture") ?? one) === (other.closest("picture") ?? other);
 
 /**
  * Whether something stands before the picture on its line of a footnote: the host writes no marker
@@ -290,30 +281,6 @@ export function installImageDrawing(document: Document, window: Window & typeof 
     draw();
   };
 
-  /** The dragged rectangle, cut to what of the picture is drawn and in sight. */
-  const dragged = (from: Press, x: number, y: number): { drawn: Area; area: Area } | undefined => {
-    const drawn = drawnArea(window, from.picture, from.native);
-    if (!drawn || drawn.width <= 0 || drawn.height <= 0) return undefined;
-    const rect = from.picture.getBoundingClientRect();
-    const start = { x: rect.left + from.from.x, y: rect.top + from.from.y };
-    const area = intersect(
-      { left: Math.min(start.x, x), top: Math.min(start.y, y), width: Math.abs(x - start.x), height: Math.abs(y - start.y) },
-      intersect(inSight(window, from.picture, drawn), rect),
-    );
-    return { drawn, area };
-  };
-
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-247
-  const toNative = ({ drawn, area }: { drawn: Area; area: Area }, native: Size): ImageFrame | undefined => {
-    const clamp = (value: number, most: number): number => Math.max(0, Math.min(round(value), most));
-    const x = clamp(((area.left - drawn.left) * native.width) / drawn.width, native.width);
-    const y = clamp(((area.top - drawn.top) * native.height) / drawn.height, native.height);
-    const right = clamp(((area.left + area.width - drawn.left) * native.width) / drawn.width, native.width);
-    const bottom = clamp(((area.top + area.height - drawn.top) * native.height) / drawn.height, native.height);
-    const frame = { x, y, width: round(right - x), height: round(bottom - y) };
-    return frame.width > 0 && frame.height > 0 ? frame : undefined;
-  };
-
   document.addEventListener("pointerdown", (event: PointerEvent) => {
     swallow = false;
     press = undefined;
@@ -327,13 +294,14 @@ export function installImageDrawing(document: Document, window: Window & typeof 
     }
     const compose = hooks.compose();
     if (!compose) return;
+    const composing = compose.isOpen();
+    // With a thread popover open no press starts a new comment: it edits that thread's frames
+    // (imageRetarget.ts), or it is a press outside the popover.
+    if (!composing && hooks.popoverOpen()) return;
     const onDraft = pressed.closest(`[${DRAFT}]`) !== null;
     const saved = pressed.closest(`[${FRAME}], [${OUTLINE}]`);
-    const picture = onDraft ? drafted()
-      : saved ? (hooks.popoverOpen() ? undefined : pictureUnder(saved))
-        : pressed.closest(PICTURES) ?? undefined;
+    const picture = onDraft ? drafted() : saved ? pictureUnder(saved) : pressed.closest(PICTURES) ?? undefined;
     if (!picture || !takesFrames(picture)) return;
-    const composing = compose.isOpen();
     // While the box is open, only its own picture takes another frame.
     if (composing && !(draft && sameImage(picture, draft.picture))) {
       event.preventDefault();
@@ -362,17 +330,12 @@ export function installImageDrawing(document: Document, window: Window & typeof 
     }
     if (!press.dragging) {
       if (Math.abs(event.clientX - press.at.x) <= DRAG && Math.abs(event.clientY - press.at.y) <= DRAG) return;
-      // A popover that asks about its draft stayed open under the press: no frame then.
-      if (hooks.popoverOpen() && !hooks.compose()?.isOpen()) {
-        press = undefined;
-        return;
-      }
       press.dragging = true;
       swallow = true;
       window.getSelection?.()?.removeAllRanges?.();
     }
     event.preventDefault();
-    const found = dragged(press, event.clientX, event.clientY);
+    const found = drawnRectangle(window, press.picture, press.native, press.from, event.clientX, event.clientY);
     if (!found) return;
     if (!rubber) rubber = boxFor(found.area);
     else placeIn(layerFor(), rubber, found.area);
@@ -384,7 +347,8 @@ export function installImageDrawing(document: Document, window: Window & typeof 
     const from = press;
     if (!from || event.pointerId !== from.pointer) return;
     press = undefined;
-    const found = from.dragging ? dragged(from, event.clientX, event.clientY) : undefined;
+    const found = from.dragging
+      ? drawnRectangle(window, from.picture, from.native, from.from, event.clientX, event.clientY) : undefined;
     tidy();
     if (!from.dragging) {
       // A click on the picture of the open box is a press outside it, as anywhere else.
@@ -392,7 +356,7 @@ export function installImageDrawing(document: Document, window: Window & typeof 
       return;
     }
     if (!found || found.area.width < SMALLEST || found.area.height < SMALLEST) return;
-    const frame = toNative(found, from.native);
+    const frame = nativeFrame(found, from.native);
     if (frame) add(from, frame);
   }, true);
 

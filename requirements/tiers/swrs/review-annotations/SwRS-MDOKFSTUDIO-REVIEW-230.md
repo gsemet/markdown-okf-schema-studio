@@ -36,6 +36,7 @@ implemented_in_files:
 - src/page/modules/commentCompose.ts
 - src/page/modules/editActions.ts
 - src/page/modules/imageDrawing.ts
+- src/page/modules/imageRetarget.ts
 - src/session/features/comments.ts
 - src/session/features/sourceEdits.ts
 tested_in_files:
@@ -44,8 +45,10 @@ tested_in_files:
 - test/page/modules/codeRetarget.test.ts
 - test/page/modules/commentCompose.test.ts
 - test/page/modules/editActions.test.ts
+- test/page/modules/imageRetarget.test.ts
 - test/session/codeTargetComments.test.ts
 - test/session/documentComments.requirements.test.ts
+- test/session/imageRetarget.test.ts
 - test/session/retargetComments.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
@@ -68,6 +71,7 @@ While the setting preview.showComments is off, the extension SHALL offer no Comm
 | --- | --- |
 | Text is selected | No Comment button |
 | A picture is dragged | No frame and no comment box |
+| A thread with frames was open | No frame, grip or remove control |
 | Cmd+Alt+M or Ctrl+Alt+M is pressed | No comment box |
 | An editor palette or the slash menu is opened | No Thread action |
 | A passage of a code block is selected, or a thread was open on one | No grip and no Set target |
@@ -94,7 +98,7 @@ While the setting preview.showComments is off, the extension SHALL offer no Comm
 ### Verification notes
 
 - Method: test/session/documentComments.requirements.test.ts, test/page/modules/commentCompose.test.ts, test/page/modules/editActions.test.ts and test/integration/reviewComments.test.ts.
-- Method: test/page/imageFramesShownInChromium.test.ts (no frame drawing).
+- Method: test/page/imageFramesShownInChromium.test.ts (no frame drawing) and test/page/modules/imageRetarget.test.ts (no grip).
 - Method: test/page/modules/codeRetarget.test.ts (no grip and no Set target) and test/session/retargetComments.test.ts (the retarget refused).
 - Criteria: Nothing is offered or posted, each message is refused with the text, and both files are byte for byte as before.
 
