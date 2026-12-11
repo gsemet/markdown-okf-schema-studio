@@ -69,8 +69,7 @@ The focused repository checks were also run:
 an extension-only just recipe changed. No chapter, Sphinx configuration, build hook, generated book
 asset, or production output was changed by Task 07. The existing dirty worktree also contains
 unrelated book edits that predate this task. The normal-build isolation check remains covered by
-the focused mapping test's no-preview HTML comparison and the source/dependency search recorded
-in `security-evidence.md`.
+the focused mapping test's no-preview HTML comparison.
 
 ## Hard Gates
 
