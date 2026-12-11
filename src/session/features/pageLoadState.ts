@@ -25,7 +25,7 @@ export interface PageLoadState {
   /** Settings the loaded runtime read at startup; a content patch needs the same ones (T34). */
   loadedContext?: RuntimeContextSettings;
   /** Armed after a content patch: loads the full document when the page never reports ready. */
-  contentPatchTimer?: NodeJS.Timeout;
+  contentPatchTimer?: ReturnType<typeof setTimeout>;
   /** Sequence number of the last properties-table message posted to the loaded page. */
   propertiesTableSeq: number;
   /**
@@ -60,7 +60,7 @@ export interface PageLoadState {
 /** The floating pending overlay of one page (D-22). */
 export interface OverlayState {
   /** Armed while a render is pending over a rendered page; shows the overlay after the delay. */
-  timer?: NodeJS.Timeout;
+  timer?: ReturnType<typeof setTimeout>;
   /** The delay elapsed while the page was still loading; post the overlay on the next ready report. */
   due: boolean;
   /** The loaded page shows the floating pending overlay. */

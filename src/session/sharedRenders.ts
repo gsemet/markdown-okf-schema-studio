@@ -17,7 +17,7 @@ interface SharedEntry {
   /** The consumers that have not released their copy, plus the window while it is open. */
   holders: number;
   base?: RenderResult;
-  windowTimer?: NodeJS.Timeout;
+  windowTimer?: ReturnType<typeof setTimeout>;
   inMap: boolean;
 }
 
@@ -70,7 +70,8 @@ export class SharedRenders {
           // The window: later requests for the same render join it.
           created.holders += 1;
           created.windowTimer = setTimeout(() => this.forget(id, created), SHARED_RENDER_WINDOW_MS);
-          created.windowTimer.unref();
+          // A Node timer must not keep the process alive; a browser's numeric timer has no `unref`.
+          (created.windowTimer as { unref?: () => void }).unref?.();
           return result;
         }, (error: unknown) => {
           this.forget(id, created);

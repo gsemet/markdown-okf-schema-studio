@@ -66,6 +66,12 @@ function kindOf(type: vscode.FileType): FileKind {
 function createVscodeFileSystem(): FileSystem {
   const node = createNodeFileSystem();
   return {
+    get homeFolder() {
+      return node.homeFolder;
+    },
+    get caseInsensitivePaths() {
+      return node.caseInsensitivePaths;
+    },
     async stat(path) {
       const stat = await vscode.workspace.fs.stat(vscode.Uri.file(path));
       return { kind: kindOf(stat.type), size: stat.size, mtimeMs: stat.mtime };

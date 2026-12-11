@@ -13,7 +13,7 @@ const toPlatform = (value: string): string => path.resolve(value);
 
 export interface PlatformMemoryFileSystem extends FileSystem {
   readonly memory: MemoryFileSystem;
-  addFile(file: string, text: string): void;
+  addFile(file: string, text: string, mtimeMs?: number): void;
   addSymlink(link: string, target: string): void;
   addDirectory(directory: string): void;
 }
@@ -23,7 +23,7 @@ export function createPlatformMemoryFileSystem(): PlatformMemoryFileSystem {
   const memory = createMemoryFileSystem();
   return {
     memory,
-    addFile: (file, text) => memory.addFile(toPosix(file), text),
+    addFile: (file, text, mtimeMs) => memory.addFile(toPosix(file), text, mtimeMs),
     addDirectory: (directory) => memory.addDirectory(toPosix(directory)),
     addSymlink: (link, target) => memory.addSymlink(toPosix(link), toPosix(target)),
     stat: (file) => memory.stat(toPosix(file)),

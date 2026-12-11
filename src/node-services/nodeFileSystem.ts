@@ -22,9 +22,35 @@ function kindOf(entry: { isFile(): boolean; isDirectory(): boolean }): FileKind 
   return entry.isFile() ? "file" : entry.isDirectory() ? "directory" : "other";
 }
 
+// @implements_req SwRS-MDOKFSTUDIO-TRUST-002
+/**
+ * The home folder the way `os.homedir()` finds it: USERPROFILE first on Windows (HOME can differ
+ * under Git Bash), HOME first elsewhere.
+ */
+function homeFolder(): string | undefined {
+  const { HOME, USERPROFILE, HOMEDRIVE, HOMEPATH } = process.env;
+  const drivePath = HOMEDRIVE && HOMEPATH ? `${HOMEDRIVE}${HOMEPATH}` : undefined;
+  return process.platform === "win32"
+    ? USERPROFILE || HOME || drivePath
+    : HOME || USERPROFILE || drivePath;
+}
+
+// @implements_req SwRS-MDOKFSTUDIO-TRUST-002
+/** Windows and macOS file systems are case-insensitive by default; `realpath` keeps the input case. */
+function caseInsensitivePaths(): boolean {
+  return process.platform === "win32" || process.platform === "darwin";
+}
+
 /** A {@link FileSystem} on the local disk. `stat` follows symbolic links, as `fs.stat` does. */
 export function createNodeFileSystem(): FileSystem {
   return {
+    // Read when asked, so they follow the environment of the moment.
+    get homeFolder() {
+      return homeFolder();
+    },
+    get caseInsensitivePaths() {
+      return caseInsensitivePaths();
+    },
     async stat(file): Promise<FileStat> {
       const stat = await fs.stat(file);
       return { kind: kindOf(stat), size: stat.size, mtimeMs: stat.mtimeMs };

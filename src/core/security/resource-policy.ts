@@ -2,8 +2,11 @@ import * as path from "../path/hostPath";
 
 import type { FileSystem } from "../files/fileSystem";
 
-/** What the resource policy asks of the file system: real paths, regular-file checks and reads. */
-export type PolicyFiles = Pick<FileSystem, "realpath" | "stat" | "readFile">;
+/** What tells whether a folder is too broad: real paths, and the home folder and case rule of the files. */
+type BroadRootFiles = Pick<FileSystem, "realpath" | "homeFolder" | "caseInsensitivePaths">;
+
+/** What the resource policy asks of the file system: {@link BroadRootFiles}, regular-file checks and reads. */
+export type PolicyFiles = BroadRootFiles & Pick<FileSystem, "stat" | "readFile">;
 
 export interface ResourceRoot {
   label: string;
@@ -139,23 +142,6 @@ async function realOrResolved(files: Pick<FileSystem, "realpath">, directory: st
   }
 }
 
-/**
- * The home folder the way `os.homedir()` finds it (the core layer does not import `node:os`):
- * USERPROFILE first on Windows (HOME can differ under Git Bash), HOME first elsewhere.
- */
-function homeFolder(): string | undefined {
-  const { HOME, USERPROFILE, HOMEDRIVE, HOMEPATH } = process.env;
-  const drivePath = HOMEDRIVE && HOMEPATH ? `${HOMEDRIVE}${HOMEPATH}` : undefined;
-  return process.platform === "win32"
-    ? USERPROFILE || HOME || drivePath
-    : HOME || USERPROFILE || drivePath;
-}
-
-/** Windows and macOS file systems are case-insensitive by default; `realpath` keeps the input case. */
-function foldCase(value: string): string {
-  return process.platform === "win32" || process.platform === "darwin" ? value.toLowerCase() : value;
-}
-
 // @implements_req SwRS-MDOKFSTUDIO-TRUST-002
 /**
  * True when `directory` is too broad to serve as the resource root of a preview with restricted reads: the
@@ -163,15 +149,17 @@ function foldCase(value: string): string {
  * drive root. Symbolic links are resolved first.
  */
 export async function isBroadRestrictedRoot(
-  files: Pick<FileSystem, "realpath">,
+  files: BroadRootFiles,
   directory: string,
 ): Promise<boolean> {
   const real = await realOrResolved(files, directory);
   if (path.parse(real).root === real) {
     return true;
   }
-  const home = homeFolder();
-  return home !== undefined && isWithin(foldCase(real), foldCase(await realOrResolved(files, home)));
+  const home = files.homeFolder;
+  if (!home) return false;
+  const foldCase = (value: string): string => files.caseInsensitivePaths ? value.toLowerCase() : value;
+  return isWithin(foldCase(real), foldCase(await realOrResolved(files, home)));
 }
 
 // @implements_req SwRS-MDOKFSTUDIO-MYST-031

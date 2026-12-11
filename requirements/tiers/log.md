@@ -12,6 +12,14 @@ Reason: a long line ran into the right border of its block, at scroll start and 
 - Sources: src/core/preview/styles/codeBlockStyles.ts, src/core/preview/styles/contentBlockStyles.ts, src/core/preview/styles/tableStyles.ts, src/core/preview/styles/incomingChangeStyles.ts, src/core/preview/styles/htmlBlockStyles.ts, src/core/directives/admonition.ts, src/page/modules/revealInline.ts.
 - Tests: test/core/preview/codeBlockStyles.test.ts, test/page/codeBlockRightMargin.test.ts, test/page/codeBlockBreakout.test.ts, test/page/modules/findBar.test.ts, test/visual/codeBlockComfortScenarios.ts.
 
+### CR-594: the core and the session build for the browser (SwRS-MDOKFSTUDIO-TRUST-002, SwRS-MDOKFSTUDIO-FMSCHEMA-019, SwRS-MDOKFSTUDIO-FMSCHEMA-023, SwRS-MDOKFSTUDIO-CORE-099)
+
+Reason: a host with no disk and no `node:` module can run the preview session. Only the step list of `just check` changes in a requirement.
+
+- Markers: SwRS-MDOKFSTUDIO-TRUST-002 also in src/node-services/nodeFileSystem.ts (the home folder and the case rule of the paths moved behind the `FileSystem` port); SwRS-MDOKFSTUDIO-FMSCHEMA-019 and 023 also in src/core/frontmatter/preloadedSchemaFiles.ts.
+- Changed (proposed): SwRS-MDOKFSTUDIO-CORE-099, S5 (`check` has one more step, `check-browser`).
+- Tests: test/build/test_check_runner.py, test/host-memory/browserRenderWorker.test.ts, test/host-memory/preloadedSchemas.test.ts, test/security/resource-policy.memory.test.ts.
+
 ### CR-598: how far a comment highlight or a copy can widen (SwRS-MDOKFSTUDIO-REVIEW-226, SwRS-MDOKFSTUDIO-BLOCK-273)
 
 Reason: some sentences said a highlight or a copy widens less than it does. Wording only, no behaviour change.

@@ -60,7 +60,7 @@ type FileThread = CommentThread & { orphaned: boolean };
 /** Comment threads of one page (owned by the comments controller). */
 export interface CommentsState {
   /** Debounce timer of the threads (T42). */
-  timer?: NodeJS.Timeout;
+  timer?: ReturnType<typeof setTimeout>;
   /** Watch on the sidecar file `<name>.comments.json` of the shown document, and its path. */
   watch?: { path: string; watcher: { dispose(): void }; subscriptions: Array<{ dispose(): void }> };
   /** The page may show threads (some were posted and not cleared since the page loaded). */

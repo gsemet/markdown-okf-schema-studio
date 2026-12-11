@@ -10,6 +10,8 @@ import type { ProcessOptions, ProcessResult, ProcessRunner } from "../host-api/p
 /** A {@link ProcessRunner} that starts local programs. */
 export function createNodeProcessRunner(): ProcessRunner {
   return {
+    environment: process.env,
+    platform: process.platform,
     run(command: string, args: readonly string[], options: ProcessOptions = {}): Promise<ProcessResult> {
       return new Promise((resolve, reject) => {
         let child: childProcess.ChildProcess;

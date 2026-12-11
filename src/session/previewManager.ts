@@ -8,6 +8,7 @@
  */
 
 import * as path from "../core/path/hostPath";
+import { createPreloadedSchemaFiles, type PreloadedSchemaFiles } from "../core/frontmatter/preloadedSchemaFiles";
 
 import type { HostDocument } from "../host-api/documentStore";
 import type { HostServices } from "../host-api/index";
@@ -98,6 +99,11 @@ export class PreviewManager {
   private readonly latestSwitches = new WeakMap<PreviewPanel, LatestRequest<HostDocument>>();
   /** Builds the sessions; the manager keeps the live set and the active session. */
   private readonly factory: SessionFactory;
+  /**
+   * For a host without `SchemaFiles`: loads the schema folder of a document before it is analysed.
+   * Every analysis reads `schemaPreload?.schemaFiles ?? host.schemaFiles!`: one of the two is set.
+   */
+  public readonly schemaPreload: PreloadedSchemaFiles | undefined;
 
   /**
    * `host`: the ports. `groups`: the editor-group lock of side previews. Every feature controller
@@ -108,6 +114,7 @@ export class PreviewManager {
     private readonly groups: PanelGroups,
   ) {
     this.navigator = createPreviewNavigator(host.files);
+    this.schemaPreload = host.schemaFiles ? undefined : createPreloadedSchemaFiles(host.files);
     this.sharedWatchers = new SharedWatchers(host.watcher);
     this.linkedTargetWatches = new SharedLinkedTargetWatches(this.sharedWatchers, undefined, host.linkedTargets);
     this.events = new HostEvents(this);
@@ -693,6 +700,7 @@ export class PreviewManager {
   public prepareRefresh(session: PreviewSession): void {
     session.edits.forceNextResult = true;
     this.sharedRenders.invalidate();
+    this.schemaPreload?.invalidate();
   }
 
   /** The reader asked for a refresh: the render replaces the page even over an open inline editor. */

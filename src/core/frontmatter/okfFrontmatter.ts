@@ -90,25 +90,36 @@ export function frontmatterLinkIdentity(
 
 // @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-019
 /**
+ * The folders that can be the schema directory of a file, nearest first: `_schema` then `_schemas`
+ * of each ancestor, up to the filesystem root or `stopDir`.
+ */
+export function* schemaDirectoryCandidates(filePath: string, stopDir?: string): Generator<string> {
+  let dir = path.dirname(path.resolve(filePath));
+  const stop = stopDir ? path.resolve(stopDir) : path.parse(dir).root;
+  for (;;) {
+    for (const name of SCHEMA_DIRECTORIES) {
+      yield path.join(dir, name);
+    }
+    if (dir === stop || path.dirname(dir) === dir) {
+      return;
+    }
+    dir = path.dirname(dir);
+  }
+}
+
+// @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-019
+/**
  * Finds the schema directory for a file: walks ancestors and returns the
  * first directory named `_schema` or `_schemas` (with `_schema` preferred at
  * each level). Search stops at the filesystem root or at `stopDir` (exclusive).
  */
 export function findSchemaDirectory(files: SchemaFiles, filePath: string, stopDir?: string): string | undefined {
-  let dir = path.dirname(path.resolve(filePath));
-  const stop = stopDir ? path.resolve(stopDir) : path.parse(dir).root;
-  for (;;) {
-    for (const name of SCHEMA_DIRECTORIES) {
-      const candidate = path.join(dir, name);
-      if (files.isDirectory(candidate)) {
-        return candidate;
-      }
+  for (const candidate of schemaDirectoryCandidates(filePath, stopDir)) {
+    if (files.isDirectory(candidate)) {
+      return candidate;
     }
-    if (dir === stop || path.dirname(dir) === dir) {
-      return undefined;
-    }
-    dir = path.dirname(dir);
   }
+  return undefined;
 }
 
 /** A schema file that matches a type value, with its extension (which picks the parser). */
@@ -175,9 +186,9 @@ function readSchemaFile(files: SchemaFiles, schemaPath: string): string {
 
 
 // @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-023
-function parseSchemaFile(files: SchemaFiles, candidate: SchemaCandidate): Record<string, unknown> {
-  const raw = readSchemaFile(files, candidate.path);
-  if (candidate.extension === ".json" || candidate.extension === ".json5") {
+/** The value a schema file's text holds, parsed as its extension says (JSON, JSON5 comments, else YAML). */
+export function parseSchemaText(raw: string, extension: string): Record<string, unknown> {
+  if (extension === ".json" || extension === ".json5") {
     const stripped = stripJson5Comments(raw);
     return JSON.parse(stripped) as Record<string, unknown>;
   }
@@ -185,18 +196,24 @@ function parseSchemaFile(files: SchemaFiles, candidate: SchemaCandidate): Record
   return parseDocument(raw).toJS() as Record<string, unknown>;
 }
 
+// @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-023
+function parseSchemaFile(files: SchemaFiles, candidate: SchemaCandidate): Record<string, unknown> {
+  return parseSchemaText(readSchemaFile(files, candidate.path), candidate.extension);
+}
+
 /** True for a parsed schema with no content (an empty or comment-only file). */
 function isEmptySchema(schema: unknown): boolean {
   return schema === null || schema === undefined;
 }
 
-const REF_SUFFIX_FALLBACKS = ["", ".json", ".json5", ".yaml", ".yml"] as const;
+/** The names a `$ref` base is tried under, in order. */
+export const REF_SUFFIX_FALLBACKS = ["", ".json", ".json5", ".yaml", ".yml"] as const;
 
 /** What a `$ref` base names: a file of the schema folder, a file outside it (refused), or nothing. */
 type RefTarget = { path: string } | { refused: true } | undefined;
 
 /** True when `target` is `folder` or below it, compared by path segments. */
-function isInsideFolder(folder: string, target: string): boolean {
+export function isInsideFolder(folder: string, target: string): boolean {
   const relative = path.relative(folder, target);
   return relative !== ".." && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative);
 }

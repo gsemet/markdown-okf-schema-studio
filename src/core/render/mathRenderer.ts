@@ -1,6 +1,7 @@
 import { parse, parseFragment, serialize, type DefaultTreeAdapterTypes } from "parse5";
 
 import { BoundedCache } from "./boundedCache";
+import { loadKatex } from "./lazyModules";
 
 type HtmlNode = DefaultTreeAdapterTypes.Node;
 type HtmlElement = DefaultTreeAdapterTypes.Element;
@@ -42,17 +43,6 @@ const typesetCache = new BoundedCache<string | null>(
 /** Empties the typesetting cache (the tests count KaTeX runs). */
 export function clearMathCache(): void {
   typesetCache.clear();
-}
-
-/**
- * KaTeX is about 260 KB of the extension bundle and only a document with an equation needs it. The
- * bundle (esbuild.mjs) points this `require` at `lazy/katex.js`, which loads on the first equation.
- */
-function loadKatex(): typeof import("katex").default {
-  type Katex = typeof import("katex").default;
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const loaded = require("katex") as Katex & { default?: Katex };
-  return loaded.default ?? loaded;
 }
 
 function typeset(source: string, displayMode: boolean): string {

@@ -46,6 +46,7 @@ derived_by: []
 implemented_in_files:
 - src/core/frontmatter/frontmatterParse.ts
 - src/core/frontmatter/okfFrontmatter.ts
+- src/core/frontmatter/preloadedSchemaFiles.ts
 - src/core/preview/styles/pageChromeStyles.markers.ts
 - src/core/preview/styles/propertiesStyles.markers.ts
 tested_in_files:
@@ -54,6 +55,7 @@ tested_in_files:
 - test/core/frontmatter/schemaRefBoundary.test.ts
 - test/core/frontmatter/schemaRegistry.test.ts
 - test/core/preview/fieldIssueStyles.test.ts
+- test/host-memory/preloadedSchemas.test.ts
 - test/integration/previewEditingSchemaSteps.ts
 - test/node-services/schemaFiles.test.ts
 - test/visual/scenarioDefinitions2.ts

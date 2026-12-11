@@ -3,7 +3,8 @@
  * frontmatter analysis runs synchronously inside a render, so it cannot use the asynchronous
  * `FileSystem` port; the host hands this narrow, read-only view instead (Node's file system in a
  * Node host, see `src/node-services/schemaFiles.ts`). Every method answers "no", empty or
- * `undefined` for a path it cannot read, except `readText`, which throws.
+ * `undefined` for a path it cannot read, except `readText`, which throws. A host whose files only
+ * answer asynchronously gives no port: the session preloads one (`preloadedSchemaFiles.ts`).
  */
 
 /** Read-only, synchronous access to the files of a bundle's schema directory. */
@@ -19,3 +20,14 @@ export interface SchemaFiles {
   /** The UTF-8 text of the file at `path`; throws when it cannot be read. */
   readText(path: string): string;
 }
+
+/** Schema files for a host that wants no schemas: every path is missing, so no document gets one. */
+export const noSchemaFiles: SchemaFiles = {
+  isDirectory: () => false,
+  isFile: () => false,
+  listFiles: () => [],
+  realpath: () => undefined,
+  readText: (path) => {
+    throw new Error(`No schema file is read: ${path}`);
+  },
+};

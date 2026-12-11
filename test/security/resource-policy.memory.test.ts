@@ -2,7 +2,7 @@ import * as assert from "node:assert/strict";
 import * as path from "node:path";
 import { test } from "node:test";
 
-import { ResourcePolicy } from "../../src/core/security/resource-policy";
+import { isBroadRestrictedRoot, ResourcePolicy } from "../../src/core/security/resource-policy";
 import { createPlatformMemoryFileSystem } from "../shared/memoryHostPaths";
 
 // The symlink-escape guarantee through the FileSystem port, on a memory file system: a link inside
@@ -52,6 +52,32 @@ test("the sync path decides from the primed answers only, and a request never pr
   await policy.prime([never]);
   assert.equal(policy.resolvePrimed("inside.png", root, { image: true }), path.join(root, "image.png"));
   assert.deepEqual(policy.takeUnprimed(), []);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-002#S4
+test("the home folder and the case rule of broad roots are those the file system gives", async () => {
+  const home = path.resolve("/people/reader");
+  const parent = path.dirname(home);
+  const project = path.join(home, "project");
+  const files = createPlatformMemoryFileSystem();
+  files.addFile(path.join(project, "part.md"), "part");
+  const isBroad = (facts: { homeFolder?: string; caseInsensitivePaths?: boolean }, directory: string): Promise<boolean> =>
+    isBroadRestrictedRoot({ realpath: (target) => files.realpath(target), ...facts }, directory);
+
+  // Without a home folder only a file system root is broad.
+  assert.equal(await isBroad({}, home), false);
+  assert.equal(await isBroad({}, path.parse(home).root), true);
+  assert.equal(await isBroad({ homeFolder: home }, home), true);
+  assert.equal(await isBroad({ homeFolder: home }, parent), true);
+  assert.equal(await isBroad({ homeFolder: home }, project), false);
+
+  // A name in another letter case is the same folder where the files say so. Windows paths compare
+  // without case by themselves, so only POSIX paths show the folder kept apart otherwise.
+  const otherCase = path.join(parent, "READER");
+  const pathsIgnoreCase = path.relative(home, otherCase) === "";
+  assert.equal(await isBroad({ homeFolder: home }, otherCase), pathsIgnoreCase);
+  assert.equal(await isBroad({ homeFolder: home, caseInsensitivePaths: false }, otherCase), pathsIgnoreCase);
+  assert.equal(await isBroad({ homeFolder: home, caseInsensitivePaths: true }, otherCase), true);
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-CORE-013#S5

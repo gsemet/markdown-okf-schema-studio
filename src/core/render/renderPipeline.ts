@@ -345,6 +345,8 @@ export async function renderPreviewDocument(options: RenderOptions): Promise<Ren
         plantUmlPromise ??= renderPlantUmlDiagrams(html, {
           jarPath: options.plantUmlJarPath,
           processes: options.plantUmlProcesses,
+          environment: options.plantUmlProcesses?.environment,
+          platform: options.plantUmlProcesses?.platform,
           workspaceRoot: options.workspaceRoot,
           trusted: options.isWorkspaceTrusted(),
           files: options.files,

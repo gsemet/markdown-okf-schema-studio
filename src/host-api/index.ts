@@ -68,9 +68,11 @@ export interface HostServices {
   readonly files: FileSystem;
   /**
    * Synchronous, read-only access to the frontmatter schema files (the frontmatter analysis runs
-   * synchronously inside a render).
+   * synchronously inside a render). A host whose files only answer asynchronously gives none: the
+   * session then preloads the schema folder through `files` before each analysis. A host that wants
+   * no schema gives `noSchemaFiles`.
    */
-  readonly schemaFiles: SchemaFiles;
+  readonly schemaFiles?: SchemaFiles;
   /** Synchronous path facts: canonical path, source exists, user name. */
   readonly paths: HostPaths;
   /** Creates the render queue of each preview. */
