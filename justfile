@@ -188,6 +188,10 @@ contracts:
 check-min-vscode:
     {{ npm }} run check:min-vscode
 
+# Check that the core, the session and the browser render worker build for a browser: a type-check without Node (scripts/tsconfig.browser.json), then their esbuild bundles into .artifacts/browser-build/check/.
+check-browser:
+    {{ npm }} run check:browser
+
 # Check the import boundaries between the layers of src/ (dependency-cruiser; rules in .dependency-cruiser.cjs).
 check-boundaries:
     {{ npm }} run check:boundaries
@@ -212,7 +216,7 @@ check-settings:
 generate-settings:
     {{ npm }} run generate:settings
 
-# Format the justfile, then run its independent steps at the same time (scripts/run-steps.sh): TypeScript, minimum-VS-Code type, boundary, size, unused-export, marker companion, settings schema, clip kit storyboard, release tests, release notes and requirements checks, and, as soon as `compile` passes, the unit, contract and security tests. One line per finished step, the whole log of a failed step, a summary and the total time; each step's log is out/reports/check/<step>.log. Every step is also a target of its own.
+# Format the justfile, then run its independent steps at the same time (scripts/run-steps.sh): TypeScript, minimum-VS-Code type, browser build, boundary, size, unused-export, marker companion, settings schema, clip kit storyboard, release tests, release notes and requirements checks, and, as soon as `compile` passes, the unit, contract and security tests. One line per finished step, the whole log of a failed step, a summary and the total time; each step's log is out/reports/check/<step>.log. Every step is also a target of its own.
 check:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -226,6 +230,7 @@ check:
         compile:format \
         requirements-lint:format \
         check-min-vscode:format \
+        check-browser:format \
         check-boundaries:format \
         check-limits:format \
         check-exports:format \

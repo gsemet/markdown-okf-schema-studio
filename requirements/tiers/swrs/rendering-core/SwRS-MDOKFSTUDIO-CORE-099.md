@@ -74,7 +74,7 @@ When a maintainer runs `just check`, the repository check SHALL run its independ
 
 - GIVEN the `check` recipe of the justfile
 - WHEN a maintainer reads it
-- THEN it holds the same fifteen steps as before the parallel run, `format` runs alone first because it rewrites the justfile that other steps read, `unit`, `contracts` and `security` start only after `compile`, and every step runs as `just <step>`
+- THEN it holds the fifteen steps from before the parallel run and `check-browser`, `format` runs alone first because it rewrites the justfile that other steps read, `unit`, `contracts` and `security` start only after `compile`, and every step runs as `just <step>`
 
 ### Scenario S6 (refusal): pytest runs in parallel and needs pytest-xdist
 
