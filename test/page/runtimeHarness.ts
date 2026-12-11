@@ -5,6 +5,7 @@
  * delay-aware clock (`advanceTimers`, `virtualClock`) and `runtimeScript` are opt-in additions that
  * leave the behaviour the existing tests see unchanged.
  */
+import type { HiddenControl } from "../../src/core/protocol/studioMode";
 import type { ViewPreferences } from "../../src/core/state/previewViewPreferences";
 import * as assert from "node:assert/strict";
 import * as path from "node:path";
@@ -50,6 +51,9 @@ export interface FakeTextNode {
 
 const hasClass = (element: RuntimeElement, name: string): boolean =>
   `${element.getAttribute("class") ?? ""} ${element.className}`.split(" ").includes(name);
+
+/** The attribute selectors of the comment and thread controls of the page. */
+const COMMENT_CONTROL_ATTRIBUTE = /^\[data-okf-(?:comment-(?:create|reply-input|reply-send|resolve|delete|delete-yes|retarget)|thread-(?:reply|delete))\]$/u;
 
 export class RuntimeElement {
   private readonly attributes: Record<string, string>;
@@ -505,6 +509,8 @@ export interface RuntimeHarness {
   readonly anchorButton: RuntimeElement;
   readonly editModeButton: RuntimeElement;
   readonly checkbox: RuntimeElement;
+  /** The comment controls a test adds (Comment, reply, resolve, delete): `document.querySelectorAll` finds them by attribute. */
+  readonly commentControls: RuntimeElement[];
   /** The options of the radio group the `radioGroup` option asked for, in source order (else empty). */
   readonly radios: RuntimeElement[];
   readonly descriptionButton: RuntimeElement;
@@ -606,6 +612,10 @@ export function createRuntimeHarness(configuration: Partial<{
   initialSideBySide: boolean;
   initialViewPreferences: ViewPreferences;
   commentsEnabled: boolean;
+  /** The mode of the Studio the host puts in the boot context (absent: read-write, the VS Code page). */
+  studioMode: "readwrite" | "limited" | "readonly";
+  /** The controls the host hides, in the boot context (absent: none). */
+  hiddenControls: readonly HiddenControl[];
   intersectionObserver: boolean;
   /** `navigator.platform` of the page (absent: no navigator, like a non-Apple platform). */
   platform: string;
@@ -747,6 +757,7 @@ export function createRuntimeHarness(configuration: Partial<{
     "data-myst-checkbox-column": "2",
   }, windowState, 510, 14, "input");
   if (mappings.length >= 2) mappings[mappings.length - 2].appendChild(checkbox);
+  const commentControls: RuntimeElement[] = [];
   const focusedRadio = Math.max(0, radioGroup.indexOf("x"));
   const radios = radioGroup.map((state, index) => new RuntimeElement({
     class: "myst-radio",
@@ -1046,7 +1057,10 @@ export function createRuntimeHarness(configuration: Partial<{
       return true;
     },
     querySelectorAll: (selector: string): RuntimeElement[] => (
-      selector === ".myst-mermaid-diagram, .myst-vega-diagram, .myst-plantuml-diagram, .myst-diagram" ? diagrams
+      selector === "[data-okf-thread-actions] textarea" ? commentControls.filter((control) => control.tagName === "TEXTAREA")
+        : COMMENT_CONTROL_ATTRIBUTE.test(selector)
+          ? commentControls.filter((control) => control.getAttribute(selector.slice(1, -1)) !== null)
+        : selector === ".myst-mermaid-diagram, .myst-vega-diagram, .myst-plantuml-diagram, .myst-diagram" ? diagrams
         : selector === ".myst-tab-set" ? tabSets
         : selector === "img" ? [image]
         : selector === "input.myst-checkbox" ? [checkbox]
@@ -1154,6 +1168,7 @@ export function createRuntimeHarness(configuration: Partial<{
     anchorButton,
     editModeButton,
     checkbox,
+    commentControls,
     radios,
     frontmatterNameCell,
     frontmatterNameDisplay,

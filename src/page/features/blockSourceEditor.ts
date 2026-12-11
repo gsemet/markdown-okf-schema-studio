@@ -232,7 +232,9 @@ export function installBlockSourceEditor(rt: PageRuntime): BlockSourceEditor {
     // Only this text box takes over a paste; the table cell editor has no paste listener (native paste).
     textarea.addEventListener("paste", (event) => {
       // An image on an otherwise empty clipboard first, then rich text; plain text stays native.
-      if (pasteImage.handle(event, textarea, {
+      // @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-139
+      // A host that hides the image paste leaves the paste to the browser (the text only).
+      if (!rt.studio.hides("paste-image") && pasteImage.handle(event, textarea, {
         send: (mime, dataBase64, done) => hostRequests.ask(
           "previewPasteImage", { mime, dataBase64 }, { timeoutMs: 30000 }, done),
         status: (text) => { edit.status.textContent = text; },

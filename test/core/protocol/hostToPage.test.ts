@@ -56,6 +56,13 @@ const WELL_FORMED: { readonly [T in HostToPageType]: Record<string, unknown> } =
   previewSaveCommand: {},
   previewExportCommand: {},
   themeChanged: { themeKind: 2 },
+  previewMode: { mode: "limited" },
+  previewAssetUrl: { src: "https://a.test/old.png", url: "https://a.test/new.png" },
+  previewNotice: { noticeId: "n1", severity: "warning", message: "Careful.", actions: ["Copy text"] },
+  previewConfirm: { confirmId: "c1", message: "Discard?", confirmLabel: "Discard" },
+  previewPickerListing: {
+    pickerId: "p1", folder: "docs", entries: [{ name: "a.png", path: "docs/a.png", kind: "file" }], canSearch: true,
+  },
 };
 
 const message = (type: string, identity: Partial<PageIdentity> | Record<string, unknown>): Record<string, unknown> =>

@@ -20,6 +20,7 @@ import { EXPORT_REFUSED } from "../core/export/exportSnapshot";
 import { LABEL_GONE, MALFORMED_TOGGLE, STALE_REQUEST } from "../core/edits/sourceEdits";
 import { revisionOfStage } from "./sessionDocuments";
 import { fireAndForget } from "../host-api/logger";
+import { modeAllows, modeRefusalReason } from "./modeGate";
 
 /** What a page message handler returns: the work it started, when a caller may wait for it. */
 export type PageMessageResult = PromiseLike<void> | void;
@@ -96,6 +97,14 @@ export const PAGE_MESSAGE_GATES: { readonly [T in PageToHostType]: PageMessageGa
   previewEditClosed: "own-id",
   previewEditReopen: "own-id",
   previewEditFlushed: "own-id",
+  // The answers of the page to a notice, a confirmation and a picker of the host: matched by the id
+  // the host gave. No VS Code handler registers for them, so a VS Code page's message is ignored.
+  previewNoticeAnswer: "own-id",
+  previewConfirmAnswer: "own-id",
+  previewPickerBrowse: "own-id",
+  previewPickerChoice: "own-id",
+  previewKeyDown: "document",
+  previewAssetFailed: "document",
 };
 
 /** Matches each page message to its preview by its gate, then runs the registered handler. */
@@ -117,6 +126,11 @@ export class PageMessageDispatcher {
       return undefined;
     }
     const { manager } = this;
+    // @implements_req SwRS-MDOKFSTUDIO-TRUST-098
+    if (!modeAllows(preview.mode, value)) {
+      this.refuseForMode(preview, value);
+      return undefined;
+    }
     switch (PAGE_MESSAGE_GATES[value.type]) {
       case "own-id":
         return preview.disposed ? undefined : this.route(preview, value);
@@ -191,14 +205,65 @@ export class PageMessageDispatcher {
    * messages that are no request (history, view preference, palette mode) have no answer type.
    */
   private refuseStaleRequest(preview: PreviewSession, value: PageToHostMessage): void {
+    this.refuseRequest(preview, value, value.type === "previewLabelRename" ? LABEL_GONE : STALE_REQUEST);
+  }
+
+  // @implements_req SwRS-MDOKFSTUDIO-TRUST-098
+  /**
+   * A message the session's mode does not allow is answered with the refusal the page already shows
+   * for that kind of message (an editor's error, a failed checkbox, a failed comment, a failed
+   * request), and nothing is applied. A report that edit mode turned on is answered with the mode,
+   * so the page leaves edit mode. A message that has no answer type is dropped.
+   */
+  private refuseForMode(preview: PreviewSession, value: PageToHostMessage): void {
+    const { manager } = this;
+    if (preview.disposed || !manager.has(preview) || value.documentId !== preview.documentUri) return;
+    const reason = modeRefusalReason(value);
+    switch (value.type) {
+      case "previewEditModeChanged":
+        fireAndForget(manager.host.logger, manager.studio.postMode(preview), "postToPage");
+        return;
+      case "previewEditOpen":
+      case "previewEditSave":
+      case "previewEditCancel":
+        manager.edits.postEditSourceError(preview, value, reason);
+        return;
+      case "previewFrontmatterSave":
+        manager.frontmatter.postEditError(preview, value, reason);
+        return;
+      case "previewCheckboxToggle":
+        manager.sourceEdits.postCheckboxResult(preview, value, { error: reason });
+        return;
+      case "previewCommentCreate":
+      case "previewCommentReply":
+      case "previewCommentResolve":
+      case "previewCommentDelete":
+      case "previewCommentRetarget":
+        fireAndForget(manager.host.logger, preview.postToPage({
+          type: "previewCommentResult",
+          documentId: value.documentId,
+          revision: value.revision,
+          requestId: value.requestId,
+          ok: false,
+          reason,
+          kind: value.type.slice("previewComment".length).toLowerCase(),
+        }), "postToPage");
+        return;
+      default:
+        this.refuseRequest(preview, value, reason);
+    }
+  }
+
+  /** Answers a request of the page with `reason`; the messages that are no request have no answer type. */
+  private refuseRequest(preview: PreviewSession, value: PageToHostMessage, reason: string): void {
     if (preview.disposed || !this.manager.has(preview) || value.documentId !== preview.documentUri) return;
     const identity = { documentId: value.documentId, revision: value.revision, requestId: value.requestId };
     switch (value.type) {
       case "previewLabelRename":
-        fireAndForget(this.manager.host.logger, preview.postToPage({ ...identity, type: "previewLabelRenameResult", editId: value.editId, ok: false, reason: LABEL_GONE }), "postToPage");
+        fireAndForget(this.manager.host.logger, preview.postToPage({ ...identity, type: "previewLabelRenameResult", editId: value.editId, ok: false, reason }), "postToPage");
         return;
       case "previewBlockMove":
-        fireAndForget(this.manager.host.logger, preview.postToPage({ ...identity, type: "previewBlockMoveResult", ok: false, reason: STALE_REQUEST }), "postToPage");
+        fireAndForget(this.manager.host.logger, preview.postToPage({ ...identity, type: "previewBlockMoveResult", ok: false, reason }), "postToPage");
         return;
       case "previewBlocksCopy":
       case "previewBlocksCut":
@@ -211,7 +276,7 @@ export class PageMessageDispatcher {
           type: "previewBlocksResult",
           op: value.type === "previewBlocksCopy" ? "copy" : value.type === "previewBlocksCut" ? "cut" : value.type === "previewBlocksDelete" ? "delete" : value.type === "previewBlankRunDelete" ? "delete-blank-lines" : "paste",
           ok: false,
-          reason: STALE_REQUEST,
+          reason,
         }), "postToPage");
         return;
       case "previewThreadReply":
@@ -223,7 +288,7 @@ export class PageMessageDispatcher {
       case "previewPickImage":
       case "previewPasteImage":
       case "previewPasteHtml":
-        fireAndForget(this.manager.host.logger, preview.postToPage({ ...identity, type: `${value.type}Result`, editId: value.editId, ok: false, reason: STALE_REQUEST }), "postToPage");
+        fireAndForget(this.manager.host.logger, preview.postToPage({ ...identity, type: `${value.type}Result`, editId: value.editId, ok: false, reason }), "postToPage");
         return;
       default:
         return;

@@ -17,7 +17,8 @@
 
 import type { CommentThread } from "../comments/commentModel";
 import type { ImageTarget } from "../comments/imageTarget";
-import type { PageIdentity, RenderIdentity } from "./envelope";
+import { isBoundedString, type PageIdentity, type RenderIdentity } from "./envelope";
+import { isStudioMode, type StudioMode } from "./studioMode";
 
 /** A message addressed to the exact render a page shows. */
 export interface RenderMessage<T extends string> extends PageIdentity {
@@ -381,8 +382,72 @@ export interface PreviewSaveCommandMessage extends RenderMessage<"previewSaveCom
 /** A command of the host (the palette) asks the page to send a snapshot of itself to export as HTML. */
 export interface PreviewExportCommandMessage extends RenderMessage<"previewExportCommand"> {}
 
+// @implements_req SwRS-MDOKFSTUDIO-BLOCK-287
+/** The mode of the Studio changed: the page shows or hides what the mode allows, without a reload. */
+export interface PreviewModeMessage extends RenderMessage<"previewMode"> {
+  mode: StudioMode;
+}
+
+// @implements_req SwRS-MDOKFSTUDIO-TRUST-099
+/**
+ * A notice of the host, shown inside the page (the browser answer of the host's information, warning
+ * and error messages). With `actions` the page shows one button per label and answers with the
+ * chosen label (`previewNoticeAnswer`); the answer is also sent when the notice is closed.
+ */
+export interface PreviewNoticeMessage extends RenderMessage<"previewNotice"> {
+  noticeId: string;
+  severity: "information" | "warning" | "error";
+  message: string;
+  actions?: readonly string[];
+}
+
+/** A modal question of the host, shown inside the page; the answer is `previewConfirmAnswer`. */
+export interface PreviewConfirmMessage extends RenderMessage<"previewConfirm"> {
+  confirmId: string;
+  message: string;
+  confirmLabel: string;
+}
+
+/** One entry of a folder listing of the file picker. */
+export interface PickerEntry {
+  name: string;
+  /** The path the choice names, relative to the picker's root. */
+  path: string;
+  kind: "file" | "folder";
+}
+
+/**
+ * The listing a file picker inside the page shows: the folder, its entries and, when the host can
+ * search, `canSearch`. The first listing of a `pickerId` opens the picker; the page browses with
+ * `previewPickerBrowse` and ends with `previewPickerChoice`.
+ */
+export interface PreviewPickerListingMessage extends RenderMessage<"previewPickerListing"> {
+  pickerId: string;
+  folder: string;
+  entries: readonly PickerEntry[];
+  truncated?: boolean;
+  canSearch?: boolean;
+  query?: string;
+  error?: string;
+}
+
+/**
+ * A new address for an image or media element that failed to load (`previewAssetFailed`): the
+ * elements whose address is `src` take `url`. The host sends it when the new address needs no new
+ * page policy; otherwise it loads the page again.
+ */
+export interface PreviewAssetUrlMessage extends RenderMessage<"previewAssetUrl"> {
+  src: string;
+  url: string;
+}
+
 /** Every message a host sends to a preview page. */
 export type HostToPageMessage =
+  | PreviewAssetUrlMessage
+  | PreviewModeMessage
+  | PreviewNoticeMessage
+  | PreviewConfirmMessage
+  | PreviewPickerListingMessage
   | PreviewPendingOverlayMessage
   | PreviewPropertiesTableMessage
   | PreviewContentPatchMessage
@@ -458,6 +523,14 @@ export interface HostMessageFilter {
  */
 export const MAX_PAGE_TEXT_LENGTH = 20 * 1024 * 1024;
 
+/** The bounds of the notice, confirmation and picker messages of the host. */
+const MAX_STUDIO_ID_LENGTH = 100;
+const MAX_NOTICE_LENGTH = 4000;
+const MAX_NOTICE_ACTIONS = 8;
+const MAX_NOTICE_ACTION_LENGTH = 100;
+const MAX_PICKER_ENTRIES = 5000;
+const MAX_PICKER_PATH_LENGTH = 4096;
+
 /** The page's filter of host messages. */
 export function createHostMessageFilter(): HostMessageFilter {
   // In-place content patch (T34): the limits the host's patch stays within.
@@ -517,7 +590,46 @@ export function createHostMessageFilter(): HostMessageFilter {
   };
   const render: HostMessageRule = { addressing: "render" };
   const ownId: HostMessageRule = { addressing: "own-id" };
+  const isStudioId = (value: unknown): boolean => isBoundedString(value, MAX_STUDIO_ID_LENGTH) && value !== "";
+  // @implements_req SwRS-MDOKFSTUDIO-TRUST-099
+  const isValidNotice = (message: Readonly<Record<string, unknown>>): boolean =>
+    isStudioId(message.noticeId)
+    && (message.severity === "information" || message.severity === "warning" || message.severity === "error")
+    && isBoundedString(message.message, MAX_NOTICE_LENGTH)
+    && (message.actions === undefined || (Array.isArray(message.actions) && message.actions.length <= MAX_NOTICE_ACTIONS
+      && message.actions.every((label) => isBoundedString(label, MAX_NOTICE_ACTION_LENGTH) && label !== "")));
+  // @implements_req SwRS-MDOKFSTUDIO-TRUST-099
+  const isValidPickerListing = (message: Readonly<Record<string, unknown>>): boolean =>
+    isStudioId(message.pickerId)
+    && isBoundedString(message.folder, MAX_PICKER_PATH_LENGTH)
+    && Array.isArray(message.entries) && message.entries.length <= MAX_PICKER_ENTRIES
+    && message.entries.every((entry: unknown) => {
+      const { name, path, kind } = (entry ?? {}) as Record<string, unknown>;
+      return isBoundedString(name, MAX_PICKER_PATH_LENGTH) && isBoundedString(path, MAX_PICKER_PATH_LENGTH)
+        && (kind === "file" || kind === "folder");
+    })
+    && (message.truncated === undefined || typeof message.truncated === "boolean")
+    && (message.canSearch === undefined || typeof message.canSearch === "boolean")
+    && (message.query === undefined || isBoundedString(message.query, MAX_PICKER_PATH_LENGTH))
+    && (message.error === undefined || isBoundedString(message.error, MAX_NOTICE_LENGTH));
   const rules: { readonly [T in HostToPageType]: HostMessageRule } = {
+    // @implements_req SwRS-MDOKFSTUDIO-BLOCK-287
+    // The mode belongs to the document, not to one render: a patch in flight must not lose it.
+    previewMode: { addressing: "document", isValid: (message) => isStudioMode(message.mode) },
+    // @implements_req SwRS-MDOKFSTUDIO-TRUST-099
+    previewNotice: { addressing: "document", isValid: isValidNotice },
+    previewConfirm: {
+      addressing: "document",
+      isValid: (message) => isStudioId(message.confirmId) && isBoundedString(message.message, MAX_NOTICE_LENGTH)
+        && isBoundedString(message.confirmLabel, MAX_NOTICE_ACTION_LENGTH) && message.confirmLabel !== "",
+    },
+    previewPickerListing: { addressing: "document", isValid: isValidPickerListing },
+    // @implements_req SwRS-MDOKFSTUDIO-TRUST-099
+    previewAssetUrl: {
+      addressing: "document",
+      isValid: (message) => isBoundedString(message.src, MAX_PICKER_PATH_LENGTH) && message.src !== ""
+        && isBoundedString(message.url, MAX_PICKER_PATH_LENGTH) && /^(https?:|data:)/iu.test(message.url as string),
+    },
     previewPendingOverlay: render,
     // @implements_req SwRS-MDOKFSTUDIO-TRUST-059
     previewPropertiesTable: { addressing: "render", isValid: (message) => typeof message.markup === "string" },

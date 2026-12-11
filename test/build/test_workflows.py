@@ -370,7 +370,10 @@ def test_ci_visual_runs_the_table_breakout_width_tests_with_chromium_required(
                      "commentThreadActionInChromium", "renderWorkerInChromium", "standaloneFrameInChromium",
                      "standaloneEnginesInChromium", "standaloneThemeInChromium")
     ]
+    chromium_files += [f"out/test/host-web/{name}.test.js" for name in ("studioInChromium", "hostBridgeInChromium")]
     assert scripts["test:breakout"].endswith(" ".join(chromium_files))
+    # The embedded Studio's tests load the web host bundle: it is built before they run.
+    assert scripts["test:breakout"].startswith("npm run bundle:web-host && ")
 
 
 # @tests_req SwRS-MDOKFSTUDIO-CORE-076#S12

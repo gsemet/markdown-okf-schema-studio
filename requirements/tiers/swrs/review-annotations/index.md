@@ -94,5 +94,6 @@
 - [SwRS-MDOKFSTUDIO-REVIEW-253 — Remove a frame of an image comment](SwRS-MDOKFSTUDIO-REVIEW-253.md) — While the popover of a thread with a found image target of two frames or more is open on a preview that offers Reply and shows comments, the preview SHALL offer on each drawn frame a control that removes it and sends the remaining target to the host at once.
 - [SwRS-MDOKFSTUDIO-REVIEW-254 — Draw frames on an existing thread](SwRS-MDOKFSTUDIO-REVIEW-254.md) — While a thread popover is open on a preview that offers Reply and shows comments, the preview SHALL let a drag on a picture the open thread can take frames on draw a frame and send the new target of that thread to the host.
 - [SwRS-MDOKFSTUDIO-REVIEW-255 — Write the new image target of a thread](SwRS-MDOKFSTUDIO-REVIEW-255.md) — When the page sends a new image target for a thread, the extension SHALL either write it into the target element of that thread alone as one undo step, keeping every untouched frame as stored, or refuse it and write nothing.
+- [SwRS-MDOKFSTUDIO-REVIEW-256 — The web host never reads review threads and names the comment author](SwRS-MDOKFSTUDIO-REVIEW-256.md) — When the web host runs, it SHALL read no comment file and answer none from the application, and SHALL name the author of a comment from the user name the application gave, or Anonymous.
 
 <!-- okfreq:index:end -->

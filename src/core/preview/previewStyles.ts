@@ -22,6 +22,7 @@ import { FRONTMATTER_EDITOR_CSS } from "./styles/frontmatterEditorStyles";
 import { PAGE_CHROME_CSS } from "./styles/pageChromeStyles";
 import { PROPERTIES_CSS } from "./styles/propertiesStyles";
 import { LINE_MARKER_CSS } from "./styles/lineMarkerStyles";
+import { HOST_DIALOG_CSS } from "./styles/hostDialogStyles";
 
 /**
  * Stylesheets injected into every preview webview.
@@ -132,7 +133,8 @@ export const PREVIEW_THEME_CSS =
   + CODE_BLOCK_CSS
   + PROPERTIES_CSS
   + FIND_CSS
-  + LINE_MARKER_CSS;
+  + LINE_MARKER_CSS
+  + HOST_DIALOG_CSS;
 
 // @implements_req SwRS-MDOKFSTUDIO-LAYOUT-002
 /** The per-render rule that sets the content column width (0 lifts the limit). */

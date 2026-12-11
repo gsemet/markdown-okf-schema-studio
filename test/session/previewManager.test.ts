@@ -32,9 +32,16 @@ test("every page message type has one handler of a feature controller", () => {
   // CR 463 added previewBaselineRequested (48 -> 49).
   // CR 475 added previewEditReopen (49 -> 50).
   // CR 589 added previewCommentRetarget (50 -> 51).
-  assert.equal(types.length, 51);
+  // CR 596 added six messages of a web host (the notice, confirm and picker answers, the key and the
+  // failed asset) to the gate table (51 -> 57): the VS Code host registers no handler for them.
+  assert.equal(types.length, 57);
+  const webHostOnly = new Set([
+    "previewNoticeAnswer", "previewConfirmAnswer", "previewPickerBrowse", "previewPickerChoice",
+    "previewKeyDown", "previewAssetFailed",
+  ]);
   for (const type of types) {
     // The router refuses a second handler: one is registered already.
+    if (webHostOnly.has(type)) continue;
     assert.throws(() => router.on(type, () => undefined), /already registered/u, type);
   }
 });

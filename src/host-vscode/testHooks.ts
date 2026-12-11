@@ -228,7 +228,7 @@ export function servicesStartedForTests(): boolean {
 
 /** The edit mode the workspace remembers for the next preview (`undefined`: never stored). */
 export function storedEditModeForTests(): boolean | undefined {
-  const stored = current?.manager.choices.editMode;
+  const stored = current?.manager.choices.storedEditMode("readwrite");
   return typeof stored === "boolean" ? stored : undefined;
 }
 

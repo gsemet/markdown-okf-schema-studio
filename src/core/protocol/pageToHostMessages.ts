@@ -490,6 +490,50 @@ export interface PreviewPasteHtmlMessage extends PageMessageBase<"previewPasteHt
   html: string;
 }
 
+// @implements_req SwRS-MDOKFSTUDIO-TRUST-099
+/** The answer to a `previewNotice`: the label of the chosen action, absent when the notice was closed. */
+export interface PreviewNoticeAnswerMessage extends PageMessageBase<"previewNoticeAnswer"> {
+  noticeId: string;
+  action?: string;
+}
+
+/** The answer to a `previewConfirm`: true when the reader confirmed, false when they cancelled. */
+export interface PreviewConfirmAnswerMessage extends PageMessageBase<"previewConfirmAnswer"> {
+  confirmId: string;
+  confirmed: boolean;
+}
+
+/** The reader opened a folder of the file picker, or searched it with `query`. */
+export interface PreviewPickerBrowseMessage extends PageMessageBase<"previewPickerBrowse"> {
+  pickerId: string;
+  folder: string;
+  query?: string;
+}
+
+/** The reader chose `path` in the file picker, or cancelled it (`path` absent). */
+export interface PreviewPickerChoiceMessage extends PageMessageBase<"previewPickerChoice"> {
+  pickerId: string;
+  path?: string;
+}
+
+/**
+ * A key the page does not handle, handed back to the host so the application around the Studio can
+ * react to it (the host sends it on as a synthetic keyboard event).
+ */
+export interface PreviewKeyDownMessage extends PageMessageBase<"previewKeyDown"> {
+  key: string;
+  code: string;
+  ctrlKey: boolean;
+  metaKey: boolean;
+  shiftKey: boolean;
+  altKey: boolean;
+}
+
+/** An image of the page did not load: `src` is the address the page asked for. */
+export interface PreviewAssetFailedMessage extends PageMessageBase<"previewAssetFailed"> {
+  src: string;
+}
+
 /** Every message a preview page sends to its host. */
 export type PageToHostMessage =
   | PageStateMessageUnion
@@ -528,7 +572,13 @@ export type PageToHostMessage =
   | PreviewShowProblemsMessage
   | PreviewSaveRequestMessage
   | PreviewWarningBannerClosedMessage
-  | PreviewPasteHtmlMessage;
+  | PreviewPasteHtmlMessage
+  | PreviewNoticeAnswerMessage
+  | PreviewConfirmAnswerMessage
+  | PreviewPickerBrowseMessage
+  | PreviewPickerChoiceMessage
+  | PreviewKeyDownMessage
+  | PreviewAssetFailedMessage;
 
 /** The type names of {@link PageToHostMessage}. */
 export type PageToHostType = PageToHostMessage["type"];

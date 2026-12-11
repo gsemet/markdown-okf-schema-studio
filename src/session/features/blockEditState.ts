@@ -62,6 +62,11 @@ export interface EditState {
    * request does not save again.
    */
   saveFallback?: { timer?: ReturnType<typeof setTimeout>; fired: boolean };
+  /**
+   * Session flushes waiting for the page's save request (`EditWaits.flushSession`): each is told
+   * whether the host's edits had settled when the request was handled.
+   */
+  saveWaiters: Array<(settled: boolean) => void>;
   /** The text of a final save that failed, until the page says whether it shows it again (CR 475). */
   unsaved?: UnsavedText;
   /** An open that arrived during a detached edit, answered when that edit ends (CR 475). */
@@ -81,5 +86,5 @@ export interface EditState {
 
 /** A fresh {@link EditState}. */
 export function createEditState(): EditState {
-  return { lock: new EditLock(), pendingSaves: new Set(), flushWaiters: new Map(), flushSequence: 0 };
+  return { lock: new EditLock(), pendingSaves: new Set(), flushWaiters: new Map(), flushSequence: 0, saveWaiters: [] };
 }

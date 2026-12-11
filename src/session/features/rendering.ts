@@ -217,6 +217,7 @@ export class RenderingController extends PageDocumentController {
         initialPaletteMode: manager.choices.initialPaletteMode(),
         initialSideBySide: manager.incoming.sideBySideChoice(preview),
         commentsEnabled: true,
+        ...manager.studio.bootFields(preview),
       },
       manager.view.carriedViewOf(preview.panel),
     );
@@ -606,6 +607,8 @@ export class RenderingController extends PageDocumentController {
     manager.scroll.postPendingRevealLine(preview);
     // The page starts with both buttons disabled: tell it what the history of this panel allows.
     manager.history.postHistoryState(preview);
+    // A mode change that came after the html was built may not have reached the page.
+    manager.studio.syncAfterReady(preview);
     // A pairing or theme change announced before the page listened did not reach it.
     manager.scroll.postPageLiveState(preview, value);
     manager.view.postShowComments(preview);

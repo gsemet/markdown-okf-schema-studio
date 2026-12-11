@@ -40,6 +40,7 @@ function readOnlyHarness() {
   const session = {
     disposed: false,
     restrictedReads: true,
+    mode: "readwrite",
     documentUri: DOCUMENT,
     stage: { activeDocumentIdentity: DOCUMENT, activeDocumentRevision: 4, requestId: 9 },
     edits: { active: undefined },

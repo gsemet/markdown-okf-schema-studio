@@ -157,7 +157,8 @@ export function installCheckboxes(document: Document, router: HostMessageRouter,
   // @implements_req SwRS-MDOKFSTUDIO-GFM-021
   function toggleCheckbox(checkbox: HTMLInputElement, event: Event): void {
     const position = sourcePosition(checkbox, "checkbox");
-    if (!mayToggle(event, position !== undefined, checkbox.getAttribute("aria-busy") === "true", "toggling a checkbox")) return;
+    const available = checkbox.getAttribute("aria-disabled") !== "true";
+    if (!mayToggle(event, position !== undefined && available, checkbox.getAttribute("aria-busy") === "true", "toggling a checkbox")) return;
     // The browser has already flipped the box; the host confirms or the result reverts it.
     const checked = checkbox.checked === true;
     checkbox.setAttribute("aria-busy", "true");
@@ -199,7 +200,9 @@ export function installCheckboxes(document: Document, router: HostMessageRouter,
     const selected = options.filter((option) => option.getAttribute("aria-checked") === "true");
     if (selected.length === 1 && selected[0] === radio) return;
     const positions = options.map((option) => sourcePosition(option, "radio"));
-    const valid = options.length >= 2 && positions.every((position) => position !== undefined);
+    // A control the Studio shows unavailable (a read-only Studio, CR 596) is not chosen.
+    const valid = options.length >= 2 && positions.every((position) => position !== undefined)
+      && options.every((option) => option.getAttribute("aria-disabled") !== "true");
     const busy = options.some((option) => option.getAttribute("aria-busy") === "true");
     if (!mayToggle(event, valid, busy, "choosing an option")) return;
     const previous = options.map((option) => ({

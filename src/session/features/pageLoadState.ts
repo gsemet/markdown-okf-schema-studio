@@ -6,6 +6,7 @@
 
 import type { PaletteMode } from "../../core/configuration/editingConfiguration";
 import type { RuntimeContextSettings } from "../../core/preview/contentPatch";
+import type { HiddenControl, StudioMode } from "../../core/protocol/studioMode";
 
 /** Loads, patches and acknowledgements of one page (owned by the rendering controller). */
 export interface PageLoadState {
@@ -41,6 +42,8 @@ export interface PageLoadState {
    * reports ready. Cleared by a new document or a content patch (they carry the table themselves).
    */
   patchedPropertiesTable?: string;
+  /** The mode the last html of the page was built with (its boot context); see `StudioController`. */
+  bootedMode?: StudioMode;
   /** The folders the page may load files from, as last set on the panel. */
   resourceRoots: readonly string[];
   /** Generation of the deferred work of the current render (link enrichment, PlantUML). */
@@ -95,4 +98,10 @@ export interface ToolbarState {
   initialSideBySide?: boolean;
   /** True when the page offers the Comment button and the reply box (Restricted Mode and standalone files too). */
   commentsEnabled: boolean;
+  /** The Studio mode, set only when it is not read-write (see `studioMode.ts`). */
+  studioMode?: StudioMode;
+  /** The controls the host hides, set only when there are some. */
+  hiddenControls?: readonly HiddenControl[];
+  /** False when the Problems link is hidden (the host has no Problems view). */
+  warningsInProblems?: boolean;
 }

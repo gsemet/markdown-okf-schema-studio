@@ -24,6 +24,9 @@ const bundles = require(path.join(root, "scripts", "page-bundle.mjs")) as {
 const { browserBundleOptions } = require(path.join(root, "scripts", "check-browser-build.mjs")) as {
   browserBundleOptions(): BuildOptions;
 };
+const { webHostBundleOptions } = require(path.join(root, "scripts", "web-host-bundle.mjs")) as {
+  webHostBundleOptions(options?: { cwd?: string }): BuildOptions & { alias: Record<string, string> };
+};
 const katexEntry = createRequire(path.join(root, "package.json")).resolve("katex");
 
 const read = (file: string): string => fs.readFileSync(path.join(root, file), "utf8");
@@ -84,7 +87,21 @@ const BUILD_CALLS_OF_ESBUILD_MJS = 10;
 const ENTRY_POINTS_OF = { "esbuild.mjs": 5, "scripts/page-bundle.mjs": 5, "scripts/embed-page-assets.mjs": 1 } as const;
 
 /** The build tools, bundled as Node scripts: a file they import must be in the list as well. */
-const BUILD_TOOLS = ["esbuild.mjs", "scripts/register-myst-patches.mjs", "scripts/node-test.mjs", "scripts/e2e-campaign.mjs"];
+const BUILD_TOOLS = [
+  "esbuild.mjs", "scripts/register-myst-patches.mjs", "scripts/node-test.mjs", "scripts/e2e-campaign.mjs", "scripts/web-host-bundle.mjs",
+];
+
+/**
+ * The web host bundle (`scripts/web-host-bundle.mjs`, the Chromium tests of `test/host-web/` load its
+ * output) with its options, less the alias of `@studio/embed-page-assets` to the built index, which a
+ * checkout that has not run `npm run bundle` lacks.
+ */
+function webHostBuild(): BuildOptions {
+  const options = webHostBundleOptions();
+  const { "@studio/embed-page-assets": assets, ...alias } = options.alias;
+  assert.ok(assets.endsWith("index.js"), "the page assets resolve to the built index");
+  return { ...options, alias };
+}
 
 /** The `test:breakout` files of package.json (`out/test/page/<name>.test.js` is `test/page/<name>.test.ts`). */
 function breakoutTests(): string[] {
@@ -166,6 +183,7 @@ test("the scope list covers every repository file that the visual stage imports"
     ...COVERED_BUILDS.map((item) => ({ name: `${item.entry} (esbuild.mjs)`, options: item.options })),
     { name: "test/visual/renderFixtures.ts (visual:render)", options: nodeOptions("test/visual/renderFixtures.ts") },
     ...breakoutTests().map((file) => ({ name: `${file} (test:breakout)`, options: nodeOptions(file) })),
+    { name: "src/host-web/index.ts (bundle:web-host)", options: webHostBuild() },
     ...BUILD_TOOLS.map((file) => ({ name: `${file} (build tool)`, options: { entryPoints: [file], platform: "node" as const } })),
   ];
   const files = await Promise.all(entries.map(async (item) => ({ ...item, files: await importedFiles(item.options) })));
@@ -176,6 +194,18 @@ test("the scope list covers every repository file that the visual stage imports"
   const reached = new Set(files.flatMap((item) => item.files));
   for (const folder of ["src/core/", "src/page/", "src/node-services/", "test/visual/", "test/page/", "test/shared/"]) {
     assert.ok([...reached].some((file) => file.startsWith(folder)), `no entry imports ${folder}`);
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-CORE-076#S12
+test("the web host bundle starts from the entry of the web host and resolves the page assets to the built index", () => {
+  const options = webHostBundleOptions({ cwd: root });
+  assert.deepEqual(options.entryPoints, [path.join(root, "src/host-web/index.ts")]);
+  assert.equal(options.platform, "browser");
+  assert.equal(options.splitting, true);
+  assert.equal(options.alias["@studio/embed-page-assets"], path.join(root, "out/embed/page/index.js"));
+  for (const entry of ["src/host-web/", "test/host-web/", "scripts/web-host-bundle.mjs"]) {
+    assert.notEqual(coveredBy(entry), undefined, `${entry}: not in scripts/visual-scope-paths.txt`);
   }
 });
 

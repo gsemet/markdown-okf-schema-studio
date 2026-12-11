@@ -67,6 +67,7 @@ function showFixture(root: string, incoming: IncomingChangesController, panel: o
     frontmatter: { setState: () => undefined },
     diagnostics: { publish: () => undefined },
     incoming,
+    studio: { bootFields: () => ({}) },
     comments: { schedule: () => undefined },
     plantUml: { rememberRenderBases: () => undefined, scheduleDeferredWork: () => undefined },
   };

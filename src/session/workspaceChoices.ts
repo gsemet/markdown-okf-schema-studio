@@ -30,6 +30,7 @@ import {
   type ViewPreferenceKey,
   type ViewPreferences,
 } from "../core/state/previewViewPreferences";
+import { modeAllowsEditing, type StudioMode } from "../core/protocol/studioMode";
 import { fireAndForget } from "../host-api/logger";
 
 /** Storage key of the edit mode the next preview starts in. */
@@ -162,13 +163,19 @@ export class WorkspaceChoices {
     ), "writeViewPreferences");
   }
 
-  /** The stored edit mode, as stored (no page reads it at start: every document opens in preview mode). */
-  public get editMode(): unknown {
-    return this.storage?.get(EDIT_MODE_STORAGE_KEY);
+  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-287
+  /**
+   * The stored edit mode, as stored (no page reads it at start: every document opens in preview
+   * mode). A Studio that is not read-write never reads it: it has no edit mode to restore.
+   */
+  public storedEditMode(mode: StudioMode): unknown {
+    return modeAllowsEditing(mode) ? this.storage?.get(EDIT_MODE_STORAGE_KEY) : undefined;
   }
 
-  /** Stores the last edit mode a page reported. */
-  public setEditMode(editMode: boolean): void {
+  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-287
+  /** Stores the last edit mode a page reported; a Studio that is not read-write stores nothing. */
+  public setEditMode(editMode: boolean, mode: StudioMode): void {
+    if (!modeAllowsEditing(mode)) return;
     fireAndForget(this.host.logger, this.storage?.update(EDIT_MODE_STORAGE_KEY, editMode), "Storing the edit mode");
   }
 

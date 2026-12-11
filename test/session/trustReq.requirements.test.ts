@@ -36,6 +36,7 @@ function harness(options: { stage?: boolean; activeEdit?: { editId: string; revi
   const session = {
     disposed: false,
     restrictedReads: false,
+    mode: "readwrite",
     documentUri: DOCUMENT,
     stage,
     edits: {
