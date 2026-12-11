@@ -1,0 +1,48 @@
+# Every entry the VSIX may hold: one pattern per line, the full name of the zip entry.
+# `*` stays inside one folder, `**` does not. Checked by scripts/package_content_check.py on each
+# package step; a change that ships a new file adds its pattern here.
+
+# The zip's own entries
+[Content_Types].xml
+extension.vsixmanifest
+
+# Root of the extension
+extension/.python-version
+extension/LICENSE.txt
+extension/SECURITY.md
+extension/changelog.md
+extension/package.json
+extension/readme.md
+extension/tsconfig.vscode-min.json
+# Written at the root of the checkout by .github/workflows/release.yml before it packages.
+extension/release-notes.md
+
+# Build output
+extension/out/bundle/**
+
+# User documentation and images
+extension/docs/user/*.md
+extension/images/01-paragraph-blur-commit.png
+extension/images/21-edit-hover.png
+extension/images/38-edit-mode-remembered.png
+extension/images/gallery.json
+extension/images/how-we-ship/release-steps.svg
+extension/images/how-we-test/test-levels.svg
+extension/images/logo.png
+extension/images/logo.svg
+extension/images/readme/*.png
+
+# Agent skills
+extension/skills/review/SKILL.md
+extension/skills/review/scripts/comment.py
+extension/skills/review/scripts/watch.py
+extension/skills/writing-for-markdown-okf-schema-studio/SKILL.md
+extension/skills/writing-for-markdown-okf-schema-studio/references/examples.md
+extension/skills/writing-for-markdown-okf-schema-studio/references/svg.md
+
+# Sphinx configuration
+extension/sphinx/_static/.gitkeep
+extension/sphinx/_static/favicon.svg
+extension/sphinx/_templates/.gitkeep
+extension/sphinx/conf.py
+extension/sphinx/preview_source_mapping.py

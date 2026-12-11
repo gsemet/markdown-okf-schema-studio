@@ -34,5 +34,6 @@
 - [SwRS-MDOKFSTUDIO-TRUST-092 — The package keeps the built-in engine bundle in the VSIX](SwRS-MDOKFSTUDIO-TRUST-092.md) — The package SHALL keep the folder out/bundle, which holds the built-in engine bundle and its licence, in the VSIX and exclude only build leftovers.
 - [SwRS-MDOKFSTUDIO-TRUST-093 — The package step refuses a VSIX that holds a secret](SwRS-MDOKFSTUDIO-TRUST-093.md) — When the package step has written the VSIX, the package step SHALL scan every entry of the VSIX with the vendored gitleaks rules and the two marketplace token rules, and SHALL fail on a finding.
 - [SwRS-MDOKFSTUDIO-TRUST-094 — The security scan runs the pinned gitleaks on the committed files and the packaged extension](SwRS-MDOKFSTUDIO-TRUST-094.md) — When the security scan runs, the security scan SHALL run the pinned gitleaks binary on the committed files and on the unpacked VSIX, and SHALL fail on a finding that no allowance of the gitleaks configuration names by file and rule.
+- [SwRS-MDOKFSTUDIO-TRUST-095 — The package step refuses a VSIX entry that is not on the allowlist](SwRS-MDOKFSTUDIO-TRUST-095.md) — When the package step has written the VSIX, the package step SHALL fail and name each entry of the VSIX that matches no pattern of the package content allowlist.
 
 <!-- okfreq:index:end -->
