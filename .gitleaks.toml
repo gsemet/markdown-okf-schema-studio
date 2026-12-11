@@ -37,3 +37,13 @@ paths = ['''^\.secrets\.baseline$''']
 description = "An obfuscated string of the PlantUML engine bundled from node_modules, not a secret."
 targetRules = ["generic-api-key"]
 paths = ['''^out/bundle/plantumlPreview\.js$''']
+
+[[allowlists]]
+description = "The same obfuscated string of the PlantUML engine, in its chunk of the embed package (an engine module bundled from node_modules), not a secret."
+targetRules = ["generic-api-key"]
+paths = ['''^plantuml-[A-Z0-9]+\.js$''']
+
+[[allowlists]]
+description = "Minified Mermaid engine code (a property named keyCount of the bundled graph library) in its chunk of the embed package, not a secret."
+targetRules = ["generic-api-key"]
+paths = ['''^mermaid-[A-Z0-9]+\.js$''']

@@ -22,7 +22,7 @@ SUBPROCESS_TIMEOUT_S = 600
 STEPS_OF_CHECK = {
     "format", "compile", "check-min-vscode", "check-boundaries", "check-limits", "check-exports",
     "check-markers", "check-settings", "clip-kit-test", "unit", "contracts", "security",
-    "release-tests", "release-notes-check", "requirements-lint", "check-browser",
+    "release-tests", "release-notes-check", "requirements-lint", "check-browser", "embed-api-check",
 }  # fmt: skip
 
 STUB_JUSTFILE = """\
@@ -311,7 +311,7 @@ def _check_steps() -> list[tuple[str, list[str]]]:
 def test_the_check_recipe_runs_the_steps_it_always_ran_with_format_alone_first() -> None:
     steps = _check_steps()
     names = [name for name, _ in steps]
-    assert len(names) == len(set(names)) == 16
+    assert len(names) == len(set(names)) == 17
     assert set(names) == STEPS_OF_CHECK
     assert names[0] == "format" and steps[0][1] == []
     for name, after in steps[1:]:

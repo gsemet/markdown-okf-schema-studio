@@ -204,3 +204,9 @@ def test_the_release_check_runs_gitleaks_on_the_vsix_it_packaged() -> None:
     scan = recipe_of(justfile, "_gitleaks-vsix:")
     assert "gitleaks_scan.py --vsix out/reports/package/markdown-okf-schema-studio.vsix" in scan
     assert '--vsix-only --gitleaks-vsix-status "$status"' in scan
+
+
+def test_the_security_scan_packages_the_embed_package_before_it_scans_it() -> None:
+    scan = recipe_of((ROOT / "justfile").read_text(encoding="utf-8"), "security-scan:")
+    assert scan.index("{{ npm }} run package:embed") < scan.index("gitleaks_scan.py --embed")
+    assert '--gitleaks-embed-status "$gitleaks_embed"' in scan

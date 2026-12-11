@@ -84,8 +84,8 @@ GitHub release, refuses it unless its size and sha256 are those of `vendor/gitle
 `.venv/gitleaks/bin/`. It downloads nothing when that binary is already of the pinned version.
 
 `just security-scan` reads the tracked files of the checked-out commit, so commit a change before
-scanning it. gitleaks also scans a VSIX that the scan packages from the working tree, unpacked into
-`out/security/vsix/`, so it needs the locked JavaScript dependencies. The scan writes its reports to
+scanning it. gitleaks also scans a VSIX and the embed package (`.tgz`) that the scan packages from the
+working tree, unpacked into `out/security/vsix/` and `out/security/embed/`, so it needs the locked JavaScript dependencies. The scan writes its reports to
 `out/reports/security/` and fails on a blocking finding that is not allowed. The allowed findings,
 each audited, are in `.secrets.baseline` (detect-secrets), in `nosemgrep` comments that give their
 reason (semgrep, whose rules are in `.semgrep/`), in `.plugin-scanner-allowed.json` (plugin-scanner)
@@ -1024,8 +1024,13 @@ release guideline).
 	(`gh run list --workflow release.yml --limit 3`), not only the CI run. The release job
 	verifies the tag, manifest, and default-branch ancestry, prepares the reviewed notes of the
 	tag, packages the extension, publishes to the VS Code Marketplace with trusted publishing
-	(OIDC), attaches the VSIX, the notes and their images to a GitHub release, then publishes the
-	same VSIX to Open VSX with trusted publishing. The notes must be valid before publication.
+	(OIDC), attaches the VSIX, the embeddable Studio package
+	(`markdown-okf-schema-studio-embed-X.Y.Z.tgz`, experimental, same version as the extension, built by
+	`npm run package:embed` and never published to the npm registry), the notes and their images to a
+	GitHub release, then publishes the same VSIX to Open VSX with trusted publishing. The notes must be
+	valid before publication. While the version has no tag, `just release-notes-check` also fails when
+	`docs/embed/api.d.ts` (the committed copy of the package's public API) differs from its content at
+	the previous version tag and the notes hold no section titled "Embedding API".
 	After the release job, watch both registries as described in step 6 of the
 	[release guideline](.agents/guidelines/release-process.guidelines.md).
 	CI also calls **Deploy GitHub Pages** with the tag: it builds the site from the

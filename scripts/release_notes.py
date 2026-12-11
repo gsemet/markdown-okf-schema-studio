@@ -6,6 +6,7 @@ import argparse
 import json
 import re
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -16,6 +17,8 @@ RELEASE_ASSETS = (
     "https://github.com/gsemet/markdown-okf-schema-studio/releases/download"
 )
 TAG = re.compile(r"v((0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*))")
+API_SNAPSHOT = Path("docs/embed/api.d.ts")
+API_SECTION = re.compile(r"^(?:#{1,6}[ \t]+|<h[1-6]>[ \t]*)Embedding API[ \t]*(?:</h[1-6]>)?[ \t]*$", re.MULTILINE)
 IMAGE = re.compile(r'!\[[^\]]*\]\(([^)\s]+)[^)]*\)|<img\b[^>]*\bsrc="([^"]+)"')
 
 
@@ -70,11 +73,55 @@ def prepare(tag: str, output: Path, assets: Path) -> None:
     output.write_text(public_notes(notes, tag), encoding="utf-8", newline="\n")
 
 
+def git(*arguments: str) -> subprocess.CompletedProcess[str] | None:
+    """Run git in the working directory; None when git is missing."""
+    try:
+        return subprocess.run(["git", *arguments], text=True, encoding="utf-8", capture_output=True, check=False)
+    except FileNotFoundError:
+        return None
+
+
+def version_key(tag: str) -> tuple[int, ...]:
+    """The numbers of a stable vX.Y.Z tag, to order tags."""
+    return tuple(int(part) for part in tag[1:].split("."))
+
+
+def check_embedding_api(notes: str, version: str) -> None:
+    """While the version has no tag, a changed API snapshot needs an "Embedding API" section.
+
+    The snapshot is compared with its content at the latest stable tag below the version (no file there
+    counts as a change). Nothing is checked once the version is tagged, outside a Git repository, or
+    when no earlier version is tagged.
+    """
+    if not API_SNAPSHOT.is_file():
+        return
+    listed = git("tag", "--list", "v*")
+    if listed is None or listed.returncode != 0:
+        return
+    tags = {tag for tag in listed.stdout.split() if TAG.fullmatch(tag)}
+    if f"v{version}" in tags:
+        return
+    earlier = [tag for tag in tags if version_key(tag) < version_key(f"v{version}")]
+    if not earlier:
+        return
+    previous = max(earlier, key=version_key)
+    shown = git("show", f"{previous}:{API_SNAPSHOT.as_posix()}")
+    before = shown.stdout.replace("\r\n", "\n") if shown is not None and shown.returncode == 0 else None
+    now = API_SNAPSHOT.read_text(encoding="utf-8").replace("\r\n", "\n")
+    if before != now and not API_SECTION.search(notes):
+        raise ValueError(
+            f'{API_SNAPSHOT.as_posix()} differs from its content at {previous}: '
+            f'the notes of {version} need a section titled "Embedding API"'
+        )
+
+
 def check() -> None:
     """Fail when the current package version has no valid notes."""
     version = json.loads(Path("package.json").read_text(encoding="utf-8"))["version"]
     path = notes_file(version)
-    validate_notes(path.read_text(encoding="utf-8"), path.parent, version)
+    notes = path.read_text(encoding="utf-8")
+    validate_notes(notes, path.parent, version)
+    check_embedding_api(notes, version)
     print(f"release-notes: {path.as_posix()} ok")
 
 

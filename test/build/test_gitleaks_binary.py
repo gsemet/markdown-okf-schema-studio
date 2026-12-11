@@ -12,7 +12,9 @@ import hashlib
 import json
 import platform
 import subprocess
+import io
 import sys
+import tarfile
 import zipfile
 from pathlib import Path
 
@@ -39,6 +41,17 @@ def write_vsix(path: Path, files: dict[str, str]) -> Path:
         archive.writestr("extension/package.json", "{}")
         for name, content in files.items():
             archive.writestr(f"extension/{name}", content)
+    return path
+
+
+def write_tgz(path: Path, files: dict[str, str]) -> Path:
+    """An npm package as `npm pack` writes it: every file under `package/`."""
+    with tarfile.open(path, "w:gz") as archive:
+        for name, content in {"package.json": "{}", **files}.items():
+            data = content.encode("utf-8")
+            member = tarfile.TarInfo(f"package/{name}")
+            member.size = len(data)
+            archive.addfile(member, io.BytesIO(data))
     return path
 
 
@@ -83,6 +96,26 @@ def test_a_vsix_with_no_key_passes(root: Path, capsys) -> None:
     assert result.returncode == 0, result.stdout + result.stderr
     code, output = verdict(0, capsys)
     assert code == 0, output
+
+
+# @tests_req SwRS-MDOKFSTUDIO-TRUST-094#S1
+def test_a_google_key_in_a_chunk_of_the_embed_package_fails_the_scan_redacted(root: Path) -> None:
+    key = google_key()
+    package = write_tgz(root / "x.tgz", {"webStudio-AAAA.js": f'var config={{apiKey:"{key}"}};\n'})
+    result = step(root, "--embed", package)
+    assert result.returncode == gitleaks_scan.FINDINGS_STATUS, result.stdout + result.stderr
+    report = (root / "out/reports/security/gitleaks-embed.json").read_text(encoding="utf-8")
+    finding = json.loads(report)[0]
+    # The files are scanned from the package root: no `package/` prefix, no folder of this machine.
+    assert finding["File"] == "webStudio-AAAA.js" and finding["Secret"] == security_scan_summary.GITLEAKS_REDACTION
+    assert key not in report + result.stdout + result.stderr
+
+
+def test_an_embed_package_with_no_key_passes_and_one_that_is_not_a_package_is_refused(root: Path) -> None:
+    result = step(root, "--embed", write_tgz(root / "x.tgz", {"index.js": "export {};\n"}))
+    assert result.returncode == 0, result.stdout + result.stderr
+    (root / "broken.tgz").write_bytes(b"not a tarball")
+    assert step(root, "--embed", "broken.tgz").returncode == 2
 
 
 def test_the_projects_own_token_rules_are_applied(root: Path) -> None:
