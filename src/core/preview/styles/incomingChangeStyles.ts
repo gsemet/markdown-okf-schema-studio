@@ -144,11 +144,13 @@ html:not([data-sphinx-preview-edit-mode="on"]) [data-okf-sbs-replaced="single"] 
 
 [data-okf-sbs-side="base"] {
   background: color-mix(in srgb, var(--studio-errorForeground, #f14c4c) 8%, transparent);
+  --okf-code-overlay: color-mix(in srgb, var(--studio-errorForeground, #f14c4c) 8%, transparent);
   border-inline-end: 1px solid var(--studio-panel-border, rgba(128, 128, 128, 0.35));
 }
 
 [data-okf-sbs-side="current"] {
   background: color-mix(in srgb, var(--studio-editorGutter-addedBackground, #2ea043) 8%, transparent);
+  --okf-code-overlay: color-mix(in srgb, var(--studio-editorGutter-addedBackground, #2ea043) 8%, transparent);
 }
 
 [data-okf-sbs-side] > :first-child {

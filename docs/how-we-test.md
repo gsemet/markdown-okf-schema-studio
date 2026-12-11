@@ -142,7 +142,8 @@ paths, merge commits, changelog).
 No VS Code window opens. `test/visual` drives the preview page with Playwright Chromium against a
 mock host, and its screenshots feed the gallery. Some tests of `test/page` measure the real page in
 Chromium: the table and code block breakout widths (`test/page/tableBreakout.test.ts` and
-`test/page/codeBlockBreakout.test.ts`), the aligned-float layout, the style cost of one comment and
+`test/page/codeBlockBreakout.test.ts`), the right margin of a code block
+(`test/page/codeBlockRightMargin.test.ts`), the aligned-float layout, the style cost of one comment and
 the selected text of a scroll. The `*.browser.test.ts` files of `test/site/requirementsViewer` (the
 use case map and the identifier layout) and of `test/site` (the gallery links, the video gallery and
 `test/site/siteLayout.browser.test.ts`, which measures the tables and the Tested by lists of the

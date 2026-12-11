@@ -54,3 +54,10 @@ def f(x):
     return x + 1
 print(f(1))
 ```
+
+## A long line
+
+```python
+checksums = compute_file_checksums(self._in_cache)  # recorded once, so that a cache hit stays cheap
+write_checksums(self._in_cache, checksums, expected_sha256=expected_sha256)
+```

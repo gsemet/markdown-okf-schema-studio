@@ -2,6 +2,16 @@
 
 ## 2026-12-11
 
+### CR-608: a code block keeps a right margin (SwRS-MDOKFSTUDIO-CODE-007, SwRS-MDOKFSTUDIO-LAYOUT-023, SwRS-MDOKFSTUDIO-TOOLBAR-010)
+
+Reason: a long line ran into the right border of its block, at scroll start and at the end of the scroll. A code block now keeps 1em between its text and its right border; a line that ends within that margin scrolls, or widens the block in Auto width.
+
+- Changed (proposed): SwRS-MDOKFSTUDIO-CODE-007 (normative text; S4 restated with the margin; S6 added; verification notes corrected: the exact-fit line is proved in a real Chromium page, not by a visual scenario or the stylesheet test).
+- Changed (proposed): SwRS-MDOKFSTUDIO-LAYOUT-023 (normative text and S8: the code block widens until its longest line fits with its right margin).
+- Changed (proposed): SwRS-MDOKFSTUDIO-TOOLBAR-010, S3 (in a code block the reveal margin is at least the 1em right margin).
+- Sources: src/core/preview/styles/codeBlockStyles.ts, src/core/preview/styles/contentBlockStyles.ts, src/core/preview/styles/tableStyles.ts, src/core/preview/styles/incomingChangeStyles.ts, src/core/preview/styles/htmlBlockStyles.ts, src/core/directives/admonition.ts, src/page/modules/revealInline.ts.
+- Tests: test/core/preview/codeBlockStyles.test.ts, test/page/codeBlockRightMargin.test.ts, test/page/codeBlockBreakout.test.ts, test/page/modules/findBar.test.ts, test/visual/codeBlockComfortScenarios.ts.
+
 ### CR-598: how far a comment highlight or a copy can widen (SwRS-MDOKFSTUDIO-REVIEW-226, SwRS-MDOKFSTUDIO-BLOCK-273)
 
 Reason: some sentences said a highlight or a copy widens less than it does. Wording only, no behaviour change.

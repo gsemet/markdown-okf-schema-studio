@@ -180,6 +180,10 @@ interface Block {
   readonly width: number;
   readonly clientWidth: number;
   readonly scrollWidth: number;
+  /** The right margin of the code: from the right edge of its text to the inner edge of the right border. */
+  readonly gap: number;
+  /** The font size of the code block: the margin it keeps (1em). */
+  readonly em: number;
   /** The width of the caption bar of a captioned block. */
   readonly captionWidth: number | null;
 }
@@ -212,6 +216,13 @@ async function measure(page: Page): Promise<Layout> {
       const wrapper = (figure ?? pre) as HTMLElement;
       const box = wrapper.getBoundingClientRect();
       const caption = figure?.querySelector("figcaption");
+      let textRight = 0;
+      const walker = document.createTreeWalker(pre.querySelector("code")!, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        for (const rect of range.getClientRects()) textRight = Math.max(textRight, rect.right);
+      }
       return {
         kind: name[1] as "plain",
         length: Number(name[2]),
@@ -223,6 +234,8 @@ async function measure(page: Page): Promise<Layout> {
         width: box.width,
         clientWidth: pre.clientWidth,
         scrollWidth: pre.scrollWidth,
+        gap: pre.getBoundingClientRect().left + pre.clientLeft + pre.clientWidth - textRight,
+        em: parseFloat(getComputedStyle(pre).fontSize),
         captionWidth: caption ? caption.getBoundingClientRect().width : null,
       };
     });
@@ -319,11 +332,16 @@ function checkAuto(margin: Layout, auto: Layout): { problems: string[]; seen: Se
     if (regime === "fits") {
       if (block.wide || block.breakout !== "" || block.shift !== "") fail("a block that fits is marked");
       if (overflows(block)) fail("a block that fits scrolls");
+      if (block.gap < block.em - 1) fail(`the longest line ends ${block.gap.toFixed(1)} px before the right border`);
       if (Math.abs(block.left - auto.columnLeft) > 0.5) fail(`a block that fits moved (left ${block.left}, column ${auto.columnLeft})`);
       return;
     }
     if (!block.wide) fail("a block wider than the column is not marked");
     if (regime === "breakout" && overflows(block)) fail(`a scroll bar stays (${block.scrollWidth - block.clientWidth} px)`);
+    // A widened block is just wide enough for its longest line and the right margin after it.
+    if (regime === "breakout" && Math.abs(block.gap - block.em) > 1) {
+      fail(`the longest line ends ${block.gap.toFixed(1)} px before the right border, not ${block.em}`);
+    }
     if (regime === "capped") {
       if (Math.abs(block.width - available) > 1) fail(`not capped at the available ${available} px`);
       if (!overflows(block)) fail("a block wider than the available area does not scroll");

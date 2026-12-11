@@ -70,6 +70,8 @@ export const ADMONITION_DIRECTIVE: MystDirectiveDescriptor = {
   /* Fallback first: themes without color-mix still get a panel distinct from the page. */
   background: var(--studio-textBlockQuote-background, rgba(128, 128, 128, 0.08));
   background: color-mix(in srgb, var(--sphinx-preview-accent) 14%, var(--studio-editor-background, Canvas));
+  --okf-code-container: color-mix(in srgb, var(--sphinx-preview-accent) 14%, var(--studio-editor-background, Canvas));
+  --okf-code-overlay: initial;
   color: var(--studio-editor-foreground, CanvasText);
   overflow: auto;
 }
@@ -108,6 +110,8 @@ export const ADMONITION_DIRECTIVE: MystDirectiveDescriptor = {
   border: 0;
   border-inline-start: 3px solid var(--sphinx-preview-accent);
   background: none;
+  --okf-code-container: inherit;
+  --okf-code-overlay: inherit;
   overflow: visible;
 }
 

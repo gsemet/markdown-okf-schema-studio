@@ -69,7 +69,9 @@ function setup(options: {
   const window = {
     navigator: { platform: "Linux" },
     innerHeight: 800,
-    getComputedStyle: (element: { overflowX?: string }) => ({ overflowX: element.overflowX ?? "visible" }),
+    getComputedStyle: (element: { overflowX?: string; fontSize?: string }) => ({
+      overflowX: element.overflowX ?? "visible", fontSize: element.fontSize ?? "16px",
+    }),
     setTimeout: (run: () => void, delay: number) => {
       timers.set(nextTimer, { run, delay });
       delays.push(delay);
@@ -410,6 +412,21 @@ test("a hit already inside the table box does not write scrollLeft", () => {
   harness.bar.open();
   harness.type("[data-find-input]", "needle");
   assert.equal(writes, 0);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-010#S3
+test("a hit under the right margin of a code block scrolls the block until the margin is clear of it", () => {
+  // A 400 px code block in 20 px text: the last 20 px inside its border cover the text.
+  const harness = setup({ rect: { top: 100, bottom: 120, height: 20, left: 342, right: 382 } });
+  const block = harness.page.node("pre", []) as El & Record<string, unknown>;
+  Object.assign(block, {
+    overflowX: "auto", fontSize: "20px", clientWidth: 400, scrollWidth: 900, clientLeft: 0, scrollLeft: 0,
+    getBoundingClientRect: () => ({ left: 0, right: 400, top: 0, bottom: 300, width: 400, height: 300 }),
+  });
+  harness.page.node("code", ["a needle line"], {}, block);
+  harness.bar.open();
+  harness.type("[data-find-input]", "needle");
+  assert.equal(block.scrollLeft, 382 - (400 - 20), "the range ends one margin inside the box");
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-012#S1
