@@ -74,11 +74,14 @@ Restricted Mode (SwRS-MDOKFSTUDIO-TRUST-001, `test/security/trustReq.requirement
 
 What the preview reads and runs is narrowed:
 
-- includes and other resources come from the folder of the document, never below a dot-directory,
-  and none when that folder is the home folder, a folder that holds it or a file-system root
-  (SwRS-MDOKFSTUDIO-TRUST-002, `test/security/readOnlyRoot.requirements.test.ts`);
-- images also come from the workspace folder, unless that folder is broad
-  (SwRS-MDOKFSTUDIO-TRUST-091, `test/session/readOnlyImages.test.ts`);
+- includes and resources other than images come from the folder of the document only, never
+  through a dot-segment below it (such as `.ssh/` or `.env`), and none when that folder is broad:
+  the home folder, a folder that holds it or a file-system root (SwRS-MDOKFSTUDIO-TRUST-002,
+  `test/security/readOnlyRoot.requirements.test.ts`);
+- images (`.png`, `.jpg`, `.jpeg`, `.gif`, `.webp` and `.svg` files) come from the folder of the
+  document, even a broad one, and from the workspace folder unless that is broad, never through a
+  dot-segment below the folder they come from (SwRS-MDOKFSTUDIO-TRUST-091,
+  `test/session/readOnlyImages.test.ts`);
 - no schema is looked up for the properties table, which says that schema validation needs a
   trusted workspace (SwRS-MDOKFSTUDIO-FMSCHEMA-019, `test/core/frontmatter/okfFrontmatter.test.ts`);
 - PlantUML with Java starts no process and says so on the diagram
