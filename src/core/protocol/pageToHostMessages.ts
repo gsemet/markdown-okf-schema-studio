@@ -5,7 +5,7 @@
  */
 
 import type { CodeTarget } from "../comments/codeTarget";
-import type { ImageTargetRequest } from "../comments/imageTarget";
+import type { ImageRetarget, ImageTargetRequest } from "../comments/imageTarget";
 import type { ExportSnapshot } from "../export/exportSnapshot";
 import type { CommentSelection } from "../comments/inFileFormat";
 import type { PreviewThemeMode } from "../state/previewTheme";
@@ -422,10 +422,10 @@ export interface PreviewCommentDeleteMessage extends PageMessageBase<"previewCom
   threadId: string;
 }
 
-/** A new code target for a review comment thread. */
+/** A new code or picture target for a review comment thread. */
 export interface PreviewCommentRetargetMessage extends PageMessageBase<"previewCommentRetarget"> {
   threadId: string;
-  target: CodeTarget;
+  target: CodeTarget | ImageRetarget;
 }
 
 /** The page's answer to a host flush request: its final saves were posted before it. */

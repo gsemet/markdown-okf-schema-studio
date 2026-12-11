@@ -57,6 +57,7 @@ export function createCommentPlacements(
   document: Document,
   window: Window & typeof globalThis,
   paintMark: (mark: Element) => void,
+  framesDrawn?: () => void,
 ): {
   /**
    * Places the threads, the thread `first` taking its text before the others. True when a block of the content can have moved, comments shown or hidden:
@@ -76,7 +77,7 @@ export function createCommentPlacements(
   let badges: Element[] = [];
   let badgedBlocks = new Set<Element>();
   let orphans: { box: Element; title: Element; entries: OrphanEntry[] } | undefined;
-  const frames = createImageOverlay(document, window, paintMark);
+  const frames = createImageOverlay(document, window, paintMark, framesDrawn);
 
   // Puts back the text a mark wrapped and merges it with its neighbouring text nodes. Returns the
   // text node that now holds it.

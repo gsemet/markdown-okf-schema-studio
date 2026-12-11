@@ -28,8 +28,11 @@ export interface FramedThread {
 }
 
 const pictureOfBox = new WeakMap<Element, Element>();
+const frameOfBoxes = new WeakMap<Element, number>();
 /** The picture a box of the layer is drawn over. */
 export const pictureUnder = (box: Element): Element | undefined => pictureOfBox.get(box);
+/** The place, among the frames of its thread, of the frame a box draws; none for an outline. */
+export const frameOfBox = (box: Element): number | undefined => frameOfBoxes.get(box);
 
 interface Wanted {
   key: string;
@@ -38,6 +41,7 @@ interface Wanted {
   /** `undefined`: the picture is not shown now. */
   area: Area | undefined;
   outline: boolean;
+  frame?: number;
 }
 
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-250
@@ -45,6 +49,8 @@ export function createImageOverlay(
   document: Document,
   window: Window & typeof globalThis,
   paintBox: (box: Element) => void,
+  /** Hears that the boxes were drawn again. */
+  drawn: () => void = () => {},
 ): { update(threads: readonly FramedThread[]): void; boxes(): Element[] } {
   let shown: readonly FramedThread[] = [];
   let layer: HTMLElement | undefined;
@@ -56,8 +62,9 @@ export function createImageOverlay(
   const boxesOf = (thread: FramedThread, original: Element, index: number): Wanted[] => {
     const picture = shownVariant(original);
     const out: Wanted[] = [];
-    const add = (name: string, area: Area | undefined, outline: boolean): void => {
-      out.push({ key: `${thread.id}\n${index}\n${name}`, thread, picture, area, outline });
+    const add = (name: string, area: Area | undefined, outline: boolean, frame?: number): void => {
+      const key = `${thread.id}\n${index}\n${name}`;
+      out.push({ key, thread, picture, area, outline, ...(frame === undefined ? {} : { frame }) });
     };
     const visible = isShown(picture);
     const border = (): Area | undefined => {
@@ -84,8 +91,8 @@ export function createImageOverlay(
         outside = true;
         return;
       }
-      const drawn = area && sight ? intersect(frameArea(area, native, frame), sight) : undefined;
-      add(String(at), drawn && drawn.width > 0 && drawn.height > 0 ? drawn : undefined, false);
+      const shownPart = area && sight ? intersect(frameArea(area, native, frame), sight) : undefined;
+      add(String(at), shownPart && shownPart.width > 0 && shownPart.height > 0 ? shownPart : undefined, false, at);
     });
     if (outside) add("outline", border(), true);
     return out;
@@ -102,6 +109,7 @@ export function createImageOverlay(
     if (wanted.length === 0) {
       layer?.remove();
       layer = undefined;
+      drawn();
       return;
     }
     // A patch of the page can have taken the layer away with the container around the content.
@@ -121,6 +129,7 @@ export function createImageOverlay(
         boxes.set(entry.key, box);
       }
       pictureOfBox.set(box, entry.picture);
+      if (entry.frame !== undefined) frameOfBoxes.set(box, entry.frame);
       const { id, resolved, comments } = entry.thread;
       if (box.getAttribute(MARK) !== id) box.setAttribute(MARK, id);
       if (resolved) box.setAttribute(RESOLVED, "true");
@@ -135,6 +144,7 @@ export function createImageOverlay(
       }
       paintBox(box);
     }
+    drawn();
   };
 
   return {

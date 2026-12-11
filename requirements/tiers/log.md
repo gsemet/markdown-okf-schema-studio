@@ -2,6 +2,18 @@
 
 ## 2026-12-11
 
+### CR-591: a reviewer moves, resizes, removes and adds the frames of an image comment (StRS-MDOKFSTUDIO-REVIEW-003, SwRS-MDOKFSTUDIO-REVIEW-252 to 255)
+
+Reason: the frames of a saved image comment could not be corrected. With the popover of a thread open, grips move and resize its frames, a control removes one and a drag adds one; a thread on a whole picture takes frames, and a target that is not found is replaced. The host rewrites the target element of the thread block alone.
+
+- StRS-MDOKFSTUDIO-REVIEW-003 is unchanged.
+- Review: a frame stays inside a native size cut to two decimals (252); the remove control has no keyboard way (253#S3); a click without a movement on a picture that takes frames does nothing, a linked one still followed in preview mode (254#S5); the popover beside a low picture stays inside the window (217#S4).
+- Added (proposed): SwRS-MDOKFSTUDIO-REVIEW-252 (move and resize), 253 (remove), 254 (draw on an existing thread), 255 (the host write).
+- Changed (proposed): SwRS-MDOKFSTUDIO-REVIEW-021, 054, 217, 218, 228, 230, 243, 249 and 251.
+- Test of CR-590 changed with SwRS-MDOKFSTUDIO-REVIEW-249#S7: it asserted that a drag draws nothing while a popover is open; such a drag now draws a frame of the open thread (254).
+- Sources: src/core/comments/imageTarget.ts, src/core/comments/inFileFormat.ts, src/core/comments/shownPictures.ts, src/core/comments/inFileThreads.ts, src/core/comments/inFileSource.ts, src/core/protocol/pageToHost.ts, src/core/protocol/pageToHostMessages.ts, src/core/protocol/hostToPage.ts, src/session/features/imageComments.ts, src/session/features/comments.ts, src/session/features/documentComments.ts, src/page/modules/imageRetarget.ts, src/page/modules/imagePictures.ts, src/page/modules/imageDrawing.ts, src/page/modules/imageOverlay.ts, src/page/modules/commentPlan.ts, src/page/modules/commentPlacements.ts, src/page/modules/commentThreadData.ts, src/page/modules/commentThreads.ts, src/core/preview/styles/reviewCommentStyles.ts.
+- Tests: test/core/comments/imageRetargetPlan.test.ts, test/core/protocol/pageToHost.test.ts, test/page/modules/imageRetarget.test.ts, test/page/imageFramesShownInChromium.test.ts, test/session/imageRetarget.test.ts, test/integration/realInput/imageFrames.ts, test/visual/imageFrameScenarios.ts.
+
 ### CR-590: a reviewer comments one or several frames drawn on an image (StRS-MDOKFSTUDIO-REVIEW-003, SwRS-MDOKFSTUDIO-REVIEW-245 to 251)
 
 Reason: a comment could not point at a part of a picture. The reader drags frames on it, the image is never altered: the markers stand around the picture and a target element of the thread block names it and the frames in its native pixels.

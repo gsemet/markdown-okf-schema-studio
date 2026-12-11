@@ -5,6 +5,7 @@
  */
 
 import { WIDE } from "./scenarioAssertions";
+import type { ContentAssertion } from "./scenarios";
 import type { ScenarioDefinition } from "./scenarioAssertions";
 
 const picture = (id: string, line: number, frames: number[][], more: Record<string, unknown> = {}) => ({
@@ -59,6 +60,13 @@ const PICTURE_THREADS_MESSAGE = {
   },
 };
 
+const EDITED_ASSERTIONS: ContentAssertion[] = [
+  { message: "each of the two frames has eight grips", selector: "[data-okf-frame-grip]", count: 16 },
+  { message: "each of the two frames has a remove control", selector: "[data-okf-frame-remove]", count: 2, visible: true },
+  { message: "the popover covers no part of the picture", selector: "[data-okf-comment-popover]",
+    expr: "(() => { const p = document.querySelector('[data-okf-comment-popover]').getBoundingClientRect(); const i = document.querySelector('img[alt=\\'Fleet loop\\']').getBoundingClientRect(); return p.right <= i.left || i.right <= p.left || p.bottom <= i.top || i.bottom <= p.top; })()" },
+];
+
 export const IMAGE_FRAME_SCENARIOS: ScenarioDefinition[] = [
   {
     // @tests_req SwRS-MDOKFSTUDIO-REVIEW-247#S2
@@ -86,4 +94,19 @@ export const IMAGE_FRAME_SCENARIOS: ScenarioDefinition[] = [
     description: `Review threads on pictures at ${zoom} % zoom: two frames on an SVG file, one on an inline SVG, a resolved `
       + "thread's dotted frame, and the outline of a thread whose picture is not found.",
   })),
+  {
+    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-252#S1
+    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-253#S1
+    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-217#S4
+    id: "review-annotations/v48-image-frames-popover-light-900",
+    fixture: "45-review-threads",
+    theme: "light",
+    ...WIDE,
+    scroll: { kind: "selector", value: '#sphinx-myst-preview-content img[alt="Fleet loop"]', offset: 100 },
+    render: { commentsEnabled: true, hostMessages: [PICTURE_THREADS_MESSAGE] },
+    pageActions: [{ click: '[data-okf-comment-frame][data-okf-comment-thread="t_visual07"] >> nth=0' }],
+    contentAssertions: EDITED_ASSERTIONS,
+    description: "The popover of a thread with two frames on a picture is open: each frame is outlined with its eight grips and "
+      + "its remove control, and the popover leaves the picture uncovered.",
+  },
 ];

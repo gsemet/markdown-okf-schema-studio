@@ -74,6 +74,8 @@ export async function postedDocumentThreads(source: string): Promise<PostedComme
       orphaned: thread.reason !== undefined,
       ...(thread.reason ? { reason: thread.reason } : {}),
       ...(target && !thread.reason ? postedTarget(thread, target) : {}),
+      // Only such markers let a thread without a target take frames.
+      ...(thread.lonePicture ? { wrapsOnePicture: true as const } : {}),
       // A thread without a target takes one only where its markers wrap a code block.
       ...(retarget && (target || retarget !== "content") ? { retarget } : {}),
     };

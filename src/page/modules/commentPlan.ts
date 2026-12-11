@@ -22,7 +22,7 @@ export const BADGE = "data-okf-comment-badge";
 export const ORPHAN = "data-okf-comment-orphan";
 export const POPOVER = "data-okf-comment-popover";
 /** The attributes of the hidden elements the render makes of the markers of a thread. */
-const MARKER_ATTRIBUTES = [["start", "data-okf-comment-start"], ["end", "data-okf-comment-end"]] as const;
+export const MARKER_ATTRIBUTES = [["start", "data-okf-comment-start"], ["end", "data-okf-comment-end"]] as const;
 /** Matches the hidden element of a marker. */
 export const MARKER_ELEMENTS = MARKER_ATTRIBUTES.map(([, attribute]) => `[${attribute}]`).join(", ");
 

@@ -52,7 +52,7 @@ import {
   type CommentOutcome,
   type PlannedComment,
 } from "./documentComments";
-import { planImageThread } from "./imageComments";
+import { planImageRetarget, planImageThread, type ShownAddresses } from "./imageComments";
 
 /** A thread of the comments file as the page gets it. */
 type FileThread = CommentThread & { orphaned: boolean };
@@ -631,12 +631,7 @@ export class CommentsController {
         const { target } = message;
         const unplaced = { id: newId("t_"), resolved: false, comments: [comment] };
         if (target?.kind === "image") {
-          const addresses = {
-            files: this.manager.host.files,
-            documentPath: preview.stage!.activeDocumentPath,
-            resources: preview.webview.resources ?? new Map<string, string>(),
-          };
-          return planImageThread(addresses, source, target, unplaced, message.revision !== revision);
+          return planImageThread(this.shownAddresses(preview), source, target, unplaced, message.revision !== revision);
         }
         const thread = { ...unplaced, target };
         let placed = await planNewThread(source, message.selection, thread);
@@ -701,12 +696,23 @@ export class CommentsController {
     });
   }
 
+  /** What the preview knows about the addresses its page shows. */
+  private shownAddresses(preview: PreviewSession): ShownAddresses {
+    return {
+      files: this.manager.host.files,
+      documentPath: preview.stage!.activeDocumentPath,
+      resources: preview.webview.resources ?? new Map<string, string>(),
+    };
+  }
+
   // @implements_req SwRS-MDOKFSTUDIO-REVIEW-244
-  /** Only a thread of the document takes a code target; one of the comments file is not found there. */
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-255
+  /** Only a thread of the document takes a target; one of the comments file is not found there. */
   private handleRetarget(preview: PreviewSession, message: PageMessageOf<"previewCommentRetarget">): Promise<void> {
     const { threadId, target } = message;
-    return this.answer(preview, "retarget", threadId, () =>
-      this.changeDocument(preview, (source) => planCodeRetarget(source, threadId, target)));
+    return this.answer(preview, "retarget", threadId, () => this.changeDocument(preview, (source) => target.kind === "image"
+      ? planImageRetarget(this.shownAddresses(preview), source, threadId, target)
+      : planCodeRetarget(source, threadId, target)));
   }
 
   /** Stops the timer and the sidecar watch of a preview. */

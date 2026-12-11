@@ -49,6 +49,7 @@ tested_in_files:
 - test/integration/realInput/imageFrames.ts
 - test/page/imageFramesInChromium.test.ts
 - test/page/imageFramesShownInChromium.test.ts
+- test/page/modules/imageRetarget.test.ts
 - test/session/imageComments.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
@@ -99,7 +100,7 @@ When the reviewer drags on a picture that takes frames while comments are shown,
 
 - GIVEN a press with no movement, a drag while the box is open on another picture, a popover open or comments hidden
 - WHEN the reviewer presses or drags on a picture
-- THEN a press does what a click does there (a link is followed, a commented picture opens its popover), no frame is drawn, and a drag that starts on a saved frame with no popover open draws a new frame
+- THEN a press does what a click does there (a link is followed, a commented picture opens its popover), no frame of a new comment is drawn, and a drag that starts on a saved frame with no popover open draws a new frame; with a popover open a drag changes or adds a frame of that thread only (SwRS-MDOKFSTUDIO-REVIEW-252, SwRS-MDOKFSTUDIO-REVIEW-254)
 
 ### Scenario S8 (boundary): Edit mode
 

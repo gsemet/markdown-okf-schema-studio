@@ -358,6 +358,32 @@ test("CR 589: previewCommentRetarget validates the thread id and the code target
   }
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-243#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-243#S3
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-054#S13
+test("CR 591: previewCommentRetarget validates a picture target", () => {
+  const frame = { x: 1.25, y: 0, width: 20, height: 10.5 };
+  const target = { kind: "image", image: 1, src: "https://page.test/a.png", width: 200, height: 100, frames: [frame] };
+  const message = { type: "previewCommentRetarget", documentId: "doc", revision: 1, requestId: 1, threadId: "t_0a0b0c0d", target };
+  const aim = (patch: object) => ({ target: { ...target, ...patch } });
+  const framed = (patch: object) => aim({ frames: [{ ...frame, ...patch }] });
+  for (const patch of [
+    {}, { revision: 0 }, aim({ src: undefined, picture: "svg" }), aim({ frames: Array(20).fill(frame) }),
+    // A frame the thread already holds may leave a picture replaced by a smaller one.
+    framed({ x: 900 }),
+  ]) {
+    assert.equal(isRegisteredPreviewMessage({ ...message, ...patch }), true, JSON.stringify(patch).slice(0, 60));
+  }
+  for (const patch of [
+    { threadId: undefined }, aim({ image: 0 }), aim({ src: "" }), aim({ src: undefined }), aim({ picture: "svg" }),
+    aim({ width: 0 }), aim({ height: 0 }), aim({ width: undefined }), aim({ frames: [] }), aim({ frames: undefined }),
+    aim({ frames: Array(21).fill(frame) }), framed({ x: 1.255 }), framed({ x: -1 }), framed({ y: -1 }),
+    framed({ width: 0 }), framed({ height: 0 }), framed({ width: "2" }),
+  ]) {
+    assert.equal(isRegisteredPreviewMessage({ ...message, ...patch }), false, JSON.stringify(patch).slice(0, 60));
+  }
+});
+
 // @tests_req SwRS-MDOKFSTUDIO-BLOCK-259#S4
 // @tests_req SwRS-MDOKFSTUDIO-BLOCK-259#S5
 // @tests_req SwRS-MDOKFSTUDIO-FMEDIT-016#S9

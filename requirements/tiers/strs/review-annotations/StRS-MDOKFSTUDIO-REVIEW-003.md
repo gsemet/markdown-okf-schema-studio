@@ -80,6 +80,10 @@ derived_by:
 - SwRS-MDOKFSTUDIO-REVIEW-249
 - SwRS-MDOKFSTUDIO-REVIEW-250
 - SwRS-MDOKFSTUDIO-REVIEW-251
+- SwRS-MDOKFSTUDIO-REVIEW-252
+- SwRS-MDOKFSTUDIO-REVIEW-253
+- SwRS-MDOKFSTUDIO-REVIEW-254
+- SwRS-MDOKFSTUDIO-REVIEW-255
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -224,4 +228,8 @@ sequenceDiagram
   - [SwRS-MDOKFSTUDIO-REVIEW-249](../../swrs/review-annotations/SwRS-MDOKFSTUDIO-REVIEW-249.md): A drag on a picture draws frames and saves a comment on them
   - [SwRS-MDOKFSTUDIO-REVIEW-250](../../swrs/review-annotations/SwRS-MDOKFSTUDIO-REVIEW-250.md): The frames of a thread are drawn over its picture
   - [SwRS-MDOKFSTUDIO-REVIEW-251](../../swrs/review-annotations/SwRS-MDOKFSTUDIO-REVIEW-251.md): A framed picture that is no longer there is told, not lost
+  - [SwRS-MDOKFSTUDIO-REVIEW-252](../../swrs/review-annotations/SwRS-MDOKFSTUDIO-REVIEW-252.md): Change the frames of an image comment
+  - [SwRS-MDOKFSTUDIO-REVIEW-253](../../swrs/review-annotations/SwRS-MDOKFSTUDIO-REVIEW-253.md): Remove a frame of an image comment
+  - [SwRS-MDOKFSTUDIO-REVIEW-254](../../swrs/review-annotations/SwRS-MDOKFSTUDIO-REVIEW-254.md): Draw frames on an existing thread
+  - [SwRS-MDOKFSTUDIO-REVIEW-255](../../swrs/review-annotations/SwRS-MDOKFSTUDIO-REVIEW-255.md): Write the new image target of a thread
 <!-- okf:links:end -->

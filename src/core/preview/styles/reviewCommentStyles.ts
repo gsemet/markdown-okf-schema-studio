@@ -100,7 +100,9 @@ export const COMMENT_REVIEW_POPOVER_CSS = `/* Review comments: a highlighted quo
 html[data-sphinx-preview-comments="off"] [data-okf-comment-frames],
 html[data-okf-show-comments="false"] [data-okf-comment-frames],
 html[data-sphinx-preview-comments="off"] [data-okf-comment-drafts],
-html[data-okf-show-comments="false"] [data-okf-comment-drafts] {
+html[data-okf-show-comments="false"] [data-okf-comment-drafts],
+html[data-sphinx-preview-comments="off"] [data-okf-comment-handles],
+html[data-okf-show-comments="false"] [data-okf-comment-handles] {
   display: none;
 }
 
@@ -290,6 +292,76 @@ html[data-okf-grip-dragging] [data-okf-comment-popover] {
 
 html[data-okf-grip-dragging] #sphinx-myst-preview-content span[data-okf-comment-grip]::before {
   pointer-events: none;
+}
+
+/* The frames of the open thread that can be changed: eight grips and, above, a remove control around
+   each, in a layer over the frames. */
+[data-okf-comment-handles] {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  z-index: 5;
+}
+
+[data-okf-comment-frame][data-okf-frame-edited] {
+  outline: 2px solid var(--studio-focusBorder, #007fd4);
+  cursor: move;
+  touch-action: none;
+}
+
+[data-okf-frame-handles] {
+  position: absolute;
+  pointer-events: none;
+}
+
+[data-okf-frame-grip] {
+  position: absolute;
+  box-sizing: border-box;
+  width: 10px;
+  height: 10px;
+  border: 1px solid var(--studio-editor-background, #fff);
+  background: var(--studio-focusBorder, #007fd4);
+  pointer-events: auto;
+  touch-action: none;
+}
+
+[data-okf-frame-grip="nw"], [data-okf-frame-grip="n"], [data-okf-frame-grip="ne"] { top: -5px; }
+[data-okf-frame-grip="w"], [data-okf-frame-grip="e"] { top: calc(50% - 5px); }
+[data-okf-frame-grip="sw"], [data-okf-frame-grip="s"], [data-okf-frame-grip="se"] { bottom: -5px; }
+[data-okf-frame-grip="nw"], [data-okf-frame-grip="w"], [data-okf-frame-grip="sw"] { left: -5px; }
+[data-okf-frame-grip="n"], [data-okf-frame-grip="s"] { left: calc(50% - 5px); }
+[data-okf-frame-grip="ne"], [data-okf-frame-grip="e"], [data-okf-frame-grip="se"] { right: -5px; }
+[data-okf-frame-grip="nw"], [data-okf-frame-grip="se"] { cursor: nwse-resize; }
+[data-okf-frame-grip="ne"], [data-okf-frame-grip="sw"] { cursor: nesw-resize; }
+[data-okf-frame-grip="n"], [data-okf-frame-grip="s"] { cursor: ns-resize; }
+[data-okf-frame-grip="w"], [data-okf-frame-grip="e"] { cursor: ew-resize; }
+
+[data-okf-frame-remove] {
+  position: absolute;
+  right: 8px;
+  bottom: calc(100% + 6px);
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 1px solid var(--studio-focusBorder, #007fd4);
+  border-radius: 50%;
+  background: var(--studio-editor-background, #fff);
+  color: var(--studio-editor-foreground, #000);
+  font-size: 13px;
+  line-height: 16px;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+/* While a frame is moved, resized or drawn the popover leaves the picture to be seen. */
+html[data-okf-frame-dragging] {
+  user-select: none;
+}
+
+html[data-okf-frame-dragging] [data-okf-comment-popover] {
+  visibility: hidden;
 }
 
 [data-okf-comment-compose] {

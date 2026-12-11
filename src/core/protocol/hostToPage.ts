@@ -290,6 +290,8 @@ export type PostedCommentThread = CommentThread & {
    * content. Sent for a thread with a target or on a code block.
    */
   retarget?: "codeBlock" | "innerCodeBlock" | "content";
+  /** The thread has no target and its markers wrap one picture and nothing else. */
+  wrapsOnePicture?: true;
 };
 
 /** The review comment threads of the document (T42), orphaned ones flagged. */

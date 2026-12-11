@@ -61,7 +61,7 @@ Exception: while comments are hidden (the Comments button off or the setting pre
 | a highlighted quote | the reader clicks it | the popover opens, and the click edits no block and follows no link |
 | a highlighted passage inside a code block (SwRS-MDOKFSTUDIO-REVIEW-239) | the reader clicks it | the popover opens |
 | a frame of a thread on a picture, or the outline of a picture that shows no frame (SwRS-MDOKFSTUDIO-REVIEW-250) | the reader clicks it | the popover opens |
-| the popover is open | the reader clicks the same highlight again | the popover closes, or asks Discard or Keep editing when the reply box holds text |
+| the popover is open | the reader clicks the same highlight again | the popover closes, or asks Discard or Keep editing when the reply box holds text; a click on a frame, a grip or a picture of the open thread that takes frames keeps it open (SwRS-MDOKFSTUDIO-REVIEW-252, SwRS-MDOKFSTUDIO-REVIEW-254) |
 | a popover open for one thread | the reader clicks the highlight of another thread | the popover of the second thread replaces the first |
 | comments hidden (button off or setting false) | the reader clicks a former highlight | no popover opens and the click acts as on plain text (SwRS-MDOKFSTUDIO-REVIEW-152) |
 

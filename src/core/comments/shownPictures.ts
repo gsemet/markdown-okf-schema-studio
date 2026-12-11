@@ -32,7 +32,7 @@ export interface ShownPicture {
   line: number;
 }
 
-type Written = Pick<ShownPicture, "url" | "others" | "svg">;
+export type Written = Pick<ShownPicture, "url" | "others" | "svg">;
 
 type Element = DefaultTreeAdapterMap["element"];
 
@@ -72,6 +72,34 @@ export function nodePictures(node: MystNode): Written[] {
   if (node.type === "html") return htmlImages(node.value ?? "");
   if (node.type !== "code" || node.lang?.toLowerCase() !== "svg") return [];
   return sanitizeSvg(node.value ?? "", "okf-svg-count-") ? [{ svg: true }] : [];
+}
+
+/** HTML that shows its `<img>` tags and no text: the wrappers a picture is centred or linked with. */
+const PICTURE_ONLY_HTML = /^(?:\s|<!--(?:(?!-->)[\s\S])*-->|<\/?(?:a|br|center|div|figure|img|p|picture|source|span)(?=[\s/>])(?:[^<>"']|"[^"]*"|'[^']*')*>)*$/iu;
+
+const only = <T>(found: readonly T[]): T | undefined => found.length === 1 ? found[0] : undefined;
+
+const allPictures = (node: MystNode): Written[] => [...nodePictures(node), ...(node.children ?? []).flatMap(allPictures)];
+
+const htmlPicture = (html: string): Written | undefined => PICTURE_ONLY_HTML.test(html) ? only(htmlImages(html)) : undefined;
+
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-254
+/**
+ * The one picture the node shows and nothing else: a picture alone in its paragraph or its link, an
+ * image or a figure directive, a drawn SVG block, HTML that holds one `<img>` and no text.
+ */
+export function lonePicture(node: MystNode): Written | undefined {
+  if (node.type === "paragraph" || node.type === "link") {
+    const children = (node.children ?? []).filter((child) => child.type !== "break" && (child.type !== "text" || child.value?.trim()));
+    if (children.length > 0 && children.every((child) => child.type === "html")) {
+      return htmlPicture(children.map((child) => child.value ?? "").join(""));
+    }
+    return children.length === 1 ? lonePicture(children[0]!) : undefined;
+  }
+  if (node.type === "mystDirective") {
+    return node.name === "image" || node.name === "figure" ? only(allPictures(node)) : undefined;
+  }
+  return node.type === "html" ? htmlPicture(node.value ?? "") : only(nodePictures(node));
 }
 
 let entities: MarkdownIt | undefined;

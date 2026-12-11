@@ -41,6 +41,7 @@ tested_in_files:
 - test/session/codeTargetComments.test.ts
 - test/session/documentComments.requirements.test.ts
 - test/session/imageComments.test.ts
+- test/session/imageRetarget.test.ts
 - test/session/retargetComments.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
@@ -66,7 +67,7 @@ When the host handles a create, reply, resolve, reopen, delete or retarget for a
 | Reply | One comment element before the closing `-->` of the thread block |
 | Resolve | The header line of the thread block gains `resolved` |
 | Reopen | The header line loses `resolved` |
-| Retarget | The target element of the thread block is replaced, or added before its first comment |
+| Retarget | The target element of the thread block is replaced, or added before its first comment; an image target keeps the text of every untouched frame |
 
 Every other byte of the document stays as it was, and each action is one undo step.
 
@@ -106,12 +107,14 @@ Each refusal answers the page ok false with the reason, shows the warning "The c
 - SwRS-MDOKFSTUDIO-REVIEW-044: the comment box that keeps the typed text until the answer.
 - SwRS-MDOKFSTUDIO-REVIEW-054: the create message and the limits of a new thread.
 - SwRS-MDOKFSTUDIO-REVIEW-229: the same actions on a thread of a comments file.
-- SwRS-MDOKFSTUDIO-REVIEW-244: the target a retarget writes, and its refusals.
+- SwRS-MDOKFSTUDIO-REVIEW-244: the code target a retarget writes, and its refusals.
+- SwRS-MDOKFSTUDIO-REVIEW-255: the image target a retarget writes, and its refusals.
 
 ### Verification notes
 
 - Method: test/session/codeTargetComments.test.ts (a comment on a passage of a code block).
 - Method: test/session/imageComments.test.ts (a comment on frames of a picture, one undo step, and its refusals).
+- Method: test/session/imageRetarget.test.ts (a change of frames is one write in its own undo step).
 - Method: test/session/retargetComments.test.ts (a retarget is one write in its own undo step, and its refusal for an orphaned thread).
 - Method: test/session/documentComments.requirements.test.ts, test/core/comments/inFileThreads.test.ts and test/integration/commentWrite.test.ts.
 - Criteria: The buffer differs from the text before only in the ranges of the action, the file on disk is unchanged, and a refused action leaves both as they were.

@@ -5,8 +5,16 @@
  * once, none of the properties table, of included content, of a diagram or of a comment.
  */
 
+import type { ImageFrame } from "../../core/comments/imageTarget";
+
 export const CONTENT_ID = "sphinx-myst-preview-content";
 const SVG_PICTURE = "figure.myst-svg-figure > svg[role=\"img\"]";
+/** The elements that are pictures. */
+export const PICTURES = `img, ${SVG_PICTURE}`;
+/** How far a pressed pointer moves, in CSS pixels, before the press is a drag. */
+export const DRAG = 3;
+/** The shortest side a drawn frame keeps, in CSS pixels. */
+export const SMALLEST = 8;
 const NOT_COUNTED = "[data-okf-properties], [data-sphinx-preview-included], [data-okf-comment-popover], "
   + "[data-sphinx-preview-block-editor], [data-okf-sbs-card], .myst-mermaid-figure, .myst-plantuml-figure, "
   + ".myst-vega-figure, .myst-diagram-figure";
@@ -31,6 +39,10 @@ const themedGroup = (element: Element): Element | undefined => {
   return parent?.nodeType === 1 && parent.tagName.toUpperCase() === "PICTURE" ? parent : undefined;
 };
 
+/** Whether two elements are one picture: the variants of a `<picture>` are. */
+export const sameImage = (one: Element, other: Element): boolean =>
+  (one.closest("picture") ?? one) === (other.closest("picture") ?? other);
+
 /** One entry for each picture: the variants of a `<picture>` count once, as their first one. */
 export function onePerPicture(elements: Iterable<Element>): Element[] {
   const groups = new Set<Element>();
@@ -46,7 +58,7 @@ export function onePerPicture(elements: Iterable<Element>): Element[] {
 
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-246
 export const countedPictures = (root: Element): Element[] =>
-  onePerPicture(root.querySelectorAll(`img, ${SVG_PICTURE}`));
+  onePerPicture(root.querySelectorAll(PICTURES));
 
 const isVisible = (element: Element): boolean => typeof element.checkVisibility === "function"
   ? element.checkVisibility() : (element.getClientRects?.().length ?? 1) > 0;
@@ -146,6 +158,46 @@ export const frameArea = (area: Area, native: Size, frame: { x: number; y: numbe
   width: (frame.width * area.width) / native.width,
   height: (frame.height * area.height) / native.height,
 });
+
+/** A native value as a frame holds it: at most two decimals. */
+export const round = (value: number): number => Math.round(value * 100) / 100;
+
+/** How far a frame of the picture reaches: its native size cut to two decimals, never rounded up. */
+export const frameLimits = ({ width, height }: Size): Size => {
+  const down = (value: number): number => Math.floor(value * 100 + 1e-6) / 100;
+  return { width: down(width), height: down(height) };
+};
+
+/**
+ * The rectangle from the point `from` of the picture's box, which a scroll moves with it, to the
+ * point of the window, cut to what of the picture is drawn and in sight.
+ */
+export function drawnRectangle(
+  window: Window, picture: Element, native: Size, from: { x: number; y: number }, x: number, y: number,
+): { drawn: Area; area: Area } | undefined {
+  const drawn = drawnArea(window, picture, native);
+  if (!drawn || drawn.width <= 0 || drawn.height <= 0) return undefined;
+  const rect = picture.getBoundingClientRect();
+  const start = { x: rect.left + from.x, y: rect.top + from.y };
+  const area = intersect(
+    { left: Math.min(start.x, x), top: Math.min(start.y, y), width: Math.abs(x - start.x), height: Math.abs(y - start.y) },
+    intersect(inSight(window, picture, drawn), rect),
+  );
+  return { drawn, area };
+}
+
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-247
+/** That rectangle in the picture's native pixels; none when nothing of it is left. */
+export function nativeFrame({ drawn, area }: { drawn: Area; area: Area }, native: Size): ImageFrame | undefined {
+  const clamp = (value: number, most: number): number => Math.max(0, Math.min(round(value), most));
+  const most = frameLimits(native);
+  const x = clamp(((area.left - drawn.left) * native.width) / drawn.width, most.width);
+  const y = clamp(((area.top - drawn.top) * native.height) / drawn.height, most.height);
+  const right = clamp(((area.left + area.width - drawn.left) * native.width) / drawn.width, most.width);
+  const bottom = clamp(((area.top + area.height - drawn.top) * native.height) / drawn.height, most.height);
+  const frame = { x, y, width: round(right - x), height: round(bottom - y) };
+  return frame.width > 0 && frame.height > 0 ? frame : undefined;
+}
 
 /** A layer after the content, outside the HTML that a patch, a copy or an export reads. */
 export function overlayLayer(document: Document, attribute: string): HTMLElement {
