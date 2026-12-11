@@ -363,7 +363,7 @@ A click on the picture, without a drag, does nothing. In preview mode a linked p
 followed, except when the click lands on what the open comment shows on it: the highlight of a
 comment on the whole picture, or the outline of a target not found.
 
-Each change is written to the file at once, as one step of the editor's undo, and only the
+Each change edits the open document at once, as one step of the editor's undo, and only the
 `<target>` element changes. Escape during a drag drops it. When a change cannot be written, the
 frames go back and the popover says why.
 
