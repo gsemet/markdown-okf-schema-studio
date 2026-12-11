@@ -24,6 +24,7 @@ function harness(options: { restrictedReads?: boolean; workspaceFolder?: object 
   const session = {
     disposed: false,
     restrictedReads: options.restrictedReads === true,
+    mode: "readwrite",
     workspaceFolder: options.workspaceFolder,
     documentUri: DOCUMENT,
     stage: { activeDocumentIdentity: DOCUMENT, activeDocumentRevision: 4, requestId: 9 },

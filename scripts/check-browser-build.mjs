@@ -1,5 +1,6 @@
 // The browser build of the core and the session: bundles the browser render worker and every module of
-// src/session and src/host-memory for a browser, and fails when a module is missing or a Node built-in
+// src/session, src/host-memory and src/host-web for a browser, and the web host's entry
+// (src/host-web/index.ts, with its dynamic imports), and fails when a module is missing or a Node built-in
 // is reached. `tsc -p scripts/tsconfig.browser.json` (the other half of `npm run check:browser`) checks the
 // types. Nothing of these bundles ships (.vscodeignore leaves .artifacts/ out of the VSIX); run as a
 // script, they are written to .artifacts/browser-build/check/.
@@ -24,6 +25,20 @@ const browserModules = {
   setup(plugin) {
     plugin.onResolve({ filter: /^node:path$/ }, () => ({ path: path.join(root, "src/core/path/browserPath.ts") }));
     plugin.onResolve({ filter: /^\.\/lazyModules$/ }, (args) => ({ path: path.join(args.resolveDir, "lazyModules.browser.ts") }));
+  },
+};
+
+/**
+ * `@studio/embed-page-assets`, the specifier of the page assets that `scripts/web-host-bundle.mjs` aliases to the
+ * built index, as an index of no asset: the check bundles the code, not the assets.
+ *
+ * @type {import("esbuild").Plugin}
+ */
+const emptyPageAssets = {
+  name: "empty-page-assets",
+  setup(plugin) {
+    plugin.onResolve({ filter: /^@studio\/embed-page-assets$/ }, (args) => ({ path: args.path, namespace: "empty-page-assets" }));
+    plugin.onLoad({ filter: /.*/, namespace: "empty-page-assets" }, () => ({ contents: "export default {};", loader: "js" }));
   },
 };
 
@@ -58,8 +73,9 @@ function modulesOf(folder) {
  * bundled. The worker is left out: it is an entry of its own, which serves as soon as it is loaded.
  */
 function sessionEntry() {
-  return [...modulesOf("src/session"), ...modulesOf("src/host-memory")]
-    .filter((file) => file !== "src/host-memory/browserRenderWorker.ts")
+  // `src/host-web/index.ts` imports the specifier of the page assets: it is bundled apart, as the `hostWeb` entry.
+  return [...modulesOf("src/session"), ...modulesOf("src/host-memory"), ...modulesOf("src/host-web")]
+    .filter((file) => file !== "src/host-memory/browserRenderWorker.ts" && file !== "src/host-web/index.ts" && !file.endsWith(".d.ts"))
     .map((file, index) => `export * as module${index} from "./${file.slice(0, -".ts".length)}";`)
     .join("\n");
 }
@@ -86,7 +102,7 @@ function problemsOf(result, script) {
 }
 
 /**
- * Builds `<outdir>/renderWorker.js` and `<outdir>/session.js` (`outdir` relative to the repository);
+ * Builds `<outdir>/renderWorker.js`, `<outdir>/session.js` and `<outdir>/hostWeb.js` (`outdir` relative to the repository);
  * rejects when a module is missing or a Node built-in is reached.
  *
  * @param {string} outdir
@@ -96,6 +112,7 @@ export async function buildBrowserBundles(outdir) {
   const entries = {
     renderWorker: { entryPoints: ["src/host-memory/browserRenderWorker.ts"] },
     session: { stdin: { contents: sessionEntry(), resolveDir: root, loader: /** @type {const} */ ("ts") } },
+    hostWeb: { entryPoints: ["src/host-web/index.ts"], plugins: [...(browserBundleOptions().plugins ?? []), emptyPageAssets] },
   };
   for (const [name, entry] of Object.entries(entries)) {
     const outfile = path.join(outdir, `${name}.js`);

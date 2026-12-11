@@ -16,6 +16,7 @@
 
 import { DEFAULT_EDITING_CONFIGURATION, PALETTE_MODES } from "../core/configuration/editingConfiguration";
 import type { PreviewRuntimeContext } from "../core/protocol/bootContext";
+import { modeAllowsEditing } from "../core/protocol/studioMode";
 import { createAnchorPolicy } from "../core/scroll/anchorPolicy";
 import { HIGHLIGHT_LANGUAGES } from "./buildConstants";
 import { installAnchorMode } from "./features/anchorMode";
@@ -26,6 +27,9 @@ import { installBlockSourceEditor } from "./features/blockSourceEditor";
 import { installCheckboxes } from "./features/checkboxes";
 import { installContentPatch } from "./features/contentPatch";
 import { installEditMode } from "./features/editMode";
+import { installHostDialogs } from "./features/hostDialogs";
+import { installHostHandBack } from "./features/hostHandBack";
+import { bootStudioMode, installStudioMode } from "./features/studioMode";
 import { installEditorChrome } from "./features/editorChrome";
 import { installFileDrop } from "./features/fileDrop";
 import { installFrontmatterEditor } from "./features/frontmatterEditor";
@@ -145,6 +149,7 @@ export function startPreviewRuntime(context: PreviewRuntimeContext, transport: H
   const statusRegion = installStatusRegion(document, hostMessages);
   const state: PageRuntimeState = {
     editMode: false,
+    studioMode: bootStudioMode(context),
     paletteMode: DEFAULT_EDITING_CONFIGURATION.defaultPaletteMode,
     descriptionsCollapsed: false,
     frontmatterCollapsed: false,
@@ -378,7 +383,7 @@ export function startPreviewRuntime(context: PreviewRuntimeContext, transport: H
       return undefined;
     },
     replaceBlockedReason: () => {
-      if (!rt.editModeButton) return "Editing is not available in this preview.";
+      if (!rt.editModeButton || !modeAllowsEditing(state.studioMode)) return "Editing is not available in this preview.";
       return editInFlight(state) || state.activeFrontmatterEdit ? "Save or cancel the open edit before replacing." : undefined;
     },
     reveal: (target) => headingFold.reveal(target),
@@ -422,7 +427,9 @@ export function startPreviewRuntime(context: PreviewRuntimeContext, transport: H
   // A document opens in preview mode. Only the page of the same document that reloads keeps the
   // edit mode its saved state holds; neither another document's state nor the workspace choice does.
   const savedOfOtherDocument = saved?.documentId !== undefined && saved.documentId !== context.documentId;
-  state.editMode = rt.editModeButton && !savedOfOtherDocument
+  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-287
+  // A mode without editing restores no edit mode, whatever the saved state holds.
+  state.editMode = rt.editModeButton && !savedOfOtherDocument && modeAllowsEditing(state.studioMode)
     ? saved?.editMode === true
     : false;
   const paletteModes: readonly string[] = PALETTE_MODES;
@@ -473,6 +480,9 @@ export function startPreviewRuntime(context: PreviewRuntimeContext, transport: H
   rt.tableRowMove = installTableRowMove(rt);
   rt.listItemMove = installListItemMove(rt);
   rt.editMode = installEditMode(rt);
+  rt.studio = installStudioMode(rt);
+  installHostDialogs(rt);
+  installHostHandBack(rt);
   rt.contentPatch = installContentPatch(rt);
   rt.input = installPageInput(rt);
 

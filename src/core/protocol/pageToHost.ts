@@ -66,6 +66,12 @@ const MAX_COPY_TEXT_TRANSPORT_LENGTH = 20_000_000;
 
 const MAX_EDIT_ID_LENGTH = 100;
 
+/** Bounds of the notice, confirmation, picker, key and image-failure messages of the page. */
+const MAX_STUDIO_LABEL_LENGTH = 100;
+const MAX_STUDIO_PATH_LENGTH = 4096;
+const MAX_KEY_NAME_LENGTH = 50;
+const isStudioId = (value: unknown): boolean => isBoundedString(value, MAX_EDIT_ID_LENGTH) && value !== "";
+
 /** Most replacements one find-and-replace request carries, and the longest text of one. */
 const MAX_FIND_REPLACE_ITEMS = 5000;
 const MAX_FIND_REPLACE_TEXT_LENGTH = 2000;
@@ -246,7 +252,7 @@ const stateMessage = (type: PageStateType, payload: MessageValidator = () => tru
  * One validator per page message type, keyed by the type. A validator checks the payload only; the
  * envelope is checked by {@link isPageToHostMessage} before it runs.
  */
- const PAGE_TO_HOST_VALIDATORS: { readonly [T in PageToHostType]: MessageValidator } = {
+export const PAGE_TO_HOST_VALIDATORS: { readonly [T in PageToHostType]: MessageValidator } = {
   // Page state: readiness, scrolling, reveal, the scroll state, links and the toolbar toggles.
   previewReady: stateMessage("previewReady"),
   previewScroll: stateMessage("previewScroll"),
@@ -440,6 +446,23 @@ const stateMessage = (type: PageStateType, payload: MessageValidator = () => tru
   // Rich text pasted into the text box: the clipboard's HTML, converted to Markdown by the host.
   previewPasteHtml: (message) => isHostRequest(message)
     && isBoundedString(message.html, MAX_PASTED_HTML_LENGTH) && message.html !== "",
+  // @implements_req SwRS-MDOKFSTUDIO-TRUST-099
+  // The answers of the page to a notice, a confirmation and a file picker of the host: each names the
+  // host's own id and carries a choice, nothing the page could use to name a file or an edit.
+  previewNoticeAnswer: (message) => isStudioId(message.noticeId)
+    && (message.action === undefined || isBoundedString(message.action, MAX_STUDIO_LABEL_LENGTH)),
+  previewConfirmAnswer: (message) => isStudioId(message.confirmId) && typeof message.confirmed === "boolean",
+  previewPickerBrowse: (message) => isStudioId(message.pickerId)
+    && isBoundedString(message.folder, MAX_STUDIO_PATH_LENGTH)
+    && (message.query === undefined || isBoundedString(message.query, MAX_STUDIO_PATH_LENGTH)),
+  previewPickerChoice: (message) => isStudioId(message.pickerId)
+    && (message.path === undefined || (isBoundedString(message.path, MAX_STUDIO_PATH_LENGTH) && message.path !== "")),
+  // A key the page does not handle: only what a keyboard event reports.
+  previewKeyDown: (message) => isBoundedString(message.key, MAX_KEY_NAME_LENGTH) && message.key !== ""
+    && isBoundedString(message.code, MAX_KEY_NAME_LENGTH)
+    && [message.ctrlKey, message.metaKey, message.shiftKey, message.altKey].every((flag) => typeof flag === "boolean"),
+  // An image that did not load: the host asks the application for its address once more.
+  previewAssetFailed: (message) => isBoundedString(message.src, MAX_STUDIO_PATH_LENGTH) && message.src !== "",
 };
 
 // @implements_req SwRS-MDOKFSTUDIO-TRUST-052

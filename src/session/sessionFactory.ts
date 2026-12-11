@@ -115,6 +115,8 @@ export class SessionFactory {
       plantUmlConfiguration: readPlantUmlConfiguration(host.settings.section(PLANTUML_CONFIGURATION_SECTION)),
       plantUmlEngineSettings: readPlantUmlEngineSettings(host.settings.section(PLANTUML_CONFIGURATION_SECTION)),
       frontmatterConfiguration: readFrontmatterConfiguration(host.settings.section(FRONTMATTER_CONFIGURATION_SECTION)),
+      mode: manager.studio.initialMode,
+      hiddenControls: manager.studio.initialHiddenControls,
     });
     // @implements_req SwRS-MDOKFSTUDIO-LIFE-039
     session.queue = host.renderQueues.create<HostDocument, RenderResult>({

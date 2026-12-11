@@ -73,7 +73,9 @@ The rules of the markers, which `just check-markers` holds:
 - Some use cases have a product that is not the editor: StRS-MDOKFSTUDIO-CORE-007 (the release),
   StRS-MDOKFSTUDIO-CORE-008 (the site) and StRS-MDOKFSTUDIO-TRUST-014 (the built VSIX). They may be
   accepted on the test closest to their product, under `test/build`, `test/security`, `test/site` or
-  `test/core`.
+  `test/core`. StRS-MDOKFSTUDIO-LIFE-025 (the Studio embedded in a web application) is accepted in
+  Chromium, over `http://127.0.0.1`, under `test/host-web`: its product is the browser host, not the
+  editor.
 - `@accepts_req` never targets a SwRS. No new `@tests_req <StRS-ID>` goes under
   `test/integration/`.
 - A test or acceptance marker on a requirement that declares `scenarios:` has a `#S<n>` fragment
@@ -85,7 +87,7 @@ The rules of the markers, which `just check-markers` holds:
 
 Node tests of the TypeScript code and of the repository's own tooling, in `test/build`, `test/core`,
 `test/host` (a fake VS Code host harness, with `*.requirements.test.ts` files), `test/host-memory`,
-`test/host-vscode`, `test/node-services`, `test/page`, `test/session` and `test/site`.
+`test/host-vscode`, `test/host-web` (the web host over fakes: a fake frame plays the page), `test/node-services`, `test/page`, `test/session` and `test/site`.
 
 - Command: `just compile`, then `just unit`. `just check` runs both.
 - CI job: `static` and `static-windows`, through `just ci-static`, on every pull request.

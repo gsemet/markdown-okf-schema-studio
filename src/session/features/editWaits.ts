@@ -67,16 +67,62 @@ export class EditWaits {
    * a refused or cancelled save is silent.
    */
   public async saveDocument(preview: PreviewSession): Promise<void> {
-    await waitForSettled(() => {
-      const edit = preview.edits.active;
-      return preview.disposed || ((edit === undefined || (edit.pendingText === undefined && !edit.applying))
-        && preview.edits.pendingSaves.size === 0);
-    });
+    await waitForSettled(() => this.hostEditsSettled(preview));
     const document = preview.document;
     if (preview.disposed || !document) return;
     await this.manager.host.documents.save(document).then(() => undefined, (error: unknown) => {
       this.manager.host.logger.warn(`save from the preview failed: ${error instanceof Error ? error.message : String(error)}`);
     });
+  }
+
+  /** True when the open block edit has nothing pending or applying and no other save is in flight. */
+  public hostEditsSettled(preview: PreviewSession): boolean {
+    const edit = preview.edits.active;
+    return preview.disposed || ((edit === undefined || (edit.pendingText === undefined && !edit.applying))
+      && preview.edits.pendingSaves.size === 0);
+  }
+
+  /** The page's save request was handled: tells every session flush that waits for it. */
+  public settleSaveWaiters(preview: PreviewSession): void {
+    const waiters = preview.edits.saveWaiters.splice(0);
+    const settled = this.hostEditsSettled(preview);
+    for (const resolve of waiters) resolve(settled);
+  }
+
+  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-288
+  /**
+   * Flushes the typed text of this session's page, and only this session's (unlike the save key,
+   * which acts on the focused panel): the page writes the open block, keeps the editor open, and
+   * asks the host to save; the answer is the host's handling of that request. True when the page's
+   * text reached the document within {@link FLUSH_WAIT_MS}, or when there is nothing to flush (a
+   * page that is not ready, gone or unreachable has no typed text the host could still receive).
+   */
+  public async flushSession(preview: PreviewSession): Promise<boolean> {
+    const stage = preview.stage;
+    if (preview.disposed || !stage || preview.page.readyRequestId === undefined) return true;
+    let settled = false;
+    let waiter: ((value: boolean) => void) | undefined;
+    const answered = new Promise<void>((done) => {
+      waiter = (value) => { settled = value; done(); };
+      preview.edits.saveWaiters.push(waiter);
+    });
+    const forget = (): void => {
+      const index = waiter ? preview.edits.saveWaiters.indexOf(waiter) : -1;
+      if (index >= 0) preview.edits.saveWaiters.splice(index, 1);
+    };
+    const posted = await preview.postToPage({
+      type: "previewSaveCommand",
+      documentId: stage.activeDocumentIdentity,
+      revision: revisionOfStage(stage),
+      requestId: stage.requestId,
+    });
+    if (!posted) {
+      forget();
+      return true;
+    }
+    const inTime = await waitForAnswer(answered);
+    if (!inTime) forget();
+    return inTime && settled;
   }
 
   // @implements_req SwRS-MDOKFSTUDIO-TRUST-005

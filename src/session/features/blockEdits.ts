@@ -76,11 +76,12 @@ export class BlockEditController {
       const fallback = preview.edits.saveFallback;
       if (fallback?.fired) {
         preview.edits.saveFallback = undefined;
+        this.waits.settleSaveWaiters(preview);
         return undefined;
       }
       if (fallback?.timer !== undefined) clearTimeout(fallback.timer);
       preview.edits.saveFallback = undefined;
-      return this.saveDocument(preview);
+      return this.saveDocument(preview).finally(() => this.waits.settleSaveWaiters(preview));
     });
     router.on("previewEditOpen", (message, preview) => this.handleEditOpen(preview, message));
     router.on("previewEditSave", (message, preview) => this.handleEditSave(preview, message));
@@ -651,6 +652,11 @@ export class BlockEditController {
   /** {@link EditWaits.settleHostEdits} */
   public settleHostEdits(preview: PreviewSession): Promise<void> {
     return this.waits.settleHostEdits(preview);
+  }
+
+  /** {@link EditWaits.flushSession} */
+  public flushSession(preview: PreviewSession): Promise<boolean> {
+    return this.waits.flushSession(preview);
   }
 
   /** {@link EditWaits.saveDocument} */

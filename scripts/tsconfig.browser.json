@@ -14,6 +14,6 @@
     "moduleSuffixes": [".browser", ""],
     "paths": { "node:path": ["../src/core/path/browserPath.ts"] }
   },
-  "include": ["../src/core/**/*.ts", "../src/host-api/**/*.ts", "../src/session/**/*.ts", "../src/host-memory/**/*.ts"],
+  "include": ["../src/core/**/*.ts", "../src/host-api/**/*.ts", "../src/session/**/*.ts", "../src/host-memory/**/*.ts", "../src/host-web/**/*.ts"],
   "exclude": ["../src/core/render/lazyModules.ts"]
 }

@@ -460,6 +460,10 @@ html[data-sphinx-preview-toolbar-state="collapsed"]:not([data-sphinx-preview-too
   cursor: pointer;
 }
 
+[data-sphinx-preview-toolbar] button[hidden] {
+  display: none;
+}
+
 [data-sphinx-preview-toolbar] button:hover {
   background: var(--studio-toolbar-hoverBackground, rgba(128, 128, 128, 0.25));
 }

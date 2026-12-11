@@ -36,6 +36,7 @@ import { failureMessage, RenderingController } from "./features/rendering";
 import { ScrollSyncController } from "./features/scrollSync";
 import { SourceEditController } from "./features/sourceEdits";
 import { ViewStateController } from "./features/viewState";
+import { StudioController } from "./studioController";
 import { PageMessageDispatcher, type PageMessageResult, type PageMessageRouter } from "./pageMessages";
 import { HostEvents } from "./hostEvents";
 import type { PreviewSession } from "./previewSession";
@@ -86,6 +87,8 @@ export class PreviewManager {
   public readonly exports: HtmlExportController;
   public readonly scroll: ScrollSyncController;
   public readonly view: ViewStateController;
+  /** The mode and hidden controls of the sessions. */
+  public readonly studio: StudioController;
 
   /** The router every controller registers its page message handlers on. */
   private readonly router: PageMessageRouter;
@@ -134,6 +137,7 @@ export class PreviewManager {
     this.exports = new HtmlExportController(this);
     this.scroll = new ScrollSyncController(this);
     this.view = new ViewStateController(this);
+    this.studio = new StudioController(this);
     for (const controller of [
       this.requests, this.exports, this.history, this.view, this.edits, this.sourceEdits, this.plantUml,
       this.comments, this.links, this.frontmatter, this.rendering, this.scroll,

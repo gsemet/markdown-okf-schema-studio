@@ -298,7 +298,8 @@ test("rule 2 and rule 4: two fragments of one ID count as one ID in a marker blo
 test("rule 5: @accepts_req sits under test/integration/, except for the StRS of products other than the editor", () => {
   const strs = "StRS-T-CORE-001";
   const outside = "StRS-T-CORE-007";
-  const files: Files = { ...strsFiles(strs), ...strsFiles(outside) };
+  const embedded = "StRS-T-LIFE-025";
+  const files: Files = { ...strsFiles(strs), ...strsFiles(outside), ...strsFiles(embedded) };
 
   const refused = check({ ...files, "test/visual/a.test.ts": `// @accepts_req ${strs}\n` });
   assert.equal(refused.status, 1);
@@ -307,7 +308,10 @@ test("rule 5: @accepts_req sits under test/integration/, except for the StRS of 
 
   assert.equal(check({ ...files, "test/integration/a.test.ts": `// @accepts_req ${strs}\n` }).status, 0);
   assert.equal(check({ ...files, "test/build/a.test.ts": `// @accepts_req ${outside}\n` }).status, 0, "CORE-007 is accepted on its bench");
-  assert.equal(check({ ...files, "test/visual/a.test.ts": `// @accepts_req ${outside}\n` }).status, 1, "only under build, security, site or core");
+  assert.equal(check({ ...files, "test/visual/a.test.ts": `// @accepts_req ${outside}\n` }).status, 1, "only under build, security, site, core or host-web");
+  assert.equal(check({ ...files, "test/host-web/a.test.ts": `// @accepts_req ${embedded}\n` }).status, 0, "LIFE-025 (the Studio in a web application) is accepted in Chromium, under test/host-web");
+  assert.equal(check({ ...files, "test/host-web/a.test.ts": `// @accepts_req ${strs}\n` }).status, 1, "no other StRS is accepted under test/host-web");
+  assert.equal(check({ ...files, "test/build/a.test.ts": `// @accepts_req ${embedded}\n` }).status, 0);
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-CORE-097#S5

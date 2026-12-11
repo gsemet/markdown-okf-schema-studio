@@ -16,6 +16,7 @@ import type { PreviewPanel } from "../host-api/previewPanel";
 import type { WorkspaceFolderInfo } from "../host-api/workspaceInfo";
 import type { PreviewStatus, PreviewWebviewResult } from "./webview";
 import type { HostToPageMessage, PostedCommentThread } from "../core/protocol/hostToPage";
+import { DEFAULT_STUDIO_MODE, type HiddenControl, type StudioMode } from "../core/protocol/studioMode";
 import type { RenderResult, RenderStage } from "../core/render/renderPipeline";
 import type { BoundedMap } from "../core/state/boundedState";
 import type { PreviewPanelState } from "../core/state/previewState";
@@ -84,6 +85,10 @@ export interface PreviewSessionInit {
   plantUmlConfiguration: PlantUmlConfiguration;
   plantUmlEngineSettings: PlantUmlEngineSettings;
   frontmatterConfiguration: FrontmatterConfiguration;
+  /** The edit policy of the session; absent: read-write, as in every VS Code tab. */
+  mode?: StudioMode;
+  /** The controls the page hides; absent: none. */
+  hiddenControls?: readonly HiddenControl[];
 }
 
 /** One preview page, its document and its features' state. */
@@ -135,6 +140,15 @@ export class PreviewSession {
   public plantUmlEngineSettings: PlantUmlEngineSettings;
   public frontmatterConfiguration: FrontmatterConfiguration;
   public disposed = false;
+  // @implements_req SwRS-MDOKFSTUDIO-TRUST-098
+  /**
+   * The edit policy of the session (see `studioMode.ts`), set by the host: the page-message gate
+   * refuses what the mode does not allow, whatever the page sends. The VS Code host leaves it
+   * read-write.
+   */
+  public mode: StudioMode;
+  /** The controls the host hides from the page (the boot context carries them). */
+  public hiddenControls: readonly HiddenControl[];
 
   /** Loads, patches and acknowledgements of the page (rendering controller). */
   public readonly page: PageLoadState = createPageLoadState();
@@ -186,6 +200,8 @@ export class PreviewSession {
     this.plantUmlConfiguration = init.plantUmlConfiguration;
     this.plantUmlEngineSettings = init.plantUmlEngineSettings;
     this.frontmatterConfiguration = init.frontmatterConfiguration;
+    this.mode = init.mode ?? DEFAULT_STUDIO_MODE;
+    this.hiddenControls = init.hiddenControls ?? [];
   }
 
   /** Sends a protocol message to the page; resolves to false when it was not delivered. */

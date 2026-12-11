@@ -64,6 +64,8 @@ import type {
   PendingFrontmatterEdit,
   PendingMoveSelection,
 } from "./pageRuntimeEdits";
+import type { StudioMode } from "../../core/protocol/studioMode";
+import type { StudioModeControl } from "./studioMode";
 import type {
   BlankLines,
   BlockEditor,
@@ -144,6 +146,8 @@ export interface RuntimeSavedState {
 export interface PageRuntimeState {
   /** Clicks and keys edit the document. */
   editMode: boolean;
+  /** The mode of the Studio (read-write in the VS Code host); only read-write allows edit mode. */
+  studioMode: StudioMode;
   paletteMode: PaletteMode;
   /** The Description column of the properties table is collapsed. */
   descriptionsCollapsed: boolean;
@@ -264,6 +268,7 @@ export interface PageRuntime {
   tableRowMove: TableRowMove;
   listItemMove: ListItemMove;
   editMode: EditMode;
+  studio: StudioModeControl;
   contentPatch: ContentPatch;
   input: PageInput;
 }

@@ -2,9 +2,6 @@
   "src/core/render/commentMarkers.ts": {
     "isToolComment": "Re-checked after the T17/T18/T21/T23 integration: still no consumer in src/; kept as public API of the module."
   },
-  "src/core/render/documentGlob.ts": {
-    "globToRegExp": "Re-checked after the T17/T18/T21/T23 integration: still no consumer in src/; kept as public API of the module."
-  },
   "src/core/render/highlight.ts": {
     "clearHighlightCache": "Re-checked after the T17/T18/T21/T23 integration: still no consumer in src/; kept as public API of the module."
   },

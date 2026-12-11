@@ -11,6 +11,7 @@ import type { ViewPreferences } from "../state/previewViewPreferences";
 import type { PreviewThemeMode } from "../state/previewTheme";
 import type { PreviewPanelState } from "../state/previewState";
 import type { Revision } from "./revision";
+import type { HiddenControl, StudioMode } from "./studioMode";
 
 /** The render a page shows: the identity every page message carries (see `./envelope.ts`). */
 export interface ScrollContext {
@@ -57,6 +58,15 @@ export interface PreviewRuntimeContext extends ScrollContext, Partial<PreviewBoo
   dismissedWarningBanner?: string;
   /** CR 050: false in Restricted Mode, where the Problems view does not list the conf.py warnings. */
   warningsInProblems?: boolean;
+  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-287
+  /**
+   * The mode of the Studio (see `studioMode.ts`), so the Edit button never shows for a moment in a
+   * mode that has none. Absent in the VS Code host's pages: they are read-write.
+   */
+  studioMode?: StudioMode;
+  // @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-139
+  /** The controls the host hides (the web host's page builder takes them from the host); absent: none. */
+  hiddenControls?: readonly HiddenControl[];
   /** The panel state the page restores (scroll, focus, selection, open disclosures). */
   initialState?: Pick<PreviewPanelState, "sourceLine" | "scrollTop" | "focusedBlockId" | "selectedText" | "openDisclosures" | "descriptionsCollapsed">;
   // @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-092

@@ -72,9 +72,9 @@ export class ViewStateController {
         manager.choices.setPreviewThemeMode(message.previewThemeMode);
       }
     });
-    router.on("previewEditModeChanged", (message) => {
+    router.on("previewEditModeChanged", (message, preview) => {
       if (typeof message.editMode === "boolean") {
-        manager.choices.setEditMode(message.editMode);
+        manager.choices.setEditMode(message.editMode, preview.mode);
       }
     });
     // The remaining page-state messages each report the page's scroll state first.

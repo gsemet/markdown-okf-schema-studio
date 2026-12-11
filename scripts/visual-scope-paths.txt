@@ -21,11 +21,13 @@ src/node-services/
 src/session/
 src/host-api/
 src/host-memory/
+src/host-web/
 
 # The scenarios, their fixtures, reference pictures and Python drivers (capture*.py, merge_parts.py),
-# the page tests of the breakout suite and what both share (geometry-checks.js, the e2e groups).
+# the page tests and the web host's tests of the breakout suite and what they share (geometry-checks.js, the e2e groups).
 test/visual/
 test/page/
+test/host-web/
 test/shared/
 test/reportPaths.ts
 # The generated document the comment-restyle breakout test renders (it also feeds the perf-547 probe).
@@ -61,6 +63,7 @@ scripts/excalidraw-licenses.txt
 scripts/drawio-bundle.mjs
 scripts/drawio-notices.txt
 scripts/embed-page-assets.mjs
+scripts/web-host-bundle.mjs
 vendor/drawio/
 scripts/register-myst-patches.mjs
 scripts/myst-patches.mjs

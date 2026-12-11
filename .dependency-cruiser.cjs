@@ -17,6 +17,9 @@
  *   host-memory    an in-memory host (documents and files) for tests and future headless hosts.
  *   host-vscode    the VS Code host: activation, adapters of the ports, test hooks. With
  *                  `src/extension.ts`, the only code that may import `vscode`.
+ *   host-web       the web host: a studio in a web page (an embeddable surface). Core, host-api,
+ *                  session, host-memory and the DOM; never vscode, a Node built-in, node-services
+ *                  or the page sources (it loads the page as built assets). No other layer imports it.
  *
  * Exceptions are listed below, each with its reason and where it goes away. Never add one to make
  * a new import pass: move the code, or put the access behind a port.
@@ -49,7 +52,7 @@ const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
 const exactly = (files) => files.map((file) => `^${escape(file.replace(/\.ts$/u, ""))}\\.(ts|js)$`);
 const builtins = (names) => `^(node:)?(${names.join("|")})$`;
 const DOM_ONLY_PACKAGES = "(^|/node_modules/)(mermaid|@plantuml/core)(/|$)";
-const HOSTS = "^src/(host-vscode|host-memory)/|^src/extension\\.(ts|js)$";
+const HOSTS = "^src/(host-vscode|host-memory|host-web)/|^src/extension\\.(ts|js)$";
 
 /** @type {import("dependency-cruiser").IConfiguration} */
 module.exports = {
@@ -175,15 +178,41 @@ module.exports = {
       comment: "The VS Code host loads the page as a built bundle, never its sources, nor another host.",
       severity: "error",
       from: { path: "^src/(host-vscode/|extension\\.(ts|js)$)" },
-      to: { path: "^src/(page|host-memory)/" },
+      to: { path: "^src/(page|host-memory|host-web)/" },
+    },
+    // ----- host-web -----
+    {
+      name: "host-web-layers",
+      comment:
+        "The web host builds on core, host-api, session and host-memory: no VS Code host, no page sources " +
+        "(it loads the page as built assets), no node-services.",
+      severity: "error",
+      from: { path: "^src/host-web/" },
+      to: { path: "^src/(page|node-services|host-vscode|extension\\.(ts|js)$)" },
+    },
+    {
+      name: "host-web-no-node-builtins",
+      comment: "The web host runs in a browser: no Node built-in (the DOM is allowed).",
+      severity: "error",
+      from: { path: "^src/host-web/" },
+      to: { dependencyTypes: ["core"] },
+    },
+    {
+      name: "host-web-is-a-leaf",
+      comment: "No other layer imports the web host: it is an entry point, built into its own bundle.",
+      severity: "error",
+      from: { path: "^src/", pathNot: "^src/host-web/" },
+      to: { path: "^src/host-web/" },
     },
     // ----- hygiene -----
     {
       name: "not-to-unresolvable",
-      comment: "Every import resolves (vscode is provided by the editor at run time; a .woff2 font file is not TypeScript, esbuild inlines it, see src/page/modules/woff2.d.ts).",
+      comment:
+        "Every import resolves (vscode is provided by the editor at run time; a .woff2 font file is not TypeScript, esbuild inlines it, see src/page/modules/woff2.d.ts; " +
+        "@studio/embed-page-assets is the page assets of the build, an alias the bundle step of the web host resolves, declared in src/host-web/embedAssets.d.ts and imported by src/host-web/index.ts alone).",
       severity: "error",
       from: { path: "^src/" },
-      to: { couldNotResolve: true, pathNot: ["^vscode$", "[.]woff2$"] },
+      to: { couldNotResolve: true, pathNot: ["^vscode$", "[.]woff2$", "^@studio/embed-page-assets$"] },
     },
   ],
   options: {

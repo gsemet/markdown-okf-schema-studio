@@ -186,6 +186,7 @@ import the layers below it, never one above it.
 | `src/session/` | The host-neutral controllers: `PreviewManager`, `PreviewSession`, feature controllers, page HTML | `core`, `host-api` (paths through `src/core/path/hostPath.ts`, no Node built-in) |
 | `src/host-memory/` | An in-memory host for tests and future headless hosts | `core`, `host-api` |
 | `src/host-vscode/` | The VS Code host (with `src/extension.ts`): activation, port adapters, test hooks | everything except `page` and other hosts; the only code that imports `vscode` |
+| `src/host-web/` | The web host: a studio in a web page (the embeddable surface). An entry point, no other layer imports it | `core`, `host-api`, `session`, `host-memory` and the DOM; no `vscode`, no Node built-in, no `node-services`, no `page` sources (it loads the page as built assets) |
 
 Tests mirror this tree under `test/` (`test/core/render/` tests `src/core/render/`).
 `test/security/`, `test/integration/` and `test/visual/` are suites that span the layers.
@@ -235,8 +236,9 @@ Tests mirror this tree under `test/` (`test/core/render/` tests `src/core/render
   only counts markers by verb). `@tests_req <StRS-ID>#S<n>` is a path walked on the simulated VS Code host,
   run on every pull request; `@accepts_req <StRS-ID>#S<n>` is a path walked end to end in real
   VS Code under `test/integration/`, run on pushes to `main`. The only exceptions are the StRS of the
-  release (CORE-007), the site (CORE-008) and the built VSIX (TRUST-014), whose `@accepts_req` sits on the
-  test closest to that product under `test/build`, `test/security`, `test/site` or `test/core`.
+  release (CORE-007), the site (CORE-008), the built VSIX (TRUST-014) and the Studio embedded in a web
+  application (LIFE-025, walked in Chromium), whose `@accepts_req` sits on the test closest to that
+  product under `test/build`, `test/security`, `test/site`, `test/core` or `test/host-web`.
   `just check-markers` fails an `@accepts_req` elsewhere, one on a SwRS, and a `@tests_req StRS-...`
   under `test/integration/`. It also fails a `@tests_req` or `@accepts_req` that has no `#S<n>` on a
   requirement that declares `scenarios:` (such a marker needs a fragment), one that has a fragment on

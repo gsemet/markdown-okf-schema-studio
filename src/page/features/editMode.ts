@@ -269,12 +269,16 @@ export function installEditMode(rt: PageRuntime): EditMode {
           editMode: state.editMode,
         });
       };
-      rt.editModeButton?.addEventListener?.("click", () => setMode(!state.editMode));
+      // @implements_req SwRS-MDOKFSTUDIO-BLOCK-287
+      // A mode without editing offers no Edit button and no shortcut; a stray click does nothing.
+      rt.editModeButton?.addEventListener?.("click", () => {
+        if (rt.studio.canEdit() || state.editMode) setMode(!state.editMode);
+      });
       // @implements_req SwRS-MDOKFSTUDIO-LIFE-172
       // E alone, in the preview and outside any text field, switches to edit mode.
       document.addEventListener("keydown", (event) => {
         if (event.key?.toLowerCase() !== "e" || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
-        if (!rt.editModeButton || state.editMode || event.defaultPrevented) return;
+        if (!rt.editModeButton || !rt.studio.canEdit() || state.editMode || event.defaultPrevented) return;
         const element = event.target instanceof Element ? event.target : undefined;
         if (element && (["INPUT", "TEXTAREA", "SELECT"].includes(element.tagName)
           || (element as HTMLElement).isContentEditable)) return;
