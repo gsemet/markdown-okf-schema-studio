@@ -45,12 +45,15 @@ VSCodium and Cursor install the same ID from [Open VSX](https://open-vsx.org/ext
 | Images | `![alt](path)` and `{figure}` for local PNG, JPEG, SVG files (inline SVG: see below); `.excalidraw.svg`, `.excalidraw.png`, `.drawio.svg` and `.drawio.png` are plain images |
 | Navigation | `[TOC]` or `[[_TOC_]]` alone on a line, or `{contents}` (`:depth: 2`, `:local:`) |
 | README HTML | `<div align>`, `<p align>`, `<img width>`, `<picture>`, `<details>`, `<kbd>`, `<sub>`, `<sup>` |
-| Choices | two or more list items in a row that start with `( )` or `(x)`: a radio group; the reader's click moves the `x` in the file |
+| Choices | two or more items of a Markdown list (each line starts with `- `) whose items start with `( )` or `(x)`: a radio group; the reader's click moves the `x` in the file (see "Radio groups" below) |
 | Metadata | YAML front matter shows as a properties table (OKF, validated by OKF-Schema) |
 | Review | `<!-- TODO: text -->` shows as a chip; a review thread is `<!-- COMMENT:<id>:start -->` and `<!-- COMMENT:<id>:end -->` around a passage plus a hidden `<!-- COMMENT:<id>:thread` block, shown as a highlight, with a `<target>` element for a passage of a code block or frames on a picture (see "Review threads" below); never write `<!-- THREAD ... -->` any more (older ones still show as chips) |
 
 The palette mode (Strict, GFM, MyST, Full) only chooses the buttons of the reader's editing
 palette. Every syntax above renders in every mode: write MyST freely, never downgrade to GFM.
+
+Before writing a document, open [references/examples.md](references/examples.md) for any syntax of
+the table that has no code example in SKILL.md (radio groups, definitions, `{ref}`, review threads).
 
 ## Taste: choose, do not stack
 
@@ -62,9 +65,9 @@ palette. Every syntax above renders in every mode: write MyST freely, never down
   component diagrams: **PlantUML**.
 - Numbers (estimates, benchmarks, counts): **Vega-Lite**. A **table** when the reader compares
   exact values over three columns or more.
-- Alternatives to decide between: **tabs** or a comparison table; when the reader must pick one,
-  a **radio group** with your recommendation preselected `(x)`. Parallel items (phases, options,
-  risks): **cards** in a grid. One highlighted fact: a single **card**.
+- Alternatives to decide between: **tabs** or a comparison table; when the reader must pick one, a
+  **radio group** with your recommendation preselected `(x)` (see "Radio groups"). Parallel items
+  (phases, options, risks): **cards** in a grid. One highlighted fact: a single **card**.
 - **Admonitions** and alerts sparingly: one per section at most, for what the reader must not
   miss (warning, decision, assumption). Never wrap ordinary paragraphs.
 - `[TOC]` after the title only when the document has more than about six headings.
@@ -121,6 +124,23 @@ Costly, fast.
 :::
 ::::
 ````
+
+## Radio groups
+
+````markdown
+Rollout:
+
+- ( ) Pilot first
+- (x) Everyone at once
+````
+
+Common mistakes:
+- no `- ` before `( )` or `(x)`: the lines merge into one paragraph, no radio is rendered and
+  no error appears;
+- all choices on one line;
+- `[ ]` or `[x]`: a task list, not a radio group;
+- several `(x)` in the same group: forbidden, the preview shows every one of them checked;
+  preselect one choice only.
 
 ## Review threads
 

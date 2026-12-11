@@ -39,7 +39,7 @@ When the repository is checked, the writing skill for Studio SHALL contain only 
 
 - GIVEN the skill folder `skills/writing-for-markdown-okf-schema-studio/` with its `SKILL.md` and `references/*.md`
 - WHEN each `markdown` example block of those files is rendered by the preview pipeline, in a workspace where the files it names exist
-- THEN no render fails, no diagnostic of warning or error severity is produced, no directive is left unresolved, and every syntax family the skill lists (cards, tabs, version notes, alerts, admonitions, table of contents, math, list table, figure, Mermaid, PlantUML, Vega-Lite, README HTML, comment threads, front matter, radio choices in a plan) appears in at least one example and is rendered as its own element
+- THEN no render fails, no diagnostic of warning or error severity is produced, no directive is left unresolved, and every syntax family the skill lists (cards, tabs, version notes, alerts, admonitions, table of contents, math, list table, definition lists, figure, Mermaid, PlantUML, Vega-Lite, README HTML, comment threads, front matter, radio choices in a plan) appears in at least one example and is rendered as its own element; `SKILL.md` itself shows a radio group example that renders as one labelled group with exactly one preselected choice, states the list-marker rule and its common mistakes, and every syntax its sentence pointing to `references/examples.md` names has an example there
 
 ### Scenario S2 (boundary): Shape of the skill
 
@@ -47,7 +47,7 @@ When the repository is checked, the writing skill for Studio SHALL contain only 
 | --- | --- |
 | the skill folder is missing or has no `SKILL.md` | the check fails |
 | the front matter `name` differs from the folder name, or `description` is empty or over 1 024 characters | the check fails |
-| `SKILL.md` is longer than 160 lines | the check fails (progressive disclosure goes to `references/`) |
+| `SKILL.md` has more than 179 lines (the check counts the trailing newline) | the check fails (progressive disclosure goes to `references/`) |
 | a link or path into the repository sources (`src/`, `test/`, `..`, an absolute path) | the check fails: the skill is self-contained |
 | an example uses a directive Studio does not know | the check fails (unresolved directive warning) |
 

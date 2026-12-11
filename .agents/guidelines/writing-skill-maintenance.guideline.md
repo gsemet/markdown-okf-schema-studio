@@ -25,11 +25,12 @@ alone.
 1. **Self-contained.** No link, path or URL into this repository's sources, docs or tests: the
    skill folder is all an agent has. Links stay inside the folder (`references/`).
 2. **Minimal.** It states what is available in Studio, not how MyST, GFM, Mermaid, PlantUML, SVG or
-   Vega-Lite work; agents know them. Keep `SKILL.md` at about 150 lines (the check refuses more than
-   160); move extra examples to `references/*.md`.
+   Vega-Lite work; agents know them. Keep `SKILL.md` at about 170 lines (the check allows 179 lines or
+   fewer: it counts the trailing newline); move extra examples to `references/*.md`.
 3. **Every example is real.** An example is a complete document in a `markdown` fence of four
    backticks. Examples use only syntax Studio renders; never show a failing syntax as an example
-   (describe it in "Limits" instead).
+   (describe it in "Limits" instead, or in a "Common mistakes" list of prose and inline code inside
+   that syntax's own section).
 4. **English only**, developer-docs register, no emoji.
 5. The front matter `name` equals the folder name; `description` says when to use the skill
    (write or generate a Markdown document for Studio) and stays under 1 024 characters.
@@ -41,9 +42,14 @@ The unit test `test/core/render/writingSkill.test.ts` (run by `just unit` and `j
 - renders every example of `SKILL.md` and `references/*.md` through the real preview pipeline and
   fails on a render error, a diagnostic or an unresolved directive;
 - fails when a syntax family the skill lists (cards, tabs, version notes, alerts, admonitions,
-  table of contents, math, list table, figure, Mermaid, PlantUML, Vega-Lite, README HTML, comments,
-  front matter, radio choices in a plan) has no example,
+  table of contents, math, list table, definition list, figure, Mermaid, PlantUML, Vega-Lite,
+  README HTML, comments, front matter, radio choices in a plan) has no example,
   or its example no longer renders as its own element;
+- checks the "Radio groups" section of `SKILL.md`: its one example renders as one labelled radio
+  group with exactly one preselected choice, the section stays at 100 columns, the "Choices" row,
+  the "Taste" pointer, the four common mistakes and the sentence that sends to
+  `references/examples.md` are present, and every syntax that sentence names has an example in
+  `references/examples.md`;
 - checks the shape: front matter, length, no link out of the folder, no repository path.
 
 A new syntax family goes into the `FAMILIES` list of that test together with its example. The
