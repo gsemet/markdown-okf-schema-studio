@@ -459,6 +459,7 @@
     "check:limits": "node scripts/check-file-sizes.mjs",
     "check:markers": "node scripts/check-marker-companions.mjs",
     "check:exports": "node scripts/check-unused-exports.mjs",
+    "check:embed-api": "node scripts/embed-package.mjs --check-api",
     "check:settings": "node scripts/generate-settings.mjs --check",
     "check:diagrams": "node scripts/check-use-case-diagrams.mjs requirements",
     "generate:settings": "node scripts/generate-settings.mjs",
@@ -486,7 +487,8 @@
     "site:gallery": "npm run gallery:generate",
     "site": "npm run compile && node --import ./scripts/register-myst-patches.mjs out/test/site/buildSite.js",
     "logo:generate": "node scripts/generate-logo.mjs",
-    "package": "npm run compile && npm run bundle && node scripts/package-extension.mjs"
+    "package": "npm run compile && npm run bundle && node scripts/package-extension.mjs",
+    "package:embed": "npm run compile && npm run bundle && node scripts/embed-package.mjs"
   },
   "dependencies": {
     "@plantuml/core": "1.2026.10",

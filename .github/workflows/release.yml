@@ -99,6 +99,9 @@ jobs:
           path: release-notes.md
           if-no-files-found: error
       - run: npm run package
+      # The embeddable Studio (experimental), as a file of the GitHub release: not published to the npm registry.
+      - name: Package the embeddable Studio
+        run: npm run package:embed
       - name: Publish to VS Code Marketplace
         run: npx --no-install vsce publish --oidc --skip-duplicate --packagePath out/reports/package/markdown-okf-schema-studio.vsix
       - name: Attach VSIX and images to GitHub release
@@ -109,6 +112,7 @@ jobs:
           draft: false
           files: |
             out/reports/package/markdown-okf-schema-studio.vsix
+            out/reports/package/markdown-okf-schema-studio-embed-*.tgz
             ${{ runner.temp }}/release-assets/*
       # Open VSX trusted publishing: an OIDC token of this job, no stored token. Last, so an Open
       # VSX failure leaves the Marketplace publication and the GitHub release done.

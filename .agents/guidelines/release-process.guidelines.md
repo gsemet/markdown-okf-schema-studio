@@ -95,7 +95,8 @@ named by the date of the pull request (the date may differ from the tag's; nothi
    wait: dispatch `gh workflow run ci.yml --ref <branch> -f heavy=true` at once on the release branch
    and go on; its `integration (1)`, `integration (2)` and `integration (3)` legs and `acceptance` shards are the real-window proof.
 6. The version push is monitored through the tag, the GitHub release with its notes and images,
-   the Marketplace and Open VSX publications and Pages, recovering a red heavy job as in "After
+   the Marketplace and Open VSX publications (the GitHub release also carries the embeddable Studio
+   package, `markdown-okf-schema-studio-embed-X.Y.Z.tgz`) and Pages, recovering a red heavy job as in "After
    the merge" above. The version push dispatches a separate **Release VSIX** run (event
    `workflow_dispatch`, branch `main`, found with `gh run list --workflow release.yml --limit 3`);
    watch it with `gh run watch <run-id>`. Its Open VSX step must be green without a recovery
@@ -238,6 +239,16 @@ When the kind does not match the version agreed in step 1 of "The steps of a rel
 whose content needs feature wording, a minor that ships only fixes), the notes take the tone of the
 real kind and the version PR's body says the version is probably wrong and why. The owner decides;
 the agent never changes the version itself.
+
+### Embedding API
+
+The release attaches the embeddable Studio package (experimental, same version as the extension, not
+published to the npm registry). `docs/embed/api.d.ts` is the committed copy of its public API: while
+the version has no tag, `scripts/release_notes.py --check` fails when that file differs from its
+content at the previous version tag and the notes hold no section titled "Embedding API". The
+section names what changed in the API and, for a break, what an application must change, in the
+words of "Writing"; an experimental API may break between releases, and the notes say so when it
+does.
 
 ### Writing
 

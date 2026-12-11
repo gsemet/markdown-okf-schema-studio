@@ -124,6 +124,81 @@ def test_prepare_refuses_a_tag_without_notes(tmp_path: Path, tag: str) -> None:
     assert not (tmp_path / "release-notes.md").exists()
 
 
+SNAPSHOT = "docs/embed/api.d.ts"
+EMBEDDING_NOTES = NOTES + "\n## Embedding API\n\nThe `mode` option is new.\n"
+
+
+def git(root: Path, *arguments: str) -> None:
+    subprocess.run(["git", *arguments], cwd=root, check=True, capture_output=True)
+
+
+def embed_repository(root: Path, version: str = "0.3.0") -> Path:
+    """A repository tagged v0.2.0 with its API snapshot; the notes of `version` are not written yet."""
+    (root / "package.json").write_text(json.dumps({"version": version}))
+    (root / SNAPSHOT).parent.mkdir(parents=True)
+    (root / SNAPSHOT).write_text("export declare const a: 1;\n", encoding="utf-8")
+    for arguments in (
+        ["init", "--quiet"],
+        ["config", "user.email", "test@example.com"],
+        ["config", "user.name", "Release Test"],
+        ["add", "."],
+        ["commit", "--quiet", "-m", "chore: initial"],
+        ["tag", "v0.2.0"],
+    ):
+        git(root, *arguments)
+    return root
+
+
+# @tests_req SwRS-MDOKFSTUDIO-CORE-078#S1
+def test_check_refuses_a_changed_api_snapshot_without_the_embedding_api_section(tmp_path: Path) -> None:
+    embed_repository(tmp_path)
+    (tmp_path / SNAPSHOT).write_text("export declare const a: 2;\n", encoding="utf-8")
+    write_notes(tmp_path, "0.3.0", NOTES.replace("0.2", "0.3"))
+    result = run_notes(tmp_path, "--check")
+    assert result.returncode == 1
+    assert "Embedding API" in result.stderr and "v0.2.0" in result.stderr
+
+
+# @tests_req SwRS-MDOKFSTUDIO-CORE-078#S1
+@pytest.mark.parametrize("heading", ["## Embedding API", "### Embedding API", "<h2>Embedding API</h2>"])
+def test_check_accepts_a_changed_api_snapshot_with_the_embedding_api_section(tmp_path: Path, heading: str) -> None:
+    embed_repository(tmp_path)
+    (tmp_path / SNAPSHOT).write_text("export declare const a: 2;\n", encoding="utf-8")
+    text = NOTES.replace("0.2", "0.3") + f"\n{heading}\n\nThe `mode` option is new.\n"
+    write_notes(tmp_path, "0.3.0", text)
+    result = run_notes(tmp_path, "--check")
+    assert result.returncode == 0, result.stderr
+
+
+# @tests_req SwRS-MDOKFSTUDIO-CORE-078#S1
+def test_check_needs_no_embedding_api_section_for_an_unchanged_api_snapshot(tmp_path: Path) -> None:
+    embed_repository(tmp_path)
+    write_notes(tmp_path, "0.3.0", NOTES.replace("0.2", "0.3"))
+    result = run_notes(tmp_path, "--check")
+    assert result.returncode == 0, result.stderr
+
+
+# @tests_req SwRS-MDOKFSTUDIO-CORE-078#S1
+def test_check_refuses_a_first_api_snapshot_without_the_embedding_api_section(tmp_path: Path) -> None:
+    embed_repository(tmp_path)
+    git(tmp_path, "rm", "--quiet", SNAPSHOT)
+    git(tmp_path, "commit", "--quiet", "-m", "chore: no snapshot")
+    git(tmp_path, "tag", "-f", "v0.2.0")
+    (tmp_path / SNAPSHOT).parent.mkdir(parents=True, exist_ok=True)
+    (tmp_path / SNAPSHOT).write_text("export declare const a: 1;\n", encoding="utf-8")
+    write_notes(tmp_path, "0.3.0", NOTES.replace("0.2", "0.3"))
+    assert run_notes(tmp_path, "--check").returncode == 1
+
+
+# @tests_req SwRS-MDOKFSTUDIO-CORE-078#S1
+def test_check_does_not_look_at_the_api_snapshot_once_the_version_is_tagged(tmp_path: Path) -> None:
+    embed_repository(tmp_path, "0.2.0")
+    (tmp_path / SNAPSHOT).write_text("export declare const a: 2;\n", encoding="utf-8")
+    write_notes(tmp_path, "0.2.0")
+    result = run_notes(tmp_path, "--check")
+    assert result.returncode == 0, result.stderr
+
+
 @pytest.fixture
 def repository(tmp_path: Path) -> Path:
     """Create a tagged npm project with Studio's Commitizen configuration."""

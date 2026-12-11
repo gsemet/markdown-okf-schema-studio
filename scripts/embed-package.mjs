@@ -1,0 +1,369 @@
+/**
+ * The installable package of the embeddable Studio (experimental): `out/embed/package/`, packed into
+ * `out/reports/package/markdown-okf-schema-studio-embed-<version>.tgz` (`npm run package:embed`).
+ *
+ * The entry `index.js` is the thin web host entry, `src/host-web/index.ts`, built by
+ * `scripts/web-host-bundle.mjs` with the page assets that `npm run bundle` wrote to `out/embed/page/`
+ * (so run that first): the web host, the session and the core are one chunk loaded at the first
+ * `createStudio`, and the page runtime, its styles, the render worker's text and each engine one chunk
+ * of their own. Nothing of the package is loaded by URL and nothing runs when it is imported.
+ *
+ * `index.d.ts` is one file, the public types of `src/host-web/types.ts` and the declaration of
+ * `createStudio`; `docs/embed/api.d.ts` is its committed copy, and `--check-api`
+ * (`just embed-api-check`) fails with the diff when they differ.
+ *
+ * Run from the repository root, like `esbuild.mjs`.
+ *
+ *     node scripts/embed-package.mjs            build, check and pack
+ *     node scripts/embed-package.mjs --check-api  compare the declaration with docs/embed/api.d.ts
+ */
+
+import { build } from "esbuild";
+import { spawnSync } from "node:child_process";
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
+import * as path from "node:path";
+import { fileURLToPath } from "node:url";
+import { gzipSync } from "node:zlib";
+
+import { bundledPackages } from "./embed-page-assets.mjs";
+import { PAGE_ASSETS_INDEX, webHostBundleOptions } from "./web-host-bundle.mjs";
+
+const root = fileURLToPath(new URL("../", import.meta.url));
+
+/** The package folder, the folder of the packed file and the committed copy of the declaration. */
+export const PACKAGE_FOLDER = "out/embed/package";
+export const PACK_FOLDER = "out/reports/package";
+export const API_SNAPSHOT = "docs/embed/api.d.ts";
+export const PACKAGE_NAME = "markdown-okf-schema-studio-embed";
+
+const DECLARATION_FOLDER = "out/embed/declaration";
+/** The files of the package that are not JavaScript. */
+const ALLOWED_FILES = ["package.json", "LICENSE", "THIRD-PARTY-NOTICES.md", "index.d.ts"];
+/** The licence files of the engines that `embed-page` copies next to its modules. */
+const ENGINE_LICENSES = ["katex", "plantuml", "excalidraw", "drawio"];
+/** A package with no licence file of its own: the licence that `embed-page` copies for its engine. */
+const ENGINE_LICENSE_OF = { "@excalidraw/excalidraw": "excalidraw", "draw.io": "drawio" };
+
+class PackageError extends Error {}
+
+/** @param {string} file relative to the repository root */
+const readRoot = (file) => readFileSync(path.join(root, file), "utf8");
+/** @param {string} text */
+const unixLines = (text) => text.replaceAll("\r\n", "\n");
+
+/** The modes of `src/core/protocol/studioMode.ts`, in order. */
+function studioModes() {
+  const found = /STUDIO_MODES = \[([^\]]*)\] as const/u.exec(readRoot("src/core/protocol/studioMode.ts"));
+  const modes = found ? [...found[1].matchAll(/"([a-z]+)"/gu)].map((match) => match[1]) : [];
+  if (modes.length === 0) throw new PackageError("src/core/protocol/studioMode.ts: STUDIO_MODES not found");
+  return modes;
+}
+
+/**
+ * The declaration file of the package: the types of `src/host-web/types.ts` with `StudioMode` written
+ * out, then `createStudio`. Emitted by the project's own `tsc` from the sources, so it cannot drift from
+ * them. Fails when any import remains: the file must stand alone.
+ *
+ * @returns {string}
+ */
+export function apiDeclaration() {
+  const folder = path.join(root, DECLARATION_FOLDER);
+  rmSync(folder, { recursive: true, force: true });
+  mkdirSync(folder, { recursive: true });
+  const config = path.join(folder, "tsconfig.json");
+  writeFileSync(config, JSON.stringify({
+    extends: path.join(root, "tsconfig.json"),
+    compilerOptions: {
+      declaration: true,
+      emitDeclarationOnly: true,
+      sourceMap: false,
+      rootDir: root,
+      outDir: path.join(folder, "out"),
+    },
+    include: [path.join(root, "src/host-web/index.ts"), path.join(root, "src/host-web/embedAssets.d.ts")],
+  }), "utf8");
+  const run = spawnSync(process.execPath, [path.join(root, "node_modules/typescript/lib/tsc.js"), "-p", config], {
+    cwd: root,
+    encoding: "utf8",
+  });
+  if (run.error) throw run.error;
+  if (run.status !== 0) throw new PackageError(`tsc failed:\n${run.stdout}${run.stderr}`);
+  const emitted = (name) => unixLines(readFileSync(path.join(folder, "out/src/host-web", `${name}.d.ts`), "utf8"));
+  const modes = studioModes().map((mode) => JSON.stringify(mode)).join(" | ");
+  const types = emitted("types")
+    .replace(/^import type \{ StudioMode \} from "[^"]*";\n/mu, "")
+    .replace(
+      /^export type \{ StudioMode \} from "[^"]*";\n/mu,
+      `/** The mode of a Studio, from the most to the least permissive. */\nexport type StudioMode = ${modes};\n`,
+    );
+  // The declaration of createStudio with its doc comment: the entry's module comment and its re-exports
+  // of types.ts (which are in this file) stay out.
+  const declared = /\/\*\*(?:(?!\*\/)[\s\S])*\*\/\nexport declare function createStudio[^\n]*/u.exec(emitted("index"));
+  if (!declared) throw new PackageError("src/host-web/index.ts: the declaration of createStudio is not emitted");
+  const header = "// Public API of markdown-okf-schema-studio-embed (experimental), generated by scripts/embed-package.mjs.\n"
+    + "// docs/embed/api.d.ts is its committed copy: a change to the API updates both in the same pull request.\n\n";
+  const text = `${header}${types.trimEnd()}\n\n${declared[0]}\n`;
+  const leftover = /(?:^|\n)\s*(?:import|export)\b[^;{]*(?:\{[^}]*\})?[^;]*\bfrom\s+["'][^"']+["']|import\(/u.exec(text);
+  if (leftover) throw new PackageError(`index.d.ts must hold every public type, but it imports another file: ${leftover[0].trim()}`);
+  return text;
+}
+
+/** `git diff --no-index` of two files, as text (empty when they are equal). */
+function diff(left, right) {
+  const run = spawnSync("git", ["diff", "--no-index", "--no-color", "--", left, right], { cwd: root, encoding: "utf8" });
+  if (run.error) throw run.error;
+  return run.stdout;
+}
+
+/** `just embed-api-check`: the declaration the sources give against the committed copy. */
+export function checkApi() {
+  const declaration = apiDeclaration();
+  const built = `${DECLARATION_FOLDER}/index.d.ts`;
+  writeFileSync(path.join(root, built), declaration, "utf8");
+  const snapshotPath = path.join(root, API_SNAPSHOT);
+  if (!existsSync(snapshotPath)) {
+    throw new PackageError(`${API_SNAPSHOT} is missing: copy ${built} there, in the same pull request as the API change`);
+  }
+  if (unixLines(readFileSync(snapshotPath, "utf8")) !== declaration) {
+    throw new PackageError(
+      `${API_SNAPSHOT} differs from the declaration of the sources; if the API change is intended, copy ${built} to ${API_SNAPSHOT}:\n`
+      + diff(API_SNAPSHOT, built),
+    );
+  }
+  console.log(`embed-api-check: ${API_SNAPSHOT} matches the declaration of the sources`);
+}
+
+/** Every file of a folder, as paths relative to it with `/`. */
+function filesOf(folder) {
+  return readdirSync(folder, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => path.relative(folder, path.join(entry.parentPath, entry.name)).replaceAll("\\", "/"))
+    .sort();
+}
+
+/**
+ * The installed npm packages by `name@version`, nested installs included.
+ *
+ * @returns {Map<string, string>} the folder of each
+ */
+function installedPackages() {
+  const found = new Map();
+  const visit = (modules) => {
+    for (const entry of readdirSync(modules, { withFileTypes: true })) {
+      if (!entry.isDirectory() || entry.name.startsWith(".")) continue;
+      const scoped = entry.name.startsWith("@") ? readdirSync(path.join(modules, entry.name)).map((name) => `${entry.name}/${name}`) : [entry.name];
+      for (const name of scoped) {
+        const folder = path.join(modules, name);
+        const manifest = path.join(folder, "package.json");
+        if (existsSync(manifest)) {
+          const { version } = JSON.parse(readFileSync(manifest, "utf8"));
+          found.set(`${name}@${version}`, folder);
+        }
+        const nested = path.join(folder, "node_modules");
+        if (existsSync(nested)) visit(nested);
+      }
+    }
+  };
+  visit(path.join(root, "node_modules"));
+  return found;
+}
+
+/** The text of the licence file of a package folder, or undefined. */
+function licenseText(folder) {
+  const file = readdirSync(folder).find((name) => /^(?:licen[cs]e|copying)(?:[.-].*)?$/iu.test(name) && statSync(path.join(folder, name)).isFile());
+  return file ? unixLines(readFileSync(path.join(folder, file), "utf8")).trim() : undefined;
+}
+
+/**
+ * What a package that ships no licence file says of its licence: the SPDX identifier, author and
+ * repository its package.json declares; undefined when it declares no licence.
+ */
+function declaredLicense(folder) {
+  const manifest = JSON.parse(readFileSync(path.join(folder, "package.json"), "utf8"));
+  const license = manifest.license ?? manifest.licenses?.map((item) => item.type).join(" OR ");
+  if (typeof license !== "string" || license === "") return undefined;
+  const author = typeof manifest.author === "string" ? manifest.author : manifest.author?.name;
+  const repository = typeof manifest.repository === "string" ? manifest.repository : manifest.repository?.url;
+  return [
+    "This package ships no licence file. Its package.json declares:",
+    `licence: ${license}`,
+    ...(author ? [`author: ${author}`] : []),
+    ...(repository ? [`repository: ${repository}`] : []),
+  ].join("\n");
+}
+
+/**
+ * THIRD-PARTY-NOTICES.md: one entry per bundled package, with its licence text; fails when one has none.
+ *
+ * @param {{ name: string; version: string; license: string }[]} packages
+ */
+function thirdPartyNotices(packages) {
+  const installed = installedPackages();
+  const engineLicense = (engine) => unixLines(readFileSync(path.join(root, "out/embed/page", engine, "LICENSE"), "utf8")).trim();
+  const entries = [];
+  const missing = [];
+  for (const item of packages) {
+    const key = `${item.name}@${item.version}`;
+    const folder = installed.get(key);
+    const text = (folder && licenseText(folder))
+      ?? (ENGINE_LICENSE_OF[item.name] ? engineLicense(ENGINE_LICENSE_OF[item.name]) : undefined)
+      ?? (folder ? declaredLicense(folder) : undefined);
+    if (text) entries.push(`## ${key} (${item.license || "licence not declared"})\n\n\`\`\`text\n${text}\n\`\`\`\n`);
+    else missing.push(key);
+  }
+  if (missing.length > 0) throw new PackageError(`no licence text for the bundled packages: ${missing.join(", ")}`);
+  const notices = ENGINE_LICENSES.map((engine) => `## Notices of the ${engine} engine\n\n\`\`\`text\n${engineLicense(engine)}\n\`\`\`\n`);
+  // The page's licence files already carry these two texts; the build fails when they stop doing so.
+  for (const [engine, source] of [["drawio", "scripts/drawio-notices.txt"], ["excalidraw", "scripts/excalidraw-licenses.txt"]]) {
+    const head = unixLines(readRoot(source)).split("\n")[0];
+    if (!engineLicense(engine).includes(head)) throw new PackageError(`out/embed/page/${engine}/LICENSE does not carry ${source}: run \`npm run bundle\``);
+  }
+  return [
+    "# Third-party notices",
+    "",
+    `The ${PACKAGE_NAME} package bundles the software below, each under its own licence.`,
+    "",
+    ...entries,
+    ...notices,
+  ].join("\n");
+}
+
+/**
+ * The package's own code, as the inputs of its metafile that come from `src/`: the files that must hold
+ * no `eval(` and no `new Function(`.
+ *
+ * @param {import("esbuild").Metafile} metafile
+ */
+function ownSources(metafile) {
+  return Object.keys(metafile.inputs).filter((input) => !input.includes("node_modules/") && input.startsWith("src/"));
+}
+
+/** The failures of the build checks on the built folder, one line each. */
+function buildChecks(folder, metafile) {
+  const failures = [];
+  const allowed = new Set(ALLOWED_FILES);
+  for (const file of filesOf(folder)) {
+    if (file.endsWith(".js")) {
+      if (readFileSync(path.join(folder, file), "utf8").includes("import.meta.url")) failures.push(`${file}: import.meta.url`);
+    } else if (!allowed.has(file)) {
+      failures.push(`${file}: a file that is neither JavaScript nor one of ${ALLOWED_FILES.join(", ")}`);
+    }
+  }
+  for (const input of ownSources(metafile)) {
+    const text = readRoot(input);
+    for (const pattern of [/\beval\s*\(/u, /\bnew\s+Function\b/u]) {
+      if (pattern.test(text)) failures.push(`${input}: ${pattern.source.replaceAll("\\s*", " ").replaceAll("\\b", "")}`);
+    }
+  }
+  return failures;
+}
+
+const sizeOf = (file) => {
+  const bytes = readFileSync(file);
+  return { raw: bytes.length, gzip: gzipSync(bytes).length };
+};
+const kilobytes = (bytes) => `${(bytes / 1024).toFixed(1)} kB`;
+
+/** Runs npm through its own script, which `npm run` and the Node.js installation both give: `npm` is a batch file on Windows. */
+function spawnNpm(args) {
+  const installed = [
+    path.join(path.dirname(process.execPath), "node_modules/npm/bin/npm-cli.js"),
+    path.join(path.dirname(process.execPath), "../lib/node_modules/npm/bin/npm-cli.js"),
+  ];
+  const script = [process.env.npm_execpath, ...installed].find((file) => file?.endsWith(".js") && existsSync(file));
+  if (!script) throw new PackageError("npm is not found: run this script with `npm run package:embed`");
+  return spawnSync(process.execPath, [script, ...args], { cwd: root, encoding: "utf8" });
+}
+
+/** Builds, checks and packs; returns the path of the `.tgz`. */
+export async function buildPackage() {
+  if (!existsSync(path.join(root, PAGE_ASSETS_INDEX))) {
+    throw new PackageError(`${PAGE_ASSETS_INDEX} is missing: run \`npm run bundle\` first`);
+  }
+  const manifest = JSON.parse(readRoot("package.json"));
+  const folder = path.join(root, PACKAGE_FOLDER);
+  rmSync(folder, { recursive: true, force: true });
+
+  const options = webHostBundleOptions({ cwd: root, minify: true });
+  const result = await build({ ...options, outdir: folder, metafile: true, absWorkingDir: root });
+
+  const declaration = apiDeclaration();
+  writeFileSync(path.join(folder, "index.d.ts"), declaration, "utf8");
+  writeFileSync(path.join(folder, "package.json"), `${JSON.stringify({
+    name: PACKAGE_NAME,
+    version: manifest.version,
+    description: "Experimental: the Markdown OKF-Schema Studio as a component of a web application. Give it the text of a Markdown file; it gives back the changes.",
+    type: "module",
+    exports: { ".": { types: "./index.d.ts", import: "./index.js" } },
+    sideEffects: false,
+    license: "MIT",
+    repository: manifest.repository,
+    homepage: manifest.homepage,
+  }, undefined, 2)}\n`, "utf8");
+  writeFileSync(path.join(folder, "LICENSE"), readRoot("LICENSE"), "utf8");
+
+  const own = bundledPackages([result.metafile]);
+  const engines = readdirSync(path.join(root, "out/embed/page")).filter((name) => name.endsWith(".packages.json"))
+    .flatMap((name) => JSON.parse(readRoot(`out/embed/page/${name}`)));
+  const packages = new Map([...own, ...engines].map((item) => [`${item.name}@${item.version}`, item]));
+  writeFileSync(
+    path.join(folder, "THIRD-PARTY-NOTICES.md"),
+    `${thirdPartyNotices([...packages.keys()].sort().map((key) => packages.get(key)))}\n`,
+    "utf8",
+  );
+
+  console.log(`embed-package: ${ownSources(result.metafile).length} source files of the package scanned for eval and new Function`);
+  const failures = buildChecks(folder, result.metafile);
+  if (failures.length > 0) throw new PackageError(`the package fails its checks:\n${failures.map((line) => `  ${line}`).join("\n")}`);
+
+  const packFolder = path.join(root, PACK_FOLDER);
+  mkdirSync(packFolder, { recursive: true });
+  for (const name of readdirSync(packFolder)) {
+    if (name.startsWith(`${PACKAGE_NAME}-`) && name.endsWith(".tgz")) rmSync(path.join(packFolder, name));
+  }
+  const pack = spawnNpm(["pack", folder, "--pack-destination", packFolder, "--json", "--ignore-scripts"]);
+  if (pack.error) throw pack.error;
+  if (pack.status !== 0) throw new PackageError(`npm pack failed:\n${pack.stdout}${pack.stderr}`);
+  const tarball = path.join(packFolder, JSON.parse(pack.stdout)[0].filename.replace(/^.*\//u, ""));
+  const expected = `${PACKAGE_NAME}-${manifest.version}.tgz`;
+  if (path.basename(tarball) !== expected) throw new PackageError(`npm pack wrote ${path.basename(tarball)}, not ${expected}`);
+
+  report(folder, tarball, result.metafile);
+  return tarball;
+}
+
+/** One line per size worth knowing: measured and reported, never enforced. */
+function report(folder, tarball, metafile) {
+  const rows = [["package (.tgz)", tarball]];
+  const unpacked = filesOf(folder).reduce((sum, file) => sum + statSync(path.join(folder, file)).size, 0);
+  const chunks = Object.keys(metafile.outputs).map((output) => path.relative(root, path.join(root, output)));
+  const label = (file) => path.basename(file).replace(/-[A-Z0-9]{8}\.js$/u, "");
+  for (const chunk of chunks.sort()) {
+    const name = label(chunk);
+    const kind = name === "index" ? "thin entry (index.js)" : name === "webStudio" ? "host, session and core (webStudio)" : name.startsWith("chunk") || name === "dist" ? `shared (${name})` : name;
+    rows.push([kind, path.join(root, chunk)]);
+  }
+  console.log(`embed-package: ${PACKAGE_FOLDER}/ unpacked ${kilobytes(unpacked)}`);
+  for (const [name, file] of rows) {
+    const { raw, gzip } = sizeOf(file);
+    console.log(`embed-package:   ${name.padEnd(38)} ${kilobytes(raw).padStart(12)} raw ${kilobytes(gzip).padStart(12)} gzip`);
+  }
+  console.log(`embed-package: ${path.relative(root, tarball).replaceAll("\\", "/")}`);
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  process.chdir(root);
+  const task = process.argv.includes("--check-api") ? Promise.resolve().then(checkApi) : buildPackage();
+  task.then(() => undefined, (error) => {
+    console.error(error instanceof PackageError ? error.message : error);
+    process.exit(1);
+  });
+}

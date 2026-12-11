@@ -212,11 +212,15 @@ check-exports:
 check-settings:
     {{ npm }} run check:settings
 
+# Check that docs/embed/api.d.ts, the committed copy of the embeddable Studio's public API, matches the declaration its sources give; fails with the diff.
+embed-api-check:
+    {{ npm }} run check:embed-api
+
 # Generate the package.json settings schema from the settings registry (src/core/configuration/settingsRegistry.ts).
 generate-settings:
     {{ npm }} run generate:settings
 
-# Format the justfile, then run its independent steps at the same time (scripts/run-steps.sh): TypeScript, minimum-VS-Code type, browser build, boundary, size, unused-export, marker companion, settings schema, clip kit storyboard, release tests, release notes and requirements checks, and, as soon as `compile` passes, the unit, contract and security tests. One line per finished step, the whole log of a failed step, a summary and the total time; each step's log is out/reports/check/<step>.log. Every step is also a target of its own.
+# Format the justfile, then run its independent steps at the same time (scripts/run-steps.sh): TypeScript, minimum-VS-Code type, browser build, boundary, size, unused-export, marker companion, settings schema, embed API snapshot, clip kit storyboard, release tests, release notes and requirements checks, and, as soon as `compile` passes, the unit, contract and security tests. One line per finished step, the whole log of a failed step, a summary and the total time; each step's log is out/reports/check/<step>.log. Every step is also a target of its own.
 check:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -238,6 +242,7 @@ check:
         check-settings:format \
         clip-kit-test:format \
         release-notes-check:format \
+        embed-api-check:format \
         unit:compile \
         contracts:compile \
         security:compile
@@ -297,7 +302,7 @@ security:
     {{ npm }} run test:security
 
 # Security scan of the committed files of HEAD (detect-secrets, semgrep, plugin-scanner, gitleaks),
-# gitleaks on the unpacked VSIX, and the plugin manifest check: reports under out/reports/security/,
+# gitleaks on the unpacked VSIX and on the unpacked embed package, and the plugin manifest check: reports under out/reports/security/,
 # one summary line per tool, fails on a blocking finding (scripts/security_scan_summary.py). The VSIX,
 # which holds out/bundle/, is packaged from the working tree, not from HEAD. Needs `just dev`.
 security-scan:
@@ -362,6 +367,13 @@ security-scan:
     package=$?
     UV_PROJECT_ENVIRONMENT="$root/.venv/security" uv run --no-sync --project "$root" python scripts/gitleaks_scan.py --vsix "$vsix"
     gitleaks_vsix=$?
+    # The embeddable Studio package of this checkout, which the release attaches: gitleaks on its unpacked files.
+    rm -f out/reports/package/markdown-okf-schema-studio-embed-*.tgz
+    echo "security-scan: packaging the embeddable Studio from the working tree"
+    {{ npm }} run package:embed || package=1
+    embed_package=(out/reports/package/markdown-okf-schema-studio-embed-*.tgz)
+    UV_PROJECT_ENVIRONMENT="$root/.venv/security" uv run --no-sync --project "$root" python scripts/gitleaks_scan.py --embed "${embed_package[0]}"
+    gitleaks_embed=$?
     # Proves on the installed binary that a key in a bundle fails the scan.
     UV_PROJECT_ENVIRONMENT="$root/.venv/security" uv run --no-sync --project "$root" pytest test/build/test_gitleaks_binary.py
     gitleaks_tests=$?
@@ -371,7 +383,7 @@ security-scan:
     UV_PROJECT_ENVIRONMENT="$root/.venv/security" uv run --no-sync --project "$root" python scripts/security_scan_summary.py \
         --commit "$commit" --detect-secrets-status "$detect_secrets" --semgrep-status "$semgrep" \
         --plugin-scanner-status "$plugin_scanner" --manifest-status "$manifest" \
-        --gitleaks-tree-status "$gitleaks_tree" --gitleaks-vsix-status "$gitleaks_vsix" \
+        --gitleaks-tree-status "$gitleaks_tree" --gitleaks-vsix-status "$gitleaks_vsix" --gitleaks-embed-status "$gitleaks_embed" \
         --gitleaks-tests-status "$gitleaks_tests" --package-status "$package"
 
 # gitleaks on the unpacked files of the packaged VSIX, with the allowances of .gitleaks.toml
@@ -871,6 +883,10 @@ clip-kit-test:
 # Package the extension as a VSIX.
 package:
     {{ npm }} run package
+
+# Package the embeddable Studio (experimental) as out/reports/package/markdown-okf-schema-studio-embed-<version>.tgz, after the build checks.
+package-embed:
+    {{ npm }} run package:embed
 
 # Compute the next npm version and create a version commit, without tagging.
 bump-version:

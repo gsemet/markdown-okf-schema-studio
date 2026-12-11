@@ -274,8 +274,21 @@ def test_release_prepares_the_notes_before_publishing_and_attaches_the_images() 
     assert attach["with"]["body_path"] == "release-notes.md"
     assert attach["with"]["files"].splitlines() == [
         "out/reports/package/markdown-okf-schema-studio.vsix",
+        "out/reports/package/markdown-okf-schema-studio-embed-*.tgz",
         "${{ runner.temp }}/release-assets/*",
     ]
+
+
+def test_release_builds_the_embed_package_and_attaches_its_tgz() -> None:
+    steps = _release_steps()
+    build = _step("Package the embeddable Studio")
+    assert build["run"].strip() == "npm run package:embed" and "uses" not in build
+    # Built before the first publication: a failing package stops the release before anything is public.
+    assert steps.index(_step("Prepare the reviewed release notes")) < steps.index(build) < steps.index(_step("Publish to VS Code Marketplace"))
+    attach = _step("Attach VSIX and images to GitHub release")
+    assert "out/reports/package/markdown-okf-schema-studio-embed-*.tgz" in attach["with"]["files"].splitlines()
+    assert steps.index(attach) < steps.index(_step("Publish to Open VSX"))
+    assert "npm publish" not in RELEASE.read_text()  # attached to the GitHub release only
 
 
 # @tests_req SwRS-MDOKFSTUDIO-CORE-078#S3
@@ -486,9 +499,9 @@ def test_the_scan_groups_never_enter_the_main_environment() -> None:
     assert _environment_split_problems(justfile) == []
     for group in SCAN_GROUPS:
         assert f'UV_PROJECT_ENVIRONMENT="$root/.venv/{group}" uv sync --only-group {group}\n' in justfile
-    # detect-secrets, semgrep, plugin-scanner, the gitleaks pin check, its two scopes and its binary
+    # detect-secrets, semgrep, plugin-scanner, the gitleaks pin check, its three scopes and its binary
     # test, the manifest check and the summary.
-    assert len(re.findall(r"\buv run\b", _recipe(justfile, "security-scan:"))) == 9
+    assert len(re.findall(r"\buv run\b", _recipe(justfile, "security-scan:"))) == 10
     for header in ("dev: ", 'dev-ci STAGE="":', "update:"):
         assert "just _security-envs" in _recipe(justfile, header), header
     assert "uv sync --group" not in _recipe(justfile, "_security-envs:")

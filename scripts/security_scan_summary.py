@@ -38,7 +38,7 @@ SEMGREP_BLOCKING = ("CRITICAL", "HIGH", "ERROR")
 PLUGIN_SCANNER_SEVERITIES = ("critical", "high", "medium", "low", "info")
 PLUGIN_SCANNER_BLOCKING = ("critical", "high")
 GITLEAKS_CONFIG = ".gitleaks.toml"
-GITLEAKS_SCOPES = {"tree": "committed files", "vsix": "unpacked VSIX"}
+GITLEAKS_SCOPES = {"tree": "committed files", "vsix": "unpacked VSIX", "embed": "unpacked embed package"}
 # What scripts/gitleaks_scan.py exits with when it found something.
 GITLEAKS_FINDINGS_STATUS = 3
 # What `gitleaks --redact` leaves in place of a value it found.
@@ -343,7 +343,9 @@ def main(arguments: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--vsix-only", action="store_true", help="judge the gitleaks scan of a VSIX alone")
     parser.add_argument("--commit", help="the commit that was exported")
-    full = ("detect-secrets", "semgrep", "plugin-scanner", "manifest", "gitleaks-tree", "gitleaks-tests", "package")
+    full = (
+        "detect-secrets", "semgrep", "plugin-scanner", "manifest", "gitleaks-tree", "gitleaks-embed", "gitleaks-tests", "package",
+    )
     for name in (*full, "gitleaks-vsix"):
         parser.add_argument(f"--{name}-status", type=int, help=f"exit status of the {name} run")
     options = parser.parse_args(arguments)
@@ -357,7 +359,11 @@ def main(arguments: Sequence[str] | None = None) -> int:
     if options.vsix_only:
         checks = gitleaks(root, {"vsix": options.gitleaks_vsix_status}, root / GITLEAKS_CONFIG, judge_unused=False)
     else:
-        scopes = {"tree": options.gitleaks_tree_status, "vsix": options.gitleaks_vsix_status}
+        scopes = {
+            "tree": options.gitleaks_tree_status,
+            "vsix": options.gitleaks_vsix_status,
+            "embed": options.gitleaks_embed_status,
+        }
         checks = [
             judged("detect-secrets", detect_secrets, root, options.detect_secrets_status),
             judged("semgrep", semgrep, root, options.semgrep_status),

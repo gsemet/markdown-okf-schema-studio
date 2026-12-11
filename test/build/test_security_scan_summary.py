@@ -86,7 +86,7 @@ def leak(path: str, rule: str = KEY_RULE, line: int = 5, secret: str = "REDACTED
 
 
 STATUSES = ("detect-secrets", "semgrep", "plugin-scanner", "manifest", "gitleaks-tree", "gitleaks-vsix",
-            "gitleaks-tests", "package")
+            "gitleaks-embed", "gitleaks-tests", "package")
 
 
 @pytest.fixture
@@ -100,6 +100,7 @@ def scan(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     write(tmp_path, EXPORT / "images/logo.png", POINTER)
     write(tmp_path, REPORTS / "gitleaks-tree.json", [])
     write(tmp_path, REPORTS / "gitleaks-vsix.json", [])
+    write(tmp_path, REPORTS / "gitleaks-embed.json", [])
     write(tmp_path, EXPORT / ".gitleaks.toml", gitleaks_config())
     monkeypatch.chdir(tmp_path)
     return tmp_path
@@ -130,6 +131,7 @@ def test_empty_reports_pass_with_one_line_per_tool_and_the_commit(scan: Path, ju
     )
     assert "gitleaks: 0 findings in committed files, 0 allowed" in output
     assert "gitleaks: 0 findings in unpacked VSIX, 0 allowed" in output
+    assert "gitleaks: 0 findings in unpacked embed package, 0 allowed" in output
     assert "gitleaks binary check: passed" in output
     assert "plugin manifest check: passed" in output
     assert f"security-scan: passed for commit {COMMIT} (blocking findings 0, failures 0)" in output
@@ -409,7 +411,7 @@ def test_a_gitleaks_allowance_that_no_finding_uses_fails(scan: Path, judge) -> N
 
 
 # @tests_req SwRS-MDOKFSTUDIO-TRUST-094#S5
-@pytest.mark.parametrize("scope", ["tree", "vsix"])
+@pytest.mark.parametrize("scope", ["tree", "vsix", "embed"])
 def test_a_missing_gitleaks_report_fails(scan: Path, judge, scope: str) -> None:
     (scan / REPORTS / f"gitleaks-{scope}.json").unlink()
     code, output = judge()
@@ -419,11 +421,19 @@ def test_a_missing_gitleaks_report_fails(scan: Path, judge, scope: str) -> None:
 
 # @tests_req SwRS-MDOKFSTUDIO-TRUST-094#S5
 @pytest.mark.parametrize("status", [1, 2, 126])
-@pytest.mark.parametrize("scope", ["tree", "vsix"])
+@pytest.mark.parametrize("scope", ["tree", "vsix", "embed"])
 def test_a_gitleaks_status_other_than_findings_fails(scan: Path, judge, scope: str, status: int) -> None:
     code, output = judge(**{f"gitleaks_{scope}": status})
     assert code == 1
     assert f"exited with status {status}" in output
+
+
+# @tests_req SwRS-MDOKFSTUDIO-TRUST-094#S5
+def test_a_secret_in_the_embed_package_blocks(scan: Path, judge) -> None:
+    write(scan, REPORTS / "gitleaks-embed.json", [leak("index.js")])
+    code, output = judge(gitleaks_embed=3)
+    assert code == 1
+    assert f"BLOCKING gitleaks (unpacked embed package): index.js:5: {KEY_RULE}, secret redacted" in output
 
 
 @pytest.mark.parametrize(

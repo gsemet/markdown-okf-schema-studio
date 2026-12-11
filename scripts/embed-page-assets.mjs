@@ -39,7 +39,7 @@ function packageOf(directory) {
  * @param {readonly import("esbuild").Metafile[]} metafiles
  * @returns {{ name: string; version: string; license: string }[]}
  */
-function bundledPackages(metafiles) {
+export function bundledPackages(metafiles) {
   const directories = new Set();
   for (const metafile of metafiles) {
     for (const output of Object.values(metafile.outputs)) {
