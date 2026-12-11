@@ -4,7 +4,7 @@
 
 - fix: a code block keeps a small right margin in every width mode, and a long line no longer runs into its right
   border; a line that ends within that margin now scrolls with a horizontal scrollbar, or widens the block in
-  Auto width (CR-608 code-block-right-margin)
+  Auto width (CR-608 code-block-right-margin, PR #682)
 - Test-only: `just perf-campaign` measures a checkout on very complex generated documents, and the report of the
   first campaign is kept under `docs/performance/` (CR-593 performance-report-and-tools, PR #680)
 - chore: the package step refuses a VSIX that holds a file outside the list of what the extension ships, and names
