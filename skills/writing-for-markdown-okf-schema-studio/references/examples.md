@@ -351,7 +351,7 @@ markers around its passage there.
 - selection only: a list table written inside a note or another admonition, a `{dropdown}`, a quote
   or an alert, except one that a `{tab-item}` holds inside a note, another admonition or a dropdown;
 - selection only: a passage in a tab item that holds `$$` or a footnote definition takes the whole
-  tab set (inside a note, a tab item with `$$` is highlighted alone);
+  tab set (inside a note, the whole note);
 - a passage in a version note (`{versionadded}`, `{versionchanged}`, `{deprecated}`) takes the
   whole note with its title.
 

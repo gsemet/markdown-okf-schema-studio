@@ -57,7 +57,7 @@ When the page copies a native selection, it SHALL cut the source verbatim from t
 - WHEN the copy is taken
 - THEN the edge snaps to its whole element (SwRS-MDOKFSTUDIO-BLOCK-286)
 - AND words under a heading that opens an item of a tight list (`- ## Title` then `  plain words`, a numbered item or a setext heading too), at top level, nested or in a quote but not in a note or an alert, are not aligned, with preview.rawCopy.balanceEdges off or on: a selection that starts and ends in them copies the heading with its list marker (`- ## Title`), one from text before the item copies the whole item, and one that goes on into the next item starts at the heading (known limit)
-- AND in a definition list where display math (`$$`) follows the first paragraph of a definition with no blank line, a selection in the term or in that paragraph copies the whole definition list, every term included, with the setting off or on (known limit)
+- AND in a definition list where display math (`$$`) follows the first paragraph of a definition with no blank line, a selection in that definition list, in another of its definitions too, can copy the whole definition list, every term included, with the setting off or on (known limit)
 
 ### Verification notes
 
