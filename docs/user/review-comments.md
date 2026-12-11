@@ -127,8 +127,8 @@ both.
   display math (`$$`) follows with no blank line.
 - *Selection only.* A passage in the words under a heading that opens an item of a tight list
   (`- ## Title`, then `  plain words`; also a numbered item or a heading underlined with `---`), at
-  top level, nested or in a quote, but not in a note or an alert: the highlight starts at the heading,
-  or at the item above it in a nested list.
+  top level, nested or in a quote, but not in a note or an alert: the highlight can take the whole
+  list or quote around it.
 - A passage that starts at the first character of a paragraph or a list item that comes right after
   one of these blocks (a passage that starts later in the line is not affected):
   - a footnote definition and a blank line, or a footnote definition that is a heading
@@ -202,7 +202,7 @@ both.
   `{tab-item}` holds inside a note, another admonition or a dropdown takes inline markers.
 - *Selection only.* A passage in a tab item that holds display math (`$$`) or a footnote
   definition: the highlight takes the whole tab set, with its labels and its other tabs. Inside a
-  note, a tab item that holds display math is highlighted alone, with its label.
+  note, the highlight can take the whole note.
 - A passage in a version note (`{versionadded}`, `{versionchanged}`, `{deprecated}`): the highlight
   takes the whole note with its title.
 

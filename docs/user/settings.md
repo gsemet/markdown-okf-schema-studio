@@ -29,8 +29,8 @@ width;
   either way. Known limits, off or on: a selection in the words under a heading that opens an item of a tight
   list (`- ## Title` then `  plain words` on the next line), outside a note or an alert, copies the heading with
   its list marker (`- ## Title`), one from text before the item copies the whole item, and one that goes on into
-  the next item starts at that heading; in a definition list, a selection in the term or in the first paragraph of
-  a definition that display math (`$$`) follows with no blank line copies the whole definition list.
+  the next item starts at that heading; in a definition list where display math (`$$`) follows the first paragraph
+  of a definition with no blank line, a selection in that list can copy the whole list.
   ![A selection from inside a bold text in an admonition, across a table and a thematic break, to inside another admonition is copied with Ctrl+C / ⌘C and pasted with Ctrl+V / ⌘V: the opening line, the opening bold and the closing line are added](../demo-video/clips/raw-copy-balance-edges/raw-copy-balance-edges.gif)
 - `preview.showComments` (default on): show HTML comments as gray chips; click one (or press Enter
   or Space on it) to open the comment text in a box under the line. Each chip is labelled
