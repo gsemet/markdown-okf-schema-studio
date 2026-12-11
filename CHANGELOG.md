@@ -3,7 +3,8 @@
 ## Unreleased
 
 - feat: a reviewer can draw one or several frames on an image in the preview and comment on them; the frames are
-  shown over the unchanged picture and kept in the Markdown file, SVG pictures included (CR-590 image-comments)
+  shown over the unchanged picture and kept in the Markdown file, SVG pictures included (CR-590 image-comments,
+  PR #677)
 - feat: a reviewer can move the ends of the passage a comment names inside a code block with two grips, and set
   that passage again from a selection with "Set target", also on a comment whose passage was deleted or that has
   none yet (CR-589 code-comments, PR #676)
