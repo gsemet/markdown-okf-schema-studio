@@ -4,7 +4,7 @@
 
 - feat: a reviewer can move, resize, remove and add the frames of a saved image comment while its popover is open;
   a comment on a whole image takes frames, and one whose picture is no longer found takes a new frame
-  (CR-591 image-comments)
+  (CR-591 image-comments, PR #678)
 - feat: a reviewer can draw one or several frames on an image in the preview and comment on them; the frames are
   shown over the unchanged picture and kept in the Markdown file, SVG pictures included (CR-590 image-comments,
   PR #677)

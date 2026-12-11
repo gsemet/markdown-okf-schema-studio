@@ -75,7 +75,7 @@ While a thread popover is open on a preview that offers Reply and shows comments
 
 | Input | Outcome |
 | --- | --- |
-| a press without a movement on a picture that takes frames | nothing happens: nothing is drawn or sent, no block editor opens and the popover stays; in preview mode a linked picture is still followed |
+| a press without a movement on a picture that takes frames | nothing happens: nothing is drawn or sent, no block editor opens and the popover stays; in preview mode a linked picture is still followed, except by a click on the thread's own highlight (the picture of a thread without a target) or outline (a target not found) |
 | a drag under 8 by 8 CSS pixels | dropped, nothing is sent |
 | 20 frames, and a press on the picture outside them | a press outside the popover |
 

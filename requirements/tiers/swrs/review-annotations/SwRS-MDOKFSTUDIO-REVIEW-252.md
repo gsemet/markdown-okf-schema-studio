@@ -66,7 +66,7 @@ While the popover of a thread with a found image target is open on a preview tha
 | a release where the drag started, or a press without a movement | nothing is sent |
 | Escape during a drag | the frame goes back, nothing is sent and the popover stays |
 | no answer of the host yet | the frame stays at its new place and no other change of that thread is sent |
-| the host refuses | every frame goes back and the popover shows the reason |
+| the host refuses | every frame goes back and the popover shows the reason until it closes |
 
 A frame cut to a smaller picture that is moved or resized is written with the cut size.
 

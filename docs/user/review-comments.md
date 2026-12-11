@@ -359,8 +359,9 @@ and a **×**, in preview and in edit mode, with a mouse or a pen (there is no ke
 - press **×** to remove the frame; the last frame has none;
 - drag on the picture, outside its frames, to add a frame, up to 20.
 
-A click on the picture, without a drag, does nothing; in preview mode a linked picture is still
-followed.
+A click on the picture, without a drag, does nothing. In preview mode a linked picture is still
+followed, except when the click lands on what the open comment shows on it: the highlight of a
+comment on the whole picture, or the outline of a target not found.
 
 Each change is written to the file at once, as one step of the editor's undo, and only the
 `<target>` element changes. Escape during a drag drops it. When a change cannot be written, the

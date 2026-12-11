@@ -285,6 +285,8 @@ export function installCommentThreads(
     discarding = undefined;
     openTarget = undefined;
     retarget.closed(closing, why);
+    // Without `why` the popover is only built again: a refused frame change keeps its reason.
+    if (why !== undefined) image.dismiss();
     image.paint();
   };
 
