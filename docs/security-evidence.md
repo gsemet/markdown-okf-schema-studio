@@ -1,58 +1,133 @@
-# Task 07 Security Evidence
+# Security Evidence
 
-Validation date: 2026-09-25.
+What the extension does to keep a hostile document and an untrusted workspace contained, and where
+each statement is checked: a test file of this repository, or a requirement id of
+[the requirements bundle](../requirements/tiers/index.md), whose "Verification notes" name its
+method. [SECURITY.md](../SECURITY.md) states the scope, the privacy promise and how to report a
+vulnerability.
 
-## Task 01 Probe Coverage
+## Where a document is rendered
 
-The 39-test unit campaign includes the Task 01 hostile-resource, trust, CSP, and staging suites.
-The following probes passed:
+The preview renders the text of the editor buffer to HTML inside the extension process, from the
+buffer and with no temporary file (SwRS-MDOKFSTUDIO-CORE-001). A long render runs on a background
+thread of that process, and a superseded one stops (SwRS-MDOKFSTUDIO-LIFE-004,
+`test/node-services/renderWorker.test.ts`).
 
-| Probe | Result |
-| --- | --- |
-| Workspace Trust before staging or process creation | Pass; untrusted host spawn count is zero |
-| Restrictive CSP with nonce-bearing scripts | Pass; no wildcard, `unsafe-inline`, or |
-|  | `unsafe-eval` |
-| Existing weaker CSP and refresh metadata removal | Pass |
-| Bounded output and explicit source resource roots | Pass |
-| Raw HTML, active HTML elements, inline scripts, and event attributes |
-|  | Pass; removed or diagnosed |
-| Active SVG content, nested scripts, and `foreignObject` | Pass; removed or diagnosed |
-| `srcset` candidates | Pass; only validated local candidates survive |
-| CSS `url()` and `@import` | Pass; unsafe URLs are blocked while local assets survive |
-| Fonts and media | Pass through the explicit resource policy |
-| `javascript:`, `data:`, `file:`, and `vscode:` schemes | Pass; blocked |
-| Relative traversal and encoded traversal | Pass; blocked after repeated decoding and |
-|  | canonicalization |
-| Symlink escape and unrelated workspace-file probes | Pass; blocked by real-path root checks |
-| Deferred local navigation and external HTTPS/mail links | Pass; host-routed or allowlisted |
-| Staged active document and referenced inputs only | Pass; no broad workspace staging |
+## Webview content security policy
 
-The focused test files are under `test/security/` and the trusted
-and untrusted integration suites under `test/integration/`. The machine-readable unit transcript is
-preserved at `out/reports/unit/tests-unit.xml`.
+Every page carries one policy, the extension's, as the first meta of its head, in place of any policy
+of the document (SwRS-MDOKFSTUDIO-TRUST-012, `test/security/cspInjection.test.ts`). Its directives
+(SwRS-MDOKFSTUDIO-TRUST-012, `test/security/trustReq.requirements.test.ts`):
 
-## Effective Webview Policy
+- the default source is `'none'`;
+- scripts and styles come from the webview source or carry the nonce of the page, drawn afresh for
+  each page (SwRS-MDOKFSTUDIO-TRUST-022);
+- images come from the webview source or a `data:` URI, fonts and media from the webview source;
+- connections, frames, objects, workers, the base address and form actions are `'none'`;
+- no bare wildcard, `unsafe-inline` or `unsafe-eval`.
 
-The tested policy uses `default-src 'none'`, a Webview-origin allowlist for local images, styles,
-fonts, and media, a Webview-origin plus nonce for scripts, and `connect-src`, `frame-src`,
-`object-src`, `worker-src`, `base-uri`, and `form-action` restrictions. Existing CSP metadata is
-removed before the canonical policy is inserted. Local resources are rewritten only after path,
-scheme, canonical-root, and symlink validation.
+Chart expressions run through the Vega interpreter, so charts need neither `unsafe-eval` nor the
+network (SwRS-MDOKFSTUDIO-DIAG-124, `test/page/chartCsp.test.ts`).
 
-## Package Supply Chain
+## What a document can put in the page
 
+- No script of a document reaches the preview (SwRS-MDOKFSTUDIO-TRUST-011).
+- The sanitizer is an allow-list: it removes every element and every attribute that is not on its
+  list of supported ones, active content among them (frames, forms, embedded objects, `style`
+  elements, refresh metadata, event attributes), and cuts content nested deeper than 256 levels
+  with a visible marker (SwRS-MDOKFSTUDIO-TRUST-036, `test/security/trustReq.requirements.test.ts`,
+  `test/security/trustReq.pageBuild.requirements.test.ts`, `test/security/html-policy.test.ts`).
+- A link keeps its address only as an anchor, `http`, `https` or `mailto`; a relative or wiki link is
+  routed by the extension host, and every removal is recorded (SwRS-MDOKFSTUDIO-TRUST-042,
+  SwRS-MDOKFSTUDIO-TOOLBAR-090). Only `http`, `https` and `mailto` addresses are handed to the system
+  (`test/host-vscode/openExternal.test.ts`).
 
+## Which files a page reads
 
+- A resource reference is given to the page only when it is a relative path that decodes safely and
+  names a regular file whose real path stays inside the folder of the document or the resource root.
+  Other schemes, traversal, encoded traversal and symlink escapes are refused
+  (SwRS-MDOKFSTUDIO-TRUST-025, `test/security/resource-policy.test.ts`).
+- The webview may load local files only from the resource roots of the preview and the extension's
+  bundle folder (SwRS-MDOKFSTUDIO-TRUST-007).
+- A chart's relative data file is read under the rules of an include, with a size limit
+  (SwRS-MDOKFSTUDIO-DIAG-122, `test/core/render/chartData.test.ts`).
+- An exported HTML file embeds the local images and keeps no script, external style sheet or
+  reference to the extension (SwRS-MDOKFSTUDIO-TOOLBAR-136, `test/core/export/htmlExport.test.ts`).
 
+## Restricted Mode
 
-`npm ci` ran with Node v24.21.0 and installed 317 packages with zero reported vulnerabilities. The
-lock audit at `out/reports/security/` found 325 resolved package entries, zero credential
-URLs, and zero raw public-registry matches. Funding and homepage URLs were not classified as package
-registries.
+`package.json` declares `capabilities.untrustedWorkspaces` with `supported: "limited"`. Its
+description says that the reader can still edit, and does not call the preview read-only
+(SwRS-MDOKFSTUDIO-TRUST-001, `test/security/trustReq.requirements.test.ts`). In Restricted Mode the
+reader edits the open document, pastes images next to it and adds comments
+(SwRS-MDOKFSTUDIO-TRUST-001, `test/integration/untrusted-suite.ts`).
 
-## Isolation
+Its `restrictedConfigurations` are these five settings, whose workspace value is ignored in
+Restricted Mode (SwRS-MDOKFSTUDIO-TRUST-001, `test/security/trustReq.requirements.test.ts`):
 
-The extension process path invokes the repository Sphinx configuration through an isolated temporary
-stage. The preview source and test search contain no `book-prepare` call and no production
-`_build/html` or `_build/livereload` dependency. The preview does not write active source files,
-generated navigation, bibliography output, or production build output.
+- `markdownOkfSchemaStudio.plantuml.useJar`;
+- `markdownOkfSchemaStudio.plantuml.jarPath`;
+- `markdownOkfSchemaStudio.frontmatter.bundleRoot`;
+- `markdownOkfSchemaStudio.frontmatter.projectRoot`;
+- `markdownOkfSchemaStudio.frontmatter.allowOutsideWorkspaceLinks`.
+
+What the preview reads and runs is narrowed:
+
+- includes and other resources come from the folder of the document, never below a dot-directory,
+  and none when that folder is the home folder, a folder that holds it or a file-system root
+  (SwRS-MDOKFSTUDIO-TRUST-002, `test/security/readOnlyRoot.requirements.test.ts`);
+- images also come from the workspace folder, unless that folder is broad
+  (SwRS-MDOKFSTUDIO-TRUST-091, `test/session/readOnlyImages.test.ts`);
+- no schema is looked up for the properties table, which says that schema validation needs a
+  trusted workspace (SwRS-MDOKFSTUDIO-FMSCHEMA-019, `test/core/frontmatter/okfFrontmatter.test.ts`);
+- PlantUML with Java starts no process and says so on the diagram
+  (SwRS-MDOKFSTUDIO-DIAG-089, `test/core/render/plantUmlEngine.test.ts`), while the built-in engine
+  still draws when it is the one selected (SwRS-MDOKFSTUDIO-DIAG-024,
+  `test/core/render/plantUmlEngine.test.ts`).
+
+## PlantUML
+
+- By default the built-in engine draws diagrams in the page and no process starts. Only
+  `plantuml.useJar` set to `true` selects an external program (SwRS-MDOKFSTUDIO-DIAG-024,
+  `test/core/configuration/plantUmlConfiguration.test.ts`, `test/core/render/plantUmlEngine.test.ts`).
+- That program is started only in a trusted workspace (SwRS-MDOKFSTUDIO-DIAG-089,
+  `test/core/render/plantUmlEngine.test.ts`).
+- It is Java with the configured JAR, or `plantuml` when no JAR is configured, run in the workspace
+  folder with the source on standard input (SwRS-MDOKFSTUDIO-DIAG-084,
+  `test/core/render/plantUmlRenderer.test.ts`), without a shell
+  (`test/node-services/nodeServices.test.ts`).
+- Its environment sets `PLANTUML_SECURITY_PROFILE` to `ALLOWLIST`, `PLANTUML_LIMIT_SIZE` to 4096 and
+  `PLANTUML_ALLOWLIST_PATH` to the workspace folder; Java also gets the size limit and the allowlist
+  path as properties (SwRS-MDOKFSTUDIO-DIAG-084, `test/core/render/plantUmlRenderer.test.ts`). The
+  `plantuml` command gets that profile through its environment only, so it honours it only with a
+  recent PlantUML (SwRS-MDOKFSTUDIO-DIAG-084).
+- Java is `bin/java` of `JAVA_HOME` when that is an absolute path that holds it, and `java` from
+  `PATH` otherwise; `plantuml` comes from `PATH` (SwRS-MDOKFSTUDIO-DIAG-084,
+  `test/core/render/plantUmlRenderer.test.ts`).
+- A document with restricted reads in a trusted window (a file outside every workspace folder) has a
+  narrower lookup: a relative `plantuml.jarPath` is refused, and on Windows a bare `java` or
+  `plantuml` is started only from an absolute entry of `PATH`, never from the folder of the document;
+  when none is found there, no process starts. Its includes follow the rules of the built-in engine
+  (SwRS-MDOKFSTUDIO-DIAG-084, `test/core/render/plantUmlRenderer.test.ts`).
+- An include that leaves the workspace folder is refused before the process starts, and a URL in an
+  include is passed to PlantUML (SwRS-MDOKFSTUDIO-DIAG-084,
+  `test/core/render/plantUmlJarIncludes.test.ts`).
+- Input, output, running time and process lifetime are bounded (SwRS-MDOKFSTUDIO-DIAG-097,
+  `test/node-services/processRunner.test.ts`).
+
+## The package
+
+- Every package of the lock file resolves over `https` from `registry.npmjs.org` with no credential,
+  Node.js is pinned in `.nvmrc` and `@plantuml/core` at one exact version
+  (SwRS-MDOKFSTUDIO-TRUST-075, `test/security/package-contract.test.ts`).
+- The package step scans every entry of the VSIX for secrets (SwRS-MDOKFSTUDIO-TRUST-093,
+  `test/build/test_package_secret_scan.py`) and refuses an entry that is not on
+  `scripts/package-content-allowlist.txt` (SwRS-MDOKFSTUDIO-TRUST-095,
+  `test/build/test_package_content_check.py`).
+- Of `out/`, the package holds `out/bundle`, the bundles the preview loads, without build leftovers
+  (SwRS-MDOKFSTUDIO-TRUST-092, `test/security/builtPackage.test.ts`,
+  `test/security/package-contract.test.ts`).
+- The security scan runs the pinned gitleaks on the committed files and on the unpacked VSIX
+  (SwRS-MDOKFSTUDIO-TRUST-094, `test/build/test_security_scan_summary.py`,
+  `test/build/test_gitleaks_pin.py`).
