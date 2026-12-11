@@ -18,11 +18,11 @@ RUNNER = ROOT / "scripts" / "run-steps.sh"
 # stubbed `just ci-static` took 261 s; without it, the longest whole test of this file took 15 s.
 SUBPROCESS_TIMEOUT_S = 600
 
-# The steps of `check` before it ran in parallel (its `check:` dependency line).
+# The steps of `check` before it ran in parallel (its `check:` dependency line), and `check-browser`.
 STEPS_OF_CHECK = {
     "format", "compile", "check-min-vscode", "check-boundaries", "check-limits", "check-exports",
     "check-markers", "check-settings", "clip-kit-test", "unit", "contracts", "security",
-    "release-tests", "release-notes-check", "requirements-lint",
+    "release-tests", "release-notes-check", "requirements-lint", "check-browser",
 }  # fmt: skip
 
 STUB_JUSTFILE = """\
@@ -311,7 +311,7 @@ def _check_steps() -> list[tuple[str, list[str]]]:
 def test_the_check_recipe_runs_the_steps_it_always_ran_with_format_alone_first() -> None:
     steps = _check_steps()
     names = [name for name, _ in steps]
-    assert len(names) == len(set(names)) == 15
+    assert len(names) == len(set(names)) == 16
     assert set(names) == STEPS_OF_CHECK
     assert names[0] == "format" and steps[0][1] == []
     for name, after in steps[1:]:

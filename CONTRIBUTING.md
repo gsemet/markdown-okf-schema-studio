@@ -196,6 +196,10 @@ Tests mirror this tree under `test/` (`test/core/render/` tests `src/core/render
   minimum, with `tsconfig.vscode-min.json`: it maps `vscode` to the npm alias `@types/vscode-min`
   (`npm:@types/vscode@1.95.0`), while the main build keeps the newer `@types/vscode`. It fails on
   any API newer than 1.95. Raise the alias together with `engines.vscode` and `@types/vscode`.
+- `just check-browser` builds the core, the session and the browser render worker for a browser:
+  `scripts/tsconfig.browser.json` type-checks them without Node types (`node:path` is the path shim of
+  `src/core/path/browserPath.ts`), then `scripts/check-browser-build.mjs` bundles them and fails on
+  a missing module or a Node built-in.
 - `just check-boundaries` runs dependency-cruiser with the rules of `.dependency-cruiser.cjs` over
   a transpiled copy of `src/` (type-only imports count). The few known exceptions are listed there,
   each with its reason and its removal plan: Node built-ins still used by some core files
@@ -355,7 +359,7 @@ just package
 ```
 
 `just check` runs its steps at the same time (`scripts/run-steps.sh`): `format` first and alone, since it
-rewrites the justfile, then the type check, `compile`, the layout, marker, settings and requirements
+rewrites the justfile, then the type checks, the browser build, `compile`, the layout, marker, settings and requirements
 checks and `just release-tests` together, and `unit`, `contracts` and `security` as soon as `compile`
 has passed. Each step writes its output to `out/reports/check/<step>.log`, so nothing from two steps is
 mixed on the console. The console shows one `check: <step> passed (<s> s)` line per finished step, then a

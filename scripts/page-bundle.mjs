@@ -26,6 +26,9 @@ export function pageBundleOptions({ highlightLanguages, minify }) {
   };
 }
 
+/** `js-yaml` aliased to the shim on `yaml` (`scripts/js-yaml-shim.mjs`). */
+export const jsYamlAlias = { "js-yaml": fileURLToPath(new URL("./js-yaml-shim.mjs", import.meta.url)) };
+
 // @implements_req SwRS-MDOKFSTUDIO-CODE-001
 // @implements_req SwRS-MDOKFSTUDIO-MYST-024
 /**
@@ -59,7 +62,7 @@ export function extensionBundleOptions({ minify = true } = {}) {
     sourcemap: true,
     minify,
     external: ["vscode"],
-    alias: { "js-yaml": fileURLToPath(new URL("./js-yaml-shim.mjs", import.meta.url)) },
+    alias: jsYamlAlias,
     plugins: [lazyRequires],
     logLevel: "info",
   };

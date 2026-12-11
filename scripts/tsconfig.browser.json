@@ -1,0 +1,19 @@
+{
+  // Here, not at the root, so that the VSIX does not ship it.
+  // The browser build of core and session (`just check-browser`): no Node types, so `process`,
+  // `Buffer`, `require` and `NodeJS.*` fail here. `node:path` is the in-repository shim, and
+  // `moduleSuffixes` picks `lazyModules.browser.ts` for `./lazyModules`, as the esbuild aliases of
+  // scripts/check-browser-build.mjs do; the Node `lazyModules.ts` is excluded.
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "lib": ["ES2022", "DOM"],
+    "types": [],
+    "moduleSuffixes": [".browser", ""],
+    "paths": { "node:path": ["../src/core/path/browserPath.ts"] }
+  },
+  "include": ["../src/core/**/*.ts", "../src/host-api/**/*.ts", "../src/session/**/*.ts", "../src/host-memory/**/*.ts"],
+  "exclude": ["../src/core/render/lazyModules.ts"]
+}

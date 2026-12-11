@@ -54,6 +54,8 @@ justfile
 # (loaded by `node --import`, so no import statement names the hooks file), the test runner and the
 # campaign script ci-visual calls, and this list.
 scripts/page-bundle.mjs
+scripts/check-browser-build.mjs
+scripts/tsconfig.browser.json
 scripts/excalidraw-bundle.mjs
 scripts/excalidraw-licenses.txt
 scripts/drawio-bundle.mjs
