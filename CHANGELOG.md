@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- chore: the package step refuses a VSIX that holds a file outside the list of what the extension ships, and names
+  it (CR-599 fix-security-docs-and-package-check)
 - feat: a reviewer can move, resize, remove and add the frames of a saved image comment while its popover is open;
   a comment on a whole image takes frames, and one whose picture is no longer found takes a new frame
   (CR-591 image-comments, PR #678)

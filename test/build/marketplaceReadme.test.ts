@@ -18,15 +18,16 @@ test("packaging pins Marketplace URLs to the release without editing the README"
     }));
     fs.writeFileSync(path.join(root, "README.md"), readme);
     fs.writeFileSync(path.join(root, "node_modules/@vscode/vsce/vsce"), "console.log(JSON.stringify(process.argv.slice(2)));\n");
-    // The secret scan, replaced by a script that records its arguments and exits with the code of `scan-exit`.
-    const scanScript = [
-      "import pathlib, sys",
-      "pathlib.Path('scan-arguments.txt').write_text(' '.join(sys.argv[1:]))",
-      "sys.exit(int(pathlib.Path('scan-exit').read_text()))",
-      "",
-    ].join("\n");
-    fs.writeFileSync(path.join(root, "scripts/package_secret_scan.py"), scanScript);
-    fs.writeFileSync(path.join(root, "scan-exit"), "0");
+    // Each check of the VSIX, replaced by a script that records its arguments and exits with the code of its file.
+    for (const [script, name] of [["package_secret_scan.py", "scan"], ["package_content_check.py", "content"]]) {
+      fs.writeFileSync(path.join(root, "scripts", script), [
+        "import pathlib, sys",
+        `pathlib.Path('${name}-arguments.txt').write_text(' '.join(sys.argv[1:]))`,
+        `sys.exit(int(pathlib.Path('${name}-exit').read_text()))`,
+        "",
+      ].join("\n"));
+      fs.writeFileSync(path.join(root, `${name}-exit`), "0");
+    }
     const result = spawnSync(process.execPath, ["scripts/package-extension.mjs"], { cwd: root, encoding: "utf8" });
     assert.equal(result.status, 0, result.stderr);
     assert.deepEqual(JSON.parse(result.stdout), [
@@ -37,17 +38,29 @@ test("packaging pins Marketplace URLs to the release without editing the README"
     assert.equal(fs.readFileSync(path.join(root, "README.md"), "utf8"), readme);
     assert.equal(fs.readFileSync(path.join(root, "scan-arguments.txt"), "utf8"), "--vsix out/reports/package/markdown-okf-schema-studio.vsix",
       "the package step scans the VSIX it wrote");
+    assert.equal(fs.readFileSync(path.join(root, "content-arguments.txt"), "utf8"), "--vsix out/reports/package/markdown-okf-schema-studio.vsix",
+      "the package step checks the entries of the VSIX it wrote");
     assert.ok(fs.existsSync(path.join(root, "out/reports/package")));
     fs.rmSync(path.join(root, "scan-arguments.txt"));
+    fs.rmSync(path.join(root, "content-arguments.txt"));
     fs.writeFileSync(path.join(root, "node_modules/@vscode/vsce/vsce"), "process.exitCode = 7;\n");
     const failed = spawnSync(process.execPath, ["scripts/package-extension.mjs"], { cwd: root, encoding: "utf8" });
     assert.equal(failed.status, 7);
     assert.equal(fs.existsSync(path.join(root, "scan-arguments.txt")), false, "a packaging tool that failed leaves nothing to scan");
-    // A scan that finds a secret fails the package step.
+    assert.equal(fs.existsSync(path.join(root, "content-arguments.txt")), false, "a packaging tool that failed leaves nothing to check");
+    // Either check fails the package step, and the other one runs too.
+    // @tests_req SwRS-MDOKFSTUDIO-TRUST-095#S3
     fs.writeFileSync(path.join(root, "node_modules/@vscode/vsce/vsce"), "console.log('[]');\n");
-    fs.writeFileSync(path.join(root, "scan-exit"), "1");
-    const refused = spawnSync(process.execPath, ["scripts/package-extension.mjs"], { cwd: root, encoding: "utf8" });
-    assert.equal(refused.status, 1, "a scan that finds a secret must fail the package step");
+    for (const [scanExit, contentExit] of [["1", "0"], ["0", "1"]]) {
+      fs.writeFileSync(path.join(root, "scan-exit"), scanExit);
+      fs.writeFileSync(path.join(root, "content-exit"), contentExit);
+      fs.rmSync(path.join(root, "scan-arguments.txt"), { force: true });
+      fs.rmSync(path.join(root, "content-arguments.txt"), { force: true });
+      const refused = spawnSync(process.execPath, ["scripts/package-extension.mjs"], { cwd: root, encoding: "utf8" });
+      assert.equal(refused.status, 1, "a failing check must fail the package step");
+      assert.ok(fs.existsSync(path.join(root, "scan-arguments.txt")), "the secret scan runs whatever the content check says");
+      assert.ok(fs.existsSync(path.join(root, "content-arguments.txt")), "the content check runs whatever the secret scan says");
+    }
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }

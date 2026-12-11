@@ -9,6 +9,12 @@ Reason: some sentences said a highlight or a copy widens less than it does. Word
 - Changed (proposed): SwRS-MDOKFSTUDIO-REVIEW-226, S2 (under a heading of a tight list item or in a definition list before display math, the highlight can take the whole top-level block; in a tab item with display math inside a note, the whole note).
 - Changed (proposed): SwRS-MDOKFSTUDIO-BLOCK-273, S2 (in a definition list with display math after a first paragraph, a selection anywhere in that list can copy the whole list).
 
+### CR-599: the package step refuses a VSIX entry that is not on the allowlist (StRS-MDOKFSTUDIO-TRUST-014, SwRS-MDOKFSTUDIO-TRUST-095)
+
+Reason: `.vscodeignore` is a deny list, so a new file of the working tree shipped unless a line excluded it. The package step now checks every entry of the VSIX against `scripts/package-content-allowlist.txt`, next to the secret scan; a change that ships a new file adds its pattern there.
+
+- SwRS-MDOKFSTUDIO-TRUST-095 is new; no other requirement changes.
+
 ### CR-591: a reviewer moves, resizes, removes and adds the frames of an image comment (StRS-MDOKFSTUDIO-REVIEW-003, SwRS-MDOKFSTUDIO-REVIEW-252 to 255)
 
 Reason: the frames of a saved image comment could not be corrected. With the popover of a thread open, grips move and resize its frames, a control removes one and a drag adds one; a thread on a whole picture takes frames, and a target that is not found is replaced. The host rewrites the target element of the thread block alone.
