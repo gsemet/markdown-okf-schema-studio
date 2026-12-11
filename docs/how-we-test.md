@@ -58,6 +58,7 @@ One example, from the `trust-security` area:
 | Acceptance | `just ci-acceptance [GROUP]` | `acceptance` (one shard per group with a file); push to `main`, heavy dispatch | StRS path **accepted** | `@accepts_req <StRS-ID>#S<n>` |
 | Stress | `just ci-stress [REPEAT] [SHARD]` | `stress` (two shards, `stress (1)` and `stress (2)`); push to `main`, heavy dispatch; the reverse-migration launch is repeated on demand only (`stress (1)`) | that a passing test passes every time | none |
 | Performance KPIs | `just ci-perf [MODE]` | `perf` (one job, three window launches); push to `main`, heavy dispatch | SwRS scenario (a maximum median time on the CI runner) | `@tests_req <SwRS-ID>#S<n>` |
+| Performance campaign | `just perf-campaign` | none, manual | nothing: measures on very complex documents, to compare before and after a change | none |
 | Mutation | `just mutation-core [SAMPLE]` | none; manual | strength of the SwRS tests (score per SwRS) | none |
 
 The jobs of every pull request, and `visual`, `visual-2`, `visual-3` and `visual-4`, also run on a push to `main` and on a manual dispatch.
@@ -233,6 +234,18 @@ KPI's score, compared with its maximum (`test/shared/perfKpi.ts`).
   and a red `perf` blocks the tag of a version change, never a merge
   ([CI guidelines](../.agents/guidelines/ci.guidelines.md), rule 14).
 - Marker: `@tests_req <SwRS-ID>#S<n>`, on `test/integration/perfKpiCampaign.ts`.
+
+### Performance campaign
+
+Very complex generated documents (about 500 kB and 2 MB) are opened, scrolled, commented and edited
+in real VS Code windows, then a work session is repeated, to measure times, memory and CPU
+(`test/integration/perfCampaign.ts`). Each figure is shown next to a threshold, which is information
+only.
+
+- Command: `just perf-campaign`, by hand on an unlocked, idle machine; proven on Windows only. See
+  "Performance campaign" in [CONTRIBUTING.md](../CONTRIBUTING.md).
+- CI job: none. It is not in `check` or `preflight`.
+- Marker: none; it proves no requirement.
 
 ### Mutation
 

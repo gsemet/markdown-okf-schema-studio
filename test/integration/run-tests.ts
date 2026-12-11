@@ -1,4 +1,4 @@
-import "../shared/perfEnvironment"; // first: sets STUDIO_PERF_LAUNCH before reportPaths.ts loads
+import "../shared/perfEnvironment"; // first: sets the report root's variable before reportPaths.ts loads
 import { execFileSync, type ChildProcess } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
@@ -38,6 +38,7 @@ const campaignCommand = process.env.STUDIO_E2E_COMMAND ?? null;
  */
 const instanceId = instanceIdFromEnvironment();
 const perfLaunch = process.env.STUDIO_PERF_LAUNCH; // set by perfEnvironment.ts in the perf mode only
+const campaignRun = process.env.STUDIO_PERF_CAMPAIGN_RUN; // set by it in the campaign mode only
 
 function gitState(): { revision: string; dirty: boolean } {
   return {
@@ -116,6 +117,7 @@ async function runScenario(suiteName: string, untrusted: boolean, trusted?: Trus
         STUDIO_AUDIT_COMMAND: process.env.STUDIO_E2E_COMMAND ?? process.argv.join(" "),
         ...(trusted?.part ? { STUDIO_TRUSTED_PART: trusted.part } : {}),
         ...(perfLaunch ? { STUDIO_PERF_LAUNCH: perfLaunch } : {}),
+        ...(campaignRun ? { STUDIO_PERF_CAMPAIGN_RUN: campaignRun } : {}),
         ...(campaignRunId ? { STUDIO_E2E_RUN_ID: campaignRunId } : {}),
         ...(campaignStartedAt ? { STUDIO_E2E_STARTED_AT: campaignStartedAt } : {}),
         ...(campaignCommand ? { STUDIO_E2E_COMMAND: campaignCommand } : {}),
@@ -285,12 +287,26 @@ async function mainPerf(launch: number): Promise<void> {
   });
 }
 
+/** One launch of `just perf-campaign`; the run is in STUDIO_PERF_COMPLEX, set by perfCampaign.ts. */
+async function mainCampaign(run: string): Promise<void> {
+  launchDeadlineMs();
+  process.env.STUDIO_REAL_INPUT_SCENARIO = "perf-complex";
+  process.exitCode = await runPerfLaunch(run, () => runScenario("trusted-suite.js", false, trustedLaunch(undefined)), {
+    artifactRoot, command: process.argv.join(" "), instanceId, revision: gitState,
+  });
+}
+
 // Parsed first: a refused argument fails before any manifest is written and any VS Code starts.
 const runnerArgs = parseRunnerArgs(process.argv.slice(2));
 if (runnerArgs.mode === "integration") {
   runIntegration(runnerArgs);
 } else if (runnerArgs.mode === "perf") {
   void mainPerf(runnerArgs.launch).catch((error: unknown) => {
+    console.error(error);
+    process.exitCode = 1;
+  });
+} else if (runnerArgs.mode === "campaign") {
+  void mainCampaign(runnerArgs.run).catch((error: unknown) => {
     console.error(error);
     process.exitCode = 1;
   });

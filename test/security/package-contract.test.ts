@@ -407,7 +407,7 @@ test("CR 144: Cmd/Ctrl+F runs the find command on the focused preview only", () 
 
 /** The contract of .vscodeignore: the leftovers are excluded; out/bundle and the docs folder are not. */
 function assertIgnoreContract(ignore: readonly string[]): void {
-  for (const pattern of ["**/*.map", ".claude/**", "pyproject.toml", "docs/*.md"]) {
+  for (const pattern of ["**/*.map", ".claude/**", "pyproject.toml", "docs/*.md", "docs/performance/**"]) {
     assert.ok(ignore.includes(pattern), `.vscodeignore must exclude ${pattern}`);
   }
   assert.ok(!ignore.some((line) => /^docs\/(\*\*)?$/u.test(line)), "docs/user pages linked from the README must ship");
@@ -428,6 +428,8 @@ test("the .vscodeignore contract fails when out is excluded or source maps are k
   assert.throws(() => assertIgnoreContract([...ignore, "out/**"]), /out\/bundle must ship/u);
   assert.throws(() => assertIgnoreContract(ignore.filter((line) => line !== "**/*.map")),
     /must exclude \*\*\/\*\.map/u);
+  assert.throws(() => assertIgnoreContract(ignore.filter((line) => line !== "docs/performance/**")),
+    /must exclude docs\/performance\/\*\*/u);
 });
 
 test("the Marketplace listing declares its categories and keywords", () => {

@@ -1,0 +1,63 @@
+// The generator of the very complex documents of `just perf-campaign`: the figures of two campaigns
+// are comparable only while the documents keep the same bytes, so their digests are pinned here.
+import * as assert from "node:assert/strict";
+import { test } from "node:test";
+
+import {
+  PERF_COMPLEX_DOCUMENTS, PERF_COMPLEX_FILE, PERF_COMPLEX_SIZES, perfComplexDigest, perfComplexDocument,
+  type PerfComplexCounts,
+} from "../probe/perfComplexDocument";
+
+type Name = keyof typeof PERF_COMPLEX_DOCUMENTS;
+const generate = (name: Name) => perfComplexDocument(PERF_COMPLEX_DOCUMENTS[name].size, PERF_COMPLEX_DOCUMENTS[name].variant);
+
+const NONE = {
+  mermaid: 0, plantuml: 0, vegaLite: 0, drawio: 0, admonitions: 0, grids: 0, tabSets: 0, tables: 0, includes: 0,
+  images: 0, threads: 0, threadsInCells: 0, messages: 0,
+};
+const BLOCKS_2M = { admonitions: 144, grids: 24, tabSets: 24, tables: 200, includes: 32 };
+const DIAGRAMS_2M = { mermaid: 24, plantuml: 24, vegaLite: 24, drawio: 24 };
+
+// bytes, lines and the SHA-256 of all the files of each document, as first measured (2026-12-11).
+const EXPECTED: Record<Name, { counts: Partial<PerfComplexCounts>; sha256: string }> = {
+  "500k": {
+    counts: {
+      bytes: 507_387, mainBytes: 464_844, lines: 3_869, mermaid: 6, plantuml: 6, vegaLite: 6, drawio: 6,
+      admonitions: 36, grids: 6, tabSets: 6, tables: 50, includes: 8, images: 4, threads: 100, threadsInCells: 50,
+      messages: 199,
+    },
+    sha256: "86725b6a8ce9d87d",
+  },
+  "2m": {
+    counts: {
+      bytes: 2_026_526, mainBytes: 1_854_430, lines: 15_415, ...DIAGRAMS_2M, ...BLOCKS_2M, images: 16,
+      threads: 400, threadsInCells: 200, messages: 799,
+    },
+    sha256: "36efa232286750ea",
+  },
+  diagrams: { counts: { bytes: 1_992_470, mainBytes: 1_992_470, lines: 15_985, ...DIAGRAMS_2M }, sha256: "f7ccadb1dd08aac8" },
+  nesting: { counts: { bytes: 1_992_658, mainBytes: 1_821_975, lines: 14_427, ...BLOCKS_2M }, sha256: "89a43d93bb55eb0e" },
+  comments: {
+    counts: { bytes: 1_992_900, mainBytes: 1_992_900, lines: 15_227, threads: 400, messages: 799 },
+    sha256: "4ba3bce9b2ffc413",
+  },
+};
+
+test("each very complex document has its pinned bytes and counts, and is near the size of its name", () => {
+  assert.deepEqual(Object.keys(PERF_COMPLEX_DOCUMENTS), Object.keys(EXPECTED));
+  for (const name of Object.keys(EXPECTED) as Name[]) {
+    const { files, counts } = generate(name);
+    assert.deepEqual(counts, { ...NONE, ...EXPECTED[name].counts }, name);
+    assert.equal(perfComplexDigest(files).slice(0, 16), EXPECTED[name].sha256, name);
+    const target = PERF_COMPLEX_SIZES[PERF_COMPLEX_DOCUMENTS[name].size].bytes;
+    assert.ok(Math.abs(counts.bytes - target) < target * 0.03, `${name}: ${counts.bytes} bytes for ${target}`);
+    assert.equal(files[PERF_COMPLEX_FILE]!.length, counts.mainBytes, name);
+  }
+});
+
+test("two generations give the same files, and another seed gives other ones", () => {
+  const first = generate("500k");
+  assert.deepEqual(generate("500k"), first);
+  const { size, variant } = PERF_COMPLEX_DOCUMENTS["500k"];
+  assert.notEqual(perfComplexDigest(perfComplexDocument(size, variant, 1).files), perfComplexDigest(first.files));
+});

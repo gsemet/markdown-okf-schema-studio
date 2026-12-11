@@ -110,6 +110,7 @@ def _fake_perf_tools(tmp_path: Path) -> Path:
         '    mkdir -p out/reports/probe\n'
         '    [[ -n "${NO_REPORT:-}" ]] || echo "{\\"launch\\": $4}" > out/reports/probe/perf-547.json ;;\n'
         '  out/test/integration/perfKpiCampaign.js) [[ -z "${RED_CAMPAIGN:-}" ]] || exit 1 ;;\n'
+        '  out/test/integration/perfCampaign.js) exit "${CAMPAIGN_STATUS:-0}" ;;\n'
         "esac\n", newline="\n")
     node.chmod(0o755)
     (tmp_path / "fake-npm.sh").write_text('echo "npm $*" >> calls\n', newline="\n")
@@ -245,3 +246,47 @@ def test_ci_perf_leaves_the_end_to_end_campaign_alone() -> None:
     assert recipe.startswith('="enforce": (_require-unlocked-screen "ci-perf")')
     # Retry is not allowed (CI rule 9): one pass per launch.
     assert "for launch in 1 2 3" in recipe and "retry" not in recipe.lower()
+
+
+def _perf_campaign(tmp_path: Path, *arguments: str, **environment: str) -> "tuple[subprocess.CompletedProcess[str], list[str]]":
+    """Run `just perf-campaign` in ``tmp_path`` with a fake `node` and npm."""
+    import subprocess
+
+    _fake_perf_tools(tmp_path)
+    result = subprocess.run(
+        ["just", "--justfile", str(ROOT / "justfile"), "--working-directory", str(tmp_path), "perf-campaign", *arguments],
+        env={**os.environ, "PATH": f"{tmp_path / 'bin'}{os.pathsep}{os.environ['PATH']}", "STUDIO_NPM": "bash fake-npm.sh",
+             "STUDIO_SCREEN_LOCKED": "", **environment},
+        capture_output=True,
+        text=True,
+    )
+    return result, (tmp_path / "calls").read_text().splitlines()
+
+
+@pytest.mark.parametrize("arguments", [[], ["--document", "500k", "--journey", "comment", "--profile"]])
+def test_perf_campaign_builds_then_hands_its_arguments_to_the_campaign(tmp_path: Path, arguments: list[str]) -> None:
+    kept = [tmp_path / "out/reports/e2e/kept.json", tmp_path / "out/reports/perf/kept.json"]
+    for file in kept:
+        file.parent.mkdir(parents=True)
+        file.write_text("kept")
+    result, calls = _perf_campaign(tmp_path, *arguments)
+    assert result.returncode == 0, result.stderr
+    assert calls == [
+        "npm run compile", "npm run bundle",
+        " ".join(["node out/test/integration/perfCampaign.js", *arguments]),
+    ]
+    assert [file.read_text() for file in kept] == ["kept", "kept"]
+
+
+@pytest.mark.parametrize("status", [1, 2])
+def test_perf_campaign_ends_with_the_exit_code_of_the_campaign(tmp_path: Path, status: int) -> None:
+    result, calls = _perf_campaign(tmp_path, CAMPAIGN_STATUS=str(status))
+    assert result.returncode == status
+    assert len(calls) == 3, calls
+
+
+def test_perf_campaign_stops_on_a_locked_screen_before_anything_runs(tmp_path: Path) -> None:
+    result, calls = _perf_campaign(tmp_path, STUDIO_SCREEN_LOCKED="1")
+    assert result.returncode == 3
+    assert "perf-campaign: screen locked" in result.stderr
+    assert calls == [] and not (tmp_path / "out").exists()

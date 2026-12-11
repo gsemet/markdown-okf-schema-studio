@@ -89,6 +89,9 @@ this repository.
 - Mutation campaign on `src/core` (manual, hours, not in `check` or `preflight`): `just mutation-core [SAMPLE]`; see "Mutation testing of src/core" in CONTRIBUTING.md
 - Local comparison of the performance KPIs with the CI maximums, never failing on one (manual, real
   VS Code windows, Linux, macOS and Windows, not in `check` or `preflight`): `just perf-kpi`
+- Performance campaign on very complex generated documents, never failing on a threshold (manual, real
+  VS Code windows, proven on Windows only, not in `check` or `preflight`): `just perf-campaign`; see
+  "Performance campaign" in CONTRIBUTING.md
 - Requirements: `just requirements-lint` (validate), `just requirements-update` (log dates, coverage and
   navigation), `just requirements-report` (traceability report in `out/reports/requirements/`),
   `just requirements-ids-check [BASE]` (no requirement id added by this branch and by another branch)

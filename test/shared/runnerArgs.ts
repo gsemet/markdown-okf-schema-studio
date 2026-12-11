@@ -27,7 +27,16 @@ export type RunnerArgs =
     /** `--perf-only --launch <k>`: one launch of the perf-547 scenario, for the `perf` job. */
     readonly mode: "perf";
     readonly launch: PerfLaunch;
+  }
+  | {
+    /** `--campaign-only --run <name>`: one launch of `just perf-campaign` (perf-complex scenario). */
+    readonly mode: "campaign";
+    /** Names the launch's report folder: `out/reports/perf-campaign/runs/<name>/`. */
+    readonly run: string;
   };
+
+/** The names a campaign launch may take: it is a folder name. */
+export const CAMPAIGN_RUN_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
 
 /** The three window launches of the `perf` job. */
 export type PerfLaunch = 1 | 2 | 3;
@@ -104,11 +113,25 @@ function perfArguments(args: readonly string[], environment: NodeJS.ProcessEnv):
   return { mode: "perf", launch };
 }
 
+/** `--campaign-only --run <name>`: one launch of the performance campaign, with nothing else. */
+function campaignArguments(args: readonly string[], environment: NodeJS.ProcessEnv): RunnerArgs {
+  const [flag, run, ...others] = args.filter((argument) => argument !== "--campaign-only");
+  if (flag !== "--run" || run === undefined || !CAMPAIGN_RUN_NAME.test(run) || others.length > 0) {
+    throw new Error("--campaign-only takes `--run <name>` (lower-case letters, digits and dashes) and nothing else.");
+  }
+  const scenario = environment.STUDIO_REAL_INPUT_SCENARIO;
+  if (scenario !== undefined && scenario !== "perf-complex") {
+    throw new Error(`--campaign-only runs the perf-complex scenario; STUDIO_REAL_INPUT_SCENARIO is ${JSON.stringify(scenario)}.`);
+  }
+  return { mode: "campaign", run };
+}
+
 /**
  * Parses the launcher's arguments (`process.argv.slice(2)`); throws on an argument it refuses. The
- * environment is read for `--perf-only` only.
+ * environment is read for `--perf-only` and `--campaign-only` only.
  */
 export function parseRunnerArgs(args: readonly string[], environment: NodeJS.ProcessEnv = process.env): RunnerArgs {
+  if (args.includes("--campaign-only")) return campaignArguments(args, environment);
   if (args.includes("--perf-only")) return perfArguments(args, environment);
   if (args.includes("--launch") || args.some((argument) => argument.startsWith("--launch="))) {
     throw new Error("--launch is only for the perf run: add --perf-only.");

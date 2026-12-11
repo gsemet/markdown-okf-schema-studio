@@ -625,6 +625,56 @@ the CPU model in the comment of `PERF_KPIS`; a test fails when the two differ. W
 `maximumMs: null` the job fails on it. The job and step timeouts (13 and 11 minutes) come from the
 same three runs, from the slowest healthy job and step.
 
+### Performance campaign
+
+`just perf-campaign` measures a checkout on very complex documents, so that a change can be compared
+before and after. It replays the campaign of the
+[performance analysis of 2026-12-11](docs/performance/2026-12-11-performance-analysis.md). It is
+manual, in no CI job, and not in `check` or `preflight`. A figure over its threshold never fails it:
+the exit code is 1 only when a launch or a measure fails.
+
+The documents are generated, with a fixed seed, by `test/probe/perfComplexDocument.ts`: two mixed
+documents of about 500 kB and 2 MB (chapters of prose, tables, nested admonitions, grids and
+tab-sets, Mermaid, PlantUML, Vega-Lite and draw.io diagrams, includes, images and comment threads),
+and three 2 MB variants with one factor each: `diagrams`, `nesting` and `comments`. The header of
+the file gives the counts of each. PlantUML uses the built-in engine.
+
+It opens real VS Code windows and drives them with real input: run it on an unlocked screen, and
+leave the machine idle. Before each launch it waits, 30 minutes at most, until the machine's load is
+under 20 %.
+
+```bash
+just perf-campaign                                      # the whole campaign, about 1 h
+just perf-campaign --document 500k --journey comment --launches 1   # one journey, a few minutes
+```
+
+With no argument, it makes three launches of each mixed document with every journey, then of each
+variant for the journeys whose figure on a mixed document is over its threshold, then a work session
+of 10 minutes on the 500 kB document followed by 2 minutes of rest.
+
+| Argument | Meaning | Default |
+|---|---|---|
+| `--document <names>` | `500k`, `2m`, `diagrams`, `nesting`, `comments`, comma-separated | both mixed, then the variants |
+| `--journey <names>` | `open`, `scroll`, `select`, `comment`, `type`, `live`, `session` | all |
+| `--launches <n>` | launches of each document | 3 |
+| `--session-minutes <n>` | length of the work session | 10 |
+| `--rest-seconds <n>` | rest measured after the session | 120 |
+| `--max-wait-minutes <n>` | longest wait for a quiet machine before a launch; 0 does not wait | 30 |
+| `--profile` | one more launch per document with figures over their thresholds, recording CPU profiles of those journeys | off |
+
+With `--document`, only the named documents run. The work session runs when neither `--document` nor
+`--journey` is given, or when `--journey session` names it.
+
+Each run writes a new folder `out/reports/perf-campaign/<date>-<commit>/`: `report.json` and
+`summary.md` (commit, machine, versions, median, p95 and sample count of each figure next to its
+threshold, memory, CPU, the memory slope of the session) and the launch reports and logs. With
+`--profile`, `report.json` also holds the hottest functions of each profiled journey. To compare a
+change, run the same arguments on the commit before it and on the commit with it, on the same idle
+machine, and compare the two `summary.md`.
+
+The command is proven on Windows only. Linux and macOS are untested: the CPU and process figures are
+read with PowerShell, so a launch is expected to fail there.
+
 ## Scope
 
 Keep the extension standalone. Runtime code and tests must not resolve files from a parent

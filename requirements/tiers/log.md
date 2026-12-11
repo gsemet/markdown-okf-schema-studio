@@ -15,6 +15,17 @@ Reason: `.vscodeignore` is a deny list, so a new file of the working tree shippe
 
 - SwRS-MDOKFSTUDIO-TRUST-095 is new; no other requirement changes.
 
+### CR-593: the performance report and its tools are kept in the repository (SwRS-MDOKFSTUDIO-CORE-101, SwRS-MDOKFSTUDIO-TRUST-092)
+
+Reason: the report of the performance study is reviewed and kept under docs/performance/, and must not be published on the site or shipped in the VSIX.
+
+- StRS-MDOKFSTUDIO-CORE-008 is unchanged.
+- Added (proposed): SwRS-MDOKFSTUDIO-CORE-101 (the site build renders no Markdown file of docs/performance/).
+- Changed: SwRS-MDOKFSTUDIO-TRUST-092 S3 and S4 (.vscodeignore excludes docs/performance/**).
+- The campaign command `just perf-campaign` and the generator of its documents are measurement tools, with no product behaviour and no requirement.
+- Sources: test/site/siteClips.ts, test/site/buildSite.ts, .vscodeignore.
+- Tests: test/site/siteClips.test.ts, test/security/package-contract.test.ts.
+
 ### CR-591: a reviewer moves, resizes, removes and adds the frames of an image comment (StRS-MDOKFSTUDIO-REVIEW-003, SwRS-MDOKFSTUDIO-REVIEW-252 to 255)
 
 Reason: the frames of a saved image comment could not be corrected. With the popover of a thread open, grips move and resize its frames, a control removes one and a drag adds one; a thread on a whole picture takes frames, and a target that is not found is replaced. The host rewrites the target element of the thread block alone.
