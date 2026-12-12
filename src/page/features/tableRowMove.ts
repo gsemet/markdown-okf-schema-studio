@@ -13,6 +13,7 @@
  * and saved with it, so a handle never refuses a drag.
  */
 
+import { blockEditFitsMessage } from "../../core/protocol/editLimits";
 import type { PreviewEditSourceMessage } from "../../core/protocol/hostToPage";
 import { containedTable } from "../modules/tableInContainer";
 import type { BlockEdit, PageRuntime, TableRowMove } from "./pageRuntime";
@@ -271,6 +272,12 @@ export function installTableRowMove(rt: PageRuntime): TableRowMove {
     }
     const editedText = movedText(move, message.originalText);
     if (editedText === undefined || editedText === message.originalText) {
+      postEditClosed(move.editId);
+      return true;
+    }
+    // @implements_req SwRS-MDOKFSTUDIO-BLOCK-291
+    // A table over the message cap is not moved: the host would refuse the save.
+    if (!blockEditFitsMessage(message.originalText, editedText)) {
       postEditClosed(move.editId);
       return true;
     }

@@ -38,7 +38,7 @@ export function createContentSecurityPolicy(cspSource: string, nonce: string): s
     `style-src ${cspSource} 'nonce-${nonce}'`,
     `font-src ${cspSource}`,
     `media-src ${cspSource}`,
-    `script-src ${cspSource} 'nonce-${nonce}'`,
+    `script-src 'nonce-${nonce}'`,
     "connect-src 'none'",
     "frame-src 'none'",
     "object-src 'none'",

@@ -65,6 +65,8 @@ export function serveSourceRenders(endpoint: RenderWorkerEndpoint<ToRenderWorker
     caseInsensitivePaths: facts.caseInsensitivePaths,
     stat: (path) => query("stat", path),
     readFile: (path) => query("readFile", path),
+    // The worker's file channel has no ranged read; no render reads a prefix, so this cuts a full read.
+    readFilePrefix: async (path, maxBytes) => (await query<Uint8Array>("readFile", path)).subarray(0, maxBytes),
     readDirectory: (path) => query("readDirectory", path),
     realpath: (path) => query("realpath", path),
     isSymbolicLink: (path) => query("isSymbolicLink", path),

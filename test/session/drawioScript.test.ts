@@ -37,7 +37,7 @@ async function drawioScripts(markdown: string): Promise<string[]> {
       isWorkspaceTrusted: () => true,
       plantUmlEngine: "builtin",
     });
-    const { html } = await buildPreviewWebviewHtml(createNodeFileSystem(), rendered.html, workspace, assets, undefined, workspace, undefined, undefined, true, [], "builtin");
+    const { html } = await buildPreviewWebviewHtml(createNodeFileSystem(), rendered.html, workspace, assets, undefined, workspace, undefined, undefined, [], "builtin");
     return html.match(new RegExp(`<script[^>]*${ATTRIBUTE}[^>]*></script>`, "gu")) ?? [];
   } finally {
     fs.rmSync(workspace, { recursive: true, force: true });
@@ -94,7 +94,7 @@ test("an Excalidraw figure loads no draw.io script, and a draw.io figure no Exca
       isWorkspaceTrusted: () => true,
       plantUmlEngine: "builtin",
     });
-    const { html } = await buildPreviewWebviewHtml(createNodeFileSystem(), rendered.html, workspace, assets, undefined, workspace, undefined, undefined, true, [], "builtin");
+    const { html } = await buildPreviewWebviewHtml(createNodeFileSystem(), rendered.html, workspace, assets, undefined, workspace, undefined, undefined, [], "builtin");
     assert.equal(html.includes("data-sphinx-preview-excalidraw"), false);
   } finally {
     fs.rmSync(workspace, { recursive: true, force: true });

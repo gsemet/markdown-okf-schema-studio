@@ -39,7 +39,7 @@ async function built(assets: AssetResolver, themeKind: number | undefined): Prom
     documentId: "file:///doc.md", revision: 1, requestId: 1, activeSourceFile: documentPath,
     ...(themeKind === undefined ? {} : { themeKind }),
   };
-  return (await buildPreviewWebviewHtml(createNodeFileSystem(), rendered.html, workspace, assets, context, workspace, undefined, undefined, true, [], "builtin")).html;
+  return (await buildPreviewWebviewHtml(createNodeFileSystem(), rendered.html, workspace, assets, context, workspace, undefined, undefined, [], "builtin")).html;
 }
 
 const bodyClass = (html: string): string | undefined => /<body[^>]*\sclass="([^"]*)"/u.exec(html)?.[1];

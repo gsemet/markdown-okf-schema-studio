@@ -132,6 +132,11 @@ export function createMemoryFileSystem(): MemoryFileSystem {
       if (!data) throw notFound(path);
       return new Uint8Array(data);
     },
+    async readFilePrefix(path, maxBytes) {
+      const data = files.get(followed(path));
+      if (!data) throw notFound(path);
+      return new Uint8Array(data.subarray(0, maxBytes));
+    },
     async writeFile(path, data) {
       write(path, data);
     },

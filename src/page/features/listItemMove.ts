@@ -12,6 +12,7 @@
  * an editor.
  */
 
+import { blockEditFitsMessage } from "../../core/protocol/editLimits";
 import type { PreviewEditSourceMessage } from "../../core/protocol/hostToPage";
 import { moveListItem } from "../modules/listItemMove";
 import type { ListItemMove, PageRuntime } from "./pageRuntime";
@@ -179,6 +180,12 @@ export function installListItemMove(rt: PageRuntime): ListItemMove {
     }
     const editedText = moveListItem(message.originalText, move.count, move.from, move.to);
     if (editedText === undefined || editedText === message.originalText) {
+      rt.blockEditor.postEditClosed(move.editId);
+      return true;
+    }
+    // @implements_req SwRS-MDOKFSTUDIO-BLOCK-291
+    // A list over the message cap is not moved: the host would refuse the save.
+    if (!blockEditFitsMessage(message.originalText, editedText)) {
       rt.blockEditor.postEditClosed(move.editId);
       return true;
     }

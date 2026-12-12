@@ -108,7 +108,7 @@ export async function builtPage(markdown: string, options: PageOptions = {}): Pr
     ...(options.themeKind === undefined ? {} : { themeKind: options.themeKind }),
     ...(options.previewThemeMode === undefined ? {} : { previewThemeMode: options.previewThemeMode }),
   };
-  return buildPreviewWebviewHtml(createNodeFileSystem(), rendered.html, workspace, inlineAssets, context, workspace, undefined, undefined, true, [], "builtin");
+  return buildPreviewWebviewHtml(createNodeFileSystem(), rendered.html, workspace, inlineAssets, context, workspace, undefined, undefined, [], "builtin");
 }
 
 /** The policy of a host page that embeds the frame: what the embedding host allows its frames. */

@@ -105,7 +105,7 @@ async function renderPages(): Promise<{ plain: string; floated: string; identity
       ...identity,
       previewThemeMode: "current" as const,
       initialViewPreferences: { zoom: 100, widthMode: "auto" as const, toc: false, incomingChanges: true, comments: true, toolbarCollapsed: false },
-    }, root, undefined, VIEWPORT.width, true, [], "builtin");
+    }, root, undefined, VIEWPORT.width, [], "builtin");
     return built.html;
   };
   return { plain: await build(PLAIN), floated: await build(FLOATED), identity, root };

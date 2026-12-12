@@ -38,7 +38,7 @@ async function firstLoad(): Promise<string> {
   };
   const built = await buildPreviewWebviewHtml(createNodeFileSystem(),
     result.html, result.stage.outputDirectory, assets, context, "/ws",
-    { result: frontmatter, tableEnabled: true }, undefined, false, [], "host", true,
+    { result: frontmatter, tableEnabled: true }, undefined, [], "host", true,
   );
   result.stage.dispose();
   return built.html;

@@ -42,7 +42,7 @@ test("a Hebrew paragraph ends at the right edge of the column and an English one
     previewThemeMode: "current" as const,
     initialViewPreferences: { zoom: 100, widthMode: "auto" as const, toc: false, incomingChanges: true, comments: true, toolbarCollapsed: true },
   };
-  const built = await buildPreviewWebviewHtml(createNodeFileSystem(), rendered.html, workspace, bundle, context, workspace, undefined, 844, true, [], "builtin");
+  const built = await buildPreviewWebviewHtml(createNodeFileSystem(), rendered.html, workspace, bundle, context, workspace, undefined, 844, [], "builtin");
   const pagePath = path.join(root, "page.html");
   fs.writeFileSync(pagePath, built.html);
   let browser;

@@ -2,6 +2,15 @@
 
 ## 2026-12-12
 
+### CR-606: the sizes the preview reads and writes are bounded (SwRS-MDOKFSTUDIO-FMSCHEMA-093, SwRS-MDOKFSTUDIO-BLOCK-291)
+
+Reason: a schema pattern such as `^(a+)+$` could freeze the host for minutes on a short value, a linked file was read whole for a tooltip, an edit of any size could be posted to the host, the page policy still allowed a script from the webview source and a link tooltip showed an absolute path. The pattern is now refused by a static rule (nested or ambiguous quantifiers, backreferences, over 1024 characters) and a value over 2048 characters is not matched, with a warning on the field; a linked file is read for its first 64 KiB; a block edit over 1 MiB and a field name over 1024 characters are refused in the page and by the validator; `script-src` is the page nonce alone; the discovery answer carries a relative path.
+
+- Added (proposed): SwRS-MDOKFSTUDIO-FMSCHEMA-093 (S1 a catastrophic pattern is not run, S2 a value over 2048 characters), SwRS-MDOKFSTUDIO-BLOCK-291 (S1 a block edit over the cap stays open, S2 a message over the cap is refused by the host).
+- Changed (proposed): SwRS-MDOKFSTUDIO-FMSCHEMA-084 (the not-checked warning), SwRS-MDOKFSTUDIO-FMSCHEMA-067 (the 64 KiB read), SwRS-MDOKFSTUDIO-TRUST-012 (script-src is the nonce alone), SwRS-MDOKFSTUDIO-TOOLBAR-079 and SwRS-MDOKFSTUDIO-TOOLBAR-085 (a relative path).
+- Sources: src/core/frontmatter/patternGuard.ts, src/core/frontmatter/fileLinks.ts, src/core/protocol/editLimits.ts, src/core/protocol/pageToHost.ts, src/core/security/csp.ts, src/session/features/links.ts, src/page/features/blockEditor.ts, src/page/features/frontmatterEditor.ts.
+- Tests: test/core/frontmatter/patternGuard.test.ts, test/core/frontmatter/fileLinks.test.ts, test/core/protocol/pageStateMessages.test.ts, test/page/runtimeEditTooBig.test.ts, test/page/chartCsp.test.ts, test/session/toolbarReq.requirements.test.ts.
+
 ### CR-604: edit mode restyles little on a live update of a large document (SwRS-MDOKFSTUDIO-BLOCK-290, SwRS-MDOKFSTUDIO-TABLE-127)
 
 Reason: with edit mode on, a live update of a large document restyled thousands of elements that did not change: the bars were shown by `[data-sphinx-source-file]:hover + .sphinx-preview-insert-point button` rules, whose sibling combinator makes the browser check every mapped block on a content change, and every content patch took off, built and placed again the row and column handles of every table. The page now marks the one bar under the pointer (`data-sphinx-insert-hover`, one hit test per frame at the last pointer position) and the stylesheet shows the bar by that mark, with the shown states of the former rules; a table that a patch keeps keeps its handles and their layer, and its handles are written only when something moved. In Chromium on the generated review document, a content patch of one paragraph restyles 359 elements with edit mode on (1,840 before), a comment save 21 (24 before).

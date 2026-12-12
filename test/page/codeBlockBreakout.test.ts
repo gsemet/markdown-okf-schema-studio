@@ -117,7 +117,7 @@ async function buildPage(rendered: Rendered, cell: Cell): Promise<string> {
     "codeBlocks.lineNumbers": cell.lineNumbers,
   };
   const built = await buildPreviewWebviewHtml(createNodeFileSystem(),
-    html, workspace, bundle, context, workspace, undefined, COLUMN + GUTTER * 2, true, [], "builtin",
+    html, workspace, bundle, context, workspace, undefined, COLUMN + GUTTER * 2, [], "builtin",
   );
   const pagePath = path.join(root, "page.html");
   fs.writeFileSync(pagePath, built.html);

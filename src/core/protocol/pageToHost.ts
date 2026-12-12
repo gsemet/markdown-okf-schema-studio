@@ -24,6 +24,7 @@ import { isCodeTarget } from "../comments/codeTarget";
 import { isImageRetarget, isImageTargetRequest } from "../comments/imageTarget";
 import { MAX_BODY_LENGTH } from "../comments/commentModel";
 import { MAX_SELECTION_TEXT } from "../comments/inFileFormat";
+import { MAX_EDIT_TEXT_LENGTH, MAX_FIELD_NAME_LENGTH } from "./editLimits";
 import { isExportSnapshot } from "../export/exportSnapshot";
 import { MAX_THREAD_REPLY_LENGTH } from "../comments/inlineThread";
 import { MAX_DROPPED_FILES, MAX_DROPPED_URI_LENGTH } from "../mapping/dropReferences";
@@ -219,7 +220,9 @@ function hasValidStateFields(message: Readonly<Record<string, unknown>>, type: P
         && message.fieldValueFormat === undefined))
     && (message.flush === undefined
       || ((frontmatter || type === "previewEditSave") && message.flush === true))
-    && (message.newFieldName === undefined || (frontmatter && typeof message.newFieldName === "string"))
+    && (message.newFieldName === undefined
+      || (frontmatter && typeof message.newFieldName === "string"
+        && message.newFieldName.length <= MAX_FIELD_NAME_LENGTH))
     && (type === "previewCheckboxToggle"
       || (message.column === undefined && message.checked === undefined && message.radioGroup === undefined))
     && (message.afterField === undefined
@@ -227,7 +230,7 @@ function hasValidStateFields(message: Readonly<Record<string, unknown>>, type: P
         && message.frontmatterAction === "add"
         && typeof message.afterField === "string"
         && message.afterField.length >= 1
-        && message.afterField.length <= 1024
+        && message.afterField.length <= MAX_FIELD_NAME_LENGTH
         && !/[\r\n]/u.test(message.afterField)))
     && (message.frontmatterAction === undefined
       || (frontmatter && (message.frontmatterAction === "add" || message.frontmatterAction === "remove")))
@@ -240,6 +243,7 @@ function isEditRequest(message: Readonly<Record<string, unknown>>, type: PageSta
     && message.editId.length > 0
     && (type === "previewFrontmatterSave"
       ? typeof message.fieldName === "string" && message.fieldName.length > 0
+        && message.fieldName.length <= MAX_FIELD_NAME_LENGTH
       : message.line !== undefined && message.endLine !== undefined
         && (message.endLine as number) >= (message.line as number));
 }
@@ -280,7 +284,8 @@ export const PAGE_TO_HOST_VALIDATORS: { readonly [T in PageToHostType]: MessageV
   previewEditOpen: stateMessage("previewEditOpen"),
   // @implements_req SwRS-MDOKFSTUDIO-BLOCK-259
   previewEditSave: stateMessage("previewEditSave",
-    (message) => typeof message.originalText === "string" && typeof message.editedText === "string"),
+    (message) => typeof message.originalText === "string" && typeof message.editedText === "string"
+      && message.originalText.length <= MAX_EDIT_TEXT_LENGTH && message.editedText.length <= MAX_EDIT_TEXT_LENGTH),
   // @implements_req SwRS-MDOKFSTUDIO-BLOCK-259
   previewEditCancel: stateMessage("previewEditCancel"),
   // @implements_req SwRS-MDOKFSTUDIO-FMEDIT-016

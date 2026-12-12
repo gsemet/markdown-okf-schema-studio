@@ -5,9 +5,10 @@ uuid: c28f35cf-83ed-432c-8327-66aa68795d89
 title: "A link shows its target kind in a tooltip without changing its target"
 description: "When the page receives previewLinkTargets, the extension SHALL set on
   every link with a matching request the attribute data-sphinx-preview-link-state
-  to the kind and the title to the path, else the reason, else the request, follow
-  a link to a blocked target with a warning icon that carries the reason, and keep
-  the original navigation request and the look of the link unchanged."
+  to the kind and the title to the path (relative to the root that holds the target,
+  never an absolute path), else the reason, else the request, follow a link to a blocked
+  target with a warning icon that carries the reason, and keep the original navigation
+  request and the look of the link unchanged."
 project: markdown-okf-schema-studio
 scope: toolbar-navigation
 req_lifecycle: proposed
@@ -36,6 +37,7 @@ tested_in_files:
 - test/page/modules/linkNavigation.test.ts
 - test/page/modules/toolbarReq.requirements.test.ts
 - test/page/runtimeContentPatch.test.ts
+- test/session/toolbarReq.requirements.test.ts
 - test/visual/scenarioDefinitions3.ts
 default_owner_email: gaetan@xeberon.net
 ---

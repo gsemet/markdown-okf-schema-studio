@@ -529,13 +529,15 @@ test("a preview with restricted reads answers the link discovery", async () => {
     await until(() => f.posted.some((message) => message.type === "previewLinkTargets"), "an answer");
     const answer = f.posted.find((message) => message.type === "previewLinkTargets")!;
     assert.equal(answer.targets[0].kind, "local");
-    assert.equal(answer.targets[0].path, path.join(f.root, "sibling.md"));
+    // Changed for CR-606: the tooltip shows the path relative to the root, never an absolute one.
+    assert.equal(answer.targets[0].path, "sibling.md");
   } finally {
     f.cleanup();
   }
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-079#S7
+// @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-085#S1
 test("the host answers a discovery with one target per request, in order", async () => {
   const f = fixture();
   try {
@@ -546,9 +548,34 @@ test("the host answers a discovery with one target per request, in order", async
     const targets = f.posted.find((message) => message.type === "previewLinkTargets")!.targets as Array<Record<string, string>>;
     assert.deepEqual(targets.map((target) => target.request), requests);
     assert.deepEqual(targets.map((target) => target.kind), ["blocked", "local", "blocked"]);
-    assert.equal(targets[1].path, path.join(f.root, "here.md"));
+    // Changed for CR-606: relative to the root, no absolute prefix.
+    assert.equal(targets[1].path, "here.md");
+    assert.equal(JSON.stringify(targets).includes(f.root.split(path.sep).join("/")), false);
+    assert.equal(JSON.stringify(targets).includes(JSON.stringify(f.root).slice(1, -1)), false);
     assert.equal(targets[0].reason, "File not found: gone.md");
     assert.equal(targets[2].reason, "The navigation scheme is not allowed in the preview.");
+  } finally {
+    f.cleanup();
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-085#S1
+test("a standalone document (no workspace folder) gets relative targets and relative File not found reasons", async () => {
+  const f = fixture({ restrictedReads: true });
+  try {
+    fs.mkdirSync(path.join(f.root, "sub"));
+    fs.writeFileSync(path.join(f.root, "sub", "inner.md"), "# Inner\n");
+    const requests = ["sub/inner.md", "sub/absent.md", "absent.md"];
+    await f.send("previewLinkDiscover", { requests });
+    await until(() => f.posted.some((message) => message.type === "previewLinkTargets"), "an answer");
+    const targets = f.posted.find((message) => message.type === "previewLinkTargets")!.targets as Array<Record<string, string>>;
+    assert.equal(targets[0].kind, "local");
+    assert.equal(targets[0].path, "sub/inner.md");
+    assert.equal(targets[1].reason, "File not found: sub/absent.md");
+    assert.equal(targets[2].reason, "File not found: absent.md");
+    const text = JSON.stringify(targets);
+    assert.equal(text.includes(f.root.split(path.sep).join("/")), false, "no absolute prefix");
+    assert.equal(text.includes(JSON.stringify(f.root).slice(1, -1)), false, "no absolute prefix, escaped");
   } finally {
     f.cleanup();
   }

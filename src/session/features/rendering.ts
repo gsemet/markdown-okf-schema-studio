@@ -282,7 +282,6 @@ export class RenderingController extends PageDocumentController {
         }
         : undefined,
       preview.configuration.maxContentWidth,
-      !preview.restrictedReads,
       [],
       plantUmlRenderer,
       preview.restrictedReads,

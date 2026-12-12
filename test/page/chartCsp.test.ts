@@ -1041,3 +1041,49 @@ test("a Vega-Lite and a Vega chart drawn again after a theme change keep their l
     await opened.close();
   }
 });
+
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-012#S3
+test("a code-split Mermaid diagram type is drawn under a script-src with no host source, with no violation", async (t) => {
+  const markdown = [
+    "# Mermaid under the page policy",
+    "",
+    "```mermaid",
+    "sequenceDiagram",
+    "  Alice->>Bob: Hello",
+    "  Bob-->>Alice: Hi",
+    "```",
+    "",
+    "```mermaid",
+    "gantt",
+    "  title Plan",
+    "  dateFormat YYYY-MM-DD",
+    "  section A",
+    "  Task :a1, 2026-01-01, 3d",
+    "```",
+    "",
+  ].join("\n");
+  const opened = await openPreviewPage(markdown, {}, "light", "cream", "mermaid");
+  if (!opened) {
+    t.skip("no Chromium can start here (run `just dev` to install it)");
+    return;
+  }
+  try {
+    const { page, csp, problems } = opened;
+    const scriptSrc = /script-src ([^;]*)/u.exec(csp)?.[1] ?? "";
+    assert.doesNotMatch(scriptSrc, /file:|vscode-webview|https?:/u, "script-src holds no host source");
+    assert.match(scriptSrc, /'nonce-/u);
+    await page.waitForFunction(
+      () => document.querySelectorAll(".myst-mermaid-diagram").length === 2
+        && [...document.querySelectorAll<HTMLElement>(".myst-mermaid-diagram")].every((diagram) => diagram.dataset.renderState === "rendered"),
+      undefined, { timeout: 90_000 },
+    );
+    // Proved by running it: the chunks of the code-split bundle load with the nonce of the entry script
+    // (a module's imports inherit it), so `'strict-dynamic'` is not needed. Mermaid's own inline styles
+    // are style-src violations of this page and not the subject here.
+    const violations = await page.evaluate(() => (window as unknown as { __violations: string[] }).__violations);
+    assert.deepEqual(violations.filter((violation) => violation.startsWith("script-src")), [], "no script-src violation");
+    assert.deepEqual(problems.filter((problem) => /script-src|Failed to fetch dynamically imported/u.test(problem)), []);
+  } finally {
+    await opened.close();
+  }
+});

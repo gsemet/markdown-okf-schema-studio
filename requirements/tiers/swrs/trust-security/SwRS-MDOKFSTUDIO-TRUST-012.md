@@ -5,12 +5,12 @@ uuid: 53737f49-42b2-488c-a353-a480a43b3973
 title: Every page carries a deny-by-default content security policy
 description: When the extension builds the policy of a page, it SHALL set its
   default source to none and open only the named kinds of source of the policy
-  table (scripts and styles from the webview source or with the page nonce,
-  images from the webview source and data URIs, fonts and media from the webview
-  source), set connect, frame, object and worker sources, the base address and
-  form action to none, put no bare wildcard source, unsafe-inline or unsafe-eval
-  in it, and place it as the first meta of the head in place of any policy of
-  the document.
+  table (scripts with the page nonce alone, styles from the webview source or
+  with the page nonce, images from the webview source and data URIs, fonts and
+  media from the webview source), set connect, frame, object and worker sources,
+  the base address and form action to none, put no bare wildcard source,
+  unsafe-inline or unsafe-eval in it, and place it as the first meta of the head
+  in place of any policy of the document.
 project: markdown-okf-schema-studio
 scope: trust-security
 req_lifecycle: proposed
@@ -41,6 +41,7 @@ implemented_in_files:
 - src/core/security/html-sanitizer.ts
 - src/session/webview.ts
 tested_in_files:
+- test/page/chartCsp.test.ts
 - test/security/cspInjection.test.ts
 - test/security/html-policy.test.ts
 - test/security/trustReq.pageBuild.requirements.test.ts
@@ -62,7 +63,7 @@ When the extension builds the policy of a page, it SHALL set its default source 
 ### Scenario S2 (nominal): Directive table
 | Directive | Value | Effect |
 | --- | --- | --- |
-| script-src | the webview source and 'nonce-' followed by the page nonce, nothing else | A script from the webview source runs without a nonce (an alternative, not both required); a script element with no nonce and a source outside the webview source is not allowed |
+| script-src | 'nonce-' followed by the page nonce, nothing else | A script runs only with the page nonce; its dynamic imports inherit it; a script from the webview source without a nonce is not allowed |
 | style-src | the webview source and 'nonce-' followed by the page nonce, nothing else | A style element with the nonce loads; an element with a style attribute is not allowed, because there is no unsafe-inline |
 | img-src | the webview source followed by data: | A local image loads; an image whose address is on the network is not allowed. The data: source exists for the inline icons that styles load as masks and images |
 | font-src | the webview source only | Bundled fonts for maths load; a font on the network is not allowed |
@@ -111,7 +112,7 @@ When the extension builds the policy of a page, it SHALL set its default source 
 - Method: test/security/trustReq.requirements.test.ts (a built policy starts from none and every other directive names a kind of source; fonts and media load only from the webview source; the page may open no connection, frame, object or worker; the page may not change its base address or submit a form; a status page carries the policy and its own nonce and no script) checks the Rendered page starts from none scenario on a built policy, the font-src, media-src, connect-src, frame-src, object-src, worker-src, base-uri and form-action rows one by one and the Status page scenario for the pending, error and missing-source pages built in src/session/webview.ts. The browser effects of the table (a blocked script, style attribute, remote image, remote font, fetch call, base element) are deduced from the policy, not run in a browser.
 - Method: test/security/trustReq.pageBuild.requirements.test.ts (a policy meta element in the body is kept as an inert element; only the policy of the head applies) checks the page built by buildPreviewWebviewHtml: the head holds one policy meta, the meta of the body stays without its http-equiv attribute, so it sets no policy.
 - Method: test/security/trustReq.pageBuild.requirements.test.ts (a head or a meta with a > in an attribute cannot move or remove the policy, from a document or from a page; a page whose text mentions http-equiv parses to the same document as one that does not) checks the scenario An attribute value cannot move or remove the policy as a guard rail on the shipped pipeline (renderer, sanitizer, injectors, policy): the renderer drops a raw head or meta from a document and the serializer escapes a > in an attribute value, so the policy stays first and single; the tests replay each vector from a document and from a page and assert one policy meta, first element child of the head, starting with default-src 'none', and no script element without the page nonce except the application/json runtime context.
-- Criteria: The first directive of the policy is default-src 'none'. script-src and style-src each have exactly two sources. img-src is the webview source followed by data:. font-src and media-src each hold the webview source and nothing else. connect-src, frame-src, object-src, worker-src, base-uri and form-action are each 'none'. No source of any directive is a bare *, and the keywords unsafe-inline and unsafe-eval do not appear. Exactly one Content-Security-Policy meta element remains in the head and no earlier policy text survives. The status markup contains a Content-Security-Policy meta and no script element. The base-uri and form-action rows are the second wall for the base element, which the sanitizer leaves in place (SwRS-MDOKFSTUDIO-TRUST-036), and for a form that would escape the sanitizer.
+- Criteria: The first directive of the policy is default-src 'none'. script-src has exactly one source, the page nonce, and style-src has exactly two sources. img-src is the webview source followed by data:. font-src and media-src each hold the webview source and nothing else. connect-src, frame-src, object-src, worker-src, base-uri and form-action are each 'none'. No source of any directive is a bare *, and the keywords unsafe-inline and unsafe-eval do not appear. Exactly one Content-Security-Policy meta element remains in the head and no earlier policy text survives. The status markup contains a Content-Security-Policy meta and no script element. The base-uri and form-action rows are the second wall for the base element, which the sanitizer leaves in place (SwRS-MDOKFSTUDIO-TRUST-036), and for a form that would escape the sanitizer.
 
 <!-- okf:links:start -->
 ### Links

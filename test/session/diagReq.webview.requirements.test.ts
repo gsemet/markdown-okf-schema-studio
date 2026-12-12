@@ -26,7 +26,7 @@ const FIGURE = '<figure class="myst-diagram-figure myst-plantuml-figure"><div cl
 
 const build = async (content: string, engine: "builtin" | "host"): Promise<string> =>
   (await buildPreviewWebviewHtml(createNodeFileSystem(),
-    page(content), os.tmpdir(), assets, undefined, undefined, undefined, undefined, true, [], engine,
+    page(content), os.tmpdir(), assets, undefined, undefined, undefined, undefined, [], engine,
   )).html;
 
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-023#S3

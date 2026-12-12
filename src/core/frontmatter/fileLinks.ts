@@ -39,6 +39,9 @@ export {
   type FrontmatterLinkRoots,
 } from "./fileLinkTypes";
 
+/** The most of a linked file that is read for its fields and its marker line. */
+export const MAX_LINKED_FILE_BYTES = 64 * 1024;
+
 // @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-067
 async function linkedFileDetails(
   files: LinkFiles,
@@ -46,12 +49,22 @@ async function linkedFileDetails(
   annotation: ParsedAnnotation,
   frontmatter: Record<string, unknown>,
   sourcePath: string,
-): Promise<Pick<FrontmatterLinkResult, "tooltipFields" | "previewFields" | "markerLine">> {
+): Promise<Pick<FrontmatterLinkResult, "tooltipFields" | "previewFields" | "markerLine" | "detailsUnavailable">> {
   if (!annotation.tooltipShowsFields?.length && !annotation.previewShowsFields?.length
     && !annotation.showLineNumber) return {};
   try {
-    const source = new TextDecoder().decode(await files.readFile(targetPath));
-    const yaml = matchFrontmatterBlock(source.replace(/^\uFEFF/u, ""))?.body;
+    const bytes = await files.readFilePrefix(targetPath, MAX_LINKED_FILE_BYTES);
+    const source = new TextDecoder().decode(bytes);
+    const text = source.replace(/^\uFEFF/u, "");
+    const yaml = matchFrontmatterBlock(text)?.body;
+    // A read that fills the cap may have cut the file: a frontmatter block that has not ended by
+    // then is not read at all, never half-read.
+    if (yaml === undefined && bytes.length >= MAX_LINKED_FILE_BYTES && text.startsWith("---")
+      && (annotation.tooltipShowsFields?.length || annotation.previewShowsFields?.length)) {
+      return {
+        detailsUnavailable: `Fields unavailable: the frontmatter of the linked file does not end within its first ${MAX_LINKED_FILE_BYTES / 1024} KiB.`,
+      };
+    }
     const document = yaml === undefined ? undefined : parseDocument(yaml);
     const metadata: unknown = document && document.errors.length === 0 ? document.toJS() : undefined;
     const fields = (names: readonly string[] | undefined): Record<string, string> => {
@@ -331,7 +344,7 @@ function resultForError(
   };
 }
 
-function workspaceRelativePath(
+export function workspaceRelativePath(
   filePath: string,
   navigationRoots: readonly string[],
   fallbackFilePath: string,

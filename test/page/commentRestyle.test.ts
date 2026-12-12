@@ -100,7 +100,7 @@ async function openPage(edit?: (markdown: string) => string): Promise<HostPage |
       previewThemeMode: "current" as const,
       commentsEnabled: true,
       initialViewPreferences: { zoom: 100, widthMode: "auto" as const, toc: false, incomingChanges: true, comments: true, toolbarCollapsed: true },
-    }, workspace, undefined, VIEWPORT.width, true, [], "builtin")).html;
+    }, workspace, undefined, VIEWPORT.width, [], "builtin")).html;
   };
   const html = await build(markdown, 1);
   const pagePath = path.join(root, "page.html");

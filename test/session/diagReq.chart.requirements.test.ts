@@ -24,7 +24,7 @@ const CHART = '<figure class="myst-diagram-figure myst-vega-figure"><div class="
 const MERMAID = '<figure class="myst-diagram-figure myst-mermaid-figure"><div class="myst-diagram myst-mermaid-diagram" data-diagram-kind="mermaid">graph TD</div></figure>';
 
 const build = async (content: string) =>
-  (await buildPreviewWebviewHtml(createNodeFileSystem(), page(content), os.tmpdir(), assets, undefined, undefined, undefined, undefined, true, [], "builtin")).html;
+  (await buildPreviewWebviewHtml(createNodeFileSystem(), page(content), os.tmpdir(), assets, undefined, undefined, undefined, undefined, [], "builtin")).html;
 
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-129#S1
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-129#S2
@@ -52,5 +52,5 @@ test("the page policy of a chart page has no eval and no network", async () => {
   assert.ok(csp);
   assert.doesNotMatch(csp, /unsafe-eval|unsafe-inline|wasm-unsafe-eval/u);
   assert.match(csp, /connect-src 'none'/u);
-  assert.match(csp, /script-src vscode-webview:\/\/csp 'nonce-/u);
+  assert.match(csp, /script-src 'nonce-/u);
 });

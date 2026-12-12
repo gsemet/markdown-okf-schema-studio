@@ -5,6 +5,7 @@
  * the host swaps in place (T30).
  */
 
+import { EDIT_TOO_BIG_MESSAGE, fieldNamesFitMessage } from "../../core/protocol/editLimits";
 import { createFrontmatterMenu } from "./frontmatterMenu";
 import { openFrontmatterValueEditor } from "./frontmatterValueEditor";
 import type { FrontmatterEdit, FrontmatterEditor, PageRuntime } from "./pageRuntime";
@@ -78,6 +79,13 @@ export function installFrontmatterEditor(rt: PageRuntime): FrontmatterEditor {
 
   const postFrontmatterAction: FrontmatterEditor["postFrontmatterAction"] = (edit, action, fieldName, fieldValue, afterField) => {
     if (!edit || edit.saving || !fieldName) return;
+    // @implements_req SwRS-MDOKFSTUDIO-BLOCK-291
+    if (!fieldNamesFitMessage(fieldName, afterField)) {
+      edit.status.textContent = EDIT_TOO_BIG_MESSAGE;
+      edit.status.setAttribute("data-state", "error");
+      edit.status.setAttribute("data-visible", "true");
+      return;
+    }
     const editId = context.requestId + "-field-action-" + (++state.editSequence);
     edit.editId = editId;
     edit.saving = true;
@@ -237,6 +245,13 @@ export function installFrontmatterEditor(rt: PageRuntime): FrontmatterEditor {
       }
       if (!newFieldName.trim() || newFieldName !== newFieldName.trim()) {
         status.textContent = "Enter a non-empty key without leading or trailing spaces.";
+        status.setAttribute("data-state", "error");
+        status.setAttribute("data-visible", "true");
+        return;
+      }
+      // @implements_req SwRS-MDOKFSTUDIO-BLOCK-291
+      if (!fieldNamesFitMessage(name, newFieldName)) {
+        status.textContent = EDIT_TOO_BIG_MESSAGE;
         status.setAttribute("data-state", "error");
         status.setAttribute("data-visible", "true");
         return;

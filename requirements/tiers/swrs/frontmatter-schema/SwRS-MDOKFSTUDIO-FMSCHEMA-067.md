@@ -38,6 +38,8 @@ scenarios:
   title: Tooltip opens on hover and focus
 - id: S8
   title: Tooltip closes
+- id: S9
+  title: Fields past the first 64 KiB are unavailable
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -57,6 +59,7 @@ tested_in_files:
 - test/host-memory/memoryHostSession.test.ts
 - test/integration/previewEditing.test.ts
 - test/node-services/linkedTargetWatch.test.ts
+- test/node-services/nodeServices.test.ts
 - test/page/runtimeScroll.test.ts
 - test/session/eventFanOut.test.ts
 - test/visual/scenarioDefinitions2.ts
@@ -72,7 +75,7 @@ supersedes:
 
 ### Normative behavior
 
-When a link annotation lists `tooltip_shows_fields`, `preview_shows_fields` or `show_line_number`, the extension SHALL show the details of the resolved target with the link, adding to its tooltip one "name: value" line per listed field found in the target's frontmatter (counting only string, number and boolean values), showing beside it an excerpt of the listed preview fields and the line of its marker, refreshing them when the target changes on disk, and presenting the tooltip on hover and focus until it closes.
+When a link annotation lists `tooltip_shows_fields`, `preview_shows_fields` or `show_line_number`, the extension SHALL show the details of the resolved target with the link, adding to its tooltip one "name: value" line per listed field found in the target's frontmatter (counting only string, number and boolean values), showing beside it an excerpt of the listed preview fields and the line of its marker, refreshing them when the target changes on disk, and presenting the tooltip on hover and focus until it closes; the extension reads only the first 64 KiB of the target, and a target whose frontmatter does not end within them shows a line that says the fields are unavailable for that reason.
 
 ### Scenario S1 (nominal): Tooltip fields found
 
@@ -145,6 +148,12 @@ When a link annotation lists `tooltip_shows_fields`, `preview_shows_fields` or `
 
 - SwRS-MDOKFSTUDIO-FMSCHEMA-063: the link, its status and its first-paint state.
 - SwRS-MDOKFSTUDIO-FMSCHEMA-046: the annotation fields that select the details.
+
+### Scenario S9 (boundary): Fields past the first 64 KiB are unavailable
+
+- GIVEN a linked file that starts with a frontmatter block that does not end within its first 64 KiB, and a link that lists tooltip fields
+- WHEN the link is shown
+- THEN only the first 64 KiB of the file is read and the tooltip adds a line saying the fields are unavailable because the frontmatter does not end within them
 
 ### Verification notes
 

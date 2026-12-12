@@ -6,7 +6,8 @@ title: "Links in view are looked up in bounded batches"
 description: "When a link with a navigation request scrolls into view, the extension
   SHALL ask the host once for the target of its request, in previewLinkDiscover messages
   of at most 64 requests, and the host answers with previewLinkTargets that lists,
-  for each request in order, its kind and its path or reason; the host accepts a previewLinkDiscover
+  for each request in order, its kind and its path (relative to the root that holds
+  the target, never an absolute path) or reason; the host accepts a previewLinkDiscover
   message only when its requests are an array of at most 64 strings of at most 4096
   characters each."
 project: markdown-okf-schema-studio
@@ -120,7 +121,7 @@ When a link with a navigation request scrolls into view, the extension SHALL ask
 
 - GIVEN requests for an existing file, a missing file and a javascript: link
 - WHEN the host answers
-- THEN previewLinkTargets lists a local target with the real path and two blocked targets with their reasons, in the order of the requests
+- THEN previewLinkTargets lists a local target with its relative path and two blocked targets with their reasons, in the order of the requests
 
 ### Scenario S8 (refusal): No answer for another render
 

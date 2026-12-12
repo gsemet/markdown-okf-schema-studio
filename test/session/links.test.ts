@@ -47,7 +47,7 @@ test("a frontmatter link finds its marker with the identity of the text it was a
   const manager = {
     host: {
       documents: { open: () => Promise.resolve(document), idOf: (filePath: string) => `file://${filePath}` },
-      files: { readFile: () => Promise.resolve(Buffer.from("# Target\n@ref alpha\n@ref beta\n")) },
+      files: { readFilePrefix: () => Promise.resolve(Buffer.from("# Target\n@ref alpha\n@ref beta\n")) },
       schemaFiles: nodeSchemaFiles,
     },
     navigator: {
@@ -122,7 +122,7 @@ function harness(options: {
   const manager = {
     host: {
       documents: { open: () => Promise.resolve(document), idOf: (filePath: string) => `file://${filePath}` },
-      files: { readFile: () => Promise.resolve(Buffer.from("")) },
+      files: { readFilePrefix: () => Promise.resolve(Buffer.from("")) },
       schemaFiles: nodeSchemaFiles,
       ui: { showWarning: (message: string) => { calls.warnings.push(message); return Promise.resolve(undefined); } },
       navigation: { showDocument: (id: string) => { calls.shown.push(id); return Promise.resolve(undefined); } },

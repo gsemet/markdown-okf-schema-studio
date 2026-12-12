@@ -29,6 +29,8 @@ export interface FrontmatterLinkResult {
   idMarker?: string;
   tooltipFields?: Record<string, string>;
   previewFields?: Record<string, string>;
+  /** Why the fields the annotation asks for are not shown (the linked file is too big to read them). */
+  detailsUnavailable?: string;
   markerLine?: number;
   syntax: FileLinkSyntax | undefined;
   resolution: FileLinkResolution | undefined;

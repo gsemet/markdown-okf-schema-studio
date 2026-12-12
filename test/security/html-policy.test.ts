@@ -92,7 +92,6 @@ test("reduced previews remove external scripts while retaining contained media",
       outputRoot: output,
       policy,
       nonce: "unit-nonce",
-      allowExternalScripts: false,
       resolveResource: (request, baseDirectory) => {
         const resourcePath = policy.resolvePrimed(request, baseDirectory);
         return resourcePath ? { path: resourcePath, uri: `webview://${path.basename(resourcePath)}` } : undefined;
@@ -277,7 +276,7 @@ test("generates a restrictive nonce-bearing CSP", () => {
   const csp = createContentSecurityPolicy("vscode-webview://unit", "nonce-value");
 
   assert.match(csp, /default-src 'none'/);
-  assert.match(csp, /script-src vscode-webview:\/\/unit 'nonce-nonce-value'/);
+  assert.match(csp, /script-src 'nonce-nonce-value'(;|$)/);
   assert.match(csp, /img-src vscode-webview:\/\/unit data:/);
   assert.doesNotMatch(csp, /\*/);
   assert.doesNotMatch(csp, /unsafe-inline|unsafe-eval/);

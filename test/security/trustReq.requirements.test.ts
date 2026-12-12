@@ -57,6 +57,11 @@ test("a built policy starts from none and every other directive names a kind of 
   for (const entry of others) {
     // Closed again, or opened to the webview source and at most the page nonce or data URIs.
     const sources = entry.split(" ").slice(1);
+    // Changed for CR-606: script-src is the page nonce alone, with no host source.
+    if (entry.startsWith("script-src ")) {
+      assert.equal(sources.join(" "), "'nonce-abc'");
+      continue;
+    }
     assert.ok(
       sources.join(" ") === "'none'"
         || (sources[0] === CSP_SOURCE && sources.slice(1).every((source) => source === "'nonce-abc'" || source === "data:")),

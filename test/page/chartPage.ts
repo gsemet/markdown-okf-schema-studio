@@ -239,7 +239,7 @@ export async function openPreviewPage(
     }
     : undefined;
   const built = await buildPreviewWebviewHtml(createNodeFileSystem(),
-    rendered.html, workspace, assets, context, workspace, undefined, undefined, true, [], "builtin",
+    rendered.html, workspace, assets, context, workspace, undefined, undefined, [], "builtin",
   );
   const pagePath = path.join(root, "page.html");
   fs.writeFileSync(pagePath, built.html);

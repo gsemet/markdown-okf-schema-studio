@@ -37,7 +37,7 @@ async function build(kinds: readonly DiagramKindDescriptor[], content: string, r
   const restore = useDiagramKindsForTest(kinds);
   try {
     return (await buildPreviewWebviewHtml(createNodeFileSystem(),
-      page(content), os.tmpdir(), assets, undefined, undefined, undefined, undefined, true, [], renderer,
+      page(content), os.tmpdir(), assets, undefined, undefined, undefined, undefined, [], renderer,
     )).html;
   } finally {
     restore();
