@@ -24,7 +24,7 @@ import type {
   TextControl,
 } from "./pageRuntimeEdits";
 
-/** A measured mapped block of the page (see `parseMappings`). */
+/** A measured mapped block of the page (`features/blockLayout.ts`). */
 export interface LayoutEntry {
   element: HTMLElement;
   sourceLine: number;
@@ -89,11 +89,11 @@ export interface ScrollCore {
   /** The pin of a final block save. */
   blockPinFields(edit: BlockEdit): PinFields;
   restoreState(): void;
-  /** Measures the mapped blocks and rebuilds the anchor map. */
+  /** Measures the mapped blocks of the measured zone (viewport plus margin) and rebuilds the anchor map. */
   measure(): void;
   /**
-   * Renumbers the lines the core holds (the measured blocks, the anchor map, the anchor) by a line
-   * map, without measuring the layout again (CR 602).
+   * Renumbers the lines the core holds (the block list, the measured blocks, the anchor map, the
+   * anchor) by a line map, without measuring the layout again (CR 602).
    */
   remapLines(map: (line: number) => number): void;
   /** Re-measures on the next frame and re-applies the anchor. */
@@ -103,7 +103,7 @@ export interface ScrollCore {
   keepReadingLine(): void;
   /** Puts an element at the reading line, below the sticky heading band. */
   revealElement(target: Element): void;
-  /** The measured block holding a source line (the nearest one when none does). */
+  /** The visible block holding a source line (the nearest one when none does), measured on demand. */
   entryForLine(sourceLine: number): LayoutEntry | undefined;
   /** Scrolls silently so a document y sits at the reading line; its source line becomes the anchor. */
   revealPositionSilently(documentY: number, sourceLine: number): void;

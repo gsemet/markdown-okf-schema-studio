@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- perf: the preview of a long document measures only the blocks near the viewport (the viewport and one viewport above
+  and below it) when it opens, scrolls and settles after a layout change, instead of every block, so the cost no longer
+  grows with the length of the document; the reported line, the source scroll and the links land where they did
+  (CR-603 measure-only-the-blocks-near-the-viewpor, PR <PR-LINK-TO-FILL>; <FIGURES-TO-FILL: before and after, from the
+  measures of the batch>)
 - perf: saving, answering, resolving, moving, retargeting and deleting a review comment (a review thread) no longer
   renders the whole document: the page is updated in place with the marker elements of the thread and the lines that
   moved, also when the document includes files or has diagnostics above the change; a page that cannot apply the

@@ -44,6 +44,7 @@ implemented_in_files:
 - src/core/protocol/hostToPage.ts
 - src/core/protocol/pageToHost.ts
 - src/core/protocol/pageToHostMessages.ts
+- src/page/features/blockLayout.ts
 - src/page/features/hostHandlers.ts
 - src/page/features/scrollCore.ts
 - src/page/features/threadChange.ts

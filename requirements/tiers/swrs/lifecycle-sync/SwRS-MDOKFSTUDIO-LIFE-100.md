@@ -55,6 +55,7 @@ tested_in_files:
 - test/integration/diffPreview.test.ts
 - test/integration/diffPreviewScroll.test.ts
 - test/integration/sourceMapping.test.ts
+- test/page/longPageInChromium.test.ts
 - test/page/pageSettings.test.ts
 - test/page/runtimeBundle.test.ts
 - test/page/runtimeContentPatch.test.ts

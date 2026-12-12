@@ -30,10 +30,13 @@ after(() => {
 /**
  * The path of the built preview page of a Markdown text, with the properties table when given.
  * `beside` names an earlier page of this function: the new one renders the same document, in the
- * same folder, with another text.
+ * same folder, with another text. `zoneMarginViewports` is the margin of the page's measured zone (absent:
+ * so wide that the zone covers the whole page, which the tests written before the zone expect; 1 is the
+ * shipped value).
  */
 export async function buildPage(
   markdown: string, properties?: FrontmatterResult, beside?: string, files: Readonly<Record<string, string>> = {},
+  zoneMarginViewports?: number,
 ): Promise<string> {
   const root = beside ? path.dirname(beside) : fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "chromium-page-")));
   if (!beside) roots.push(root);
@@ -41,7 +44,7 @@ export async function buildPage(
   fs.mkdirSync(path.join(root, "out", "bundle"), { recursive: true });
   // Files the document includes, beside it.
   for (const [name, text] of Object.entries(files)) fs.writeFileSync(path.join(root, name), text);
-  fs.writeFileSync(path.join(root, "out", "bundle", "preview.js"), pageRuntimeScript());
+  fs.writeFileSync(path.join(root, "out", "bundle", "preview.js"), pageRuntimeScript(zoneMarginViewports));
   const rendered = await renderPreviewDocument({
     files: createNodeFileSystem(),
     document: { uri: { scheme: "file", fsPath: documentPath }, languageId: "markdown", version: 1, getText: () => markdown },

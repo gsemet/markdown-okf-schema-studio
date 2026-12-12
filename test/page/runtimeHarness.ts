@@ -19,26 +19,38 @@ import { HARNESS_PAGE } from "../shared/previewIdentity";
 
 const repositoryRoot = path.resolve(__dirname, "../../..");
 
-let pageBundle: string | undefined;
+const pageBundles = new Map<number, string>();
+
+/**
+ * The measured zone the test bundle uses by default, in viewport heights each side: so wide that the
+ * zone covers a whole fake page and the page measures every block, as the tests written before the
+ * zone expect. A test of the zone itself asks for the shipped margin (1) with `zoneMarginViewports`.
+ */
+const WHOLE_PAGE_ZONE_MARGIN = 1_000;
 
 /**
  * The page runtime the tests run: the page bundle (src/page/main.ts) built in memory with the
- * options of the shipped bundle (scripts/page-bundle.mjs), not minified, once per test process.
+ * options of the shipped bundle (scripts/page-bundle.mjs), not minified, once per test process and
+ * zone margin (`STUDIO_ZONE_MARGIN_VIEWPORTS`, src/page/buildConstants.ts).
  */
-export function pageRuntimeScript(): string {
-  if (pageBundle === undefined) {
+export function pageRuntimeScript(zoneMarginViewports = WHOLE_PAGE_ZONE_MARGIN): string {
+  let bundle = pageBundles.get(zoneMarginViewports);
+  if (bundle === undefined) {
     const { pageBundleOptions } = require(path.join(repositoryRoot, "scripts", "page-bundle.mjs")) as {
       pageBundleOptions(options: { highlightLanguages: readonly string[]; minify: boolean }): BuildOptions;
     };
+    const options = pageBundleOptions({ highlightLanguages: highlightLanguageNames(), minify: false });
     const result = buildSync({
-      ...pageBundleOptions({ highlightLanguages: highlightLanguageNames(), minify: false }),
+      ...options,
+      define: { ...options.define, STUDIO_ZONE_MARGIN_VIEWPORTS: String(zoneMarginViewports) },
       absWorkingDir: repositoryRoot,
       write: false,
       logLevel: "silent",
     });
-    pageBundle = result.outputFiles[0]!.text;
+    bundle = result.outputFiles[0]!.text;
+    pageBundles.set(zoneMarginViewports, bundle);
   }
-  return pageBundle;
+  return bundle;
 }
 
 export type RuntimeListener = (event: unknown) => void;
@@ -53,6 +65,8 @@ const hasClass = (element: RuntimeElement, name: string): boolean =>
   `${element.getAttribute("class") ?? ""} ${element.className}`.split(" ").includes(name);
 
 /** The attribute selectors of the comment and thread controls of the page. */
+/** The selector of the mapped blocks (`MAPPINGS_SELECTOR`, src/page/features/pageRuntime.ts), for the query counter. */
+const MAPPED_BLOCK_SELECTOR = "[data-sphinx-source-file][data-sphinx-source-line]";
 const COMMENT_CONTROL_ATTRIBUTE = /^\[data-okf-(?:comment-(?:create|reply-input|reply-send|resolve|delete|delete-yes|retarget)|thread-(?:reply|delete))\]$/u;
 
 export class RuntimeElement {
@@ -132,6 +146,14 @@ export class RuntimeElement {
   public removed = false;
   public rectProvider: (() => { top: number; height: number; bottom?: number; left?: number; width?: number }) | undefined;
   public rectReadCount = 0;
+  /** How many times the page read the computed style of this element (`window.getComputedStyle`). */
+  public computedStyleReadCount = 0;
+  /** How many times the page read the client rectangles of this element (once `trackClientRects` installed them). */
+  public clientRectsReadCount = 0;
+  /** True: the element has no box (display none, the content of a closed disclosure): it has no client rectangle. */
+  public noBox = false;
+  /** Absent like in the other fake elements, until `trackClientRects` gives the element client rectangles. */
+  public getClientRects: (() => unknown[]) | undefined;
   /** Text nodes of the element, for `createTreeWalker` (a soft-wrapped paragraph's measured line tops). */
   public textNodes: FakeTextNode[] = [];
 
@@ -251,6 +273,17 @@ export class RuntimeElement {
 
   public removeAttribute(name: string): void {
     delete this.attributes[name];
+  }
+
+  /** Gives the element `getClientRects`, counted in `clientRectsReadCount`, empty when it has `noBox`. */
+  public trackClientRects(): this {
+    this.getClientRects = () => {
+      this.clientRectsReadCount += 1;
+      if (this.noBox) return [];
+      const top = this.top - this.windowState.scrollY;
+      return [this.rectProvider ? this.rectProvider() : { top, height: this.height, left: 0, bottom: top + this.height, width: 200 }];
+    };
+    return this;
   }
 
   public getBoundingClientRect(): { top: number; height: number; left?: number; bottom?: number; width?: number } {
@@ -556,6 +589,12 @@ export interface RuntimeHarness {
   dispatchVisualViewportResize(): void;
   dispatchWindow(type: string, event?: unknown): void;
   setVisibilityState(state: string): void;
+  /** How many times the page read what the measure counts: computed styles, queries of the mapped blocks. */
+  readonly counters: { computedStyleReads: number; mappedBlockQueries: number };
+  /** Records the page's mapped-block observer is to be told of (needs `mutationObserver`). */
+  queueMutations(records: readonly unknown[]): void;
+  /** Delivers the queued records to the page, as the browser does after the task (needs `mutationObserver`). */
+  deliverMutations(): void;
   flushFrames(): void;
   flushTimers(): void;
   pendingTimerCount(): number;
@@ -646,6 +685,16 @@ export function createRuntimeHarness(configuration: Partial<{
    * browser does for an event on an element of the page (absent: registration order only).
    */
   captureOrder: boolean;
+  /**
+   * The measured zone's margin in viewport heights, built into the page (absent: so wide that the zone
+   * covers the whole fake page, which the tests written before the zone expect; 1 is the shipped value).
+   */
+  zoneMarginViewports: number;
+  /**
+   * True gives the page a `MutationObserver` the test drives with `queueMutations` and `deliverMutations`
+   * (absent: none, and the page reads its mapped blocks again at each measure).
+   */
+  mutationObserver: boolean;
 }> = {}, savedThemeMode?: string, sharedThemeMode?: "current" | "dark" | "white", savedAnchorMode?: boolean): RuntimeHarness {
   const {
     firstMappedSourceLine = 1,
@@ -669,6 +718,8 @@ export function createRuntimeHarness(configuration: Partial<{
     blurOnFocusChange = false,
     radioGroup = [],
     captureOrder = false,
+    zoneMarginViewports,
+    mutationObserver = false,
     ...runtimeConfiguration
   } = configuration;
   const windowState: { scrollY: number; paletteHeight?: number; panelHeight?: number; focused?: RuntimeElement; blurOnFocusChange?: boolean } = { scrollY: 0, blurOnFocusChange };
@@ -902,6 +953,7 @@ export function createRuntimeHarness(configuration: Partial<{
     }
   };
 
+  const counters = { computedStyleReads: 0, mappedBlockQueries: 0 };
   const window = {
     // Reads a pasted file synchronously: the test file carries its data URL.
     FileReader: class {
@@ -916,12 +968,16 @@ export function createRuntimeHarness(configuration: Partial<{
         }
       }
     },
-    getComputedStyle: (element?: RuntimeElement) => ({
+    getComputedStyle: (element?: RuntimeElement) => {
+      counters.computedStyleReads += 1;
+      if (element) element.computedStyleReadCount += 1;
+      return {
       ...(element?.computedStyle ?? {}),
       getPropertyValue: (name: string): string => name === "--sphinx-preview-controls-height"
         ? String(controlsHeight) + "px"
         : name === "--sphinx-preview-toc-reserve" ? String(tocReserve) + "px" : "",
-    }),
+      };
+    },
     get scrollY(): number {
       return windowState.scrollY;
     },
@@ -1056,7 +1112,9 @@ export function createRuntimeHarness(configuration: Partial<{
       dispatchedEvents.push(event.type);
       return true;
     },
-    querySelectorAll: (selector: string): RuntimeElement[] => (
+    querySelectorAll: (selector: string): RuntimeElement[] => {
+      if (selector === MAPPED_BLOCK_SELECTOR) counters.mappedBlockQueries += 1;
+      return (
       selector === "[data-okf-thread-actions] textarea" ? commentControls.filter((control) => control.tagName === "TEXTAREA")
         : COMMENT_CONTROL_ATTRIBUTE.test(selector)
           ? commentControls.filter((control) => control.getAttribute(selector.slice(1, -1)) !== null)
@@ -1078,7 +1136,8 @@ export function createRuntimeHarness(configuration: Partial<{
             : selector === "a[data-sphinx-preview-navigation]" ? contentLinks
             : selector === "h1, h2, h3, h4, h5, h6" ? headings
             : propertiesMapped ? [frontmatterProperties, ...mappings] : mappings
-    ),
+      );
+    },
   };
   // Tests that set `document.activeElement` themselves keep doing so; with `trackFocus` it follows
   // the last `focus()` and can still be set.
@@ -1091,6 +1150,27 @@ export function createRuntimeHarness(configuration: Partial<{
         windowState.focused = element;
       },
     });
+  }
+  // The fake MutationObserver: the records a test queues are held until it delivers them, or the page takes them.
+  // The one that watches the mapped blocks (it asks for the mapping attributes) is the one `queueMutations` feeds.
+  const mutationObservers: Array<{ callback: (records: unknown[]) => void; pending: unknown[]; mapping: boolean }> = [];
+  class FakeMutationObserver {
+    private readonly state: { callback: (records: unknown[]) => void; pending: unknown[]; mapping: boolean };
+
+    public constructor(callback: (records: unknown[]) => void) {
+      this.state = { callback, pending: [], mapping: false };
+      mutationObservers.push(this.state);
+    }
+
+    public observe(_target?: unknown, options?: { attributeFilter?: string[] }): void {
+      if (options?.attributeFilter?.includes("data-sphinx-source-line")) this.state.mapping = true;
+    }
+
+    public disconnect(): void {}
+
+    public takeRecords(): unknown[] {
+      return this.state.pending.splice(0);
+    }
   }
   class ResizeObserver {
     public constructor(callback: () => void) {
@@ -1116,6 +1196,7 @@ export function createRuntimeHarness(configuration: Partial<{
     Element: RuntimeElement,
     ...(platform === undefined ? {} : { navigator: { platform } }),
     ResizeObserver,
+    ...(mutationObserver ? { MutationObserver: FakeMutationObserver } : {}),
     CustomEvent: class {
       public constructor(public readonly type: string) {}
     },
@@ -1137,7 +1218,7 @@ export function createRuntimeHarness(configuration: Partial<{
     }
     return pageQuerySelector(selector);
   };
-  vm.runInNewContext(runtimeScript ?? pageRuntimeScript(), context);
+  vm.runInNewContext(runtimeScript ?? pageRuntimeScript(zoneMarginViewports), context);
 
   return {
     anchor,
@@ -1213,6 +1294,14 @@ export function createRuntimeHarness(configuration: Partial<{
     dispatchWindow: (type, event = {}) => dispatch(windowListeners, type, event),
     setVisibilityState: (state: string) => {
       visibilityState = state;
+    },
+    counters,
+    queueMutations: (records) => { mutationObservers.find((observer) => observer.mapping)?.pending.push(...records); },
+    deliverMutations: () => {
+      for (const observer of mutationObservers.filter((candidate) => candidate.mapping)) {
+        const records = observer.pending.splice(0);
+        if (records.length > 0) observer.callback(records);
+      }
     },
     flushFrames: () => {
       for (let frame = 0; frameQueue.length > 0; frame += 1) {

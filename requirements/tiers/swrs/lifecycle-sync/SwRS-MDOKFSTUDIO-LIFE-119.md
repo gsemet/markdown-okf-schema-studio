@@ -34,22 +34,28 @@ scenarios:
 - id: S7
   title: Every mapped block carries its source mapping
 - id: S8
-  title: The page measures only its own visible mapped blocks
+  title: The page anchors only on its own visible mapped blocks
+- id: S9
+  title: A long page measures the blocks near the viewport
 annotation_exemption: false
 exemption_reason:
 derived_by: []
 implemented_in_files:
 - src/core/scroll/anchorPolicy.ts
 - src/core/security/html-sanitizer.ts
+- src/page/features/blockLayout.ts
 - src/page/features/scrollCore.ts
 - src/page/modules/lineTops.ts
 - src/session/features/scrollSync.ts
 tested_in_files:
 - test/core/scroll/anchorPolicy.holes.test.ts
 - test/core/scroll/anchorPolicy.test.ts
+- test/host-web/longPageInChromium.test.ts
 - test/integration/sourceMapping.test.ts
 - test/page/lifeReq.requirements.test.ts
+- test/page/longPageInChromium.test.ts
 - test/page/readerScrollInChromium.test.ts
+- test/page/runtimeBlockLayout.test.ts
 - test/page/runtimeContentPatch.test.ts
 - test/page/runtimeScroll.test.ts
 - test/session/lifeReq.requirements.test.ts
@@ -111,12 +117,21 @@ When a preview is scrolled, rebuilt, re-laid out or edited, the extension SHALL 
 - WHEN the host builds the page
 - THEN the figure is keyboard-accessible with tabindex 0 (an element that is naturally focusable, or one that already carries a tabindex, keeps its own) and the invalid element gets no mapping attributes
 
-### Scenario S8 (refusal): The page measures only its own visible mapped blocks
+### Scenario S8 (refusal): The page anchors only on its own visible mapped blocks
 | Input | Outcome |
 | --- | --- |
 | an element that names another document or another file | ignored for scrolling and anchors |
 | a mapped element with display none | ignored |
 | a mapping whose file path uses Windows separators | the backslashes are normalized and the document identity check still applies |
+
+### Scenario S9 (boundary): A long page measures the blocks near the viewport
+| Input | Outcome |
+| --- | --- |
+| a preview of a document of more than a thousand mapped blocks, opened, and the same document with twice the blocks | the page reads the geometry of the blocks of the measured zone (the viewport and one viewport above and below it, plus the nearest visible mapped block on each side), a number that does not grow with the length of the document |
+| the reader scrolls by keys or by the scroll bar to the middle, to the end and back, or a link or a source scroll targets a far line | the reported line, the position and the place of the target are the ones the page gives when it measures every block; only the blocks near the new position are measured |
+| a long section folded, or a closed disclosure, above or below the viewport | the page skips the hidden blocks without reading the geometry of each, and the line it reports is the one it gives when every block is measured |
+| a layout change (an image that loads late, a resize, a width mode) with the stored anchor far from the viewport | the settling pass reads the blocks near the viewport and the anchor block only, and the anchor stays at the reading line |
+| a block added or removed, or a mapping attribute rewritten | the page lists its mapped blocks again; a change of layout alone does not list them again |
 
 ### Known issues
 - Known issue: the reader's scroll that reaches the page just before the pass is kept, so the content under the reader moves once by the height the change added or removed above the reading line (36 px for a paragraph of 36 px hidden above the window, in Chromium). The page does not scroll again to hide that move.
@@ -139,9 +154,11 @@ When a preview is scrolled, rebuilt, re-laid out or edited, the extension SHALL 
 - Method: test/page/readerScrollInChromium.test.ts (scenario 4, in Chromium started with `--disable-smooth-scrolling`, in the `visual` CI job): a paragraph above the window is hidden in a frame callback, PageDown is pressed while the page holds its main thread for 400 ms after the layout. The run counts only if the key's scroll comes while the settling pass is pending, and before the pass; a run that misses that window is repeated, up to 3 attempts. On a run that counts, the page rests at the browser's position and reports it with the line of that place, where the code before the change went back 36 px and posted nothing (measured on Windows: 10 of 10 failures with the sources before the change; 20 of 20 passes with the current sources, and 20 of 20 under CPU load, every run on its first attempt); and a clamp after the page got shorter, at the end of the document with no input, is not reported and rests at the new maximum
 - Method: test/page/runtimeScroll.test.ts (scenarios 4 and 6: "preserves preview scroll when layout changes during sticky heading activation", "refreshes source anchor geometry after a block editor changes document flow", "source scrolling remains bidirectional while a block editor is open")
 - Method: test/integration/sourceMapping.test.ts (scenario 7: the attributes, the block ids, the figure tabindex and that no zero or negative line appears; block ids are per render)
-- Method: test/page/lifeReq.requirements.test.ts (scenario 8: "the page uses only mapped blocks of its own document and file that are visible", by reading parseMappings in src/page/features/scrollCore.ts) and test/core/mapping/sourceMapping.test.ts (the same rules on parseSourceMappings: "keeps only active-document mappings in DOM order for ties", "accepts Windows separators without weakening document identity")
+- Method: test/page/runtimeBlockLayout.test.ts (scenario 9, on the page's own clock with a fake geometry that counts its reads: the reads at the opening, on a scroll, on the settling pass and over a closed disclosure or a folded section do not grow with the blocks; the list is built again only when a mapped block is added or removed or a mapping attribute is rewritten; the reported line, the source scroll, the pin and the anchor navigation equal those of a page measured whole, with the margin of the zone set wide)
+- Method: test/page/longPageInChromium.test.ts (scenario 9, in Chromium, a document of 2700 and 5300 mapped blocks with a closed disclosure, a card grid, a float and a folded section: 22 blocks are read at the opening of each, the keys and the jumps of the scroll bar, a source scroll, a link to a far fragment and a late image above give the position and the line of the same document measured whole) and test/host-web/longPageInChromium.test.ts (the same document shown by createStudio in a container of 640 px; the web host runs the same installScrollCore: 30 and 31 blocks read at the opening of 2600 and 5200)
+- Method: test/page/lifeReq.requirements.test.ts (scenario 8: "the page uses only mapped blocks of its own document and file that are visible": the reported line changes when a block names another file or document, has a line that is not a positive integer, or has no height, as the block list of src/page/features/blockLayout.ts keeps only the blocks that pass the checks) and test/core/mapping/sourceMapping.test.ts (the same rules on parseSourceMappings: "keeps only active-document mappings in DOM order for ties", "accepts Windows separators without weakening document identity")
 - Criteria (scenario 4, the reader's scroll): the page's scrollY after the pass equals the browser's position at the scroll event, the report after the change carries that position as scrollTop and the anchor line of that place on the new layout, and no report carries the old anchor; with no input of the reader within the 400 ms the pass re-applies the stored anchor and posts nothing.
-- Criteria: lineAtScrollTop(0) is 1 and editorTopLine floors the anchor; buildAnchorMap holds one point per measured line; initialAnchorLine returns the stored anchor first, then the editor line, then undefined; the anchor line is unchanged and the heading offset stays within 40 px; shiftLineForEdits returns line + delta only for changes that end above the anchor; the element's viewport top is unchanged while typing and follows an explicit scroll; the html matches the attribute patterns; parseMappings returns only elements that pass the checks.
+- Criteria: lineAtScrollTop(0) is 1 and editorTopLine floors the anchor; buildAnchorMap holds one point per line it is given (the lines of the measured zone); initialAnchorLine returns the stored anchor first, then the editor line, then undefined; the anchor line is unchanged and the heading offset stays within 40 px; shiftLineForEdits returns line + delta only for changes that end above the anchor; the element's viewport top is unchanged while typing and follows an explicit scroll; the html matches the attribute patterns; the block list holds only the elements that pass the checks (own document, own file, a positive integer line); on a document of any length the page reads the geometry of a bounded number of blocks (the measured zone) at the opening, on a scroll and on a settling pass.
 
 <!-- okf:links:start -->
 ### Links
