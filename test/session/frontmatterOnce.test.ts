@@ -148,6 +148,27 @@ test("a changed frontmatter setting resolves the links again", async (context) =
   assert.deepEqual(run.counts(), { analyses: before.analyses + 1, resolutions: before.resolutions + 1 });
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-063#S12
+test("the analysis key differs when a link root or where it comes from differs", async (context) => {
+  const run = await once(context);
+  const keyOf = (): string => run.manager.frontmatter
+    .analysisOf(run.session, run.document.id, run.document.revision, path.join(run.root, "notes/source.md"), textOf("target", "two")).key;
+  const base = keyOf();
+  const changes: Array<[string, () => void]> = [
+    ["bundleRoot", () => { run.session.frontmatterConfiguration.bundleRoot = path.join(run.root, "notes"); }],
+    ["projectRoot", () => { run.session.frontmatterConfiguration.projectRoot = path.join(run.root, "notes"); }],
+    ["bundleRootSource", () => { run.session.rootSources.bundleRoot = run.session.rootSources.bundleRoot === "user" ? "workspace" : "user"; }],
+    ["projectRootSource", () => { run.session.rootSources.projectRoot = run.session.rootSources.projectRoot === "user" ? "workspace" : "user"; }],
+  ];
+  const seen = new Set([base]);
+  for (const [name, change] of changes) {
+    change();
+    const key = keyOf();
+    assert.ok(!seen.has(key), `${name} is part of the analysis key`);
+    seen.add(key);
+  }
+});
+
 // @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-073#S9
 test("a click on a filename-stem link resolves it again, and the next analysis resolves every link again", async (context) => {
   const run = await once(context);

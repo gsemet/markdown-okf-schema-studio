@@ -143,6 +143,8 @@ export class FrontmatterController {
       configuration.strictAdditionalProperties,
       configuration.bundleRoot,
       configuration.projectRoot,
+      preview.rootSources.bundleRoot,
+      preview.rootSources.projectRoot,
       configuration.allowOutsideWorkspaceLinks,
     ]);
   }
