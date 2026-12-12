@@ -11,6 +11,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { test } from "node:test";
 import { listFiles, PackageManager } from "@vscode/vsce";
+import { networkFindings } from "./networkScan";
 
 const repositoryRoot = path.resolve(__dirname, "../../..");
 
@@ -206,6 +207,34 @@ test("the bundle step writes the files the preview loads and the package keeps t
     assert.equal(scan.error, undefined, `uv did not start: ${String(scan.error)}`);
     assert.equal(scan.status, 0, `the secret scan of the shipped files failed (exit ${scan.status}):\n${scan.stdout}${scan.stderr}`);
     assert.match(scan.stdout, /^package secret scan: no finding in \d+ files \(\d+ rules\)$/mu, scan.stdout);
+  } finally {
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+/** The host bundles: the files of `LOADED_BUNDLES` that the extension host loads (the page bundles are left out). */
+const HOST_BUNDLES = ["extension.js", "renderWorker.js", "lazy/highlight.js", "lazy/katex.js"];
+
+// The code the extension runs outside the preview page, and the Python files the package ships, make no
+// network call of their own. It reads a rebuild of this head (the bundle step and the packaging tool's
+// file list), not the VSIX file the package step writes.
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-103#S1
+test("the host bundles and the shipped Python files load no network module and call no network API", async () => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "studio-network-free-"));
+  try {
+    buildBundles(directory);
+    const files: Array<{ name: string; text: string }> = HOST_BUNDLES.map((file) => ({
+      name: `out/bundle/${file}`,
+      text: fs.readFileSync(path.join(directory, "out", "bundle", file), "utf8"),
+    }));
+    const python = (await listFiles({ cwd: repositoryRoot, packageManager: PackageManager.None }))
+      .map((file) => file.replace(/\\/gu, "/"))
+      .filter((file) => file.endsWith(".py"))
+      .sort();
+    assert.ok(python.length > 0, "the packaging tool lists no Python file");
+    for (const file of python) files.push({ name: file, text: readText(...file.split("/")) });
+    const findings = files.flatMap((file) => networkFindings(file.name, file.text));
+    assert.deepEqual(findings, [], `network use in the shipped code:\n${findings.join("\n")}\nfiles read: ${files.map((file) => file.name).join(", ")}`);
   } finally {
     fs.rmSync(directory, { recursive: true, force: true });
   }

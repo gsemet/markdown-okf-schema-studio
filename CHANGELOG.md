@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- security: the security documentation says only what the code does and a test proves. `SECURITY.md` now says that
+  external PlantUML gets the `ALLOWLIST` profile through its environment, for the JAR and for the `plantuml` command
+  alike, that an old PlantUML or a launcher that drops the environment does not apply it, and that the skills and their
+  scripts make no network call; a build test fails on a network module, a network call or a Python network import in the
+  shipped host code. `release-notes.md`, `.python-version` and `tsconfig.vscode-min.json` are no longer shipped in the
+  VSIX (CR-609, PR #NNN)
 - security: the sizes the preview reads and writes are bounded. A schema pattern that could backtrack for minutes (for
   example `^(a+)+$`) is not run: the field shows a warning that the pattern was not checked; a value over 2048
   characters is not matched. A linked file is read only for its first 64 KiB for the tooltip, the preview fields and the
