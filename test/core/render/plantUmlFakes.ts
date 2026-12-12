@@ -1,4 +1,7 @@
 /** Fakes of the ProcessRunner and FileSystem ports for the PlantUML renderer tests. */
+import * as fs from "node:fs";
+import * as os from "node:os";
+import * as path from "node:path";
 import type { ProcessOptions, ProcessResult, ProcessRunner } from "../../../src/host-api/processRunner";
 import { createNodeFileSystem } from "../../../src/node-services/nodeFileSystem";
 
@@ -6,6 +9,20 @@ export const TINY_SVG = "<svg xmlns=\"http://www.w3.org/2000/svg\"></svg>";
 
 /** The files the renderer reads: the local disk, through the Node file system port. */
 export const nodeFiles = createNodeFileSystem();
+
+/**
+ * A folder that holds a `java` and a `plantuml` (and their `.exe`), the only entry of the `PATH` of
+ * the fake machine: the renderer resolves a bare program name on the `PATH` before it starts one.
+ */
+export const FAKE_BIN = fs.mkdtempSync(path.join(os.tmpdir(), "markdown-okf-fake-bin-"));
+for (const name of ["java", "java.exe", "plantuml", "plantuml.exe"]) {
+  fs.writeFileSync(path.join(FAKE_BIN, name), "");
+}
+process.on("exit", () => fs.rmSync(FAKE_BIN, { recursive: true, force: true }));
+
+/** The `java` and the `plantuml` the renderer finds on the `PATH` of the fake machine. */
+export const FAKE_JAVA = path.join(FAKE_BIN, process.platform === "win32" ? "java.exe" : "java");
+export const FAKE_PLANTUML = path.join(FAKE_BIN, process.platform === "win32" ? "plantuml.exe" : "plantuml");
 
 export interface RunCall {
   command: string;
@@ -34,7 +51,7 @@ function applyCaps(result: ProcessResult, options: ProcessOptions): ProcessResul
 
 /**
  * A ProcessRunner whose programs are answered by `handler`; the calls are recorded. Its machine is
- * the one the tests run on.
+ * the platform the tests run on, with a `PATH` that holds a `java` and a `plantuml`.
  */
 export function fakeRunner(
   handler: (call: RunCall) => ProcessResult | Promise<ProcessResult> = () => exited(),
@@ -42,7 +59,7 @@ export function fakeRunner(
   const calls: RunCall[] = [];
   return {
     calls,
-    environment: process.env,
+    environment: { PATH: FAKE_BIN },
     platform: process.platform,
     run(command, args, options = {}) {
       const call = { command, args, options };

@@ -55,7 +55,7 @@ export type { PanelGroups, PreviewPanel } from "./previewPanel";
 export type { PreviewRenderer } from "./previewRenderer";
 export type { ProcessOptions, ProcessResult, ProcessRunner } from "./processRunner";
 export type { Settings, SettingsChange, SettingsSection } from "./settings";
-export type { SettingScope, SettingScopes } from "./settingScopes";
+export type { SettingLevels, SettingScope, SettingScopes } from "./settingScopes";
 export type { PairedEditor, RevealPosition, TextEditors } from "./textEditors";
 export type { HeadText, VcsInfo } from "./vcsInfo";
 export type { FileWatcher, Watcher } from "./watcher";

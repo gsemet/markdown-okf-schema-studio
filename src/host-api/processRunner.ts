@@ -8,8 +8,14 @@
 export interface ProcessOptions {
   /** Working directory (a file system path). */
   cwd?: string;
-  /** Extra environment variables, on top of the host's environment. */
+  /** Environment variables for the program: on top of the host's environment unless `inheritEnvironment` is false. */
   env?: Record<string, string>;
+  /**
+   * False: the program gets `env` only and inherits nothing from the host's environment (the caller
+   * lists every variable the program needs, `PATH` included). Absent or true: `env` is added to the
+   * host's own environment.
+   */
+  inheritEnvironment?: boolean;
   /** Text written to the program's standard input, which is then closed. */
   input?: string;
   /** Stops the program after this many milliseconds. */

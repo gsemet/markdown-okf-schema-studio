@@ -276,6 +276,8 @@ test("the link target search skips dependency and VCS folders and stops after a 
     frontmatter: {},
     links: {},
     frontmatterConfiguration: {},
+    rootSources: { bundleRoot: "user", projectRoot: "user" },
+    settingsDiagnostics: [],
   } as unknown as PreviewSession;
   await new LinkController(manager).resolve(preview, "name.md");
   assert.equal(searches.length, 1);

@@ -10,6 +10,8 @@ import type { BuildQueue } from "../core/render/buildQueue";
 import type { FrontmatterConfiguration } from "../core/configuration/frontmatterConfiguration";
 import type { PlantUmlConfiguration, PlantUmlEngineSettings } from "../core/configuration/plantUmlConfiguration";
 import type { PreviewConfiguration } from "../core/configuration/previewConfiguration";
+import type { PreviewStatusDiagnostic } from "../core/preview/previewStatus";
+import type { LinkRootSources } from "./restrictedSettings";
 import type { HostDocument } from "../host-api/documentStore";
 import type { Disposable } from "../host-api/events";
 import type { PreviewPanel } from "../host-api/previewPanel";
@@ -101,6 +103,10 @@ export interface PreviewSessionInit {
   plantUmlConfiguration: PlantUmlConfiguration;
   plantUmlEngineSettings: PlantUmlEngineSettings;
   frontmatterConfiguration: FrontmatterConfiguration;
+  /** Where the two configured link roots come from (see `restrictedSettings.ts`). */
+  rootSources: LinkRootSources;
+  /** The status lines of the restricted settings a repository set. */
+  settingsDiagnostics: PreviewStatusDiagnostic[];
   /** The edit policy of the session; absent: read-write, as in every VS Code tab. */
   mode?: StudioMode;
   /** The controls the page hides; absent: none. */
@@ -155,6 +161,13 @@ export class PreviewSession {
   /** `useJar` off (default): the bundled engine draws in the webview, also in Restricted Mode. */
   public plantUmlEngineSettings: PlantUmlEngineSettings;
   public frontmatterConfiguration: FrontmatterConfiguration;
+  /** Where `bundleRoot` and `projectRoot` come from: a `workspace` value is confined to the workspace folders. */
+  public rootSources: LinkRootSources;
+  /**
+   * The status lines of the restricted settings a repository set, and of the link roots it set
+   * outside every workspace folder (the last render found them): shown on every render of the page.
+   */
+  public settingsDiagnostics: PreviewStatusDiagnostic[];
   public disposed = false;
   // @implements_req SwRS-MDOKFSTUDIO-TRUST-098
   /**
@@ -219,6 +232,8 @@ export class PreviewSession {
     this.plantUmlConfiguration = init.plantUmlConfiguration;
     this.plantUmlEngineSettings = init.plantUmlEngineSettings;
     this.frontmatterConfiguration = init.frontmatterConfiguration;
+    this.rootSources = init.rootSources;
+    this.settingsDiagnostics = init.settingsDiagnostics;
     this.mode = init.mode ?? DEFAULT_STUDIO_MODE;
     this.hiddenControls = init.hiddenControls ?? [];
   }

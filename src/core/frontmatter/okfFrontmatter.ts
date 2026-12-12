@@ -14,7 +14,7 @@
 
 import * as path from "../path/hostPath";
 import { parseDocument } from "yaml";
-import type { FileLinkInspectionOptions, FrontmatterLinkResult } from "./fileLinkTypes";
+import type { FileLinkInspectionOptions, FrontmatterLinkResult, LinkRootSource } from "./fileLinkTypes";
 import {
   inspectFrontmatterLink,
   inspectFrontmatterLinks,
@@ -357,6 +357,9 @@ export interface FrontmatterOptions {
   schemaDirOverride?: string;
   bundleRoot?: string;
   projectRoot?: string;
+  /** Where `bundleRoot` and `projectRoot` come from: a `workspace` value is confined to the workspace folders. */
+  bundleRootSource?: LinkRootSource;
+  projectRootSource?: LinkRootSource;
   workspaceRoots?: readonly string[];
   allowOutsideWorkspaceLinks?: boolean;
 }
@@ -588,6 +591,8 @@ function prepareAnalysis(options: FrontmatterOptions): FrontmatterResult | Pendi
     filePath: options.filePath,
     ...(options.bundleRoot ? { bundleRoot: options.bundleRoot } : {}),
     ...(options.projectRoot ? { projectRoot: options.projectRoot } : {}),
+    ...(options.bundleRootSource ? { bundleRootSource: options.bundleRootSource } : {}),
+    ...(options.projectRootSource ? { projectRootSource: options.projectRootSource } : {}),
     ...(options.workspaceRoots ? { workspaceRoots: options.workspaceRoots } : {}),
     ...(options.allowOutsideWorkspaceLinks !== undefined
       ? { allowOutsideWorkspaceLinks: options.allowOutsideWorkspaceLinks }

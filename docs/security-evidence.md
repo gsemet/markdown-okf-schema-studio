@@ -72,6 +72,10 @@ Restricted Mode (SwRS-MDOKFSTUDIO-TRUST-001, `test/security/trustReq.requirement
 - `markdownOkfSchemaStudio.frontmatter.projectRoot`;
 - `markdownOkfSchemaStudio.frontmatter.allowOutsideWorkspaceLinks`.
 
+In a trusted window, three of these (`plantuml.useJar`, `plantuml.jarPath` and
+`frontmatter.allowOutsideWorkspaceLinks`) are also `machine` settings, and the two link roots are
+confined, as the section "Settings a repository cannot set" below says.
+
 What the preview reads and runs is narrowed:
 
 - includes and resources other than images come from the folder of the document only, never
@@ -108,16 +112,50 @@ What the preview reads and runs is narrowed:
 - Java is `bin/java` of `JAVA_HOME` when that is an absolute path that holds it, and `java` from
   `PATH` otherwise; `plantuml` comes from `PATH` (SwRS-MDOKFSTUDIO-DIAG-084,
   `test/core/render/plantUmlRenderer.test.ts`).
-- A document with restricted reads in a trusted window (a file outside every workspace folder) has a
-  narrower lookup: a relative `plantuml.jarPath` is refused, and on Windows a bare `java` or
-  `plantuml` is started only from an absolute entry of `PATH`, never from the folder of the document;
-  when none is found there, no process starts. Its includes follow the rules of the built-in engine
+- For every document, trusted or with restricted reads, on every platform, a bare `java` or
+  `plantuml` is resolved to an absolute path found in an absolute entry of `PATH` (on Windows a
+  `.com` or `.exe`), never in the folder of the document or the workspace folder, and that path is
+  what starts; when none is found there, no process starts and the diagram says the executable was
+  not found. The working folder of the process stays the workspace folder
   (SwRS-MDOKFSTUDIO-DIAG-084, `test/core/render/plantUmlRenderer.test.ts`).
+- A relative `plantuml.jarPath` is refused for every document: no process starts, the diagrams say
+  the path must be absolute, and while `useJar` is on the status region of every preview names
+  `jarPath`, with or without a diagram (SwRS-MDOKFSTUDIO-DIAG-084,
+  `test/core/render/plantUmlRenderer.test.ts`, `test/session/restrictedSettingsSession.test.ts`).
+- `plantuml.useJar` and `plantuml.jarPath` are `machine` settings, read from the user (or remote)
+  settings only: a value in a workspace or folder settings file is ignored and the status region
+  names the setting and says to set it in the user settings (SwRS-MDOKFSTUDIO-TRUST-102,
+  `test/security/package-contract.test.ts`, `test/session/restrictedSettings.test.ts`,
+  `test/integration/restrictedSettings.test.ts`). A repository therefore cannot turn the Java engine
+  on or point it at a JAR it ships.
+- The process gets only an allowlist of the host's environment (path, home, temporary folder, locale,
+  Windows system variables) and the `PLANTUML_*` variables above, never the host's secrets and never
+  `JAVA_TOOL_OPTIONS`, `_JAVA_OPTIONS`, `JDK_JAVA_OPTIONS` or a `PLANTUML_*` variable of the host
+  (SwRS-MDOKFSTUDIO-DIAG-145, `test/core/render/plantUmlEnvironment.test.ts`,
+  `test/node-services/processRunner.test.ts`). A document with restricted reads follows the include
+  rules of the built-in engine (SwRS-MDOKFSTUDIO-DIAG-084, `test/core/render/plantUmlRenderer.test.ts`).
 - An include that leaves the workspace folder is refused before the process starts, and a URL in an
   include is passed to PlantUML (SwRS-MDOKFSTUDIO-DIAG-084,
   `test/core/render/plantUmlJarIncludes.test.ts`).
 - Input, output, running time and process lifetime are bounded (SwRS-MDOKFSTUDIO-DIAG-097,
   `test/node-services/processRunner.test.ts`).
+
+## Settings a repository cannot set
+
+A workspace or folder settings file belongs to the repository, so three settings are read from the
+user (or remote) settings only (scope `machine`): `plantuml.useJar`, `plantuml.jarPath` and
+`frontmatter.allowOutsideWorkspaceLinks`. A repository value is ignored, and the status region of
+every preview of the workspace names the setting, with or without a diagram, until the value is
+removed. The extension reads the settings files itself because VS Code drops those values before it
+sees them. A host without the setting scopes port (the memory host) reads the three settings as set,
+with no warning (SwRS-MDOKFSTUDIO-TRUST-102, `test/security/package-contract.test.ts`,
+`test/session/restrictedSettings.test.ts`, `test/session/restrictedSettingsSession.test.ts`,
+`test/integration/restrictedSettings.test.ts`).
+
+`frontmatter.bundleRoot` and `frontmatter.projectRoot` keep their scope: a value of the workspace or
+of a folder counts only when it resolves inside a workspace folder, through links included, and is
+otherwise ignored with a status line; a root in the user settings is free
+(SwRS-MDOKFSTUDIO-TRUST-102, `test/core/frontmatter/linkRootConfinement.test.ts`).
 
 ## The package
 

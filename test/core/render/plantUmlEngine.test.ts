@@ -7,7 +7,7 @@ import {
   type PreviewDocument,
 } from "../../../src/core/render/renderPipeline";
 import { findElement, hasClass, parseHtml, textContent } from "./dom";
-import { fakeRunner, nodeFiles } from "./plantUmlFakes";
+import { FAKE_PLANTUML, fakeRunner, nodeFiles } from "./plantUmlFakes";
 
 const workspaceRoot = path.resolve(__dirname, "../../../..");
 const source = "```plantuml\n@startuml\nAlice -> Bob: hello\n@enduml\n```\n";
@@ -61,7 +61,7 @@ test("useJar keeps the external pipeline: trusted it spawns, Restricted Mode ref
     ...withHost(runner),
   });
   assert.equal((await trusted.resolvePlantUml()).diagrams[0]?.status, "rendered");
-  assert.deepEqual(started(runner), ["plantuml"]);
+  assert.deepEqual(started(runner), [FAKE_PLANTUML]);
 
   const untrusted = await renderPreviewDocument({
     document: inlineDocument(source),
@@ -75,7 +75,7 @@ test("useJar keeps the external pipeline: trusted it spawns, Restricted Mode ref
   const refused = await untrusted.resolvePlantUml();
   assert.equal(refused.diagrams[0]?.status, "unavailable");
   assert.match(refused.diagrams[0]?.message ?? "", /untrusted workspace/u);
-  assert.deepEqual(started(runner), ["plantuml"], "Restricted Mode must not start the JAR");
+  assert.deepEqual(started(runner), [FAKE_PLANTUML], "Restricted Mode must not start the JAR");
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-089#S2
@@ -94,8 +94,8 @@ test("the jar engine on a host without a process runner reports the diagrams una
   assert.match(plantUml.diagrams[0]?.message ?? "", /host that can run programs/u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-084#S11
-test("the pipeline hands restricted reads to the JAR renderer: a relative JAR path is refused only for a file outside a workspace folder", async () => {
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-084#S12
+test("the pipeline refuses a relative JAR path, for a file outside a workspace folder or not", async () => {
   const outcome = async (restrictedReads: boolean, requestId: number) => {
     const runner = fakeRunner();
     const result = await renderPreviewDocument({
@@ -111,12 +111,10 @@ test("the pipeline hands restricted reads to the JAR renderer: a relative JAR pa
     return { diagram: (await result.resolvePlantUml()).diagrams[0], started: started(runner) };
   };
 
-  const restricted = await outcome(true, 5);
-  assert.equal(restricted.diagram?.status, "error");
-  assert.match(restricted.diagram?.message ?? "", /The PlantUML JAR path "tools\/not-there\.jar" is relative/u);
-  assert.deepEqual(restricted.started, []);
-
-  const inWorkspace = await outcome(false, 6);
-  assert.doesNotMatch(inWorkspace.diagram?.message ?? "", /is relative/u, "in a workspace folder the path is resolved against it, as before");
-  assert.deepEqual(inWorkspace.started, []);
+  for (const [restrictedReads, requestId] of [[true, 5], [false, 6]] as const) {
+    const refused = await outcome(restrictedReads, requestId);
+    assert.equal(refused.diagram?.status, "error");
+    assert.match(refused.diagram?.message ?? "", /The PlantUML JAR path "tools\/not-there\.jar" is relative; markdownOkfSchemaStudio\.plantuml\.jarPath must be an absolute path\./u);
+    assert.deepEqual(refused.started, []);
+  }
 });

@@ -8,7 +8,7 @@ import { heartbeatFileFor } from "../shared/hangWatchdog";
 import { watchLaunch } from "../shared/launchWatchdog";
 import { TRUSTED_PART_STEPS, trustedLaunch, trustedLaunches, trustedPartFromEnvironment } from "../shared/trustedParts";
 
-/** The 56 steps of the trusted run when it was one launch, in its order. */
+/** The 57 steps of the trusted run when it was one launch, in its order. */
 const SINGLE_LAUNCH_STEPS: readonly string[] = [
   "setup", "preview-smoke", "project-features", "hostile-html", "stock-coexistence", "open-at-line",
   "open-at-line-probe", "open-at-line-studio", "source-studio-pair", "checkbox-toggle", "radio-choice", "table-empty-column",
@@ -19,15 +19,15 @@ const SINGLE_LAUNCH_STEPS: readonly string[] = [
   "incoming-changes", "update-glow", "review-comments", "comment-write", "comment-contrast", "comment-title",
   "readme-html", "toc", "myst-blocks", "comment-anchors", "generic-markdown", "dirty-snapshots",
   "source-mapping", "diff-preview", "diff-preview-scroll", "side-preview-jump", "lifecycle", "myst-diagnostics",
-  "serializer", "workspace-disposal",
+  "restricted-settings", "serializer", "workspace-disposal",
 ];
 /** Every launch starts with them, so they are the only steps that run twice. */
 const OPENING_STEPS: readonly string[] = ["setup", "preview-smoke"];
 const OWN_WINDOW_STEPS: readonly string[] = ["real-input", "preview-editing"];
 
 test("CR-509: parts 1 and 2 together hold every step of the single trusted launch exactly once, in order", () => {
-  assert.equal(SINGLE_LAUNCH_STEPS.length, 56);
-  assert.equal(new Set(SINGLE_LAUNCH_STEPS).size, 56);
+  assert.equal(SINGLE_LAUNCH_STEPS.length, 57);
+  assert.equal(new Set(SINGLE_LAUNCH_STEPS).size, 57);
   assert.deepEqual([...TRUSTED_PART_STEPS["1"]], SINGLE_LAUNCH_STEPS.filter((name) => !OWN_WINDOW_STEPS.includes(name)));
   assert.deepEqual([...TRUSTED_PART_STEPS["2"]], [...OPENING_STEPS, ...OWN_WINDOW_STEPS]);
   const run: readonly string[] = [...TRUSTED_PART_STEPS["1"], ...TRUSTED_PART_STEPS["2"]];

@@ -46,6 +46,8 @@ function showFixture(root: string, incoming: IncomingChangesController, panel: o
     plantUml: { includeWatch: new PlantUmlIncludeWatch(), issuedIds: new PlantUmlIncludeWatch() },
     configuration: { incrementalUpdates: false },
     frontmatterConfiguration: {},
+    rootSources: { bundleRoot: "user", projectRoot: "user" },
+    settingsDiagnostics: [],
     frontmatter: {},
     sessionRoots: [],
     page: { resourceRoots: [] },

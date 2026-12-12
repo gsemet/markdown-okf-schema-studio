@@ -40,6 +40,8 @@ test("a malformed frontmatter link request is refused with its own reason", asyn
     restrictedReads: false,
     frontmatter: {},
     frontmatterConfiguration: {},
+    rootSources: { bundleRoot: "user", projectRoot: "user" },
+    settingsDiagnostics: [],
   } as unknown as PreviewSession;
   const controller = new LinkController(manager);
 

@@ -31,6 +31,7 @@ derived_by:
 - SwRS-MDOKFSTUDIO-TRUST-042
 - SwRS-MDOKFSTUDIO-TRUST-050
 - SwRS-MDOKFSTUDIO-TRUST-096
+- SwRS-MDOKFSTUDIO-TRUST-102
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -96,4 +97,5 @@ sequenceDiagram
   - [SwRS-MDOKFSTUDIO-TRUST-042](../../swrs/trust-security/SwRS-MDOKFSTUDIO-TRUST-042.md): The sanitizer rewrites links and records each removal
   - [SwRS-MDOKFSTUDIO-TRUST-050](../../swrs/trust-security/SwRS-MDOKFSTUDIO-TRUST-050.md): The sanitizer adds source-mapping attributes to mapped elements
   - [SwRS-MDOKFSTUDIO-TRUST-096](../../swrs/trust-security/SwRS-MDOKFSTUDIO-TRUST-096.md): A standalone page holds all it runs as inline text under its own policy
+  - [SwRS-MDOKFSTUDIO-TRUST-102](../../swrs/trust-security/SwRS-MDOKFSTUDIO-TRUST-102.md): A repository's settings cannot turn on the Java engine, pick its program or widen the link roots
 <!-- okf:links:end -->

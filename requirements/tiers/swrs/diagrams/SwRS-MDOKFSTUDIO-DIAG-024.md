@@ -116,7 +116,8 @@ When PlantUML diagrams are drawn, the extension SHALL select the built-in engine
 | Input | Outcome |
 | --- | --- |
 | the extension manifest, markdownOkfSchemaStudio.plantuml.useJar | a boolean with default false and order 79, with a Markdown description of the engine choice of at most 700 characters |
-| the extension manifest, markdownOkfSchemaStudio.plantuml.jarPath | a string with an empty default and order 80, with a description of at most 700 characters that names useJar, the workspace folder and the PATH command (used only when useJar is on, relative to the workspace folder, empty for the plantuml command) |
+| the extension manifest, markdownOkfSchemaStudio.plantuml.jarPath | a string with an empty default and order 80, with a description of at most 700 characters that names useJar and the PATH command (used only when useJar is on, an absolute path, a relative one refused, empty for the plantuml command) |
+| the extension manifest, useJar and jarPath | both have the scope machine: a workspace or folder value is ignored and the preview names the setting (SwRS-MDOKFSTUDIO-TRUST-102) |
 | the orders of the other contributed settings | no other setting has order 79 |
 | the categories of the settings registry | PlantUML is the fifth category (position 5) and holds useJar and jarPath |
 | the manifest categories compared with the registry | titles and orders are equal |

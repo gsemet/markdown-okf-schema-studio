@@ -150,6 +150,8 @@ export class LinkController {
           filePath: currentPath,
           bundleRoot: preview.frontmatterConfiguration.bundleRoot,
           projectRoot: preview.frontmatterConfiguration.projectRoot,
+          bundleRootSource: preview.rootSources.bundleRoot,
+          projectRootSource: preview.rootSources.projectRoot,
           workspaceRoots: analysisRoots,
           schemaDirectory: findSchemaDirectory(manager.schemaPreload?.schemaFiles ?? host.schemaFiles!, currentPath, preview.workspaceRoot),
         });

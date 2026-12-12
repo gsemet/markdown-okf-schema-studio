@@ -120,6 +120,8 @@ function fixture(): Fixture {
       plantUmlConfiguration: {} as never,
       plantUmlEngineSettings: {} as never,
       frontmatterConfiguration: { allowOutsideWorkspaceLinks: false } as never,
+      rootSources: { bundleRoot: "user", projectRoot: "user" },
+      settingsDiagnostics: [],
     });
     preview.inStudioTab = options.inStudioTab ?? true;
     preview.stage = {

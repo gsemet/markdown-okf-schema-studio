@@ -18,7 +18,9 @@ export function createNodeProcessRunner(): ProcessRunner {
         try {
           child = childProcess.spawn(command, [...args], {
             cwd: options.cwd,
-            env: options.env ? { ...process.env, ...options.env } : process.env,
+            env: options.inheritEnvironment === false
+              ? { ...options.env }
+              : options.env ? { ...process.env, ...options.env } : process.env,
             shell: false,
             stdio: ["pipe", "pipe", "pipe"],
             windowsHide: true,

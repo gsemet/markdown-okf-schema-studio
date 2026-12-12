@@ -339,6 +339,8 @@ async function showFixture(root: string) {
     plantUml: { includeWatch: new PlantUmlIncludeWatch(), issuedIds: new PlantUmlIncludeWatch() },
     configuration: { incrementalUpdates: false },
     frontmatterConfiguration: {},
+    rootSources: { bundleRoot: "user", projectRoot: "user" },
+    settingsDiagnostics: [],
     frontmatter: {},
     sessionRoots: [],
     page: { resourceRoots: [] },
@@ -430,6 +432,7 @@ function applyFixture(current: boolean): {
     stage: current ? stage : { ...stage },
     status: "success",
     shownStatus: undefined,
+    settingsDiagnostics: [],
     page: { enrichmentGeneration: 1, readyRequestId: 0 },
     configuration: { incrementalUpdates: false },
     webview: {

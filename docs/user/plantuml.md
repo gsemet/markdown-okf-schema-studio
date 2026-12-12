@@ -42,7 +42,15 @@ The built-in engine loads no URL and no library: a diagram with a URL include (`
 `!import`, `!theme ... from` or emoji shows a message instead of a picture. For the standard
 library and the other features the JAR supports offline, tick
 `markdownOkfSchemaStudio.plantuml.useJar`: the preview then runs Java with `plantuml.jarPath`, or
-the `plantuml` command from PATH when the path is empty. The JAR runs only in a trusted workspace.
+the `plantuml` command from PATH when the path is empty. Both settings are read from your user
+settings only: a value in a workspace or folder settings file is ignored, and the preview says so.
+`plantuml.jarPath` must be an absolute path (a relative one is refused with a message on the
+diagram), and `java` and `plantuml` are always looked up on the PATH of Visual Studio Code and run
+from their full path, never from the document's folder; a name not found there shows a message and
+starts nothing. The JAR runs only in a trusted workspace, and the process gets only the usual
+variables a Java program needs (`PATH`, `JAVA_HOME`, the home and temporary folders, the locale and,
+on Windows, the system ones) plus the PlantUML ones the extension sets; `JAVA_TOOL_OPTIONS`,
+`_JAVA_OPTIONS` and your other variables are not passed on.
 It runs with the PlantUML `ALLOWLIST` security profile and the workspace folder as allowlist path:
 it reads `!include` files inside the workspace folder, while URL includes (and `!theme ... from`
 a URL) are refused, so they do not work with the JAR either. The profile is PlantUML's own check;
@@ -50,4 +58,5 @@ it is not a guarantee that every include path stays in the workspace. The `plant
 PATH needs a recent PlantUML to honour the profile.
 
 If you already set `plantuml.jarPath`, the preview now uses the built-in engine until you tick
-`plantuml.useJar`; your path is kept and used again as soon as you do.
+`plantuml.useJar`; your path is kept and used again as soon as you do. A relative path you had
+set must now be made absolute.

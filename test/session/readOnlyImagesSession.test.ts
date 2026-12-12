@@ -84,6 +84,8 @@ async function show(options: { renderedHtml?: string } = {}): Promise<{
     state: undefined,
     configuration: { incrementalUpdates: false, maxContentWidth: undefined },
     frontmatterConfiguration: {},
+    rootSources: { bundleRoot: "user", projectRoot: "user" },
+    settingsDiagnostics: [],
     frontmatter: { result: undefined },
     sessionRoots: [],
     page: { resourceRoots: [] },

@@ -25,6 +25,7 @@ function fixture(options: { lastGood?: boolean; activeIsSession?: boolean } = {}
   const session: Record<string, unknown> = {
     documentUri: DOCUMENT,
     webview: {},
+    settingsDiagnostics: [],
     queue: { getState: () => ({ lastGood: options.lastGood === false ? undefined : { id: "good" } }) },
   };
   const manager = {
