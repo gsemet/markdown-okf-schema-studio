@@ -31,6 +31,7 @@ import { classifyThreadChange } from "../../src/core/comments/threadOnlyChange";
 import { applyTextEdits } from "../../src/core/edits/textEdit";
 import { incomingChangeRanges } from "../../src/core/frontmatter/frontmatterChanges";
 import { lineHunks } from "../../src/core/mapping/lineDiff";
+import { planContentPatch } from "../../src/core/preview/contentPatch";
 import { renderPreviewDocument } from "../../src/core/render/renderPipeline";
 import { createNodeFileSystem } from "../../src/node-services/nodeFileSystem";
 import { postedDocumentThreads } from "../../src/session/features/documentComments";
@@ -55,6 +56,8 @@ interface HostPage {
   readonly markdown: string;
   /** The threads of the comments file as the host places them in a text of the document. */
   threads(text: string): Array<CommentThread & { orphaned: boolean }>;
+  /** The content patch of the page's text turned into `text` (render 2), as the host plans it. */
+  contentPatch(text: string): Promise<string>;
   /** Posts a message of the host to the page, with the identity of the given render. */
   send(message: Record<string, unknown>, render?: number): Promise<void>;
 }
@@ -132,6 +135,11 @@ async function openPage(edit?: (markdown: string) => string): Promise<HostPage |
       page,
       markdown,
       threads,
+      contentPatch: async (text) => {
+        const patch = planContentPatch(html, await build(text, 2));
+        assert.ok(patch, "the new text renders as a content patch");
+        return patch.contentHtml;
+      },
       send: (message, render = 1) => page.evaluate((data) => { window.dispatchEvent(new MessageEvent("message", { data })); },
         { ...identity, revision: render, requestId: render, ...message }),
     };
@@ -183,6 +191,26 @@ function restyledBetween(buffer: Buffer, startMark: string, endMark: string): nu
     .flatMap((event) => event.args?.elementCount ?? event.args?.endData?.elementCount ?? []);
 }
 
+/** Marks the bars and the table handles of the page, and counts them: those a later patch keeps are these elements. */
+const tagEditElements = (page: Page): Promise<{ bars: number; handles: number }> => page.evaluate(() => {
+  const all = [...document.querySelectorAll(".sphinx-preview-insert-point, [data-okf-row-handle], [data-okf-col-handle]")];
+  all.forEach((element) => { (element as unknown as { __before: boolean }).__before = true; });
+  return {
+    bars: document.querySelectorAll(".sphinx-preview-insert-point").length,
+    handles: document.querySelectorAll("[data-okf-row-handle], [data-okf-col-handle]").length,
+  };
+});
+
+/** What is left of the elements {@link tagEditElements} marked, and what the page holds now. */
+const keptEditElements = (page: Page) => page.evaluate(() => ({
+  bars: [...document.querySelectorAll(".sphinx-preview-insert-point")]
+    .filter((element) => (element as unknown as { __before?: boolean }).__before).length,
+  handles: [...document.querySelectorAll("[data-okf-row-handle], [data-okf-col-handle]")]
+    .filter((element) => (element as unknown as { __before?: boolean }).__before).length,
+  handlesNow: document.querySelectorAll("[data-okf-row-handle], [data-okf-col-handle]").length,
+  layers: document.querySelectorAll("[data-okf-row-handle-layer]").length,
+}));
+
 /** The incoming changes the host posts for a text of a git-tracked document whose HEAD is `base`. */
 const incomingChanges = (base: string, text: string): Record<string, unknown> => ({
   type: "previewIncomingChanges",
@@ -207,8 +235,14 @@ function withThread(markdown: string): string {
   return lines.join("\n");
 }
 
-/** Saves one comment on the large document and checks the elements restyled; `git`: the document is git-tracked. */
-async function saveOneComment(t: { diagnostic(message: string): void; skip(message: string): void }, git: boolean): Promise<void> {
+/**
+ * Saves one comment on the large document and checks the elements restyled; `git`: the document is
+ * git-tracked; `editMode`: edit mode is on for the whole save (the count is then only printed, and the
+ * bars and the table handles of the blocks the patch kept must be the same elements afterwards).
+ */
+async function saveOneComment(
+  t: { diagnostic(message: string): void; skip(message: string): void }, git: boolean, editMode = false,
+): Promise<void> {
   const opened = await openPage();
   if (!opened) {
     if (process.env.STUDIO_REQUIRE_CHROMIUM === "1") {
@@ -240,9 +274,16 @@ async function saveOneComment(t: { diagnostic(message: string): void; skip(messa
       window.getSelection()!.removeAllRanges();
       window.getSelection()!.addRange(range);
     });
+    if (editMode) {
+      await page.evaluate(() => (document.querySelector("[data-sphinx-preview-edit-toggle]") as HTMLElement).click());
+      await page.waitForFunction(() => document.querySelector("[data-okf-row-handle]") !== null, undefined, { timeout: TIMEOUT_MS });
+      await atRest(page);
+    }
     await page.click("[data-okf-comment-create]", { timeout: TIMEOUT_MS });
     await page.fill("[data-okf-comment-compose-input]", "Lorem ipsum review comment.");
     await atRest(page);
+    // The bars and the handles that exist before the save: the ones the patch keeps are these elements.
+    const handles = editMode ? await tagEditElements(page) : undefined;
 
     await browser.startTracing(page, {
       categories: ["devtools.timeline", "disabled-by-default-devtools.timeline", "blink.user_timing"],
@@ -291,8 +332,20 @@ async function saveOneComment(t: { diagnostic(message: string): void; skip(messa
     const total = passes.reduce((sum, count) => sum + count, 0);
     const elements = await page.evaluate(() => document.getElementsByTagName("*").length);
     t.diagnostic(`restyled ${total} elements in ${passes.length} style passes (largest ${Math.max(0, ...passes)}); `
-      + `the page has ${elements} elements`);
+      + `the page has ${elements} elements${editMode ? " (edit mode on)" : ""}`);
     assert.ok(total > 0, "the trace counts the style passes of the creation");
+    if (handles) {
+      const after = await keptEditElements(page);
+      t.diagnostic(`edit mode on: ${after.bars} of ${handles.bars} bars and ${after.handles} of ${handles.handles} table handles `
+        + "are the same elements after the save");
+      assert.ok(handles.handles > 0, "the document has tables with handles in edit mode");
+      assert.equal(after.handles, handles.handles, "every table handle is the same element after the save");
+      assert.equal(after.handlesNow, handles.handles, "no table handle was added");
+      assert.equal(after.layers, 1, "one handle layer");
+      // The bar of the changed paragraph and those of its two neighbours are made again.
+      assert.ok(after.bars >= handles.bars - 3, `${after.bars} of ${handles.bars} bars are kept`);
+      return;
+    }
     assert.ok(total <= RESTYLE_LIMIT,
       `one comment creation restyled ${total} elements, more than ${RESTYLE_LIMIT} (passes: ${passes.join(", ")})`);
   } finally {
@@ -303,6 +356,92 @@ async function saveOneComment(t: { diagnostic(message: string): void; skip(messa
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-223#S1
 test("saving one comment on a large document restyles at most 100 elements with edit mode off", { timeout: 180_000 }, async (t) => {
   await saveOneComment(t, false);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-127#S1
+test("saving one comment on a large document with edit mode on keeps the bars and the table handles and prints the restyle count", { timeout: 180_000 }, async (t) => {
+  await saveOneComment(t, false, true);
+});
+
+/**
+ * A live update that is a content patch (a block committed, a keystroke in the source editor): one
+ * paragraph of the large document gets a few words more, with edit mode on. The comment save above is
+ * written in place and posts no patch, so this is the pass that rebuilt the bars and the table handles.
+ */
+async function patchOneParagraph(t: { diagnostic(message: string): void; skip(message: string): void }, editMode: boolean): Promise<void> {
+  const opened = await openPage();
+  if (!opened) {
+    if (process.env.STUDIO_REQUIRE_CHROMIUM === "1") {
+      throw new Error(`Chromium is required (STUDIO_REQUIRE_CHROMIUM=1) and cannot start: ${
+        launchError instanceof Error ? launchError.message : String(launchError)}`);
+    }
+    t.skip("no Chromium can start here (run `just dev` to install it)");
+    return;
+  }
+  const { browser, page, markdown, contentPatch, send } = opened;
+  try {
+    const lines = markdown.split("\n");
+    const index = lines.findIndex((line, at) => at > 2 && line.length > 60 && /^[A-Za-z]/u.test(line) && !/[`*_|<>[\]$]/u.test(line)
+      && lines[at - 1] === "" && lines[at + 1] === "");
+    assert.ok(index > 0, "the document has a plain paragraph");
+    lines[index] += " Some more words at the end.";
+    const contentHtml = await contentPatch(lines.join("\n"));
+    // The load hint of the toolbar unrolls its rows and rolls them up again about a second after the
+    // page opens (a key press ends it): that is the page's own work, not the patch's.
+    await page.keyboard.press("Shift");
+    await page.waitForFunction(() => document.documentElement.getAttribute("data-sphinx-preview-toolbar-hint") === null
+      && document.querySelector("[data-sphinx-preview-toolbar-more][data-sphinx-preview-toolbar-animating]") === null,
+    undefined, { timeout: TIMEOUT_MS });
+    if (editMode) {
+      await page.evaluate(() => (document.querySelector("[data-sphinx-preview-edit-toggle]") as HTMLElement).click());
+      await page.waitForFunction(() => document.querySelector("[data-okf-row-handle]") !== null, undefined, { timeout: TIMEOUT_MS });
+    }
+    await atRest(page);
+    const before = await tagEditElements(page);
+
+    await browser.startTracing(page, {
+      categories: ["devtools.timeline", "disabled-by-default-devtools.timeline", "blink.user_timing"],
+    });
+    let trace: Buffer;
+    try {
+      await page.evaluate(() => { performance.mark("restyle:start"); });
+      await send({
+        type: "previewContentPatch", next: { revision: 2, requestId: 2 }, contentHtml, status: "success", label: "ok", diagnostics: [],
+      });
+      await page.waitForFunction(() => document.getElementById("sphinx-myst-preview-content")!
+        .textContent!.includes("Some more words at the end."), undefined, { timeout: TIMEOUT_MS });
+      await atRest(page);
+      await page.evaluate(() => { performance.mark("restyle:end"); });
+    } finally {
+      trace = await browser.stopTracing();
+    }
+    const passes = restyledBetween(trace, "restyle:start", "restyle:end");
+    const total = passes.reduce((sum, count) => sum + count, 0);
+    const elements = await page.evaluate(() => document.getElementsByTagName("*").length);
+    const after = await keptEditElements(page);
+    t.diagnostic(`restyled ${total} elements in ${passes.length} style passes (largest ${Math.max(0, ...passes)}); `
+      + `the page has ${elements} elements (edit mode ${editMode ? "on" : "off"}, content patch)`);
+    assert.ok(total > 0, "the trace counts the style passes of the patch");
+    if (!editMode) return;
+    t.diagnostic(`edit mode on: ${after.bars} of ${before.bars} bars and ${after.handles} of ${before.handles} table handles `
+      + "are the same elements after the patch");
+    assert.ok(before.handles > 0, "the document has tables with handles in edit mode");
+    assert.equal(after.handles, before.handles, "every table handle is the same element after the patch");
+    assert.equal(after.handlesNow, before.handles, "no table handle was added");
+    assert.equal(after.layers, 1, "one handle layer");
+    assert.ok(after.bars >= before.bars - 3, `${after.bars} of ${before.bars} bars are kept`);
+  } finally {
+    await browser.close();
+  }
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-127#S1
+test("a content patch of one paragraph on a large document with edit mode on keeps the bars and the table handles and prints the restyle count", { timeout: 180_000 }, async (t) => {
+  await patchOneParagraph(t, true);
+});
+
+test("a content patch of one paragraph on a large document with edit mode off prints the restyle count, the floor of the one above", { timeout: 180_000 }, async (t) => {
+  await patchOneParagraph(t, false);
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-223#S1

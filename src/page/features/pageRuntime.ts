@@ -77,6 +77,7 @@ import type {
   EditorChrome,
   FileDrop,
   FrontmatterEditor,
+  InsertHover,
   InsertPoints,
   ListItemMove,
   MappedBlocks,
@@ -113,6 +114,7 @@ export type {
   EditorChrome,
   FileDrop,
   FrontmatterEditor,
+  InsertHover,
   InsertMove,
   InsertPoints,
   LayoutEntry,
@@ -261,6 +263,7 @@ export interface PageRuntime {
   tableCellEditor: TableCellEditor;
   frontmatter: FrontmatterEditor;
   selection: BlockSelectionView;
+  insertHover: InsertHover;
   insertPoints: InsertPoints;
   blankLines: BlankLines;
   fileDrop: FileDrop;

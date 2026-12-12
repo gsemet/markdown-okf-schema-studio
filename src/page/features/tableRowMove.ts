@@ -35,14 +35,30 @@ interface PendingMove {
   timer: number;
 }
 
+// The handle of each body row and of each column, with the table it moves and the row or header
+// cell it is centred on, and the style last written on it (a handle is written only when its
+// place changed).
+interface HandleEntry {
+  handle: HTMLElement; axis: Axis; index: number; element: HTMLElement; table: HTMLTableElement;
+  shown: { display: string; left?: string; top?: string };
+}
+// The handles of one table, kept across a content patch while the table has the same row elements
+// and the same header cells in the same order.
+interface TableHandles {
+  table: HTMLTableElement;
+  rows: HTMLElement[];
+  headers: HTMLElement[];
+  entries: HandleEntry[];
+  // The geometry the table had when it was last found pushed (see `position`), or undefined.
+  pushedGeometry: string | undefined;
+}
+
 /** The row moves of a page. */
 export function installTableRowMove(rt: PageRuntime): TableRowMove {
   const { document, window, context, host, state } = rt;
-  // The handle of each body row and of each column, with the table it moves and the row or header
-  // cell it is centred on.
-  const entries: Array<{
-    handle: HTMLElement; axis: Axis; index: number; element: HTMLElement; table: HTMLTableElement;
-  }> = [];
+  const kept = new Map<HTMLTableElement, TableHandles>();
+  // Every handle of the page, in the order of the tables (the keyboard order of the layer).
+  const entries: HandleEntry[] = [];
   // The rows and cells that already carry the drag listeners: a table the page kept in place across
   // a render must not get them twice.
   const bound = new WeakSet<Element>();
@@ -420,9 +436,9 @@ export function installTableRowMove(rt: PageRuntime): TableRowMove {
     if (event.dataTransfer) event.dataTransfer.effectAllowed = "move";
   }
 
-  function addHandle(
-    table: HTMLTableElement, axis: Axis, element: HTMLElement, index: number, parent: HTMLElement,
-  ): void {
+  function createHandle(
+    table: HTMLTableElement, axis: Axis, element: HTMLElement, index: number,
+  ): HandleEntry {
     const row = axis === "row";
     const handle = document.createElement("button");
     handle.type = "button";
@@ -448,8 +464,7 @@ export function installTableRowMove(rt: PageRuntime): TableRowMove {
     });
     handle.addEventListener("dragstart", (event) => startDrag(event, table, axis, element));
     handle.addEventListener("dragend", finishDrag);
-    parent.appendChild(handle);
-    entries.push({ handle, axis, index, element, table });
+    return { handle, axis, index, element, table, shown: { display: "" } };
   }
 
   // The drop targets: every row for a row move, every cell for a column move, bound once; and the
@@ -481,6 +496,26 @@ export function installTableRowMove(rt: PageRuntime): TableRowMove {
   // Half the width of a column handle: its centre stays this far inside the visible box of the table.
   const COLUMN_HANDLE_MARGIN = 11;
 
+  const SHIFT = "data-okf-row-shift";
+
+  // What decides, for a table found pushed, that it is still pushed: the boxes of the table and of its
+  // parent, which give where the table would sit without the push. A table found pushed with the same
+  // geometry is pushed still, and its attribute is not written. The attribute is also found again
+  // after a width mode change (`reposition`), whose breakout moves the unpushed left edge without
+  // moving the pushed one.
+  function pushGeometry(table: HTMLTableElement, box: DOMRect): string {
+    const parent = table.parentElement?.getBoundingClientRect();
+    return [box.left, box.width, parent?.left, parent?.width].join("|");
+  }
+
+  // @implements_req SwRS-MDOKFSTUDIO-TABLE-127
+  // Writes a handle's style only when it differs from what the handle holds.
+  function show(entry: HandleEntry, name: "display" | "left" | "top", value: string): void {
+    if (entry.shown[name] === value) return;
+    entry.shown[name] = value;
+    entry.handle.style.setProperty(name, value);
+  }
+
   // Puts every row handle just left of its table, centred on its row, and every column handle just
   // above its table, centred on its column. A table that leaves less room than a handle needs is
   // pushed right (an attribute the stylesheet reads), so the handle never leaves the pane. A table
@@ -488,16 +523,25 @@ export function installTableRowMove(rt: PageRuntime): TableRowMove {
   // the layer sits at the page origin.
   // Every box is read before any handle is written, so a page of many tables lays out twice (once
   // for the push, once for the handles) instead of once per handle (issue 420).
+  // @implements_req SwRS-MDOKFSTUDIO-TABLE-127
+  // The push is decided on the table laid out without it (its left edge less than the handle space
+  // from the left of the pane). A table that is not pushed is measured as it is; a table that is
+  // pushed and has the geometry it had when it was found pushed stays pushed with no write; a pushed
+  // table whose geometry changed gets the attribute removed, its edge read and the attribute set
+  // again if it is still pushed, as before.
   function position(): void {
     positionFrame = false;
     const scrollX = window.scrollX || 0;
     const scrollY = window.scrollY || 0;
-    const tables = new Set(entries.filter((entry) => entry.axis === "row").map((entry) => entry.table));
-    tables.forEach((table) => {
-      if (table.getAttribute("data-okf-row-shift") !== null) table.removeAttribute("data-okf-row-shift");
+    const rowTables = Array.from(kept.values()).filter((record) => record.rows.length > 0);
+    const decide = rowTables.filter((record) => record.table.getAttribute(SHIFT) === null
+      || record.pushedGeometry === undefined
+      || record.pushedGeometry !== pushGeometry(record.table, record.table.getBoundingClientRect()));
+    decide.forEach((record) => {
+      if (record.table.getAttribute(SHIFT) !== null) record.table.removeAttribute(SHIFT);
     });
-    const pushed = Array.from(tables).filter((table) => table.getBoundingClientRect().left < HANDLE_SPACE);
-    pushed.forEach((table) => table.setAttribute("data-okf-row-shift", "true"));
+    const pushed = decide.filter((record) => record.table.getBoundingClientRect().left < HANDLE_SPACE);
+    pushed.forEach((record) => record.table.setAttribute(SHIFT, "true"));
     const tableBoxes = new Map<HTMLTableElement, DOMRect>();
     const boxes = entries.map(({ axis, index, element, table }) => {
       let tableBox = tableBoxes.get(table);
@@ -508,14 +552,19 @@ export function installTableRowMove(rt: PageRuntime): TableRowMove {
       const box = (axis === "column" ? cellOf(table.rows[0], index) : element)?.getBoundingClientRect();
       return { tableBox, box };
     });
-    entries.forEach(({ handle, axis }, at) => {
+    rowTables.forEach((record) => {
+      record.pushedGeometry = record.table.getAttribute(SHIFT) === null
+        ? undefined : pushGeometry(record.table, tableBoxes.get(record.table)!);
+    });
+    entries.forEach((entry, at) => {
+      const { axis } = entry;
       const { tableBox, box } = boxes[at]!;
       const hidden = !box || tableBox.height === 0;
-      handle.style.setProperty("display", hidden ? "none" : "");
+      show(entry, "display", hidden ? "none" : "");
       if (!box) return;
       if (axis === "row") {
-        handle.style.setProperty("left", Math.round(tableBox.left + scrollX - 4) + "px");
-        handle.style.setProperty("top", Math.round(box.top + scrollY + box.height / 2) + "px");
+        show(entry, "left", Math.round(tableBox.left + scrollX - 4) + "px");
+        show(entry, "top", Math.round(box.top + scrollY + box.height / 2) + "px");
       } else {
         // A table wider than the pane scrolls sideways: the handle of a column that has scrolled out
         // of the visible box is hidden, and one half in view stays inside it (never beyond the pane).
@@ -524,13 +573,13 @@ export function installTableRowMove(rt: PageRuntime): TableRowMove {
         const cellLeft = box.left ?? 0;
         const cellRight = cellLeft + (box.width ?? 0);
         if (cellRight <= visibleLeft + COLUMN_HANDLE_MARGIN || cellLeft >= visibleRight - COLUMN_HANDLE_MARGIN) {
-          handle.style.setProperty("display", "none");
+          show(entry, "display", "none");
           return;
         }
         const centre = Math.max(visibleLeft + COLUMN_HANDLE_MARGIN,
           Math.min((cellLeft + cellRight) / 2, visibleRight - COLUMN_HANDLE_MARGIN));
-        handle.style.setProperty("left", Math.round(centre + scrollX) + "px");
-        handle.style.setProperty("top", Math.round(box.top + scrollY - 2) + "px");
+        show(entry, "left", Math.round(centre + scrollX) + "px");
+        show(entry, "top", Math.round(box.top + scrollY - 2) + "px");
       }
     });
   }
@@ -541,41 +590,86 @@ export function installTableRowMove(rt: PageRuntime): TableRowMove {
     window.requestAnimationFrame(position);
   }
 
-  // Rebuilds the handles of the page: none when edit mode is off.
+  const same = (a: readonly Element[], b: readonly Element[]): boolean =>
+    a.length === b.length && a.every((element, at) => element === b[at]);
+
+  // The attribute of an element, written only when its value differs.
+  function setIfChanged(element: Element, name: string, value: string): void {
+    if (element.getAttribute(name) !== value) element.setAttribute(name, value);
+  }
+
+  // Takes the handles of a table off the page.
+  function dropHandles(record: TableHandles): void {
+    record.entries.forEach((entry) => entry.handle.remove());
+  }
+
+  // @implements_req SwRS-MDOKFSTUDIO-TABLE-127
+  // Brings the handles of the page up to date: none when edit mode is off. A table that has the
+  // same rows and header cells as when its handles were made keeps them (the same elements, in the
+  // same layer): only what changed is written.
   function refresh(): void {
     if (settleTimer !== undefined) {
       window.clearTimeout(settleTimer);
       settleTimer = undefined;
     }
-    layer?.remove();
-    layer = undefined;
-    entries.length = 0;
     const content = document.getElementById?.("sphinx-myst-preview-content");
+    const wanted: TableHandles[] = [];
+    const dropped: TableHandles[] = [];
     document.querySelectorAll<HTMLTableElement>("#sphinx-myst-preview-content table").forEach((table) => {
       const rowHandles = state.editMode && movableRows(table);
       const columnHandles = state.editMode && movableColumns(table);
       if (rowHandles || columnHandles) {
-        if (!layer) {
-          layer = document.createElement("div");
-          layer.setAttribute("data-okf-row-handle-layer", "true");
-          document.body.appendChild(layer);
-        }
         bindDropTargets(table);
+        const rows = rowHandles ? bodyRows(table) : [];
+        const headers = columnHandles ? Array.from(table.rows[0]!.cells) : [];
+        const line = table.getAttribute("data-sphinx-source-line") ?? "";
+        let record = kept.get(table);
+        if (record && same(record.rows, rows) && same(record.headers, headers)) {
+          // Only the source line can have moved.
+          record.entries.forEach((entry) =>
+            setIfChanged(entry.handle, entry.axis === "row" ? "data-okf-row-table" : "data-okf-col-table", line));
+        } else {
+          if (record) dropped.push(record);
+          record = {
+            table, rows, headers, pushedGeometry: undefined,
+            entries: [
+              ...rows.map((row) => createHandle(table, "row", row, (row as HTMLTableRowElement).rowIndex)),
+              ...headers.map((cell, column) => createHandle(table, "column", cell, column)),
+            ],
+          };
+          kept.set(table, record);
+        }
+        wanted.push(record);
+      } else {
+        const old = kept.get(table);
+        if (old) {
+          dropped.push(old);
+          kept.delete(table);
+        }
       }
       if (rowHandles) {
-        table.setAttribute("data-okf-row-handles", "true");
-        bodyRows(table).forEach((row) => addHandle(table, "row", row, row.rowIndex, layer!));
+        setIfChanged(table, "data-okf-row-handles", "true");
       } else {
         if (table.getAttribute("data-okf-row-handles") !== null) table.removeAttribute("data-okf-row-handles");
-        if (table.getAttribute("data-okf-row-shift") !== null) table.removeAttribute("data-okf-row-shift");
+        if (table.getAttribute(SHIFT) !== null) table.removeAttribute(SHIFT);
       }
       if (columnHandles) {
-        table.setAttribute("data-okf-col-handles", "true");
-        Array.from(table.rows[0]!.cells).forEach((cell, column) => addHandle(table, "column", cell, column, layer!));
+        setIfChanged(table, "data-okf-col-handles", "true");
       } else if (table.getAttribute("data-okf-col-handles") !== null) {
         table.removeAttribute("data-okf-col-handles");
       }
     });
+    // The tables that left the page.
+    kept.forEach((record, table) => {
+      if (wanted.includes(record)) return;
+      dropped.push(record);
+      kept.delete(table);
+    });
+    entries.length = 0;
+    wanted.forEach((record) => record.entries.forEach((entry) => entries.push(entry)));
+    // With no handle left the layer goes and takes them along; otherwise each dropped one is taken off.
+    if (entries.length > 0) dropped.forEach(dropHandles);
+    syncLayer();
     if (entries.length > 0) {
       // In the next frame, with the page's other layout work: a patch of a page of many tables does
       // not lay it out again for the handles (issue 423). The frame runs before the next paint.
@@ -590,12 +684,38 @@ export function installTableRowMove(rt: PageRuntime): TableRowMove {
         }, { capture: true, passive: true });
       }
     }
+    let target: HandleEntry | undefined;
     if (focusAfterRender && state.editMode) {
       const { line, axis, index } = focusAfterRender;
       focusAfterRender = undefined;
-      entries.find((entry) => Number(entry.table.getAttribute("data-sphinx-source-line")) === line
-        && entry.axis === axis && entry.index === index)?.handle.focus?.({ preventScroll: true });
+      target = entries.find((entry) => Number(entry.table.getAttribute("data-sphinx-source-line")) === line
+        && entry.axis === axis && entry.index === index);
     }
+    // A handle that held the focus lost it when the handles were built again: a kept one that still
+    // holds it lets it go, unless the move that came back names it.
+    const active = document.activeElement;
+    if (active) entries.find((entry) => entry.handle === active && entry !== target)?.handle.blur?.();
+    target?.handle.focus?.({ preventScroll: true });
+  }
+
+  // The layer of the handles of the page: kept while a handle exists, the handles in the order of
+  // `entries`. A handle already in place is not moved (moving it would blur it).
+  function syncLayer(): void {
+    if (entries.length === 0) {
+      layer?.remove();
+      layer = undefined;
+      return;
+    }
+    const fresh = !layer;
+    if (!layer) {
+      layer = document.createElement("div");
+      layer.setAttribute("data-okf-row-handle-layer", "true");
+    }
+    const children = layer.children;
+    entries.forEach(({ handle }, at) => {
+      if (children[at] !== handle) layer!.insertBefore(handle, children[at] ?? null);
+    });
+    if (fresh || !layer.parentNode) document.body.appendChild(layer);
   }
 
   // @implements_req SwRS-MDOKFSTUDIO-TABLE-002
@@ -603,6 +723,8 @@ export function installTableRowMove(rt: PageRuntime): TableRowMove {
   // The width mode lets a table break out of the column, or takes it back, after the handles were
   // placed: they follow the table's real box again, at once.
   function reposition(): void {
+    // The breakout moved the table: where it would sit without the push is not known any more.
+    kept.forEach((record) => { record.pushedGeometry = undefined; });
     if (entries.length > 0) position();
   }
 

@@ -94,12 +94,20 @@ export function installInsertPoints(rt: PageRuntime): InsertPoints {
     return point;
   }
 
+  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-290
+  function refreshInsertPoints(): void {
+    rebuildInsertPoints();
+    // The bar of the block under a pointer that did not move shows again, as its `:hover` did.
+    rt.insertHover.refresh();
+  }
+
   // @implements_req SwRS-MDOKFSTUDIO-BLOCK-087
   // @implements_req SwRS-MDOKFSTUDIO-BLOCK-102
   // @implements_req SwRS-MDOKFSTUDIO-LIFE-069
-  function refreshInsertPoints(): void {
+  function rebuildInsertPoints(): void {
     if (!state.editMode) {
       removeInsertPoints();
+      rt.insertHover.clear();
       return;
     }
     const isProperties = (block: Element): boolean => block.getAttribute("data-okf-properties") !== null;

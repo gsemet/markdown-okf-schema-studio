@@ -78,6 +78,7 @@ export function installEditMode(rt: PageRuntime): EditMode {
       rt.selection.clearBlockSelection();
       rt.parts.labelRename.close();
       setEditHover(undefined);
+      rt.insertHover.clear();
       if (state.editMode) editorTrace.record("edit mode off", traceFocus(), traceStack());
       rt.frontmatter.closeFrontmatterEditor("edit mode off");
       if (state.activeBlockEdit && typeof state.activeBlockEdit.originalText === "string") {
@@ -292,6 +293,7 @@ export function installEditMode(rt: PageRuntime): EditMode {
       // gives the block actions back to the hovered block; the selection ring goes away.
       let pointerAt = "";
       document.addEventListener("mousemove", (event) => {
+        rt.insertHover.pointerAt(event.clientX, event.clientY);
         const at = event.clientX + "," + event.clientY;
         if (at === pointerAt) return;
         pointerAt = at;
@@ -300,7 +302,11 @@ export function installEditMode(rt: PageRuntime): EditMode {
           root.setAttribute("data-sphinx-preview-actions-owner", "pointer");
         }
       });
+      // @implements_req SwRS-MDOKFSTUDIO-BLOCK-290
+      // The bar of the block under the pointer carries the hover mark the stylesheet shows it by.
       document.addEventListener("mouseover", (event) => {
+        rt.insertHover.pointerAt(event.clientX, event.clientY);
+        rt.insertHover.over(event.target);
         if (rt.parts.figureEditButton.owns(event.target)) return;
         hoverAtFrame(event.target);
       });
@@ -308,7 +314,10 @@ export function installEditMode(rt: PageRuntime): EditMode {
         if (rt.parts.figureEditButton.owns(event.relatedTarget)) return;
         // A pointer that left the window goes to no element: the outline goes at once.
         if (event.relatedTarget) hoverAtFrame(event.relatedTarget);
-        else setEditHover(undefined);
+        else {
+          setEditHover(undefined);
+          rt.insertHover.leave();
+        }
       });
       document.addEventListener("focusin", (event) => setEditHover(editHoverTarget(event.target)));
       document.addEventListener("focusout", () => setEditHover(undefined));

@@ -16,10 +16,13 @@ export const posted = (page: Page, type: string): Promise<Array<Record<string, u
 /**
  * The content as markup with the attributes of each element in name order (their order is no content),
  * followed by its text node boundaries: the markup of two text nodes side by side is that of one.
+ * The insert hover mark is left out: it follows the pointer, which no content change moves, and the
+ * frame that places it after a change is no part of the content.
  */
 export const contentOf = (page: Page): Promise<string> => page.evaluate(() => {
   const copy = document.getElementById("sphinx-myst-preview-content")!.cloneNode(true) as HTMLElement;
   for (const element of [copy, ...copy.querySelectorAll("*")]) {
+    element.removeAttribute("data-sphinx-insert-hover");
     const attributes = [...element.attributes].sort((one, two) => (one.name < two.name ? -1 : 1));
     for (const attribute of attributes) element.removeAttribute(attribute.name);
     for (const attribute of attributes) element.setAttribute(attribute.name, attribute.value);

@@ -35,6 +35,7 @@ import { installFileDrop } from "./features/fileDrop";
 import { installFrontmatterEditor } from "./features/frontmatterEditor";
 import { registerHostHandlers } from "./features/hostHandlers";
 import { installBlankLines } from "./features/blankLines";
+import { installInsertHover } from "./features/insertHover";
 import { installInsertPoints } from "./features/insertPoints";
 import { linkActivationEdits } from "./features/linkEditing";
 import { installLinkTooltip } from "./features/linkTooltip";
@@ -473,6 +474,7 @@ export function startPreviewRuntime(context: PreviewRuntimeContext, transport: H
   rt.tableCellEditor = installTableCellEditor(rt);
   rt.frontmatter = installFrontmatterEditor(rt);
   rt.selection = installBlockSelectionView(rt);
+  rt.insertHover = installInsertHover(rt);
   rt.insertPoints = installInsertPoints(rt);
   rt.blankLines = installBlankLines(rt);
   rt.fileDrop = installFileDrop(rt);

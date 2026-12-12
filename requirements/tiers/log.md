@@ -2,6 +2,16 @@
 
 ## 2026-12-12
 
+### CR-604: edit mode restyles little on a live update of a large document (SwRS-MDOKFSTUDIO-BLOCK-290, SwRS-MDOKFSTUDIO-TABLE-127)
+
+Reason: with edit mode on, a live update of a large document restyled thousands of elements that did not change: the bars were shown by `[data-sphinx-source-file]:hover + .sphinx-preview-insert-point button` rules, whose sibling combinator makes the browser check every mapped block on a content change, and every content patch took off, built and placed again the row and column handles of every table. The page now marks the one bar under the pointer (`data-sphinx-insert-hover`, one hit test per frame at the last pointer position) and the stylesheet shows the bar by that mark, with the shown states of the former rules; a table that a patch keeps keeps its handles and their layer, and its handles are written only when something moved. In Chromium on the generated review document, a content patch of one paragraph restyles 359 elements with edit mode on (1,840 before), a comment save 21 (24 before).
+
+- Added (proposed): SwRS-MDOKFSTUDIO-BLOCK-290 (S1 the hovered block's bar is marked, S2 the mark follows a still pointer, S3 no pointer or edit mode off, S4 no sibling combinator after a `:hover`), SwRS-MDOKFSTUDIO-TABLE-127 (S1 kept and changed table, S2 removed table, S3 line added above, S4 nothing moved, nothing written, S5 a kept handle that holds the focus).
+- Changed (proposed): SwRS-MDOKFSTUDIO-BLOCK-087 and SwRS-MDOKFSTUDIO-BLOCK-109 (verification notes: the rules select the hover mark), SwRS-MDOKFSTUDIO-REVIEW-223 (third known issue: the figures with edit mode on, and what is left).
+- Markers moved with the code: SwRS-MDOKFSTUDIO-BLOCK-087, SwRS-MDOKFSTUDIO-BLOCK-102 and SwRS-MDOKFSTUDIO-LIFE-069 stay on `rebuildInsertPoints` (the former body of `refreshInsertPoints`); `refreshInsertPoints` and the stylesheet blocks carry SwRS-MDOKFSTUDIO-BLOCK-290.
+- Sources: src/page/features/insertHover.ts, src/page/features/insertPoints.ts, src/page/features/editMode.ts, src/page/features/tableRowMove.ts, src/core/preview/styles/editModeStyles.ts, src/page/runtime.ts, src/page/features/pageRuntime.ts, src/page/features/pageRuntimeFeatures.ts.
+- Tests: test/page/insertHoverInChromium.test.ts, test/page/runtimeTableHandlesKept.test.ts, test/page/commentRestyle.test.ts, test/core/preview/blockReq.requirements.test.ts, test/core/preview/previewStylesGutter.test.ts.
+
 ### CR-603: the page measures only the blocks near the viewport (SwRS-MDOKFSTUDIO-LIFE-119)
 
 Reason: the page measured every mapped block (a rectangle, a visibility check and a computed style each) at the opening, on each settling pass and on each scroll, so the cost grew with the block count. The page now keeps the list of its mapped blocks, rebuilt only when a mapped block is added or removed or a mapping attribute is rewritten, and measures only the measured zone: the viewport and one viewport above and below it, plus the nearest visible mapped block on each side. A folded section and a closed disclosure are skipped without a read of each block. The reported line, the source scroll, the pin, the anchor navigation and the settling pass give what they gave when every block was measured.
