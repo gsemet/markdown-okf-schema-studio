@@ -1252,6 +1252,44 @@ test("E3: a patched render parses its page once, the plan none, with and without
   assert.match(session.webview.html, /Two/u);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-LIFE-069#S6
+for (const [label, block] of [
+  ["a mermaid diagram", "```{mermaid}\ngraph TD\n  A --> B\n```\n"],
+  ["math", "Math $x^2$ here.\n"],
+] as const) {
+  test(`R3: with ${label} after a first patch the next keystrokes parse once each and the plan none`, async (t) => {
+    const studio = start(t);
+    const patches = (panel: { posted: Record<string, unknown>[] }): number => panel.posted.filter((message) => message.type === "previewContentPatch").length;
+    const body = (word: string, title = "One"): string => `---\ntitle: ${title}\n---\n\n# Parse\n\n${block}\n${word}\n`;
+    const acknowledgePatch = async (): Promise<void> => {
+      const patch = panel.posted.filter((message) => message.type === "previewContentPatch").at(-1)!;
+      const next = patch.next as { revision: number; requestId: number };
+      await studio.ready(panel, { documentId: patch.documentId as string, revision: next.revision, requestId: next.requestId });
+    };
+    const { document, panel } = await studio.openSide(writeFile(body("Zero.")));
+    await studio.advance(100);
+    await studio.ready(panel);
+    const session = studio.manager.active!;
+    const described = (): boolean => trueDescription(session.webview.html, session.webview.description) !== undefined;
+    assert.ok(described());
+    for (const word of ["One.", "Two.", "Three."]) {
+      const parsed = parsedPageCount();
+      const posted = patches(panel);
+      fake.controls.changeDocument(document, body(word));
+      await studio.advance(300);
+      assert.equal(patches(panel), posted + 1, `${word} is a patch`);
+      assert.equal(parsedPageCount() - parsed, 1, `${word}: one parse for the render, none for the plan`);
+      assert.ok(described(), `${word}: the record stays described`);
+      await acknowledgePatch();
+    }
+    const parsed = parsedPageCount();
+    fake.controls.changeDocument(document, body("Four.", "Two"));
+    await studio.advance(300);
+    assert.equal(parsedPageCount() - parsed, 1, "after the frontmatter edit the render still parses once");
+    assert.ok(described(), "the frontmatter refresh keeps the record described");
+  });
+}
+
 // @tests_req SwRS-MDOKFSTUDIO-TRUST-022#S5
 test("a patched page that is loaded as a new document gets a nonce that no earlier document had", async (t) => {
   const studio = start(t);

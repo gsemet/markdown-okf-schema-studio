@@ -359,6 +359,33 @@ test("P-03: a plan of two described pages parses nothing, and a page without a d
   assert.equal(parsedPageCount() - again, 1, "the new page alone is parsed, the previous one was analysed before");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-LIFE-069#S6
+test("R3: a nonce reuse keeps the description of a page whose engine script follows the content", async () => {
+  const documents: Record<string, string> = {
+    mermaid: `${MERMAID}\nText.\n`,
+    "mermaid and frontmatter": `---\ntitle: T\n---\n\n# Title\n\n${MERMAID}`,
+    math: "# Math\n\n$$x^2$$\n",
+  };
+  for (const [label, source] of Object.entries(documents)) {
+    const loaded = await describedPage(source, { requestId: 2001 });
+    const rendered = await describedPage(`${source}\nMore.\n`, { requestId: 2003 });
+    const next = await describedPage(`${source}\nEven more.\n`, { requestId: 2005 });
+    const nonce = /nonce="([^"]+)"/u.exec(rendered.html)?.[1] ?? "";
+    const loadedNonce = /nonce="([^"]+)"/u.exec(loaded.html)?.[1] ?? "";
+    assert.notEqual(nonce, loadedNonce);
+    const description = rendered.description!;
+    const after = rendered.html.slice(description.contentEnd, description.contentEnd + 48);
+    assert.ok(after.includes(nonce.slice(0, 8)) || label === "math", `${label}: the nonce is within 48 characters after the content`);
+    const recorded = reusePageNonce(rendered, nonce, loadedNonce);
+    assert.ok(recorded.description, `${label}: the recorded page keeps its description`);
+    assert.equal(recorded.description.html, recorded.html);
+    const before = parsedPageCount();
+    assert.ok(planContentPatch(pageForPlan(recorded), pageForPlan(next)), `${label}: a patch`);
+    assert.equal(parsedPageCount() - before, 0, `${label}: the plan parses nothing`);
+    assertPlansAgree(recorded, next, label);
+  }
+});
+
 // Every pair is planned from the descriptions and from the analysis of the same HTML: the plans are equal.
 function assertPlansAgree(previous: DescribedPage, next: DescribedPage, label: string): void {
   assert.ok(previous.description && next.description, `${label}: both pages are described`);

@@ -23,7 +23,6 @@ import {
   describedContent,
   normalizeNonces,
   type PageDescription,
-  redescribe,
   trueDescription,
 } from "./pageDescription";
 import { STANDALONE_THEME_ATTRIBUTE, STANDALONE_THEME_BODY_CLASSES } from "./standaloneTheme";
@@ -321,6 +320,7 @@ export function reusePageNonce(page: DescribedPage, nonce: string, loadedNonce: 
   if (description === undefined) return { html };
   const start = reuseNonce(page.html.slice(0, description.contentStart), nonce, loadedNonce).length;
   const end = html.length - reuseNonce(page.html.slice(description.contentEnd), nonce, loadedNonce).length;
-  const contentChange = (end - start) - (description.contentEnd - description.contentStart);
-  return { html, description: redescribe(page, html, start - description.contentStart, contentChange) };
+  // True by construction (only the nonces' text changed, none lies across the content's boundaries),
+  // so no context check: the nonces within it would differ from the page's own.
+  return { html, description: { html, contentStart: start, contentEnd: end, key: description.key } };
 }
