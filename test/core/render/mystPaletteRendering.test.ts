@@ -7,7 +7,7 @@ import { renderPreviewDocument } from "../../../src/core/render/renderPipeline";
 import { createEditActions } from "../../../src/page/modules/editActions";
 import { isSafeOkfColor } from "../../../src/core/security/spanColors";
 import { createMarkdownTableTools } from "../../../src/page/modules/markdownTable";
-import { renderMathHtml } from "../../../src/core/render/mathRenderer";
+import { renderMathHtml } from "./renderMathPage";
 import { rewriteSphinxHtml } from "../../../src/core/security/html-sanitizer";
 import { ResourcePolicy } from "../../../src/core/security/resource-policy";
 import {

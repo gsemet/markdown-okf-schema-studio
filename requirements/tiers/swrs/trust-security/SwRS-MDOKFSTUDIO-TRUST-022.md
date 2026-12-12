@@ -35,6 +35,7 @@ exemption_reason:
 derived_by: []
 implemented_in_files:
 - src/core/preview/contentPatch.ts
+- src/core/preview/pageDescription.ts
 - src/core/protocol/bootContext.ts
 - src/core/security/csp.ts
 - src/session/features/pageDocument.ts

@@ -1,6 +1,8 @@
-import { parse, serialize, type DefaultTreeAdapterTypes } from "parse5";
+import { parse, serialize, serializeOuter, type DefaultTreeAdapterTypes } from "parse5";
 import { directiveAttributeRule } from "../directives/registry";
 import { markAlignedFloat } from "../preview/alignedFloat";
+import { countPageParse } from "../preview/pageParseCounter";
+import { createNonce } from "./csp";
 import { isSafeOkfColor, SAFE_COLOR_NAME_PATTERN } from "./spanColors";
 import { isSafeSvgPresentationValue, MAX_SANITIZER_DEPTH, SVG_ATTRIBUTE_NAMES } from "./svgSanitizer";
 
@@ -42,11 +44,31 @@ export interface HtmlRewriteContext {
   processStylesheet?: (stylesheetPath: string) => void;
   /** Ignored: the sanitizer removes every document script, whatever the preview mode. */
   allowExternalScripts?: boolean;
+  /**
+   * Called with the sanitized tree, after the sanitizer's own changes and before it is serialized
+   * (the page builder typesets the formulas here, so the page is parsed once).
+   */
+  transformTree?: (document: DefaultTreeAdapterTypes.Document) => void;
+}
+
+/** The page the sanitizer wrote, in two parts: what surrounds the content container, and the content. */
+export interface SanitizedPageParts {
+  /** The page with `token` where the content of the content container goes. */
+  shell: string;
+  /** The inner HTML of the content container, as the page has it. */
+  content: string;
+  /** A comment with a random text, that stands for the content in `shell`: the text of the document cannot hold it. */
+  token: string;
+  /** The opening tag of the content container (what comes right before `token` in `shell`). */
+  openingTag: string;
 }
 
 export interface HtmlRewriteResult {
+  /** The whole page: `parts.shell` with the content in place of the token. */
   html: string;
   diagnostics: SecurityDiagnostic[];
+  /** Absent when the document has no body (the page then has no content container). */
+  parts?: SanitizedPageParts;
 }
 
 /**
@@ -539,6 +561,7 @@ function injectSourceMappings(
 }
 
 export function rewriteSphinxHtml(html: string, context: HtmlRewriteContext): HtmlRewriteResult {
+  countPageParse();
   const document = parse(html) as unknown as HtmlNode;
   const diagnostics: SecurityDiagnostic[] = [];
   const tableStyles = new Map<string, string>();
@@ -547,6 +570,7 @@ export function rewriteSphinxHtml(html: string, context: HtmlRewriteContext): Ht
     injectSourceMappings(document, context.sourceMapping);
   }
   const body = findFirst(document, "body");
+  let container: HtmlNode | undefined;
   if (body) {
     let main = findFirst(body, "main");
     if (!main) {
@@ -562,11 +586,29 @@ export function rewriteSphinxHtml(html: string, context: HtmlRewriteContext): Ht
     setAttr(main, "tabindex", "-1");
     setAttr(main, "aria-label", "Markdown OKF-Schema Studio preview content");
     markAlignedFloat(main);
+    container = main;
   }
   appendTableStylesheet(document, tableStyles, context.nonce);
+  context.transformTree?.(document as unknown as DefaultTreeAdapterTypes.Document);
+  if (!container) {
+    return { html: serialize(document as unknown as DefaultTreeAdapterTypes.Document), diagnostics };
+  }
+  // The content and the rest of the page are written apart, so the builder never has to look for the
+  // content in the finished text: the content container holds a comment with a random token while
+  // the rest is serialized, and the token marks where the content goes.
+  const asTreeElement = container as unknown as DefaultTreeAdapterTypes.Element;
+  const content = serialize(asTreeElement);
+  const token = createNonce().replace(/[^A-Za-z0-9]/gu, "");
+  container.childNodes = [{ nodeName: "#comment", data: token } as unknown as HtmlNode];
+  const shell = serialize(document as unknown as DefaultTreeAdapterTypes.Document);
+  const marker = `<!--${token}-->`;
+  const outer = serializeOuter(asTreeElement);
+  const openingTag = outer.slice(0, outer.indexOf(marker));
+  const at = shell.indexOf(marker);
   return {
-    html: serialize(document as unknown as DefaultTreeAdapterTypes.Document),
+    html: `${shell.slice(0, at)}${content}${shell.slice(at + marker.length)}`,
     diagnostics,
+    parts: { shell, content, token: marker, openingTag },
   };
 }
 
@@ -603,6 +645,7 @@ export function injectContentSecurityPolicy(html: string, contentSecurityPolicy:
 }
 
 function injectContentSecurityPolicyInTree(html: string, contentSecurityPolicy: string): string {
+  countPageParse();
   const document = parse(html) as unknown as HtmlNode;
   const head = findFirst(document, "head");
   if (!head) {

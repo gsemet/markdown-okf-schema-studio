@@ -17,6 +17,15 @@ import { parse, serialize, type DefaultTreeAdapterTypes } from "parse5";
 
 import { MAX_PAGE_TEXT_LENGTH } from "../protocol/hostToPage";
 import { ALIGNED_FLOAT_ATTRIBUTE } from "./alignedFloat";
+import { countPageParse, parsedPageCount } from "./pageParseCounter";
+import {
+  type DescribedPage,
+  describedContent,
+  normalizeNonces,
+  type PageDescription,
+  redescribe,
+  trueDescription,
+} from "./pageDescription";
 import { STANDALONE_THEME_ATTRIBUTE, STANDALONE_THEME_BODY_CLASSES } from "./standaloneTheme";
 
 import {
@@ -32,8 +41,6 @@ const CONTENT_ID = "sphinx-myst-preview-content";
 
 /** Upper bound for the content one patch message may carry (the runtime enforces the same). */
 export const MAX_PATCH_CONTENT_LENGTH = MAX_PAGE_TEXT_LENGTH;
-
-const NONCE_PLACEHOLDER = "NONCE";
 
 export interface MainContent {
   /** Offset of the first character after the opening tag of the content container. */
@@ -85,15 +92,10 @@ function withoutThemeClass(attrs: TreeElement["attrs"]): TreeElement["attrs"] {
   });
 }
 
-let parsedPages = 0;
-
-/** How many pages `analyze` has parsed so far (a test reads it to check what a plan parses). */
-export function parsedPageCount(): number {
-  return parsedPages;
-}
+export { parsedPageCount };
 
 function analyze(html: string): PageAnalysis {
-  parsedPages += 1;
+  countPageParse();
   const document = parse(html, { sourceCodeLocationInfo: true });
   let content: MainContent | undefined;
   let contentSeen = false;
@@ -134,12 +136,6 @@ function analyze(html: string): PageAnalysis {
   visit(document);
   const key = normalizeNonces(serialize(document));
   return { content, key };
-}
-
-function normalizeNonces(html: string): string {
-  return html
-    .replace(/(\snonce=")[^"]*"/giu, `$1${NONCE_PLACEHOLDER}"`)
-    .replace(/'nonce-[^'"\s;]*'/gu, `'nonce-${NONCE_PLACEHOLDER}'`);
 }
 
 /** What the planner needs of a page it has already analyzed: the shell key, and whether it has content. */
@@ -219,17 +215,32 @@ function contentIsPatchable(inner: string): boolean {
 
 // @implements_req SwRS-MDOKFSTUDIO-LIFE-069
 /**
- * The new content when the loaded page (`previousHtml`) can be updated in place to `nextHtml`:
- * the shells are equal and the content carries no nonce and no script. Undefined otherwise.
+ * The new content when the loaded page (`previous`) can be updated in place to `next`: the shells
+ * are equal and the content carries no nonce and no script. Undefined otherwise.
+ *
+ * A page the builder described (and whose record still has its description, see `pageDescription.ts`)
+ * is planned without a parse: the content is the described slice and the shells are compared by key.
+ * A page given as text, or a pair with one text, is analyzed (one parse each, the loaded page from the
+ * memory when it was analyzed before).
  */
-export function planContentPatch(previousHtml: string, nextHtml: string): { contentHtml: string } | undefined {
-  const previous = shellOf(previousHtml);
-  const next = analyze(nextHtml);
-  rememberShell(normalizeNonces(nextHtml), next);
-  if (!previous.hasContent || !next.content || previous.key !== next.key) {
+export function planContentPatch(
+  previous: string | PageDescription,
+  next: string | PageDescription,
+): { contentHtml: string } | undefined {
+  if (typeof previous !== "string" && typeof next !== "string") {
+    if (previous.key !== next.key) return undefined;
+    const inner = describedContent(next);
+    return contentIsPatchable(inner) ? { contentHtml: inner } : undefined;
+  }
+  const previousHtml = typeof previous === "string" ? previous : previous.html;
+  const nextHtml = typeof next === "string" ? next : next.html;
+  const previousShell = shellOf(previousHtml);
+  const analysis = analyze(nextHtml);
+  rememberShell(normalizeNonces(nextHtml), analysis);
+  if (!previousShell.hasContent || !analysis.content || previousShell.key !== analysis.key) {
     return undefined;
   }
-  return contentIsPatchable(next.content.inner) ? { contentHtml: next.content.inner } : undefined;
+  return contentIsPatchable(analysis.content.inner) ? { contentHtml: analysis.content.inner } : undefined;
 }
 
 export function canPatch(previousHtml: string, nextHtml: string): boolean {
@@ -297,4 +308,19 @@ export function reportsReloadedDocument(
  */
 export function reuseNonce(html: string, nonce: string, loadedNonce: string): string {
   return nonce === "" || loadedNonce === "" ? html : html.replaceAll(nonce, () => loadedNonce);
+}
+
+/**
+ * {@link reuseNonce} on a record of a page, keeping its description true: the nonces are replaced
+ * apart from the content (the content of a page that can be patched holds none), so the offsets move
+ * by the change of the text before the content and the key, which ignores nonces, stays.
+ */
+export function reusePageNonce(page: DescribedPage, nonce: string, loadedNonce: string): DescribedPage {
+  const html = reuseNonce(page.html, nonce, loadedNonce);
+  const description = trueDescription(page.html, page.description);
+  if (description === undefined) return { html };
+  const start = reuseNonce(page.html.slice(0, description.contentStart), nonce, loadedNonce).length;
+  const end = html.length - reuseNonce(page.html.slice(description.contentEnd), nonce, loadedNonce).length;
+  const contentChange = (end - start) - (description.contentEnd - description.contentStart);
+  return { html, description: redescribe(page, html, start - description.contentStart, contentChange) };
 }

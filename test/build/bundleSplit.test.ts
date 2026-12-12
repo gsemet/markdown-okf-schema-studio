@@ -130,7 +130,7 @@ test("the split bundle still highlights code, typesets maths and reads YAML dire
       entryPoints: undefined,
       stdin: {
         contents: 'export { renderMyst } from "./src/core/render/mystRenderer";\n'
-          + 'export { renderMathHtml } from "./src/core/render/mathRenderer";\n',
+          + 'export { renderMathHtml } from "./test/core/render/renderMathPage";\n',
         resolveDir: root,
         loader: "ts",
       },

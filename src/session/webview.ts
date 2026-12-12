@@ -33,7 +33,8 @@ import {
   RUNTIME_CONTEXT_ATTRIBUTE,
   serializeRuntimeContext,
 } from "../core/protocol/bootContext";
-import { renderMathHtml } from "../core/render/mathRenderer";
+import { mathHeadAssets, type MathTypesetting, typesetMathInTree } from "../core/render/mathRenderer";
+import { type PageDescription, shellKeyOf } from "../core/preview/pageDescription";
 import { classifyPreviewReference } from "../core/navigation/previewNavigation";
 import { escapeHtml } from "../core/syntax/markdownSyntax";
 import { injectDiagramRenderers, injectRuntimeTags } from "./webviewScripts";
@@ -48,6 +49,12 @@ export interface PreviewWebviewResult {
   diagnostics: SecurityDiagnostic[];
   nonce: string;
   frontmatter?: FrontmatterResult;
+  /**
+   * Where the content container's inner HTML is in `html`, and the key of its shell. Present when the
+   * builder wrote the page (the planner then plans a patch without parsing it); a record that edits
+   * `html` keeps it true or drops it (see `src/core/preview/pageDescription.ts`).
+   */
+  description?: PageDescription;
   /**
    * The local images the page shows: the URL of the `img` (as the page has it) to the file system
    * path it was made from. The HTML export embeds only these files.
@@ -148,6 +155,11 @@ function injectPropertiesTable(html: string, markup: string): string {
   return html;
 }
 
+/** Puts `assets` at the end of the page's head (the place of the math assets, after the page's own styles). */
+function injectHeadAssets(html: string, assets: string): string {
+  return /<\/head>/iu.test(html) ? html.replace(/<\/head>/iu, () => `${assets}</head>`) : html;
+}
+
 /** The most extra passes of the sanitizer after its first one (see {@link buildPreviewWebviewHtml}). */
 const MAX_PRIMING_PASSES = 3;
 
@@ -208,11 +220,16 @@ export async function buildPreviewWebviewHtml(
 ): Promise<PreviewWebviewResult> {
   const policy = createPreviewResourcePolicy(files, outputDirectory, workspaceRoot, restrictedReads);
   const nonce = createNonce();
+  const inline = assets.inlineBundles;
+  const katexStylesheet = inline
+    ? { element: assetPlaceholder("katex", nonce, "data-studio-math-stylesheet") }
+    : assets.bundleUri("katex", "katex.min.css");
   // The sanitizer is synchronous and asks the policy about each local resource; the policy answers
   // from the file facts `prime` gathered. The likely requests are primed first; a request the guess
   // missed is refused in the pass, listed by the policy, primed, and the page sanitized again.
   const sanitizePass = (): {
     rewritten: ReturnType<typeof rewriteSphinxHtml>;
+    typesetting: MathTypesetting | undefined;
     stylesheetDiagnostics: SecurityDiagnostic[];
     resources: Map<string, string>;
   } => {
@@ -256,7 +273,9 @@ export async function buildPreviewWebviewHtml(
         value: stylesheetPath,
       });
     };
-    // The sanitizer's one parse also numbers the source blocks (`sourceMapping`).
+    // The sanitizer's one parse also numbers the source blocks (`sourceMapping`) and gets the
+    // formulas typeset, in its tree.
+    let typesetting: MathTypesetting | undefined;
     const rewritten = rewriteSphinxHtml(sphinxHtml, {
       outputRoot: outputDirectory,
       policy,
@@ -271,8 +290,11 @@ export async function buildPreviewWebviewHtml(
       resolveNavigation,
       processStylesheet,
       allowExternalScripts,
+      ...(katexStylesheet !== undefined ? {
+        transformTree: (document) => { typesetting = typesetMathInTree(document); },
+      } : {}),
     });
-    return { rewritten, stylesheetDiagnostics, resources };
+    return { rewritten, typesetting, stylesheetDiagnostics, resources };
   };
   await policy.prime(likelyResourceRequests(sphinxHtml, outputDirectory));
   const diagnosticsBefore = policy.diagnostics.length;
@@ -286,9 +308,12 @@ export async function buildPreviewWebviewHtml(
     pass = sanitizePass();
   }
   policy.takeUnprimed();
-  const { rewritten, stylesheetDiagnostics, resources } = pass;
-  const withPlantUml = injectPlantUmlDiagrams(rewritten.html, plantUmlDiagrams);
-  const inline = assets.inlineBundles;
+  const { rewritten, typesetting, stylesheetDiagnostics, resources } = pass;
+  // The page is built on its shell, with a token where the content goes, so that the splices below
+  // never read the content. A page with diagrams injected by the host (the JAR engine) is built whole
+  // and has no description: the injection parses it.
+  const parts = plantUmlDiagrams.length === 0 ? rewritten.parts : undefined;
+  const withPlantUml = parts ? parts.shell : injectPlantUmlDiagrams(rewritten.html, plantUmlDiagrams);
   const csp = pagePolicy(assets.cspSource, nonce, inline);
   // The static stylesheet is a bundled file (PERF-11), imported by the page's one nonce style
   // element, which keeps only the rule that depends on the settings. A standalone page takes the
@@ -304,11 +329,8 @@ export async function buildPreviewWebviewHtml(
     nonce,
     inline ? assetPlaceholder("styles", nonce) : "",
   );
-  const katexStylesheet = inline
-    ? { element: assetPlaceholder("katex", nonce, "data-studio-math-stylesheet") }
-    : assets.bundleUri("katex", "katex.min.css");
-  const withMath = katexStylesheet !== undefined
-    ? renderMathHtml(accessibleHtml, katexStylesheet, nonce)
+  const withMath = katexStylesheet !== undefined && typesetting !== undefined
+    ? injectHeadAssets(accessibleHtml, mathHeadAssets(typesetting, katexStylesheet, nonce))
     : accessibleHtml;
   const runtime = scrollContext ? runtimeElement(assets, nonce) : "";
   const withRuntime = (page: string): string =>
@@ -319,21 +341,42 @@ export async function buildPreviewWebviewHtml(
   // comes first, so that it listens before an engine speaks to it. With URLs the engines are
   // deferred or modules, which run after the runtime wherever they are written.
   const html = inline ? withEngines(withRuntime(withMath)) : withRuntime(withEngines(withMath));
-  const withFrontmatter = injectPropertiesTable(
-    html,
-    frontmatter
-      ? renderPropertiesTable(frontmatter.result, frontmatter.tableEnabled, scrollContext)
-      : "",
-  );
+  const propertiesTable = frontmatter
+    ? renderPropertiesTable(frontmatter.result, frontmatter.tableEnabled, scrollContext)
+    : "";
+  // The table is the first child of the content container: with a shell it joins the content.
+  const withFrontmatter = parts ? html : injectPropertiesTable(html, propertiesTable);
   // A standalone page has no `--vscode-*` variable: it gets the token set of its host's theme kind.
   // @implements_req SwRS-MDOKFSTUDIO-THEME-057
   const themed = inline ? withStandaloneTheme(withFrontmatter, scrollContext?.themeKind, nonce) : withFrontmatter;
-  return {
-    html: injectContentSecurityPolicy(themed, csp),
+  const shell = injectContentSecurityPolicy(themed, csp);
+  const common = {
     diagnostics: [...policy.diagnostics, ...rewritten.diagnostics, ...stylesheetDiagnostics],
     nonce,
     frontmatter: frontmatter?.result,
     resources,
+  };
+  if (!parts) return { html: shell, ...common };
+  const at = shell.indexOf(parts.token);
+  if (at < 0) throw new Error("The preview page lost the place of its content.");
+  const content = `${propertiesTable}${parts.content}`;
+  const after = shell.slice(at + parts.token.length);
+  const page = `${shell.slice(0, at)}${content}${after}`;
+  const tagStart = at - parts.openingTag.length;
+  // The shell is written around the container's opening tag by splices that leave it as it was; a
+  // shell rewritten there (not expected) gives a page without a description, analyzed when planned.
+  const described = tagStart >= 0 && shell.slice(tagStart, at) === parts.openingTag;
+  return {
+    html: page,
+    ...(described ? {
+      description: {
+        html: page,
+        contentStart: at,
+        contentEnd: at + content.length,
+        key: shellKeyOf(shell.slice(0, tagStart), parts.openingTag, after),
+      },
+    } : {}),
+    ...common,
   };
 }
 

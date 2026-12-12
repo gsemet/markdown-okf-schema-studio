@@ -1,4 +1,4 @@
-import { parse, parseFragment, serialize, type DefaultTreeAdapterTypes } from "parse5";
+import { parseFragment, type DefaultTreeAdapterTypes } from "parse5";
 
 import { BoundedCache } from "./boundedCache";
 import { loadKatex } from "./lazyModules";
@@ -66,15 +66,20 @@ function typeset(source: string, displayMode: boolean): string {
   return html;
 }
 
+/** What typesetting the formulas of a page left to say: the inline styles KaTeX wrote, as classes. */
+export interface MathTypesetting {
+  /** The declarations of each distinct KaTeX `style` value, to the class that replaced the attribute. */
+  readonly styles: ReadonlyMap<string, string>;
+}
+
 // @implements_req SwRS-MDOKFSTUDIO-MYST-024
 // @implements_req SwRS-MDOKFSTUDIO-MYST-103
 /**
- * The page with its formulas typeset, and the KaTeX stylesheet in its head when it has one:
- * `stylesheet` is the URL a `<link>` names, or the element a standalone page takes instead.
+ * Typesets the formulas of `root` (a page, or the tree the sanitizer has just written) in place.
+ * The finished page is never parsed for it: the caller walks the tree it already has. Returns what
+ * the page's head needs ({@link mathHeadAssets}), or undefined when no formula was typeset.
  */
-export function renderMathHtml(html: string, stylesheet: string | { readonly element: string }, nonce: string): string {
-  if (!/class="[^"]*\b(?:math-inline|math-display|math)\b/u.test(html)) return html;
-  const document = parse(html);
+export function typesetMathInTree(root: HtmlNode): MathTypesetting | undefined {
   const styles = new Map<string, string>();
   let rendered = false;
 
@@ -110,6 +115,7 @@ export function renderMathHtml(html: string, stylesheet: string | { readonly ele
         const source = rawSource.replace(/^\\\[([\s\S]*)\\\]$|^\\\(([\s\S]*)\\\)$/u,
           (_match, display: string | undefined, inline: string | undefined) => display ?? inline ?? "");
         try {
+          // A fragment of one formula's output, not the page or its content (see `pageParseCounter.ts`).
           const fragment = parseFragment(typeset(source, displayMode));
           fragment.childNodes.forEach(extractStyles);
           node.childNodes = fragment.childNodes;
@@ -125,27 +131,28 @@ export function renderMathHtml(html: string, stylesheet: string | { readonly ele
     }
     if ("childNodes" in node) node.childNodes.forEach(visit);
   };
-  visit(document);
-  if (rendered) {
-    const head = document.childNodes.find((node): node is HtmlElement => "tagName" in node && node.tagName === "html")
-      ?.childNodes.find((node): node is HtmlElement => "tagName" in node && node.tagName === "head");
-    if (head) {
-      const link = typeof stylesheet === "string" ? '<link rel="stylesheet" data-studio-math-stylesheet>' : stylesheet.element;
-      const assets = parseFragment(`${link}<style data-studio-math-styles></style>`);
-      if (typeof stylesheet === "string") (assets.childNodes[0] as HtmlElement).attrs.push({ name: "href", value: stylesheet });
-      const style = assets.childNodes[1] as HtmlElement;
-      style.attrs.push({ name: "nonce", value: nonce });
-      style.childNodes.push({
-        nodeName: "#text",
-        value: [...styles].map(([declarations, className]) => `.${className}{${declarations}}`).join("\n")
-          + '\n.math-display{overflow-x:auto;overflow-y:hidden;}[data-studio-math-error]{text-decoration:underline wavy;}',
-        parentNode: style,
-      });
-      for (const asset of assets.childNodes) {
-        asset.parentNode = head;
-        head.childNodes.push(asset);
-      }
-    }
-  }
-  return serialize(document);
+  visit(root);
+  return rendered ? { styles } : undefined;
+}
+
+function escapeAttributeValue(value: string): string {
+  return value.replace(/&/gu, "&amp;").replace(/\u00a0/gu, "&nbsp;").replace(/"/gu, "&quot;");
+}
+
+/**
+ * The elements a page with typeset formulas takes at the end of its head: the KaTeX stylesheet
+ * (`stylesheet` is the URL a `<link>` names, or the element a standalone page takes instead) and the
+ * styles KaTeX's inline `style` attributes became.
+ */
+export function mathHeadAssets(
+  typesetting: MathTypesetting,
+  stylesheet: string | { readonly element: string },
+  nonce: string,
+): string {
+  const link = typeof stylesheet === "string"
+    ? `<link rel="stylesheet" data-studio-math-stylesheet="" href="${escapeAttributeValue(stylesheet)}">`
+    : stylesheet.element;
+  const css = [...typesetting.styles].map(([declarations, className]) => `.${className}{${declarations}}`).join("\n")
+    + '\n.math-display{overflow-x:auto;overflow-y:hidden;}[data-studio-math-error]{text-decoration:underline wavy;}';
+  return `${link}<style data-studio-math-styles="" nonce="${escapeAttributeValue(nonce)}">${css}</style>`;
 }

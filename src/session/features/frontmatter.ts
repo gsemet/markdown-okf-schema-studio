@@ -16,7 +16,7 @@ import {
 } from "../../core/frontmatter/okfFrontmatter";
 import type { FrontmatterLinkIdentity } from "../../core/frontmatter/fileLinks";
 import type { FrontmatterLinkResult } from "../../core/frontmatter/fileLinkTypes";
-import { renderPropertiesTable, replacePropertiesTableHtml } from "../../core/frontmatter/propertiesTable";
+import { renderPropertiesTable, replacePropertiesTableInPage } from "../../core/frontmatter/propertiesTable";
 import type { HostDocument } from "../../host-api/documentStore";
 import type { SourceMappingOptions } from "../../core/mapping/sourceMapping";
 import { flushRefusalMessage } from "../../core/preview/flushWait";
@@ -356,7 +356,9 @@ export class FrontmatterController {
       preview.frontmatterConfiguration.propertiesTable,
       sourceMapping,
     );
-    const html = replacePropertiesTableHtml(preview.webview.html, markup);
+    // The edit keeps the description of the recorded page true (the table is in the content), so
+    // the next keystroke's plan reads it instead of analyzing the page.
+    const { html, description } = replacePropertiesTableInPage(preview.webview, markup);
     if (html === preview.webview.html) {
       return;
     }
@@ -364,12 +366,12 @@ export class FrontmatterController {
     if (stage && preview.page.readyRequestId === stage.requestId) {
       // preview.webview is the host's record of the page; the loaded document is patched by the
       // message, so the panel's html is deliberately not assigned (no reload).
-      preview.webview = { ...preview.webview, html };
+      preview.webview = { ...preview.webview, html, description };
       preview.page.patchedPropertiesTable = markup;
       this.postPropertiesTable(preview, stage, markup);
       return;
     }
-    this.manager.rendering.setPanelHtml(preview, html);
+    this.manager.rendering.setPanelHtml(preview, html, undefined, description);
   }
 
   private postPropertiesTable(preview: PreviewSession, stage: RenderStage, markup: string): void {

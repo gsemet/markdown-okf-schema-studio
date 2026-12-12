@@ -14,7 +14,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { listGlobDocuments } from "../../src/core/render/documentGlob";
 import { renderMyst } from "../../src/core/render/mystRenderer";
-import { renderMathHtml } from "../../src/core/render/mathRenderer";
+import { renderMathHtml } from "../core/render/renderMathPage";
 import { DEFAULT_PREVIEW_CONFIGURATION } from "../../src/core/configuration/previewConfiguration";
 import { PREVIEW_ACCESSIBILITY_CSS, PREVIEW_THEME_CSS } from "../../src/core/preview/previewStyles";
 import { setPreviewStatus } from "../../src/core/preview/previewStatus";
