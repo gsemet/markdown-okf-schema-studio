@@ -27,6 +27,7 @@ import { COMMENTS_OFF, type ThreadComment } from "../../core/comments/inFileForm
 import { planJsonMove } from "../../core/comments/inFileMove";
 import { onlyPassage, planNewThread } from "../../core/comments/inFilePlacement";
 import { readThreadSource } from "../../core/comments/inFileSource";
+import type { ThreadActionKind } from "../../core/comments/threadOnlyChange";
 import { editableThread, planDelete, planReply, planResolve, type DocumentThread } from "../../core/comments/inFileThreads";
 import { COMMENTS_CONFIGURATION_SECTION, readCommentsConfiguration } from "../../core/configuration/commentsConfiguration";
 import type { DocumentChange } from "../../host-api/documentStore";
@@ -187,30 +188,67 @@ export class CommentsController {
       this.tell(preview, stage, []);
       return;
     }
+    const threads = await this.collect(preview, stage, current);
+    if (threads) this.tell(preview, stage, threads);
+  }
+
+  /**
+   * The threads the page shows for the text `shown` of the stage (the stage's own text by default);
+   * undefined when there is nothing to tell now: the text read is not the shown one (its render posts
+   * them), a newer read overtook this one, or the file could not be read and no thread is known.
+   */
+  private async collect(
+    preview: PreviewSession,
+    stage: RenderStage,
+    current: () => boolean,
+    shown: string = stage.sourceText,
+    /** `shown` is the text of the document itself (a thread-only update): it is not read again. */
+    isDocumentText = false,
+  ): Promise<PostedCommentThread[] | undefined> {
+    const state = preview.comments;
     const documentPath = stage.activeDocumentPath;
     const sidecar = sidecarOf(documentPath);
     this.watchSidecar(preview, sidecar);
     const text = await this.readSidecar(sidecar);
-    if (!current()) return;
+    if (!current()) return undefined;
     const last = state.json?.sidecar === sidecar ? state.json.threads : undefined;
     const file = text === UNREADABLE ? last : await this.fileThreads(preview, sidecar, text, current);
-    if (!current()) return;
-    const documentText = await this.currentDocumentText(documentPath);
+    if (!current()) return undefined;
+    const documentText = isDocumentText ? shown : await this.currentDocumentText(documentPath);
     // Threads of a text the page does not show yet wait: the render of that text posts them. A failed
     // render shows no newer text, so its threads are told on the page that stays.
-    if (documentText !== undefined && typeof stage.sourceText === "string" && documentText !== stage.sourceText
-      && preview.status !== "stale") return;
+    if (documentText !== undefined && typeof shown === "string" && documentText !== shown
+      && preview.status !== "stale") return undefined;
     const own = documentText === undefined ? [] : await postedDocumentThreads(documentText);
-    if (!current()) return;
+    if (!current()) return undefined;
     // A failed read says nothing about the threads of the file: with nothing else to tell, the page
     // keeps what it shows (an open popover included) until a read succeeds.
     // Without such a read, a view that moved while it was read has scheduled a newer post.
-    if (file === undefined && (text !== UNREADABLE || own.length === 0)) return;
+    if (file === undefined && (text !== UNREADABLE || own.length === 0)) return undefined;
     const ids = new Set(own.map((thread) => thread.id));
-    this.tell(preview, stage, [
+    return [
       ...own,
       ...(file ?? []).filter((thread) => !ids.has(thread.id)).map((thread) => ({ ...thread, source: "json" as const })),
-    ]);
+    ];
+  }
+
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-257
+  /**
+   * The threads a page that shows `stage` with the text `shown` gets (a thread-only update carries
+   * them); undefined when they cannot be told now. `stillCurrent` ends a read that a change overtook.
+   */
+  public threadsFor(preview: PreviewSession, stage: RenderStage, shown: string, stillCurrent: () => boolean): Promise<PostedCommentThread[] | undefined> {
+    return this.collect(preview, stage, () => !preview.disposed && stillCurrent(), shown, true);
+  }
+
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-257
+  /** The page was told `threads` with an update: the next post of the same threads tells nothing. */
+  public noteTold(preview: PreviewSession, threads: PostedCommentThread[]): void {
+    const state = preview.comments;
+    state.posted = JSON.stringify(threads);
+    state.shown = threads.length > 0;
+    preview.probe.commentPosts += 1;
+    preview.probe.lastComments = threads;
   }
 
   private tell(preview: PreviewSession, stage: RenderStage, threads: PostedCommentThread[]): void {
@@ -465,7 +503,7 @@ export class CommentsController {
     plan: (source: string, revision: Revision) => Promise<PlannedComment>,
   ): Promise<CommentOutcome> {
     const outcome = await editDocument(this.manager.host.documents, preview,
-      (document, source) => plan(source, document.revision));
+      (document, source) => plan(source, document.revision), this.manager.threadChanges.hold);
     return outcome.ok ? outcome : this.refuse(outcome.reason);
   }
 
@@ -499,6 +537,7 @@ export class CommentsController {
   private changeThread(
     preview: PreviewSession,
     threadId: string,
+    kind: ThreadActionKind,
     plan: (source: string, thread: DocumentThread) => ReturnType<typeof planReply>,
   ): Promise<CommentOutcome> {
     return this.changeDocument(preview, async (source) => {
@@ -506,7 +545,7 @@ export class CommentsController {
       if (thread === undefined) return { refused: `${GONE}.` };
       if ("refused" in thread) return thread;
       const edits = plan(source, thread);
-      return "refused" in edits ? edits : { edits };
+      return "refused" in edits ? edits : { edits, change: { thread, kind } };
     });
   }
 
@@ -662,7 +701,7 @@ export class CommentsController {
       const comment = await this.newComment(preview, body);
       if (typeof comment === "string") return this.refuse(comment);
       if (await this.inDocument(preview, threadId)) {
-        return this.changeThread(preview, threadId, (source, thread) => planReply(source, thread, comment));
+        return this.changeThread(preview, threadId, "reply", (source, thread) => planReply(source, thread, comment));
       }
       const { id: commentId, author, createdAt } = comment;
       return this.moveToDocument(preview, threadId, (threads) =>
@@ -677,7 +716,7 @@ export class CommentsController {
     return this.answer(preview, "resolve", threadId, async () => {
       if (threadId === undefined) return { ok: false, reason: "the thread is unknown." };
       if (await this.inDocument(preview, threadId)) {
-        return this.changeThread(preview, threadId, (source, thread) => planResolve(source, thread, resolved));
+        return this.changeThread(preview, threadId, "resolve", (source, thread) => planResolve(source, thread, resolved));
       }
       return this.moveToDocument(preview, threadId, (threads) => setResolved(threads, threadId, resolved));
     });
@@ -689,7 +728,7 @@ export class CommentsController {
     return this.answer(preview, "delete", threadId, async () => {
       if (threadId === undefined) return { ok: false, reason: "the thread is unknown." };
       if (await this.inDocument(preview, threadId)) {
-        return this.changeThread(preview, threadId, (source, thread) => planDelete(source, thread));
+        return this.changeThread(preview, threadId, "delete", (source, thread) => planDelete(source, thread));
       }
       const removed = await this.removeFromFile(preview, threadId);
       return removed.ok ? removed : this.refuse(removed.reason);

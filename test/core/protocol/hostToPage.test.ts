@@ -45,6 +45,7 @@ const WELL_FORMED: { readonly [T in HostToPageType]: Record<string, unknown> } =
   previewBaselineDiff: { html: "<p>x</p>", hunks: [{ baseStart: 1, baseEnd: 1, start: 1, end: 1 }], available: true },
   previewComments: { threads: [] },
   previewCommentResult: { ok: true, kind: "create" },
+  previewThreadChange: { newRevision: 9, update: { lineMap: [{ from: 4, delta: 1 }], blankRuns: "1-2", remove: [], add: [] }, threads: [] },
   previewFlushEdit: { flushId: "flush-1" },
   navigateAnchor: { value: "#top" },
   previewEditorWatch: { editId: "e" },
@@ -252,4 +253,52 @@ test("previewSourceText carries the document text for its render: a bounded stri
   assert.equal(text(undefined), false, "no text");
   assert.equal(text(12), false, "not a string");
   assert.equal(text("x", { ...page, requestId: 12 }), false, "another render");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-257#S6
+test("CR602: previewThreadChange addresses its render and needs a well-formed update", () => {
+  const send = (extra: Record<string, unknown>): boolean =>
+    filter.accepts({ ...message("previewThreadChange", page), ...extra }, page);
+  assert.equal(send({}), true);
+  assert.equal(filter.rules.previewThreadChange.addressing, "render");
+  assert.equal(filter.accepts({ ...message("previewThreadChange", page), requestId: 99 }, page), false);
+  assert.equal(filter.accepts({ ...message("previewThreadChange", page), revision: 8 }, page), false);
+  const TEXT_ADDITION = {
+    id: "t1", side: "end", tag: "span", line: 3, ordinal: 0, gap: false, place: "text", offset: 2, lean: "prev", parent: "p",
+    near: { before: "ab", after: "cd" },
+  };
+  const update = (extra: Record<string, unknown>): Record<string, unknown> =>
+    ({ lineMap: [], blankRuns: "", remove: [], add: [], ...extra });
+  assert.equal(send({ update: update({}) }), true);
+  assert.equal(send({ update: update({ remove: [{ id: "t1", side: "start" }] }) }), true);
+  for (const lineBreak of ["after", "before"]) {
+    assert.equal(send({ update: update({ remove: [{ id: "t1", side: "end", lineBreak }] }) }), true, lineBreak);
+  }
+  assert.equal(send({ update: update({ add: [TEXT_ADDITION] }) }), true);
+  for (const place of ["before", "after", "last"]) {
+    assert.equal(send({ update: update({ add: [{ id: "t1", side: "start", tag: "div", line: 3, ordinal: 0, gap: true, place }] }) }), true, place);
+  }
+  for (const bad of [
+    { newRevision: -1 }, { newRevision: 1.5 }, { newRevision: "9" }, { newRevision: undefined },
+    { threads: undefined }, { update: undefined }, { update: null }, { update: "x" },
+    { update: update({ lineMap: [{ from: 5, delta: 1 }, { from: 4, delta: 1 }] }) },
+    { update: update({ lineMap: [{ from: 0, delta: 1 }] }) },
+    { update: update({ lineMap: [{ from: 2, delta: 1.5 }] }) },
+    { update: update({ blankRuns: "1-2,3-4" }) },
+    { update: update({ blankRuns: "x" }) },
+    { update: update({ remove: [{ id: "bad id", side: "start" }] }) },
+    { update: update({ remove: [{ id: "t1", side: "middle" }] }) },
+    { update: update({ remove: [{ id: "t1", side: "end", lineBreak: "around" }] }) },
+    { update: update({ add: [{ ...TEXT_ADDITION, tag: "p" }] }) },
+    { update: update({ add: [{ ...TEXT_ADDITION, line: 0 }] }) },
+    { update: update({ add: [{ ...TEXT_ADDITION, place: "middle" }] }) },
+    { update: update({ add: [{ ...TEXT_ADDITION, lean: "both" }] }) },
+    { update: update({ add: [{ ...TEXT_ADDITION, gap: "yes" }] }) },
+    { update: update({ add: [{ ...TEXT_ADDITION, parent: "a b" }] }) },
+    { update: update({ add: [{ ...TEXT_ADDITION, near: { before: "x".repeat(13), after: "" } }] }) },
+    { update: update({ add: [{ ...TEXT_ADDITION, near: undefined }] }) },
+    { update: update({ lineMap: Array.from({ length: 1001 }, (_, i) => ({ from: i + 1, delta: 1 })) }) },
+  ]) {
+    assert.equal(send(bad), false, JSON.stringify(bad).slice(0, 80));
+  }
 });

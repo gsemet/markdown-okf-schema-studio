@@ -82,6 +82,9 @@ export const PAGE_MESSAGE_MODE_CLASSES: { readonly [T in PageToHostType]: ModeCl
   previewEditClosed: "read",
   previewEditReopen: "read",
   previewEditFlushed: "read",
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-257
+  previewThreadChangeApplied: "read",
+  previewThreadChangeRefused: "read",
   previewNoticeAnswer: "read",
   previewConfirmAnswer: "read",
   previewPickerBrowse: "read",

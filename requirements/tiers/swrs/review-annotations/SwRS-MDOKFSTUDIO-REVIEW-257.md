@@ -1,0 +1,154 @@
+---
+type: SwRS
+id: SwRS-MDOKFSTUDIO-REVIEW-257
+uuid: f51879e3-ac43-4077-b049-7188f63c5f83
+title: A comment action whose change is thread-only updates the shown page
+  without a render
+description: When a reviewer creates, replies to, resolves, reopens, moves,
+  retargets or deletes a review thread and the change to the document is a
+  thread-only change, the session SHALL update the page it shows in place with
+  the page of the new text, without rendering the document, and SHALL render the
+  current text as before whenever the change is not thread-only or the page does
+  not confirm the update within 2 seconds.
+project: markdown-okf-schema-studio
+scope: review-annotations
+req_lifecycle: proposed
+status: stable
+origin: native
+tier: SwRS
+derives_from:
+- StRS-MDOKFSTUDIO-REVIEW-003
+scenarios:
+- id: S1
+  title: A reply, a resolve or a reopen
+- id: S2
+  title: A create, a move or a retarget
+- id: S3
+  title: A delete
+- id: S4
+  title: Same page as a render
+- id: S5
+  title: The cases that render
+- id: S6
+  title: The page cannot apply the update, or does not confirm it
+- id: S7
+  title: The next request of the page is not stale
+annotation_exemption: false
+exemption_reason:
+derived_by: []
+implemented_in_files:
+- src/core/comments/threadChangeLines.ts
+- src/core/comments/threadChangeUpdate.ts
+- src/core/comments/threadCreateChange.ts
+- src/core/comments/threadOnlyChange.ts
+- src/core/protocol/hostToPage.ts
+- src/core/protocol/pageToHost.ts
+- src/core/protocol/pageToHostMessages.ts
+- src/page/features/hostHandlers.ts
+- src/page/features/scrollCore.ts
+- src/page/features/threadChange.ts
+- src/session/features/comments.ts
+- src/session/features/documentComments.ts
+- src/session/features/pageDocument.ts
+- src/session/features/plantUml.ts
+- src/session/features/threadChanges.ts
+- src/session/hostEvents.ts
+- src/session/modeGate.ts
+- src/session/pageMessages.ts
+tested_in_files:
+- test/core/comments/threadCreateChange.test.ts
+- test/core/comments/threadOnlyChange.test.ts
+- test/core/protocol/hostToPage.test.ts
+- test/core/protocol/pageToHost.test.ts
+- test/host-web/webStudio.test.ts
+- test/page/pageMessages.test.ts
+- test/page/threadChangeInChromium.test.ts
+- test/page/threadCreateInChromium.test.ts
+- test/session/threadChangeSession.test.ts
+default_owner_email: gaetan@xeberon.net
+---
+
+## A comment action whose change is thread-only updates the shown page without a render
+
+### Normative behavior
+
+When a reviewer creates, replies to, resolves, reopens, moves into the document, retargets or deletes a review thread and the change to the document is a thread-only change, the session SHALL update the page it shows in place with the page of the new text, without rendering the document, and SHALL render the current text as before whenever the change is not thread-only or the page does not confirm the update within 2 seconds.
+
+A change is thread-only for a preview when all of these hold: it is the edit of one comment action applied through the comments controller (never a typed edit, an undo, a redo, a block edit, a paste, a change from outside or an action of an inline `<!-- THREAD` chip); the preview shows the document, is visible, has loaded its page for the stage it shows, has no render pending and no earlier update unconfirmed, has no block editor open or being saved, and holds the text before the action as shown; `markdownOkfSchemaStudio.preview.incrementalUpdates` and `markdownOkfSchemaStudio.preview.showComments` are on; the stage has no diagnostics and no dependency; and the page of the new text would differ from the shown page only by the marker elements the action adds or removes and by the attributes and identifiers that hold a source line, which the lines the action added or removed shift. The host decides the last point without rendering the document for the page: for a reply, a resolve, a reopen and a delete from the edits, and for a create, a move and a retarget from the render of the text before and of the text after that the placement check of the new thread already made (the same page with the thread's two marker elements added and the lines renumbered, byte for byte). It says "not thread-only" whenever it cannot show it.
+
+### Scenario S1 (nominal): A reply, a resolve or a reopen
+
+- GIVEN a preview in any mode that shows a document with an in-file thread, its page ready, `preview.incrementalUpdates` and `preview.showComments` on, the panel visible and no render pending
+- WHEN the reviewer replies to the thread, resolves it or reopens it
+- THEN the document holds the new thread block, no render is queued and no content patch or page HTML is assigned, the page gets one `previewThreadChange` message that names the shown render, its new revision, the line map and the threads of the new text, and the stage of the preview holds the new text and revision
+
+### Scenario S2 (nominal): A create, a move or a retarget
+
+- GIVEN the same preview, and a selection of words, a heading, a table cell, an admonition line, a footnote, a block, a code block, a formula, a diagram, a figure or a picture whose placement check found the place
+- WHEN the reviewer saves a new thread on it, moves a thread of the comments file into the document, or retargets a thread to a code passage or a picture frame
+- THEN the thread is written, no render is queued and no content patch or page HTML is assigned, the page gets one `previewThreadChange` message whose update adds the thread's two marker elements (named by thread id, side and element, with the block and the offset or the place before or after the block) and moves the lines below, and the same page as a render of the new text is shown
+
+### Scenario S3 (nominal): A delete
+
+- GIVEN the same preview and a thread whose two markers and block the delete removes without joining two blocks of the page
+- WHEN the reviewer deletes the thread
+- THEN the document no longer holds the thread, no render is queued, the page gets one `previewThreadChange` message that removes the two marker elements and moves the lines below the block, and the same page as a render of the new text is shown
+
+### Scenario S4 (boundary): Same page as a render
+
+- GIVEN the generated page of a document with an in-file thread, with edit mode off and with edit mode on, with and without frontmatter
+- WHEN the page applies the update of a reply, a resolve or a delete
+- THEN its content, once the attributes of every element are sorted, is the content a full load of the new text gives, for each kind of create of S2 too, the identifiers that hold a source line included
+
+### Scenario S5 (boundary): The cases that render
+
+- GIVEN a comment action
+- WHEN the change is not the one edit of a comment action (a typed edit, an undo, a redo, a block edit or a change from outside), another change is pending or being rendered or arrives while the update awaits its confirmation, the panel is hidden, the page is not ready for the stage, `incrementalUpdates` is off, a block editor is open, the stage has diagnostics or dependencies, or the rule cannot show that the page of the new text differs only as above (an edit outside the thread block, a delete that leaves two blocks touching or sits against a list, a quote or a code block, a create on a whole list or a raw HTML block, a move that finds no place for the thread so that it stays at the end of the document, a create whose two renders differ by more than the markers)
+- THEN the current text renders as before, and the late answer of an update that was replaced does nothing
+
+### Scenario S6 (failure): The page cannot apply the update, or does not confirm it
+
+- GIVEN a thread update posted to a page
+- WHEN the page refuses it (it shows another render, a block or a marker it names is not found, an offset is outside the text of its block, an editor is open or the message is not valid), or says nothing for 2 seconds
+- THEN the page is unchanged by a refusal, the stage of the preview is put back to the text it held, and the current text renders as before
+
+### Scenario S7 (nominal): The next request of the page is not stale
+
+- GIVEN a page that confirmed a thread update
+- WHEN the page sends a selection, a comment, a block edit or a checkbox
+- THEN the host takes it for a request of the shown render and handles it, and the next change that is not thread-only renders from the recorded stage
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-LIFE-039: typing renders the new text; this is the exception for the comment actions.
+- SwRS-MDOKFSTUDIO-REVIEW-223: the elements the page restyles for a reply.
+- SwRS-MDOKFSTUDIO-REVIEW-224: the page places the threads of the update through the same update that changes only what differs.
+- SwRS-MDOKFSTUDIO-REVIEW-226: the marker elements the page of a thread carries.
+- SwRS-MDOKFSTUDIO-TRUST-065: the `own-id` gate of the two answers of the page.
+
+### Known issues
+
+- Known issue: A create on a whole list or a raw HTML block, a move that leaves the thread at the end of the document, and every other action on a thread of the comments file still render the current text.
+- Known issue: The 500 ms of a create on a 500 kB document is not met by this requirement alone: the placement check, none of which is skipped, renders the document twice (about 1.5 s each on a generated 500 kB document); the page of the text before is kept in memory between two saves so that a second save in a row renders once. The performance campaign measures it.
+- Known issue: Only the conf extensions are guarded against a page that differs from the raw render; the generated page is not fingerprinted, and the equivalence is shown in Chromium.
+- Known issue: A delete whose block or marker lines sit next to a list, a quote, a table or a code block (the neighbouring lines must be plain paragraph or heading lines at the same indentation), whose marker lines touch text inside a list item, or whose inline markers sit at the start of a line, are not shown to leave the page as a render gives it, so they render. A marker on a line of its own is removed with its line break only when it stands at a column of 0 to 3 spaces, and inside a list item only between blank lines whose neighbouring text is at the same column.
+- Known issue: A stage that has diagnostics or dependencies renders: the lines of its diagnostics and of its included files would have to move with the update.
+- Known issue: The equivalence of S4 is checked in Chromium (the `visual` CI job), and skipped where no Chromium can start.
+
+### Verification notes
+
+- Method: test/core/comments/threadOnlyChange.test.ts (the classifier: line maps, markers, blank runs, the marker lines of a thread placed on whole blocks and of hand-written markers in a list item with their line breaks, and every case that is not thread-only).
+- Method: test/session/threadChangeSession.test.ts (the real preview manager with a stub page: one message, the records, the confirmation, the refusal, the timeout, a change while waiting, the cases that render, two previews).
+- Method: test/page/threadChangeInChromium.test.ts (the page of a reply, a resolve and a delete in Chromium against a full load of the new text, markup and text node boundaries, edit mode off and on; the delete of markers around a whole block, around the last block of the page, set apart from a heading and on lines of their own in a list item; the three refusals leave the page unchanged).
+- Method: test/core/comments/threadCreateChange.test.ts (the classifier of a create: words, heading, whole block, last block, the cases that are not thread-only, the renders reused) and test/page/threadCreateInChromium.test.ts (sixteen kinds of create, a move and a retarget in Chromium against a full load of the new text, edit mode off and on; a page that lacks the place refuses and changes nothing).
+- Method: test/host-web/webStudio.test.ts (a reply in read-write mode in the web host), test/core/protocol/hostToPage.test.ts, test/core/protocol/pageToHost.test.ts and test/page/pageMessages.test.ts (the validators of the three messages).
+- Criteria: no render and no page HTML for S1 and S3; the compared pages are equal for S4; the render count is 0 for S2 and 1 for every case of S5 and S6; the request after the update is handled for S7.
+
+<!-- okf:links:start -->
+### Links
+
+<!-- Generated from the frontmatter relations; edit them instead. -->
+
+- Derives from:
+  - [StRS-MDOKFSTUDIO-REVIEW-003](../../strs/review-annotations/StRS-MDOKFSTUDIO-REVIEW-003.md): A reviewer comments, replies, resolves and deletes, and no comment is lost
+<!-- okf:links:end -->

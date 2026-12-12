@@ -100,6 +100,13 @@ export class PlantUmlController {
     if (!rendering.isCurrentRender(preview, result, generation)) {
       return;
     }
+    // @implements_req SwRS-MDOKFSTUDIO-REVIEW-257
+    // The record predates a thread-only change of the page: diagrams injected into it would patch the
+    // page back. The render of the current text brings them.
+    if (preview.webview.outdated) {
+      rendering.renderOutdatedRecord(preview);
+      return;
+    }
     const diagnostics = plantUml.diagnostics.map((diagnostic) => ({
       ...diagnostic,
       code: "plantuml-render",

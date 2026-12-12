@@ -65,6 +65,23 @@ const CASES: readonly MessageCase[] = [
     badPayloads: [{ visible: "yes" }, { label: 7 }, { label: "x".repeat(501) }, { message: undefined }],
   },
   {
+    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-257#S6
+    type: "previewThreadChange",
+    rule: "render",
+    message: () => ({
+      type: "previewThreadChange",
+      ...IDS,
+      newRevision: IDS[DOCUMENT_VERSION] + 1,
+      update: { lineMap: [], blankRuns: "", remove: [], add: [] },
+      threads: [],
+    }),
+    probe: (harness) => postedTypes(harness).filter((type) => type.startsWith("previewThreadChange")).length,
+    badPayloads: [
+      { newRevision: "2" }, { newRevision: undefined }, { update: undefined }, { update: { lineMap: "x" } },
+      { update: { lineMap: [], blankRuns: 4, remove: [], add: [] } }, { threads: undefined }, { threads: "none" },
+    ],
+  },
+  {
     type: "previewContentPatch",
     rule: "render",
     message: () => ({

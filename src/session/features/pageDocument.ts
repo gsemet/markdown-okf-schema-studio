@@ -48,6 +48,11 @@ export class PageDocumentController {
    * and the overlay of the replaced document is gone with it.
    */
   public assignWebviewHtml(target: PreviewSession, html: string): void {
+    // @implements_req SwRS-MDOKFSTUDIO-REVIEW-257
+    // The record's content predates a thread-only change the page took in place: loading it would
+    // show the page without that change. The current text is rendered first; the render replaces
+    // the record, and a second attempt (a failed render shows its status) loads what the record holds.
+    if (target.webview.outdated && target.panel.html !== html && this.renderOutdatedRecord(target)) return;
     // The host ignores an assignment of the identical string, so no new document is loaded and no
     // new ready report will come; only a changed string replaces the document (and is counted).
     const changed = target.panel.html !== html;
@@ -81,6 +86,40 @@ export class PageDocumentController {
     if (queuedAfterAssign && !target.disposed) {
       queuedAfterAssign.forEach((work) => work());
     }
+  }
+
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-257
+  /**
+   * Renders the current text because the record of the page is outdated (see `PreviewWebviewResult`):
+   * once per record. Returns true when that render was requested now; the caller then loads nothing.
+   */
+  public renderOutdatedRecord(preview: PreviewSession): boolean {
+    const outdated = preview.webview.outdated;
+    const document = preview.document;
+    if (!outdated || outdated.asked || preview.disposed || !document) return false;
+    outdated.asked = true;
+    fireAndForget(this.manager.host.logger,
+      this.manager.rendering.refreshPreviewDocument(preview, document, { immediate: true }), "refreshPreviewDocument");
+    return true;
+  }
+
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-257
+  /**
+   * A ready report from a page that loaded the outdated record again (the webview was created anew):
+   * it shows the render's text without the thread-only change, under the old revision. The page is
+   * no longer the one the host knew, so the current text is rendered and loaded as a new document.
+   */
+  public noteOutdatedReload(
+    preview: PreviewSession,
+    report: { documentId: string; revision: number; requestId: number },
+  ): boolean {
+    const stage = preview.stage;
+    if (!stage || !preview.webview.outdated || report.documentId !== stage.activeDocumentIdentity
+      || report.requestId !== stage.requestId || report.revision === revisionOfStage(stage)) return false;
+    preview.page.readyRequestId = undefined;
+    preview.page.patchedRequestId = undefined;
+    this.renderOutdatedRecord(preview);
+    return true;
   }
 
   protected postPendingOverlay(preview: PreviewSession, visible: boolean): void {

@@ -4,6 +4,10 @@
  */
 
 import { type CodeTarget, findCodeTarget } from "../../core/comments/codeTarget";
+import type { ThreadChangeUpdate } from "../../core/comments/threadChangeUpdate";
+import type { PlacedRender } from "../../core/comments/inFilePlacement";
+import { classifyCreate } from "../../core/comments/threadCreateChange";
+import { classifyThreadChange, type ThreadActionKind } from "../../core/comments/threadOnlyChange";
 import { planRetarget } from "../../core/comments/inFileFormat";
 import { readThreadSource } from "../../core/comments/inFileSource";
 import { type DocumentThread, editableThread } from "../../core/comments/inFileThreads";
@@ -24,8 +28,32 @@ export const UNSAVED_DOCUMENT = "save the document first.";
 
 export type CommentOutcome = { ok: true } | { ok: false; reason: string };
 
-/** The edits of one action, or why it cannot run. */
-export type PlannedComment = { edits: readonly TextEdit[] } | { refused: string };
+/** The thread an action changes and how: what the classifier of a thread-only change needs. */
+export interface ThreadChange {
+  thread: DocumentThread;
+  kind: ThreadActionKind;
+}
+
+/**
+ * The edits of one action, or why it cannot run. An action on a thread of the document names its
+ * `change`, and one that writes a new thread the pages its placement check rendered (`rendered`), so
+ * the session can take it for a change the page applies in place.
+ */
+export type PlannedComment =
+  | { edits: readonly TextEdit[]; change?: ThreadChange; rendered?: PlacedRender }
+  | { refused: string };
+
+/** A comment action's change the session may show without a render (CR 602). */
+export interface ThreadChangeClaim {
+  documentId: string;
+  /** The text before the action and the text the action writes. */
+  before: string;
+  after: string;
+  update: ThreadChangeUpdate;
+}
+
+/** Holds a claim while the action is applied; the returned function releases it. */
+export type ClaimHolder = (claim: ThreadChangeClaim) => () => void;
 
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-240
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-251
@@ -116,7 +144,9 @@ export async function planCodeRetarget(source: string, threadId: string, target:
   // The code blocks between the markers are read of a thread with a target: the text as written has one.
   const written = (await readThreadSource(applyTextEdits(source, edits))).threads.find((one) => one.id === threadId);
   const code = written?.codes?.[target.block - 1];
-  return code !== undefined && findCodeTarget(code, target)?.exact ? { edits } : { refused: DOCUMENT_CHANGED };
+  return code !== undefined && findCodeTarget(code, target)?.exact
+    ? { edits, change: { thread, kind: "retarget" } }
+    : { refused: DOCUMENT_CHANGED };
 }
 
 /** The document of a preview a thread action may change, else the refusal. */
@@ -142,15 +172,30 @@ export async function editDocument(
   documents: DocumentStore,
   preview: PreviewSession,
   plan: (document: HostDocument, source: string) => Promise<PlannedComment>,
+  hold?: ClaimHolder,
 ): Promise<CommentOutcome> {
   const document = commentDocument(preview);
   if (typeof document === "string") return { ok: false, reason: document };
   const revision = document.revision;
-  const planned = await plan(document, document.getText());
+  const source = document.getText();
+  const planned = await plan(document, source);
   if ("refused" in planned) return { ok: false, reason: planned.refused };
   const current = commentDocument(preview);
   if (typeof current === "string") return { ok: false, reason: current };
   if (current.id !== document.id || current.revision !== revision) return { ok: false, reason: DOCUMENT_CHANGED };
-  const applied = await applyWrittenEdits(documents, current, planned.edits, { ownUndoStep: true });
-  return applied ? { ok: true } : { ok: false, reason: NOT_APPLIED };
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-257
+  // The session shows a change of the thread alone without a render, while the change event of this
+  // very edit reaches it: the claim is held until the edit is applied.
+  const update = !hold ? undefined : planned.change
+    ? classifyThreadChange({ before: source, edits: planned.edits, thread: planned.change.thread, kind: planned.change.kind })
+    : planned.rendered ? classifyCreate({ before: source, edits: planned.edits, rendered: planned.rendered }) : undefined;
+  const release = hold && update
+    ? hold({ documentId: current.id, before: source, after: applyTextEdits(source, planned.edits), update })
+    : undefined;
+  try {
+    const applied = await applyWrittenEdits(documents, current, planned.edits, { ownUndoStep: true });
+    return applied ? { ok: true } : { ok: false, reason: NOT_APPLIED };
+  } finally {
+    release?.();
+  }
 }

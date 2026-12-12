@@ -35,7 +35,8 @@ test("every page message type has one handler of a feature controller", () => {
   // CR 596 added six messages of a web host (the notice, confirm and picker answers, the key and the
   // failed asset) to the gate table (51 -> 57): the VS Code host registers no handler for them.
   // CR 600 added previewContentPatchReceived and previewContentPatchFailed (57 -> 59).
-  assert.equal(types.length, 59);
+  // CR 602 added previewThreadChangeApplied and previewThreadChangeRefused (59 -> 61).
+  assert.equal(types.length, 61);
   const webHostOnly = new Set([
     "previewNoticeAnswer", "previewConfirmAnswer", "previewPickerBrowse", "previewPickerChoice",
     "previewKeyDown", "previewAssetFailed",

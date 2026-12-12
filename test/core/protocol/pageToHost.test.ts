@@ -415,6 +415,17 @@ test("CR 025: previewEditFlushed validates the flush id and the flag", () => {
   }
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-257#S6
+test("CR 602: the answers to a thread change carry the revision they answer", () => {
+  for (const type of ["previewThreadChangeApplied", "previewThreadChangeRefused"]) {
+    const answer = { type, documentId: "doc", revision: 1, requestId: 1, newRevision: 2 };
+    assert.equal(isRegisteredPreviewMessage(answer), true, type);
+    for (const patch of [{ newRevision: "2" }, { newRevision: -1 }, { newRevision: 1.5 }, { newRevision: undefined }]) {
+      assert.equal(isRegisteredPreviewMessage({ ...answer, ...patch }), false, `${type} ${JSON.stringify(patch)}`);
+    }
+  }
+});
+
 // @tests_req SwRS-MDOKFSTUDIO-BLOCK-259#S6
 // @tests_req SwRS-MDOKFSTUDIO-BLOCK-259#S11
 test("STAB-03: previewEditClosed carries the id of the closed editor", () => {

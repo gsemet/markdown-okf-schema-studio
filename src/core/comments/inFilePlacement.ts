@@ -43,8 +43,21 @@ export interface NewThread {
   target?: CodeTarget | ImageTarget;
 }
 
-/** The edits of a new thread, and whether both ends of the selection were found in the source. */
-export type PlacedThread = { edits: TextEdit[]; exact: boolean } | { refused: string; exact: boolean };
+/**
+ * The two pages the placement check rendered (CR 602): the text before the new thread and the text
+ * with it, as the renderer writes them, with the ID of the thread whose marker elements the second holds.
+ */
+export interface PlacedRender {
+  id: string;
+  before: string;
+  after: string;
+}
+
+/**
+ * The edits of a new thread, whether both ends of the selection were found in the source, and the
+ * pages that check compared (a session that shows the change without a render reuses them).
+ */
+export type PlacedThread = { edits: TextEdit[]; exact: boolean; rendered?: PlacedRender } | { refused: string; exact: boolean };
 
 /** The source offset of the first character of the selection (`start`) or just after its last one. */
 function edgeOffset(source: string, table: LineTable, edge: SelectionEdge, side: "start" | "end", furtherImages = true): number | undefined {
@@ -418,6 +431,30 @@ function comparable(html: string): string {
 
 let plainReader: MarkdownIt | undefined;
 
+/**
+ * The last pages the check rendered, by their exact text: the page of the text a check wrote is the
+ * page it renders as "before" when the next comment is saved on that text, so a save after a save
+ * renders the document once. The render is a function of the text alone (no options), so a held page is
+ * the page a new render would give; nothing of the check is skipped.
+ */
+const HELD_PAGES = 2;
+const heldPages = new Map<string, string>();
+
+function holdPage(text: string, html: string): void {
+  heldPages.delete(text);
+  heldPages.set(text, html);
+  while (heldPages.size > HELD_PAGES) heldPages.delete(heldPages.keys().next().value!);
+}
+
+/** The raw page of `text`: the held one, or a render. */
+async function renderedPage(text: string): Promise<string> {
+  const held = heldPages.get(text);
+  if (held !== undefined) return held;
+  const { html } = await renderMyst(text);
+  holdPage(text, html);
+  return html;
+}
+
 const MARKERS = /<!--\s*COMMENT:[^\s:]+:(?:start|end|thread)\b[\s\S]*?-->/gu;
 
 /**
@@ -514,6 +551,7 @@ export async function planNewThread(
     inline: offset === undefined || wholeBlock(block.type) ? [] : inlinePlaces(source, scan, offset, side),
   });
   let before: string | undefined;
+  let rawBefore = "";
   let plainBefore: string | undefined;
   // The page shows a footnote at its end: a start outside the footnote the passage starts in, or a
   // block marker beside an inline one in a footnote, would highlight what lies between. Such an
@@ -546,8 +584,11 @@ export async function planNewThread(
     const read = await readThreadSource(after);
     const made = read.threads.find((found) => found.id === thread.id);
     if (!made || made.reason || read.threads.length !== threads.length + 1) continue;
-    before ??= comparable((await renderMyst(source)).html);
-    const { html } = await renderMyst(after);
+    if (before === undefined) {
+      rawBefore = await renderedPage(source);
+      before = comparable(rawBefore);
+    }
+    const html = heldPages.get(after) ?? (await renderMyst(after)).html;
     const missing = (side: "start" | "end"): boolean => !html.includes(`data-okf-comment-${side}="${thread.id}"`);
     // A picture target is drawn between the two marker elements of the page: both must be there,
     // also those on lines of their own.
@@ -560,7 +601,10 @@ export async function planNewThread(
       && endsImageLine(source, scan, start.offset, page!)
       && new RegExp(`<div[^>]*\\sdata-okf-comment-start="${thread.id}"`, "u").test(html);
     const strayed = endsImg && attempt.end.kind === "inline" && (!html.includes(endMarker) || lastChild.test(html));
-    if (!dropped && !framed && !strayed && comparable(html) === before) return { edits, exact };
+    if (!dropped && !framed && !strayed && comparable(html) === before) {
+      holdPage(after, html);
+      return { edits, exact, rendered: { id: thread.id, before: rawBefore, after: html } };
+    }
   }
   return { refused: CANNOT_PLACE_COMMENT, exact };
 }

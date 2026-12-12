@@ -17,6 +17,7 @@
 
 import type { CommentThread } from "../comments/commentModel";
 import type { ImageTarget } from "../comments/imageTarget";
+import { isThreadChangeUpdate, type ThreadChangeUpdate } from "../comments/threadChangeUpdate";
 import { isBoundedString, type PageIdentity, type RenderIdentity } from "./envelope";
 import { isStudioMode, type StudioMode } from "./studioMode";
 
@@ -300,6 +301,19 @@ export interface PreviewCommentsMessage extends RenderMessage<"previewComments">
   threads: readonly PostedCommentThread[];
 }
 
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-257
+/**
+ * A comment action changed nothing of the page but its comments: the page moves to `newRevision`
+ * in place (its source lines renumbered, markers removed and added) and places `threads`. The
+ * message is addressed to the render the page shows; the page answers `previewThreadChangeApplied`
+ * or `previewThreadChangeRefused` with the same new revision.
+ */
+export interface PreviewThreadChangeMessage extends RenderMessage<"previewThreadChange"> {
+  newRevision: number;
+  update: ThreadChangeUpdate;
+  threads: readonly PostedCommentThread[];
+}
+
 /** How a comment create, reply, resolve, delete or retarget ended. */
 export interface PreviewCommentResultMessage extends RenderMessage<"previewCommentResult"> {
   ok: boolean;
@@ -468,6 +482,7 @@ export type HostToPageMessage =
   | PreviewIncomingChangesMessage
   | PreviewBaselineDiffMessage
   | PreviewCommentsMessage
+  | PreviewThreadChangeMessage
   | PreviewCommentResultMessage
   | PreviewFlushEditMessage
   | NavigateAnchorMessage
@@ -679,6 +694,12 @@ export function createHostMessageFilter(): HostMessageFilter {
     previewIncomingChanges: render,
     previewBaselineDiff: { addressing: "render", isValid: isValidBaselineDiff },
     previewComments: render,
+    // @implements_req SwRS-MDOKFSTUDIO-REVIEW-257
+    previewThreadChange: {
+      addressing: "render",
+      isValid: (message) => Number.isSafeInteger(message.newRevision) && (message.newRevision as number) >= 0
+        && isThreadChangeUpdate(message.update) && Array.isArray(message.threads),
+    },
     previewCommentResult: render,
     // @implements_req SwRS-MDOKFSTUDIO-TRUST-059
     // The host is about to switch document: the flush id is the match.

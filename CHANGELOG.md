@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- perf: saving, answering, resolving, moving, retargeting and deleting a review comment (a review thread) no longer
+  renders the whole document: the page is updated in place with the marker elements of the thread and the lines that
+  moved, a page that cannot apply the update, or does not confirm it in 2 s, gets the render as before, and the
+  placement check keeps its render of the text before for the next save, so a second save in a row renders once
+  (CR-602 save-a-comment-without-rendering-the-who, PR number to be named at the pull request; the 500 ms of a save at
+  500 kB is not met by this change alone, before and after figures to be added from the performance campaign)
 - perf: a keystroke in the source editor is cheaper on a large document: the preview page is parsed once per render instead of three times, and the plan of an update no longer parses either page (CR-601 make-a-source-editor-keystroke-cheap-on, PR #693; 500 kB: 874.6 ms before, 799.8 ms after; 2 MB: 2791.7 ms before, 2572.3 ms after)
 - fix: a large page is no longer reloaded in full when it takes more than 2 s to apply an update, so an editor
   opened after the update is no longer destroyed by the reload; a page that confirmed an update and gives no news

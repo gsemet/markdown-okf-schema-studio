@@ -60,6 +60,14 @@ export interface PreviewWebviewResult {
    * path it was made from. The HTML export embeds only these files.
    */
   resources?: ReadonlyMap<string, string>;
+  /**
+   * Set when the page took a thread-only change in place (CR 602): the content of `html` predates
+   * it, while the loaded page is right. A patch is planned from the shell only, so the record still
+   * serves the next patch; a load of the record as a new document renders the current text first
+   * (`PageDocumentController.renderOutdatedRecord`). `asked`: that render was requested already.
+   * Every record built by a render has none.
+   */
+  outdated?: { asked: boolean };
 }
 
 export {

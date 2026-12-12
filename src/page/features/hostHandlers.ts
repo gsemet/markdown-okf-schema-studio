@@ -5,6 +5,7 @@
  */
 
 import type { PageRuntime } from "./pageRuntime";
+import { applyThreadChange } from "./threadChange";
 
 /** Registers the runtime's host message handlers on its router. */
 export function registerHostHandlers(rt: PageRuntime): void {
@@ -61,6 +62,9 @@ export function registerHostHandlers(rt: PageRuntime): void {
     // Measured again only when a block can have moved (commentPlacements.ts).
     if (parts.commentThreads.setThreads(message.threads)) rt.scroll.measure();
   });
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-257
+  // A comment action changed nothing of the page but its comments: renumbered and answered in place.
+  hostMessages.on("previewThreadChange", (message) => applyThreadChange(rt, message));
   hostMessages.on("previewIncomingChanges", (message) => {
     const was = parts.incomingChanges.enabled();
     parts.incomingChanges.setEnabled(message.enabled !== false);

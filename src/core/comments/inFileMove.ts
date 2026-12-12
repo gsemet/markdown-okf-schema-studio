@@ -8,7 +8,7 @@ import { applyTextEdits, sourceLines, type TextEdit } from "../edits/textEdit";
 import { reanchorThreads } from "./anchoring";
 import type { CommentAnchor, CommentThread } from "./commentModel";
 import { isThreadId, type ThreadComment } from "./inFileFormat";
-import { CANNOT_PLACE_COMMENT, planNewThread, type NewThread } from "./inFilePlacement";
+import { CANNOT_PLACE_COMMENT, planNewThread, type NewThread, type PlacedRender } from "./inFilePlacement";
 import { readThreadSource } from "./inFileSource";
 import { findThreadComments, planAppend } from "./inFileThreads";
 import { newId } from "./commentStore";
@@ -83,7 +83,10 @@ function movedId(source: string, id: string): string {
  * The edits that write `thread` (with the effect of the action already applied) into `source`. The
  * result is read again before it is returned: a document that would swallow the thread refuses.
  */
-export async function planJsonMove(source: string, thread: CommentThread): Promise<{ edits: TextEdit[] } | { refused: string }> {
+export async function planJsonMove(
+  source: string,
+  thread: CommentThread,
+): Promise<{ edits: TextEdit[]; rendered?: PlacedRender } | { refused: string }> {
   const moved: NewThread = { id: movedId(source, thread.id), resolved: thread.resolved, comments: blockComments(thread) };
   const outcome = reanchorThreads(source, [thread]);
   if (outcome.orphaned.has(thread.id)) {
@@ -97,5 +100,5 @@ export async function planJsonMove(source: string, thread: CommentThread): Promi
   const placed = await planNewThread(source, range
     ? { kind: "offsets", ...range }
     : { kind: "block", line: anchor.line, endLine: anchor.endLine }, moved);
-  return "refused" in placed ? { refused: placed.refused } : { edits: placed.edits };
+  return "refused" in placed ? { refused: placed.refused } : { edits: placed.edits, rendered: placed.rendered };
 }

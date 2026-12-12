@@ -56,7 +56,8 @@ export async function buildPage(markdown: string, properties?: FrontmatterResult
     commentsEnabled: true,
   }, root, properties ? { result: properties, tableEnabled: true } : undefined, 800, true, [], "builtin");
   const pagePath = path.join(root, beside ? "next.html" : "page.html");
-  fs.writeFileSync(pagePath, built.html);
+  // A byte order mark: a file page has no charset, and Chromium may guess Windows-1252 for it under load.
+  fs.writeFileSync(pagePath, `\uFEFF${built.html}`);
   return pagePath;
 }
 

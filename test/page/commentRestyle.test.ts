@@ -22,12 +22,15 @@ import { chromium, type Browser, type Page } from "playwright-core";
 
 import { reanchorThreads } from "../../src/core/comments/anchoring";
 import type { CommentThread } from "../../src/core/comments/commentModel";
-import type { CommentSelection } from "../../src/core/comments/inFileFormat";
+import { markerText, serializeThreadBlock, type CommentSelection } from "../../src/core/comments/inFileFormat";
 import { planNewThread } from "../../src/core/comments/inFilePlacement";
+import { readThreadSource } from "../../src/core/comments/inFileSource";
+import { planReply } from "../../src/core/comments/inFileThreads";
+import { classifyCreate } from "../../src/core/comments/threadCreateChange";
+import { classifyThreadChange } from "../../src/core/comments/threadOnlyChange";
 import { applyTextEdits } from "../../src/core/edits/textEdit";
 import { incomingChangeRanges } from "../../src/core/frontmatter/frontmatterChanges";
 import { lineHunks } from "../../src/core/mapping/lineDiff";
-import { planContentPatch } from "../../src/core/preview/contentPatch";
 import { renderPreviewDocument } from "../../src/core/render/renderPipeline";
 import { createNodeFileSystem } from "../../src/node-services/nodeFileSystem";
 import { postedDocumentThreads } from "../../src/session/features/documentComments";
@@ -50,11 +53,8 @@ interface HostPage {
   readonly browser: Browser;
   readonly page: Page;
   readonly markdown: string;
-  readonly html: string;
   /** The threads of the comments file as the host places them in a text of the document. */
   threads(text: string): Array<CommentThread & { orphaned: boolean }>;
-  /** The built page of another text of the same document. */
-  build(text: string, revision: number): Promise<string>;
   /** Posts a message of the host to the page, with the identity of the given render. */
   send(message: Record<string, unknown>, render?: number): Promise<void>;
 }
@@ -64,7 +64,7 @@ after(() => {
   for (const root of roots) fs.rmSync(root, { recursive: true, force: true, maxRetries: 5 });
 });
 
-async function openPage(): Promise<HostPage | undefined> {
+async function openPage(edit?: (markdown: string) => string): Promise<HostPage | undefined> {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "comment-restyle-")));
   roots.push(root);
   const workspace = path.join(root, "workspace");
@@ -74,7 +74,7 @@ async function openPage(): Promise<HostPage | undefined> {
     fs.writeFileSync(path.join(workspace, relative), content);
   }
   const documentPath = path.join(workspace, PERF547_FILE);
-  const markdown = files[PERF547_FILE]!;
+  const markdown = edit ? edit(files[PERF547_FILE]!) : files[PERF547_FILE]!;
   fs.mkdirSync(path.join(root, "out", "bundle"), { recursive: true });
   fs.writeFileSync(path.join(root, "out", "bundle", "preview.js"), pageRuntimeScript());
   const assets = fakeAssetResolver({ cspSource: "file:", url: (filePath) => pathToFileURL(filePath).href, extensionRoot: root });
@@ -131,9 +131,7 @@ async function openPage(): Promise<HostPage | undefined> {
       browser,
       page,
       markdown,
-      html,
       threads,
-      build,
       send: (message, render = 1) => page.evaluate((data) => { window.dispatchEvent(new MessageEvent("message", { data })); },
         { ...identity, revision: render, requestId: render, ...message }),
     };
@@ -193,6 +191,22 @@ const incomingChanges = (base: string, text: string): Record<string, unknown> =>
   removed: lineHunks(base, text).filter((hunk) => hunk.end < hunk.start),
 });
 
+/** The document with an in-file thread on a few words of its first plain paragraph, a few lines from the top. */
+function withThread(markdown: string): string {
+  const lines = markdown.split("\n");
+  const index = lines.findIndex((line, at) => at > 2 && line.length > 60 && /^[A-Za-z]/u.test(line) && !/[`*_|<>[\]$]/u.test(line)
+    && lines[at - 1] === "" && lines[at + 1] === "");
+  assert.ok(index > 0, "the document has a plain paragraph");
+  const line = lines[index]!;
+  const from = line.indexOf(" ") + 1;
+  const to = line.indexOf(" ", from + 12);
+  lines[index] = `${line.slice(0, from)}${markerText("t_00000a", "start")}${line.slice(from, to)}${markerText("t_00000a", "end")}${line.slice(to)}`;
+  const block = serializeThreadBlock("t_00000a", false,
+    [{ id: "c_00000a", author: "Ada", createdAt: "2026-11-26T10:00:00.000Z", body: "A thread of the document." }], "\n");
+  lines.splice(index + 1, 0, "", ...block.split("\n"));
+  return lines.join("\n");
+}
+
 /** Saves one comment on the large document and checks the elements restyled; `git`: the document is git-tracked. */
 async function saveOneComment(t: { diagnostic(message: string): void; skip(message: string): void }, git: boolean): Promise<void> {
   const opened = await openPage();
@@ -204,7 +218,7 @@ async function saveOneComment(t: { diagnostic(message: string): void; skip(messa
     t.skip("no Chromium can start here (run `just dev` to install it)");
     return;
   }
-  const { browser, page, markdown, html, threads, build, send } = opened;
+  const { browser, page, markdown, threads, send } = opened;
   try {
     const highlights = (): Promise<number> => page.evaluate(() => document.querySelectorAll("mark[data-okf-comment-thread]").length);
     await send({ type: "previewComments", threads: threads(markdown) });
@@ -248,19 +262,19 @@ async function saveOneComment(t: { diagnostic(message: string): void; skip(messa
       });
       assert.ok("edits" in planned, "the comment is placed in the text");
       const written = applyTextEdits(markdown, planned.edits);
-      const patch = planContentPatch(html, await build(written, 2));
-      assert.ok(patch, "the written text renders as a content patch");
+      assert.ok(planned.rendered, "the placement check rendered the text");
+      const update = classifyCreate({ before: markdown, edits: planned.edits, rendered: planned.rendered });
+      assert.ok(update, "the new thread is a thread-only change");
       await send({ type: "previewCommentResult", ok: true, kind: "create", threadId: NEW_THREAD });
       await send({
-        type: "previewContentPatch", next: { revision: 2, requestId: 2 }, contentHtml: patch.contentHtml,
-        status: "success", label: "Up to date", diagnostics: [],
-      });
-      await atRest(page);
-      if (git) await send(incomingChanges(markdown, written), 2);
-      await send({
-        type: "previewComments",
+        type: "previewThreadChange", newRevision: 2, update,
         threads: [...await postedDocumentThreads(written), ...threads(written)],
-      }, 2);
+      });
+      await page.waitForFunction(() => (window as unknown as { __posted: Array<{ type: string }> }).__posted
+        .some((message) => message.type === "previewThreadChangeApplied"), undefined, { timeout: TIMEOUT_MS });
+      await atRest(page);
+      // A thread-only change keeps the render it came with (request 1) and moves the revision to 2.
+      if (git) await send({ ...incomingChanges(markdown, written), requestId: 1 }, 2);
       await page.waitForFunction((id) => document.querySelector(`mark[data-okf-comment-thread="${id}"]`) !== null
         && document.querySelector("[data-okf-comment-compose]") === null, NEW_THREAD, { timeout: TIMEOUT_MS });
       await atRest(page);
@@ -294,4 +308,73 @@ test("saving one comment on a large document restyles at most 100 elements with 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-223#S1
 test("saving one comment on a large git-tracked document restyles at most 100 elements with edit mode off", { timeout: 180_000 }, async (t) => {
   await saveOneComment(t, true);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-223#S1
+test("replying to a thread of a large document restyles at most 100 elements and renumbers the lines below", { timeout: 180_000 }, async (t) => {
+  const opened = await openPage(withThread);
+  if (!opened) {
+    if (process.env.STUDIO_REQUIRE_CHROMIUM === "1") {
+      throw new Error(`Chromium is required (STUDIO_REQUIRE_CHROMIUM=1) and cannot start: ${
+        launchError instanceof Error ? launchError.message : String(launchError)}`);
+    }
+    t.skip("no Chromium can start here (run `just dev` to install it)");
+    return;
+  }
+  const { browser, page, markdown, threads, send } = opened;
+  try {
+    const wanted = PERF547_SHAPE.threads + 1;
+    await send({ type: "previewComments", threads: [...await postedDocumentThreads(markdown), ...threads(markdown)] });
+    await page.waitForFunction((count) => document.querySelectorAll("mark[data-okf-comment-thread]").length >= count,
+      wanted, { timeout: TIMEOUT_MS });
+    // The load hint of the toolbar unrolls its rows and rolls them up again about a second after the
+    // page opens (a key press ends it): that is the page's own work, not the reply's.
+    await page.keyboard.press("Shift");
+    await page.waitForFunction(() => document.documentElement.getAttribute("data-sphinx-preview-toolbar-hint") === null
+      && document.querySelector("[data-sphinx-preview-toolbar-more][data-sphinx-preview-toolbar-animating]") === null,
+    undefined, { timeout: TIMEOUT_MS });
+    await atRest(page);
+    const lineOfLast = (): Promise<string | null> => page.evaluate(() => {
+      const all = [...document.querySelectorAll("#sphinx-myst-preview-content [data-line]")];
+      return all[all.length - 1]!.getAttribute("data-line");
+    });
+    const lastBefore = Number(await lineOfLast());
+
+    const { threads: written } = await readThreadSource(markdown);
+    const reply = { id: "c_00000b", author: "Ada", createdAt: "2026-11-26T10:05:00.000Z", body: "A reply of\nthree lines\nin all." };
+    const edits = planReply(markdown, written[0]!, reply);
+    assert.ok(Array.isArray(edits), "the reply is planned");
+    const update = classifyThreadChange({ before: markdown, edits, thread: written[0]!, kind: "reply" });
+    assert.ok(update, "the reply is a thread-only change");
+    const text = applyTextEdits(markdown, edits);
+
+    await browser.startTracing(page, {
+      categories: ["devtools.timeline", "disabled-by-default-devtools.timeline", "blink.user_timing"],
+    });
+    let trace: Buffer;
+    try {
+      await page.evaluate(() => { performance.mark("restyle:start"); });
+      await send({
+        type: "previewThreadChange", newRevision: 2, update,
+        threads: [...await postedDocumentThreads(text), ...threads(text)],
+      });
+      await page.waitForFunction(() => (window as unknown as { __posted: Array<{ type: string }> }).__posted
+        .some((message) => message.type === "previewThreadChangeApplied"), undefined, { timeout: TIMEOUT_MS });
+      await atRest(page);
+      await page.evaluate(() => { performance.mark("restyle:end"); });
+    } finally {
+      trace = await browser.stopTracing();
+    }
+    assert.equal(await page.evaluate(() => document.querySelectorAll("mark[data-okf-comment-thread]").length), wanted);
+    const delta = text.split("\n").length - markdown.split("\n").length;
+    assert.ok(delta > 0);
+    assert.equal(Number(await lineOfLast()), lastBefore + delta, "the lines below the reply are renumbered");
+    const passes = restyledBetween(trace, "restyle:start", "restyle:end");
+    const total = passes.reduce((sum, count) => sum + count, 0);
+    t.diagnostic(`restyled ${total} elements in ${passes.length} style passes (largest ${Math.max(0, ...passes)})`);
+    assert.ok(total >= 1 && total <= RESTYLE_LIMIT,
+      `one reply restyled ${total} elements, more than ${RESTYLE_LIMIT} (passes: ${passes.join(", ")})`);
+  } finally {
+    await browser.close();
+  }
 });

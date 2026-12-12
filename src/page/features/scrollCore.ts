@@ -345,16 +345,34 @@ export function installScrollCore(rt: PageRuntime): ScrollCore {
     }
   }
 
-  function measure(): void {
-    layout = parseMappings();
-    anchorMap = anchorPolicy.buildAnchorMap(layout.map((entry) => ({
+  function buildAnchorMap(): AnchorPoint[] {
+    return anchorPolicy.buildAnchorMap(layout.map((entry) => ({
       top: entry.top,
       height: entry.height,
       line: entry.sourceLine,
       endLine: entry.endLine ?? entry.sourceLine,
       ...(entry.lineTops ? { lineTops: entry.lineTops } : {}),
     })));
+  }
+
+  function measure(): void {
+    layout = parseMappings();
+    anchorMap = buildAnchorMap();
     rt.parts.stickyBand.refreshReadingOffset();
+  }
+
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-257
+  // The blocks did not move, only their numbers: what the page holds as a line follows them.
+  function remapLines(map: (line: number) => number): void {
+    // A line can be fractional (a position inside a line): the whole part moves, the fraction stays.
+    const moved = (value: number): number => {
+      const whole = Math.floor(value);
+      return map(whole) + (value - whole);
+    };
+    layout = layout.map((entry) => ({ ...entry, sourceLine: map(entry.sourceLine), endLine: map(entry.endLine) }));
+    anchorMap = buildAnchorMap();
+    if (state.anchor) state.anchor = { ...state.anchor, line: moved(state.anchor.line) };
+    if (lastPostedLine !== undefined) lastPostedLine = moved(lastPostedLine);
   }
 
   // @implements_req SwRS-MDOKFSTUDIO-LIFE-108
@@ -567,6 +585,7 @@ export function installScrollCore(rt: PageRuntime): ScrollCore {
     blockPinFields,
     restoreState,
     measure,
+    remapLines,
     stabilizeLayout,
     markWideTables,
     keepReadingLine,

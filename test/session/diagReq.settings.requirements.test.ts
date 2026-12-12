@@ -24,6 +24,7 @@ function fixture(options: { lastGood?: boolean; activeIsSession?: boolean } = {}
   const values: Record<string, Record<string, unknown>> = {};
   const session: Record<string, unknown> = {
     documentUri: DOCUMENT,
+    webview: {},
     queue: { getState: () => ({ lastGood: options.lastGood === false ? undefined : { id: "good" } }) },
   };
   const manager = {
@@ -142,6 +143,7 @@ test("editing a schema file refreshes nothing by itself; the next document chang
       refresh: () => calls.push("frontmatter.refresh"),
     },
     plantUml: {},
+    threadChanges: { tryApply: () => false },
     sharedRenders: { invalidate: () => undefined },
     edits: { deferWhileEditing: () => calls.push("deferred render"), releaseCellEditorOnOutsideChange: () => false },
     rendering: { refreshPreviewDocument: () => { calls.push("render"); return Promise.resolve(); } },
