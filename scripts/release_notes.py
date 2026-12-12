@@ -86,6 +86,7 @@ def version_key(tag: str) -> tuple[int, ...]:
     return tuple(int(part) for part in tag[1:].split("."))
 
 
+# @implements_req SwRS-MDOKFSTUDIO-LIFE-217
 def check_embedding_api(notes: str, version: str) -> None:
     """While the version has no tag, a changed API snapshot needs an "Embedding API" section.
 

@@ -246,8 +246,9 @@ function ownSources(metafile) {
   return Object.keys(metafile.inputs).filter((input) => !input.includes("node_modules/") && input.startsWith("src/"));
 }
 
+// @implements_req SwRS-MDOKFSTUDIO-LIFE-214
 /** The failures of the build checks on the built folder, one line each. */
-function buildChecks(folder, metafile) {
+export function buildChecks(folder, metafile) {
   const failures = [];
   const allowed = new Set(ALLOWED_FILES);
   for (const file of filesOf(folder)) {
@@ -283,6 +284,9 @@ function spawnNpm(args) {
   return spawnSync(process.execPath, [script, ...args], { cwd: root, encoding: "utf8" });
 }
 
+// @implements_req SwRS-MDOKFSTUDIO-LIFE-213
+// @implements_req SwRS-MDOKFSTUDIO-LIFE-215
+// @implements_req SwRS-MDOKFSTUDIO-LIFE-216
 /** Builds, checks and packs; returns the path of the `.tgz`. */
 export async function buildPackage() {
   if (!existsSync(path.join(root, PAGE_ASSETS_INDEX))) {

@@ -149,7 +149,7 @@ def embed_repository(root: Path, version: str = "0.3.0") -> Path:
     return root
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-078#S1
+# @tests_req SwRS-MDOKFSTUDIO-LIFE-217#S1
 def test_check_refuses_a_changed_api_snapshot_without_the_embedding_api_section(tmp_path: Path) -> None:
     embed_repository(tmp_path)
     (tmp_path / SNAPSHOT).write_text("export declare const a: 2;\n", encoding="utf-8")
@@ -159,7 +159,7 @@ def test_check_refuses_a_changed_api_snapshot_without_the_embedding_api_section(
     assert "Embedding API" in result.stderr and "v0.2.0" in result.stderr
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-078#S1
+# @tests_req SwRS-MDOKFSTUDIO-LIFE-217#S2
 @pytest.mark.parametrize("heading", ["## Embedding API", "### Embedding API", "<h2>Embedding API</h2>"])
 def test_check_accepts_a_changed_api_snapshot_with_the_embedding_api_section(tmp_path: Path, heading: str) -> None:
     embed_repository(tmp_path)
@@ -170,7 +170,7 @@ def test_check_accepts_a_changed_api_snapshot_with_the_embedding_api_section(tmp
     assert result.returncode == 0, result.stderr
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-078#S1
+# @tests_req SwRS-MDOKFSTUDIO-LIFE-217#S3
 def test_check_needs_no_embedding_api_section_for_an_unchanged_api_snapshot(tmp_path: Path) -> None:
     embed_repository(tmp_path)
     write_notes(tmp_path, "0.3.0", NOTES.replace("0.2", "0.3"))
@@ -178,7 +178,7 @@ def test_check_needs_no_embedding_api_section_for_an_unchanged_api_snapshot(tmp_
     assert result.returncode == 0, result.stderr
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-078#S1
+# @tests_req SwRS-MDOKFSTUDIO-LIFE-217#S1
 def test_check_refuses_a_first_api_snapshot_without_the_embedding_api_section(tmp_path: Path) -> None:
     embed_repository(tmp_path)
     git(tmp_path, "rm", "--quiet", SNAPSHOT)
@@ -190,7 +190,7 @@ def test_check_refuses_a_first_api_snapshot_without_the_embedding_api_section(tm
     assert run_notes(tmp_path, "--check").returncode == 1
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-078#S1
+# @tests_req SwRS-MDOKFSTUDIO-LIFE-217#S3
 def test_check_does_not_look_at_the_api_snapshot_once_the_version_is_tagged(tmp_path: Path) -> None:
     embed_repository(tmp_path, "0.2.0")
     (tmp_path / SNAPSHOT).write_text("export declare const a: 2;\n", encoding="utf-8")

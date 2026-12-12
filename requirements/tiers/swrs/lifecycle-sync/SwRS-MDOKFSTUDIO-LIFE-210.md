@@ -29,6 +29,7 @@ derived_by: []
 implemented_in_files:
 - src/host-web/webStudio.ts
 tested_in_files:
+- test/embed/editing.test.ts
 - test/host-web/hostBridgeInChromium.test.ts
 - test/host-web/webStudio.test.ts
 default_owner_email: gaetan@xeberon.net

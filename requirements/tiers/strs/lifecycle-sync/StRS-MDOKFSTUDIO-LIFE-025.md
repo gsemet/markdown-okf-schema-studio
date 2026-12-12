@@ -44,6 +44,12 @@ derived_by:
 - SwRS-MDOKFSTUDIO-LIFE-209
 - SwRS-MDOKFSTUDIO-LIFE-210
 - SwRS-MDOKFSTUDIO-LIFE-211
+- SwRS-MDOKFSTUDIO-LIFE-212
+- SwRS-MDOKFSTUDIO-LIFE-213
+- SwRS-MDOKFSTUDIO-LIFE-214
+- SwRS-MDOKFSTUDIO-LIFE-215
+- SwRS-MDOKFSTUDIO-LIFE-216
+- SwRS-MDOKFSTUDIO-LIFE-217
 - SwRS-MDOKFSTUDIO-REVIEW-256
 - SwRS-MDOKFSTUDIO-TOOLBAR-139
 - SwRS-MDOKFSTUDIO-TRUST-098
@@ -71,7 +77,7 @@ As the developer of a web application (React and Vite, also shipped as an Electr
 - The page runs in a frame sandboxed with `allow-scripts` only, filled through `srcdoc`, with a content policy that lists the origins of the image addresses the application gave and never `'self'`. The Studio never navigates the frame or the window itself: a followed link is handed to the application.
 - Several Studios in one window share one render worker; disposing one never stops what another uses.
 - Out of scope for this version: Git, side-by-side source and preview, HTML export, pasting an image, PlantUML with Java, and any browser engine other than Chromium (Electron, Chrome, Edge) being proved.
-- Acceptance is not in real VS Code but in Chromium over `http://127.0.0.1` (`test/host-web/`), an exception of the bench convention (see `requirements/guidelines/project.guidelines.md`, "Benches").
+- Acceptance is not in real VS Code but in Chromium over `http://127.0.0.1` (`test/host-web/`, and the packed package in the sample application, `test/embed/`), an exception of the bench convention (see `requirements/guidelines/project.guidelines.md`, "Benches").
 
 ### Use case diagram
 
@@ -151,6 +157,12 @@ sequenceDiagram
   - [SwRS-MDOKFSTUDIO-LIFE-209](../../swrs/lifecycle-sync/SwRS-MDOKFSTUDIO-LIFE-209.md): Preferences are kept in the browser storage, or in memory when it refuses
   - [SwRS-MDOKFSTUDIO-LIFE-210](../../swrs/lifecycle-sync/SwRS-MDOKFSTUDIO-LIFE-210.md): A key the Studio does not handle is handed back, and the save key writes first
   - [SwRS-MDOKFSTUDIO-LIFE-211](../../swrs/lifecycle-sync/SwRS-MDOKFSTUDIO-LIFE-211.md): One render worker is shared by every Studio of the window
+  - [SwRS-MDOKFSTUDIO-LIFE-212](../../swrs/lifecycle-sync/SwRS-MDOKFSTUDIO-LIFE-212.md): The package loads only a thin entry before the first createStudio
+  - [SwRS-MDOKFSTUDIO-LIFE-213](../../swrs/lifecycle-sync/SwRS-MDOKFSTUDIO-LIFE-213.md): Each engine is a chunk of its own, loaded on need and shared by instances
+  - [SwRS-MDOKFSTUDIO-LIFE-214](../../swrs/lifecycle-sync/SwRS-MDOKFSTUDIO-LIFE-214.md): The package loads no file by URL
+  - [SwRS-MDOKFSTUDIO-LIFE-215](../../swrs/lifecycle-sync/SwRS-MDOKFSTUDIO-LIFE-215.md): The package works under the desktop application's content policy with no CORS
+  - [SwRS-MDOKFSTUDIO-LIFE-216](../../swrs/lifecycle-sync/SwRS-MDOKFSTUDIO-LIFE-216.md): The package name and version follow the extension
+  - [SwRS-MDOKFSTUDIO-LIFE-217](../../swrs/lifecycle-sync/SwRS-MDOKFSTUDIO-LIFE-217.md): A changed API snapshot needs an Embedding API section in the notes of an untagged version
   - [SwRS-MDOKFSTUDIO-REVIEW-256](../../swrs/review-annotations/SwRS-MDOKFSTUDIO-REVIEW-256.md): The web host never reads review threads and names the comment author
   - [SwRS-MDOKFSTUDIO-TOOLBAR-139](../../swrs/toolbar-navigation/SwRS-MDOKFSTUDIO-TOOLBAR-139.md): The host names the controls the page hides
   - [SwRS-MDOKFSTUDIO-TRUST-098](../../swrs/trust-security/SwRS-MDOKFSTUDIO-TRUST-098.md): The session refuses, per mode, the page messages that would change the document

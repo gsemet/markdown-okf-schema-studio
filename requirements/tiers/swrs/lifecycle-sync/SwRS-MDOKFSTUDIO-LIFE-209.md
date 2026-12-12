@@ -27,6 +27,7 @@ derived_by: []
 implemented_in_files:
 - src/host-web/webPreferences.ts
 tested_in_files:
+- test/embed/links.test.ts
 - test/host-web/hostBridgeInChromium.test.ts
 - test/host-web/webPreferences.test.ts
 default_owner_email: gaetan@xeberon.net

@@ -29,6 +29,8 @@ implemented_in_files:
 - src/core/preview/pageBuildEntry.ts
 - src/core/render/mathRenderer.ts
 tested_in_files:
+- test/embed/loading.test.ts
+- test/embed/rendering.test.ts
 - test/page/standaloneEnginesInChromium.test.ts
 - test/session/standalonePage.test.ts
 default_owner_email: gaetan@xeberon.net

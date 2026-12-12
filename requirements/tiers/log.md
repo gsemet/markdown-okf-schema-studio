@@ -10,6 +10,15 @@ Reason: an agent wrote radio choices with no list marker, which Markdown merges 
 - Sources: skills/writing-for-markdown-okf-schema-studio/SKILL.md, skills/writing-for-markdown-okf-schema-studio/references/examples.md.
 - Tests: test/core/render/writingSkill.test.ts.
 
+### CR-597: the package and the sample application of the embeddable Studio (StRS-MDOKFSTUDIO-LIFE-025, SwRS-MDOKFSTUDIO-LIFE-212 to SwRS-MDOKFSTUDIO-LIFE-217)
+
+Reason: the embeddable Studio ships as one installable file on the GitHub release, and a sample Vite application proves it end to end in Chromium, under the desktop application's content policy and with no CORS header.
+
+- Added (proposed): SwRS-MDOKFSTUDIO-LIFE-212 (the package loads only a thin entry before the first `createStudio`), SwRS-MDOKFSTUDIO-LIFE-213 (one chunk per engine, loaded on need and shared by instances), SwRS-MDOKFSTUDIO-LIFE-214 (no file loaded by URL; the build checks), SwRS-MDOKFSTUDIO-LIFE-215 (works under the content policy with no CORS; known issue: the schema validator compiles with `new Function`), SwRS-MDOKFSTUDIO-LIFE-216 (name, version, licences), SwRS-MDOKFSTUDIO-LIFE-217 (a changed API snapshot needs an "Embedding API" section in the notes of an untagged version).
+- Markers: StRS-MDOKFSTUDIO-LIFE-025 is also accepted (`@accepts_req`, S1 to S4) at scenarios 4, 5, 7 and 11 of `test/embed/`, which `ACCEPTANCE_OUTSIDE_DIRS` of `scripts/check-marker-companions.mjs` now lists; the SwRS of the page and the host (LIFE-204, LIFE-205, LIFE-206, LIFE-207, LIFE-208, LIFE-209, LIFE-210, LIFE-211, CORE-102, CORE-104, TRUST-096, TRUST-100, TRUST-101, DIAG-144, MYST-103, REVIEW-256, BLOCK-287, BLOCK-289) are also tested at the scenario that checks each of them end to end.
+- Sources: scripts/embed-package.mjs, src/host-web/index.ts, scripts/release_notes.py.
+- Tests: test/embed/loading.test.ts, test/embed/rendering.test.ts, test/embed/editing.test.ts, test/embed/links.test.ts, test/embed/package.test.ts, test/build/embedPackageChecks.test.ts, test/build/test_release.py, test/build/checkMarkers.test.ts (the marker rule).
+
 ## 2026-12-11
 
 ### CR-596: the embeddable Studio, its web host and its public API (StRS-MDOKFSTUDIO-LIFE-025, SwRS-MDOKFSTUDIO-LIFE-204 to SwRS-MDOKFSTUDIO-LIFE-211, SwRS-MDOKFSTUDIO-TRUST-100, SwRS-MDOKFSTUDIO-TRUST-101, SwRS-MDOKFSTUDIO-BLOCK-289, SwRS-MDOKFSTUDIO-REVIEW-256, SwRS-MDOKFSTUDIO-CORE-102 to SwRS-MDOKFSTUDIO-CORE-104)

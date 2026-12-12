@@ -38,6 +38,7 @@ implemented_in_files:
 - src/core/security/csp.ts
 - src/session/webview.ts
 tested_in_files:
+- test/embed/rendering.test.ts
 - test/page/standaloneEnginesInChromium.test.ts
 - test/page/standaloneFrameInChromium.test.ts
 - test/security/package-contract.test.ts

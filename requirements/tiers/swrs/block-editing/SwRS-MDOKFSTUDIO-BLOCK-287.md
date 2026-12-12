@@ -43,6 +43,7 @@ implemented_in_files:
 - src/session/workspaceChoices.ts
 tested_in_files:
 - test/core/protocol/studioMessages.test.ts
+- test/embed/editing.test.ts
 - test/host-web/webStudio.test.ts
 - test/page/studioMode.test.ts
 - test/session/modeGate.test.ts

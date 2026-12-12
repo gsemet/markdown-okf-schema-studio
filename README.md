@@ -284,4 +284,6 @@ The plugin version always equals the extension version.
 - [PlantUML](docs/user/plantuml.md), [charts](docs/user/charts.md) and [review comments](docs/user/review-comments.md)
 - [OKF and linked-file annotations](docs/user/okf.md) and [Sphinx projects](docs/user/sphinx.md)
 - [Settings](docs/user/settings.md) and [comparison](docs/user/comparison.md)
+- [Embed the Studio in a web application](docs/embed/README.md): the experimental `markdown-okf-schema-studio-embed`
+  package, a GitHub release file, with a sample React and Vite application.
 - [CONTRIBUTING.md](CONTRIBUTING.md): development setup, validation, packaging and release evidence.

@@ -192,7 +192,7 @@ this project: okfreq counts markers by their verb and knows no bench.
   release), StRS-MDOKFSTUDIO-CORE-008 (the site) and StRS-MDOKFSTUDIO-TRUST-014 (the built VSIX)
   take `@accepts_req` on the test closest to that product, under `test/build`, `test/security`,
   `test/site` or `test/core`. StRS-MDOKFSTUDIO-LIFE-025 (the Studio embedded in a web application)
-  takes `@accepts_req` on the Chromium tests of `test/host-web`: its product is the browser host, and
+  takes `@accepts_req` on the Chromium tests of `test/host-web` and of `test/embed` (the packed package in the sample application): its product is the browser host, and
   a web application is not a VS Code window. Every other StRS, StRS-MDOKFSTUDIO-CORE-006 (the writing
   skill) and StRS-MDOKFSTUDIO-TRUST-012 included, is accepted in real VS Code.
 - `@accepts_req` never targets a SwRS, and no `@tests_req StRS-...` sits under `test/integration/`:
@@ -280,7 +280,7 @@ checks. `just check-markers` holds these rules (`fragment-undeclared`, `fragment
   fragment, and the fragment names a declared id.
 - A StRS path walked end to end in real VS Code, under `test/integration/`, is
   `@accepts_req <StRS-ID>#S<n>`. Only CORE-007, CORE-008 and TRUST-014 may sit under `test/build`,
-  `test/security`, `test/site` or `test/core`, and LIFE-025 under `test/host-web`. `@accepts_req`
+  `test/security`, `test/site` or `test/core`, and LIFE-025 under `test/host-web` or `test/embed`. `@accepts_req`
   never targets a SwRS, and no `@tests_req StRS-...` sits under `test/integration/` (see "Benches").
 - `@implements_req <SwRS-ID>` has no fragment: the code implements the requirement as a whole.
 - A marker on a requirement that declares no `scenarios:` has no fragment either.

@@ -74,6 +74,7 @@ this repository.
 ## Main targets
 
 - Build: `just compile`; format the justfile: `just format`; package a VSIX, which is also scanned for leaked credentials: `just package`
+- Embeddable Studio (experimental, for web applications): `just package-embed` packs it as `out/reports/package/markdown-okf-schema-studio-embed-<version>.tgz`; `just embed-api-check` checks its public API; `just ci-embed` (job `embed`) builds the sample application `examples/embed-vite/` against the packed file and drives it in Chromium
 - Formatting, TypeScript, the browser build (`just check-browser`), import boundaries, file size, unused exports, settings schema, the feature clip
   kit's storyboard tests (`just clip-kit-test`), unit, contract and security checks: `just check`
   (formats first, then runs its steps in parallel through `scripts/run-steps.sh`: one log per step
@@ -103,7 +104,7 @@ this repository.
   `just ci-static windows` (job `static-windows`: the OS-dependent steps), `just ci-security` (job `security`, which runs
   `just security-scan`), `just ci-visual-scope` (job `visual-scope`: says whether the visual jobs run),
   `just ci-visual [PART]` (jobs `visual`, `visual-2`, `visual-3` and `visual-4`),
-  `just ci-viewer-graph`, `just ci-integration [PART]` (jobs `integration (1)`, `integration (2)` and `integration (3)`),
+  `just ci-viewer-graph`, `just ci-embed` (job `embed`: the Studio packed for web applications, used by a sample application in Chromium), `just ci-integration [PART]` (jobs `integration (1)`, `integration (2)` and `integration (3)`),
   `just ci-acceptance [GROUP]` (the acceptance tests of the use cases in real VS Code, one CI shard per
   e2e group), `just ci-perf [MODE]` (job `perf`: the performance KPIs of the preview in a real window,
   `enforce` in CI, `compare` in `just preflight`), then `just ci-report` and `just ci-gallery`. A pull request runs only the simulated jobs

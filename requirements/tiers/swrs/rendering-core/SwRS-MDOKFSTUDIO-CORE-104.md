@@ -26,6 +26,7 @@ derived_by: []
 implemented_in_files:
 - src/host-web/webUi.ts
 tested_in_files:
+- test/embed/editing.test.ts
 - test/host-web/hostBridgeInChromium.test.ts
 - test/host-web/webUi.test.ts
 default_owner_email: gaetan@xeberon.net

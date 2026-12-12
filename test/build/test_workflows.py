@@ -310,7 +310,7 @@ def test_preflight_skips_only_the_stages_that_need_linux_or_macos_on_windows() -
     assert static < security < skip < recipe.index("just ci-visual")
     skipped = recipe[skip:recipe.index("just ci-visual")]
     assert 'exit "$failures"' in skipped
-    assert ('echo "preflight: visual, viewer-graph, integration, acceptance, perf, report and gallery stages skipped on '
+    assert ('echo "preflight: visual, viewer-graph, embed, integration, acceptance, perf, report and gallery stages skipped on '
             'Windows; CI runs them (just perf-kpi compares the performance KPIs on this machine)"') in skipped
 
 

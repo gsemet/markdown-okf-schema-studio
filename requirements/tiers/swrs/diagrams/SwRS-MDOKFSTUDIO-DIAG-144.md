@@ -35,6 +35,8 @@ implemented_in_files:
 - src/page/modules/drawioPrologue.ts
 - src/session/webviewScripts.ts
 tested_in_files:
+- test/embed/loading.test.ts
+- test/embed/rendering.test.ts
 - test/page/modules/drawioPrologue.test.ts
 - test/page/standaloneEnginesInChromium.test.ts
 - test/page/standaloneFrameInChromium.test.ts

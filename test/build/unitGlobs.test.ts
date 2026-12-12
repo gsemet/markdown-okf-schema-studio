@@ -4,8 +4,8 @@ import * as path from "node:path";
 import test from "node:test";
 
 const ROOT = path.resolve(__dirname, "../../..");
-/** Suites run by other scripts: window tests (test:integration) and the security suite (test:security). */
-const OTHER_RUNNERS = ["integration/", "security/"];
+/** Suites run by other scripts: window tests (test:integration), the security suite (test:security) and the embedded Studio's sample application (test:embed). */
+const OTHER_RUNNERS = ["integration/", "security/", "embed/"];
 
 function listTests(directory: string, prefix = ""): string[] {
   return fs.readdirSync(directory, { withFileTypes: true }).flatMap((entry) =>
