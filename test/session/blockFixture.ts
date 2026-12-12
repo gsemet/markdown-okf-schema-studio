@@ -98,6 +98,8 @@ export function fixture(options: FixtureOptions = {}) {
     plantUmlConfiguration: {},
     plantUmlEngineSettings: {},
     frontmatterConfiguration: {},
+    rootSources: { bundleRoot: "user", projectRoot: "user" },
+    settingsDiagnostics: [],
   } as never);
   const openRevision = document.revision;
   preview.stage = { activeDocumentIdentity: document.id, activeDocumentRevision: openRevision, requestId: 1 } as never;

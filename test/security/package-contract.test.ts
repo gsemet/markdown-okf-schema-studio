@@ -290,10 +290,28 @@ test("every contributed setting is explained with a markdownDescription and a un
   assert.equal(new Set(orders).size, orders.length, "orders must be unique");
 
   const jarText = properties["markdownOkfSchemaStudio.plantuml.jarPath"].markdownDescription as string;
-  assert.ok(!jarText.includes("Absolute"), "jarPath text must not claim the path is absolute");
+  assert.ok(jarText.includes("Absolute"), "jarPath text says the path is absolute: a relative one is refused");
   assert.ok(jarText.includes("PATH"), "jarPath text must mention PATH");
   assert.equal(properties["markdownOkfSchemaStudio.preview.doubleClickToSwitchToEditor"], undefined,
     "the removed double-click reveal setting is not contributed");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-102#S1
+test("the settings that start a program or widen the link roots are machine scoped, the two roots keep theirs", () => {
+  const packageJson = JSON.parse(fs.readFileSync(path.join(extensionRoot, "package.json"), "utf8")) as {
+    contributes: { configuration: ConfigurationCategory[] };
+  };
+  const properties = contributedSettings(packageJson.contributes.configuration) as Record<string, { scope?: string }>;
+  for (const key of [
+    "markdownOkfSchemaStudio.plantuml.useJar",
+    "markdownOkfSchemaStudio.plantuml.jarPath",
+    "markdownOkfSchemaStudio.frontmatter.allowOutsideWorkspaceLinks",
+  ]) {
+    assert.equal(properties[key]?.scope, "machine", `${key} is read from the user settings only`);
+  }
+  for (const key of ["markdownOkfSchemaStudio.frontmatter.bundleRoot", "markdownOkfSchemaStudio.frontmatter.projectRoot"]) {
+    assert.notEqual(properties[key]?.scope, "machine", `${key} keeps the scope it has: the extension confines its repository values`);
+  }
 });
 
 test("the built-in PlantUML engine ships pinned and the JAR is an explicit opt-in setting", () => {

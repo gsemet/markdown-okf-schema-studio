@@ -8,6 +8,11 @@
 export interface PlantUmlRunOptions {
   cwd?: string;
   env?: Record<string, string>;
+  /**
+   * False: the program gets `env` only, nothing of the host's environment. Absent or true: `env`
+   * is added to the host's own environment.
+   */
+  inheritEnvironment?: boolean;
   input?: string;
   timeoutMs?: number;
   signal?: AbortSignal;

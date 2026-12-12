@@ -73,7 +73,7 @@ supersedes:
 
 ### Normative behavior
 
-When a link annotation has the resolution `document-relative`, `bundle-relative`, `bundle-relative-stem` or `project-relative`, the extension SHALL resolve the target from the folder of the document, the bundle root or the project root respectively, refuse an absolute target, and accept the target only when it names an existing file inside that root, a document-relative target being limited to the workspace folders unless `allowOutsideWorkspaceLinks` is true; a non-empty markdownOkfSchemaStudio.frontmatter.bundleRoot or projectRoot replaces the default root, a relative path being taken from the first workspace folder, and markdownOkfSchemaStudio.frontmatter.allowOutsideWorkspaceLinks decides whether a document-relative link may leave every workspace folder.
+When a link annotation has the resolution `document-relative`, `bundle-relative`, `bundle-relative-stem` or `project-relative`, the extension SHALL resolve the target from the folder of the document, the bundle root or the project root respectively, refuse an absolute target, and accept the target only when it names an existing file inside that root, a document-relative target being limited to the workspace folders unless `allowOutsideWorkspaceLinks` is true; a non-empty markdownOkfSchemaStudio.frontmatter.bundleRoot or projectRoot replaces the default root, a relative path being taken from the first workspace folder, and markdownOkfSchemaStudio.frontmatter.allowOutsideWorkspaceLinks decides whether a document-relative link may leave every workspace folder. A bundleRoot or projectRoot set in a workspace or folder settings file counts only when it resolves inside a workspace folder, and allowOutsideWorkspaceLinks is read from the user settings only (SwRS-MDOKFSTUDIO-TRUST-102).
 
 ### Scenario S1 (nominal): Targets that resolve from their root
 
@@ -140,8 +140,8 @@ When a link annotation has the resolution `document-relative`, `bundle-relative`
 
 | Setting | Rule |
 | --- | --- |
-| bundleRoot, projectRoot | String, default empty string; the value is trimmed; a relative path is taken from the first workspace folder; an absolute path is used as it is |
-| allowOutsideWorkspaceLinks | Boolean, default false; only document-relative links are affected by it |
+| bundleRoot, projectRoot | String, default empty string; the value is trimmed; a relative path is taken from the first workspace folder; an absolute path is used as it is; a value of a workspace or folder settings file is ignored unless it resolves inside a workspace folder |
+| allowOutsideWorkspaceLinks | Boolean, default false; only document-relative links are affected by it; read from the user settings only |
 
 ### Scenario S10 (refusal): allowOutsideWorkspaceLinks false
 

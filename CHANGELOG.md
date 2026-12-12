@@ -9,6 +9,12 @@
   characters, is not sent: the editor stays open and says the edit is too big. The source of a script is the page nonce alone
   (the host source is gone from `script-src`, and the `allowExternalScripts` option is removed). The tooltip of a link
   shows its path relative to the workspace root, not an absolute one (PR #698)
+- security: a repository can no longer turn on Java for PlantUML, choose the program it runs, or let links leave the
+  workspace: `plantuml.useJar`, `plantuml.jarPath` and `frontmatter.allowOutsideWorkspaceLinks` are read from the user
+  settings only (a workspace or folder value is ignored and the preview says so), `plantuml.jarPath` must be absolute,
+  `java` and `plantuml` are always run from the full path found on the PATH, the PlantUML process gets only an
+  allowlisted environment (no `JAVA_TOOL_OPTIONS`), and a workspace `frontmatter.bundleRoot` or `projectRoot` counts
+  only inside a workspace folder (PR #700)
 - perf: with edit mode on, a live update of a large document (a block committed, a keystroke in the source editor)
   restyles far fewer elements: the bar of the hovered block is shown by a mark the page sets on it instead of a style
   rule that reaches it from the block before it, and the row and column handles of a table that the update keeps are

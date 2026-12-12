@@ -119,7 +119,11 @@ export class PlantUmlController {
     }
     // While a render is pending over this page, the page still shows the status it had.
     const shownStatus = preview.shownStatus ?? preview.status;
-    const statusDiagnostics = [...result.diagnostics, ...diagnostics];
+    // The diagrams' own error says what the settings line says: it shows once.
+    const settingsDiagnostics = preview.settingsDiagnostics.filter(
+      (setting) => !diagnostics.some((diagnostic) => diagnostic.message === setting.message),
+    );
+    const statusDiagnostics = [...result.diagnostics, ...settingsDiagnostics, ...diagnostics];
     // Diagrams injected by the host make a page the builder did not describe.
     const page = setPageStatus(injected === current.html ? current : { html: injected }, shownStatus, undefined, statusDiagnostics);
     const nextDiagnostics = [...preview.webview.diagnostics, ...diagnostics];

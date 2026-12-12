@@ -56,6 +56,7 @@ import { run as runOpenAtLine } from "./openAtLine.test";
 import { run as runOpenAtLineProbe } from "./openAtLineProbe.test";
 import { run as runOpenAtLineStudio } from "./openAtLineStudio.test";
 import { run as runSourceStudioPair } from "./sourceStudioPair.test";
+import { run as runRestrictedSettings } from "./restrictedSettings.test";
 import { run as runProjectFeatures } from "./projectFeatures.test";
 import { run as runSerializer } from "./serializer.test";
 import { run as runSourceMapping } from "./sourceMapping.test";
@@ -278,6 +279,7 @@ const STEP_RUNNERS: Readonly<Record<TrustedStepName, () => Promise<unknown>>> = 
   "side-preview-jump": runSidePreviewJump,
   "lifecycle": runLifecycle,
   "myst-diagnostics": runMystDiagnostics,
+  "restricted-settings": runRestrictedSettings,
   "serializer": runSerializer,
   "workspace-disposal": runWorkspaceDisposal,
 };
@@ -302,6 +304,7 @@ async function runNamedStep(name: TrustedStepName): Promise<void> {
 /** The steps of the one launch a STUDIO_REAL_INPUT_SCENARIO run makes. */
 function scenarioSteps(scenario: string | undefined): readonly TrustedStepName[] {
   // These scenarios need no fixture document: they run without the shared preview.md checks.
+  if (scenario === "restricted-settings") return ["setup", "restricted-settings"];
   if (scenario === "drop-files" || scenario === "paste-url" || scenario === "block-actions" || scenario === "source-studio-pair") return ["setup", scenario];
   const opening = ["setup", "preview-smoke"] as const;
   if (scenario === "window-switch-keys") return [...opening, "window-switch-keys"];

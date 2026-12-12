@@ -14,6 +14,7 @@ import {
   previewBootSettings,
   PreviewConfiguration,
 } from "../../core/configuration/previewConfiguration";
+import { ignoredLinkRoots } from "../../core/frontmatter/fileLinks";
 import { analyzeFrontmatter } from "../../core/frontmatter/okfFrontmatter";
 import type { HostDocument } from "../../host-api/documentStore";
 import {
@@ -39,6 +40,7 @@ import type { PreviewPanelState } from "../../core/state/previewState";
 import type { PreviewRuntimeContext } from "../../core/protocol/bootContext";
 import type { PageMessageRouter } from "../pageMessages";
 import type { PreviewSession } from "../previewSession";
+import { IGNORED_LINK_ROOT_CODE, ignoredLinkRootDiagnostics } from "../restrictedSettings";
 import { isDocumentEligible, revisionOfStage } from "../sessionDocuments";
 import { PENDING_OVERLAY_DELAY_MS, type ToolbarState } from "./pageLoadState";
 import { PageDocumentController } from "./pageDocument";
@@ -256,9 +258,27 @@ export class RenderingController extends PageDocumentController {
       strictAdditionalProperties: preview.frontmatterConfiguration.strictAdditionalProperties,
       bundleRoot: preview.frontmatterConfiguration.bundleRoot,
       projectRoot: preview.frontmatterConfiguration.projectRoot,
+      bundleRootSource: preview.rootSources.bundleRoot,
+      projectRootSource: preview.rootSources.projectRoot,
       allowOutsideWorkspaceLinks: preview.frontmatterConfiguration.allowOutsideWorkspaceLinks,
       workspaceRoots: preview.sessionRoots,
     });
+    // @implements_req SwRS-MDOKFSTUDIO-TRUST-102
+    // The restricted settings a repository set, and the link roots it set outside every workspace folder.
+    const ignoredRoots = await ignoredLinkRoots({
+      files: manager.host.files,
+      filePath: result.stage.activeDocumentPath,
+      ...(preview.frontmatterConfiguration.bundleRoot ? { bundleRoot: preview.frontmatterConfiguration.bundleRoot } : {}),
+      ...(preview.frontmatterConfiguration.projectRoot ? { projectRoot: preview.frontmatterConfiguration.projectRoot } : {}),
+      bundleRootSource: preview.rootSources.bundleRoot,
+      projectRootSource: preview.rootSources.projectRoot,
+      workspaceRoots: preview.sessionRoots,
+    });
+    preview.settingsDiagnostics = [
+      ...preview.settingsDiagnostics.filter((diagnostic) => diagnostic.code !== IGNORED_LINK_ROOT_CODE),
+      ...ignoredLinkRootDiagnostics(ignoredRoots),
+    ];
+    const statusDiagnostics = [...result.diagnostics, ...preview.settingsDiagnostics];
     manager.frontmatter.setState(
       preview,
       frontmatter,
@@ -301,11 +321,11 @@ export class RenderingController extends PageDocumentController {
     const previousRoots = preview.page.resourceRoots;
     this.setResourceRoots(preview, localResourceRoots);
     const status: PreviewStatus = preview.hadFailure ? "recovery" : "success";
-    const page = setPageStatus(webview, status, undefined, result.diagnostics);
+    const page = setPageStatus(webview, status, undefined, statusDiagnostics);
     // A page that is ready for the previous stage gets the new content in place when everything
     // else about it is unchanged; any other case loads the full document (T34).
     const nextContext = runtimeContextSettings(context);
-    const statusLines = result.diagnostics.map(formatStatusDiagnostic);
+    const statusLines = statusDiagnostics.map(formatStatusDiagnostic);
     const contentPatch = preview.configuration.incrementalUpdates
       && previousStage !== undefined
       && this.pageHasStage(preview, previousStage)

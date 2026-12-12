@@ -1234,7 +1234,7 @@ export async function run(): Promise<void> {
     await frontmatterConfiguration.update(
       "allowOutsideWorkspaceLinks",
       true,
-      vscode.ConfigurationTarget.Workspace,
+      vscode.ConfigurationTarget.Global,
     );
     const document = await vscode.workspace.openTextDocument(vscode.Uri.file(filePath));
     await vscode.window.showTextDocument(document, vscode.ViewColumn.One);
@@ -1367,7 +1367,7 @@ export async function run(): Promise<void> {
     await frontmatterConfiguration.update(
       "allowOutsideWorkspaceLinks",
       originalAllowOutsideWorkspaceLinks,
-      vscode.ConfigurationTarget.Workspace,
+      vscode.ConfigurationTarget.Global,
     );
   }
   evidence.assertComplete();

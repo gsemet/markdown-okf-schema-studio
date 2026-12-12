@@ -78,6 +78,8 @@ test("a frontmatter link finds its marker with the identity of the text it was a
     restrictedReads: false,
     frontmatter: {},
     frontmatterConfiguration: { allowOutsideWorkspaceLinks: false },
+    rootSources: { bundleRoot: "user", projectRoot: "user" },
+    settingsDiagnostics: [],
   } as unknown as PreviewSession;
 
   const request = `okf-link:${encodeURIComponent(JSON.stringify({ fieldPath: "see" }))}`;
@@ -156,6 +158,8 @@ function harness(options: {
     restrictedReads: false,
     frontmatter: {},
     frontmatterConfiguration: { allowOutsideWorkspaceLinks: false },
+    rootSources: { bundleRoot: "user", projectRoot: "user" },
+    settingsDiagnostics: [],
   } as unknown as PreviewSession;
   const controller = new LinkController(manager);
   const request = `okf-link:${encodeURIComponent(JSON.stringify({ fieldPath: "see", arrayIndex: 2 }))}`;

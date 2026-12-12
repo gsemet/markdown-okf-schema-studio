@@ -6,6 +6,7 @@ import type { PlantUmlFiles, PlantUmlProcesses } from "./plantUmlHost";
 import type { RenderDiagnostic } from "./mystRenderer";
 import type { PolicyFiles } from "../security/resource-policy";
 import { findEscapingPlantUmlInclude } from "./plantUmlIncludes";
+import { plantUmlProcessEnvironment } from "./plantUmlEnvironment";
 import { MAX_PLANTUML_SOURCE_LENGTH } from "./plantUmlLimits";
 
 const MAX_PLANTUML_OUTPUT_LENGTH = 8 * 1024 * 1024;
@@ -63,8 +64,8 @@ export interface PlantUmlRenderOptions {
   processes?: PlantUmlProcesses;
   /**
    * The document has restricted reads (a file outside any workspace folder): its folder is the
-   * workspace root, and the JAR gets the include rules of the built-in engine, no relative program
-   * path, and on Windows a bare `java` or `plantuml` taken from the `PATH` only.
+   * workspace root, and the JAR gets the include rules of the built-in engine and no relative
+   * program path.
    */
   restrictedReads?: boolean;
   /** The environment and platform of the program lookup (those of `processes` by default). */
@@ -233,8 +234,17 @@ function isAbsoluteOn(platform: string, value: string): boolean {
   return (platform === "win32" ? path.win32 : path.posix).isAbsolute(value) || path.isAbsolute(value);
 }
 
-function resolvedJarPath(jarPath: string, workspaceRoot: string, platform: string): string {
-  return isAbsoluteOn(platform, jarPath) ? jarPath : path.resolve(workspaceRoot, jarPath);
+/**
+ * Whether a configured JAR path is relative for the platform the program runs on (a relative one is
+ * refused: it would be resolved from a folder a repository controls).
+ */
+export function isRelativeJarPath(jarPath: string, platform: string): boolean {
+  return !isAbsoluteOn(platform, jarPath);
+}
+
+/** The message of a relative `jarPath`: no process is started. */
+export function relativeJarPathMessage(jarPath: string): string {
+  return `The PlantUML JAR path "${jarPath}" is relative; markdownOkfSchemaStudio.plantuml.jarPath must be an absolute path.`;
 }
 
 // @implements_req SwRS-MDOKFSTUDIO-DIAG-089
@@ -282,10 +292,11 @@ const hasPathSeparator = (command: string): boolean => command.includes("/") || 
 /**
  * The absolute path a shell-less spawn would start for the bare name `command` from the `PATH`
  * alone, or undefined. Each absolute entry of the `PATH` is tried in order (surrounding quotes
- * removed; an empty or relative entry is skipped, since it would mean the document's folder): the
- * name as written when it is a `.com` or `.exe`, then the name with `.com`, then with `.exe`, as
- * libuv tries them. The working folder is never searched, and a `.cmd` or `.bat`, which the spawn
- * cannot start, is never found.
+ * removed; an empty or relative entry is skipped, since it would mean the document's folder). On
+ * Windows: the name as written when it is a `.com` or `.exe`, then the name with `.com`, then with
+ * `.exe`, as libuv tries them; a `.cmd` or `.bat`, which the spawn cannot start, is never found.
+ * Elsewhere: the name as written (the file must exist; its permission bits are not read). The
+ * working folder is never searched.
  */
 export async function resolveCommandOnPath(
   files: PlantUmlFiles,
@@ -297,7 +308,9 @@ export async function resolveCommandOnPath(
   const key = Object.keys(environment).find((name) => name.toUpperCase() === "PATH");
   const entries = (key === undefined ? "" : environment[key] ?? "").split(platform === "win32" ? ";" : ":");
   const extension = flavor.extname(command).toLowerCase();
-  const names = [...(extension === ".com" || extension === ".exe" ? [command] : []), `${command}.com`, `${command}.exe`];
+  const names = platform === "win32"
+    ? [...(extension === ".com" || extension === ".exe" ? [command] : []), `${command}.com`, `${command}.exe`]
+    : [command];
   for (const entry of entries) {
     const directory = entry.trim().replace(/^"(.*)"$/u, "$1");
     if (!directory || !flavor.isAbsolute(directory)) {
@@ -358,6 +371,7 @@ async function renderSource(
   const result = await processes.run(command, args, {
     cwd: workspaceRoot,
     env,
+    inheritEnvironment: false,
     input: source,
     timeoutMs,
     maxStdoutBytes: MAX_PLANTUML_OUTPUT_LENGTH,
@@ -425,15 +439,11 @@ export async function renderPlantUmlDiagrams(
   let args: readonly string[];
   let jarIdentity: string | undefined = "";
   if (configuredPath) {
-    // A relative program path would be resolved against the document's folder: refused, not run.
-    if (restricted && !isAbsoluteOn(platform, configuredPath)) {
-      return refuseAll(
-        `The PlantUML JAR path "${configuredPath}" is relative; a file outside a workspace folder needs an absolute `
-        + "markdownOkfSchemaStudio.plantuml.jarPath.",
-        "error",
-      );
+    // A relative path would be resolved from a folder a repository controls: refused, not run.
+    if (isRelativeJarPath(configuredPath, platform)) {
+      return refuseAll(relativeJarPathMessage(configuredPath), "error");
     }
-    const jarPath = resolvedJarPath(configuredPath, options.workspaceRoot, platform);
+    const jarPath = configuredPath;
     const jarError = await validateJarPath(files, jarPath);
     if (jarError) {
       return refuseAll(jarError, "error");
@@ -455,16 +465,21 @@ export async function renderPlantUmlDiagrams(
     command = resolveExecutablePath(executable, options.workspaceRoot, platform);
     args = ["-pipe", "-tsvg"];
   }
-  if (restricted && platform === "win32" && !hasPathSeparator(command) && !isAbsoluteOn(platform, command)) {
-    // Looked up on the PATH only: the runner's own search must not meet the document's folder.
+  // The name a message gives for the program: the bare name stays, whatever file it resolves to.
+  const shownCommand = command;
+  if (!hasPathSeparator(command) && !isAbsoluteOn(platform, command)) {
+    // Looked up on the PATH only, on every platform: the runner's own search must not meet the
+    // document's folder, and a program the repository ships must never be chosen by its name.
     const found = await resolveCommandOnPath(files, command, environment, platform);
     if (found === undefined) {
       return refuseAll(missingExecutableMessage(command, platform), "unavailable");
     }
     command = found;
   }
-  // The runner adds these to the host's own environment.
+  // The process gets only these variables (`inheritEnvironment` is false): an allowlist of the host's
+  // environment, then the ones that set the security profile.
   const env: Record<string, string> = {
+    ...plantUmlProcessEnvironment(environment, platform),
     PLANTUML_SECURITY_PROFILE,
     PLANTUML_LIMIT_SIZE: String(PLANTUML_LIMIT_SIZE),
     PLANTUML_ALLOWLIST_PATH: options.workspaceRoot,
@@ -511,7 +526,7 @@ export async function renderPlantUmlDiagrams(
       return { diagram: { status: "rendered", svg, ...(line === undefined ? {} : { line }) } as PlantUmlDiagramRender };
     } catch (error) {
       const message = isMissingExecutable(error)
-        ? missingExecutableMessage(command, platform)
+        ? missingExecutableMessage(shownCommand, platform)
         : error instanceof Error ? error.message : String(error);
       const diagram = isMissingExecutable(error)
         ? unavailableResult(message, line)
