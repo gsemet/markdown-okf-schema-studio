@@ -20,8 +20,10 @@ reading line ramps from 0 to `R` (`readingY = scrollTop < R ? 2 × scrollTop : s
 the first visible line.
 
 **R3. Long paragraphs are mapped line by line.** The anchor map is a monotonic list of
-`(y, line)` points built from every mapped block: its top, its bottom (`endLine + 1`), and, for a
-paragraph, the rendered top of each soft source line (`lineTops`). A source line inside a long
+`(y, line)` points built from the mapped blocks of the measured zone (the viewport plus one
+viewport above and below it, and the nearest visible mapped block on each side; a document of any
+length reads a bounded number of blocks, see `src/page/features/blockLayout.ts`): its top, its
+bottom (`endLine + 1`), and, for a paragraph, the rendered top of each soft source line (`lineTops`). A source line inside a long
 paragraph therefore maps to its rendered position, not to a proportional guess across the block.
 When the lines cannot be measured reliably, the map falls back to the block bounds.
 

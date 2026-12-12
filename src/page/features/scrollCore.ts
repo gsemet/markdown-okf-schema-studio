@@ -1,14 +1,13 @@
 /**
- * Scroll sync and anchoring: the page measures its mapped blocks into a line ↔ y map, keeps one
+ * Scroll sync and anchoring: the page measures the mapped blocks of its measured zone (features/blockLayout.ts)
+ * into a line ↔ y map, keeps one
  * scroll anchor (owned by the page or by the text editor), re-applies it after every layout change,
  * follows the text editor (`sourceScroll`), leads it on a user scroll (`previewScroll`), and saves
  * the panel state. See anchorPolicy.ts and docs/scroll-anchoring.md.
  */
 
 import type { AnchorPoint } from "../../core/scroll/anchorPolicy";
-import { measureLineTops } from "../modules/lineTops";
-import { watchShownContent } from "../modules/shownContent";
-import { normalizeSourcePath } from "./mappedBlocks";
+import { createBlockLayout } from "./blockLayout";
 import {
   MAPPINGS_SELECTOR,
   type BlockEdit,
@@ -40,7 +39,6 @@ export function installScrollCore(rt: PageRuntime): ScrollCore {
   const { document, window, context, host, settings, anchorPolicy, state } = rt;
   const parts = (): PageRuntime["parts"] => rt.parts;
   const readingOffset = (): number => rt.parts.stickyBand.readingOffset();
-  let layout: LayoutEntry[] = [];
   let anchorMap: AnchorPoint[] = [];
   let expectedScroll: { top: number; until: number } | undefined;
   let lastPostedLine: number | undefined;
@@ -53,8 +51,9 @@ export function installScrollCore(rt: PageRuntime): ScrollCore {
   const forgetSelectionText = (): void => { keptSelection = undefined; };
   // Capture: the selection inside a text box announces itself on the box.
   document.addEventListener?.("selectionchange", forgetSelectionText, true);
-  // A change of the content, or of what it shows, can change the text of an unmoved selection.
-  watchShownContent(document, forgetSelectionText);
+  // The mapped blocks and the geometry of the measured zone. It also watches the content: a change of
+  // it, or of what it shows, can change the text of an unmoved selection.
+  const blocks = createBlockLayout(rt, { onContentChange: forgetSelectionText });
 
   // @implements_req SwRS-MDOKFSTUDIO-LIFE-108
   // `reuse`: a scroll reports many times over the same selection, which is turned into text once.
@@ -111,88 +110,51 @@ export function installScrollCore(rt: PageRuntime): ScrollCore {
     return snapshot;
   }
 
-  function isVisible(element: Element, rectangle: DOMRect): boolean {
-    const style = window.getComputedStyle?.(element);
-    if (style && (style.display === "none" || style.visibility === "hidden")) return false;
-    const clientRects = element.getClientRects?.();
-    if (clientRects && clientRects.length === 0) return false;
-    return rectangle.height > 0;
-  }
-
-  function parseMappings(): LayoutEntry[] {
-    return Array.from(document.querySelectorAll<HTMLElement>(MAPPINGS_SELECTOR))
-      .map((element, domOrder): LayoutEntry | undefined => {
-        const sourceFile = element.getAttribute("data-sphinx-source-file");
-        const sourceLine = element.getAttribute("data-sphinx-source-line");
-        const documentId = element.getAttribute("data-sphinx-preview-document");
-        const parsedSourceLine = sourceLine ? Number(sourceLine) : Number.NaN;
-        if (!sourceFile || !sourceLine || !documentId || documentId !== context.documentId
-          || normalizeSourcePath(sourceFile) !== normalizeSourcePath(context.activeSourceFile)
-          || !/^[1-9]\d*$/.test(sourceLine)
-          || !Number.isSafeInteger(parsedSourceLine)) {
-          return undefined;
-        }
-        const rectangle = element.getBoundingClientRect();
-        if (!isVisible(element, rectangle)) return undefined;
-        const parsedEndLine = Number(element.getAttribute("data-sphinx-source-end-line"));
-        const endLine = Number.isSafeInteger(parsedEndLine) && parsedEndLine > parsedSourceLine
-          ? parsedEndLine
-          : parsedSourceLine;
-        const lineTops = measureLineTops(document, window, element, parsedSourceLine, endLine);
-        return {
-          element,
-          sourceLine: parsedSourceLine,
-          endLine,
-          ...(lineTops ? { lineTops } : {}),
-          top: rectangle.top + window.scrollY,
-          height: rectangle.height,
-          domOrder,
-        };
-      })
-      .filter((mapping): mapping is LayoutEntry => mapping !== undefined)
-      .sort((left, right) => left.top - right.top || left.sourceLine - right.sourceLine);
-  }
-
+  // The block the editor's selection marks, so the next mark clears it without a search of the page.
+  let markedElement: HTMLElement | undefined;
   function clearMarkedSourceLine(): void {
-    document.querySelectorAll(MAPPINGS_SELECTOR).forEach((element) => {
-      element.removeAttribute?.("data-sphinx-preview-current");
-      // The line marker owns `aria-current` on its block while it shows (features/lineMarker.ts).
-      if (!element.getAttribute?.("data-sphinx-line-marker")) element.removeAttribute?.("aria-current");
-    });
+    const element = markedElement;
+    markedElement = undefined;
+    if (!element) return;
+    element.removeAttribute?.("data-sphinx-preview-current");
+    // The line marker owns `aria-current` on its block while it shows (features/lineMarker.ts).
+    if (!element.getAttribute?.("data-sphinx-line-marker")) element.removeAttribute?.("aria-current");
   }
 
   // The block that contains the line (the innermost one when blocks nest); a line between two
   // blocks, or outside every block, takes the block with the nearest edge.
   function entryForLine(sourceLine: number): LayoutEntry | undefined {
-    const distance = (entry: LayoutEntry): number =>
-      sourceLine < entry.sourceLine
-        ? entry.sourceLine - sourceLine
-        : Math.max(0, sourceLine - entry.endLine);
-    return layout.reduce<LayoutEntry | undefined>((best, candidate) => {
-      if (!best) return candidate;
-      const gap = distance(candidate) - distance(best);
-      return gap < 0 || (gap === 0 && candidate.sourceLine > best.sourceLine) ? candidate : best;
-    }, undefined);
+    return blocks.entryForLine(sourceLine);
   }
 
   // @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-128
   function markSourceLine(sourceLine: number): void {
     clearMarkedSourceLine();
-    if (!settings.markEditorSelection || !Number.isFinite(sourceLine) || !layout.length) return;
-    const nearest = entryForLine(sourceLine);
-    nearest?.element?.setAttribute?.("data-sphinx-preview-current", "true");
-    nearest?.element?.setAttribute?.("aria-current", "location");
+    if (!settings.markEditorSelection || !Number.isFinite(sourceLine) || blocks.list().length === 0) return;
+    const nearest = blocks.elementForLine(sourceLine);
+    nearest?.setAttribute?.("data-sphinx-preview-current", "true");
+    nearest?.setAttribute?.("aria-current", "location");
+    markedElement = nearest;
   }
 
   function maxScrollTop(): number {
     return Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
   }
 
+  // The page measures the zone around a position before it reads the map there (docs/scroll-anchoring.md, R3).
+  function ensureZone(scrollTop: number, y?: number): void {
+    if (blocks.ensure(scrollTop, y)) anchorMap = buildAnchorMap();
+  }
+
   function lineAtScroll(scrollTop: number): number | undefined {
+    ensureZone(scrollTop);
     return anchorPolicy.lineAtScrollTop(anchorMap, scrollTop, readingOffset());
   }
 
   function scrollAtLine(sourceLine: number): number | undefined {
+    const y = blocks.topOfLine(sourceLine);
+    if (y === undefined) ensureZone(0);
+    else ensureZone(anchorPolicy.scrollTopForY(y, readingOffset(), maxScrollTop()), y);
     return anchorPolicy.scrollTopForLine(anchorMap, sourceLine, readingOffset(), maxScrollTop());
   }
 
@@ -299,15 +261,6 @@ export function installScrollCore(rt: PageRuntime): ScrollCore {
     return pinFields(line, table || edit.renderedTarget || edit.target, edit.host ?? edit.element, edit.paletteShift ?? 0);
   }
 
-  function pinEntryFor(line: number): LayoutEntry | undefined {
-    let best: LayoutEntry | undefined;
-    for (const entry of layout) {
-      if (entry.sourceLine === line) return entry;
-      if (entry.sourceLine <= line && (!best || entry.sourceLine >= best.sourceLine)) best = entry;
-    }
-    return best;
-  }
-
   // @implements_req SwRS-MDOKFSTUDIO-LIFE-069
   function restoreState(): void {
     const initial = context.initialState;
@@ -323,7 +276,7 @@ export function installScrollCore(rt: PageRuntime): ScrollCore {
     if (disclosuresOpened) measure();
     const pin = context.initialPin;
     const pinEntry = pin && Number.isFinite(pin.line) && Number.isFinite(pin.viewportTop)
-      ? pinEntryFor(pin.line)
+      ? blocks.pinEntryFor(pin.line)
       : undefined;
     const initialLine = context.initialAnchor ?? initial?.sourceLine;
     if (pinEntry && pin) {
@@ -346,7 +299,7 @@ export function installScrollCore(rt: PageRuntime): ScrollCore {
   }
 
   function buildAnchorMap(): AnchorPoint[] {
-    return anchorPolicy.buildAnchorMap(layout.map((entry) => ({
+    return anchorPolicy.buildAnchorMap(blocks.entries().map((entry) => ({
       top: entry.top,
       height: entry.height,
       line: entry.sourceLine,
@@ -356,7 +309,7 @@ export function installScrollCore(rt: PageRuntime): ScrollCore {
   }
 
   function measure(): void {
-    layout = parseMappings();
+    blocks.measure(window.scrollY);
     anchorMap = buildAnchorMap();
     rt.parts.stickyBand.refreshReadingOffset();
   }
@@ -369,7 +322,7 @@ export function installScrollCore(rt: PageRuntime): ScrollCore {
       const whole = Math.floor(value);
       return map(whole) + (value - whole);
     };
-    layout = layout.map((entry) => ({ ...entry, sourceLine: map(entry.sourceLine), endLine: map(entry.endLine) }));
+    blocks.remapLines(map);
     anchorMap = buildAnchorMap();
     if (state.anchor) state.anchor = { ...state.anchor, line: moved(state.anchor.line) };
     if (lastPostedLine !== undefined) lastPostedLine = moved(lastPostedLine);
@@ -493,11 +446,7 @@ export function installScrollCore(rt: PageRuntime): ScrollCore {
       layoutPending = false;
       let readerScroll = false;
       if (frame !== undefined) {
-        const changed = layout.some((entry) => {
-          const rectangle = entry.element.getBoundingClientRect();
-          return Math.abs(rectangle.top + window.scrollY - entry.top) > 0.5
-            || Math.abs(rectangle.height - entry.height) > 0.5;
-        });
+        const changed = blocks.moved();
         // @implements_req SwRS-MDOKFSTUDIO-LIFE-119
         // Blocks moved and a scroll is pending: with a reader's input just before, the scroll is the
         // reader's and is kept (reported below, once the new layout is measured). Without one it was
@@ -634,8 +583,7 @@ export function installScrollCore(rt: PageRuntime): ScrollCore {
       };
       const fragmentSourceLine = Number(message.sourceLine ?? (message as { line?: unknown }).line);
       const mappedEntry = Number.isInteger(fragmentSourceLine) && fragmentSourceLine > 0
-        ? layout.find((entry) => fragmentSourceLine >= entry.sourceLine
-          && fragmentSourceLine <= (entry.endLine ?? entry.sourceLine))
+        ? blocks.entryContaining(fragmentSourceLine)
         : undefined;
       const mappedTarget = mappedEntry?.element;
       const decodedValue = value.startsWith("#") ? decodeFragment(value.slice(1)) : undefined;
@@ -652,7 +600,7 @@ export function installScrollCore(rt: PageRuntime): ScrollCore {
       const rectangle = target.getBoundingClientRect?.();
       if (!rectangle) return;
       const mappedScrollTop = mappedEntry && Number.isInteger(fragmentSourceLine)
-        ? anchorPolicy.scrollTopForLine(anchorMap, fragmentSourceLine, readingOffset(), maxScrollTop())
+        ? scrollAtLine(fragmentSourceLine)
         : undefined;
       const targetTop = mappedScrollTop ?? anchorPolicy.scrollTopForY(
         rectangle.top + window.scrollY,

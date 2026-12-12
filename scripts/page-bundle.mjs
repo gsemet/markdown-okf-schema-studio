@@ -21,7 +21,8 @@ export function pageBundleOptions({ highlightLanguages, minify }) {
     // The script is strict, like the "use strict" function the runtime used to be: esbuild emits the
     // directive because tsconfig.json sets "strict" (which implies alwaysStrict).
     // Build-time values the page reads as constants (see src/page/buildConstants.ts).
-    define: { STUDIO_HIGHLIGHT_LANGUAGES: JSON.stringify(highlightLanguages) },
+    // The measured zone's margin is left to its default (a test build sets it, see test/page/runtimeHarness.ts).
+    define: { STUDIO_HIGHLIGHT_LANGUAGES: JSON.stringify(highlightLanguages), STUDIO_ZONE_MARGIN_VIEWPORTS: "undefined" },
     logLevel: "info",
   };
 }

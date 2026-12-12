@@ -113,12 +113,12 @@ const TYPES: Record<string, string> = { ".js": "text/javascript", ".html": "text
  * `just check` unit run has none, so these tests wait for the visual job; with
  * `STUDIO_REQUIRE_CHROMIUM=1` a missing bundle is a failure, never a skip).
  */
-export async function launchHost(t: TestContext): Promise<Browser | undefined> {
+export async function launchHost(t: TestContext, args: string[] = []): Promise<Browser | undefined> {
   if (!fs.existsSync(path.join(hostFolder, "index.js")) && process.env.STUDIO_REQUIRE_CHROMIUM !== "1") {
     t.skip("out/embed/host/ is not built (npm run bundle, then npm run bundle:web-host)");
     return undefined;
   }
-  return launch(t);
+  return launch(t, args);
 }
 
 /** The built web host, or a failure that says how to build it. */
@@ -168,11 +168,20 @@ export async function imageUrls(): Promise<{ ok: string; missing: string }> {
   return { ok: `${base}/img/ok.png`, missing: `${base}/img/missing.png` };
 }
 
-/** A tab on the test page; `permissions` are the ones granted to its context (the clipboard ones, for a test of it). */
-export async function openHostPage(browser: Browser, permissions: string[] = []): Promise<{ context: BrowserContext; page: Page }> {
+/**
+ * A tab on the test page; `permissions` are the ones granted to its context (the clipboard ones, for a
+ * test of it), and `beforeLoad` runs on the tab before it loads the page (an init script, which runs
+ * in the Studio frame too).
+ */
+export async function openHostPage(
+  browser: Browser,
+  permissions: string[] = [],
+  beforeLoad?: (page: Page) => Promise<void>,
+): Promise<{ context: BrowserContext; page: Page }> {
   const base = await serverOrigin();
   const context = await browser.newContext({ viewport: { width: 1000, height: 700 }, permissions });
   const page = await context.newPage();
+  if (beforeLoad) await beforeLoad(page);
   await page.goto(`${base}/`);
   await page.waitForFunction(() => (window as unknown as { __ready?: boolean }).__ready === true, undefined, { timeout: TIMEOUT_MS });
   return { context, page };
