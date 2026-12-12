@@ -694,6 +694,51 @@ test("T34: a content patch replaces the content, moves the identifiers and posts
   assert.ok(harness.dispatchedEvents.includes("studio:content-replaced"), "Mermaid is told to render the new content");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-LIFE-069#S5
+test("CR-600: an accepted patch posts previewContentPatchReceived for the next identifiers, before previewReady", () => {
+  const harness = createRuntimeHarness();
+  const before = harness.messages.length;
+  harness.dispatchMessage(patchMessage());
+  const posted = messagesAfter(harness, before);
+  assert.deepEqual(posted.map((message) => message.type), ["previewContentPatchReceived", "previewReady"]);
+  assert.deepEqual(
+    { documentId: posted[0]!.documentId, revision: posted[0]!.revision, requestId: posted[0]!.requestId },
+    NEXT_IDENTIFIERS,
+  );
+  assert.deepEqual(Object.keys(posted[0]!).sort(), ["documentId", "requestId", "revision", "type"], "no other field");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-LIFE-069#S5
+test("CR-600: a patch the host message filter refuses posts neither the receipt nor ready", () => {
+  const harness = createRuntimeHarness();
+  const before = harness.messages.length;
+  harness.dispatchMessage(patchMessage({ requestId: 12 }));
+  harness.dispatchMessage(patchMessage({ contentHtml: 3 }));
+  assert.equal(messagesAfter(harness, before).length, 0);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-LIFE-069#S5
+test("CR-600: a patch whose application throws posts the receipt, then previewContentPatchFailed and no previewReady", () => {
+  const harness = createRuntimeHarness();
+  Object.defineProperty(harness.previewContent, "innerHTML", {
+    configurable: true,
+    get: () => "",
+    set: () => { throw new Error("the content cannot be replaced"); },
+  });
+  const before = harness.messages.length;
+  try {
+    harness.dispatchMessage(patchMessage());
+  } catch {
+    // The error goes on as an uncaught error of the page, as before.
+  }
+  const posted = messagesAfter(harness, before);
+  assert.deepEqual(posted.map((message) => message.type), ["previewContentPatchReceived", "previewContentPatchFailed"]);
+  assert.deepEqual(
+    { documentId: posted[1]!.documentId, revision: posted[1]!.revision, requestId: posted[1]!.requestId },
+    NEXT_IDENTIFIERS,
+  );
+});
+
 test("CR 046: a patch that follows an outside change or an undo makes the updated blocks glow", () => {
   const harness = createRuntimeHarness();
   harness.mappings[0]!.setAttribute("data-line", "1");
@@ -825,7 +870,7 @@ test("T34: an open block editor is closed without a cancel or a save", () => {
   const before = harness.messages.length;
   harness.dispatchMessage(patchMessage());
   const posted = messagesAfter(harness, before).map((message) => message.type);
-  assert.deepEqual(posted, ["previewReady"], "only the ready report is posted");
+  assert.deepEqual(posted, ["previewContentPatchReceived", "previewReady"], "only the receipt and the ready report are posted");
   const editors = harness.createdElements.filter((element) =>
     element.getAttribute("data-sphinx-preview-block-editor") !== null);
   assert.ok(editors.length > 0 && editors.every((element) => element.removed), "the editor is gone");
@@ -844,7 +889,7 @@ test("T34: an open frontmatter editor is closed and a deferred properties update
   harness.dispatchMessage(patchMessage());
   assert.equal(editor.parentElement, undefined, "the editor closed");
   assert.equal(harness.htmlInsertions.length, 0, "the deferred markup was not applied to the old section");
-  assert.deepEqual(messagesAfter(harness, before).map((message) => message.type), ["previewReady"]);
+  assert.deepEqual(messagesAfter(harness, before).map((message) => message.type), ["previewContentPatchReceived", "previewReady"]);
   harness.dispatchMessage(propertiesMessage(cellMarkup("late"), { revision: 8, requestId: 12 }));
   assert.equal(harness.htmlInsertions.length, 1, "the next update is applied at once, nothing is deferred");
 });

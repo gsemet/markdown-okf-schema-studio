@@ -5,7 +5,7 @@
  * `summary.md` under `out/reports/perf-campaign/<date>-<commit>/`.
  *
  *   node out/test/integration/perfCampaign.js [--document <names>] [--journey <names>]
- *     [--launches <n>] [--session-minutes <n>] [--rest-seconds <n>] [--max-wait-minutes <n>] [--profile]
+ *     [--launches <n>] [--session-minutes <n>] [--rest-seconds <n>] [--max-wait-minutes <n>] [--profile] [--no-quiet-wait]
  *
  * With no argument it is the whole campaign: three launches of each mixed document, then of each
  * one-factor variant for the journeys whose figure on a mixed document is over its threshold, then
@@ -20,7 +20,8 @@ import * as path from "node:path";
 import { EXTENSION_ROOT, REPORTS_ROOT } from "../reportPaths";
 import { PERF_COMPLEX_DOCUMENTS, type PerfComplexSize, type PerfComplexVariant } from "../probe/perfComplexDocument";
 import {
-  campaignMarkdown, JOURNEYS, journeysOver, measureFailures, pooledFigures, resourcesOf, sessionSummary,
+  campaignMarkdown, JOURNEYS, journeysOver, measureFailures, pooledFigures, receiptFigures, reloadCounts, resourcesOf,
+  sessionSummary,
   withoutHomePaths, type CampaignReport, type DocumentResult, type Journey, type NamedReport,
 } from "./perfCampaignReport";
 
@@ -38,6 +39,8 @@ export interface CampaignOptions {
   readonly restSeconds: number;
   readonly maxWaitMinutes: number;
   readonly profile: boolean;
+  /** Each edit is issued as soon as the previous one has shown, without waiting for the page at rest. */
+  readonly noQuietWait: boolean;
 }
 
 const NUMBERS = {
@@ -55,11 +58,15 @@ function listArgument<T extends string>(flag: string, value: string, allowed: re
 }
 
 export function parseCampaignArgs(args: readonly string[]): CampaignOptions {
-  const options: Record<string, unknown> = { launches: 3, sessionMinutes: 10, restSeconds: 120, maxWaitMinutes: 30, profile: false };
+  const options: Record<string, unknown> = { launches: 3, sessionMinutes: 10, restSeconds: 120, maxWaitMinutes: 30, profile: false, noQuietWait: false };
   for (let index = 0; index < args.length; index += 1) {
     const flag = args[index]!;
     if (flag === "--profile") {
       options.profile = true;
+      continue;
+    }
+    if (flag === "--no-quiet-wait") {
+      options.noQuietWait = true;
       continue;
     }
     const value = args[index += 1];
@@ -76,7 +83,7 @@ export function parseCampaignArgs(args: readonly string[]): CampaignOptions {
       }
       options[name] = number;
     } else {
-      throw new Error(`unknown argument ${JSON.stringify(flag)}; the arguments are --document, --journey, --profile, `
+      throw new Error(`unknown argument ${JSON.stringify(flag)}; the arguments are --document, --journey, --profile, --no-quiet-wait, `
         + `${Object.keys(NUMBERS).join(", ")}.`);
     }
   }
@@ -89,6 +96,8 @@ export interface LaunchRun {
   variant: PerfComplexVariant;
   journeys: Journey[];
   profile?: boolean;
+  /** The journeys do not wait for the page at rest before each edit (`--no-quiet-wait`). */
+  noQuietWait?: boolean;
   session?: boolean;
   sessionMinutes?: number;
   restSeconds?: number;
@@ -165,7 +174,9 @@ export async function runPerfCampaign(options: CampaignOptions, io: CampaignIo):
   const measure = async (name: DocumentName, wanted: Journey[]): Promise<void> => {
     const reports: NamedReport[] = [];
     for (let index = 1; index <= options.launches; index += 1) {
-      const result = await launch(`${name}-${index}`, { ...PERF_COMPLEX_DOCUMENTS[name], journeys: wanted });
+      const result = await launch(`${name}-${index}`, {
+        ...PERF_COMPLEX_DOCUMENTS[name], journeys: wanted, ...(options.noQuietWait ? { noQuietWait: true } : {}),
+      });
       if (!result) continue;
       reports.push(result);
       report.failures.push(...measureFailures(result, wanted));
@@ -175,6 +186,7 @@ export async function runPerfCampaign(options: CampaignOptions, io: CampaignIo):
     const document: DocumentResult = {
       name, journeys: wanted, launches: reports.length, counts, sha256: String(sha256 ?? ""),
       figures: pooledFigures(reports, wanted), resources: resourcesOf(reports),
+      reloads: reloadCounts(reports, wanted), receipts: receiptFigures(reports, wanted),
     };
     report.documents.push(document);
     save();

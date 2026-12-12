@@ -115,6 +115,8 @@ export function getActivePreviewForTests():
     }[];
     /** How many renders and deferred updates were applied as an in-place content patch. */
     contentPatches: number;
+    /** Host times in ms of the last content patches: posted, receipt and ready report arrived. */
+    patchTimings: { requestId: number; postedAt: number; receivedAt?: number; readyAt?: number }[];
     /** The last content patches (at most 10), with the source line ranges they asked to glow. */
     updateGlowPatches: { fromVersion: number; toVersion: number; ranges: { start: number; end: number }[] }[];
     /** The preview.incrementalUpdates setting as the preview currently holds it. */
@@ -192,6 +194,7 @@ export function getActivePreviewForTests():
       vscodeEvents: watcher.vscodeEvents,
     })),
     contentPatches: probe.contentPatches,
+    patchTimings: probe.patchTimings.map((timing) => ({ ...timing })),
     updateGlowPatches: probe.updateGlowPatches.map((patch) => ({ ...patch, ranges: [...patch.ranges] })),
     incrementalUpdates: preview.configuration.incrementalUpdates,
     webviewReady: preview.stage !== undefined

@@ -47,6 +47,8 @@ export type PageMessageGate = "render" | "comment" | "document" | "own-id" | "pa
 /** The gate of every page message type. */
 export const PAGE_MESSAGE_GATES: { readonly [T in PageToHostType]: PageMessageGate } = {
   previewReady: "page-state",
+  previewContentPatchReceived: "page-state",
+  previewContentPatchFailed: "page-state",
   previewScroll: "page-state",
   previewReveal: "page-state",
   previewState: "page-state",
@@ -338,6 +340,13 @@ export class PageMessageDispatcher {
   private handlePageState(preview: PreviewSession, value: PageStateMessageUnion): PromiseLike<void> | undefined {
     const { manager } = this;
     const { rendering } = manager;
+    if (value.type === "previewReady") rendering.noteContentPatchReport(preview, value);
+    if (value.type === "previewContentPatchReceived" || value.type === "previewContentPatchFailed") {
+      // Reports on the page's own work: they act on the host's waits, whatever the newest stage is.
+      if (value.type === "previewContentPatchReceived") rendering.noteContentPatchReport(preview, value);
+      else rendering.noteContentPatchFailed(preview, value);
+      return undefined;
+    }
     // @implements_req SwRS-MDOKFSTUDIO-LIFE-071
     if (value.type === "previewReady" && !preview.disposed && reportsReloadedDocument(value, {
       documentId: preview.stage?.activeDocumentIdentity,
@@ -351,16 +360,9 @@ export class PageMessageDispatcher {
       rendering.assignWebviewHtml(preview, preview.webview.html);
       return undefined;
     }
-    if (
-      value.type === "previewReady"
-      && preview.page.contentPatchTimer !== undefined
-      && preview.stage !== undefined
-      && value.documentId === preview.stage.activeDocumentIdentity
-      && value.requestId < preview.stage.requestId
-    ) {
-      // The page handled an earlier patch of a chain: it is alive and works through the rest. Wait
-      // again for the newest stage instead of loading the document while the page is catching up.
-      rendering.armContentPatchFallback(preview, preview.stage);
+    // @implements_req SwRS-MDOKFSTUDIO-LIFE-071
+    if (value.type === "previewReady" && rendering.noteEarlierPatchReady(preview, value)) {
+      // The page handled an earlier patch of a chain: it is alive and works through the rest.
       return undefined;
     }
     if (!manager.matchesCurrent(preview, value)) {

@@ -255,6 +255,9 @@ const stateMessage = (type: PageStateType, payload: MessageValidator = () => tru
 export const PAGE_TO_HOST_VALIDATORS: { readonly [T in PageToHostType]: MessageValidator } = {
   // Page state: readiness, scrolling, reveal, the scroll state, links and the toolbar toggles.
   previewReady: stateMessage("previewReady"),
+  // @implements_req SwRS-MDOKFSTUDIO-LIFE-069
+  previewContentPatchReceived: stateMessage("previewContentPatchReceived"),
+  previewContentPatchFailed: stateMessage("previewContentPatchFailed"),
   previewScroll: stateMessage("previewScroll"),
   previewReveal: stateMessage("previewReveal"),
   previewState: stateMessage("previewState"),

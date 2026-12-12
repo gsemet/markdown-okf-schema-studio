@@ -29,6 +29,14 @@ import { createPlantUmlState, type PlantUmlState } from "./features/plantUml";
 import { createOverlayState, createPageLoadState, type OverlayState, type PageLoadState } from "./features/pageLoadState";
 import { createScrollState, type ScrollState } from "./features/scrollSync";
 
+/** Host times of one content patch (see `SessionProbe.patchTimings`). */
+export interface PatchTiming {
+  requestId: number;
+  postedAt: number;
+  receivedAt?: number;
+  readyAt?: number;
+}
+
 /**
  * Counters and last values the integration tests read (`getActivePreviewForTests`), and the render
  * churn budget. The product never reads them.
@@ -46,6 +54,11 @@ export interface SessionProbe {
   renderedStages: number;
   /** How many renders (and deferred updates) were applied as a content patch. */
   contentPatches: number;
+  /**
+   * The last content patches' host times in ms (`performance.now()`): posted, receipt and ready report
+   * arrived. Test hooks only; the product never reads them.
+   */
+  patchTimings: PatchTiming[];
   /** The last content patches posted, with the line ranges they asked to glow (CR 046). */
   updateGlowPatches: { fromVersion: number; toVersion: number; ranges: { start: number; end: number }[] }[];
   /** How many times the pending overlay was shown. */
@@ -175,6 +188,7 @@ export class PreviewSession {
     htmlAssignments: 0,
     renderedStages: 0,
     contentPatches: 0,
+    patchTimings: [],
     updateGlowPatches: [],
     pendingOverlayShown: 0,
     incomingPosts: 0,

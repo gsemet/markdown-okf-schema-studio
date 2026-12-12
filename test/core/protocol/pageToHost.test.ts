@@ -585,6 +585,21 @@ test("the frontmatter state and the press marker of a page state are reported fi
   }
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-LIFE-069#S5
+test("CR-600: the receipt and the failure of a content patch carry the identifiers and no other field", () => {
+  const base = { documentId: "doc", revision: 4, requestId: 9 };
+  for (const type of ["previewContentPatchReceived", "previewContentPatchFailed"]) {
+    assert.equal(isRegisteredPreviewMessage({ type, ...base }), true, type);
+    assert.equal(isRegisteredPreviewMessage({ type, ...base, documentId: "x".repeat(4096) }), true, `${type}: a long id`);
+    assert.equal(isRegisteredPreviewMessage({ type, ...base, documentId: undefined }), false, `${type}: no document`);
+    assert.equal(isRegisteredPreviewMessage({ type, ...base, revision: 1.5 }), false, `${type}: a fractional revision`);
+    assert.equal(isRegisteredPreviewMessage({ type, ...base, requestId: "9" }), false, `${type}: a string request`);
+    assert.equal(isRegisteredPreviewMessage({ type, ...base, blockEditOpen: true }), false, `${type}: blockEditOpen is for previewReady`);
+    assert.equal(isRegisteredPreviewMessage({ type, ...base, sourceLine: 0 }), false, `${type}: a malformed optional field`);
+    assert.equal(isRegisteredPreviewMessage({ type, ...base, pinLine: 3, pinViewportTop: 1 }), false, `${type}: a pin`);
+  }
+});
+
 // @tests_req SwRS-MDOKFSTUDIO-LIFE-032#S8
 test("previewRefresh carries the reading state as optional fields and refuses the fields of other types", () => {
   const base = { type: "previewRefresh", documentId: "doc", revision: 1, requestId: 1 };

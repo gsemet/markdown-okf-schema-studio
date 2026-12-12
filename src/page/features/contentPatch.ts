@@ -27,6 +27,24 @@ export function installContentPatch(rt: PageRuntime): ContentPatch {
   // @implements_req SwRS-MDOKFSTUDIO-GFM-041
   // @implements_req SwRS-MDOKFSTUDIO-LIFE-069
   const applyContentPatch: ContentPatch["applyContentPatch"] = (message) => {
+    if (!document.getElementById?.("sphinx-myst-preview-content")) return;
+    // The identifiers of the render the patch moves the page to, read before the work changes the context.
+    const reportFields = {
+      documentId: context.documentId,
+      revision: message.next.revision,
+      requestId: message.next.requestId,
+    };
+    // First, before any other work: the host then knows the patch arrived, however long the work takes.
+    host.postMessage({ type: "previewContentPatchReceived", ...reportFields });
+    try {
+      applyAcceptedPatch(message);
+    } catch (error) {
+      host.postMessage({ type: "previewContentPatchFailed", ...reportFields });
+      throw error;
+    }
+  };
+
+  const applyAcceptedPatch: ContentPatch["applyContentPatch"] = (message) => {
     const main = document.getElementById?.("sphinx-myst-preview-content");
     if (!main) return;
     const parts = rt.parts;

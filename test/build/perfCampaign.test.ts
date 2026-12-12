@@ -7,7 +7,7 @@ import * as path from "node:path";
 import { test, type TestContext } from "node:test";
 
 import { parseCampaignArgs, runPerfCampaign, type CampaignIo, type LaunchRun } from "../integration/perfCampaign";
-import { METRICS, slopeOf, withoutHomePaths, type CampaignReport, type Journey } from "../integration/perfCampaignReport";
+import { METRICS, patchReceiptFigures, reloadCounts, slopeOf, withoutHomePaths, type CampaignReport, type Journey } from "../integration/perfCampaignReport";
 import { series } from "../probe/perfComplexMeasure";
 
 interface Stub {
@@ -95,6 +95,7 @@ test("with no argument the campaign launches both mixed documents three times, t
   for (const { run } of result.launches.slice(0, 6)) {
     assert.deepEqual(run.journeys, ALL);
     assert.equal(run.profile, undefined, "no CPU profile unless asked");
+    assert.equal(run.noQuietWait, undefined, "the journeys wait for the page at rest unless asked");
   }
   const session = result.launches.at(-1)!.run;
   assert.deepEqual([session.size, session.session, session.sessionMinutes, session.restSeconds], ["500k", true, 10, 120]);
@@ -138,6 +139,12 @@ test("a named document and journey run alone, and the session runs when named", 
   assert.equal(session.code, 0, session.logs.join("\n"));
   assert.deepEqual(session.names, ["session"]);
   assert.deepEqual([session.launches[0]!.run.sessionMinutes, session.launches[0]!.run.restSeconds], [2, 20]);
+});
+
+test("--no-quiet-wait makes every journey launch issue its edits without waiting for the page at rest", async (context) => {
+  const result = await campaign(context, ["--document", "500k", "--journey", "type,live", "--launches", "2", "--no-quiet-wait"]);
+  assert.equal(result.code, 0, result.logs.join("\n"));
+  assert.deepEqual(result.launches.map(({ run }) => run.noQuietWait), [true, true]);
 });
 
 test("--profile adds one profiled launch per document with a figure over its threshold, none otherwise", async (context) => {
@@ -205,4 +212,35 @@ test("an argument the campaign cannot honour is refused", () => {
   ] as const) {
     assert.throws(() => parseCampaignArgs(args), message, args.join(" "));
   }
+});
+
+test("the receipt figures give the three gaps and count the patches the page confirmed too late", () => {
+  const figures = patchReceiptFigures([
+    [
+      { postedAt: 0, receivedAt: 100, readyAt: 3_000 },
+      // Chain: delivery starts at the ready report of the first (3 000), not at the post (1 000).
+      { postedAt: 1_000, receivedAt: 3_400, readyAt: 3_500 },
+      { postedAt: 10_000, receivedAt: 12_500, readyAt: 12_500 },
+      { postedAt: 20_000 },
+    ],
+  ]);
+  assert.equal(figures.patches, 4);
+  assert.deepEqual(figures.postToReceipt, { median: 2_400, max: 2_500, count: 3 });
+  assert.deepEqual(figures.delivery, { median: 400, max: 2_500, count: 3 });
+  assert.deepEqual(figures.receiptToReady, { median: 100, max: 2_900, count: 3 });
+  assert.equal(figures.receiptBeforeReady, 2);
+  assert.equal(figures.slowWithoutEarlyReceipt, 1, "the third patch: receipt with its ready report, ready 2.5 s after the post");
+  assert.equal(figures.deliveryOverWait, 1);
+  assert.equal(figures.withoutReceipt, 1);
+  assert.equal(figures.withoutReady, 1);
+});
+
+test("the reload count of a journey is the assignments between its first and last render counts", () => {
+  const renders = (before: number, after: number) => ({ renders: { before: { reloads: before }, after: { reloads: after } } });
+  const reports = [
+    { name: "a", report: { type: renders(2, 2), live: renders(2, 5) } },
+    { name: "b", report: { type: renders(1, 2) } },
+  ];
+  assert.deepEqual(reloadCounts(reports, ["type", "live", "open"]), { type: [0, 1], live: [3] });
+  assert.deepEqual(reloadCounts(reports, ["live"]), { live: [3] });
 });

@@ -21,11 +21,27 @@ export interface PageLoadState {
    * the page acknowledged the previous one.
    */
   patchedRequestId?: number;
+  /**
+   * requestId of the newest content patch the page confirmed it received (`previewContentPatchReceived`)
+   * in the current webview document; cleared when a new document is assigned.
+   */
+  receivedRequestId?: number;
+  /**
+   * requestId of the newest content patch the page acknowledged and has not yet reported ready or
+   * failed: while set, the page is inside a patch, the 30 s apply guard runs and no 2 s delivery
+   * wait does. Cleared by a new document, a ready report and a failure report.
+   */
+  insidePatchRequestId?: number;
+  /** requestId of the newest earlier patch of a chain the page reported ready (the newest is not it). */
+  chainReadyRequestId?: number;
   /** The record carries the nonce of the loaded document, not one of its own (see freshNonceRecord). */
   recordKeepsLoadedNonce: boolean;
   /** Settings the loaded runtime read at startup; a content patch needs the same ones (T34). */
   loadedContext?: RuntimeContextSettings;
-  /** Armed after a content patch: loads the full document when the page never reports ready. */
+  /**
+   * The one wait on a content patch: the 2 s delivery wait of the newest patch, or, while the page is
+   * inside an acknowledged patch, the 30 s apply guard. Loads the full document when it expires.
+   */
   contentPatchTimer?: ReturnType<typeof setTimeout>;
   /** Sequence number of the last properties-table message posted to the loaded page. */
   propertiesTableSeq: number;
@@ -85,8 +101,20 @@ export function createOverlayState(): OverlayState {
 /** How long a render may stay pending over a rendered page before the overlay appears (D-22). */
 export const PENDING_OVERLAY_DELAY_MS = 1_500;
 
-/** How long a patched page may take to report ready before the full document is loaded instead. */
+/**
+ * How long the newest content patch has to reach the page (be acknowledged) before the full document
+ * is loaded instead. It never covers the page's work on a patch it acknowledged.
+ */
 export const CONTENT_PATCH_ACK_TIMEOUT_MS = 2_000;
+
+/**
+ * How long a page that acknowledged a content patch has, from the receipt, to report ready or
+ * failed before the full document is loaded instead.
+ */
+export const CONTENT_PATCH_APPLY_TIMEOUT_MS = 30_000;
+
+/** How many content patch timings the test probe keeps (`SessionProbe.patchTimings`). */
+export const MAX_PATCH_TIMINGS = 400;
 
 /** The toolbar state a page starts with. */
 export interface ToolbarState {

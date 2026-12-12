@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- fix: a large page is no longer reloaded in full when it takes more than 2 s to apply an update, so an editor
+  opened after the update is no longer destroyed by the reload; a page that confirmed an update and gives no news
+  for 30 s is still reloaded (CR-600 stop-reloading-a-large-page-in-full-afte, PR #TBD)
 - feat: a web application (React and Vite, also as an Electron app) installs the experimental
   `markdown-okf-schema-studio-embed` package from the GitHub release, and shows and edits a Markdown file with
   `createStudio(container, options)`: text in, changes out, three modes, one chunk per diagram engine; a sample

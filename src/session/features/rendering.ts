@@ -100,9 +100,13 @@ export function failureMessage(error: unknown, fallback: string): string {
 
 /** Renders, page documents, content patches, status and the pending overlay. */
 export class RenderingController extends PageDocumentController {
-  /** Registers the handler of the page's ready report. */
+  /** Registers the handlers of the page's ready report and of its reports on a content patch. */
   public register(router: PageMessageRouter): void {
     router.on("previewReady", (value, preview) => this.onReady(preview, value));
+    // The two reports on a patch are taken by `handlePageState` before the gate (they concern the
+    // page's own work, whatever the newest stage is): nothing is left to dispatch.
+    router.on("previewContentPatchReceived", () => undefined);
+    router.on("previewContentPatchFailed", () => undefined);
   }
 
   // @implements_req SwRS-MDOKFSTUDIO-LIFE-170
@@ -576,6 +580,8 @@ export class RenderingController extends PageDocumentController {
     const { manager } = this;
     manager.view.recordPreviewState(preview, value);
     preview.page.readyRequestId = value.requestId;
+    // The newest stage is shown: the page is no longer inside a patch and no wait is left.
+    this.endContentPatchWaits(preview);
     manager.frontmatter.repostPatchedTable(preview, value.requestId);
     if (preview.edits.active) {
       // A page of another render, or one that reports no open editor, has no inline editor: the

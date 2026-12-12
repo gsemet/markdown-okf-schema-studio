@@ -9,6 +9,13 @@ Reason: an agent wrote radio choices with no list marker, which Markdown merges 
 - Changed (proposed): SwRS-MDOKFSTUDIO-CORE-073 (S1: definition lists, the radio group example, the list-marker rule, the pointer to `references/examples.md`; S2: the limit of `SKILL.md` is 179 lines).
 - Sources: skills/writing-for-markdown-okf-schema-studio/SKILL.md, skills/writing-for-markdown-okf-schema-studio/references/examples.md.
 - Tests: test/core/render/writingSkill.test.ts.
+### CR-600: a large page is not reloaded in full for being slow to apply a patch (SwRS-MDOKFSTUDIO-LIFE-069, SwRS-MDOKFSTUDIO-LIFE-071)
+
+Reason: a page that needed more than 2 s to apply a content patch was given the whole document again, which destroyed an editor opened meanwhile. The page now confirms the receipt of a patch before it works on it, and the host waits 2 s only for the delivery; a page inside an acknowledged patch has 30 s from the receipt to report ready or failed.
+
+- Changed (proposed): SwRS-MDOKFSTUDIO-LIFE-069 (S5 renamed "Receipt and ready report after a patch": `previewContentPatchReceived` before any other work, `previewContentPatchFailed` when applying throws, neither for a refused patch), SwRS-MDOKFSTUDIO-LIFE-071 (S6 renamed "The wait of 2 seconds for a patch to reach the page": the 30 s apply guard, the chain rules, a failure report loads the full document at once).
+- Sources: src/core/protocol/pageToHostMessages.ts, src/core/protocol/pageToHost.ts, src/page/features/contentPatch.ts, src/session/features/pageDocument.ts, src/session/features/pageLoadState.ts, src/session/pageMessages.ts.
+- Tests: test/page/runtimeContentPatch.test.ts, test/core/protocol/pageToHost.test.ts, test/host/previewTiming.test.ts, test/host-web/webStudio.test.ts.
 
 ### CR-597: the package and the sample application of the embeddable Studio (StRS-MDOKFSTUDIO-LIFE-025, SwRS-MDOKFSTUDIO-LIFE-212 to SwRS-MDOKFSTUDIO-LIFE-217)
 

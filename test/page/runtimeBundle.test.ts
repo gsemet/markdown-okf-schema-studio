@@ -157,6 +157,7 @@ const EXPECTED_TRACE: readonly unknown[] = [
   { type: "previewEditModeChanged", ...page, editMode: true },
   { type: "previewEditOpen", ...page, line: 50 },
   { type: "previewEditSave", ...page, line: 50, editedText: "Second paragraph, edited.\n", final: false },
+  { type: "previewContentPatchReceived", ...patched },
   { type: "previewReady", ...patched },
 ];
 

@@ -30,6 +30,8 @@ export type ModeClass = "read" | "reading-write" | "edit" | "edit-entry";
 /** The mode class of every page message type. */
 export const PAGE_MESSAGE_MODE_CLASSES: { readonly [T in PageToHostType]: ModeClass } = {
   previewReady: "read",
+  previewContentPatchReceived: "read",
+  previewContentPatchFailed: "read",
   previewScroll: "read",
   previewReveal: "read",
   previewState: "read",

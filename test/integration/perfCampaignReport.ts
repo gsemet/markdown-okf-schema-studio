@@ -95,6 +95,117 @@ export function measureFailures({ name, report }: NamedReport, journeys: readonl
   return failures;
 }
 
+// ------------------------------------------------------------------- reloads and patch receipts
+
+/** Host times in ms of one content patch (`patchTimings` of the preview probe). */
+export interface PatchTimingSample {
+  readonly postedAt: number;
+  readonly receivedAt?: number;
+  readonly readyAt?: number;
+}
+
+/** The delivery wait of the host for a content patch (`CONTENT_PATCH_ACK_TIMEOUT_MS`). */
+export const DELIVERY_WAIT_MS = 2_000;
+
+export interface GapSeries {
+  readonly median: number;
+  readonly max: number;
+  readonly count: number;
+}
+
+/** The receipt figures of a journey (E0 of CR-600), pooled over its launches. */
+export interface PatchReceiptFigures {
+  readonly patches: number;
+  /** Patches with no receipt, or no ready report, at the host: the page was reloaded meanwhile. */
+  readonly withoutReceipt: number;
+  readonly withoutReady: number;
+  readonly postToReceipt: GapSeries | null;
+  readonly delivery: GapSeries | null;
+  readonly receiptToReady: GapSeries | null;
+  /** Patches whose receipt arrived before their ready report (of those with both). */
+  readonly receiptBeforeReady: number;
+  /** Patches whose ready report came more than 2 s after the post and whose receipt did not come before it. */
+  readonly slowWithoutEarlyReceipt: number;
+  /** Patches whose delivery gap is over 2 000 ms (a missing receipt counts as such). */
+  readonly deliveryOverWait: number;
+}
+
+const gapSeries = (values: readonly number[]): GapSeries | null => {
+  if (values.length === 0) return null;
+  const { median, max, count } = series(values);
+  return { median, max, count };
+};
+
+/** The three gaps of the patches of launches (each launch is one chain in post order). */
+export function patchReceiptFigures(launches: readonly (readonly PatchTimingSample[])[]): PatchReceiptFigures {
+  const postToReceipt: number[] = [];
+  const delivery: number[] = [];
+  const receiptToReady: number[] = [];
+  let patches = 0;
+  let withoutReceipt = 0;
+  let withoutReady = 0;
+  let receiptBeforeReady = 0;
+  let slowWithoutEarlyReceipt = 0;
+  let deliveryOverWait = 0;
+  for (const timings of launches) {
+    timings.forEach((patch, index) => {
+      patches += 1;
+      const before = timings[index - 1]?.readyAt;
+      // The delivery wait starts at the post, or at the ready report of the patch before it when later.
+      const waitStart = before !== undefined && before > patch.postedAt ? before : patch.postedAt;
+      const received = patch.receivedAt;
+      const ready = patch.readyAt;
+      if (received === undefined) {
+        withoutReceipt += 1;
+      } else {
+        postToReceipt.push(received - patch.postedAt);
+        delivery.push(received - waitStart);
+        if (received - waitStart > DELIVERY_WAIT_MS) deliveryOverWait += 1;
+      }
+      if (ready === undefined) withoutReady += 1;
+      if (received !== undefined && ready !== undefined) receiptToReady.push(ready - received);
+      const early = received !== undefined && ready !== undefined && received < ready;
+      if (early) receiptBeforeReady += 1;
+      if (ready !== undefined && ready - patch.postedAt > DELIVERY_WAIT_MS && !early) slowWithoutEarlyReceipt += 1;
+    });
+  }
+  return {
+    patches, withoutReceipt, withoutReady, receiptBeforeReady, slowWithoutEarlyReceipt, deliveryOverWait,
+    postToReceipt: gapSeries(postToReceipt), delivery: gapSeries(delivery), receiptToReady: gapSeries(receiptToReady),
+  };
+}
+
+/** Journeys whose report carries the content patch timings. */
+export const RECEIPT_JOURNEYS: readonly Journey[] = ["type", "live"];
+
+/** Journeys that count full page document assignments (`renders` of their report). */
+export const RELOAD_JOURNEYS: readonly Journey[] = ["scroll", "select", "comment", "type", "live"];
+
+/** Per launch, the full page document assignments during each journey of the campaign (never a failure). */
+export function reloadCounts(reports: readonly NamedReport[], journeys: readonly Journey[]):
+  Partial<Record<Journey, number[]>> {
+  const counts: Partial<Record<Journey, number[]>> = {};
+  for (const journey of RELOAD_JOURNEYS.filter((item) => journeys.includes(item))) {
+    const perLaunch = reports.flatMap(({ report }) => {
+      const renders = report[journey]?.renders;
+      return renders ? [Number(renders.after?.reloads) - Number(renders.before?.reloads)] : [];
+    }).filter((count) => Number.isFinite(count));
+    if (perLaunch.length > 0) counts[journey] = perLaunch;
+  }
+  return counts;
+}
+
+/** The receipt figures of the journeys that have patch timings. */
+export function receiptFigures(reports: readonly NamedReport[], journeys: readonly Journey[]):
+  Partial<Record<Journey, PatchReceiptFigures>> {
+  const figures: Partial<Record<Journey, PatchReceiptFigures>> = {};
+  for (const journey of RECEIPT_JOURNEYS.filter((item) => journeys.includes(item))) {
+    const launches = reports.flatMap(({ report }) => (Array.isArray(report[journey]?.patches) ? [report[journey].patches] : []));
+    if (launches.length > 0) figures[journey] = patchReceiptFigures(launches);
+  }
+  return figures;
+}
+
 // ------------------------------------------------------------------------------- memory and CPU
 
 export interface MemoryAfterOpen {
@@ -260,6 +371,10 @@ export interface DocumentResult {
   readonly sha256: string;
   readonly figures: Figure[];
   readonly resources: DocumentResources;
+  /** Full page document assignments during each journey, one count per launch (information only). */
+  readonly reloads?: Partial<Record<Journey, number[]>>;
+  /** Receipt gaps of the content patches of the journeys that measure them. */
+  readonly receipts?: Partial<Record<Journey, PatchReceiptFigures>>;
 }
 
 export interface CampaignReport {
@@ -287,6 +402,28 @@ const shares = (list: readonly CpuShare[]): string =>
   list.filter((item) => item.percent >= 0.1).map((item) => `${item.role} ${item.percent}`).join(", ") || "none";
 const orDash = (value: number | null): string => (value === null ? "-" : String(value));
 
+const gap = (value: GapSeries | null): string => (value ? `${value.median} / ${value.max}` : "-");
+
+function reloadLines({ reloads }: DocumentResult): string[] {
+  const entries = Object.entries(reloads ?? {});
+  if (entries.length === 0) return [];
+  return ["Full page document assignments during each journey, per launch (information, never a failure).", "",
+    ...table(["journey", "per launch", "total"], entries.map(([journey, counts]) =>
+      [journey, counts!.join(", "), counts!.reduce((sum, count) => sum + count, 0)]))];
+}
+
+function receiptLines({ receipts }: DocumentResult): string[] {
+  const entries = Object.entries(receipts ?? {});
+  if (entries.length === 0) return [];
+  return ["Content patches: host gaps in ms, median / max (post to receipt; delivery, from the start of the delivery wait; "
+    + "receipt to ready).", "",
+    ...table(["journey", "patches", "post to receipt", "delivery", "receipt to ready", "receipt before ready",
+      "ready over 2 s without an earlier receipt", "delivery over 2000 ms", "no receipt", "no ready"],
+    entries.map(([journey, figures]) => [journey, figures!.patches, gap(figures!.postToReceipt), gap(figures!.delivery),
+      gap(figures!.receiptToReady), figures!.receiptBeforeReady, figures!.slowWithoutEarlyReceipt,
+      figures!.deliveryOverWait, figures!.withoutReceipt, figures!.withoutReady]))];
+}
+
 function documentSection(document: DocumentResult): string[] {
   const lines = [`## Document ${document.name}`, ""];
   lines.push(`${document.counts.bytes} bytes, ${document.counts.lines} lines, ${document.counts.threads} threads; `
@@ -294,6 +431,7 @@ function documentSection(document: DocumentResult): string[] {
   lines.push(...table(["figure (ms)", "threshold", "median", "p95", "samples", "over"],
     document.figures.map((figure) => [figure.label, figure.limitMs ?? "none", figure.median, figure.p95, figure.count,
       figure.overThreshold ? "yes" : ""])));
+  lines.push(...reloadLines(document), ...receiptLines(document));
   const memory = document.resources.memoryAfterOpen;
   if (memory) {
     lines.push("Memory after opening (median of the launches); a threshold applies to growth only, see the session.", "",
