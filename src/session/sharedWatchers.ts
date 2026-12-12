@@ -118,7 +118,7 @@ const NO_DIRECT_WATCHER: LinkedTargetWatcher = {
 /**
  * The watches of linked targets (host watcher plus direct watch), one pair per target however many
  * previews link it, at most {@link MAX_LINKED_TARGET_WATCHES} targets. Past the cap a target gets no
- * watch of its own: the preview-wide dependency watcher and the save handler still apply.
+ * watch of its own: the folder watch of the preview's dependencies and the save handler still apply.
  */
 export class SharedLinkedTargetWatches {
   private readonly entries = new Map<string, LinkedTargetEntry>();
@@ -163,8 +163,9 @@ export class SharedLinkedTargetWatches {
         onDidCreate: fromHost,
         onDidDelete: fromHost,
       });
-      // The host's watcher of a path inside a workspace folder rides on the shared recursive
-      // workspace watcher, which can miss a write on Linux: the folder is also watched directly.
+      // The host's watcher of a path inside a workspace folder can ride on the host's own recursive
+      // workspace watcher (the preview adds no recursive watch), which can miss a write on Linux:
+      // the target is also watched directly.
       entry = { listeners, hostListeners, hostHold, direct: this.direct.watch(target, broadcast) };
       this.entries.set(target, entry);
     }

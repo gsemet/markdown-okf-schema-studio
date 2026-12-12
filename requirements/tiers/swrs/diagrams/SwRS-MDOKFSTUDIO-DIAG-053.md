@@ -55,6 +55,7 @@ tested_in_files:
 - test/node-services/renderWorker.test.ts
 - test/page/modules/plantumlDiagram.test.ts
 - test/page/pageMessages.test.ts
+- test/session/dependencyWatch.test.ts
 - test/session/diagReq.plantuml.requirements.test.ts
 default_owner_email: gaetan@xeberon.net
 supersedes:
@@ -86,7 +87,7 @@ When the host serves an include file, or refuses one that does not exist inside 
 - THEN the host answers ok false and reads no file; a `from` of null (the document itself) and a `from` the host issued are served as before, and a render's include base is served
 
 ### Scenario S4 (nominal): A changed file tells the page
-- GIVEN an include file remembered by the watch
+- GIVEN an include file remembered by the watch, the folder of which the preview watches from then on (see SwRS-MDOKFSTUDIO-LIFE-218)
 - WHEN it changes on disk
 - THEN the page receives previewPlantUmlIncludesChanged and draws the diagrams that read files again
 
@@ -121,7 +122,7 @@ When the host serves an include file, or refuses one that does not exist inside 
 
 ### Known issues
 
-- Known issue: The watcher event to notifyIncludesChanged and the deferral while editing have no session test.
+- Known issue: the deferral of the message while an editor is open has no session test.
 - Known issue: A render that writes more than 1024 distinct include bases keeps only its last 1024: the first ones are dropped again on every render, and their top-level includes are refused as unissued ids.
 
 ### Related requirements
@@ -134,7 +135,8 @@ When the host serves an include file, or refuses one that does not exist inside 
 
 - Method: test/core/render/plantUmlIncludes.test.ts (the include watch remembers a bounded set of files: bound scenario; a missing file is refused and watched: remembered and outside-the-folders scenarios).
 - Method: test/page/modules/plantumlDiagram.test.ts (after an included file changed, the diagrams that read files are drawn again from the host: redraw scenario, including the diagram without includes).
-- Method: test/page/pageMessages.test.ts (host message acceptance, shape of previewPlantUmlIncludesChanged and addressing by document); the host event path, the deferral while editing and the sending of the message have no session test.
+- Method: test/page/pageMessages.test.ts (host message acceptance, shape of previewPlantUmlIncludesChanged and addressing by document).
+- Method: test/session/dependencyWatch.test.ts (a changed PlantUML include tells the page: the folder of a remembered include is watched, its change posts previewPlantUmlIncludesChanged once and renders nothing); the deferral while editing has no session test.
 - Method: test/session/diagReq.plantuml.requirements.test.ts (`the include watch is emptied when the preview follows another document`: document switch row, the issued file ids and a render base included).
 - Method: test/session/diagReq.plantuml.requirements.test.ts (`the includes of a {uml} file and of an included document's fence are served from the bases of the render`: a render's include base is served, an invented `from` is refused; the dropped base row and the applied-again row).
 - Method: test/session/diagReq.plantuml.requirements.test.ts (`a show accepts the include bases of its render before it gives the page the content`: a render the preview applies adds its bases before the page can ask).
