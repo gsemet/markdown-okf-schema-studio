@@ -28,16 +28,22 @@ scenarios:
   title: Preview setting
 - id: S5
   title: Other setting section
+- id: S6
+  title: Created or deleted dependency
+- id: S7
+  title: Deleted and recreated shown file
 annotation_exemption: false
 exemption_reason:
 derived_by: []
 implemented_in_files:
+- src/session/dependencyWatch.ts
 - src/session/hostEvents.ts
 tested_in_files:
 - test/core/configuration/previewConfiguration.test.ts
 - test/host/lifeReq.requirements.test.ts
 - test/integration/dirtySnapshots.test.ts
 - test/node-services/build/buildQueue.test.ts
+- test/session/dependencyWatch.test.ts
 - test/session/eventFanOut.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
@@ -58,7 +64,7 @@ When a file that the shown render depends on is changed, created, deleted or ren
 
 | Input | Outcome |
 | --- | --- |
-| a file below the root that the render does not use changes | no render starts |
+| a file below the root that the render does not use changes | no render starts, and the event is dropped before any file system call (see SwRS-MDOKFSTUDIO-LIFE-218) |
 | the reader renames parts/intro.md to parts/start.md, and the render includes parts/intro.md | the preview renders again and shows the include as unresolved or as the new file |
 | a rename of a file that is not a dependency | no render starts |
 
@@ -83,6 +89,18 @@ When a file that the shown render depends on is changed, created, deleted or ren
 - WHEN the settings event arrives
 - THEN the event is ignored by the preview lifecycle
 
+### Scenario S6 (nominal): Created or deleted dependency
+
+- GIVEN a preview whose last render includes parts/inc.md
+- WHEN parts/inc.md is deleted, or created again
+- THEN the shared renders are dropped and the preview renders the document again each time
+
+### Scenario S7 (refusal): Deleted and recreated shown file
+
+- GIVEN a preview of notes/source.md
+- WHEN notes/source.md is deleted, and later created again
+- THEN the preview shows "The active Markdown source was deleted." at the deletion, and recovers the shown document at the creation
+
 ### Known issues
 
 - Known issue: the canonical form of the shown file is cached per raw path for the session, so a symlink retargeted under the shown file is not noticed until the path string changes.
@@ -98,6 +116,7 @@ When a file that the shown render depends on is changed, created, deleted or ren
 - Method: test/node-services/build/buildQueue.test.ts "tracks referenced dependencies for refresh decisions".
 - Method: test/host/lifeReq.requirements.test.ts "renaming a file the render depends on renders the document again, an unrelated rename does not" (rename rows; checked by reading onFilesRenamed in src/session/hostEvents.ts) and "file events below build and tool folders do not trigger a render (only the segments below the root count)" (folders the preview ignores; checked by reading IGNORED_WATCH_SEGMENTS and isIgnoredWatchPath in src/session/hostEvents.ts).
 - Method: test/core/configuration/previewConfiguration.test.ts "incremental updates can be turned off and default to on" covers the reading of the preview setting; the settings scenarios are checked in test/host/lifeReq.requirements.test.ts (a change of a preview setting reads the settings again, another section is ignored); no integration-level test, and checked by reading onSettingsChanged.
+- Method: test/session/dependencyWatch.test.ts (a changed include renders the document again and drops the shared renders; an included file that is deleted or created renders again; a deleted shown file shows the missing source and a recreated one recovers it; the events of a file nothing depends on do nothing). The preview watches the folders of the files it depends on, not the whole root (SwRS-MDOKFSTUDIO-LIFE-218): a plain local image and a missing include are not dependencies of the render, so their change renders nothing, as before.
 - Method: test/session/eventFanOut.test.ts (a change of a document no preview depends on costs no `realpathSync` per preview; a dependency still refreshes only its preview).
 - Criteria: a change of a path that is neither the shown file, a linked target, a PlantUML include nor in the canonical dependency set of the last render returns before any other work (the canonical forms are computed once per render and per path, not per event and preview); requestId grows and the HTML holds the updated marker; refreshPreviewDocument runs only when queue.dependsOn names the old or new path; refreshReferencedPath returns before any dependency, enrichment or include handling when any segment of the path below the session's root is in the list; session.configuration equals readPreviewConfiguration after the event.
 

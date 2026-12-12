@@ -37,6 +37,8 @@ scenarios:
   title: Pending link
 - id: S8
   title: Page or revision changed during the resolution
+- id: S9
+  title: The next analysis resolves the links again
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -50,6 +52,7 @@ tested_in_files:
 - test/integration/realInput/pendingLink.ts
 - test/page/runtimeFrontmatterFields.test.ts
 - test/session/diagReq.links.requirements.test.ts
+- test/session/frontmatterOnce.test.ts
 - test/session/linkEnrichment.test.ts
 - test/session/links.test.ts
 default_owner_email: gaetan@xeberon.net
@@ -114,6 +117,12 @@ When a writer activates a frontmatter link (click or Enter in read mode, Cmd or 
 - WHEN the resolution returns
 - THEN the result is never followed, nothing opens and no warning is shown
 
+### Scenario S9 (boundary): The next analysis resolves the links again
+
+- GIVEN a link that was re-resolved at click time (a filename-stem link, or a table that is not resolved for this revision)
+- WHEN the document is analysed next
+- THEN every link is resolved again, the links of the earlier analysis are not reused
+
 ### Related requirements
 
 - SwRS-MDOKFSTUDIO-FMSCHEMA-063: the link, its status and its tooltip.
@@ -121,6 +130,7 @@ When a writer activates a frontmatter link (click or Enter in read mode, Cmd or 
 
 ### Verification notes
 
+- Method: test/session/frontmatterOnce.test.ts (a click on a filename-stem link resolves it, and the next analysis resolves every link again).
 - Method: test/integration/previewEditing.test.ts (follow with a marker, edit mode, broken link, outside link, warning with its reason, no message), test/session/links.test.ts (the marker line is found with the identity of the text the link was analysed from, only the clicked link is resolved, a stale result is dropped), test/core/frontmatter/linkFiles.memory.test.ts (the resolution of one link), test/page/runtimeFrontmatterFields.test.ts (click, Enter and edit mode on a pending link), test/integration/realInput/pendingLink.ts (a real click on a pending link).
 - Criteria: Filename-stem links are re-resolved at click time. When no line carries the marker, the target still opens, at the top. The refusal opens nothing: no editor is opened and the history is unchanged. The warning is shown once per activation.
 

@@ -387,6 +387,32 @@ function collectLinks(frontmatter: Record<string, unknown>, schema: Record<strin
   return collected;
 }
 
+/**
+ * What the link results of `frontmatter` depend on in the document itself: each link the schema
+ * annotates (its place, value, annotation and diagnostic), the identity a line marker reads, and the
+ * schema folder. Two analyses with the same signature, the same settings and the same files give
+ * the same results; undefined when the values cannot be written down.
+ */
+export function frontmatterLinkSignature(
+  frontmatter: Record<string, unknown>,
+  schema: Record<string, unknown>,
+  schemaDirectory: string | undefined,
+): string | undefined {
+  try {
+    return JSON.stringify([schemaDirectory, collectLinks(frontmatter, schema).map(({ item, annotation, error }) => [
+      item.fieldPath,
+      item.arrayIndex,
+      item.value,
+      annotation ?? item.annotation,
+      error?.code,
+      error?.message,
+      annotation?.idMarker?.trim() ? frontmatter[annotation.idMarker] : undefined,
+    ])]);
+  } catch {
+    return undefined;
+  }
+}
+
 function pendingResult(item: AnnotationValue, annotation: ParsedAnnotation, parsed: ParsedLink): FrontmatterLinkResult {
   return {
     value: item.value,

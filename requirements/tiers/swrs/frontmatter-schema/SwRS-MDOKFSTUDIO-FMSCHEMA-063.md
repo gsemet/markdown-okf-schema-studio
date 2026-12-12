@@ -44,6 +44,8 @@ scenarios:
   title: Failed resolution leaves no pending link
 - id: S11
   title: Shown again after the resolution
+- id: S12
+  title: Links resolved once per revision
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -61,6 +63,7 @@ tested_in_files:
 - test/page/pendingLinkLookInChromium.test.ts
 - test/page/runtimeFrontmatterFields.test.ts
 - test/page/runtimeScroll.test.ts
+- test/session/frontmatterOnce.test.ts
 - test/session/linkEnrichment.test.ts
 - test/visual/scenarioDefinitions1.ts
 default_owner_email: gaetan@xeberon.net
@@ -150,8 +153,19 @@ When a properties table with annotated link values is rendered, the extension SH
 - WHEN the panel is shown again and the page signals ready
 - THEN the host posts the resolved table again, so the shown table has no pending link and needs no refresh
 
+### Scenario S12 (boundary): Links resolved once per revision
+
+| Input | Outcome |
+| --- | --- |
+| An edit, its 300 ms refresh and its render | the links of that revision are resolved once |
+| A further edit that changes no link-bearing value (a value of an annotated field, its annotation, the directory of its schema) and no setting | the links are not resolved again: the table keeps the resolved links of the earlier revision |
+| An edit of a link-bearing value, or a change of a frontmatter setting or of the workspace roots | the links are resolved once more |
+| A linked target changed on disk (reported by its own watch or by the watch of its folder), or saved in an editor | the links are resolved once more, after the 150 ms delay |
+| A Markdown file appears or disappears in a workspace root (the filename-stem index changes), a schema file changes (the explicit refresh), or a link is clicked and re-resolved | the next analysis resolves every link again |
+
 ### Known issues
 
+- Known issue: a target created or deleted without any watched event (the host reports nothing for its folder) is shown as it was until a link-bearing edit, a save, an explicit refresh or a change of the filename-stem index.
 - Known issue: a pending link still carries the native title "Loading linked file" and its spinner the native title "File links are being resolved", so the browser may show a plain tooltip.
 
 ### Related requirements
@@ -161,6 +175,7 @@ When a properties table with annotated link values is rendered, the extension SH
 
 ### Verification notes
 
+- Method: test/session/frontmatterOnce.test.ts (links resolved once per revision: the resolutions after an edit, an edit that changes no link-bearing value, one that changes one, a changed or saved linked target, a changed filename-stem index, a changed setting).
 - Method: test/core/frontmatter/propertiesTable.test.ts (valid link, list of links, not found, root unavailable, labels, first paint), test/integration/previewEditing.test.ts (valid link, problem tooltip), test/integration/realInput/markers.ts (keyboard focus and tooltip of a problem), test/page/runtimeScroll.test.ts (tooltip of a problem), test/session/linkEnrichment.test.ts (the pending anchor, a failed resolution, the table posted again to a reloaded page), test/page/runtimeFrontmatterFields.test.ts (click, Enter and edit mode on a pending link, no tooltip), test/page/pendingLinkLookInChromium.test.ts (the pending link keeps the colour of its cell in every theme and state, and shows a focus ring only from the keyboard), test/integration/realInput/pendingLink.ts (a real click, hide and show), test/visual/scenarioDefinitions1.ts (first paint, pending link, resolved after render, document changed meanwhile; the timer is also covered by a unit test of the frontmatter controller).
 - Criteria: The link carries the navigation request okf-link and the status valid; on the first paint, the status pending. A pending link looks like the text around it, as it did before it could be followed. The tooltip of a problem is shown by the Studio link tooltip on hover and focus. The first render and the 300 ms table refresh do not touch the file system for links. A new request restarts the 150 ms timer.
 

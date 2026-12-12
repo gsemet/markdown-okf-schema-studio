@@ -355,7 +355,7 @@ test("previews of one root share one file watcher, which closing the last previe
   const { panel } = await studio.openSide(file);
   const otherPanel = await openWith(studio, file);
   const watchers = studio.dependencyWatchers(workspaceRoot);
-  assert.equal(watchers.length, 1, "both previews share one watcher of the root");
+  assert.equal(watchers.length, 1, "both previews share one watcher of the folder");
   const [shared] = watchers;
   assert.equal(shared!.disposed, false);
   assert.ok(shared!.changed.size > 0 && shared!.created.size > 0 && shared!.deleted.size > 0);
@@ -622,7 +622,7 @@ test("removing the folder of a preview keeps its panel, with restricted reads, u
   assert.equal(writable.restrictedReads, false);
   const readingState = { documentId: Uri.file(file).toString(), sourceFile: file, sourceLine: 1, scrollTop: 40 };
   writable.state = readingState;
-  const folderWatcher = studio.dependencyWatcherOf(workspaceRoot);
+  assert.deepEqual(writable.dependencyWatch.folders, [directory], "the preview watches the folder of its file");
   const fullReadsHtml = lastRendered(panel);
 
   setFolders([]);
@@ -630,7 +630,7 @@ test("removing the folder of a preview keeps its panel, with restricted reads, u
   await studio.until(() => lastRendered(panel) !== fullReadsHtml, "the page with restricted reads");
   assert.equal(panel.disposed, false, "the tab stays open");
   assert.equal(writable.disposed, true, "the session of the removed folder is disposed");
-  assert.equal(folderWatcher.disposed, true, "with its watcher of the folder");
+  assert.deepEqual(writable.dependencyWatch.folders, [], "with its watches of the folders");
   const restrictedReads = studio.manager.active!;
   assert.equal(studio.manager.sessions().size, 1);
   assert.equal(restrictedReads.panel, writable.panel, "the same panel shows the file");

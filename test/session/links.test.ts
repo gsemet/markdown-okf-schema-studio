@@ -65,6 +65,7 @@ test("a frontmatter link finds its marker with the identity of the text it was a
         return Promise.resolve(link);
       },
       scheduleLinkEnrichment: () => undefined,
+      invalidateLinks: () => undefined,
       setState: () => undefined,
     },
   } as unknown as PreviewManager;
@@ -143,6 +144,7 @@ function harness(options: {
       },
       analyzeWithLinks: () => { calls.analyzeWithLinks += 1; return Promise.reject(new Error("whole analysis")); },
       scheduleLinkEnrichment: () => { calls.scheduled += 1; },
+      invalidateLinks: () => undefined,
       setState: (...args: unknown[]) => { calls.setState.push(args); },
     },
   } as unknown as PreviewManager;

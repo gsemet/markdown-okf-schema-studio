@@ -20,6 +20,7 @@ import { DEFAULT_STUDIO_MODE, type HiddenControl, type StudioMode } from "../cor
 import type { RenderResult, RenderStage } from "../core/render/renderPipeline";
 import type { BoundedMap } from "../core/state/boundedState";
 import type { PreviewPanelState } from "../core/state/previewState";
+import type { DependencyWatch } from "./dependencyWatch";
 import { createEditState, type EditState } from "./features/blockEditState";
 import { createCommentsState, type CommentsState } from "./features/comments";
 import { createFrontmatterState, type FrontmatterState } from "./features/frontmatter";
@@ -122,9 +123,8 @@ export class PreviewSession {
   public lockedColumn?: number;
   /** The render queue of the document (set right after creation, see PreviewManager). */
   public queue!: BuildQueue<HostDocument, RenderResult>;
-  /** The watch on every file below the resource root (includes, images, linked targets). */
-  /** The session's hold on the shared dependency watcher of its resource root. */
-  public dependencyWatch!: Disposable;
+  /** The watch of the folders of what the render reads: the shown file, its dependencies, its linked targets. */
+  public dependencyWatch!: DependencyWatch;
   /** Subscriptions to the panel's events. */
   public readonly panelSubscriptions: Disposable[] = [];
   /** The document shown; undefined for a restored panel whose document could not be opened. */

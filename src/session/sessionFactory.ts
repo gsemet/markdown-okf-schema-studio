@@ -20,6 +20,7 @@ import { buildStatusWebviewHtml, type PreviewStatus } from "./webview";
 import { renderPreviewDocument, type PreviewDocument, type RenderResult } from "../core/render/renderPipeline";
 import { BoundedMap, MAX_DOCUMENT_STATES } from "../core/state/boundedState";
 import type { PreviewPanelState } from "../core/state/previewState";
+import { DependencyWatch } from "./dependencyWatch";
 import type { PreviewManager } from "./previewManager";
 import { PreviewSession } from "./previewSession";
 import { isDocumentEligible } from "./sessionDocuments";
@@ -158,24 +159,9 @@ export class SessionFactory {
       onState: (state) => manager.rendering.handleQueueState(session, state),
       disposeResult: (result) => result.stage.dispose(),
     });
-    session.dependencyWatch = manager.sharedWatchers.acquire(resourceRoot, "**/*", {
-      onDidChange: (changedPath) => {
-        manager.events.refreshReferencedPath(session, changedPath);
-      },
-      onDidCreate: (createdPath) => {
-        manager.events.refreshReferencedPath(session, createdPath);
-        if (session.status === "missing-source") {
-          manager.events.recoverMissingSource(session);
-        }
-      },
-      onDidDelete: (deletedPath) => {
-        if (manager.canonicalPath(deletedPath) === manager.canonicalPath(manager.activePathOf(session))) {
-          manager.rendering.setMissingSource(session, "The active Markdown source was deleted.");
-        } else {
-          manager.events.refreshReferencedPath(session, deletedPath);
-        }
-      },
-    });
+    // The folders of what the render reads (the shown file at first), not the whole resource root.
+    session.dependencyWatch = new DependencyWatch(manager, session);
+    session.dependencyWatch.sync();
     manager.rendering.setResourceRoots(session, []);
     manager.rendering.assignWebviewHtml(session, session.webview.html);
     panel.title = document ? manager.previewTitle(session, manager.pathOf(document)) : "Studio";
