@@ -15,8 +15,8 @@
   recursively but one folder at a time, only the folders of the files its render reads (the document, its included
   files, its linked files and its PlantUML includes), and an event of any other file costs nothing; the properties
   table, the refresh on a changed include and on a linked file, and the redraw of a PlantUML include work as before
-  (CR-607 analyse-the-frontmatter-once-per-edit-an; analyses of the frontmatter per edit: 2 before, 1 after; link
-  resolutions after an edit of the body: 1 before, 0 after; recursive watches per preview: 1 before, 0 after)
+  (CR-607 analyse-the-frontmatter-once-per-edit-an, PR #699; analyses of the frontmatter per edit: 2 before, 1 after;
+  link resolutions after an edit of the body: 1 before, 0 after; recursive watches per preview: 1 before, 0 after)
 - perf: with edit mode on, a live update of a large document (a block committed, a keystroke in the source editor)
   restyles far fewer elements: the bar of the hovered block is shown by a mark the page sets on it instead of a style
   rule that reaches it from the block before it, and the row and column handles of a table that the update keeps are
