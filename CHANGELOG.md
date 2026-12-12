@@ -6,7 +6,7 @@
   `markdown-okf-schema-studio-embed` package from the GitHub release, and shows and edits a Markdown file with
   `createStudio(container, options)`: text in, changes out, three modes, one chunk per diagram engine; a sample
   Vite application proves it in Chromium under the desktop application's content policy (CR-597
-  embeddable-studio, issue #413)
+  embeddable-studio, PR #689, issue #413)
 - fix: a code block keeps a small right margin in every width mode, and a long line no longer runs into its right
   border; a line that ends within that margin now scrolls with a horizontal scrollbar, or widens the block in
   Auto width (CR-608 code-block-right-margin, PR #682)

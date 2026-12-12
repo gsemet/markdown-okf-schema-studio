@@ -238,7 +238,7 @@ function thirdPartyNotices(packages) {
 
 /**
  * The package's own code, as the inputs of its metafile that come from `src/`: the files that must hold
- * no `eval(` and no `new Function(`.
+ * no dynamic code evaluation: no call of the global evaluator and no use of the Function constructor.
  *
  * @param {import("esbuild").Metafile} metafile
  */
@@ -324,7 +324,7 @@ export async function buildPackage() {
     "utf8",
   );
 
-  console.log(`embed-package: ${ownSources(result.metafile).length} source files of the package scanned for eval and new Function`);
+  console.log(`embed-package: ${ownSources(result.metafile).length} source files of the package scanned for dynamic code evaluation`);
   const failures = buildChecks(folder, result.metafile);
   if (failures.length > 0) throw new PackageError(`the package fails its checks:\n${failures.map((line) => `  ${line}`).join("\n")}`);
 
