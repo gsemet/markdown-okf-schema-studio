@@ -238,7 +238,7 @@ export class BlockEditController {
 
   private beginActiveBlockEdit(preview: PreviewSession, edit: ActiveBlockEdit): void {
     preview.edits.active = edit;
-    preview.edits.lock.acquire(edit.requestId);
+    preview.edits.lock.acquire(edit.requestId, preview.page.readyRequestId === edit.requestId);
     if (!preview.edits.lock.pageEditorOpen) {
       preview.edits.lock.openPageEditor(edit.editId);
     }

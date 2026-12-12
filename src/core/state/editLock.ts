@@ -18,6 +18,11 @@ export interface SourceRange {
 export class EditLock {
   private held = false;
   private heldRequestId: number | undefined;
+  /**
+   * The edit opened before the page reported ready for its render: that first report is the page
+   * finishing its load, and says nothing about an editor the edit has not opened on the page.
+   */
+  private awaitingFirstReady = false;
   /** The inline editor the page has open (its edit id), known from its first message. */
   private pageEditorId: string | undefined;
   /** The source range of the table whose cell editor the page has open (TABLE-119), if it is one. */
@@ -43,10 +48,14 @@ export class EditLock {
     return this.pageCellRange;
   }
 
-  /** The edit opened against the render `requestId`. */
-  public acquire(requestId: number): void {
+  /**
+   * The edit opened against the render `requestId`. `pageReady`: the page already reported ready
+   * for that render; when it did not, its first report (still on its way) does not release the lock.
+   */
+  public acquire(requestId: number, pageReady = true): void {
     this.held = true;
     this.heldRequestId = requestId;
+    this.awaitingFirstReady = !pageReady;
   }
 
   /**
@@ -115,9 +124,15 @@ export class EditLock {
   /**
    * The page reported ready for the render `requestId`. A page for another render than the one the
    * edit opened on, or a page that reports no open editor (`blockEditOpen === false`), has no
-   * inline editor: the lock is released. Returns the queued work if it was.
+   * inline editor: the lock is released. Returns the queued work if it was. The first report of
+   * the edit's own render, when the edit opened before it (`acquire` with `pageReady` false), is
+   * the page finishing its load: it keeps the lock whatever it says about an editor.
    */
   public onPreviewReady(requestId: number, blockEditOpen?: boolean): { released: boolean; flush: Array<() => void> } {
+    if (this.held && requestId === this.heldRequestId && this.awaitingFirstReady) {
+      this.awaitingFirstReady = false;
+      return { released: false, flush: [] };
+    }
     if (!this.held || (requestId === this.heldRequestId && blockEditOpen !== false)) {
       return { released: false, flush: [] };
     }
@@ -160,6 +175,7 @@ export class EditLock {
   public releaseHostEdit(): Array<() => void> {
     this.held = false;
     this.heldRequestId = undefined;
+    this.awaitingFirstReady = false;
     return this.pageEditorId === undefined ? this.drain() : [];
   }
 
@@ -167,6 +183,7 @@ export class EditLock {
   public release(): Array<() => void> {
     this.held = false;
     this.heldRequestId = undefined;
+    this.awaitingFirstReady = false;
     this.pageEditorId = undefined;
     this.pageCellRange = undefined;
     return this.drain();
