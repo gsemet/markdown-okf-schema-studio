@@ -28,6 +28,7 @@ export function createPlatformMemoryFileSystem(): PlatformMemoryFileSystem {
     addSymlink: (link, target) => memory.addSymlink(toPosix(link), toPosix(target)),
     stat: (file) => memory.stat(toPosix(file)),
     readFile: (file) => memory.readFile(toPosix(file)),
+    readFilePrefix: (file, maxBytes) => memory.readFilePrefix(toPosix(file), maxBytes),
     writeFile: (file, data) => memory.writeFile(toPosix(file), data),
     readDirectory: (directory) => memory.readDirectory(toPosix(directory)),
     rename: (from, to, options) => memory.rename(toPosix(from), toPosix(to), options),

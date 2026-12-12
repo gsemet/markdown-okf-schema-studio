@@ -30,6 +30,11 @@ export interface FileSystem {
   stat(path: string): Promise<FileStat>;
   /** The bytes of a file. */
   readFile(path: string): Promise<Uint8Array>;
+  /**
+   * The first `maxBytes` bytes of a file (all of it when it is shorter). A host that can read a
+   * range reads only that range; the others read the file and cut it.
+   */
+  readFilePrefix(path: string, maxBytes: number): Promise<Uint8Array>;
   /** Creates or replaces a file with `data`. */
   writeFile(path: string, data: Uint8Array): Promise<void>;
   /** The entries of a directory: name and kind. */

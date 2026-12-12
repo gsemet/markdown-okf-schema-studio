@@ -54,6 +54,7 @@ function delayed(memory: PlatformMemoryFileSystem, calls: string[], withoutTimes
       return withoutTimes || mtimeMs === undefined ? { kind, size } : { kind, size, mtimeMs };
     }),
     readFile: (file) => answer("readFile", file, () => memory.readFile(file)),
+    readFilePrefix: (file, maxBytes) => answer("readFilePrefix", file, () => memory.readFilePrefix(file, maxBytes)),
     writeFile: (file, data) => answer("writeFile", file, () => memory.writeFile(file, data)),
     readDirectory: (directory) => answer("readDirectory", directory, () => memory.readDirectory(directory)),
     rename: (from, to, options) => answer("rename", from, () => memory.rename(from, to, options)),

@@ -6,6 +6,7 @@
  * `./blockSourceEditor.ts`); the cell editor in `./tableCellEditor.ts`.
  */
 
+import { blockEditFitsMessage, EDIT_TOO_BIG_MESSAGE } from "../../core/protocol/editLimits";
 import { matchLineEndings } from "../../core/edits/lineEndings";
 import { clearCellEditorRoom } from "../modules/cellEditorRoom";
 import { tableRankIn } from "../modules/tableInContainer";
@@ -265,6 +266,11 @@ export function installBlockEditor(rt: PageRuntime): BlockEditor {
     if (!target || !rt.blockMoves.moveNeighbour(target, direction)) return true;
     const offset = Number.isSafeInteger(control.selectionStart) ? control.selectionStart as number : 0;
     const editedText = textBoxText(edit.textarea, edit);
+    if (!blockEditFitsMessage(edit.originalText ?? "", editedText)) {
+      // The save would be refused: the editor stays where it is and says why.
+      postBlockEditSave(true);
+      return true;
+    }
     if (editedText === edit.originalText && !edit.hasAutosavedChange) {
       // Nothing to save: close (the host drops the edit) and move at once.
       closeBlockEdit(true);
@@ -448,6 +454,14 @@ export function installBlockEditor(rt: PageRuntime): BlockEditor {
       return false;
     }
     if (!final && editedText === edit.lastPostedText) return;
+    // @implements_req SwRS-MDOKFSTUDIO-BLOCK-291
+    // Over a cap the host would refuse the message: nothing is posted, the editor stays open with
+    // its text and says why.
+    if (!blockEditFitsMessage(edit.originalText, editedText)) {
+      edit.status.textContent = EDIT_TOO_BIG_MESSAGE;
+      edit.status.setAttribute?.("data-visible", "true");
+      return false;
+    }
     if (editedText !== edit.originalText) edit.hasAutosavedChange = true;
     const pin = final ? rt.scroll.blockPinFields(edit) : {};
     if (final) {

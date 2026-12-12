@@ -12,7 +12,7 @@ import {
   frontmatterLinkIdentity,
   type FrontmatterResult,
 } from "../../core/frontmatter/okfFrontmatter";
-import { resolveFrontmatterLinkRoots } from "../../core/frontmatter/fileLinks";
+import { MAX_LINKED_FILE_BYTES, resolveFrontmatterLinkRoots, workspaceRelativePath } from "../../core/frontmatter/fileLinks";
 import type { FrontmatterLinkResult, FrontmatterLinkRoots } from "../../core/frontmatter/fileLinkTypes";
 import { resourcePathPart } from "../../core/security/resource-policy";
 import type { TextRange } from "../../host-api/documentStore";
@@ -181,7 +181,8 @@ export class LinkController {
         try {
           // A leading byte order mark is kept, so the text is that of the file.
           targetSource = new TextDecoder("utf-8", { ignoreBOM: true }).decode(
-            await host.files.readFile(navigation.path),
+            // Only the start is read (SwRS-MDOKFSTUDIO-FMSCHEMA-067): a marker beyond it is not found.
+            await host.files.readFilePrefix(navigation.path, MAX_LINKED_FILE_BYTES),
           );
         } catch {
           return navigation;
@@ -223,7 +224,14 @@ export class LinkController {
         // The page shows the reason as a tooltip: a missing file names the path of the link.
         return navigation.kind === "blocked" && navigation.reason === "The navigation target is unavailable."
           ? { request, ...navigation, reason: `File not found: ${decodePath(resourcePathPart(request)) ?? request}` }
-          : { request, ...navigation };
+          : {
+              request,
+              ...navigation,
+              // The page shows the path as a tooltip: it is the one the author wrote, never an absolute one.
+              ...("path" in navigation && typeof navigation.path === "string"
+                ? { path: workspaceRelativePath(navigation.path, preview.navigationRoots, preview.stage?.activeDocumentPath ?? navigation.path) }
+                : {}),
+            };
       }));
       if (!manager.matchesCurrent(preview, message)) return;
       await preview.postToPage({ type: "previewLinkTargets", ...manager.rendering.runtimeContext(preview.stage!), targets });

@@ -8,6 +8,7 @@
 import * as assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { MAX_EDIT_TEXT_LENGTH, MAX_FIELD_NAME_LENGTH } from "../../../src/core/protocol/editLimits";
 import { isPageToHostMessage } from "../../../src/core/protocol/pageToHost";
 import { isPreviewThemeMode, isPreviewThemeModeChangedMessage } from "../../../src/core/state/previewTheme";
 
@@ -69,7 +70,8 @@ function frozenStateValidator(value: unknown): boolean {
     typeof message.editId === "string"
     && message.editId.length > 0
     && (message.type !== "previewFrontmatterSave"
-      || (typeof message.fieldName === "string" && message.fieldName.length > 0))
+      || (typeof message.fieldName === "string" && message.fieldName.length > 0
+        && message.fieldName.length <= 1024))
     && (message.type === "previewFrontmatterSave"
       || (message.line !== undefined
         && message.endLine !== undefined
@@ -84,7 +86,8 @@ function frozenStateValidator(value: unknown): boolean {
   const validBlockEditOpen = message.blockEditOpen === undefined
     || (message.type === "previewReady" && typeof message.blockEditOpen === "boolean");
   const validEditPayload = message.type !== "previewEditSave"
-    || (typeof message.originalText === "string" && typeof message.editedText === "string");
+    || (typeof message.originalText === "string" && typeof message.editedText === "string"
+      && message.originalText.length <= 1024 * 1024 && message.editedText.length <= 1024 * 1024);
   const validEditFinal = message.final === undefined
     || (message.type === "previewEditSave" && typeof message.final === "boolean");
   const validFrontmatterPayload = message.type !== "previewFrontmatterSave"
@@ -101,7 +104,8 @@ function frozenStateValidator(value: unknown): boolean {
     || ((message.type === "previewFrontmatterSave" || message.type === "previewEditSave")
       && message.flush === true);
   const validFrontmatterKey = message.newFieldName === undefined
-    || (message.type === "previewFrontmatterSave" && typeof message.newFieldName === "string");
+    || (message.type === "previewFrontmatterSave" && typeof message.newFieldName === "string"
+      && message.newFieldName.length <= 1024);
   const validCheckbox = message.type !== "previewCheckboxToggle"
     ? message.column === undefined && message.checked === undefined
     : Number.isSafeInteger(message.column) && message.column >= 0
@@ -249,6 +253,26 @@ test("the page-state validators accept exactly what the frozen validator accepte
   // The corpus is not vacuous: it holds many messages of both outcomes.
   assert.ok(checked > 100_000, `checked ${checked}`);
   assert.ok(accepted > 10_000 && checked - accepted > 10_000, `accepted ${accepted} of ${checked}`);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-BLOCK-259#S4
+// @tests_req SwRS-MDOKFSTUDIO-FMEDIT-016#S10
+// @tests_req SwRS-MDOKFSTUDIO-BLOCK-291#S2
+// Changed for CR-606: the oracle above holds the caps (1 MiB of text, 1024 characters of field name);
+// the values at the cap and one over it are not in the cross-product, they would make it huge.
+test("the edit messages accept editedText, originalText and fieldName at their cap and refuse one character over", () => {
+  const save = { type: "previewEditSave", ...envelope, editId: "e1", line: 3, endLine: 4, originalText: "a", editedText: "b", final: true };
+  const cap = MAX_EDIT_TEXT_LENGTH;
+  assert.equal(cap, 1024 * 1024);
+  for (const field of ["editedText", "originalText"]) {
+    assert.equal(isPageToHostMessage({ ...save, [field]: "x".repeat(cap) }), true, `${field} at the cap`);
+    assert.equal(isPageToHostMessage({ ...save, [field]: "x".repeat(cap + 1) }), false, `${field} one over`);
+  }
+  const field = { type: "previewFrontmatterSave", ...envelope, editId: "f1", fieldName: "title", fieldValue: "x" };
+  assert.equal(isPageToHostMessage({ ...field, fieldName: "k".repeat(MAX_FIELD_NAME_LENGTH) }), true);
+  assert.equal(isPageToHostMessage({ ...field, fieldName: "k".repeat(MAX_FIELD_NAME_LENGTH + 1) }), false);
+  assert.equal(isPageToHostMessage({ ...field, newFieldName: "k".repeat(MAX_FIELD_NAME_LENGTH) }), true);
+  assert.equal(isPageToHostMessage({ ...field, newFieldName: "k".repeat(MAX_FIELD_NAME_LENGTH + 1) }), false);
 });
 
 test("a page-state message keeps accepting a document id longer than the registered bound", () => {

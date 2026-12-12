@@ -52,7 +52,11 @@ function linkRequest(link: FrontmatterLinkResult): string {
 function linkTitle(link: FrontmatterLinkResult): string {
   if (link.status === "valid") {
     const target = link.workspaceRelativePath ?? link.normalizedTarget ?? link.target ?? "Open linked file";
-    return [target, ...Object.entries(link.tooltipFields ?? {}).map(([name, value]) => `${name}: ${value}`)].join("\n");
+    return [
+      target,
+      ...Object.entries(link.tooltipFields ?? {}).map(([name, value]) => `${name}: ${value}`),
+      ...(link.detailsUnavailable ? [link.detailsUnavailable] : []),
+    ].join("\n");
   }
   if (link.status === "pending") {
     return "Loading linked file";

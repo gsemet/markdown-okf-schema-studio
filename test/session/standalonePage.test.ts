@@ -69,7 +69,7 @@ async function built(markdown: string, assets: AssetResolver): Promise<{ html: s
     plantUmlEngine: "builtin",
   });
   const context = { documentId: "file:///doc.md", revision: 1, requestId: 1, activeSourceFile: documentPath };
-  return buildPreviewWebviewHtml(createNodeFileSystem(), rendered.html, workspace, assets, context, workspace, undefined, undefined, true, [], "builtin");
+  return buildPreviewWebviewHtml(createNodeFileSystem(), rendered.html, workspace, assets, context, workspace, undefined, undefined, [], "builtin");
 }
 
 const elements = (html: string, tagName: string): HtmlElement[] => findElements(parseHtml(html), (element) => element.tagName === tagName);
@@ -125,7 +125,8 @@ test("inline mode is taken before a bundle URL: placeholders, no bundle URL, a p
   assert.ok(!linked.html.includes(PAGE_STATE_ATTRIBUTE));
   assert.match(linked.html, /src="https:\/\/bundle\.example\/preview\.js"/u);
   assert.match(linked.html, /src="https:\/\/bundle\.example\/mermaidPreview\.js"/u);
-  assert.match(policy(linked.html), /script-src https:\/\/files\.example 'nonce-/u);
+  // Changed for CR-606: a script runs by its nonce alone, whatever the host origin of the files.
+  assert.match(policy(linked.html), /script-src 'nonce-[^ ;']+'(;|$)/u);
 
   // A host that serves no bundle and asks for no inline mode: the styles are in the page, as before.
   const bare = await built("Text.\n", { ...urls, bundleUri: () => undefined });

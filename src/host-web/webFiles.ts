@@ -192,6 +192,11 @@ export function createWebFiles(files: StudioFiles): WebFiles {
       if (text === null) throw notFound(internal);
       return new TextEncoder().encode(text);
     },
+    async readFilePrefix(internal, maxBytes) {
+      const text = await readText(insideRoot(internal));
+      if (text === null) throw notFound(internal);
+      return new TextEncoder().encode(text).subarray(0, maxBytes);
+    },
     writeFile: () => Promise.reject(readOnly()),
     rename: () => Promise.reject(readOnly()),
     delete: () => Promise.reject(readOnly()),

@@ -58,7 +58,6 @@ export async function renderBaselineContent(
       pagePolicyRoot(preview),
       undefined,
       preview.configuration.maxContentWidth,
-      false,
       [],
       "host",
       preview.restrictedReads,

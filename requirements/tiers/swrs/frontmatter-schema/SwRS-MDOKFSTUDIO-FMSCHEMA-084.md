@@ -69,7 +69,7 @@ supersedes:
 
 ### Normative behavior
 
-When the frontmatter is validated against its schema, the extension SHALL apply the keywords of JSON Schema 2020-12 with formats and report every violation, on the row of the field concerned when it names one and in a row of its own otherwise.
+When the frontmatter is validated against its schema, the extension SHALL apply the keywords of JSON Schema 2020-12 with formats and report every violation, on the row of the field concerned when it names one and in a row of its own otherwise; a field whose schema pattern is not run (SwRS-MDOKFSTUDIO-FMSCHEMA-093) shows a warning that the pattern was not checked.
 
 ### Scenario S1 (nominal): Violations mark their field rows
 

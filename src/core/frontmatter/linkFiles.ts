@@ -13,6 +13,8 @@ export interface LinkFiles {
   stat(path: string): Promise<{ kind: LinkFileKind; size: number; mtimeMs?: number }>;
   /** The bytes of a file. */
   readFile(path: string): Promise<Uint8Array>;
+  /** The first `maxBytes` bytes of a file (all of it when it is shorter). */
+  readFilePrefix(path: string, maxBytes: number): Promise<Uint8Array>;
   /** The entries of a directory: name and kind. */
   readDirectory(path: string): Promise<Array<[string, LinkFileKind]>>;
   /** True when `path` itself is a symbolic link (not followed); false when it does not exist. */

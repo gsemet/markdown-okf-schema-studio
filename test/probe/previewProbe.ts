@@ -110,7 +110,6 @@ async function buildPage(text: string, version: number, requestId: number): Prom
     EXTENSION_ROOT,
     frontmatter.present ? { result: frontmatter, tableEnabled: true } : undefined,
     undefined,
-    true,
     [],
     "builtin",
   );

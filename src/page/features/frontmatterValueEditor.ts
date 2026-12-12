@@ -5,6 +5,7 @@
  * input. Enter or a blur saves (`previewFrontmatterSave`), Escape cancels, Set to null writes null.
  */
 
+import { EDIT_TOO_BIG_MESSAGE, fieldNamesFitMessage } from "../../core/protocol/editLimits";
 import { createFrontmatterMenu } from "./frontmatterMenu";
 import { buildFrontmatterListEditor, type FrontmatterListEditor } from "./frontmatterListEditor";
 import type { FrontmatterControl, FrontmatterEdit, PageRuntime } from "./pageRuntime";
@@ -213,6 +214,14 @@ export function openFrontmatterValueEditor(rt: PageRuntime, row: Element,
     if (unchanged) {
       cancelled = true;
       rt.frontmatter.closeFrontmatterEditor("save of an unchanged value");
+      return;
+    }
+    // @implements_req SwRS-MDOKFSTUDIO-BLOCK-291
+    // A field name over its cap would be refused by the host: the editor stays open and says why.
+    if (!fieldNamesFitMessage(name)) {
+      status.textContent = EDIT_TOO_BIG_MESSAGE;
+      status.setAttribute("data-state", "error");
+      status.setAttribute("data-visible", "true");
       return;
     }
     const editId = context.requestId + "-field-" + (++state.editSequence);

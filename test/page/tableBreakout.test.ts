@@ -230,7 +230,7 @@ async function openPage(markdown: string, themeId: string, options: OpenOptions 
     initialViewPreferences: { zoom: 100, widthMode: "auto" as const, toc: false, incomingChanges: true, comments: true, toolbarCollapsed: true },
   };
   const built = await buildPreviewWebviewHtml(createNodeFileSystem(),
-    rendered.html, workspace, bundle, context, workspace, undefined, COLUMN + GUTTER * 2, true, [], "builtin",
+    rendered.html, workspace, bundle, context, workspace, undefined, COLUMN + GUTTER * 2, [], "builtin",
   );
   assert.ok(serializeRuntimeContext(context).length > 0);
   const pagePath = path.join(root, "page.html");

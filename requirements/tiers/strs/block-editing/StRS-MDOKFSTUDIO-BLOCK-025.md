@@ -66,6 +66,7 @@ derived_by:
 - SwRS-MDOKFSTUDIO-BLOCK-267
 - SwRS-MDOKFSTUDIO-BLOCK-268
 - SwRS-MDOKFSTUDIO-BLOCK-269
+- SwRS-MDOKFSTUDIO-BLOCK-291
 - SwRS-MDOKFSTUDIO-TRUST-005
 - SwRS-MDOKFSTUDIO-TRUST-059
 - SwRS-MDOKFSTUDIO-TRUST-064
@@ -185,6 +186,7 @@ sequenceDiagram
   - [SwRS-MDOKFSTUDIO-BLOCK-267](../../swrs/block-editing/SwRS-MDOKFSTUDIO-BLOCK-267.md): A blank-line block takes the arrows, Enter and a click
   - [SwRS-MDOKFSTUDIO-BLOCK-268](../../swrs/block-editing/SwRS-MDOKFSTUDIO-BLOCK-268.md): Typing or pasting in a blank-line block writes the text in place of that blank line
   - [SwRS-MDOKFSTUDIO-BLOCK-269](../../swrs/block-editing/SwRS-MDOKFSTUDIO-BLOCK-269.md): Removing a blank-line block removes that one blank line
+  - [SwRS-MDOKFSTUDIO-BLOCK-291](../../swrs/block-editing/SwRS-MDOKFSTUDIO-BLOCK-291.md): An edit too big to save from the preview is refused with a message
   - [SwRS-MDOKFSTUDIO-TRUST-005](../../swrs/trust-security/SwRS-MDOKFSTUDIO-TRUST-005.md): The host handles the page messages of every preview, whatever the trust
   - [SwRS-MDOKFSTUDIO-TRUST-059](../../swrs/trust-security/SwRS-MDOKFSTUDIO-TRUST-059.md): The page accepts only registered host messages addressed to its render
   - [SwRS-MDOKFSTUDIO-TRUST-064](../../swrs/trust-security/SwRS-MDOKFSTUDIO-TRUST-064.md): Flush and editor watch messages are addressed by their own id

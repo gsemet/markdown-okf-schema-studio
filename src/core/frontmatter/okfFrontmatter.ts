@@ -36,6 +36,7 @@ import {
   type FieldIssue,
   type FrontmatterResult,
 } from "./frontmatterValidate";
+import { addUncheckedPatternWarnings, takeUncheckedPatterns } from "./patternGuard";
 import type { LinkFiles } from "./linkFiles";
 import type { SchemaFiles } from "./schemaFiles";
 import { getResolvedSchema, resetSchemaRegistryForTests, type SchemaDependencyCheck } from "./schemaRegistry";
@@ -630,7 +631,10 @@ function completeAnalysis(
   const fieldIssues = new Map<string, FieldIssue[]>();
   try {
     const validate = getCachedValidator(schema);
-    if (!validate(frontmatter)) {
+    takeUncheckedPatterns();
+    const valid = validate(frontmatter);
+    addUncheckedPatternWarnings(takeUncheckedPatterns(), effective.properties, fieldIssues, info);
+    if (!valid) {
       for (const error of [...validate.errors ?? []]) {
         const ajvError = error as { instancePath: string; message?: string; keyword?: string; params?: { missingProperty?: string } };
         const name = ajvError.instancePath.replace(/^\//u, "").split("/", 1)[0];

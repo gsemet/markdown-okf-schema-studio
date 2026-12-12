@@ -106,7 +106,7 @@ async function withPage(
       "codeBlocks.lineNumbers": cell.lineNumbers,
     };
     const built = await buildPreviewWebviewHtml(createNodeFileSystem(),
-      rendered.html, workspace, bundle, context, workspace, undefined, undefined, true, [], "builtin",
+      rendered.html, workspace, bundle, context, workspace, undefined, undefined, [], "builtin",
     );
     const pagePath = path.join(root, "page.html");
     fs.writeFileSync(pagePath, built.html);

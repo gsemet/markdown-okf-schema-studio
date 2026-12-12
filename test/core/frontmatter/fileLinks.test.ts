@@ -220,3 +220,46 @@ test("auto-detected git roots outside the workspace are ignored", async () => {
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
+
+// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-067#S9
+test("a linked file is read up to 64 KiB, and fields past the cap are unavailable with the reason", async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "okf-link-cap-"));
+  const schema = { properties: { target: { "x-okf-link": {
+    ...linkAnnotation,
+    tooltip_shows_fields: ["description"],
+    show_line_number: true,
+    basename_marker: "@tests_req",
+    id_marker: "id",
+  } } } };
+  const asked: number[] = [];
+  const counting = {
+    ...files,
+    readFile: () => Promise.reject(new Error("a linked file is never read whole")),
+    readFilePrefix: (file: string, maxBytes: number) => {
+      asked.push(maxBytes);
+      return files.readFilePrefix(file, maxBytes);
+    },
+  };
+  const read = async () => (await inspectFrontmatterLinks({ id: "REQ-1", target: "target.md" }, schema, {
+    files: counting, filePath: path.join(root, "REQ-1.md"), workspaceRoots: [root],
+  }))[0]!;
+  const target = path.join(root, "target.md");
+  const filler = "x".repeat(70 * 1024);
+  try {
+    // The block ends inside the cap: its fields show, the marker beyond the cap is not found.
+    fs.writeFileSync(target, `---\ndescription: Inside\n---\n${filler}\n@tests_req REQ-1\n`);
+    const inside = await read();
+    assert.deepEqual(inside.tooltipFields, { description: "Inside" });
+    assert.equal(inside.markerLine, undefined);
+    assert.equal(inside.detailsUnavailable, undefined);
+    // The block ends after the cap: no field, a reason that names the cap.
+    fs.writeFileSync(target, `---\ntitle: ${filler}\ndescription: Late\n---\n`);
+    const late = await read();
+    assert.equal(late.status, "valid");
+    assert.equal(late.tooltipFields, undefined);
+    assert.match(late.detailsUnavailable ?? "", /64 KiB/u);
+    assert.ok(asked.length === 2 && asked.every((bytes) => bytes === 64 * 1024), "at most 64 KiB is asked");
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});

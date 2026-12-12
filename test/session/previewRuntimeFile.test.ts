@@ -93,7 +93,7 @@ test("PERF-11: the static stylesheet is a bundle file; the page keeps only the p
   assert.ok(css.length < 2_000, `the inline style is the width rule only (${css.length} characters)`);
   assert.match(css, /720/u, "the content-width setting stays in the page");
   const policy = /Content-Security-Policy" content="([^"]+)"/u.exec(html)?.[1] ?? "";
-  assert.match(policy, /script-src vscode-webview:\/\/csp 'nonce-[^']+'/u);
+  assert.match(policy, /script-src 'nonce-[^']+'/u);
   assert.match(policy, /style-src vscode-webview:\/\/csp 'nonce-[^']+'/u);
   assert.doesNotMatch(policy, /unsafe-inline|unsafe-eval/u);
 });

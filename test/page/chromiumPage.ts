@@ -61,7 +61,7 @@ export async function buildPage(
     requestId: 1,
     previewThemeMode: "current" as const,
     commentsEnabled: true,
-  }, root, properties ? { result: properties, tableEnabled: true } : undefined, 800, true, [], "builtin");
+  }, root, properties ? { result: properties, tableEnabled: true } : undefined, 800, [], "builtin");
   const pagePath = path.join(root, beside ? "next.html" : "page.html");
   // A byte order mark: a file page has no charset, and Chromium may guess Windows-1252 for it under load.
   fs.writeFileSync(pagePath, `\uFEFF${built.html}`);

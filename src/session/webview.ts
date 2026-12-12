@@ -218,8 +218,6 @@ export async function buildPreviewWebviewHtml(
   workspaceRoot?: string,
   frontmatter?: { result: FrontmatterResult; tableEnabled: boolean },
   maxContentWidth?: number,
-  /** False for a preview with restricted reads: the page loads no external script. */
-  allowExternalScripts = true,
   plantUmlDiagrams: readonly PlantUmlDiagramRender[] = [],
   /** `builtin`: the page loads the bundled PlantUML engine; `host`: the diagrams come injected. */
   plantUmlRenderer: "builtin" | "host" = "host",
@@ -297,7 +295,6 @@ export async function buildPreviewWebviewHtml(
       resolveResource,
       resolveNavigation,
       processStylesheet,
-      allowExternalScripts,
       ...(katexStylesheet !== undefined ? {
         transformTree: (document) => { typesetting = typesetMathInTree(document); },
       } : {}),

@@ -27,6 +27,7 @@ function fixture(): Fixture {
   const files: LinkFiles = {
     stat: (target) => memory.stat(toMemory(target)),
     readFile: (target) => memory.readFile(toMemory(target)),
+    readFilePrefix: (target, maxBytes) => memory.readFilePrefix(toMemory(target), maxBytes),
     readDirectory: (target) => memory.readDirectory(toMemory(target)),
     isSymbolicLink: (target) => memory.isSymbolicLink(toMemory(target)),
     realpath: async (target) => fromMemory(await memory.realpath(toMemory(target))),
@@ -174,6 +175,7 @@ test("one link resolves alone, with the result it has among all the links", asyn
   const spy: LinkFiles = {
     stat: (target) => { touched.push(`stat ${target}`); return f.files.stat(target); },
     readFile: (target) => { touched.push(`read ${target}`); return f.files.readFile(target); },
+    readFilePrefix: (target, maxBytes) => { touched.push(`read ${target}`); return f.files.readFilePrefix(target, maxBytes); },
     readDirectory: f.files.readDirectory,
     isSymbolicLink: f.files.isSymbolicLink,
     realpath: (target) => { touched.push(`realpath ${target}`); return f.files.realpath(target); },

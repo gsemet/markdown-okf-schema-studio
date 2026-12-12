@@ -71,7 +71,7 @@ async function page(text: string, documentDirectory: string, root = documentDire
   const assets = fakeAssetResolver({ cspSource: "vscode-webview://csp", url: (file) => `webview://${file}` });
   const built = await buildPreviewWebviewHtml(createNodeFileSystem(),
     result.html, result.stage.outputDirectory, assets, undefined, root,
-    undefined, undefined, false, [], "builtin", true,
+    undefined, undefined, [], "builtin", true,
   );
   result.stage.dispose();
   return built.html;

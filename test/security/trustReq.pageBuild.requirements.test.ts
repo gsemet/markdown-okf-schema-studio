@@ -41,7 +41,7 @@ async function build(content: string, directory = folder()) {
   const assets = fakeAssetResolver({ cspSource: "vscode-webview://csp", url: (filePath) => `webview:/${filePath}`, extensionRoot: directory });
   return await buildPreviewWebviewHtml(createNodeFileSystem(),
     `<html><head></head><body><main id="sphinx-myst-preview-content">${content}</main></body></html>`,
-    directory, assets, undefined, undefined, undefined, undefined, true, [], "builtin",
+    directory, assets, undefined, undefined, undefined, undefined, [], "builtin",
   );
 }
 
@@ -170,7 +170,7 @@ test("the Mermaid and PlantUML scripts and the maths style carry the page nonce"
     workspaceRoot: directory, requestId: 1, isWorkspaceTrusted: () => true, plantUmlEngine: "builtin",
   });
   const assets = fakeAssetResolver({ cspSource: "vscode-webview://csp", url: (filePath) => `webview:/${filePath}`, extensionRoot: directory });
-  const html = (await buildPreviewWebviewHtml(createNodeFileSystem(), rendered.html, directory, assets, undefined, undefined, undefined, undefined, true, [], "builtin")).html;
+  const html = (await buildPreviewWebviewHtml(createNodeFileSystem(), rendered.html, directory, assets, undefined, undefined, undefined, undefined, [], "builtin")).html;
   const nonce = /'nonce-([^']+)'/u.exec(html)?.[1];
   assert.ok(nonce);
   const mermaid = /<script[^>]*data-sphinx-preview-mermaid[^>]*>/u.exec(html)?.[0] ?? "";
@@ -209,13 +209,13 @@ async function buildFromMarkdown(markdown: string, directory = folder()): Promis
     workspaceRoot: directory, requestId: 1, isWorkspaceTrusted: () => true, plantUmlEngine: "builtin",
   });
   const assets = fakeAssetResolver({ cspSource: "vscode-webview://csp", url: (filePath) => `webview:/${filePath}`, extensionRoot: directory });
-  return (await buildPreviewWebviewHtml(createNodeFileSystem(), rendered.html, directory, assets, undefined, undefined, undefined, undefined, true, [], "builtin")).html;
+  return (await buildPreviewWebviewHtml(createNodeFileSystem(), rendered.html, directory, assets, undefined, undefined, undefined, undefined, [], "builtin")).html;
 }
 
 async function buildFromPage(page: string): Promise<string> {
   const directory = folder();
   const assets = fakeAssetResolver({ cspSource: "vscode-webview://csp", url: (filePath) => `webview:/${filePath}`, extensionRoot: directory });
-  return (await buildPreviewWebviewHtml(createNodeFileSystem(), page, directory, assets, undefined, undefined, undefined, undefined, true, [], "builtin")).html;
+  return (await buildPreviewWebviewHtml(createNodeFileSystem(), page, directory, assets, undefined, undefined, undefined, undefined, [], "builtin")).html;
 }
 
 function checkPolicyAndScripts(html: string): void {
@@ -277,7 +277,7 @@ test("a 20,000-deep svg fence and a 20,000-deep context tag block build a page w
     workspaceRoot: directory, requestId: 1, isWorkspaceTrusted: () => true, plantUmlEngine: "builtin",
   });
   const assets = fakeAssetResolver({ cspSource: "vscode-webview://csp", url: (filePath) => `webview:/${filePath}`, extensionRoot: directory });
-  const html = (await buildPreviewWebviewHtml(createNodeFileSystem(), rendered.html, directory, assets, undefined, undefined, undefined, undefined, true, [], "builtin")).html;
+  const html = (await buildPreviewWebviewHtml(createNodeFileSystem(), rendered.html, directory, assets, undefined, undefined, undefined, undefined, [], "builtin")).html;
   assert.match(html, /\[Content cut: nesting is too deep for the preview\.\]/u);
   const nonce = /'nonce-([^']+)'/u.exec(html)?.[1];
   assert.ok(nonce);
@@ -300,7 +300,7 @@ async function builtFromMarkdown(markdown: string): Promise<{ html: string; with
   const assets = fakeAssetResolver({ cspSource: "vscode-webview://csp", url: (filePath) => `webview:/${filePath}`, extensionRoot: directory });
   const built = await buildPreviewWebviewHtml(createNodeFileSystem(), rendered.html, rendered.stage.outputDirectory, assets, {
     documentId: rendered.stage.activeDocumentIdentity, revision: 1, requestId: 1, activeSourceFile: rendered.stage.activeDocumentPath,
-  }, directory, undefined, 960, true, [], "builtin");
+  }, directory, undefined, 960, [], "builtin");
   const diagnostics = rendered.diagnostics;
   return {
     html: built.html,

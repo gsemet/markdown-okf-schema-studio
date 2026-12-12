@@ -79,3 +79,14 @@ test("the Node file system reports a link itself, a dangling one included, and n
   assert.equal(await files.isSymbolicLink(path.join(root, "plain.txt")), false);
   assert.equal(await files.isSymbolicLink(path.join(root, "missing.txt")), false);
 });
+
+// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-067#S9
+test("the Node file system reads a prefix of a file, and all of a shorter one", async (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "okf-node-prefix-"));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const files = createNodeFileSystem();
+  fs.writeFileSync(path.join(root, "a.txt"), "0123456789");
+  assert.equal(new TextDecoder().decode(await files.readFilePrefix(path.join(root, "a.txt"), 4)), "0123");
+  assert.equal(new TextDecoder().decode(await files.readFilePrefix(path.join(root, "a.txt"), 99)), "0123456789");
+  await assert.rejects(files.readFilePrefix(path.join(root, "missing.txt"), 4));
+});

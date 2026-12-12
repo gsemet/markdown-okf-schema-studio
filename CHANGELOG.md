@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- security: the sizes the preview reads and writes are bounded. A schema pattern that could backtrack for minutes (for
+  example `^(a+)+$`) is not run: the field shows a warning that the pattern was not checked; a value over 2048
+  characters is not matched. A linked file is read only for its first 64 KiB for the tooltip, the preview fields and the
+  line marker, and says so when its frontmatter ends later. A block edit over 1 MiB, or a field name over 1024
+  characters, is not sent: the editor stays open and says the edit is too big. The source of a script is the page nonce alone
+  (the host source is gone from `script-src`, and the `allowExternalScripts` option is removed). The tooltip of a link
+  shows its path relative to the workspace root, not an absolute one (CR-606 bound-the-sizes-read-and-written-by-the-)
 - perf: with edit mode on, a live update of a large document (a block committed, a keystroke in the source editor)
   restyles far fewer elements: the bar of the hovered block is shown by a mark the page sets on it instead of a style
   rule that reaches it from the block before it, and the row and column handles of a table that the update keeps are

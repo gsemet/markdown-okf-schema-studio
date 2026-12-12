@@ -42,8 +42,6 @@ export interface HtmlRewriteContext {
     baseDirectory: string,
   ) => { kind: "anchor" | "external" | "deferred" | "blocked"; value?: string; reason?: string } | ResolvedResource;
   processStylesheet?: (stylesheetPath: string) => void;
-  /** Ignored: the sanitizer removes every document script, whatever the preview mode. */
-  allowExternalScripts?: boolean;
   /**
    * Called with the sanitized tree, after the sanitizer's own changes and before it is serialized
    * (the page builder typesets the formulas here, so the page is parsed once).

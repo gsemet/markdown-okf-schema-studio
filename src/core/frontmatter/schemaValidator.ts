@@ -1,12 +1,15 @@
 import Draft202012Validator from "ajv/dist/2020.js";
 import addFormats from "ajv-formats";
 import type { ValidateFunction } from "ajv";
+import { boundedRegExp } from "./patternGuard";
 
 // @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-084
- const sharedSchemaValidator = new Draft202012Validator({
+const sharedSchemaValidator = new Draft202012Validator({
   allErrors: true,
   addUsedSchema: false,
   strict: false,
+  // @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-093
+  code: { regExp: boundedRegExp as never },
 });
 addFormats(sharedSchemaValidator as never);
 sharedSchemaValidator.addKeyword({ keyword: "x-okf-link", valid: true });

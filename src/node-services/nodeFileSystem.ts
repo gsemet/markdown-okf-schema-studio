@@ -58,6 +58,16 @@ export function createNodeFileSystem(): FileSystem {
     async readFile(file) {
       return new Uint8Array(await fs.readFile(file));
     },
+    async readFilePrefix(file, maxBytes) {
+      const handle = await fs.open(file, "r");
+      try {
+        const buffer = new Uint8Array(maxBytes);
+        const { bytesRead } = await handle.read(buffer, 0, maxBytes, 0);
+        return buffer.subarray(0, bytesRead);
+      } finally {
+        await handle.close();
+      }
+    },
     async writeFile(file, data) {
       await fs.writeFile(file, data);
     },

@@ -79,6 +79,21 @@ function createVscodeFileSystem(): FileSystem {
     async readFile(path) {
       return vscode.workspace.fs.readFile(vscode.Uri.file(path));
     },
+    // `workspace.fs` has no ranged read; the extension host runs on the machine of the files, so the
+    // prefix is read by Node, which opens the file and reads only the range. A path Node cannot open
+    // (a virtual file system) is read whole through `workspace.fs` and cut to `maxBytes`.
+    async readFilePrefix(path, maxBytes) {
+      try {
+        return await node.readFilePrefix(path, maxBytes);
+      } catch (nodeError) {
+        try {
+          const whole = await vscode.workspace.fs.readFile(vscode.Uri.file(path));
+          return whole.subarray(0, maxBytes);
+        } catch {
+          throw nodeError;
+        }
+      }
+    },
     async writeFile(path, data) {
       await vscode.workspace.fs.writeFile(vscode.Uri.file(path), data);
     },

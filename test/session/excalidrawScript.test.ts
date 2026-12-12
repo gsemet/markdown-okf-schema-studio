@@ -37,7 +37,7 @@ async function excalidrawScripts(markdown: string): Promise<string[]> {
       isWorkspaceTrusted: () => true,
       plantUmlEngine: "builtin",
     });
-    const { html } = await buildPreviewWebviewHtml(createNodeFileSystem(), rendered.html, workspace, assets, undefined, workspace, undefined, undefined, true, [], "builtin");
+    const { html } = await buildPreviewWebviewHtml(createNodeFileSystem(), rendered.html, workspace, assets, undefined, workspace, undefined, undefined, [], "builtin");
     return html.match(new RegExp(`<script[^>]*${ATTRIBUTE}[^>]*></script>`, "gu")) ?? [];
   } finally {
     fs.rmSync(workspace, { recursive: true, force: true });

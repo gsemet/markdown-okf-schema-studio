@@ -39,6 +39,7 @@ derived_by:
 - SwRS-MDOKFSTUDIO-FMSCHEMA-084
 - SwRS-MDOKFSTUDIO-FMSCHEMA-085
 - SwRS-MDOKFSTUDIO-FMSCHEMA-089
+- SwRS-MDOKFSTUDIO-FMSCHEMA-093
 default_owner_email: gaetan@xeberon.net
 supersedes:
 - StRS-MDOKFSTUDIO-FMSCHEMA-011
@@ -127,6 +128,7 @@ sequenceDiagram
   - [SwRS-MDOKFSTUDIO-FMSCHEMA-084](../../swrs/frontmatter-schema/SwRS-MDOKFSTUDIO-FMSCHEMA-084.md): Every schema violation is reported on its field or in a row of its own
   - [SwRS-MDOKFSTUDIO-FMSCHEMA-085](../../swrs/frontmatter-schema/SwRS-MDOKFSTUDIO-FMSCHEMA-085.md): The badge counts infos only when there is no error or warning
   - [SwRS-MDOKFSTUDIO-FMSCHEMA-089](../../swrs/frontmatter-schema/SwRS-MDOKFSTUDIO-FMSCHEMA-089.md): Every violation of the schema is reported
+  - [SwRS-MDOKFSTUDIO-FMSCHEMA-093](../../swrs/frontmatter-schema/SwRS-MDOKFSTUDIO-FMSCHEMA-093.md): A schema pattern that could stall the host is not run
 - Supersedes:
   - [StRS-MDOKFSTUDIO-FMSCHEMA-011](StRS-MDOKFSTUDIO-FMSCHEMA-011.md): Validation problems show on the field concerned
   - [StRS-MDOKFSTUDIO-FMSCHEMA-012](StRS-MDOKFSTUDIO-FMSCHEMA-012.md): Unknown fields can be flagged

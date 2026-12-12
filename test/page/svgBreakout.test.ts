@@ -46,7 +46,7 @@ test("Auto breaks an svg picture out when its declared width is larger than the 
     previewThemeMode: "current" as const,
     initialViewPreferences: { zoom: 100, widthMode: "auto" as const, toc: false, incomingChanges: true, comments: true, toolbarCollapsed: true },
   };
-  const built = await buildPreviewWebviewHtml(createNodeFileSystem(), rendered.html, workspace, bundle, context, workspace, undefined, COLUMN + GUTTER * 2, true, [], "builtin");
+  const built = await buildPreviewWebviewHtml(createNodeFileSystem(), rendered.html, workspace, bundle, context, workspace, undefined, COLUMN + GUTTER * 2, [], "builtin");
   const pagePath = path.join(root, "page.html");
   fs.writeFileSync(pagePath, built.html);
   let browser;
