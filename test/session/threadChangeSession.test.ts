@@ -1,0 +1,357 @@
+/**
+ * A comment action that only changes its thread shows on the page without a render (CR 602). The real
+ * `PreviewManager` runs over an in-memory document store and the change event of the store, as the
+ * web host wires it; the page is a stub panel whose posts are recorded and that answers by hand. What
+ * is checked: nothing renders, one message goes to the shown render, the host's records (the stage,
+ * the preview's document) are true for the new text, the page's next request is not stale, and every
+ * way the update can fail renders the current text as before.
+ */
+
+import * as assert from "node:assert/strict";
+import * as fs from "node:fs";
+import * as os from "node:os";
+import * as path from "node:path";
+import { after, mock, test } from "node:test";
+
+import { serializeSidecar } from "../../src/core/comments/commentModel";
+import { markerText, serializeThreadBlock } from "../../src/core/comments/inFileFormat";
+import type { HostServices } from "../../src/host-api/index";
+import type { PanelGroups } from "../../src/host-api/previewPanel";
+import { createMemoryDocumentStore } from "../../src/host-memory/memoryDocumentStore";
+import { PreviewManager } from "../../src/session/previewManager";
+import { PreviewSession } from "../../src/session/previewSession";
+import { nodeHostPorts } from "./nodeHostPorts";
+
+const DATE = "2026-12-03T13:00:00.000Z";
+const BLOCK = serializeThreadBlock("t_1", false, [{ id: "c_1", author: "Ada", createdAt: DATE, body: "first" }], "\n");
+const TEXT = [
+  "# Title", "", `A ${markerText("t_1", "start")}passage${markerText("t_1", "end")} here.`, "", BLOCK, "", "After the thread.", "",
+].join("\n");
+
+const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "okf-thread-change-")));
+const FILE = path.join(root, "a.md");
+fs.writeFileSync(FILE, TEXT);
+after(() => fs.rmSync(root, { recursive: true, force: true, maxRetries: 5 }));
+
+const settle = async (): Promise<void> => {
+  for (let index = 0; index < 30; index += 1) await new Promise<void>((resolve) => setImmediate(resolve));
+};
+
+const notFound = (): Error => Object.assign(new Error("not found"), { code: "ENOENT" });
+
+function fixture(options: { diagnostics?: unknown[]; sidecar?: string } = {}) {
+  /** The comments file the controller reads and writes: one text, in memory. */
+  const sidecar: { path: string; text: string | undefined } = { path: FILE.replace(/\.md$/u, ".comments.json"), text: options.sidecar };
+  const files = {
+    stat: async (file: string) => {
+      if (file !== sidecar.path || sidecar.text === undefined) throw notFound();
+      return { kind: "file", size: Buffer.byteLength(sidecar.text) };
+    },
+    readFile: async (file: string) => {
+      if (file !== sidecar.path || sidecar.text === undefined) throw notFound();
+      return new TextEncoder().encode(sidecar.text);
+    },
+    writeFile: async (file: string, data: Uint8Array) => { sidecar.text = new TextDecoder().decode(data); void file; },
+    rename: async (from: string, to: string) => { void from; void to; },
+    delete: async () => { sidecar.text = undefined; },
+    isSymbolicLink: async () => false,
+    realpath: async (file: string) => file,
+  };
+  const store = createMemoryDocumentStore();
+  const document = store.add(store.idOf(FILE), TEXT, FILE);
+  const host = {
+    ...nodeHostPorts,
+    files,
+    documents: store,
+    capabilities: { editorPairing: false },
+    editors: { active: () => undefined },
+    settings: { section: () => ({ get: (_key: string, fallback: unknown) => fallback }) },
+    vcs: { userName: async () => "Ada" },
+    logger: { error: () => undefined, warn: () => undefined, info: () => undefined },
+    watcher: { watch: () => ({ onDidCreate: () => ({ dispose() {} }), onDidChange: () => ({ dispose() {} }), onDidDelete: () => ({ dispose() {} }), dispose() {} }) },
+    ui: { setPreviewEditing: () => undefined, showWarning: () => Promise.resolve(undefined) },
+  } as unknown as HostServices;
+  const groups: PanelGroups = { lockNewPanelGroup: () => Promise.resolve(false), release: () => undefined };
+  const manager = new PreviewManager(host, groups);
+  store.onDidChange((event) => manager.events.onDocumentChanged(event));
+  /** Another preview of the document, with its own page. */
+  const show = () => {
+    const posted: Array<Record<string, any>> = [];
+    const panel = {
+      active: true,
+      visible: true,
+      html: "<html>the record</html>",
+      postMessage: (message: Record<string, unknown>) => {
+        posted.push(message);
+        return Promise.resolve(true);
+      },
+    };
+    const preview = new PreviewSession({
+      panel, followsActiveEditor: false, document, documentUri: document.id, workspaceRoot: root,
+      sessionRoots: [], navigationRoots: [], workspaceFolder: undefined, restrictedReads: false, webview: { html: "<html><body><main id='sphinx-myst-preview-content'></main></body></html>" },
+      states: {}, state: undefined, status: "success", configuration: { incrementalUpdates: true, showComments: true },
+      plantUmlConfiguration: {}, plantUmlEngineSettings: {}, frontmatterConfiguration: {}, mode: "read-write",
+    } as never);
+    preview.stage = {
+      activeDocumentIdentity: document.id, activeDocumentPath: FILE, activeDocumentRevision: document.revision, requestId: 1,
+      sourceText: TEXT, dependencies: [], diagnostics: options.diagnostics ?? [],
+    } as never;
+    preview.page.readyRequestId = 1;
+    preview.queue = { getState: () => ({ phase: "idle" }), cancel: () => undefined, clearLastGood: () => undefined, dispose: () => undefined } as never;
+    (manager as unknown as { live: Set<PreviewSession> }).live.add(preview);
+    return { preview, posted };
+  };
+  const { preview, posted } = show();
+  const renders: Array<unknown> = [];
+  manager.rendering.refreshPreviewDocument = (...args: unknown[]) => { renders.push(args[2]); return Promise.resolve() as never; };
+  const sourceTexts: number[] = [];
+  manager.view.postSourceText = (_preview: PreviewSession, requestId: number) => { sourceTexts.push(requestId); };
+  const request = (type: string, extra: Record<string, unknown>) => manager.handlePageMessage(preview, {
+    type, documentId: document.id, revision: preview.stage!.activeDocumentRevision, requestId: 1, ...extra,
+  });
+  const changes = () => posted.filter((message) => message.type === "previewThreadChange");
+  const results = () => posted.filter((message) => message.type === "previewCommentResult");
+  const answer = (type: "previewThreadChangeApplied" | "previewThreadChangeRefused", newRevision: number) =>
+    manager.handlePageMessage(preview, { type, documentId: document.id, revision: document.revision, requestId: 1, newRevision });
+  return { manager, preview, store, document, posted, renders, sourceTexts, request, changes, results, answer, show, sidecar };
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-257#S1
+test("a reply to a thread renders nothing: one message to the shown render, and the records are true", async () => {
+  const f = fixture();
+  const before = f.document.revision;
+  await f.request("previewCommentReply", { threadId: "t_1", body: "second" });
+  await settle();
+  assert.deepEqual(f.results().map((result) => result.ok), [true], JSON.stringify(f.results()));
+  assert.equal(f.renders.length, 0, "no render");
+  assert.equal(f.preview.webview.outdated, undefined, "the record is outdated only once the page took the update");
+  const [change] = f.changes();
+  assert.equal(f.changes().length, 1);
+  assert.equal(change!.documentId, f.document.id);
+  assert.equal(change!.revision, before, "addressed to the render the page shows");
+  assert.equal(change!.requestId, 1);
+  assert.equal(change!.newRevision, f.document.revision);
+  assert.ok(f.document.revision > before);
+  assert.ok(Array.isArray(change!.update.lineMap) && change!.update.lineMap.length > 0, "the lines below the reply moved");
+  assert.equal(change!.threads.length, 1);
+  assert.equal(change!.threads[0].comments.length, 2, "the threads are those of the new text");
+  assert.equal(f.preview.stage!.sourceText, f.document.getText(), "the stage holds the new text");
+  assert.equal(f.preview.stage!.activeDocumentRevision, f.document.revision, "and its revision");
+  assert.equal(f.preview.document, f.document);
+  assert.ok(f.document.getText().includes("second"));
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-257#S7
+test("the page's confirmation marks the record outdated and the page's next request is not stale", async () => {
+  const f = fixture();
+  await f.request("previewCommentReply", { threadId: "t_1", body: "second" });
+  await settle();
+  const [change] = f.changes();
+  await f.answer("previewThreadChangeApplied", change!.newRevision);
+  await settle();
+  assert.equal(f.preview.probe.threadChanges, 1);
+  assert.equal(f.preview.probe.threadChangeFallbacks, 0);
+  assert.deepEqual(f.preview.webview.outdated, { asked: false });
+  assert.deepEqual(f.sourceTexts, [1], "the raw-copy source of the page follows the new text");
+  assert.equal(f.renders.length, 0);
+  // The page now names the new revision: its next request is current.
+  await f.request("previewCommentResolve", { threadId: "t_1", resolved: true });
+  await settle();
+  assert.deepEqual(f.results().map((result) => result.ok), [true, true], "the second action is not refused as stale");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-257#S6
+test("a refusal of the page renders the current text, and the stage is put back first", async () => {
+  const f = fixture();
+  await f.request("previewCommentResolve", { threadId: "t_1", resolved: true });
+  await settle();
+  const [change] = f.changes();
+  assert.equal(f.preview.stage!.sourceText, f.document.getText());
+  await f.answer("previewThreadChangeRefused", change!.newRevision);
+  await settle();
+  assert.equal(f.renders.length, 1, "the render of the current text");
+  assert.deepEqual(f.renders[0], { immediate: true });
+  assert.equal(f.preview.stage!.sourceText, TEXT, "the stage holds what the page shows until the render replaces it");
+  assert.equal(f.preview.probe.threadChangeFallbacks, 1);
+  assert.equal(f.preview.webview.outdated, undefined);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-257#S6
+test("no confirmation in two seconds renders the current text", async (t) => {
+  t.after(() => mock.timers.reset());
+  const f = fixture();
+  mock.timers.enable({ apis: ["setTimeout"] });
+  await f.request("previewCommentReply", { threadId: "t_1", body: "second" });
+  await settle();
+  assert.equal(f.changes().length, 1);
+  assert.equal(f.renders.length, 0);
+  mock.timers.tick(1900);
+  await settle();
+  assert.equal(f.renders.length, 0, "the page may still answer");
+  mock.timers.tick(200);
+  await settle();
+  assert.equal(f.renders.length, 1);
+  assert.equal(f.preview.probe.threadChangeFallbacks, 1);
+  // A late answer finds nothing waiting.
+  await f.answer("previewThreadChangeApplied", f.document.revision);
+  await settle();
+  assert.equal(f.preview.probe.threadChanges, 0);
+  assert.equal(f.preview.webview.outdated, undefined);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-257#S5
+test("a change that arrives while the update waits renders as before, and the late answer does nothing", async () => {
+  const f = fixture();
+  await f.request("previewCommentReply", { threadId: "t_1", body: "second" });
+  await settle();
+  const [change] = f.changes();
+  assert.equal(f.renders.length, 0);
+  // The writer types in the editor: not a comment action, so nothing claims it.
+  const end = f.document.getText().length;
+  await f.store.applyEdits(f.document, [{ start: end, end, text: "More.\n" }]);
+  await settle();
+  assert.equal(f.renders.length, 1, "the typed change renders");
+  await f.answer("previewThreadChangeApplied", change!.newRevision);
+  await settle();
+  assert.equal(f.preview.probe.threadChanges, 0, "the answer of an update that was overtaken is ignored");
+  assert.equal(f.preview.webview.outdated, undefined);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-257#S5
+test("a change that is not thread-only, and a preview that cannot take the update, render as before", async () => {
+  // A diagnostic on the stage: the page's diagnostics list would have to move with the lines.
+  const diagnosed = fixture({ diagnostics: [{ message: "a diagnostic" }] });
+  await diagnosed.request("previewCommentReply", { threadId: "t_1", body: "second" });
+  await settle();
+  assert.equal(diagnosed.changes().length, 0);
+  assert.equal(diagnosed.renders.length, 1);
+
+  // A page that is not ready on the render the host knows.
+  const loading = fixture();
+  loading.preview.page.readyRequestId = undefined;
+  await loading.request("previewCommentReply", { threadId: "t_1", body: "second" });
+  await settle();
+  assert.equal(loading.changes().length, 0);
+  assert.equal(loading.renders.length, 1);
+
+  // Incremental updates off: the user asked for the full page every time.
+  const full = fixture();
+  (full.preview.configuration as { incrementalUpdates: boolean }).incrementalUpdates = false;
+  await full.request("previewCommentReply", { threadId: "t_1", body: "second" });
+  await settle();
+  assert.equal(full.changes().length, 0);
+  assert.equal(full.renders.length, 1);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-257#S6
+test("a record the page took a change away from is rendered before it is loaded again", async () => {
+  const f = fixture();
+  await f.request("previewCommentReply", { threadId: "t_1", body: "second" });
+  await settle();
+  await f.answer("previewThreadChangeApplied", f.changes()[0]!.newRevision);
+  await settle();
+  assert.ok(f.preview.webview.outdated);
+  // The webview is created again and loads the record: its ready report names the old revision.
+  const stage = f.preview.stage!;
+  await f.manager.handlePageMessage(f.preview, {
+    type: "previewReady", documentId: stage.activeDocumentIdentity, revision: stage.activeDocumentRevision - 1, requestId: 1,
+  });
+  await settle();
+  assert.equal(f.renders.length, 1, "the current text is rendered");
+  assert.equal(f.preview.page.readyRequestId, undefined, "the page is no longer the one the host knew");
+  assert.equal(f.preview.webview.outdated?.asked, true);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-257#S1
+test("two previews of the document are both updated, and a typed edit afterwards renders", async () => {
+  const f = fixture();
+  const other = f.show();
+  await f.request("previewCommentReply", { threadId: "t_1", body: "second" });
+  await settle();
+  assert.equal(f.renders.length, 0);
+  for (const posts of [f.posted, other.posted]) {
+    const changes = posts.filter((message) => message.type === "previewThreadChange");
+    assert.equal(changes.length, 1);
+    assert.equal(changes[0]!.newRevision, f.document.revision);
+  }
+  assert.equal(other.preview.stage!.sourceText, f.document.getText());
+  const end = f.document.getText().length;
+  await f.store.applyEdits(f.document, [{ start: end, end, text: "More.\n" }]);
+  await settle();
+  assert.equal(f.renders.length, 2, "the typed change renders in each preview");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-257#S2
+test("a new thread on a paragraph renders nothing: the markers go to the shown render as an addition", async () => {
+  const f = fixture();
+  const line = TEXT.split("\n").indexOf("After the thread.") + 1;
+  await f.request("previewCommentCreate", { selection: { kind: "block", line, endLine: line }, body: "A new thread" });
+  await settle();
+  assert.match(f.document.getText(), /A new thread/u, "the thread was written");
+  assert.deepEqual(f.results().map((result) => result.ok), [true]);
+  assert.equal(f.renders.length, 0, "no render");
+  const [change] = f.changes();
+  assert.equal(f.changes().length, 1, "one thread update goes to the page");
+  const ids = change!.update.add.map((marker: { id: string }) => marker.id);
+  const threadId = ids[0] as string;
+  assert.match(threadId, /^t_/u);
+  assert.deepEqual(ids, [threadId, threadId], "a start and an end marker of the new thread");
+  assert.ok(f.document.getText().includes(markerText(threadId, "start")), "the markers are those written in the document");
+  assert.deepEqual(change!.update.add.map((marker: { side: string }) => marker.side), ["start", "end"]);
+  assert.deepEqual(change!.threads.map((thread: { id: string }) => thread.id).sort(), ["t_1", threadId].sort());
+  assert.equal(f.preview.stage!.sourceText, f.document.getText(), "the stage holds the new text");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-257#S2
+test("a new thread on a list block is not thread-only: the current text renders as before", async () => {
+  const f = fixture();
+  // The list's end line moves in a way no line map says: the check of the placement cannot prove the page.
+  const lines = TEXT.split("\n");
+  const line = lines.indexOf("After the thread.") + 1;
+  await f.store.applyEdits(f.document, [{ start: 0, end: 0, text: "- one\n- two\n\n" }]);
+  await settle();
+  const before = f.renders.length;
+  f.preview.stage!.sourceText = f.document.getText();
+  f.preview.stage!.activeDocumentRevision = f.document.revision;
+  await f.request("previewCommentCreate", { selection: { kind: "block", line: 1, endLine: 2 }, body: "On the list" });
+  await settle();
+  assert.deepEqual(f.results().map((result) => result.ok), [true]);
+  assert.equal(f.changes().length, 0, "no thread update goes to the page");
+  assert.equal(f.renders.length, before + 1, "the current text renders");
+  assert.ok(line > 0);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-257#S6
+test("the page refusing the markers of a new thread renders the current text", async () => {
+  const f = fixture();
+  const line = TEXT.split("\n").indexOf("After the thread.") + 1;
+  await f.request("previewCommentCreate", { selection: { kind: "block", line, endLine: line }, body: "A new thread" });
+  await settle();
+  const [change] = f.changes();
+  assert.equal(f.renders.length, 0);
+  await f.answer("previewThreadChangeRefused", change!.newRevision);
+  await settle();
+  assert.equal(f.renders.length, 1, "the render of the current text");
+  assert.equal(f.preview.probe.threadChangeFallbacks, 1);
+  assert.equal(f.preview.stage!.sourceText, TEXT, "the stage holds what the page shows until the render replaces it");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-257#S2
+test("the first reply to a thread of the comments file moves it into the document without a render", async () => {
+  const line = TEXT.split("\n").indexOf("After the thread.") + 1;
+  const stored = {
+    id: "t_side", resolved: false, createdAt: DATE,
+    anchor: { line, endLine: line, quote: "After the thread", prefix: "", suffix: "." },
+    comments: [{ id: "c_side", author: "Ada", createdAt: DATE, body: "from the file" }],
+  };
+  const f = fixture({ sidecar: serializeSidecar({ document: "a.md", threads: [stored] }) });
+  await f.request("previewCommentReply", { threadId: "t_side", body: "now in the document" });
+  await settle();
+  assert.deepEqual(f.results().map((result) => result.ok), [true], JSON.stringify(f.results()));
+  assert.ok(f.document.getText().includes("COMMENT:t_side:thread"), "the thread is in the document");
+  assert.equal(f.renders.length, 0, "no render");
+  const [change] = f.changes();
+  assert.equal(f.changes().length, 1);
+  assert.deepEqual(change!.update.add.map((marker: { id: string }) => marker.id), ["t_side", "t_side"]);
+  assert.equal(f.preview.stage!.sourceText, f.document.getText());
+});

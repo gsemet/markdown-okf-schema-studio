@@ -91,6 +91,11 @@ export interface ScrollCore {
   restoreState(): void;
   /** Measures the mapped blocks and rebuilds the anchor map. */
   measure(): void;
+  /**
+   * Renumbers the lines the core holds (the measured blocks, the anchor map, the anchor) by a line
+   * map, without measuring the layout again (CR 602).
+   */
+  remapLines(map: (line: number) => number): void;
   /** Re-measures on the next frame and re-applies the anchor. */
   stabilizeLayout(): void;
   markWideTables(): void;

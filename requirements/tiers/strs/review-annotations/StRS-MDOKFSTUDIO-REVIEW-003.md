@@ -84,6 +84,7 @@ derived_by:
 - SwRS-MDOKFSTUDIO-REVIEW-253
 - SwRS-MDOKFSTUDIO-REVIEW-254
 - SwRS-MDOKFSTUDIO-REVIEW-255
+- SwRS-MDOKFSTUDIO-REVIEW-257
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -232,4 +233,5 @@ sequenceDiagram
   - [SwRS-MDOKFSTUDIO-REVIEW-253](../../swrs/review-annotations/SwRS-MDOKFSTUDIO-REVIEW-253.md): Remove a frame of an image comment
   - [SwRS-MDOKFSTUDIO-REVIEW-254](../../swrs/review-annotations/SwRS-MDOKFSTUDIO-REVIEW-254.md): Draw frames on an existing thread
   - [SwRS-MDOKFSTUDIO-REVIEW-255](../../swrs/review-annotations/SwRS-MDOKFSTUDIO-REVIEW-255.md): Write the new image target of a thread
+  - [SwRS-MDOKFSTUDIO-REVIEW-257](../../swrs/review-annotations/SwRS-MDOKFSTUDIO-REVIEW-257.md): A comment action whose change is thread-only updates the shown page without a render
 <!-- okf:links:end -->

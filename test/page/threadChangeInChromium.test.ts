@@ -1,0 +1,223 @@
+/**
+ * A thread-only change applied in place, in Chromium on the real preview (CR 602): the page that took
+ * the update of a reply, a resolve or a delete holds the content a full load of the new text gives,
+ * byte for byte (every line number, every identifier made from a line, the blank-line list, the
+ * markers), with edit mode off and on. A page that cannot take the update (an open editor, a marker it
+ * does not find) refuses and changes nothing. The document holds each construct whose elements carry a
+ * line number, after the thread, so the lines the update moves are all there.
+ */
+import * as assert from "node:assert/strict";
+import { test } from "node:test";
+
+import type { Browser, Page } from "playwright-core";
+
+import { markerText, serializeThreadBlock, type ThreadComment } from "../../src/core/comments/inFileFormat";
+import { readThreadSource } from "../../src/core/comments/inFileSource";
+import { planDelete, planReply, planResolve } from "../../src/core/comments/inFileThreads";
+import { classifyThreadChange, type ThreadActionKind } from "../../src/core/comments/threadOnlyChange";
+import type { ThreadChangeUpdate } from "../../src/core/comments/threadChangeUpdate";
+import { applyTextEdits } from "../../src/core/edits/textEdit";
+import { postedDocumentThreads } from "../../src/session/features/documentComments";
+import { buildPage, drawn, launch, openPage, TIMEOUT_MS } from "./chromiumPage";
+import { contentOf, firstDifference, identityOf, posted, send } from "./threadChangeHelpers";
+
+const DATE = "2026-12-03T13:00:00.000Z";
+const message = (id: string, body: string): ThreadComment => ({ id, author: "Ada", createdAt: DATE, body });
+const THREAD = serializeThreadBlock("t_1", false, [message("c_1", "first")], "\n");
+
+const START = markerText("t_1", "start");
+const END = markerText("t_1", "end");
+
+/** How the markers of the thread are written: inside the words of a paragraph, on lines of their own around a block, or around words of a list item. */
+type MarkerStyle = "none" | "inline" | "blocks" | "list";
+
+const BODY = (thread: string, style: MarkerStyle | boolean): string => [
+  "# Title", "",
+  style === true || style === "inline"
+    ? `A paragraph with ${START}a discussed passage${END} and a footnote.[^note]`
+    : style === "blocks" ? [START, "A paragraph with a discussed passage and a footnote.[^note]", END].join("\n")
+      : "A paragraph with a footnote.[^note]",
+  "",
+  ...(style === "list"
+    ? ["- an item of a list", "", "  its second paragraph", "", `  ${START}`, "", "  the discussed paragraph", "", `  ${END}`, "",
+      ...thread.split("\n").map((line) => `  ${line}`), "", "  its last paragraph", ""]
+    : [thread, ""]),
+  "A paragraph after the thread.", "",
+  "- [ ] open task", "- [x] done task", "  - nested item", "",
+  "- ( ) first choice", "- (x) second choice", "",
+  "::::{tab-set}", ":::{tab-item} One", "content one", ":::", ":::{tab-item} Two", "content two", ":::", "::::", "",
+  "| Name | Value |", "| --- | --- |", "| a | 1 |", "| b | 2 |", "",
+  "Term", ": Its definition.", "",
+  "> A quote.", ">", "> - an item in a quote", "",
+  ":::{note}", "A note with a table.", "", "| x |", "| - |", "| 1 |", ":::", "",
+  "```{code-block} js", ":caption: Code", ":linenos:", "x();", "```", "",
+  "(label)=", "## Labelled section", "",
+  "![picture](missing.png)", "",
+  "$$", "x = 1", "$$", "",
+  "<!-- a comment -->", "",
+  "Two blank lines follow.", "", "", "", "Then a paragraph.", "",
+  "[^note]: The note itself.", "",
+  "The last paragraph.", "",
+].join("\n");
+
+/** The update of the action on a text, and the text it writes. */
+async function act(before: string, kind: ThreadActionKind): Promise<{ after: string; update: ThreadChangeUpdate | undefined }> {
+  const { threads } = await readThreadSource(before);
+  const thread = threads[0]!;
+  const planned = kind === "reply" ? planReply(before, thread, message("c_2", "second\nwith two lines"))
+    : kind === "resolve" ? planResolve(before, thread, true) : planDelete(before, thread);
+  assert.ok(Array.isArray(planned), "the action has edits");
+  return { after: applyTextEdits(before, planned), update: classifyThreadChange({ before, edits: planned, thread, kind }) };
+}
+
+/** Applies the update of the action to the page of `before` and compares it with a full load of the new text. */
+async function assertEquivalent(browser: Browser, before: string, kind: ThreadActionKind, editMode: boolean, frontmatter: string): Promise<void> {
+  const properties = frontmatter
+    ? { data: { title: "Sample", status: "draft" }, raw: "title: Sample\nstatus: draft\n", startLine: 1, endLine: 4 }
+    : undefined;
+  const text = frontmatter + before;
+  const { after, update } = await act(text, kind);
+  assert.ok(update, `a ${kind} of this document is thread-only`);
+  const threads = await postedDocumentThreads(after);
+  const oldPath = await buildPage(text, properties as never);
+  const newPath = await buildPage(after, properties as never, oldPath);
+
+  const show = async (pagePath: string): Promise<Page> => {
+    const page = await openPage(browser, pagePath);
+    if (editMode) await page.click("[data-sphinx-preview-edit-toggle]", { timeout: TIMEOUT_MS });
+    await drawn(page);
+    return page;
+  };
+  const page = await show(oldPath);
+  await send(page, { type: "previewComments", ...await identityOf(page), threads: await postedDocumentThreads(text) });
+  await drawn(page);
+  const identity = await identityOf(page);
+  await send(page, { type: "previewThreadChange", ...identity, newRevision: 2, update, threads });
+  await page.waitForFunction(() => (window as unknown as { __posted: Array<{ type: string }> }).__posted
+    .some((entry) => entry.type === "previewThreadChangeApplied" || entry.type === "previewThreadChangeRefused"),
+  undefined, { timeout: TIMEOUT_MS });
+  assert.equal((await posted(page, "previewThreadChangeRefused")).length, 0, "the page took the update");
+  const [answer] = await posted(page, "previewThreadChangeApplied");
+  assert.equal(answer!.newRevision, 2);
+  assert.equal(answer!.documentId, identity.documentId);
+  assert.equal(answer!.requestId, identity.requestId);
+  await drawn(page);
+
+  const full = await show(newPath);
+  await send(full, { type: "previewComments", ...await identityOf(full), threads });
+  await drawn(full);
+  const [changed, loaded] = [await contentOf(page), await contentOf(full)];
+  assert.equal(changed, loaded, `the content is the one of a full load: ${firstDifference(changed, loaded)}`);
+  assert.equal(await page.evaluate(() => document.documentElement.getAttribute("data-sphinx-preview-document-version")), "2");
+  await page.close();
+  await full.close();
+}
+
+for (const kind of ["reply", "resolve", "delete"] as const) {
+  for (const editMode of [false, true]) {
+    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-257#S1
+    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-257#S3
+    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-257#S4
+    test(`a ${kind} applied in place gives the page a full load of the new text gives (edit mode ${editMode})`,
+      { timeout: 120_000 }, async (t) => {
+        const browser = await launch(t);
+        if (!browser) return;
+        try {
+          for (const frontmatter of ["", "---\ntitle: Sample\nstatus: draft\n---\n\n"]) {
+            await assertEquivalent(browser, BODY(THREAD, true), kind, editMode, frontmatter);
+          }
+        } finally {
+          await browser.close();
+        }
+      });
+  }
+}
+
+/** The documents whose markers stand on lines of their own, each with the thread at the place the tool puts it. */
+const LINE_MARKER_DOCUMENTS: Record<string, string> = {
+  "markers around a whole block": BODY(THREAD, "blocks"),
+  "markers on lines of their own in a list item": BODY(THREAD, "list"),
+  "markers around the last block of the page": ["# Title", "", "First paragraph.", "", START, "The last paragraph.", END, "", THREAD, ""].join("\n"),
+  "markers set apart from a heading by blank lines": ["# Title", "", START, "", "## A heading", "", END, "", THREAD, "", "After.", ""].join("\n"),
+};
+
+for (const [name, document] of Object.entries(LINE_MARKER_DOCUMENTS)) {
+  for (const editMode of [false, true]) {
+    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-257#S3
+    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-257#S4
+    test(`a delete of ${name} applied in place gives the page a full load of the new text gives (edit mode ${editMode})`,
+      { timeout: 120_000 }, async (t) => {
+        const browser = await launch(t);
+        if (!browser) return;
+        try {
+          await assertEquivalent(browser, document, "delete", editMode, "");
+        } finally {
+          await browser.close();
+        }
+      });
+  }
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-257#S6
+test("a page with an open editor refuses the update and changes nothing", { timeout: 120_000 }, async (t) => {
+  const browser = await launch(t);
+  if (!browser) return;
+  try {
+    const before = BODY(THREAD, true);
+    const { after, update } = await act(before, "reply");
+    const page = await openPage(browser, await buildPage(before));
+    await page.click("[data-sphinx-preview-edit-toggle]", { timeout: TIMEOUT_MS });
+    await drawn(page);
+    await page.click("#sphinx-myst-preview-content > p", { timeout: TIMEOUT_MS });
+    await page.waitForSelector("[data-sphinx-preview-block-editor]", { timeout: TIMEOUT_MS });
+    const content = await contentOf(page);
+    await send(page, { type: "previewThreadChange", ...await identityOf(page), newRevision: 2, update, threads: await postedDocumentThreads(after) });
+    await page.waitForFunction(() => (window as unknown as { __posted: Array<{ type: string }> }).__posted
+      .some((entry) => entry.type === "previewThreadChangeRefused"), undefined, { timeout: TIMEOUT_MS });
+    assert.equal((await posted(page, "previewThreadChangeApplied")).length, 0);
+    assert.equal(await contentOf(page), content, "a refused update changes nothing");
+    assert.notEqual(await page.evaluate(() => document.documentElement.getAttribute("data-sphinx-preview-document-version")), "2");
+  } finally {
+    await browser.close();
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-257#S6
+test("a page that does not find a marker to remove refuses the update and changes nothing", { timeout: 120_000 }, async (t) => {
+  const browser = await launch(t);
+  if (!browser) return;
+  try {
+    const before = BODY(THREAD, true);
+    const { after, update } = await act(before, "delete");
+    assert.ok(update);
+    const page = await openPage(browser, await buildPage(before));
+    await page.evaluate(() => document.querySelector("[data-okf-comment-end]")!.remove());
+    const content = await contentOf(page);
+    await send(page, { type: "previewThreadChange", ...await identityOf(page), newRevision: 2, update, threads: await postedDocumentThreads(after) });
+    await page.waitForFunction(() => (window as unknown as { __posted: Array<{ type: string }> }).__posted
+      .some((entry) => entry.type === "previewThreadChangeRefused"), undefined, { timeout: TIMEOUT_MS });
+    assert.equal(await contentOf(page), content, "a refused update changes nothing");
+  } finally {
+    await browser.close();
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-257#S6
+test("a page whose block marker lacks the line break the update names refuses it and changes nothing", { timeout: 120_000 }, async (t) => {
+  const browser = await launch(t);
+  if (!browser) return;
+  try {
+    const before = BODY(THREAD, "blocks");
+    const { after, update } = await act(before, "delete");
+    assert.ok(update && update.remove.every((one) => one.lineBreak === "after"));
+    const page = await openPage(browser, await buildPage(before));
+    await page.evaluate(() => document.querySelector("div[data-okf-comment-start]")!.nextSibling!.remove());
+    const content = await contentOf(page);
+    await send(page, { type: "previewThreadChange", ...await identityOf(page), newRevision: 2, update, threads: await postedDocumentThreads(after) });
+    await page.waitForFunction(() => (window as unknown as { __posted: Array<{ type: string }> }).__posted
+      .some((entry) => entry.type === "previewThreadChangeRefused"), undefined, { timeout: TIMEOUT_MS });
+    assert.equal(await contentOf(page), content, "a refused update changes nothing");
+  } finally {
+    await browser.close();
+  }
+});

@@ -71,6 +71,9 @@ export interface SessionProbe {
   lastBaseline?: { hunks: number; htmlLength: number };
   /** How many previewComments messages were posted, the last threads and the last result. */
   commentPosts: number;
+  /** How many thread-only changes the page took in place (CR 602), and how many fell back to a render. */
+  threadChanges: number;
+  threadChangeFallbacks: number;
   lastComments?: PostedCommentThread[];
   lastCommentResult?: { ok: boolean; reason?: string; kind: string; threadId?: string };
   /** Milliseconds the last comment writes waited for the Git user name; absent until one asked Git. */
@@ -194,6 +197,8 @@ export class PreviewSession {
     incomingPosts: 0,
     baselinePosts: 0,
     commentPosts: 0,
+    threadChanges: 0,
+    threadChangeFallbacks: 0,
   };
 
   public constructor(init: PreviewSessionInit) {

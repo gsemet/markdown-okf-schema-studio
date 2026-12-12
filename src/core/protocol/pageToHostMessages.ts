@@ -441,6 +441,18 @@ export interface PreviewEditFlushedMessage extends PageMessageBase<"previewEditF
   flushed: boolean;
 }
 
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-257
+/** The page applied the `previewThreadChange` that moved it to `newRevision`; it edits nothing. */
+export interface PreviewThreadChangeAppliedMessage extends PageMessageBase<"previewThreadChangeApplied"> {
+  newRevision: number;
+}
+
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-257
+/** The page could not apply the `previewThreadChange` to `newRevision` and changed nothing; it edits nothing. */
+export interface PreviewThreadChangeRefusedMessage extends PageMessageBase<"previewThreadChangeRefused"> {
+  newRevision: number;
+}
+
 /** The page closed the inline editor the host asked about with `previewEditorWatch`. */
 export interface PreviewEditClosedMessage extends PageMessageBase<"previewEditClosed"> {
   editId: string;
@@ -568,6 +580,8 @@ export type PageToHostMessage =
   | PreviewCommentDeleteMessage
   | PreviewCommentRetargetMessage
   | PreviewEditFlushedMessage
+  | PreviewThreadChangeAppliedMessage
+  | PreviewThreadChangeRefusedMessage
   | PreviewEditClosedMessage
   | PreviewEditReopenMessage
   | PreviewListTargetsMessage

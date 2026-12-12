@@ -405,6 +405,10 @@ export const PAGE_TO_HOST_VALIDATORS: { readonly [T in PageToHostType]: MessageV
   // editor before this message, so the host can wait for those saves. It edits nothing.
   previewEditFlushed: (message) => isBoundedString(message.flushId, MAX_EDIT_ID_LENGTH)
     && message.flushId !== "" && typeof message.flushed === "boolean",
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-257
+  // The page's answers to a `previewThreadChange`: it applied the update, or changed nothing. Neither edits anything.
+  previewThreadChangeApplied: (message) => Number.isSafeInteger(message.newRevision) && (message.newRevision as number) >= 0,
+  previewThreadChangeRefused: (message) => Number.isSafeInteger(message.newRevision) && (message.newRevision as number) >= 0,
   // @implements_req SwRS-MDOKFSTUDIO-BLOCK-259
   // The page closed an inline editor the host asked about with `previewEditorWatch` (STAB-03): the
   // page updates that waited for it can run. It edits nothing.

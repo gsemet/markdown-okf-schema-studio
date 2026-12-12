@@ -99,6 +99,9 @@ export const PAGE_MESSAGE_GATES: { readonly [T in PageToHostType]: PageMessageGa
   previewEditClosed: "own-id",
   previewEditReopen: "own-id",
   previewEditFlushed: "own-id",
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-257
+  previewThreadChangeApplied: "own-id",
+  previewThreadChangeRefused: "own-id",
   // The answers of the page to a notice, a confirmation and a picker of the host: matched by the id
   // the host gave. No VS Code handler registers for them, so a VS Code page's message is ignored.
   previewNoticeAnswer: "own-id",
@@ -347,6 +350,8 @@ export class PageMessageDispatcher {
       else rendering.noteContentPatchFailed(preview, value);
       return undefined;
     }
+    // @implements_req SwRS-MDOKFSTUDIO-REVIEW-257
+    if (value.type === "previewReady" && !preview.disposed && rendering.noteOutdatedReload(preview, value)) return undefined;
     // @implements_req SwRS-MDOKFSTUDIO-LIFE-071
     if (value.type === "previewReady" && !preview.disposed && reportsReloadedDocument(value, {
       documentId: preview.stage?.activeDocumentIdentity,

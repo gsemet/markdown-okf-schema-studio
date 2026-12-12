@@ -136,7 +136,7 @@ export function setup(): Setup {
       },
     },
   };
-  const manager: any = { host, sessions: () => new Set(previews) };
+  const manager: any = { host, sessions: () => new Set(previews), threadChanges: { hold: () => () => undefined } };
   const controller = new CommentsController(manager);
   const handlers = new Map<string, (message: any, preview: any) => Promise<void>>();
   controller.register({ on: (type: string, handler: any) => { handlers.set(type, handler); } } as never);

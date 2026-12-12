@@ -7,6 +7,7 @@
 import * as assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { markerText, serializeThreadBlock } from "../../src/core/comments/inFileFormat";
 import { DISPOSE_FLUSH_FAILED, RELOAD_LABEL, SET_TEXT_CONFLICT } from "../../src/host-web/webStudio";
 import { bootContextOf, fakeApp, settle, settleRender, startStudio, type StartedStudio } from "./harness";
 
@@ -459,5 +460,30 @@ test("CR-600: a page that acknowledges a patch and reports ready after more than
   started.frame.emit({ type: "previewReady", documentId: patch.documentId, ...patch.next, blockEditOpen: false });
   await settle();
   assert.equal(started.frame.loads.length, loads, "no reload after the late ready report");
+  await started.studio.dispose();
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-257#S1
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-098#S1
+test("CR-602: a reply in read-write mode adds no render and no load: the page is told what moved and answers", async () => {
+  const block = serializeThreadBlock("t_1", false, [{ id: "c_1", author: "Ada", createdAt: "2026-12-03T13:00:00.000Z", body: "first" }], "\n");
+  const text = `# Title\n\nA ${markerText("t_1", "start")}passage${markerText("t_1", "end")} here.\n\n${block}\n\nAfter the thread.\n`;
+  const started = await startStudio({ text });
+  const loads = started.frame.loads.length;
+  const rendered = started.internals.session.probe.renderedStages;
+  started.frame.send("previewCommentReply", { threadId: "t_1", body: "second" });
+  await settleRender();
+  const changes = started.frame.of("previewThreadChange");
+  assert.equal(changes.length, 1, `the page is told one update: ${JSON.stringify(started.frame.posted.map((message) => [message.type, message.ok, message.reason]))}`);
+  assert.equal(started.frame.of("previewContentPatch").length, 0, "no content patch");
+  assert.equal(started.frame.loads.length, loads, "no load");
+  assert.equal(started.internals.session.probe.renderedStages, rendered, "no render");
+  assert.match(textOf(started), /second/u, "the reply is in the document the application is given");
+  assert.equal(started.changes.length, 1, "the application is told the change once");
+  assert.equal(changes[0]!.threads[0].comments.length, 2, "the update carries the thread with the reply");
+  started.frame.send("previewThreadChangeApplied", { newRevision: changes[0]!.newRevision });
+  await settleRender();
+  assert.equal(started.internals.session.probe.threadChanges, 1);
+  assert.equal(started.frame.of("previewContentPatch").length, 0);
   await started.studio.dispose();
 });

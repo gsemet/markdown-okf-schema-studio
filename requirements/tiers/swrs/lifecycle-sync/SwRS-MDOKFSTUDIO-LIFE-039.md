@@ -12,7 +12,8 @@ description: When the text of a document changes, saved or not, the extension
   (then abort it), without writing to the shown file or to any build output
   folder of the workspace; a preview whose panel is hidden SHALL not render
   until the panel is shown, and previews of the same document, revision and
-  render options SHALL share one render.
+  render options SHALL share one render, except that the thread-only change of a
+  comment action SHALL queue no render (SwRS-MDOKFSTUDIO-REVIEW-257).
 project: markdown-okf-schema-studio
 scope: lifecycle-sync
 req_lifecycle: proposed
@@ -70,7 +71,7 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the text of a document changes, saved or not, the extension SHALL queue a render of the new text in every preview that shows that document, start it after a pause of 40 ms or of twice the last render time when that is longer (at most 1 s), or at once after a block edit is committed, let a running render finish first unless it has run more than 1 s and more than twice the wall-clock time of the last render when the newer render is due (then abort it), without writing to the shown file or to any build output folder of the workspace. A preview whose panel is hidden SHALL not render until the panel is shown, and previews of the same document, revision and render options SHALL share one render.
+When the text of a document changes, saved or not, the extension SHALL queue a render of the new text in every preview that shows that document, start it after a pause of 40 ms or of twice the last render time when that is longer (at most 1 s), or at once after a block edit is committed, let a running render finish first unless it has run more than 1 s and more than twice the wall-clock time of the last render when the newer render is due (then abort it), without writing to the shown file or to any build output folder of the workspace. A preview whose panel is hidden SHALL not render until the panel is shown, and previews of the same document, revision and render options SHALL share one render. The one exception is the thread-only change of a comment action (a reply, a resolve, a reopen or a delete of an in-file thread, applied by the comments controller): it queues no render, and the page is updated in place, as SwRS-MDOKFSTUDIO-REVIEW-257 says; every other change, a typed edit, an undo or a redo included, renders as above.
 
 ### Scenario S1 (nominal): Unsaved edit
 
@@ -135,6 +136,10 @@ When the text of a document changes, saved or not, the extension SHALL queue a r
 | a previewReady that reports blockEditOpen false, or names another render than the one the host holds | the host releases an edit lock that waited for a page editor, so the lock cannot block every later edit |
 | blockEditOpen on any type other than previewReady, or an invalid optional field | not a message, ignored (see SwRS-MDOKFSTUDIO-TRUST-052) |
 | a previewReady that names an older render than the host holds | handled by the gate of its type (see SwRS-MDOKFSTUDIO-TRUST-065) |
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-REVIEW-257: the exception for the thread-only change of a comment action, which updates the shown page without a render.
 
 ### Verification notes
 

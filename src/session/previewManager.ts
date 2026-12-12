@@ -24,6 +24,7 @@ import type { Revision } from "../core/protocol/revision";
 import type { PreviewPanelState } from "../core/state/previewState";
 import { BlockEditController } from "./features/blockEdits";
 import { CommentsController } from "./features/comments";
+import { ThreadChangeController } from "./features/threadChanges";
 import { DiagnosticsController } from "./features/diagnostics";
 import { FrontmatterController } from "./features/frontmatter";
 import { HistoryController } from "./features/history";
@@ -81,6 +82,7 @@ export class PreviewManager {
   public readonly history: HistoryController;
   public readonly incoming: IncomingChangesController;
   public readonly comments: CommentsController;
+  public readonly threadChanges: ThreadChangeController;
   public readonly diagnostics: DiagnosticsController;
   public readonly plantUml: PlantUmlController;
   public readonly requests: HostRequestController;
@@ -131,6 +133,7 @@ export class PreviewManager {
     this.history = new HistoryController(this);
     this.incoming = new IncomingChangesController(this);
     this.comments = new CommentsController(this);
+    this.threadChanges = new ThreadChangeController(this);
     this.diagnostics = new DiagnosticsController(this);
     this.plantUml = new PlantUmlController(this);
     this.requests = new HostRequestController(this);
@@ -140,7 +143,7 @@ export class PreviewManager {
     this.studio = new StudioController(this);
     for (const controller of [
       this.requests, this.exports, this.history, this.view, this.edits, this.sourceEdits, this.plantUml,
-      this.comments, this.links, this.frontmatter, this.rendering, this.scroll,
+      this.comments, this.threadChanges, this.links, this.frontmatter, this.rendering, this.scroll,
     ]) {
       controller.register(this.router);
     }
@@ -664,6 +667,7 @@ export class PreviewManager {
     this.rendering.clearContentPatchTimer(session);
     this.incoming.clear(session);
     this.comments.clear(session);
+    this.threadChanges.clear(session);
     session.edits.active = undefined;
     if (session.edits.saveFallback?.timer !== undefined) clearTimeout(session.edits.saveFallback.timer);
     session.edits.saveFallback = undefined;

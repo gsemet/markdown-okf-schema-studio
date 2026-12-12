@@ -346,6 +346,11 @@ export class HostEvents {
           }
           this.manager.edits.releaseActiveBlockEdit(session, true);
         }
+        if (this.manager.threadChanges.tryApply(session, document)) {
+          // A thread-only change of a comment action: the page takes it in place, nothing renders (CR 602).
+          this.manager.frontmatter.refresh(session, document);
+          continue;
+        }
         if (this.manager.sourceAvailable(session)) {
           this.manager.frontmatter.refresh(session, document);
           fireAndForget(this.manager.host.logger, this.manager.rendering.refreshPreviewDocument(session, document), "refreshPreviewDocument");
@@ -494,7 +499,11 @@ export class HostEvents {
         fireAndForget(this.manager.host.logger, this.manager.rendering.refreshPreviewDocument(session, document), "refreshPreviewDocument");
       } else {
         const lastGood = session.queue.getState().lastGood;
-        if (lastGood) {
+        if (lastGood && session.webview.outdated && document && document.id === session.documentUri) {
+          // @implements_req SwRS-MDOKFSTUDIO-REVIEW-257
+          // The last render predates a thread-only change of the page: render the current text.
+          fireAndForget(this.manager.host.logger, this.manager.rendering.refreshPreviewDocument(session, document), "refreshPreviewDocument");
+        } else if (lastGood) {
           fireAndForget(this.manager.host.logger, this.manager.rendering.updatePreview(session, lastGood), "Showing the last render");
         }
       }

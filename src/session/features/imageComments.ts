@@ -174,5 +174,5 @@ export async function planImageRetarget(
     kind: "image", image: sent.image, ...address, frames: sent.frames,
   });
   const written = (await readThreadSource(applyTextEdits(source, edits))).threads.find((one) => one.id === threadId);
-  return written?.pictureFound ? { edits } : changed;
+  return written?.pictureFound ? { edits, change: { thread, kind: "retarget" } } : changed;
 }
