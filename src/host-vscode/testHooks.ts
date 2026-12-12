@@ -35,6 +35,11 @@ export function setCurrentActivation(activation: StudioActivation | undefined): 
 /** The document a test pinned as "the active preview" (see {@link pinPreviewForTests}). */
 let pinnedDocument: string | undefined;
 
+/** The newer of the version the last request named and the one the stage shows (a thread change takes a version in place, with no request). */
+function shownVersionAfter(requested: number | undefined, shown: number | undefined): number | undefined {
+  return requested === undefined || shown === undefined ? requested : Math.max(requested, shown);
+}
+
 function activePreview(): PreviewSession | undefined {
   if (pinnedDocument !== undefined) {
     const pinned = current?.manager.latest((candidate) => candidate.documentUri === pinnedDocument);
@@ -83,6 +88,7 @@ export function getActivePreviewForTests():
     requestId?: number;
     /** The request id of the stage the page shows: it trails `requestId` until the show of a render ends. */
     shownRequestId?: number;
+    /** The version of the last request, or of the text the page shows when a thread change took it in place after that request. */
     documentVersion?: number;
     outputDirectory?: string;
     lastSourceScrollLine?: number;
@@ -170,7 +176,7 @@ export function getActivePreviewForTests():
     status: preview.status,
     requestId: state.request?.requestId,
     shownRequestId: preview.stage?.requestId,
-    documentVersion: state.request?.documentVersion,
+    documentVersion: shownVersionAfter(state.request?.documentVersion, preview.stage?.activeDocumentRevision),
     outputDirectory: preview.stage?.outputDirectory,
     lastSourceScrollLine: preview.scroll.lastSourceScrollLine,
     lastRevealedSourceLine: preview.scroll.lastRevealedSourceLine,

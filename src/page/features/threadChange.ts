@@ -137,7 +137,7 @@ function busy(rt: PageRuntime): boolean {
   return Boolean(state.activeBlockEdit || state.activeFrontmatterEdit || state.detachedSave || state.applyingContentPatch
     || state.pendingBlockSelection || state.pendingBlockNavigation || state.pendingMoveSelection
     || state.pendingFrontmatterEdit || state.deferredPropertiesMarkup !== undefined
-    || document.querySelector("[data-sphinx-preview-block-selected], [data-sphinx-preview-included]"));
+    || document.querySelector("[data-sphinx-preview-block-selected]"));
 }
 
 const isLineBreak = (node: Node | null): node is Text => node !== null && node.nodeType === 3 && (node as Text).data === "\n";

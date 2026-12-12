@@ -18,6 +18,7 @@ import { markerText, serializeThreadBlock } from "../../src/core/comments/inFile
 import type { HostServices } from "../../src/host-api/index";
 import type { PanelGroups } from "../../src/host-api/previewPanel";
 import { createMemoryDocumentStore } from "../../src/host-memory/memoryDocumentStore";
+import { diagnosticsStay } from "../../src/session/features/threadChanges";
 import { PreviewManager } from "../../src/session/previewManager";
 import { PreviewSession } from "../../src/session/previewSession";
 import { nodeHostPorts } from "./nodeHostPorts";
@@ -39,7 +40,7 @@ const settle = async (): Promise<void> => {
 
 const notFound = (): Error => Object.assign(new Error("not found"), { code: "ENOENT" });
 
-function fixture(options: { diagnostics?: unknown[]; sidecar?: string } = {}) {
+function fixture(options: { diagnostics?: unknown[]; dependencies?: string[]; sidecar?: string } = {}) {
   /** The comments file the controller reads and writes: one text, in memory. */
   const sidecar: { path: string; text: string | undefined } = { path: FILE.replace(/\.md$/u, ".comments.json"), text: options.sidecar };
   const files = {
@@ -94,7 +95,7 @@ function fixture(options: { diagnostics?: unknown[]; sidecar?: string } = {}) {
     } as never);
     preview.stage = {
       activeDocumentIdentity: document.id, activeDocumentPath: FILE, activeDocumentRevision: document.revision, requestId: 1,
-      sourceText: TEXT, dependencies: [], diagnostics: options.diagnostics ?? [],
+      sourceText: TEXT, dependencies: options.dependencies ?? [], diagnostics: options.diagnostics ?? [],
     } as never;
     preview.page.readyRequestId = 1;
     preview.queue = { getState: () => ({ phase: "idle" }), cancel: () => undefined, clearLastGood: () => undefined, dispose: () => undefined } as never;
@@ -219,8 +220,8 @@ test("a change that arrives while the update waits renders as before, and the la
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-257#S5
 test("a change that is not thread-only, and a preview that cannot take the update, render as before", async () => {
-  // A diagnostic on the stage: the page's diagnostics list would have to move with the lines.
-  const diagnosed = fixture({ diagnostics: [{ message: "a diagnostic" }] });
+  // A diagnostic below the first changed line: its line moves, and its text with it (an entry of the status region).
+  const diagnosed = fixture({ diagnostics: [{ message: "a diagnostic", line: TEXT.split("\n").indexOf("After the thread.") + 1 }] });
   await diagnosed.request("previewCommentReply", { threadId: "t_1", body: "second" });
   await settle();
   assert.equal(diagnosed.changes().length, 0);
@@ -354,4 +355,79 @@ test("the first reply to a thread of the comments file moves it into the documen
   assert.equal(f.changes().length, 1);
   assert.deepEqual(change!.update.add.map((marker: { id: string }) => marker.id), ["t_side", "t_side"]);
   assert.equal(f.preview.stage!.sourceText, f.document.getText());
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-257#S1
+test("a stage with included files takes the update, and so does one whose diagnostics stay where they are", async () => {
+  const included = fixture({ dependencies: [path.join(root, "included.md")] });
+  await included.request("previewCommentReply", { threadId: "t_1", body: "second" });
+  await settle();
+  assert.equal(included.renders.length, 0, "no render");
+  assert.equal(included.changes().length, 1);
+  assert.deepEqual(included.preview.stage!.dependencies, [path.join(root, "included.md")], "the files the render read are still its own");
+
+  // Above the first changed line, or naming no line: nothing of the diagnostic moves.
+  const diagnosed = fixture({ diagnostics: [{ message: "a diagnostic", line: 1, code: "myst-diagnostic" }, { message: "no line" }] });
+  await diagnosed.request("previewCommentReply", { threadId: "t_1", body: "second" });
+  await settle();
+  assert.equal(diagnosed.renders.length, 0, "no render");
+  assert.equal(diagnosed.changes().length, 1);
+  assert.equal(diagnosed.preview.stage!.diagnostics.length, 2);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-257#S5
+test("a hidden panel renders the current text", async () => {
+  const f = fixture();
+  (f.preview.panel as { visible: boolean }).visible = false;
+  await f.request("previewCommentReply", { threadId: "t_1", body: "second" });
+  await settle();
+  assert.equal(f.changes().length, 0);
+  assert.equal(f.renders.length, 1);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-257#S5
+test("an undo and a redo of a comment action render: no comment action claims them", async () => {
+  const f = fixture();
+  await f.request("previewCommentReply", { threadId: "t_1", body: "second" });
+  await settle();
+  const [change] = f.changes();
+  await f.answer("previewThreadChangeApplied", change!.newRevision);
+  await settle();
+  assert.equal(f.renders.length, 0);
+  for (const reason of ["undo", "redo"] as const) {
+    f.manager.events.onDocumentChanged({
+      document: f.document, changes: [{ start: 0, length: 0, startLine: 1, endLine: 1, text: "" }], reason,
+    } as never);
+    await settle();
+  }
+  assert.equal(f.renders.length, 2, "each renders");
+  assert.equal(f.changes().length, 1, "and none is told to the page as a thread change");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-257#S1
+test("a page that took content patches and reported the stage ready takes the update; one still patching renders", async () => {
+  const settled = fixture();
+  settled.preview.page.patchedRequestId = settled.preview.page.readyRequestId;
+  await settled.request("previewCommentReply", { threadId: "t_1", body: "second" });
+  await settle();
+  assert.equal(settled.renders.length, 0, "no render");
+  assert.equal(settled.changes().length, 1);
+
+  const patching = fixture();
+  patching.preview.page.patchedRequestId = (patching.preview.page.readyRequestId ?? 0) + 1;
+  await patching.request("previewCommentReply", { threadId: "t_1", body: "second" });
+  await settle();
+  assert.equal(patching.changes().length, 0);
+  assert.equal(patching.renders.length, 1, "renders as before");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-257#S5
+test("a diagnostic stays where it is when it names no line or a line above the first changed one", () => {
+  const claim = { before: "one\ntwo\nthree\n", after: "one\ntwo\nthree\nfour\n" };
+  const at = (line?: number) => ({ diagnostics: [{ message: "m", ...(line === undefined ? {} : { line }) }] } as never);
+  assert.equal(diagnosticsStay({ diagnostics: [] }, claim), true);
+  assert.equal(diagnosticsStay(at(), claim), true, "no line");
+  assert.equal(diagnosticsStay(at(3), claim), true, "above the first changed line (4)");
+  assert.equal(diagnosticsStay(at(4), claim), false, "on it");
+  assert.equal(diagnosticsStay(at(9), claim), false, "below it");
 });

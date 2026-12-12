@@ -32,11 +32,15 @@ after(() => {
  * `beside` names an earlier page of this function: the new one renders the same document, in the
  * same folder, with another text.
  */
-export async function buildPage(markdown: string, properties?: FrontmatterResult, beside?: string): Promise<string> {
+export async function buildPage(
+  markdown: string, properties?: FrontmatterResult, beside?: string, files: Readonly<Record<string, string>> = {},
+): Promise<string> {
   const root = beside ? path.dirname(beside) : fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "chromium-page-")));
   if (!beside) roots.push(root);
   const documentPath = path.join(root, "doc.md");
   fs.mkdirSync(path.join(root, "out", "bundle"), { recursive: true });
+  // Files the document includes, beside it.
+  for (const [name, text] of Object.entries(files)) fs.writeFileSync(path.join(root, name), text);
   fs.writeFileSync(path.join(root, "out", "bundle", "preview.js"), pageRuntimeScript());
   const rendered = await renderPreviewDocument({
     files: createNodeFileSystem(),

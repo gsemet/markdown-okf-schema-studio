@@ -11,7 +11,7 @@
 import { applyTextEdits, sourceLines, type TextEdit } from "../edits/textEdit";
 import { shownBlankLines } from "../mapping/blankRuns";
 import type { PlacedRender } from "./inFilePlacement";
-import { IDENTIFIER_ATTRIBUTES, LINE_ATTRIBUTES, renumberIdentifierList, renumberLine } from "./threadChangeLines";
+import { IDENTIFIER_ATTRIBUTES, LINE_ATTRIBUTES, NOT_SOURCE_LINE_ATTRIBUTES, renumberIdentifierList, renumberLine } from "./threadChangeLines";
 import { MAX_UPDATE_ENTRIES, type LineShift, type MarkerAddition, type ThreadChangeUpdate } from "./threadChangeUpdate";
 import { lineAt } from "./threadOnlyChange";
 import { placePoints, type ScanPoint } from "./threadHtmlScan";
@@ -82,7 +82,7 @@ function renumberHtml(html: string, lineMap: readonly LineShift[]): string | und
         if (moved === undefined) unknown = true;
       } else if (IDENTIFIER_ATTRIBUTES.includes(lower)) {
         moved = renumberIdentifierList(value, lineMap);
-      } else if (LINE_NAME.test(lower) && lower.startsWith("data-")) {
+      } else if (LINE_NAME.test(lower) && lower.startsWith("data-") && !NOT_SOURCE_LINE_ATTRIBUTES.includes(lower)) {
         unknown = true;
       }
       return moved === undefined ? whole : `${space}${name}${equals}${quote}${moved}${quote}`;
