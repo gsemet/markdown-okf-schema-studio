@@ -114,7 +114,11 @@ What the preview reads and runs is narrowed:
   not apply the profile (SwRS-MDOKFSTUDIO-DIAG-084, `test/core/render/plantUmlRenderer.test.ts`).
 - No `PLANTUML_*` variable of the host's environment reaches the program: it starts with an
   explicit environment of a short list of host variables and the `PLANTUML_*` variables the renderer
-  sets, not with the host's own environment plus the renderer's.
+  sets, not with the host's own environment plus the renderer's. An inherited `PLANTUML_ALLOWLIST_URL` or
+  `PLANTUML_SECURITY_PROFILE` is dropped: the renderer test checks the options it hands the runner
+  (`test/core/render/plantUmlRenderer.test.ts`) and a real child process started with those options
+  sees no `PLANTUML_ALLOWLIST_URL` and `ALLOWLIST` as the profile
+  (SwRS-MDOKFSTUDIO-DIAG-145, `test/node-services/processRunner.test.ts`).
 - Java is `bin/java` of `JAVA_HOME` when that is an absolute path that holds it, and `java` from
   `PATH` otherwise; `plantuml` comes from `PATH` (SwRS-MDOKFSTUDIO-DIAG-084,
   `test/core/render/plantUmlRenderer.test.ts`).

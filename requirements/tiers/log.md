@@ -2,15 +2,15 @@
 
 ## 2026-12-12
 
-### CR-609: the no-network promise has a StRS and a build test, and three development files leave the VSIX (SwRS-MDOKFSTUDIO-TRUST-103, SwRS-MDOKFSTUDIO-TRUST-092)
+### CR-609: the no-network promise has a StRS and a build test, and three development files leave the VSIX (SwRS-MDOKFSTUDIO-TRUST-103, SwRS-MDOKFSTUDIO-TRUST-092, SwRS-MDOKFSTUDIO-DIAG-145)
 
 Reason: `SECURITY.md` said the extension makes no network call of its own with no test behind it, and `release-notes.md`, `.python-version` and `tsconfig.vscode-min.json` shipped in the VSIX although no extension code reads them. A build test now rebuilds the head, reads the host bundles and the shipped Python files and fails on a Node.js network module outside an allowlist, a call of `fetch`, `WebSocket` or `XMLHttpRequest`, or a Python network import; `.vscodeignore` excludes the three files and the package allowlist no longer lists them.
 
 - Added: StRS-MDOKFSTUDIO-TRUST-015 (approved by the owner on 2026-12-11, wording as approved; the time of day was not recorded), SwRS-MDOKFSTUDIO-TRUST-103 (proposed; S1 the shipped code names no network module or call, S2 a network use fails the check).
-- Changed (proposed): SwRS-MDOKFSTUDIO-TRUST-092 (S3 and S4: the three files are excluded and the contract fails without them).
+- Changed (proposed): SwRS-MDOKFSTUDIO-TRUST-092 (S3 and S4: the three files are excluded and the contract fails without them), SwRS-MDOKFSTUDIO-DIAG-145 (S5: an inherited `PLANTUML_ALLOWLIST_URL` or `PLANTUML_SECURITY_PROFILE` does not reach PlantUML; renderer options and a real child process).
 - Marker anchor: SwRS-MDOKFSTUDIO-TRUST-103 on `src/node-services/hostBundle.markers.ts`, a companion of `esbuild.mjs`.
 - Sources: .vscodeignore, scripts/package-content-allowlist.txt, esbuild.mjs.
-- Tests: test/security/builtPackage.test.ts, test/security/networkScan.test.ts, test/security/package-contract.test.ts.
+- Tests: test/security/builtPackage.test.ts, test/security/networkScan.test.ts, test/security/package-contract.test.ts, test/core/render/plantUmlRenderer.test.ts, test/node-services/processRunner.test.ts.
 
 ### CR-606: the sizes the preview reads and writes are bounded (SwRS-MDOKFSTUDIO-FMSCHEMA-093, SwRS-MDOKFSTUDIO-BLOCK-291)
 

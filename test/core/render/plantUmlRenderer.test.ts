@@ -16,6 +16,7 @@ import {
   renderPlantUmlDiagrams,
 } from "../../../src/core/render/plantUmlRenderer";
 import {
+  FAKE_BIN,
   FAKE_JAVA,
   FAKE_PLANTUML,
   exited,
@@ -273,6 +274,35 @@ test("a program stopped at the timeout gives a clear diagnostic", async () => {
     assert.equal(runner.calls[0]?.options.timeoutMs, 30);
     assert.equal(result.diagrams[0]?.status, "error");
     assert.match(result.diagnostics[0]?.message ?? "", /did not finish within 0\.03 s/u);
+  });
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-145#S5
+test("an inherited PLANTUML_ALLOWLIST_URL or PLANTUML_SECURITY_PROFILE is not in what the renderer hands the runner", async () => {
+  await withWorkspace(async (workspace) => {
+    const runner = fakeRunner();
+    const environment = {
+      PATH: FAKE_BIN,
+      PLANTUML_ALLOWLIST_URL: "https://example.invalid",
+      PLANTUML_SECURITY_PROFILE: "UNSECURE",
+    };
+    const common = { workspaceRoot: workspace.root, trusted: true, environment, ...hostOf(runner) };
+    await renderPlantUmlDiagrams(diagramHtml(), { ...common, jarPath: workspace.jarPath });
+    await renderPlantUmlDiagrams(diagramHtml(), common);
+    assert.equal(runner.calls.length, 2);
+    for (const call of runner.calls) {
+      assert.equal(call.options.inheritEnvironment, false);
+      assert.equal(call.options.env?.PLANTUML_SECURITY_PROFILE, "ALLOWLIST");
+      assert.equal(call.options.env?.PLANTUML_ALLOWLIST_PATH, workspace.root);
+      assert.equal(call.options.env?.PLANTUML_LIMIT_SIZE, String(PLANTUML_LIMIT_SIZE));
+      assert.equal("PLANTUML_ALLOWLIST_URL" in (call.options.env ?? {}), false);
+    }
+    assert.deepEqual(runner.calls[0]?.args, [
+      `-Dplantuml.allowlist.path=${workspace.root}`,
+      `-DPLANTUML_LIMIT_SIZE=${PLANTUML_LIMIT_SIZE}`,
+      "-jar", workspace.jarPath, "-pipe", "-tsvg",
+    ]);
+    assert.deepEqual(runner.calls[1]?.args, ["-pipe", "-tsvg"]);
   });
 });
 
