@@ -1,7 +1,12 @@
 import * as assert from "node:assert/strict";
+import * as fs from "node:fs";
+import * as os from "node:os";
+import * as path from "node:path";
 import { test } from "node:test";
 
+import { renderPlantUmlDiagrams } from "../../src/core/render/plantUmlRenderer";
 import { createNodeProcessRunner } from "../../src/node-services/processRunner";
+import { FAKE_BIN, fakeRunner, hostOf } from "../core/render/plantUmlFakes";
 
 const runner = createNodeProcessRunner();
 const posixOnly = { skip: process.platform === "win32" ? "process groups are POSIX only" : false };
@@ -51,6 +56,50 @@ test("a program started without the host's environment sees only the one it was 
     assert.equal(JSON.parse(plain.stdout).canary, canary);
   } finally {
     delete process.env.STUDIO_CANARY_TOKEN;
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-145#S5
+test("a real child started with the options of the PlantUML renderer sees no inherited PLANTUML_ALLOWLIST_URL", async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "markdown-okf-plantuml-env-"));
+  const saved = { url: process.env.PLANTUML_ALLOWLIST_URL, profile: process.env.PLANTUML_SECURITY_PROFILE };
+  process.env.PLANTUML_ALLOWLIST_URL = "https://example.invalid";
+  process.env.PLANTUML_SECURITY_PROFILE = "UNSECURE";
+  try {
+    const jarPath = path.join(root, "plantuml.jar");
+    fs.writeFileSync(jarPath, "fake JAR");
+    // The renderer decides the options; a recording runner keeps them for the real spawn below.
+    const recording = fakeRunner();
+    await renderPlantUmlDiagrams(
+      '<figure class="myst-plantuml-figure" data-line="1"><div class="myst-plantuml-diagram">@startuml\nA -> B\n@enduml</div></figure>',
+      {
+        workspaceRoot: root,
+        trusted: true,
+        jarPath,
+        environment: { ...process.env, PATH: FAKE_BIN },
+        platform: process.platform,
+        ...hostOf(recording),
+      },
+    );
+    const handed = recording.calls[0]?.options;
+    assert.ok(handed, "the renderer started a process");
+    const script = "process.stdout.write(JSON.stringify({url:process.env.PLANTUML_ALLOWLIST_URL??null,profile:process.env.PLANTUML_SECURITY_PROFILE??null}))";
+    const result = await runner.run(process.execPath, ["-e", script], {
+      ...handed,
+      input: "",
+      // Node needs the system root on Windows to start; the renderer's allowlist keeps it.
+      env: { ...(process.env.SystemRoot ? { SystemRoot: process.env.SystemRoot } : {}), ...handed.env },
+    });
+    assert.deepEqual(JSON.parse(result.stdout), { url: null, profile: "ALLOWLIST" });
+  } finally {
+    for (const [name, value] of [["PLANTUML_ALLOWLIST_URL", saved.url], ["PLANTUML_SECURITY_PROFILE", saved.profile]] as const) {
+      if (value === undefined) {
+        delete process.env[name];
+      } else {
+        process.env[name] = value;
+      }
+    }
+    fs.rmSync(root, { recursive: true, force: true });
   }
 });
 

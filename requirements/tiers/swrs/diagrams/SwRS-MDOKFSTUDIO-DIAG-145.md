@@ -24,6 +24,9 @@ scenarios:
   title: The variables the extension sets are the only PLANTUML ones
 - id: S4
   title: A real process sees no secret of the host
+- id: S5
+  title: An inherited PLANTUML_ALLOWLIST_URL or PLANTUML_SECURITY_PROFILE does
+    not reach PlantUML
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -31,6 +34,7 @@ implemented_in_files:
 - src/core/render/plantUmlEnvironment.ts
 tested_in_files:
 - test/core/render/plantUmlEnvironment.test.ts
+- test/core/render/plantUmlRenderer.test.ts
 - test/node-services/processRunner.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
@@ -62,6 +66,12 @@ When the extension starts a PlantUML process, it SHALL give the process only the
 | --- | --- |
 | a real child process started by the Node process runner with inheritEnvironment false and an environment of its own, while the host holds STUDIO_CANARY_TOKEN | the child prints only the variables it was given and not STUDIO_CANARY_TOKEN |
 | the same program started without the option | the child sees the host's variables, as every other program the extension starts |
+
+### Scenario S5 (failure): An inherited PLANTUML_ALLOWLIST_URL or PLANTUML_SECURITY_PROFILE does not reach PlantUML
+| Input | Outcome |
+| --- | --- |
+| a host environment holding PLANTUML_ALLOWLIST_URL and PLANTUML_SECURITY_PROFILE set to UNSECURE, for the configured JAR and for the plantuml command | the runner is given inheritEnvironment false, PLANTUML_SECURITY_PROFILE set to ALLOWLIST, the allowlist path and the size limit, and no PLANTUML_ALLOWLIST_URL; the JAR arguments hold only the two Java properties for the allowlist path and the size limit, the command arguments are -pipe -tsvg |
+| a real child process started with the options the renderer hands over, while the host process holds both variables | the child sees no PLANTUML_ALLOWLIST_URL and PLANTUML_SECURITY_PROFILE set to ALLOWLIST |
 
 ### Verification notes
 
