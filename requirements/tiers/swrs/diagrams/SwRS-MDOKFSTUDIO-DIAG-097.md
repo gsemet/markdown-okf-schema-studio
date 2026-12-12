@@ -116,6 +116,7 @@ When a JAR render meets a bound on the diagram text, the output, the error text 
 - SwRS-MDOKFSTUDIO-DIAG-084: how the JAR pipeline runs one process per diagram, at most 2 at once.
 - SwRS-MDOKFSTUDIO-DIAG-009: an earlier successful render of the same diagram is reused.
 - SwRS-MDOKFSTUDIO-DIAG-089: the other failures a JAR diagram reports.
+- SwRS-MDOKFSTUDIO-DIAG-145: the process gets only an allowlist of the host's environment.
 
 ### Verification notes
 - Method: test/core/render/plantUmlRenderer.test.ts (caps stderr at 64 KiB and notes the truncation; kills a hung child at the timeout with a clear diagnostic with a shortened timeout; cancels an active PlantUML process; spawns detached and kills the process group on POSIX; abort falls back to child.kill; does not group-kill a child that already exited; a child that exits before reading stdin does not raise an uncaught exception; a stdin error settles the render with a diagnostic; settles exactly once when close, error and timeout race; the already cancelled render).

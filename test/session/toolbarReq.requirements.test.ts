@@ -138,6 +138,8 @@ function fixture(options: {
     plantUmlConfiguration: {} as never,
     plantUmlEngineSettings: {} as never,
     frontmatterConfiguration: { allowOutsideWorkspaceLinks: false } as never,
+    rootSources: { bundleRoot: "user", projectRoot: "user" },
+    settingsDiagnostics: [],
   });
   preview.stage = {
     activeDocumentPath: activePath,

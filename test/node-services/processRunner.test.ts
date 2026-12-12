@@ -30,6 +30,28 @@ async function waitUntilDead(pid: number): Promise<boolean> {
   return false;
 }
 
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-145#S4
+test("a program started without the host's environment sees only the one it was given", async () => {
+  process.env.STUDIO_CANARY_TOKEN = "canary-secret";
+  try {
+    const script = "process.stdout.write(JSON.stringify({canary:process.env.STUDIO_CANARY_TOKEN??null,given:process.env.STUDIO_GIVEN??null,java:process.env.JAVA_TOOL_OPTIONS??null}))";
+    // Node needs the system root on Windows to start; the host's own variables it may keep.
+    const base: Record<string, string> = process.env.SystemRoot ? { SystemRoot: process.env.SystemRoot } : {};
+    const isolated = await node(script, { inheritEnvironment: false, env: { ...base, STUDIO_GIVEN: "yes" } });
+    assert.deepEqual(JSON.parse(isolated.stdout), { canary: null, given: "yes", java: null });
+
+    const nothing = await node(script, { inheritEnvironment: false });
+    assert.equal(JSON.parse(nothing.stdout).canary, null, "no env and no inheritance: nothing of the host");
+
+    const inherited = await node(script, { env: { STUDIO_GIVEN: "yes" } });
+    assert.deepEqual(JSON.parse(inherited.stdout), { canary: "canary-secret", given: "yes", java: null }, "by default the host's variables are kept");
+    const plain = await node(script);
+    assert.equal(JSON.parse(plain.stdout).canary, "canary-secret");
+  } finally {
+    delete process.env.STUDIO_CANARY_TOKEN;
+  }
+});
+
 test("collects the output, the exit code and feeds standard input", async () => {
   const result = await node(
     "process.stdin.setEncoding('utf8');let d='';process.stdin.on('data',c=>d+=c);"

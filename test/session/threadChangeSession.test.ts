@@ -91,7 +91,8 @@ function fixture(options: { diagnostics?: unknown[]; dependencies?: string[]; si
       panel, followsActiveEditor: false, document, documentUri: document.id, workspaceRoot: root,
       sessionRoots: [], navigationRoots: [], workspaceFolder: undefined, restrictedReads: false, webview: { html: "<html><body><main id='sphinx-myst-preview-content'></main></body></html>" },
       states: {}, state: undefined, status: "success", configuration: { incrementalUpdates: true, showComments: true },
-      plantUmlConfiguration: {}, plantUmlEngineSettings: {}, frontmatterConfiguration: {}, mode: "read-write",
+      plantUmlConfiguration: {}, plantUmlEngineSettings: {}, frontmatterConfiguration: {},
+      rootSources: { bundleRoot: "user", projectRoot: "user" }, settingsDiagnostics: [], mode: "read-write",
     } as never);
     preview.stage = {
       activeDocumentIdentity: document.id, activeDocumentPath: FILE, activeDocumentRevision: document.revision, requestId: 1,

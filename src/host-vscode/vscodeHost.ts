@@ -36,6 +36,7 @@ import { lastKeystrokeAt } from "./keystrokes";
 import { createVscodeDocumentStore, type VscodeDocumentStore } from "./documents";
 import { StudioSelections } from "./studioSelections";
 import { StudioLines } from "./studioTabs";
+import { createWorkspaceSettingsFiles, settingsFilesAffect, type WorkspaceSettingsFiles } from "./workspaceSettingsFiles";
 
 /** The VS Code host's ports, with the VS Code-only parts of its document store and its assets. */
 export interface VscodeHost extends HostServices {
@@ -159,12 +160,20 @@ function createVscodeWorkspaceInfo(): WorkspaceInfo {
   };
 }
 
-function createVscodeSettings(): Settings {
+function createVscodeSettings(files: WorkspaceSettingsFiles): Settings {
   return {
     section: (name, resource) => vscode.workspace.getConfiguration(name, resource === undefined ? undefined : vscode.Uri.parse(resource)),
-    onDidChange: (listener) => vscode.workspace.onDidChangeConfiguration((event) => listener({
-      affects: (section) => event.affectsConfiguration(section),
-    })),
+    onDidChange: (listener) => {
+      const configuration = vscode.workspace.onDidChangeConfiguration((event) => listener({
+        affects: (section) => event.affectsConfiguration(section),
+      }));
+      // A workspace or folder settings file changed: VS Code reports nothing for a value it drops.
+      const settingsFiles = files.onDidChange(() => listener({ affects: settingsFilesAffect }));
+      return new vscode.Disposable(() => {
+        configuration.dispose();
+        settingsFiles.dispose();
+      });
+    },
   };
 }
 
@@ -176,13 +185,20 @@ function isWritableSetting(section: string, key: string): boolean {
 
 // @implements_req SwRS-MDOKFSTUDIO-LIFE-195
 /** The one place that writes a setting (VS Code `ConfigurationTarget`); every other key is refused. */
-export function createVscodeSettingScopes(): SettingScopes {
+export function createVscodeSettingScopes(files: WorkspaceSettingsFiles = createWorkspaceSettingsFiles()): SettingScopes {
   const target = (scope: SettingScope): vscode.ConfigurationTarget =>
     scope === "user" ? vscode.ConfigurationTarget.Global : vscode.ConfigurationTarget.Workspace;
   return {
-    inspect(section, key) {
+    // The workspace and folder levels come from their files: VS Code drops a value a `machine` setting
+    // holds there, which is the one the session must tell the user about.
+    inspect(section, key, resource) {
       const inspected = vscode.workspace.getConfiguration(section).inspect(key);
-      return { user: inspected?.globalValue, workspace: inspected?.workspaceValue };
+      const fromFiles = files.levels(section, key, resource);
+      return {
+        user: inspected?.globalValue,
+        workspace: inspected?.workspaceValue ?? fromFiles.workspace,
+        workspaceFolder: inspected?.workspaceFolderValue ?? fromFiles.workspaceFolder,
+      };
     },
     write(section, key, value, scope) {
       if (!isWritableSetting(section, key)) {
@@ -406,6 +422,7 @@ function createVscodeLogger(): Logger {
 /** Creates the VS Code host; the selections Studio itself makes are recorded in `selections`. */
 export function createVscodeHost(selections = new StudioSelections(), lines = new StudioLines()): VscodeHost {
   const documents = createVscodeDocumentStore();
+  const settingsFiles = createWorkspaceSettingsFiles();
   const logger = createVscodeLogger();
   return {
     capabilities: {
@@ -424,8 +441,8 @@ export function createVscodeHost(selections = new StudioSelections(), lines = ne
     paths: nodeHostPaths,
     renderQueues: nodeRenderQueues,
     linkedTargets: nodeLinkedTargetWatcher,
-    settings: createVscodeSettings(),
-    settingScopes: createVscodeSettingScopes(),
+    settings: createVscodeSettings(settingsFiles),
+    settingScopes: createVscodeSettingScopes(settingsFiles),
     workspace: createVscodeWorkspaceInfo(),
     ui: createVscodeUi(logger),
     vcs: createVscodeVcsInfo(),

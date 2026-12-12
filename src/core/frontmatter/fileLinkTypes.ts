@@ -47,12 +47,31 @@ export interface FrontmatterLinkResult {
   message: string;
 }
 
+/**
+ * Where a configured root value comes from. `user`: the user's own settings, or an embedder's
+ * configuration: the value is free. `workspace`: a workspace or folder settings file, which a
+ * repository controls: the value counts only when it resolves inside a workspace folder.
+ */
+export type LinkRootSource = "user" | "workspace";
+
+/** A configured root that was ignored because it resolves outside every workspace folder. */
+export interface IgnoredLinkRoot {
+  /** The setting it came from (`frontmatter.bundleRoot` or `frontmatter.projectRoot`). */
+  setting: "bundleRoot" | "projectRoot";
+  /** The value as configured. */
+  value: string;
+}
+
 export interface FileLinkInspectionOptions {
   /** The file access of the resolution (the host's `FileSystem` satisfies it). */
   files: LinkFiles;
   filePath: string;
   bundleRoot?: string;
   projectRoot?: string;
+  /** Where `bundleRoot` comes from (absent: `user`). */
+  bundleRootSource?: LinkRootSource;
+  /** Where `projectRoot` comes from (absent: `user`). */
+  projectRootSource?: LinkRootSource;
   workspaceRoots?: readonly string[];
   schemaDirectory?: string;
   stemIndex?: MarkdownStemIndex;
@@ -62,6 +81,8 @@ export interface FileLinkInspectionOptions {
 export interface FrontmatterLinkRoots {
   bundleRoot: string | undefined;
   projectRoot: string | undefined;
+  /** The configured roots ignored for resolving outside every workspace folder. */
+  ignoredRoots: readonly IgnoredLinkRoot[];
   filenameRoots: readonly string[];
   navigationRoots: readonly string[];
 }

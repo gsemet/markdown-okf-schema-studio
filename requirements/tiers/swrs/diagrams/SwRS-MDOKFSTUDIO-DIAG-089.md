@@ -126,6 +126,8 @@ When the JAR pipeline cannot draw a PlantUML diagram, the extension SHALL show o
 - SwRS-MDOKFSTUDIO-DIAG-024: the useJar and jarPath settings that choose the JAR pipeline.
 - SwRS-MDOKFSTUDIO-DIAG-084: how the JAR pipeline runs one process per diagram.
 - SwRS-MDOKFSTUDIO-DIAG-097: the bounds that also end a JAR render with a message.
+- SwRS-MDOKFSTUDIO-DIAG-084: a relative jarPath is refused before any file check (scenario S12), so the JAR path checked here is always absolute.
+- SwRS-MDOKFSTUDIO-TRUST-102: the settings useJar and jarPath come from the user settings only.
 
 ### Verification notes
 - Method: test/core/render/plantUmlRenderer.test.ts (uses the PATH executable when no JAR is configured and reports missing commands; missing JAR, missing command, absolute executable path, Restricted Mode with the untrusted case; returns diagnostics for PlantUML process failures and malformed output: exit code, no output, no SVG, unterminated SVG).

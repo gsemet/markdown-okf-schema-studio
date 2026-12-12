@@ -6,12 +6,6 @@
 
 import * as path from "../core/path/hostPath";
 
-import { FRONTMATTER_CONFIGURATION_SECTION, readFrontmatterConfiguration } from "../core/configuration/frontmatterConfiguration";
-import {
-  PLANTUML_CONFIGURATION_SECTION,
-  readPlantUmlConfiguration,
-  readPlantUmlEngineSettings,
-} from "../core/configuration/plantUmlConfiguration";
 import { PREVIEW_CONFIGURATION_SECTION, readPreviewConfiguration } from "../core/configuration/previewConfiguration";
 import type { HostDocument } from "../host-api/documentStore";
 import type { PreviewPanel } from "../host-api/previewPanel";
@@ -22,6 +16,7 @@ import { BoundedMap, MAX_DOCUMENT_STATES } from "../core/state/boundedState";
 import type { PreviewPanelState } from "../core/state/previewState";
 import type { PreviewManager } from "./previewManager";
 import { PreviewSession } from "./previewSession";
+import { readStudioConfiguration } from "./restrictedSettings";
 import { isDocumentEligible } from "./sessionDocuments";
 
 /** The render pipeline's view of a host document (a saved Markdown file). */
@@ -87,6 +82,7 @@ export class SessionFactory {
       && host.paths.sourceExists(manager.pathOf(document))
       ? "pending"
       : "missing-source";
+    const studio = readStudioConfiguration(host, documentUri);
     const initialMessage = initialStatus === "pending"
       ? "Waiting for the first render."
       : "The active Markdown source is unavailable.";
@@ -112,9 +108,11 @@ export class SessionFactory {
       state: restoredState,
       status: initialStatus,
       configuration: readPreviewConfiguration(host.settings.section(PREVIEW_CONFIGURATION_SECTION)),
-      plantUmlConfiguration: readPlantUmlConfiguration(host.settings.section(PLANTUML_CONFIGURATION_SECTION)),
-      plantUmlEngineSettings: readPlantUmlEngineSettings(host.settings.section(PLANTUML_CONFIGURATION_SECTION)),
-      frontmatterConfiguration: readFrontmatterConfiguration(host.settings.section(FRONTMATTER_CONFIGURATION_SECTION)),
+      plantUmlConfiguration: studio.plantUmlConfiguration,
+      plantUmlEngineSettings: studio.plantUmlEngineSettings,
+      frontmatterConfiguration: studio.frontmatterConfiguration,
+      rootSources: studio.rootSources,
+      settingsDiagnostics: studio.diagnostics,
       mode: manager.studio.initialMode,
       hiddenControls: manager.studio.initialHiddenControls,
     });

@@ -86,13 +86,24 @@ width;
 - `frontmatter.bundleRoot` and `frontmatter.projectRoot` (default empty): roots for `x-okf-link`
   values; relative paths resolve from the first workspace folder. Empty bundle root: the schema
   folder's parent if it holds the document and an `index.md` or `log.md`; empty project root: the
-  git root inside the workspace; otherwise such links cannot be resolved.
+  git root inside the workspace; otherwise such links cannot be resolved. A root set in a workspace
+  or folder settings file counts only when it is inside a workspace folder; outside, it is ignored
+  and the preview says so. A root in your user settings can be anywhere.
 - `frontmatter.allowOutsideWorkspaceLinks` (default off): resolve document-relative links that
-  leave the workspace.
+  leave the workspace. Read from your user settings only (see below).
 
 In Restricted Mode (untrusted workspace) a value set by the workspace for `frontmatter.bundleRoot`,
 `frontmatter.projectRoot` and `frontmatter.allowOutsideWorkspaceLinks` is ignored; the defaults
 apply. Your user settings still count.
+
+**Settings a repository cannot set.** `frontmatter.allowOutsideWorkspaceLinks`, `plantuml.useJar`
+and `plantuml.jarPath` are read from your user settings (or your remote settings) only. A value
+for them in a workspace or folder settings file (`.vscode/settings.json`, a `.code-workspace` file)
+is ignored, even in a trusted workspace, so that a repository you open cannot start Java, choose
+the program it runs or let links leave the workspace. The preview then shows a warning in its
+status area that names the setting and says to set it in your user settings; the warning goes
+away when the value is removed. This holds for every document of the workspace, with or without a
+diagram.
 
 **Comments**
 
@@ -104,9 +115,10 @@ apply. Your user settings still count.
 
 - `plantuml.useJar` (default off): off, PlantUML diagrams are drawn by the built-in engine, with
   no Java and no network; on, by Java with `plantuml.jarPath` or by `plantuml` from PATH (trusted
-  workspaces only). See [PlantUML Diagrams](plantuml.md).
-- `plantuml.jarPath` (default empty): path to `plantuml.jar`, relative to the workspace folder;
-  empty uses `plantuml` from PATH. Used only when `plantuml.useJar` is on.
+  workspaces only). Your user settings only. See [PlantUML Diagrams](plantuml.md).
+- `plantuml.jarPath` (default empty): absolute path to `plantuml.jar`; a relative path is refused
+  with a message on the diagram. Empty uses `plantuml` from PATH. Used only when `plantuml.useJar`
+  is on. Your user settings only.
 
 **Opening Markdown files**
 

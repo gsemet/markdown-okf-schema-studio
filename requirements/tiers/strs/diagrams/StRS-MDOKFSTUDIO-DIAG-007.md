@@ -66,6 +66,7 @@ derived_by:
 - SwRS-MDOKFSTUDIO-DIAG-117
 - SwRS-MDOKFSTUDIO-DIAG-118
 - SwRS-MDOKFSTUDIO-DIAG-120
+- SwRS-MDOKFSTUDIO-DIAG-145
 default_owner_email: gaetan@xeberon.net
 supersedes:
 - StRS-MDOKFSTUDIO-DIAG-012
@@ -188,6 +189,7 @@ sequenceDiagram
   - [SwRS-MDOKFSTUDIO-DIAG-117](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-117.md): One failing JAR diagram does not affect the others
   - [SwRS-MDOKFSTUDIO-DIAG-118](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-118.md): A cancelled JAR render reports the cancellation
   - [SwRS-MDOKFSTUDIO-DIAG-120](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-120.md): The JAR pipeline feeds the text on stdin in the workspace folder
+  - [SwRS-MDOKFSTUDIO-DIAG-145](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-145.md): The PlantUML process gets only an allowlist of the host's environment
 - Supersedes:
   - [StRS-MDOKFSTUDIO-DIAG-012](StRS-MDOKFSTUDIO-DIAG-012.md): Render PlantUML with my own JAR or command
   - [StRS-MDOKFSTUDIO-DIAG-013](StRS-MDOKFSTUDIO-DIAG-013.md): Understand why a JAR-rendered diagram failed or was blocked

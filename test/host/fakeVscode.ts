@@ -526,6 +526,8 @@ export function createFakeVscode(options: FakeVscodeOptions) {
 
   const workspace = {
     workspaceFolders: [workspaceFolder],
+    // A folder window: no .code-workspace file.
+    workspaceFile: undefined,
     isTrusted: true,
     textDocuments,
     getWorkspaceFolder: (uri: Uri) => (

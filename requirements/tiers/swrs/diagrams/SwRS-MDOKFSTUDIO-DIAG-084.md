@@ -22,9 +22,10 @@ description: 'When useJar is true in a trusted workspace, the extension SHALL re
   or a word defined more than once, and a diagram whose includes cannot all be read
   for the check (deeper than 8, more than 64 files, a file over 5 MiB or unreadable,
   or more than 8 MiB of included text to scan). For a document with restricted reads,
-  it SHALL apply the include rules of the built-in engine, refuse a relative jarPath
-  or executablePath, and on Windows start a bare java or plantuml only from an absolute
-  path found on the PATH, never from the document''s folder.'
+  it SHALL apply the include rules of the built-in engine. For every document it SHALL
+  refuse a relative jarPath or executablePath, and start a bare java or plantuml,
+  on every platform, only from an absolute path found on the PATH, never from the
+  document''s folder, giving the process only an allowlist of the host''s environment.'
 project: markdown-okf-schema-studio
 scope: diagrams
 req_lifecycle: proposed
@@ -58,6 +59,8 @@ scenarios:
   title: An include tree the check cannot read whole
 - id: S11
   title: The JAR for a file outside a workspace folder
+- id: S12
+  title: A relative JAR path is refused and a bare command is found on the PATH
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -65,6 +68,7 @@ implemented_in_files:
 - src/core/configuration/plantUmlConfiguration.ts
 - src/core/render/plantUmlIncludes.ts
 - src/core/render/plantUmlRenderer.ts
+- src/session/restrictedSettings.ts
 tested_in_files:
 - test/core/configuration/plantUmlConfiguration.test.ts
 - test/core/render/diagReq.jar.requirements.test.ts
@@ -73,6 +77,8 @@ tested_in_files:
 - test/core/render/plantUmlJarIncludes.test.ts
 - test/core/render/plantUmlRenderer.test.ts
 - test/node-services/processRunner.test.ts
+- test/session/restrictedSettings.test.ts
+- test/session/restrictedSettingsSession.test.ts
 default_owner_email: gaetan@xeberon.net
 supersedes:
 - SwRS-MDOKFSTUDIO-DIAG-085
@@ -91,7 +97,7 @@ When useJar is true in a trusted workspace, the extension SHALL render each Plan
 
 Before any process starts, the extension SHALL refuse a diagram with an include directive, a `%load_json`, a `!theme ... from` or an `<img:...>` whose file (or whose nested include) leaves the workspace folder, by parent segments, an absolute path, a sibling folder sharing the folder-name prefix or a symbolic link, or is computed by a function or variable, comments, line continuations and `!define` macros included, the definitions carrying across the include tree in reading order, and show a message instead of the picture.
 
-It SHALL refuse an include that uses a `!define` with parameters, a `!definelong` or a word defined more than once. It SHALL also refuse a diagram whose includes cannot all be read for the check (deeper than 8, more than 64 files, a file over 5 MiB or unreadable, or more than 8 MiB of included text to scan). For a document with restricted reads, it SHALL apply the include rules of the built-in engine, refuse a relative jarPath or executablePath, and on Windows start a bare java or plantuml only from an absolute path found on the PATH, never from the document's folder.
+It SHALL refuse an include that uses a `!define` with parameters, a `!definelong` or a word defined more than once. It SHALL also refuse a diagram whose includes cannot all be read for the check (deeper than 8, more than 64 files, a file over 5 MiB or unreadable, or more than 8 MiB of included text to scan). For a document with restricted reads, it SHALL apply the include rules of the built-in engine. For every document it SHALL refuse a relative jarPath or executablePath (and, while useJar is on, name a relative jarPath in the status region of every preview, with or without a diagram), and start a bare java or plantuml, on every platform, only from an absolute path found on the PATH, never from the document's folder; a name found nowhere there gives the executable-not-found message and starts no process. The process gets only an allowlist of the host's environment (SwRS-MDOKFSTUDIO-DIAG-145), and useJar and jarPath are read from the user settings only (SwRS-MDOKFSTUDIO-TRUST-102).
 
 ### Scenario S1 (nominal): JAR configured
 - GIVEN useJar true, a trusted workspace and an existing JAR path
@@ -111,7 +117,7 @@ It SHALL refuse an include that uses a `!define` with parameters, a `!definelong
 | jarPath of two spaces, a path and a tab | the result is the path without the padding |
 | jarPath holding only spaces | the setting reads as empty and the plantuml command is used instead |
 | jarPath holding a number (not a string) | the result is the empty string |
-| Relative jarPath tools/plantuml.jar with a workspace folder | java is given the JAR path inside the workspace folder |
+| Relative jarPath tools/plantuml.jar with a workspace folder | no process is started and the diagram shows that jarPath must be an absolute path (scenario S12) |
 | Absolute jarPath | java is given that path unchanged |
 
 ### Scenario S4 (refusal): Command missing
@@ -175,9 +181,14 @@ It SHALL refuse an include that uses a `!define` with parameters, a `!definelong
 | --- | --- |
 | a document with restricted reads, an include in a dot-folder of its folder | refused with the message of the built-in engine (`PlantUML file <name> could not be read.`); the same include is read in a workspace folder |
 | a document with restricted reads whose folder is the home folder, any include | refused with the same message; a diagram with no include is rendered |
-| a relative jarPath, or a relative executablePath with a separator | no process is started, and the diagram shows that the path is relative and that a file outside a workspace folder needs an absolute path |
-| Windows, a bare `java` or `plantuml` | started from its absolute path found on the PATH (an absolute entry, `.com` or `.exe`), never from the document's folder; a name found nowhere there gives the message that the executable was not found on PATH, and no process is started |
 | an absolute jarPath, a plain diagram | the diagram is rendered |
+
+### Scenario S12 (refusal): A relative JAR path is refused and a bare command is found on the PATH
+| Input | Outcome |
+| --- | --- |
+| a relative jarPath, or a relative executablePath with a separator, for any document | no process is started, and the diagram shows that the path is relative and that markdownOkfSchemaStudio.plantuml.jarPath must be an absolute path; while useJar is on, the status region of every preview of the document names jarPath and says it must be an absolute path, with or without a PlantUML diagram on the page, and the line does not repeat the diagram's own error |
+| a bare `java` or `plantuml`, on Linux, macOS or Windows, trusted or with restricted reads | started from its absolute path found on the PATH (an absolute entry, and on Windows `.com` or `.exe`), never from the document's folder, with the workspace folder as working directory; a name found nowhere there gives the message that the executable was not found on PATH, and no process is started |
+| a JAVA_HOME that is absolute and holds a java binary | it keeps precedence over the PATH for java |
 
 ### Known issues
 

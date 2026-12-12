@@ -1,0 +1,79 @@
+---
+type: SwRS
+id: SwRS-MDOKFSTUDIO-DIAG-145
+uuid: 0c4ce9d8-5e04-42cc-ad56-aeb6d6b5b743
+title: The PlantUML process gets only an allowlist of the host's environment
+description: When the extension starts a PlantUML process, it SHALL give the
+  process only the variables of an allowlist of the host's environment together
+  with the PLANTUML variables it sets, and none of JAVA_TOOL_OPTIONS,
+  _JAVA_OPTIONS, JDK_JAVA_OPTIONS or the host's own PLANTUML variables.
+project: markdown-okf-schema-studio
+scope: diagrams
+req_lifecycle: proposed
+status: stable
+origin: native
+tier: SwRS
+derives_from:
+- StRS-MDOKFSTUDIO-DIAG-007
+scenarios:
+- id: S1
+  title: Only allowlisted variables reach the process
+- id: S2
+  title: The Java option variables are never passed
+- id: S3
+  title: The variables the extension sets are the only PLANTUML ones
+- id: S4
+  title: A real process sees no secret of the host
+annotation_exemption: false
+exemption_reason:
+derived_by: []
+implemented_in_files:
+- src/core/render/plantUmlEnvironment.ts
+tested_in_files:
+- test/core/render/plantUmlEnvironment.test.ts
+- test/node-services/processRunner.test.ts
+default_owner_email: gaetan@xeberon.net
+---
+
+## The PlantUML process gets only an allowlist of the host's environment
+
+### Normative behavior
+
+When the extension starts a PlantUML process, it SHALL give the process only the variables of an allowlist of the host's environment together with the PLANTUML variables it sets, and none of JAVA_TOOL_OPTIONS, _JAVA_OPTIONS, JDK_JAVA_OPTIONS or the host's own PLANTUML variables.
+
+### Scenario S1 (nominal): Only allowlisted variables reach the process
+| Input | Outcome |
+| --- | --- |
+| a host environment holding PATH, JAVA_HOME, HOME, LANG, an LC_ variable and, on Windows, SystemRoot, with also STUDIO_CANARY_TOKEN and GITHUB_TOKEN | the process environment holds PATH, JAVA_HOME, HOME, LANG, the LC_ variable and SystemRoot, and neither STUDIO_CANARY_TOKEN nor GITHUB_TOKEN |
+| the runner receives the options of the process | the runner is asked not to add the host's own environment (inheritEnvironment is false) |
+
+### Scenario S2 (failure): The Java option variables are never passed
+| Input | Outcome |
+| --- | --- |
+| a host environment holding JAVA_TOOL_OPTIONS, _JAVA_OPTIONS and JDK_JAVA_OPTIONS | none of the three is in the process environment, for the JAR and for the plantuml command |
+
+### Scenario S3 (boundary): The variables the extension sets are the only PLANTUML ones
+| Input | Outcome |
+| --- | --- |
+| a host environment holding PLANTUML_SECURITY_PROFILE set to UNSECURE and PLANTUML_LIMIT_SIZE set to a large value | the process environment holds PLANTUML_SECURITY_PROFILE set to ALLOWLIST, PLANTUML_LIMIT_SIZE set by the extension and PLANTUML_ALLOWLIST_PATH set to the workspace folder |
+
+### Scenario S4 (nominal): A real process sees no secret of the host
+| Input | Outcome |
+| --- | --- |
+| a real child process started by the Node process runner with inheritEnvironment false and an environment of its own, while the host holds STUDIO_CANARY_TOKEN | the child prints only the variables it was given and not STUDIO_CANARY_TOKEN |
+| the same program started without the option | the child sees the host's variables, as every other program the extension starts |
+
+### Verification notes
+
+- Method: unit tests of the allowlist and of the renderer with a recording process runner, and a test that starts a real Node child process through the Node process runner.
+- Criteria: the recorded environment holds exactly the allowlisted variables and the three PLANTUML ones set by the extension; the real child does not see a canary variable of the host.
+- Boundaries: the allowlist is a fixed list of the names a JVM and a launcher script need (path, home, temporary folder, locale, Windows system variables); a launcher script that needs another variable does not get it.
+
+<!-- okf:links:start -->
+### Links
+
+<!-- Generated from the frontmatter relations; edit them instead. -->
+
+- Derives from:
+  - [StRS-MDOKFSTUDIO-DIAG-007](../../strs/diagrams/StRS-MDOKFSTUDIO-DIAG-007.md): A writer renders PlantUML with an own JAR or command, safely bounded
+<!-- okf:links:end -->

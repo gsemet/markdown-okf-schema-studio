@@ -57,6 +57,8 @@ function openPreview(text: string) {
     plantUmlConfiguration: {},
     plantUmlEngineSettings: {},
     frontmatterConfiguration: {},
+    rootSources: { bundleRoot: "user", projectRoot: "user" },
+    settingsDiagnostics: [],
   } as never);
   preview.stage = { activeDocumentIdentity: document.id, activeDocumentRevision: document.revision, requestId: 1 } as never;
   preview.page.readyRequestId = 1;

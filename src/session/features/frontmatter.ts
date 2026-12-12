@@ -89,6 +89,8 @@ export class FrontmatterController {
       strictAdditionalProperties: preview.frontmatterConfiguration.strictAdditionalProperties,
       bundleRoot: preview.frontmatterConfiguration.bundleRoot,
       projectRoot: preview.frontmatterConfiguration.projectRoot,
+      bundleRootSource: preview.rootSources.bundleRoot,
+      projectRootSource: preview.rootSources.projectRoot,
       allowOutsideWorkspaceLinks: preview.frontmatterConfiguration.allowOutsideWorkspaceLinks,
       workspaceRoots,
     };

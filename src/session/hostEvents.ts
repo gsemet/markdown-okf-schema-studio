@@ -8,12 +8,8 @@
 
 import * as path from "../core/path/hostPath";
 
-import { FRONTMATTER_CONFIGURATION_SECTION, readFrontmatterConfiguration } from "../core/configuration/frontmatterConfiguration";
-import {
-  PLANTUML_CONFIGURATION_SECTION,
-  readPlantUmlConfiguration,
-  readPlantUmlEngineSettings,
-} from "../core/configuration/plantUmlConfiguration";
+import { FRONTMATTER_CONFIGURATION_SECTION } from "../core/configuration/frontmatterConfiguration";
+import { PLANTUML_CONFIGURATION_SECTION } from "../core/configuration/plantUmlConfiguration";
 import { PREVIEW_CONFIGURATION_SECTION, readPreviewConfiguration } from "../core/configuration/previewConfiguration";
 import { planMarkerRepair } from "../core/comments/inFileRepair";
 import { invalidateStemIndex } from "../core/frontmatter/fileLinks";
@@ -30,6 +26,7 @@ import type { FileWatcher } from "../host-api/watcher";
 import type { WorkspaceFolderInfo } from "../host-api/workspaceInfo";
 import type { PreviewManager } from "./previewManager";
 import type { PreviewSession } from "./previewSession";
+import { IGNORED_LINK_ROOT_CODE, readStudioConfiguration } from "./restrictedSettings";
 import { isDocumentEligible } from "./sessionDocuments";
 import { fireAndForget } from "../host-api/logger";
 
@@ -481,14 +478,22 @@ export class HostEvents {
         this.manager.comments.schedule(session, 0);
         this.manager.incoming.schedule(session, 0);
       }
-      if (plantUmlConfigurationChanged) {
-        session.plantUmlConfiguration = readPlantUmlConfiguration(host.settings.section(PLANTUML_CONFIGURATION_SECTION));
-        session.plantUmlEngineSettings = readPlantUmlEngineSettings(host.settings.section(PLANTUML_CONFIGURATION_SECTION));
-      }
-      if (event.affects(FRONTMATTER_CONFIGURATION_SECTION)) {
-        session.frontmatterConfiguration = readFrontmatterConfiguration(
-          host.settings.section(FRONTMATTER_CONFIGURATION_SECTION),
-        );
+      if (plantUmlConfigurationChanged || event.affects(FRONTMATTER_CONFIGURATION_SECTION)) {
+        // Every setting a repository must not set is read again, with the level it came from.
+        const studio = readStudioConfiguration(host, session.documentUri);
+        if (plantUmlConfigurationChanged) {
+          session.plantUmlConfiguration = studio.plantUmlConfiguration;
+          session.plantUmlEngineSettings = studio.plantUmlEngineSettings;
+        }
+        if (event.affects(FRONTMATTER_CONFIGURATION_SECTION)) {
+          session.frontmatterConfiguration = studio.frontmatterConfiguration;
+        }
+        session.rootSources = studio.rootSources;
+        // The roots found outside the workspace by the last render stay until the next render finds them again.
+        session.settingsDiagnostics = [
+          ...studio.diagnostics,
+          ...session.settingsDiagnostics.filter((diagnostic) => diagnostic.code === IGNORED_LINK_ROOT_CODE),
+        ];
       }
       // Re-run the whole pipeline so the table reflects state and settings.
       const document = host.editors.active()?.document ?? session.document;

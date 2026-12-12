@@ -290,7 +290,7 @@ test("PlantUML fences and directives preserve diagram source for external render
       workspaceRoot,
       requestId: 40 + index,
       isWorkspaceTrusted: () => true,
-      plantUmlJarPath: "missing-test-plantuml.jar",
+      plantUmlJarPath: path.join(workspaceRoot, "missing-test-plantuml.jar"),
       plantUmlProcesses: fakeRunner(),
     });
     const html = parseHtml(result.html);

@@ -50,7 +50,7 @@ test("the setting writer maps the user and workspace values, and writes to the m
   fake.controls.configuration.values.set("workbench.editorAssociations", { globalValue: { "*.md": "x" }, workspaceValue: undefined });
   fake.controls.configuration.updates.length = 0;
   const scopes = createVscodeSettingScopes();
-  assert.deepEqual(scopes.inspect("workbench", "editorAssociations"), { user: { "*.md": "x" }, workspace: undefined });
+  assert.deepEqual(scopes.inspect("workbench", "editorAssociations"), { user: { "*.md": "x" }, workspace: undefined, workspaceFolder: undefined });
   await scopes.write("markdownOkfSchemaStudio", "open.markdownFilesInStudio", undefined, "user");
   await scopes.write("workbench", "editorAssociations", undefined, "workspace");
   assert.deepEqual(fake.controls.configuration.updates, [

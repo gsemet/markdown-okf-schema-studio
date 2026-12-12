@@ -408,8 +408,9 @@
           },
           "markdownOkfSchemaStudio.frontmatter.allowOutsideWorkspaceLinks": {
             "type": "boolean",
+            "scope": "machine",
             "default": false,
-            "markdownDescription": "Controls document-relative `x-okf-link` values that point outside the workspace folders. **On**: such links are resolved. **Off**: they are reported as errors.",
+            "markdownDescription": "Controls document-relative `x-okf-link` values that point outside the workspace folders. **On**: such links are resolved. **Off**: they are reported as errors. Read from your user (or remote) settings only: a workspace or folder value is ignored, and the preview says so.",
             "order": 64
           }
         }
@@ -433,14 +434,16 @@
         "properties": {
           "markdownOkfSchemaStudio.plantuml.useJar": {
             "type": "boolean",
+            "scope": "machine",
             "default": false,
-            "markdownDescription": "Chooses the engine that draws PlantUML diagrams. **On**: Java with the JAR of `#markdownOkfSchemaStudio.plantuml.jarPath#`, or the `plantuml` command on your PATH; trusted workspaces only, and needed for `!include` files inside the workspace folder (the process runs with the PlantUML `ALLOWLIST` security profile, with the workspace folder as allowlist path; remote includes are refused, and the profile is PlantUML's own check, not a guarantee that includes stay in the workspace). **Off** (default): the built-in engine bundled with the extension, with no Java, no process and no network; it also works in Restricted Mode.",
+            "markdownDescription": "Chooses the engine that draws PlantUML diagrams. **On**: Java with the JAR of `#markdownOkfSchemaStudio.plantuml.jarPath#`, or the `plantuml` command on your PATH; trusted workspaces only, and needed for `!include` files inside the workspace folder (the process runs with the PlantUML `ALLOWLIST` profile and the workspace folder as allowlist path; remote includes are refused; the profile is PlantUML's own check, not a guarantee). **Off** (default): the built-in engine bundled with the extension, with no Java, no process and no network; it also works in Restricted Mode. Read from your user (or remote) settings only: a workspace or folder value is ignored, and the preview says so.",
             "order": 79
           },
           "markdownOkfSchemaStudio.plantuml.jarPath": {
             "type": "string",
+            "scope": "machine",
             "default": "",
-            "markdownDescription": "Path to `plantuml.jar`, used only when `#markdownOkfSchemaStudio.plantuml.useJar#` is on. A relative path is resolved from the workspace folder. **Empty**: the `plantuml` command found on your PATH is used.",
+            "markdownDescription": "Absolute path to `plantuml.jar`, used only when `#markdownOkfSchemaStudio.plantuml.useJar#` is on. A relative path is refused. **Empty**: the `plantuml` command found on your PATH is used. Read from your user (or remote) settings only: a workspace or folder value is ignored, and the preview says so.",
             "order": 80
           }
         }

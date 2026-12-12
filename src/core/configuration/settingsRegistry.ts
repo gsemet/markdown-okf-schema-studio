@@ -23,9 +23,10 @@ export interface SettingSchema<T> {
   enumDescriptions?: readonly string[];
   /**
    * Where the setting can be set: `resource` also allows a workspace folder (or `.vscode/settings.json`)
-   * to override the user value. Omitted: VS Code's default (window).
+   * to override the user value; `machine` reads only the user (or remote) settings, never a workspace
+   * or a folder file. Omitted: VS Code's default (window).
    */
-  scope?: "resource";
+  scope?: "resource" | "machine";
   /** The value used when the user has not set one. */
   default: T;
   /** Smallest value of a number setting (settings editor validation). */
@@ -317,8 +318,9 @@ export const FRONTMATTER_SETTINGS = {
   /** Resolve document-relative `x-okf-link` values outside the workspace folders. */
   allowOutsideWorkspaceLinks: setting<boolean>({
     type: "boolean",
+    scope: "machine",
     default: false,
-    markdownDescription: "Controls document-relative `x-okf-link` values that point outside the workspace folders. **On**: such links are resolved. **Off**: they are reported as errors.",
+    markdownDescription: "Controls document-relative `x-okf-link` values that point outside the workspace folders. **On**: such links are resolved. **Off**: they are reported as errors. Read from your user (or remote) settings only: a workspace or folder value is ignored, and the preview says so.",
     order: 64,
   }, asStored),
 };
@@ -341,15 +343,17 @@ export const PLANTUML_SETTINGS = {
   /** Use the external `java -jar` / `plantuml` pipeline; only a real `true` starts a process. */
   useJar: setting<boolean>({
     type: "boolean",
+    scope: "machine",
     default: false,
-    markdownDescription: "Chooses the engine that draws PlantUML diagrams. **On**: Java with the JAR of `#markdownOkfSchemaStudio.plantuml.jarPath#`, or the `plantuml` command on your PATH; trusted workspaces only, and needed for `!include` files inside the workspace folder (the process runs with the PlantUML `ALLOWLIST` security profile, with the workspace folder as allowlist path; remote includes are refused, and the profile is PlantUML's own check, not a guarantee that includes stay in the workspace). **Off** (default): the built-in engine bundled with the extension, with no Java, no process and no network; it also works in Restricted Mode.",
+    markdownDescription: "Chooses the engine that draws PlantUML diagrams. **On**: Java with the JAR of `#markdownOkfSchemaStudio.plantuml.jarPath#`, or the `plantuml` command on your PATH; trusted workspaces only, and needed for `!include` files inside the workspace folder (the process runs with the PlantUML `ALLOWLIST` profile and the workspace folder as allowlist path; remote includes are refused; the profile is PlantUML's own check, not a guarantee). **Off** (default): the built-in engine bundled with the extension, with no Java, no process and no network; it also works in Restricted Mode. Read from your user (or remote) settings only: a workspace or folder value is ignored, and the preview says so.",
     order: 79,
   }, (value) => value === true),
   /** Path to `plantuml.jar` (trimmed); empty: the `plantuml` command on the PATH. */
   jarPath: setting<string>({
     type: "string",
+    scope: "machine",
     default: "",
-    markdownDescription: "Path to `plantuml.jar`, used only when `#markdownOkfSchemaStudio.plantuml.useJar#` is on. A relative path is resolved from the workspace folder. **Empty**: the `plantuml` command found on your PATH is used.",
+    markdownDescription: "Absolute path to `plantuml.jar`, used only when `#markdownOkfSchemaStudio.plantuml.useJar#` is on. A relative path is refused. **Empty**: the `plantuml` command found on your PATH is used. Read from your user (or remote) settings only: a workspace or folder value is ignored, and the preview says so.",
     order: 80,
   }, (value) => typeof value === "string" ? value.trim() : ""),
 };
@@ -451,4 +455,15 @@ export function contributedConfiguration(): Array<{
 /** The full names of the settings that are restricted in an untrusted workspace. */
 export function restrictedConfigurationNames(): string[] {
   return RESTRICTED_SETTINGS.map((name) => `${SETTINGS_NAMESPACE}.${name}`);
+}
+
+// @implements_req SwRS-MDOKFSTUDIO-TRUST-102
+/**
+ * The full names of the `machine` settings: read from the user (or remote) settings only, never
+ * from a workspace or folder file (`useJar`, `jarPath`, `allowOutsideWorkspaceLinks`).
+ */
+export function machineSettingNames(): string[] {
+  return SETTING_CATEGORIES.flatMap((category) => Object.entries(category.settings)
+    .filter(([, descriptor]) => descriptor.schema.scope === "machine")
+    .map(([key]) => `${settingSection(category.section)}.${key}`));
 }

@@ -18,6 +18,7 @@ import type {
   FileLinkStatus,
   FrontmatterLinkResult,
   FrontmatterLinkRoots,
+  IgnoredLinkRoot,
 } from "./fileLinkTypes";
 import { matchFrontmatterBlock } from "./frontmatterParse";
 import type { LinkFiles } from "./linkFiles";
@@ -131,8 +132,9 @@ async function configuredRoot(
   configured: string | undefined,
   filePath: string,
   workspaceRoots: readonly string[],
-): Promise<{ specified: boolean; root: string | undefined }> {
-  if (!configured?.trim()) return { specified: false, root: undefined };
+  confinedTo?: readonly string[],
+): Promise<{ specified: boolean; root: string | undefined; ignored: boolean }> {
+  if (!configured?.trim()) return { specified: false, root: undefined, ignored: false };
   const value = configured.trim();
   const candidates = path.isAbsolute(value)
     ? [value]
@@ -142,7 +144,14 @@ async function configuredRoot(
     root = await rootPath(files, candidate);
     if (root !== undefined) break;
   }
-  return { specified: true, root };
+  // A value a repository set counts only inside a workspace folder: the path as written and, when it
+  // exists, the folder it really is (a symbolic link out of the workspace is outside).
+  if (confinedTo !== undefined
+    && !(candidates.every((candidate) => confinedTo.some((inside) => isWithin(inside, candidate)))
+      && (root === undefined || confinedTo.some((inside) => isWithin(inside, root))))) {
+    return { specified: false, root: undefined, ignored: true };
+  }
+  return { specified: true, root, ignored: false };
 }
 
 async function isFile(files: LinkFiles, candidate: string): Promise<boolean> {
@@ -172,14 +181,52 @@ async function uniqueRoots(files: LinkFiles, roots: readonly (string | undefined
   return [...new Set(resolved.filter((root): root is string => root !== undefined))];
 }
 
-export async function resolveFrontmatterLinkRoots(options: FileLinkInspectionOptions): Promise<FrontmatterLinkRoots> {
+async function configuredRoots(options: FileLinkInspectionOptions): Promise<{
+  navigationRoots: string[];
+  bundle: { specified: boolean; root: string | undefined };
+  project: { specified: boolean; root: string | undefined };
+  ignoredRoots: IgnoredLinkRoot[];
+}> {
   const { files } = options;
   const workspaceRoots = options.workspaceRoots ?? [];
   const navigationRoots = await uniqueRoots(files, workspaceRoots.length > 0
     ? workspaceRoots
     : [path.dirname(options.filePath)]);
-  const configuredBundle = await configuredRoot(files, options.bundleRoot, options.filePath, workspaceRoots);
-  const configuredProject = await configuredRoot(files, options.projectRoot, options.filePath, workspaceRoots);
+  // A workspace-sourced root is confined to the workspace folders: the real ones and the paths as given.
+  const inside = [...navigationRoots, ...(workspaceRoots.length > 0 ? workspaceRoots : [path.dirname(options.filePath)])];
+  const bundle = await configuredRoot(
+    files, options.bundleRoot, options.filePath, workspaceRoots,
+    options.bundleRootSource === "workspace" ? inside : undefined,
+  );
+  const project = await configuredRoot(
+    files, options.projectRoot, options.filePath, workspaceRoots,
+    options.projectRootSource === "workspace" ? inside : undefined,
+  );
+  const ignoredRoots: IgnoredLinkRoot[] = [
+    ...(bundle.ignored ? [{ setting: "bundleRoot" as const, value: options.bundleRoot?.trim() ?? "" }] : []),
+    ...(project.ignored ? [{ setting: "projectRoot" as const, value: options.projectRoot?.trim() ?? "" }] : []),
+  ];
+  return { navigationRoots, bundle, project, ignoredRoots };
+}
+
+/**
+ * The configured roots a repository set that resolve outside every workspace folder (and so are
+ * ignored by {@link resolveFrontmatterLinkRoots}). Reads no file when no root has a workspace source.
+ */
+export async function ignoredLinkRoots(options: FileLinkInspectionOptions): Promise<readonly IgnoredLinkRoot[]> {
+  const fromWorkspace = (value: string | undefined, source: string | undefined): boolean =>
+    source === "workspace" && !!value?.trim();
+  if (!fromWorkspace(options.bundleRoot, options.bundleRootSource)
+    && !fromWorkspace(options.projectRoot, options.projectRootSource)) {
+    return [];
+  }
+  return (await configuredRoots(options)).ignoredRoots;
+}
+
+export async function resolveFrontmatterLinkRoots(options: FileLinkInspectionOptions): Promise<FrontmatterLinkRoots> {
+  const { files } = options;
+  const workspaceRoots = options.workspaceRoots ?? [];
+  const { navigationRoots, bundle: configuredBundle, project: configuredProject, ignoredRoots } = await configuredRoots(options);
   const bundleRoot = configuredBundle.specified
     ? configuredBundle.root
     : await conventionBundleRoot(files, options.schemaDirectory, options.filePath);
@@ -190,7 +237,7 @@ export async function resolveFrontmatterLinkRoots(options: FileLinkInspectionOpt
       ? detectedProjectRoot
       : undefined;
   const filenameRoots = await uniqueRoots(files, [...workspaceRoots, bundleRoot]);
-  return { bundleRoot, projectRoot, filenameRoots, navigationRoots };
+  return { bundleRoot, projectRoot, ignoredRoots, filenameRoots, navigationRoots };
 }
 
 /** The Markdown filename stems of a filename-stem link field, for its list editor. */

@@ -86,6 +86,8 @@ async function pendingPage(context: TestContext) {
     navigationRoots: [root],
     states: new Map(),
     frontmatterConfiguration: { bundleRoot: root, strictAdditionalProperties: false, propertiesTable: true },
+    rootSources: { bundleRoot: "user", projectRoot: "user" },
+    settingsDiagnostics: [],
   });
   preview.stage = {
     activeDocumentIdentity: document.id,

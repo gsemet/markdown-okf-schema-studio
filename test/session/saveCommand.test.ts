@@ -91,6 +91,8 @@ function fixture(options: { editDelayMs?: number; editGate?: Promise<void>; page
     plantUmlConfiguration: {},
     plantUmlEngineSettings: {},
     frontmatterConfiguration: {},
+    rootSources: { bundleRoot: "user", projectRoot: "user" },
+    settingsDiagnostics: [],
   } as never);
   const revision = document.revision;
   preview.stage = { activeDocumentIdentity: document.id, activeDocumentRevision: revision, requestId: 1 } as never;

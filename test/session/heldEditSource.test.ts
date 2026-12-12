@@ -46,6 +46,8 @@ test("CR 188: a held block source reaches the page only when the queue runs, unc
     plantUmlConfiguration: {},
     plantUmlEngineSettings: {},
     frontmatterConfiguration: {},
+    rootSources: { bundleRoot: "user", projectRoot: "user" },
+    settingsDiagnostics: [],
   } as never);
   preview.stage = { activeDocumentIdentity: document.id, activeDocumentRevision: document.revision, requestId: 1 } as never;
   preview.page.readyRequestId = 1;

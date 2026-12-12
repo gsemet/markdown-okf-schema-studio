@@ -70,6 +70,7 @@ When the extension activates and the user or the workspace settings hold the ret
 | any key other than the Studio settings and workbench.editorAssociations, or a markdown.preview setting | the host writer refuses it without writing |
 
 ### Verification notes
+- Note: the setting scopes port gained an optional resource and the workspace folder level (CR 605); the migration still reads and writes the user and workspace levels only, with no resource.
 
 - Method: unit tests in test/core/configuration/editorAssociationMigration.test.ts (the rewrite of each shape of the association) and test/session/associationMigration.test.ts (each case above, the order of the writes, the failure, the second run, the memory UI port that receives no call).
 - Method: host tests in test/host/openAtLine.test.ts ("the setting writer maps the user and workspace values, and writes to the matching target", "the setting writer refuses the built-in Markdown preview settings and any other key without writing"), and the writers assertion of test/core/configuration/settingsRegistry.test.ts (vscodeHost.ts is the only source naming ConfigurationTarget).

@@ -59,7 +59,8 @@ function fixture(
     panel, followsActiveEditor: false, document, documentUri: document.id, workspaceRoot: "/w",
     sessionRoots: [], navigationRoots: [], workspaceFolder: undefined, restrictedReads: false, webview: {},
     states: {}, state: undefined, status: "success", configuration: {}, plantUmlConfiguration: {},
-    plantUmlEngineSettings: {}, frontmatterConfiguration: {}, mode,
+    plantUmlEngineSettings: {}, frontmatterConfiguration: {},
+    rootSources: { bundleRoot: "user", projectRoot: "user" }, settingsDiagnostics: [], mode,
   } as never);
   const revision = document.revision;
   preview.stage = { activeDocumentIdentity: document.id, activeDocumentRevision: revision, requestId: 1 } as never;
