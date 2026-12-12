@@ -5,9 +5,9 @@
 - perf: with edit mode on, a live update of a large document (a block committed, a keystroke in the source editor)
   restyles far fewer elements: the bar of the hovered block is shown by a mark the page sets on it instead of a style
   rule that reaches it from the block before it, and the row and column handles of a table that the update keeps are
-  kept instead of built again; the bars, the handles and the gestures look and work as before (CR-604
-  keep-edit-mode-restyle-small-on-a-live-u; elements restyled by a content patch of one paragraph of the generated
-  review document in Chromium, edit mode on: 1,840 before, 359 after; edit mode off: 3)
+  kept instead of built again; the bars, the handles and the gestures look and work as before; elements restyled by a
+  content patch of one paragraph of the generated review document in Chromium, edit mode on: 1,840 before, 359 after;
+  edit mode off: 3 (CR-604 keep-edit-mode-restyle-small-on-a-live-u, PR #697)
 - perf: the preview of a long document measures only the blocks near the viewport (the viewport and one viewport above
   and below it) when it opens, scrolls and settles after a layout change, instead of every block, so the cost no longer
   grows with the length of the document; the reported line, the source scroll and the links land where they did
