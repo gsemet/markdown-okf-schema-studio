@@ -76,7 +76,7 @@ When the frontmatter of the shown document changes, the extension SHALL re-analy
 ### Scenario S5 (boundary): One analysis per revision
 
 - GIVEN a document whose revision was just edited
-- WHEN the 300 ms refresh and the render of that revision both need its frontmatter, in either order
+- WHEN the 300 ms refresh and the render of that revision both need its frontmatter
 - THEN the frontmatter is analysed once for that revision (with no link read), the other reuses the analysis, and a later edit analyses it once more
 
 ### Verification notes
