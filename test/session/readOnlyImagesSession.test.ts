@@ -11,6 +11,7 @@ import { afterEach, beforeEach, test } from "node:test";
 
 import { renderPreviewDocument } from "../../src/core/render/renderPipeline";
 import { nodeSchemaFiles } from "../../src/node-services/schemaFiles";
+import { analysingFrontmatter } from "./analysingFrontmatter";
 import { RenderingController } from "../../src/session/features/rendering";
 import { fakeAssetResolver } from "../shared/fakeAssets";
 import { createNodeFileSystem } from "../../src/node-services/nodeFileSystem";
@@ -75,6 +76,7 @@ async function show(options: { renderedHtml?: string } = {}): Promise<{
   manager.scroll = { initialAnchorLine: () => undefined, takePendingPin: () => undefined, visibleEditorFor: () => undefined, inSourceStudioPair: () => false };
   manager.choices = { editMode: false, initialPaletteMode: () => "auto", refreshThreadAuthor: () => undefined };
   manager.previewTitle = () => "doc";
+  manager.frontmatter = analysingFrontmatter(manager);
   const preview: any = {
     disposed: false,
     documentUri: identity,
@@ -85,6 +87,7 @@ async function show(options: { renderedHtml?: string } = {}): Promise<{
     configuration: { incrementalUpdates: false, maxContentWidth: undefined },
     frontmatterConfiguration: {},
     frontmatter: { result: undefined },
+    dependencyWatch: { sync: () => undefined },
     sessionRoots: [],
     page: { resourceRoots: [] },
     probe: { renderedStages: 0 },

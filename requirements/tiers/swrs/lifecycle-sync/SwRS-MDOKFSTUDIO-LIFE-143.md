@@ -48,6 +48,7 @@ tested_in_files:
 - test/host/previewTiming.test.ts
 - test/integration/lifecycle.test.ts
 - test/integration/workspaceDisposal.test.ts
+- test/session/dependencyWatch.test.ts
 - test/session/eventFanOut.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
@@ -72,9 +73,9 @@ When a preview panel is closed, a document is closed, a workspace folder is remo
 
 ### Scenario S3 (nominal): Watchers removed
 
-- GIVEN a preview that watches the files below its root
+- GIVEN a preview that watches the folders of the files its render depends on (see SwRS-MDOKFSTUDIO-LIFE-218)
 - WHEN the panel is closed
-- THEN the preview's hold on the watcher and its change, create and delete subscriptions are released, and the watcher itself is disposed with the last preview of that root (previews of one root share one watcher)
+- THEN the preview's hold on each folder watcher and its change, create and delete subscriptions are released, and a folder watcher itself is disposed with the last preview that watches that folder (previews of one folder share one watcher)
 
 ### Scenario S4 (nominal): Problems entries cleared
 
@@ -99,7 +100,7 @@ When a preview panel is closed, a document is closed, a workspace folder is remo
 
 | Case | Outcome |
 | --- | --- |
-| A second preview of the same or another root, and the first is closed | The second keeps its watcher |
+| A second preview of the same or another root, and the first is closed | The second keeps its watchers |
 | A second live preview of a.md, and the first is closed or the document is closed | The Problems entries of a.md stay |
 | A preview of a file that is in no workspace folder, and a folder is removed | The preview stays open, unchanged |
 | A preview of a file in a removed folder that another workspace folder still holds | The preview moves to a session of that folder, on the same panel |
@@ -111,9 +112,9 @@ When a preview panel is closed, a document is closed, a workspace folder is remo
 
 - Method: test/host/previewTiming.test.ts "a preview disposed while its render is debouncing, building or awaiting a patch acknowledgement stays silent" (closed while rendering).
 - Method: test/integration/lifecycle.test.ts (closed idle: the active preview is undefined after disposal).
-- Method: test/host/lifeReq.requirements.test.ts "previews of one root share one file watcher, which closing the last preview removes with its subscriptions" (watchers removed, second preview keeps the shared watcher), test/session/eventFanOut.test.ts (one dependency watcher for several previews of a root, released with the last; linked-target watches shared and released with the last preview), "closing a preview clears the Problems entries that no preview shows" (Problems entries cleared and kept), "deactivating the extension disposes the sessions and leaves the panels to VS Code" (deactivation, disposed twice).
+- Method: test/host/lifeReq.requirements.test.ts "previews of one root share one file watcher, which closing the last preview removes with its subscriptions" (watchers removed, second preview keeps the shared watcher), test/session/eventFanOut.test.ts (one folder watcher for several previews of a folder, released with the last; linked-target watches shared and released with the last preview), "closing a preview clears the Problems entries that no preview shows" (Problems entries cleared and kept), "deactivating the extension disposes the sessions and leaves the panels to VS Code" (deactivation, disposed twice).
 - Method: test/host/lifeReq.requirements.test.ts "removing the folder of a preview keeps its panel, with restricted reads, until the folder is added back" (folder removed: same panel, old session and its folder watcher disposed, session with restricted reads rooted at the file's directory with the reading state, full reads again when the folder is added back), and test/integration/workspaceDisposal.test.ts in a real VS Code (multi-root only, it asserts at least two folders: the tab stays, the active preview gets restricted reads on the same panel). "removing the folder of a preview flushes its open page editor before the preview is replaced" asserts the previewFlushEdit request is posted once, while the old session is alive. The standalone file row, the row of a file another folder still holds and the row of a preview with no document are deduced from the code (demoteSessionsOf in src/session/previewManager.ts), not tested.
-- Criteria: no post follows disposal and the live set no longer holds the session; the shared dependency watcher is disposed once, when the last preview of its root releases it; sink.delete is called only when no live session has the document; after a folder removal the panel is not disposed, the active preview has restricted reads on that panel and the source directory exists; disposeAll(false) leaves the panels undisposed.
+- Criteria: no post follows disposal and the live set no longer holds the session; the shared folder watcher is disposed once, when the last preview of its folder releases it; sink.delete is called only when no live session has the document; after a folder removal the panel is not disposed, the active preview has restricted reads on that panel and the source directory exists; disposeAll(false) leaves the panels undisposed.
 
 <!-- okf:links:start -->
 ### Links

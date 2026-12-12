@@ -16,6 +16,7 @@ import * as path from "../path/hostPath";
 import { parseDocument } from "yaml";
 import type { FileLinkInspectionOptions, FrontmatterLinkResult } from "./fileLinkTypes";
 import {
+  frontmatterLinkSignature,
   inspectFrontmatterLink,
   inspectFrontmatterLinks,
   type FrontmatterLinkIdentity,
@@ -359,6 +360,13 @@ export interface FrontmatterOptions {
   projectRoot?: string;
   workspaceRoots?: readonly string[];
   allowOutsideWorkspaceLinks?: boolean;
+  /**
+   * An earlier analysis of this document with its links resolved: {@link analyzeFrontmatter} takes
+   * its link results (and stem suggestions) instead of leaving the links pending when the links
+   * of the text have the same `linkSignature`. The caller drops it when anything else the results
+   * depend on (a linked file, the settings, the stem index) changed.
+   */
+  reuseLinks?: FrontmatterResult;
 }
 
 /** What {@link analyzeFrontmatterWithLinks} reads: {@link FrontmatterOptions} and the files the links resolve through. */
@@ -375,9 +383,24 @@ export interface FrontmatterWithLinksOptions extends FrontmatterOptions {
 export function analyzeFrontmatter(options: Omit<FrontmatterOptions, "inspectLinks"> & { inspectLinks?: false }): FrontmatterResult {
   const prepared = prepareAnalysis(options);
   if (!("effective" in prepared)) return withSourceLines(prepared, options.sourceText);
-  const linkResults = pendingFrontmatterLinks(prepared.frontmatter, prepared.schema);
+  const signature = frontmatterLinkSignature(prepared.frontmatter, prepared.schema, prepared.linkInspectionOptions.schemaDirectory);
+  const reused = signature !== undefined && options.reuseLinks?.linkSignature === signature && options.reuseLinks.linkResults
+    ? options.reuseLinks
+    : undefined;
+  const linkResults = reused?.linkResults ?? pendingFrontmatterLinks(prepared.frontmatter, prepared.schema);
   const fields = buildFields(prepared, options.strictAdditionalProperties, linkResults);
-  return withSourceLines(completeAnalysis(prepared, fields, linkResults), options.sourceText);
+  if (reused) {
+    for (const field of fields) {
+      const known = reused.fields.find((candidate) => candidate.name === field.name);
+      if (known?.linkSuggestions) field.linkSuggestions = known.linkSuggestions;
+      if (known?.linkKnownStems) field.linkKnownStems = known.linkKnownStems;
+    }
+  }
+  return withSourceLines({ ...completeAnalysis(prepared, fields, linkResults), ...signatureOf(signature) }, options.sourceText);
+}
+
+function signatureOf(signature: string | undefined): { linkSignature?: string } {
+  return signature === undefined ? {} : { linkSignature: signature };
 }
 
 /**
@@ -404,7 +427,8 @@ export async function analyzeFrontmatterWithLinks(options: FrontmatterWithLinksO
       }
     }
   }
-  return withSourceLines(completeAnalysis(prepared, fields, linkResults), options.sourceText);
+  const signature = frontmatterLinkSignature(prepared.frontmatter, prepared.schema, prepared.linkInspectionOptions.schemaDirectory);
+  return withSourceLines({ ...completeAnalysis(prepared, fields, linkResults), ...signatureOf(signature) }, options.sourceText);
 }
 
 /**

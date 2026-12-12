@@ -23,46 +23,10 @@ import { DISCOVERY_EXCLUDE, LinkController, MAX_DISCOVERED_FILES } from "../../s
 import { PreviewManager } from "../../src/session/previewManager";
 import type { PreviewSession } from "../../src/session/previewSession";
 import { SharedLinkedTargetWatches, SharedWatchers } from "../../src/session/sharedWatchers";
+import { fakeWatcherPort, type FakeWatcher } from "./watchFixture";
 
 // The compiled CommonJS `fs` namespace of the extension is this very object: its functions can be spied on.
 const nodeFs = require("node:fs") as typeof fs;
-
-type Handler = (filePath: string) => void;
-
-interface FakeWatcher {
-  base: string | undefined;
-  pattern: string;
-  disposed: boolean;
-  changed: Set<Handler>;
-  created: Set<Handler>;
-  deleted: Set<Handler>;
-}
-
-function fakeWatcherPort() {
-  const watchers: FakeWatcher[] = [];
-  const subscribe = (set: Set<Handler>) => (handler: Handler) => {
-    set.add(handler);
-    return { dispose: () => { set.delete(handler); } };
-  };
-  return {
-    watchers,
-    live: () => watchers.filter((entry) => !entry.disposed),
-    port: {
-      watch(base: string | undefined, pattern: string) {
-        const entry: FakeWatcher = {
-          base, pattern, disposed: false, changed: new Set(), created: new Set(), deleted: new Set(),
-        };
-        watchers.push(entry);
-        return {
-          onDidChange: subscribe(entry.changed),
-          onDidCreate: subscribe(entry.created),
-          onDidDelete: subscribe(entry.deleted),
-          dispose: () => { entry.disposed = true; },
-        };
-      },
-    },
-  };
-}
 
 function fixture(sessionCount: number) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "okf-fanout-"));
@@ -70,6 +34,7 @@ function fixture(sessionCount: number) {
   const fakeWatchers = fakeWatcherPort();
   const host = {
     ...nodeHostPorts,
+    capabilities: { watch: true },
     files: {},
     documents: store,
     editors: { active: () => undefined },
@@ -156,8 +121,9 @@ test("a change of a document that a preview depends on still refreshes that prev
 test("previews of one root share one dependency watcher until the last one closes", () => {
   const f = fixture(3);
   try {
-    const dependency = (): FakeWatcher[] => f.fakeWatchers.live().filter((entry) => entry.pattern === "**/*");
-    assert.equal(dependency().length, 1, "one watcher for three previews of the same root");
+    const dependency = (): FakeWatcher[] => f.fakeWatchers.live()
+      .filter((entry) => entry.pattern === "*" && entry.base === f.root);
+    assert.equal(dependency().length, 1, "one watcher for three previews of the same folder");
     f.manager.disposeSession(f.sessions[0]!, false);
     f.manager.disposeSession(f.sessions[1]!, false);
     assert.equal(dependency().length, 1, "the watcher stays while a preview uses it");
@@ -181,7 +147,12 @@ test("a file event on the shared watcher reaches every preview of the root", () 
     f.manager.events.refreshReferencedPath = ((session: PreviewSession, filePath: string) => {
       seen.push(`${path.basename(session.documentUri)}:${path.basename(filePath)}`);
     }) as never;
-    const [watcher] = f.fakeWatchers.live().filter((entry) => entry.pattern === "**/*");
+    // The three previews depend on the same file.
+    for (const session of f.sessions) {
+      (session.queue as unknown as { lastGood: unknown }).lastGood = { stage: { dependencies: [f.foreignPath], dispose: () => undefined } };
+      session.dependencyWatch.sync();
+    }
+    const [watcher] = f.fakeWatchers.live().filter((entry) => entry.pattern === "*" && entry.base === f.root);
     for (const handler of [...watcher!.changed]) handler(f.foreignPath);
     assert.deepEqual(seen.sort(), ["doc0.md:foreign.md", "doc1.md:foreign.md", "doc2.md:foreign.md"]);
   } finally {

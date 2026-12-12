@@ -14,6 +14,8 @@ import { nodeSchemaFiles } from "../../src/node-services/schemaFiles";
 import { PlantUmlIncludeWatch } from "../../src/core/render/plantUmlIncludes";
 import { renderPreviewDocument, type RenderResult } from "../../src/core/render/renderPipeline";
 import { fakeAssetResolver } from "../shared/fakeAssets";
+import { analysingFrontmatter } from "./analysingFrontmatter";
+import type { FrontmatterController } from "../../src/session/features/frontmatter";
 import { IncomingChangesController } from "../../src/session/features/incomingChanges";
 import type { ToolbarState } from "../../src/session/features/pageLoadState";
 import { RenderingController } from "../../src/session/features/rendering";
@@ -43,6 +45,7 @@ function showFixture(root: string, incoming: IncomingChangesController, panel: o
     documentUri: "",
     restrictedReads: false,
     workspaceRoot: root,
+    dependencyWatch: { sync: () => undefined },
     plantUml: { includeWatch: new PlantUmlIncludeWatch(), issuedIds: new PlantUmlIncludeWatch() },
     configuration: { incrementalUpdates: false },
     frontmatterConfiguration: {},
@@ -64,13 +67,14 @@ function showFixture(root: string, incoming: IncomingChangesController, panel: o
     choices: { initialPaletteMode: () => "auto" },
     view: { carriedViewOf: () => undefined },
     previewTitle: () => "doc",
-    frontmatter: { setState: () => undefined },
+    frontmatter: undefined as unknown as FrontmatterController,
     diagnostics: { publish: () => undefined },
     incoming,
     studio: { bootFields: () => ({}) },
     comments: { schedule: () => undefined },
     plantUml: { rememberRenderBases: () => undefined, scheduleDeferredWork: () => undefined },
   };
+  manager.frontmatter = analysingFrontmatter(manager);
   const toolbars: Array<ToolbarState | undefined> = [];
   const controller = Object.assign(new RenderingController(manager as never), {
     runtimeContext: (...args: unknown[]) => {

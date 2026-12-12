@@ -121,6 +121,8 @@ export class LinkController {
         } else {
           // @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-073
           // Only the clicked link is resolved; the rest of the table catches up through the enrichment.
+          // What the table shows is not trusted any more: the next analysis resolves the links again.
+          manager.frontmatter.invalidateLinks(preview);
           if (frontmatterState.linkResultsRevision !== currentDocument.revision
             && preview.documentUri === currentDocument.id) {
             manager.frontmatter.scheduleLinkEnrichment(preview, currentDocument.id, currentDocument.revision);

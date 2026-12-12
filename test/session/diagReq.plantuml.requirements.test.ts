@@ -17,6 +17,8 @@ import { PlantUmlIncludeWatch } from "../../src/core/render/plantUmlIncludes";
 import { renderPreviewDocument, type RenderResult, type RenderStage } from "../../src/core/render/renderPipeline";
 import { fakeAssetResolver } from "../shared/fakeAssets";
 import { PageMessageDispatcher } from "../../src/session/pageMessages";
+import { analysingFrontmatter } from "./analysingFrontmatter";
+import type { FrontmatterController } from "../../src/session/features/frontmatter";
 import { PlantUmlController } from "../../src/session/features/plantUml";
 import { HostRequestController } from "../../src/session/features/hostRequests";
 import { RenderingController } from "../../src/session/features/rendering";
@@ -75,6 +77,7 @@ test("an include request is answered once with the request's edit id: the file, 
     const posted: Array<Record<string, unknown>> = [];
     const preview = {
       workspaceRoot: root,
+      dependencyWatch: { sync: () => undefined },
       plantUml: { includeWatch: new PlantUmlIncludeWatch(), issuedIds: new PlantUmlIncludeWatch() },
       plantUmlEngineSettings: { useJar: false },
       postToPage: (message: Record<string, unknown>) => {
@@ -129,6 +132,7 @@ test("the include watch is emptied when the preview follows another document", (
     documentUri: "file:///notes/one.md",
     restrictedReads: false,
     workspaceRoot: "/notes",
+    dependencyWatch: { sync: () => undefined },
     plantUml: { includeWatch, issuedIds: new PlantUmlIncludeWatch() },
     edits: { lock: { forgetPage: () => undefined }, watchedPageEditorId: "x" },
     queue: { cancel: () => undefined, clearLastGood: () => undefined },
@@ -202,6 +206,7 @@ test("the includes of a {uml} file and of an included document's fence are serve
     const posted: Array<Record<string, unknown>> = [];
     const preview = {
       workspaceRoot: root,
+      dependencyWatch: { sync: () => undefined },
       plantUml: { includeWatch: new PlantUmlIncludeWatch(), issuedIds: new PlantUmlIncludeWatch() },
       plantUmlEngineSettings: { useJar: false },
       postToPage: (message: Record<string, unknown>) => { posted.push(message); return Promise.resolve(true); },
@@ -271,6 +276,7 @@ test("the include of a .puml image link is served from the base the render repor
     const posted: Array<Record<string, unknown>> = [];
     const preview = {
       workspaceRoot: root,
+      dependencyWatch: { sync: () => undefined },
       plantUml: { includeWatch: new PlantUmlIncludeWatch(), issuedIds: new PlantUmlIncludeWatch() },
       plantUmlEngineSettings: { useJar: false },
       postToPage: (message: Record<string, unknown>) => { posted.push(message); return Promise.resolve(true); },
@@ -336,6 +342,7 @@ async function showFixture(root: string) {
     documentUri: identity,
     restrictedReads: false,
     workspaceRoot: root,
+    dependencyWatch: { sync: () => undefined },
     plantUml: { includeWatch: new PlantUmlIncludeWatch(), issuedIds: new PlantUmlIncludeWatch() },
     configuration: { incrementalUpdates: false },
     frontmatterConfiguration: {},
@@ -356,13 +363,14 @@ async function showFixture(root: string) {
     choices: { initialPaletteMode: () => "auto" },
     view: { carriedViewOf: () => undefined },
     previewTitle: () => "doc",
-    frontmatter: { setState: () => undefined },
+    frontmatter: undefined as unknown as FrontmatterController,
     diagnostics: { publish: () => undefined },
     incoming: { schedule: () => undefined, sideBySideChoice: () => false },
     studio: { bootFields: () => ({}) },
     comments: { schedule: () => undefined },
     plantUml: Object.assign(new PlantUmlController({} as never), { scheduleDeferredWork: () => undefined }),
   };
+  manager.frontmatter = analysingFrontmatter(manager);
   const shown: boolean[] = [];
   const controller = Object.assign(new RenderingController(manager as never), {
     runtimeContext: () => ({ documentId: identity, revision: 1, requestId: 9, activeSourceFile: documentPath }),
@@ -510,6 +518,7 @@ test("an include request is refused for the Java engine and for a file id the ho
     const posted: Array<Record<string, unknown>> = [];
     const preview = {
       workspaceRoot: root,
+      dependencyWatch: { sync: () => undefined },
       plantUml: { includeWatch: new PlantUmlIncludeWatch(), issuedIds: new PlantUmlIncludeWatch() },
       plantUmlEngineSettings: { useJar: true },
       postToPage: (message: Record<string, unknown>) => { posted.push(message); return Promise.resolve(true); },
@@ -556,6 +565,7 @@ test("the host remembers the canonical path of a served include and of a missing
     const includeWatch = new PlantUmlIncludeWatch();
     const preview = {
       workspaceRoot: real,
+      dependencyWatch: { sync: () => undefined },
       plantUml: { includeWatch, issuedIds: new PlantUmlIncludeWatch() },
       plantUmlEngineSettings: { useJar: false },
       postToPage: () => Promise.resolve(true),

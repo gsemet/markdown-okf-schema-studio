@@ -147,6 +147,15 @@ export class BuildQueue<TDocument extends QueueDocument, TResult> {
     return this.state;
   }
 
+  /** The files the last good stage read (includes, toctree entries, diagram and chart files); none before one. */
+  public lastGoodDependencies(): readonly string[] {
+    const result = this.lastGood;
+    if (!result || typeof result !== "object" || !("stage" in result)) {
+      return [];
+    }
+    return (result as { stage?: { dependencies?: readonly string[] } }).stage?.dependencies ?? [];
+  }
+
   /** Whether the last good stage depends on `filePath`; `canonical` is its canonical form when the caller has it (no file system call). */
   public dependsOn(filePath: string, canonical?: string): boolean {
     const result = this.lastGood;

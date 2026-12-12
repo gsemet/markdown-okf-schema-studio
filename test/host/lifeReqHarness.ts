@@ -177,10 +177,10 @@ export function startStudio(timers: MockTimers, options: { trusted?: boolean } =
       assert.ok(registered, `the command ${id} is registered`);
       return Promise.resolve(registered(...args));
     },
-    /** The dependency watchers (the `**` watchers of a resource root) created since the start, oldest first. */
+    /** The dependency watchers (the non-recursive `*` watchers of a folder) created since the start, oldest first. */
     dependencyWatchers: (root: string): WatcherLike[] => captured.watchers.slice(watchersBefore)
-      .filter((entry) => entry.pattern === "**/*" && entry.base === root).map((entry) => entry.watcher),
-    /** The newest dependency watcher of a resource root. */
+      .filter((entry) => entry.pattern === "*" && entry.base === root).map((entry) => entry.watcher),
+    /** The newest dependency watcher of a folder. */
     dependencyWatcherOf: (root: string): WatcherLike => studio.dependencyWatchers(root).at(-1)!,
     /** The page reports ready for `identity` (by default the last rendered document's). */
     async ready(panel: FakeWebviewPanel, identity?: PageIdentity, extra: Record<string, unknown> = {}): Promise<void> {

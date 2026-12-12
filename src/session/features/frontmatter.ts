@@ -39,6 +39,17 @@ export interface LinkedTargetWatcher {
   canonical: string;
 }
 
+/** An analysis kept for one revision of one document, under the settings it was made with. */
+export interface FrontmatterAnalysis {
+  documentUri: string;
+  revision: number;
+  /** The settings and roots the analysis was made with (see `FrontmatterController.analysisOf`). */
+  key: string;
+  result: FrontmatterResult;
+  /** True when its links are resolved (looked up in the files), not pending. */
+  resolved: boolean;
+}
+
 /** Frontmatter state of one page (owned by the frontmatter controller). */
 export interface FrontmatterState {
   /** The last analysis of the shown document; undefined when it has no frontmatter. */
@@ -54,6 +65,12 @@ export interface FrontmatterState {
   /** Test hook only (`holdLinkEnrichmentForTests`): while set, a due link enrichment waits, so the links stay pending. */
   linkEnrichmentHeld?: boolean;
   linkedTargetWatchers?: Map<string, LinkedTargetWatcher>;
+  /** The analysis of the current revision, kept so that the render, the refresh and the enrichment do not repeat it (PERF-14). */
+  analysis?: FrontmatterAnalysis;
+  /** The last analysis whose links were resolved, offered to the next revision under the same settings. */
+  resolution?: { key: string; result: FrontmatterResult };
+  /** Counts the {@link FrontmatterController.invalidateLinks} calls: a resolution started before one is not kept. */
+  linkGeneration?: number;
 }
 
 /** A fresh {@link FrontmatterState}. */
@@ -94,17 +111,91 @@ export class FrontmatterController {
     };
   }
 
-  /** The frontmatter analysis of `sourceText` with the settings and roots of the preview; its links stay pending (no file lookup). */
+  /**
+   * The frontmatter analysis of `sourceText` with the settings and roots of the preview; its links stay
+   * pending (no file lookup) unless `reuseLinks`, a resolved analysis with the same links, gives their results.
+   */
   public analyze(
     preview: PreviewSession,
     filePath: string,
     sourceText: string,
     workspaceRoots: string[] = preview.sessionRoots,
+    reuseLinks?: FrontmatterResult,
   ): FrontmatterResult {
     return analyzeFrontmatter({
       ...this.optionsFor(preview, filePath, sourceText, workspaceRoots),
       inspectLinks: false,
+      ...(reuseLinks ? { reuseLinks } : {}),
     });
+  }
+
+  /** Everything but the text that an analysis and the resolution of its links depend on. */
+  private keyOf(preview: PreviewSession, filePath: string, workspaceRoots: string[]): string {
+    const configuration = preview.frontmatterConfiguration;
+    return JSON.stringify([
+      this.linkEpoch,
+      filePath,
+      preview.workspaceRoot,
+      preview.restrictedReads,
+      workspaceRoots,
+      configuration.strictAdditionalProperties,
+      configuration.bundleRoot,
+      configuration.projectRoot,
+      configuration.allowOutsideWorkspaceLinks,
+    ]);
+  }
+
+  /** Bumped when a change outside any one preview can change what links resolve to (see {@link invalidateAllLinks}). */
+  private linkEpoch = 0;
+
+  // @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-043
+  /**
+   * The analysis of the document `documentUri` at `revision`, made at most once for the same text and
+   * settings (PERF-14): the render, the refresh and the link enrichment share it. Its links come from the
+   * last resolved analysis when the links of the text are the same, otherwise they stay pending.
+   */
+  public analysisOf(
+    preview: PreviewSession,
+    documentUri: string,
+    revision: number,
+    filePath: string,
+    sourceText: string,
+    workspaceRoots: string[] = preview.sessionRoots,
+  ): FrontmatterAnalysis {
+    const state = preview.frontmatter;
+    const key = this.keyOf(preview, filePath, workspaceRoots);
+    const kept = state.analysis;
+    if (kept && kept.documentUri === documentUri && kept.revision === revision && kept.key === key) {
+      return kept;
+    }
+    const reuse = state.resolution?.key === key ? state.resolution.result : undefined;
+    const result = this.analyze(preview, filePath, sourceText, workspaceRoots, reuse);
+    const analysis: FrontmatterAnalysis = {
+      documentUri,
+      revision,
+      key,
+      result,
+      resolved: reuse !== undefined && result.linkResults !== undefined && result.linkResults === reuse.linkResults,
+    };
+    state.analysis = analysis;
+    return analysis;
+  }
+
+  // @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-063
+  /**
+   * Forgets the analysis kept for the preview and the link results it reuses: a linked file, a save or a
+   * click says the results may be out of date, so the next analysis resolves the links again.
+   */
+  public invalidateLinks(preview: PreviewSession): void {
+    const state = preview.frontmatter;
+    state.linkGeneration = (state.linkGeneration ?? 0) + 1;
+    state.analysis = undefined;
+    state.resolution = undefined;
+  }
+
+  /** Every preview forgets its kept analysis: the stem index changed, or a refresh was asked. */
+  public invalidateAllLinks(): void {
+    this.linkEpoch += 1;
   }
 
   /** The same analysis with the links resolved and the stem suggestions, through the host's file system. */
@@ -154,18 +245,23 @@ export class FrontmatterController {
         link.resolvedPath && (link.tooltipFields !== undefined || link.previewFields !== undefined),
       ).map((link) => link.resolvedPath as string));
       state.linkedTargetWatchers ??= new Map();
+      let changed = false;
       for (const [target, watcher] of state.linkedTargetWatchers) {
         if (!targets.has(target)) {
           watcher.dispose();
           state.linkedTargetWatchers.delete(target);
+          changed = true;
         }
       }
       for (const target of targets) {
         if (state.linkedTargetWatchers.has(target)) continue;
+        changed = true;
         const refresh = (): void => {
           preview.probe.linkedTargetEvents += 1;
           const document = preview.document;
           if (document && !preview.disposed) {
+            // The target changed: the next resolution reads it again.
+            this.invalidateLinks(preview);
             this.scheduleLinkEnrichment(preview, preview.documentUri, document.revision);
           }
         };
@@ -183,6 +279,8 @@ export class FrontmatterController {
         entry.dispose = () => hold.dispose();
         state.linkedTargetWatchers.set(target, entry);
       }
+      // The folders of the linked targets are watched with the other files the render depends on.
+      if (changed) preview.dependencyWatch.sync();
     }
   }
 
@@ -250,10 +348,19 @@ export class FrontmatterController {
       || preview.document !== current
       || current.revision !== revision
       || (result !== undefined && !manager.rendering.isCurrentRender(preview, result, generation));
+    const state = preview.frontmatter;
+    const filePath = manager.pathOf(current);
+    const key = this.keyOf(preview, filePath, preview.sessionRoots);
+    const kept = state.analysis;
+    if (kept?.resolved && kept.documentUri === documentUri && kept.revision === revision && kept.key === key) {
+      // The links of this text are already resolved (PERF-14): the table shows them.
+      return;
+    }
+    const linkGeneration = state.linkGeneration;
     let frontmatter: FrontmatterResult;
     let resolved = true;
     try {
-      frontmatter = await this.analyzeWithLinks(preview, manager.pathOf(current), current.getText());
+      frontmatter = await this.analyzeWithLinks(preview, filePath, current.getText());
     } catch (error) {
       if (stale()) return;
       // @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-063
@@ -262,9 +369,16 @@ export class FrontmatterController {
       if (shown.documentUri !== documentUri || shown.revision !== revision || !shown.result) throw error;
       frontmatter = withPendingLinksUnavailable(shown.result, error instanceof Error ? error.message : String(error));
       resolved = false;
+      // A later change resolves the links again.
+      state.resolution = undefined;
       manager.host.logger.error("link enrichment failed.", error);
     }
     if (stale()) return;
+    if (resolved && state.linkGeneration === linkGeneration) {
+      // Kept for this revision, and for the next ones whose links are the same.
+      state.analysis = { documentUri, revision, key, result: frontmatter, resolved: true };
+      state.resolution = { key, result: frontmatter };
+    }
     this.setState(preview, frontmatter, documentUri, revision, resolved);
     const stage = preview.stage;
     const sourceMapping = stage && stage.activeDocumentIdentity === documentUri ? {
@@ -306,14 +420,22 @@ export class FrontmatterController {
       if (!current || current.id !== preview.documentUri || current.revision !== document.revision) {
         return;
       }
-      const result = this.analyze(preview, manager.pathOf(current), current.getText());
-      this.setState(preview, result, preview.documentUri, current.revision, false);
+      const { result, resolved } = this.analysisOf(
+        preview,
+        preview.documentUri,
+        current.revision,
+        manager.pathOf(current),
+        current.getText(),
+      );
+      this.setState(preview, result, preview.documentUri, current.revision, resolved);
       const sourceMapping = preview.stage ? {
         documentId: preview.stage.activeDocumentIdentity,
         activeSourceFile: preview.stage.activeDocumentPath,
       } : undefined;
       this.patchPropertiesTable(preview, result, sourceMapping);
-      this.scheduleLinkEnrichment(preview, preview.documentUri, current.revision);
+      if (!resolved) {
+        this.scheduleLinkEnrichment(preview, preview.documentUri, current.revision);
+      }
     }, FRONTMATTER_DEBOUNCE_MS);
   }
 

@@ -130,7 +130,8 @@ export class HostEvents {
       return;
     }
     if (session.document && this.manager.frontmatter.watchesLinkedTarget(session, candidate)) {
-      // Per-target watchers arm asynchronously; the preview-wide watcher backs them up (debounced).
+      // Per-target watchers arm asynchronously; the folder watch backs them up (debounced).
+      this.manager.frontmatter.invalidateLinks(session);
       this.manager.frontmatter.scheduleLinkEnrichment(session, session.documentUri, session.document.revision);
     }
     // @implements_req SwRS-MDOKFSTUDIO-DIAG-053
@@ -224,7 +225,11 @@ export class HostEvents {
     const canonicalRoot = this.manager.canonicalPath(root);
     if (this.stemRootWatchers.has(canonicalRoot)) return;
     const watcher = this.manager.host.watcher.watch(canonicalRoot, "**/*.md");
-    const invalidate = (): void => invalidateStemIndex(canonicalRoot);
+    const invalidate = (): void => {
+      invalidateStemIndex(canonicalRoot);
+      // The links of every preview may resolve to another file now.
+      this.manager.frontmatter.invalidateAllLinks();
+    };
     const subscriptions = [
       // Only a file that appears or disappears changes a filename stem: saving one does not.
       watcher.onDidCreate(invalidate),
@@ -374,6 +379,7 @@ export class HostEvents {
     for (const session of this.manager.sessions()) {
       if (!session.disposed && session.document && document.id !== session.documentUri
         && this.manager.frontmatter.watchesLinkedTarget(session, saved)) {
+        this.manager.frontmatter.invalidateLinks(session);
         this.manager.frontmatter.scheduleLinkEnrichment(session, session.documentUri, session.document.revision);
       }
     }

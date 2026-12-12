@@ -131,6 +131,8 @@ export interface FrontmatterResult {
   info: FieldIssue[];
   summary: { errors: number; warnings: number; infos: number };
   linkResults?: FrontmatterLinkResult[];
+  /** What the link results depend on in the document (see `frontmatterLinkSignature`): equal signatures, equal results. */
+  linkSignature?: string;
   /** False only when the matched schema root declares `additionalProperties: false`. */
   additionalPropertiesAllowed?: boolean;
   /** The line of the closing fence of the front matter (1-based), for the line marker. */

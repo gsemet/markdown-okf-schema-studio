@@ -14,7 +14,6 @@ import {
   previewBootSettings,
   PreviewConfiguration,
 } from "../../core/configuration/previewConfiguration";
-import { analyzeFrontmatter } from "../../core/frontmatter/okfFrontmatter";
 import type { HostDocument } from "../../host-api/documentStore";
 import {
   diagnosticsFitPatch,
@@ -246,25 +245,20 @@ export class RenderingController extends PageDocumentController {
     if (manager.schemaPreload && !preview.restrictedReads) {
       await manager.schemaPreload.prepare(result.stage.activeDocumentPath, preview.workspaceRoot);
     }
-    const frontmatter = analyzeFrontmatter({
-      schemaFiles: manager.schemaPreload?.schemaFiles ?? manager.host.schemaFiles!,
-      filePath: result.stage.activeDocumentPath,
-      sourceText: result.stage.sourceText,
-      stopDir: preview.workspaceRoot,
-      allowSchemaResolution: !preview.restrictedReads,
-      inspectLinks: false,
-      strictAdditionalProperties: preview.frontmatterConfiguration.strictAdditionalProperties,
-      bundleRoot: preview.frontmatterConfiguration.bundleRoot,
-      projectRoot: preview.frontmatterConfiguration.projectRoot,
-      allowOutsideWorkspaceLinks: preview.frontmatterConfiguration.allowOutsideWorkspaceLinks,
-      workspaceRoots: preview.sessionRoots,
-    });
-    manager.frontmatter.setState(
+    // The analysis of this text is made once, whoever asks first (PERF-14).
+    const analysis = manager.frontmatter.analysisOf(
       preview,
-      frontmatter,
       result.stage.activeDocumentIdentity,
       result.stage.activeDocumentRevision,
-      false,
+      result.stage.activeDocumentPath,
+      result.stage.sourceText,
+    );
+    manager.frontmatter.setState(
+      preview,
+      analysis.result,
+      result.stage.activeDocumentIdentity,
+      result.stage.activeDocumentRevision,
+      analysis.resolved,
     );
     // The live preview renders in-process and only references workspace files (the document
     // itself and assets like figures), so the workspace folder is the single localResourceRoot.
@@ -319,6 +313,7 @@ export class RenderingController extends PageDocumentController {
       ? planContentPatch(pageForPlan(previousPage), pageForPlan(page))
       : undefined;
     preview.stage = result.stage;
+    preview.dependencyWatch.sync();
     manager.diagnostics.publish(preview, result);
     preview.probe.renderedStages += 1;
     // The record describes the page the webview shows. A patched page keeps the nonce it was
@@ -450,6 +445,8 @@ export class RenderingController extends PageDocumentController {
       // result must not come back over it.
       preview.edits.forceNextResult = false;
       preview.edits.lock.drop("render-result");
+      // The files this render read are watched from now on, before the page shows it.
+      preview.dependencyWatch.sync();
       fireAndForget(manager.host.logger, this.updatePreview(preview, result), "Showing a render");
       return;
     }

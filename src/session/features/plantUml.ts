@@ -171,6 +171,8 @@ export class PlantUmlController {
     );
     if (answer.watch) {
       preview.plantUml.includeWatch.remember(manager.canonicalPath(answer.watch));
+      // The folder of the include is watched from now on.
+      preview.dependencyWatch.sync();
     }
     if (answer.ok) {
       preview.plantUml.issuedIds.remember(answer.id);

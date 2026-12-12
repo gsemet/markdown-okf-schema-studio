@@ -14,6 +14,19 @@ test("a previewReady with another requestId releases the lock (STAB-02)", () => 
   assert.equal(lock.shouldDeferReload(), false);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-BLOCK-191#S6
+test("an edit opened before the page was ready keeps its lock through the first ready report of its render", () => {
+  const lock = new EditLock();
+  lock.acquire(4, false);
+  assert.equal(lock.onPreviewReady(4, false).released, false, "the page finishing its load has no editor to report");
+  assert.equal(lock.isHeld, true);
+  assert.equal(lock.onPreviewReady(4, false).released, true, "the next report of that render with no editor releases it");
+  lock.acquire(4, false);
+  assert.equal(lock.onPreviewReady(5, false).released, true, "a newer render releases it at once");
+  lock.acquire(4, true);
+  assert.equal(lock.onPreviewReady(4, false).released, true, "an edit opened on a ready page keeps nothing");
+});
+
 test("previewReady without a lock releases nothing", () => {
   const lock = new EditLock();
   assert.deepEqual(lock.onPreviewReady(1), { released: false, flush: [] });

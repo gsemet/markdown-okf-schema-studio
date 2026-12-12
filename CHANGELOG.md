@@ -9,6 +9,14 @@
   characters, is not sent: the editor stays open and says the edit is too big. The source of a script is the page nonce alone
   (the host source is gone from `script-src`, and the `allowExternalScripts` option is removed). The tooltip of a link
   shows its path relative to the workspace root, not an absolute one (PR #698)
+- perf: an edit of a document with a frontmatter analyses the frontmatter once instead of twice, and resolves its links
+  (reads of the linked files) only when a link-bearing value, a setting, a linked file or the set of Markdown files
+  changed, so an edit of the body reads no linked file; a preview no longer watches its whole resource root
+  recursively but one folder at a time, only the folders of the files its render reads (the document, its included
+  files, its linked files and its PlantUML includes), and an event of any other file costs nothing; the properties
+  table, the refresh on a changed include and on a linked file, and the redraw of a PlantUML include work as before
+  (CR-607 analyse-the-frontmatter-once-per-edit-an, PR #699; analyses of the frontmatter per edit: 2 before, 1 after;
+  link resolutions after an edit of the body: 1 before, 0 after; recursive watches per preview: 1 before, 0 after)
 - perf: with edit mode on, a live update of a large document (a block committed, a keystroke in the source editor)
   restyles far fewer elements: the bar of the hovered block is shown by a mark the page sets on it instead of a style
   rule that reaches it from the block before it, and the row and column handles of a table that the update keeps are
