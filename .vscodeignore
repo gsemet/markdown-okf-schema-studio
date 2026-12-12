@@ -43,6 +43,9 @@ images/logo-proposals/**
 **/*.map
 .claude/**
 pyproject.toml
+.python-version
+tsconfig.vscode-min.json
+release-notes.md
 docs/*.md
 docs/performance/**
 docs/demo-video/**

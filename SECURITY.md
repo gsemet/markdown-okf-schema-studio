@@ -40,15 +40,24 @@ agent host goes to its own project.
 
 ## Privacy
 
-The extension and the writing skill collect no data and send none: no telemetry, no account and no
-network call of their own.
+The extension and the skills (the writing skill and the review skill, with their scripts) collect no
+data and send none: no telemetry, no account and no network call of their own. A build check reads the
+host code of the package and the Python files it ships, the review scripts and the Sphinx files among
+them, and fails on a network module or call; the preview page is bounded by its Content Security Policy.
 
 - The preview loads no remote resource that a document names: no remote image, media file, font,
   style sheet, chart data or PlantUML `!include`. An HTML export embeds the local images and leaves
   the others out.
 - A web or mail link opens in your browser or mail program only when you click it.
 - External PlantUML is off by default. When you turn it on in a trusted workspace, the extension
-  runs the PlantUML installed on your machine under PlantUML's `ALLOWLIST` security profile and
-  allows it no address; what that program reads is then decided by PlantUML.
+  runs the PlantUML installed on your machine and asks it, through its environment
+  (`PLANTUML_SECURITY_PROFILE`), for PlantUML's `ALLOWLIST` security profile with no allowed
+  address. This holds for the configured JAR and for a `plantuml` command found on `PATH`: the
+  program starts with a short list of your environment variables and the `PLANTUML_*` variables the
+  extension sets, so a `PLANTUML_*` variable of your own environment does not reach it. For the JAR,
+  Java properties also set the folder PlantUML may read (`plantuml.allowlist.path`) and the size
+  limit (`PLANTUML_LIMIT_SIZE`), not the profile. A PlantUML too old to read
+  `PLANTUML_SECURITY_PROFILE`, or a `plantuml` launcher that does not pass its environment on, does
+  not apply the profile. What that program reads is then decided by PlantUML.
 - VS Code, your other extensions and the agent that reads the writing skill have their own privacy
   terms.

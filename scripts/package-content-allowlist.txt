@@ -7,15 +7,11 @@
 extension.vsixmanifest
 
 # Root of the extension
-extension/.python-version
 extension/LICENSE.txt
 extension/SECURITY.md
 extension/changelog.md
 extension/package.json
 extension/readme.md
-extension/tsconfig.vscode-min.json
-# Written at the root of the checkout by .github/workflows/release.yml before it packages.
-extension/release-notes.md
 
 # Build output
 extension/out/bundle/**

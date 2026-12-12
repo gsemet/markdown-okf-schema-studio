@@ -425,7 +425,7 @@ test("CR 144: Cmd/Ctrl+F runs the find command on the focused preview only", () 
 
 /** The contract of .vscodeignore: the leftovers are excluded; out/bundle and the docs folder are not. */
 function assertIgnoreContract(ignore: readonly string[]): void {
-  for (const pattern of ["**/*.map", ".claude/**", "pyproject.toml", "docs/*.md", "docs/performance/**", "out/embed/**"]) {
+  for (const pattern of ["**/*.map", ".claude/**", "pyproject.toml", "docs/*.md", "docs/performance/**", "out/embed/**", "release-notes.md", ".python-version", "tsconfig.vscode-min.json"]) {
     assert.ok(ignore.includes(pattern), `.vscodeignore must exclude ${pattern}`);
   }
   assert.ok(!ignore.some((line) => /^docs\/(\*\*)?$/u.test(line)), "docs/user pages linked from the README must ship");
@@ -437,7 +437,7 @@ const ignoreLines = (): string[] => fs.readFileSync(path.join(extensionRoot, ".v
 
 // @tests_req SwRS-MDOKFSTUDIO-TRUST-092#S3
 // @tests_req SwRS-MDOKFSTUDIO-TRUST-096#S6
-test("CR 135: the VSIX leaves out source maps, internal docs, agent files and the Python project file", () => {
+test("CR 135: the VSIX leaves out source maps, internal docs, agent files, the Python project file and development files", () => {
   assertIgnoreContract(ignoreLines());
 });
 
@@ -452,6 +452,10 @@ test("the .vscodeignore contract fails when out is excluded or source maps are k
     /must exclude docs\/performance\/\*\*/u);
   assert.throws(() => assertIgnoreContract(ignore.filter((line) => line !== "out/embed/**")),
     /must exclude out\/embed\/\*\*/u);
+  for (const stray of ["release-notes.md", ".python-version", "tsconfig.vscode-min.json"]) {
+    assert.throws(() => assertIgnoreContract(ignore.filter((line) => line !== stray)),
+      new RegExp(`must exclude ${stray.replace(/\./gu, "\\.")}`, "u"));
+  }
 });
 
 test("the Marketplace listing declares its categories and keywords", () => {

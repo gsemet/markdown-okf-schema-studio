@@ -105,10 +105,16 @@ What the preview reads and runs is narrowed:
   `test/core/render/plantUmlRenderer.test.ts`), without a shell
   (`test/node-services/nodeServices.test.ts`).
 - Its environment sets `PLANTUML_SECURITY_PROFILE` to `ALLOWLIST`, `PLANTUML_LIMIT_SIZE` to 4096 and,
-  for a document of a workspace folder, `PLANTUML_ALLOWLIST_PATH` to that folder; Java also gets the
-  size limit and the allowlist path as properties (SwRS-MDOKFSTUDIO-DIAG-084,
-  `test/core/render/plantUmlRenderer.test.ts`). The `plantuml` command gets that profile through its
-  environment only, so it honours it only with a recent PlantUML (SwRS-MDOKFSTUDIO-DIAG-084).
+  for a document of a workspace folder, `PLANTUML_ALLOWLIST_PATH` to that folder, and no address is
+  allowed. That is the same for the configured JAR and for the `plantuml` command: the profile
+  reaches PlantUML through the environment only. The Java properties of the JAR path carry the
+  allowlist path (`plantuml.allowlist.path`) and the size limit (`PLANTUML_LIMIT_SIZE`), not the
+  profile, and the `plantuml` command gets no property. A PlantUML too old to read
+  `PLANTUML_SECURITY_PROFILE`, or a `plantuml` launcher that does not pass its environment on, does
+  not apply the profile (SwRS-MDOKFSTUDIO-DIAG-084, `test/core/render/plantUmlRenderer.test.ts`).
+- No `PLANTUML_*` variable of the host's environment reaches the program: it starts with an
+  explicit environment of a short list of host variables and the `PLANTUML_*` variables the renderer
+  sets, not with the host's own environment plus the renderer's.
 - Java is `bin/java` of `JAVA_HOME` when that is an absolute path that holds it, and `java` from
   `PATH` otherwise; `plantuml` comes from `PATH` (SwRS-MDOKFSTUDIO-DIAG-084,
   `test/core/render/plantUmlRenderer.test.ts`).
@@ -168,7 +174,20 @@ otherwise ignored with a status line; a root in the user settings is free
   `test/build/test_package_content_check.py`).
 - Of `out/`, the package holds `out/bundle`, the bundles the preview loads, without build leftovers
   (SwRS-MDOKFSTUDIO-TRUST-092, `test/security/builtPackage.test.ts`,
-  `test/security/package-contract.test.ts`).
+  `test/security/package-contract.test.ts`). `release-notes.md`, `.python-version` and
+  `tsconfig.vscode-min.json` are excluded by `.vscodeignore` and are not on the allowlist, so the
+  package content check refuses them should one come back; the release workflow still writes
+  `release-notes.md` at the root of the checkout for the release body.
+- The code the extension runs outside the preview page makes no network call of its own: a test
+  rebuilds the head with the project's bundle step, reads the host bundles (`extension.js`,
+  `renderWorker.js`, `lazy/highlight.js`, `lazy/katex.js`) and every `.py` file of the packaging
+  tool's list (the review scripts and the Sphinx files today), and fails on a Node.js network module
+  (`http`, `https`, `net`, `tls`, `dgram`, `dns`, `undici` and the like), a call of `fetch`,
+  `WebSocket` or `XMLHttpRequest`, or a Python network import. `node:child_process` is allowed for the
+  opt-in external PlantUML only. The test reads a rebuild of the head, not the VSIX file the package
+  step writes, and not the preview page bundles, which the Content Security Policy bounds
+  (SwRS-MDOKFSTUDIO-TRUST-103, `test/security/builtPackage.test.ts`,
+  `test/security/networkScan.test.ts`).
 - The security scan runs the pinned gitleaks on the committed files and on the unpacked VSIX
   (SwRS-MDOKFSTUDIO-TRUST-094, `test/build/test_security_scan_summary.py`,
   `test/build/test_gitleaks_pin.py`).

@@ -9,5 +9,6 @@
 - [StRS-MDOKFSTUDIO-TRUST-009 — What the page and the host exchange is checked and never applied to another version](StRS-MDOKFSTUDIO-TRUST-009.md) — When the preview page asks the extension to do something or the extension sends an answer to the page, the Studio SHALL check the request before anything changes, leave the page unchanged for an answer meant for another document or an older page, and never apply a message about an older render to a newer one.
 - [StRS-MDOKFSTUDIO-TRUST-012 — Visible text and the icon speak of the product](StRS-MDOKFSTUDIO-TRUST-012.md) — When the Studio shows a text to the reader or appears in the Extensions view, the Studio SHALL speak of the product, never naming its internal build tool and showing its own icon.
 - [StRS-MDOKFSTUDIO-TRUST-014 — The extension is built from pinned dependencies and ships what it loads](StRS-MDOKFSTUDIO-TRUST-014.md) — When a maintainer installs, builds and packages the Studio, the Studio SHALL be built from pinned, official dependencies and keep in its package the bundles the preview loads.
+- [StRS-MDOKFSTUDIO-TRUST-015 — The extension collects no data and makes no network call of its own](StRS-MDOKFSTUDIO-TRUST-015.md) — The extension SHALL collect no data and make no network call of its own.
 
 <!-- okfreq:index:end -->
