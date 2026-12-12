@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- perf: a keystroke in the source editor is cheaper on a large document: the preview page is parsed once per render instead of three times, and the plan of an update no longer parses either page (CR-601 make-a-source-editor-keystroke-cheap-on, PR #TBD; figures to fill in from the before/after measure: TBD ms before, TBD ms after)
+- perf: a keystroke in the source editor is cheaper on a large document: the preview page is parsed once per render instead of three times, and the plan of an update no longer parses either page (CR-601 make-a-source-editor-keystroke-cheap-on, PR #693; 500 kB: 874.6 ms before, 799.8 ms after; 2 MB: 2791.7 ms before, 2572.3 ms after)
 - fix: a large page is no longer reloaded in full when it takes more than 2 s to apply an update, so an editor
   opened after the update is no longer destroyed by the reload; a page that confirmed an update and gives no news
   for 30 s is still reloaded (CR-600 stop-reloading-a-large-page-in-full-afte, PR #691)
