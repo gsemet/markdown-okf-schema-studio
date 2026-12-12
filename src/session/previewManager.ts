@@ -645,6 +645,8 @@ export class PreviewManager {
     session.plantUml.issuedIds.clear();
     this.diagnostics.clear(previousDocumentUri);
     session.document = document;
+    // The shown file changed: its folder is watched, the previous one no longer.
+    session.dependencyWatch.sync();
     session.panel.title = this.previewTitle(session, documentPath);
     // @implements_req SwRS-MDOKFSTUDIO-LIFE-026
     this.rendering.showPending(session, true, "Following the active Markdown editor.");
@@ -709,6 +711,8 @@ export class PreviewManager {
     session.edits.forceNextResult = true;
     this.sharedRenders.invalidate();
     this.schemaPreload?.invalidate();
+    // The links are resolved again on an explicit refresh.
+    this.frontmatter.invalidateAllLinks();
   }
 
   /** The reader asked for a refresh: the render replaces the page even over an open inline editor. */

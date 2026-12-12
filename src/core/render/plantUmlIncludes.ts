@@ -107,6 +107,11 @@ export class PlantUmlIncludeWatch {
     return this.paths.has(filePath);
   }
 
+  /** The remembered paths, oldest first. */
+  public [Symbol.iterator](): IterableIterator<string> {
+    return this.paths.values();
+  }
+
   public clear(): void {
     this.paths.clear();
   }

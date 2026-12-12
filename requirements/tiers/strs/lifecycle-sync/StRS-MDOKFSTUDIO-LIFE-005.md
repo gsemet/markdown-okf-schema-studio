@@ -41,6 +41,7 @@ derived_by:
 - SwRS-MDOKFSTUDIO-LIFE-091
 - SwRS-MDOKFSTUDIO-LIFE-093
 - SwRS-MDOKFSTUDIO-LIFE-094
+- SwRS-MDOKFSTUDIO-LIFE-218
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -129,4 +130,5 @@ sequenceDiagram
   - [SwRS-MDOKFSTUDIO-LIFE-091](../../swrs/lifecycle-sync/SwRS-MDOKFSTUDIO-LIFE-091.md): A block with a link has the same key on the first page and after a patch
   - [SwRS-MDOKFSTUDIO-LIFE-093](../../swrs/lifecycle-sync/SwRS-MDOKFSTUDIO-LIFE-093.md): A document loaded from a patched record gets a fresh nonce
   - [SwRS-MDOKFSTUDIO-LIFE-094](../../swrs/lifecycle-sync/SwRS-MDOKFSTUDIO-LIFE-094.md): Blocks changed by another tool glow briefly
+  - [SwRS-MDOKFSTUDIO-LIFE-218](../../swrs/lifecycle-sync/SwRS-MDOKFSTUDIO-LIFE-218.md): A preview watches the folders of what its render reads, never a whole tree
 <!-- okf:links:end -->

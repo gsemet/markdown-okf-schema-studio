@@ -26,6 +26,8 @@ scenarios:
   title: New table while a field editor is open
 - id: S4
   title: Editor closed
+- id: S5
+  title: One analysis per revision
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -35,6 +37,7 @@ implemented_in_files:
 tested_in_files:
 - test/integration/realInput/frontmatterFields.ts
 - test/page/runtimeFrontmatterFields.test.ts
+- test/session/frontmatterOnce.test.ts
 default_owner_email: gaetan@xeberon.net
 supersedes:
 - SwRS-MDOKFSTUDIO-FMSCHEMA-044
@@ -70,8 +73,15 @@ When the frontmatter of the shown document changes, the extension SHALL re-analy
 - WHEN the editor closes
 - THEN the remembered markup replaces the table
 
+### Scenario S5 (boundary): One analysis per revision
+
+- GIVEN a document whose revision was just edited
+- WHEN the 300 ms refresh and the render of that revision both need its frontmatter, in either order
+- THEN the frontmatter is analysed once for that revision (with no link read), the other reuses the analysis, and a later edit analyses it once more
+
 ### Verification notes
 
+- Method: test/session/frontmatterOnce.test.ts (one edit and its refresh analyse the frontmatter once: scenario S5).
 - Method: test/integration/realInput/markers.ts (typing in the frontmatter, page not ready; unit test of the frontmatter controller and real-input test).
 - Method: test/page/runtimeFrontmatterFields.test.ts (new table while a field editor is open, editor closed).
 - Criteria: Each new change restarts the 300 ms timer; unchanged markup posts nothing. Only the latest deferred markup is kept.
