@@ -5,8 +5,9 @@ uuid: 1c0855da-c0b6-4e22-8248-40eb8db55ff9
 title: Each link value shows whether it resolves
 description: "When a properties table with annotated link values is rendered, the
   extension SHALL show each link on the first paint as a pending, keyboard-focusable
-  link that can already be followed, in the colour of the surrounding text, and, about
-  150 ms later, replace the table in place so that a resolving link is a keyboard-focusable
+  link that can already be followed, in the colour of the surrounding text, unless
+  its resolution is already known for the revision (shown resolved at once), and,
+  about 150 ms later, replace the table in place so that a resolving link is a keyboard-focusable
   link whose tooltip starts with the workspace-relative path of the target, and an
   unresolved link shows its text followed by an error or warning mark and a plain
   label, with the full \"[E10]\" or \"[W15]\" message in a keyboard-focusable tooltip."
@@ -77,7 +78,7 @@ supersedes:
 
 ### Normative behavior
 
-When a properties table with annotated link values is rendered, the extension SHALL show each link on the first paint as a pending, keyboard-focusable link that can already be followed, in the colour of the surrounding text, and, about 150 ms later, replace the table in place so that a resolving link is a keyboard-focusable link whose tooltip starts with the workspace-relative path of the target, and an unresolved link shows its text followed by an error or warning mark and a plain label, with the full "[E10]" or "[W15]" message in a keyboard-focusable tooltip.
+When a properties table with annotated link values is rendered, the extension SHALL show each link on the first paint as a pending, keyboard-focusable link that can already be followed, in the colour of the surrounding text, unless its resolution is already known for the revision (shown resolved at once, scenario S12), and, about 150 ms later, replace the table in place so that a resolving link is a keyboard-focusable link whose tooltip starts with the workspace-relative path of the target, and an unresolved link shows its text followed by an error or warning mark and a plain label, with the full "[E10]" or "[W15]" message in a keyboard-focusable tooltip.
 
 ### Scenario S1 (nominal): Valid link
 

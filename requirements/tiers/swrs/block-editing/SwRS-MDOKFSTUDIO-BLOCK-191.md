@@ -60,6 +60,7 @@ tested_in_files:
 - test/integration/previewEditing.test.ts
 - test/page/runtimeBlockEditor.test.ts
 - test/session/detachedSave.test.ts
+- test/session/editLockReadyRace.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -113,6 +114,8 @@ A first save that does not match the document is refused, see SwRS-MDOKFSTUDIO-B
 | A held edit and a previewReady with another requestId | The lock is released and the queued work runs, so another block can be edited |
 | A previewReady of the same render that reports no open editor | The lock is released |
 | A previewReady of the same render that reports an open editor | The lock is kept |
+| A previewReady of the render the edit opened on, the first the page reports for it, when the edit opened before the page reported ready | The lock is kept, whatever it reports about an editor: it is the page finishing its load, and the edit's own editor is not open on it yet |
+| The next previewReady of that render that reports no open editor | The lock is released |
 | A previewReady without a lock | Nothing is released |
 | Time passes with no event | The lock is not released |
 
@@ -168,6 +171,7 @@ A first save that does not match the document is refused, see SwRS-MDOKFSTUDIO-B
 - Method: test/page/runtimeBlockEditor.test.ts (`STAB-03: an editor the host watches reports its close; without a watch the close stays silent`, `STAB-03: a watch for an editor that is already closed is answered at once`, `STAB-03: a watch sent while the host already follows another document is still answered`).
 - Method: test/core/state/blockRange.test.ts (`STAB-06: a change before the open block shifts it by the inserted or removed length`, `STAB-06: a change at or after the end of the open block leaves it in place`, `STAB-06: several changes of one event add up; offsets refer to the text before the event`, `STAB-06: a change inside or across the open block is a conflict`, `STAB-06: an empty block (an insertion editor) conflicts only with a change at its offset`); the controller path trackOutsideChange through the host events has no test.
 - Method: test/host/previewTiming.test.ts (a table cell editor): `an undo inside the table releases a held host edit without writing and renders`; test/core/state/editLock.test.ts: `a table cell editor records its source range at open and clears it when it closes`, `a change before the cell editor's table moves its range, one inside it overlaps`.
+- Method: test/session/editLockReadyRace.test.ts (S6: the first ready report of the render an edit opened on keeps the lock and no render follows a change; a later report with no editor, a page already ready and a newer render still release it) and test/core/state/editLock.test.ts (`an edit opened before the page was ready keeps its lock through the first ready report of its render`).
 - Method: test/session/detachedSave.test.ts (the detached edit, its answers, the held open, the lock kept by a newer editor, the outside change).
 - Criteria: sourceStartOffset and lastSavedText describe the block in the document; releaseActiveBlockEdit runs the queued work once; watchedPageEditorId remembers the editor; the close message is addressed by the editor id only and closePageEditor compares the editor id; onPreviewReady releases only in the cases above; rebaseBlockRange returns the new start or the conflict and the host posts the error.
 
