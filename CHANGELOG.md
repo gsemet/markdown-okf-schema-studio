@@ -14,7 +14,7 @@
   settings only (a workspace or folder value is ignored and the preview says so), `plantuml.jarPath` must be absolute,
   `java` and `plantuml` are always run from the full path found on the PATH, the PlantUML process gets only an
   allowlisted environment (no `JAVA_TOOL_OPTIONS`), and a workspace `frontmatter.bundleRoot` or `projectRoot` counts
-  only inside a workspace folder (CR-605 keep-plantuml-and-link-root-settings-out)
+  only inside a workspace folder (PR #700)
 - perf: with edit mode on, a live update of a large document (a block committed, a keystroke in the source editor)
   restyles far fewer elements: the bar of the hovered block is shown by a mark the page sets on it instead of a style
   rule that reaches it from the block before it, and the row and column handles of a table that the update keeps are
