@@ -8,6 +8,8 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { test, type TestContext } from "node:test";
 
+import { parsedPageCount } from "../../src/core/preview/contentPatch";
+import { trueDescription } from "../../src/core/preview/pageDescription";
 import type { PreviewSession } from "../../src/session/previewSession";
 import {
   captured,
@@ -1202,6 +1204,52 @@ test("with incrementalUpdates off a render assigns the page document instead of 
   assert.equal(patches(), 1, "with the setting off no patch is posted");
   assert.ok(panel.htmlAssignments.length > assignments, "the page document is assigned again");
   assert.match(lastRendered(panel), /After\./u);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-LIFE-069#S6
+test("E3: a patched render parses its page once, the plan none, with and without math and after a frontmatter edit", async (t) => {
+  const studio = start(t);
+  const patches = (panel: { posted: Record<string, unknown>[] }): number => panel.posted.filter((message) => message.type === "previewContentPatch").length;
+  const { document, panel } = await studio.openSide(writeFile("---\ntitle: One\n---\n\n# Parse\n\nBefore.\n"));
+  await studio.advance(100);
+  await studio.ready(panel);
+  const session = studio.manager.active!;
+  const described = (): boolean => trueDescription(session.webview.html, session.webview.description) !== undefined;
+  assert.ok(described(), "the record of the first render is described");
+
+  let parsed = parsedPageCount();
+  let posted = patches(panel);
+  fake.controls.changeDocument(document, "---\ntitle: One\n---\n\n# Parse\n\nMiddle.\n");
+  await studio.advance(300);
+  assert.equal(patches(panel), posted + 1, "the render is a patch");
+  assert.equal(parsedPageCount() - parsed, 1, "one parse for the render, none for the plan");
+  assert.ok(described(), "the record stays described after a patch");
+
+  await studio.ready(panel);
+  parsed = parsedPageCount();
+  posted = patches(panel);
+  fake.controls.changeDocument(document, "---\ntitle: One\n---\n\n# Parse\n\nMath $x^2$ here.\n");
+  await studio.advance(300);
+  assert.equal(patches(panel), posted, "a first formula changes the shell: the page is loaded, not patched");
+  assert.equal(parsedPageCount() - parsed, 1, "one parse for the render, the plan finds the shell changed from the keys");
+  assert.ok(described(), "the record of a page with math is described");
+
+  await studio.ready(panel);
+  parsed = parsedPageCount();
+  posted = patches(panel);
+  fake.controls.changeDocument(document, "---\ntitle: One\n---\n\n# Parse\n\nMath $x^2$ there, same formula.\n");
+  await studio.advance(300);
+  assert.equal(patches(panel), posted + 1, "with the same formula on both pages the render is a patch");
+  assert.equal(parsedPageCount() - parsed, 1, "with math, one parse for the render and none for the plan");
+  assert.ok(described());
+
+  await studio.ready(panel);
+  parsed = parsedPageCount();
+  fake.controls.changeDocument(document, "---\ntitle: Two\n---\n\n# Parse\n\nMath $x^2$ there, same formula.\n");
+  await studio.advance(300);
+  assert.equal(parsedPageCount() - parsed, 1, "after the frontmatter edit the render still parses once");
+  assert.ok(described(), "the frontmatter refresh keeps the record described");
+  assert.match(session.webview.html, /Two/u);
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-TRUST-022#S5

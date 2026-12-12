@@ -5,7 +5,9 @@
  */
 
 import { resolvePlantUmlEngine } from "../../core/configuration/plantUmlConfiguration";
-import { formatStatusDiagnostic, setPreviewStatus } from "../webview";
+import { formatStatusDiagnostic } from "../webview";
+import { pageForPlan } from "../../core/preview/pageDescription";
+import { setPageStatus } from "../../core/preview/previewStatus";
 import { diagnosticsFitPatch, planContentPatch } from "../../core/preview/contentPatch";
 import type { PageMessageOf } from "../../core/protocol/pageToHost";
 import { PlantUmlIncludeWatch, resolvePlantUmlInclude } from "../../core/render/plantUmlIncludes";
@@ -103,24 +105,26 @@ export class PlantUmlController {
       code: "plantuml-render",
       file: result.stage.activeDocumentPath,
     }));
-    const injected = injectPlantUmlDiagrams(preview.webview.html, plantUml.diagrams);
-    if (injected === preview.webview.html && diagnostics.length === 0) {
+    const current = { html: preview.webview.html, description: preview.webview.description };
+    const injected = injectPlantUmlDiagrams(current.html, plantUml.diagrams);
+    if (injected === current.html && diagnostics.length === 0) {
       return;
     }
     // While a render is pending over this page, the page still shows the status it had.
     const shownStatus = preview.shownStatus ?? preview.status;
     const statusDiagnostics = [...result.diagnostics, ...diagnostics];
-    const html = setPreviewStatus(injected, shownStatus, undefined, statusDiagnostics);
+    // Diagrams injected by the host make a page the builder did not describe.
+    const page = setPageStatus(injected === current.html ? current : { html: injected }, shownStatus, undefined, statusDiagnostics);
     const nextDiagnostics = [...preview.webview.diagnostics, ...diagnostics];
     // A page that is ready for this stage takes the diagrams in place; the stage does not change.
     const statusLines = statusDiagnostics.map(formatStatusDiagnostic);
     const contentPatch = preview.configuration.incrementalUpdates
       && preview.page.readyRequestId === result.stage.requestId
       && diagnosticsFitPatch(statusLines)
-      ? planContentPatch(preview.webview.html, html)
+      ? planContentPatch(pageForPlan(current), pageForPlan(page))
       : undefined;
     if (contentPatch) {
-      preview.webview = { ...preview.webview, html, diagnostics: nextDiagnostics };
+      preview.webview = { ...preview.webview, html: page.html, description: page.description, diagnostics: nextDiagnostics };
       // The page removes its pending overlay when it applies a patch, as a reload would; the next
       // ready report shows it again while a render is still pending.
       rendering.clearPendingOverlay(preview);
@@ -131,7 +135,7 @@ export class PlantUmlController {
       });
       return;
     }
-    rendering.setPanelHtml(preview, html, nextDiagnostics);
+    rendering.setPanelHtml(preview, page.html, nextDiagnostics, page.description);
   }
 
   // @implements_req SwRS-MDOKFSTUDIO-TRUST-090

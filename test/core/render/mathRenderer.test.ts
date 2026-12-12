@@ -2,7 +2,8 @@ import * as assert from "node:assert/strict";
 import Module from "node:module";
 import { mock, test } from "node:test";
 
-import { clearMathCache, renderMathHtml, safeKatexStyle } from "../../../src/core/render/mathRenderer";
+import { clearMathCache, safeKatexStyle } from "../../../src/core/render/mathRenderer";
+import { renderMathHtml } from "./renderMathPage";
 import { renderPreviewDocument } from "../../../src/core/render/renderPipeline";
 import { attribute, findElements, hasClass, parseHtml, textContent } from "./dom";
 import { inlineDocument, workspaceRoot } from "./mystFeaturesSupport";

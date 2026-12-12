@@ -5,6 +5,7 @@
  */
 
 import { escapeHtml } from "../syntax/markdownSyntax";
+import { type DescribedPage, redescribe } from "./pageDescription";
 
 export type PreviewStatus =
   | "pending"
@@ -95,4 +96,18 @@ export function setPreviewStatus(
     return withoutStatus.slice(0, end) + markup + withoutStatus.slice(end);
   }
   return `${withoutStatus}${markup}`;
+}
+
+/**
+ * {@link setPreviewStatus} on a record of a page, keeping its description true: the status region is
+ * outside the content and outside the shell key, so only the offsets move.
+ */
+export function setPageStatus(
+  page: DescribedPage,
+  status: PreviewStatus,
+  message?: string,
+  diagnostics: readonly PreviewStatusDiagnostic[] = [],
+): DescribedPage {
+  const html = setPreviewStatus(page.html, status, message, diagnostics);
+  return { html, description: redescribe(page, html, html.length - page.html.length) };
 }

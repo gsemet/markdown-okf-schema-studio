@@ -34,6 +34,7 @@ exemption_reason:
 derived_by: []
 implemented_in_files:
 - src/core/preview/contentPatch.ts
+- src/core/preview/pageDescription.ts
 - src/core/preview/styles/pageChromeStyles.markers.ts
 tested_in_files:
 - test/core/preview/contentPatch.test.ts

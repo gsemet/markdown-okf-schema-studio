@@ -15,7 +15,11 @@ import {
 } from "../../../src/core/preview/contentPatch";
 import { injectPlantUmlDiagrams } from "../../../src/core/render/plantUmlRenderer";
 import { renderPreviewDocument } from "../../../src/core/render/renderPipeline";
-import { buildPreviewWebviewHtml, setPreviewStatus } from "../../../src/session/webview";
+import { buildPreviewWebviewHtml } from "../../../src/session/webview";
+import { replacePropertiesTableInPage } from "../../../src/core/frontmatter/propertiesTable";
+import { pageForPlan, type DescribedPage } from "../../../src/core/preview/pageDescription";
+import { reusePageNonce } from "../../../src/core/preview/contentPatch";
+import { setPageStatus, setPreviewStatus } from "../../../src/core/preview/previewStatus";
 import { fakeAssetResolver } from "../../shared/fakeAssets";
 import { createNodeFileSystem } from "../../../src/node-services/nodeFileSystem";
 
@@ -32,6 +36,10 @@ const assets = fakeAssetResolver({
 let nextRequestId = 1;
 
 async function page(markdown: string, options: { requestId?: number; version?: number; zoom?: number; incoming?: boolean } = {}): Promise<string> {
+  return (await describedPage(markdown, options)).html;
+}
+
+async function describedPage(markdown: string, options: { requestId?: number; version?: number; zoom?: number; incoming?: boolean } = {}): Promise<DescribedPage> {
   const requestId = options.requestId ?? nextRequestId++;
   const version = options.version ?? requestId;
   const sourcePath = path.join(fixtureDirectory, "inline.md");
@@ -65,7 +73,7 @@ async function page(markdown: string, options: { requestId?: number; version?: n
     undefined,
     960,
   );
-  return setPreviewStatus(built.html, "success", undefined, []);
+  return setPageStatus({ html: built.html, ...(built.description ? { description: built.description } : {}) }, "success", undefined, []);
 }
 
 const MERMAID = "```{mermaid}\ngraph TD\n  A --> B\n```\n";
@@ -320,21 +328,135 @@ test("the page script is injected verbatim even when it contains replacement pat
 
 // @tests_req SwRS-MDOKFSTUDIO-LIFE-069#S6
 // @tests_req SwRS-MDOKFSTUDIO-LIFE-069#S10
-test("P-03: a plan parses the new page only, because the loaded page was analyzed as the previous new page", async () => {
-  const first = await page("# Title\n\nFirst.\n", { requestId: 1001 });
-  const second = await page("# Title\n\nSecond.\n", { requestId: 1003 });
-  const third = await page("# Title\n\nThird.\n", { requestId: 1005 });
-  const nonce = /nonce="([^"]+)"/u.exec(second)?.[1] ?? "";
-  const loadedNonce = /nonce="([^"]+)"/u.exec(first)?.[1] ?? "";
+test("P-03: a plan of two described pages parses nothing, and a page without a description is parsed once", async () => {
+  const first = await describedPage("# Title\n\nFirst.\n", { requestId: 1001 });
+  const second = await describedPage("# Title\n\nSecond.\n", { requestId: 1003 });
+  const third = await describedPage("# Title\n\nThird.\n", { requestId: 1005 });
+  assert.ok(first.description && second.description && third.description, "a built page is described");
+  const nonce = /nonce="([^"]+)"/u.exec(second.html)?.[1] ?? "";
+  const loadedNonce = /nonce="([^"]+)"/u.exec(first.html)?.[1] ?? "";
   assert.notEqual(nonce, "");
 
-  assert.ok(planContentPatch(first, second));
+  assert.ok(planContentPatch(pageForPlan(first), pageForPlan(second)));
   // The host records the patched page with the nonce of the page that is loaded.
-  const recorded = reuseNonce(second, nonce, loadedNonce);
+  const recorded = reusePageNonce(second, nonce, loadedNonce);
+  assert.ok(recorded.description, "the recorded page keeps its description");
   const before = parsedPageCount();
-  const plan = planContentPatch(recorded, third);
-
+  const plan = planContentPatch(pageForPlan(recorded), pageForPlan(third));
   assert.ok(plan);
   assert.match(plan.contentHtml, /Third\./u);
-  assert.equal(parsedPageCount() - before, 1);
+  assert.equal(parsedPageCount() - before, 0, "two described pages are planned without a parse");
+
+  // Companion: a new page without a description is analysed, once.
+  const earlier = await page("# Title\n\nFourth.\n", { requestId: 1007 });
+  const undescribed = await page("# Title\n\nFifth.\n", { requestId: 1009 });
+  assert.ok(planContentPatch(earlier, await page("# Title\n\nFourth again.\n", { requestId: 1011 })));
+  assert.ok(planContentPatch(await page("# Title\n\nFirst.\n", { requestId: 1013 }), earlier));
+  const again = parsedPageCount();
+  const fallback = planContentPatch(earlier, undescribed);
+  assert.ok(fallback);
+  assert.match(fallback.contentHtml, /Fifth\./u);
+  assert.equal(parsedPageCount() - again, 1, "the new page alone is parsed, the previous one was analysed before");
+});
+
+// Every pair is planned from the descriptions and from the analysis of the same HTML: the plans are equal.
+function assertPlansAgree(previous: DescribedPage, next: DescribedPage, label: string): void {
+  assert.ok(previous.description && next.description, `${label}: both pages are described`);
+  const before = parsedPageCount();
+  const described = planContentPatch(pageForPlan(previous), pageForPlan(next));
+  assert.equal(parsedPageCount() - before, 0, `${label}: the described plan parses nothing`);
+  const analysed = planContentPatch(previous.html, next.html);
+  assert.deepEqual(described, analysed, label);
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-LIFE-069#S6
+test("E2: the plan of described pages equals the plan of their analysis, for each kind of change", async () => {
+  const a = await describedPage("# Title\n\nFirst.\n", { requestId: 1 });
+  const b = await describedPage("# Other\n\nSecond **bold**.\n", { requestId: 2 });
+  assertPlansAgree(a, b, "equal shells");
+  const mermaid = await describedPage(MERMAID, { requestId: 3 });
+  assertPlansAgree(a, mermaid, "mermaid shell");
+  assertPlansAgree(mermaid, a, "mermaid shell back");
+  const math = await describedPage("# Math\n\n$$x^2$$\n", { requestId: 4 });
+  assertPlansAgree(a, math, "math shell");
+  const front = await describedPage("---\ntitle: T\n---\n\n# Title\n\nText.\n", { requestId: 5 });
+  assertPlansAgree(a, front, "frontmatter");
+  const zoom = await describedPage("# Title\n\nFirst.\n", { requestId: 6, zoom: 130 });
+  assertPlansAgree(a, zoom, "runtime context");
+  const big = await describedPage(`# Big\n\n${"Paragraph text.\n\n".repeat(40_000)}`, { requestId: 7 });
+  assertPlansAgree(a, big, "content over the patch limit");
+  const lookalikes = await describedPage(
+    [
+      "# Look",
+      "",
+      '<div title="<main id=\'sphinx-myst-preview-content\'>">x</div>',
+      "",
+      "<!-- <main id=\"sphinx-myst-preview-content\"> -->",
+      "",
+      "```html",
+      '<main id="sphinx-myst-preview-content">',
+      "```",
+      "",
+      "`<main id=\"sphinx-myst-preview-content\">`",
+      "",
+    ].join("\n"),
+    { requestId: 8 },
+  );
+  assertPlansAgree(a, lookalikes, "lookalike start tags");
+  assertPlansAgree(lookalikes, a, "lookalike start tags back");
+  const scripted = await describedPage("# S\n\n<script>var nonce=1;</script> nonce=\"x\"\n", { requestId: 9 });
+  assertPlansAgree(a, scripted, "script or nonce in the content");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-LIFE-069#S6
+test("E2: aligned floats that appear and disappear keep the described plan equal to the analysed plan", async () => {
+  const plain = await describedPage("# Title\n\nText.\n", { requestId: 21 });
+  const floatedHtml = await describedPage('# Title\n\n<table align="left"><tr><td>a</td></tr></table>\n\nText.\n', { requestId: 22 });
+  const floatedMyst = await describedPage("# Title\n\n```{image} pic.png\n:align: right\n```\n\nText.\n", { requestId: 23 });
+  for (const floated of [floatedHtml, floatedMyst]) {
+    assert.ok(floated.html.includes("data-okf-aligned-float"), "the floated page carries the attribute");
+  }
+  assert.ok(!plain.html.includes("data-okf-aligned-float"));
+  assertPlansAgree(plain, floatedHtml, "aligned float appears (HTML table)");
+  assertPlansAgree(floatedHtml, plain, "aligned float disappears (HTML table)");
+  assertPlansAgree(plain, floatedMyst, "aligned float appears (MyST)");
+  assertPlansAgree(floatedMyst, plain, "aligned float disappears (MyST)");
+  assertPlansAgree(floatedHtml, floatedMyst, "aligned floats on both pages");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-LIFE-069#S6
+test("E2: a status page is planned alike from its description and from its analysis", async () => {
+  const a = await describedPage("# Title\n\nFirst.\n", { requestId: 31 });
+  const b = await describedPage("# Title\n\nSecond.\n", { requestId: 33 });
+  const stale = setPageStatus(b, "stale", "Something broke", []);
+  assertPlansAgree(a, stale, "after setPageStatus");
+  assertPlansAgree(stale, a, "from a status page");
+  // A status page that has no description is analysed, and the plan is the same.
+  const bare: DescribedPage = { html: stale.html };
+  assert.deepEqual(planContentPatch(pageForPlan(a), pageForPlan(bare)), planContentPatch(a.html, stale.html));
+  assert.deepEqual(planContentPatch(pageForPlan(bare), pageForPlan(a)), planContentPatch(stale.html, a.html));
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-LIFE-069#S6
+test("E2: a description stays true after a nonce reuse, a status change and a properties table edit", async () => {
+  const a = await describedPage("---\ntitle: T\n---\n\n# Title\n\nFirst.\n", { requestId: 11 });
+  const b = await describedPage("---\ntitle: T\n---\n\n# Title\n\nSecond.\n", { requestId: 13 });
+  const nonceB = /nonce="([^"]+)"/u.exec(b.html)?.[1] ?? "";
+  const nonceA = /nonce="([^"]+)"/u.exec(a.html)?.[1] ?? "";
+  const reused = reusePageNonce(b, nonceB, nonceA);
+  assert.ok(reused.description);
+  assert.notEqual(reused.html, b.html);
+  assertPlansAgree(a, reused, "after the nonce reuse");
+  assertPlansAgree(reused, a, "before the nonce reuse");
+
+  const failed = setPageStatus(b, "stale", "Something broke", []);
+  assert.notEqual(failed.html, b.html);
+  assert.ok(failed.description);
+  assertPlansAgree(a, failed, "after a status change");
+
+  const before = parsedPageCount();
+  const edited = replacePropertiesTableInPage(b, '<table class="studio-properties"><tbody><tr><th>title</th><td>New</td></tr></tbody></table>');
+  assert.ok(edited.description, "the properties table edit keeps a description");
+  assert.ok(parsedPageCount() >= before);
+  assertPlansAgree(a, edited, "after a frontmatter edit");
 });

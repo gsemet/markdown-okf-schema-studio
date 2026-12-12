@@ -32,6 +32,8 @@ test/shared/
 test/reportPaths.ts
 # The generated document the comment-restyle breakout test renders (it also feeds the perf-547 probe).
 test/probe/perf547Document.ts
+# The page of a formula the fixtures renderer typesets (a test helper of the math renderer).
+test/core/render/renderMathPage.ts
 
 # The build and the compiler settings (npm run bundle, npm run compile).
 esbuild.mjs

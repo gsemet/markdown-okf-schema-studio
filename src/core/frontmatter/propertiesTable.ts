@@ -17,6 +17,7 @@ import {
 import { escapeHtml } from "../syntax/markdownSyntax";
 import { stringify } from "yaml";
 import { parse, type DefaultTreeAdapterTypes } from "parse5";
+import { type DescribedPage, redescribeAfterContentEdits, type TextEdit } from "../preview/pageDescription";
 
 export const MAX_LIST_ITEMS = 50;
 
@@ -324,8 +325,22 @@ export function replacePropertiesTableMarkup(
  * host also sends that markup to the open page). An empty markup removes the section.
  */
 export function replacePropertiesTableHtml(html: string, markup: string): string {
+  return replacePropertiesTableEdits(html, markup).html;
+}
+
+/**
+ * {@link replacePropertiesTableHtml} on a record of a page, keeping its description true: the table
+ * is inside the content container, so the edits move the end of the content and nothing else.
+ */
+export function replacePropertiesTableInPage(page: DescribedPage, markup: string): DescribedPage {
+  const { html, edits } = replacePropertiesTableEdits(page.html, markup);
+  return { html, description: redescribeAfterContentEdits(page, edits, html) };
+}
+
+function replacePropertiesTableEdits(html: string, markup: string): { html: string; edits: TextEdit[] } {
+  // The parse of the whole recorded page for the table's place stays (PERF-14, out of the page-parse count).
   const document = parse(html, { sourceCodeLocationInfo: true });
-  const edits: { start: number; end: number; replacement: string }[] = [];
+  const edits: TextEdit[] = [];
   let contentOffset: number | undefined;
   const visit = (node: DefaultTreeAdapterTypes.Node): void => {
     if ("tagName" in node) {
@@ -350,9 +365,12 @@ export function replacePropertiesTableHtml(html: string, markup: string): string
   if (markup && contentOffset !== undefined) {
     edits.push({ start: contentOffset, end: contentOffset, replacement: markup });
   }
-  return edits.sort((first, second) => second.start - first.start)
-    .reduce((updated, edit) => updated.slice(0, edit.start)
-      + edit.replacement + updated.slice(edit.end), html);
+  return {
+    html: [...edits].sort((first, second) => second.start - first.start)
+      .reduce((updated, edit) => updated.slice(0, edit.start)
+        + edit.replacement + updated.slice(edit.end), html),
+    edits,
+  };
 }
 
 /**

@@ -5,14 +5,15 @@
  * patch with its full-load fallback (T34).
  */
 
-import { reuseNonce } from "../../core/preview/contentPatch";
+import { reusePageNonce } from "../../core/preview/contentPatch";
+import type { PageDescription } from "../../core/preview/pageDescription";
+import { setPageStatus } from "../../core/preview/previewStatus";
 import { updatedRangesForPatch } from "../../core/preview/updatedRanges";
 import {
   buildStatusWebviewHtml,
   PREVIEW_STATUS_LABELS,
   type PreviewStatus,
   type PreviewWebviewResult,
-  setPreviewStatus,
 } from "../webview";
 import type { PreviewDiagnostic, RenderStage } from "../../core/render/renderPipeline";
 import { createNonce } from "../../core/security/csp";
@@ -107,11 +108,15 @@ export class PageDocumentController {
     }
   }
 
-  /** Replaces the page document with `html` (a status or a reload of the record). */
+  /**
+   * Replaces the page document with `html` (a status or a reload of the record). `description` is
+   * the description of `html` when the caller has one (see `pageDescription.ts`).
+   */
   public setPanelHtml(
     preview: PreviewSession,
     html: string,
     diagnostics: PreviewWebviewResult["diagnostics"] = preview.webview.diagnostics,
+    description?: PageDescription,
   ): void {
     if (preview.disposed) {
       return;
@@ -119,9 +124,13 @@ export class PageDocumentController {
     // A document loaded from a record that went through a patch gets a nonce of its own.
     const previousNonce = preview.webview.nonce;
     const freshNonce = this.freshNonceRecord(preview);
+    const recorded = freshNonce === undefined
+      ? { html, description }
+      : reusePageNonce({ html, description }, previousNonce, freshNonce);
     preview.webview = {
       ...preview.webview,
-      html: freshNonce === undefined ? html : reuseNonce(html, previousNonce, freshNonce),
+      html: recorded.html,
+      description: recorded.description,
       diagnostics,
     };
     this.assignWebviewHtml(preview, preview.webview.html);
@@ -139,9 +148,11 @@ export class PageDocumentController {
       return undefined;
     }
     const nonce = createNonce();
+    const recorded = reusePageNonce(preview.webview, preview.webview.nonce, nonce);
     preview.webview = {
       ...preview.webview,
-      html: reuseNonce(preview.webview.html, preview.webview.nonce, nonce),
+      html: recorded.html,
+      description: recorded.description,
       nonce,
     };
     preview.page.recordKeepsLoadedNonce = false;
@@ -163,11 +174,8 @@ export class PageDocumentController {
     const securityDiagnostics = preview.webview.diagnostics.filter(
       (diagnostic) => !("file" in diagnostic),
     );
-    this.setPanelHtml(
-      preview,
-      setPreviewStatus(preview.webview.html, status, message, diagnostics),
-      [...securityDiagnostics, ...diagnostics],
-    );
+    const page = setPageStatus(preview.webview, status, message, diagnostics);
+    this.setPanelHtml(preview, page.html, [...securityDiagnostics, ...diagnostics], page.description);
   }
 
   // @implements_req SwRS-MDOKFSTUDIO-TRUST-007

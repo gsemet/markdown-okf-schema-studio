@@ -19,16 +19,17 @@ import type { HostDocument } from "../../host-api/documentStore";
 import {
   diagnosticsFitPatch,
   planContentPatch,
-  reuseNonce,
+  reusePageNonce,
   runtimeContextKey,
   type RuntimeContextSettings,
 } from "../../core/preview/contentPatch";
+import { pageForPlan } from "../../core/preview/pageDescription";
+import { setPageStatus } from "../../core/preview/previewStatus";
 import {
   buildPreviewWebviewHtml,
   buildStatusWebviewHtml,
   formatStatusDiagnostic,
   PreviewStatus,
-  setPreviewStatus,
 } from "../webview";
 import type { PageMessageOf } from "../../core/protocol/pageToHost";
 import { PreviewDiagnostic, RenderError, RenderResult, RenderStage } from "../../core/render/renderPipeline";
@@ -296,12 +297,12 @@ export class RenderingController extends PageDocumentController {
     manager.plantUml.rememberRenderBases(preview, result.stage);
     // Read after the last wait: what the page shows now is what this render replaces.
     const previousStage = preview.stage;
-    const previousHtml = preview.webview.html;
+    const previousPage = { html: preview.webview.html, description: preview.webview.description };
     const previousNonce = preview.webview.nonce;
     const previousRoots = preview.page.resourceRoots;
     this.setResourceRoots(preview, localResourceRoots);
     const status: PreviewStatus = preview.hadFailure ? "recovery" : "success";
-    const html = setPreviewStatus(webview.html, status, undefined, result.diagnostics);
+    const page = setPageStatus(webview, status, undefined, result.diagnostics);
     // A page that is ready for the previous stage gets the new content in place when everything
     // else about it is unchanged; any other case loads the full document (T34).
     const nextContext = runtimeContextSettings(context);
@@ -316,18 +317,19 @@ export class RenderingController extends PageDocumentController {
       && runtimeContextKey(preview.page.loadedContext) === runtimeContextKey(nextContext)
       && sameResourceRoots(previousRoots, localResourceRoots)
       && diagnosticsFitPatch(statusLines)
-      ? planContentPatch(previousHtml, html)
+      ? planContentPatch(pageForPlan(previousPage), pageForPlan(page))
       : undefined;
     preview.stage = result.stage;
     manager.diagnostics.publish(preview, result);
     preview.probe.renderedStages += 1;
+    // The record describes the page the webview shows. A patched page keeps the nonce it was
+    // loaded with, so the record carries that nonce instead of the one of this render.
+    const recorded = contentPatch ? reusePageNonce(page, webview.nonce, previousNonce) : page;
     preview.webview = {
       ...webview,
-      // The record describes the page the webview shows. A patched page keeps the nonce it was
-      // loaded with, so the record carries that nonce instead of the one of this render.
-      ...(contentPatch
-        ? { html: reuseNonce(html, webview.nonce, previousNonce), nonce: previousNonce }
-        : { html }),
+      html: recorded.html,
+      description: recorded.description,
+      ...(contentPatch ? { nonce: previousNonce } : {}),
       diagnostics: [...webview.diagnostics, ...result.diagnostics],
     };
     preview.status = status;
@@ -347,7 +349,7 @@ export class RenderingController extends PageDocumentController {
       });
       this.armContentPatchFallback(preview, result.stage);
     } else {
-      this.assignWebviewHtml(preview, html);
+      this.assignWebviewHtml(preview, page.html);
       preview.page.loadedContext = nextContext;
     }
     manager.plantUml.scheduleDeferredWork(preview, result);

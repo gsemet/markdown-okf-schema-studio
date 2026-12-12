@@ -2,6 +2,15 @@
 
 ## 2026-12-12
 
+### CR-601: a keystroke on a large document parses its page once (SwRS-MDOKFSTUDIO-LIFE-069)
+
+Reason: a render parsed the whole page up to three times (sanitiser, math, content security policy) and its plan twice more. The sanitiser now serialises the shell and the content apart, math is typeset in its tree, and the host records the page with a description (content bounds, shell key), so a plan of two described pages parses nothing.
+
+- Changed (proposed): SwRS-MDOKFSTUDIO-LIFE-069 (verification note (a): a page is parsed once per render, the plan of described pages parses none, an undescribed page is analysed).
+- Markers moved with the code: SwRS-MDOKFSTUDIO-LIFE-071, SwRS-MDOKFSTUDIO-THEME-043, SwRS-MDOKFSTUDIO-TRUST-022 and SwRS-MDOKFSTUDIO-MYST-024 (to `src/core/preview/pageDescription.ts` and the split math renderer).
+- Sources: src/core/preview/pageDescription.ts, src/core/preview/pageParseCounter.ts, src/core/preview/contentPatch.ts, src/core/security/html-sanitizer.ts, src/core/render/mathRenderer.ts, src/session/webview.ts.
+- Tests: test/core/preview/contentPatch.test.ts, test/host/lifeReq.requirements.test.ts, test/core/render/mathRenderer.test.ts.
+
 ### CR-610: the writing skill always writes radio groups with list markers (SwRS-MDOKFSTUDIO-CORE-073)
 
 Reason: an agent wrote radio choices with no list marker, which Markdown merges into one paragraph, so the preview showed no radio and no warning. The skill now has a "Radio groups" section with one example and its common mistakes, and a definition-list example in `references/examples.md`.

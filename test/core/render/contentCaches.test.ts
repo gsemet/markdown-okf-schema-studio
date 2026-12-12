@@ -8,7 +8,7 @@ import katex from "katex";
 
 import { BoundedCache } from "../../../src/core/render/boundedCache";
 import { getHighlighter, highlightCodeBlocks } from "../../../src/core/render/highlight";
-import { renderMathHtml } from "../../../src/core/render/mathRenderer";
+import { renderMathHtml } from "./renderMathPage";
 import { expandToctrees, firstHeading, type GridNode } from "../../../src/core/render/mystGridToctree";
 import { ResourcePolicy } from "../../../src/core/security/resource-policy";
 import { createNodeFileSystem } from "../../../src/node-services/nodeFileSystem";
