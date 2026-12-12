@@ -156,3 +156,10 @@ test("the check of a second thread on the text a first one wrote renders the doc
   assert.equal(render.mock.callCount(), 3, "the page of the written text is the page before: only the page after is rendered");
   assert.equal(second.rendered.before, first.rendered.after);
 });
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-257#S2
+test("a code block with line numbers above the thread does not make the new thread a full render: its numbers are not source lines", async () => {
+  const source = "```{code-block} python\n:linenos:\n\nx = 1\ny = 2\n```\n\nSome words to comment on here.\n\nTail.\n";
+  const { update } = await create(source, words(8, "Some words to comment on here.", "words to"));
+  pair(update);
+});

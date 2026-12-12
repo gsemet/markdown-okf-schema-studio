@@ -71,7 +71,8 @@ async function act(before: string, kind: ThreadActionKind): Promise<{ after: str
 }
 
 /** Applies the update of the action to the page of `before` and compares it with a full load of the new text. */
-async function assertEquivalent(browser: Browser, before: string, kind: ThreadActionKind, editMode: boolean, frontmatter: string): Promise<void> {
+async function assertEquivalent(browser: Browser, before: string, kind: ThreadActionKind, editMode: boolean, frontmatter: string,
+  files: Readonly<Record<string, string>> = {}): Promise<void> {
   const properties = frontmatter
     ? { data: { title: "Sample", status: "draft" }, raw: "title: Sample\nstatus: draft\n", startLine: 1, endLine: 4 }
     : undefined;
@@ -79,7 +80,7 @@ async function assertEquivalent(browser: Browser, before: string, kind: ThreadAc
   const { after, update } = await act(text, kind);
   assert.ok(update, `a ${kind} of this document is thread-only`);
   const threads = await postedDocumentThreads(after);
-  const oldPath = await buildPage(text, properties as never);
+  const oldPath = await buildPage(text, properties as never, undefined, files);
   const newPath = await buildPage(after, properties as never, oldPath);
 
   const show = async (pagePath: string): Promise<Page> => {
@@ -132,6 +133,25 @@ for (const kind of ["reply", "resolve", "delete"] as const) {
       });
   }
 }
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-257#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-257#S3
+test("a thread change of a document with included files gives the page a full load gives", { timeout: 120_000 }, async (t) => {
+  const browser = await launch(t);
+  if (!browser) return;
+  const files = { "part.md": "An included paragraph.\n\n- an included item\n- another one\n\n| a | b |\n| - | - |\n| 1 | 2 |\n\n::::{tab-set}\n:::{tab-item} Inc\ninside a tab\n:::\n::::\n\n- [ ] an included task\n\n```js\nx();\n```\n" };
+  const include = ["```{include} part.md", "```", ""].join("\n");
+  // One inclusion above the thread and one below it: the lines of both sides of the update move.
+  const document = BODY(THREAD, true).replace("A paragraph with ", `${include}\nA paragraph with `)
+    .replace("A paragraph after the thread.", `A paragraph after the thread.\n\n${include}`);
+  try {
+    for (const kind of ["reply", "delete"] as const) {
+      await assertEquivalent(browser, document, kind, false, "", files);
+    }
+  } finally {
+    await browser.close();
+  }
+});
 
 /** The documents whose markers stand on lines of their own, each with the thread at the place the tool puts it. */
 const LINE_MARKER_DOCUMENTS: Record<string, string> = {

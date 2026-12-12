@@ -31,6 +31,12 @@ export const LINE_ATTRIBUTES: readonly string[] = [
   "data-sphinx-insert-after-line",
 ];
 
+/**
+ * Attributes whose name speaks of a line that is not a source line, so no thread-only change moves
+ * them: the number of a line inside a highlighted code block, the flag that block carries when it numbers its lines, and the flag of a one-line card part.
+ */
+export const NOT_SOURCE_LINE_ATTRIBUTES: readonly string[] = ["data-line-number", "data-single-line", "data-myst-line-numbers"];
+
 /** The attributes that hold an identifier made from a line, or a list of them. */
 export const IDENTIFIER_ATTRIBUTES: readonly string[] = [
   "id", "aria-controls", "aria-labelledby", "aria-describedby", "aria-owns", "for", "data-myst-radio-group",

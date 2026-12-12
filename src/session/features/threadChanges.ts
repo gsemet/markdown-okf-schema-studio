@@ -29,6 +29,25 @@ interface PendingUpdate {
   timer?: ReturnType<typeof setTimeout>;
 }
 
+/**
+ * Whether the diagnostics of the stage are the ones a render of the new text gives: each names no
+ * line, or a line above the first line the action changed, so its line, its text in the status
+ * region, and its entry in the Problems panel stay as they are. The files the render read
+ * (`stage.dependencies`) are paths, not lines: an included file's nodes carry the lines of their
+ * `{include}` directive, which the line map moves like any other, and a thread block never
+ * changes what a file includes, so they stay as they are too.
+ */
+export function diagnosticsStay(stage: Pick<RenderStage, "diagnostics">, claim: Pick<ThreadChangeClaim, "before" | "after">): boolean {
+  if (stage.diagnostics.every((diagnostic) => diagnostic.line === undefined)) return true;
+  const { before, after } = claim;
+  const limit = Math.min(before.length, after.length);
+  let at = 0;
+  while (at < limit && before.charCodeAt(at) === after.charCodeAt(at)) at += 1;
+  let firstChangedLine = 1;
+  for (let index = 0; index < at; index += 1) if (before.charCodeAt(index) === 10) firstChangedLine += 1;
+  return stage.diagnostics.every((diagnostic) => diagnostic.line === undefined || diagnostic.line < firstChangedLine);
+}
+
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-257
 /** Shows the thread-only changes of comment actions on the pages without a render. */
 export class ThreadChangeController {
@@ -96,10 +115,11 @@ export class ThreadChangeController {
       && stage.activeDocumentIdentity === document.id
       && stage.sourceText === claim.before
       && document.getText() === claim.after
-      && stage.dependencies.length === 0
-      && stage.diagnostics.length === 0
+      && diagnosticsStay(stage, claim)
       && page.readyRequestId === stage.requestId
-      && page.patchedRequestId === undefined
+      // A page that took content patches has finished them once it reported the stage ready: it is then
+      // what a page loaded for the stage is, and the update may address it.
+      && (page.patchedRequestId === undefined || page.patchedRequestId === page.readyRequestId)
       && page.contentPatchTimer === undefined
       && page.insidePatchRequestId === undefined
       && !manager.rendering.hasPendingShow(preview)

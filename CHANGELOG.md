@@ -4,10 +4,12 @@
 
 - perf: saving, answering, resolving, moving, retargeting and deleting a review comment (a review thread) no longer
   renders the whole document: the page is updated in place with the marker elements of the thread and the lines that
-  moved, a page that cannot apply the update, or does not confirm it in 2 s, gets the render as before, and the
-  placement check keeps its render of the text before for the next save, so a second save in a row renders once
-  (CR-602 save-a-comment-without-rendering-the-who, PR number to be named at the pull request; the 500 ms of a save at
-  500 kB is not met by this change alone, before and after figures to be added from the performance campaign)
+  moved, also when the document includes files or has diagnostics above the change; a page that cannot apply the
+  update, or does not confirm it in 2 s, gets the render as before, and a new comment on a document governed by a
+  `conf.py` that enables MyST extensions still renders (CR-602 save-a-comment-without-rendering-the-who, PR #695;
+  "Save to highlight" median, where the page takes the update: 500 kB 1579.6 ms before, 419.9 ms after; 2 MB 5382.2 ms
+  before, 1520.1 ms after; with such a `conf.py`, 500 kB 1579.6 ms before, 850.1 ms after; 2 MB 5382.2 ms before,
+  3678.2 ms after)
 - perf: a keystroke in the source editor is cheaper on a large document: the preview page is parsed once per render instead of three times, and the plan of an update no longer parses either page (CR-601 make-a-source-editor-keystroke-cheap-on, PR #693; 500 kB: 874.6 ms before, 799.8 ms after; 2 MB: 2791.7 ms before, 2572.3 ms after)
 - fix: a large page is no longer reloaded in full when it takes more than 2 s to apply an update, so an editor
   opened after the update is no longer destroyed by the reload; a page that confirmed an update and gives no news

@@ -156,6 +156,58 @@ for (const editMode of [false, true]) {
     });
 }
 
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-257#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-257#S3
+test("a new thread of a document with included files gives the page a full load gives", { timeout: 240_000 }, async (t) => {
+  const browser = await launch(t);
+  if (!browser) return;
+  const files = { "part.md": "An included paragraph.\n\n- an included item\n\n::::{tab-set}\n:::{tab-item} Inc\ninside a tab\n:::\n::::\n" };
+  const include = ["```{include} part.md", "```", ""].join("\n");
+  // An inclusion above every place a thread goes and one below: the lines move on both sides.
+  const before = BASE.replace("# Title\n", `# Title\n\n${include}`).replace("The last paragraph.\n", `The last paragraph.\n\n${include}`);
+  const written = before.split("\n");
+  const at = (text: string): number => written.findIndex((line) => line.includes(text)) + 1;
+  const wordsOf = (line: string, text: string, from: string): CommentSelection => ({
+    kind: "range", start: { line: at(line), endLine: at(line), text, offset: text.indexOf(from) },
+    end: { line: at(line), endLine: at(line), text, offset: text.indexOf(from) + from.length },
+  });
+  const selections: Array<[string, CommentSelection]> = [
+    ["words of a paragraph", wordsOf("A plain paragraph", "A plain paragraph with some words to discuss.", "some words")],
+    ["a table cell", wordsOf("| cell one | 1 |", "cell one", "cell")],
+    ["a block", { kind: "block", line: at("Then a paragraph."), endLine: at("Then a paragraph.") }],
+  ];
+  try {
+    const oldPath = await buildPage(before, undefined, undefined, files);
+    for (const [name, selection] of selections) {
+      const placed = await planNewThread(before, selection, THREAD);
+      assert.ok("edits" in placed && placed.rendered, `${name}: ${"refused" in placed ? placed.refused : "no render"}`);
+      const update = classifyCreate({ before, edits: placed.edits, rendered: placed.rendered });
+      assert.ok(update, `${name}: thread-only`);
+      const after = applyTextEdits(before, placed.edits);
+      const threads = await postedDocumentThreads(after);
+      const newPath = await buildPage(after, undefined, oldPath);
+      const page = await openPage(browser, oldPath);
+      await drawn(page);
+      await send(page, { type: "previewComments", ...await identityOf(page), threads: await postedDocumentThreads(before) });
+      await drawn(page);
+      await send(page, { type: "previewThreadChange", ...await identityOf(page), newRevision: 2, update, threads });
+      await applied(page);
+      assert.equal((await posted(page, "previewThreadChangeRefused")).length, 0, `${name}: the page took the update`);
+      await drawn(page);
+      const full = await openPage(browser, newPath);
+      await drawn(full);
+      await send(full, { type: "previewComments", ...await identityOf(full), threads });
+      await drawn(full);
+      const [changed, loaded] = [await contentOf(page), await contentOf(full)];
+      assert.equal(changed, loaded, `${name}: the content is the one of a full load: ${firstDifference(changed, loaded)}`);
+      await page.close();
+      await full.close();
+    }
+  } finally {
+    await browser.close();
+  }
+});
+
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-257#S6
 test("a page that does not hold the place the markers go to refuses the update and changes nothing", { timeout: 120_000 }, async (t) => {
   const browser = await launch(t);
