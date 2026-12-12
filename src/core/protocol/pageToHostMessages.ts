@@ -74,6 +74,11 @@ export interface PreviewReadyMessage extends PageStateMessage<"previewReady"> {
   blockEditOpen?: boolean;
 }
 
+/** The page accepted a content patch and starts applying it (sent before any other work). */
+export type PreviewContentPatchReceivedMessage = PageStateMessage<"previewContentPatchReceived">;
+/** Applying an accepted content patch threw: the page is in an unknown state. */
+export type PreviewContentPatchFailedMessage = PageStateMessage<"previewContentPatchFailed">;
+
 /** The reader scrolled the page: the host may move the text editor. */
 export type PreviewScrollMessage = PageStateMessage<"previewScroll">;
 /** The reader asked to reveal a block in the text editor (click or keyboard). */
@@ -219,6 +224,8 @@ export interface PreviewCheckboxToggleMessage extends PageStateMessage<"previewC
 /** Every page-state message. */
 export type PageStateMessageUnion =
   | PreviewReadyMessage
+  | PreviewContentPatchReceivedMessage
+  | PreviewContentPatchFailedMessage
   | PreviewScrollMessage
   | PreviewRevealMessage
   | PreviewStateMessage
@@ -236,7 +243,7 @@ export type PageStateMessageUnion =
 
 /** The type names of the page-state family, which accept a document id of any length. */
 export const PAGE_STATE_MESSAGE_TYPES: ReadonlySet<PageStateMessageUnion["type"]> = new Set([
-  "previewReady", "previewScroll", "previewReveal", "previewState", "previewLink", "previewLinkDiscover",
+  "previewReady", "previewContentPatchReceived", "previewContentPatchFailed", "previewScroll", "previewReveal", "previewState", "previewLink", "previewLinkDiscover",
   "previewThemeModeChanged", "previewRefresh", "previewAnchorModeChanged", "previewEditOpen",
   "previewEditSave", "previewEditCancel", "previewFrontmatterSave", "previewCheckboxToggle",
   "previewEditModeChanged",

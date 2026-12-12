@@ -5,9 +5,10 @@
  *
  *   {"size":"500k"|"2m","variant":"mix"|"diagrams"|"nesting"|"comments",
  *    "journeys":["open","scroll","select","comment","type","live"],
- *    "profile":false,"session":false,"output":"<absolute .json path>"}
+ *    "profile":false,"noQuietWait":false,"session":false,"output":"<absolute .json path>"}
  *
- * `profile` repeats each journey of the list once under a Chromium trace (CPU samples) and the
+ * `noQuietWait` makes the journeys issue each edit as soon as the previous one has shown (no wait for
+ * the page at rest). `profile` repeats each journey of the list once under a Chromium trace (CPU samples) and the
  * extension host's V8 profiler and writes the summaries. `session` runs the work session
  * (`sessionMinutes`, 10 by default) and the rest phases (`restSeconds`, 120) instead of the journeys.
  * The report is written after every step. A journey that fails is recorded as `{failed}` and the
@@ -39,6 +40,8 @@ interface Run {
   variant: PerfComplexVariant;
   journeys: Journey[];
   profile?: boolean;
+  /** Each edit follows the previous one at once: `quiet` returns without waiting (`--no-quiet-wait`). */
+  noQuietWait?: boolean;
   session?: boolean;
   sessionMinutes?: number;
   restSeconds?: number;
@@ -129,6 +132,7 @@ async function settled(document: vscode.TextDocument): Promise<void> {
  * pending: the state a user waits for before the next edit. A late full reload is thus not hit.
  */
 async function quiet(context: Context): Promise<void> {
+  if (context.run.noQuietWait) return;
   let last = "";
   let since = Date.now();
   await until("the preview to stay quiet", async () => {
@@ -164,6 +168,10 @@ async function centreOf(frame: Frame, selector: string): Promise<{ x: number; y:
 
 /** The preview frame of the context's document. */
 const frameOf = (context: Context): Promise<Frame> => previewFrame(context.page, context.document.uri.toString());
+
+/** The host times of the content patches posted since `since` (a `performance.now()`), for the report. */
+const patchesSince = (since: number): unknown[] =>
+  (getActivePreviewForTests()?.patchTimings ?? []).filter((timing) => timing.postedAt >= since);
 
 /** Full reloads and in-place patches the host did on the active preview so far. */
 const renders = (): { reloads: number; patches: number } => ({
@@ -277,6 +285,7 @@ const takeLong = async (context: Context): Promise<number[]> => (await frameOf(c
 async function scroll(context: Context, count = SAMPLES.scroll): Promise<void> {
   const { page } = context;
   const frame = await frameOf(context);
+  const counted = renders();
   await frame.evaluate(() => window.scrollTo(0, 0));
   const box = await frameBox(frame);
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
@@ -291,7 +300,7 @@ async function scroll(context: Context, count = SAMPLES.scroll): Promise<void> {
     await pause(250);
   }
   const longTasks = await frame.evaluate(takeLongTasks);
-  context.report.scroll = { wheelToFrame: series(samples), longTasks };
+  context.report.scroll = { wheelToFrame: series(samples), longTasks, renders: { before: counted, after: renders() } };
 }
 
 interface Drag {
@@ -355,13 +364,16 @@ async function selectOnce(context: Context, index: number, words: boolean): Prom
 
 async function select(context: Context, count = SAMPLES.select): Promise<void> {
   const samples: number[] = [];
+  const counted = renders();
   const frame = await previewFrame(context.page);
   await frame.evaluate(watchLongTasks);
   for (let index = 0; index < count; index += 1) {
     samples.push(await selectOnce(context, 3 + index * 7, false));
     context.log(`select ${index}: ${Math.round(samples[index]!)} ms`);
   }
-  context.report.select = { releaseToButton: series(samples), longTasks: await takeLong(context) };
+  context.report.select = {
+    releaseToButton: series(samples), longTasks: await takeLong(context), renders: { before: counted, after: renders() },
+  };
   await clearSelection(frame);
 }
 
@@ -440,6 +452,7 @@ async function openBlock(context: Context, index: number): Promise<{ ms: number;
 async function type(context: Context, keys = SAMPLES.type, commits = SAMPLES.commit): Promise<void> {
   const { page } = context;
   const counted = renders();
+  const startedAt = performance.now();
   let reloaded = 0;
   const toggle = [await setEditMode(context, true)];
   await settled(context.document);
@@ -509,7 +522,7 @@ async function type(context: Context, keys = SAMPLES.type, commits = SAMPLES.com
   context.report.type = {
     editModeToggle: toggle.map(Math.round), blockOpen: series(opened), keyToCharacter: series(typed),
     commitToRender: series(committed), longTasks, typingCpu, reloadedDuringCommit: reloaded,
-    renders: { before: counted, after: renders() },
+    renders: { before: counted, after: renders() }, patches: patchesSince(startedAt),
   };
 }
 
@@ -536,6 +549,7 @@ async function live(context: Context, count = SAMPLES.live): Promise<void> {
   await frame.evaluate(() => window.scrollTo(0, 0));
   await pause(500);
   const counted = renders();
+  const startedAt = performance.now();
   let reloaded = 0;
   const samples: number[] = [];
   let typed = "";
@@ -557,7 +571,7 @@ async function live(context: Context, count = SAMPLES.live): Promise<void> {
   }
   context.report.live = {
     keyToPreview: series(samples), longTasks: await takeLong(context), reloadedDuringKey: reloaded,
-    renders: { before: counted, after: renders() },
+    renders: { before: counted, after: renders() }, patches: patchesSince(startedAt),
     cpu: cpuBetween(before, await tree(), (Date.now() - start) / 1000),
   };
 }

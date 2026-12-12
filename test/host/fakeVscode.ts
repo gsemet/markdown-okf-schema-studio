@@ -258,6 +258,7 @@ export class FakeWebviewPanel {
   public readonly fromPage = new Emitter<unknown>();
   public readonly onDispose = new Emitter<void>();
   public readonly onViewState = new Emitter<unknown>();
+  public readonly options: Record<string, unknown> = {};
   public disposed = false;
   public visible = true;
   public active = false;

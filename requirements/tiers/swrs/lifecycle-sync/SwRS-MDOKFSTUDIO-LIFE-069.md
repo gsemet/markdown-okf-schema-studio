@@ -26,7 +26,7 @@ scenarios:
 - id: S4
   title: Patches in a chain
 - id: S5
-  title: Ready report after a patch
+  title: Receipt and ready report after a patch
 - id: S6
   title: What the page does when it applies a patch
 - id: S7
@@ -42,6 +42,7 @@ exemption_reason:
 derived_by: []
 implemented_in_files:
 - src/core/preview/contentPatch.ts
+- src/core/protocol/pageToHost.ts
 - src/page/features/contentPatch.ts
 - src/page/features/insertPoints.ts
 - src/page/features/scrollCore.ts
@@ -51,6 +52,7 @@ implemented_in_files:
 tested_in_files:
 - test/core/configuration/previewConfiguration.test.ts
 - test/core/preview/contentPatch.test.ts
+- test/core/protocol/pageToHost.test.ts
 - test/host/lifeReq.requirements.test.ts
 - test/integration/realInput/tableStaleRender.ts
 - test/page/contentPatchInChromium.test.ts
@@ -92,11 +94,13 @@ When a render finishes and the loaded page can take its content, the extension S
 | Two patches addressed to consecutive identifiers, received before the page acknowledged the previous one | Both apply in order and the page ends on the identifiers of the second |
 | A patch with stale fields in the middle of a chain | The later patches are ignored and nothing is acknowledged (a rejected patch stops the chain) |
 
-### Scenario S5 (nominal): Ready report after a patch
+### Scenario S5 (nominal): Receipt and ready report after a patch
 
-- GIVEN a patch moving the page from request 1 to request 2
-- WHEN the page applies it
-- THEN it posts previewReady for request 2 with its reading state; if a block editor was open when the patch arrived, the report says no block editor is open (blockEditOpen false)
+| Input | Outcome |
+| --- | --- |
+| A patch moving the page from request 1 to request 2, accepted by the page | The page posts previewContentPatchReceived for request 2 before any other work, then previewReady for request 2 with its reading state; if a block editor was open when the patch arrived, the report says no block editor is open (blockEditOpen false) |
+| An accepted patch whose application throws | The page posts previewContentPatchFailed for request 2 and no previewReady |
+| A patch the page's host message filter refuses | The page posts neither |
 
 ### Scenario S6 (nominal): What the page does when it applies a patch
 
@@ -145,7 +149,7 @@ When a render finishes and the loaded page can take its content, the extension S
 - Internal scenarios (moved from the scenarios, not observable by the reader): (a) The loaded page is not parsed again: when the host plans the next patch against the recorded page (the new render of the last plan, with the nonce of the loaded page), only the new render is parsed and the shell of the loaded page comes from the plan that produced it. (b) What the key of a block holds: blocks whose start tags differ only in the line attributes (`SOURCE_POSITION_ATTRIBUTES` of contentMorph.ts: `data-line`, `data-end-line`, the `data-sphinx-source-*`, `data-okf-*-line` and `data-myst-*-line` numbers and `data-sphinx-preview-block`) have equal keys and the kept node gets the new values written onto it and its descendants, the elements paired by which of them carry such an attribute; text that reads like such an attribute stays part of the key; a patch that moves no block writes no attribute; the key is a hash of the block's HTML (two 32-bit hashes and the length), not the HTML itself; an insertion bar of edit mode after a kept block stays, the bar after a replaced or removed block is dropped; after a patch, a bar whose block and neighbouring blocks are unchanged is kept and only its line number moves.
 - Method: test/core/preview/contentPatch.test.ts (Typing, One of the exceptions): "T34: two renders of one document type have equal shell keys despite other text, nonces and identifiers".
 - Method: test/core/preview/contentPatch.test.ts (The loaded page is not parsed again): "P-03: a plan parses the new page only, because the loaded page was analyzed as the previous new page".
-- Method: test/page/runtimeContentPatch.test.ts (Typing, Patches in a chain, Ready report after a patch, What the page does when it applies a patch): "T34: a content patch replaces the content, moves the identifiers and posts previewReady", "T34: patches sent before the page acknowledged the previous one apply in order", "T34: when a patch of a chain is rejected, the later ones are ignored and nothing is acknowledged", "STAB-02: a patch that closes an open block editor reports blockEditOpen false", "T34: open disclosures of the old content are open again in the new content", "T34: a patch with an anchor or a pin positions the page like a loaded page", "T34: a patch keeps the scroll position when the host sends no anchor", "T34: the patch removes the pending overlay and the link tooltip".
+- Method: test/page/runtimeContentPatch.test.ts (Typing, Patches in a chain, Ready report after a patch, What the page does when it applies a patch): "T34: a content patch replaces the content, moves the identifiers and posts previewReady", "T34: patches sent before the page acknowledged the previous one apply in order", "T34: when a patch of a chain is rejected, the later ones are ignored and nothing is acknowledged", "STAB-02: a patch that closes an open block editor reports blockEditOpen false", "T34: open disclosures of the old content are open again in the new content", "T34: a patch with an anchor or a pin positions the page like a loaded page", "T34: a patch keeps the scroll position when the host sends no anchor", "T34: the patch removes the pending overlay and the link tooltip", "CR-600: an accepted patch posts previewContentPatchReceived for the next identifiers, before previewReady", "CR-600: a patch the host message filter refuses posts neither the receipt nor ready", "CR-600: a patch whose application throws posts the receipt, then previewContentPatchFailed and no previewReady".
 - Method: test/core/configuration/previewConfiguration.test.ts (The incrementalUpdates setting, default row): "incremental updates can be turned off and default to on"; the off path is checked in test/host/lifeReq.requirements.test.ts (with incrementalUpdates off a render assigns the page document).
 - Method: test/page/modules/contentMorph.test.ts (Unchanged blocks stay in place, Repeated blocks and links): "PERF-05: unchanged blocks are kept in place, changed and new ones come from the patch", "PERF-05: equal blocks pair in document order and each kept node is used once", "PERF-05: the first page and a patch give a block with a link the same key", "PERF-05: nodes without a recorded key (text, nodes the page added) are never kept", "PERF-05: a link title the host wrote itself stays part of the key".
 - Method: test/page/modules/contentMorph.test.ts (A line inserted above keeps the blocks below, What the key of a block holds): "P-07: the key leaves out the source-position attributes and a hash replaces the HTML", "P-07: a line inserted above keeps every block below it and moves its line attributes in place", "P-07: the insertion bars of kept blocks stay with them and bars of dropped blocks go", "text that reads like a line attribute stays part of the key".

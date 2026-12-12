@@ -695,6 +695,7 @@ of 10 minutes on the 500 kB document followed by 2 minutes of rest.
 | `--session-minutes <n>` | length of the work session | 10 |
 | `--rest-seconds <n>` | rest measured after the session | 120 |
 | `--max-wait-minutes <n>` | longest wait for a quiet machine before a launch; 0 does not wait | 30 |
+| `--no-quiet-wait` | issue each edit of the journeys as soon as the previous one has shown, without waiting 8 s for the page at rest (one condition of the study's first 2 MB launches) | off |
 | `--profile` | one more launch per document with figures over their thresholds, recording CPU profiles of those journeys | off |
 
 With `--document`, only the named documents run. The work session runs when neither `--document` nor
@@ -706,6 +707,15 @@ threshold, memory, CPU, the memory slope of the session) and the launch reports 
 `--profile`, `report.json` also holds the hottest functions of each profiled journey. To compare a
 change, run the same arguments on the commit before it and on the commit with it, on the same idle
 machine, and compare the two `summary.md`.
+
+`summary.md` and `report.json` also give, for the journeys that edit the page, the number of full
+page document assignments during the journey, per launch (information, never a failure), and, for
+the `type` and `live` journeys, how the host heard about each content patch: the gaps "post to
+receipt", "delivery" (from the start of the host's delivery wait: the post, or the ready report of
+the patch before it when that came later, to the receipt) and "receipt to ready", with their median
+and maximum, how many patches had their receipt arrive before their ready report, and how many had a
+delivery gap over 2 000 ms. The host times come from the preview probe (`patchTimings`, test hooks
+only).
 
 The command is proven on Windows only. Linux and macOS are untested: the CPU and process figures are
 read with PowerShell, so a launch is expected to fail there.

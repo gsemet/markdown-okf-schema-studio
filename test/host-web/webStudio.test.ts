@@ -443,3 +443,21 @@ test("a read-write Studio applies an edit message of its page, and changing the 
   assert.ok(sent.indexOf("previewSaveCommand") < sent.indexOf("previewMode"), sent.join(","));
   await started.studio.dispose();
 });
+
+// @tests_req SwRS-MDOKFSTUDIO-LIFE-071#S6
+test("CR-600: a page that acknowledges a patch and reports ready after more than 2 s keeps its document", async () => {
+  const started = await startStudio({ text: MARKDOWN });
+  const loads = started.frame.loads.length;
+  await edit(started, 0, 7, "# Slower");
+  await settleRender();
+  const patch = started.frame.of("previewContentPatch").at(-1);
+  assert.ok(patch, "the change reaches the page as a content patch");
+  assert.equal(started.frame.loads.length, loads, "patched, not reloaded");
+  started.frame.emit({ type: "previewContentPatchReceived", documentId: patch.documentId, ...patch.next });
+  await new Promise<void>((resolve) => setTimeout(resolve, 2_300));
+  assert.equal(started.frame.loads.length, loads, "no reload after the 2 s of the delivery wait");
+  started.frame.emit({ type: "previewReady", documentId: patch.documentId, ...patch.next, blockEditOpen: false });
+  await settle();
+  assert.equal(started.frame.loads.length, loads, "no reload after the late ready report");
+  await started.studio.dispose();
+});

@@ -19,7 +19,7 @@ import { createNonce } from "../../core/security/csp";
 import type { PreviewManager } from "../previewManager";
 import type { PreviewSession } from "../previewSession";
 import { revisionOfStage } from "../sessionDocuments";
-import { CONTENT_PATCH_ACK_TIMEOUT_MS } from "./pageLoadState";
+import { CONTENT_PATCH_ACK_TIMEOUT_MS, CONTENT_PATCH_APPLY_TIMEOUT_MS, MAX_PATCH_TIMINGS } from "./pageLoadState";
 import { fireAndForget } from "../../host-api/logger";
 
 /** The page document of a session and the host's record of it. */
@@ -58,6 +58,9 @@ export class PageDocumentController {
       target.page.assignedRequestId = target.stage?.requestId;
       target.page.recordKeepsLoadedNonce = false;
       target.page.patchedRequestId = undefined;
+      target.page.receivedRequestId = undefined;
+      target.page.insidePatchRequestId = undefined;
+      target.page.chainReadyRequestId = undefined;
       // A full page replacement always destroys the inline editor, whatever the stage.
       if (target.edits.active) {
         target.edits.active = undefined;
@@ -240,6 +243,10 @@ export class PageDocumentController {
     },
   ): void {
     preview.probe.contentPatches += 1;
+    preview.probe.patchTimings = [...preview.probe.patchTimings.slice(1 - MAX_PATCH_TIMINGS), {
+      requestId: next.requestId,
+      postedAt: performance.now(),
+    }];
     // The patch carries the page's whole content, the latest properties table included.
     preview.page.propertiesTableAwaited = undefined;
     preview.page.patchedPropertiesTable = undefined;
@@ -277,16 +284,115 @@ export class PageDocumentController {
     }), "postToPage");
   }
 
-  /** Loads the full document when a patched page does not report ready for its stage in time. */
-  public armContentPatchFallback(preview: PreviewSession, stage: RenderStage): void {
+  // @implements_req SwRS-MDOKFSTUDIO-LIFE-071
+  /** True when `requestId` names a patch of the current chain: posted, not yet ended by a ready report. */
+  private isChainPatch(preview: PreviewSession, requestId: number): boolean {
+    const { page } = preview;
+    return page.patchedRequestId !== undefined
+      && requestId <= page.patchedRequestId
+      && (page.readyRequestId === undefined || requestId > page.readyRequestId)
+      && (page.chainReadyRequestId === undefined || requestId > page.chainReadyRequestId)
+      && preview.probe.patchTimings.some((entry) => entry.requestId === requestId);
+  }
+
+  // @implements_req SwRS-MDOKFSTUDIO-LIFE-071
+  /**
+   * Records the page's receipt of a content patch (it starts the 30 s apply guard and ends the 2 s
+   * delivery wait), and the host times of the receipt and of the ready report of a patch (the probe).
+   * Reports that name another document or no patch of the chain change nothing.
+   */
+  public noteContentPatchReport(
+    preview: PreviewSession,
+    report: { type: "previewReady" | "previewContentPatchReceived"; documentId: string; requestId: number },
+  ): void {
+    if (preview.disposed || report.documentId !== preview.stage?.activeDocumentIdentity) return;
+    const timing = preview.probe.patchTimings.find((entry) => entry.requestId === report.requestId);
+    if (report.type === "previewContentPatchReceived") {
+      if (!this.isChainPatch(preview, report.requestId)) return;
+      const { page } = preview;
+      if (page.insidePatchRequestId !== undefined && report.requestId < page.insidePatchRequestId) return;
+      page.receivedRequestId = report.requestId;
+      page.insidePatchRequestId = report.requestId;
+      if (timing && timing.receivedAt === undefined) timing.receivedAt = performance.now();
+      this.armContentPatchApplyGuard(preview, report.documentId);
+    } else if (timing && timing.readyAt === undefined) {
+      timing.readyAt = performance.now();
+    }
+  }
+
+  // @implements_req SwRS-MDOKFSTUDIO-LIFE-071
+  /**
+   * The page reported ready for an earlier patch of a chain: it is alive and works through the rest.
+   * That patch ends and its apply guard stops; when the page is not inside a later patch, the 2 s
+   * delivery wait for the newest patch starts from this report. Returns true when it was such a report.
+   */
+  public noteEarlierPatchReady(preview: PreviewSession, report: { documentId: string; requestId: number }): boolean {
+    const { stage, page } = preview;
+    if (preview.disposed || !stage || report.documentId !== stage.activeDocumentIdentity
+      || report.requestId >= stage.requestId || !this.isChainPatch(preview, report.requestId)) {
+      return false;
+    }
+    page.chainReadyRequestId = report.requestId;
+    if (page.insidePatchRequestId !== undefined && page.insidePatchRequestId > report.requestId) {
+      return true; // the page is already inside a later patch: its guard keeps running
+    }
+    page.insidePatchRequestId = undefined;
+    this.armContentPatchFallback(preview, stage);
+    return true;
+  }
+
+  // @implements_req SwRS-MDOKFSTUDIO-LIFE-071
+  /** The page failed while applying a patch of the chain: its state is unknown, load the full document at once. */
+  public noteContentPatchFailed(preview: PreviewSession, report: { documentId: string; requestId: number }): void {
+    if (preview.disposed || report.documentId !== preview.stage?.activeDocumentIdentity
+      || !this.isChainPatch(preview, report.requestId)) {
+      return;
+    }
+    this.reloadFullDocument(preview);
+  }
+
+  /** The newest stage reported ready (or a new document loads): no wait is left. */
+  public endContentPatchWaits(preview: PreviewSession): void {
+    this.clearContentPatchTimer(preview);
+    preview.page.insidePatchRequestId = undefined;
+    preview.page.chainReadyRequestId = undefined;
+  }
+
+  /** Loads the full document of the record again, with a fresh nonce; every wait ends. */
+  private reloadFullDocument(preview: PreviewSession): void {
+    this.endContentPatchWaits(preview);
+    this.freshNonceRecord(preview);
+    this.assignWebviewHtml(preview, preview.webview.html);
+  }
+
+  /** The apply guard: 30 s from a receipt; the page is inside an acknowledged patch. */
+  private armContentPatchApplyGuard(preview: PreviewSession, documentId: string): void {
     this.clearContentPatchTimer(preview);
     preview.page.contentPatchTimer = setTimeout(() => {
       preview.page.contentPatchTimer = undefined;
-      if (preview.disposed || preview.stage !== stage || preview.page.readyRequestId === stage.requestId) {
+      const { stage } = preview;
+      if (preview.disposed || !stage || stage.activeDocumentIdentity !== documentId
+        || preview.page.insidePatchRequestId === undefined || preview.page.readyRequestId === stage.requestId) {
         return;
       }
-      this.freshNonceRecord(preview);
-      this.assignWebviewHtml(preview, preview.webview.html);
+      this.reloadFullDocument(preview);
+    }, CONTENT_PATCH_APPLY_TIMEOUT_MS);
+  }
+
+  /**
+   * The delivery wait: loads the full document when the newest patch is not acknowledged within 2 s.
+   * It never runs while the page is inside an acknowledged patch (its apply guard runs instead).
+   */
+  public armContentPatchFallback(preview: PreviewSession, stage: RenderStage): void {
+    if (preview.page.insidePatchRequestId !== undefined) return;
+    this.clearContentPatchTimer(preview);
+    preview.page.contentPatchTimer = setTimeout(() => {
+      preview.page.contentPatchTimer = undefined;
+      if (preview.disposed || preview.stage !== stage || preview.page.readyRequestId === stage.requestId
+        || preview.page.insidePatchRequestId !== undefined) {
+        return;
+      }
+      this.reloadFullDocument(preview);
     }, CONTENT_PATCH_ACK_TIMEOUT_MS);
   }
 }

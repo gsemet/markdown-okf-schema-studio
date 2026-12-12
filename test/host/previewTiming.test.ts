@@ -14,6 +14,7 @@ import { test, type TestContext } from "node:test";
 import { identityOf, nextIdentityOf } from "../shared/previewIdentity";
 import { closeHost, identityOfDocument, openPreview, type HostSession } from "./hostHarness";
 import { noteKeystrokeForTests } from "../../src/host-vscode/keystrokes";
+import { getActivePreviewForTests } from "../../src/host-vscode/testHooks";
 
 const MARKDOWN = "# Title\n\nFirst paragraph.\n\nSecond paragraph.\n";
 const edited = (marker: string): string => `# Title\n\nFirst paragraph ${marker}.\n\nSecond paragraph.\n`;
@@ -119,6 +120,210 @@ test("a patched page that reports ready in time keeps its document", async (t) =
   host.tick(10_000);
   await host.settle();
   assert.equal(host.assignments.length, assignments, "no reload");
+});
+
+test("CR-600: the host records the post, the receipt and the ready report of a patch, and ignores a receipt of another document", async (t) => {
+  const host = await readyPreview(t);
+  const patch = await typeAndPatch(host, edited("recorded"));
+  const timings = (): ReturnType<typeof getActivePreviewForTests> & object => getActivePreviewForTests()!;
+  const next = nextIdentityOf(patch);
+  assert.equal(timings().patchTimings.at(-1)!.requestId, next.requestId);
+  assert.equal(timings().patchTimings.at(-1)!.receivedAt, undefined, "not received yet");
+  await host.fromPage({ type: "previewContentPatchReceived", ...next, documentId: "file:///other.md" });
+  assert.equal(timings().patchTimings.at(-1)!.receivedAt, undefined, "another document changes nothing");
+  host.tick(1_999);
+  await host.fromPage({ type: "previewContentPatchReceived", ...next });
+  const received = timings().patchTimings.at(-1)!;
+  assert.equal(typeof received.receivedAt, "number", "the receipt is recorded");
+  assert.equal(received.readyAt, undefined, "not ready yet");
+  await host.ready(next);
+  const done = timings().patchTimings.at(-1)!;
+  assert.equal(typeof done.readyAt, "number", "the ready report is recorded");
+  assert.ok(done.postedAt <= done.receivedAt! && done.receivedAt! <= done.readyAt!, "post, receipt, ready in order");
+});
+
+const nonceOf = (html: string): string => /'nonce-([^']+)'/u.exec(html)![1]!;
+
+/** The page confirms it received `patch` (it starts applying it). */
+const receipt = (host: HostSession, patch: Record<string, unknown>): Promise<void> =>
+  host.fromPage({ type: "previewContentPatchReceived", ...nextIdentityOf(patch) });
+const failure = (host: HostSession, patch: Record<string, unknown>): Promise<void> =>
+  host.fromPage({ type: "previewContentPatchFailed", ...nextIdentityOf(patch) });
+
+// @tests_req SwRS-MDOKFSTUDIO-LIFE-071#S6
+test("CR-600: a page that acknowledges a patch at 1999 ms and reports ready at 10000 ms keeps its document", async (t) => {
+  const host = await readyPreview(t);
+  const assignments = host.assignments.length;
+  const patch = await typeAndPatch(host, edited("slow apply"));
+  host.tick(1_999);
+  await receipt(host, patch);
+  host.tick(8_001);
+  await host.settle();
+  assert.equal(host.assignments.length, assignments, "no reload while the page applies the patch");
+  await host.ready(nextIdentityOf(patch));
+  host.tick(60_000);
+  await host.settle();
+  assert.equal(host.assignments.length, assignments, "no reload after the ready report either");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-LIFE-071#S6
+test("CR-600: an acknowledged patch with no ready or failure report gets the full document 30000 ms after its receipt, once", async (t) => {
+  const host = await readyPreview(t);
+  const assignments = host.assignments.length;
+  const patch = await typeAndPatch(host, edited("hangs"));
+  host.tick(500);
+  await receipt(host, patch);
+  host.tick(29_999);
+  await host.settle();
+  assert.equal(host.assignments.length, assignments, "no reload at receipt + 29999 ms");
+  const nonce = nonceOf(host.assignments.at(-1)!);
+  host.tick(1);
+  await host.settle();
+  assert.equal(host.assignments.length, assignments + 1, "one reload at receipt + 30000 ms");
+  assert.deepEqual(identityOfDocument(host.assignments.at(-1)!), nextIdentityOf(patch));
+  assert.notEqual(nonceOf(host.assignments.at(-1)!), nonce, "the reloaded document has a fresh nonce");
+  host.tick(120_000);
+  await host.settle();
+  assert.equal(host.assignments.length, assignments + 1, "no later timer assigns it again");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-LIFE-071#S6
+test("CR-600: an acknowledged patch that reports ready at receipt + 29999 ms keeps its document", async (t) => {
+  const host = await readyPreview(t);
+  const assignments = host.assignments.length;
+  const patch = await typeAndPatch(host, edited("just in time"));
+  await receipt(host, patch);
+  host.tick(29_999);
+  await host.ready(nextIdentityOf(patch));
+  host.tick(60_000);
+  await host.settle();
+  assert.equal(host.assignments.length, assignments);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-LIFE-071#S6
+test("CR-600: in a chain no 2000 ms wait runs inside an acknowledged patch; it starts from the ready report of that patch", async (t) => {
+  const host = await readyPreview(t);
+  const assignments = host.assignments.length;
+  const first = await typeAndPatch(host, edited("one"));
+  await receipt(host, first);
+  const second = await typeAndPatch(host, edited("two"));
+  assert.deepEqual(identityOf(second), nextIdentityOf(first));
+  host.tick(10_000);
+  await host.settle();
+  assert.equal(host.assignments.length, assignments, "no reload while the page is inside the first patch");
+  await host.ready(nextIdentityOf(first));
+  host.tick(1_999);
+  await host.settle();
+  assert.equal(host.assignments.length, assignments, "no reload 1999 ms after the first ready report");
+  host.tick(1);
+  await host.settle();
+  assert.equal(host.assignments.length, assignments + 1, "the reload 2000 ms after it");
+  assert.deepEqual(identityOfDocument(host.assignments.at(-1)!), nextIdentityOf(second));
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-LIFE-071#S6
+test("CR-600: in a chain, the second patch acknowledged 1999 ms after the first ready report and ready 10000 ms later keeps the document", async (t) => {
+  const host = await readyPreview(t);
+  const assignments = host.assignments.length;
+  const first = await typeAndPatch(host, edited("one"));
+  await receipt(host, first);
+  const second = await typeAndPatch(host, edited("two"));
+  host.tick(3_000);
+  await host.ready(nextIdentityOf(first));
+  host.tick(1_999);
+  await receipt(host, second);
+  host.tick(10_000);
+  await host.settle();
+  assert.equal(host.assignments.length, assignments, "no reload while the page applies the second patch");
+  await host.ready(nextIdentityOf(second));
+  host.tick(60_000);
+  await host.settle();
+  assert.equal(host.assignments.length, assignments);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-LIFE-071#S6
+test("CR-600: a later receipt of the chain restarts the 30000 ms guard from the new receipt", async (t) => {
+  const host = await readyPreview(t);
+  const assignments = host.assignments.length;
+  const first = await typeAndPatch(host, edited("one"));
+  await receipt(host, first);
+  const second = await typeAndPatch(host, edited("two"));
+  host.tick(20_000);
+  await receipt(host, second);
+  host.tick(29_999);
+  await host.settle();
+  assert.equal(host.assignments.length, assignments, "no reload at R1 + 49999 ms");
+  host.tick(1);
+  await host.settle();
+  assert.equal(host.assignments.length, assignments + 1, "the reload at R1 + 50000 ms");
+  host.tick(120_000);
+  await host.settle();
+  assert.equal(host.assignments.length, assignments + 1, "once");
+});
+
+for (const which of ["newest", "earlier"] as const) {
+  // @tests_req SwRS-MDOKFSTUDIO-LIFE-071#S6
+  test(`CR-600: a failure report for the ${which} patch of the chain loads the full document at once`, async (t) => {
+    const host = await readyPreview(t);
+    const assignments = host.assignments.length;
+    const first = await typeAndPatch(host, edited(`one ${which}`));
+    await receipt(host, first);
+    const second = await typeAndPatch(host, edited(`two ${which}`));
+    const nonce = nonceOf(host.assignments.at(-1)!);
+    await failure(host, which === "newest" ? second : first);
+    await host.settle();
+    assert.equal(host.assignments.length, assignments + 1, "reloaded at once");
+    assert.deepEqual(identityOfDocument(host.assignments.at(-1)!), nextIdentityOf(second));
+    assert.notEqual(nonceOf(host.assignments.at(-1)!), nonce, "fresh nonce");
+    host.tick(120_000);
+    await host.settle();
+    assert.equal(host.assignments.length, assignments + 1, "no later timer assigns it again");
+  });
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-LIFE-071#S6
+test("CR-600: a receipt or a failure for a stage outside the current chain changes nothing", async (t) => {
+  const host = await readyPreview(t);
+  const assignments = host.assignments.length;
+  const patch = await typeAndPatch(host, edited("chain"));
+  const next = nextIdentityOf(patch);
+  await host.fromPage({ type: "previewContentPatchReceived", ...next, documentId: "file:///other.md" });
+  await host.fromPage({ type: "previewContentPatchFailed", ...next, documentId: "file:///other.md" });
+  await host.fromPage({ type: "previewContentPatchReceived", ...next, requestId: next.requestId + 7 });
+  await host.settle();
+  assert.equal(host.assignments.length, assignments, "no reload from a foreign report");
+  host.tick(1_999);
+  await host.settle();
+  assert.equal(host.assignments.length, assignments, "the delivery wait is still the original one");
+  host.tick(1);
+  await host.settle();
+  assert.equal(host.assignments.length, assignments + 1, "unacknowledged: the reload at 2000 ms");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-LIFE-071#S6
+test("CR-600: an editor opened after a late ready report is not destroyed, and a render waits for it", async (t) => {
+  const host = await readyPreview(t);
+  const assignments = host.assignments.length;
+  const patch = await typeAndPatch(host, edited("late ready"));
+  host.tick(1_999);
+  await receipt(host, patch);
+  host.tick(1_001);
+  await host.ready(nextIdentityOf(patch));
+  await host.settle();
+  const from = host.posted.length;
+  await host.fromPage({ type: "previewEditOpen", ...nextIdentityOf(patch), editId: "edit-late", line: 5, endLine: 5 });
+  assert.equal(host.postedSince(from, "previewEditSource").length, 1, "the block editor opened");
+  assert.equal(getActivePreviewForTests()!.pageEditorOpen, true, "the edit lock is taken");
+  host.tick(30_000);
+  await host.settle();
+  assert.equal(host.assignments.length, assignments, "no reload");
+  assert.equal(getActivePreviewForTests()!.pageEditorOpen, true, "the edit lock is still held");
+  host.type(edited("while editing"));
+  host.tick(40);
+  await host.settle();
+  host.tick(10_000);
+  await host.settle();
+  assert.deepEqual(host.postedSince(from, "previewContentPatch"), [], "the render is held for the editor");
 });
 
 test("a ready report for an earlier patch of a chain restarts the 2000 ms wait for the newest", async (t) => {
