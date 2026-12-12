@@ -2,25 +2,27 @@
 
 ## Unreleased
 
+## 1.17.0 - 2026-12-13
+
 - security: the security documentation says only what the code does and a test proves. `SECURITY.md` now says that
   external PlantUML gets the `ALLOWLIST` profile through its environment, for the JAR and for the `plantuml` command
   alike, that an old PlantUML or a launcher that drops the environment does not apply it, and that the skills and their
   scripts make no network call; a build test fails on a network module, a network call or a Python network import in the
   shipped host code. `release-notes.md`, `.python-version` and `tsconfig.vscode-min.json` are no longer shipped in the
-  VSIX (CR-609, PR #702)
+  VSIX (commit 17411e70, CR-609, PR #702)
 - security: the sizes the preview reads and writes are bounded. A schema pattern that could backtrack for minutes (for
   example `^(a+)+$`) is not run: the field shows a warning that the pattern was not checked; a value over 2048
   characters is not matched. A linked file is read only for its first 64 KiB for the tooltip, the preview fields and the
   line marker, and says so when its frontmatter ends later. A block edit over 1 MiB, or a field name over 1024
   characters, is not sent: the editor stays open and says the edit is too big. The source of a script is the page nonce alone
   (the host source is gone from `script-src`, and the `allowExternalScripts` option is removed). The tooltip of a link
-  shows its path relative to the workspace root, not an absolute one (PR #698)
+  shows its path relative to the workspace root, not an absolute one (commit a2f3a07c, PR #698)
 - security: a repository can no longer turn on Java for PlantUML, choose the program it runs, or let links leave the
   workspace: `plantuml.useJar`, `plantuml.jarPath` and `frontmatter.allowOutsideWorkspaceLinks` are read from the user
   settings only (a workspace or folder value is ignored and the preview says so), `plantuml.jarPath` must be absolute,
   `java` and `plantuml` are always run from the full path found on the PATH, the PlantUML process gets only an
   allowlisted environment (no `JAVA_TOOL_OPTIONS`), and a workspace `frontmatter.bundleRoot` or `projectRoot` counts
-  only inside a workspace folder (PR #700)
+  only inside a workspace folder (commit efa687d6, PR #700)
 - perf: an edit of a document with a frontmatter analyses the frontmatter once instead of twice, and resolves its links
   (reads of the linked files) only when a link-bearing value, a setting, a linked file or the set of Markdown files
   changed, so an edit of the body reads no linked file; a preview no longer watches its whole resource root
@@ -28,17 +30,17 @@
   files, its linked files and its PlantUML includes), and an event of any other file costs nothing; the properties
   table, the refresh on a changed include and on a linked file, and the redraw of a PlantUML include work as before
   (CR-607 analyse-the-frontmatter-once-per-edit-an, PR #699; analyses of the frontmatter per edit: 2 before, 1 after;
-  link resolutions after an edit of the body: 1 before, 0 after; recursive watches per preview: 1 before, 0 after)
+  link resolutions after an edit of the body: 1 before, 0 after; recursive watches per preview: 1 before, 0 after) (commit 6e5f76e6)
 - perf: with edit mode on, a live update of a large document (a block committed, a keystroke in the source editor)
   restyles far fewer elements: the bar of the hovered block is shown by a mark the page sets on it instead of a style
   rule that reaches it from the block before it, and the row and column handles of a table that the update keeps are
   kept instead of built again; the bars, the handles and the gestures look and work as before; elements restyled by a
   content patch of one paragraph of the generated review document in Chromium, edit mode on: 1,840 before, 359 after;
-  edit mode off: 3 (CR-604 keep-edit-mode-restyle-small-on-a-live-u, PR #697)
+  edit mode off: 3 (commit 379eb8b4, CR-604 keep-edit-mode-restyle-small-on-a-live-u, PR #697)
 - perf: the preview of a long document measures only the blocks near the viewport (the viewport and one viewport above
   and below it) when it opens, scrolls and settles after a layout change, instead of every block, so the cost no longer
   grows with the length of the document; the reported line, the source scroll and the links land where they did
-  (CR-603 measure-only-the-blocks-near-the-viewpor, PR #696)
+  (commit 13549961, CR-603 measure-only-the-blocks-near-the-viewpor, PR #696)
 - perf: saving, answering, resolving, moving, retargeting and deleting a review comment (a review thread) no longer
   renders the whole document: the page is updated in place with the marker elements of the thread and the lines that
   moved, also when the document includes files or has diagnostics above the change; a page that cannot apply the
@@ -46,32 +48,32 @@
   `conf.py` that enables MyST extensions still renders (CR-602 save-a-comment-without-rendering-the-who, PR #695;
   "Save to highlight" median, where the page takes the update: 500 kB 1579.6 ms before, 419.9 ms after; 2 MB 5382.2 ms
   before, 1520.1 ms after; with such a `conf.py`, 500 kB 1579.6 ms before, 850.1 ms after; 2 MB 5382.2 ms before,
-  3678.2 ms after)
-- perf: a keystroke in the source editor is cheaper on a large document: the preview page is parsed once per render instead of three times, and the plan of an update no longer parses either page (CR-601 make-a-source-editor-keystroke-cheap-on, PR #693; 500 kB: 874.6 ms before, 799.8 ms after; 2 MB: 2791.7 ms before, 2572.3 ms after)
+  3678.2 ms after) (commit dcc8df60)
+- perf: a keystroke in the source editor is cheaper on a large document: the preview page is parsed once per render instead of three times, and the plan of an update no longer parses either page (CR-601 make-a-source-editor-keystroke-cheap-on, PR #693; 500 kB: 874.6 ms before, 799.8 ms after; 2 MB: 2791.7 ms before, 2572.3 ms after) (commit 36a98abc)
 - fix: a large page is no longer reloaded in full when it takes more than 2 s to apply an update, so an editor
   opened after the update is no longer destroyed by the reload; a page that confirmed an update and gives no news
-  for 30 s is still reloaded (CR-600 stop-reloading-a-large-page-in-full-afte, PR #691)
+  for 30 s is still reloaded (commit 6a740839, CR-600 stop-reloading-a-large-page-in-full-afte, PR #691)
 - feat: a web application (React and Vite, also as an Electron app) installs the experimental
   `markdown-okf-schema-studio-embed` package from the GitHub release, and shows and edits a Markdown file with
   `createStudio(container, options)`: text in, changes out, three modes, one chunk per diagram engine; a sample
   Vite application proves it in Chromium under the desktop application's content policy (CR-597
-  embeddable-studio, PR #689, issue #413)
+  embeddable-studio, PR #689, issue #413) (commit 587efc3a)
 - fix: a code block keeps a small right margin in every width mode, and a long line no longer runs into its right
   border; a line that ends within that margin now scrolls with a horizontal scrollbar, or widens the block in
-  Auto width (CR-608 code-block-right-margin, PR #682)
+  Auto width (commit 84fbc6a9, CR-608 code-block-right-margin, PR #682)
 - Test-only: `just perf-campaign` measures a checkout on very complex generated documents, and the report of the
-  first campaign is kept under `docs/performance/` (CR-593 performance-report-and-tools, PR #680)
+  first campaign is kept under `docs/performance/` (commit dfaf9537, CR-593 performance-report-and-tools, PR #680)
 - chore: the package step refuses a VSIX that holds a file outside the list of what the extension ships, and names
-  it (CR-599 fix-security-docs-and-package-check, PR #681)
+  it (commit c324e1f7, CR-599 fix-security-docs-and-package-check, PR #681)
 - feat: a reviewer can move, resize, remove and add the frames of a saved image comment while its popover is open;
   a comment on a whole image takes frames, and one whose picture is no longer found takes a new frame
-  (CR-591 image-comments, PR #678)
+  (commit 6f1e71e6, CR-591 image-comments, PR #678)
 - feat: a reviewer can draw one or several frames on an image in the preview and comment on them; the frames are
   shown over the unchanged picture and kept in the Markdown file, SVG pictures included (CR-590 image-comments,
-  PR #677)
+  PR #677) (commit 937f0f21)
 - feat: a reviewer can move the ends of the passage a comment names inside a code block with two grips, and set
   that passage again from a selection with "Set target", also on a comment whose passage was deleted or that has
-  none yet (CR-589 code-comments, PR #676)
+  none yet (commit 7ffea41c, CR-589 code-comments, PR #676)
 - A comment now highlights exactly the selected passage, where it highlighted its whole block, other words or only
   a badge, for words of a footnote definition, of a tight list item written over two lines, of a table without
   outer pipes or in a quote or an alert, of a paragraph before `$$` math, of an indented heading and of a block
@@ -85,13 +87,13 @@
   when a fenced code block comes before it. A comment on a web address written as a `[https://…]` reference link
   that has a definition now marks that link, not its whole paragraph. The shapes that still highlight more, or
   show only a badge, are listed in the known limits of Review Comments (CR-586
-  comment-highlight-exact-remaining-cases, PR #675)
+  comment-highlight-exact-remaining-cases, PR #675) (commit 2a9a2de7)
 - feat: a reviewer can comment on an exact passage inside a code block; the code is left unchanged, the passage
   is highlighted, found again when the code moves and reported as "Target not found" when it is gone
-  (CR-588 code-comments, PR #674)
+  (commit f9685830, CR-588 code-comments, PR #674)
 - The `review` skill's watcher now streams each change to an agent that has a monitor tool, with no restart
   between two comments, and a saved comment reaches the agent after 3 s of quiet instead of 10 s
-  (CR-587 adapt-review-watcher-to-available-monitoring, PR #672)
+  (commit 13b38218, CR-587 adapt-review-watcher-to-available-monitoring, PR #672)
 
 ## 1.16.0 - 2026-12-10
 
