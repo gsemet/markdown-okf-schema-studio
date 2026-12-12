@@ -295,6 +295,20 @@ export interface InsertMove {
   next: HTMLElement | undefined;
 }
 
+/** The insertion bar that follows the pointer (`features/insertHover.ts`). */
+export interface InsertHover {
+  /** The pointer is at this place of the window (tracked while edit mode is off too). */
+  pointerAt(x: number, y: number): void;
+  /** The pointer went over `target`: its block's bar is marked when edit mode is on. */
+  over(target: EventTarget | null): void;
+  /** The pointer left the window: no bar is marked and no position is known. */
+  leave(): void;
+  /** No bar is marked (edit mode went off). */
+  clear(): void;
+  /** Marks the bar under the last known pointer position, in the next frame. */
+  refresh(): void;
+}
+
 /** Block insertion points of edit mode (`features/insertPoints.ts`). */
 export interface InsertPoints {
   /** The insertion bars of the page, in document order. */

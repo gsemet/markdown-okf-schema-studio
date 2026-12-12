@@ -99,6 +99,7 @@ html[data-sphinx-preview-edit-mode="on"][data-sphinx-preview-actions-owner="poin
 `;
 
 // @implements_req SwRS-MDOKFSTUDIO-BLOCK-087
+// @implements_req SwRS-MDOKFSTUDIO-BLOCK-290
 /** The insert point and its plus button after every body. */
 const INSERT_POINT_CSS = `.sphinx-preview-insert-point {
   position: relative;
@@ -152,7 +153,9 @@ html:not([data-sphinx-preview-edit-mode="on"]) .sphinx-preview-insert-point {
   opacity: 0;
 }
 
-[data-sphinx-source-file]:hover + .sphinx-preview-insert-point button,
+/* The page marks the bar of the hovered block (features/insertHover.ts): a hover rule that reaches the
+   bar through a sibling combinator would make the browser check every mapped block on each patch. */
+.sphinx-preview-insert-point[data-sphinx-insert-hover="true"] button,
 .sphinx-preview-insert-point button:hover,
 .sphinx-preview-insert-point button:focus-visible {
   opacity: 1;
@@ -161,11 +164,12 @@ html:not([data-sphinx-preview-edit-mode="on"]) .sphinx-preview-insert-point {
 `;
 
 // @implements_req SwRS-MDOKFSTUDIO-BLOCK-109
+// @implements_req SwRS-MDOKFSTUDIO-BLOCK-290
 /** The up and down move buttons of an insert point. */
 const MOVE_BUTTONS_CSS = `/* The block actions follow what moved last: while the keyboard selection owns them, the hovered
    block does not show them and the bar of the selection does. */
-html[data-sphinx-preview-actions-owner="keyboard"] [data-sphinx-source-file]:hover
-  + .sphinx-preview-insert-point:not([data-sphinx-actions-shown="true"]) button:not(:hover):not(:focus-visible) {
+html[data-sphinx-preview-actions-owner="keyboard"]
+  .sphinx-preview-insert-point[data-sphinx-insert-hover="true"]:not([data-sphinx-actions-shown="true"]) button:not(:hover):not(:focus-visible) {
   opacity: 0;
 }
 
@@ -192,7 +196,7 @@ html[data-sphinx-preview-actions-owner="keyboard"] .sphinx-preview-insert-point[
   color: var(--studio-button-secondaryForeground, Canvas);
 }
 
-[data-sphinx-source-file]:hover + .sphinx-preview-insert-point button.sphinx-preview-move:disabled,
+.sphinx-preview-insert-point[data-sphinx-insert-hover="true"] button.sphinx-preview-move:disabled,
 .sphinx-preview-insert-point button.sphinx-preview-move:disabled:hover {
   opacity: 0.5;
 }

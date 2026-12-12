@@ -25,6 +25,7 @@ user_need: As a writer, I reorder the rows and the columns of a table by
 derived_by:
 - SwRS-MDOKFSTUDIO-TABLE-002
 - SwRS-MDOKFSTUDIO-TABLE-007
+- SwRS-MDOKFSTUDIO-TABLE-127
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -91,4 +92,5 @@ sequenceDiagram
 - Derived by:
   - [SwRS-MDOKFSTUDIO-TABLE-002](../../swrs/table-editing/SwRS-MDOKFSTUDIO-TABLE-002.md): Table row handle reorders body rows in edit mode
   - [SwRS-MDOKFSTUDIO-TABLE-007](../../swrs/table-editing/SwRS-MDOKFSTUDIO-TABLE-007.md): Table column handle reorders columns in edit mode
+  - [SwRS-MDOKFSTUDIO-TABLE-127](../../swrs/table-editing/SwRS-MDOKFSTUDIO-TABLE-127.md): A content patch keeps the move handles of the tables it kept
 <!-- okf:links:end -->

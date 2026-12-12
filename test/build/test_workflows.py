@@ -379,7 +379,7 @@ def test_ci_visual_runs_the_table_breakout_width_tests_with_chromium_required(
     scripts = json.loads((ROOT / "package.json").read_text())["scripts"]
     chromium_files = [
         f"out/test/page/{name}.test.js"
-        for name in ("tableBreakout", "codeBlockBreakout", "codeBlockRightMargin", "alignedFloatLayout", "commentRestyle", "frameReadsInChromium", "readerScrollInChromium",
+        for name in ("tableBreakout", "codeBlockBreakout", "codeBlockRightMargin", "alignedFloatLayout", "commentRestyle", "insertHoverInChromium", "frameReadsInChromium", "readerScrollInChromium",
                      "longPageInChromium",
                      "commentThreadActionInChromium", "renderWorkerInChromium", "standaloneFrameInChromium",
                      "standaloneEnginesInChromium", "standaloneThemeInChromium")

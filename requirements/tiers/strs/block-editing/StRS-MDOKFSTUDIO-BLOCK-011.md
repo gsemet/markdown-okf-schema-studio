@@ -44,6 +44,7 @@ derived_by:
 - SwRS-MDOKFSTUDIO-BLOCK-267
 - SwRS-MDOKFSTUDIO-BLOCK-268
 - SwRS-MDOKFSTUDIO-BLOCK-269
+- SwRS-MDOKFSTUDIO-BLOCK-290
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -131,4 +132,5 @@ sequenceDiagram
   - [SwRS-MDOKFSTUDIO-BLOCK-267](../../swrs/block-editing/SwRS-MDOKFSTUDIO-BLOCK-267.md): A blank-line block takes the arrows, Enter and a click
   - [SwRS-MDOKFSTUDIO-BLOCK-268](../../swrs/block-editing/SwRS-MDOKFSTUDIO-BLOCK-268.md): Typing or pasting in a blank-line block writes the text in place of that blank line
   - [SwRS-MDOKFSTUDIO-BLOCK-269](../../swrs/block-editing/SwRS-MDOKFSTUDIO-BLOCK-269.md): Removing a blank-line block removes that one blank line
+  - [SwRS-MDOKFSTUDIO-BLOCK-290](../../swrs/block-editing/SwRS-MDOKFSTUDIO-BLOCK-290.md): The block actions bar follows the pointer without a sibling hover rule
 <!-- okf:links:end -->

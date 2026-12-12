@@ -14,7 +14,7 @@ test("T28: insertion points are zero-height, hover-revealed gutter buttons", () 
   );
   assert.match(
     PREVIEW_THEME_CSS,
-    /\[data-sphinx-source-file\]:hover \+ \.sphinx-preview-insert-point button,[^{]*\.sphinx-preview-insert-point button:hover,[^{]*\.sphinx-preview-insert-point button:focus-visible\s*\{\s*opacity: 1;/u,
+    /\.sphinx-preview-insert-point\[data-sphinx-insert-hover="true"\] button,[^{]*\.sphinx-preview-insert-point button:hover,[^{]*\.sphinx-preview-insert-point button:focus-visible\s*\{\s*opacity: 1;/u,
   );
   assert.match(
     PREVIEW_THEME_CSS,

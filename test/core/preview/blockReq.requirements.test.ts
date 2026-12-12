@@ -1,6 +1,7 @@
 import * as assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { PREVIEW_THEME_CSS } from "../../../src/core/preview/previewStyles";
 import { EDIT_MODE_CSS } from "../../../src/core/preview/styles/editModeStyles";
 
 /**
@@ -23,7 +24,7 @@ function rules(): Rule[] {
       const colon = declaration.indexOf(":");
       if (colon > 0) declarations.set(declaration.slice(0, colon).trim(), declaration.slice(colon + 1).trim());
     }
-    found.push({ selectors: match[1]!.split(",").map((selector) => selector.trim()), declarations });
+    found.push({ selectors: match[1]!.split(",").map((selector) => selector.trim().replace(/\s+/gu, " ")), declarations });
   }
   return found;
 }
@@ -34,14 +35,15 @@ function rulesFor(selector: string): Rule[] {
 }
 
 const BAR_BUTTON = ".sphinx-preview-insert-point button";
+const HOVERED_BAR = '.sphinx-preview-insert-point[data-sphinx-insert-hover="true"]';
 
 // @tests_req SwRS-MDOKFSTUDIO-BLOCK-087#S4
-test("the plus button is transparent and becomes opaque on hover of a block, of the button and on focus", () => {
+test("the plus button is transparent and becomes opaque on the mark of a block, on hover of the button and on focus", () => {
   const idle = rulesFor(BAR_BUTTON);
   assert.equal(idle.length, 1);
   assert.equal(idle[0]!.declarations.get("opacity"), "0");
   for (const selector of [
-    "[data-sphinx-source-file]:hover + .sphinx-preview-insert-point button",
+    HOVERED_BAR + " button",
     ".sphinx-preview-insert-point button:hover",
     ".sphinx-preview-insert-point button:focus-visible",
   ]) {
@@ -52,6 +54,14 @@ test("the plus button is transparent and becomes opaque on hover of a block, of 
   // The button stays a real button: it is transparent, not removed, so the keyboard still reaches it.
   assert.equal(idle[0]!.declarations.get("display"), "flex");
   assert.equal(rules().some((rule) => rule.selectors.includes(BAR_BUTTON) && rule.declarations.get("visibility") === "hidden"), false);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-BLOCK-290#S4
+test("no rule of the preview stylesheet reaches a bar from a hovered block through a sibling combinator", () => {
+  // A `:hover` followed by `+` or `~` makes the browser check every mapped block on each content patch.
+  const css = PREVIEW_THEME_CSS.replace(/\/\*[\s\S]*?\*\//gu, "");
+  assert.doesNotMatch(css, /:hover(?:\([^)]*\))?\s*[+~]/u);
+  assert.match(css, /\[data-sphinx-insert-hover="true"\]/u);
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-BLOCK-109#S5
@@ -79,7 +89,7 @@ test("mapped blocks show the text cursor in edit mode only", () => {
 test("the block actions of a hovered block yield to the keyboard selection, which shows its own bar", () => {
   const keyboard = 'html[data-sphinx-preview-actions-owner="keyboard"]';
   const yielding = rules().filter((rule) => rule.selectors.some((selector) =>
-    selector.startsWith(keyboard + " [data-sphinx-source-file]:hover")));
+    selector.startsWith(keyboard + " " + HOVERED_BAR)));
   assert.equal(yielding.length, 1);
   assert.equal(yielding[0]!.declarations.get("opacity"), "0");
   const shown = rulesFor(keyboard + ' .sphinx-preview-insert-point[data-sphinx-actions-shown="true"] button');

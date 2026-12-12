@@ -72,6 +72,7 @@ words. Add new terms here, alphabetical, one line each; keep code names in backt
 - **Hover detail**: the themed box shown over a chart mark, with the mark's fields as key and value rows (`div.myst-vega-tooltip`, `src/page/modules/chartTooltip.ts`); shown for every Vega-Lite mark unless it has `"tooltip": null`, and for a Vega mark only when its `encode` defines a tooltip.
 - **Included block**: rendered block that comes from an `{include}`; maps to the directive lines and carries `data-sphinx-preview-included`.
 - **Incoming-change mark**: green left bar on a block changed since HEAD (`data-sphinx-preview-changed`), from `src/page/modules/incomingChanges.ts`; ranges come from `src/core/mapping/lineDiff.ts` and `src/host-vscode/headBaseline.ts`.
+- **Insert hover mark**: `data-sphinx-insert-hover="true"` on the insert point whose previous block is under the pointer, set by the page (`installInsertHover` in `src/page/features/insertHover.ts`) and read by the stylesheet to show the bar's buttons; at most one bar carries it, and none while the pointer is out of the window or edit mode is off.
 - **Insert point**: "+" bar after each top-level block that opens an insertion editor (`.sphinx-preview-insert-point`).
 - **Insertion editor**: block editor opened from an insert point or from "Start writing".
 - **Limited mode**: the Studio mode with the reading view and its write gestures (task list checkboxes, radio buttons, comments stored in the Markdown) and no edit mode; the session refuses every edit message (`src/session/modeGate.ts`).
