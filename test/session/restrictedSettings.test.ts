@@ -268,6 +268,7 @@ async function showPage(options: {
     rootSources: { bundleRoot: options.bundleRootSource ?? "user", projectRoot: "user" },
     settingsDiagnostics: options.settingsDiagnostics,
     frontmatter: { result: undefined },
+    dependencyWatch: { sync: () => undefined },
     sessionRoots: [ws],
     page: { resourceRoots: [] },
     probe: { renderedStages: 0 },
