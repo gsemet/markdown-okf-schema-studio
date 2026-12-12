@@ -42,7 +42,12 @@ export async function run(): Promise<void> {
   assert.equal(vscode.workspace.isTrusted, true);
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "studio-restricted-")));
   const folder = path.join(root, "ws");
-  const outside = path.join(root, "outside");
+  // The link root must lie in no workspace folder. On Linux the fixture root is the system temporary
+  // folder, so `outside` gets its own folder under /var/tmp; elsewhere the temporary folder is not one.
+  const outsideRoot = fs.realpathSync(
+    fs.mkdtempSync(path.join(process.platform === "win32" ? os.tmpdir() : "/var/tmp", "studio-restricted-outside-")),
+  );
+  const outside = path.join(outsideRoot, "outside");
   fs.mkdirSync(path.join(folder, ".vscode"), { recursive: true });
   fs.mkdirSync(path.join(folder, "_schema"));
   fs.mkdirSync(path.join(folder, "links"));
@@ -89,6 +94,15 @@ export async function run(): Promise<void> {
 
   const before = vscode.workspace.workspaceFolders?.length ?? 0;
   try {
+    const comparable = (value: string): string => (process.platform === "win32" ? value.toLowerCase() : value);
+    for (const workspaceFolder of vscode.workspace.workspaceFolders ?? []) {
+      const relative = path.relative(comparable(workspaceFolder.uri.fsPath), comparable(outside));
+      assert.ok(
+        relative.startsWith("..") || path.isAbsolute(relative),
+        `the bundle root ${outside} must be outside every workspace folder, but it is within ${workspaceFolder.uri.fsPath}`,
+      );
+    }
+    assert.ok(!comparable(outside).startsWith(comparable(folder) + path.sep), "the bundle root is outside the tested folder");
     vscode.workspace.updateWorkspaceFolders(before, 0, { uri: vscode.Uri.file(folder), name: "restricted-settings" });
     await waitFor("the folder to join the workspace", () => (vscode.workspace.workspaceFolders?.length ?? 0) > before);
     const uri = vscode.Uri.file(docPath);
@@ -135,5 +149,6 @@ export async function run(): Promise<void> {
     vscode.workspace.updateWorkspaceFolders(before, 1);
     await new Promise<void>((resolve) => setTimeout(resolve, 1000));
     fs.rmSync(root, { recursive: true, force: true });
+    fs.rmSync(outsideRoot, { recursive: true, force: true });
   }
 }
