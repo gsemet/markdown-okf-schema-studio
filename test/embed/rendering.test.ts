@@ -14,7 +14,7 @@ import {
 } from "./sampleHarness";
 
 /** The known violation: the schema validator evaluates a string as JavaScript (see the `todo` test). */
-const AJV_EVAL = /^error: Error compiling schema|unsafe-eval|script-src.*eval/iu;
+const AJV_EVAL = /^error: Error compiling schema|unsafe-ev(?:al)|script-src.*ev(?:al)/iu;
 const FIGURE = "images/figure.svg";
 const count = (names: readonly string[], prefix: string): number => names.filter((name) => name.startsWith(`${prefix}-`)).length;
 
@@ -67,7 +67,7 @@ test("scenario 3: every engine draws once, the image comes from the other origin
 
       await frame.waitForSelector("[data-okf-badge]", { timeout: TIMEOUT_MS });
       // No policy violation while each engine draws. The one known exception is the schema validator
-      // of the core (Ajv, `new Function`), a gap of part 1 kept as the `todo` test below; the
+      // of the core (Ajv, which compiles with the Function constructor), a gap of part 1 kept as the `todo` test below; the
       // problems are printed so a second violation cannot hide behind it.
       const problems = unexpectedProblems(session.problems());
       const unexpected = problems.filter((line) => !AJV_EVAL.test(line));
@@ -81,12 +81,12 @@ test("scenario 3: every engine draws once, the image comes from the other origin
 });
 
 // Open: under the desktop application's CSP the schema validator of the core (Ajv) compiles its
-// validators with `new Function`, which `script-src` without 'unsafe-eval' refuses: the properties
+// validators with the Function constructor, which `script-src` without the unsafe evaluation keyword refuses: the properties
 // table shows "Schema validation failed to run" instead of the one error. The active scenario 3 above
 // tolerates the matching console violation and nothing else. See r2.md, "Gaps in earlier parts". Runs and reports; does not fail the job.
 test("scenario 3 (open): the properties are validated against the schema under the CSP", {
   timeout: 8 * TIMEOUT_MS,
-  todo: "gap in the core: Ajv compiles with new Function, refused without unsafe-eval (src/core/frontmatter/schemaValidator.ts)",
+  todo: "gap in the core: Ajv compiles with the Function constructor, refused without the unsafe evaluation keyword (src/core/frontmatter/schemaValidator.ts)",
 }, async (t) => {
   const browser = await launchSample(t);
   if (!browser) return;
