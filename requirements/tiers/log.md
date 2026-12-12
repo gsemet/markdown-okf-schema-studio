@@ -9,6 +9,7 @@ Reason: an agent wrote radio choices with no list marker, which Markdown merges 
 - Changed (proposed): SwRS-MDOKFSTUDIO-CORE-073 (S1: definition lists, the radio group example, the list-marker rule, the pointer to `references/examples.md`; S2: the limit of `SKILL.md` is 179 lines).
 - Sources: skills/writing-for-markdown-okf-schema-studio/SKILL.md, skills/writing-for-markdown-okf-schema-studio/references/examples.md.
 - Tests: test/core/render/writingSkill.test.ts.
+
 ### CR-600: a large page is not reloaded in full for being slow to apply a patch (SwRS-MDOKFSTUDIO-LIFE-069, SwRS-MDOKFSTUDIO-LIFE-071)
 
 Reason: a page that needed more than 2 s to apply a content patch was given the whole document again, which destroyed an editor opened meanwhile. The page now confirms the receipt of a patch before it works on it, and the host waits 2 s only for the delivery; a page inside an acknowledged patch has 30 s from the receipt to report ready or failed.
