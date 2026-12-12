@@ -87,7 +87,7 @@ The CI only runs what a developer can run locally. All logic lives in the task r
       so a red stress run does not block a merge, but it is a flake to fix with the steps above,
       never to ignore.
 13. **Real VS Code jobs run on every push to `main`, never on a pull request.**
-    A pull request runs the simulated tests only: the static checks and `security`, and the
+    A pull request runs the simulated tests only: the static checks, `security` and `embed` (the packed Studio in a sample web application in Chromium, no VS Code window), and the
     Playwright/Chromium visual tests against a mock host only when it changes a path of
     `scripts/visual-scope-paths.txt` (job `visual-scope`, `just ci-visual-scope`), then `ci-report`
     with the real VS Code stage reported as skipped (`just ci-report visual`). Otherwise `visual`,

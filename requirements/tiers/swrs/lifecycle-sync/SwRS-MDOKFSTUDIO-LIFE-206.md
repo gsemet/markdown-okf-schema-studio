@@ -31,6 +31,7 @@ implemented_in_files:
 - src/host-web/webFiles.ts
 - src/host-web/webStudio.ts
 tested_in_files:
+- test/embed/editing.test.ts
 - test/host-web/webFiles.test.ts
 - test/host-web/webStudio.test.ts
 default_owner_email: gaetan@xeberon.net

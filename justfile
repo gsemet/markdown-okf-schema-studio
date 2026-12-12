@@ -49,6 +49,7 @@ _gitleaks:
 dev: _git-long-paths
     fnm install
     {{ npm }} ci
+    {{ npm }} --prefix examples/embed-vite ci --ignore-scripts
     uv sync --group docs --group release --group requirements
     just _security-envs
     just _gitleaks
@@ -80,6 +81,7 @@ dev-ci STAGE="":
             ;;
     esac
     {{ npm }} ci
+    {{ npm }} --prefix examples/embed-vite ci --ignore-scripts
     uv sync --group docs --group release --group requirements
     [[ "{{ STAGE }}" == "visual" ]] || exit 0
     if [[ "$(uname -s)" != "Linux" ]]; then
@@ -142,6 +144,9 @@ update:
     {{ npm }} install --package-lock-only --ignore-scripts
     {{ npm }} install --save-dev @types/node@24 --package-lock-only --ignore-scripts
     {{ npm }} ci
+    {{ npm }} exec --yes --package=npm-check-updates -- ncu --upgrade --removeRange --cwd examples/embed-vite --registry https://registry.npmjs.org/
+    rm -rf examples/embed-vite/node_modules examples/embed-vite/package-lock.json
+    {{ npm }} --prefix examples/embed-vite install --ignore-scripts
     uv sync --upgrade --group docs --group release --group requirements
     just _security-envs
     just _gitleaks
@@ -250,6 +255,7 @@ check:
 # Audit the production npm dependencies against the registry advisories (online): fails on high or critical.
 audit:
     {{ npm }} audit --omit=dev --audit-level=high
+    {{ npm }} --prefix examples/embed-vite audit --omit=dev --audit-level=high
 
 # Validate the okfreq requirements bundle: schemas, links, navigation, generated coverage, the Main paths citations and the use case diagrams.
 requirements-lint:
@@ -593,6 +599,19 @@ ci-viewer-graph:
         exit 1
     fi
 
+# CI job "embed": package the Studio for web applications, build the sample application (Vite, React) against the
+# packed file, then the end-to-end scenarios in Chromium (STUDIO_REQUIRE_CHROMIUM=1), reports under out/reports/embed/
+# (size.json, screenshots, console and network logs).
+ci-embed:
+    #!/usr/bin/env bash
+    set -uo pipefail
+    if STUDIO_REQUIRE_CHROMIUM=1 {{ npm }} run test:embed; then
+        echo "ci-embed: passed"
+    else
+        echo "ci-embed: FAILED" >&2
+        exit 1
+    fi
+
 # CI jobs "integration (1)", "integration (2)" and "integration (3)": one part of the VS Code integration
 # end-to-end stage, reports under out/reports/e2e. Part 1 runs the first launch of the trusted window
 # (about 7 minutes when healthy), part 2 its second launch (about 10 minutes), part 3 every other launch:
@@ -835,7 +854,7 @@ preflight: clean format
     just ci-static || failures=$((failures + 1))
     just ci-security || failures=$((failures + 1))
     if [[ "{{ os() }}" == "windows" ]]; then
-        echo "preflight: visual, viewer-graph, integration, acceptance, perf, report and gallery stages skipped on Windows; CI runs them (just perf-kpi compares the performance KPIs on this machine)"
+        echo "preflight: visual, viewer-graph, embed, integration, acceptance, perf, report and gallery stages skipped on Windows; CI runs them (just perf-kpi compares the performance KPIs on this machine)"
         exit "$failures"
     fi
     if ! just _require-unlocked-screen preflight >/dev/null 2>&1; then
@@ -843,6 +862,7 @@ preflight: clean format
     fi
     just ci-visual || failures=$((failures + 1))
     just ci-viewer-graph || failures=$((failures + 1))
+    just ci-embed || failures=$((failures + 1))
     # Exit code 3: the screen is locked and the stage did not run; the report would then be empty.
     locked=""
     just ci-integration

@@ -54,6 +54,7 @@ One example, from the `trust-security` area:
 | Security | `just security`, `just audit`, `just ci-security` | `static`, `static-windows`, `security`; every pull request | SwRS scenario; may accept a TRUST-014 path | `@tests_req <SwRS-ID>#S<n>`; `@accepts_req <StRS-ID>#S<n>` allowed for TRUST-014 |
 | Release and tooling | `just release-tests` | `static`, `static-windows`; every pull request | SwRS scenario; may accept a CORE-007 path | `@tests_req <SwRS-ID>#S<n>`; `@accepts_req <StRS-ID>#S<n>` allowed for CORE-007 |
 | Simulated VS Code host | `just ci-visual`, `just ci-viewer-graph` | `visual-scope`, `visual`, `visual-2`, `visual-3`, `visual-4`, `viewer-graph`; pull request in the visual scope (`viewer-graph`: every pull request), push to `main`, dispatch | SwRS scenario; StRS path **tested** | `@tests_req <SwRS-ID>#S<n>`, `@tests_req <StRS-ID>#S<n>` |
+| Embedded in a web page | `just ci-embed` | `embed`; every pull request, push to `main`, dispatch | the packed Studio in a sample web application in Chromium (StRS-MDOKFSTUDIO-LIFE-025 paths, the SwRS of the package) | `@accepts_req <StRS-ID>#S<n>` (LIFE-025 only); `@tests_req <SwRS-ID>#S<n>` |
 | Real VS Code integration | `just ci-integration [PART]` | `integration` (three parts, `integration (1)`, `integration (2)` and `integration (3)`); push to `main`, heavy dispatch | SwRS scenario; StRS path **accepted** (suites that walk one) | `@tests_req <SwRS-ID>#S<n>`, `@accepts_req <StRS-ID>#S<n>` |
 | Acceptance | `just ci-acceptance [GROUP]` | `acceptance` (one shard per group with a file); push to `main`, heavy dispatch | StRS path **accepted** | `@accepts_req <StRS-ID>#S<n>` |
 | Stress | `just ci-stress [REPEAT] [SHARD]` | `stress` (two shards, `stress (1)` and `stress (2)`); push to `main`, heavy dispatch; the reverse-migration launch is repeated on demand only (`stress (1)`) | that a passing test passes every time | none |
@@ -74,8 +75,8 @@ The rules of the markers, which `just check-markers` holds:
   StRS-MDOKFSTUDIO-CORE-008 (the site) and StRS-MDOKFSTUDIO-TRUST-014 (the built VSIX). They may be
   accepted on the test closest to their product, under `test/build`, `test/security`, `test/site` or
   `test/core`. StRS-MDOKFSTUDIO-LIFE-025 (the Studio embedded in a web application) is accepted in
-  Chromium, over `http://127.0.0.1`, under `test/host-web`: its product is the browser host, not the
-  editor.
+  Chromium, over `http://127.0.0.1`, under `test/host-web`, and again on the packed package in the
+  sample application, under `test/embed`: its product is the browser host, not the editor.
 - `@accepts_req` never targets a SwRS. No new `@tests_req <StRS-ID>` goes under
   `test/integration/`.
 - A test or acceptance marker on a requirement that declares `scenarios:` has a `#S<n>` fragment
@@ -162,6 +163,23 @@ built pages) also run in Chromium.
   it. To prove such a change in the visual jobs, dispatch `gh workflow run ci.yml --ref <branch>`.
 - Marker: `@tests_req <SwRS-ID>#S<n>`; a simulated walk of a StRS path carries
   `@tests_req <StRS-ID>#S<n>`.
+
+### Embedded in a web page
+
+No VS Code window opens. `just ci-embed` packs the Studio for web applications
+(`markdown-okf-schema-studio-embed`), builds the sample application `examples/embed-vite/` (React,
+built by Vite) against that packed file, serves it on two origins, with the desktop application's
+content security policy and no CORS header, and drives it in Chromium. The scenarios of `test/embed`
+cover loading and the chunks requested, rendering, editing, the modes, links, preferences, dispose and
+the Vite development server. The reports (sizes, one screenshot per step, console and network logs)
+go under `out/reports/embed/`.
+
+- Command: `just ci-embed` (builds the package and the sample first).
+- CI job: `embed`, on every pull request, every push to `main` and every dispatch; it is one of the
+  jobs `checks` requires.
+- Marker: `@accepts_req StRS-MDOKFSTUDIO-LIFE-025#S1` to `#S4` on scenarios 4, 5, 7 and 11 (the same
+  four paths as `test/host-web`, walked on the packed package built by Vite), and `@tests_req` of the
+  SwRS of the page, the host and the package at the scenario that checks each of them end to end.
 
 ### Real VS Code integration
 
@@ -333,7 +351,7 @@ their tests.
 okfreq counts markers. It never reads a test result. The proof that a marked test passes is the
 green CI job that runs it:
 
-- on a pull request: `static`, `static-windows`, `security`, `visual`, `visual-2`, `visual-3`, `visual-4` and `viewer-graph`;
+- on a pull request: `static`, `static-windows`, `security`, `visual`, `visual-2`, `visual-3`, `visual-4`, `viewer-graph` and `embed`;
 - on a heavy run: `integration`, `acceptance`, `stress` and `perf`. A version change is tagged as a release
   only when `checks` and these jobs are green
   ([CI guidelines](../.agents/guidelines/ci.guidelines.md), rule 14).
@@ -351,7 +369,7 @@ These jobs run no test level:
 - `release-check`: on a push to `main`, detects a version change;
 - `report`: merges the reports of the stages into the review index;
 - `checks`: the required status, which sums `static`, `static-windows`, `security`, `visual`,
-  `visual-2`, `visual-3`, `visual-4`, `viewer-graph` and `report`;
+  `visual-2`, `visual-3`, `visual-4`, `viewer-graph`, `embed` and `report`;
 - `gallery`: builds the gallery and the site on a heavy dispatch;
 - `tag-release`: tags the release of a version change;
 - `release`: starts the release workflow for that tag;

@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "document": "full.md",
+  "threads": [
+    {
+      "id": "sidecar-thread",
+      "anchor": { "line": 9, "endLine": 9, "quote": "A paragraph with a formula", "prefix": "", "suffix": "" },
+      "resolved": false,
+      "createdAt": "2026-01-01T00:00:00Z",
+      "comments": [
+        { "id": "sidecar-comment", "author": "Sidecar", "createdAt": "2026-01-01T00:00:00Z", "body": "This thread lives in the sidecar file and is never shown." }
+      ]
+    }
+  ]
+}

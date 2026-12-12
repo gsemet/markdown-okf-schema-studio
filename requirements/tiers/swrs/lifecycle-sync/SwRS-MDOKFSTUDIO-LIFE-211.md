@@ -34,6 +34,7 @@ derived_by: []
 implemented_in_files:
 - src/host-web/webWorker.ts
 tested_in_files:
+- test/embed/loading.test.ts
 - test/host-web/webWorker.test.ts
 default_owner_email: gaetan@xeberon.net
 ---

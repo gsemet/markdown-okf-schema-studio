@@ -31,6 +31,7 @@ derived_by: []
 implemented_in_files:
 - src/host-web/webPanel.ts
 tested_in_files:
+- test/embed/rendering.test.ts
 - test/host-web/hostBridgeInChromium.test.ts
 - test/host-web/webPanel.test.ts
 default_owner_email: gaetan@xeberon.net

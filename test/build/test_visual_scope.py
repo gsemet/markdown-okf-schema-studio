@@ -384,7 +384,7 @@ def test_only_the_visual_jobs_the_report_and_the_checks_read_the_scope() -> None
     assert readers == {"visual", "visual-2", "visual-3", "visual-4", "report", "checks"}
     assert set(_needs(jobs["checks"])) == {
         "static", "static-windows", "security", "visual-scope", "visual", "visual-2", "visual-3", "visual-4",
-        "viewer-graph", "report",
+        "viewer-graph", "embed", "report",
     }  # fmt: skip
     assert jobs["checks"]["if"] == "${{ !cancelled() }}"
 
@@ -504,6 +504,7 @@ def test_checks_passes_when_the_visual_jobs_were_skipped_out_of_the_scope() -> N
         (_all(visual="skipped"), "false"),
         # out of the scope, a sixth job was skipped, or one failed
         (_all(**OUT_OF_SCOPE, viewer_graph="skipped"), "false"),
+        (_all(**OUT_OF_SCOPE, embed="skipped"), "false"),
         (_all(**OUT_OF_SCOPE, security="skipped"), "false"),
         (_all(**OUT_OF_SCOPE, static="failure"), "false"),
         (_all(**OUT_OF_SCOPE, static_windows="cancelled"), "false"),

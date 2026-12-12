@@ -221,7 +221,7 @@ jobs:
       - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
         with:
           just-version: 1.58.0
-      # Only the jobs "visual", "visual-2", "visual-3", "visual-4", "viewer-graph" and "gallery" install Ubuntu packages (just dev-ci visual);
+      # Only the jobs "visual", "visual-2", "visual-3", "visual-4", "viewer-graph", "embed" and "gallery" install Ubuntu packages (just dev-ci visual);
       # "visual" keeps their archives in a cache (the others only restore it) so a slow mirror cannot
       # stall them. The key changes only when the package set changes.
       # The key names the runner image (ImageOS, for example ubuntu24), so a new image release
@@ -465,6 +465,56 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: reports-viewer-graph-attempt-${{ github.run_attempt }}
+          path: out/reports/
+          if-no-files-found: warn
+
+  # The embeddable Studio, packed as one installable file and used by a sample web application (Vite, React)
+  # in Chromium: build, size report and the end-to-end scenarios of test/embed/. Its own job, so that the
+  # visual jobs keep their time budget. Reports (out/reports/embed/: sizes, screenshots, console and
+  # network logs) go up as an artifact.
+  embed:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          lfs: true
+      - name: Fetch Git LFS objects
+        run: git lfs pull
+      - name: Verify Git LFS objects
+        run: git lfs fsck
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+      - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
+        with:
+          just-version: 1.58.0
+      # Like "gallery" and "viewer-graph", this job only restores the Ubuntu package archives that the visual job saves.
+      # The key names the runner image (ImageOS, for example ubuntu24), so a new image release
+      # starts its own archive set. ImageOS is a runner variable, which the env context does not
+      # see until it is written to GITHUB_ENV.
+      - name: Name the runner image for the package cache
+        run: echo "RUNNER_IMAGE_OS=${ImageOS:-unknown}" >> "$GITHUB_ENV"
+      - name: Restore Ubuntu package archives
+        id: apt-archives
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: .cache/apt-archives
+          key: apt-archives-visual-${{ runner.os }}-${{ env.RUNNER_IMAGE_OS }}-${{ runner.arch }}
+          restore-keys: apt-archives-visual-${{ runner.os }}-${{ env.RUNNER_IMAGE_OS }}-${{ runner.arch }}-
+      - run: just dev-ci visual
+      - run: just ci-embed
+      - name: Publish reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: reports-embed-attempt-${{ github.run_attempt }}
           path: out/reports/
           if-no-files-found: warn
 
@@ -962,7 +1012,7 @@ jobs:
   # `visual-4` and `report` on purpose, and then exactly those five may be `skipped`. A skip while the
   # scope is `true`, a skipped job outside the five, and a failed `visual-scope` all fail.
   checks:
-    needs: [static, static-windows, security, visual-scope, visual, visual-2, visual-3, visual-4, viewer-graph, report]
+    needs: [static, static-windows, security, visual-scope, visual, visual-2, visual-3, visual-4, viewer-graph, embed, report]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     permissions:

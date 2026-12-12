@@ -26,6 +26,7 @@ implemented_in_files:
 - src/host-web/webFiles.ts
 - src/host-web/webHost.ts
 tested_in_files:
+- test/embed/rendering.test.ts
 - test/host-web/webFiles.test.ts
 - test/host-web/webHost.test.ts
 default_owner_email: gaetan@xeberon.net

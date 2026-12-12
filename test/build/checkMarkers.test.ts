@@ -308,9 +308,11 @@ test("rule 5: @accepts_req sits under test/integration/, except for the StRS of 
 
   assert.equal(check({ ...files, "test/integration/a.test.ts": `// @accepts_req ${strs}\n` }).status, 0);
   assert.equal(check({ ...files, "test/build/a.test.ts": `// @accepts_req ${outside}\n` }).status, 0, "CORE-007 is accepted on its bench");
-  assert.equal(check({ ...files, "test/visual/a.test.ts": `// @accepts_req ${outside}\n` }).status, 1, "only under build, security, site, core or host-web");
+  assert.equal(check({ ...files, "test/visual/a.test.ts": `// @accepts_req ${outside}\n` }).status, 1, "only under build, security, site, core, host-web or embed");
   assert.equal(check({ ...files, "test/host-web/a.test.ts": `// @accepts_req ${embedded}\n` }).status, 0, "LIFE-025 (the Studio in a web application) is accepted in Chromium, under test/host-web");
   assert.equal(check({ ...files, "test/host-web/a.test.ts": `// @accepts_req ${strs}\n` }).status, 1, "no other StRS is accepted under test/host-web");
+  assert.equal(check({ ...files, "test/embed/a.test.ts": `// @accepts_req ${embedded}\n` }).status, 0, "LIFE-025 is also accepted on the packed package in the sample application, under test/embed");
+  assert.equal(check({ ...files, "test/embed/a.test.ts": `// @accepts_req ${strs}\n` }).status, 1, "no other StRS is accepted under test/embed");
   assert.equal(check({ ...files, "test/build/a.test.ts": `// @accepts_req ${embedded}\n` }).status, 0);
 });
 

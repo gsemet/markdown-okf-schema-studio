@@ -1,4 +1,4 @@
-# Weekly update pull requests for the three locked dependency sets. Minor and patch updates of an
+# Weekly update pull requests for the four locked dependency sets. Minor and patch updates of an
 # ecosystem come in one pull request; a major update comes alone.
 # Commit prefixes follow .agents/guidelines/git-commit-allowed-scopes.md: `build` and `ci` take no
 # scope. Dependabot keeps the actions pinned to a commit SHA with the tag in a comment.
@@ -24,6 +24,20 @@ updates:
       # only when packaging; the lock moves with just update (CONTRIBUTING.md, check-min-vscode).
       - dependency-name: "@types/vscode"
         update-types: ["version-update:semver-minor", "version-update:semver-major"]
+
+  # The sample application of the embeddable Studio (examples/embed-vite): exact versions, its own lock.
+  - package-ecosystem: npm
+    directory: /examples/embed-vite
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: build
+    groups:
+      embed-sample-minor-and-patch:
+        update-types:
+          - minor
+          - patch
 
   - package-ecosystem: uv
     directory: /
