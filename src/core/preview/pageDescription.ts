@@ -92,6 +92,17 @@ export function shellKeyOf(before: string, openingTag: string, after: string): s
 const CONTEXT_CHECK = 48;
 
 /**
+ * A context window of a page text, comparable whatever its nonces: the nonces inside it are
+ * replaced, and a nonce the window cuts at its start or at its end is dropped (a window of a page
+ * that was just given another nonce must not differ for that reason alone).
+ */
+function contextWindow(text: string, from: number, to: number): string {
+  return normalizeNonces(text.slice(from, to))
+    .replace(/(\snonce=")[^"]*$/iu, `$1${NONCE_PLACEHOLDER}"`)
+    .replace(/^[^\s"'<>]*"(?=[\s>/])/u, "");
+}
+
+/**
  * The description of `edited`, the text of `page` after an edit that changed nothing from the
  * content container's opening tag to its closing tag and moved it by `shift` characters; the
  * edited page has the same shell key. Undefined when the edited text does not show the content at
@@ -109,12 +120,12 @@ export function redescribe(
   const start = description.contentStart + shift;
   const end = description.contentEnd + shift + (contentChange ?? 0);
   if (start < CONTEXT_CHECK || end < start || end > edited.length) return undefined;
-  const sameBefore = edited.slice(start - CONTEXT_CHECK, start)
-    === description.html.slice(description.contentStart - CONTEXT_CHECK, description.contentStart);
+  const sameBefore = contextWindow(edited, start - CONTEXT_CHECK, start)
+    === contextWindow(description.html, description.contentStart - CONTEXT_CHECK, description.contentStart);
   const sameContent = contentChange !== undefined
     || edited.slice(start, end) === description.html.slice(description.contentStart, description.contentEnd);
-  const sameAfter = edited.slice(end, end + CONTEXT_CHECK)
-    === description.html.slice(description.contentEnd, description.contentEnd + CONTEXT_CHECK);
+  const sameAfter = contextWindow(edited, end, end + CONTEXT_CHECK)
+    === contextWindow(description.html, description.contentEnd, description.contentEnd + CONTEXT_CHECK);
   return sameBefore && sameContent && sameAfter
     ? { html: edited, contentStart: start, contentEnd: end, key: description.key }
     : undefined;
