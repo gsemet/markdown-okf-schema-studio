@@ -21,11 +21,11 @@ export function syncAlignedFloat(content: Element): boolean {
   return true;
 }
 
-/** Whether an added or removed node is, or holds, an element that can be an aligned float. */
-function holdsCandidate(node: Node): boolean {
+/** Whether an added or removed node is, or holds, an aligned float. */
+function holdsAlignedFloat(node: Node): boolean {
   if (node.nodeType !== 1) return false;
   const element = node as Element;
-  return element.matches(CANDIDATES) || element.querySelector(CANDIDATES) !== null;
+  return element.matches(ALIGNED_FLOAT_SELECTOR) || element.querySelector(ALIGNED_FLOAT_SELECTOR) !== null;
 }
 
 // @implements_req SwRS-MDOKFSTUDIO-LAYOUT-043
@@ -37,9 +37,15 @@ export function installAlignedFloat(document: Document, changed: () => void): vo
   const content = document.getElementById?.("sphinx-myst-preview-content");
   if (!content || typeof MutationObserver === "undefined") return;
   new MutationObserver((records) => {
-    const concerned = records.some((record) => record.type === "attributes"
-      ? (record.target as Element).matches(CANDIDATES)
-      : Array.from(record.addedNodes).some(holdsCandidate) || Array.from(record.removedNodes).some(holdsCandidate));
+    const hasAttr = content.hasAttribute(ALIGNED_FLOAT_ATTRIBUTE);
+    const concerned = records.some((record) => {
+      if (record.type === "attributes") {
+        const target = record.target as Element;
+        return target.matches(CANDIDATES) && (hasAttr || target.matches(ALIGNED_FLOAT_SELECTOR));
+      }
+      if (Array.from(record.addedNodes).some(holdsAlignedFloat)) return true;
+      return hasAttr && Array.from(record.removedNodes).some(holdsAlignedFloat);
+    });
     if (concerned && syncAlignedFloat(content)) changed();
   }).observe(content, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "align"] });
 }

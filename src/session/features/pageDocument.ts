@@ -15,6 +15,7 @@ import {
   type PreviewStatus,
   type PreviewWebviewResult,
 } from "../webview";
+import type { ContentPatchDelta } from "../../core/protocol/hostToPage";
 import type { PreviewDiagnostic, RenderStage } from "../../core/render/renderPipeline";
 import { createNonce } from "../../core/security/csp";
 import type { PreviewManager } from "../previewManager";
@@ -283,6 +284,7 @@ export class PageDocumentController {
     next: RenderStage,
     patch: {
       contentHtml: string;
+      delta?: ContentPatchDelta;
       status: PreviewStatus;
       diagnostics: readonly { severity: string; text: string }[];
       initialAnchor?: number;
@@ -324,6 +326,7 @@ export class PageDocumentController {
         ...(patch.initialPin ? { initialPin: patch.initialPin } : {}),
       },
       contentHtml: patch.contentHtml,
+      ...(patch.delta ? { delta: patch.delta } : {}),
       status: patch.status,
       label: PREVIEW_STATUS_LABELS[patch.status],
       diagnostics: patch.diagnostics,

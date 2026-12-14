@@ -67,6 +67,8 @@ export function createCommentPlacements(
    * box move no block of the content.
    */
   update(threads: readonly PageCommentThread[], first?: string): boolean;
+  /** Drops tracked elements detached by a content patch while preserving marks on kept blocks. */
+  pruneDisconnected(): void;
   marks(): readonly Element[];
   /** The elements that open a thread: highlights, badges, orphan entries. */
   holders(): Element[];
@@ -323,7 +325,24 @@ export function createCommentPlacements(
     }
   };
 
+  const connected = (node: Node): boolean => {
+    if (typeof (node as { isConnected?: unknown }).isConnected === "boolean") {
+      return (node as { isConnected: boolean }).isConnected;
+    }
+    const content = document.getElementById?.("sphinx-myst-preview-content");
+    for (let current: Node | null = node; current; current = current.parentNode) {
+      if (current === content || current === document.body || current === document.documentElement) return true;
+    }
+    return false;
+  };
+
   return {
+    pruneDisconnected() {
+      marks = marks.filter(connected);
+      images = images.filter(connected);
+      badges = badges.filter(connected);
+      badgedBlocks = new Set([...badgedBlocks].filter(connected));
+    },
     // @implements_req SwRS-MDOKFSTUDIO-REVIEW-224
     update(threads, first) {
       const places = planThreads(document, threads, new Set<Node>(marks), first);

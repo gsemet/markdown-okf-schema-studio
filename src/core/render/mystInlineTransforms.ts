@@ -377,21 +377,25 @@ function protectedRegionEnd(source: string, index: number): number | undefined {
 export function prepareDollarAmounts(source: string): string {
   if (!source.includes("$")) return source;
   let prepared = "";
+  let copied = 0;
   for (let index = 0; index < source.length; ) {
-    const protectedEnd = protectedRegionEnd(source, index);
-    if (protectedEnd !== undefined) {
-      prepared += source.slice(index, protectedEnd);
-      index = protectedEnd;
-      continue;
-    }
-    if (source[index] !== "$" || isEscapedDollar(source, index)) {
-      prepared += source[index];
+    const ch = source.charCodeAt(index);
+    // Fast skip over ordinary characters: only `` ` ``, `<`, and `$` can open a protected region or math.
+    if (ch !== 36 && ch !== 96 && ch !== 60) {
       index += 1;
       continue;
     }
-    const doubleEnd = source[index + 1] === "$" ? nextDoubleDollar(source, index + 2) : -1;
+    const protectedEnd = protectedRegionEnd(source, index);
+    if (protectedEnd !== undefined) {
+      index = protectedEnd;
+      continue;
+    }
+    if (ch !== 36 || isEscapedDollar(source, index)) {
+      index += 1;
+      continue;
+    }
+    const doubleEnd = source.charCodeAt(index + 1) === 36 ? nextDoubleDollar(source, index + 2) : -1;
     if (doubleEnd >= 0) {
-      prepared += source.slice(index, doubleEnd + 2);
       index = doubleEnd + 2;
       continue;
     }
@@ -402,14 +406,15 @@ export function prepareDollarAmounts(source: string): string {
       && !DOLLAR_WHITESPACE.test(source[end - 1] ?? "")
       && !isDollarDigit(source[end + 1]);
     if (openingAllowed && closingAllowed) {
-      prepared += source.slice(index, end + 1);
       index = end + 1;
     } else {
-      prepared += DOLLAR_PLACEHOLDER;
+      prepared += source.slice(copied, index) + DOLLAR_PLACEHOLDER;
       index += 1;
+      copied = index;
     }
   }
-  return prepared;
+  if (copied === 0) return source;
+  return copied < source.length ? prepared + source.slice(copied) : prepared;
 }
 
 function restoreDollarValue(value: unknown): unknown {

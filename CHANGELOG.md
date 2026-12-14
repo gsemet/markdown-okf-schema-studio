@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- perf: large Markdown documents render, sanitize and patch over 90% faster on edits with lower memory usage. The MyST
+  renderer now caches unchanged top-level sections with bounded memory and skips `unified`/`selectAll` overhead, the
+  sanitizer reuses cached sanitized chunks across edits, content patches send surgical block-range deltas (kilobytes
+  instead of megabytes) while preserving untouched review comment marks, layout reads and writes are batched on page
+  initialization, and diagrams render viewport-first in cooperative slices after the first paint (PR #706)
+
 ## 1.17.0 - 2026-12-13
 
 - security: the security documentation says only what the code does and a test proves. `SECURITY.md` now says that

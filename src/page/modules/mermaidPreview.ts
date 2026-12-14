@@ -1,6 +1,7 @@
 import { MERMAID_DISPLAY_SCALE, MERMAID_FONT_FAMILY, MERMAID_FONT_SIZE, MERMAID_MEASURE_CLASS } from "../../core/render/mermaidFont";
 import { chartCategories, chartThemeFrom, labelColourOn } from "./chartTheme";
 import { authorFontSize } from "./mermaidAuthorSize";
+import { createDiagramScheduler } from "./diagramQueue";
 import { displaySize } from "./mermaidDisplaySize";
 import { createMermaidCache, diagramKey } from "./mermaidCache";
 import { showMermaidError } from "./mermaidError";
@@ -103,17 +104,12 @@ const mermaidReady = import("mermaid").then(({ default: mermaid }) => {
     }]),
   ) as NonNullable<Parameters<typeof mermaid.initialize>[0]>;
 
-  const renderDiagrams = async (pending: readonly HTMLElement[]): Promise<void> => {
-    // Mermaid measures label text while it draws, so wait for the page fonts: a label measured
-    // with a fallback font gets a box that is too narrow for the font shown later.
-    await document.fonts?.ready;
+  const readThemeState = () => {
     // The labels are measured in the page and drawn in an SVG image: both use the same pinned
     // system font and size (mermaidFont.ts), not the page font, or the image cuts the labels.
     // @implements_req SwRS-MDOKFSTUDIO-DIAG-005
     const theme = chartThemeFrom((name) => themeVariable(name, ""), getComputedStyle(document.body).backgroundColor);
     const categories = chartCategories(theme);
-    // The twelve scale colours of the palette diagrams (treemap, mindmap, timeline, kanban, radar):
-    // the chart palette, repeated, each with the label colour that reads best on it.
     const scaleColours: Record<string, string> = {};
     for (let index = 0; index < 12; index += 1) {
       const colour = categories[index % categories.length]!;
@@ -130,123 +126,122 @@ const mermaidReady = import("mermaid").then(({ default: mermaid }) => {
       secondaryColor: themeVariable("--studio-textBlockQuote-background", "#f0f0f0"),
       tertiaryColor: themeVariable("--studio-editor-background", "#ffffff"),
       ...scaleColours,
-      // An edge label sits on the page background, so it reads as no frame and covers the line
-      // under its text (Mermaid's default is the secondary colour: a beige box).
       edgeLabelBackground: theme.background,
-      // The shadow under a node: lighter than Mermaid's (one pixel down, one of blur), in the
-      // theme's own shadow colour, as the preview's widgets use it.
       dropShadow: `drop-shadow(0px 1px 1px ${themeVariable("--studio-widget-shadow", SHADOW_FALLBACK)})`,
       fontFamily: MERMAID_FONT_FAMILY,
       fontSize: MERMAID_FONT_SIZE,
     };
-    // Mermaid's theme, the diagram style sheet and the spacings are one input: all are in the keys
-    // below, so a diagram drawn with other values is drawn again, never reused (DIAG-009).
-    // The scale the picture is shown at is part of the input too, though it is applied when the image
-    // is shown: a change of it is a change of what the reader sees.
     const themeInput = { ...themeVariables, themeCSS: mermaidThemeCss(theme.background), sizing: diagramSizing, displayScale: MERMAID_DISPLAY_SCALE };
     const themeKey = JSON.stringify(themeInput);
-    const ensureInitialized = (): void => {
-      if (initializedTheme === themeKey) return;
-      initializedTheme = themeKey;
-      mermaid.initialize({
-        ...diagramSizing,
-        startOnLoad: false,
-        securityLevel: "strict",
-        theme: "base",
-        fontFamily: MERMAID_FONT_FAMILY,
-        themeVariables,
-        themeCSS: themeInput.themeCSS,
-      });
-    };
-
-    // @implements_req SwRS-MDOKFSTUDIO-DIAG-001
-    // @implements_req SwRS-MDOKFSTUDIO-DIAG-135
-    const showImage = (diagram: HTMLElement, src: string, scaled: boolean): void => {
-      const image = document.createElement("img");
-      image.className = "myst-mermaid-image";
-      image.alt = diagram.getAttribute("data-diagram-alt") || "Mermaid diagram";
-      image.src = src;
-      // A diagram drawn at the default label size is shown scaled down by one constant, so its text
-      // reads at the effective size. The author's `:width:` sets the shown width itself (the page
-      // sets it through the style, which beats these attributes), and a diagram that sets its own
-      // label size is shown as drawn. `max-width: 100%` still caps a wide picture to the column.
-      const shown = scaled && !diagram.hasAttribute("data-okf-width") ? displaySize(src, MERMAID_DISPLAY_SCALE) : undefined;
-      if (shown) {
-        image.setAttribute("width", String(shown.width));
-        image.setAttribute("height", String(shown.height));
-      }
-      diagram.replaceChildren(image);
-      diagram.dataset.renderState = "rendered";
-      sizeDrawnDiagram(diagram, image);
-    };
-
-    // @implements_req SwRS-MDOKFSTUDIO-DIAG-009
-    await Promise.all(pending.map(async (diagram) => {
-      const source = diagramSources.get(diagram) ?? diagram.textContent?.trim() ?? "";
-      if (!source) {
-        return;
-      }
-
-      diagramSources.set(diagram, source);
-      const key = diagramKey(themeInput, source);
-      const plan = drawings.plan(diagram.dataset.renderState === undefined ? undefined : drawnKeys.get(diagram), key);
-      if (plan.action === "keep") {
-        return;
-      }
-      drawnKeys.set(diagram, key);
-      const authorSize = authorFontSize(source);
-      if (plan.action === "reuse") {
-        showImage(diagram, plan.image, authorSize === undefined);
-        return;
-      }
-      ensureInitialized();
-      const id = `myst-mermaid-${diagramCounter}`;
-      diagramCounter += 1;
-      // Mermaid measures and draws in this element, which the page style sheet gives the font
-      // and size of the image (`.myst-mermaid-measure`), then the element goes away.
-      const measure = document.createElement("div");
-      measure.className = MERMAID_MEASURE_CLASS;
-      // A diagram that sets its own label size (an `init` directive or its front matter) is drawn
-      // at that size, so it is measured at that size too, or its labels would be cut. The policy
-      // allows a style set from script, not a style attribute.
-      if (authorSize) measure.style.setProperty("font-size", authorSize);
-      document.body.appendChild(measure);
-      try {
-        const rendered = await mermaid.render(id, source, measure);
-        const repainted = repaintMermaidSvg(normalizeSvgForDataImage(rendered.svg), { categories, foreground: theme.foreground });
-        const src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(repainted)}`;
-        drawings.store(key, src);
-        // Defence only: passes run one at a time on `renderQueue` and a pass plans each node once, so
-        // the node's key cannot change while Mermaid draws. If passes ever ran in parallel, the
-        // drawing would stay in the cache and only the drawing of the node's current key be shown.
-        if (drawnKeys.get(diagram) === key) showImage(diagram, src, authorSize === undefined);
-      } catch (err) {
-        // Defence only, as above: the key cannot change while Mermaid draws.
-        if (drawnKeys.get(diagram) !== key) return;
-        showMermaidError(diagram, err instanceof Error ? err.message : String(err));
-        diagram.dataset.renderState = "error";
-      } finally {
-        measure.remove();
-      }
-    }));
+    return { theme, categories, themeVariables, themeInput, themeKey };
   };
 
-  return renderDiagrams;
+  let currentTheme = readThemeState();
+  const ensureInitialized = (): void => {
+    if (initializedTheme === currentTheme.themeKey) return;
+    initializedTheme = currentTheme.themeKey;
+    mermaid.initialize({
+      ...diagramSizing,
+      startOnLoad: false,
+      securityLevel: "strict",
+      theme: "base",
+      fontFamily: MERMAID_FONT_FAMILY,
+      themeVariables: currentTheme.themeVariables,
+      themeCSS: currentTheme.themeInput.themeCSS,
+    });
+  };
+
+  // @implements_req SwRS-MDOKFSTUDIO-DIAG-001
+  // @implements_req SwRS-MDOKFSTUDIO-DIAG-135
+  const showImage = (diagram: HTMLElement, src: string, scaled: boolean): void => {
+    const image = document.createElement("img");
+    image.className = "myst-mermaid-image";
+    image.alt = diagram.getAttribute("data-diagram-alt") || "Mermaid diagram";
+    image.src = src;
+    const shown = scaled && !diagram.hasAttribute("data-okf-width") ? displaySize(src, MERMAID_DISPLAY_SCALE) : undefined;
+    if (shown) {
+      image.setAttribute("width", String(shown.width));
+      image.setAttribute("height", String(shown.height));
+    }
+    diagram.replaceChildren(image);
+    diagram.dataset.renderState = "rendered";
+    sizeDrawnDiagram(diagram, image);
+  };
+
+  // @implements_req SwRS-MDOKFSTUDIO-DIAG-009
+  const drawOne = async (diagram: HTMLElement): Promise<void> => {
+    const source = diagramSources.get(diagram) ?? diagram.textContent?.trim() ?? "";
+    if (!source) return;
+    diagramSources.set(diagram, source);
+    const key = diagramKey({ themeKey: currentTheme.themeKey }, source);
+    const plan = drawings.plan(diagram.dataset.renderState === undefined ? undefined : drawnKeys.get(diagram), key);
+    if (plan.action === "keep") return;
+    drawnKeys.set(diagram, key);
+    const authorSize = authorFontSize(source);
+    if (plan.action === "reuse") {
+      showImage(diagram, plan.image, authorSize === undefined);
+      return;
+    }
+    ensureInitialized();
+    const id = `myst-mermaid-${diagramCounter}`;
+    diagramCounter += 1;
+    const measure = document.createElement("div");
+    measure.className = MERMAID_MEASURE_CLASS;
+    if (authorSize) measure.style.setProperty("font-size", authorSize);
+    document.body.appendChild(measure);
+    try {
+      const rendered = await mermaid.render(id, source, measure);
+      const repainted = repaintMermaidSvg(normalizeSvgForDataImage(rendered.svg), {
+        categories: currentTheme.categories,
+        foreground: currentTheme.theme.foreground,
+      });
+      const src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(repainted)}`;
+      drawings.store(key, src);
+      if (drawnKeys.get(diagram) === key) showImage(diagram, src, authorSize === undefined);
+    } catch (err) {
+      if (drawnKeys.get(diagram) !== key) return;
+      showMermaidError(diagram, err instanceof Error ? err.message : String(err));
+      diagram.dataset.renderState = "error";
+    } finally {
+      measure.remove();
+    }
+  };
+
+  return {
+    prepareTurn: async () => {
+      await document.fonts?.ready;
+      currentTheme = readThemeState();
+    },
+    drawOne,
+  };
 });
 
-let renderQueue = mermaidReady.then((renderDiagrams) => renderDiagrams(diagrams));
+const pageWindow = (typeof window !== "undefined" ? window : globalThis) as Window & typeof globalThis;
+const scheduler = createDiagramScheduler<HTMLElement>({
+  document,
+  window: pageWindow,
+  parallelWithoutRaf: true,
+  beforeTurn: async () => {
+    const api = await mermaidReady;
+    await api.prepareTurn();
+  },
+  draw: async (diagram) => {
+    const api = await mermaidReady;
+    await api.drawOne(diagram);
+  },
+});
+
+scheduler.enqueue(diagrams);
 
 document.addEventListener("studio:content-replaced", () => {
-  renderQueue = renderQueue.then(async () => (await mermaidReady)(
+  scheduler.enqueue(() =>
     Array.from(document.querySelectorAll<HTMLElement>(diagramSelector))
       .filter((diagram) => diagram.dataset.renderState === undefined),
-  ));
+  );
 });
 
 const themeObserver = new MutationObserver(() => {
-  renderQueue = renderQueue.then(async () => (await mermaidReady)(
-    Array.from(document.querySelectorAll<HTMLElement>(diagramSelector)),
-  ));
+  scheduler.enqueue(() => Array.from(document.querySelectorAll<HTMLElement>(diagramSelector)));
 });
 themeObserver.observe(document.documentElement, {
   attributes: true,

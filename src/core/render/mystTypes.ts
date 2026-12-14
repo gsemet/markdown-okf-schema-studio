@@ -4,6 +4,7 @@
  */
 
 import type { BoundedTextRead } from "../security/resource-policy";
+import type { RenderedHtmlChunk } from "./incrementalRender";
 
 /** A problem the renderer reports for the preview's diagnostics. */
 export interface RenderDiagnostic {
@@ -20,6 +21,8 @@ export interface RenderDiagnostic {
  */
 export interface MystRenderResult {
   html: string;
+  /** Present when incremental chunked rendering ran; lets downstream stages sanitize per chunk. */
+  htmlChunks?: readonly RenderedHtmlChunk[];
   diagnostics: RenderDiagnostic[];
   dependencies: string[];
   /**

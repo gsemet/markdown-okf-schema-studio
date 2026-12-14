@@ -8,6 +8,7 @@
 
 import { EXPORT_ROOT_ATTRIBUTES, EXPORT_TOO_LARGE, isExportSnapshotTooLarge, type ExportSnapshot } from "../../core/export/exportSnapshot";
 import { STUDIO_TOKEN_PREFIX, THEME_TOKEN_NAMES } from "../../core/preview/themeTokens";
+import { flushPendingDiagrams } from "./diagramQueue";
 import type { HostRequestSettings, HostResult } from "./hostRequests";
 
 /** The diagram containers whose render state tells when they are done. */
@@ -102,11 +103,14 @@ export function takeExportSnapshot(document: ExportDocument, window: ExportWindo
 // @implements_req SwRS-MDOKFSTUDIO-DIAG-128
 /** Calls `done` when no diagram is drawing any more, or after `timeoutMs`. */
 export function whenDiagramsSettled(
-  document: Pick<Document, "querySelectorAll">,
+  document: Pick<Document, "querySelectorAll"> & Partial<Pick<Document, "dispatchEvent">>,
   window: Pick<Window, "setTimeout">,
   timeoutMs: number,
   done: () => void,
 ): void {
+  if (typeof document.dispatchEvent === "function") {
+    flushPendingDiagrams(document as Pick<Document, "dispatchEvent">);
+  }
   let waited = 0;
   const check = (): void => {
     const pending = Array.from(document.querySelectorAll(DIAGRAM_SELECTOR)).some(isPending);

@@ -343,7 +343,7 @@ export function installCommentThreads(
     retarget.cancelDrag();
     image.cancelDrag();
     close();
-    if (afresh) placements.update([]);
+    if (afresh) placements.pruneDisconnected();
     const moved = placeShown();
     if (reopen === undefined) return moved;
     if (threads.length === 0) {

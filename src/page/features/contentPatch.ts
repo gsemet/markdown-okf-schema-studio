@@ -7,6 +7,7 @@
  * before it got here.
  */
 
+import { ALIGNED_FLOAT_ATTRIBUTE } from "../../core/preview/alignedFloat";
 import { syncAlignedFloat } from "../modules/alignedFloat";
 import { applyFigureSizes } from "../modules/figureSizes";
 import { applyLinkHint, linkBaseTitle } from "../modules/linkNavigation";
@@ -88,9 +89,30 @@ export function installContentPatch(rt: PageRuntime): ContentPatch {
     rt.selection.clearBlockSelection(true);
     parts.statusRegion.applyPendingOverlay({ visible: false, label: "", message: "" });
     // Blocks whose HTML did not change stay in place with what the page did to them (PERF-05).
-    parts.contentMorph.replace(main, message.contentHtml);
-    // Before anything measures the new content: the styles ask the container.
-    syncAlignedFloat(main);
+    // When a surgical chunk delta is provided, splice only the changed middle elements directly.
+    let deltaFreshElements: Element[] | undefined;
+    if (message.delta) {
+      const outcome = parts.contentMorph.applyDelta(main, message.delta);
+      if (outcome.ok) {
+        deltaFreshElements = outcome.freshElements;
+        if (message.delta.hasAlignedFloat !== undefined) {
+          const currentlyHas = main.hasAttribute(ALIGNED_FLOAT_ATTRIBUTE);
+          if (message.delta.hasAlignedFloat && !currentlyHas) main.setAttribute(ALIGNED_FLOAT_ATTRIBUTE, "");
+          else if (!message.delta.hasAlignedFloat && currentlyHas) main.removeAttribute(ALIGNED_FLOAT_ATTRIBUTE);
+        } else {
+          syncAlignedFloat(main);
+        }
+      } else if (message.contentHtml !== "") {
+        parts.contentMorph.replace(main, message.contentHtml);
+        syncAlignedFloat(main);
+      } else {
+        throw new Error("Surgical content patch delta did not match the loaded page.");
+      }
+    } else {
+      parts.contentMorph.replace(main, message.contentHtml);
+      // Before anything measures the new content: the styles ask the container.
+      syncAlignedFloat(main);
+    }
     parts.codeCopy.refresh();
     context.revision = next.revision;
     context.requestId = next.requestId;
@@ -107,7 +129,13 @@ export function installContentPatch(rt: PageRuntime): ContentPatch {
     document.documentElement.setAttribute("data-sphinx-preview-request-id", String(context.requestId));
     parts.statusRegion.applyStatusRegion(message);
     if (linkHints.size > 0) {
-      Array.from(document.querySelectorAll("a[data-sphinx-preview-navigation]")).forEach((link) => {
+      const links: Element[] = deltaFreshElements
+        ? deltaFreshElements.flatMap((el) => [
+          ...(el.matches?.("a[data-sphinx-preview-navigation]") ? [el] : []),
+          ...Array.from(el.querySelectorAll?.("a[data-sphinx-preview-navigation]") ?? []),
+        ])
+        : Array.from(document.querySelectorAll("a[data-sphinx-preview-navigation]"));
+      links.forEach((link) => {
         const hint = linkHints.get(link.getAttribute("data-sphinx-preview-navigation") as string);
         if (!hint) return;
         applyLinkHint(document, link, hint.state, hint.title ?? "");
@@ -129,6 +157,8 @@ export function installContentPatch(rt: PageRuntime): ContentPatch {
   // posts previewReady; this function never does.
   function initializeContent(options: { restore: boolean }): void {
     const parts = rt.parts;
+    // Phase 1: DOM writes that do not read layout geometry, grouped together so the browser performs
+    // one style/layout pass instead of recalculating 60k+ nodes between each feature.
     rt.editMode.applyEditMode(state.editMode);
     parts.warningBanner.update();
     parts.stickyBand.updateStickyHeadings();
@@ -142,16 +172,12 @@ export function installContentPatch(rt: PageRuntime): ContentPatch {
       image.addEventListener("load", rt.scroll.stabilizeLayout, { once: true });
       image.decode?.().then(rt.scroll.stabilizeLayout).catch(() => undefined);
     });
-    rt.scroll.markWideTables();
-    parts.widthMode.update();
-    parts.firstClearance.update();
     // @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-004
     parts.headingFold.apply();
     rt.blankLines.refresh();
     // @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-010
     // The matches are searched again in the new content.
     parts.find.refresh();
-    parts.tocColumn.refresh();
     parts.chipToggle.apply();
     parts.tabs.apply();
     parts.inlineThreads.apply();
@@ -159,6 +185,13 @@ export function installContentPatch(rt: PageRuntime): ContentPatch {
     parts.sideBySide.apply();
     // Idempotent: puts the last threads back on replaced content; skips blocks being edited.
     parts.commentThreads.apply();
+    // Phase 2: layout measurements and geometry-dependent updates.
+    // `firstClearance.update()` runs before table/width/scroll reads so root custom-property
+    // writes do not trigger a second full-document layout before `postPreviewReady()`.
+    parts.firstClearance.update();
+    rt.scroll.markWideTables();
+    parts.widthMode.update();
+    parts.tocColumn.refresh();
     rt.scroll.measure();
     if (options.restore) {
       rt.scroll.restoreState();

@@ -20,6 +20,11 @@ import {
   type IncludeBudget,
   includeBudgetDiagnostic,
 } from "./includeBudget";
+import {
+  renderChunkedDocument,
+  splitIntoRenderChunks,
+  trackChunkContext,
+} from "./incrementalRender";
 import { loadHighlighter } from "./lazyModules";
 import { expandSvgPictures, prepareRawSvg, restoreRawSvgBlocks } from "./svgPictures";
 import { convertRadioGroups } from "./radioGroups";
@@ -232,6 +237,7 @@ interface RenderState {
   readonly mystParse: MystEngine["mystParse"];
   readonly diagnostics: RenderDiagnostic[];
   readonly dependencies: Set<string>;
+  readonly includeBudget: IncludeBudget;
   /** The PlantUML include bases written to the HTML (`data-plantuml-base`). */
   readonly plantUmlBases: Set<string>;
   /**
@@ -251,6 +257,11 @@ interface RenderState {
   /** The two tag lines of every HTML element written on several lines (see `mystBoxLines.ts`). */
   htmlTagLines: readonly Lines[];
   readonly tableAlignments: Array<TableAlignmentSpec | undefined>;
+  /** Lazily split lines of `source` and `parsedText`, shared across every pass that needs them. */
+  readonly sourceLines: () => string[];
+  readonly parsedLines: () => string[];
+  /** True when `prepareDollarAmounts` actually inserted a placeholder into `parsedText`. */
+  readonly hasDollarPlaceholder: boolean;
 }
 
 /** A named step of a render, run in list order. */
@@ -270,14 +281,14 @@ function convertDiagramFigures(state: RenderState, root: MystNode): void {
 
 /** The tree passes, in order, from the parsed tree to the tree the HTML writer reads. */
 const TREE_PASSES: ReadonlyArray<RenderPass<RenderState>> = [
-  { name: "shift source lines", run: (state) => shiftSourcePositions(state.ast, state.lineOffset) },
+  { name: "shift source lines", run: (state) => { if (state.lineOffset > 0) shiftSourcePositions(state.ast, state.lineOffset); } },
   { name: "wrapped html lines", run: (state) => positionHtmlParagraphs(state.ast) },
-  { name: "raw svg blocks", run: (state) => restoreRawSvgBlocks(state.ast, state.rawSvgBlocks, state.rawSvgToken) },
+  { name: "raw svg blocks", run: (state) => { if (state.rawSvgBlocks.length > 0) restoreRawSvgBlocks(state.ast, state.rawSvgBlocks, state.rawSvgToken); } },
   {
     name: "unclosed fences",
     run: (state) => splitUnclosedFences(state.ast, {
-      sourceLines: state.source.split(/\r\n|\r|\n/u),
-      parsedLines: state.parsedText.split(/\r\n|\r|\n/u),
+      sourceLines: state.sourceLines(),
+      parsedLines: state.parsedLines(),
       lineOffset: state.lineOffset,
       parse: (fragment) => state.mystParse(fragment, MYST_PARSE_OPTIONS),
       diagnostics: state.diagnostics,
@@ -286,16 +297,19 @@ const TREE_PASSES: ReadonlyArray<RenderPass<RenderState>> = [
   },
   {
     name: "grids",
-    run: (state) => expandGrids(
-      state.ast,
-      (fragment) => state.mystParse(fragment, MYST_PARSE_OPTIONS),
-      { lines: state.parsedText.split(/\r\n|\r|\n/u), firstLine: state.lineOffset + 1 },
-    ),
+    run: (state) => {
+      if (!state.parsedText.includes("{")) return;
+      expandGrids(
+        state.ast,
+        (fragment) => state.mystParse(fragment, MYST_PARSE_OPTIONS),
+        { lines: state.parsedLines(), firstLine: state.lineOffset + 1 },
+      );
+    },
   },
   { name: "nested block breaks", run: (state) => textifyNestedBlockBreaks(state.ast) },
-  { name: "context tags", run: (state) => repairGroupedContextTagHtml(state.ast, state.mystParse) },
+  { name: "context tags", run: (state) => { if (state.parsedText.includes("<")) repairGroupedContextTagHtml(state.ast, state.mystParse); } },
   // The passes above read the parsed text line for line; from here on, every line is the document's.
-  { name: "alert source lines", run: (state) => mapAlertSourceLines(state.ast, state.alerts, state.lineOffset + 1) },
+  { name: "alert source lines", run: (state) => { if (state.alerts.sourceLines !== undefined) mapAlertSourceLines(state.ast, state.alerts, state.lineOffset + 1); } },
   {
     // @implements_req SwRS-MDOKFSTUDIO-MYST-072
     name: "MyST extension check",
@@ -318,7 +332,6 @@ const TREE_PASSES: ReadonlyArray<RenderPass<RenderState>> = [
     run: async (state) => {
       const { context } = state;
       if (!context?.sourcePath) return;
-      const includeBudget = createIncludeBudget();
       await expandIncludes(
         state.ast,
         context.sourcePath,
@@ -327,7 +340,7 @@ const TREE_PASSES: ReadonlyArray<RenderPass<RenderState>> = [
         state.diagnostics,
         state.dependencies,
         new Set([context.sourcePath]),
-        includeBudget,
+        state.includeBudget,
       );
     },
   },
@@ -357,22 +370,22 @@ const TREE_PASSES: ReadonlyArray<RenderPass<RenderState>> = [
     run: (state) => expandVersionAdmonitions(
       state.ast,
       state.mystParse,
-      state.source.split(/\r\n|\r|\n/u),
+      state.sourceLines(),
       (body) => convertDiagramFigures(state, body),
     ),
   },
-  { name: "dollar placeholders", run: (state) => restoreDollarPlaceholders(state.ast) },
-  { name: "dollar amounts", run: (state) => restoreDollarAmounts(state.ast) },
+  { name: "dollar placeholders", run: (state) => { if (state.hasDollarPlaceholder) restoreDollarPlaceholders(state.ast); } },
+  { name: "dollar amounts", run: (state) => { if (state.parsedText.includes("$")) restoreDollarAmounts(state.ast); } },
   // Before the toc markers: a heading entry of the table of contents shows the value, not the code.
   { name: "front matter values", run: (state) => showFrontmatterValues(state.ast, state.source, state.diagnostics) },
   { name: "toc markers", run: (state) => expandTocMarkers(state.ast) },
-  { name: "wiki links", run: (state) => expandWikiLinks(state.ast) },
+  { name: "wiki links", run: (state) => { if (state.source.includes("[[") || state.dependencies.size > 0) expandWikiLinks(state.ast); } },
   {
     // Before the checkboxes: a radio marker left out of every group is restored there as text.
     name: "radio groups",
     run: (state) => {
       if (state.checkboxMarkers.some((marker) => marker.kind === "radio")) {
-        convertRadioGroups(state.ast, state.checkboxMarkers, state.source.split(/\r\n|\r|\n/u));
+        convertRadioGroups(state.ast, state.checkboxMarkers, state.sourceLines());
       }
     },
   },
@@ -384,7 +397,7 @@ const TREE_PASSES: ReadonlyArray<RenderPass<RenderState>> = [
       }
     },
   },
-  { name: "bare URLs", run: (state) => autolinkBareUrls(state.ast) },
+  { name: "bare URLs", run: (state) => { if (state.dependencies.size > 0 || state.source.includes("://") || /www\./iu.test(state.source)) autolinkBareUrls(state.ast); } },
   {
     name: "comment markers",
     run: (state) => convertCommentMarkers(
@@ -404,12 +417,12 @@ const TREE_PASSES: ReadonlyArray<RenderPass<RenderState>> = [
   { name: "anchors", run: (state) => { state.anchorLabels = normalizeAnchors(state.ast); } },
   {
     name: "directive errors",
-    run: (state) => neutralizeDirectiveErrors(state.ast, state.source.split(/\r\n|\r|\n/u)),
+    run: (state) => neutralizeDirectiveErrors(state.ast, state.sourceLines()),
   },
   { name: "svg pictures", run: (state) => expandSvgPictures(state.ast, state.diagnostics) },
   {
     name: "box source lines",
-    run: (state) => mapBoxSourceLines(state.ast, state.source.split(/\r\n|\r|\n/u), state.htmlTagLines),
+    run: (state) => mapBoxSourceLines(state.ast, state.sourceLines(), state.htmlTagLines),
   },
   {
     // @implements_req SwRS-MDOKFSTUDIO-DIAG-053
@@ -439,22 +452,19 @@ const HTML_PASSES: ReadonlyArray<{ readonly name: string; readonly run: (html: s
   {
     // @implements_req SwRS-MDOKFSTUDIO-BLOCK-266
     name: "footnote lines",
-    run: (html, state) => addFootnoteLines(html, footnoteLabelLines(state.ast, state.source.split(/\r\n|\r|\n/u))),
+    run: (html, state) => {
+      if (!html.includes("footnotes")) return html;
+      return addFootnoteLines(html, footnoteLabelLines(state.ast, state.sourceLines()));
+    },
   },
 ];
 
-// @implements_req SwRS-MDOKFSTUDIO-CORE-001
-// @implements_req SwRS-MDOKFSTUDIO-CORE-071
-/**
- * Renders one Markdown buffer to HTML entirely in-process.
- *
- * Block elements carry `data-line` so the webview can align scrolling with the editor.
- */
-export async function renderMyst(
+async function renderSinglePass(
   source: string,
-  context?: MystRenderContext,
-): Promise<MystRenderResult> {
-  const { mystParse, mystToHtml } = await loadEngine();
+  context: MystRenderContext | undefined,
+  engine: MystEngine,
+): Promise<MystRenderResult & { includeExpansions: number; includeBytes: number }> {
+  const { mystParse, mystToHtml } = engine;
   // The source passes: frontmatter removed, checkbox markers set aside, GitHub alerts rewritten.
   const markdown = stripFrontmatter(source);
   const removedPrefix = source.slice(0, source.length - markdown.length);
@@ -463,12 +473,16 @@ export async function renderMyst(
   const checkboxes = prepareCheckboxMarkers(rawSvg.text, lineOffset + 1);
   const alerts = expandGithubAlertsWithLines(checkboxes.text);
   const parsedText = prepareDollarAmounts(alerts.text);
+  let cachedSourceLines: string[] | undefined;
+  let cachedParsedLines: string[] | undefined;
+  const includeBudget = createIncludeBudget();
   const state: RenderState = {
     source,
     context,
     mystParse,
     diagnostics: [],
     dependencies: new Set<string>(),
+    includeBudget,
     plantUmlBases: new Set<string>(),
     lineOffset,
     parsedText,
@@ -480,6 +494,9 @@ export async function renderMyst(
     anchorLabels: new Set<string>(),
     htmlTagLines: [],
     tableAlignments: [],
+    sourceLines: () => (cachedSourceLines ??= source.split(/\r\n|\r|\n/u)),
+    parsedLines: () => (cachedParsedLines ??= parsedText.split(/\r\n|\r|\n/u)),
+    hasDollarPlaceholder: parsedText !== alerts.text,
   };
   for (const pass of TREE_PASSES) {
     await pass.run(state);
@@ -493,6 +510,56 @@ export async function renderMyst(
     diagnostics: state.diagnostics,
     dependencies: [...state.dependencies],
     plantUmlBases: [...state.plantUmlBases],
+    includeExpansions: includeBudget.expansions,
+    includeBytes: includeBudget.bytes,
+  };
+}
+
+// @implements_req SwRS-MDOKFSTUDIO-CORE-001
+// @implements_req SwRS-MDOKFSTUDIO-CORE-071
+/**
+ * Renders one Markdown buffer to HTML entirely in-process.
+ *
+ * Block elements carry `data-line` so the webview can align scrolling with the editor.
+ */
+export async function renderMyst(
+  source: string,
+  context?: MystRenderContext,
+): Promise<MystRenderResult> {
+  const engine = await loadEngine();
+  const markdown = stripFrontmatter(source);
+  const removedPrefix = source.slice(0, source.length - markdown.length);
+  const lineOffset = removedPrefix.match(/\r\n|\r|\n/gu)?.length ?? 0;
+  const chunks = splitIntoRenderChunks(markdown, lineOffset + 1);
+  if (chunks) {
+    const chunked = await renderChunkedDocument(chunks, removedPrefix, lineOffset + 1, context, {
+      renderSingleChunk: async (chunkSource, chunkContext) => {
+        const tracked = trackChunkContext(chunkContext);
+        const rendered = await renderSinglePass(chunkSource, tracked.context, engine);
+        return {
+          html: rendered.html,
+          diagnostics: rendered.diagnostics,
+          dependencies: rendered.dependencies,
+          plantUmlBases: rendered.plantUmlBases,
+          includeExpansions: rendered.includeExpansions,
+          includeBytes: rendered.includeBytes,
+          verifications: tracked.verifications,
+        };
+      },
+      maxIncludeExpansions: INCLUDE_BUDGET_MAX_EXPANSIONS,
+      maxIncludeChars: INCLUDE_BUDGET_MAX_CHARS,
+      maxExtensionWarnings: MAX_EXTENSION_WARNINGS,
+    });
+    if (chunked) {
+      return chunked;
+    }
+  }
+  const single = await renderSinglePass(source, context, engine);
+  return {
+    html: single.html,
+    diagnostics: single.diagnostics,
+    dependencies: single.dependencies,
+    plantUmlBases: single.plantUmlBases,
   };
 }
 

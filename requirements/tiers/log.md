@@ -1,5 +1,14 @@
 # Update Log
 
+## 2026-12-14
+
+### Accelerate rendering, sanitization, patching, layout, and diagram scheduling with lower memory (no behaviour change; SwRS-MDOKFSTUDIO-CORE-001, SwRS-MDOKFSTUDIO-LIFE-069, SwRS-MDOKFSTUDIO-TRUST-059, SwRS-MDOKFSTUDIO-DIAG-009)
+
+Reason: large documents (500 kB – 2 MB) spent over 1.3 s on host re-render and sanitization per edit, shipped multi-megabyte HTML payloads on every content patch, triggered cascading 60k-node layouts at startup, tore down all comment marks on kept blocks, and blocked first paint with offscreen diagrams. Added a direct linear AST-to-HTML writer (`fastMystToHtml.ts`), bounded per-section incremental render and sanitization caches (`incrementalRender.ts`, `incrementalSanitize.ts`) with full-document fallbacks for cross-section constructs, surgical chunk-delta content patching (`contentPatchDelta.ts`, `contentMorph.ts`), batched layout reads/writes (`firstClearance.ts`, `alignedFloat.ts`, `firstBlockMark.ts`, `stickyHeadings.ts`, `widthMode.ts`, `scrollCore.ts`, `contentPatch.ts`), disconnected-only comment mark pruning (`commentPlacements.ts`, `commentThreads.ts`), and viewport-first cooperative diagram scheduling with export/print flush (`diagramQueue.ts`). All existing SwRS contracts remain unchanged.
+
+- Sources: src/core/render/fastMystToHtml.ts, src/core/render/incrementalRender.ts, src/core/render/mystEngine.ts, src/core/render/mystRenderer.ts, src/core/render/mystTypes.ts, src/core/render/renderPipeline.ts, src/core/render/mystInlineTransforms.ts, src/core/render/mystGridToctree.ts, src/core/render/highlight.ts, src/core/security/html-sanitizer.ts, src/core/security/incrementalSanitize.ts, src/core/preview/contentPatch.ts, src/core/preview/contentPatchDelta.ts, src/core/protocol/hostToPage.ts, src/session/webview.ts, src/session/features/pageDocument.ts, src/session/features/rendering.ts, src/page/modules/firstClearance.ts, src/page/modules/alignedFloat.ts, src/page/modules/firstBlockMark.ts, src/page/modules/widthMode.ts, src/page/modules/contentMorph.ts, src/page/modules/commentPlacements.ts, src/page/modules/commentThreads.ts, src/page/modules/diagramQueue.ts, src/page/modules/diagramRuntime.ts, src/page/modules/mermaidCache.ts, src/page/modules/mermaidPreview.ts, src/page/modules/plantumlPreview.ts, src/page/modules/vegaPreview.ts, src/page/modules/exportSnapshot.ts, src/page/features/stickyHeadings.ts, src/page/features/scrollCore.ts, src/page/features/contentPatch.ts.
+- Tests: test/core/render/incrementalRender.test.ts, test/core/security/incrementalSanitize.test.ts, test/page/modules/diagramQueue.test.ts, test/page/modules/contentMorph.test.ts, test/core/protocol/hostToPage.test.ts.
+
 ## 2026-12-12
 
 ### CR-609: the no-network promise has a StRS and a build test, and three development files leave the VSIX (SwRS-MDOKFSTUDIO-TRUST-103, SwRS-MDOKFSTUDIO-TRUST-092, SwRS-MDOKFSTUDIO-DIAG-145)

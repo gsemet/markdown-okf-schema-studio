@@ -315,12 +315,17 @@ export function reuseNonce(html: string, nonce: string, loadedNonce: string): st
  * by the change of the text before the content and the key, which ignores nonces, stays.
  */
 export function reusePageNonce(page: DescribedPage, nonce: string, loadedNonce: string): DescribedPage {
-  const html = reuseNonce(page.html, nonce, loadedNonce);
   const description = trueDescription(page.html, page.description);
-  if (description === undefined) return { html };
-  const start = reuseNonce(page.html.slice(0, description.contentStart), nonce, loadedNonce).length;
-  const end = html.length - reuseNonce(page.html.slice(description.contentEnd), nonce, loadedNonce).length;
-  // True by construction (only the nonces' text changed, none lies across the content's boundaries),
-  // so no context check: the nonces within it would differ from the page's own.
+  if (description === undefined) {
+    return { html: reuseNonce(page.html, nonce, loadedNonce) };
+  }
+  // Content of a patchable page carries no nonce: rewrite only the small shell prefix and suffix
+  // instead of scanning the entire multi-megabyte HTML body.
+  const before = reuseNonce(page.html.slice(0, description.contentStart), nonce, loadedNonce);
+  const content = page.html.slice(description.contentStart, description.contentEnd);
+  const after = reuseNonce(page.html.slice(description.contentEnd), nonce, loadedNonce);
+  const html = `${before}${content}${after}`;
+  const start = before.length;
+  const end = start + content.length;
   return { html, description: { html, contentStart: start, contentEnd: end, key: description.key } };
 }

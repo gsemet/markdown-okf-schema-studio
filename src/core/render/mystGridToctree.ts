@@ -331,12 +331,15 @@ function stripPositions(node: GridNode): GridNode {
   return node;
 }
 
+const PLAIN_INLINE_TEXT = /^[^`*_~\\<&$[\]{}!"'.-]+$/u;
+
 /**
  * A one-line text (card title, `:header:` option) as inline content only. A block construct such as
  * "2. Status projection" would become a list that loses its number, so only a paragraph is taken and
  * anything else stays literal text. Positions are dropped: the caller maps the whole text to its line.
  */
 function inlineContent(text: string, parse: GridParse): GridNode[] {
+  if (PLAIN_INLINE_TEXT.test(text)) return [{ type: "text", value: text }];
   const first = parse(text).children?.[0];
   return first?.type === "paragraph" && first.children
     ? first.children.map(stripPositions)
@@ -465,6 +468,7 @@ const DEFAULT_TAB_GROUP = "tab";
 function tabLabel(node: GridNode, parse: GridParse, index: number): string {
   const title = (node.args ?? "").trim();
   if (!title) return `Tab ${index + 1}`;
+  if (PLAIN_INLINE_TEXT.test(title)) return title;
   return plainText(parse(title).children?.[0]?.children ?? [{ type: "text", value: title }]).trim() || title;
 }
 

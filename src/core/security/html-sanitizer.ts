@@ -1,4 +1,4 @@
-import { parse, serialize, serializeOuter, type DefaultTreeAdapterTypes } from "parse5";
+import { parse, parseFragment, serialize, serializeOuter, type DefaultTreeAdapterTypes } from "parse5";
 import { directiveAttributeRule } from "../directives/registry";
 import { markAlignedFloat } from "../preview/alignedFloat";
 import { countPageParse } from "../preview/pageParseCounter";
@@ -46,7 +46,9 @@ export interface HtmlRewriteContext {
    * Called with the sanitized tree, after the sanitizer's own changes and before it is serialized
    * (the page builder typesets the formulas here, so the page is parsed once).
    */
-  transformTree?: (document: DefaultTreeAdapterTypes.Document) => void;
+  transformTree?: (document: DefaultTreeAdapterTypes.Document, hints?: { hasMath: boolean }) => void;
+  /** When true and `parts` is returned, omits building the combined `html` string (saves a full copy). */
+  skipCombinedHtml?: boolean;
 }
 
 /** The page the sanitizer wrote, in two parts: what surrounds the content container, and the content. */
@@ -149,14 +151,7 @@ const AUTO_DIRECTION_ELEMENTS = new Set([
 /** The only values the `dir` attribute may keep. */
 const SAFE_DIR_VALUES = new Set(["ltr", "rtl", "auto"]);
 
-const NATURALLY_FOCUSABLE_ELEMENTS = new Set([
-  "a",
-  "button",
-  "input",
-  "select",
-  "textarea",
-  "summary",
-]);
+const NATURALLY_FOCUSABLE_ELEMENTS = new Set(["a", "button", "input", "select", "textarea", "summary"]);
 
 // @implements_req SwRS-MDOKFSTUDIO-GFM-031
 export function sanitizeTableStyle(tagName: string, style: string): string | undefined {
@@ -222,14 +217,6 @@ function removeAttr(node: HtmlNode, name: string): void {
   }
 }
 
-/**
- * Marks a node for removal. The walk drops all marked children of a parent in one pass when it
- * leaves the parent, so removing n siblings costs O(n) and not O(n^2).
- */
-function removeNode(removed: Set<HtmlNode>, child: HtmlNode): void {
-  removed.add(child);
-}
-
 /** Content nested deeper than {@link MAX_SANITIZER_DEPTH} is cut with this visible marker. */
 const DEPTH_MARKER_TEXT = "[Content cut: nesting is too deep for the preview.]";
 
@@ -237,7 +224,11 @@ interface WalkFrame {
   node: HtmlNode;
   children: HtmlNode[];
   index: number;
-  removed: Set<HtmlNode>;
+  removed: Set<HtmlNode> | undefined;
+}
+
+interface WalkStats {
+  hasMath: boolean;
 }
 
 function addDiagnostic(
@@ -259,51 +250,65 @@ function walkChildren(
   context: HtmlRewriteContext,
   diagnostics: SecurityDiagnostic[],
   tableStyles: Map<string, string>,
+  stats: WalkStats,
 ): void {
-  const stack: WalkFrame[] = [{ node: root, children: [...(root.childNodes ?? [])], index: 0, removed: new Set() }];
+  if (!root.childNodes || root.childNodes.length === 0) return;
+  const stack: WalkFrame[] = [{ node: root, children: root.childNodes, index: 0, removed: undefined }];
   while (stack.length > 0) {
-    const frame = stack[stack.length - 1];
+    const frame = stack[stack.length - 1]!;
     if (frame.index >= frame.children.length) {
-      if (frame.removed.size > 0 && frame.node.childNodes) {
-        frame.node.childNodes = frame.node.childNodes.filter((candidate) => !frame.removed.has(candidate));
+      if (frame.removed !== undefined && frame.node.childNodes) {
+        frame.node.childNodes = frame.node.childNodes.filter((candidate) => !frame.removed!.has(candidate));
       }
       stack.pop();
       continue;
     }
-    const child = frame.children[frame.index++];
-    if (!rewriteNode(child, frame.removed, context, diagnostics, tableStyles)) {
+    const child = frame.children[frame.index++]!;
+    // Text and comment nodes carry no tag or attributes: skip `rewriteNode` completely.
+    if (child.tagName === undefined && (child.nodeName === "#text" || child.nodeName === "#comment")) {
+      continue;
+    }
+    if (!rewriteNode(child, frame, context, diagnostics, tableStyles, stats)) {
+      continue;
+    }
+    const grandChildren = child.childNodes;
+    if (!grandChildren || grandChildren.length === 0) {
       continue;
     }
     if (stack.length >= MAX_SANITIZER_DEPTH) {
-      if (child.childNodes && child.childNodes.length > 0) {
-        child.childNodes = [{ nodeName: "#text", value: DEPTH_MARKER_TEXT }];
-        addDiagnostic(diagnostics, "truncated-depth", "Cut content nested too deeply for the preview.");
-      }
+      child.childNodes = [{ nodeName: "#text", value: DEPTH_MARKER_TEXT }];
+      addDiagnostic(diagnostics, "truncated-depth", "Cut content nested too deeply for the preview.");
       continue;
     }
-    stack.push({ node: child, children: [...(child.childNodes ?? [])], index: 0, removed: new Set() });
+    stack.push({ node: child, children: grandChildren, index: 0, removed: undefined });
   }
+}
+
+function markRemoved(frame: WalkFrame, child: HtmlNode): void {
+  frame.removed ??= new Set();
+  frame.removed.add(child);
 }
 
 // @implements_req SwRS-MDOKFSTUDIO-GFM-016
 function rewriteNode(
   node: HtmlNode,
-  removed: Set<HtmlNode>,
+  frame: WalkFrame,
   context: HtmlRewriteContext,
   diagnostics: SecurityDiagnostic[],
   tableStyles: Map<string, string>,
+  stats: WalkStats,
 ): boolean {
   const tagName = (node.tagName ?? node.nodeName).toLowerCase();
   // @implements_req SwRS-MDOKFSTUDIO-TRUST-036
   if (REMOVED_ELEMENTS.has(tagName)) {
-    removeNode(removed, node);
+    markRemoved(frame, node);
     addDiagnostic(diagnostics, "blocked-active-element", `Removed <${tagName}> from preview output.`);
     return false;
   }
 
   // @implements_req SwRS-MDOKFSTUDIO-TRUST-042
   if (tagName === "link") {
-    removeNode(removed, node);
+    markRemoved(frame, node);
     const isStylesheet = attr(node, "rel")?.value.toLowerCase().split(/\s+/u).includes("stylesheet");
     const stylesheet = attr(node, "href");
     if (!isStylesheet || !stylesheet) {
@@ -320,7 +325,7 @@ function rewriteNode(
   }
 
   if (!tagName.startsWith("#") && !ALLOWED_ELEMENTS.has(tagName)) {
-    removeNode(removed, node);
+    markRemoved(frame, node);
     addDiagnostic(diagnostics, "blocked-element", `Removed <${tagName}> from preview output.`);
     return false;
   }
@@ -328,7 +333,7 @@ function rewriteNode(
   // @implements_req SwRS-MDOKFSTUDIO-TRUST-011
   if (tagName === "script") {
     // No document script reaches the preview. The host adds its own scripts after sanitizing.
-    removeNode(removed, node);
+    markRemoved(frame, node);
     if (attr(node, "src")) {
       addDiagnostic(diagnostics, "blocked-script", "Removed script from preview output.");
     } else {
@@ -338,7 +343,7 @@ function rewriteNode(
   }
 
   if (tagName === "style") {
-    removeNode(removed, node);
+    markRemoved(frame, node);
     addDiagnostic(diagnostics, "blocked-inline-style", "Removed inline style from preview output.");
     return false;
   }
@@ -348,177 +353,198 @@ function rewriteNode(
     setAttr(node, "alt", "");
   }
 
-  const refresh = attr(node, "http-equiv");
-  if (tagName === "meta" && refresh?.value.trim().toLowerCase() === "refresh") {
-    removeNode(removed, node);
+  if (tagName === "meta" && attr(node, "http-equiv")?.value.trim().toLowerCase() === "refresh") {
+    markRemoved(frame, node);
     addDiagnostic(diagnostics, "blocked-refresh", "Removed automatic navigation from preview output.");
     return false;
   }
 
-  for (const attribute of [...(node.attrs ?? [])]) {
-    const name = attribute.name.toLowerCase();
-    if (name === "data-myst-table-style") {
-      removeAttr(node, attribute.name);
-      const safeStyle = sanitizeTableStyle(tagName, attribute.value);
-      if (safeStyle) {
-        const className = `myst-inline-table-style-${tableStyles.size + 1}`;
-        const classNames = (attr(node, "class")?.value ?? "").split(/\s+/u).filter(Boolean);
-        if (!classNames.includes(className)) {
-          classNames.push(className);
-        }
-        setAttr(node, "class", classNames.join(" "));
-        tableStyles.set(className, safeStyle);
-      } else {
-        addDiagnostic(
-          diagnostics,
-          "blocked-inline-table-style",
-          "Removed an unsupported inline table style.",
-        );
+  let hasDir = false;
+  let hasTabindex = false;
+  let hasSourceFile = false;
+  let hasSourceLine = false;
+  let hasPreviewBlock = false;
+
+  const attrs = node.attrs;
+  if (attrs && attrs.length > 0) {
+    // Iterate by snapshot only when attrs exist; fast path avoids copying when untouched.
+    const snapshot = attrs.slice();
+    for (let index = 0; index < snapshot.length; index += 1) {
+      const attribute = snapshot[index]!;
+      const name = attribute.name.toLowerCase();
+      if (name === "class") {
+        if (!stats.hasMath && attribute.value.includes("math")) stats.hasMath = true;
+        continue;
       }
-      continue;
-    }
-    // @implements_req SwRS-MDOKFSTUDIO-CORE-041
-    if (name === "dir") {
-      const direction = attribute.value.trim().toLowerCase();
-      if (SAFE_DIR_VALUES.has(direction)) {
-        attribute.value = direction;
-      } else {
+      if (name === "data-myst-table-style") {
         removeAttr(node, attribute.name);
-        addDiagnostic(diagnostics, "blocked-dir", "Removed an unsupported dir value.", attribute.value);
-      }
-      continue;
-    }
-    const directiveRule = directiveAttributeRule(name);
-    if (directiveRule) {
-      if (!directiveRule.valid(attribute.value, tagName)) {
-        removeAttr(node, attribute.name);
-        addDiagnostic(diagnostics, directiveRule.diagnostic.code, directiveRule.diagnostic.message);
-      }
-      continue;
-    }
-    // @implements_req SwRS-MDOKFSTUDIO-GFM-034
-    if (name === "data-okf-color" || name === "data-okf-background") {
-      if (tagName !== "span" || !isSafeOkfColor(attribute.value)) {
-        removeAttr(node, attribute.name);
-        addDiagnostic(diagnostics, "removed-unsafe-style", "Removed unsafe style attribute.");
-      }
-      continue;
-    }
-    if (name === "style" && tagName === "span") {
-      removeAttr(node, attribute.name);
-      let dropped = false;
-      const kept = new Map<string, string>();
-      for (const declaration of attribute.value.split(";")) {
-        if (declaration.trim() === "") continue;
-        const separator = declaration.indexOf(":");
-        const property = separator < 0 ? "" : declaration.slice(0, separator).trim().toLowerCase();
-        const value = separator < 0 ? "" : declaration.slice(separator + 1).trim();
-        if ((property === "color" || property === "background-color") && isSafeOkfColor(value)) {
-          kept.set(property, value);
+        const safeStyle = sanitizeTableStyle(tagName, attribute.value);
+        if (safeStyle) {
+          const className = `myst-inline-table-style-${tableStyles.size + 1}`;
+          const classNames = (attr(node, "class")?.value ?? "").split(/\s+/u).filter(Boolean);
+          if (!classNames.includes(className)) {
+            classNames.push(className);
+          }
+          setAttr(node, "class", classNames.join(" "));
+          tableStyles.set(className, safeStyle);
         } else {
-          dropped = true;
+          addDiagnostic(
+            diagnostics,
+            "blocked-inline-table-style",
+            "Removed an unsupported inline table style.",
+          );
         }
+        continue;
       }
-      if (kept.has("color")) setAttr(node, "data-okf-color", kept.get("color") ?? "");
-      if (kept.has("background-color")) setAttr(node, "data-okf-background", kept.get("background-color") ?? "");
-      if (dropped || kept.size === 0) {
-        addDiagnostic(diagnostics, "removed-unsafe-style", "Removed unsafe style attribute.");
+      // @implements_req SwRS-MDOKFSTUDIO-CORE-041
+      if (name === "dir") {
+        const direction = attribute.value.trim().toLowerCase();
+        if (SAFE_DIR_VALUES.has(direction)) {
+          attribute.value = direction;
+          hasDir = true;
+        } else {
+          removeAttr(node, attribute.name);
+          addDiagnostic(diagnostics, "blocked-dir", "Removed an unsupported dir value.", attribute.value);
+        }
+        continue;
       }
-      continue;
-    }
-    // @implements_req SwRS-MDOKFSTUDIO-TRUST-036
-    if (name.startsWith("on") || name === "srcdoc" || name === "style") {
-      removeAttr(node, attribute.name);
-      addDiagnostic(diagnostics, "blocked-event-attribute", `Removed unsafe ${attribute.name} attribute.`);
-      continue;
-    }
-
-    const svgValue = node.namespaceURI === SVG_NAMESPACE && SVG_VALUE_ATTRIBUTES.has(name);
-    if (svgValue && !isSafeSvgPresentationValue(attribute.value)) {
-      removeAttr(node, attribute.name);
-      addDiagnostic(diagnostics, "blocked-attribute", `Removed unsafe ${attribute.name} value.`);
-      continue;
-    }
-
-    if (!isAllowedAttribute(name) && !svgValue) {
-      removeAttr(node, attribute.name);
-      addDiagnostic(diagnostics, "blocked-attribute", `Removed unsupported ${attribute.name} attribute.`);
-      continue;
-    }
-
-    // @implements_req SwRS-MDOKFSTUDIO-TRUST-025
-    if (name === "srcset") {
-      const rewritten = rewriteSrcset(attribute.value, (request) => {
-        const resolved = context.resolveResource(request, context.outputRoot);
-        return resolved?.uri;
-      });
-      if (rewritten) {
-        attribute.value = rewritten;
-      } else {
+      const directiveRule = directiveAttributeRule(name);
+      if (directiveRule) {
+        if (!directiveRule.valid(attribute.value, tagName)) {
+          removeAttr(node, attribute.name);
+          addDiagnostic(diagnostics, directiveRule.diagnostic.code, directiveRule.diagnostic.message);
+        }
+        continue;
+      }
+      // @implements_req SwRS-MDOKFSTUDIO-GFM-034
+      if (name === "data-okf-color" || name === "data-okf-background") {
+        if (tagName !== "span" || !isSafeOkfColor(attribute.value)) {
+          removeAttr(node, attribute.name);
+          addDiagnostic(diagnostics, "removed-unsafe-style", "Removed unsafe style attribute.");
+        }
+        continue;
+      }
+      if (name === "style" && tagName === "span") {
         removeAttr(node, attribute.name);
-        addDiagnostic(diagnostics, "blocked-srcset", "Removed a srcset with no safe local candidates.");
+        let dropped = false;
+        const kept = new Map<string, string>();
+        for (const declaration of attribute.value.split(";")) {
+          if (declaration.trim() === "") continue;
+          const separator = declaration.indexOf(":");
+          const property = separator < 0 ? "" : declaration.slice(0, separator).trim().toLowerCase();
+          const value = separator < 0 ? "" : declaration.slice(separator + 1).trim();
+          if ((property === "color" || property === "background-color") && isSafeOkfColor(value)) {
+            kept.set(property, value);
+          } else {
+            dropped = true;
+          }
+        }
+        if (kept.has("color")) setAttr(node, "data-okf-color", kept.get("color") ?? "");
+        if (kept.has("background-color")) setAttr(node, "data-okf-background", kept.get("background-color") ?? "");
+        if (dropped || kept.size === 0) {
+          addDiagnostic(diagnostics, "removed-unsafe-style", "Removed unsafe style attribute.");
+        }
+        continue;
       }
-      continue;
-    }
-
-    // @implements_req SwRS-MDOKFSTUDIO-TRUST-025
-    if (RESOURCE_ATTRIBUTES.has(name)) {
-      const resolved = context.resolveResource(attribute.value, context.outputRoot);
-      if (resolved) {
-        attribute.value = resolved.uri;
-      } else {
+      // @implements_req SwRS-MDOKFSTUDIO-TRUST-036
+      if (name.startsWith("on") || name === "srcdoc" || name === "style") {
         removeAttr(node, attribute.name);
-        addDiagnostic(diagnostics, "blocked-resource", "Removed a resource outside staged output.", attribute.value);
+        addDiagnostic(diagnostics, "blocked-event-attribute", `Removed unsafe ${attribute.name} attribute.`);
+        continue;
       }
-      continue;
-    }
 
-    // @implements_req SwRS-MDOKFSTUDIO-TRUST-042
-    // parse5 reports `xlink:href` of an SVG link with the local name `href`, so an SVG link is handled
-    // exactly like an HTML link here; the `xlink:href` comparisons are kept as defence.
-    if (name === "href" || name === "xlink:href") {
-      const originalRequest = attribute.value;
-      const link = context.resolveNavigation(originalRequest, context.outputRoot);
-      if ("uri" in link) {
-        attribute.value = name === "href" && tagName === "a" ? "#" : link.uri;
-        if (name === "href" && tagName === "a") {
-          setAttr(node, "data-sphinx-preview-navigation", originalRequest);
-        }
-      } else if (link.kind === "anchor" || link.kind === "external") {
-        attribute.value = link.value ?? "#";
-        if (name === "href") {
-          setAttr(node, "data-sphinx-preview-navigation", originalRequest);
-        }
-      } else if (link.kind === "deferred") {
-        attribute.value = "#";
-        if (name === "href") {
-          setAttr(node, "data-sphinx-preview-navigation", originalRequest);
-        }
-      } else {
+      const svgValue = node.namespaceURI === SVG_NAMESPACE && SVG_VALUE_ATTRIBUTES.has(name);
+      if (svgValue && !isSafeSvgPresentationValue(attribute.value)) {
         removeAttr(node, attribute.name);
-        if (name === "href") {
-          setAttr(node, "data-sphinx-preview-navigation", originalRequest);
-          // An unsupported link has no click action; its tooltip names the reason.
-          if (link.reason && !attr(node, "title")) setAttr(node, "title", link.reason);
+        addDiagnostic(diagnostics, "blocked-attribute", `Removed unsafe ${attribute.name} value.`);
+        continue;
+      }
+
+      if (!isAllowedAttribute(name) && !svgValue) {
+        removeAttr(node, attribute.name);
+        addDiagnostic(diagnostics, "blocked-attribute", `Removed unsupported ${attribute.name} attribute.`);
+        continue;
+      }
+
+      if (name === "tabindex") hasTabindex = true;
+      else if (name === "data-sphinx-source-file") hasSourceFile = true;
+      else if (name === "data-sphinx-source-line") hasSourceLine = true;
+      else if (name === "data-sphinx-preview-block") hasPreviewBlock = true;
+
+      // @implements_req SwRS-MDOKFSTUDIO-TRUST-025
+      if (name === "srcset") {
+        const rewritten = rewriteSrcset(attribute.value, (request) => {
+          const resolved = context.resolveResource(request, context.outputRoot);
+          return resolved?.uri;
+        });
+        if (rewritten) {
+          attribute.value = rewritten;
+        } else {
+          removeAttr(node, attribute.name);
+          addDiagnostic(diagnostics, "blocked-srcset", "Removed a srcset with no safe local candidates.");
         }
-        addDiagnostic(diagnostics, "blocked-navigation", "Removed navigation outside the preview policy.", originalRequest);
+        continue;
+      }
+
+      // @implements_req SwRS-MDOKFSTUDIO-TRUST-025
+      if (RESOURCE_ATTRIBUTES.has(name)) {
+        const resolved = context.resolveResource(attribute.value, context.outputRoot);
+        if (resolved) {
+          attribute.value = resolved.uri;
+        } else {
+          removeAttr(node, attribute.name);
+          addDiagnostic(diagnostics, "blocked-resource", "Removed a resource outside staged output.", attribute.value);
+        }
+        continue;
+      }
+
+      // @implements_req SwRS-MDOKFSTUDIO-TRUST-042
+      // parse5 reports `xlink:href` of an SVG link with the local name `href`, so an SVG link is handled
+      // exactly like an HTML link here; the `xlink:href` comparisons are kept as defence.
+      if (name === "href" || name === "xlink:href") {
+        const originalRequest = attribute.value;
+        const link = context.resolveNavigation(originalRequest, context.outputRoot);
+        if ("uri" in link) {
+          attribute.value = name === "href" && tagName === "a" ? "#" : link.uri;
+          if (name === "href" && tagName === "a") {
+            setAttr(node, "data-sphinx-preview-navigation", originalRequest);
+          }
+        } else if (link.kind === "anchor" || link.kind === "external") {
+          attribute.value = link.value ?? "#";
+          if (name === "href") {
+            setAttr(node, "data-sphinx-preview-navigation", originalRequest);
+          }
+        } else if (link.kind === "deferred") {
+          attribute.value = "#";
+          if (name === "href") {
+            setAttr(node, "data-sphinx-preview-navigation", originalRequest);
+          }
+        } else {
+          removeAttr(node, attribute.name);
+          if (name === "href") {
+            setAttr(node, "data-sphinx-preview-navigation", originalRequest);
+            // An unsupported link has no click action; its tooltip names the reason.
+            if (link.reason && !attr(node, "title")) setAttr(node, "title", link.reason);
+          }
+          addDiagnostic(diagnostics, "blocked-navigation", "Removed navigation outside the preview policy.", originalRequest);
+        }
       }
     }
   }
 
   // @implements_req SwRS-MDOKFSTUDIO-CORE-041
-  if (AUTO_DIRECTION_ELEMENTS.has(tagName) && !attr(node, "dir")) {
+  if (AUTO_DIRECTION_ELEMENTS.has(tagName) && !hasDir) {
     setAttr(node, "dir", "auto");
   }
 
   // @implements_req SwRS-MDOKFSTUDIO-GFM-040
   // A mapped block is a tab stop unless it already says otherwise (a radio group's list is not).
   if (
-    attr(node, "data-sphinx-source-file")
-    && attr(node, "data-sphinx-source-line")
-    && attr(node, "data-sphinx-preview-block")
+    hasSourceFile
+    && hasSourceLine
+    && hasPreviewBlock
     && !NATURALLY_FOCUSABLE_ELEMENTS.has(tagName)
-    && !attr(node, "tabindex")
+    && !hasTabindex
   ) {
     setAttr(node, "tabindex", "0");
   }
@@ -530,7 +556,7 @@ function rewriteNode(
 function injectSourceMappings(
   node: HtmlNode,
   sourceMapping: { sourceFile: string; documentId: string },
-): void {
+): number {
   let blockNumber = 0;
   const visit = (current: HtmlNode): void => {
     const line = attr(current, "data-line")?.value;
@@ -556,6 +582,26 @@ function injectSourceMappings(
     }
   };
   visit(node);
+  return blockNumber;
+}
+
+/** Sanitizes one body-level HTML fragment and returns its serialized HTML, block count and metadata. */
+export function sanitizeHtmlFragment(fragmentHtml: string, context: HtmlRewriteContext) {
+  const fragment = parseFragment(fragmentHtml) as unknown as HtmlNode;
+  const diagnostics: SecurityDiagnostic[] = [];
+  const tableStyles = new Map<string, string>();
+  const stats: WalkStats = { hasMath: false };
+  walkChildren(fragment, context, diagnostics, tableStyles, stats);
+  const blockCount = context.sourceMapping ? injectSourceMappings(fragment, context.sourceMapping) : 0;
+  const probe: HtmlNode = { nodeName: "main", tagName: "main", attrs: [], childNodes: fragment.childNodes ?? [] };
+  markAlignedFloat(probe);
+  const hasAlignedFloat = (probe.attrs ?? []).some(({ name }) => name === "data-okf-aligned-float");
+  context.transformTree?.(fragment as unknown as DefaultTreeAdapterTypes.Document, { hasMath: stats.hasMath });
+  const topElementCount = (fragment.childNodes ?? []).filter((child) => child.tagName !== undefined).length;
+  return {
+    html: serialize(fragment as unknown as DefaultTreeAdapterTypes.DocumentFragment),
+    diagnostics, tableStyles, blockCount, hasMath: stats.hasMath, hasAlignedFloat, topElementCount,
+  };
 }
 
 export function rewriteSphinxHtml(html: string, context: HtmlRewriteContext): HtmlRewriteResult {
@@ -563,7 +609,8 @@ export function rewriteSphinxHtml(html: string, context: HtmlRewriteContext): Ht
   const document = parse(html) as unknown as HtmlNode;
   const diagnostics: SecurityDiagnostic[] = [];
   const tableStyles = new Map<string, string>();
-  walkChildren(document, context, diagnostics, tableStyles);
+  const stats: WalkStats = { hasMath: false };
+  walkChildren(document, context, diagnostics, tableStyles, stats);
   if (context.sourceMapping) {
     injectSourceMappings(document, context.sourceMapping);
   }
@@ -587,7 +634,7 @@ export function rewriteSphinxHtml(html: string, context: HtmlRewriteContext): Ht
     container = main;
   }
   appendTableStylesheet(document, tableStyles, context.nonce);
-  context.transformTree?.(document as unknown as DefaultTreeAdapterTypes.Document);
+  context.transformTree?.(document as unknown as DefaultTreeAdapterTypes.Document, { hasMath: stats.hasMath });
   if (!container) {
     return { html: serialize(document as unknown as DefaultTreeAdapterTypes.Document), diagnostics };
   }
@@ -604,7 +651,7 @@ export function rewriteSphinxHtml(html: string, context: HtmlRewriteContext): Ht
   const openingTag = outer.slice(0, outer.indexOf(marker));
   const at = shell.indexOf(marker);
   return {
-    html: `${shell.slice(0, at)}${content}${shell.slice(at + marker.length)}`,
+    html: context.skipCombinedHtml ? "" : `${shell.slice(0, at)}${content}${shell.slice(at + marker.length)}`,
     diagnostics,
     parts: { shell, content, token: marker, openingTag },
   };
@@ -678,27 +725,16 @@ function findFirst(node: HtmlNode, tagName: string): HtmlNode | undefined {
   return undefined;
 }
 
-function appendTableStylesheet(
-  document: HtmlNode,
-  tableStyles: ReadonlyMap<string, string>,
-  nonce: string,
-): void {
-  if (tableStyles.size === 0) {
-    return;
-  }
+function appendTableStylesheet(document: HtmlNode, tableStyles: ReadonlyMap<string, string>, nonce: string): void {
+  if (tableStyles.size === 0) return;
   const head = findFirst(document, "head");
-  if (!head) {
-    return;
-  }
+  if (!head) return;
   const css = Array.from(tableStyles, ([className, style]) => `.${className} { ${style}; }`).join("\n");
   head.childNodes ??= [];
   head.childNodes.push({
     nodeName: "style",
     tagName: "style",
-    attrs: [
-      { name: "nonce", value: nonce },
-      { name: "data-sphinx-preview-table-styles", value: "" },
-    ],
+    attrs: [{ name: "nonce", value: nonce }, { name: "data-sphinx-preview-table-styles", value: "" }],
     childNodes: [{ nodeName: "#text", value: css }],
   });
 }

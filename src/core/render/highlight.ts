@@ -144,10 +144,12 @@ function resolveLanguage(raw: string): string | undefined {
 }
 
 const CODE_BLOCK = /<pre([^>]*)><code([^>]*)>([\s\S]*?)<\/code><\/pre>/gu;
-
-function attributeValue(attributes: string, name: string): string | undefined {
-  return new RegExp(`${name}="([^"]*)"`, "u").exec(attributes)?.[1];
-}
+const LANGUAGE_CLASS = /class="[^"]*language-([^"\s]+)/u;
+const ATTR_LINE_NUMBERS = /data-myst-line-numbers="([^"]*)"/u;
+const ATTR_LINE_START = /data-myst-line-start="([^"]*)"/u;
+const ATTR_EMPHASIZE_LINES = /data-myst-emphasize-lines="([^"]*)"/u;
+const ATTR_FILENAME = /data-myst-filename="([^"]*)"/u;
+const EMPTY_EMPHASIZED_LINES = new Set<number>();
 
 // Shiki font style bits (VS Code): italic, bold, underline, strikethrough.
 const FONT_STYLE_CLASSES: ReadonlyArray<readonly [number, string]> = [
@@ -266,19 +268,22 @@ export function highlightCodeBlocks(html: string): string {
     return html;
   }
   return html.replace(CODE_BLOCK, (match, preAttributes: string, codeAttributes: string, body: string) => {
-    const label = /class="[^"]*language-([^"\s]+)/u.exec(codeAttributes)?.[1];
+    const label = LANGUAGE_CLASS.exec(codeAttributes)?.[1];
     const language = label ? resolveLanguage(label) : undefined;
-    const explicitLineNumbers = attributeValue(codeAttributes, "data-myst-line-numbers") === "true";
-    const startValue = attributeValue(codeAttributes, "data-myst-line-start");
+    const explicitLineNumbers = ATTR_LINE_NUMBERS.exec(codeAttributes)?.[1] === "true";
+    const startValue = ATTR_LINE_START.exec(codeAttributes)?.[1];
     const parsedStart = startValue === undefined ? 1 : Number(startValue);
     const firstLine = Number.isSafeInteger(parsedStart) && parsedStart > 0 ? parsedStart : 1;
-    const emphasizedLines = new Set(
-      (attributeValue(codeAttributes, "data-myst-emphasize-lines") ?? "")
-        .split(",")
-        .map(Number)
-        .filter((line) => Number.isSafeInteger(line) && line > 0),
-    );
-    const filename = attributeValue(codeAttributes, "data-myst-filename");
+    const emphasizeRaw = ATTR_EMPHASIZE_LINES.exec(codeAttributes)?.[1];
+    const emphasizedLines = emphasizeRaw
+      ? new Set(
+        emphasizeRaw
+          .split(",")
+          .map(Number)
+          .filter((line) => Number.isSafeInteger(line) && line > 0),
+      )
+      : EMPTY_EMPHASIZED_LINES;
+    const filename = ATTR_FILENAME.exec(codeAttributes)?.[1];
     const isDiffLanguage = language === "diff";
     const source = decodeEntities(body);
     const lines = source.replace(/\n$/u, "").split("\n");

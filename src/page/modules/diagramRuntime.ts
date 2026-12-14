@@ -5,6 +5,7 @@
  * error or the missing renderer in place, and sizes the drawing.
  */
 import { type DiagramKindDescriptor, diagramKinds } from "../../core/render/diagramKinds";
+import { createDiagramScheduler, type DiagramScheduler } from "./diagramQueue";
 import { sizeDrawnDiagram } from "./figureSizes";
 import { createMermaidCache } from "./mermaidCache";
 import { isDarkBackground } from "./plantumlDiagram";
@@ -83,11 +84,19 @@ export function installDiagramRuntime(
   const drawers = new Map<string, DiagramDrawer>();
   // The kinds whose renderer did not come: their diagrams say so until a drawer registers.
   const missing = new Set<string>();
-  // One queue per kind: a slow renderer holds back its own kind only.
-  const queues = new Map<string, Promise<void>>();
+  // One viewport-first cooperative scheduler per kind: a slow renderer holds back its own kind only.
+  const schedulers = new Map<string, DiagramScheduler<Element>>();
   const sources = new WeakMap<Element, string>();
   const drawnKeys = new WeakMap<Element, string>();
   const drawings = createMermaidCache();
+  // Cached per drain turn so drawing 96 diagrams does not call getComputedStyle 96 times.
+  let turnDark = false;
+  let lastThemeDark: boolean | undefined;
+
+  const readDark = (): boolean => {
+    turnDark = isDarkBackground(window.getComputedStyle(document.body).backgroundColor);
+    return turnDark;
+  };
 
 // @implements_req SwRS-MDOKFSTUDIO-DIAG-132
   const draw = async (kind: DiagramKindDescriptor, diagram: Element): Promise<void> => {
@@ -101,7 +110,7 @@ export function installDiagramRuntime(
     }
     const source = sources.get(diagram) ?? diagram.textContent ?? "";
     sources.set(diagram, source);
-    const dark = isDarkBackground(window.getComputedStyle(document.body).backgroundColor);
+    const dark = turnDark;
     const options = diagram.getAttribute("data-diagram-options") ?? "";
     const key = JSON.stringify([kind.id, dark, options, source]);
     const plan = drawings.plan(drawnKeys.get(diagram), key);
@@ -125,19 +134,37 @@ export function installDiagramRuntime(
     }
   };
 
+  const schedulerFor = (kind: DiagramKindDescriptor): DiagramScheduler<Element> => {
+    let scheduler = schedulers.get(kind.id);
+    if (!scheduler) {
+      scheduler = createDiagramScheduler<Element>({
+        document,
+        window,
+        beforeTurn: () => { lastThemeDark = readDark(); },
+        draw: (diagram) => draw(kind, diagram),
+      });
+      schedulers.set(kind.id, scheduler);
+    }
+    return scheduler;
+  };
+
   const queueDraws = (kind: DiagramKindDescriptor): void => {
     const diagrams = Array.from(document.querySelectorAll(".myst-diagram"))
       .filter((diagram) => diagram.getAttribute("data-diagram-kind") === kind.id);
+    if (diagrams.length === 0) return;
+    const toQueue: Element[] = [];
     for (const diagram of diagrams) {
-      if (!diagram.hasAttribute("data-render-state")) {
+      const state = diagram.getAttribute("data-render-state");
+      if (!state) {
         // Kept before anything replaces the element's text.
         sources.set(diagram, diagram.textContent ?? "");
         diagram.setAttribute("data-render-state", "pending");
-      } else if (diagram.getAttribute("data-render-state") === "unavailable" && drawers.has(kind.id)) {
+      } else if (state === "unavailable" && drawers.has(kind.id)) {
         diagram.setAttribute("data-render-state", "pending");
       }
-      queues.set(kind.id, (queues.get(kind.id) ?? Promise.resolve()).then(() => draw(kind, diagram)));
+      toQueue.push(diagram);
     }
+    schedulerFor(kind).enqueue(toQueue);
   };
   const queueAll = (): void => drawn.forEach(queueDraws);
 
@@ -175,7 +202,12 @@ export function installDiagramRuntime(
 
   document.addEventListener("studio:content-replaced", queueAll);
   if (typeof window.MutationObserver !== "undefined") {
-    const themeObserver = new window.MutationObserver(queueAll);
+    const themeObserver = new window.MutationObserver(() => {
+      const dark = readDark();
+      if (lastThemeDark !== undefined && dark === lastThemeDark) return;
+      lastThemeDark = dark;
+      queueAll();
+    });
     themeObserver.observe(document.documentElement, {
       attributes: true,
       attributeFilter: ["data-sphinx-preview-theme-mode", "data-sphinx-preview-theme", "class", "style"],

@@ -23,6 +23,7 @@ import {
   runtimeContextKey,
   type RuntimeContextSettings,
 } from "../../core/preview/contentPatch";
+import { planContentPatchDelta } from "../../core/preview/contentPatchDelta";
 import { pageForPlan } from "../../core/preview/pageDescription";
 import { setPageStatus } from "../../core/preview/previewStatus";
 import {
@@ -297,6 +298,9 @@ export class RenderingController extends PageDocumentController {
       [],
       plantUmlRenderer,
       preview.restrictedReads,
+      result.htmlChunks
+        ? { chunks: result.htmlChunks, blankRunsHtml: result.blankRunsHtml ?? "" }
+        : undefined,
     );
     if (!this.isShowable(preview, result)) {
       result.stage.dispose();
@@ -308,8 +312,9 @@ export class RenderingController extends PageDocumentController {
     manager.plantUml.rememberRenderBases(preview, result.stage);
     // Read after the last wait: what the page shows now is what this render replaces.
     const previousStage = preview.stage;
-    const previousPage = { html: preview.webview.html, description: preview.webview.description };
-    const previousNonce = preview.webview.nonce;
+    const previousWebview = preview.webview;
+    const previousPage = { html: previousWebview.html, description: previousWebview.description };
+    const previousNonce = previousWebview.nonce;
     const previousRoots = preview.page.resourceRoots;
     this.setResourceRoots(preview, localResourceRoots);
     const status: PreviewStatus = preview.hadFailure ? "recovery" : "success";
@@ -352,8 +357,10 @@ export class RenderingController extends PageDocumentController {
     if (contentPatch && previousStage) {
       // The page removes its pending overlay itself when it applies the patch.
       this.clearPendingOverlay(preview);
+      const delta = planContentPatchDelta(previousWebview, webview);
       this.postContentPatch(preview, previousStage, result.stage, {
-        contentHtml: contentPatch.contentHtml,
+        contentHtml: delta ? "" : contentPatch.contentHtml,
+        ...(delta ? { delta } : {}),
         status,
         diagnostics: statusLines,
         ...(context.initialAnchor !== undefined ? { initialAnchor: context.initialAnchor } : {}),
