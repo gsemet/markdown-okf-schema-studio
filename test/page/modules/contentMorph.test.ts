@@ -285,3 +285,91 @@ test("text that reads like a line attribute stays part of the key", () => {
   assert.equal(morphKey('<p title="a > b" data-line="3">x</p>'), '<p title="a > b">x</p>');
   assert.equal(positionSignature(quoted(3)), ' data-line="1"');
 });
+
+test("applyDelta splices only changed middle elements, shifts suffix positions, and refuses invalidated blocks", () => {
+  class LinkedNode extends FakeNode {
+    parentNode: LinkedContainer | null = null;
+    get nextSibling(): LinkedNode | null {
+      if (!this.parentNode) return null;
+      const idx = this.parentNode.childNodes.indexOf(this);
+      return idx >= 0 && idx + 1 < this.parentNode.childNodes.length ? this.parentNode.childNodes[idx + 1]! : null;
+    }
+  }
+  class LinkedContainer {
+    childNodes: LinkedNode[] = [];
+    get children(): LinkedNode[] { return this.childNodes; }
+    removeChild(node: LinkedNode): void {
+      const idx = this.childNodes.indexOf(node);
+      if (idx >= 0) this.childNodes.splice(idx, 1);
+      node.parentNode = null;
+    }
+    insertBefore(fragment: { childNodes: LinkedNode[] } | LinkedNode, ref: LinkedNode | null): void {
+      const incoming = "childNodes" in fragment ? [...fragment.childNodes] : [fragment];
+      const at = ref ? this.childNodes.indexOf(ref) : this.childNodes.length;
+      incoming.forEach((node) => { node.parentNode = this; });
+      this.childNodes.splice(at < 0 ? this.childNodes.length : at, 0, ...incoming);
+    }
+    replaceChildren(): void {}
+  }
+  const makeNode = (tag: string, attrs: Record<string, string>, inner: string): LinkedNode =>
+    new LinkedNode(tag, new Map(Object.entries(attrs)), inner);
+  const parseLinked = (html: string): LinkedNode[] =>
+    parseBlocks(html).map((node) => new LinkedNode(node.tag, new Map(node.attributes), node.inner));
+  const doc = {
+    createElement: () => {
+      const tpl = {
+        content: {
+          childNodes: [] as LinkedNode[],
+          get children() { return this.childNodes; },
+        },
+        set innerHTML(html: string) { tpl.content.childNodes = parseLinked(html); },
+        get innerHTML() { return ""; },
+      };
+      return tpl;
+    },
+  } as unknown as Document;
+
+  const container = new LinkedContainer();
+  const n0 = makeNode("p", { "data-line": "1", "data-sphinx-source-line": "1", "data-sphinx-preview-block": "source-block-1" }, "prefix");
+  const n1 = makeNode("p", { "data-line": "3", "data-sphinx-source-line": "3", "data-sphinx-preview-block": "source-block-2" }, "middle-old");
+  const n2 = makeNode("p", { "data-line": "5", "data-sphinx-source-line": "5", "data-sphinx-preview-block": "source-block-3" }, "suffix");
+  const blank = makeNode("div", { hidden: "", "data-okf-blank-runs": "2-2" }, "");
+  container.insertBefore({ childNodes: [n0, n1, n2, blank] }, null);
+
+  const morph = installContentMorph(doc, planKeyedMorph, morphKey);
+  morph.record(container as unknown as Element);
+
+  const outcome = morph.applyDelta(container as unknown as Element, {
+    previousElements: 3,
+    prefixElements: 1,
+    suffixElements: 1,
+    replaceHtml: '<p data-line="3" data-sphinx-source-line="3" data-sphinx-preview-block="source-block-2">middle-a</p>'
+      + '<p data-line="5" data-sphinx-source-line="5" data-sphinx-preview-block="source-block-3">middle-b</p>',
+    suffixLineDelta: 2,
+    suffixBlockDelta: 1,
+    blankRuns: "2-2 4-4",
+  });
+  assert.equal(outcome.ok, true);
+  if (outcome.ok) {
+    assert.equal(outcome.kept, 2);
+    assert.equal(outcome.inserted, 2);
+  }
+  assert.equal(container.childNodes[0], n0, "prefix node stayed untouched");
+  assert.equal(container.childNodes[3], n2, "suffix node stayed untouched");
+  assert.equal(n2.getAttribute("data-line"), "7");
+  assert.equal(n2.getAttribute("data-sphinx-source-line"), "7");
+  assert.equal(n2.getAttribute("data-sphinx-preview-block"), "source-block-4");
+  assert.equal(blank.getAttribute("data-okf-blank-runs"), "2-2 4-4");
+
+  // Invalidating a kept block makes applyDelta refuse so the caller falls back cleanly.
+  morph.invalidate(n0 as unknown as Node);
+  const refused = morph.applyDelta(container as unknown as Element, {
+    previousElements: 4,
+    prefixElements: 1,
+    suffixElements: 1,
+    replaceHtml: '<p data-line="3">x</p>',
+    suffixLineDelta: 0,
+    suffixBlockDelta: 0,
+  });
+  assert.equal(refused.ok, false);
+});

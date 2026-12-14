@@ -62,13 +62,40 @@ export interface ContentPatchNext extends RenderIdentity {
 }
 
 /**
+ * Surgical block-range replacement for chunked documents: keeps the first `prefixElements` and
+ * last `suffixElements` host top-level content elements untouched, replaces only the middle range
+ * with `replaceHtml`, and shifts source-position attributes on kept suffix elements when
+ * `suffixLineDelta` or `suffixBlockDelta` is non-zero.
+ */
+export interface ContentPatchDelta {
+  /** Expected total host top-level content elements (excluding blank-runs marker) before the patch. */
+  readonly previousElements: number;
+  /** Leading host top-level content elements kept unchanged. */
+  readonly prefixElements: number;
+  /** Trailing host top-level content elements (excluding blank-runs marker) kept unchanged. */
+  readonly suffixElements: number;
+  /** Sanitized HTML replacing the middle element range. */
+  readonly replaceHtml: string;
+  /** Vertical line shift applied to source-line attributes and tab/radio IDs in kept suffix elements. */
+  readonly suffixLineDelta: number;
+  /** Block-index shift applied to `data-sphinx-preview-block="source-block-N"` in kept suffix elements. */
+  readonly suffixBlockDelta: number;
+  /** New `data-okf-blank-runs` value when changed. */
+  readonly blankRuns?: string;
+  /** Whether the new content contains an aligned float (`data-okf-aligned-float`). */
+  readonly hasAlignedFloat?: boolean;
+}
+
+/**
  * The page's new content, replaced in place (T34). The message is addressed to the render the page
  * shows; `next` names the render it moves to.
  */
 export interface PreviewContentPatchMessage extends RenderMessage<"previewContentPatch"> {
   next: ContentPatchNext;
-  /** The sanitized inner HTML of the content container. */
+  /** The sanitized inner HTML of the content container (empty when `delta` carries the update). */
   contentHtml: string;
+  /** Optional surgical delta replacing only changed chunks while keeping untouched blocks in place. */
+  delta?: ContentPatchDelta;
   status: "pending" | "success" | "stale" | "error" | "missing-source" | "recovery";
   label: string;
   message?: string;
@@ -561,6 +588,22 @@ export function createHostMessageFilter(): HostMessageFilter {
     if (pin !== undefined && (!pin || typeof pin !== "object"
       || !Number.isFinite(pin.line) || !Number.isFinite(pin.viewportTop))) return false;
     if (typeof message.contentHtml !== "string" || message.contentHtml.length > MAX_PAGE_TEXT_LENGTH) return false;
+    const delta = message.delta as Record<string, unknown> | undefined;
+    if (delta !== undefined) {
+      if (
+        !delta || typeof delta !== "object"
+        || !Number.isSafeInteger(delta.previousElements) || (delta.previousElements as number) < 0
+        || !Number.isSafeInteger(delta.prefixElements) || (delta.prefixElements as number) < 0
+        || !Number.isSafeInteger(delta.suffixElements) || (delta.suffixElements as number) < 0
+        || (delta.prefixElements as number) + (delta.suffixElements as number) > (delta.previousElements as number)
+        || typeof delta.replaceHtml !== "string" || delta.replaceHtml.length > MAX_PAGE_TEXT_LENGTH
+        || !Number.isSafeInteger(delta.suffixLineDelta)
+        || !Number.isSafeInteger(delta.suffixBlockDelta)
+        || (delta.blankRuns !== undefined
+          && (typeof delta.blankRuns !== "string" || delta.blankRuns.length > MAX_PAGE_TEXT_LENGTH))
+        || (delta.hasAlignedFloat !== undefined && typeof delta.hasAlignedFloat !== "boolean")
+      ) return false;
+    }
     if (!PATCH_STATUSES.includes(message.status as string)) return false;
     if (typeof message.label !== "string" || message.label.length > 500) return false;
     if (message.message !== undefined && (typeof message.message !== "string" || message.message.length > 20000)) return false;

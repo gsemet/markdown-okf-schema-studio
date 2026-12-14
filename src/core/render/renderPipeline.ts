@@ -2,6 +2,7 @@ import * as path from "../path/hostPath";
 
 import { shownBlankLines } from "../mapping/blankRuns";
 import { listGlobDocuments, type GlobFiles } from "./documentGlob";
+import type { RenderedHtmlChunk } from "./incrementalRender";
 import { loadEngine } from "./mystEngine";
 import { renderMyst, RenderDiagnostic } from "./mystRenderer";
 import {
@@ -60,6 +61,10 @@ export interface RenderStage {
 export interface RenderResult {
   stage: RenderStage;
   html: string;
+  /** Optional rendered chunks (without blank-runs marker) for incremental sanitization. */
+  htmlChunks?: readonly RenderedHtmlChunk[];
+  /** Optional trailing blank-runs marker HTML paired with `htmlChunks`. */
+  blankRunsHtml?: string;
   resolvePlantUml: () => Promise<PlantUmlRenderResult>;
   /** The engine this render was made for: `builtin` pages load the bundled engine. */
   plantUmlEngine: PlantUmlEngine;
@@ -133,6 +138,10 @@ export interface SourceRenderInput {
 /** What the source render produced, plain data only. */
 export interface SourceRenderOutput {
   html: string;
+  /** Optional rendered chunks (without blank-runs marker) for incremental sanitization. */
+  htmlChunks?: readonly RenderedHtmlChunk[];
+  /** Optional trailing blank-runs marker HTML paired with `htmlChunks`. */
+  blankRunsHtml?: string;
   /** The security diagnostics of the resource policy, then the renderer's, with code and file. */
   diagnostics: PreviewDiagnostic[];
   /** The files the render read (includes, diagram files). */
@@ -257,8 +266,10 @@ export async function renderPreviewSource(
   for (const diagnostic of rendered.diagnostics) {
     diagnostics.push({ ...diagnostic, code: diagnostic.code === "myst-extension" ? diagnostic.code : "myst-diagnostic", file: input.documentPath });
   }
+  const blankRunsHtml = blankRunsMarker(input.text);
   return {
-    html: rendered.html + blankRunsMarker(input.text),
+    html: rendered.html + blankRunsHtml,
+    ...(rendered.htmlChunks ? { htmlChunks: rendered.htmlChunks, blankRunsHtml } : {}),
     diagnostics,
     dependencies: rendered.dependencies,
     plantUmlBases: rendered.plantUmlBases,
@@ -306,6 +317,8 @@ export async function renderPreviewDocument(options: RenderOptions): Promise<Ren
     originalDispose();
   };
   let html: string;
+  let htmlChunks: readonly RenderedHtmlChunk[] | undefined;
+  let blankRunsHtml: string | undefined;
   let renderMs: number | undefined;
   let resolvePlantUml: () => Promise<PlantUmlRenderResult> = () => Promise.resolve({
     diagrams: [],
@@ -334,6 +347,8 @@ export async function renderPreviewDocument(options: RenderOptions): Promise<Ren
         ...(enabled ? { enabledMystExtensions: [...enabled] } : {}),
       }, options.signal);
       html = rendered.html;
+      htmlChunks = rendered.htmlChunks;
+      blankRunsHtml = rendered.blankRunsHtml;
       renderMs = rendered.renderMs;
       stage.dependencies = rendered.dependencies;
       stage.plantUmlBases = rendered.plantUmlBases;
@@ -387,6 +402,7 @@ export async function renderPreviewDocument(options: RenderOptions): Promise<Ren
   return {
     stage,
     html,
+    ...(htmlChunks ? { htmlChunks, blankRunsHtml } : {}),
     resolvePlantUml,
     plantUmlEngine: options.plantUmlEngine ?? "jar",
     diagnostics,

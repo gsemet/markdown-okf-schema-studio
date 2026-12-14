@@ -28,8 +28,9 @@ export function diagramKey(theme: Readonly<Record<string, unknown>>, source: str
 }
 
 // @implements_req SwRS-MDOKFSTUDIO-DIAG-009
-export function createMermaidCache(limit = 64): MermaidCache {
+export function createMermaidCache(limit = 64, maxChars = 8_000_000): MermaidCache {
   const images = new Map<string, string>();
+  let totalChars = 0;
   return {
     plan(drawnKey, key) {
       if (drawnKey === key) return { action: "keep" };
@@ -40,10 +41,17 @@ export function createMermaidCache(limit = 64): MermaidCache {
       return { action: "reuse", image };
     },
     store(key, image) {
-      images.delete(key);
+      const existing = images.get(key);
+      if (existing !== undefined) {
+        totalChars -= key.length + existing.length;
+        images.delete(key);
+      }
       images.set(key, image);
-      while (images.size > limit) {
+      totalChars += key.length + image.length;
+      while (images.size > limit || (images.size > 1 && totalChars > maxChars)) {
         const oldest = images.keys().next().value as string;
+        const oldestImage = images.get(oldest)!;
+        totalChars -= oldest.length + oldestImage.length;
         images.delete(oldest);
       }
     },

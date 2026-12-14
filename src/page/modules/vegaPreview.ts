@@ -12,6 +12,7 @@ import { chartThemeFrom } from "./chartTheme";
 import { showChartError } from "./chartError";
 import { chartTooltip, hideChartTooltip } from "./chartTooltip";
 import { createChartViewCache, type ChartViewEntry } from "./chartViewCache";
+import { createDiagramScheduler } from "./diagramQueue";
 import { sizeDrawnDiagram } from "./figureSizes";
 import { diagramKey } from "./mermaidCache";
 import { mountChart } from "./vegaView";
@@ -78,58 +79,77 @@ function showView(chart: HTMLElement, live: LiveChart): void {
   }
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-123
-async function renderCharts(pending: readonly HTMLElement[]): Promise<void> {
+const readChartTheme = () => {
   const theme = chartThemeFrom(
     (name) => getComputedStyle(document.body).getPropertyValue(name).trim(),
     getComputedStyle(document.body).backgroundColor,
     getComputedStyle(document.body).fontSize,
   );
-  await Promise.all(pending.map(async (chart) => {
-    const source = chartSources.get(chart) ?? chart.textContent?.trim() ?? "";
-    if (!source) return;
-    chartSources.set(chart, source);
-    const kind: ChartKind = chart.getAttribute("data-myst-chart-kind") === "vega" ? "vega" : "vega-lite";
-    const files: ChartFiles = {
-      files: readJsonAttribute(chart, "data-myst-chart-files"),
-      errors: readJsonAttribute(chart, "data-myst-chart-errors"),
-    };
-    const key = diagramKey({ theme: JSON.stringify(theme) }, JSON.stringify([kind, source, files]));
-    const previousKey = chart.dataset.renderState === undefined ? undefined : drawnKeys.get(chart);
-    const plan = views.plan(previousKey, key);
-    if (plan.action === "keep") return;
-    drawnKeys.set(chart, key);
-    if (plan.action === "reuse") {
-      showView(chart, plan.entry);
-      return;
-    }
-    try {
-      const mounted = await mountChart(kind, source, theme, files, chartTooltip);
-      const live = liveChart(mounted.view, mounted.host, key);
-      views.store(key, live);
-      // A later pass (a newer theme) may have planned this node while the chart was drawn: the
-      // view stays in the cache, detached, but only the view of the node's current key is shown.
-      if (drawnKeys.get(chart) === key) showView(chart, live);
-    } catch (error) {
-      if (drawnKeys.get(chart) !== key) return;
-      showChartError(chart, error instanceof Error ? error.message : String(error));
-      releaseShown(chart, undefined);
-      chart.dataset.renderState = "error";
-    }
-  }));
+  return { theme, themeJson: JSON.stringify(theme) };
+};
+
+let currentChartTheme = readChartTheme();
+let lastObservedChartThemeJson: string | undefined;
+
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-123
+async function drawChart(chart: HTMLElement): Promise<void> {
+  const source = chartSources.get(chart) ?? chart.textContent?.trim() ?? "";
+  if (!source) return;
+  chartSources.set(chart, source);
+  const kind: ChartKind = chart.getAttribute("data-myst-chart-kind") === "vega" ? "vega" : "vega-lite";
+  const files: ChartFiles = {
+    files: readJsonAttribute(chart, "data-myst-chart-files"),
+    errors: readJsonAttribute(chart, "data-myst-chart-errors"),
+  };
+  const key = diagramKey({ theme: currentChartTheme.themeJson }, JSON.stringify([kind, source, files]));
+  const previousKey = chart.dataset.renderState === undefined ? undefined : drawnKeys.get(chart);
+  const plan = views.plan(previousKey, key);
+  if (plan.action === "keep") return;
+  drawnKeys.set(chart, key);
+  if (plan.action === "reuse") {
+    showView(chart, plan.entry);
+    return;
+  }
+  try {
+    const mounted = await mountChart(kind, source, currentChartTheme.theme, files, chartTooltip);
+    const live = liveChart(mounted.view, mounted.host, key);
+    views.store(key, live);
+    if (drawnKeys.get(chart) === key) showView(chart, live);
+  } catch (error) {
+    if (drawnKeys.get(chart) !== key) return;
+    showChartError(chart, error instanceof Error ? error.message : String(error));
+    releaseShown(chart, undefined);
+    chart.dataset.renderState = "error";
+  }
 }
 
-let renderQueue = renderCharts(Array.from(document.querySelectorAll<HTMLElement>(chartSelector)));
+const pageWindow = (typeof window !== "undefined" ? window : globalThis) as Window & typeof globalThis;
+const scheduler = createDiagramScheduler<HTMLElement>({
+  document,
+  window: pageWindow,
+  parallelWithoutRaf: true,
+  beforeTurn: () => {
+    currentChartTheme = readChartTheme();
+    lastObservedChartThemeJson = currentChartTheme.themeJson;
+  },
+  draw: drawChart,
+});
+
+scheduler.enqueue(Array.from(document.querySelectorAll<HTMLElement>(chartSelector)));
 
 document.addEventListener("studio:content-replaced", () => {
-  renderQueue = renderQueue.then(() => renderCharts(
+  scheduler.enqueue(() =>
     Array.from(document.querySelectorAll<HTMLElement>(chartSelector))
       .filter((chart) => chart.dataset.renderState === undefined),
-  ));
+  );
 });
 
 const themeObserver = new MutationObserver(() => {
-  renderQueue = renderQueue.then(() => renderCharts(Array.from(document.querySelectorAll<HTMLElement>(chartSelector))));
+  const next = readChartTheme();
+  if (lastObservedChartThemeJson !== undefined && next.themeJson === lastObservedChartThemeJson) return;
+  currentChartTheme = next;
+  lastObservedChartThemeJson = next.themeJson;
+  scheduler.enqueue(() => Array.from(document.querySelectorAll<HTMLElement>(chartSelector)));
 });
 themeObserver.observe(document.documentElement, {
   attributes: true,

@@ -302,3 +302,32 @@ test("CR602: previewThreadChange addresses its render and needs a well-formed up
     assert.equal(send(bad), false, JSON.stringify(bad).slice(0, 80));
   }
 });
+
+test("previewContentPatch validates optional surgical delta payloads strictly", () => {
+  const send = (extra: Record<string, unknown>): boolean =>
+    filter.accepts({ ...message("previewContentPatch", page), contentHtml: "", ...extra }, page);
+  const validDelta = {
+    previousElements: 10,
+    prefixElements: 3,
+    suffixElements: 5,
+    replaceHtml: "<p>changed</p>",
+    suffixLineDelta: 2,
+    suffixBlockDelta: 1,
+    blankRuns: "1-1 5-5",
+    hasAlignedFloat: false,
+  };
+  assert.equal(send({ delta: validDelta }), true);
+  for (const bad of [
+    null,
+    "nope",
+    { ...validDelta, previousElements: -1 },
+    { ...validDelta, prefixElements: 6, suffixElements: 5 },
+    { ...validDelta, replaceHtml: 42 },
+    { ...validDelta, suffixLineDelta: 1.5 },
+    { ...validDelta, suffixBlockDelta: Number.NaN },
+    { ...validDelta, blankRuns: 123 },
+    { ...validDelta, hasAlignedFloat: "yes" },
+  ]) {
+    assert.equal(send({ delta: bad }), false, JSON.stringify(bad));
+  }
+});

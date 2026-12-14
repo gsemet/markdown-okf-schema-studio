@@ -14,6 +14,8 @@
  * the block is rebuilt instead: a line number is never left behind, since an edit writes at it.
  */
 
+import type { ContentPatchDelta } from "../../core/protocol/hostToPage";
+
 // @implements_req SwRS-MDOKFSTUDIO-LIFE-069
 /**
  * For each incoming key, the index of the current node to keep in its place, or -1 for the
@@ -128,6 +130,15 @@ export interface ContentMorph {
   invalidate(node: Node): void;
   /** Replaces the container's content with `html`, keeping unchanged blocks. */
   replace(container: Element, html: string): { kept: number; inserted: number };
+  /**
+   * Applies a surgical chunk delta: splices only the changed middle elements while keeping prefix
+   * and suffix elements untouched in place. Returns `{ ok: false }` if the live DOM does not match
+   * the delta's expectations so the caller can fall back cleanly.
+   */
+  applyDelta(
+    container: Element,
+    delta: ContentPatchDelta,
+  ): { ok: true; freshElements: Element[]; kept: number; inserted: number } | { ok: false };
 }
 
 interface Recorded {
@@ -193,15 +204,115 @@ const isInsertPoint = (node: Node | undefined): node is Element =>
   node !== undefined && node.nodeType === 1
   && String((node as Element).className ?? "").split(" ").includes(INSERT_POINT_CLASS);
 
+const LINE_SHIFT_ATTRIBUTES = SOURCE_POSITION_ATTRIBUTES.filter(
+  (name) => name !== "data-sphinx-preview-block" && name !== "data-okf-frontmatter-end-line",
+);
+const BLOCK_ID_VALUE = /^source-block-(\d+)$/u;
+const TAB_ID_VALUE = /\b(myst-tab(?:panel)?-)(\d+)(-\d+)\b/gu;
+const RADIO_ID_VALUE = /\b(myst-radio-(?:group-)?)(\d+)(-label)?\b/gu;
+const SHIFT_POSITION_ATTR_IN_SIG =
+  / (data-(?:line|end-line|sphinx-source-line|sphinx-source-end-line|okf-line|okf-end-line|okf-marker-line|okf-marker-end-line|okf-label-line|okf-definition-line|okf-footnote-line|okf-picture-line|okf-picture-end-line|myst-checkbox-line|myst-radio-line))="(\d+)"/gu;
+const SHIFT_BLOCK_ATTR_IN_SIG = / data-sphinx-preview-block="source-block-(\d+)"/gu;
+
+function shiftRecordedPosition(position: string, lineDelta: number, blockDelta: number): string {
+  if (position === "" || (lineDelta === 0 && blockDelta === 0)) return position;
+  let shifted = position;
+  if (lineDelta !== 0) {
+    shifted = shifted.replace(SHIFT_POSITION_ATTR_IN_SIG, (_m, attr: string, val: string) =>
+      ` ${attr}="${Number(val) + lineDelta}"`);
+  }
+  if (blockDelta !== 0) {
+    shifted = shifted.replace(SHIFT_BLOCK_ATTR_IN_SIG, (_m, val: string) =>
+      ` data-sphinx-preview-block="source-block-${Number(val) + blockDelta}"`);
+  }
+  return shifted;
+}
+
+function shiftSubtreePositions(root: Element, lineDelta: number, blockDelta: number): void {
+  const stack: Element[] = [root];
+  while (stack.length > 0) {
+    const el = stack.pop()!;
+    if (lineDelta !== 0) {
+      for (let i = 0; i < LINE_SHIFT_ATTRIBUTES.length; i += 1) {
+        const name = LINE_SHIFT_ATTRIBUTES[i]!;
+        const raw = el.getAttribute(name);
+        if (raw !== null && /^\d+$/u.test(raw)) {
+          el.setAttribute(name, String(Number(raw) + lineDelta));
+        }
+      }
+      for (const attr of ["id", "aria-controls", "aria-labelledby", "data-myst-radio-group"]) {
+        const raw = el.getAttribute(attr);
+        if (raw === null) continue;
+        let next = raw;
+        if (next.includes("myst-tab")) {
+          next = next.replace(TAB_ID_VALUE, (_m, p: string, l: string, s: string) => `${p}${Number(l) + lineDelta}${s}`);
+        }
+        if (next.includes("myst-radio-")) {
+          next = next.replace(RADIO_ID_VALUE, (_m, p: string, l: string, s: string | undefined) =>
+            `${p}${Number(l) + lineDelta}${s ?? ""}`);
+        }
+        if (next !== raw) el.setAttribute(attr, next);
+      }
+    }
+    if (blockDelta !== 0) {
+      const block = el.getAttribute("data-sphinx-preview-block");
+      if (block !== null) {
+        const match = BLOCK_ID_VALUE.exec(block);
+        if (match) el.setAttribute("data-sphinx-preview-block", `source-block-${Number(match[1]) + blockDelta}`);
+      }
+    }
+    const children = el.children;
+    if (children) {
+      for (let i = children.length - 1; i >= 0; i -= 1) {
+        stack.push(children[i]!);
+      }
+    }
+  }
+}
+
 export function installContentMorph(
   document: Document,
   planKeyedMorph: (current: readonly (string | undefined)[], incoming: readonly (string | undefined)[]) => number[],
-  morphKey: (html: string) => string = (html) => html,
+  morphKeyFn: (html: string) => string = (html) => html,
 ): ContentMorph {
   const sources = new WeakMap<Node, Recorded>();
-  const describe = (html: string): Recorded => ({ key: hashKey(morphKey(html)), position: positionSignature(html) });
+  const invalidated = new WeakSet<Node>();
+  let hostElements: Element[] = [];
+  let hostContainer: Element | undefined;
+
+  // Combined single-pass key + position extraction when using the standard `morphKey`.
+  const useCombinedDescribe = morphKeyFn === morphKey;
+  const describe = (html: string): Recorded => {
+    if (!useCombinedDescribe) {
+      return { key: hashKey(morphKeyFn(html)), position: positionSignature(html) };
+    }
+    if (html.indexOf(" data-") < 0) {
+      return { key: hashKey(morphKey(html)), position: "" };
+    }
+    const found: string[] = [];
+    let stripped = html.replace(TAG_PATTERN, (tag) => {
+      const own = tag.match(POSITION_ATTRIBUTE_PATTERN);
+      if (!own) return tag;
+      found.push(own.sort().join(""));
+      return tag.replace(POSITION_ATTRIBUTE_PATTERN, "");
+    });
+    if (stripped.indexOf(' title="') >= 0) {
+      stripped = stripped.replace(/<a(\s[^>]*)?>/gu, (tag: string, attributes: string | undefined) => {
+        if (!attributes) return tag;
+        const href = / href="([^"]*)"/u.exec(attributes);
+        const title = / title="([^"]*)"/u.exec(attributes);
+        if (!href || !title || href[1] !== title[1]) return tag;
+        return "<a" + attributes.replace(title[0], "") + ">";
+      });
+    }
+    return { key: hashKey(stripped), position: found.join("\n") };
+  };
+
   const record = (container: Element): void => {
-    Array.from(container.children ?? []).forEach((child) => {
+    const kids = Array.from(container.children ?? []);
+    hostContainer = container;
+    hostElements = kids;
+    kids.forEach((child) => {
       if (typeof child.outerHTML === "string") sources.set(child, describe(child.outerHTML));
     });
   };
@@ -211,7 +322,10 @@ export function installContentMorph(
     invalidate(node) {
       // Only the top-level blocks are recorded: the first ancestor with a record is the block.
       for (let current: Node | null = node; current; current = current.parentNode) {
-        if (sources.delete(current)) return;
+        if (sources.delete(current)) {
+          invalidated.add(current);
+          return;
+        }
       }
     },
     replace(container, html) {
@@ -229,6 +343,7 @@ export function installContentMorph(
       let kept = 0;
       let fresh = 0;
       const nodes: Node[] = [];
+      const nextHostElements: Element[] = [];
       incoming.forEach((node, index) => {
         const keep = plan[index] ?? -1;
         const entry = described[index];
@@ -240,17 +355,101 @@ export function installContentMorph(
           if (entry) sources.set(node, entry);
           fresh += 1;
           nodes.push(node);
+          if (node.nodeType === 1) nextHostElements.push(node as Element);
           return;
         }
         kept += 1;
         if (moved) recorded.position = entry.position;
         nodes.push(old);
+        if (old.nodeType === 1) nextHostElements.push(old as Element);
         // The insertion bars of edit mode follow the kept block they were made for.
         const after = current[keep + 1];
         if (isInsertPoint(after) && sources.get(after) === undefined) nodes.push(after);
       });
       showChildren(container, nodes);
+      hostContainer = container;
+      hostElements = nextHostElements;
       return { kept, inserted: fresh };
+    },
+    applyDelta(container, delta) {
+      const template = typeof document.createElement === "function" ? document.createElement("template") : undefined;
+      if (!template || !("content" in template) || typeof container.insertBefore !== "function") {
+        return { ok: false };
+      }
+      if (hostContainer !== container || hostElements.length === 0) return { ok: false };
+      const last = hostElements[hostElements.length - 1]!;
+      const hasBlankRuns = last.getAttribute("data-okf-blank-runs") !== null;
+      const contentCount = hasBlankRuns ? hostElements.length - 1 : hostElements.length;
+      if (contentCount !== delta.previousElements) return { ok: false };
+      if (delta.blankRuns !== undefined && !hasBlankRuns) return { ok: false };
+
+      const prefixEnd = delta.prefixElements;
+      const suffixStart = contentCount - delta.suffixElements;
+      if (prefixEnd < 0 || suffixStart < prefixEnd || suffixStart > contentCount) return { ok: false };
+
+      // Verify every kept prefix/suffix element is still a direct child of `container` and not invalidated.
+      for (let i = 0; i < prefixEnd; i += 1) {
+        const el = hostElements[i]!;
+        if (el.parentNode !== container || invalidated.has(el)) return { ok: false };
+      }
+      for (let i = suffixStart; i < contentCount; i += 1) {
+        const el = hostElements[i]!;
+        if (el.parentNode !== container || invalidated.has(el)) return { ok: false };
+      }
+      if (hasBlankRuns && last.parentNode !== container) return { ok: false };
+      // Verify the first removed element (when any) is still a direct child so range removal is exact.
+      if (prefixEnd < suffixStart && hostElements[prefixEnd]!.parentNode !== container) return { ok: false };
+
+      const endAnchor: Node | null = suffixStart < contentCount
+        ? hostElements[suffixStart]!
+        : (hasBlankRuns ? last : null);
+
+      // Remove only the replaced middle range (and any synthetic siblings owned by those removed elements).
+      if (prefixEnd < suffixStart) {
+        let cursor: Node | null = hostElements[prefixEnd]!;
+        while (cursor && cursor !== endAnchor) {
+          const nextSibling: Node | null = cursor.nextSibling;
+          container.removeChild(cursor);
+          cursor = nextSibling;
+        }
+      }
+
+      // Parse and insert only the changed chunk(s).
+      template.innerHTML = delta.replaceHtml;
+      const freshElements: Element[] = [];
+      for (const child of Array.from(template.content.children ?? [])) {
+        if (typeof child.outerHTML === "string") sources.set(child, describe(child.outerHTML));
+        freshElements.push(child);
+      }
+      container.insertBefore(template.content, endAnchor);
+
+      // Shift source positions on kept suffix elements only when lines or block indices moved.
+      if (delta.suffixLineDelta !== 0 || delta.suffixBlockDelta !== 0) {
+        for (let i = suffixStart; i < contentCount; i += 1) {
+          const el = hostElements[i]!;
+          shiftSubtreePositions(el, delta.suffixLineDelta, delta.suffixBlockDelta);
+          const recorded = sources.get(el);
+          if (recorded) {
+            recorded.position = shiftRecordedPosition(recorded.position, delta.suffixLineDelta, delta.suffixBlockDelta);
+          }
+        }
+      }
+
+      if (delta.blankRuns !== undefined && hasBlankRuns) {
+        last.setAttribute("data-okf-blank-runs", delta.blankRuns);
+        const recorded = sources.get(last);
+        if (recorded && typeof last.outerHTML === "string") {
+          sources.set(last, describe(last.outerHTML));
+        }
+      }
+
+      hostElements.splice(prefixEnd, suffixStart - prefixEnd, ...freshElements);
+      return {
+        ok: true,
+        freshElements,
+        kept: prefixEnd + (contentCount - suffixStart),
+        inserted: freshElements.length,
+      };
     },
   };
 }

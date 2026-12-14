@@ -85,9 +85,11 @@ export function installFirstClearance(
   // @implements_req SwRS-MDOKFSTUDIO-LAYOUT-011
   // The toolbar's bottom edge (viewport coordinates, margin included), the extra room below the
   // 40px gap and the width the toolbar takes from a first-block editor.
-  const measure = (): { clearance: number; inset: number; bottom: number } => {
+  const measure = (
+    precomputed?: ReturnType<typeof geometry> | null,
+  ): { clearance: number; inset: number; bottom: number } => {
     const none = { clearance: 0, inset: 0, bottom: 0 };
-    const shared = geometry();
+    const shared = precomputed === undefined ? geometry() : precomputed;
     if (!shared) return none;
     const { bar, left, right, contentTop } = shared;
     const barBottom = Math.max(0, Math.ceil(bar.bottom + margin));
@@ -151,7 +153,9 @@ export function installFirstClearance(
   // Physical sides on purpose: the float is `float: right` and the boxes `clear: right` (the page
   // sets no writing direction and the toolbar sits at the right edge); a toolbar nearer the column's
   // left edge (a right-to-left root) reserves nothing rather than a float on the wrong side.
-  const measureFloat = (): { width: number; height: number } => {
+  const measureFloat = (
+    precomputed?: ReturnType<typeof geometry> | null,
+  ): { width: number; height: number } => {
     const none = { width: 0, height: 0 };
     // An interactive first element keeps its own remedy (inset or clearance), never both.
     if (document.querySelector("#" + contentId + " .sphinx-preview-block-editor--first")) return none;
@@ -166,7 +170,7 @@ export function installFirstClearance(
     if (first && window.getComputedStyle(first).clear === "right") return none;
     // The page's CSS shows no float (a document with an aligned image, figure or table).
     if (content && window.getComputedStyle(content, "::before").display === "none") return none;
-    const shared = geometry();
+    const shared = precomputed === undefined ? geometry() : precomputed;
     if (!shared) return none;
     const { bar, left, right, contentTop } = shared;
     if (bar.left - left < right - bar.right) return none;
@@ -230,16 +234,25 @@ export function installFirstClearance(
     if (changed) settle();
   };
 
+  // Tracks root `style` attribute text after our own writes so `apply()` does not self-trigger the
+  // root attribute MutationObserver into a second forced layout on the next microtask.
+  let lastOwnRootStyle: string | null | undefined;
+
   // Publishes one measurement; true when any published value changed.
+  // All layout reads (`geometry`, `measure`, `measureFloat`) complete before any custom-property
+  // write, so `apply()` never forces a second full-document layout inside itself.
   const apply = (): boolean => {
     let changed = false;
-    const measured = measure();
+    const shared = geometry() ?? null;
+    const measured = measure(shared);
+    const float = measureFloat(shared);
+    const firstBottom = measured.inset > 0 ? 0 : measured.bottom;
+    const next = measured.clearance;
     if (measured.bottom !== currentBottom) {
       currentBottom = measured.bottom;
       changed = true;
       document.documentElement.style.setProperty(bottomProperty, measured.bottom + "px");
     }
-    const firstBottom = measured.inset > 0 ? 0 : measured.bottom;
     if (firstBottom !== currentFirstBottom) {
       currentFirstBottom = firstBottom;
       changed = true;
@@ -250,7 +263,6 @@ export function installFirstClearance(
       changed = true;
       document.documentElement.style.setProperty(insetProperty, measured.inset + "px");
     }
-    const float = measureFloat();
     if (float.width !== currentFloatWidth) {
       currentFloatWidth = float.width;
       changed = true;
@@ -261,11 +273,13 @@ export function installFirstClearance(
       changed = true;
       document.documentElement.style.setProperty(floatHeightProperty, float.height + "px");
     }
-    const next = measured.clearance;
     if (next !== current) {
       current = next;
       changed = true;
       document.documentElement.style.setProperty(property, next + "px");
+    }
+    if (changed && typeof document.documentElement.getAttribute === "function") {
+      lastOwnRootStyle = document.documentElement.getAttribute("style");
     }
     return changed;
   };
@@ -315,6 +329,44 @@ export function installFirstClearance(
     if (content) observer.observe(content);
     if (toolbar) observer.observe(toolbar);
   }
+  // Whether a content mutation could affect the properties section, first block, Start writing button
+  // or first-block editor. Ignores mutations deep inside later blocks (e.g. diagram renders, comments).
+  const topSensitiveSelector = "[data-okf-properties], .sphinx-preview-block-editor--first, .sphinx-preview-insert-point--first";
+  const nodeTouchesTop = (node: Node, first: Element | null): boolean => {
+    if (node.nodeType !== 1) return false;
+    const el = node as Element;
+    return el === first || el.matches?.(topSensitiveSelector) === true || el.querySelector?.(topSensitiveSelector) !== null;
+  };
+  const relevantContentMutation = (records: readonly MutationRecord[], content: Element): boolean => {
+    const props = content.querySelector?.(":scope > [data-okf-properties]") ?? null;
+    const first = content.firstElementChild ?? null;
+    for (const record of records) {
+      if (record.target === content) {
+        if (record.previousSibling === null) return true;
+        const prev = record.previousSibling;
+        if (prev.nodeType === 1) {
+          const prevEl = prev as Element;
+          if (
+            prevEl.hasAttribute?.("data-okf-comment-start")
+            || prevEl.hasAttribute?.("data-okf-comment-end")
+            || prevEl.classList?.contains("okf-anchor-row")
+          ) return true;
+        }
+        for (const node of Array.from(record.addedNodes ?? [])) {
+          if (nodeTouchesTop(node, first)) return true;
+        }
+        for (const node of Array.from(record.removedNodes ?? [])) {
+          if (nodeTouchesTop(node, first)) return true;
+        }
+        continue;
+      }
+      const el = record.target.nodeType === 1 ? (record.target as Element) : record.target.parentElement;
+      if (!el) continue;
+      if (props?.contains?.(el) || first?.contains?.(el) || el.closest?.(topSensitiveSelector)) return true;
+    }
+    return false;
+  };
+
   // Toolbar rows appear and disappear (edit mode, width mode, zoom) through attributes.
   if (typeof MutationObserver !== "undefined") {
     const toolbar = document.querySelector("[data-sphinx-preview-toolbar]");
@@ -323,7 +375,9 @@ export function installFirstClearance(
     const content = document.getElementById(contentId);
     // Link states, hidden toggles and text changes resize controls without adding or removing nodes.
     if (content) {
-      new MutationObserver(on("content mutation")).observe(content, {
+      new MutationObserver((records) => {
+        if (relevantContentMutation(records, content)) on("content mutation")();
+      }).observe(content, {
         childList: true,
         subtree: true,
         characterData: true,
@@ -331,7 +385,12 @@ export function installFirstClearance(
         attributeFilter: ["data-sphinx-preview-link-state", "hidden", "href"],
       });
     }
-    new MutationObserver(on("root attribute")).observe(document.documentElement, { attributes: true, attributeFilter: ["style", "class", "data-sphinx-preview-edit-mode", "data-sphinx-preview-zoom", "data-sphinx-preview-width"] });
+    new MutationObserver((records) => {
+      const onlyOwnStyle = records.every((record) => record.attributeName === "style")
+        && lastOwnRootStyle !== undefined
+        && document.documentElement.getAttribute?.("style") === lastOwnRootStyle;
+      if (!onlyOwnStyle) on("root attribute")();
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ["style", "class", "data-sphinx-preview-edit-mode", "data-sphinx-preview-zoom", "data-sphinx-preview-width"] });
   }
   // A late web font (the toolbar icons, the text) changes widths without any element event.
   (document as Document & { fonts?: { addEventListener?: (type: string, listener: () => void) => void } })

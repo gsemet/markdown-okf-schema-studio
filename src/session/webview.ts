@@ -18,6 +18,11 @@ import {
   ResolvedResource,
 } from "../core/security/html-sanitizer";
 import {
+  rewriteSphinxHtmlChunks,
+  type SanitizedChunkSummary,
+} from "../core/security/incrementalSanitize";
+import type { RenderedHtmlChunk } from "../core/render/incrementalRender";
+import {
   createPreviewResourcePolicy,
   type PolicyFiles,
   type ResourceRequest,
@@ -68,6 +73,14 @@ export interface PreviewWebviewResult {
    * Every record built by a render has none.
    */
   outdated?: { asked: boolean };
+  /** Per-chunk summaries when incremental sanitization ran, used for surgical content-patch deltas. */
+  sanitizedChunks?: readonly SanitizedChunkSummary[];
+  /** Properties table HTML prepended inside `<main>`, paired with `sanitizedChunks`. */
+  propertiesTableHtml?: string;
+  /** Trailing blank-runs marker HTML, paired with `sanitizedChunks`. */
+  blankRunsHtml?: string;
+  /** Whether the sanitized content root has an aligned float (`data-okf-aligned-float`). */
+  hasAlignedFloat?: boolean;
 }
 
 export {
@@ -223,6 +236,8 @@ export async function buildPreviewWebviewHtml(
   plantUmlRenderer: "builtin" | "host" = "host",
   /** Restricted reads: the resource policy is narrowed (TRUST-002). */
   restrictedReads = false,
+  /** Optional incremental chunks from `renderMyst` for per-chunk sanitization caching. */
+  renderedChunks?: { readonly chunks: readonly RenderedHtmlChunk[]; readonly blankRunsHtml: string },
 ): Promise<PreviewWebviewResult> {
   const policy = createPreviewResourcePolicy(files, outputDirectory, workspaceRoot, restrictedReads);
   const nonce = createNonce();
@@ -238,6 +253,7 @@ export async function buildPreviewWebviewHtml(
     typesetting: MathTypesetting | undefined;
     stylesheetDiagnostics: SecurityDiagnostic[];
     resources: Map<string, string>;
+    sanitizedChunks: readonly SanitizedChunkSummary[] | undefined;
   } => {
     const resolvedStylesheets = new Set<string>();
     const stylesheetDiagnostics: SecurityDiagnostic[] = [];
@@ -282,7 +298,8 @@ export async function buildPreviewWebviewHtml(
     // The sanitizer's one parse also numbers the source blocks (`sourceMapping`) and gets the
     // formulas typeset, in its tree.
     let typesetting: MathTypesetting | undefined;
-    const rewritten = rewriteSphinxHtml(sphinxHtml, {
+    let sanitizedChunks: readonly SanitizedChunkSummary[] | undefined;
+    const baseContext = {
       outputRoot: outputDirectory,
       policy,
       nonce,
@@ -295,11 +312,34 @@ export async function buildPreviewWebviewHtml(
       resolveResource,
       resolveNavigation,
       processStylesheet,
-      ...(katexStylesheet !== undefined ? {
-        transformTree: (document) => { typesetting = typesetMathInTree(document); },
-      } : {}),
-    });
-    return { rewritten, typesetting, stylesheetDiagnostics, resources };
+      skipCombinedHtml: plantUmlDiagrams.length === 0,
+    };
+    const chunked = renderedChunks && plantUmlDiagrams.length === 0
+      ? rewriteSphinxHtmlChunks(
+        renderedChunks.chunks,
+        renderedChunks.blankRunsHtml,
+        baseContext,
+        katexStylesheet !== undefined ? (fragment) => typesetMathInTree(fragment)?.styles : undefined,
+      )
+      : undefined;
+    let rewritten: ReturnType<typeof rewriteSphinxHtml>;
+    if (chunked) {
+      rewritten = chunked;
+      sanitizedChunks = chunked.sanitizedChunks;
+      if (chunked.mathStyles !== undefined) {
+        typesetting = { styles: chunked.mathStyles };
+      }
+    } else {
+      rewritten = rewriteSphinxHtml(sphinxHtml, {
+        ...baseContext,
+        ...(katexStylesheet !== undefined ? {
+          transformTree: (document, hints) => {
+            if (hints?.hasMath !== false) typesetting = typesetMathInTree(document);
+          },
+        } : {}),
+      });
+    }
+    return { rewritten, typesetting, stylesheetDiagnostics, resources, sanitizedChunks };
   };
   await policy.prime(likelyResourceRequests(sphinxHtml, outputDirectory));
   const diagnosticsBefore = policy.diagnostics.length;
@@ -313,7 +353,7 @@ export async function buildPreviewWebviewHtml(
     pass = sanitizePass();
   }
   policy.takeUnprimed();
-  const { rewritten, typesetting, stylesheetDiagnostics, resources } = pass;
+  const { rewritten, typesetting, stylesheetDiagnostics, resources, sanitizedChunks } = pass;
   // The page is built on its shell, with a token where the content goes, so that the splices below
   // never read the content. A page with diagrams injected by the host (the JAR engine) is built whole
   // and has no description: the injection parses it.
@@ -341,7 +381,7 @@ export async function buildPreviewWebviewHtml(
   const withRuntime = (page: string): string =>
     scrollContext ? injectRuntimeFile(page, scrollContext, runtime) : page;
   const withEngines = (page: string): string =>
-    injectDiagramRenderers(page, rewritten.html, { plantUmlRenderer }, assets, nonce);
+    injectDiagramRenderers(page, parts ? parts.content : rewritten.html, { plantUmlRenderer }, assets, nonce);
   // Inline scripts run in document order and nothing defers them: in a standalone page the runtime
   // comes first, so that it listens before an engine speaks to it. With URLs the engines are
   // deferred or modules, which run after the runtime wherever they are written.
@@ -380,6 +420,12 @@ export async function buildPreviewWebviewHtml(
         contentEnd: at + content.length,
         key: shellKeyOf(shell.slice(0, tagStart), parts.openingTag, after),
       },
+    } : {}),
+    ...(sanitizedChunks ? {
+      sanitizedChunks,
+      propertiesTableHtml: propertiesTable,
+      blankRunsHtml: renderedChunks?.blankRunsHtml ?? "",
+      hasAlignedFloat: parts.openingTag.includes("data-okf-aligned-float"),
     } : {}),
     ...common,
   };

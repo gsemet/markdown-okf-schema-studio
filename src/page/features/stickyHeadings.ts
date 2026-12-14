@@ -37,6 +37,8 @@ export function installStickyHeadings(
   let readingOffsetValue = 0;
   let observedBandHeight = 0;
   let observedWidth: number | undefined;
+  let lastToolbarWidth: number | undefined;
+  let lastPublishedReadingOffset: number | undefined;
 
   function visibleStickyHeadingHeight(): number {
     if (!stickyHeadings || stickyHeadings.hidden) return 0;
@@ -57,7 +59,10 @@ export function installStickyHeadings(
     const toolbarWidth = toolbarBounds && Number.isFinite(toolbarBounds.width)
       ? Math.max(0, toolbarBounds.width) + 22
       : 0;
-    stickyHeadings.style?.setProperty?.("--sphinx-preview-toolbar-width", toolbarWidth + "px");
+    if (toolbarWidth !== lastToolbarWidth) {
+      lastToolbarWidth = toolbarWidth;
+      stickyHeadings.style?.setProperty?.("--sphinx-preview-toolbar-width", toolbarWidth + "px");
+    }
   }
 
   // @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-030
@@ -87,7 +92,10 @@ export function installStickyHeadings(
       observedBandHeight,
       visibleStickyHeadingBottom(),
     );
-    document.documentElement.style?.setProperty?.("--sphinx-preview-reading-offset", readingOffsetValue + "px");
+    if (readingOffsetValue !== lastPublishedReadingOffset) {
+      lastPublishedReadingOffset = readingOffsetValue;
+      document.documentElement.style?.setProperty?.("--sphinx-preview-reading-offset", readingOffsetValue + "px");
+    }
   }
 
   // A comment chip and its hidden body are not part of a heading's wording.
@@ -169,11 +177,13 @@ export function installStickyHeadings(
       previousActiveIndex = activeIndex;
       const readingOffsetBefore = readingOffsetValue;
       if (activeIndex < 0) {
-        if (!stickyHeadings.hidden || stickyHeadings.textContent !== "") {
+        const wasHidden = stickyHeadings.hidden && stickyHeadings.textContent === "";
+        if (!wasHidden) {
           stickyHeadings.hidden = true;
           stickyHeadings.textContent = "";
         }
         if (document.body) document.body.removeAttribute("data-sphinx-preview-sticky-headings-active");
+        if (wasHidden) return;
         continue;
       }
 
@@ -203,8 +213,10 @@ export function installStickyHeadings(
       if (visibleStickyHeadingHeight() > observedBandHeight) refreshReadingOffset();
       if (document.body) {
         if (labels.length > 0) {
-          document.body.setAttribute("data-sphinx-preview-sticky-headings-active", "true");
-        } else {
+          if (document.body.getAttribute?.("data-sphinx-preview-sticky-headings-active") !== "true") {
+            document.body.setAttribute("data-sphinx-preview-sticky-headings-active", "true");
+          }
+        } else if (document.body.getAttribute?.("data-sphinx-preview-sticky-headings-active") !== null) {
           document.body.removeAttribute("data-sphinx-preview-sticky-headings-active");
         }
       }

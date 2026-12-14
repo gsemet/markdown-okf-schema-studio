@@ -323,10 +323,13 @@ export function installWidthMode(
     // document is cheap and causes no attribute churn.
     const holders = new Set<Element>();
     for (const child of Array.from(content.children)) {
+      if (child.tagName !== "P") continue;
       // The hidden elements of comment markers beside the image are not part of the paragraph.
-      const shown = Array.from(child.children ?? []).filter((element) => !element.matches?.(MARKER_ELEMENTS));
+      const kids = child.children;
+      if (!kids || kids.length === 0) continue;
+      const shown = Array.from(kids).filter((element) => !element.matches?.(MARKER_ELEMENTS));
       const only = shown.length === 1 ? shown[0] : undefined;
-      if (child.tagName === "P" && only?.tagName === "IMG" && (child.textContent ?? "").trim() === "") {
+      if (only?.tagName === "IMG" && (child.textContent ?? "").trim() === "") {
         holders.add(child);
       }
     }

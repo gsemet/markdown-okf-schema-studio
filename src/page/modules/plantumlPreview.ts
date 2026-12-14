@@ -17,6 +17,7 @@ import { renderToString } from "@plantuml/core";
 import "@plantuml/core/themes.js";
 import "@plantuml/core/openiconic.js";
 
+import { createDiagramScheduler } from "./diagramQueue";
 import {
   createPlantUmlDiagramRenderer,
   installPlantUmlLoaders,
@@ -45,11 +46,29 @@ function previewIsDark(): boolean {
 }
 
 let renderedDark = previewIsDark();
+let drewAny = false;
+
+const pageWindow = (typeof window !== "undefined" ? window : globalThis) as Window & typeof globalThis;
+const scheduler = createDiagramScheduler<HTMLElement>({
+  document,
+  window: pageWindow,
+  beforeTurn: () => {
+    const dark = previewIsDark();
+    if (drewAny && dark !== renderedDark) {
+      renderedDark = dark;
+      scheduler.enqueue(() => Array.from(document.querySelectorAll<HTMLElement>(diagramSelector)));
+      return;
+    }
+    renderedDark = dark;
+  },
+  draw: (diagram) => {
+    drewAny = true;
+    return renderer.render(diagram, renderedDark);
+  },
+});
 
 function renderDiagrams(diagrams: readonly HTMLElement[]): void {
-  for (const diagram of diagrams) {
-    void renderer.render(diagram, renderedDark);
-  }
+  scheduler.enqueue(diagrams);
 }
 
 renderDiagrams(Array.from(document.querySelectorAll<HTMLElement>(diagramSelector)));

@@ -4,6 +4,7 @@
  */
 
 import { MYSTMD_DIAGRAM_DIRECTIVES, type MystDirectiveSpec, withoutMystDirectives } from "./diagramKinds";
+import { createFastMystToHtml, type MystHtmlPrimitives, type TargetCounts } from "./fastMystToHtml";
 import type { MystNode } from "./mystNode";
 
 // @implements_req SwRS-MDOKFSTUDIO-GFM-008
@@ -14,7 +15,7 @@ export const MYST_PARSE_OPTIONS = { extensions: { strikethrough: true } };
 /** The MyST parser and HTML writer. */
 export interface MystEngine {
   mystParse: (source: string, options?: typeof MYST_PARSE_OPTIONS) => MystNode;
-  mystToHtml: (ast: MystNode) => string;
+  mystToHtml: (ast: MystNode, targetCounts?: TargetCounts) => string;
 }
 
 // @implements_req SwRS-MDOKFSTUDIO-CORE-001
@@ -56,7 +57,19 @@ export const loadEngine = createEngineLoader(async () => {
     import("myst-to-html"),
   ]);
   takeOverMystDirectives(parser.defaultOptions, MYSTMD_DIAGRAM_DIRECTIVES);
-  return { mystParse: parser.mystParse, mystToHtml: writer.mystToHtml } as MystEngine;
+  // Reuse a single MarkdownIt tokenizer for directive/role-free fragments (grid cards, tab panels,
+  // titles, plain sections): `mystParse` otherwise constructs a fresh MarkdownIt instance on every call.
+  const cachedTokenizer = parser.createTokenizer(MYST_PARSE_OPTIONS);
+  const stockParse = parser.mystParse as (source: string, options?: typeof MYST_PARSE_OPTIONS) => MystNode;
+  const tokensToMyst = parser.tokensToMyst as (content: string, tokens: unknown[], opts?: Record<string, unknown>) => MystNode;
+  const mystParse: MystEngine["mystParse"] = (source, options) => {
+    if ((options === undefined || options === MYST_PARSE_OPTIONS) && !source.includes("{")) {
+      return tokensToMyst(source, cachedTokenizer.parse(source, {}), {});
+    }
+    return stockParse(source, options);
+  };
+  const mystToHtml = createFastMystToHtml(writer as unknown as MystHtmlPrimitives);
+  return { mystParse, mystToHtml };
 });
 
 /** Parses source with the same options the renderer uses; for tests of tree-based checks. */
