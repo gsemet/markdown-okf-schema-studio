@@ -404,24 +404,63 @@ export function installContentMorph(
         ? hostElements[suffixStart]!
         : (hasBlankRuns ? last : null);
 
-      // Remove only the replaced middle range (and any synthetic siblings owned by those removed elements).
+      // Parse the incoming chunk(s) and pair their elements with the old middle ones by key, as `replace`
+      // does: an unchanged block keeps its node and what the page did to it, only the others are inserted.
+      template.innerHTML = delta.replaceHtml;
+      const incoming = Array.from(template.content.children ?? []);
+      const described = incoming.map((child) => typeof child.outerHTML === "string" ? describe(child.outerHTML) : undefined);
+      const oldMiddle = hostElements.slice(prefixEnd, suffixStart);
+      const plan = planKeyedMorph(
+        oldMiddle.map((element) => sources.get(element)?.key),
+        described.map((entry) => entry?.key),
+      );
+      const freshElements: Element[] = [];
+      const middle: Element[] = [];
+      const ordered: Node[] = [];
+      const wanted = new Set<Node>();
+      const oldMiddleSet = new Set<Node>(oldMiddle);
+      incoming.forEach((child, index) => {
+        const keep = plan[index] ?? -1;
+        const entry = described[index];
+        const old = keep < 0 ? undefined : oldMiddle[keep];
+        const recorded = old ? sources.get(old) : undefined;
+        const moved = entry && recorded && recorded.position !== entry.position;
+        if (!old || !recorded || (moved && !copyPositions(old, child, recorded.position))) {
+          if (entry) sources.set(child, entry);
+          freshElements.push(child);
+          middle.push(child);
+          ordered.push(child);
+          wanted.add(child);
+          return;
+        }
+        if (moved) recorded.position = entry.position;
+        middle.push(old);
+        ordered.push(old);
+        wanted.add(old);
+        // The insertion bars of edit mode follow the kept block they were made for.
+        const after = old.nextSibling;
+        if (isInsertPoint(after ?? undefined) && sources.get(after as Node) === undefined && !oldMiddleSet.has(after as Node)) {
+          wanted.add(after as Node);
+          ordered.push(after as Node);
+        }
+      });
+
+      // Remove the old middle range (and any synthetic siblings in it) except what is kept.
       if (prefixEnd < suffixStart) {
         let cursor: Node | null = hostElements[prefixEnd]!;
         while (cursor && cursor !== endAnchor) {
           const nextSibling: Node | null = cursor.nextSibling;
-          container.removeChild(cursor);
+          if (!wanted.has(cursor)) container.removeChild(cursor);
           cursor = nextSibling;
         }
       }
-
-      // Parse and insert only the changed chunk(s).
-      template.innerHTML = delta.replaceHtml;
-      const freshElements: Element[] = [];
-      for (const child of Array.from(template.content.children ?? [])) {
-        if (typeof child.outerHTML === "string") sources.set(child, describe(child.outerHTML));
-        freshElements.push(child);
+      // Put the middle in order, from the end: a node already in place is not touched.
+      let next: Node | null = endAnchor;
+      for (let i = ordered.length - 1; i >= 0; i -= 1) {
+        const node = ordered[i]!;
+        if (node.parentNode !== container || node.nextSibling !== next) container.insertBefore(node, next);
+        next = node;
       }
-      container.insertBefore(template.content, endAnchor);
 
       // Shift source positions on kept suffix elements only when lines or block indices moved.
       if (delta.suffixLineDelta !== 0 || delta.suffixBlockDelta !== 0) {
@@ -443,11 +482,11 @@ export function installContentMorph(
         }
       }
 
-      hostElements.splice(prefixEnd, suffixStart - prefixEnd, ...freshElements);
+      hostElements.splice(prefixEnd, suffixStart - prefixEnd, ...middle);
       return {
         ok: true,
         freshElements,
-        kept: prefixEnd + (contentCount - suffixStart),
+        kept: prefixEnd + (contentCount - suffixStart) + (middle.length - freshElements.length),
         inserted: freshElements.length,
       };
     },

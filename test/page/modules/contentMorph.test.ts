@@ -373,3 +373,108 @@ test("applyDelta splices only changed middle elements, shifts suffix positions, 
   });
   assert.equal(refused.ok, false);
 });
+
+// @tests_req SwRS-MDOKFSTUDIO-LIFE-069#S11
+test("applyDelta keeps the unchanged elements of the changed chunk and rebuilds only the changed one", () => {
+  class LinkedNode extends FakeNode {
+    parentNode: LinkedContainer | null = null;
+    get nextSibling(): LinkedNode | null {
+      const siblings = this.parentNode?.childNodes ?? [];
+      return siblings[siblings.indexOf(this) + 1] ?? null;
+    }
+  }
+  class LinkedContainer {
+    childNodes: LinkedNode[] = [];
+    readonly touched: LinkedNode[] = [];
+    get children(): LinkedNode[] { return this.childNodes; }
+    removeChild(node: LinkedNode): void {
+      this.childNodes.splice(this.childNodes.indexOf(node), 1);
+      node.parentNode = null;
+      this.touched.push(node);
+    }
+    insertBefore(inserted: LinkedNode | { childNodes: LinkedNode[] }, ref: LinkedNode | null): void {
+      const nodes = "childNodes" in inserted ? [...inserted.childNodes] : [inserted];
+      for (const node of nodes) {
+        const from = this.childNodes.indexOf(node);
+        if (from >= 0) this.childNodes.splice(from, 1);
+      }
+      const at = ref ? this.childNodes.indexOf(ref) : this.childNodes.length;
+      nodes.forEach((node) => { node.parentNode = this; this.touched.push(node); });
+      this.childNodes.splice(at < 0 ? this.childNodes.length : at, 0, ...nodes);
+    }
+  }
+  const linked = (html: string): LinkedNode[] =>
+    parseBlocks(html).map((node) => new LinkedNode(node.tag, new Map(node.attributes), node.inner));
+  const doc = {
+    createElement: () => {
+      const tpl = {
+        content: { childNodes: [] as LinkedNode[], get children() { return this.childNodes; } },
+        set innerHTML(html: string) { tpl.content.childNodes = linked(html); },
+        get innerHTML() { return ""; },
+      };
+      return tpl;
+    },
+  } as unknown as Document;
+  const container = new LinkedContainer();
+  const initial = linked([block(1, 1, 1, "prefix"), block(3, 3, 2, "one"), block(5, 5, 3, "two"), block(7, 7, 4, "three"), block(9, 9, 5, "suffix")].join(""));
+  initial.forEach((node) => container.insertBefore(node, null));
+  container.touched.length = 0;
+  const [prefix, one, two, three, suffix] = initial as [LinkedNode, LinkedNode, LinkedNode, LinkedNode, LinkedNode];
+  const morph = installContentMorph(doc, planKeyedMorph, morphKey);
+  morph.record(container as unknown as Element);
+
+  // "two" changes and grows by a line: "three" moves down by one line, "one" does not move.
+  const outcome = morph.applyDelta(container as unknown as Element, {
+    previousElements: 5,
+    prefixElements: 1,
+    suffixElements: 1,
+    replaceHtml: block(3, 3, 2, "one") + block(5, 6, 3, "two edited") + block(8, 8, 4, "three"),
+    suffixLineDelta: 1,
+    suffixBlockDelta: 0,
+  });
+  assert.equal(outcome.ok, true);
+  assert.deepEqual(container.childNodes.map((node) => node.inner), ["prefix", "one", "two edited", "three", "suffix"]);
+  assert.equal(container.childNodes[1], one, "an unchanged element keeps its node");
+  assert.equal(container.childNodes[3], three, "an unchanged element that moved keeps its node");
+  assert.equal(three.getAttribute("data-line"), "8", "and gets its new line");
+  assert.equal(container.childNodes[0], prefix);
+  assert.equal(container.childNodes[4], suffix);
+  assert.notEqual(container.childNodes[2], two);
+  assert.deepEqual(new Set(container.touched), new Set([two, container.childNodes[2]!]), "only the changed element leaves and the new one enters");
+  if (outcome.ok) {
+    assert.equal(outcome.inserted, 1);
+    assert.equal(outcome.freshElements.length, 1);
+    assert.equal(outcome.kept, 4);
+  }
+  // A second delta works from the elements the first one left.
+  const again = morph.applyDelta(container as unknown as Element, {
+    previousElements: 5,
+    prefixElements: 1,
+    suffixElements: 1,
+    replaceHtml: block(3, 3, 2, "one") + block(5, 6, 3, "two edited") + block(8, 8, 4, "three"),
+    suffixLineDelta: 0,
+    suffixBlockDelta: 0,
+  });
+  assert.equal(again.ok, true);
+  assert.equal(container.childNodes[1], one);
+
+  // An edit-mode insertion bar after a kept middle block stays after it and the block is not touched.
+  const keptMiddle = container.childNodes[2]!;
+  const bar = new LinkedNode("div", new Map(), "");
+  bar.className = "sphinx-preview-insert-point";
+  container.insertBefore(bar, container.childNodes[3]!);
+  container.touched.length = 0;
+  const withBar = morph.applyDelta(container as unknown as Element, {
+    previousElements: 5,
+    prefixElements: 1,
+    suffixElements: 1,
+    replaceHtml: block(3, 3, 2, "one changed") + block(5, 6, 3, "two edited") + block(8, 8, 4, "three"),
+    suffixLineDelta: 0,
+    suffixBlockDelta: 0,
+  });
+  assert.equal(withBar.ok, true);
+  assert.equal(container.childNodes[2], keptMiddle, "the kept block keeps its node");
+  assert.equal(container.childNodes[3], bar, "the bar stays right after its block");
+  assert.equal(container.touched.includes(keptMiddle), false, "the kept block is not touched");
+  assert.deepEqual(container.childNodes.map((node) => node.inner), ["prefix", "one changed", "two edited", "", "three", "suffix"]);
+});
