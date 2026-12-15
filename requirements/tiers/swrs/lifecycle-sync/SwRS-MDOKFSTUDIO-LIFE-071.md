@@ -42,6 +42,7 @@ implemented_in_files:
 tested_in_files:
 - test/core/preview/contentPatch.test.ts
 - test/host-web/webStudio.test.ts
+- test/host/contentPatchDelta.test.ts
 - test/host/previewTiming.test.ts
 default_owner_email: gaetan@xeberon.net
 ---

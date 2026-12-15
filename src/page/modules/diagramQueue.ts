@@ -44,6 +44,7 @@ export function flushPendingDiagrams(document: Pick<Document, "dispatchEvent">):
   document.dispatchEvent(event);
 }
 
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-009
 /** Creates a viewport-first cooperative diagram scheduler for one diagram engine or kind. */
 export function createDiagramScheduler<T extends Element>(
   options: DiagramSchedulerOptions<T>,

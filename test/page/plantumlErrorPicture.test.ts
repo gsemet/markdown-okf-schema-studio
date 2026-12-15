@@ -159,8 +159,12 @@ async function checkTheme(t: TestContext, themeId: string): Promise<void> {
   }
   try {
     const { page, browser } = opened;
-    await page.waitForFunction((count) => document.querySelectorAll(".myst-plantuml-diagram[data-render-state]").length === count,
-      EXPECTED.length, { timeout: 60_000 });
+    // The harness sets the theme after the page loads. The page draws a diagram in the theme it sees
+    // when it draws it, and draws again those the theme change left in the other one: wait until every
+    // diagram is drawn in the page's theme, not only until every diagram has been drawn once.
+    await page.waitForFunction(({ count, dark }) => document.querySelectorAll(".myst-plantuml-diagram[data-render-state]").length === count
+      && [...document.querySelectorAll(".myst-plantuml-diagram")].every((diagram) => diagram.getAttribute("data-plantuml-dark") === dark),
+    { count: EXPECTED.length, dark: String(themeId === "dark") }, { timeout: 60_000 });
     const engineDark = await page.evaluate(() => [...new Set([...document.querySelectorAll(".myst-plantuml-diagram")]
       .map((diagram) => diagram.getAttribute("data-plantuml-dark")))]);
     assert.deepEqual(engineDark, [String(themeId === "dark")], `${themeId}: the engine draws in the page's theme`);

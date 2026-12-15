@@ -331,3 +331,31 @@ test("previewContentPatch validates optional surgical delta payloads strictly", 
     assert.equal(send({ delta: bad }), false, JSON.stringify(bad));
   }
 });
+
+// @tests_req SwRS-MDOKFSTUDIO-LIFE-069#S12
+test("previewContentPatch refuses a delta that is incomplete, mistyped, or larger than a page may hold", () => {
+  const send = (extra: Record<string, unknown>): boolean =>
+    filter.accepts({ ...message("previewContentPatch", page), contentHtml: "", ...extra }, page);
+  const valid = {
+    previousElements: 10, prefixElements: 3, suffixElements: 5, replaceHtml: "<p>changed</p>", suffixLineDelta: 0, suffixBlockDelta: 0,
+  };
+  assert.equal(send({ delta: valid }), true, "a whole delta is accepted");
+  assert.equal(send({ delta: { ...valid, suffixLineDelta: -3, suffixBlockDelta: -1 } }), true, "a deletion moves lines up");
+  for (const bad of [
+    {},
+    [],
+    { ...valid, previousElements: undefined },
+    { ...valid, prefixElements: undefined },
+    { ...valid, suffixElements: -1 },
+    { ...valid, previousElements: "10" },
+    { ...valid, prefixElements: Infinity },
+    { ...valid, suffixLineDelta: undefined },
+    { ...valid, suffixBlockDelta: "1" },
+    { ...valid, replaceHtml: undefined },
+    { ...valid, replaceHtml: "x".repeat(MAX_PAGE_TEXT_LENGTH + 1) },
+    { ...valid, blankRuns: "x".repeat(MAX_PAGE_TEXT_LENGTH + 1) },
+    { ...valid, previousElements: 2 ** 60 },
+  ]) {
+    assert.equal(send({ delta: bad }), false, JSON.stringify(bad)?.slice(0, 80));
+  }
+});

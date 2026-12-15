@@ -4,6 +4,7 @@ import { markAlignedFloat } from "../preview/alignedFloat";
 import { countPageParse } from "../preview/pageParseCounter";
 import { createNonce } from "./csp";
 import { isSafeOkfColor, SAFE_COLOR_NAME_PATTERN } from "./spanColors";
+import { END_OF_CHUNK_SENTINEL, MAX_FRAGMENT_DEPTH, fragmentDepth } from "./fragmentDepth";
 import { isSafeSvgPresentationValue, MAX_SANITIZER_DEPTH, SVG_ATTRIBUTE_NAMES } from "./svgSanitizer";
 
 import {
@@ -585,9 +586,21 @@ function injectSourceMappings(
   return blockNumber;
 }
 
-/** Sanitizes one body-level HTML fragment and returns its serialized HTML, block count and metadata. */
+/**
+ * Sanitizes one body-level HTML fragment and returns its serialized HTML, block count and metadata.
+ * `selfContained` is false when the fragment is not a balanced piece of the page (an element, comment,
+ * tag, character reference or raw text left open at its end, or nesting near the depth limit): the
+ * whole page would parse it differently, so a caller that reuses the result per chunk must not.
+ */
 export function sanitizeHtmlFragment(fragmentHtml: string, context: HtmlRewriteContext) {
-  const fragment = parseFragment(fragmentHtml) as unknown as HtmlNode;
+  const fragment = parseFragment(`${fragmentHtml}<!--${END_OF_CHUNK_SENTINEL}-->`) as unknown as HtmlNode;
+  const children = fragment.childNodes ?? [];
+  const last = children[children.length - 1];
+  let selfContained = last?.nodeName === "#comment" && (last as { data?: string }).data === END_OF_CHUNK_SENTINEL;
+  if (selfContained) {
+    children.pop();
+    selfContained = fragmentDepth(fragment) <= MAX_FRAGMENT_DEPTH;
+  }
   const diagnostics: SecurityDiagnostic[] = [];
   const tableStyles = new Map<string, string>();
   const stats: WalkStats = { hasMath: false };
@@ -600,7 +613,7 @@ export function sanitizeHtmlFragment(fragmentHtml: string, context: HtmlRewriteC
   const topElementCount = (fragment.childNodes ?? []).filter((child) => child.tagName !== undefined).length;
   return {
     html: serialize(fragment as unknown as DefaultTreeAdapterTypes.DocumentFragment),
-    diagnostics, tableStyles, blockCount, hasMath: stats.hasMath, hasAlignedFloat, topElementCount,
+    diagnostics, tableStyles, blockCount, hasMath: stats.hasMath, hasAlignedFloat, topElementCount, selfContained,
   };
 }
 

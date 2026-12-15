@@ -9,6 +9,7 @@
  * removed. Any global construct transparently falls back to a full document render.
  */
 
+import { shiftAttributes } from "./attributeShift";
 import { BoundedCache } from "./boundedCache";
 import type { MystIncludeSource, MystRenderContext, MystRenderResult, RenderDiagnostic } from "./mystTypes";
 
@@ -94,6 +95,12 @@ const FENCE_LINE = /^( {0,3})(`{3,}|~{3,}|:{3,})(.*)$/u;
 const MATH_FENCE = /^[ \t]*\$\$[ \t]*$/u;
 const ATX_HEADING = /^#{1,6}[ \t]+\S/u;
 const SAFE_BLOCK_START = /^(?:[A-Za-z#`~:]|!\[)/u;
+/**
+ * A chunk must not end with a list or an indented block: the parser ends such a block after the blank
+ * line that follows it when more text comes, and at its last line at the end of a text, so the end
+ * line of its element would differ from the one of the whole page.
+ */
+const ENDS_IN_OPEN_BLOCK = /^(?:\s+\S|[-*+]\s|\d+[.)]\s)/u;
 const SETEXT_OR_OPTION = /^(?:=+|-+|:[\w-]+:|>|\|)/u;
 const THREAD_START = /<!--\s*okf:comment-start\b/giu;
 const THREAD_END = /<!--\s*okf:comment-end\b/giu;
@@ -109,6 +116,7 @@ function countMatches(pattern: RegExp, line: string): number {
   return count;
 }
 
+// @implements_req SwRS-MDOKFSTUDIO-LIFE-069
 /**
  * Splits `markdown` (body after frontmatter) into safe independent top-level chunks, or returns
  * `undefined` when the document is small or uses document-wide constructs that cannot be chunked.
@@ -130,11 +138,14 @@ export function splitIntoRenderChunks(markdown: string, baseLine: number): Sourc
   const cutIndices: number[] = [0];
   let chunkStart = 0;
   let prevBlank = true;
+  let lastContent = "";
 
   for (let index = 0; index < lines.length; index += 1) {
     const line = lines[index]!;
     const trimmed = line.trim();
     const isBlank = trimmed === "";
+    const contentBefore = lastContent;
+    if (!isBlank) lastContent = line;
 
     // Candidate split point BEFORE processing `line`: only when all nesting depths are 0 and the
     // previous line was blank, at a clean column-0 block start (not a continuation or setext line).
@@ -148,6 +159,7 @@ export function splitIntoRenderChunks(markdown: string, baseLine: number): Sourc
       && threadDepth === 0
       && openHtmlDepth === 0
       && !SETEXT_OR_OPTION.test(line)
+      && !ENDS_IN_OPEN_BLOCK.test(contentBefore)
     ) {
       const linesInChunk = index - chunkStart;
       const isHeadingCut = linesInChunk >= MIN_HEADING_CHUNK_LINES && ATX_HEADING.test(line);
@@ -263,24 +275,12 @@ export function splitIntoRenderChunks(markdown: string, baseLine: number): Sourc
   return chunks;
 }
 
-const LINE_ATTR_PATTERN =
-  /\b(data-(?:line|end-line|okf-line|okf-end-line|okf-marker-line|okf-marker-end-line|okf-label-line|okf-definition-line|okf-footnote-line|okf-picture-line|okf-picture-end-line|myst-checkbox-line|myst-radio-line))="(\d+)"/gu;
-const TAB_ID_PATTERN = /\b(myst-tab(?:panel)?-)(\d+)(-\d+)\b/gu;
-const RADIO_ID_PATTERN = /\b(myst-radio-(?:group-)?)(\d+)(-label)?\b/gu;
-
-/** Shifts all rendered source-line attributes and line-based tab/radio IDs in `html` by `delta`. */
+/**
+ * Shifts the source-line attributes and the line-based tab and radio identifiers of the start tags of
+ * `html` by `delta` (see `attributeShift.ts`: a text that looks like one is content and stays).
+ */
 export function shiftRenderedHtmlLines(html: string, delta: number): string {
-  if (delta === 0 || html === "") return html;
-  let shifted = html.replace(LINE_ATTR_PATTERN, (_match, attr: string, value: string) => `${attr}="${Number(value) + delta}"`);
-  if (shifted.includes("myst-tab")) {
-    shifted = shifted.replace(TAB_ID_PATTERN, (_match, prefix: string, line: string, suffix: string) =>
-      `${prefix}${Number(line) + delta}${suffix}`);
-  }
-  if (shifted.includes("myst-radio-")) {
-    shifted = shifted.replace(RADIO_ID_PATTERN, (_match, prefix: string, line: string, suffix: string | undefined) =>
-      `${prefix}${Number(line) + delta}${suffix ?? ""}`);
-  }
-  return shifted;
+  return shiftAttributes(html, { lines: delta });
 }
 
 function shiftDiagnostics(diagnostics: readonly RenderDiagnostic[], delta: number): RenderDiagnostic[] {

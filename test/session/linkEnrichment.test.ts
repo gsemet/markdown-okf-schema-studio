@@ -12,6 +12,7 @@ import { pathToFileURL } from "node:url";
 import { test, type TestContext } from "node:test";
 
 import { renderPropertiesTable, replacePropertiesTableHtml } from "../../src/core/frontmatter/propertiesTable";
+import { planContentPatchDelta } from "../../src/core/preview/contentPatchDelta";
 import { createNodeFileSystem } from "../../src/node-services/nodeFileSystem";
 import { nodeSchemaFiles } from "../../src/node-services/schemaFiles";
 import { createPreviewNavigator } from "../../src/session/previewNavigator";
@@ -259,4 +260,34 @@ test("a disposed preview resolves and patches nothing", async (context) => {
   context.mock.timers.tick(150);
   await quiet();
   assert.deepEqual(run.tables(), []);
+});
+
+/** The recorded page of a chunked render: three chunks after the properties table, as the page builder records it. */
+function chunkedRecord(html: string, table: string) {
+  const chunk = (key: string, startLine: number, blockOffset: number) =>
+    ({ key, topElementCount: 1, blockCount: 1, startLine, blockOffset, html: `<p>${key}</p>` });
+  return {
+    html,
+    propertiesTableHtml: table,
+    sanitizedChunks: [chunk("a", 1, 0), chunk("b", 5, 1), chunk("c", 9, 2)],
+  };
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-004#S4
+// @tests_req SwRS-MDOKFSTUDIO-LIFE-069#S11
+test("O-4: the host's record keeps the table the page shows after a refresh, so a later delta cannot leave a stale table", async (context) => {
+  const run = await pendingPage(context);
+  const pending = /<section[^>]*data-okf-properties[\s\S]*?<\/section>/u.exec(run.html)?.[0];
+  assert.ok(pending, "the first paint holds a properties section");
+  run.preview.webview = chunkedRecord(run.html, pending) as never;
+  await run.enrich();
+  await until(() => run.tables().length >= 1, "the resolved table");
+  const shown = String(run.tables()[0]?.markup);
+  assert.notEqual(shown, pending, "the refresh changed the table");
+  const record = run.preview.webview;
+  assert.equal(record.propertiesTableHtml, shown, "the record holds the table the page now shows");
+  // A later render of the same frontmatter text, one chunk edited: it carries the first-paint table.
+  const next = chunkedRecord(run.html, pending);
+  next.sanitizedChunks[1] = { ...next.sanitizedChunks[1]!, key: "b2" };
+  assert.equal(planContentPatchDelta(record, next), undefined, "a table that differs from the page's sends the whole content");
 });

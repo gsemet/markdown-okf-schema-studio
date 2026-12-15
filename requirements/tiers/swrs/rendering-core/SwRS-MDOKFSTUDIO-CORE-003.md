@@ -38,12 +38,14 @@ annotation_exemption: false
 exemption_reason:
 derived_by: []
 implemented_in_files:
+- src/core/render/fastMystToHtml.ts
 - src/core/render/mystBlockTransforms.ts
 - src/core/render/mystNode.ts
 - src/core/render/mystNormalize.ts
 - src/core/render/mystRenderer.ts
 tested_in_files:
 - test/core/render/alertSourceLines.test.ts
+- test/core/render/fastMystToHtml.test.ts
 - test/core/render/mystFeatures.test.ts
 - test/core/render/renderReq.coreRows.requirements.test.ts
 default_owner_email: gaetan@xeberon.net
