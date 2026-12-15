@@ -8,7 +8,8 @@ description: >-
   When the writer saves a watched Markdown file and no watched file changes for
   the delay (3 s by default), the watcher SHALL print the unified diff of the
   file against the content it last reported, keep that content between waits,
-  report nothing for a touch, a reverted change or an untouched file, and exit
+  report nothing for a touch, a reverted change or an untouched file, report a
+  save made after it read the file at its start like any later one, and exit
   with code 0; with `--stream` it SHALL instead flush each report, write the
   state after it, take the reported content as the new baseline and keep
   watching, each file's part of a report starting at a `changed:` or `deleted:`
@@ -36,6 +37,8 @@ scenarios:
   title: The stream wait reports each change and keeps watching
 - id: S6
   title: With no delay given, a change is reported after 3 s of quiet
+- id: S7
+  title: A save made while the watcher starts is reported
 annotation_exemption: false
 exemption_reason:
 default_owner_email: gaetan@xeberon.net
@@ -50,7 +53,7 @@ tested_in_files:
 
 ### Normative behavior
 
-When the writer saves a watched Markdown file and no watched file changes for the delay (3 s by default), the watcher SHALL print the unified diff of the file against the content it last reported, keep that content between waits, and report nothing for a touch, a reverted change or an untouched file.
+When the writer saves a watched Markdown file and no watched file changes for the delay (3 s by default), the watcher SHALL print the unified diff of the file against the content it last reported, keep that content between waits, and report nothing for a touch, a reverted change or an untouched file. A save made after the watcher has read a file at its start, whether during the start or later, SHALL be reported like any later save; a save made before that first read belongs to the starting content.
 
 In the one-shot wait (without `--stream`) the watcher SHALL then exit with code 0.
 
@@ -91,6 +94,12 @@ In the stream wait (`--stream`) the watcher SHALL print and flush each report an
 - GIVEN the script runs on a Markdown file with no `--delay`
 - WHEN the file is saved once with other content
 - THEN the change is reported once no watched file has changed for 3 s
+
+### Scenario S7 (boundary): A save made while the watcher starts is reported
+
+- GIVEN the script runs without `--stream` on one Markdown file, and the file is saved with other content right after the script has read it for the first time and before it starts to wait
+- WHEN the delay of quiet has passed
+- THEN the script exits with code 0 and prints `changed: <path>` and the unified diff of the saved content against the content read at the start, as for any later save
 
 ### Verification notes
 
