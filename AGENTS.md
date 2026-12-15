@@ -129,6 +129,8 @@ this repository.
   [stacked-prs.guidelines.md](.agents/guidelines/stacked-prs.guidelines.md)
 - When creating a worktree for a change or running app-window tests unattended:
   [local-worktree.guidelines.md](.agents/guidelines/local-worktree.guidelines.md)
+- When a test needs a fake secret:
+  ["Fake secrets in tests"](CONTRIBUTING.md#fake-secrets-in-tests)
 - When writing a document the owner reads, or a status report or demo for the owner:
   [owner-review.guidelines.md](.agents/guidelines/owner-review.guidelines.md)
 - When preparing or running a release (release steps, release notes, announcement thread, hero

@@ -98,6 +98,43 @@ configuration reads no font, image, lock file or `node_modules` content. The pac
 (`scripts/package_secret_scan.py`, see "Vendored code") stays beside it and reads every entry of the
 VSIX, without `generic-api-key`. `just release-check` runs gitleaks on the VSIX it packaged too.
 
+### Fake secrets in tests
+
+A test that needs a fake secret (a canary) builds it at run time, from pieces or from a generated
+value. No committed line holds the whole value as one literal that matches a scanner's pattern. No
+allowance is added for a canary: no entry in `.secrets.baseline` or `.gitleaks.toml`, and no
+`nosemgrep` or `pragma: allowlist secret` comment.
+
+[`test/core/render/plantUmlEnvironment.test.ts`](test/core/render/plantUmlEnvironment.test.ts)
+shows the form:
+
+```ts
+// Built at run time so that no scanner reads a literal as a credential.
+GITHUB_TOKEN: ["ghp", "fake"].join("_"),
+AWS_SECRET_ACCESS_KEY: ["aws", "fake"].join("-"),
+HTTPS_PROXY: ["http://", ["user", "pass"].join(":"), "@proxy"].join(""),
+```
+
+When the value must have the format of a real key (for example to test a scanner), a function
+returns it, made of a split prefix and a fixed hash: see `google_key()` in
+[`test/build/test_gitleaks_binary.py`](test/build/test_gitleaks_binary.py).
+
+detect-secrets also reads the name of the variable. After a name such as `password` or `api_key`, a
+value that starts with a quoted string is flagged, even when a `+` follows. Use `[...].join()` or a
+function call there.
+
+Documentation is scanned too: a forbidden literal shown as a counter-example in a Markdown file is
+flagged like one in a test. Describe it in words.
+
+To prove it, commit, then run `just security-scan`. It reads the tracked files of the checked-out
+commit, not uncommitted changes. A flagged literal gives a line
+`BLOCKING detect-secrets: <file>:<line>: <type> (not allowed)` or
+`BLOCKING gitleaks (committed files): <file>:<line>: <rule>, secret redacted`; the fix is to build
+the value at run time. The last line must read `security-scan: passed`.
+
+The semgrep rules (`.semgrep/`) look for dangerous code, not for secrets: a canary needs nothing
+special for them.
+
 ### Dependency overrides
 
 The `overrides` field in `package.json` forces two parsers of the MyST packages onto current
