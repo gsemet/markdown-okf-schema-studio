@@ -16,13 +16,21 @@ import { chromium, type Browser, type Page } from "playwright-core";
 import type { FrontmatterResult } from "../../src/core/frontmatter/okfFrontmatter";
 import { renderPreviewDocument } from "../../src/core/render/renderPipeline";
 import { createNodeFileSystem } from "../../src/node-services/nodeFileSystem";
-import { buildPreviewWebviewHtml } from "../../src/session/webview";
+import { buildPreviewWebviewHtml, type PreviewWebviewResult } from "../../src/session/webview";
 import { fakeAssetResolver } from "../shared/fakeAssets";
 import { pageRuntimeScript } from "./runtimeHarness";
 
 export const TIMEOUT_MS = 30_000;
 
 const roots: string[] = [];
+const builtRecords = new Map<string, PreviewWebviewResult>();
+
+/** What the host records of the page `buildPage` built at `pagePath` (its chunks and properties table, for a delta). */
+export function recordOfPage(pagePath: string): PreviewWebviewResult {
+  const record = builtRecords.get(pagePath);
+  if (!record) throw new Error(`No page was built at ${pagePath}.`);
+  return record;
+}
 after(() => {
   for (const root of roots) fs.rmSync(root, { recursive: true, force: true, maxRetries: 5 });
 });
@@ -61,10 +69,12 @@ export async function buildPage(
     requestId: 1,
     previewThemeMode: "current" as const,
     commentsEnabled: true,
-  }, root, properties ? { result: properties, tableEnabled: true } : undefined, 800, [], "builtin");
+  }, root, properties ? { result: properties, tableEnabled: true } : undefined, 800, [], "builtin", false,
+    rendered.htmlChunks ? { chunks: rendered.htmlChunks, blankRunsHtml: rendered.blankRunsHtml ?? "" } : undefined);
   const pagePath = path.join(root, beside ? "next.html" : "page.html");
   // A byte order mark: a file page has no charset, and Chromium may guess Windows-1252 for it under load.
   fs.writeFileSync(pagePath, `\uFEFF${built.html}`);
+  builtRecords.set(pagePath, built);
   return pagePath;
 }
 

@@ -459,7 +459,11 @@ const HTML_PASSES: ReadonlyArray<{ readonly name: string; readonly run: (html: s
   },
 ];
 
-async function renderSinglePass(
+/**
+ * Renders one Markdown text to HTML in a single pass (no chunks). Exported for the chunked render,
+ * which renders each chunk with it, and for the tests that compare a chunked render with the whole one.
+ */
+export async function renderSinglePass(
   source: string,
   context: MystRenderContext | undefined,
   engine: MystEngine,

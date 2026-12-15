@@ -37,18 +37,22 @@ scenarios:
   title: A late error for a replaced key is not shown
 - id: S7
   title: The JAR pipeline reuses an earlier render
+- id: S8
+  title: Diagrams near the viewport are drawn first
 annotation_exemption: false
 exemption_reason:
 derived_by: []
 implemented_in_files:
 - src/core/render/plantUmlRenderer.ts
 - src/page/modules/chartViewCache.ts
+- src/page/modules/diagramQueue.ts
 - src/page/modules/mermaidCache.ts
 - src/page/modules/mermaidPreview.ts
 tested_in_files:
 - test/integration/realInput/renderPatching.ts
 - test/page/chartCsp.test.ts
 - test/page/modules/diagReq.pageDiagrams.requirements.test.ts
+- test/page/modules/diagramQueue.test.ts
 - test/page/modules/mermaidCache.test.ts
 - test/page/modules/mermaidPreviewEntry.test.ts
 - test/page/rendererBridge.test.ts
@@ -121,6 +125,14 @@ The page draws the diagrams that have no render state and leaves the diagrams th
 | the same diagram text rendered twice under one JAR, with the same command, arguments, workspace root, security profile and JAR size and modification time | one process starts; the second render returns the same SVG |
 | another diagram text, a replaced JAR, or an earlier failure | a process starts (a failed render is never kept) |
 | a diagram text with an include, import, theme, pragma or environment-reading directive | it is never reused: a process starts each time |
+
+### Scenario S8 (nominal): Diagrams near the viewport are drawn first
+
+| Situation | Outcome |
+| --- | --- |
+| A document with many diagrams is opened | The first paint is not held by the diagrams; those inside or near the viewport are drawn first, the others in turn in time slices that leave scrolling and input responsive |
+| The reader scrolls to a diagram still waiting | It moves to the front of the queue |
+| The page is exported or printed | Every waiting diagram is drawn at once before the snapshot |
 
 ### Known issues
 

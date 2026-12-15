@@ -9,6 +9,7 @@
 
 import type { DefaultTreeAdapterTypes } from "parse5";
 
+import { shiftAttributes } from "../render/attributeShift";
 import { BoundedCache } from "../render/boundedCache";
 import type { RenderedHtmlChunk } from "../render/incrementalRender";
 import { countPageParse } from "../preview/pageParseCounter";
@@ -50,6 +51,12 @@ interface ResourceCheck {
   readonly uri: string;
 }
 
+interface NavigationCheck {
+  readonly request: string;
+  /** The answer of `resolveNavigation`, as JSON, so a later render can tell whether it changed. */
+  readonly answer: string;
+}
+
 interface CachedSanitizedChunk {
   startLine: number;
   blockOffset: number;
@@ -59,6 +66,7 @@ interface CachedSanitizedChunk {
   readonly hasAlignedFloat: boolean;
   readonly hasMath: boolean;
   readonly resources: readonly ResourceCheck[];
+  readonly navigations: readonly NavigationCheck[];
   readonly mathStyles: ReadonlyArray<readonly [string, string]>;
 }
 
@@ -79,34 +87,10 @@ export function clearIncrementalSanitizeCache(): void {
 // Document-level tags that require full-document `parse5.parse` (head/body/main/style/script/link/meta/title).
 const DOCUMENT_LEVEL_TAG = /<(?:!doctype|html|head|body|main|style|script|link|meta|title)\b/iu;
 
-const SANITIZED_LINE_ATTR =
-  /\b(data-(?:line|end-line|sphinx-source-line|sphinx-source-end-line|okf-line|okf-end-line|okf-marker-line|okf-marker-end-line|okf-label-line|okf-definition-line|okf-footnote-line|okf-picture-line|okf-picture-end-line|myst-checkbox-line|myst-radio-line))="(\d+)"/gu;
-const SANITIZED_TAB_ID = /\b(myst-tab(?:panel)?-)(\d+)(-\d+)\b/gu;
-const SANITIZED_RADIO_ID = /\b(myst-radio-(?:group-)?)(\d+)(-label)?\b/gu;
-const SANITIZED_BLOCK_ID = /\bdata-sphinx-preview-block="source-block-(\d+)"/gu;
-const MATH_STYLE_CLASS = /\bstudio-math-style-(\d+)\b/gu;
-
-/** Shifts line attributes, line-based tab/radio IDs, and `source-block-N` IDs in sanitized chunk HTML. */
+// @implements_req SwRS-MDOKFSTUDIO-TRUST-104
+/** Shifts line attributes, line-based tab/radio IDs, and `source-block-N` IDs in the start tags of sanitized chunk HTML. */
 export function shiftSanitizedChunkHtml(html: string, lineDelta: number, blockOffset: number): string {
-  if (html === "" || (lineDelta === 0 && blockOffset === 0)) return html;
-  let shifted = html;
-  if (lineDelta !== 0) {
-    shifted = shifted.replace(SANITIZED_LINE_ATTR, (_match, attr: string, value: string) =>
-      `${attr}="${Number(value) + lineDelta}"`);
-    if (shifted.includes("myst-tab")) {
-      shifted = shifted.replace(SANITIZED_TAB_ID, (_match, prefix: string, line: string, suffix: string) =>
-        `${prefix}${Number(line) + lineDelta}${suffix}`);
-    }
-    if (shifted.includes("myst-radio-")) {
-      shifted = shifted.replace(SANITIZED_RADIO_ID, (_match, prefix: string, line: string, suffix: string | undefined) =>
-        `${prefix}${Number(line) + lineDelta}${suffix ?? ""}`);
-    }
-  }
-  if (blockOffset !== 0) {
-    shifted = shifted.replace(SANITIZED_BLOCK_ID, (_match, block: string) =>
-      `data-sphinx-preview-block="source-block-${Number(block) + blockOffset}"`);
-  }
-  return shifted;
+  return shiftAttributes(html, { lines: lineDelta, blocks: blockOffset });
 }
 
 function remapMathStyles(
@@ -127,9 +111,10 @@ function remapMathStyles(
     if (localClass !== globalClass) needsRewrite = true;
   }
   if (!needsRewrite) return html;
-  return html.replace(MATH_STYLE_CLASS, (whole) => remap.get(whole) ?? whole);
+  return shiftAttributes(html, { mathClasses: remap });
 }
 
+// @implements_req SwRS-MDOKFSTUDIO-TRUST-104
 /**
  * Sanitizes a chunked body using the per-chunk cache, returning `undefined` when any chunk
  * contains document-level HTML or table styles that require a full-document `rewriteSphinxHtml` pass.
@@ -172,10 +157,17 @@ export function rewriteSphinxHtmlChunks(
           break;
         }
       }
+      for (const check of entry?.navigations ?? []) {
+        if (JSON.stringify(context.resolveNavigation(check.request, context.outputRoot)) !== check.answer) {
+          entry = undefined;
+          break;
+        }
+      }
     }
 
     if (entry === undefined) {
       const resolvedResources: ResourceCheck[] = [];
+      const resolvedNavigations: NavigationCheck[] = [];
       let hadBlockedOrUnprimed = false;
       let hadStylesheet = false;
       let chunkHasMath = false;
@@ -190,6 +182,11 @@ export function rewriteSphinxHtmlChunks(
             hadBlockedOrUnprimed = true;
           }
           return resolved;
+        },
+        resolveNavigation: (request, baseDirectory) => {
+          const answer = context.resolveNavigation(request, baseDirectory);
+          resolvedNavigations.push({ request, answer: JSON.stringify(answer) });
+          return answer;
         },
         ...(context.processStylesheet ? {
           processStylesheet: (stylesheetPath: string) => {
@@ -211,6 +208,8 @@ export function rewriteSphinxHtmlChunks(
       };
 
       const sanitized = sanitizeHtmlFragment(chunk.html, fragmentContext);
+      // A chunk that leaves something open, or nests near the depth limit, parses differently in the whole page.
+      if (!sanitized.selfContained) return undefined;
       // Table inline styles inject a global stylesheet into `<head>` with sequential class numbers.
       if (sanitized.tableStyles.size > 0) return undefined;
       diagnostics.push(...sanitized.diagnostics);
@@ -224,6 +223,7 @@ export function rewriteSphinxHtmlChunks(
         hasAlignedFloat: sanitized.hasAlignedFloat,
         hasMath: chunkHasMath,
         resources: resolvedResources,
+        navigations: resolvedNavigations,
         mathStyles: chunkMathStyles,
       };
       if (!hadBlockedOrUnprimed && !hadStylesheet && sanitized.diagnostics.length === 0) {
@@ -262,6 +262,7 @@ export function rewriteSphinxHtmlChunks(
   let blankRunsSanitized = "";
   if (blankRunsHtml) {
     const blankFragment = sanitizeHtmlFragment(blankRunsHtml, { ...context, transformTree: undefined });
+    if (!blankFragment.selfContained) return undefined;
     diagnostics.push(...blankFragment.diagnostics);
     blankRunsSanitized = blankFragment.html;
   }

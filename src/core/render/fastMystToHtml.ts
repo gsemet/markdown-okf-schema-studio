@@ -187,7 +187,7 @@ function serializeHastNode(node: HastNode, parts: string[], rawParent: boolean):
         if (typeof value === "number" && Number.isNaN(value)) continue;
         const name = attributeName(key);
         if (value === true) {
-          parts.push(" ", name, BOOLEAN_ATTRIBUTES.has(name) ? "" : '=""');
+          parts.push(" ", name, BOOLEAN_ATTRIBUTES.has(name) || name.startsWith("data-") ? "" : '=""');
           continue;
         }
         let serialized: string;
@@ -388,6 +388,7 @@ function transformTree(tree: MystNode, state: MystHtmlState): void {
   }
 }
 
+// @implements_req SwRS-MDOKFSTUDIO-CORE-003
 /**
  * Builds the fast `mystToHtml` function from `myst-to-html`'s `mystToHast` and `State`.
  */

@@ -32,6 +32,7 @@ derived_by:
 - SwRS-MDOKFSTUDIO-TRUST-050
 - SwRS-MDOKFSTUDIO-TRUST-096
 - SwRS-MDOKFSTUDIO-TRUST-102
+- SwRS-MDOKFSTUDIO-TRUST-104
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -98,4 +99,5 @@ sequenceDiagram
   - [SwRS-MDOKFSTUDIO-TRUST-050](../../swrs/trust-security/SwRS-MDOKFSTUDIO-TRUST-050.md): The sanitizer adds source-mapping attributes to mapped elements
   - [SwRS-MDOKFSTUDIO-TRUST-096](../../swrs/trust-security/SwRS-MDOKFSTUDIO-TRUST-096.md): A standalone page holds all it runs as inline text under its own policy
   - [SwRS-MDOKFSTUDIO-TRUST-102](../../swrs/trust-security/SwRS-MDOKFSTUDIO-TRUST-102.md): A repository's settings cannot turn on the Java engine, pick its program or widen the link roots
+  - [SwRS-MDOKFSTUDIO-TRUST-104](../../swrs/trust-security/SwRS-MDOKFSTUDIO-TRUST-104.md): A document sanitized in chunks gives the same page as the same document sanitized whole
 <!-- okf:links:end -->

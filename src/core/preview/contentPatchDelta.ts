@@ -26,6 +26,7 @@ function isPatchableFragment(html: string): boolean {
     && !/<script/iu.test(html);
 }
 
+// @implements_req SwRS-MDOKFSTUDIO-LIFE-069
 /**
  * Computes a surgical block-range delta between `previous` and `next`, or `undefined` when a full
  * `contentHtml` patch should be used instead.

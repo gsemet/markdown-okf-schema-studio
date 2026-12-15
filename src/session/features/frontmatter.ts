@@ -488,15 +488,19 @@ export class FrontmatterController {
     if (html === preview.webview.html) {
       return;
     }
+    // The delta planner of the next render reads the table of the record: it must be the table the page
+    // shows (a record of an unchunked render has none to keep).
+    const recordedTable = preview.webview.propertiesTableHtml === undefined ? {} : { propertiesTableHtml: markup };
     const stage = preview.stage;
     if (stage && preview.page.readyRequestId === stage.requestId) {
       // preview.webview is the host's record of the page; the loaded document is patched by the
       // message, so the panel's html is deliberately not assigned (no reload).
-      preview.webview = { ...preview.webview, html, description };
+      preview.webview = { ...preview.webview, html, description, ...recordedTable };
       preview.page.patchedPropertiesTable = markup;
       this.postPropertiesTable(preview, stage, markup);
       return;
     }
+    preview.webview = { ...preview.webview, ...recordedTable };
     this.manager.rendering.setPanelHtml(preview, html, undefined, description);
   }
 

@@ -37,14 +37,20 @@ scenarios:
   title: A line inserted above keeps the blocks below
 - id: S10
   title: A block the page rewrote is rebuilt
+- id: S11
+  title: A large document patches only the changed chunks
+- id: S12
+  title: A refused chunk delta loads the whole document
 annotation_exemption: false
 exemption_reason:
 derived_by: []
 implemented_in_files:
 - src/core/preview/contentPatch.ts
+- src/core/preview/contentPatchDelta.ts
 - src/core/preview/pageDescription.ts
 - src/core/preview/pageParseCounter.ts
 - src/core/protocol/pageToHost.ts
+- src/core/render/incrementalRender.ts
 - src/page/features/contentPatch.ts
 - src/page/features/insertPoints.ts
 - src/page/features/scrollCore.ts
@@ -54,13 +60,19 @@ implemented_in_files:
 tested_in_files:
 - test/core/configuration/previewConfiguration.test.ts
 - test/core/preview/contentPatch.test.ts
+- test/core/protocol/hostToPage.test.ts
 - test/core/protocol/pageToHost.test.ts
+- test/core/render/attributeShift.test.ts
+- test/core/render/chunkedRenderEqualsWhole.test.ts
+- test/host/contentPatchDelta.test.ts
 - test/host/lifeReq.requirements.test.ts
 - test/integration/realInput/tableStaleRender.ts
+- test/page/contentPatchDeltaInChromium.test.ts
 - test/page/contentPatchInChromium.test.ts
 - test/page/modules/contentMorph.test.ts
 - test/page/runtimeContentPatch.test.ts
 - test/page/runtimeTableCellStale.test.ts
+- test/session/linkEnrichment.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -74,7 +86,7 @@ When a render finishes and the loaded page can take its content, the extension S
 
 - GIVEN a ready page of preview.md, incremental updates on, and no condition of the requirement that loads a new page document (SwRS-MDOKFSTUDIO-LIFE-071) met
 - WHEN the writer types and a render finishes
-- THEN the host posts previewContentPatch with the inner HTML of the content container and does not assign a new page document (unit test test/page/runtimeContentPatch.test.ts "T34: a content patch replaces the content, moves the identifiers and posts previewReady")
+- THEN the host posts previewContentPatch with the inner HTML of the content container, or, for a large document where only some chunks changed, an empty contentHtml and a delta that S11 and S12 describe, and does not assign a new page document (unit test test/page/runtimeContentPatch.test.ts "T34: a content patch replaces the content, moves the identifiers and posts previewReady")
 
 ### Scenario S2 (boundary): The incrementalUpdates setting
 
@@ -141,6 +153,20 @@ When a render finishes and the loaded page can take its content, the extension S
 - WHEN a patch carries the same host HTML for that block as the render the page started from
 - THEN the block is rebuilt from the patch, not kept; a block the page did not write into is still kept
 - AND a block whose elements that carry a line number are no longer those the host wrote is rebuilt too, so no element keeps the line number of an earlier render (unit tests test/page/modules/contentMorph.test.ts "a moved block whose line numbers are no longer where the host wrote them is rebuilt", test/page/modules/contentMorph.test.ts "a block the page rewrote is rebuilt by the next patch, even when its host HTML is unchanged", test/page/runtimeTableCellStale.test.ts)
+
+### Scenario S11 (nominal): A large document patches only the changed chunks
+
+| Input | Outcome |
+| --- | --- |
+| A document of 16384 characters or more is rendered in chunks, one paragraph changes, and the chunk boundaries of the two renders agree | The host posts previewContentPatch with an empty contentHtml and a delta (the range of changed blocks and their new HTML); the page applies it and shows the same content as a full patch and as a freshly loaded page |
+| A line is inserted above, so that the chunk boundaries move | The host cannot plan a delta and posts the whole content as a full patch |
+
+### Scenario S12 (refusal): A refused chunk delta loads the whole document
+
+| Input | Outcome |
+| --- | --- |
+| The page cannot match the delta to the blocks it holds | The page keeps its content and posts previewContentPatchFailed; the host then assigns the whole page document, which shows the new content |
+| A delta message with a missing or mistyped field, or one over the size bound | The host-to-page filter refuses the message |
 
 ### Related requirements
 

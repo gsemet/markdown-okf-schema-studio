@@ -37,6 +37,7 @@ implemented_in_files:
 tested_in_files:
 - test/core/frontmatter/propertiesTable.test.ts
 - test/session/diagReq.settings.requirements.test.ts
+- test/session/linkEnrichment.test.ts
 - test/visual/scenarioDefinitions2.ts
 default_owner_email: gaetan@xeberon.net
 supersedes:
