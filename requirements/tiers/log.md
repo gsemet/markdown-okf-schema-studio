@@ -1,5 +1,15 @@
 # Update Log
 
+## 2026-12-15
+
+### CR-616: the watcher reports a save made while it starts (SwRS-MDOKFSTUDIO-REVIEW-232)
+
+Reason: the review skill's watcher read a file, then recorded its size and time. A save landing in between was kept beside the old content and never reported (exit code 3), proved on a copy of the watcher with a 1 s pause. It now records the size and time before it reads the file.
+
+- Changed (proposed): SwRS-MDOKFSTUDIO-REVIEW-232 (normative text and description; S7 a save made while the watcher starts is reported).
+- Sources: skills/review/scripts/watch.py.
+- Tests: test/build/test_review_skill.py.
+
 ## 2026-12-14
 
 ### Accelerate rendering, sanitization, patching, layout, and diagram scheduling with lower memory (SwRS-MDOKFSTUDIO-CORE-001, SwRS-MDOKFSTUDIO-LIFE-069, SwRS-MDOKFSTUDIO-TRUST-059, SwRS-MDOKFSTUDIO-DIAG-009, SwRS-MDOKFSTUDIO-TRUST-104)

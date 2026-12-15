@@ -73,21 +73,26 @@ def read_state(entry: Path) -> str | None:
         return None
 
 
+def signature_of(path: Path) -> tuple[int, int] | None:
+    """The size and time of a file, or None when it cannot be read."""
+    try:
+        info = path.stat()
+    except OSError:
+        return None
+    return (info.st_size, info.st_mtime_ns)
+
+
 class Watched:
     """One watched file: its baseline, what was last seen and the stat signature of that."""
 
-    def __init__(self, path: Path, content: str) -> None:
+    def __init__(self, path: Path, content: str, signature: tuple[int, int] | None) -> None:
         self.path = path
         self.baseline: str | None = content
         self.seen: str | None = content
-        self.signature = self.stat_signature()
+        self.signature = signature
 
     def stat_signature(self) -> tuple[int, int] | None:
-        try:
-            info = self.path.stat()
-        except OSError:
-            return None
-        return (info.st_size, info.st_mtime_ns)
+        return signature_of(self.path)
 
     def poll(self) -> bool:
         """Read the file again when its size or time moved; whether what was seen changed."""
@@ -154,11 +159,13 @@ def report(watched: list[Watched]) -> None:
 
 
 def run(args: argparse.Namespace) -> int:
-    contents: list[tuple[Path, str]] = []
+    contents: list[tuple[Path, str, tuple[int, int] | None]] = []
     for name in args.files:
         path = Path(name)
         try:
-            contents.append((path, read_text(path)))
+            # The size and time before the content: a save in between moves them, so poll() reads again.
+            signature = signature_of(path)
+            contents.append((path, read_text(path), signature))
         except (OSError, UnicodeDecodeError) as error:
             reason = getattr(error, "strerror", None) or str(error)
             refusal = f"watch: cannot read {name}: {reason}"
@@ -167,8 +174,8 @@ def run(args: argparse.Namespace) -> int:
                 print(refusal, flush=True)
             return REFUSED
     watched: list[Watched] = []
-    for path, content in contents:
-        item = Watched(path, content)
+    for path, content, signature in contents:
+        item = Watched(path, content, signature)
         entry = state_file(args.state_dir, path)
         previous = None if args.fresh else read_state(entry)
         if previous is None:

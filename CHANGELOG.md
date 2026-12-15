@@ -7,6 +7,7 @@
   sanitizer reuses cached sanitized chunks across edits, content patches send surgical block-range deltas (kilobytes
   instead of megabytes) while preserving untouched review comment marks, layout reads and writes are batched on page
   initialization, and diagrams render viewport-first in cooperative slices after the first paint (CR-613 pr-706, PR #709)
+- fix: the review skill no longer misses a save made while its watcher starts: the watcher now records the size and time of each file before it reads it, so a save landing in between is reported like any later one (CR-616). The Windows test of the watcher also waits for the state entry of every file it watches, which ended its rare failures (exit code 3 instead of 0) under load
 
 ## 1.17.0 - 2026-12-13
 

@@ -98,15 +98,21 @@ def write(path: Path, text: str, eol: str = "\n") -> None:
     path.write_bytes(text.replace("\n", eol).encode("utf-8"))
 
 
-def settle(process: subprocess.Popen[str], state: Path | None = None) -> None:
-    """Wait until the watcher has read its files: it writes its first state entry right after."""
+def settle(process: subprocess.Popen[str], state: Path, files: list[Path]) -> None:
+    """Wait until the watcher has a state entry for each file.
+
+    An entry is written after the watcher recorded the size and time of its file, so a save made
+    once every entry exists is always seen.
+    """
     deadline = time.monotonic() + 30
+    missing = list(files)
     while time.monotonic() < deadline:
         assert process.poll() is None, "the watcher ended before the test saved"
-        if state is not None and state.is_dir() and any(state.iterdir()):
+        missing = [path for path in files if not state_of(state, path).exists()]
+        if not missing:
             return
         time.sleep(0.05)
-    raise AssertionError("the watcher did not start")
+    raise AssertionError("the watcher did not start: no state entry for " + ", ".join(map(str, missing)))
 
 
 @pytest.fixture
@@ -195,7 +201,7 @@ def test_scripts_declare_metadata_and_import_the_standard_library(script: Path) 
 # @tests_req SwRS-MDOKFSTUDIO-REVIEW-232#S1
 def test_watch_reports_a_change_with_its_diff(doc: Path, tmp_path: Path) -> None:
     process = start_watch([doc], tmp_path / "state")
-    settle(process, tmp_path / "state")
+    settle(process, tmp_path / "state", [doc])
     write(doc, "# Title\n\nSecond.\n")
     code, out, _ = finish(process)
     assert code == 0
@@ -206,7 +212,7 @@ def test_watch_reports_a_change_with_its_diff(doc: Path, tmp_path: Path) -> None
 # @tests_req SwRS-MDOKFSTUDIO-REVIEW-232#S1
 def test_watch_reports_a_burst_of_saves_once_after_the_delay(doc: Path, tmp_path: Path) -> None:
     process = start_watch([doc], tmp_path / "state", *SLOW)
-    settle(process, tmp_path / "state")
+    settle(process, tmp_path / "state", [doc])
     for number in (1, 2, 3):
         write(doc, f"# Title\n\nSave {number}.\n")
         saved = time.monotonic()
@@ -221,7 +227,7 @@ def test_watch_reports_a_burst_of_saves_once_after_the_delay(doc: Path, tmp_path
 # @tests_req SwRS-MDOKFSTUDIO-REVIEW-232#S2
 def test_watch_ignores_a_touch(doc: Path, tmp_path: Path) -> None:
     process = start_watch([doc], tmp_path / "state")
-    settle(process, tmp_path / "state")
+    settle(process, tmp_path / "state", [doc])
     write(doc, doc.read_text(encoding="utf-8"))
     os.utime(doc, None)
     code, out, _ = finish(process)
@@ -232,7 +238,7 @@ def test_watch_ignores_a_touch(doc: Path, tmp_path: Path) -> None:
 def test_watch_ignores_a_change_reverted_to_the_baseline(doc: Path, tmp_path: Path) -> None:
     original = doc.read_text(encoding="utf-8")
     process = start_watch([doc], tmp_path / "state", *SLOW)
-    settle(process, tmp_path / "state")
+    settle(process, tmp_path / "state", [doc])
     write(doc, "# Title\n\nChanged.\n")
     time.sleep(0.3)
     write(doc, original)
@@ -243,7 +249,7 @@ def test_watch_ignores_a_change_reverted_to_the_baseline(doc: Path, tmp_path: Pa
 # @tests_req SwRS-MDOKFSTUDIO-REVIEW-232#S1
 def test_watch_reports_a_deleted_file(doc: Path, tmp_path: Path) -> None:
     process = start_watch([doc], tmp_path / "state")
-    settle(process, tmp_path / "state")
+    settle(process, tmp_path / "state", [doc])
     doc.unlink()
     code, out, _ = finish(process)
     assert code == 0 and f"deleted: {doc}" in out
@@ -254,10 +260,33 @@ def test_watch_prints_only_the_changed_file(doc: Path, tmp_path: Path) -> None:
     other = tmp_path / "other.md"
     write(other, "Other.\n")
     process = start_watch([doc, other], tmp_path / "state")
-    settle(process, tmp_path / "state")
+    settle(process, tmp_path / "state", [doc, other])
     write(other, "Other, changed.\n")
-    code, out, _ = finish(process)
-    assert code == 0 and f"changed: {other}" in out and str(doc) not in out
+    code, out, err = finish(process)
+    assert code == 0, f"exit code {code}, stdout {out!r}, stderr {err!r}"
+    assert f"changed: {other}" in out and str(doc) not in out
+
+
+# @tests_req SwRS-MDOKFSTUDIO-REVIEW-232#S7
+def test_watch_reports_a_save_made_while_it_starts(doc: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    module = runpy.run_path(str(WATCH))
+    run_watch, parse, read_text = module["run"], module["parse"], module["read_text"]
+    saved: list[Path] = []
+
+    def read_then_save(path: Path) -> str:
+        content = read_text(path)
+        if path == doc and not saved:
+            saved.append(path)
+            write(doc, "# Title\n\nSaved while the watcher starts.\n")
+        return content
+
+    run_watch.__globals__["read_text"] = read_then_save
+    args = parse([str(doc), "--state-dir", str(tmp_path / "state"), "--delay", "0.2", "--interval", "0.05", "--timeout", "5"])
+    code = run_watch(args)
+    out = capsys.readouterr().out
+    assert saved, "the test did not save during the start"
+    assert code == 0, f"exit code {code}, stdout {out!r}"
+    assert f"changed: {doc}" in out and "-First." in out and "+Saved while the watcher starts." in out
 
 
 # @tests_req SwRS-MDOKFSTUDIO-REVIEW-232#S4
@@ -276,7 +305,7 @@ def test_watch_refuses_a_missing_file_before_any_wait(doc: Path, tmp_path: Path)
 def test_watch_keeps_the_last_report_between_waits(doc: Path, tmp_path: Path) -> None:
     state = tmp_path / "state"
     process = start_watch([doc], state)
-    settle(process, state)
+    settle(process, state, [doc])
     write(doc, "# Title\n\nSecond.\n")
     assert finish(process)[0] == 0
     code, out, _ = watch([doc], state, "--timeout", "1", "--interval", "0.1", "--delay", "0.5")
@@ -287,7 +316,7 @@ def test_watch_keeps_the_last_report_between_waits(doc: Path, tmp_path: Path) ->
 def test_watch_reports_a_change_saved_between_two_runs(doc: Path, tmp_path: Path) -> None:
     state = tmp_path / "state"
     process = start_watch([doc], state)
-    settle(process, state)
+    settle(process, state, [doc])
     write(doc, "# Title\n\nSecond.\n")
     assert finish(process)[0] == 0
     write(doc, "# Title\n\nThird.\n")
@@ -322,7 +351,7 @@ def test_watch_timeout_leaves_the_state_as_it_was(doc: Path, tmp_path: Path) -> 
 def test_watch_state_file_is_named_by_the_hash_and_leaves_no_temporary_file(doc: Path, tmp_path: Path) -> None:
     state = tmp_path / "state"
     process = start_watch([doc], state)
-    settle(process, state)
+    settle(process, state, [doc])
     write(doc, "# Title\n\nSecond.\n")
     assert finish(process)[0] == 0
     assert [p.name for p in state.iterdir()] == [hashlib.sha256(str(doc.resolve()).encode("utf-8")).hexdigest()]
@@ -414,7 +443,7 @@ def wait_for_state(state: Path, path: Path) -> None:
 def test_watch_stream_reports_each_change_against_the_last_report(doc: Path, tmp_path: Path, stream: type[Stream]) -> None:
     state = tmp_path / "state"
     watcher = stream([doc], state)
-    settle(watcher.process, state)
+    settle(watcher.process, state, [doc])
     write(doc, "# Title\n\nSecond.\n")
     first = watcher.until("+Second.")
     assert f"changed: {doc}\n" in first and "-First." in first
@@ -431,7 +460,7 @@ def test_watch_stream_reports_each_change_against_the_last_report(doc: Path, tmp
 def test_watch_stream_reports_a_deleted_file_then_its_new_content(doc: Path, tmp_path: Path, stream: type[Stream]) -> None:
     state = tmp_path / "state"
     watcher = stream([doc], state)
-    settle(watcher.process, state)
+    settle(watcher.process, state, [doc])
     doc.unlink()
     watcher.until(f"deleted: {doc}")
     deadline = time.monotonic() + 20
@@ -467,7 +496,7 @@ def test_watch_stream_prints_nothing_for_a_touch_or_a_reverted_change(doc: Path,
 def test_watch_stream_killed_after_a_report_loses_nothing(doc: Path, tmp_path: Path, stream: type[Stream]) -> None:
     state = tmp_path / "state"
     watcher = stream([doc], state)
-    settle(watcher.process, state)
+    settle(watcher.process, state, [doc])
     write(doc, "# Title\n\nSecond.\n")
     watcher.until("+Second.")
     wait_for_state(state, doc)
@@ -482,7 +511,7 @@ def test_watch_stream_killed_after_a_report_loses_nothing(doc: Path, tmp_path: P
 def test_watch_stream_has_no_timeout_by_default(doc: Path, tmp_path: Path, stream: type[Stream]) -> None:
     state = tmp_path / "state"
     watcher = stream([doc], state)
-    settle(watcher.process, state)
+    settle(watcher.process, state, [doc])
     time.sleep(3)
     assert watcher.process.poll() is None
     assert watcher.stop() == ""
@@ -505,7 +534,7 @@ def test_watch_stream_ends_after_a_passed_timeout(doc: Path, tmp_path: Path, str
 def test_watch_stream_counts_a_passed_timeout_again_from_each_report(doc: Path, tmp_path: Path, stream: type[Stream]) -> None:
     state = tmp_path / "state"
     watcher = stream([doc], state, "--stream", "--delay", "1.5", "--interval", "0.1", "--timeout", "4")
-    settle(watcher.process, state)
+    settle(watcher.process, state, [doc])
     write(doc, "# Title\n\nSecond.\n")
     watcher.until("+Second.")
     reported = time.monotonic()
@@ -530,7 +559,7 @@ def test_watch_stream_says_a_refusal_on_both_outputs(doc: Path, tmp_path: Path) 
 def test_watch_waits_three_quiet_seconds_by_default(doc: Path, tmp_path: Path) -> None:
     state = tmp_path / "state"
     process = start_watch([doc], state, "--interval", "0.1", "--timeout", "20")
-    settle(process, state)
+    settle(process, state, [doc])
     write(doc, "# Title\n\nSecond.\n")
     saved = time.monotonic()
     code, out, _ = finish(process)
