@@ -3,13 +3,14 @@
  * `STUDIO_REAL_INPUT_SCENARIO=perf-complex`, driven by perfCampaign.ts). Real mouse and keyboard
  * through CDP. `STUDIO_PERF_COMPLEX` holds the run as JSON:
  *
- *   {"size":"500k"|"2m","variant":"mix"|"diagrams"|"nesting"|"comments",
- *    "journeys":["open","scroll","select","comment","type","live"],
- *    "profile":false,"noQuietWait":false,"session":false,"output":"<absolute .json path>"}
+ *   {"size":"500k"|"2m","variant":"mix"|"diagrams"|"nesting"|"comments"|"references",
+ *    "journeys":["open","scroll","select","comment","type","live","thread"],
+ *    "profile":false,"profileCommits":1,"noQuietWait":false,"session":false,"output":"<absolute .json path>"}
  *
  * `noQuietWait` makes the journeys issue each edit as soon as the previous one has shown (no wait for
  * the page at rest). `profile` repeats each journey of the list once under a Chromium trace (CPU samples) and the
- * extension host's V8 profiler and writes the summaries. `session` runs the work session
+ * extension host's V8 profiler and writes the summaries; its `type` journey makes `profileCommits` block
+ * commits (1 by default). `session` runs the work session
  * (`sessionMinutes`, 10 by default) and the rest phases (`restSeconds`, 120) instead of the journeys.
  * The report is written after every step. A journey that fails is recorded as `{failed}` and the
  * campaign fails on it.
@@ -33,13 +34,15 @@ import {
   series, takeLongTasks, watchLongTasks, webviewMemory, type CpuNode, type PageState, type ProcessInfo,
 } from "../probe/perfComplexMeasure";
 
-type Journey = "open" | "scroll" | "select" | "comment" | "type" | "live";
+type Journey = "open" | "scroll" | "select" | "comment" | "type" | "live" | "thread";
 
 interface Run {
   size: PerfComplexSize;
   variant: PerfComplexVariant;
   journeys: Journey[];
   profile?: boolean;
+  /** Block commits of the `type` journey under a profile; 1 when absent. */
+  profileCommits?: number;
   /** Each edit follows the previous one at once: `quiet` returns without waiting (`--no-quiet-wait`). */
   noQuietWait?: boolean;
   session?: boolean;
@@ -48,13 +51,15 @@ interface Run {
   output: string;
 }
 
-const SAMPLES = { open: 3, scroll: 30, select: 8, comment: 5, type: 15, commit: 3, live: 8 };
+const SAMPLES = { open: 3, scroll: 30, select: 8, comment: 5, type: 15, commit: 3, live: 8, thread: 3 };
 const SECOND_SEED = 593;
 const LONG = 180_000;
 const TOGGLE = "[data-sphinx-preview-edit-toggle]";
 const EDITOR = "[data-sphinx-preview-block-editor] textarea";
 const BUTTON = "[data-okf-comment-create]";
 const BOX = "[data-okf-comment-compose]";
+const POPOVER = "[data-okf-comment-popover]";
+const ENTRY = `${POPOVER} [data-okf-comment-entry]`;
 
 interface Context {
   browser: Browser;
@@ -520,7 +525,10 @@ async function type(context: Context, keys = SAMPLES.type, commits = SAMPLES.com
   await quiet(context);
   toggle.push(await setEditMode(context, false));
   context.report.type = {
-    editModeToggle: toggle.map(Math.round), blockOpen: series(opened), keyToCharacter: series(typed),
+    editModeToggle: toggle.map(Math.round),
+    // The leaving toggle, after the commits: the long one, lost in the median of `editModeToggle`.
+    editModeLeave: toggle.slice(-1).map(Math.round),
+    blockOpen: series(opened), keyToCharacter: series(typed),
     commitToRender: series(committed), longTasks, typingCpu, reloadedDuringCommit: reloaded,
     renders: { before: counted, after: renders() }, patches: patchesSince(startedAt),
   };
@@ -576,6 +584,71 @@ async function live(context: Context, count = SAMPLES.live): Promise<void> {
   };
 }
 
+/** Runs in the page: brings the unresolved comment highlight `index` to the middle and gives where to click. */
+function threadTarget({ index }: { index: number }): { x: number; y: number } | null {
+  const marks = [...document.querySelectorAll("mark[data-okf-comment-thread]:not([data-okf-comment-resolved])")];
+  const mark = marks[index % Math.max(1, marks.length)];
+  if (!mark) return null;
+  mark.scrollIntoView({ block: "center", behavior: "instant" });
+  const rect = mark.getClientRects()[0] ?? mark.getBoundingClientRect();
+  return { x: rect.left + Math.min(rect.width / 2, 20), y: rect.top + rect.height / 2 };
+}
+
+/**
+ * The time from the click on Reply, Resolve, Reopen and Delete in the popover of a thread to the change shown
+ * (one more message, the resolved state, the open state, the popover gone). Each sample is one thread
+ * going through the four actions: the host writes the thread to the document and the preview shows it.
+ */
+async function thread(context: Context, count = SAMPLES.thread): Promise<void> {
+  const { page } = context;
+  const replies: number[] = [];
+  const resolves: number[] = [];
+  const reopens: number[] = [];
+  const deletes: number[] = [];
+  const counted = renders();
+  let reloaded = 0;
+  let frame = await frameOf(context);
+  await frame.evaluate(watchLongTasks);
+  const act = async (selector: string, change: ProbeRequest["until"], into: number[], name: string): Promise<void> => {
+    frame = await frameOf(context);
+    const done = await timed(context, { start: "click", startOn: selector, until: change, timeoutMs: LONG },
+      () => frame.locator(`${POPOVER} ${selector}`).click({ timeout: LONG }));
+    if (done.reloaded) reloaded += 1;
+    into.push(done.ms);
+    context.log(`thread ${name}: ${Math.round(done.ms)} ms`);
+    await settled(context.document);
+    await pause(500);
+  };
+  for (let index = 0; index < count; index += 1) {
+    await quiet(context);
+    frame = await frameOf(context);
+    // A document with no unresolved highlight gets one first.
+    if (await frame.evaluate(threadTarget, { index }) === null) {
+      await commentOnce(context, 11);
+      await settled(context.document);
+      frame = await frameOf(context);
+    }
+    await pause(800);
+    const target = (await frame.evaluate(threadTarget, { index }))!;
+    await pause(300);
+    await click(page, frame, target.x, target.y);
+    await until("the thread popover", async () => (await frame.locator(POPOVER).count()) === 1);
+    const messages = await frame.locator(ENTRY).count();
+    await frame.locator("[data-okf-comment-reply-input]").fill(`Lorem ipsum thread reply ${index}.`);
+    await act("[data-okf-comment-reply-send]", { kind: "count", selector: ENTRY, atLeast: messages + 1 }, replies, "reply");
+    await act("[data-okf-comment-resolve]", { kind: "selector", selector: `${POPOVER}[data-okf-comment-resolved]` },
+      resolves, "resolve");
+    await act("[data-okf-comment-resolve]", { kind: "gone", selector: `${POPOVER}[data-okf-comment-resolved]` },
+      reopens, "reopen");
+    await frame.locator(`${POPOVER} [data-okf-comment-delete]`).click({ timeout: LONG });
+    await act("[data-okf-comment-delete-yes]", { kind: "gone", selector: POPOVER }, deletes, "delete");
+  }
+  context.report.thread = {
+    reply: series(replies), resolve: series(resolves), reopen: series(reopens), delete: series(deletes),
+    longTasks: await takeLong(context), reloadedDuringAction: reloaded, renders: { before: counted, after: renders() },
+  };
+}
+
 // -------------------------------------------------------------------------------------- profiles
 
 async function post<T>(session: inspector.Session, method: string, params?: object): Promise<T> {
@@ -612,8 +685,9 @@ async function profiles(context: Context): Promise<void> {
     scroll: async () => { await scroll(silent, 8); return silent.report.scroll; },
     select: async () => { await select(silent, 2); return silent.report.select; },
     comment: async () => { await comment(silent, 1); return silent.report.comment; },
-    type: async () => { await type(silent, 6, 1); return silent.report.type; },
+    type: async () => { await type(silent, 6, context.run.profileCommits ?? 1); return silent.report.type; },
     live: async () => { await live(silent, 2); return silent.report.live; },
+    thread: async () => { await thread(silent, 1); return silent.report.thread; },
   };
   for (const journey of context.run.journeys) {
     if (journey !== "open" && !getActivePreviewForTests()) await openOnce(context);
@@ -742,7 +816,7 @@ export async function scenarioPerfComplex(browser: Browser, page: Page): Promise
     } else {
       const journeys: Record<Exclude<Journey, "open">, () => Promise<void>> = {
         scroll: () => scroll(context), select: () => select(context), comment: () => comment(context),
-        type: () => type(context), live: () => live(context),
+        type: () => type(context), live: () => live(context), thread: () => thread(context),
       };
       if (run.journeys.includes("open")) await open(context);
       else await openOnce(context);

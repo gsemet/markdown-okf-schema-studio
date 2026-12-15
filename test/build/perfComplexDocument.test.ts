@@ -13,7 +13,7 @@ const generate = (name: Name) => perfComplexDocument(PERF_COMPLEX_DOCUMENTS[name
 
 const NONE = {
   mermaid: 0, plantuml: 0, vegaLite: 0, drawio: 0, admonitions: 0, grids: 0, tabSets: 0, tables: 0, includes: 0,
-  images: 0, threads: 0, threadsInCells: 0, messages: 0,
+  images: 0, threads: 0, threadsInCells: 0, messages: 0, references: 0,
 };
 const BLOCKS_2M = { admonitions: 144, grids: 24, tabSets: 24, tables: 200, includes: 32 };
 const DIAGRAMS_2M = { mermaid: 24, plantuml: 24, vegaLite: 24, drawio: 24 };
@@ -41,6 +41,15 @@ const EXPECTED: Record<Name, { counts: Partial<PerfComplexCounts>; sha256: strin
     counts: { bytes: 1_992_900, mainBytes: 1_992_900, lines: 15_227, threads: 400, messages: 799 },
     sha256: "4ba3bce9b2ffc413",
   },
+  // The 500 kB mix plus one labelled section, `{ref}`, footnote, link definition and numbered figure in each tenth section.
+  references: {
+    counts: {
+      bytes: 507_402, mainBytes: 464_859, lines: 3_919, mermaid: 6, plantuml: 6, vegaLite: 6, drawio: 6,
+      admonitions: 36, grids: 6, tabSets: 6, tables: 50, includes: 8, images: 4, threads: 100, threadsInCells: 50,
+      messages: 199, references: 4,
+    },
+    sha256: "5a723f36d29cefae",
+  },
 };
 
 test("each very complex document has its pinned bytes and counts, and is near the size of its name", () => {
@@ -53,6 +62,17 @@ test("each very complex document has its pinned bytes and counts, and is near th
     assert.ok(Math.abs(counts.bytes - target) < target * 0.03, `${name}: ${counts.bytes} bytes for ${target}`);
     assert.equal(files[PERF_COMPLEX_FILE]!.length, counts.mainBytes, name);
   }
+});
+
+test("the references document holds each cross-reference construct, in each tenth section, and nothing else differs in kind", () => {
+  const main = generate("references").files[PERF_COMPLEX_FILE]!;
+  for (const section of [10, 20, 30, 40]) {
+    for (const construct of [
+      `(ref-target-${section})=`, `{ref}\`ref-target-${section}\``, `[^note-${section}]: `, `[def-${section}]: `, `:name: fig-${section}`,
+    ]) assert.equal(main.split(construct).length - 1, 1, construct);
+  }
+  assert.equal(main.split("(ref-target-").length - 1, 4, "four labels, none elsewhere");
+  assert.equal(generate("500k").files[PERF_COMPLEX_FILE]!.includes("ref-target-"), false);
 });
 
 test("two generations give the same files, and another seed gives other ones", () => {

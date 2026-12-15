@@ -86,7 +86,7 @@ async function campaign(context: TestContext, args: string[], stub: Stub = {}) {
   };
 }
 
-const ALL = ["open", "scroll", "select", "comment", "type", "live"];
+const ALL = ["open", "scroll", "select", "comment", "type", "live", "thread"];
 
 test("with no argument the campaign launches both mixed documents three times, then the session", async (context) => {
   const result = await campaign(context, []);
@@ -145,6 +145,50 @@ test("--no-quiet-wait makes every journey launch issue its edits without waiting
   const result = await campaign(context, ["--document", "500k", "--journey", "type,live", "--launches", "2", "--no-quiet-wait"]);
   assert.equal(result.code, 0, result.logs.join("\n"));
   assert.deepEqual(result.launches.map(({ run }) => run.noQuietWait), [true, true]);
+});
+
+test("the thread journey has four figures with a limit of 500 ms, and the leaving toggle has its own key", async (context) => {
+  const thread = ["reply", "resolve", "reopen", "delete"];
+  assert.deepEqual(METRICS.filter((metric) => metric.journey === "thread").map((metric) => [metric.key, metric.limitMs]),
+    thread.map((key) => [key, 500]));
+  assert.equal(METRICS.find((metric) => metric.key === "editModeLeave")?.journey, "type");
+  assert.equal(METRICS.find((metric) => metric.key === "editModeLeave")?.limitMs, 100);
+  const result = await campaign(context, ["--document", "500k", "--journey", "thread,type", "--launches", "2"], {
+    figure: (_run, journey, key) => (journey === "thread" && key === "resolve" ? 800 : key === "editModeLeave" ? 140 : undefined),
+  });
+  assert.equal(result.code, 0, result.logs.join("\n"));
+  assert.deepEqual(result.launches.map(({ run }) => run.journeys), [["type", "thread"], ["type", "thread"]]);
+  const figures = result.report.documents[0]!.figures;
+  assert.deepEqual(thread.map((key) => figures.find((figure) => figure.key === key)?.count), [6, 6, 6, 6]);
+  assert.equal(figures.find((figure) => figure.key === "resolve")?.overThreshold, true);
+  assert.equal(figures.find((figure) => figure.key === "reply")?.overThreshold, false);
+  const leave = figures.find((figure) => figure.key === "editModeLeave")!;
+  assert.deepEqual([leave.median, leave.overThreshold], [140, true]);
+  assert.match(result.summary, /\| thread Resolve to the resolved state shown \| 500 \| 800 \|/u);
+  const missing = await campaign(context, ["--document", "500k", "--journey", "thread", "--launches", "1"], {
+    alter: (_name, report) => ({ ...report, thread: { ...report.thread, delete: series([]) } }),
+  });
+  assert.equal(missing.code, 1);
+  assert.match(missing.report.failures.join("\n"), /no sample of thread\.delete/u);
+});
+
+test("references is measured when it is named, never as a variant of a mixed document over its limit", async (context) => {
+  const named = await campaign(context, ["--document", "references", "--journey", "open,type,live", "--launches", "1"]);
+  assert.deepEqual(named.names, ["references-1"]);
+  assert.deepEqual([named.launches[0]!.run.size, named.launches[0]!.run.variant], ["500k", "references"]);
+  const over = await campaign(context, ["--launches", "1"], { figure: (_run, journey) => (journey === "comment" ? 900 : undefined) });
+  assert.ok(!over.names.includes("references-1"), over.names.join(", "));
+});
+
+test("--profile-commits sets the commits of the type journey of a profile launch, 1 by default", async (context) => {
+  const args = ["--document", "500k", "--journey", "type", "--launches", "1", "--profile"];
+  const slow = { figure: (_run: LaunchRun, journey: Journey) => (journey === "type" ? 900 : undefined) };
+  const plain = await campaign(context, args, slow);
+  assert.deepEqual([plain.names, plain.launches[1]!.run.profileCommits], [["500k-1", "profile-500k"], 1]);
+  const more = await campaign(context, [...args, "--profile-commits", "3"], slow);
+  assert.equal(more.launches[1]!.run.profileCommits, 3);
+  assert.equal(more.launches[0]!.run.profileCommits, undefined, "the measured launches are not changed");
+  assert.equal(more.report.options.profileCommits, 3);
 });
 
 test("--profile adds one profiled launch per document with a figure over its threshold, none otherwise", async (context) => {
@@ -207,6 +251,8 @@ test("an argument the campaign cannot honour is refused", () => {
     [["--journey", "print"], /unknown name "print"/u],
     [["--launches", "0"], /at least 1/u],
     [["--launches", "1.5"], /at least 1/u],
+    [["--profile-commits", "0"], /--profile-commits needs a number of at least 1/u],
+    [["--profile-commits", "2.5"], /at least 1/u],
     [["--session-minutes"], /needs a value/u],
     [["--fast", "yes"], /unknown argument "--fast"/u],
   ] as const) {

@@ -39,6 +39,7 @@ export const CONTENT = "#sphinx-myst-preview-content";
 export type Until =
   | { kind: "selector"; selector: string }
   | { kind: "gone"; selector: string }
+  | { kind: "count"; selector: string; atLeast: number }
   | { kind: "moreMarks"; box: string; before: number }
   | { kind: "paragraph"; starts: string; contains: string; editorGone: boolean }
   | { kind: "next" }
@@ -67,6 +68,7 @@ function armInPage(request: ProbeRequest): void {
       switch (until.kind) {
         case "selector": return document.querySelector(until.selector) !== null;
         case "gone": return document.querySelector(until.selector) === null;
+        case "count": return document.querySelectorAll(until.selector).length >= until.atLeast;
         case "moreMarks": return document.querySelector(until.box) === null && marks() > until.before;
         case "paragraph": {
           if (until.editorGone && document.querySelector("[data-sphinx-preview-block-editor]")) return false;

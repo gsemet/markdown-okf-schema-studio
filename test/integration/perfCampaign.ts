@@ -5,7 +5,7 @@
  * `summary.md` under `out/reports/perf-campaign/<date>-<commit>/`.
  *
  *   node out/test/integration/perfCampaign.js [--document <names>] [--journey <names>]
- *     [--launches <n>] [--session-minutes <n>] [--rest-seconds <n>] [--max-wait-minutes <n>] [--profile] [--no-quiet-wait]
+ *     [--launches <n>] [--session-minutes <n>] [--rest-seconds <n>] [--max-wait-minutes <n>] [--profile] [--profile-commits <n>] [--no-quiet-wait]
  *
  * With no argument it is the whole campaign: three launches of each mixed document, then of each
  * one-factor variant for the journeys whose figure on a mixed document is over its threshold, then
@@ -28,6 +28,8 @@ import {
 type DocumentName = keyof typeof PERF_COMPLEX_DOCUMENTS;
 const DOCUMENTS = Object.keys(PERF_COMPLEX_DOCUMENTS) as DocumentName[];
 const MIXED: readonly DocumentName[] = ["500k", "2m"];
+/** Measured only when named: the variants that no figure of a mixed document asks for. */
+const ASKED_BY_NAME: readonly DocumentName[] = ["references"];
 
 export interface CampaignOptions {
   /** Absent: both mixed documents, then the variants the figures ask for. */
@@ -39,6 +41,8 @@ export interface CampaignOptions {
   readonly restSeconds: number;
   readonly maxWaitMinutes: number;
   readonly profile: boolean;
+  /** Block commits of the `type` journey in a profile launch (default 1): more of them reproduce the long edit-mode toggle. */
+  readonly profileCommits: number;
   /** Each edit is issued as soon as the previous one has shown, without waiting for the page at rest. */
   readonly noQuietWait: boolean;
 }
@@ -48,7 +52,9 @@ const NUMBERS = {
   "--session-minutes": ["sessionMinutes", 0.1],
   "--rest-seconds": ["restSeconds", 1],
   "--max-wait-minutes": ["maxWaitMinutes", 0],
+  "--profile-commits": ["profileCommits", 1],
 } as const;
+const INTEGERS: readonly string[] = ["launches", "profileCommits"];
 
 function listArgument<T extends string>(flag: string, value: string, allowed: readonly T[]): T[] {
   const names = value.split(",");
@@ -58,7 +64,7 @@ function listArgument<T extends string>(flag: string, value: string, allowed: re
 }
 
 export function parseCampaignArgs(args: readonly string[]): CampaignOptions {
-  const options: Record<string, unknown> = { launches: 3, sessionMinutes: 10, restSeconds: 120, maxWaitMinutes: 30, profile: false, noQuietWait: false };
+  const options: Record<string, unknown> = { launches: 3, sessionMinutes: 10, restSeconds: 120, maxWaitMinutes: 30, profile: false, profileCommits: 1, noQuietWait: false };
   for (let index = 0; index < args.length; index += 1) {
     const flag = args[index]!;
     if (flag === "--profile") {
@@ -78,7 +84,7 @@ export function parseCampaignArgs(args: readonly string[]): CampaignOptions {
     } else if (flag in NUMBERS) {
       const [name, least] = NUMBERS[flag as keyof typeof NUMBERS];
       const number = Number(value);
-      if (!Number.isFinite(number) || number < least || (name === "launches" && !Number.isInteger(number))) {
+      if (!Number.isFinite(number) || number < least || (INTEGERS.includes(name) && !Number.isInteger(number))) {
         throw new Error(`${flag} needs a number of at least ${least}, got ${JSON.stringify(value)}.`);
       }
       options[name] = number;
@@ -96,6 +102,8 @@ export interface LaunchRun {
   variant: PerfComplexVariant;
   journeys: Journey[];
   profile?: boolean;
+  /** Block commits of the `type` journey of a profile launch (perfComplex.ts: 1 when absent). */
+  profileCommits?: number;
   /** The journeys do not wait for the page at rest before each edit (`--no-quiet-wait`). */
   noQuietWait?: boolean;
   session?: boolean;
@@ -197,7 +205,7 @@ export async function runPerfCampaign(options: CampaignOptions, io: CampaignIo):
     if (options.documents === undefined) {
       const over = journeysOver(report.documents.flatMap((document) => document.figures));
       if (over.length > 0) {
-        for (const name of DOCUMENTS.filter((item) => !MIXED.includes(item))) await measure(name, over);
+        for (const name of DOCUMENTS.filter((item) => !MIXED.includes(item) && !ASKED_BY_NAME.includes(item))) await measure(name, over);
       }
     }
   }
@@ -217,7 +225,10 @@ export async function runPerfCampaign(options: CampaignOptions, io: CampaignIo):
       const over = journeysOver(document.figures);
       if (over.length === 0) continue;
       const name = `profile-${document.name}`;
-      const result = await launch(name, { ...PERF_COMPLEX_DOCUMENTS[document.name as DocumentName], journeys: over, profile: true });
+      const result = await launch(name, {
+        ...PERF_COMPLEX_DOCUMENTS[document.name as DocumentName], journeys: over, profile: true,
+        profileCommits: options.profileCommits,
+      });
       if (!result) continue;
       const profiles = result.report.profiles ?? {};
       const missing = over.filter((journey) => !profiles[journey]);
