@@ -79,6 +79,44 @@ for (const edit of EDITS) {
   });
 }
 
+// @tests_req SwRS-MDOKFSTUDIO-LIFE-069#S11
+test("a delta rebuilds only the changed blocks of its chunk and keeps the other ones in place", { timeout: 180_000 }, async (t) => {
+  const before = baseParts();
+  const oldPath = await buildPage(documentOf(before));
+  const newPath = await buildPage(documentOf(EDITS[2]!.apply(before)), undefined, oldPath);
+  const delta = planContentPatchDelta(recordOfPage(oldPath), recordOfPage(newPath)) as ContentPatchDelta;
+  assert.ok(delta, "the edit gives a delta");
+  const browser = await launch(t);
+  if (!browser) return;
+  try {
+    const page = await openPage(browser, oldPath);
+    const inChunk = await page.evaluate((html) => {
+      const template = document.createElement("template");
+      template.innerHTML = html;
+      return template.content.children.length;
+    }, delta.replaceHtml);
+    assert.ok(inChunk >= 20, `the changed chunk holds many top-level elements (${inChunk})`);
+    // A node of an unchanged block of the chunk, marked to find it again after the patch.
+    await page.evaluate(() => {
+      const content = document.querySelector("#sphinx-myst-preview-content") as HTMLElement;
+      const added: number[] = [];
+      (window as unknown as { __added: number[] }).__added = added;
+      new MutationObserver((records) => {
+        for (const record of records) {
+          if (record.target === content) added.push(...[...record.addedNodes].filter((node) => node.nodeType === 1).map(() => 1));
+        }
+      }).observe(content, { childList: true });
+    });
+    await applyPatch(page, { contentHtml: "", delta });
+    await drawn(page);
+    const rebuilt = await page.evaluate(() => (window as unknown as { __added: number[] }).__added.length);
+    assert.ok(rebuilt >= 1, "the changed block is rebuilt");
+    assert.ok(rebuilt <= 5, `${rebuilt} of the ${inChunk} top-level elements of the chunk are rebuilt, the other ones stay`);
+  } finally {
+    await browser.close();
+  }
+});
+
 // @tests_req SwRS-MDOKFSTUDIO-LIFE-069#S12
 test("a delta the page cannot apply is refused: the page reports a failure and keeps its content", { timeout: 120_000 }, async (t) => {
   const before = baseParts();
