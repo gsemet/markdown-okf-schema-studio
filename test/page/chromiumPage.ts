@@ -14,7 +14,7 @@ import { pathToFileURL } from "node:url";
 import { chromium, type Browser, type Page } from "playwright-core";
 
 import type { FrontmatterResult } from "../../src/core/frontmatter/okfFrontmatter";
-import { renderPreviewDocument } from "../../src/core/render/renderPipeline";
+import { renderPreviewDocument, type PreviewDiagnostic } from "../../src/core/render/renderPipeline";
 import { createNodeFileSystem } from "../../src/node-services/nodeFileSystem";
 import { buildPreviewWebviewHtml, type PreviewWebviewResult } from "../../src/session/webview";
 import { fakeAssetResolver } from "../shared/fakeAssets";
@@ -24,12 +24,17 @@ export const TIMEOUT_MS = 30_000;
 
 const roots: string[] = [];
 const builtRecords = new Map<string, PreviewWebviewResult>();
+const builtDiagnostics = new Map<string, PreviewDiagnostic[]>();
 
 /** What the host records of the page `buildPage` built at `pagePath` (its chunks and properties table, for a delta). */
 export function recordOfPage(pagePath: string): PreviewWebviewResult {
   const record = builtRecords.get(pagePath);
   if (!record) throw new Error(`No page was built at ${pagePath}.`);
   return record;
+}
+/** The diagnostics the render of the page `buildPage` built at `pagePath` reported. */
+export function diagnosticsOfPage(pagePath: string): readonly PreviewDiagnostic[] {
+  return builtDiagnostics.get(pagePath) ?? [];
 }
 after(() => {
   for (const root of roots) fs.rmSync(root, { recursive: true, force: true, maxRetries: 5 });
@@ -75,6 +80,7 @@ export async function buildPage(
   // A byte order mark: a file page has no charset, and Chromium may guess Windows-1252 for it under load.
   fs.writeFileSync(pagePath, `\uFEFF${built.html}`);
   builtRecords.set(pagePath, built);
+  builtDiagnostics.set(pagePath, rendered.diagnostics);
   return pagePath;
 }
 

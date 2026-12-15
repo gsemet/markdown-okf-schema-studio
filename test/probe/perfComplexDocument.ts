@@ -15,10 +15,13 @@
  * | 2m diagrams | 1 992 470 | 15 985 |           24 |           0 |     0 |        0 |      0 |        0 |      0 |                  0 |        0 |
  * | 2m nesting  | 1 992 658 | 14 427 |            0 |         144 |    24 |       24 |    200 |       32 |      0 |                  0 |        0 |
  * | 2m comments | 1 992 900 | 15 227 |            0 |           0 |     0 |        0 |      0 |        0 |      0 |            400 (0) |      799 |
+ * | 500k refs   |   507 402 |  3 919 |            6 |          36 |     6 |        6 |     50 |        8 |      4 |           100 (50) |      199 |
  *
  * The `mix` variant has every factor; each one-factor variant keeps the count of its own factor at
- * the same size, the rest being prose. A `size` of "500k" is 1 unit, "2m" 4 units. Run as a script
- * to write the five documents and print their counts and SHA-256:
+ * the same size, the rest being prose. `references` is the 500k mix plus, in each tenth section (4), a
+ * labelled section, a `{ref}` to it, a footnote, a link definition and a numbered figure: the constructs
+ * that send a whole document to the full render. A `size` of "500k" is 1 unit, "2m" 4 units. Run as a script
+ * to write the six documents and print their counts and SHA-256:
  *
  *   node out/test/probe/perfComplexDocument.js <output folder>
  */
@@ -28,7 +31,7 @@ import * as path from "node:path";
 
 export const PERF_COMPLEX_FILE = "report.md";
 export type PerfComplexSize = "500k" | "2m";
-export type PerfComplexVariant = "mix" | "diagrams" | "nesting" | "comments";
+export type PerfComplexVariant = "mix" | "diagrams" | "nesting" | "comments" | "references";
 
 export const PERF_COMPLEX_SIZES: Record<PerfComplexSize, { units: number; bytes: number }> = {
   "500k": { units: 1, bytes: 500_000 },
@@ -42,6 +45,7 @@ export const PERF_COMPLEX_DOCUMENTS = {
   diagrams: { size: "2m", variant: "diagrams" },
   nesting: { size: "2m", variant: "nesting" },
   comments: { size: "2m", variant: "comments" },
+  references: { size: "500k", variant: "references" },
 } as const satisfies Record<string, { size: PerfComplexSize; variant: PerfComplexVariant }>;
 
 /** Counts of one unit (about 500 kB). */
@@ -57,6 +61,8 @@ const PER_UNIT = {
   images: 4,
   threads: 100,
 };
+/** The `references` variant adds its cross-reference constructs to every tenth section. */
+const REFERENCES_EVERY = 10;
 const TABLE_ROWS = 8;
 const DEFAULT_SEED = 592;
 
@@ -77,6 +83,8 @@ export interface PerfComplexCounts {
   threads: number;
   threadsInCells: number;
   messages: number;
+  /** Sections of the `references` variant that hold the cross-reference constructs. */
+  references: number;
 }
 
 export interface PerfComplexResult {
@@ -256,19 +264,34 @@ function svg(text: Text, number: number): string {
     + `${bars.join("")}</svg>\n`;
 }
 
+/**
+ * What one tenth section of the `references` variant holds: a labelled section, a `{ref}` to it, a
+ * footnote, a link definition and a numbered figure. Fixed text, so it draws nothing from the generator.
+ */
+function references(number: number): Block {
+  return plain(
+    `(ref-target-${number})=`, `### Labelled section ${number}`, "",
+    `A note follows this sentence.[^note-${number}] See {ref}\`ref-target-${number}\` and the [definition ${number}][def-${number}].`, "",
+    ":::{figure} svg/chart-001.svg", `:name: fig-${number}`, "", `Numbered figure ${number}.`, ":::", "",
+    `[^note-${number}]: Footnote text ${number}.`, "", `[def-${number}]: https://example.org/references/${number}`,
+  );
+}
+
 export function perfComplexDocument(
   size: PerfComplexSize, variant: PerfComplexVariant = "mix", seed = DEFAULT_SEED,
 ): PerfComplexResult {
   const { units, bytes: targetBytes } = PERF_COMPLEX_SIZES[size];
   const text = textOf(seeded(seed));
-  const withDiagrams = variant === "mix" || variant === "diagrams";
-  const withNesting = variant === "mix" || variant === "nesting";
-  const withThreads = variant === "mix" || variant === "comments";
-  const withImages = variant === "mix";
+  // `references` is the 500 kB mix plus its constructs, so that it differs from `500k` by them alone.
+  const mixed = variant === "mix" || variant === "references";
+  const withDiagrams = mixed || variant === "diagrams";
+  const withNesting = mixed || variant === "nesting";
+  const withThreads = mixed || variant === "comments";
+  const withImages = mixed;
   const files: Record<string, string> = {};
   const counts: PerfComplexCounts = {
     bytes: 0, mainBytes: 0, lines: 0, mermaid: 0, plantuml: 0, vegaLite: 0, drawio: 0, admonitions: 0, grids: 0,
-    tabSets: 0, tables: 0, includes: 0, images: 0, threads: 0, threadsInCells: 0, messages: 0,
+    tabSets: 0, tables: 0, includes: 0, images: 0, threads: 0, threadsInCells: 0, messages: 0, references: 0,
   };
 
   // The factor blocks, interleaved by kind, then dealt to the sections in turn.
@@ -344,6 +367,10 @@ export function perfComplexDocument(
     for (const [index, block] of factors[section]!.entries()) {
       if (index % 2 === 0) push(plain(`### ${text.words(3)}`));
       push(block);
+    }
+    if (variant === "references" && (section + 1) % REFERENCES_EVERY === 0) {
+      push(references(section + 1));
+      counts.references += 1;
     }
     let filler = 0;
     while (used() < perSection - 200) {

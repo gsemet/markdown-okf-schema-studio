@@ -5,8 +5,9 @@
  */
 import { series } from "../probe/perfComplexMeasure";
 
-export type Journey = "open" | "scroll" | "select" | "comment" | "type" | "live";
-export const JOURNEYS: readonly Journey[] = ["open", "scroll", "select", "comment", "type", "live"];
+export type Journey = "open" | "scroll" | "select" | "comment" | "type" | "live" | "thread";
+/** In the order the launches run them: `thread` is last, so that its deletions change no other journey's document. */
+export const JOURNEYS: readonly Journey[] = ["open", "scroll", "select", "comment", "type", "live", "thread"];
 
 export interface Metric {
   readonly journey: Journey;
@@ -25,10 +26,15 @@ export const METRICS: readonly Metric[] = [
   { journey: "comment", key: "buttonToBox", label: "Comment button to compose box", limitMs: 100 },
   { journey: "comment", key: "saveToHighlight", label: "Save to highlight (comment creation)", limitMs: 500 },
   { journey: "type", key: "editModeToggle", label: "edit-mode toggle", limitMs: 100 },
+  { journey: "type", key: "editModeLeave", label: "edit-mode leave (last toggle, after three commits)", limitMs: 100 },
   { journey: "type", key: "blockOpen", label: "block open (click to editor)", limitMs: 100 },
   { journey: "type", key: "keyToCharacter", label: "keystroke in preview editor", limitMs: 100 },
   { journey: "type", key: "commitToRender", label: "block commit to re-rendered", limitMs: 500 },
   { journey: "live", key: "keyToPreview", label: "keystroke in source editor to preview", limitMs: 100 },
+  { journey: "thread", key: "reply", label: "thread Reply to the reply shown", limitMs: 500 },
+  { journey: "thread", key: "resolve", label: "thread Resolve to the resolved state shown", limitMs: 500 },
+  { journey: "thread", key: "reopen", label: "thread Reopen to the open state shown", limitMs: 500 },
+  { journey: "thread", key: "delete", label: "thread Delete to the thread gone", limitMs: 500 },
 ];
 
 /** A launch report of perfComplex.ts, as parsed JSON: only the parts read here are checked. */
@@ -179,7 +185,7 @@ export function patchReceiptFigures(launches: readonly (readonly PatchTimingSamp
 export const RECEIPT_JOURNEYS: readonly Journey[] = ["type", "live"];
 
 /** Journeys that count full page document assignments (`renders` of their report). */
-export const RELOAD_JOURNEYS: readonly Journey[] = ["scroll", "select", "comment", "type", "live"];
+export const RELOAD_JOURNEYS: readonly Journey[] = ["scroll", "select", "comment", "type", "live", "thread"];
 
 /** Per launch, the full page document assignments during each journey of the campaign (never a failure). */
 export function reloadCounts(reports: readonly NamedReport[], journeys: readonly Journey[]):

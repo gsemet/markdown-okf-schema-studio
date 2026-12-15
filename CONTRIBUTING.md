@@ -708,8 +708,12 @@ the exit code is 1 only when a launch or a measure fails.
 The documents are generated, with a fixed seed, by `test/probe/perfComplexDocument.ts`: two mixed
 documents of about 500 kB and 2 MB (chapters of prose, tables, nested admonitions, grids and
 tab-sets, Mermaid, PlantUML, Vega-Lite and draw.io diagrams, includes, images and comment threads),
-and three 2 MB variants with one factor each: `diagrams`, `nesting` and `comments`. The header of
-the file gives the counts of each. PlantUML uses the built-in engine.
+and three 2 MB variants with one factor each: `diagrams`, `nesting` and `comments`. A sixth document,
+`references`, is the 500 kB mix plus, in each tenth section, a labelled section, a `{ref}`, a
+footnote, a link definition and a numbered figure: the constructs that send a whole document to the
+full render. It runs only when it is named. The header of the file gives the counts of each, and
+the five other documents keep their bytes (the unit test pins their SHA-256). PlantUML uses the
+built-in engine.
 
 It opens real VS Code windows and drives them with real input: run it on an unlocked screen, and
 leave the machine idle. Before each launch it waits, 30 minutes at most, until the machine's load is
@@ -726,14 +730,24 @@ of 10 minutes on the 500 kB document followed by 2 minutes of rest.
 
 | Argument | Meaning | Default |
 |---|---|---|
-| `--document <names>` | `500k`, `2m`, `diagrams`, `nesting`, `comments`, comma-separated | both mixed, then the variants |
-| `--journey <names>` | `open`, `scroll`, `select`, `comment`, `type`, `live`, `session` | all |
+| `--document <names>` | `500k`, `2m`, `diagrams`, `nesting`, `comments`, `references`, comma-separated | both mixed, then the variants (`references` never) |
+| `--journey <names>` | `open`, `scroll`, `select`, `comment`, `type`, `live`, `thread`, `session` | all |
 | `--launches <n>` | launches of each document | 3 |
 | `--session-minutes <n>` | length of the work session | 10 |
 | `--rest-seconds <n>` | rest measured after the session | 120 |
 | `--max-wait-minutes <n>` | longest wait for a quiet machine before a launch; 0 does not wait | 30 |
 | `--no-quiet-wait` | issue each edit of the journeys as soon as the previous one has shown, without waiting 8 s for the page at rest (one condition of the study's first 2 MB launches) | off |
 | `--profile` | one more launch per document with figures over their thresholds, recording CPU profiles of those journeys | off |
+| `--profile-commits <n>` | block commits the `type` journey makes in a profile launch; one commit cannot reproduce the long edit-mode toggle, which comes after several | 1 |
+
+Two figures were added for the changes that follow this one. The `thread` journey times, on a
+comment highlight, the click on Reply, Resolve, Reopen and Delete in the thread popover to the
+change shown (one more message, the resolved state, the open state, the popover gone), three
+threads for each launch, with a limit of 500 ms as for Save; it runs last, because it deletes the
+threads it uses, and it adds a highlight first when the document has none. The `type` journey
+reports its last edit-mode toggle, the leaving one after the commits, on its own as
+`editModeLeave` (limit 100 ms): `editModeToggle` keeps every toggle, so the long one is lost in its
+median.
 
 With `--document`, only the named documents run. The work session runs when neither `--document` nor
 `--journey` is given, or when `--journey session` names it.
