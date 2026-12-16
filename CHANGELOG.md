@@ -8,7 +8,7 @@
   instead of megabytes) while preserving untouched review comment marks, layout reads and writes are batched on page
   initialization, and diagrams render viewport-first in cooperative slices after the first paint (CR-613 pr-706, PR #709)
 - fix: the review skill no longer misses a save made while its watcher starts: the watcher now records the size and time of each file before it reads it, so a save landing in between is reported like any later one (CR-616). The Windows test of the watcher also waits for the state entry of every file it watches, which ended its rare failures (exit code 3 instead of 0) under load
-- embed: the front matter is validated against its OKF schema by the project's own interpreter of JSON Schema draft 2020-12, which compiles nothing with `new Function`, so the validation runs under a content policy without `unsafe-eval`; Ajv leaves the shipped bundles, and the package build fails on an unlisted `eval` or `new Function` in the host bundle or the render worker (CR-612 validate-frontmatter-schemas-under-a-str, PR number to be set when the pull request is opened)
+- embed: the front matter is validated against its OKF schema by the project's own interpreter of JSON Schema draft 2020-12, which compiles nothing with `new Function`, so the validation runs under a content policy without `unsafe-eval`; Ajv leaves the shipped bundles, and the package build fails on an unlisted `eval` or `new Function` in the host bundle or the render worker (CR-612 validate-frontmatter-schemas-under-a-str, PR #711)
 
 ## 1.17.0 - 2026-12-13
 

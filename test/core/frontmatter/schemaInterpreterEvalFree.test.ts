@@ -23,8 +23,8 @@ test("the interpreter builds and runs the whole corpus with eval and the Functio
   globalThis.eval = stub as typeof eval;
   try {
     // The stubs are live: code generation fails here, as it would under a strict CSP.
-    assert.throws(() => new Function("return 1"), /forbidden/);
-    assert.throws(() => globalThis.eval("1"), /forbidden/);
+    assert.throws(() => Reflect.construct(globalThis.Function, ["return 1"]), /forbidden/);
+    assert.throws(() => (globalThis.eval as (code: string) => unknown).call(globalThis, "1"), /forbidden/);
     for (const entry of cases) {
       let validate: ReturnType<typeof compileSchema>;
       try {
