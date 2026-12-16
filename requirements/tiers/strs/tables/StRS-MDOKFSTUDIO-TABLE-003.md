@@ -85,8 +85,8 @@ stateDiagram-v2
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derived by:
-  - [SwRS-MDOKFSTUDIO-EDIT-003](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-003.md): Edit-mode text box follows VS Code undo, redo, select-all and delete-line key bindings
-  - [SwRS-MDOKFSTUDIO-EDIT-015](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-015.md): Marker keys wrap a selection; Home, End, select-all and undo stay in the text box
+  - [SwRS-MDOKFSTUDIO-EDIT-003](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-003.md): Edit-mode text boxes follow the VS Code editing key bindings
+  - [SwRS-MDOKFSTUDIO-EDIT-015](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-015.md): Keys in the editor text box wrap, move the caret and undo natively
   - [SwRS-MDOKFSTUDIO-TABLE-023](../../swrs/tables/SwRS-MDOKFSTUDIO-TABLE-023.md): Tab and the arrow keys move the cell editor between table cells
   - [SwRS-MDOKFSTUDIO-TABLE-024](../../swrs/tables/SwRS-MDOKFSTUDIO-TABLE-024.md): Tab in the last cell of a pipe table adds a row
   - [SwRS-MDOKFSTUDIO-TABLE-025](../../swrs/tables/SwRS-MDOKFSTUDIO-TABLE-025.md): A cell the editor leaves shows the text just typed

@@ -116,6 +116,6 @@ When a field editor is open, Markdown OKF Studio SHALL show in its field action 
   - [StRS-MDOKFSTUDIO-FM-006](../../strs/frontmatter/StRS-MDOKFSTUDIO-FM-006.md): A writer adds, renames and removes metadata fields
   - [StRS-MDOKFSTUDIO-FM-007](../../strs/frontmatter/StRS-MDOKFSTUDIO-FM-007.md): A writer keeps the source intact when editing a metadata field
 - Depends on:
-  - [SwRS-MDOKFSTUDIO-EDIT-009](../editing/SwRS-MDOKFSTUDIO-EDIT-009.md): One edit at a time: an open editor blocks other edits, opens and refreshes
-  - [SwRS-MDOKFSTUDIO-EDIT-013](../editing/SwRS-MDOKFSTUDIO-EDIT-013.md): Every host source edit is one undo step, renders once and reports a failed apply
+  - [SwRS-MDOKFSTUDIO-EDIT-009](../editing/SwRS-MDOKFSTUDIO-EDIT-009.md): One edit at a time: an open editor blocks competing actions
+  - [SwRS-MDOKFSTUDIO-EDIT-013](../editing/SwRS-MDOKFSTUDIO-EDIT-013.md): A source edit made for the preview is one undo step and renders once
 <!-- okf:links:end -->

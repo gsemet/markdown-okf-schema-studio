@@ -3,11 +3,10 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-004
 uuid: 10a056dc-425c-456c-aac2-4ba03c3159dd
 title: Arrow keys, Enter and Escape drive block editing without the mouse
-description: When edit mode is on and no editor is open, the page SHALL move a
-  one-block selection with ArrowUp and ArrowDown, open the selected block with
-  Enter, and, when an editor closes through Escape or Cmd/Ctrl+Enter, leave the
-  edited block selected; the keys SHALL work while the page itself holds the
-  focus, and a window or tab that comes back SHALL restore the selection.
+description: When edit mode is on and no editor is open, Markdown OKF Studio
+  SHALL move a one-block selection with ArrowUp and ArrowDown, open the selected
+  block with Enter, and leave the edited block selected when an editor closes
+  through Escape or Cmd/Ctrl+Enter, also while the page itself holds the focus.
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -46,7 +45,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When edit mode is on and no editor is open, the page SHALL move a one-block selection with ArrowUp and ArrowDown, open the selected block with Enter, and, when an editor closes through Escape or Cmd/Ctrl+Enter, leave the edited block selected. The keys SHALL work while the page itself (the document, its body or the content root) holds the focus, the page itself SHALL show no focus ring, and when the window or tab comes back with the page holding the focus in edit mode with no editor open, the page SHALL select the block that was selected, else the last block the keyboard selected, else the block nearest the top of the viewport.
+When edit mode is on and no editor is open, Markdown OKF Studio SHALL move a one-block selection
+with ArrowUp and ArrowDown, open the selected block with Enter, and leave the edited block selected
+when an editor closes through Escape or Cmd/Ctrl+Enter, also while the page itself holds the focus.
 
 ### Scenario S1 (nominal): Up and Down select, Enter opens, Escape or Cmd/Ctrl+Enter returns to the selection
 
@@ -80,7 +81,7 @@ The selection is the one of SwRS-MDOKFSTUDIO-EDIT-025: it is outlined in the foc
 | --- | --- |
 | ArrowUp, ArrowDown or Enter with edit mode off | Nothing is selected or opened |
 | ArrowDown in a block editor text box, a field or the properties table | The key stays with that control |
-| ArrowDown with Shift, Alt, Ctrl or Cmd | Not handled here: Shift extends a run (BLOCK-140), Alt moves the block |
+| ArrowDown with Shift, Alt, Ctrl or Cmd | Not handled here: Shift extends a run (SwRS-MDOKFSTUDIO-EDIT-025), Alt moves the block |
 | ArrowDown on the edit-mode toggle right after it was pressed | Handled as on the page |
 | The window comes back with a toolbar button, a block or an editor focused, or outside edit mode | The selection is left as it is |
 

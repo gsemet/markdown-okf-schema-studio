@@ -3,11 +3,11 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-021
 uuid: 5602791d-ad52-4542-905c-7e2c722a70d1
 title: The host swaps two blocks in one edit and keeps their separators
-description: When the host moves a block past its neighbour, it SHALL replace
-  only the lines from the first block to the second block with the swapped
-  blocks, keeping the blank separator between them, the final line break and the
-  line breaks of each block where they were, and adding a blank line only where
-  the swap would glue a block to a non-blank line.
+description: When a block is moved past its neighbour, the host SHALL replace
+  only the lines from the first block to the second with the swapped blocks,
+  keeping the blank separator, the final line break and the line breaks of each
+  block, and adding a blank line only where the swap would glue a block to a
+  non-blank line.
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -51,7 +51,10 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the host moves a block past its neighbour, it SHALL replace only the lines from the first block to the second block with the swapped blocks, keeping the blank separator between them, the final line break and the line breaks of each block where they were, and adding a blank line only where the swap would glue a block to a non-blank line.
+When a block is moved past its neighbour, the host SHALL replace only the lines from the first block
+to the second with the swapped blocks, keeping the blank separator, the final line break and the
+line breaks of each block, and adding a blank line only where the swap would glue a block to a
+non-blank line.
 
 ### Scenario S1 (nominal): Swap
 
@@ -105,12 +108,6 @@ Inside a block quote, a line holding only the quote's markers is a blank line.
 | A swap that needs an added separator line, as for two blocks that touch | The added line carries the quote prefix without a trailing space (`>`, or the indentation then `>`) |
 | Blocks that are not under the same quote prefix: two alerts, or a block of an alert and a block outside it | Refused as a range that does not match the document |
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-EDIT-022: the host refuses ranges that do not match the document, blocks in the frontmatter and text between the blocks.
-- SwRS-MDOKFSTUDIO-EDIT-042: the accepted shape of previewBlockMove.
-- SwRS-MDOKFSTUDIO-EDIT-027: a block selection moves as one range.
-
 ### Verification notes
 
 - Method: test/core/mapping/blockMove.test.ts: `swaps two blocks and keeps the separator and the final line break`, `only the lines from the first block to the second block change` and `reports the new first line of each block` (scenario 1), `several blank lines between the blocks are kept as they are` (scenario 2), `keeps CRLF line breaks, inside the blocks and between them` (scenario 3), `glued blocks get a blank line instead of merging into one paragraph` and `a block glued to its neighbours stays apart after the move` (scenario 4), `move down then up restores the document` (scenario 5).
@@ -120,6 +117,12 @@ Inside a block quote, a line holding only the quote's markers is a blank line.
 - Method: test/integration/blockMove.test.ts: the move in the real host (scenarios 1 and 5, down then up), and `runMappedRanges`, a document with a frontmatter, headings and a list moved with the ranges the renderer maps (scenario 6).
 - Criteria: Applying the edit gives the expected text and the reported new first line. No two blocks that were separate become one paragraph. Identity for blank-separated blocks.
 
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-EDIT-022: the host refuses ranges that do not match the document, blocks in the frontmatter and text between the blocks.
+- SwRS-MDOKFSTUDIO-EDIT-042: the accepted shape of previewBlockMove.
+- SwRS-MDOKFSTUDIO-EDIT-027: a block selection moves as one range.
+
 <!-- okf:links:start -->
 ### Links
 
@@ -127,7 +130,7 @@ Inside a block quote, a line holding only the quote's markers is a blank line.
 
 - Derives from:
   - [StRS-MDOKFSTUDIO-EDIT-007](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-007.md): A writer reorders blocks with arrows, keys and selections
-  - [StRS-MDOKFSTUDIO-EDIT-009](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-009.md): Preview edits land exactly, in one undo step, keep line endings, or are refused with a reason
+  - [StRS-MDOKFSTUDIO-EDIT-009](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-009.md): A writer's preview edits land exactly or are refused with a reason
 - Depends on:
-  - [SwRS-MDOKFSTUDIO-EDIT-013](SwRS-MDOKFSTUDIO-EDIT-013.md): Every host source edit is one undo step, renders once and reports a failed apply
+  - [SwRS-MDOKFSTUDIO-EDIT-013](SwRS-MDOKFSTUDIO-EDIT-013.md): A source edit made for the preview is one undo step and renders once
 <!-- okf:links:end -->

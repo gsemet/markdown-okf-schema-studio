@@ -2,13 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-096
 uuid: e014bb68-5c90-4609-8605-0a8b34568d1a
-title: Admonition wraps lines in a colon fence of a chosen type
-description: When the writer presses Admonition and chooses a type from the menu
-  of Note, Tip, Important, Warning, Caution, Danger, Attention, Error, Hint, See
-  also and Custom…, the extension SHALL wrap the touched lines in a colon fence
-  `:::{type}`, or with no selection insert an empty fence set apart by blank
-  lines with the caret on the empty body line, and make no edit for a missing or
-  unknown type.
+title: "The Admonition button wraps lines in a colon fence of a type"
+description: "When the writer presses Admonition and chooses a type from its menu,
+  Markdown OKF Studio SHALL wrap the touched lines in a colon fence of that type,
+  or insert an empty fence with the caret on its empty body line when nothing is selected."
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -46,11 +43,11 @@ default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
 
-## Admonition wraps lines in a colon fence of a chosen type
+## The Admonition button wraps lines in a colon fence of a type
 
 ### Normative behavior
 
-When the writer presses Admonition and chooses a type from the menu of Note, Tip, Important, Warning, Caution, Danger, Attention, Error, Hint, See also and Custom…, the extension SHALL wrap the touched lines in a colon fence `:::{type}`, or with no selection insert an empty fence set apart by blank lines with the caret on the empty body line, and make no edit for a missing or unknown type.
+When the writer presses Admonition and chooses a type from its menu, Markdown OKF Studio SHALL wrap the touched lines in a colon fence of that type, or insert an empty fence with the caret on its empty body line when nothing is selected.
 
 ### Scenario S1 (nominal): The menu of eleven types
 
@@ -116,15 +113,16 @@ Only the ten types and custom are accepted.
 - WHEN Dropdown is pressed
 - THEN the outer fence has four colons, as in the scenario of the colon count
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-EDIT-078: palette popovers open in the frame, one at a time, and Escape or typing closes them.
-
 ### Verification notes
 
 - Method: test/page/modules/editActions.test.ts, through test/page/modules/editActions.test.ts (unit tests "the MyST actions are myst-only with no shortcut; sub and sup also work in a cell": scenarios "The menu of eleven types" and "Other modes"; "admonition wraps the touched lines in a colon fence and selects the body", "admonition without a selection inserts an empty body with the caret in it", "a selection ending at a line start does not pull that line into the admonition", "admonition keeps list items together and ignores an unknown type", "admonition uses one more colon than the longest fence inside": the wrap, fence and refusal scenarios)
 - Method: test/page/modules/editActions.test.ts (unit tests "custom admonition writes a titled block with a class and selects the title": Custom wrap, empty and option line; "dropdown inserts a note with :class: dropdown or wraps the touched lines": Dropdown sample and nested fence)
 - Criteria: The option values are note, tip, important, warning, caution, danger, attention, error, hint, seealso and custom; list item lines of the selection stay together inside the fence; the colon count is the longest fence inside plus one and at least three; only the ten types and custom are accepted.
+- Details: the fence is written :::{type} and closed by :::; the types are the ten of the menu and custom, any other type or no type is refused (scenario Unknown or missing type).
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-EDIT-078: palette popovers open in the frame, one at a time, and Escape or typing closes them.
 
 <!-- okf:links:start -->
 ### Links
@@ -134,5 +132,5 @@ Only the ten types and custom are accepted.
 - Derives from:
   - [StRS-MDOKFSTUDIO-EDIT-019](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-019.md): A writer inserts MyST constructs
 - Depends on:
-  - [SwRS-MDOKFSTUDIO-EDIT-078](SwRS-MDOKFSTUDIO-EDIT-078.md): Palette popovers open in the frame, one at a time, and Escape or typing closes them
+  - [SwRS-MDOKFSTUDIO-EDIT-078](SwRS-MDOKFSTUDIO-EDIT-078.md): A palette popover opens in the frame and closes on Escape or typing
 <!-- okf:links:end -->

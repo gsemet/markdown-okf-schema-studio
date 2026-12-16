@@ -560,6 +560,7 @@ export class BlockEditController {
     this.drainActiveBlockEdit(preview, edit);
   }
 
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-135
   /**
    * Keeps the open block edit in step with a change made outside it (STAB-06). A change before the
    * block moves its offset; a change inside it ends the host's edit with an explicit error in the
@@ -584,6 +585,7 @@ export class BlockEditController {
     return true;
   }
 
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-135
   /**
    * An outside change reached a final save that is requested and not written: the host does not
    * write it, and answers with the text so the editor shows it (CR 475). Returns false when the
@@ -600,7 +602,7 @@ export class BlockEditController {
   }
 
   // @implements_req SwRS-MDOKFSTUDIO-TABLE-019
-  // @implements_req SwRS-MDOKFSTUDIO-EDIT-031
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-135
   /**
    * Follows the table of the page's open cell editor through a change of the document. A change
    * that overlaps the table and comes from outside the preview (an undo, a redo, a revert, another

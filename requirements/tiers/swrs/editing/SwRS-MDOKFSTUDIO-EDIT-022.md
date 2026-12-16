@@ -2,12 +2,12 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-022
 uuid: f9310a4d-88e3-46e4-a8c5-6d882ce844a8
-title: "Moves and clipboard edits are refused for ranges that do not match the document"
-description: "When the ranges of a block move, the range of a copy or a cut, or the
-  line of a paste do not match the document, or a move or a clipboard edit reaches
-  into the frontmatter, or text lies between the two blocks of a move, or a move would
-  start the body of an admonition or an alert with a block that hides it or becomes
-  its title, the host SHALL answer with the reason of that case and change nothing."
+title: The host refuses moves and clipboard edits for mismatched ranges
+description: When the range of a move, copy, cut or paste does not match the
+  document, reaches into the frontmatter, crosses text between the two blocks of
+  a move, or would start an admonition body with a block that hides it or
+  becomes its title, the host SHALL answer with the reason of that case and
+  change nothing.
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -55,11 +55,14 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## Moves and clipboard edits are refused for ranges that do not match the document
+## The host refuses moves and clipboard edits for mismatched ranges
 
 ### Normative behavior
 
-When the ranges of a block move, the range of a copy or a cut, or the line of a paste do not match the document, or a move or a clipboard edit reaches into the frontmatter, or text lies between the two blocks of a move, or a move would start the body of an admonition or an alert with a block that hides it or becomes its title, the host SHALL answer with the reason of that case and change nothing.
+When the range of a move, copy, cut or paste does not match the document, reaches into the
+frontmatter, crosses text between the two blocks of a move, or would start an admonition body with a
+block that hides it or becomes its title, the host SHALL answer with the reason of that case and
+change nothing.
 
 ### Scenario S1 (refusal): Move ranges that do not match the document
 
@@ -118,6 +121,15 @@ The body below is that of a MyST admonition (`{note}` and its kinds, `{admonitio
 | `***` or an indented `---` moved to the first place, or `---` moved below a comment or a link definition that starts the body | The move is done |
 | A heading moved to the first place of an admonition with an argument on its opening line, a `{dropdown}`, a version admonition or a GitHub alert | The move is done |
 
+### Verification notes
+
+- Method: test/core/mapping/blockMove.test.ts (move ranges, frontmatter, text between: `refuses overlapping, unordered, out-of-range and blank-edged ranges`, `refuses blocks in the frontmatter and a move across it`, `a span next to the frontmatter cannot cross it`, `refuses non-blank text between the blocks`).
+- Method: test/integration/blockMove.test.ts (overlap and blank edge, frontmatter; the text between the blocks is not checked here).
+- Method: test/core/mapping/blockRange.test.ts (copy, cut and paste ranges and the frontmatter: `spanText refuses bad ranges and the frontmatter`, `cut refuses the frontmatter and bad ranges`, `paste refuses an empty clipboard, the frontmatter and stale lines` with its blank-line assertion changed to an accepted paste, `paste still refuses a blank line with no body above it and a no-break-space line`); test/core/edits/sourceEdits.test.ts (`copy and cut still refuse blank-only, blank-first and out-of-range spans`, `a selection ending on a no-break-space line is refused, not shortened`).
+- Method: test/integration/blockClipboard.test.ts (blank line, bounds, frontmatter).
+- Method: test/session/boxBlockSourceLines.test.ts, answered by the real `PreviewManager` (scenario 7): with the neighbour `moveNeighbour` gives on the rendered page, `the chord is refused when it would start a box with a block that spoils it: ...` (a colon and a backtick admonition, a dropdown, a version admonition, a block of options, a body on the opening line, a note in a list item, both alert markers, a bare `{admonition}`, a callout, a `{div}` callout given by a `:class:` option, a block of options or a `class=` attribute, its class listed, escaped or given by a YAML alias there, names written with spaces, classes or capitals; both directions), `the chord is also refused in a {div} whose options name a callout class that it does not get` and `the chord still moves a rule or a heading to a first place that renders it` (also a heading in a `{div}` that is no callout).
+- Criteria: planBlockMove returns the refusal for each move case (the first place of an admonition body is read from the source lines by firstBlockRefusal); checkSpan and planPaste return the refusal for each clipboard case; the reason text equals the one in the table; the trailing CommonMark blank lines of a copy or cut range are dropped before checkSpan; planPaste moves a CommonMark-blank anchor under a body line before planInsertion.
+
 ### Known issues
 
 - Known issue (CR-514): a paragraph that is only bold text, moved to the first place of an admonition without a title, becomes its title; the move is not refused.
@@ -131,15 +143,6 @@ The body below is that of a MyST admonition (`{note}` and its kinds, `{admonitio
 - SwRS-MDOKFSTUDIO-EDIT-030: paste
 - SwRS-MDOKFSTUDIO-EDIT-023: included blocks are refused with their own reasons
 
-### Verification notes
-
-- Method: test/core/mapping/blockMove.test.ts (move ranges, frontmatter, text between: `refuses overlapping, unordered, out-of-range and blank-edged ranges`, `refuses blocks in the frontmatter and a move across it`, `a span next to the frontmatter cannot cross it`, `refuses non-blank text between the blocks`).
-- Method: test/integration/blockMove.test.ts (overlap and blank edge, frontmatter; the text between the blocks is not checked here).
-- Method: test/core/mapping/blockRange.test.ts (copy, cut and paste ranges and the frontmatter: `spanText refuses bad ranges and the frontmatter`, `cut refuses the frontmatter and bad ranges`, `paste refuses an empty clipboard, the frontmatter and stale lines` with its blank-line assertion changed to an accepted paste, `paste still refuses a blank line with no body above it and a no-break-space line`); test/core/edits/sourceEdits.test.ts (`copy and cut still refuse blank-only, blank-first and out-of-range spans`, `a selection ending on a no-break-space line is refused, not shortened`).
-- Method: test/integration/blockClipboard.test.ts (blank line, bounds, frontmatter).
-- Method: test/session/boxBlockSourceLines.test.ts, answered by the real `PreviewManager` (scenario 7): with the neighbour `moveNeighbour` gives on the rendered page, `the chord is refused when it would start a box with a block that spoils it: ...` (a colon and a backtick admonition, a dropdown, a version admonition, a block of options, a body on the opening line, a note in a list item, both alert markers, a bare `{admonition}`, a callout, a `{div}` callout given by a `:class:` option, a block of options or a `class=` attribute, its class listed, escaped or given by a YAML alias there, names written with spaces, classes or capitals; both directions), `the chord is also refused in a {div} whose options name a callout class that it does not get` and `the chord still moves a rule or a heading to a first place that renders it` (also a heading in a `{div}` that is no callout).
-- Criteria: planBlockMove returns the refusal for each move case (the first place of an admonition body is read from the source lines by firstBlockRefusal); checkSpan and planPaste return the refusal for each clipboard case; the reason text equals the one in the table; the trailing CommonMark blank lines of a copy or cut range are dropped before checkSpan; planPaste moves a CommonMark-blank anchor under a body line before planInsertion.
-
 <!-- okf:links:start -->
 ### Links
 
@@ -148,10 +151,10 @@ The body below is that of a MyST admonition (`{note}` and its kinds, `{admonitio
 - Derives from:
   - [StRS-MDOKFSTUDIO-EDIT-007](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-007.md): A writer reorders blocks with arrows, keys and selections
   - [StRS-MDOKFSTUDIO-EDIT-008](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-008.md): A writer selects blocks and copies, cuts and pastes them as Markdown
-  - [StRS-MDOKFSTUDIO-EDIT-009](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-009.md): Preview edits land exactly, in one undo step, keep line endings, or are refused with a reason
+  - [StRS-MDOKFSTUDIO-EDIT-009](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-009.md): A writer's preview edits land exactly or are refused with a reason
 - Depends on:
-  - [SwRS-MDOKFSTUDIO-EDIT-009](SwRS-MDOKFSTUDIO-EDIT-009.md): One edit at a time: an open editor blocks other edits, opens and refreshes
-  - [SwRS-MDOKFSTUDIO-EDIT-013](SwRS-MDOKFSTUDIO-EDIT-013.md): Every host source edit is one undo step, renders once and reports a failed apply
+  - [SwRS-MDOKFSTUDIO-EDIT-009](SwRS-MDOKFSTUDIO-EDIT-009.md): One edit at a time: an open editor blocks competing actions
+  - [SwRS-MDOKFSTUDIO-EDIT-013](SwRS-MDOKFSTUDIO-EDIT-013.md): A source edit made for the preview is one undo step and renders once
   - [SwRS-MDOKFSTUDIO-TRUST-003](../trust/SwRS-MDOKFSTUDIO-TRUST-003.md): The host handles page messages the same whatever the trust
   - [SwRS-MDOKFSTUDIO-TRUST-013](../trust/SwRS-MDOKFSTUDIO-TRUST-013.md): A page message reaches its handler only if the gate of its type passes
 <!-- okf:links:end -->

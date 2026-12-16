@@ -2,10 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-106
 uuid: 867eb5a8-db53-4aaf-9324-fe49bf48044c
-title: Apply rewrites the figure directive in one minimal edit
-description: When the writer applies the figure form with a change, the
-  extension SHALL replace the directive with the rewritten one in one edit that
-  keeps every untouched part byte for byte, and keep the editor open.
+title: "Applying the figure form rewrites the directive in one edit"
+description: "When the writer applies the figure form with a change, Markdown OKF
+  Studio SHALL replace the directive with the rewritten one in one edit that keeps
+  every untouched part byte for byte, and keep the editor open."
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -41,11 +41,11 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## Apply rewrites the figure directive in one minimal edit
+## Applying the figure form rewrites the directive in one edit
 
 ### Normative behavior
 
-When the writer applies the figure form with a change, the extension SHALL replace the directive with the rewritten one in one edit that keeps every untouched part byte for byte, and keep the editor open.
+When the writer applies the figure form with a change, Markdown OKF Studio SHALL replace the directive with the rewritten one in one edit that keeps every untouched part byte for byte, and keep the editor open.
 
 ### Scenario S1 (nominal): Change
 
@@ -95,15 +95,15 @@ When the writer applies the figure form with a change, the extension SHALL repla
 | a legend with a shorter fence | the outer fence is unchanged |
 | any outer fence | the fence character of the directive is kept |
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-EDIT-105: the figure form that is applied.
-
 ### Verification notes
 
 - Method: test/page/runtimePaletteActions.test.ts (T32: Apply rewrites the directive in one edit and keeps untouched options byte for byte; a Markdown image alone in its paragraph converts to a figure; Apply without a change writes nothing; checks the change, conversion and no change scenarios)
 - Method: test/page/modules/figureDirective.test.ts (T32: a book-style figure round-trips byte for byte; backtick and tilde fences keep their style; unusual spacing is read and written back unchanged when nothing changes; changing the width rewrites only that line and keeps unknown options in order; empty known options are dropped and new ones are appended after the unknown ones; adding the first option to a figure without options keeps a blank line before the caption; caption and legend are edited as separate paragraphs; a fence inside the legend makes the outer fence longer; checks the untouched parts, options and caption, legend and outer fence scenarios)
 - Criteria: Serialising an unmodified model gives the original text; unknown options are never dropped, even with an empty value; an edited caption or legend replaces the original body, otherwise the original body is kept.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-EDIT-105: the figure form that is applied.
 
 <!-- okf:links:start -->
 ### Links
@@ -111,7 +111,7 @@ When the writer applies the figure form with a change, the extension SHALL repla
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-EDIT-013](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-013.md): A writer inserts links, images, figures, tables, colours and emoji through pickers
+  - [StRS-MDOKFSTUDIO-EDIT-013](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-013.md): A writer inserts links, images, figures, tables and emoji with pickers
 - Depends on:
-  - [SwRS-MDOKFSTUDIO-EDIT-080](SwRS-MDOKFSTUDIO-EDIT-080.md): A palette action edits in one undo step or leaves the text unchanged and says why
+  - [SwRS-MDOKFSTUDIO-EDIT-080](SwRS-MDOKFSTUDIO-EDIT-080.md): A palette action edits in one undo step or leaves the text as is
 <!-- okf:links:end -->

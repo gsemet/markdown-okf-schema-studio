@@ -3,10 +3,9 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-044
 uuid: 6a586aa3-5b28-4cc8-b1bc-dd09bb1072b8
 title: A one-line editor commits on Enter and ignores Tab
-description: 'When the writer presses Enter in an editor opened on a card title, :header:
-  or :footer: line, the page SHALL save the line and close the editor as Done does,
-  and Shift+Enter, Alt+Enter, Tab and Shift+Tab SHALL insert and save nothing and
-  leave the editor open, so that no blank line ends the options of the card.'
+description: When the writer presses Enter in an editor opened on a card title,
+  header or footer line, the page SHALL save the line and close the editor, and
+  insert and save nothing for Shift+Enter, Alt+Enter and Tab.
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -38,7 +37,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-In an editor opened on a card title, `:header:` or `:footer:` line (an editor whose block carries the one-line marker of SwRS-MDOKFSTUDIO-EDIT-043), plain Enter SHALL save and close the editor as Done does, Shift+Enter and Alt+Enter SHALL insert nothing, save nothing and leave the editor open, and Tab and Shift+Tab SHALL do nothing, so that no blank line ends the options of the card; the status hint of that editor SHALL read "Line N · Enter: done · Esc: cancel · ⌘↩: done".
+When the writer presses Enter in an editor opened on a card title, header or footer line, the page
+SHALL save the line and close the editor, and insert and save nothing for Shift+Enter, Alt+Enter and
+Tab.
 
 ### Scenario S1 (nominal): Enter saves a one-line card editor
 
@@ -61,15 +62,15 @@ In an editor opened on a card title, `:header:` or `:footer:` line (an editor wh
 - WHEN the writer presses Enter or Shift+Enter
 - THEN the text box inserts a newline as in every other block editor: only the parts the renderer marks as one-line card parts (`data-single-line`) take Enter as done, never a block found one-line by its line range; a linked card title is mapped to its directive line and is marked single-line like any card title
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-EDIT-043: the parts the renderer marks as one-line card parts
-- SwRS-MDOKFSTUDIO-EDIT-008: the status line that shows the hint
-
 ### Verification notes
 
 - Method: test/page/runtimeCardOptionEnter.test.ts drives the page runtime on an element marked as the renderer marks a card title, `:header:` or `:footer:` part: Enter is taken over and sends one final save of the single line, Shift+Enter, Alt+Enter and Alt+Shift+Enter are taken over and save nothing, Tab and Shift+Tab are taken over and leave the line as it is, Enter with the slash menu open goes to the menu and saves nothing, the status hint reads "Line 50 · Enter: done · Esc: cancel" before the done key, and a one-line paragraph or heading keeps Enter, Shift+Enter, Tab and its hint. The visual scenario `block-editing/v35-card-header-enter-commits-line-cream-900` clicks the header of fixture 68, presses End, types " Q" and presses Enter with real key input, and checks the one final save and the saved buffer.
 - Criteria: one final save of the single line for Enter, nothing saved and no newline for Shift+Enter, Alt+Enter and Tab, the hint text, and the newline kept in an editor of a one-line paragraph or heading.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-EDIT-043: the parts the renderer marks as one-line card parts
+- SwRS-MDOKFSTUDIO-EDIT-008: the status line that shows the hint
 
 <!-- okf:links:start -->
 ### Links

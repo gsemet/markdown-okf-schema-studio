@@ -122,5 +122,5 @@ When a writer clicks, or presses Enter or Space on, a name or value cell of the 
   - [StRS-MDOKFSTUDIO-FM-005](../../strs/frontmatter/StRS-MDOKFSTUDIO-FM-005.md): A writer edits metadata values in place with fitting controls
 - Depends on:
   - [SwRS-MDOKFSTUDIO-TRUST-001](../trust/SwRS-MDOKFSTUDIO-TRUST-001.md): A document stays editable in any workspace; only its reads narrow
-  - [SwRS-MDOKFSTUDIO-EDIT-009](../editing/SwRS-MDOKFSTUDIO-EDIT-009.md): One edit at a time: an open editor blocks other edits, opens and refreshes
+  - [SwRS-MDOKFSTUDIO-EDIT-009](../editing/SwRS-MDOKFSTUDIO-EDIT-009.md): One edit at a time: an open editor blocks competing actions
 <!-- okf:links:end -->

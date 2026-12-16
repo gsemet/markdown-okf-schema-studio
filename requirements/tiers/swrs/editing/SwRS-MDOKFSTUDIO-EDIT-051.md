@@ -2,23 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-051
 uuid: 486ff87b-c795-447a-ad31-9e6f60ca307f
-title: Typing or pasting in a blank-line block writes the text in place of that
-  blank line
-description: When the writer types a block in a blank-line block, or pastes in
-  it, the extension SHALL write the text in place of that one blank line and
-  keep the other blank lines, adding a blank line before or after the text only
-  where the neighbouring line exists and is not blank, in one text edit, write
-  nothing for an empty Done, restore the line on Cancel, keep the editor open
-  across an autosave re-render and close it on the render that follows its final
-  save, and refuse a stale line. A text written in place of a blank line inside
-  a list takes the content indent of the item (CommonMark's content column), or
-  the item's own indent when the line is between two items and the first line of
-  the text starts with a list marker; the host checks the item line and refuses
-  it as stale when it is not a list item line. A text written in place of a
-  blank line inside a quote keeps the quote markers of the line, and one inside
-  a directive, a panel, a definition or a footnote takes the indent of that
-  container; the host checks the container line and refuses it as stale when it
-  is not a line of that shape.
+title: Typing or pasting in a blank-line block replaces that blank line
+description: When a writer types or pastes a block in a blank-line block,
+  Markdown OKF Studio SHALL write the text in place of that one blank line in
+  one text edit, keeping the other blank lines and the indent of the list item
+  or container that holds it.
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -41,6 +29,8 @@ scenarios:
   title: A block typed inside a list item stays in the item
 - id: S6
   title: A stale run
+- id: S7
+  title: A block typed inside a quote or another container takes its markers
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -78,53 +68,62 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## Typing or pasting in a blank-line block writes the text in place of that blank line
+## Typing or pasting in a blank-line block replaces that blank line
 
 ### Normative behavior
 
-When the writer types a block in a blank-line block, or pastes in it, the extension SHALL write the text in place of that one blank line and keep the other blank lines, adding a blank line before or after the text only where the neighbouring line exists and is not blank, in one text edit, write nothing for an empty Done, restore the line on Cancel, keep the editor open across an autosave re-render and close it on the render that follows its final save, and refuse a stale line. A text written in place of a blank line inside a list takes the content indent of the item (CommonMark's content column), or the item's own indent when the line is between two items and the first line of the text starts with a list marker; the host checks the item line and refuses it as stale when it is not a list item line. A text written in place of a blank line inside a quote keeps the quote markers of the line, and one inside a directive, a panel, a definition or a footnote takes the indent of that container; the host checks the container line and refuses it as stale when it is not a line of that shape.
+When a writer types or pastes a block in a blank-line block, Markdown OKF Studio SHALL write the
+text in place of that one blank line in one text edit, keeping the other blank lines and the indent
+of the list item or container that holds it.
 
-### Scenario S1: Typing writes the text in place of that blank line
+### Scenario S1 (nominal): Typing writes the text in place of that blank line
 
 - GIVEN three blank lines between two blocks, whose second and third are blank-line blocks, and the editor of the second open
 - WHEN the writer types a block, then keeps typing across an autosave
 - THEN the host replaces that one line with the text in one text edit and keeps the other blank lines, and later saves replace that same text
 
-### Scenario S2: A separator only where needed
+### Scenario S2 (boundary): A separator only where needed
 
 - GIVEN a blank-line block whose line is next to a block, at the end of the body, or at line 1 of a file without frontmatter
 - WHEN the writer types in it
 - THEN a blank line is added before or after the text only on the side where a neighbouring line exists and is not blank
 
-### Scenario S3: Empty Done, Cancel and a paste
+### Scenario S3 (boundary): Empty Done, Cancel and a paste
 
 - GIVEN the same editor, or a paste on the blank-line block
 - WHEN Done is pressed with no text, Cancel is pressed after an autosave, or a block is pasted
 - THEN an empty Done changes nothing, Cancel puts the line back, and the paste replaces that one line, with a blank line added only where the neighbour is not blank
 
-### Scenario S4: Done closes the editor
+### Scenario S4 (nominal): Done closes the editor
 
 - GIVEN a blank-line block's editor with typed text
 - WHEN the writer presses Done and the host writes the text and renders it
 - THEN the editor closes, "Saving Markdown…" is gone and the text shows in place of that blank line
 
-### Scenario S5: A block typed inside a list item stays in the item
+### Scenario S5 (nominal): A block typed inside a list item stays in the item
 
 - GIVEN a blank line between two list items, or inside a list item, and its editor open
 - WHEN the writer types "More" or "- c" and the host saves or pastes it
 - THEN "More" is indented to the item and stays in it, "- c" between two items is an item at the item level, "- c" inside an item is a nested list of that item, and the blank lines around the text get no indent
 
-### Scenario S6: A stale run
+### Scenario S6 (refusal): A stale run
 
-- GIVEN a line that changed or never was a blank line, or an item line that is not a list item line
+- GIVEN a line that changed or never was a blank line, an item line that is not a list item line, or a container line that is not a line of the shape of its container
 - WHEN the editor is opened or saved
 - THEN the host refuses it with an error and the document does not change
+
+### Scenario S7 (nominal): A block typed inside a quote or another container takes its markers
+
+- GIVEN a blank line inside a quote, a directive, a panel, a definition or a footnote, and its editor open
+- WHEN the writer types a block and the host saves or pastes it
+- THEN the text keeps the quote markers of the line, or takes the indent of the directive, panel, definition or footnote, and stays in that container
 
 ### Verification notes
 
 - Method: test/session/blankRunHost.test.ts (LF and CR LF, empty Done, Cancel, paste, stale), test/core/mapping/insertion.test.ts and blockRange.test.ts (planBlankRunInsertion and planBlankRunPaste of one line: the separators, the end of the body, line 1, a frontmatter-only body, quote runs), test/core/protocol/pageToHost.test.ts (the fields, endLine equal to line).
 - Method: test/page/runtimeBlankLines.test.ts (Done in the editor of a run, at the top level and in a list, then the patch of the final save closes the editor; an error answer keeps it open), test/session/blankRunHost.test.ts (a final save that writes text asks for a render and posts no done).
 - Method: test/core/mapping/listItemIndent.test.ts and blankRunInList.test.ts (the indents in LF, CR LF and lone CR), test/session/blankRunInListHost.test.ts (save, paste and a stale item line in a list), test/integration/blankLines.test.ts (a real file).
+- Detail: the host checks the item line or the container line and refuses it as stale when it is not of that shape; a text in a list takes the content indent of the item (CommonMark's content column), or the item's own indent between two items when its first line starts with a list marker. Tests of S7: test/core/edits/blankRunContainerWrite.test.ts, test/core/mapping/blankRunContainer.test.ts, test/session/blankRunInContainerHost.test.ts.
 - Criteria: one TextEdit; line endings kept; the editor of an open run survives refresh() until its final save is posted; the patch after it closes the editor.
 
 <!-- okf:links:start -->
@@ -134,5 +133,5 @@ When the writer types a block in a blank-line block, or pastes in it, the extens
 
 - Derives from:
   - [StRS-MDOKFSTUDIO-EDIT-006](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-006.md): A writer adds blocks and starts an empty document from the preview
-  - [StRS-MDOKFSTUDIO-EDIT-009](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-009.md): Preview edits land exactly, in one undo step, keep line endings, or are refused with a reason
+  - [StRS-MDOKFSTUDIO-EDIT-009](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-009.md): A writer's preview edits land exactly or are refused with a reason
 <!-- okf:links:end -->

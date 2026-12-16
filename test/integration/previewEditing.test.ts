@@ -756,7 +756,7 @@ async function stepBodyEdits(ctx: EditingContext): Promise<void> {
   await waitForCurrentPreview(document);
   assert.match(document.getText(), /Autosaved final line\nAutosaved second line\n/u);
 
-  // @tests_req SwRS-MDOKFSTUDIO-EDIT-031#S7
+  // @tests_req SwRS-MDOKFSTUDIO-EDIT-135#S1
   const latest = currentContext(document);
   const beforeMismatchedBlockEdit = document.getText();
   sendPreviewMessageForTests({

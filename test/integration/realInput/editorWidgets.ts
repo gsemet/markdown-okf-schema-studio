@@ -57,8 +57,8 @@ const FIGURE_DOCUMENT = [
 
 const FIGURE_IMAGE = '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="60"><rect width="120" height="60" fill="#789"/></svg>\n';
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-105#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-105#S2
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-137#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-137#S2
 /** RI-T32: the Edit figure button opens the form; Apply rewrites the directive, undo restores it, Cmd/Ctrl+Enter saves. */
 export async function scenarioFigureEditor(page: Page, evidence: Evidence): Promise<void> {
   const fixture = createFixture("realinput-t32", { "smoke.md": FIGURE_DOCUMENT, "images/chip.svg": FIGURE_IMAGE });
@@ -682,7 +682,7 @@ export async function scenarioPreviewKeepsMarkdown(page: Page, evidence: Evidenc
 
 /**
  * RI-T14: clicking a word opens the editor with the caret at that word, not at the block end.
- * @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S10
+ * @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S1
  * @tests_req SwRS-MDOKFSTUDIO-EDIT-007#S4
  */
 export async function scenarioCaretAtClick(page: Page, evidence: Evidence): Promise<void> {

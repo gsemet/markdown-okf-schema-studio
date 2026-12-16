@@ -2,10 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-094
 uuid: 06806869-6440-4413-9022-57104170bb28
-title: Collapsible wraps the touched lines in a details element with a summary
-description: When the writer presses Collapsible, the extension SHALL wrap the
-  touched lines, or a sample content, in a details element with a summary,
-  select the summary text and leave a blank line after the summary.
+title: "The Collapsible button wraps lines in a details element"
+description: "When the writer presses Collapsible, Markdown OKF Studio SHALL wrap
+  the touched lines, or a sample content, in a details element with a summary, select
+  the summary text and leave a blank line after it."
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -30,11 +30,11 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## Collapsible wraps the touched lines in a details element with a summary
+## The Collapsible button wraps lines in a details element
 
 ### Normative behavior
 
-When the writer presses Collapsible, the extension SHALL wrap the touched lines, or a sample content, in a details element with a summary, select the summary text and leave a blank line after the summary.
+When the writer presses Collapsible, Markdown OKF Studio SHALL wrap the touched lines, or a sample content, in a details element with a summary, select the summary text and leave a blank line after it.
 
 ### Scenario S1 (nominal): Sample
 

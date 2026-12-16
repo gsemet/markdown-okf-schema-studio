@@ -2,10 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-040
 uuid: e532194a-79cc-40b5-8a63-d33a82d24743
-title: "The host refuses a block edit whose first line is blank"
-description: "When a block edit (open, autosave or Done) names a range whose first
-  line is blank, the host SHALL answer with an error telling that the preview and
-  the document disagree about the block's lines, open no editor and change nothing."
+title: The host refuses a block edit whose first line is blank
+description: When a block edit names a range whose first line is blank, the host
+  SHALL answer with an error that the preview and the document disagree about
+  the block lines, open no editor and change nothing.
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -44,7 +44,8 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When a block edit (open, autosave or Done) names a range whose first line is blank, the host SHALL answer with an error telling that the preview and the document disagree about the block's lines, open no editor and change nothing.
+When a block edit names a range whose first line is blank, the host SHALL answer with an error that
+the preview and the document disagree about the block lines, open no editor and change nothing.
 
 ### Scenario S1 (refusal): A range shifted onto a blank line
 
@@ -71,6 +72,11 @@ When a block edit (open, autosave or Done) names a range whose first line is bla
 - WHEN the page opens the block editor on it
 - THEN the host accepts the range; only the first line of a range is checked for blank, not its last
 
+### Verification notes
+
+- Method: test/core/mapping/blockRange.test.ts (`checkBlockLines`) and test/session/blockRangeGuard.test.ts (open and save through the real preview manager, and every mapped block of a document with all block kinds, with the ranges of the renderer).
+- Criteria: a range starting on a blank line is answered with the reason above, posts no original text and leaves the document unchanged; every renderer range of the kind document is accepted.
+
 ### Related requirements
 
 - SwRS-MDOKFSTUDIO-EDIT-009: the one-edit-at-a-time rule that the open belongs to
@@ -78,21 +84,16 @@ When a block edit (open, autosave or Done) names a range whose first line is bla
 - SwRS-MDOKFSTUDIO-EDIT-022: the same kind of check for moves and clipboard edits
 - SwRS-MDOKFSTUDIO-EDIT-034: the stale answers of a refused open or save
 
-### Verification notes
-
-- Method: test/core/mapping/blockRange.test.ts (`checkBlockLines`) and test/session/blockRangeGuard.test.ts (open and save through the real preview manager, and every mapped block of a document with all block kinds, with the ranges of the renderer).
-- Criteria: a range starting on a blank line is answered with the reason above, posts no original text and leaves the document unchanged; every renderer range of the kind document is accepted.
-
 <!-- okf:links:start -->
 ### Links
 
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-EDIT-004](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-004.md): Typed text is saved, survives updates and is never lost on leaving
+  - [StRS-MDOKFSTUDIO-EDIT-004](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-004.md): A writer never loses text typed in a block editor
 - Depends on:
-  - [SwRS-MDOKFSTUDIO-EDIT-009](SwRS-MDOKFSTUDIO-EDIT-009.md): One edit at a time: an open editor blocks other edits, opens and refreshes
+  - [SwRS-MDOKFSTUDIO-EDIT-009](SwRS-MDOKFSTUDIO-EDIT-009.md): One edit at a time: an open editor blocks competing actions
   - [SwRS-MDOKFSTUDIO-EDIT-018](SwRS-MDOKFSTUDIO-EDIT-018.md): The host inserts a new block with clean blank lines
-  - [SwRS-MDOKFSTUDIO-EDIT-022](SwRS-MDOKFSTUDIO-EDIT-022.md): Moves and clipboard edits are refused for ranges that do not match the document
+  - [SwRS-MDOKFSTUDIO-EDIT-022](SwRS-MDOKFSTUDIO-EDIT-022.md): The host refuses moves and clipboard edits for mismatched ranges
   - [SwRS-MDOKFSTUDIO-EDIT-034](SwRS-MDOKFSTUDIO-EDIT-034.md): A refused open or save keeps the typed text and says why
 <!-- okf:links:end -->

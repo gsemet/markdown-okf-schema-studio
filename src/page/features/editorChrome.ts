@@ -658,7 +658,7 @@ export function installEditorChrome(rt: PageRuntime): EditorChrome {
   };
 
   // @implements_req SwRS-MDOKFSTUDIO-EDIT-009
-  // @implements_req SwRS-MDOKFSTUDIO-EDIT-105
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-137
   // The Edit figure button: open the figure's block editor, then its form once the source arrives.
   function openFigureEditor(figure: HTMLElement): void {
     if (!state.editMode || state.activeFrontmatterEdit) return;

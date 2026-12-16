@@ -4,9 +4,8 @@ id: SwRS-MDOKFSTUDIO-EDIT-071
 uuid: c06f1d23-718f-41b6-a7f8-5be0dfc21eb4
 title: An edit too big to save from the preview is refused with a message
 description: When the edited text of a block or a frontmatter field name is over
-  its size cap, the extension SHALL not send the edit to the host and SHALL show
-  a message that the edit is too big to save from the preview, with the editor
-  open and the text kept.
+  its size cap, Markdown OKF Studio SHALL refuse the edit with a message that it
+  is too big to save from the preview, keeping the editor open with the text.
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -39,15 +38,17 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the edited text of a block or a frontmatter field name is over its size cap, the extension SHALL not send the edit to the host and SHALL show a message that the edit is too big to save from the preview, with the editor open and the text kept.
+When the edited text of a block or a frontmatter field name is over its size cap, Markdown OKF
+Studio SHALL refuse the edit with a message that it is too big to save from the preview, keeping the
+editor open with the text.
 
-### Scenario: S1 A block edit over the cap stays open
+### Scenario S1 (refusal): A block edit over the cap stays open
 
 - GIVEN a block editor whose text is one character over 1 MiB
 - WHEN the author saves or finishes the edit
 - THEN no save is sent, the editor stays open with its text and the message says the edit is too big to save from the preview
 
-### Scenario: S2 A message over the cap is refused by the host
+### Scenario S2 (refusal): A message over the cap is refused by the host
 
 - GIVEN a save message with an edited text, an original text or a field name over its cap
 - WHEN the host receives it
@@ -65,5 +66,5 @@ When the edited text of a block or a frontmatter field name is over its size cap
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-EDIT-009](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-009.md): Preview edits land exactly, in one undo step, keep line endings, or are refused with a reason
+  - [StRS-MDOKFSTUDIO-EDIT-009](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-009.md): A writer's preview edits land exactly or are refused with a reason
 <!-- okf:links:end -->

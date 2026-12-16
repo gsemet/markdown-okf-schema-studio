@@ -2,10 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-121
 uuid: 333c306e-5aad-4d88-9fcd-1aff9b2ec9b7
-title: Slash commands have short alternative names
-description: When the writer types an alternative name after the slash, the
-  extension SHALL list the command that carries that alias among the commands of
-  the current palette mode, as it lists it for its label.
+title: "Slash commands have short alternative names"
+description: "When the writer types an alternative name after the slash, Markdown
+  OKF Studio SHALL list the command that carries that alias among the commands of
+  the current palette mode, as it lists it for its label."
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -41,7 +41,7 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the writer types an alternative name after the slash, the extension SHALL list the command that carries that alias among the commands of the current palette mode, as it lists it for its label.
+When the writer types an alternative name after the slash, Markdown OKF Studio SHALL list the command that carries that alias among the commands of the current palette mode, as it lists it for its label.
 
 ### Scenario S1 (nominal): An alias finds its command
 | Mode | Typed | Outcome |
@@ -127,5 +127,5 @@ When the writer types an alternative name after the slash, the extension SHALL l
 
 - Derives from:
   - [StRS-MDOKFSTUDIO-EDIT-015](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-015.md): A writer runs any palette command from an accessible slash menu
-  - [StRS-MDOKFSTUDIO-EDIT-013](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-013.md): A writer inserts links, images, figures, tables, colours and emoji through pickers
+  - [StRS-MDOKFSTUDIO-EDIT-013](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-013.md): A writer inserts links, images, figures, tables and emoji with pickers
 <!-- okf:links:end -->

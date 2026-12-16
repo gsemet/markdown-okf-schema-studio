@@ -131,7 +131,7 @@ sequenceDiagram
 - Derived by:
   - [SwRS-MDOKFSTUDIO-EDIT-033](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-033.md): Open editors are saved before the page hides or leaves the document
   - [SwRS-MDOKFSTUDIO-EDIT-035](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-035.md): Opening, saving and closing an editor keep the reading position
-  - [SwRS-MDOKFSTUDIO-EDIT-039](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-039.md): A block editor that opens late leaves the focus in a field that took it
+  - [SwRS-MDOKFSTUDIO-EDIT-039](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-039.md): A late-opening editor leaves the focus in the field that took it
   - [SwRS-MDOKFSTUDIO-TABLE-001](../../swrs/tables/SwRS-MDOKFSTUDIO-TABLE-001.md): A click on a pipe table cell opens a cell editor in place
   - [SwRS-MDOKFSTUDIO-TABLE-003](../../swrs/tables/SwRS-MDOKFSTUDIO-TABLE-003.md): A pipe table cell editor wraps its text in the block editor font
   - [SwRS-MDOKFSTUDIO-TABLE-005](../../swrs/tables/SwRS-MDOKFSTUDIO-TABLE-005.md): A pipe table cell edit saves the whole table in one edit session

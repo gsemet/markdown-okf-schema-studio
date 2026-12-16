@@ -3,11 +3,10 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-045
 uuid: 2143145b-9eb4-414e-8772-a3338d735554
 title: List item handle reorders an item among its siblings in edit mode
-description: When the writer drags the handle of a list item in edit mode onto
-  another item of the same list, or presses Alt+Up or Alt+Down on that handle,
-  the extension SHALL move that item, with its sub-items and blocks, to the new
-  position among its sibling items as one source edit and keep the numbers of an
-  ordered list in order.
+description: When the writer drags the handle of a list item onto another item
+  of the same list, or presses Alt+Up or Alt+Down on that handle, in edit mode,
+  Markdown OKF Studio SHALL move the item with its sub-items to the new position
+  as one source edit and keep the numbers of an ordered list in order.
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -16,13 +15,13 @@ origin: native
 tier: SwRS
 derives_from:
 - StRS-MDOKFSTUDIO-EDIT-007
+relates_to:
+- SwRS-MDOKFSTUDIO-EDIT-136
 scenarios:
 - id: S1
   title: Dragging the handle of an item
 - id: S2
   title: Keyboard move with Alt+Up and Alt+Down
-- id: S3
-  title: The handle beside its item
 - id: S4
   title: Nesting, numbering and markers
 - id: S5
@@ -36,7 +35,6 @@ exemption_reason:
 derived_by: []
 implemented_in_files:
 - src/core/preview/styles/editModeStyles.ts
-- src/page/features/editMode.ts
 - src/page/features/listItemMove.ts
 - src/page/features/mappedBlocks.ts
 - src/page/features/pageInput.ts
@@ -56,7 +54,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the writer drags the handle of a list item in edit mode onto another item of the same list, or presses Alt+Up or Alt+Down on that handle, the extension SHALL move that item, with its sub-items and blocks, to the new position among its sibling items as one source edit and keep the numbers of an ordered list in order.
+When the writer drags the handle of a list item onto another item of the same list, or presses
+Alt+Up or Alt+Down on that handle, in edit mode, Markdown OKF Studio SHALL move the item with its
+sub-items to the new position as one source edit and keep the numbers of an ordered list in order.
 
 ### Scenario S1 (nominal): Dragging the handle of an item
 
@@ -78,17 +78,6 @@ When the writer drags the handle of a list item in edit mode onto another item o
 | Alt+Down repeated before the render of the previous move arrived | The repeat is ignored |
 
 The chord on a handle is not also read as the move of the whole list block. In an open list item editor, the Cmd/Ctrl+Alt chord still moves the whole list (SwRS-MDOKFSTUDIO-EDIT-024); for a list that is a direct block of an admonition or an alert, the list moves among the blocks of that admonition (SwRS-MDOKFSTUDIO-EDIT-024).
-
-### Scenario S3 (nominal): The handle beside its item
-
-| Input | Outcome |
-| --- | --- |
-| Edit mode on, a list of two items or more | Each item shows the handle of the frontmatter list editor (named "Move list item") just left of its list, outside it, centred on the item's first line, with no hover needed |
-| An item with sub-items, a nested list | The handle of the item stays on its first line; each item of the nested list has its own handle, left of the nested list |
-| A list with less than a handle's width of room on its left (it fills the column in a narrow pane), or the alert or admonition that holds it | That block is pushed right by a handle's width, so every handle stays in the pane |
-| The page is resized, or rendered again | The handles are placed again on their items as laid out now, in the next frame, reading each box once per pass |
-| Edit mode switched off | The handles are gone and a pushed block returns to its place |
-| A click on a handle | No editor opens; the pointer over a handle outlines the item it moves |
 
 ### Scenario S4 (nominal): Nesting, numbering and markers
 
@@ -123,21 +112,21 @@ The chord on a handle is not also read as the move of the whole list block. In a
 | The host answers the request for the list source with an error, or no answer arrives within 5 seconds | No edit is saved and the page tells the host the move is closed |
 | The source does not read as the rendered items (another count, text before the first item, a line with less indentation, mixed quote prefixes) | No edit is saved and the page tells the host the move is closed |
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-EDIT-005: a click on a list item edits that item, also in an alert or an admonition, whose title or frame edits the whole container.
-- SwRS-MDOKFSTUDIO-EDIT-024: the move chord of a block editor's text box, which in a list item editor moves the whole list, inside its admonition when it has one.
-- SwRS-MDOKFSTUDIO-TABLE-002: the row handles of a table, which these handles follow.
-
 ### Verification notes
 
 - Method: test/page/modules/listItemMove.test.ts (the move on the source: bullet markers, task items, nested content, tight and loose lists, trailing blank lines, numbering and delimiters, the `9.` to `10.` content column read back by the renderer, quote prefixes, CRLF, refusals).
 - Method: test/session/listItemRange.test.ts (with the real renderer, the items of a list in a quote, an alert, an admonition and two nested admonitions carry their source lines, and the list range covers only the list's lines).
-- Method: test/page/runtimeListItemMove.test.ts (placement and push, nested lists, no handle on one-item, included and properties lists, containers, drag with one open and one final save, alert prefixes, drops in place, outside or over another list, a drop over a nested item of a sibling, Alt+Up and Alt+Down with the ends, a repeat and the focus after the render, refused, unreadable and lost sources, busy states, a click and the hover, one box read per pass in the next frame).
-- Method: test/core/preview/listItemHandleStyles.test.ts (the shipped rules are scoped to edit mode, place the layer and the handles, push without a max-content width and draw the dragged item and the drop lines with the theme focus colour).
+- Method: test/page/runtimeListItemMove.test.ts (nested lists, containers, drag with one open and one final save, alert prefixes, drops in place, outside or over another list, a drop over a nested item of a sibling, Alt+Up and Alt+Down with the ends, a repeat and the focus after the render, refused, unreadable and lost sources, busy states).
+- Method: test/core/preview/listItemHandleStyles.test.ts (the shipped rules draw the dragged item and the drop lines with the theme focus colour).
 - Method: test/integration/listItemMoves.ts (real VS Code window: a real drag of an ordered item renumbers the list and one undo restores it, an item with a sub-list, an item of an alert, a drag over another list, Alt+Down on a focused handle and the whole-list chord of an item editor).
-- Method: visual scenarios block-editing/v36 to v38 (handles in light, dark and cream at 900 px), v39 (360 px pane: pushed blocks) and v40 to v41 (a real mouse drag held down: dimmed item, drop line, one save, no editor).
-- Criteria: the saved text equals the list's source with the items reordered and renumbered; the number of `previewEditSave` messages is one; each handle rectangle lies left of its list or outermost container, inside the pane and centred on the item's first line within 2 px.
+- Method: visual scenarios block-editing/v40 to v41 (a real mouse drag held down: dimmed item, drop line, one save, no editor).
+- Criteria: the saved text equals the list's source with the items reordered and renumbered; the number of `previewEditSave` messages is one.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-EDIT-005: a click on a list item edits that item, also in an alert or an admonition, whose title or frame edits the whole container.
+- SwRS-MDOKFSTUDIO-EDIT-136: the handles, shown beside each item of a list of two items or more.
+- SwRS-MDOKFSTUDIO-EDIT-024: the move chord of a block editor's text box, which in a list item editor moves the whole list, inside its admonition when it has one.
 
 <!-- okf:links:start -->
 ### Links
@@ -146,4 +135,6 @@ The chord on a handle is not also read as the move of the whole list block. In a
 
 - Derives from:
   - [StRS-MDOKFSTUDIO-EDIT-007](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-007.md): A writer reorders blocks with arrows, keys and selections
+- Relates to:
+  - [SwRS-MDOKFSTUDIO-EDIT-136](SwRS-MDOKFSTUDIO-EDIT-136.md): Edit mode shows a move handle beside each list item
 <!-- okf:links:end -->

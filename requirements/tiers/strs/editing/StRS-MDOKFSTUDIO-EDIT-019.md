@@ -2,13 +2,12 @@
 type: StRS
 id: StRS-MDOKFSTUDIO-EDIT-019
 uuid: 3c95cebe-0202-4d81-8168-cda6ed8701a1
-title: A writer inserts MyST constructs
-description: When a writer works in the MyST or the Full palette mode, the
-  Studio SHALL offer palette buttons and slash commands that write admonitions,
-  definition lists, math, roles, labels, references, citations, figures, tabs
-  and, in the Full mode, charts and diagrams into the block text at the
-  selection, each in one undoable step, or leave the text unchanged and say why
-  when the action cannot apply.
+title: "A writer inserts MyST constructs"
+description: "When a writer works in the MyST or the Full palette mode, Markdown OKF
+  Studio SHALL offer palette buttons and slash commands that write admonitions, definition
+  lists, math, roles, labels, references, citations, figures, tabs and, in the Full
+  mode, charts and diagrams into the block text at the selection, each in one undoable
+  step, or change nothing and say why."
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -21,10 +20,10 @@ depends_on:
 scenarios:
 - id: S1
   title: Wrap lines in an admonition
-user_need: As a writer of Sphinx and MyST documents, I insert an admonition, a
-  definition list, a formula, a role, a figure or a tab set from a button or the
-  slash menu without remembering the syntax, and take the insertion back with a
-  single undo.
+user_need: "A writer of Sphinx and MyST documents needs to insert an admonition, a
+  definition list, a formula, a role, a figure or a tab set from a button or the slash
+  menu without remembering the syntax, so that the insertion can be taken back with
+  a single undo."
 derived_by:
 - SwRS-MDOKFSTUDIO-EDIT-096
 - SwRS-MDOKFSTUDIO-EDIT-097
@@ -44,18 +43,24 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When a writer works in the MyST or the Full palette mode, the Studio SHALL offer palette buttons and slash commands that write admonitions, definition lists, math, roles, labels, references, citations, figures, tabs and, in the Full mode, charts and diagrams into the block text at the selection, each in one undoable step, or leave the text unchanged and say why when the action cannot apply.
+When a writer works in the MyST or the Full palette mode, Markdown OKF Studio SHALL offer palette
+buttons and slash commands that write admonitions, definition lists, math, roles, labels,
+references, citations, figures, tabs and, in the Full mode, charts and diagrams into the block text
+at the selection, each in one undoable step, or change nothing and say why.
 
 ### Preserved stakeholder intent
 
-Writers of Sphinx and MyST documents expect to insert a directive or a role from a button without remembering its syntax.
+Writers of Sphinx and MyST documents expect to insert a directive or a role from a button without
+remembering its syntax.
 
-As a writer of Sphinx and MyST documents, I insert an admonition, a definition list, a formula, a role, a figure or a tab set from a button or the slash menu without remembering the syntax, and take the insertion back with a single undo.
+A writer of Sphinx and MyST documents needs to insert an admonition, a definition list, a formula, a
+role, a figure or a tab set from a button or the slash menu without remembering the syntax, so that
+the insertion can be taken back with a single undo.
 
 ### Rationale and constraints
 
 - These buttons are offered from the MyST mode up; the GitHub buttons are listed there too, because the modes add up, and the Full mode adds the chart and diagram commands.
-- Both the GitHub key button (HTML kbd element) and the MyST key button (kbd role) are offered in the MyST mode, and nothing in the Studio tells which of the two to prefer.
+- Both the GitHub key button (HTML kbd element) and the MyST key button (kbd role) are offered in the MyST mode, and Markdown OKF Studio does not tell which of the two to prefer.
 - A construct is written into the text of the block; the preview renders it afterwards.
 - A selection that a role cannot hold, such as one with a backtick, produces no edit.
 - Each insertion is one undoable edit, saved with the other text of that editor.
@@ -100,16 +105,16 @@ An admonition is one undoable edit around the touched lines.
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derived by:
-  - [SwRS-MDOKFSTUDIO-EDIT-096](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-096.md): Admonition wraps lines in a colon fence of a chosen type
-  - [SwRS-MDOKFSTUDIO-EDIT-097](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-097.md): Definition list makes the selection a term with a definition
-  - [SwRS-MDOKFSTUDIO-EDIT-098](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-098.md): Math wraps the selection in an inline, display or aligned equation
-  - [SwRS-MDOKFSTUDIO-EDIT-099](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-099.md): Label writes one label line above the block
-  - [SwRS-MDOKFSTUDIO-EDIT-124](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-124.md): Caret on an alert or admonition type lists the types
-  - [SwRS-MDOKFSTUDIO-EDIT-125](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-125.md): Card form inserts a MyST card
-  - [SwRS-MDOKFSTUDIO-EDIT-126](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-126.md): Grid form inserts a MyST grid of cards
+  - [SwRS-MDOKFSTUDIO-EDIT-096](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-096.md): The Admonition button wraps lines in a colon fence of a type
+  - [SwRS-MDOKFSTUDIO-EDIT-097](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-097.md): The Definition list button adds a definition under the selection
+  - [SwRS-MDOKFSTUDIO-EDIT-098](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-098.md): The Math button writes the selection as inline or display math
+  - [SwRS-MDOKFSTUDIO-EDIT-099](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-099.md): The Label button writes a label line above the block
+  - [SwRS-MDOKFSTUDIO-EDIT-124](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-124.md): The type list opens when the caret is on an alert or admonition type
+  - [SwRS-MDOKFSTUDIO-EDIT-125](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-125.md): The Card form writes a MyST card after the selection
+  - [SwRS-MDOKFSTUDIO-EDIT-126](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-126.md): The Grid form writes a MyST grid of cards after the selection
   - [SwRS-MDOKFSTUDIO-EDIT-127](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-127.md): The Code-block button edits a MyST code-block directive in a form
   - [SwRS-MDOKFSTUDIO-EDIT-129](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-129.md): Inline marker buttons toggle their markers around the selection
   - [SwRS-MDOKFSTUDIO-EDIT-131](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-131.md): Starter blocks insert a chart, a diagram or content tabs
 - Depends on:
-  - [SwRS-MDOKFSTUDIO-EDIT-080](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-080.md): A palette action edits in one undo step or leaves the text unchanged and says why
+  - [SwRS-MDOKFSTUDIO-EDIT-080](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-080.md): A palette action edits in one undo step or leaves the text as is
 <!-- okf:links:end -->

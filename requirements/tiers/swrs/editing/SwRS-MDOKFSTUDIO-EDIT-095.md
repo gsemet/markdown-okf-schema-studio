@@ -2,11 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-095
 uuid: cfe0c60e-be62-4d57-b3fa-5a50d875eea8
-title: Footnote adds a numbered reference and an empty definition at the end
-description: When the writer presses Footnote, the extension SHALL add `[^n]`
-  after the selection and an empty definition `[^n]:` at the end of the text,
-  after the definitions already there, with the caret in it, where n is one more
-  than the highest numeric label in use.
+title: "The Footnote button adds a numbered reference and an empty definition"
+description: "When the writer presses Footnote, Markdown OKF Studio SHALL add a footnote
+  reference after the selection and an empty definition with the caret in it at the
+  end of the text, numbered one more than the highest numeric label in use."
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -31,11 +30,11 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## Footnote adds a numbered reference and an empty definition at the end
+## The Footnote button adds a numbered reference and an empty definition
 
 ### Normative behavior
 
-When the writer presses Footnote, the extension SHALL add `[^n]` after the selection and an empty definition `[^n]:` at the end of the text, after the definitions already there, with the caret in it, where n is one more than the highest numeric label in use.
+When the writer presses Footnote, Markdown OKF Studio SHALL add a footnote reference after the selection and an empty definition with the caret in it at the end of the text, numbered one more than the highest numeric label in use.
 
 ### Scenario S1 (nominal): Next number
 
@@ -53,6 +52,7 @@ When the writer presses Footnote, the extension SHALL add `[^n]` after the selec
 
 - Method: test/page/modules/editActions.test.ts (T26: footnote takes the next free number and writes the definition at the end; footnote with named labels counts only numbers and inserts after a selection; scenarios next number, named labels)
 - Criteria: Trailing blanks of the text are kept after the definition.
+- Details: the reference is [^n] and the definition [^n]: where n is the number; the definition goes after the definitions already at the end of the text.
 
 <!-- okf:links:start -->
 ### Links

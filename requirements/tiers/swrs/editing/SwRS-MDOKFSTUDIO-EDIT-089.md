@@ -2,11 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-089
 uuid: c49be38c-0e03-406c-bec1-95f62892e9b9
-title: The Link button opens a labelled link panel prefilled from the selection
-description: When the writer presses the Link button or Cmd+K or Ctrl+K, the
-  extension SHALL open the link panel under the palette, a dialog named Insert
-  link with the fields Text and URL and the buttons Insert and Cancel, prefilled
-  from the selection, and make no edit until the panel is submitted.
+title: The Link button opens a link panel prefilled from the selection
+description: When a writer presses the Link button or the link shortcut,
+  Markdown OKF Studio SHALL open a labelled link panel under the palette,
+  prefilled from the selection, and make no edit until the panel is submitted.
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -45,11 +44,13 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## The Link button opens a labelled link panel prefilled from the selection
+## The Link button opens a link panel prefilled from the selection
 
 ### Normative behavior
 
-When the writer presses the Link button or Cmd+K or Ctrl+K, the extension SHALL open the link panel under the palette, a dialog named Insert link with the fields Text and URL and the buttons Insert and Cancel, prefilled from the selection, and make no edit until the panel is submitted.
+When a writer presses the Link button or the link shortcut, Markdown OKF Studio SHALL open a
+labelled link panel under the palette, prefilled from the selection, and make no edit until the
+panel is submitted.
 
 ### Scenario S1 (nominal): Button
 
@@ -106,10 +107,6 @@ When the writer presses the Link button or Cmd+K or Ctrl+K, the extension SHALL 
 | The panel is open and the editor is closed | The panel is removed |
 | The panel was closed by Cancel and the editor is closed | Nothing is left of the panel |
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-EDIT-090: the link that the panel writes on submit.
-
 ### Verification notes
 
 - Method: test/page/modules/editActions.test.ts (link is a strict action for blocks and cells that opens the link panel; linkDraft prefills the text from the selection and the URL when the selection is one; scenarios button, prefill and focus)
@@ -118,11 +115,15 @@ When the writer presses the Link button or Cmd+K or Ctrl+K, the extension SHALL 
 - Method: real-window scenario scenarioLinkPanel in test/integration/realInput/textEditing.ts (scenarios structure, prefill and focus)
 - Criteria: The action has the panel link, and the editor holds at most one panel; the tab stops are Text, URL, Insert, Cancel in this order; the focused field has its content selected; the keydown handler returns early when isComposing is true; the handler for Cmd/Ctrl+K checks the letter k, a command key and neither Alt nor Shift; the panel element is detached and its listeners ignore later events; the offsets recorded at opening are never applied to a different text.
 
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-EDIT-090: the link that the panel writes on submit.
+
 <!-- okf:links:start -->
 ### Links
 
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-EDIT-013](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-013.md): A writer inserts links, images, figures, tables, colours and emoji through pickers
+  - [StRS-MDOKFSTUDIO-EDIT-013](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-013.md): A writer inserts links, images, figures, tables and emoji with pickers
 <!-- okf:links:end -->

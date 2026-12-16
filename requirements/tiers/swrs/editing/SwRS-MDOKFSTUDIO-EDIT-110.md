@@ -2,16 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-110
 uuid: ac1416ec-9dca-4037-8cb3-99cd0fc606ec
-title: The host saves a pasted image next to the document under a name it
-  chooses
-description: When previewPasteImage is accepted, the extension SHALL check the
-  request and the image bytes, save the image in the folder of the document as
-  image.png, image.jpg, image.gif or image.webp, or with the suffix -1, -2 and
-  so on up to -1000 when the name is taken, comparing names without case, never
-  showing the name before all its bytes are written, remove first the hidden
-  partial files of its own naming that are older than 10 minutes, and answer the
-  file name, or write nothing and answer a refusal with its reason when a check
-  or the write fails.
+title: "The host saves a pasted image next to the document"
+description: "When the page sends a pasted image, the host SHALL check the request
+  and the image bytes, save the image in the folder of the document under a name it
+  chooses, never showing the name before all its bytes are written, and answer the
+  file name."
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -56,11 +51,11 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## The host saves a pasted image next to the document under a name it chooses
+## The host saves a pasted image next to the document
 
 ### Normative behavior
 
-When previewPasteImage is accepted, the extension SHALL check the request and the image bytes, save the image in the folder of the document as image.png, image.jpg, image.gif or image.webp, or with the suffix -1, -2 and so on up to -1000 when the name is taken, comparing names without case, never showing the name before all its bytes are written, remove first the hidden partial files of its own naming that are older than 10 minutes, and answer the file name, or write nothing and answer a refusal with its reason when a check or the write fails.
+When the page sends a pasted image, the host SHALL check the request and the image bytes, save the image in the folder of the document under a name it chooses, never showing the name before all its bytes are written, and answer the file name.
 
 ### Scenario S1 (nominal): The host chooses the name
 The name never comes from the page. The handler answers ok true and the file name (previewPasteImageResult). The envelope, the render gate and the answer correlation are those of SwRS-MDOKFSTUDIO-TRUST-011, SwRS-MDOKFSTUDIO-TRUST-013, SwRS-MDOKFSTUDIO-TRUST-003 and SwRS-MDOKFSTUDIO-TRUST-016.
@@ -124,9 +119,6 @@ A saved .md document in a folder inside the workspace, reached through a symboli
 | dataBase64 | a non-empty string of at most 14,000,000 characters in the base64 alphabet with optional padding and no whitespace | the protocol rejects the message and the handler does not run |
 | edit id | as for every host request (SwRS-MDOKFSTUDIO-TRUST-011) | the protocol rejects the message |
 
-### Related requirements
-- SwRS-MDOKFSTUDIO-EDIT-111: the page reads the clipboard image and posts this message.
-
 ### Verification notes
 - Method: test/core/mapping/pastedImage.test.ts (name table and numbering of the nominal scenario, the 1000-suffix boundary, the sniffing of png, jpeg, gif and webp, the refusal of SVG, text and short input, a spoofed type, the base64 alphabet)
 - Method: test/integration/imagePaste.test.ts (image.png then image-1.png and the files in the folder; a spoofed type and a non-image are refused and the folder is unchanged)
@@ -134,6 +126,10 @@ A saved .md document in a folder inside the workspace, reached through a symboli
 - Method: test/session/paletteReq.requirements.test.ts (refusal rows for an unsaved or other document, a folder outside the workspace with links resolved and inside it accepted, a non-Markdown file and a .md file accepted)
 - Method: test/core/protocol/pageToHost.test.ts (message shape: the size bound, plain base64 of an allowed type)
 - Criteria: The name never comes from the page; a name that differs only by case counts as taken; the partial file has a hidden name of the form dot, the file name, a random suffix and .partial; the validator bounds the base64 text to 14,000,000 characters and the host refuses more than 10 MiB of bytes; both folder paths are compared after resolving symbolic links; eligibility needs a file path ending in .md in any case.
+- Details: the request is previewPasteImage; the name is image.png, image.jpg, image.gif or image.webp, or with the suffix -1, -2 and so on up to -1000 when the name is taken, comparing names without case; hidden partial files of the host's own naming older than 10 minutes are removed first; a failed check or write writes nothing and answers a refusal with its reason (scenarios A check fails and The write fails).
+
+### Related requirements
+- SwRS-MDOKFSTUDIO-EDIT-111: the page reads the clipboard image and posts this message.
 
 <!-- okf:links:start -->
 ### Links

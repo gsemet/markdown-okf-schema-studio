@@ -2,16 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-092
 uuid: a8359f9d-b1df-46d8-87e8-693b1f0fdd53
-title: "Thread surrounds the block with thread markers and writes a thread block below
-  it"
-description: "While preview.showComments is on, when the writer presses Thread in
-  a block editor, the extension SHALL surround the text of the editor with the start
-  marker and the end marker of a new thread ID and write below it the thread block
-  of that ID with one message by the author at the present time, with the caret on
-  the empty text of that message, after any thread block that already follows the
-  text; in an editor that does not hold a whole block of the document (a nested block,
-  a part of a directive, a labelled block) it SHALL instead open the comment box for
-  the whole top-level block."
+title: "The Thread button starts a comment thread around a block"
+description: "While comments are shown, when the writer presses Thread in a block
+  editor, Markdown OKF Studio SHALL surround the editor text with the markers of a
+  new thread and write its thread block below, or open the comment box for the whole
+  block where the editor holds only a part of it."
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -51,11 +46,11 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## Thread surrounds the block with thread markers and writes a thread block below it
+## The Thread button starts a comment thread around a block
 
 ### Normative behavior
 
-While preview.showComments is on, when the writer presses Thread in a block editor, the extension SHALL surround the text of the editor with the start marker and the end marker of a new thread ID and write below it the thread block of that ID with one message by the author at the present time, with the caret on the empty text of that message, after any thread block that already follows the text; in an editor that does not hold a whole block of the document (a nested block, a part of a directive, a labelled block) it SHALL instead open the comment box for the whole top-level block.
+While comments are shown, when the writer presses Thread in a block editor, Markdown OKF Studio SHALL surround the editor text with the markers of a new thread and write its thread block below, or open the comment box for the whole block where the editor holds only a part of it.
 
 ### Scenario S1 (nominal): Surrounding a block
 
@@ -111,6 +106,7 @@ While preview.showComments is on, when the writer presses Thread in a block edit
 - Method: test/page/commentThreadActionInChromium.test.ts (Editor of a nested block, the labelled heading), in the `visual` CI job.
 - Method: test/page/modules/threadWholeBlock.test.ts, unit test `thread writes into the text only where the editor holds a whole block of the document`.
 - Criteria: Both markers and the thread block carry the same new ID; the text between the markers is the editor text unchanged; control characters of the author become blanks and blanks collapse, an empty result is Anonymous.
+- Details: the setting that shows comments is preview.showComments; both markers and the thread block carry the same new thread ID; the thread block holds one message by the author at the present time, and the caret is on its empty text.
 
 <!-- okf:links:start -->
 ### Links

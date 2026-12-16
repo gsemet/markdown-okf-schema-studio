@@ -2,14 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-005
 uuid: d735dd40-78af-418c-992e-bce421ed708d
-title: "A click or Enter on a mapped block opens its editor"
-description: "When a writer clicks a rendered block in edit mode, or presses Enter
-  or Space on a focused mapped block, the page SHALL open the editor of the mapped
-  block under the click with previewEditOpen for its source lines instead of revealing
-  its source, show in the editor the source text or the error that the host returns
-  in previewEditSource, and give every rendered horizontal rule a box 25 px tall (the
-  1 px line plus 12 px of transparent padding above and below, with the page spacing
-  unchanged) so that a click within 12 px of the line opens the rule's block editor."
+title: A click or Enter on a mapped block opens its editor
+description: When a writer clicks a rendered block in edit mode, or presses
+  Enter or Space on a focused mapped block, Markdown OKF Studio SHALL open the
+  editor of the mapped block under the click, instead of revealing its source,
+  and show in it the source text of the block or the error the host returns.
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -22,6 +19,8 @@ depends_on:
 - SwRS-MDOKFSTUDIO-TRUST-001
 - SwRS-MDOKFSTUDIO-EDIT-009
 - SwRS-MDOKFSTUDIO-TRUST-012
+relates_to:
+- SwRS-MDOKFSTUDIO-EDIT-134
 scenarios:
 - id: S1
   title: Paragraph, image or admonition
@@ -41,15 +40,10 @@ scenarios:
   title: The host answers with previewEditSource
 - id: S9
   title: An error or a malformed previewEditSource
-- id: S10
-  title: Click above the line
-- id: S11
-  title: Spacing unchanged
 annotation_exemption: false
 exemption_reason:
 derived_by: []
 implemented_in_files:
-- src/core/preview/styles/contentBlockStyles.ts
 - src/core/preview/styles/editModeStyles.ts
 - src/core/render/mystBlockTransforms.ts
 - src/core/render/mystBoxLines.ts
@@ -61,7 +55,6 @@ implemented_in_files:
 - src/page/features/pageInput.ts
 - src/page/modules/linkNavigation.ts
 tested_in_files:
-- test/core/preview/previewStyles.test.ts
 - test/core/render/htmlTagLines.test.ts
 - test/core/render/includeMapping.test.ts
 - test/integration/realInput/editorWidgets.ts
@@ -86,7 +79,9 @@ supersedes: []
 
 ### Normative behavior
 
-When a writer clicks a rendered block in edit mode, or presses Enter or Space on a focused mapped block, the page SHALL open the editor of the mapped block under the click with previewEditOpen for its source lines instead of revealing its source, and show in the editor the source text or the error that the host returns in previewEditSource.
+When a writer clicks a rendered block in edit mode, or presses Enter or Space on a focused mapped
+block, Markdown OKF Studio SHALL open the editor of the mapped block under the click, instead of
+revealing its source, and show in it the source text of the block or the error the host returns.
 
 ### Scenario S1 (nominal): Paragraph, image or admonition
 
@@ -182,30 +177,6 @@ A link here is any link inside a mapped block: a link inside a paragraph, a para
 | previewEditSource with neither an error string nor a string originalText | ignored |
 | previewEditSource that arrives when the text box already exists | ignored |
 
-### Scenario S10 (nominal): Click above the line
-
-- GIVEN a rendered page with a horizontal rule and edit mode on
-- WHEN the writer clicks 10 px above or below the line of the rule
-- THEN the click lands on the rule and opens its block editor
-
-### Scenario S11 (boundary): Spacing unchanged
-
-- GIVEN the same page
-- WHEN the rule is laid out
-- THEN its 12 px of padding on each side is taken from its margin, so the distance between the surrounding blocks is the same as with a bare 1 px rule
-
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-TRUST-001: every preview offers its editing affordances
-- SwRS-MDOKFSTUDIO-EDIT-009: one edit at a time
-- SwRS-MDOKFSTUDIO-TRUST-012: the page accepts only host messages addressed to its render
-- SwRS-MDOKFSTUDIO-EDIT-042: the accepted shape of previewEditOpen
-- SwRS-MDOKFSTUDIO-FM-023: the field editor of a properties table cell
-- SwRS-MDOKFSTUDIO-PREVIEW-005: the mapping of included blocks
-- SwRS-MDOKFSTUDIO-DIAG-001: the Mermaid figure markup and its Diagram source disclosure
-- SwRS-MDOKFSTUDIO-DIAG-006: the PlantUML figure markup
-- SwRS-MDOKFSTUDIO-TABLE-001: the editor of a pipe table cell
-
 ### Verification notes
 
 - Method: test/page/runtimeBlockEditor.test.ts (`edit mode loads raw Markdown and saves changes when the block loses focus`: paragraph click and previewEditSource fills the text box; `fenced Markdown editors sit outside the rendered pre and preserve source when saving`: fenced code row). The reading mode paragraph row is not asserted here.
@@ -221,9 +192,21 @@ A link here is any link inside a mapped block: a link inside a paragraph, a para
 - Method: test/session/listItemEditOpen.test.ts on Markdown rendered and mapped like the preview (`a click on the first line, a paragraph or the code block of a list item opens that item only`, `a wrapped item of a tight list opens on all its lines`, `an item opens on all its lines whatever its content: an inline code span, an HTML block, a comment, an empty first line`, `a click in a nested list opens the nested item; the rest of the outer item opens the outer item`, `the list itself, outside its items, opens the whole list`: the list rows). test/page/blockReq.requirements.test.ts (`a list item is outlined and opened on its own lines, the list itself outlines and opens the whole list`, `a click on the list itself, outside its items, opens the whole list`: previewEditOpen in the fake DOM of the page runtime). test/page/runtimeContentPatch.test.ts (`a click on the first item of a list while another editor holds changes opens that item, not the list, once the save is rendered`: reopen row).
 - Method: test/core/render/includeMapping.test.ts and test/integration/previewEditing.test.ts (an included block maps to the directive lines and carries data-sphinx-preview-included; a changed include target renders only after the edit: include row).
 - Method: the previewEditSource scenarios (nominal answer, error and malformed rows) are not asserted by a dedicated test; the page receives the answer in the unit tests of test/page/runtimeBlockEditor.test.ts and in the integration flow of test/integration/previewEditing.test.ts.
-- Method: test/core/preview/previewStyles.test.ts (the hr rule has 12px padding, content-box and a margin reduced by the padding); visual scenarios palette-slash/v23-edit-bar-tooltip-rule-cream-900 and v24-edit-bar-tooltip-rule-dark-900 (element at 10 px above and below the line is the rule, box 25 px tall)
 - Criteria: One previewEditOpen per click, carrying the mapped line range of the clicked block; the keydown listener opens the editor only for a mapped block outside the listed controls; the line range of a list item (sourceRangeForItem in src/page/features/mappedBlocks.ts) is the span of the item of the nearest list and of the mapped elements inside it that belong to the same source file and document; the pending reopen after a save matches the line and the tag of the clicked block, the line alone as a fallback; an edited item of an ordered list is collapsed and invisible but keeps display list-item, so it still counts in the list's numbering (display none would drop it, and Chromium ignores a list-item counter-increment on the editor); the line range of the list itself (sourceRangeForList) is the span of its mapped elements; an admonition is a mapped element carrying data-okf-github-alert, or an aside or details element of class admonition other than a context-tag panel (class myst-context-admonition, SwRS-MDOKFSTUDIO-MYST-005), of the same source file and document; editingElementFor opens the nearest admonition around the target on its own range only when the target is that element or lies in its title (.admonition-title, a direct child), and any other block of its body on its own lines, the list lookup staying inside that admonition; inside an admonition, a callout or a dropdown the renderer (mapBoxSourceLines in src/core/render/mystBoxLines.ts) maps a block only on lines that hold no fence line of a directive around it, gives what a directive builds without a position, a callout included, the lines of that directive, and extends a one-line block held directly by a list item over the blank lines under it when it has a position of its own, else to the line before the next block of the item or the end of the item, never across a fence (sourceRangeForInnerBlock in src/page/features/mappedBlocks.ts extends nothing inside an admonition), and maps no lines there to a formula whose rendered lines do not read as that formula (directly in a box, or in a paragraph of one line directly in it, a formula on one line need only start its line), nor to the paragraph wrapped around inline HTML in a definition of several lines, nor to an HTML element that holds a block below its own last line, nor to a node whose lines hold one of the two tag lines of an HTML element without the other (read by htmlTagLines from the HTML the parser finds, before the HTML passes), nor to anything under a list or a list item of that last kind, nor to anything in the body of a directive of a box (the box's own included) that starts with a `---` block of options and holds a later line reading `---`; the frame is never inside the pre and the rendered text of the fence is the raw source; the capture listener of bindEditModeCaptureClicks acts only for an IMG inside an anchor outside the properties table and the editors; linkActivationEdits (src/page/features/linkEditing.ts) is true only in edit mode, without Cmd or Ctrl, for a click, Enter or Space (never an auxclick) whose target is inside a link and inside a mapped block, outside the properties table, an open editor, a comment body, a chip, a label anchor and an okf-link value; while it is true the link navigation posts nothing and the page input opens the editor; the click handler returns before openMappedEditor for the excluded targets and openMappedEditor returns at once when the event target is inside [data-okf-properties]; the editor range equals the directive lines and the included file is never opened; the click target of Diagram source resolves to the figure through the mapped-block selector and event.preventDefault is called in edit mode.
-- Criteria: The rule box is at least 24 px tall and document.elementFromPoint 10 px above and below its line returns the rule.
+- Messages: the page posts previewEditOpen with the source lines of the block and the host answers previewEditSource with the text or the error (scenarios S8 and S9).
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-TRUST-001: every preview offers its editing affordances
+- SwRS-MDOKFSTUDIO-EDIT-009: one edit at a time
+- SwRS-MDOKFSTUDIO-TRUST-012: the page accepts only host messages addressed to its render
+- SwRS-MDOKFSTUDIO-EDIT-042: the accepted shape of previewEditOpen
+- SwRS-MDOKFSTUDIO-FM-023: the field editor of a properties table cell
+- SwRS-MDOKFSTUDIO-PREVIEW-005: the mapping of included blocks
+- SwRS-MDOKFSTUDIO-DIAG-001: the Mermaid figure markup and its Diagram source disclosure
+- SwRS-MDOKFSTUDIO-DIAG-006: the PlantUML figure markup
+- SwRS-MDOKFSTUDIO-TABLE-001: the editor of a pipe table cell
+- SwRS-MDOKFSTUDIO-EDIT-134: a click just above or below a horizontal rule opens its editor.
 
 <!-- okf:links:start -->
 ### Links
@@ -234,6 +217,8 @@ A link here is any link inside a mapped block: a link inside a paragraph, a para
   - [StRS-MDOKFSTUDIO-EDIT-003](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-003.md): A writer edits the raw Markdown of a block in a framed editor
 - Depends on:
   - [SwRS-MDOKFSTUDIO-TRUST-001](../trust/SwRS-MDOKFSTUDIO-TRUST-001.md): A document stays editable in any workspace; only its reads narrow
-  - [SwRS-MDOKFSTUDIO-EDIT-009](SwRS-MDOKFSTUDIO-EDIT-009.md): One edit at a time: an open editor blocks other edits, opens and refreshes
+  - [SwRS-MDOKFSTUDIO-EDIT-009](SwRS-MDOKFSTUDIO-EDIT-009.md): One edit at a time: an open editor blocks competing actions
   - [SwRS-MDOKFSTUDIO-TRUST-012](../trust/SwRS-MDOKFSTUDIO-TRUST-012.md): The page accepts only registered host messages for its render
+- Relates to:
+  - [SwRS-MDOKFSTUDIO-EDIT-134](SwRS-MDOKFSTUDIO-EDIT-134.md): A click near a horizontal rule opens its editor
 <!-- okf:links:end -->

@@ -2,11 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-098
 uuid: 66ee8a92-da4c-487c-a01c-4294ac6ed632
-title: Math wraps the selection in an inline, display or aligned equation
-description: When the writer presses Math and chooses a kind of the menu of
-  `Inline $…$`, `Display $$` and Aligned equations, the extension SHALL write
-  the selection, or a sample, as `$text$`, as a `$$` block or as a `$$` block
-  with a begin and end align environment, and refuse any other kind.
+title: "The Math button writes the selection as inline or display math"
+description: "When the writer presses Math and chooses inline, display or aligned
+  from its menu, Markdown OKF Studio SHALL write the selection, or a sample, as an
+  inline equation, a display equation block or an aligned equation block."
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -39,11 +38,11 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## Math wraps the selection in an inline, display or aligned equation
+## The Math button writes the selection as inline or display math
 
 ### Normative behavior
 
-When the writer presses Math and chooses a kind of the menu of `Inline $…$`, `Display $$` and Aligned equations, the extension SHALL write the selection, or a sample, as `$text$`, as a `$$` block or as a `$$` block with a begin and end align environment, and refuse any other kind.
+When the writer presses Math and chooses inline, display or aligned from its menu, Markdown OKF Studio SHALL write the selection, or a sample, as an inline equation, a display equation block or an aligned equation block.
 
 ### Scenario S1 (nominal): The menu
 
@@ -81,6 +80,7 @@ When the writer presses Math and chooses a kind of the menu of `Inline $…$`, `
 
 - Method: test/page/modules/editActions.test.ts, through test/page/modules/editActions.test.ts (unit tests "the MyST actions are myst-only with no shortcut; sub and sup also work in a cell": scenario The menu; "math inline, display and aligned": scenarios Inline, Block, Samples with no selection and Unknown kind, the argument bogus)
 - Criteria: The tooltip reads Math (choose inline, display or aligned); with no selection the inline sample is x and the display sample is E = mc^2.
+- Details: the menu entries are Inline $…$, Display $$ and Aligned; an inline equation is written $text$, a display equation as a $$ block, an aligned equation as a $$ block with a begin and end align environment; any other kind is refused (scenario Unknown kind).
 
 <!-- okf:links:start -->
 ### Links
@@ -90,5 +90,5 @@ When the writer presses Math and chooses a kind of the menu of `Inline $…$`, `
 - Derives from:
   - [StRS-MDOKFSTUDIO-EDIT-019](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-019.md): A writer inserts MyST constructs
 - Depends on:
-  - [SwRS-MDOKFSTUDIO-EDIT-078](SwRS-MDOKFSTUDIO-EDIT-078.md): Palette popovers open in the frame, one at a time, and Escape or typing closes them
+  - [SwRS-MDOKFSTUDIO-EDIT-078](SwRS-MDOKFSTUDIO-EDIT-078.md): A palette popover opens in the frame and closes on Escape or typing
 <!-- okf:links:end -->

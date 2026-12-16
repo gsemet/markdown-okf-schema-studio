@@ -55,7 +55,6 @@ const CHAPTER = [
 ].join("\n");
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S3
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S10
 test("a click on the first line, a paragraph or the code block of a list item opens that item only", async () => {
   const page = await renderMappedPage(CHAPTER, SOURCE_FILE, DOCUMENT_ID);
   const codeBlocks = page.document.querySelectorAll("code");
@@ -113,7 +112,7 @@ const NESTED_LIST = [
   "",
 ].join("\n");
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S10
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S3
 test("a click in a nested list opens the nested item; the rest of the outer item opens the outer item", async () => {
   const page = await renderMappedPage(NESTED_LIST, SOURCE_FILE, DOCUMENT_ID);
   const nested = editRangeOf(page, page.elementWithText("the pedal channel"));

@@ -3,10 +3,9 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-018
 uuid: 5d708e2a-7eb0-4ccd-be85-822aeee81afd
 title: The host inserts a new block with clean blank lines
-description: When the host writes a new block after a line, it SHALL put one
-  blank line before it and one blank line after it (none after it at the end of
-  the document), in the line endings of the document, and write nothing for an
-  empty or whitespace-only text or for a line that is not in the document.
+description: When a new block is inserted after a line, the host SHALL write it
+  with one blank line before it and one after it (none after it at the end of
+  the document), in the line endings of the document.
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -50,14 +49,17 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the host writes a new block after a line, it SHALL put one blank line before it and one blank line after it (none after it at the end of the document), in the line endings of the document, (one blank line before it when the line it follows is already blank), drop the leading blank lines of the text, and write nothing for an empty or whitespace-only text or for a line that is not in the document.
+When a new block is inserted after a line, the host SHALL write it with one blank line before it and
+one after it (none after it at the end of the document), in the line endings of the document.
 
 ### Scenario S1 (nominal): Between blocks
+
 - GIVEN a document with two blocks separated by a blank line and a new block inserted after the first
 - WHEN the host plans the insertion
 - THEN the new text goes at the end of the first block's last line, preceded by a blank line and followed by the existing blank line
 
 ### Scenario S2 (boundary): Blocks and the end of the document
+
 | Input | Outcome |
 | --- | --- |
 | A block directly followed by a non-blank line, a block inserted after it | A line break is added after the new block so that the next block is not glued to it |
@@ -65,6 +67,7 @@ When the host writes a new block after a line, it SHALL put one blank line befor
 | A document that ends with an image line and no final line break, a block inserted after that line | The new block follows after one blank line, with no separator after it |
 
 ### Scenario S3 (boundary): The first block (after line 0)
+
 | Input | Outcome |
 | --- | --- |
 | A document that starts with frontmatter | The new text follows the closing fence and the frontmatter text is unchanged |
@@ -73,6 +76,7 @@ When the host writes a new block after a line, it SHALL put one blank line befor
 | A document that starts with a heading and has no frontmatter | The new block comes first, followed by a blank line and then the heading |
 
 ### Scenario S4 (boundary): Line endings
+
 | Input | Outcome |
 | --- | --- |
 | A document with CR LF line breaks, a block of two lines inserted | Every line break of the inserted text is CR LF |
@@ -80,12 +84,14 @@ When the host writes a new block after a line, it SHALL put one blank line befor
 | A document whose lines end with a lone CR, a block of two lines inserted after line 1 or after a later line | The block goes at the end of that line and every line break of the inserted text is CR; a line after the last CR is refused as missing |
 
 ### Scenario S5 (refusal): A whitespace-only new block
+
 | Input | Outcome |
 | --- | --- |
 | An insertion editor whose text is `  \n`, the final save arrives | The document is unchanged and the edit ends |
 | An insertion editor whose text is `Hello`, the final save arrives | The block is inserted |
 
 ### Scenario S6 (boundary): Trailing line breaks are dropped
+
 | Input | Outcome |
 | --- | --- |
 | A new block typed as `Hello\n\n` | The document holds `Hello` followed by the planned separator only |
@@ -94,29 +100,34 @@ When the host writes a new block after a line, it SHALL put one blank line befor
 | A new block typed as `  Hello` | The indentation of the first non-blank line is kept |
 
 ### Scenario S7 (boundary): An anchor line that is blank
+
 | Input | Outcome |
 | --- | --- |
 | `- a`, a blank line and `Para`, a block inserted after line 2 (the blank line) | The document is `- a`, a blank line, `New`, a blank line, `Para`: one separator before the block, not two |
 | A block inserted after a non-blank line | The prefix stays two line endings |
 
 ### Scenario S8 (refusal): A line that does not exist
+
 | Input | Outcome |
 | --- | --- |
 | A previewEditOpen with insertAfterLine beyond the last line | The host registers no editor and the editor shows "The preview is stale. Refresh it before editing this block." |
 | A previewEditOpen with insertAfterLine on the last line | The empty source of the new block is sent |
 
-### Known issues
-- Known issue: a document whose lines end with a lone CR is not recognised as having frontmatter (the fence match accepts LF and CR LF only), so an insertion at the start of such a document goes before the frontmatter.
-
-### Related requirements
-- SwRS-MDOKFSTUDIO-EDIT-017: the page side of the insertion
-- SwRS-MDOKFSTUDIO-EDIT-034: a refused open or save keeps the typed text and says why (the save for an insertion after a missing line)
-
 ### Verification notes
+
 - Method: test/core/mapping/insertion.test.ts (between blocks, glued next block, last line with and without a final line break, frontmatter, empty document, CRLF documents, lone-CR documents, whitespace-only text, trailing line breaks, out of range lines); the stale message has no assertion
 - Method: test/integration/previewEditing.test.ts (insertion protocol: autosave, final save, cancel, empty text)
 - Method: real-input scenario scenarioInsertAfterFinalFigure and visual scenarios block-editing/v09 and block-editing/v10 (end of document after a figure or an image)
 - Criteria: prefix is two line endings (one when the anchor line is blank) and suffix one line ending only when the next line holds text; the offset equals the end of the closing fence line after frontmatter; offset 0 with an empty prefix for a first block without frontmatter; the plan's lineEnding is CR LF when the text contains a CR LF pair, else LF when it contains an LF, else CR when it contains a CR; insertionText returns an empty string for whitespace; a final line break is not counted as a following line; no double separator follows the inserted text; planInsertion returns undefined for an out of range line and the host posts the error
+
+### Known issues
+
+- Known issue: a document whose lines end with a lone CR is not recognised as having frontmatter (the fence match accepts LF and CR LF only), so an insertion at the start of such a document goes before the frontmatter.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-EDIT-017: the page side of the insertion
+- SwRS-MDOKFSTUDIO-EDIT-034: a refused open or save keeps the typed text and says why (the save for an insertion after a missing line)
 
 <!-- okf:links:start -->
 ### Links
@@ -125,7 +136,7 @@ When the host writes a new block after a line, it SHALL put one blank line befor
 
 - Derives from:
   - [StRS-MDOKFSTUDIO-EDIT-006](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-006.md): A writer adds blocks and starts an empty document from the preview
-  - [StRS-MDOKFSTUDIO-EDIT-009](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-009.md): Preview edits land exactly, in one undo step, keep line endings, or are refused with a reason
+  - [StRS-MDOKFSTUDIO-EDIT-009](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-009.md): A writer's preview edits land exactly or are refused with a reason
 - Depends on:
-  - [SwRS-MDOKFSTUDIO-EDIT-013](SwRS-MDOKFSTUDIO-EDIT-013.md): Every host source edit is one undo step, renders once and reports a failed apply
+  - [SwRS-MDOKFSTUDIO-EDIT-013](SwRS-MDOKFSTUDIO-EDIT-013.md): A source edit made for the preview is one undo step and renders once
 <!-- okf:links:end -->

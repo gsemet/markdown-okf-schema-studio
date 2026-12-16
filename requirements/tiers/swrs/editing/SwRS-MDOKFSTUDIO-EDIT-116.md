@@ -2,13 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-116
 uuid: f553ecfb-b7f2-48b7-afda-9800d33981b4
-title: The slash menu lists the palette commands of the mode and scope
-description: When the slash menu opens, the extension SHALL list the actions of
-  the palette for the current mode and scope in the order of the buttons,
-  without the buttons that depend on the caret and are hidden, together with the
-  variants and the two list entries, grouped under category headings with an
-  icon and a shortcut while the query is empty, and a disabled No command row
-  when the query matches nothing.
+title: "The slash menu lists the palette commands of the mode and scope"
+description: "When the slash menu opens, Markdown OKF Studio SHALL list the palette
+  actions of the current mode and scope with their variants, grouped under category
+  headings while the query is empty."
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -51,7 +48,7 @@ supersedes: []
 
 ### Normative behavior
 
-When the slash menu opens, the extension SHALL list the actions of the palette for the current mode and scope in the order of the buttons, without the buttons that depend on the caret and are hidden, together with the variants and the two list entries, grouped under category headings with an icon and a shortcut while the query is empty, and a disabled No command row when the query matches nothing.
+When the slash menu opens, Markdown OKF Studio SHALL list the palette actions of the current mode and scope with their variants, grouped under category headings while the query is empty.
 
 ### Scenario S1 (nominal): The mode lists
 - GIVEN the strict, GFM and MyST modes
@@ -133,11 +130,6 @@ When the slash menu opens, the extension SHALL list the actions of the palette f
 | query matches no command | a disabled row No command, announced; Enter and Tab are left to the editor |
 | Backspace removes the query and the slash | the menu closes |
 
-### Related requirements
-- SwRS-MDOKFSTUDIO-EDIT-072: the palette mode and the buttons of each mode.
-- SwRS-MDOKFSTUDIO-EDIT-117: how a query ranks the commands.
-- SwRS-MDOKFSTUDIO-EDIT-115: when the menu opens.
-
 ### Verification notes
 - Method: test/page/modules/slashMenu.test.ts, unit tests "P11: the menu lists exactly the actions of the palette for each mode" (mode lists), "P11: the colour-code button is listed only with the caret inside a colour code" (colour code), "P11: the empty query groups by category, a query lists best match first with the category" (grouping and ranked list), "P11: variants write what choosing the option in the palette popover writes" and "P11: heading is offered as Heading 1 to 5 and Paragraph, alerts and admonitions as their types" (variants), "P11 r2: in MyST the MyST entry ranks before its GFM equivalent; GFM and exact labels are unchanged" (the kbd rows), "P11: no command shows a No command row; Enter and Tab are left to the editor" (No command).
 - Method: test/page/modules/slashMenu.test.ts, unit tests "P11: the MyST slash menu lists every admonition directive, each with its own icon" and "P11: /versionadded inserts a valid version admonition with the version selected"; visual scenarios palette-slash/v34-slash-myst-admonitions-light-900 and palette-slash/v35-slash-myst-admonitions-dark-900 (the menu scrolled to its last entries, with the icons). The block renders as an admonition titled with the version (see SwRS-MDOKFSTUDIO-MYST-003).
@@ -145,6 +137,12 @@ When the slash menu opens, the extension SHALL list the actions of the palette f
 - Method: test/integration/realInput/markers.ts and the real-window scenario scenarioSlashMenu in test/integration/realInput/textEditing.ts (palette-slash/r01-slash-no-command) (No command).
 - Method: visual scenarios palette-slash/v11-slash-strict-light-900, palette-slash/v12-slash-gfm-light-900, palette-slash/v13-slash-myst-light-900 (mode lists and grouping), palette-slash/v14-slash-myst-filtered-dark-900 (ranked list with categories), palette-slash/v12-slash-gfm-light-900 (the nomatch state), palette-slash/v09-mode-myst-light-900 (the kbd role button).
 - Criteria: The entries are those returned by the palette, so the menu rebuilds with the palette mode. The groups follow the first appearance of each palette group; the shortcut text is the one of the palette tooltip. The aliases are h1 title heading1, h2 heading2 and so on, text plain p for Paragraph, the type name callout github for alerts and the type name callout admonition for admonitions (see also for See also). The No command row has the role option, aria-disabled true and data-slash-none. SwRS-MDOKFSTUDIO-EDIT-072 states that both Key buttons are offered in MyST mode.
+- Details: the list follows the order of the palette buttons, leaves out the caret-dependent buttons that are hidden, adds the variants and the two list entries, and shows each entry with an icon and a shortcut while the query is empty; a query that matches nothing shows a disabled No command row (scenario A query that matches nothing).
+
+### Related requirements
+- SwRS-MDOKFSTUDIO-EDIT-072: the palette mode and the buttons of each mode.
+- SwRS-MDOKFSTUDIO-EDIT-117: how a query ranks the commands.
+- SwRS-MDOKFSTUDIO-EDIT-115: when the menu opens.
 
 <!-- okf:links:start -->
 ### Links

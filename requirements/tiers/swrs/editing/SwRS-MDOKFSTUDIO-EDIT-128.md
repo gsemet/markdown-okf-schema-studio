@@ -2,10 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-128
 uuid: 0f4fd84d-7ebf-4789-8986-3f864701cfab
-title: Every syntax the preview renders can be inserted from the slash menu
-description: The extension SHALL let the writer insert from the slash menu every
-  syntax the preview renders, in the palette mode that offers it, except the
-  documented exceptions that have another way in.
+title: "Every syntax the preview renders can be inserted from the slash menu"
+description: "Where a palette mode offers a syntax the preview renders, Markdown OKF
+  Studio SHALL list in the slash menu an entry that inserts it, except for the documented
+  syntaxes that have another way in."
 project: MDOKFSTUDIO
 scope: editing
 req_lifecycle: proposed
@@ -33,7 +33,7 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-The extension SHALL let the writer insert from the slash menu every syntax the preview renders, in the palette mode that offers it, except the documented exceptions that have another way in.
+Where a palette mode offers a syntax the preview renders, Markdown OKF Studio SHALL list in the slash menu an entry that inserts it, except for the documented syntaxes that have another way in.
 
 ### Scenario S1 (nominal): A rendered syntax is reachable from the slash menu
 

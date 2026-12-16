@@ -2,12 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-120
 uuid: 79d732bc-81ca-4028-a8f3-1d259aa0a0dc
-title: The slash menu stays next to the caret inside the viewport
-description: When the slash menu opens, the extension SHALL place it under the
-  caret line inside the viewport, uncovered by the floating toolbar, with a
-  maximum height of 320 px and an edge of 8 px, above the caret when there is no
-  room below, and keep it next to the caret while the writer types, scrolls or
-  resizes.
+title: "The slash menu stays next to the caret inside the viewport"
+description: "When the slash menu opens, Markdown OKF Studio SHALL place it under
+  the caret line inside the viewport and clear of the floating toolbar, above the
+  caret when there is no room below, and keep it next to the caret while the writer
+  types, scrolls or resizes."
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -44,7 +43,7 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the slash menu opens, the extension SHALL place it under the caret line inside the viewport, uncovered by the floating toolbar, with a maximum height of 320 px and an edge of 8 px, above the caret when there is no room below, and keep it next to the caret while the writer types, scrolls or resizes.
+When the slash menu opens, Markdown OKF Studio SHALL place it under the caret line inside the viewport and clear of the floating toolbar, above the caret when there is no room below, and keep it next to the caret while the writer types, scrolls or resizes.
 
 ### Scenario S1 (nominal): Room below
 - GIVEN a caret with room below
@@ -83,6 +82,7 @@ When the slash menu opens, the extension SHALL place it under the caret line ins
 - Method: test/page/modules/slashMenu.test.ts (scenarios "Room below", "No room below", "The left edge stays while the query grows", "The menu follows the caret", "The caret scrolls out of the viewport")
 - Method: visual scenarios palette-slash/v11-slash-strict-light-900, palette-slash/v12-slash-gfm-light-900, palette-slash/v13-slash-myst-light-900, palette-slash/v14-slash-myst-filtered-dark-900 ("Room below": inside the viewport, uncovered, clear of the toolbar), palette-slash/v21-slash-gfm-light-360 ("The left edge stays while the query grows")
 - Criteria: The menu is a fixed element of the page; its data-slash-placement is above or below. The left edge is at least 8 px from the viewport edge. The listeners for scroll and resize are removed when the menu closes. The caret test is the caret rectangle against the viewport height.
+- Details: the menu is at most 320 px high and at least 8 px from the viewport edge.
 
 <!-- okf:links:start -->
 ### Links

@@ -87,7 +87,7 @@ function dragTo(harness: RuntimeHarness, item: RuntimeElement, clientY: number, 
 }
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-045#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-045#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-136#S1
 test("edit mode shows a handle beside each item of a list, on its first line, and pushes a list with no room", () => {
   const harness = createRuntimeHarness();
   const { list, items } = fakeList(harness);
@@ -120,7 +120,7 @@ test("edit mode shows a handle beside each item of a list, on its first line, an
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-045#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-045#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-136#S1
 test("an item with sub-items keeps its handle on its first line; the nested list has its own handles", () => {
   const harness = createRuntimeHarness();
   const outer = fakeList(harness, { left: 60, tag: "ol" });
@@ -137,7 +137,7 @@ test("an item with sub-items keeps its handle on its first line; the nested list
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-045#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-045#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-136#S1
 test("a one-item list, an included list and a list of the properties table get no handle", () => {
   const harness = createRuntimeHarness();
   fakeList(harness, { count: 1 });
@@ -247,7 +247,7 @@ test("a drop in place, outside the list or over another list requests nothing", 
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-045#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-045#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-136#S1
 test("a drop over a nested item of a sibling lands before or after that sibling, sub-items moving with it", () => {
   const harness = createRuntimeHarness();
   const { items } = fakeList(harness);
@@ -344,7 +344,7 @@ test("no move while a block editor or the frontmatter editor is open", () => {
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-045#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-045#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-136#S1
 test("a click on a handle opens no editor and the pointer over it outlines the item it moves", () => {
   const harness = createRuntimeHarness();
   const { items } = fakeList(harness);
@@ -360,7 +360,7 @@ test("a click on a handle opens no editor and the pointer over it outlines the i
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-045#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-045#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-136#S1
 test("placing the handles reads the box of a list once per pass, not once per handle", () => {
   const harness = createRuntimeHarness();
   const { list, items } = fakeList(harness, { count: 12 });

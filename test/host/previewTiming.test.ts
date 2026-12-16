@@ -516,7 +516,7 @@ test("a revert-like change that is neither an undo nor typed also reaches an ope
 
 // @tests_req SwRS-MDOKFSTUDIO-TABLE-019#S1
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-031#S5
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-031#S9
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-135#S3
 test("an undo inside the table releases a held host edit without writing and renders", async (t) => {
   const host = await tablePreview(t);
   const loaded = host.loadedIdentity();

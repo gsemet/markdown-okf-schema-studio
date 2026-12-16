@@ -2,11 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-130
 uuid: 1ca47ad3-0e9a-41dc-879d-2e3355217d88
-title: Line-prefix buttons toggle their prefix on the touched lines
-description: When the writer presses Blockquote, Checkbox or Option, or runs
-  Bulleted list or Numbered list from the slash menu, the extension SHALL put
-  the prefix of that action in front of the touched lines, or remove it when
-  every touched line already has it, in one undoable step.
+title: "Line-prefix buttons toggle their prefix on the touched lines"
+description: "When the writer presses Blockquote, Checkbox or Option, or runs Bulleted
+  list or Numbered list from the slash menu, Markdown OKF Studio SHALL put the prefix
+  of that action in front of the touched lines, or remove it when every touched non-blank
+  line already has it, in one undo step."
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -47,9 +47,7 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the writer presses Blockquote, Checkbox or Option, or runs Bulleted list or Numbered list from the slash menu, the extension SHALL put the prefix of that action in front of the touched lines (`> `, a task box `[ ]`, a choice marker `( )`, `- ` or `1. `, `2. `), or remove it when every touched non-blank line already has it, keeping the list items, and leave a blank line blank. Bulleted list and Numbered list exist only as slash menu entries, in every mode and block scope, with no palette button and no shortcut.
-
-In the tables of this requirement, `[ ]` marks the selection and `|` marks the caret.
+When the writer presses Blockquote, Checkbox or Option, or runs Bulleted list or Numbered list from the slash menu, Markdown OKF Studio SHALL put the prefix of that action in front of the touched lines, or remove it when every touched non-blank line already has it, in one undo step.
 
 ### Scenario S1 (nominal): Blockquote quotes a list and keeps blank lines
 
@@ -153,10 +151,6 @@ In the tables of this requirement, `[ ]` marks the selection and `|` marks the c
 | A list item, Option pressed twice | The text is back as before (its own inverse) |
 | Option pressed in the text box | The text box is edited as one undo step |
 
-### Related requirements
-
-- The clickable rendering of a task box and the rendering of a choice list belong to the GFM requirements, and the Enter continuation of an option item to SwRS-MDOKFSTUDIO-EDIT-014.
-
 ### Verification notes
 
 - Method: test/page/modules/editActions.test.ts (data-driven rows named editActions quote; the list actions are menu-only, block-scope and in every mode; Bulleted list and Numbered list on an empty line, a text line, several lines, toggled off; checkbox: add, remove, caret, several lines, empty line, own inverse)
@@ -164,6 +158,12 @@ In the tables of this requirement, `[ ]` marks the selection and `|` marks the c
 - Method: test/page/modules/optionAction.test.ts (option puts - ( ) on a plain line and ( ) after the marker of a list item; removes the markers; keeps the caret; one action for several lines; replaces a task box; empty line; own inverse; the registry lists Option after Checkbox in the GFM and MyST palettes only)
 - Method: test/page/runtimeEditPalette.test.ts (Checkbox edits the text box as one undo step; the GFM palette shows the Option button); visual scenario palette-slash/v30-option-list-enter-cream-900 (the toolbar button turns a paragraph into an option list in the real page)
 - Criteria: Pressing Blockquote twice on a quoted selection restores the text and a selection ending at a line start does not touch that line; both list actions carry the slash flag menuOnly, the scope block and the mode strict, a marker of the other kind is replaced, a marker written with * or + counts as present, and the recognised numbered markers are digits (one to nine) followed by a dot or a parenthesis; Checkbox and Option are each their own inverse on a list item.
+- Details: the prefixes are > for Blockquote, a task box [ ] for Checkbox, a choice marker ( ) for Option, and - or 1. 2. for the two lists; list items are kept and a blank line stays blank; Bulleted list and Numbered list exist only as slash menu entries, in every mode and block scope, with no palette button and no shortcut (scenario No palette button for the list actions).
+- Notation: in the tables of the scenarios, [ ] marks the selection and | marks the caret.
+
+### Related requirements
+
+- The clickable rendering of a task box and the rendering of a choice list belong to the GFM requirements, and the Enter continuation of an option item to SwRS-MDOKFSTUDIO-EDIT-014.
 
 <!-- okf:links:start -->
 ### Links

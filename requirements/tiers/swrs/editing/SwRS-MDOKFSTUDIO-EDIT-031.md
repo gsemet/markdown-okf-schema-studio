@@ -2,12 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-031
 uuid: 53242dc8-8f24-48f7-8315-e9454735a378
-title: "The host holds an open block edit and ends it when the block changes"
-description: "When a block editor saves for the first time, the host SHALL hold an
-  edit lock for that block, and release it, running the page work that waited for
-  it, when the final save is applied, the page reports the close of the editor or
-  a reload, or the block changes in the document; a change inside the open block ends
-  the edit with an error and keeps the text the writer typed."
+title: The host holds an open block edit until its final save or close
+description: When a block editor saves for the first time, the host SHALL hold
+  an edit for that block until its final save, its close or a reload of the
+  page.
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -20,6 +18,8 @@ depends_on:
 - SwRS-MDOKFSTUDIO-EDIT-009
 - SwRS-MDOKFSTUDIO-TRUST-011
 - SwRS-MDOKFSTUDIO-TRUST-012
+relates_to:
+- SwRS-MDOKFSTUDIO-EDIT-135
 scenarios:
 - id: S1
   title: First and later saves
@@ -33,28 +33,17 @@ scenarios:
   title: The close of another editor releases nothing
 - id: S6
   title: A reloaded page releases the lock
-- id: S7
-  title: A change outside the open block
-- id: S8
-  title: A change inside the open block
-- id: S9
-  title: A table cell editor
 - id: S10
   title: The page closed the editor during its final save
-- id: S11
-  title: An outside change during a final save keeps the text unwritten and the
-    editor open
 annotation_exemption: false
 exemption_reason:
 derived_by: []
 implemented_in_files:
-- src/core/state/blockRange.ts
 - src/core/state/editLock.ts
 - src/page/features/hostHandlers.ts
 - src/session/features/blockEdits.ts
 - src/session/features/detachedEdits.ts
 tested_in_files:
-- test/core/state/blockRange.test.ts
 - test/core/state/editLock.test.ts
 - test/host/previewTiming.test.ts
 - test/integration/previewEditing.test.ts
@@ -64,11 +53,12 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## The host holds an open block edit and ends it when the block changes
+## The host holds an open block edit until its final save or close
 
 ### Normative behavior
 
-When a block editor saves for the first time, the host SHALL hold an edit lock for that block, and release it, running the page work that waited for it, when the final save is applied, the page reports the close of the editor or a reload, or the block changes in the document; a change inside the open block ends the edit with an error and keeps the text the writer typed.
+When a block editor saves for the first time, the host SHALL hold an edit for that block until its
+final save, its close or a reload of the page.
 
 ### Scenario S1 (nominal): First and later saves
 
@@ -119,29 +109,8 @@ A first save that does not match the document is refused, see SwRS-MDOKFSTUDIO-E
 | A previewReady without a lock | Nothing is released |
 | Time passes with no event | The lock is not released |
 
-### Scenario S7 (boundary): A change outside the open block
-
-| Input | Outcome |
-| --- | --- |
-| Three characters inserted above the block in the text editor | The block offset grows by 3 and the editor stays open |
-| A change at or after the end of the block | The offset is unchanged |
-| Several changes in one event | They add up; their offsets refer to the text before the event |
-
-### Scenario S8 (refusal): A change inside the open block
-
-| Input | Outcome |
-| --- | --- |
-| A change that lies inside or across the block | The editor shows "The source block changed outside the preview while it was being edited. Copy your text, then reopen the block." with the typed text kept, and the lock is free for a new edit |
-| An insertion editor (an empty block) and a change elsewhere | No conflict is reported; only a change at its own offset conflicts |
-
-### Scenario S9 (boundary): A table cell editor
-
-| Input | Outcome |
-| --- | --- |
-| A held edit of a table cell editor and an outside change (undo, redo, revert) that overlaps its table | No error is shown: the edit is released without writing and the render of the buffer reaches the page, whose content patch closes the editor (SwRS-MDOKFSTUDIO-TABLE-019); the text was autosaved live, so the buffer already holds it |
-| The same change over a prose block editor | The conflict above applies |
-
 ### Scenario S10 (boundary): The page closed the editor during its final save
+
 | Input | Outcome |
 | --- | --- |
 | previewEditClosed with detached for the editor of the held edit | The edit completes with no restore and is always answered with previewEditSource done |
@@ -151,29 +120,22 @@ A first save that does not match the document is refused, see SwRS-MDOKFSTUDIO-E
 | The release of a detached edit while a newer page editor is recorded | Only the host hold is freed; the render keeps waiting for the newer editor |
 | A failure or an outside change of a detached edit | The page editor lock of the failed edit is kept until previewEditReopen; with reopened false the edit is released, the preview renders and the Copy text warning is shown |
 
-### Scenario S11 (refusal): An outside change during a final save keeps the text unwritten and the editor open
-- GIVEN a held edit whose final save is requested and not written
-- WHEN the document changes from outside the preview
-- THEN nothing is written, the page gets the error with the text, the host edit is released with the page editor kept and the render waits
-
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-TABLE-019: the cell editor that an outside change closes
-- SwRS-MDOKFSTUDIO-EDIT-032: the page updates that wait for the lock
-- SwRS-MDOKFSTUDIO-EDIT-034: a first save that does not match is refused
-- SwRS-MDOKFSTUDIO-EDIT-042: the accepted shape of previewEditClosed
-
 ### Verification notes
 
 - Method: test/core/state/editLock.test.ts (lock held and released, queued work runs once, reload and ready cases: `reloads are deferred while held and flushed once on release`, `a previewReady with another requestId releases the lock (STAB-02)`, `previewReady without a lock releases nothing`, `a ready report of another render hands back the queued work`, `a ready of the same render that reports no open editor releases the lock`, `time alone never releases the lock`).
 - Method: test/integration/previewEditing.test.ts (an autosave during an edit does not render until the edit ends; open a block, autosave, reload, open another).
 - Method: test/host/previewTiming.test.ts (watch once, close of another editor id: `renders wait while the page has an inline editor open, and the newest one arrives on its close`, `a close of another editor id releases nothing`).
 - Method: test/page/runtimeBlockEditor.test.ts (`STAB-03: an editor the host watches reports its close; without a watch the close stays silent`, `STAB-03: a watch for an editor that is already closed is answered at once`, `STAB-03: a watch sent while the host already follows another document is still answered`).
-- Method: test/core/state/blockRange.test.ts (`STAB-06: a change before the open block shifts it by the inserted or removed length`, `STAB-06: a change at or after the end of the open block leaves it in place`, `STAB-06: several changes of one event add up; offsets refer to the text before the event`, `STAB-06: a change inside or across the open block is a conflict`, `STAB-06: an empty block (an insertion editor) conflicts only with a change at its offset`); the controller path trackOutsideChange through the host events has no test.
-- Method: test/host/previewTiming.test.ts (a table cell editor): `an undo inside the table releases a held host edit without writing and renders`; test/core/state/editLock.test.ts: `a table cell editor records its source range at open and clears it when it closes`, `a change before the cell editor's table moves its range, one inside it overlaps`.
 - Method: test/session/editLockReadyRace.test.ts (S6: the first ready report of the render an edit opened on keeps the lock and no render follows a change; a later report with no editor, a page already ready and a newer render still release it) and test/core/state/editLock.test.ts (`an edit opened before the page was ready keeps its lock through the first ready report of its render`).
-- Method: test/session/detachedSave.test.ts (the detached edit, its answers, the held open, the lock kept by a newer editor, the outside change).
-- Criteria: sourceStartOffset and lastSavedText describe the block in the document; releaseActiveBlockEdit runs the queued work once; watchedPageEditorId remembers the editor; the close message is addressed by the editor id only and closePageEditor compares the editor id; onPreviewReady releases only in the cases above; rebaseBlockRange returns the new start or the conflict and the host posts the error.
+- Method: test/session/detachedSave.test.ts (the detached edit, its answers, the held open, the lock kept by a newer editor).
+- Criteria: lastSavedText and sourceStartOffset describe the block in the document; releaseActiveBlockEdit runs the queued work once; watchedPageEditorId remembers the editor; the close message is addressed by the editor id only and closePageEditor compares the editor id; onPreviewReady releases only in the cases above.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-EDIT-135: the end of the edit by a change of the document outside the preview
+- SwRS-MDOKFSTUDIO-EDIT-032: the page updates that wait for the lock
+- SwRS-MDOKFSTUDIO-EDIT-034: a first save that does not match is refused
+- SwRS-MDOKFSTUDIO-EDIT-042: the accepted shape of previewEditClosed
 
 <!-- okf:links:start -->
 ### Links
@@ -181,9 +143,11 @@ A first save that does not match the document is refused, see SwRS-MDOKFSTUDIO-E
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-EDIT-004](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-004.md): Typed text is saved, survives updates and is never lost on leaving
+  - [StRS-MDOKFSTUDIO-EDIT-004](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-004.md): A writer never loses text typed in a block editor
 - Depends on:
-  - [SwRS-MDOKFSTUDIO-EDIT-009](SwRS-MDOKFSTUDIO-EDIT-009.md): One edit at a time: an open editor blocks other edits, opens and refreshes
+  - [SwRS-MDOKFSTUDIO-EDIT-009](SwRS-MDOKFSTUDIO-EDIT-009.md): One edit at a time: an open editor blocks competing actions
   - [SwRS-MDOKFSTUDIO-TRUST-011](../trust/SwRS-MDOKFSTUDIO-TRUST-011.md): A page message needs a registered type and a valid envelope
   - [SwRS-MDOKFSTUDIO-TRUST-012](../trust/SwRS-MDOKFSTUDIO-TRUST-012.md): The page accepts only registered host messages for its render
+- Relates to:
+  - [SwRS-MDOKFSTUDIO-EDIT-135](SwRS-MDOKFSTUDIO-EDIT-135.md): A change to an open block outside the preview ends its edit
 <!-- okf:links:end -->

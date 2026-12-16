@@ -2,11 +2,10 @@
 type: StRS
 id: StRS-MDOKFSTUDIO-EDIT-001
 uuid: f7c2af3c-c6f3-4fd8-bd4f-f42a097d548d
-title: A writer toggles task checkboxes from the preview
-description: When a writer clicks a checkbox in the preview, the Studio SHALL
-  change only that checkbox in the source as one undoable step, or refuse with a
-  reason when the preview is stale or the file is read-only in VS Code, each
-  refusal returning the box to its previous state.
+title: "A writer toggles task checkboxes from the preview"
+description: "When a writer clicks a task checkbox in the preview, Markdown OKF Studio
+  SHALL change only that character of the source as one undoable step, or refuse with
+  a reason and return the box to its previous state."
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -21,8 +20,8 @@ depends_on:
 scenarios:
 - id: S1
   title: Tick a task
-user_need: As a writer or reviewer, I tick task checkboxes directly in the
-  preview and the source changes by exactly that character.
+user_need: "A writer or a reviewer needs to tick task checkboxes directly in the preview
+  so that the source changes by exactly that character."
 derived_by:
 - SwRS-MDOKFSTUDIO-EDIT-001
 - SwRS-MDOKFSTUDIO-MDEXT-002
@@ -34,11 +33,17 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When a writer clicks a checkbox in the preview, the Studio SHALL change only that checkbox in the source as one undoable step, or refuse with a reason when the preview is stale or the file is read-only in VS Code, each refusal returning the box to its previous state.
+When a writer clicks a task checkbox in the preview, Markdown OKF Studio SHALL change only that
+character of the source as one undoable step, or refuse with a reason and return the box to its
+previous state.
 
 ### Preserved stakeholder intent
 
-Writers and reviewers expect to tick a task checkbox without opening an editor, and expect the source to stay otherwise untouched.
+Writers and reviewers expect to tick a task checkbox without opening an editor, and expect the
+source to stay otherwise untouched.
+
+A writer or a reviewer needs to tick task checkboxes directly in the preview so that the source
+changes by exactly that character.
 
 ### Rationale and constraints
 
@@ -90,7 +95,7 @@ sequenceDiagram
   - [SwRS-MDOKFSTUDIO-MDEXT-002](../../swrs/markdown-extensions/SwRS-MDOKFSTUDIO-MDEXT-002.md): Task list markers outside list items render as checkboxes
   - [SwRS-MDOKFSTUDIO-MDEXT-003](../../swrs/markdown-extensions/SwRS-MDOKFSTUDIO-MDEXT-003.md): Clicking a checkbox in a table cell toggles one source character
 - Depends on:
-  - [SwRS-MDOKFSTUDIO-EDIT-009](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-009.md): One edit at a time: an open editor blocks other edits, opens and refreshes
-  - [SwRS-MDOKFSTUDIO-EDIT-013](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-013.md): Every host source edit is one undo step, renders once and reports a failed apply
+  - [SwRS-MDOKFSTUDIO-EDIT-009](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-009.md): One edit at a time: an open editor blocks competing actions
+  - [SwRS-MDOKFSTUDIO-EDIT-013](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-013.md): A source edit made for the preview is one undo step and renders once
   - [SwRS-MDOKFSTUDIO-GFM-016](../../swrs/gfm/SwRS-MDOKFSTUDIO-GFM-016.md): A task list item renders as a checkbox with its source position
 <!-- okf:links:end -->

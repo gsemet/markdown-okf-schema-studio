@@ -2,14 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-108
 uuid: dbfd1e4b-15f6-4518-a8a3-efc47cb5192a
-title: The host scans nearby bibliography files for citation keys within bounds
-description: When the host answers previewListCitations, the extension SHALL
-  search the .bib files of the folder of the document first and then of its
-  workspace folder outside the folders node_modules, .git, _build, .venv, venv,
-  out and dist, read at most 20 files within 2 MiB and 5 seconds, and answer the
-  unique entry keys sorted, at most 1000, each with its title, marking the list
-  truncated when any bound cuts it, or answer ok false with the message of the
-  error when the scan fails.
+title: "The host lists citation keys from nearby bibliography files"
+description: "When the page asks the host for the citation keys of the document, the
+  host SHALL search the bibliography files near the document within bounds of file
+  count, size and time, and answer the unique keys sorted with their titles, flagging
+  the list when a bound cuts it."
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -50,11 +47,11 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## The host scans nearby bibliography files for citation keys within bounds
+## The host lists citation keys from nearby bibliography files
 
 ### Normative behavior
 
-When the host answers previewListCitations, the extension SHALL search the .bib files of the folder of the document first and then of its workspace folder outside the folders node_modules, .git, _build, .venv, venv, out and dist, read at most 20 files within 2 MiB and 5 seconds, and answer the unique entry keys sorted, at most 1000, each with its title, marking the list truncated when any bound cuts it, or answer ok false with the message of the error when the scan fails.
+When the page asks the host for the citation keys of the document, the host SHALL search the bibliography files near the document within bounds of file count, size and time, and answer the unique keys sorted with their titles, flagging the list when a bound cuts it.
 
 ### Scenario S1 (nominal): Nearest first
 
@@ -107,16 +104,17 @@ The skipped folders are node_modules, .git, _build, .venv, venv, out and dist; t
 
 Each answer repeats the editId and holds ok true with the items (value and label are the key, the detail is the title) and the truncated flag; see SwRS-MDOKFSTUDIO-TRUST-011, SwRS-MDOKFSTUDIO-TRUST-003, SwRS-MDOKFSTUDIO-TRUST-013 and SwRS-MDOKFSTUDIO-TRUST-016.
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-EDIT-103: the cite role written for a chosen key.
-
 ### Verification notes
 
 - Method: test/integration/mystPickers.test.ts (the keys smith2024 and zed are listed, hiddenkey in node_modules is excluded, the title Smith title is listed with smith2024; checks nearest first, excluded folder, entries of the list)
 - Method: test/session/paletteReq.requirements.test.ts (the scan skips files that do not fit in 2 MiB, marks the list truncated and skips an unreadable file; a scan still running after 5 seconds stops reading and marks the list truncated; a fast scan clears the timer; a citation scan that throws is answered with ok false and the message of the error; exactly 20 bibliography files are a complete list, a 21st marks it truncated; checks the bounds and failed scan scenarios)
 - Method: test/core/mapping/mystTargets.test.ts (bibKeys reads entry keys and titles, and skips comment, string and preamble entries; collectBibKeys merges files, removes duplicates, sorts and caps; checks the entries and duplicates scenarios)
 - Criteria: MAX_BIB_BYTES is 2 MiB and the text of each file is decoded as UTF-8; SCAN_TIMEOUT_MS is 5000; the out-of-date answer is deduced from the code (handleListCitations), not tested; the restricted-reads answer is tested in test/session/paletteReq.requirements.test.ts.
+- Details: the request is previewListCitations; the search covers the .bib files of the folder of the document first, then of its workspace folder, outside node_modules, .git, _build, .venv, venv, out and dist; at most 20 files within 2 MiB and 5 seconds are read; the list holds at most 1000 keys; a failing scan answers ok false with the message of the error (scenario Failed scan, restricted reads and stale preview).
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-EDIT-103: the cite role written for a chosen key.
 
 <!-- okf:links:start -->
 ### Links
@@ -124,7 +122,7 @@ Each answer repeats the editId and holds ok true with the items (value and label
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-EDIT-014](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-014.md): A writer picks labels, documents, citations and code languages from host lists, with feedback
+  - [StRS-MDOKFSTUDIO-EDIT-014](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-014.md): A writer picks labels, documents, citations and code languages
 - Depends on:
   - [SwRS-MDOKFSTUDIO-TRUST-011](../trust/SwRS-MDOKFSTUDIO-TRUST-011.md): A page message needs a registered type and a valid envelope
   - [SwRS-MDOKFSTUDIO-TRUST-003](../trust/SwRS-MDOKFSTUDIO-TRUST-003.md): The host handles page messages the same whatever the trust

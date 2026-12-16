@@ -133,5 +133,5 @@ When a writer presses Enter or Done in a cell editor of a pipe table, or leaves 
   - [StRS-MDOKFSTUDIO-TABLE-001](../../strs/tables/StRS-MDOKFSTUDIO-TABLE-001.md): A writer edits a table cell in place and never loses the text
   - [StRS-MDOKFSTUDIO-TABLE-007](../../strs/tables/StRS-MDOKFSTUDIO-TABLE-007.md): A writer formats the text of a table cell
 - Depends on:
-  - [SwRS-MDOKFSTUDIO-EDIT-013](../editing/SwRS-MDOKFSTUDIO-EDIT-013.md): Every host source edit is one undo step, renders once and reports a failed apply
+  - [SwRS-MDOKFSTUDIO-EDIT-013](../editing/SwRS-MDOKFSTUDIO-EDIT-013.md): A source edit made for the preview is one undo step and renders once
 <!-- okf:links:end -->

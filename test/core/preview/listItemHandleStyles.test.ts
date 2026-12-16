@@ -17,7 +17,7 @@ function listHandleRules(): Array<{ selector: string; body: string }> {
 }
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-045#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-045#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-136#S1
 test("every list item handle rule is scoped to edit mode", () => {
   const rules = listHandleRules();
   assert.ok(rules.length >= 7, `the handle rules ship (${rules.length} found)`);
@@ -27,7 +27,7 @@ test("every list item handle rule is scoped to edit mode", () => {
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-045#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-045#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-136#S1
 test("the list handle layer sits at the page origin and each handle ends left of its column, on its line", () => {
   const rules = listHandleRules();
   const body = (pattern: RegExp): string => rules.find(({ selector }) => pattern.test(selector))?.body ?? "";
@@ -37,7 +37,7 @@ test("the list handle layer sits at the page origin and each handle ends left of
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-045#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-045#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-136#S1
 test("a block with no room on its left is pushed right by a handle's width, without a max-content width", () => {
   const push = listHandleRules().find(({ selector }) => selector.endsWith('[data-okf-list-shift="true"]'));
   assert.ok(push, "the push rule ships");

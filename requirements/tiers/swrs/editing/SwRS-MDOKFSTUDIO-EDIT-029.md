@@ -2,13 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-029
 uuid: 9155e6f3-a538-443d-9375-571ff1ef5a82
-title: "Cut removes the selected blocks with one blank separator"
-description: "When a writer cuts selected blocks, the host SHALL put their Markdown
-  on the clipboard and delete them together with their blank separator in the line
-  breaks of the document, after the range's trailing blank lines (spaces and tabs
-  only) are dropped, so that no gap of two blank lines and no glued blocks are left,
-  and answering that nothing was removed when the document changed during the clipboard
-  write."
+title: Cut removes the selected blocks and leaves one blank separator
+description: When a writer cuts selected blocks, the host SHALL put their
+  Markdown on the clipboard and delete them with one blank separator, leaving no
+  double blank line and no glued blocks, and answer that nothing was removed if
+  the document changed during the clipboard write.
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -55,11 +53,13 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## Cut removes the selected blocks with one blank separator
+## Cut removes the selected blocks and leaves one blank separator
 
 ### Normative behavior
 
-When a writer cuts selected blocks, the host SHALL put their Markdown on the clipboard and delete them together with their blank separator in the line breaks of the document, after the range's trailing blank lines (spaces and tabs only) are dropped, so that no gap of two blank lines and no glued blocks are left, and answering that nothing was removed when the document changed during the clipboard write.
+When a writer cuts selected blocks, the host SHALL put their Markdown on the clipboard and delete
+them with one blank separator, leaving no double blank line and no glued blocks, and answer that
+nothing was removed if the document changed during the clipboard write.
 
 ### Scenario S1 (nominal): Middle block
 
@@ -113,13 +113,6 @@ A cut never leaves three line breaks in a row and never merges two paragraphs.
 - WHEN the answer arrives
 - THEN the selection is kept and the reason is shown
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-EDIT-028: copy shares the selection and the clipboard path
-- SwRS-MDOKFSTUDIO-EDIT-022: ranges that do not match the document, and the frontmatter, are refused
-- SwRS-MDOKFSTUDIO-EDIT-023: an included block is never cut
-- SwRS-MDOKFSTUDIO-EDIT-042: the accepted shape of previewBlocksCut
-
 ### Verification notes
 
 - Method: test/core/mapping/blockRange.test.ts (middle block, touching block above, first, last, only block and no final newline, CR LF and LF line breaks: `cutting a middle block removes it with one separator`, `cutting never glues a block to the one after the span`, `a cut never leaves three blank lines in a row`, `cutting the first block leaves no blank line at the top`, `cutting the last block removes the blank line before it`, `cutting the last block of a document without a final newline keeps it without one`, `cutting the only block empties the body`, `cutting keeps CRLF line breaks of what remains`).
@@ -129,6 +122,13 @@ A cut never leaves three line breaks in a row and never merges two paragraphs.
 - Method: test/page/runtimeBlockSelection.test.ts (`T40: a copy answer says so and a cut answer clears the selection`; the paste path shares the branch and is not asserted; the refused-cut selection case is not asserted by this test).
 - Criteria: The trailing CommonMark blank lines of the range are dropped before spanText and planCut. The resulting text has no run of three line breaks and no merged paragraphs; storePendingPin is called only when followingLine is defined; the revision of the document is compared with the one of the request after the write; receiveBlocksResult clears the selection for every answered op except copy.
 
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-EDIT-028: copy shares the selection and the clipboard path
+- SwRS-MDOKFSTUDIO-EDIT-022: ranges that do not match the document, and the frontmatter, are refused
+- SwRS-MDOKFSTUDIO-EDIT-023: an included block is never cut
+- SwRS-MDOKFSTUDIO-EDIT-042: the accepted shape of previewBlocksCut
+
 <!-- okf:links:start -->
 ### Links
 
@@ -136,10 +136,10 @@ A cut never leaves three line breaks in a row and never merges two paragraphs.
 
 - Derives from:
   - [StRS-MDOKFSTUDIO-EDIT-008](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-008.md): A writer selects blocks and copies, cuts and pastes them as Markdown
-  - [StRS-MDOKFSTUDIO-EDIT-009](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-009.md): Preview edits land exactly, in one undo step, keep line endings, or are refused with a reason
+  - [StRS-MDOKFSTUDIO-EDIT-009](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-009.md): A writer's preview edits land exactly or are refused with a reason
 - Depends on:
-  - [SwRS-MDOKFSTUDIO-EDIT-009](SwRS-MDOKFSTUDIO-EDIT-009.md): One edit at a time: an open editor blocks other edits, opens and refreshes
-  - [SwRS-MDOKFSTUDIO-EDIT-013](SwRS-MDOKFSTUDIO-EDIT-013.md): Every host source edit is one undo step, renders once and reports a failed apply
+  - [SwRS-MDOKFSTUDIO-EDIT-009](SwRS-MDOKFSTUDIO-EDIT-009.md): One edit at a time: an open editor blocks competing actions
+  - [SwRS-MDOKFSTUDIO-EDIT-013](SwRS-MDOKFSTUDIO-EDIT-013.md): A source edit made for the preview is one undo step and renders once
   - [SwRS-MDOKFSTUDIO-TRUST-003](../trust/SwRS-MDOKFSTUDIO-TRUST-003.md): The host handles page messages the same whatever the trust
   - [SwRS-MDOKFSTUDIO-TRUST-013](../trust/SwRS-MDOKFSTUDIO-TRUST-013.md): A page message reaches its handler only if the gate of its type passes
 <!-- okf:links:end -->

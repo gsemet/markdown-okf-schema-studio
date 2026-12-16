@@ -2,17 +2,12 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-030
 uuid: c91a9fc1-1440-42e3-ac76-1e028172dc5e
-title: "Paste inserts the clipboard as new blocks after the selection or insert point"
-description: "When a writer presses the platform paste chord with blocks selected,
-  or with an insert point focused, in edit mode and with no editor open, the extension
-  SHALL insert the clipboard text as new blocks after the selection or the insert
-  point, without the blank lines at both ends of the text, in the line breaks of the
-  document, with one blank line before and after and without gluing them to their
-  neighbours (a selection or insert point whose last line is the blank line that ends
-  a block, a list mapped to its blank separator, inserts after that block, using the
-  blank lines already there as separators, so no blank line is gained), and refuse
-  with a reason, changing nothing, when the clipboard has no text or the document
-  changed while it was read."
+title: Paste inserts clipboard blocks after the selection or insert point
+description: When a writer presses the platform paste chord with blocks selected
+  or an insert point focused in edit mode, Markdown OKF Studio SHALL insert the
+  clipboard text as new blocks after it, separated by one blank line from their
+  neighbours, and refuse with a reason when the clipboard has no text or the
+  document changed.
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -58,11 +53,14 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## Paste inserts the clipboard as new blocks after the selection or insert point
+## Paste inserts clipboard blocks after the selection or insert point
 
 ### Normative behavior
 
-When a writer presses the platform paste chord with blocks selected, or with an insert point focused, in edit mode and with no editor open, the extension SHALL insert the clipboard text as new blocks after the selection or the insert point, without the blank lines at both ends of the text, in the line breaks of the document, with one blank line before and after and without gluing them to their neighbours (a selection or insert point whose last line is the blank line that ends a block, a list mapped to its blank separator, inserts after that block, using the blank lines already there as separators, so no blank line is gained), and refuse with a reason, changing nothing, when the clipboard has no text or the document changed while it was read.
+When a writer presses the platform paste chord with blocks selected or an insert point focused in
+edit mode, Markdown OKF Studio SHALL insert the clipboard text as new blocks after it, separated by
+one blank line from their neighbours, and refuse with a reason when the clipboard has no text or the
+document changed.
 
 ### Scenario S1 (nominal): Paste after a selection
 
@@ -115,12 +113,6 @@ Pasting `X`; the page may send the first or the last blank line of a run, and bo
 
 A paste after a line that does not exist, a blank line with no body block above it, a line holding only a no-break space, or a line that lies in the frontmatter, and a paste next to an included block, are refused as stated in SwRS-MDOKFSTUDIO-EDIT-022 and SwRS-MDOKFSTUDIO-EDIT-023. An open editor refuses the paste as stated in SwRS-MDOKFSTUDIO-EDIT-009. A successful paste clears the block selection as stated in SwRS-MDOKFSTUDIO-EDIT-029.
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-EDIT-028: copy produces the Markdown that paste inserts
-- SwRS-MDOKFSTUDIO-EDIT-029: cut shares the answer and the selection clearing
-- SwRS-MDOKFSTUDIO-EDIT-042: the accepted shape of previewBlocksPaste
-
 ### Verification notes
 
 - Method: test/page/runtimeBlockSelection.test.ts (paste after a selection and after a focused insert point: `T40: Ctrl+V pastes after the selection, or after the block of a focused bar`).
@@ -129,6 +121,12 @@ A paste after a line that does not exist, a blank line with no body block above 
 - Method: test/session/blockReq.requirements.test.ts (`a paste is refused when the document changed while the clipboard was read`).
 - Criteria: The paste line is the end line of the selection or the insert point's line; planPaste output equals the expected text or returns the refusal; a CommonMark-blank anchor is moved up to the first blank line under the nearest body line above it; the revision is compared after the read.
 
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-EDIT-028: copy produces the Markdown that paste inserts
+- SwRS-MDOKFSTUDIO-EDIT-029: cut shares the answer and the selection clearing
+- SwRS-MDOKFSTUDIO-EDIT-042: the accepted shape of previewBlocksPaste
+
 <!-- okf:links:start -->
 ### Links
 
@@ -136,10 +134,10 @@ A paste after a line that does not exist, a blank line with no body block above 
 
 - Derives from:
   - [StRS-MDOKFSTUDIO-EDIT-008](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-008.md): A writer selects blocks and copies, cuts and pastes them as Markdown
-  - [StRS-MDOKFSTUDIO-EDIT-009](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-009.md): Preview edits land exactly, in one undo step, keep line endings, or are refused with a reason
+  - [StRS-MDOKFSTUDIO-EDIT-009](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-009.md): A writer's preview edits land exactly or are refused with a reason
 - Depends on:
-  - [SwRS-MDOKFSTUDIO-EDIT-009](SwRS-MDOKFSTUDIO-EDIT-009.md): One edit at a time: an open editor blocks other edits, opens and refreshes
-  - [SwRS-MDOKFSTUDIO-EDIT-013](SwRS-MDOKFSTUDIO-EDIT-013.md): Every host source edit is one undo step, renders once and reports a failed apply
+  - [SwRS-MDOKFSTUDIO-EDIT-009](SwRS-MDOKFSTUDIO-EDIT-009.md): One edit at a time: an open editor blocks competing actions
+  - [SwRS-MDOKFSTUDIO-EDIT-013](SwRS-MDOKFSTUDIO-EDIT-013.md): A source edit made for the preview is one undo step and renders once
   - [SwRS-MDOKFSTUDIO-TRUST-003](../trust/SwRS-MDOKFSTUDIO-TRUST-003.md): The host handles page messages the same whatever the trust
   - [SwRS-MDOKFSTUDIO-TRUST-013](../trust/SwRS-MDOKFSTUDIO-TRUST-013.md): A page message reaches its handler only if the gate of its type passes
 <!-- okf:links:end -->

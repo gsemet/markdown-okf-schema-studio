@@ -2,11 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-114
 uuid: 4dc25dab-e677-4fb3-9b65-7cb7cf56f4e6
-title: Pasted HTML never brings active content
-description: When the clipboard HTML of a paste is converted, the extension
-  SHALL drop script, style, embedded, form control, media and template elements,
-  comments and hidden content, read only a short list of attributes, and keep
-  only the text of a link or image whose address is not safe.
+title: "Pasted HTML never brings active content"
+description: "When clipboard HTML is converted for a paste, Markdown OKF Studio SHALL
+  drop its active and hidden content, read only a short list of attributes, and keep
+  only the text of a link or image whose address is not safe."
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -36,7 +35,7 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the clipboard HTML of a paste is converted, the extension SHALL drop script, style, embedded, form control, media and template elements, comments and hidden content, read only a short list of attributes, and keep only the text of a link or image whose address is not safe.
+When clipboard HTML is converted for a paste, Markdown OKF Studio SHALL drop its active and hidden content, read only a short list of attributes, and keep only the text of a link or image whose address is not safe.
 
 ### Scenario S1 (nominal): Scripts, styles, comments and hidden content are dropped
 - GIVEN a script, a style and a paragraph with an onclick attribute, and a span with display none
@@ -74,12 +73,13 @@ When the clipboard HTML of a paste is converted, the extension SHALL drop script
 | address that holds a control character | only the text is kept |
 | data: image | only its alternative text is kept |
 
-### Related requirements
-- SwRS-MDOKFSTUDIO-EDIT-113: the Markdown written for the elements and addresses that are kept.
-
 ### Verification notes
 - Method: test/core/paste/htmlToMarkdown.test.ts, data-driven unit test T1 htmlToMarkdown, rows "web page: link, inline code, image as link, blockquote, script and onclick dropped" (script, style and onclick dropped, the href read and the title dropped) and "unsafe link and data image keep only their text, hidden content is dropped" (javascript link, data image, display none); no row checks the hidden attribute, visibility hidden, mso-hide all, the dropped element kinds other than script and style, or the control character.
 - Criteria: The hidden rules are the hidden attribute and the styles display none, visibility hidden and mso-hide all. The attribute list is the one read by htmlToMarkdown; no other attribute reaches the output. A relative path without a scheme colon before its first slash is accepted.
+- Details: the dropped elements are script, style, embedded, form control, media and template elements, comments and hidden content (scenario Scripts, styles, comments and hidden content are dropped).
+
+### Related requirements
+- SwRS-MDOKFSTUDIO-EDIT-113: the Markdown written for the elements and addresses that are kept.
 
 <!-- okf:links:start -->
 ### Links

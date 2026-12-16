@@ -2,12 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-129
 uuid: 0da689d6-3dba-4418-977a-a9e0211b84e0
-title: Inline marker buttons toggle their markers around the selection
-description: When the writer presses Bold, Italic, Strikethrough, Subscript,
-  Superscript, Key or Key (MyST), the extension SHALL wrap the selection, or the
-  word at a collapsed caret, in the markers of that button, remove the markers
-  when they are already there, and produce no edit when the markers cannot be
-  written safely.
+title: "Inline marker buttons toggle their markers around the selection"
+description: "When the writer presses Bold, Italic, Strikethrough, Subscript, Superscript,
+  Key or Key (MyST), Markdown OKF Studio SHALL wrap the selection, or the word at
+  a collapsed caret, in the markers of that button, or remove the markers when they
+  are already there."
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -53,9 +52,7 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the writer presses Bold, Italic, Strikethrough, Subscript, Superscript, Key or Key (MyST), the extension SHALL wrap the selection, ignoring the blanks at its edges, or the word at a collapsed caret, in the markers of that button, insert an empty pair at a caret outside a word, remove the markers when they are already there, and produce no edit when the markers cannot be written safely: a selection that cuts into a run of asterisks on one side only, or a selection that holds a backtick or a line break where a role is written.
-
-In the tables of this requirement, `[ ]` marks the selection and `|` marks the caret.
+When the writer presses Bold, Italic, Strikethrough, Subscript, Superscript, Key or Key (MyST), Markdown OKF Studio SHALL wrap the selection, or the word at a collapsed caret, in the markers of that button, or remove the markers when they are already there.
 
 ### Scenario S1 (nominal): Bold and Italic wrap and unwrap
 
@@ -200,16 +197,18 @@ The Strikethrough button has no keyboard shortcut.
 
 A run holds bold when it has two or more asterisks and italic when its length is odd.
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-PREVIEW-012: the rendering of a kbd element.
-
 ### Verification notes
 
 - Method: test/page/modules/editActions.test.ts (data-driven rows named editActions bold, editActions italic and editActions strikethrough for wrap, unwrap, empty pair, shared run and boundary; unit tests for sub and sup, roleKbd and kbd: wrap and refusal, sample, table cell)
 - Method: test/page/modules/editPalette.test.ts (Details, Footnote, Mermaid and Key are one-click actions; sample and table cell)
 - Untested: the Bold press on a selection that includes a whole run (`[*foo*]`) and Key (MyST) on text that already has markup have no test row.
 - Criteria: The markers go around the trimmed content, markers inside or just outside the selection count as present, underscores are not recognised, a multi-line selection is wrapped as one span, a run holds bold when it has two or more asterisks and italic when its length is odd, the refusal applies when exactly one side has markers that the selection does not cover, the roles never accept a backtick, and Key (MyST) never removes existing markup.
+- Details: the selection is wrapped ignoring the blanks at its edges; an empty pair is inserted at a caret outside a word (scenario Empty pair); no edit is produced when the markers cannot be written safely, that is for a selection that cuts into a run of asterisks on one side only, or that holds a backtick or a line break where a role is written (scenario A selection that cuts into a marker run, or that a role cannot hold).
+- Notation: in the tables of the scenarios, [ ] marks the selection and | marks the caret.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-PREVIEW-012: the rendering of a kbd element.
 
 <!-- okf:links:start -->
 ### Links

@@ -2,12 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-013
 uuid: 61723f67-df7b-45b5-a403-80d1dfe74820
-title: "Every host source edit is one undo step, renders once and reports a failed
-  apply"
-description: "When the host writes an edit of the source document for the preview,
-  it SHALL make the edit one undo step, refresh the preview once for it, and answer
-  an edit that VS Code does not apply or rejects with a reason that begins \"VS Code
-  could not apply\" or with the text of the error."
+title: A source edit made for the preview is one undo step and renders once
+description: When an edit of the source document is written for the preview, the
+  host SHALL make the edit one undo step, refresh the preview once for it, and
+  report an edit that VS Code does not apply or rejects with its reason.
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -54,13 +52,16 @@ default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
 
-## Every host source edit is one undo step, renders once and reports a failed apply
+## A source edit made for the preview is one undo step and renders once
 
 ### Normative behavior
 
-When the host writes an edit of the source document for the preview, it SHALL make the edit one undo step, refresh the preview once for it, and answer an edit that VS Code does not apply or rejects with a reason that begins "VS Code could not apply" or with the text of the error.
+When an edit of the source document is written for the preview, the host SHALL make the edit one undo
+step, refresh the preview once for it, and report an edit that VS Code does not apply or rejects
+with its reason.
 
 ### Scenario S1 (nominal): One undo step per edit kind
+
 | Edit kind | How it is written | One Undo restores |
 | --- | --- | --- |
 | Text of a block editor session (several autosaves and the final save) | Plain document edits without undo stops of their own, merged by VS Code | The block as it was before the session |
@@ -74,26 +75,31 @@ When the host writes an edit of the source document for the preview, it SHALL ma
 | Label rename | Own undo stops in the text editor that shows the document | The document before the rename |
 
 ### Scenario S2 (nominal): Cancelled session
+
 - GIVEN an autosaved block edit that was cancelled
 - WHEN the host restores the original text
 - THEN the restore is itself an ordinary edit
 
 ### Scenario S3 (nominal): No visible text editor
+
 - GIVEN a document shown only in the preview, with no text editor showing it
 - WHEN a move, a cut, a paste or a checkbox toggle is applied
 - THEN the edit is applied as a workspace edit, one undoable step, with no undo stops of its own
 
 ### Scenario S4 (nominal): One render after the final save
+
 - GIVEN a block edit whose autosave changed the document and a final save with the same text
 - WHEN the final save completes
 - THEN the preview is refreshed once, with the pin of the save
 
 ### Scenario S5 (boundary): Nothing applied
+
 - GIVEN a held edit for which no autosave changed the document
 - WHEN its final save carries the original text
 - THEN no render is started
 
 ### Scenario S6 (refusal): An edit that VS Code does not apply or rejects
+
 | Edit kind | VS Code does not apply the edit | VS Code rejects the edit or a clipboard access fails | Held edit |
 | --- | --- | --- | --- |
 | Block save (autosave or final save) | The editor shows "VS Code could not apply the Markdown edit." and the final request is reset | The editor shows the text of the error | Kept for a new save |
@@ -107,21 +113,19 @@ When the host writes an edit of the source document for the preview, it SHALL ma
 | Frontmatter save | Answer "VS Code could not apply the frontmatter edit." | Answer with the error message text | The document stays unchanged and the editor stays open with the message |
 
 ### Scenario S7 (refusal): A block that changed under the host
+
 - GIVEN an autosave to write and a block whose text was changed in the document meanwhile
 - WHEN the host is about to write
 - THEN the editor shows "The source block changed while it was being edited." and the lock is released while the editor stays open
 
 ### Scenario S8 (boundary): A block that did not change
+
 - GIVEN the block still equals the last written text
 - WHEN the host writes
 - THEN the replacement is applied
 
-### Related requirements
-- SwRS-MDOKFSTUDIO-EDIT-009: the edit lock that is released when a block changed under the host
-- SwRS-MDOKFSTUDIO-TRUST-003: the host handles the write requests of every preview
-- SwRS-MDOKFSTUDIO-TRUST-013: a stale write request is answered before any edit is written
-
 ### Verification notes
+
 - Method: test/integration/realInput/textEditing.ts, scenario scenarioTypingUndoGrouping (screenshot block-editing/r06; checks the typed session row, one undo restored), run with the document shown in a text editor next to the preview; the single step relies on VS Code merging the successive plain edits, and no test covers a document with no visible text editor, such as the Open With editor
 - Method: test/integration/previewEditing.test.ts (a save during an edit does not render until the edit ends; checks the autosaved-then-Done render once; the "Nothing applied" boundary is not asserted)
 - Method: test/integration/blockMove.test.ts (move row: one swap, down then up, one undo) and test/integration/blockClipboard.test.ts (cut and paste rows: runUndo, one cut and one paste are one step each); both need an unlocked screen
@@ -134,13 +138,19 @@ When the host writes an edit of the source document for the preview, it SHALL ma
 - Method: the checkbox failure, label rename failure and label rename undo cases are untested
 - Criteria: applyEdits is called without ownUndoStep for block text edits and with ownUndoStep true for a move, a cut, a paste, a checkbox toggle, a label rename and a thread change (editor.edit with undo stops before and after); completeActiveBlockEdit refreshes only when hasAppliedEdit is true and the document revision differs from the stage; every failure branch posts the reason of the table, finalRequested is false after a failed block save and releaseHostEditKeepingEditor runs after the changed-under-host error
 
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-EDIT-009: the edit lock that is released when a block changed under the host
+- SwRS-MDOKFSTUDIO-TRUST-003: the host handles the write requests of every preview
+- SwRS-MDOKFSTUDIO-TRUST-013: a stale write request is answered before any edit is written
+
 <!-- okf:links:start -->
 ### Links
 
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-EDIT-009](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-009.md): Preview edits land exactly, in one undo step, keep line endings, or are refused with a reason
+  - [StRS-MDOKFSTUDIO-EDIT-009](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-009.md): A writer's preview edits land exactly or are refused with a reason
 - Depends on:
-  - [SwRS-MDOKFSTUDIO-EDIT-009](SwRS-MDOKFSTUDIO-EDIT-009.md): One edit at a time: an open editor blocks other edits, opens and refreshes
+  - [SwRS-MDOKFSTUDIO-EDIT-009](SwRS-MDOKFSTUDIO-EDIT-009.md): One edit at a time: an open editor blocks competing actions
 <!-- okf:links:end -->

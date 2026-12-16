@@ -84,7 +84,7 @@ When a writer presses Tab in the last cell of the last row of a pipe table, Mark
 - Derives from:
   - [StRS-MDOKFSTUDIO-TABLE-003](../../strs/tables/StRS-MDOKFSTUDIO-TABLE-003.md): A writer moves through table cells and edits them with the keyboard
 - Depends on:
-  - [SwRS-MDOKFSTUDIO-EDIT-013](../editing/SwRS-MDOKFSTUDIO-EDIT-013.md): Every host source edit is one undo step, renders once and reports a failed apply
+  - [SwRS-MDOKFSTUDIO-EDIT-013](../editing/SwRS-MDOKFSTUDIO-EDIT-013.md): A source edit made for the preview is one undo step and renders once
 - Relates to:
   - [SwRS-MDOKFSTUDIO-TABLE-030](SwRS-MDOKFSTUDIO-TABLE-030.md): The last cell of a pipe table shows the Tab new row hint
 <!-- okf:links:end -->

@@ -2,13 +2,11 @@
 type: StRS
 id: StRS-MDOKFSTUDIO-EDIT-013
 uuid: 26f2fafa-d9a4-4e65-a469-ac1309c82ef7
-title: A writer inserts links, images, figures, tables, colours and emoji
-  through pickers
-description: When a writer asks for a link, an image, a figure, a table, a
-  colour or an emoji from the palette, the Studio SHALL open a picker for it and
-  write the matching safe Markdown at the selection, replacing the selection or
-  the existing link, and leave the rest of the source of an existing figure
-  untouched.
+title: "A writer inserts links, images, figures, tables and emoji with pickers"
+description: "When a writer asks for a link, an image, a figure, a table, a colour
+  or an emoji from the palette, Markdown OKF Studio SHALL open a picker for it and
+  write the matching safe Markdown at the selection, replacing the selection or the
+  existing link, and leave the rest of the source of an existing figure untouched."
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -21,11 +19,10 @@ scenarios:
   title: Insert an image
 - id: S2
   title: Colour a selection
-user_need: As a writer, I create or fix a link by filling two fields, add
-  pictures from the file system, adjust a figure without hand-editing its
-  options, highlight text with a colour, add emoji from a picker and create a
-  table of the size I need by pointing at a grid, without typing the syntax or
-  looking up codes.
+user_need: "A writer needs to create or fix a link by filling two fields, add pictures
+  from the file system, adjust a figure without hand-editing its options, highlight
+  text with a colour, add emoji from a picker and create a table by pointing at a
+  grid, so that no syntax has to be typed and no code looked up."
 derived_by:
 - SwRS-MDOKFSTUDIO-EDIT-078
 - SwRS-MDOKFSTUDIO-EDIT-079
@@ -41,20 +38,27 @@ derived_by:
 - SwRS-MDOKFSTUDIO-EDIT-106
 - SwRS-MDOKFSTUDIO-EDIT-109
 - SwRS-MDOKFSTUDIO-EDIT-121
+- SwRS-MDOKFSTUDIO-EDIT-137
 default_owner_email: gaetan@xeberon.net
 ---
 
-## A writer inserts links, images, figures, tables, colours and emoji through pickers
+## A writer inserts links, images, figures, tables and emoji with pickers
 
 ### Normative behavior
 
-When a writer asks for a link, an image, a figure, a table, a colour or an emoji from the palette, the Studio SHALL open a picker for it and write the matching safe Markdown at the selection, replacing the selection or the existing link, and leave the rest of the source of an existing figure untouched.
+When a writer asks for a link, an image, a figure, a table, a colour or an emoji from the palette,
+Markdown OKF Studio SHALL open a picker for it and write the matching safe Markdown at the
+selection, replacing the selection or the existing link, and leave the rest of the source of an
+existing figure untouched.
 
 ### Preserved stakeholder intent
 
 Writers expect a picker to do the syntax work and to refuse what would not render.
 
-As a writer, I create or fix a link by filling two fields, add pictures from the file system, adjust a figure without hand-editing its options, highlight text with a colour, add emoji from a picker and create a table of the size I need by pointing at a grid, without typing the syntax or looking up codes.
+A writer needs to create or fix a link by filling two fields, add pictures from the file system,
+adjust a figure without hand-editing its options, highlight text with a colour, add emoji from a
+picker and create a table by pointing at a grid, so that no syntax has to be typed and no code
+looked up.
 
 ### Rationale and constraints
 
@@ -120,18 +124,19 @@ The editor stays open while the native dialog is shown.
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derived by:
-  - [SwRS-MDOKFSTUDIO-EDIT-078](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-078.md): Palette popovers open in the frame, one at a time, and Escape or typing closes them
-  - [SwRS-MDOKFSTUDIO-EDIT-079](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-079.md): Leaving the frame from a palette control saves once and a press keeps the text box focus
+  - [SwRS-MDOKFSTUDIO-EDIT-078](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-078.md): A palette popover opens in the frame and closes on Escape or typing
+  - [SwRS-MDOKFSTUDIO-EDIT-079](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-079.md): A palette control press keeps the focus, leaving the frame saves once
   - [SwRS-MDOKFSTUDIO-EDIT-084](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-084.md): The Colour picker wraps the selection in a safe colour span
   - [SwRS-MDOKFSTUDIO-EDIT-085](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-085.md): The Colour code button edits a colour code at the caret
   - [SwRS-MDOKFSTUDIO-EDIT-086](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-086.md): The Emoji picker filters and inserts one pictograph
-  - [SwRS-MDOKFSTUDIO-EDIT-087](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-087.md): The Table button opens a 9 by 9 size grid and inserts a table of the chosen size
-  - [SwRS-MDOKFSTUDIO-EDIT-089](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-089.md): The Link button opens a labelled link panel prefilled from the selection
+  - [SwRS-MDOKFSTUDIO-EDIT-087](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-087.md): The Table button opens a size grid and inserts a table of that size
+  - [SwRS-MDOKFSTUDIO-EDIT-089](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-089.md): The Link button opens a link panel prefilled from the selection
   - [SwRS-MDOKFSTUDIO-EDIT-090](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-090.md): The link panel writes a safe inline Markdown link
   - [SwRS-MDOKFSTUDIO-EDIT-091](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-091.md): The Image button inserts or replaces an image reference
-  - [SwRS-MDOKFSTUDIO-EDIT-104](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-104.md): Figure writes a figure directive for a picked image
+  - [SwRS-MDOKFSTUDIO-EDIT-104](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-104.md): The Figure button writes a figure for a picked image
   - [SwRS-MDOKFSTUDIO-EDIT-105](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-105.md): The figure form edits the options of a figure and checks them
-  - [SwRS-MDOKFSTUDIO-EDIT-106](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-106.md): Apply rewrites the figure directive in one minimal edit
+  - [SwRS-MDOKFSTUDIO-EDIT-106](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-106.md): Applying the figure form rewrites the directive in one edit
   - [SwRS-MDOKFSTUDIO-EDIT-109](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-109.md): The host image picker answers a path relative to the document
   - [SwRS-MDOKFSTUDIO-EDIT-121](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-121.md): Slash commands have short alternative names
+  - [SwRS-MDOKFSTUDIO-EDIT-137](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-137.md): The Edit figure button opens the form of a hovered figure
 <!-- okf:links:end -->

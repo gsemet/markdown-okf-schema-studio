@@ -2,14 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-077
 uuid: 80fd8fcb-fb12-4869-9f5e-ff1207259e5f
-title: The palette is a toolbar above the editor that sticks over a tall editor
-description: When a block editor opens, the extension SHALL place the edition
-  palette as a toolbar named Edition palette on top of the editor frame, outside
-  the frame, inside one host element that holds both, from the arrival of the
-  source of the block until the editor closes, and keep it in reach, sticking or
-  wrapping, while a tall editor scrolls or the pane is narrow, without covering
-  the first lines of an editor that fits in the viewport when it opens or the
-  panels in it.
+title: The palette sits above the editor and sticks over a tall one
+description: When a block editor opens, Markdown OKF Studio SHALL place the
+  edition palette on top of the editor frame, outside it, and keep it in reach
+  while a tall editor scrolls or the pane is narrow, without covering the first
+  lines of an editor that fits the viewport.
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -66,11 +63,13 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## The palette is a toolbar above the editor that sticks over a tall editor
+## The palette sits above the editor and sticks over a tall one
 
 ### Normative behavior
 
-When a block editor opens, the extension SHALL place the edition palette as a toolbar named Edition palette on top of the editor frame, outside the frame, inside one host element that holds both, from the arrival of the source of the block until the editor closes, and keep it in reach, sticking or wrapping, while a tall editor scrolls or the pane is narrow, without covering the first lines of an editor that fits in the viewport when it opens or the panels in it (the text box, the figure form, the link panel). The bar of an editor taller than the viewport sticks at the top of the pane and may cover its first lines; the text scrolls under it.
+When a block editor opens, Markdown OKF Studio SHALL place the edition palette on top of the editor
+frame, outside it, and keep it in reach while a tall editor scrolls or the pane is narrow, without
+covering the first lines of an editor that fits the viewport.
 
 ### Scenario S1 (nominal): Palette above the frame
 
@@ -187,6 +186,7 @@ The distance is measured when the editor opens and when the layout changes (resi
 - Method: visual scenario palette-slash/v04-palette-not-sticky-narrow-dark-360 (check_edit_palette_tall in test/visual/capture_comment_checks.py: a 140-line box opened under the five-row toolbar at 360 px, bar and frame at most 6 px apart once the frame is taller than the viewport).
 - Method: visual scenario palette-slash/v27-palette-clears-content-cream-1100 (check_edit_palette_clearance in test/visual/capture_edit_checks.py: at 20, 60 and 140 px under the top of a 1100 px cream pane, and a tall figure already scrolled past the sticking line, the form opened by the palette button and by the Edit figure button, the palette's bottom is not below the top of the frame, the text box or the figure form; fails when the frame does not reserve the distance; a code block taller than the pane opened with its top 150 px above the viewport: the clicked row moves by less than the palette height and stays below it, then six wheel notches never move the page up and keep the palette on its sticking line; fails when the opening scrolls the text down by the former tall-block clearance, and, with the toolbar at its current width clear of the bar's columns, fails when the reveal after the anchor scrolls the page up to the reading offset over a bar that sticks under the band), palette-slash/v28-palette-clears-text-rule-cream-900 (the paragraph under the title of a 900 px cream page opened at the top: its text box starts below the two-row palette, fails without the reserve and when the reserve is capped at one bar height), and the unit test in test/page/runtimeEditPalette.test.ts (the reserve is uncapped at the page top and capped to one bar height when scrolled), and the real-window test test/integration/editToolbarCover.test.ts (same measurements in a VS Code window on a dark theme); the real-window test test/integration/tallBlockScroll.test.ts (a code block taller than the pane opened scrolled into it, in a window width where the floating toolbar overlaps only the bar's empty end: the palette is 4 px under the sticky band and stays there over twelve wheel notches that never move the page up, fails when the bar sticks under the toolbar; an empty document, Start writing and a 90-paragraph paste: the caret at the end of the paste is in view, fails when the page stays at the top, then sixteen wheel notches never move the page up)
 - Method: untested: the native scrolling padding, deduced from the code (syncPaletteSticky in src/page/features/editorChrome.ts), the sticky position itself is checked by the visual scenarios of the sticky palette; the pane height rule (at most 520 px) is a media query in editPaletteStyles.ts and is not tested
+- Detail: the palette is a toolbar named Edition palette, placed inside one host element that holds it and the frame, from the arrival of the source of the block until the editor closes; it does not cover the panels of the editor (the text box, the figure form, the link panel). The bar of an editor taller than the viewport sticks at the top of the pane and may cover its first lines; the text scrolls under it.
 - Criteria: The host holds exactly the palette and the frame in this order, a click on the host does not reach the page's block click handling, and the host carries the first-block class when the frame does; the scroll compensation of the text is specified in SwRS-MDOKFSTUDIO-EDIT-035 and the first block of a document in SwRS-MDOKFSTUDIO-PREVIEW-018 and SwRS-MDOKFSTUDIO-PREVIEW-019. The computed position is sticky with the offset reading-offset-or-toolbar-bottom plus 4 px, the palette bottom is not under the sticky band, and the frame position is unchanged by the sticking. The check is bound to the window scroll and resize events (bindPaletteSticky); the attribute is present exactly while the palette height exceeds 0.4 times the window height; a viewport of at most 520 px high turns position sticky into relative by the stylesheet. caretRevealDelta returns the signed distance between the caret top and the bar bottom when the bar bottom is below the frame top and the caret top is above the bar bottom, the caret bottom minus the viewport height minus 8 when the caret bottom exceeds that limit (whether the bar is stuck or not), and 0 otherwise. The scroll-padding-top property is present only when the palette height is at most 40 percent of the viewport and the palette bottom is below the frame top while its position is sticky. The reserve is the sticking line minus the host top plus 3 px when the palette is sticky, the frame is not taller than the viewport, and that distance is more than 0.5 px and either at most the palette height plus 3 px or the page scroll offset is 0, otherwise 0 (reservePaletteClearance in src/page/features/editorChrome.ts). For a frame taller than the viewport whose host top is above the usable top at opening, the scroll shift is the palette's height in flow (keepTextInPlaceBelowPalette); the tall frame's sticking line is set by syncTallPaletteTop in src/page/features/editorChrome.ts. The palette has flex-wrap wrap and max-width 100 percent, its right edge is not beyond the frame, and the document has no horizontal overflow (the page-wide rule is SwRS-MDOKFSTUDIO-PREVIEW-016).
 
 <!-- okf:links:start -->
@@ -195,5 +195,5 @@ The distance is measured when the editor opens and when the layout changes (resi
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-EDIT-012](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-012.md): While a writer edits a block, the palette stays in reach, appears softly and keeps the editor open
+  - [StRS-MDOKFSTUDIO-EDIT-012](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-012.md): A writer edits a block with the palette in reach and the editor open
 <!-- okf:links:end -->

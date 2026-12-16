@@ -33,7 +33,7 @@ export function installEditMode(rt: PageRuntime): EditMode {
   // The element whose outline shows what a click at this node would edit, or undefined.
   function editHoverTarget(node: EventTarget | null): Element | undefined {
     if (!state.editMode || !(node instanceof Element)) return undefined;
-    // @implements_req SwRS-MDOKFSTUDIO-EDIT-045
+    // @implements_req SwRS-MDOKFSTUDIO-EDIT-136
     // A list item handle outlines the item it moves.
     const handledItem = rt.listItemMove?.itemOf(node);
     if (handledItem) return handledItem;

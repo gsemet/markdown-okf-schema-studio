@@ -2,15 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-112
 uuid: 6bbb8dbe-c6aa-49c8-9315-5eb72aebda3b
-title: Pasted rich text is converted by the host and replaces the selection in
-  one step
-description: When the writer pastes into the block text box a clipboard that
-  holds text/html of 1 to 1,000,000 characters and the paste is not a paste as
-  plain text, the extension SHALL take over the paste, send the HTML to the host
-  for conversion, and replace the selection of the moment of the paste with the
-  Markdown answer in one undo step and autosave it, or with the plain text of
-  the clipboard when the conversion fails or is empty, only if that editor is
-  still open.
+title: "Pasted rich text is converted to Markdown by the host"
+description: "When the writer pastes rich text into the block text box, Markdown OKF
+  Studio SHALL send the HTML to the host for conversion and replace the selection
+  of the moment of the paste with the Markdown answer in one undo step."
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -49,11 +44,11 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## Pasted rich text is converted by the host and replaces the selection in one step
+## Pasted rich text is converted to Markdown by the host
 
 ### Normative behavior
 
-When the writer pastes into the block text box a clipboard that holds text/html of 1 to 1,000,000 characters and the paste is not a paste as plain text, the extension SHALL take over the paste, send the HTML to the host for conversion, and replace the selection of the moment of the paste with the Markdown answer in one undo step and autosave it, or with the plain text of the clipboard when the conversion fails or is empty, only if that editor is still open.
+When the writer pastes rich text into the block text box, Markdown OKF Studio SHALL send the HTML to the host for conversion and replace the selection of the moment of the paste with the Markdown answer in one undo step.
 
 ### Scenario S1 (nominal): Rich text becomes Markdown
 - GIVEN a block editor with a selection and a clipboard that holds HTML with a heading, bold text, a link and a list
@@ -99,10 +94,6 @@ No conversion is requested and the browser pastes the plain text.
 | html | a non-empty string of at most 1,000,000 characters | the protocol rejects the message (an empty text or one over 1,000,000 characters) |
 | edit id | as for every host request | the protocol rejects the message |
 
-### Related requirements
-- SwRS-MDOKFSTUDIO-EDIT-113: the Markdown the host answers for each HTML element.
-- SwRS-MDOKFSTUDIO-EDIT-111: an image on a clipboard without text is read and sent to the host.
-
 ### Verification notes
 - Method: test/page/runtimePaletteActions.test.ts (rich text asks the host for Markdown and the answer replaces the selection; a failed or empty conversion inserts the plain text; Cmd+Shift+V, an image paste and a clipboard without HTML stay untouched)
 - Method: test/page/paletteReq.requirements.test.ts (pasting into the text box of a table cell editor stays native, whatever the clipboard holds)
@@ -110,6 +101,11 @@ No conversion is requested and the browser pastes the plain text.
 - Method: visual scenarios in test/visual/scenarioDefinitions1.ts, block-editing/v15 (dark, 460 px) and v16 (light, 900 px) (rich text with a heading, bold text, a link and a list replaces the selection in one native edit, one undo restores the text, autosave)
 - Method: untested, deduced from the code (pasteHtml.ts, hostRequests.ts, blockSourceEditor.ts): the page length limit (MAX_HTML_LENGTH), the error answer of the host, the guard for a closed editor and the clamp of the positions
 - Criteria: A blank html text is not taken over; nothing is inserted when both the Markdown and the plain text are empty; the insert hook clamps the range to the text length and applies one text edit followed by the autosave.
+- Details: the message is previewPasteHtml; the page takes over a clipboard with text/html of 1 to 1,000,000 characters that is not a paste as plain text; the answer is autosaved; when the conversion fails or is empty the plain text of the clipboard is inserted instead, only if that editor is still open (scenario The conversion fails or the editor is gone).
+
+### Related requirements
+- SwRS-MDOKFSTUDIO-EDIT-113: the Markdown the host answers for each HTML element.
+- SwRS-MDOKFSTUDIO-EDIT-111: an image on a clipboard without text is read and sent to the host.
 
 <!-- okf:links:start -->
 ### Links

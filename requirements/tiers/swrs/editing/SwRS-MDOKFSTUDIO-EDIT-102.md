@@ -2,12 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-102
 uuid: 3bace65b-fb1d-4958-9d49-2a057769e3ea
-title: Document link picks a Markdown file and writes a doc role
-description: When the writer presses Document link, the extension SHALL ask the
-  host through previewPickDocument for a native file dialog on md and markdown
-  files, keep the editor open while it is shown, and write {doc} with the picked
-  path, relative to the document and without its extension, in place of the
-  selection, or nothing when the dialog is cancelled.
+title: "The Document link button writes a link to a picked Markdown file"
+description: "When the writer presses Document link, Markdown OKF Studio SHALL ask
+  the host for a native Markdown file dialog, keep the editor open while it is shown,
+  and write a document role with the picked path, relative to the document and without
+  its extension, in place of the selection."
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -48,11 +47,11 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## Document link picks a Markdown file and writes a doc role
+## The Document link button writes a link to a picked Markdown file
 
 ### Normative behavior
 
-When the writer presses Document link, the extension SHALL ask the host through previewPickDocument for a native file dialog on md and markdown files, keep the editor open while it is shown, and write {doc} with the picked path, relative to the document and without its extension, in place of the selection, or nothing when the dialog is cancelled.
+When the writer presses Document link, Markdown OKF Studio SHALL ask the host for a native Markdown file dialog, keep the editor open while it is shown, and write a document role with the picked path, relative to the document and without its extension, in place of the selection.
 
 ### Scenario S1 (nominal): Picked
 
@@ -97,6 +96,7 @@ See SwRS-MDOKFSTUDIO-TRUST-011, SwRS-MDOKFSTUDIO-TRUST-003, SwRS-MDOKFSTUDIO-TRU
 - Method: test/page/runtimePaletteActions.test.ts (T30: the editor stays open while the host's file dialog has the focus and the answer is inserted; a cancelled file dialog inserts nothing and the blur saves again; checks the picked and cancelled scenarios)
 - Method: test/core/mapping/mystTargets.test.ts (docReference gives a POSIX path relative to the document, without the extension; checks the dialog and path scenario)
 - Criteria: The dialog options and the answers of the host are deduced from the code (handlePickDocument); no integration test opens this dialog, so the dialog scenario and the refused answers are untested beyond docReference.
+- Details: the request is previewPickDocument; the dialog is filtered to md and markdown files; the role is written {doc} with the path in backticks.
 
 <!-- okf:links:start -->
 ### Links
@@ -104,11 +104,11 @@ See SwRS-MDOKFSTUDIO-TRUST-011, SwRS-MDOKFSTUDIO-TRUST-003, SwRS-MDOKFSTUDIO-TRU
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-EDIT-014](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-014.md): A writer picks labels, documents, citations and code languages from host lists, with feedback
+  - [StRS-MDOKFSTUDIO-EDIT-014](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-014.md): A writer picks labels, documents, citations and code languages
 - Depends on:
   - [SwRS-MDOKFSTUDIO-TRUST-011](../trust/SwRS-MDOKFSTUDIO-TRUST-011.md): A page message needs a registered type and a valid envelope
   - [SwRS-MDOKFSTUDIO-TRUST-003](../trust/SwRS-MDOKFSTUDIO-TRUST-003.md): The host handles page messages the same whatever the trust
   - [SwRS-MDOKFSTUDIO-TRUST-013](../trust/SwRS-MDOKFSTUDIO-TRUST-013.md): A page message reaches its handler only if the gate of its type passes
   - [SwRS-MDOKFSTUDIO-TRUST-016](../trust/SwRS-MDOKFSTUDIO-TRUST-016.md): Every page request is answered once or ends with a readable error
-  - [SwRS-MDOKFSTUDIO-EDIT-080](SwRS-MDOKFSTUDIO-EDIT-080.md): A palette action edits in one undo step or leaves the text unchanged and says why
+  - [SwRS-MDOKFSTUDIO-EDIT-080](SwRS-MDOKFSTUDIO-EDIT-080.md): A palette action edits in one undo step or leaves the text as is
 <!-- okf:links:end -->

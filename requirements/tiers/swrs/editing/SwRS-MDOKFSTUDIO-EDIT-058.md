@@ -3,9 +3,9 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-058
 uuid: 09728e8d-5639-4abc-8348-56d1ad7b7555
 title: Select all and copy gives the whole source exactly
-description: When the writer selects the whole page and copies, the page SHALL
-  put on the clipboard the whole source text exactly, including the frontmatter,
-  trailing link definitions and comments and the final line break.
+description: When a reader selects the whole page and copies, Markdown OKF
+  Studio SHALL put the whole source text on the clipboard exactly, frontmatter,
+  trailing link definitions, comments and the final line break included.
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -16,9 +16,9 @@ derives_from:
 - StRS-MDOKFSTUDIO-EDIT-010
 scenarios:
 - id: S1
-  title: nominal
+  title: Select all copies the whole source
 - id: S2
-  title: boundary
+  title: A range ending at the start of the next block
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -35,15 +35,17 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the writer selects the whole page and copies, the page SHALL put on the clipboard the whole source text exactly, including the frontmatter, trailing link definitions and comments and the final line break.
+When a reader selects the whole page and copies, Markdown OKF Studio SHALL put the whole source text
+on the clipboard exactly, frontmatter, trailing link definitions, comments and the final line break
+included.
 
-### Scenario S1: nominal
+### Scenario S1 (nominal): Select all copies the whole source
 
 - GIVEN a Select all of the page
 - WHEN the copy is taken
 - THEN the text/plain is the whole source text
 
-### Scenario S2: boundary
+### Scenario S2 (boundary): A range ending at the start of the next block
 
 - GIVEN a range that ends at the start of the next block
 - WHEN the copy is taken
@@ -51,7 +53,7 @@ When the writer selects the whole page and copies, the page SHALL put on the cli
 
 ### Verification notes
 
-- Method: unit tests of the core; visual capture
+- Method: unit tests of the core in test/core/mapping/rawCopy.test.ts (selecting the whole page returns the source exactly; a real Select all of a document with a final line break and a trailing definition; a range ending at the start of the next block ends at the end of the text before it); real VS Code input test test/integration/realInput/rawCopy.ts; visual scenarios test/visual/rawCopyScenarios.ts.
 - Criteria: the whole source is copied, no more
 
 <!-- okf:links:start -->

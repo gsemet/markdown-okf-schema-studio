@@ -448,6 +448,7 @@ const BLOCK_EDITOR_CSS = `.sphinx-preview-block-editor {
 
 /** Handles of list items. */
 // @implements_req SwRS-MDOKFSTUDIO-EDIT-045
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-136
 const LIST_ITEM_HANDLES_CSS = `/* The handles of list items: the mark of the list editor just left of the list, or of the outermost
    alert, quote or admonition around it, on the item's first line. They live in a layer of their own
    at the page origin; the runtime sets each handle's left and top. A list or container with no room

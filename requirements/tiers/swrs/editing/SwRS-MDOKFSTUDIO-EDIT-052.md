@@ -3,14 +3,10 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-052
 uuid: 59c6b771-51fb-499e-81d6-3b167570b250
 title: Removing a blank-line block removes that one blank line
-description: When the writer deletes a blank-line block with Delete, Backspace
-  or its Delete block button, the extension SHALL remove that one blank line,
-  keep the separator and the other blank lines in one text edit and one undo
-  step, keep the line endings, refuse a stale line next to the block, and select
-  the blank-line block now at that place, else the one just above it in the same
-  run, else nothing, so that a further Delete or Backspace removes no text. A
-  run of empty quote lines keeps its first line byte for byte, and the removal
-  keeps the final line break of the text, or its absence.
+description: When a writer deletes a blank-line block with Delete, Backspace or
+  its Delete block button, Markdown OKF Studio SHALL remove that one blank line
+  in one text edit and one undo step, keeping the separator, the other blank
+  lines and the line endings, and select the blank-line block now at that place.
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -29,6 +25,8 @@ scenarios:
   title: Removing a blank line inside a list
 - id: S4
   title: Refusals
+- id: S5
+  title: Quote runs and the end of the text
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -59,31 +57,40 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the writer deletes a blank-line block with Delete, Backspace or its Delete block button, the extension SHALL remove that one blank line, keep the separator and the other blank lines in one text edit and one undo step, keep the line endings, refuse a stale line next to the block, and select the blank-line block now at that place, else the one just above it in the same run, else nothing, so that a further Delete or Backspace removes no text. A run of empty quote lines keeps its first line byte for byte, and the removal keeps the final line break of the text, or its absence.
+When a writer deletes a blank-line block with Delete, Backspace or its Delete block button, Markdown
+OKF Studio SHALL remove that one blank line in one text edit and one undo step, keeping the
+separator, the other blank lines and the line endings, and select the blank-line block now at that
+place.
 
-### Scenario S1: Removing a blank line
+### Scenario S1 (nominal): Removing a blank line
 
 - GIVEN a selected blank-line block, one of three shown
 - WHEN the writer presses Delete or Backspace, or clicks its Delete block button
 - THEN the host removes that one line in one text edit and one undo step, keeps the other blank lines, answers previewBlocksResult with op delete-blank-lines, and the blank-line block now at that place is selected (else the one just above it in the same run, else nothing)
 
-### Scenario S2: The last blank line of a run
+### Scenario S2 (boundary): The last blank line of a run
 
 - GIVEN a selected blank-line block, the only one of its run
 - WHEN the writer presses Delete, and then Delete or Backspace again
 - THEN the first removes that line and nothing is selected afterwards, so the further key presses post nothing and remove no text
 
-### Scenario S3: Removing a blank line inside a list
+### Scenario S3 (nominal): Removing a blank line inside a list
 
 - GIVEN a blank line between two list items, or inside a list item, and its blank-line block selected
 - WHEN the writer presses Delete or Backspace, or clicks its Delete block button
 - THEN only that line goes, nothing else changes, the list is still one list, and the selection goes to the blank-line block now at that place in the same run, else the one just above it, else nothing
 
-### Scenario S4: Refusals
+### Scenario S4 (refusal): Refusals
 
 - GIVEN a line the text no longer has as a blank line, a failed edit, or an open block edit on the host
 - WHEN previewBlankRunDelete arrives
 - THEN the document does not change and the refusal is answered
+
+### Scenario S5 (boundary): Quote runs and the end of the text
+
+- GIVEN a run of empty quote lines, or a text with or without a final line break
+- WHEN the writer removes a blank-line block of it
+- THEN the first line of a run of empty quote lines is kept byte for byte, and the final line break of the text, or its absence, is kept
 
 ### Verification notes
 
@@ -98,5 +105,5 @@ When the writer deletes a blank-line block with Delete, Backspace or its Delete 
 
 - Derives from:
   - [StRS-MDOKFSTUDIO-EDIT-006](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-006.md): A writer adds blocks and starts an empty document from the preview
-  - [StRS-MDOKFSTUDIO-EDIT-009](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-009.md): Preview edits land exactly, in one undo step, keep line endings, or are refused with a reason
+  - [StRS-MDOKFSTUDIO-EDIT-009](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-009.md): A writer's preview edits land exactly or are refused with a reason
 <!-- okf:links:end -->

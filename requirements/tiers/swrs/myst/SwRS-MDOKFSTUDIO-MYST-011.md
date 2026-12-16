@@ -169,6 +169,6 @@ Only `{ref}` forms are counted. The field closes itself 5 s after the success me
 - Derives from:
   - [StRS-MDOKFSTUDIO-MYST-005](../../strs/myst/StRS-MDOKFSTUDIO-MYST-005.md): A writer sees, links and renames labels safely
 - Depends on:
-  - [SwRS-MDOKFSTUDIO-EDIT-009](../editing/SwRS-MDOKFSTUDIO-EDIT-009.md): One edit at a time: an open editor blocks other edits, opens and refreshes
+  - [SwRS-MDOKFSTUDIO-EDIT-009](../editing/SwRS-MDOKFSTUDIO-EDIT-009.md): One edit at a time: an open editor blocks competing actions
   - [SwRS-MDOKFSTUDIO-MYST-021](SwRS-MDOKFSTUDIO-MYST-021.md): Code fences and front matter are read the same way everywhere
 <!-- okf:links:end -->

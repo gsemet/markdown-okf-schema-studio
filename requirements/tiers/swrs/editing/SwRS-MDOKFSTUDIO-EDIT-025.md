@@ -2,11 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-025
 uuid: 046c06db-f06d-4450-b26d-20be5b06d7ac
-title: "Shift+click and Shift+Arrow select a run of blocks"
-description: "When a writer Shift+clicks a body block, or presses Shift+ArrowUp or
-  Shift+ArrowDown on a focused body block or on the selection, in edit mode, the page
-  SHALL select a run of body blocks, from the anchor block to the clicked block or
-  to the free end of the selection, and open no editor."
+title: Shift+click and Shift+Arrow select a run of body blocks
+description: When a writer extends a selection with Shift+click or Shift+Arrow
+  in edit mode, Markdown OKF Studio SHALL select the run of body blocks from the
+  anchor block to the free end and open no editor.
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -48,11 +47,12 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## Shift+click and Shift+Arrow select a run of blocks
+## Shift+click and Shift+Arrow select a run of body blocks
 
 ### Normative behavior
 
-When a writer Shift+clicks a body block, or presses Shift+ArrowUp or Shift+ArrowDown on a focused body block or on the selection, in edit mode, the page SHALL select a run of body blocks, from the anchor block to the clicked block or to the free end of the selection, and open no editor.
+When a writer extends a selection with Shift+click or Shift+Arrow in edit mode, Markdown OKF Studio
+SHALL select the run of body blocks from the anchor block to the free end and open no editor.
 
 ### Scenario S1 (nominal): Shift+click selects every body block from the anchor to the clicked block
 
@@ -115,19 +115,19 @@ A first Shift+Arrow from a focused block selects two blocks (the block and its n
 | Shift+mousedown inside a link | The browser default is kept |
 | Shift+mousedown on a control, in the properties table, in an editor or on an insert point | The browser default is kept; preventDefault is called only for blocks |
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-EDIT-026: the selection survives a save and is cleared by a patch.
-- SwRS-MDOKFSTUDIO-EDIT-027: the selection moves as a whole.
-- SwRS-MDOKFSTUDIO-EDIT-028: the selection is copied as Markdown.
-- SwRS-MDOKFSTUDIO-EDIT-023: an included block stops the range.
-
 ### Verification notes
 
 - Method: test/page/runtimeBlockSelection.test.ts, unit tests `T39: Shift+click on two blocks selects the run between them without opening an editor` and `T39: outside edit mode Shift+click selects nothing` (Shift+click scenario, reading mode); `T39: the range starts at the block that was clicked or opened last` (anchor); `T39: Shift+Arrow from a focused block extends and shrinks the selection and moves the focus` (Shift+Arrow); `T39: Shift+Arrow inside the text box, a field or the property table is left alone` and `T39 r2: Shift+Arrow with a selection leaves toolbar buttons alone` (other controls); `T39: Shift+Arrow does not collide with the Alt+Arrow move chords` (chords); `T39: the selection announcer is a polite live region created by the page script` (announcement); `T39: Escape or a plain click clears the selection` (Escape and plain click); `T39 r2: Shift+mousedown inside a link keeps the browser default` (mousedown, link row). The mousedown paragraph row, and the control, properties table, editor and insert point rows, are untested.
 - Method: test/page/modules/blockSelection.test.ts, model tests `T39: extendTo selects from the anchor in both directions`, `T39: extendBy grows the free end and shrinks it back, keeping the anchor` and `T39: the selection stops at the first and the last block` (run between anchor and target in document order; Shift+Arrow, end of the document).
 - Method: test/visual/scenarioDefinitions2.ts, visual scenario block-editing/v17 (outlines both blocks as selected, status "2 blocks selected"); real-input scenario scenarioBlockSelection (screenshot block-editing/r20) for the Shift+click gesture. The 2 px width is only in src/core/preview/styles/editModeStyles.ts and is not asserted.
 - Criteria: The selection model covers the blocks between anchor and target in document order. The anchor is stored by position with the block count it was read at. The selection handler requires Shift without Alt, Ctrl and Cmd. The attribute marks exactly the selected blocks. The status region is visually hidden and created once.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-EDIT-026: the selection survives a save and is cleared by a patch.
+- SwRS-MDOKFSTUDIO-EDIT-027: the selection moves as a whole.
+- SwRS-MDOKFSTUDIO-EDIT-028: the selection is copied as Markdown.
+- SwRS-MDOKFSTUDIO-EDIT-023: an included block stops the range.
 
 <!-- okf:links:start -->
 ### Links
@@ -137,5 +137,5 @@ A first Shift+Arrow from a focused block selects two blocks (the block and its n
 - Derives from:
   - [StRS-MDOKFSTUDIO-EDIT-008](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-008.md): A writer selects blocks and copies, cuts and pastes them as Markdown
 - Depends on:
-  - [SwRS-MDOKFSTUDIO-EDIT-009](SwRS-MDOKFSTUDIO-EDIT-009.md): One edit at a time: an open editor blocks other edits, opens and refreshes
+  - [SwRS-MDOKFSTUDIO-EDIT-009](SwRS-MDOKFSTUDIO-EDIT-009.md): One edit at a time: an open editor blocks competing actions
 <!-- okf:links:end -->

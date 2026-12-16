@@ -58,7 +58,7 @@ When the document changes outside the preview over the source lines of a table, 
 | --- | --- |
 | A change outside the table (another block, above or below it) | The render waits for the editor as in SwRS-MDOKFSTUDIO-EDIT-032; a change above the table moves the range the host follows, so a later change inside the table is still recognised |
 | Text typed by the writer in the source (including a change that touches the cursor before VS Code has reported any keystroke, which may be the first one), or an edit the preview applied itself | The render keeps waiting; the editor stays open |
-| An inline editor that is not a table cell editor (a prose block editor) | Not affected: the conflict of SwRS-MDOKFSTUDIO-EDIT-031 applies, the editor stays open with the reader's text |
+| An inline editor that is not a table cell editor (a prose block editor) | Not affected: the conflict of SwRS-MDOKFSTUDIO-EDIT-135 applies, the editor stays open with the reader's text |
 | A cell editor that never saved (no host edit) | The change is recognised from the table range the host recorded when the page opened the editor |
 
 ### Scenario S3 (nominal): A cell left with Tab is rebuilt
@@ -76,6 +76,7 @@ When the document changes outside the preview over the source lines of a table, 
 
 - SwRS-MDOKFSTUDIO-EDIT-032: the render that waits while an inline editor is open, and its exception
 - SwRS-MDOKFSTUDIO-EDIT-031: the host edit that a conflicting change releases
+- SwRS-MDOKFSTUDIO-EDIT-135: the conflict of a prose block editor, which this requirement leaves as it is
 - SwRS-MDOKFSTUDIO-TABLE-023: the cell left shows the text just typed
 
 <!-- okf:links:start -->

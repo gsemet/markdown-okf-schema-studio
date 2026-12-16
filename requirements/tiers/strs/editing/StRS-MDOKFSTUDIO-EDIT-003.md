@@ -2,31 +2,30 @@
 type: StRS
 id: StRS-MDOKFSTUDIO-EDIT-003
 uuid: e58ac6b9-1ba7-416d-a350-258225946a5d
-title: A writer edits the raw Markdown of a block in a framed editor
-description: When a writer clicks a rendered block in edit mode, the Studio
-  SHALL open a framed editor on that block's raw Markdown, in place of the
-  block, with the caret at the clicked word, the line range of the text, its
-  keys and Done and Cancel buttons, and for a block that comes from an included
-  file open the include directive of the edited document instead.
+title: "A writer edits the raw Markdown of a block in a framed editor"
+description: "When a writer clicks a rendered block in edit mode, Markdown OKF Studio
+  SHALL open a framed editor on the raw Markdown of the block in its place, with the
+  caret at the clicked word, the line range, the keys and Done and Cancel buttons,
+  or on the include directive of the edited document for an included block."
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: approved
 status: stable
 approved_by: gaetan@xeberon.net
-approved_at: '2026-12-16T12:00:00+01:00'
+approved_at: '2026-12-16T19:22:24+01:00'
 verified:
   by: human:gaetan@xeberon.net
-  at: '2026-12-16T12:00:00+01:00'
+  at: '2026-12-16T19:22:24+01:00'
 origin: native
 tier: StRS
 derives_from: []
 scenarios:
 - id: S1
   title: Edit a block in place
-user_need: As a writer, I click a paragraph, heading, list, admonition, code
-  block or image in the preview and edit its Markdown right there, see exactly
-  which lines of the file I am editing, how to finish and how to abandon, and
-  never change an included file by accident.
+user_need: "A writer needs to click a paragraph, heading, list, admonition, code block
+  or image in the preview and edit its Markdown there, to see which lines of the file
+  are edited and how to finish or abandon, and never to change an included file by
+  accident, so that fixing a sentence takes one click."
 derived_by:
 - SwRS-MDOKFSTUDIO-EDIT-002
 - SwRS-MDOKFSTUDIO-EDIT-005
@@ -39,6 +38,7 @@ derived_by:
 - SwRS-MDOKFSTUDIO-EDIT-039
 - SwRS-MDOKFSTUDIO-EDIT-041
 - SwRS-MDOKFSTUDIO-EDIT-043
+- SwRS-MDOKFSTUDIO-EDIT-134
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -46,17 +46,23 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When a writer clicks a rendered block in edit mode, the Studio SHALL open a framed editor on that block's raw Markdown, in place of the block, with the caret at the clicked word, the line range of the text, its keys and Done and Cancel buttons, and for a block that comes from an included file open the include directive of the edited document instead.
+When a writer clicks a rendered block in edit mode, Markdown OKF Studio SHALL open a framed editor
+on the raw Markdown of the block in its place, with the caret at the clicked word, the line range,
+the keys and Done and Cancel buttons, or on the include directive of the edited document for an
+included block.
 
 ### Preserved stakeholder intent
 
-Writers expect to fix a sentence by clicking it, without switching to the text editor and finding the line.
+Writers expect to fix a sentence by clicking it, without switching to the text editor and finding
+the line.
 
 Writers expect included text to be shown but not changed from the including document.
 
 Writers expect an inline editor to look like an editor: the raw text, a clear frame and the way out.
 
-As a writer, I click a paragraph, heading, list, admonition, code block or image in the preview and edit its Markdown right there, see exactly which lines of the file I am editing, how to finish and how to abandon, and never change an included file by accident.
+A writer needs to click a paragraph, heading, list, admonition, code block or image in the preview
+and edit its Markdown there, to see which lines of the file are edited and how to finish or abandon,
+and never to change an included file by accident, so that fixing a sentence takes one click.
 
 ### Rationale and constraints
 
@@ -106,6 +112,7 @@ sequenceDiagram
    - Option SwRS-MDOKFSTUDIO-EDIT-005 (refusal): in reading mode a click opens no editor
    - Option SwRS-MDOKFSTUDIO-EDIT-006 (nominal): hovering outlines the element a click would edit
    - Option SwRS-MDOKFSTUDIO-EDIT-007 (nominal): the caret is placed at the clicked word
+   - Option SwRS-MDOKFSTUDIO-EDIT-134 (nominal): a click just above or below a horizontal rule opens its editor
 2. The framed editor is open in place of the block
    - SwRS-MDOKFSTUDIO-EDIT-008: the host sends the source and the frame shows the text box, the line range and the keys, with Done and Cancel
 3. The writer edits the raw Markdown of the block with Done and Cancel at hand
@@ -120,11 +127,12 @@ sequenceDiagram
   - [SwRS-MDOKFSTUDIO-EDIT-005](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-005.md): A click or Enter on a mapped block opens its editor
   - [SwRS-MDOKFSTUDIO-EDIT-006](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-006.md): The hover outline shows what a click would edit
   - [SwRS-MDOKFSTUDIO-EDIT-007](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-007.md): The editor opens with the caret at the clicked word
-  - [SwRS-MDOKFSTUDIO-EDIT-008](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-008.md): The status line shows the lines and keys, with Done and Cancel beside it
-  - [SwRS-MDOKFSTUDIO-EDIT-009](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-009.md): One edit at a time: an open editor blocks other edits, opens and refreshes
+  - [SwRS-MDOKFSTUDIO-EDIT-008](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-008.md): The editor frame shows lines and keys, with Done and Cancel beside it
+  - [SwRS-MDOKFSTUDIO-EDIT-009](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-009.md): One edit at a time: an open editor blocks competing actions
   - [SwRS-MDOKFSTUDIO-EDIT-019](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-019.md): An empty body offers one Start writing button
-  - [SwRS-MDOKFSTUDIO-EDIT-023](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-023.md): An included block is never moved, cut, copied, selected or pasted after
-  - [SwRS-MDOKFSTUDIO-EDIT-039](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-039.md): A block editor that opens late leaves the focus in a field that took it
-  - [SwRS-MDOKFSTUDIO-EDIT-041](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-041.md): A block editor in a grid card widens the card and keeps the palette above a readable text box
+  - [SwRS-MDOKFSTUDIO-EDIT-023](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-023.md): An included block is refused by moves, clipboard edits and selection
+  - [SwRS-MDOKFSTUDIO-EDIT-039](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-039.md): A late-opening editor leaves the focus in the field that took it
+  - [SwRS-MDOKFSTUDIO-EDIT-041](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-041.md): A block editor in a card keeps the card wide enough for its text box
   - [SwRS-MDOKFSTUDIO-EDIT-043](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-043.md): A card title or option opens on its own line
+  - [SwRS-MDOKFSTUDIO-EDIT-134](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-134.md): A click near a horizontal rule opens its editor
 <!-- okf:links:end -->

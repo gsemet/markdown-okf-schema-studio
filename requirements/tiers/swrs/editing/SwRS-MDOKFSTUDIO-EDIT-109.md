@@ -2,15 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-109
 uuid: ae85ecc0-bc35-4ec4-8095-8eaaf6accc14
-title: The host image picker answers a path relative to the document
-description: When previewPickImage reaches the host for a saved document,
-  whatever the trust, the extension SHALL open a native dialog in the folder of
-  the document filtered to png, jpg, jpeg, gif, webp and svg with the label
-  Insert image, answer the picked file as a path relative to the document with
-  forward slashes and blanks kept, or cancelled, or refuse a file that is
-  outside the allowed folders (the workspace folders, or the folder of a
-  standalone document), is not a local image or cannot be written in a reference
-  with a reason the page shows, and read or write nothing.
+title: "The host image picker answers a path relative to the document"
+description: "When the page asks the host to pick an image for a saved document, the
+  host SHALL open a native image file dialog in the folder of the document and answer
+  the picked file as a path relative to the document, and read or write nothing."
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -50,7 +45,7 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When previewPickImage reaches the host for a saved document, whatever the trust, the extension SHALL open a native dialog in the folder of the document filtered to png, jpg, jpeg, gif, webp and svg with the label Insert image, answer the picked file as a path relative to the document with forward slashes and blanks kept, or cancelled, or refuse a file that is outside the allowed folders (the workspace folders, or the folder of a standalone document), is not a local image or cannot be written in a reference with a reason the page shows, and read or write nothing.
+When the page asks the host to pick an image for a saved document, the host SHALL open a native image file dialog in the folder of the document and answer the picked file as a path relative to the document, and read or write nothing.
 
 ### Scenario S1 (nominal): Picked image
 
@@ -84,15 +79,16 @@ When previewPickImage reaches the host for a saved document, whatever the trust,
 | an SVG file | accepted for a reference (unlike a pasted image) |
 | a path with Windows separators | accepted and written with forward slashes |
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-EDIT-104: the Figure button and Browse that use the answer.
-
 ### Verification notes
 
 - Method: test/core/mapping/imageReference.test.ts (relativeImageReference gives a POSIX path relative to the document folder; accepts Windows separators and refuses another drive; refuses a path that cannot be written in a reference; isImageFileName accepts png, jpeg, gif, webp and svg only; checks the picked image, refused picks and shape scenarios)
 - Method: test/integration/imagePicker.test.ts (the relative path, the dialog folder and filter, the cancel, that picking edits nothing, and that a file outside the workspace and a non-image are refused; checks the picked image, cancelled and refused picks scenarios)
 - Criteria: The out-of-date and failed-dialog answers are deduced from the code (handlePickImage), not tested; the standalone-document rows are tested in test/session/paletteReq.requirements.test.ts.
+- Details: the request is previewPickImage and is handled whatever the trust of the workspace; the dialog is filtered to png, jpg, jpeg, gif, webp and svg with the label Insert image; the path uses forward slashes and keeps blanks; a file outside the allowed folders (the workspace folders, or the folder of a standalone document), a file that is not a local image or one that cannot be written in a reference is refused with a reason (scenario Refused picks); a cancelled dialog is answered as cancelled (scenario Cancelled).
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-EDIT-104: the Figure button and Browse that use the answer.
 
 <!-- okf:links:start -->
 ### Links
@@ -100,7 +96,7 @@ When previewPickImage reaches the host for a saved document, whatever the trust,
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-EDIT-013](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-013.md): A writer inserts links, images, figures, tables, colours and emoji through pickers
+  - [StRS-MDOKFSTUDIO-EDIT-013](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-013.md): A writer inserts links, images, figures, tables and emoji with pickers
 - Depends on:
   - [SwRS-MDOKFSTUDIO-TRUST-011](../trust/SwRS-MDOKFSTUDIO-TRUST-011.md): A page message needs a registered type and a valid envelope
   - [SwRS-MDOKFSTUDIO-TRUST-003](../trust/SwRS-MDOKFSTUDIO-TRUST-003.md): The host handles page messages the same whatever the trust

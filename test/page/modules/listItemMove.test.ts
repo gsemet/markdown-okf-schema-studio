@@ -11,7 +11,7 @@ import { moveListItem } from "../../../src/page/modules/listItemMove";
 const lines = (...text: string[]): string => text.join("\n");
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-045#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-045#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-045#S4
 test("a bullet item moves first to last, last to first and in the middle, for each bullet marker", () => {
   for (const bullet of ["-", "*", "+"]) {
     const source = lines(`${bullet} a`, `${bullet} b`, `${bullet} c`, "");
@@ -29,7 +29,7 @@ test("task items move with their checkbox text unchanged", () => {
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-045#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-045#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-045#S4
 test("an item with a nested list, a fenced block and a blank line inside moves whole", () => {
   const source = lines(
     "- one",
@@ -70,14 +70,14 @@ test("a tight list stays tight and a loose list keeps its gaps in place", () => 
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-045#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-045#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-045#S4
 test("a trailing blank line or blank quote line after the last item stays at the end", () => {
   assert.equal(moveListItem(lines("- a", "- b", "- c", "", ""), 3, 2, 0), lines("- c", "- a", "- b", "", ""));
   assert.equal(moveListItem(lines("> - a", "> - b", ">", ""), 2, 1, 0), lines("> - b", "> - a", ">", ""));
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-045#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-045#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-045#S4
 test("an ordered list keeps its numbers in order from its first number and each item its delimiter", () => {
   assert.equal(moveListItem(lines("3. a", "4. b", "5. c", ""), 3, 0, 2), lines("3. b", "4. c", "5. a", ""));
   assert.equal(moveListItem(lines("1) a", "2) b", ""), 2, 1, 0), lines("1) b", "2) a", ""));

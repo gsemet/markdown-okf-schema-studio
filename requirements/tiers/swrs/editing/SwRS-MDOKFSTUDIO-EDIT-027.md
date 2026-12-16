@@ -2,10 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-027
 uuid: 752542f4-0a66-4003-ab9f-1d2a7ab75c39
-title: "A block selection moves as a whole"
-description: "When a writer presses Alt+ArrowUp or Alt+ArrowDown with blocks selected
-  and the focus on the selection, a bar of it or the page, the page SHALL post one
-  previewBlockMove with the line span of the selection and the neighbouring block."
+title: A block selection moves as a whole
+description: When a writer presses Alt+ArrowUp or Alt+ArrowDown with blocks
+  selected, the page SHALL ask the host to move the whole selection past the
+  neighbouring block and select the moved blocks again.
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -53,7 +53,8 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When a writer presses Alt+ArrowUp or Alt+ArrowDown with blocks selected and the focus on the selection, a bar of it or the page, the page SHALL post one previewBlockMove with the line span of the selection and the neighbouring block.
+When a writer presses Alt+ArrowUp or Alt+ArrowDown with blocks selected, the page SHALL ask the host
+to move the whole selection past the neighbouring block and select the moved blocks again.
 
 ### Scenario S1 (nominal): Alt+Up and Alt+Down move the whole selection
 
@@ -116,13 +117,6 @@ When a writer presses Alt+ArrowUp or Alt+ArrowDown with blocks selected and the 
 | A span next to the frontmatter that would cross it | The move is refused |
 | A refusal answer after a key press | The reason shows next to the bar under the last selected block |
 
-
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-EDIT-024: Alt+Up and Alt+Down move the focused block.
-- SwRS-MDOKFSTUDIO-EDIT-026: a patch clears the selection unless one is waiting.
-- SwRS-MDOKFSTUDIO-EDIT-023: an included block is never moved.
-
 ### Verification notes
 
 - Method: test/page/runtimeBlockSelection.test.ts, unit tests `T41: Alt+ArrowDown with a two-block selection posts the span; the selection follows the patch` and `T41: Alt+ArrowUp with a selection posts the span above its neighbour` (Alt+Up and Alt+Down; render selects again); `T41: the arrows of the last selected block's bar move the span; other bars move one block` and `T41 r2: the last selected block's arrows are labelled for the selection; a dropped request leaves no pending mark` (arrows and labels; dropped request); `T41 r2: with a selection, Alt+Arrow on a block outside it moves that one block` and `T41: without a selection Alt+Arrow still moves the one focused block` (moves alone); `T41: a patch that changes the number of blocks restores nothing instead of another block` (count changed); `T41: after a full reload the selection is restored from the saved state` and `T41 r2: a saved pending selection of the same version, or an old one, selects nothing and is dropped` (reload); `T41: at either end of the document the span does not move, and the selection stays` (ends); `T41: a key repeat does not move the span twice; a refusal keeps the selection and can be retried` (repeat and refusal).
@@ -130,6 +124,12 @@ When a writer presses Alt+ArrowUp or Alt+ArrowDown with blocks selected and the 
 - Method: test/core/mapping/blockMove.test.ts, unit tests `a span of blocks moves past one block, inner separators untouched` and `a span keeps CRLF line breaks inside and around it` (host swap); `a span at the end of the document, or past it, is refused` and `a span next to the frontmatter cannot cross it` (host refusals); test/integration/blockMove.test.ts (selection span, one undo).
 - Method: test/page/runtimeBlockSelection.test.ts (`T41: a key repeat does not move the span twice; a refusal keeps the selection and can be retried`, changed: the reason shows under the last selected block).
 - Criteria: One message with the span as the moving range. applyMoveSelection compares the block count. MOVE_SELECTION_MAX_AGE is 5000 ms. requestSelectionMove returns false without a neighbour and while a flight exists. The pending selection state is cleared on refusal. selectionEndsAt picks the bar. selectionMoveOwns is true only for selected blocks or the page. updateMoveLabels runs on every render of the selection. The result equals the expected text of each case.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-EDIT-024: Alt+Up and Alt+Down move the focused block.
+- SwRS-MDOKFSTUDIO-EDIT-026: a patch clears the selection unless one is waiting.
+- SwRS-MDOKFSTUDIO-EDIT-023: an included block is never moved.
 
 <!-- okf:links:start -->
 ### Links
@@ -139,7 +139,7 @@ When a writer presses Alt+ArrowUp or Alt+ArrowDown with blocks selected and the 
 - Derives from:
   - [StRS-MDOKFSTUDIO-EDIT-007](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-007.md): A writer reorders blocks with arrows, keys and selections
 - Depends on:
-  - [SwRS-MDOKFSTUDIO-EDIT-009](SwRS-MDOKFSTUDIO-EDIT-009.md): One edit at a time: an open editor blocks other edits, opens and refreshes
-  - [SwRS-MDOKFSTUDIO-EDIT-013](SwRS-MDOKFSTUDIO-EDIT-013.md): Every host source edit is one undo step, renders once and reports a failed apply
+  - [SwRS-MDOKFSTUDIO-EDIT-009](SwRS-MDOKFSTUDIO-EDIT-009.md): One edit at a time: an open editor blocks competing actions
+  - [SwRS-MDOKFSTUDIO-EDIT-013](SwRS-MDOKFSTUDIO-EDIT-013.md): A source edit made for the preview is one undo step and renders once
   - [SwRS-MDOKFSTUDIO-TRUST-003](../trust/SwRS-MDOKFSTUDIO-TRUST-003.md): The host handles page messages the same whatever the trust
 <!-- okf:links:end -->

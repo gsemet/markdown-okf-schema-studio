@@ -2,6 +2,26 @@
 
 ## 2026-12-16
 
+### Rewrite of the requirement texts, part 3: editing
+
+Reason: the scope `editing` now reads as the guidelines say, like the eight scopes of parts 1 and 2: one short third-person title, one EARS sentence with one SHALL and the subject "Markdown OKF Studio" (the host or the page where the actor is the host or the page), at most 60 words, no implementation detail in the title or description, a user need in the third person, and every refusal, boundary or failure a scenario with its kind. The text that left a statement went to "Rationale and constraints", to a scenario or to the Verification notes; no behaviour was added or removed.
+
+- Scopes reworded: StRS and SwRS of `editing` (19 StRS, 133 SwRS), plus the four new SwRS below.
+- Splits (new ids by `okfreq new`, `proposed`, `relates_to` both ways; the original keeps its id, its main behaviour and the ids of its scenarios, with gaps), 4 new SwRS:
+  - SwRS-MDOKFSTUDIO-EDIT-005: S10 and S11 became SwRS-MDOKFSTUDIO-EDIT-134 S1 and S2 (a click near a horizontal rule opens its editor).
+  - SwRS-MDOKFSTUDIO-EDIT-031: S7, S8, S9 and S11 became SwRS-MDOKFSTUDIO-EDIT-135 S1 to S4 (a change to an open block outside the preview ends its edit).
+  - SwRS-MDOKFSTUDIO-EDIT-045: S3 became SwRS-MDOKFSTUDIO-EDIT-136 S1 (a move handle beside each list item in edit mode).
+  - SwRS-MDOKFSTUDIO-EDIT-105: S1 to S3 became SwRS-MDOKFSTUDIO-EDIT-137 S1 to S3 (the Edit figure button of a hovered figure).
+  - The other candidates stayed one behaviour each, with the reason in the pull request (a refusal, a boundary or a second side of the same rule is a scenario, not a requirement).
+- Markers: the `@tests_req` lines of every moved scenario now name the new id and fragment; the new parts got their own `@implements_req` at the code that produces their behaviour, and the originals kept theirs only on the code that still serves them; a few fragments that already pointed at a scenario they did not describe were retargeted to the scenario the test checks; `scripts/marker-baseline.json` does not grow. The Main paths of StRS-MDOKFSTUDIO-EDIT-003, StRS-MDOKFSTUDIO-EDIT-004 and StRS-MDOKFSTUDIO-EDIT-007 cite SwRS-MDOKFSTUDIO-EDIT-134, SwRS-MDOKFSTUDIO-EDIT-135 and SwRS-MDOKFSTUDIO-EDIT-136 as options.
+- Rationale moved: the owner decision of 2026-10-29 (a window blur commits and closes the open editor) left SwRS-MDOKFSTUDIO-EDIT-011 for "Rationale and constraints" of StRS-MDOKFSTUDIO-EDIT-004; the Verification notes of the SwRS cite it. A SwRS has no Rationale section.
+- Approved StRS reworded, form only, same meaning: StRS-MDOKFSTUDIO-EDIT-003, StRS-MDOKFSTUDIO-EDIT-006, StRS-MDOKFSTUDIO-EDIT-009 and StRS-MDOKFSTUDIO-EDIT-015 (title, description and user need). `approved_by` is the owner's email and `approved_at` the time of the change. The owner agreed to a form-only rewording in the grill and reviews each one in the pull request before the merge.
+- Meaning corrected, to what the code does: StRS-MDOKFSTUDIO-EDIT-002 (the user need now says a read-only file keeps its Edit button and a write is refused with a reason), StRS-MDOKFSTUDIO-EDIT-011 (four palette sets, not three), StRS-MDOKFSTUDIO-EDIT-012 ("in reach") and StRS-MDOKFSTUDIO-EDIT-016 (URL paste and file drop in the user need); SwRS-MDOKFSTUDIO-EDIT-004, SwRS-MDOKFSTUDIO-EDIT-038 and SwRS-MDOKFSTUDIO-EDIT-039 cited retired ids, now replaced by their new ids.
+- Known issues: none added, none removed. Left as they are, listed in the pull request: SwRS-MDOKFSTUDIO-EDIT-004, 018, 022, 032 and 056, and the requirements that seem to belong to another scope (the raw-copy group SwRS-MDOKFSTUDIO-EDIT-054 to 069 and StRS-MDOKFSTUDIO-EDIT-010 to `preview`, SwRS-MDOKFSTUDIO-EDIT-107 to 110 to `workspace`, SwRS-MDOKFSTUDIO-EDIT-114 to `trust`).
+- Evidence: `scripts/check_requirement_wording.py` lists 141 warnings in `editing` at the base (70 `description-length`, 8 `implementation-detail`, 20 `one-shall` and 43 `title-length`) and none at the head; the 268 warnings of the other scopes are unchanged (409 at the base, 268 at the head, 697 requirements checked then 701).
+- Sources: requirements/tiers/strs/editing and requirements/tiers/swrs/editing, scripts/check_requirement_wording.py, requirements/guidelines/project.guidelines.md.
+- Tests: none added; the markers of the test files followed the splits (comment lines only).
+
 ### Rewrite of the requirement texts, part 2: frontmatter, preview, tables, trust
 
 Reason: the four scopes `frontmatter`, `preview`, `tables` and `trust` now read as the guidelines say, like the four of part 1 (CR-621): one short third-person title, one EARS sentence with one SHALL and the subject "Markdown OKF Studio" (the host or the page where the actor is the host or the page), at most 60 words, no implementation detail in the title or description, a user need in the third person, and every refusal, boundary or failure a scenario with its kind. The text that left a statement went to "Rationale and constraints" or to a scenario; no behaviour was added or removed.

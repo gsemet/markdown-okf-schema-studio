@@ -2,14 +2,12 @@
 type: StRS
 id: StRS-MDOKFSTUDIO-EDIT-014
 uuid: fb3f5753-b060-495e-aaaa-a1285de7e958
-title: A writer picks labels, documents, citations and code languages from host
-  lists, with feedback
-description: When a writer inserts a reference, a document link, a citation or a
-  code block, the Studio SHALL offer the labels of the document, a file picker
-  for documents, the keys of the bibliography files of the workspace, or exactly
-  the languages the preview can highlight, write the matching role or fence, and
-  answer every request for a list, a file or a conversion within a bounded time
-  with the result or a reason the writer can read.
+title: "A writer picks labels, documents, citations and code languages"
+description: "When a writer inserts a reference, a document link, a citation or a
+  code block, Markdown OKF Studio SHALL offer the labels, documents, bibliography
+  keys or highlightable languages to choose from, write the matching role or fence,
+  and answer each request for a list within a bounded time with the result or a reason
+  the writer can read."
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -22,10 +20,10 @@ scenarios:
   title: Refer to a label of the document
 - id: S2
   title: Fence code in a language
-user_need: "As a writer, I link to a label, a document or a bibliography entry by
-  choosing it, not by typing its name from memory, choose a code language from a list
-  and get a highlighted code block without trial and error, and never wait on an editor
-  that is stuck: a refusal or a silent failure is explained and I can try again."
+user_need: "A writer needs to link to a label, a document or a bibliography entry
+  by choosing it, to choose a code language from a list, and never to wait on an editor
+  that is stuck, so that a code block is highlighted without trial and error and a
+  refusal or silent failure is explained and can be retried."
 derived_by:
 - SwRS-MDOKFSTUDIO-EDIT-011
 - SwRS-MDOKFSTUDIO-EDIT-083
@@ -40,17 +38,22 @@ derived_by:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## A writer picks labels, documents, citations and code languages from host lists, with feedback
+## A writer picks labels, documents, citations and code languages
 
 ### Normative behavior
 
-When a writer inserts a reference, a document link, a citation or a code block, the Studio SHALL offer the labels of the document, a file picker for documents, the keys of the bibliography files of the workspace, or exactly the languages the preview can highlight, write the matching role or fence, and answer every request for a list, a file or a conversion within a bounded time with the result or a reason the writer can read.
+When a writer inserts a reference, a document link, a citation or a code block, Markdown OKF Studio
+SHALL offer the labels, documents, bibliography keys or highlightable languages to choose from,
+write the matching role or fence, and answer each request for a list within a bounded time with the
+result or a reason the writer can read.
 
 ### Preserved stakeholder intent
 
 Writers expect lists to come from the workspace, and a failure to be explained rather than silent.
 
-As a writer, I link to a label, a document or a bibliography entry by choosing it, not by typing its name from memory, choose a code language from a list and get a highlighted code block without trial and error, and never wait on an editor that is stuck: a refusal or a silent failure is explained and I can try again.
+A writer needs to link to a label, a document or a bibliography entry by choosing it, to choose a
+code language from a list, and never to wait on an editor that is stuck, so that a code block is
+highlighted without trial and error and a refusal or silent failure is explained and can be retried.
 
 ### Rationale and constraints
 
@@ -58,6 +61,8 @@ As a writer, I link to a label, a document or a bibliography entry by choosing i
 - A preview that is not trusted does not read the workspace for citations or documents; it refuses what reads or writes files, and reading the labels of the open document stays allowed.
 - A request answered after the editor closed is ignored.
 - The language list includes the short names (aliases) of the languages; plain text is always offered first.
+- The host offers the labels of the open document, a file picker for documents, the keys of the bibliography files of the workspace and exactly the languages the preview can highlight.
+- Every request for a list, a file or a conversion is answered within a bounded time, with the result or a reason the writer can read.
 
 ### Use case diagram
 
@@ -115,12 +120,12 @@ The list is bounded and says when it was cut.
 - Derived by:
   - [SwRS-MDOKFSTUDIO-EDIT-011](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-011.md): Done, Cmd/Ctrl+Enter or leaving the text box commits the edit
   - [SwRS-MDOKFSTUDIO-EDIT-083](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-083.md): The Code block list wraps lines in a fence of a highlighted language
-  - [SwRS-MDOKFSTUDIO-EDIT-100](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-100.md): Reference and Citation open a filterable list filled by the host
-  - [SwRS-MDOKFSTUDIO-EDIT-101](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-101.md): A chosen label is written as a ref role
-  - [SwRS-MDOKFSTUDIO-EDIT-102](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-102.md): Document link picks a Markdown file and writes a doc role
-  - [SwRS-MDOKFSTUDIO-EDIT-103](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-103.md): A chosen bibliography key is written as a cite role
+  - [SwRS-MDOKFSTUDIO-EDIT-100](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-100.md): The Reference and Citation buttons open a filterable list
+  - [SwRS-MDOKFSTUDIO-EDIT-101](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-101.md): A chosen label is written as a MyST reference
+  - [SwRS-MDOKFSTUDIO-EDIT-102](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-102.md): The Document link button writes a link to a picked Markdown file
+  - [SwRS-MDOKFSTUDIO-EDIT-103](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-103.md): A chosen bibliography key is written as a citation
   - [SwRS-MDOKFSTUDIO-EDIT-107](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-107.md): The host lists the label targets of the document
-  - [SwRS-MDOKFSTUDIO-EDIT-108](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-108.md): The host scans nearby bibliography files for citation keys within bounds
+  - [SwRS-MDOKFSTUDIO-EDIT-108](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-108.md): The host lists citation keys from nearby bibliography files
   - [SwRS-MDOKFSTUDIO-TRUST-003](../../swrs/trust/SwRS-MDOKFSTUDIO-TRUST-003.md): The host handles page messages the same whatever the trust
   - [SwRS-MDOKFSTUDIO-TRUST-016](../../swrs/trust/SwRS-MDOKFSTUDIO-TRUST-016.md): Every page request is answered once or ends with a readable error
 <!-- okf:links:end -->

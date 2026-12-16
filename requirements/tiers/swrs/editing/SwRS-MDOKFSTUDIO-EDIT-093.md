@@ -2,12 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-093
 uuid: 2f8a8128-90d4-4189-9e80-fc5b01e89250
-title: Alert inserts a GitHub alert and offers its type list
-description: When the writer presses Alert, the extension SHALL quote the
-  touched lines under the head `> [!NOTE]`, or leave the text alone when the
-  caret is already in an alert, and open at the caret a list of Note, Tip,
-  Important, Warning and Caution with none lit, from which a chosen type
-  replaces the type word of the head of the alert at the caret.
+title: "The Alert button inserts a GitHub alert and offers its types"
+description: "When the writer presses Alert, Markdown OKF Studio SHALL quote the touched
+  lines as a GitHub alert, or leave the text alone when the caret is already in an
+  alert, and open a list of the five alert types that changes the type of the alert
+  at the caret."
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -43,11 +42,11 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## Alert inserts a GitHub alert and offers its type list
+## The Alert button inserts a GitHub alert and offers its types
 
 ### Normative behavior
 
-When the writer presses Alert, the extension SHALL quote the touched lines under the head `> [!NOTE]`, or leave the text alone when the caret is already in an alert, and open at the caret a list of Note, Tip, Important, Warning and Caution with none lit, from which a chosen type replaces the type word of the head of the alert at the caret.
+When the writer presses Alert, Markdown OKF Studio SHALL quote the touched lines as a GitHub alert, or leave the text alone when the caret is already in an alert, and open a list of the five alert types that changes the type of the alert at the caret.
 
 ### Scenario S1 (nominal): Alert outside an alert
 
@@ -104,10 +103,6 @@ The five options carry the values NOTE, TIP, IMPORTANT, WARNING and CAUTION. The
 
 A list opened by the insertion itself is not closed by the input event of that insertion.
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-EDIT-078: palette popovers open in the frame, one at a time, and Escape or typing closes them.
-
 ### Verification notes
 
 - Method: test/page/modules/editActions.test.ts, through test/page/modules/editActions.test.ts (unit tests "alert on an empty line writes the NOTE head and a quoted line with the caret in it", "alert quotes the touched lines under the head and keeps blank lines quoted", "a quote that is not an alert, or a caret after the alert, inserts a new alert", "with the caret in an alert the action changes its type and keeps the caret in place", "alert takes the type from the argument and refuses an unknown one": scenarios "Alert outside an alert", "Choosing a type", "Alert with the caret already in an alert")
@@ -118,6 +113,10 @@ A list opened by the insertion itself is not closed by the input event of that i
 - Method: visual scenario palette-slash/v01-palette-popups-light-900 (choosing Warning rewrites the alert head)
 - Criteria: The button runs the action without an argument and then opens the popover; the five options carry the values NOTE, TIP, IMPORTANT, WARNING and CAUTION; the alert head is the first line of the block quote around the caret, its lazy continuation lines included (the range of SwRS-MDOKFSTUDIO-GFM-015), outside fenced code, and must match `> [!TYPE]` with one of the five types; with the caret in an alert and no argument the action returns no edit; the vertical offset of the list is the caret bottom minus the bar top plus 2 px; arrow keys with Alt, Cmd or Ctrl and Shift+Enter are not taken.
 
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-EDIT-078: palette popovers open in the frame, one at a time, and Escape or typing closes them.
+
 <!-- okf:links:start -->
 ### Links
 
@@ -126,5 +125,5 @@ A list opened by the insertion itself is not closed by the input event of that i
 - Derives from:
   - [StRS-MDOKFSTUDIO-EDIT-018](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-018.md): A writer inserts GitHub Flavored Markdown constructs
 - Depends on:
-  - [SwRS-MDOKFSTUDIO-EDIT-078](SwRS-MDOKFSTUDIO-EDIT-078.md): Palette popovers open in the frame, one at a time, and Escape or typing closes them
+  - [SwRS-MDOKFSTUDIO-EDIT-078](SwRS-MDOKFSTUDIO-EDIT-078.md): A palette popover opens in the frame and closes on Escape or typing
 <!-- okf:links:end -->

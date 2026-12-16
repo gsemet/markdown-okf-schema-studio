@@ -1303,7 +1303,7 @@ test("T34: when a patch of a chain is rejected, the later ones are ignored and n
 // Editor keyboard bugs (hotkey-editing backlog): wrapped-line Up/Down, undo, wrapping markers.
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S6
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S10
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S3
 test("a click on the first item of a list while another editor holds changes opens that item, not the list, once the save is rendered", () => {
   const harness = createRuntimeHarness();
   // A list at line 60 with two items, 60 to 61 and 62 to 63: the list, its first item and the

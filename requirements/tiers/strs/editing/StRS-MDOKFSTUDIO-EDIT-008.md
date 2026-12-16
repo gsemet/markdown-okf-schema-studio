@@ -2,12 +2,11 @@
 type: StRS
 id: StRS-MDOKFSTUDIO-EDIT-008
 uuid: c155d042-3898-449a-844a-1838e4290a95
-title: A writer selects blocks and copies, cuts and pastes them as Markdown
-description: When a writer Shift+clicks a block or presses Shift+Up or
-  Shift+Down in edit mode, the Studio SHALL select the run of blocks between the
-  anchor and that block and outline it, and when the writer presses Ctrl or Cmd
-  with C, X or V on that selection, copy the exact Markdown, cut it with one
-  blank separator, or paste the clipboard text as new blocks.
+title: "A writer selects blocks and copies, cuts and pastes them as Markdown"
+description: "When a writer Shift+clicks a block or presses Shift+Up or Shift+Down
+  in edit mode, Markdown OKF Studio SHALL select and outline the run of blocks from
+  the anchor, and copy its exact Markdown, cut it with one blank separator or paste
+  the clipboard text as new blocks on Ctrl or Cmd with C, X or V."
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -18,9 +17,9 @@ derives_from: []
 scenarios:
 - id: S1
   title: Select blocks, copy and paste them
-user_need: "As a writer, I select a run of blocks with Shift+click or Shift+Arrow
-  to treat them as one, and I copy, cut and paste whole blocks as their exact Markdown
-  while the document stays tidy: no double blank lines, no glued blocks."
+user_need: "A writer needs to select a run of blocks with Shift+click or Shift+Arrow
+  and to copy, cut and paste whole blocks as their exact Markdown, so that the document
+  stays tidy, with no double blank lines and no glued blocks."
 derived_by:
 - SwRS-MDOKFSTUDIO-EDIT-022
 - SwRS-MDOKFSTUDIO-EDIT-023
@@ -41,7 +40,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When a writer Shift+clicks a block or presses Shift+Up or Shift+Down in edit mode, the Studio SHALL select the run of blocks between the anchor and that block and outline it, and when the writer presses Ctrl or Cmd with C, X or V on that selection, copy the exact Markdown, cut it with one blank separator, or paste the clipboard text as new blocks.
+When a writer Shift+clicks a block or presses Shift+Up or Shift+Down in edit mode, Markdown OKF
+Studio SHALL select and outline the run of blocks from the anchor, and copy its exact Markdown, cut
+it with one blank separator or paste the clipboard text as new blocks on Ctrl or Cmd with C, X or V.
 
 ### Preserved stakeholder intent
 
@@ -49,7 +50,9 @@ Writers expect to select whole blocks, not characters, when they reorganise a do
 
 Writers expect cut and paste of blocks to keep the document well-formed.
 
-As a writer, I select a run of blocks with Shift+click or Shift+Arrow to treat them as one, and I copy, cut and paste whole blocks as their exact Markdown while the document stays tidy: no double blank lines, no glued blocks.
+A writer needs to select a run of blocks with Shift+click or Shift+Arrow and to copy, cut and paste
+whole blocks as their exact Markdown, so that the document stays tidy, with no double blank lines
+and no glued blocks.
 
 ### Rationale and constraints
 
@@ -98,16 +101,16 @@ stateDiagram-v2
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derived by:
-  - [SwRS-MDOKFSTUDIO-EDIT-022](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-022.md): Moves and clipboard edits are refused for ranges that do not match the document
-  - [SwRS-MDOKFSTUDIO-EDIT-023](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-023.md): An included block is never moved, cut, copied, selected or pasted after
-  - [SwRS-MDOKFSTUDIO-EDIT-025](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-025.md): Shift+click and Shift+Arrow select a run of blocks
+  - [SwRS-MDOKFSTUDIO-EDIT-022](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-022.md): The host refuses moves and clipboard edits for mismatched ranges
+  - [SwRS-MDOKFSTUDIO-EDIT-023](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-023.md): An included block is refused by moves, clipboard edits and selection
+  - [SwRS-MDOKFSTUDIO-EDIT-025](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-025.md): Shift+click and Shift+Arrow select a run of body blocks
   - [SwRS-MDOKFSTUDIO-EDIT-026](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-026.md): A block selection survives saves and is cleared by patches
   - [SwRS-MDOKFSTUDIO-EDIT-028](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-028.md): Cmd/Ctrl+C copies the exact Markdown of the selected blocks
-  - [SwRS-MDOKFSTUDIO-EDIT-029](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-029.md): Cut removes the selected blocks with one blank separator
-  - [SwRS-MDOKFSTUDIO-EDIT-030](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-030.md): Paste inserts the clipboard as new blocks after the selection or insert point
+  - [SwRS-MDOKFSTUDIO-EDIT-029](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-029.md): Cut removes the selected blocks and leaves one blank separator
+  - [SwRS-MDOKFSTUDIO-EDIT-030](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-030.md): Paste inserts clipboard blocks after the selection or insert point
   - [SwRS-MDOKFSTUDIO-TRUST-003](../../swrs/trust/SwRS-MDOKFSTUDIO-TRUST-003.md): The host handles page messages the same whatever the trust
   - [SwRS-MDOKFSTUDIO-TRUST-013](../../swrs/trust/SwRS-MDOKFSTUDIO-TRUST-013.md): A page message reaches its handler only if the gate of its type passes
 - Depends on:
-  - [SwRS-MDOKFSTUDIO-EDIT-009](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-009.md): One edit at a time: an open editor blocks other edits, opens and refreshes
-  - [SwRS-MDOKFSTUDIO-EDIT-013](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-013.md): Every host source edit is one undo step, renders once and reports a failed apply
+  - [SwRS-MDOKFSTUDIO-EDIT-009](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-009.md): One edit at a time: an open editor blocks competing actions
+  - [SwRS-MDOKFSTUDIO-EDIT-013](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-013.md): A source edit made for the preview is one undo step and renders once
 <!-- okf:links:end -->

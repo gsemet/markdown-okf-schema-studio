@@ -2,11 +2,11 @@
 type: StRS
 id: StRS-MDOKFSTUDIO-EDIT-002
 uuid: 7224caa2-5c79-4b5c-ac7d-077856f7b9d9
-title: A writer switches edit mode and finds it as left
-description: When a writer clicks the Edit button of a preview, or opens a
-  preview in a workspace where edit mode was last on, the Studio SHALL switch
-  edit mode on or off, saving or closing what is open, and start that preview in
-  edit mode when it was last in edit mode.
+title: "A writer switches edit mode and finds it as left"
+description: "When a writer clicks the Edit button of a preview, or opens a preview
+  in a workspace where edit mode was last on, Markdown OKF Studio SHALL switch edit
+  mode on or off, saving or closing what is open, and start that preview in edit mode
+  when it was last in edit mode."
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -19,10 +19,10 @@ scenarios:
   title: Turn edit mode on and off
 - id: S2
   title: Reopen a document
-user_need: As a writer, I turn edit mode on to change my document in the preview
-  and off to read it again, without losing anything I typed, and I reopen a
-  document to find the preview in the edit mode I last chose, never offered
-  editing in a preview that cannot change the file.
+user_need: "A writer needs to turn edit mode on to change a document in the preview,
+  turn it off to read again, and find a reopened document in the edit mode last chosen,
+  told when VS Code holds the file read-only, so that nothing typed is lost and editing
+  is one click away."
 derived_by:
 - SwRS-MDOKFSTUDIO-EDIT-002
 - SwRS-MDOKFSTUDIO-TRUST-001
@@ -36,15 +36,21 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When a writer clicks the Edit button of a preview, or opens a preview in a workspace where edit mode was last on, the Studio SHALL switch edit mode on or off, saving or closing what is open, and start that preview in edit mode when it was last in edit mode.
+When a writer clicks the Edit button of a preview, or opens a preview in a workspace where edit mode
+was last on, Markdown OKF Studio SHALL switch edit mode on or off, saving or closing what is open,
+and start that preview in edit mode when it was last in edit mode.
 
 ### Preserved stakeholder intent
 
-Writers expect to change a document where they read it and to go back to plain reading with one click.
+Writers expect to change a document where they read it and to go back to plain reading with one
+click.
 
-Writers expect the preview to remember whether they were editing, and not to lose a write silently on a file that VS Code holds read-only.
+Writers expect the preview to remember whether they were editing, and not to lose a write silently
+on a file that VS Code holds read-only.
 
-As a writer, I turn edit mode on to change my document in the preview and off to read it again, without losing anything I typed, and I reopen a document to find the preview in the edit mode I last chose, told when a file that VS Code holds read-only cannot be changed.
+A writer needs to turn edit mode on to change a document in the preview, turn it off to read again,
+and find a reopened document in the edit mode last chosen, told when VS Code holds the file
+read-only, so that nothing typed is lost and editing is one click away.
 
 ### Rationale and constraints
 

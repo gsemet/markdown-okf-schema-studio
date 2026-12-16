@@ -3,11 +3,10 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-072
 uuid: fa6fbf0b-0e26-4ecd-808c-e951999d9a8b
 title: The palette mode decides the button sets, in registry order
-description: When the extension builds the edition palette of a block editor,
-  the extension SHALL start it with a select named Palette buttons that offers
-  Strict Markdown, GitHub (GFM), MyST and Full and shows the current mode, and
-  list below it the buttons of that mode in the order of the registry, marking
-  the start of each group.
+description: When a writer opens a block editor, Markdown OKF Studio SHALL start
+  its edition palette with a select of the palette modes showing the current
+  one, and list below it the buttons of that mode in registry order, marking the
+  start of each group.
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -65,7 +64,9 @@ supersedes: []
 
 ### Normative behavior
 
-When the extension builds the edition palette of a block editor, the extension SHALL start it with a select named Palette buttons that offers Strict Markdown, GitHub (GFM), MyST and Full and shows the current mode, and list below it the buttons of that mode in the order of the registry, marking the start of each group.
+When a writer opens a block editor, Markdown OKF Studio SHALL start its edition palette with a
+select of the palette modes showing the current one, and list below it the buttons of that mode in
+registry order, marking the start of each group.
 
 ### Scenario S1 (nominal): Select in the palette
 

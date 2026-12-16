@@ -2,11 +2,11 @@
 type: StRS
 id: StRS-MDOKFSTUDIO-EDIT-010
 uuid: de6a86f8-6dff-4331-a319-c3efe0208f61
-title: A reader copies a selection as the exact Markdown under it
-description: When a reader selects text of the preview with the mouse or the
-  keyboard and presses the copy chord, the Studio SHALL put on the clipboard the
-  raw Markdown of the source from the character under the selection's start to
-  the character under its end, verbatim, and the rendered selection as HTML.
+title: "A reader copies a selection as the exact Markdown under it"
+description: "When a reader selects text of the preview with the mouse or the keyboard
+  and presses the copy chord, Markdown OKF Studio SHALL put on the clipboard the raw
+  Markdown of the source from the character under the selection's start to the character
+  under its end, verbatim, and the rendered selection as HTML."
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -19,10 +19,10 @@ scenarios:
   title: Copy a selection verbatim
 - id: S2
   title: Copy a selection that an edge cuts inside a construct
-user_need: As a reader, when I select text in the preview and copy it, I want
-  the Markdown written under the selection, formatting included (thematic
-  breaks, tables, emphasis, links, directives and fences), so that pasting it
-  into a Markdown editor gives the source and not the rendered text.
+user_need: "A reader needs the Markdown written under a selection of the preview,
+  formatting included (thematic breaks, tables, emphasis, links, directives and fences),
+  when copying it, so that pasting it into a Markdown editor gives the source and
+  not the rendered text."
 derived_by:
 - SwRS-MDOKFSTUDIO-EDIT-054
 - SwRS-MDOKFSTUDIO-EDIT-055
@@ -47,18 +47,36 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When a reader selects text of the preview with the mouse or the keyboard and presses the copy chord, the Studio SHALL put on the clipboard the raw Markdown of the source from the character under the selection's start to the character under its end, verbatim, and the rendered selection as HTML.
+When a reader selects text of the preview with the mouse or the keyboard and presses the copy chord,
+Markdown OKF Studio SHALL put on the clipboard the raw Markdown of the source from the character
+under the selection's start to the character under its end, verbatim, and the rendered selection as
+HTML.
 
 ### Preserved stakeholder intent
 
-## User Need
-
-As a reader, when I select text in the preview and copy it, I want the Markdown written under the selection, formatting included (thematic breaks, tables, emphasis, links, directives and fences), so that pasting it into a Markdown editor gives the source and not the rendered text.
+A reader needs the Markdown written under a selection of the preview, formatting included (thematic
+breaks, tables, emphasis, links, directives and fences), when copying it, so that pasting it into a
+Markdown editor gives the source and not the rendered text.
 
 ### Rationale and constraints
 
 - The text control, the block selection and a selection only in chrome keep the browser's copy.
-- The cut is verbatim: the Studio does not rewrite or balance it here.
+- The cut is verbatim: Markdown OKF Studio does not rewrite or balance it here.
+
+### Use case diagram
+
+A reader copies a selection of the preview.
+
+```mermaid
+sequenceDiagram
+    actor R as Reader
+    participant P as Preview page
+    participant H as Host
+    R->>P: selects text of the preview and presses the copy chord
+    P->>P: maps each edge of the selection to a character of the source
+    P-->>R: the clipboard holds the Markdown under the selection and the rendered selection as HTML
+    Note over R,H: a text control, a block selection or a selection only in chrome keep the browser's copy
+```
 
 ### Main paths
 
@@ -102,19 +120,19 @@ As a reader, when I select text in the preview and copy it, I want the Markdown 
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derived by:
-  - [SwRS-MDOKFSTUDIO-EDIT-054](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-054.md): The host gives the page the source text of the render it shows
-  - [SwRS-MDOKFSTUDIO-EDIT-055](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-055.md): The raw copy takes over a native selection except where the browser's copy must stay
-  - [SwRS-MDOKFSTUDIO-EDIT-056](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-056.md): Each edge of a copied selection maps to a character of the source and the cut is verbatim
-  - [SwRS-MDOKFSTUDIO-EDIT-057](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-057.md): A copied selection gives the source of generated content and included blocks whole
+  - [SwRS-MDOKFSTUDIO-EDIT-054](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-054.md): The page holds the source text of the render it shows
+  - [SwRS-MDOKFSTUDIO-EDIT-055](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-055.md): A copied native selection puts the source text on the clipboard
+  - [SwRS-MDOKFSTUDIO-EDIT-056](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-056.md): A copied selection is the source cut verbatim between its two edges
+  - [SwRS-MDOKFSTUDIO-EDIT-057](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-057.md): A copied selection gives generated and included content as source
   - [SwRS-MDOKFSTUDIO-EDIT-058](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-058.md): Select all and copy gives the whole source exactly
-  - [SwRS-MDOKFSTUDIO-EDIT-059](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-059.md): A copied selection never holds interface chrome nor the text of an old-side card
-  - [SwRS-MDOKFSTUDIO-EDIT-060](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-060.md): The raw copy puts Markdown as plain text and the rendered selection as HTML
+  - [SwRS-MDOKFSTUDIO-EDIT-059](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-059.md): A copied selection leaves out interface chrome and old-side cards
+  - [SwRS-MDOKFSTUDIO-EDIT-060](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-060.md): A copy sets plain text to Markdown and HTML to the rendered selection
   - [SwRS-MDOKFSTUDIO-EDIT-061](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-061.md): The raw copy balances its edges only when the opt-in setting is on
   - [SwRS-MDOKFSTUDIO-EDIT-062](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-062.md): An inline construct cut by an edge is balanced with its delimiters
-  - [SwRS-MDOKFSTUDIO-EDIT-063](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-063.md): A container cut by an edge is balanced with its opening and closing lines
+  - [SwRS-MDOKFSTUDIO-EDIT-063](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-063.md): A container cut by an edge is balanced with its framing lines
   - [SwRS-MDOKFSTUDIO-EDIT-064](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-064.md): A code block cut by an edge is balanced with its fences
   - [SwRS-MDOKFSTUDIO-EDIT-065](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-065.md): A table cut by an edge is copied as whole rows or as one cell
-  - [SwRS-MDOKFSTUDIO-EDIT-066](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-066.md): A list item cut by an edge keeps its marker and a shifted indentation
+  - [SwRS-MDOKFSTUDIO-EDIT-066](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-066.md): A list item cut by an edge keeps its marker and shifted indent
   - [SwRS-MDOKFSTUDIO-EDIT-067](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-067.md): A heading cut by an edge keeps its marker or its underline
   - [SwRS-MDOKFSTUDIO-EDIT-068](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-068.md): A definition, an HTML block or a footnote cut by an edge is balanced
   - [SwRS-MDOKFSTUDIO-EDIT-069](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-069.md): An edge the alignment cannot place snaps to its whole element

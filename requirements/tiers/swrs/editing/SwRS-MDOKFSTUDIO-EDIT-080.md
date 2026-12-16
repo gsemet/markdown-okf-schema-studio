@@ -2,14 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-080
 uuid: 2e443794-68fb-4238-8f1b-15775f3d2684
-title: A palette action edits in one undo step or leaves the text unchanged and
-  says why
+title: A palette action edits in one undo step or leaves the text as is
 description: When a palette button, a slash command or a shortcut runs an
-  action, the extension SHALL apply the edit that the action returns to the text
-  box as one native editing step that autosaves the editor and leaves the
-  selection that the action returned, and, when the action returns no edit,
-  leave the text unchanged, put the focus back in the text box and show the
-  reason in the status line when the action has one.
+  action, Markdown OKF Studio SHALL apply the edit the action returns to the
+  text box as one native editing step that autosaves the editor, and when it
+  returns none leave the text unchanged and show its reason when it has one.
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -48,11 +45,13 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## A palette action edits in one undo step or leaves the text unchanged and says why
+## A palette action edits in one undo step or leaves the text as is
 
 ### Normative behavior
 
-When a palette button, a slash command or a shortcut runs an action, the extension SHALL apply the edit that the action returns to the text box as one native editing step that autosaves the editor and leaves the selection that the action returned, and, when the action returns no edit, leave the text unchanged, put the focus back in the text box and show the reason in the status line when the action has one.
+When a palette button, a slash command or a shortcut runs an action, Markdown OKF Studio SHALL apply
+the edit the action returns to the text box as one native editing step that autosaves the editor,
+and when it returns none leave the text unchanged and show its reason when it has one.
 
 ### Scenario S1 (nominal): Bold and undo
 

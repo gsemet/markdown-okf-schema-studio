@@ -3,10 +3,10 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-019
 uuid: 5e67d7f3-6f2b-4dd5-8c9e-198247ce0ff7
 title: An empty body offers one Start writing button
-description: "While edit mode is on and the body of a rendered document has no block,
-  the page SHALL show one Start writing button, after the properties table when there
-  is one, in place of the insert points, and open the first-block editor from it on
-  a click."
+description: While edit mode is on and the body of a rendered document has no
+  block, Markdown OKF Studio SHALL show one Start writing button, after the
+  properties table when there is one, in place of the insert points, and open
+  the first-block editor on a click.
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -45,7 +45,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-While edit mode is on and the body of a rendered document has no block, the page SHALL show one Start writing button, after the properties table when there is one, in place of the insert points, and open the first-block editor from it on a click.
+While edit mode is on and the body of a rendered document has no block, Markdown OKF Studio SHALL
+show one Start writing button, after the properties table when there is one, in place of the insert
+points, and open the first-block editor on a click.
 
 ### Scenario S1 (nominal): Empty body shows one Start writing button
 
@@ -91,19 +93,19 @@ While edit mode is on and the body of a rendered document has no block, the page
 | The first body block below a properties table | No first-block mark |
 | Start writing below a properties table | No first-block mark |
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-PREVIEW-018: the gap above the first element, including the Start writing button.
-- SwRS-MDOKFSTUDIO-PREVIEW-019: the Start writing button is pushed only under the floating toolbar.
-- SwRS-MDOKFSTUDIO-EDIT-017: the insert points of a document that has body blocks.
-- SwRS-MDOKFSTUDIO-EDIT-009: one edit at a time, which keeps Enter from opening a second editor.
-
 ### Verification notes
 
 - Method: test/page/runtimeBlockMoves.test.ts: `T28: an empty body shows a single Start writing point after line 0` and `T28: a frontmatter-only document gets one Start writing point` (Empty body shows one Start writing button), `T28: a failed render offers no Start writing point` (No Start writing button on a failed or pending render), `T28: Start writing opens at line 1 with insertAfterLine 0` (A click opens the editor of the first block).
 - Method: test/page/runtimeBlockEditor.test.ts: `top spacing: the editor opened from Start writing carries the first-block class` and the six `top spacing: ...` cases (The first-block editor is marked). The Enter key on the selected Start writing button is specified and tested by SwRS-MDOKFSTUDIO-EDIT-037, not here.
 - Method: visual scenario block-editing/v11 (the position of the button; the lock asks for at least 20 px below the top, the real gap is SwRS-MDOKFSTUDIO-PREVIEW-018, and SwRS-MDOKFSTUDIO-PREVIEW-019 pushes the button only under the toolbar).
 - Criteria: The button needs a render status of success or recovery. The open message names line 1 and insertAfterLine 0. The first-block class is present exactly in the cases of scenario 7.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-PREVIEW-018: the gap above the first element, including the Start writing button.
+- SwRS-MDOKFSTUDIO-PREVIEW-019: the Start writing button is pushed only under the floating toolbar.
+- SwRS-MDOKFSTUDIO-EDIT-017: the insert points of a document that has body blocks.
+- SwRS-MDOKFSTUDIO-EDIT-009: one edit at a time, which keeps Enter from opening a second editor.
 
 <!-- okf:links:start -->
 ### Links
@@ -114,5 +116,5 @@ While edit mode is on and the body of a rendered document has no block, the page
   - [StRS-MDOKFSTUDIO-EDIT-006](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-006.md): A writer adds blocks and starts an empty document from the preview
   - [StRS-MDOKFSTUDIO-EDIT-003](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-003.md): A writer edits the raw Markdown of a block in a framed editor
 - Depends on:
-  - [SwRS-MDOKFSTUDIO-EDIT-009](SwRS-MDOKFSTUDIO-EDIT-009.md): One edit at a time: an open editor blocks other edits, opens and refreshes
+  - [SwRS-MDOKFSTUDIO-EDIT-009](SwRS-MDOKFSTUDIO-EDIT-009.md): One edit at a time: an open editor blocks competing actions
 <!-- okf:links:end -->

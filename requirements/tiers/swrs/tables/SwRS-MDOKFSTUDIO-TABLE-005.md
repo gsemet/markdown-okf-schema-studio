@@ -108,5 +108,5 @@ When a writer types in a cell editor of a pipe table and moves to another cell, 
   - [StRS-MDOKFSTUDIO-TABLE-001](../../strs/tables/StRS-MDOKFSTUDIO-TABLE-001.md): A writer edits a table cell in place and never loses the text
 - Depends on:
   - [SwRS-MDOKFSTUDIO-EDIT-010](../editing/SwRS-MDOKFSTUDIO-EDIT-010.md): Typing is autosaved as the smallest single replacement
-  - [SwRS-MDOKFSTUDIO-EDIT-013](../editing/SwRS-MDOKFSTUDIO-EDIT-013.md): Every host source edit is one undo step, renders once and reports a failed apply
+  - [SwRS-MDOKFSTUDIO-EDIT-013](../editing/SwRS-MDOKFSTUDIO-EDIT-013.md): A source edit made for the preview is one undo step and renders once
 <!-- okf:links:end -->

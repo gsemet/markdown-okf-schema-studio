@@ -2,12 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-059
 uuid: 513f8612-01c8-4456-92bf-33ffcfec6c2d
-title: A copied selection never holds interface chrome nor the text of an
-  old-side card
-description: When the page copies a native selection, it SHALL leave out of the
-  clipboard the text of interface chrome (comment chips and threads, buttons,
-  handles, toggles, line numbers, toolbars, the find bar) and of an old-side
-  card, in the plain text and in the HTML.
+title: A copied selection leaves out interface chrome and old-side cards
+description: When a reader copies a native selection, Markdown OKF Studio SHALL
+  leave out of the clipboard, in plain text and in HTML, the text of interface
+  chrome and of an old-side card.
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -18,9 +16,9 @@ derives_from:
 - StRS-MDOKFSTUDIO-EDIT-010
 scenarios:
 - id: S1
-  title: nominal
+  title: Chrome is not copied
 - id: S2
-  title: boundary
+  title: The old side of a card stays native
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -31,19 +29,20 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## A copied selection never holds interface chrome nor the text of an old-side card
+## A copied selection leaves out interface chrome and old-side cards
 
 ### Normative behavior
 
-When the page copies a native selection, it SHALL leave out of the clipboard the text of interface chrome (comment chips and threads, buttons, handles, toggles, line numbers, toolbars, the find bar) and of an old-side card, in the plain text and in the HTML.
+When a reader copies a native selection, Markdown OKF Studio SHALL leave out of the clipboard, in
+plain text and in HTML, the text of interface chrome and of an old-side card.
 
-### Scenario S1: nominal
+### Scenario S1 (nominal): Chrome is not copied
 
 - GIVEN a selection spanning line numbers, the copy button of a code block, the side-by-side cards or hidden math
 - WHEN the copy is taken
 - THEN none of that chrome appears in the text/plain or in the text/html
 
-### Scenario S2: boundary
+### Scenario S2 (boundary): The old side of a card stays native
 
 - GIVEN a selection in the old side of a side-by-side card
 - WHEN the copy is taken
@@ -51,7 +50,8 @@ When the page copies a native selection, it SHALL leave out of the clipboard the
 
 ### Verification notes
 
-- Method: unit tests of the core and the page
+- Method: unit tests of the core and the page: test/core/mapping/rawCopy.test.ts (interface chrome inside a block is not part of the text an edge is placed in).
+- Detail: the interface chrome is comment chips and threads, buttons, handles, toggles, line numbers, toolbars and the find bar.
 - Criteria: the chrome is not in either format
 
 <!-- okf:links:start -->

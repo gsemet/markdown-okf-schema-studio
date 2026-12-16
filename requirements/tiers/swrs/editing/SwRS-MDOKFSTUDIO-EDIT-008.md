@@ -2,15 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-008
 uuid: 4bc2e7d0-e4c3-405c-8863-a043aefcb745
-title: The status line shows the lines and keys, with Done and Cancel beside it
-description: "When a writer opens a block editor, the page SHALL insert the editor
-  frame in place of the block at once, expose it as a region named \"Raw Markdown
-  editor\" around a text box named \"Raw Markdown block\" that switches off spell
-  check and auto-correction, grows with its text and is drawn in monospace inside
-  a one pixel border in the focus colour, hide the rendered block it replaces, and,
-  when the host sends the block's source, fill the frame with the text box, a status
-  line that shows the line range and the keys of the editor, and a primary Done button
-  beside a Cancel button."
+title: The editor frame shows lines and keys, with Done and Cancel beside it
+description: When a writer opens a block editor, Markdown OKF Studio SHALL
+  replace the rendered block at once with an editor frame that holds a text box,
+  a status line showing the line range and the keys of the editor, and a primary
+  Done button beside a Cancel button.
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -61,11 +57,13 @@ default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
 
-## The status line shows the lines and keys, with Done and Cancel beside it
+## The editor frame shows lines and keys, with Done and Cancel beside it
 
 ### Normative behavior
 
-When a writer opens a block editor, the page SHALL insert the editor frame in place of the block at once, expose it as a region named "Raw Markdown editor" around a text box named "Raw Markdown block" that switches off spell check and auto-correction, grows with its text and is drawn in monospace inside a one pixel border in the focus colour, hide the rendered block it replaces, and, when the host sends the block's source, fill the frame with the text box, a status line that shows the line range and the keys of the editor, and a primary Done button beside a Cancel button.
+When a writer opens a block editor, Markdown OKF Studio SHALL replace the rendered block at once
+with an editor frame that holds a text box, a status line showing the line range and the keys of the
+editor, and a primary Done button beside a Cancel button.
 
 ### Scenario S1 (nominal): Frame at once, filled when the source arrives
 
@@ -157,13 +155,6 @@ The keys before the done key read "Enter: new line · Tab: indent · Esc: cancel
 - WHEN the writer types more lines, or the preview layout changes, for example a width change
 - THEN the height follows scrollHeight after every input and the height is computed again after a layout change, with no inner scrollbar
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-TABLE-001: the editor of a pipe table cell and its fallback to the raw names
-- SwRS-MDOKFSTUDIO-DIAG-046: a diagram block hidden while it is edited
-- SwRS-MDOKFSTUDIO-EDIT-005: the click or Enter that opens the editor
-- SwRS-MDOKFSTUDIO-EDIT-008: the content of the status line and the Done and Cancel buttons
-
 ### Verification notes
 
 - Method: test/page/runtimeBlockEditor.test.ts (`an opened block editor shows its line range, Done and Cancel on one row`: line range, key hints for one platform only, both buttons; `Done posts a final save and both buttons keep the textarea focused on press`: focus on press); visual scenario block-editing/v04 (buttons).
@@ -175,6 +166,13 @@ The keys before the done key read "Enter: new line · Tab: indent · Esc: cancel
 - Method: visual scenarios block-editing/v01 and v02 (text box attributes), block-editing/v04, v06, v07 and v08 (frame, border, font and tab size; v06 and v07 also the status row and the 75 percent ratio, with a lock text shared with v08; v07 at 460 px, buttons wrap), in test/visual/scenarioDefinitions1.ts and test/visual/scenarioIds.ts.
 - Criteria: The text before the first separator dot is exactly one of the three forms; the hint equals the string built by blockEditHint for the platform; two buttons with the quoted labels, the primary style coming from the first-child rule of the stylesheet; the mousedown event of both buttons is default-prevented; openBlockEditor appends the status line to the frame at once, for a block and for a table cell; the frame has a click listener that stops propagation.
 - Criteria: The two aria-label strings are exactly the ones above; the four attributes are present on every block text box; the attribute is set on open and removed on close, and the stylesheet hides marked elements; border width 1 px, font family monospace, tab-size 4 on the text box; the action row is a wrapping flex container with the buttons at the end and no overlap; the stylesheet sets font-size 0.75em on the status line; textarea.rows is 1 at creation and height equals scrollHeight after each input or layout change.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-TABLE-001: the editor of a pipe table cell and its fallback to the raw names
+- SwRS-MDOKFSTUDIO-DIAG-046: a diagram block hidden while it is edited
+- SwRS-MDOKFSTUDIO-EDIT-005: the click or Enter that opens the editor
+- SwRS-MDOKFSTUDIO-EDIT-008: the content of the status line and the Done and Cancel buttons
 
 <!-- okf:links:start -->
 ### Links

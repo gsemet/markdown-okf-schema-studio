@@ -3,11 +3,10 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-085
 uuid: d23a4812-7683-4474-b941-090686422065
 title: The Colour code button edits a colour code at the caret
-description: 'When the caret or selection lies inside a #rgb, #rrggbb or rgb() colour
-  code that is not part of a word or a character reference, the extension SHALL show
-  the Colour code button with a swatch of that colour, hide it otherwise, and let
-  its picker, started on the colour of the code with no tabs and no Remove button,
-  replace the code under the caret in place and close when the caret leaves the code.'
+description: When the caret lies inside a colour code that is not part of a word
+  or a character reference, Markdown OKF Studio SHALL show the Colour code
+  button, and let its picker replace the code in place and close when the caret
+  leaves the code.
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -48,7 +47,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the caret or selection lies inside a #rgb, #rrggbb or rgb() colour code that is not part of a word or a character reference, the extension SHALL show the Colour code button with a swatch of that colour, hide it otherwise, and let its picker, started on the colour of the code with no tabs and no Remove button, replace the code under the caret in place and close when the caret leaves the code.
+When the caret lies inside a colour code that is not part of a word or a character reference,
+Markdown OKF Studio SHALL show the Colour code button, and let its picker replace the code in place
+and close when the caret leaves the code.
 
 ### Scenario S1 (nominal): Caret in a code
 
@@ -124,12 +125,6 @@ The popover has no element with data-color-tab and none with data-color-remove, 
 
 updateAvailability hides the button and calls closePopover when the open button is the hidden one.
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-MDEXT-004: the colour grammar of the sanitizer that accepts the code.
-- SwRS-MDOKFSTUDIO-EDIT-078: the picker is a palette popover that opens inside the frame, one at a time.
-- SwRS-MDOKFSTUDIO-EDIT-079: leaving the frame from a palette control saves once.
-
 ### Verification notes
 
 - Method: test/page/modules/editActions.test.ts (T34: colorCode is available only with the caret in a colour code; colorCode replaces the code under the caret in place, validated)
@@ -139,14 +134,20 @@ updateAvailability hides the button and calls closePopover when the open button 
 - Method: visual scenarios palette-slash/v01-palette-popups-light-900 (the swatch is shown only while the caret is in a colour code)
 - Criteria: The code must be accepted by the colour grammar of the sanitizer and delimited as described; the popover has no tab and no Remove button and the field starts with the code; updateAvailability hides the button and closes the popover when the open button is the hidden one.
 
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-MDEXT-004: the colour grammar of the sanitizer that accepts the code.
+- SwRS-MDOKFSTUDIO-EDIT-078: the picker is a palette popover that opens inside the frame, one at a time.
+- SwRS-MDOKFSTUDIO-EDIT-079: leaving the frame from a palette control saves once.
+
 <!-- okf:links:start -->
 ### Links
 
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-EDIT-013](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-013.md): A writer inserts links, images, figures, tables, colours and emoji through pickers
+  - [StRS-MDOKFSTUDIO-EDIT-013](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-013.md): A writer inserts links, images, figures, tables and emoji with pickers
 - Depends on:
-  - [SwRS-MDOKFSTUDIO-EDIT-078](SwRS-MDOKFSTUDIO-EDIT-078.md): Palette popovers open in the frame, one at a time, and Escape or typing closes them
-  - [SwRS-MDOKFSTUDIO-EDIT-079](SwRS-MDOKFSTUDIO-EDIT-079.md): Leaving the frame from a palette control saves once and a press keeps the text box focus
+  - [SwRS-MDOKFSTUDIO-EDIT-078](SwRS-MDOKFSTUDIO-EDIT-078.md): A palette popover opens in the frame and closes on Escape or typing
+  - [SwRS-MDOKFSTUDIO-EDIT-079](SwRS-MDOKFSTUDIO-EDIT-079.md): A palette control press keeps the focus, leaving the frame saves once
 <!-- okf:links:end -->

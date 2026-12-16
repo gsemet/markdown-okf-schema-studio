@@ -3,11 +3,10 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-090
 uuid: 9c10bd98-5c95-4ecf-9432-6e12ec274d94
 title: The link panel writes a safe inline Markdown link
-description: When the writer presses Enter in the Text or URL field of the link
-  panel or presses Insert, the extension SHALL write [text](url) over the
-  selection, or over the link around the caret, as one undoable step with the
-  text and the target escaped so that they cannot break the link, and return the
-  focus to the text box.
+description: When a writer presses Enter in a field of the link panel or presses
+  Insert, Markdown OKF Studio SHALL write an inline Markdown link over the
+  selection, or over the link around the caret, as one undoable step with text
+  and target escaped so that they cannot break the link.
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -45,7 +44,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the writer presses Enter in the Text or URL field of the link panel or presses Insert, the extension SHALL write [text](url) over the selection, or over the link around the caret, as one undoable step with the text and the target escaped so that they cannot break the link, and return the focus to the text box.
+When a writer presses Enter in a field of the link panel or presses Insert, Markdown OKF Studio
+SHALL write an inline Markdown link over the selection, or over the link around the caret, as one
+undoable step with text and target escaped so that they cannot break the link.
 
 ### Scenario S1 (nominal): Enter or Insert
 
@@ -93,10 +94,6 @@ When the writer presses Enter in the Text or URL field of the link panel or pres
 | The caret inside ![alt](pic.png) | The image is not taken for a link and the panel starts as for a plain caret |
 | A reference-style link with no definition line in the text | The panel starts as for a plain selection and saving inserts an inline link |
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-EDIT-089: the link panel that opens and prefills.
-
 ### Verification notes
 
 - Method: test/page/modules/editActions.test.ts (the link action applies the argument as the target of the selected text; linkEdit escapes brackets in the text and reads escaped text back; linkEdit never breaks the target: < and > are encoded, spaces get angle brackets; linkDraft takes the existing link around the selection or the caret; replacing an existing link keeps its title; CR035: link replacement keeps the title and the caret inside a link with a title; CR035: linkDraft reads a reference-style link back from its definition; CR035: an unresolvable reference link inserts an inline link instead; CR035: saving the panel replaces a reference link by an inline one, definition kept; all scenarios)
@@ -105,11 +102,15 @@ When the writer presses Enter in the Text or URL field of the link panel or pres
 - Note: the unbalanced-parentheses row is deduced from linkEdit in src/page/modules/linkEditActions.ts; no test covers it.
 - Criteria: The panel closes before the edit and the text box selection is restored first; the caret equals the start of the link plus the length of the opening bracket part; the label is the trimmed text, or the encoded address when the trimmed text is empty; the link pattern needs a target without blanks or a target in angle brackets, and an optional quoted title, and a match preceded by ! is skipped; labels of reference links are compared after trimming, collapsing blanks and lower-casing, and the first definition of a label wins.
 
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-EDIT-089: the link panel that opens and prefills.
+
 <!-- okf:links:start -->
 ### Links
 
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-EDIT-013](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-013.md): A writer inserts links, images, figures, tables, colours and emoji through pickers
+  - [StRS-MDOKFSTUDIO-EDIT-013](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-013.md): A writer inserts links, images, figures, tables and emoji with pickers
 <!-- okf:links:end -->

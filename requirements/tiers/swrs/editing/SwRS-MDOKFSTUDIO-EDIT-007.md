@@ -2,11 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-007
 uuid: c8303fcc-815c-4718-a90d-a72604e7e906
-title: "The editor opens with the caret at the clicked word"
-description: "When a writer clicks rendered text in edit mode, the page SHALL place
-  the caret of the opened text box at the source position of the clicked text, found
-  by matching up to 32 rendered characters on each side of the click, and at the end
-  of the block text without trailing line breaks when no unique place is found."
+title: The editor opens with the caret at the clicked word
+description: When a writer clicks rendered text in edit mode, Markdown OKF
+  Studio SHALL place the caret of the opened text box at the source position of
+  the clicked text, and at the end of the block text when no unique place is
+  found.
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -43,7 +43,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When a writer clicks rendered text in edit mode, the page SHALL place the caret of the opened text box at the source position of the clicked text, found by matching up to 32 rendered characters on each side of the click, and at the end of the block text without trailing line breaks when no unique place is found.
+When a writer clicks rendered text in edit mode, Markdown OKF Studio SHALL place the caret of the
+opened text box at the source position of the clicked text, and at the end of the block text when no
+unique place is found.
 
 ### Scenario S1 (nominal): Emphasis and link markup
 
@@ -75,6 +77,7 @@ When a writer clicks rendered text in edit mode, the page SHALL place the caret 
 - Method: test/page/runtimeBlockEditor.test.ts (`without caretRangeFromPoint a click opens the editor with the caret at the end of the block`: no caret API).
 - Method: test/integration/realInput/editorWidgets.ts (scenarioCaretAtClick, screenshot block-editing/r11: emphasis and link markup); visual scenarios block-editing/v04 and block-editing/v05. A click in a table cell carries no caret context.
 - Criteria: The mapped offset equals the offset expected by the table of cases; mapRenderedCaret returns undefined when no unique place is found and focusTextControlAtLastContent uses the trimmed length.
+- Matching: the source position is found by matching up to 32 rendered characters on each side of the click; the end of the block text is taken without trailing line breaks.
 
 <!-- okf:links:start -->
 ### Links
