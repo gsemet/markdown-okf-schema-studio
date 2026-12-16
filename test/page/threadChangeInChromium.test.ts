@@ -7,6 +7,7 @@
  * line number, after the thread, so the lines the update moves are all there.
  */
 import * as assert from "node:assert/strict";
+import * as fs from "node:fs";
 import { test } from "node:test";
 
 import type { Browser, Page } from "playwright-core";
@@ -15,9 +16,13 @@ import { markerText, serializeThreadBlock, type ThreadComment } from "../../src/
 import { readThreadSource } from "../../src/core/comments/inFileSource";
 import { planDelete, planReply, planResolve } from "../../src/core/comments/inFileThreads";
 import { classifyThreadChange, type ThreadActionKind } from "../../src/core/comments/threadOnlyChange";
+import { writtenLines } from "../../src/core/comments/threadChangeDiagnostics";
 import type { ThreadChangeUpdate } from "../../src/core/comments/threadChangeUpdate";
+import { setPreviewStatus } from "../../src/core/preview/previewStatus";
+import type { PreviewDiagnostic } from "../../src/core/render/renderPipeline";
 import { applyTextEdits } from "../../src/core/edits/textEdit";
 import { postedDocumentThreads } from "../../src/session/features/documentComments";
+import { movedStatusLines, shiftedDiagnostics } from "../../src/session/features/threadChanges";
 import { buildPage, drawn, launch, openPage, TIMEOUT_MS } from "./chromiumPage";
 import { contentOf, firstDifference, identityOf, posted, send } from "./threadChangeHelpers";
 
@@ -61,13 +66,16 @@ const BODY = (thread: string, style: MarkerStyle | boolean): string => [
 ].join("\n");
 
 /** The update of the action on a text, and the text it writes. */
-async function act(before: string, kind: ThreadActionKind): Promise<{ after: string; update: ThreadChangeUpdate | undefined }> {
+async function act(before: string, kind: ThreadActionKind): Promise<{ after: string; update: ThreadChangeUpdate | undefined; written: ReturnType<typeof writtenLines> }> {
   const { threads } = await readThreadSource(before);
   const thread = threads[0]!;
   const planned = kind === "reply" ? planReply(before, thread, message("c_2", "second\nwith two lines"))
     : kind === "resolve" ? planResolve(before, thread, true) : planDelete(before, thread);
   assert.ok(Array.isArray(planned), "the action has edits");
-  return { after: applyTextEdits(before, planned), update: classifyThreadChange({ before, edits: planned, thread, kind }) };
+  return {
+    after: applyTextEdits(before, planned), update: classifyThreadChange({ before, edits: planned, thread, kind }),
+    written: writtenLines(before, planned),
+  };
 }
 
 /** Applies the update of the action to the page of `before` and compares it with a full load of the new text. */
@@ -237,6 +245,112 @@ test("a page whose block marker lacks the line break the update names refuses it
     await page.waitForFunction(() => (window as unknown as { __posted: Array<{ type: string }> }).__posted
       .some((entry) => entry.type === "previewThreadChangeRefused"), undefined, { timeout: TIMEOUT_MS });
     assert.equal(await contentOf(page), content, "a refused update changes nothing");
+  } finally {
+    await browser.close();
+  }
+});
+
+const lineOf = (text: string, line: string): number => text.split("\n").indexOf(line) + 1;
+
+/** A diagnostic of the shown render, as the status region lists it. */
+const warning = (line: number): PreviewDiagnostic => ({ message: "a warning", file: "doc.md", line, severity: "warning", code: "myst-diagnostic" });
+
+/** `pagePath` with the status region the host writes after a render that reports `diagnostics`. */
+function withStatus(pagePath: string, diagnostics: readonly PreviewDiagnostic[]): string {
+  fs.writeFileSync(pagePath, setPreviewStatus(fs.readFileSync(pagePath, "utf8"), "success", undefined, diagnostics));
+  return pagePath;
+}
+
+const statusOf = (page: Page): Promise<string> => page.evaluate(() => document.querySelector("[data-sphinx-preview-status]")?.outerHTML ?? "");
+
+/**
+ * A diagnostic below the action moves with the text (CR 617). The expected path is stated: the host
+ * keeps the update in place (`shiftedDiagnostics` has the diagnostics) and the page equals a full load
+ * of the new text, its status region included; the line a full load reports is read from the new
+ * text, not from the line map. A diagnostic on a line the action writes takes the render path.
+ */
+for (const kind of ["reply", "resolve", "delete"] as const) {
+  for (const editMode of [false, true]) {
+    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-076#S9
+    test(`a ${kind} with a diagnostic above and below is applied in place and the status region equals a full load (edit mode ${editMode})`,
+      { timeout: 120_000 }, async (t) => {
+        const browser = await launch(t);
+        if (!browser) return;
+        try {
+          const before = BODY(THREAD, true);
+          const { after, update, written } = await act(before, kind);
+          assert.ok(update);
+          const lastLine = "The last paragraph.";
+          const shown = [warning(1), warning(lineOf(before, lastLine))];
+          const expected = [warning(1), warning(lineOf(after, lastLine))];
+          // A resolve rewrites its header line in place: no line moves, and the host tells the page nothing.
+          assert.equal(expected[1]!.line !== shown[1]!.line, kind !== "resolve", "the lines below a reply or a delete move");
+          // The expected path: in place. A host that takes the render path here fails this test.
+          const shifted = shiftedDiagnostics({ diagnostics: shown as never }, { update, written });
+          assert.deepEqual(shifted?.map((one) => one.line), expected.map((one) => one.line), "the path is in place, at the lines of a full render");
+          const moved = movedStatusLines(shown, shifted!);
+          assert.equal(moved.length, kind === "resolve" ? 0 : 1);
+
+          const threads = await postedDocumentThreads(after);
+          const oldPath = withStatus(await buildPage(before), shown);
+          const newPath = withStatus(await buildPage(after, undefined, oldPath), expected);
+          const show = async (pagePath: string): Promise<Page> => {
+            const page = await openPage(browser, pagePath);
+            if (editMode) await page.click("[data-sphinx-preview-edit-toggle]", { timeout: TIMEOUT_MS });
+            await drawn(page);
+            return page;
+          };
+          const page = await show(oldPath);
+          await send(page, { type: "previewComments", ...await identityOf(page), threads: await postedDocumentThreads(before) });
+          await drawn(page);
+          await send(page, { type: "previewThreadChange", ...await identityOf(page), newRevision: 2, update, threads, ...(moved.length > 0 ? { movedDiagnostics: moved } : {}) });
+          await page.waitForFunction(() => (window as unknown as { __posted: Array<{ type: string }> }).__posted
+            .some((entry) => entry.type === "previewThreadChangeApplied" || entry.type === "previewThreadChangeRefused"),
+          undefined, { timeout: TIMEOUT_MS });
+          assert.equal((await posted(page, "previewThreadChangeRefused")).length, 0, "the page took the update");
+          await drawn(page);
+          const full = await show(newPath);
+          await send(full, { type: "previewComments", ...await identityOf(full), threads });
+          await drawn(full);
+          assert.equal(await statusOf(page), await statusOf(full), "the status region is the one of a full load");
+          assert.match(await statusOf(page), new RegExp(`doc\\.md:${expected[1]!.line}: a warning`, "u"));
+          assert.equal(await contentOf(page), await contentOf(full), "and so is the content");
+          await page.close();
+          await full.close();
+        } finally {
+          await browser.close();
+        }
+      });
+  }
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-076#S9
+test("a diagnostic on a line the action writes takes the render path, not the update", async () => {
+  const before = BODY(THREAD, true);
+  const { update, written } = await act(before, "resolve");
+  assert.ok(update);
+  const header = warning(lineOf(before, THREAD.split("\n")[0]!));
+  assert.equal(shiftedDiagnostics({ diagnostics: [header] as never }, { update, written }), undefined, "the render path: no update is sent");
+  assert.ok(shiftedDiagnostics({ diagnostics: [warning(lineOf(before, "The last paragraph."))] as never }, { update, written }), "one below it stays in place");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-076#S9
+test("a page whose status region lacks the line the host moves refuses the update and changes nothing", { timeout: 120_000 }, async (t) => {
+  const browser = await launch(t);
+  if (!browser) return;
+  try {
+    const before = BODY(THREAD, true);
+    const { after, update } = await act(before, "reply");
+    const page = await openPage(browser, withStatus(await buildPage(before), [warning(1)]));
+    const [content, status] = [await contentOf(page), await statusOf(page)];
+    await send(page, {
+      type: "previewThreadChange", ...await identityOf(page), newRevision: 2, update, threads: await postedDocumentThreads(after),
+      movedDiagnostics: [{ from: "doc.md:99: a warning", text: "doc.md:100: a warning" }],
+    });
+    await page.waitForFunction(() => (window as unknown as { __posted: Array<{ type: string }> }).__posted
+      .some((entry) => entry.type === "previewThreadChangeRefused"), undefined, { timeout: TIMEOUT_MS });
+    assert.equal(await contentOf(page), content, "a refused update changes nothing");
+    assert.equal(await statusOf(page), status);
   } finally {
     await browser.close();
   }

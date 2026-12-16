@@ -22,7 +22,7 @@ import * as renderer from "../../src/core/render/mystRenderer";
 import type { HostServices } from "../../src/host-api/index";
 import type { PanelGroups } from "../../src/host-api/previewPanel";
 import { createMemoryDocumentStore } from "../../src/host-memory/memoryDocumentStore";
-import { diagnosticsStay } from "../../src/session/features/threadChanges";
+import { diagnosticsStay, shiftedDiagnostics } from "../../src/session/features/threadChanges";
 import { PreviewManager } from "../../src/session/previewManager";
 import { PreviewSession } from "../../src/session/previewSession";
 import { nodeHostPorts } from "./nodeHostPorts";
@@ -47,7 +47,10 @@ const notFound = (): Error => Object.assign(new Error("not found"), { code: "ENO
 /** A `conf.py` that enables some MyST extensions: the shown page is rendered with them. */
 let CONF = 'extensions = ["myst_parser"]\nmyst_enable_extensions = ["colon_fence"]\n';
 
-function fixture(options: { diagnostics?: unknown[]; dependencies?: string[]; sidecar?: string; conf?: boolean; text?: string } = {}) {
+/** What the Problems panel holds, by document: the sink the host's diagnostics collection is faked with. */
+const problems = new Map<string, readonly { range: { start: { line: number } }; message: string }[]>();
+
+function fixture(options: { diagnostics?: unknown[]; dependencies?: string[]; sidecar?: string; conf?: boolean; text?: string; trusted?: boolean } = {}) {
   const text = options.text ?? TEXT;
   const confPath = path.join(root, "conf.py");
   /** The comments file the controller reads and writes: one text, in memory. */
@@ -76,6 +79,15 @@ function fixture(options: { diagnostics?: unknown[]; dependencies?: string[]; si
     files,
     documents: store,
     capabilities: { editorPairing: false },
+    diagnostics: {
+      create: () => ({
+        set: (id: string, entries: never) => { problems.set(id, entries); },
+        has: (id: string) => problems.has(id),
+        delete: (id: string) => { problems.delete(id); },
+        dispose: () => undefined,
+      }),
+    },
+    ...(options.trusted ? { workspace: { trusted: true } } : {}),
     editors: { active: () => undefined },
     settings: { section: () => ({ get: (_key: string, fallback: unknown) => fallback }) },
     vcs: { userName: async () => "Ada" },
@@ -234,9 +246,9 @@ test("a change that arrives while the update waits renders as before, and the la
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-076#S5
 test("a change that is not thread-only, and a preview that cannot take the update, render as before", async () => {
-  // A diagnostic below the first changed line: its line moves, and its text with it (an entry of the status region).
-  const diagnosed = fixture({ diagnostics: [{ message: "a diagnostic", line: TEXT.split("\n").indexOf("After the thread.") + 1 }] });
-  await diagnosed.request("previewCommentReply", { threadId: "t_1", body: "second" });
+  // A diagnostic on a line the action writes (the header line of the thread block): no proof that a render gives it again.
+  const diagnosed = fixture({ diagnostics: [{ message: "a diagnostic", line: TEXT.split("\n").indexOf(BLOCK.split("\n")[0]!) + 1 }] });
+  await diagnosed.request("previewCommentResolve", { threadId: "t_1", resolved: true });
   await settle();
   assert.equal(diagnosed.changes().length, 0);
   assert.equal(diagnosed.renders.length, 1);
@@ -436,14 +448,17 @@ test("a page that took content patches and reported the stage ready takes the up
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-076#S5
-test("a diagnostic stays where it is when it names no line or a line above the first changed one", () => {
-  const claim = { before: "one\ntwo\nthree\n", after: "one\ntwo\nthree\nfour\n" };
+test("a diagnostic is kept when it names no line or a line the action does not write, and moves with the text", () => {
+  // One line is added at the end of line 3 and none is written: the lines below 3 move by one.
+  const claim = { update: { lineMap: [{ from: 4, delta: 1 }] }, written: [{ first: 3, last: 3 }] } as never;
   const at = (line?: number) => ({ diagnostics: [{ message: "m", ...(line === undefined ? {} : { line }) }] } as never);
   assert.equal(diagnosticsStay({ diagnostics: [] }, claim), true);
   assert.equal(diagnosticsStay(at(), claim), true, "no line");
-  assert.equal(diagnosticsStay(at(3), claim), true, "above the first changed line (4)");
-  assert.equal(diagnosticsStay(at(4), claim), false, "on it");
-  assert.equal(diagnosticsStay(at(9), claim), false, "below it");
+  assert.equal(diagnosticsStay(at(2), claim), true, "above the first changed line");
+  assert.equal(diagnosticsStay(at(9), claim), true, "below it");
+  assert.equal(diagnosticsStay(at(3), claim), false, "inside the lines the action writes");
+  assert.deepEqual(shiftedDiagnostics(at(9), claim)?.map((diagnostic) => diagnostic.line), [10], "moved with the text");
+  assert.deepEqual(shiftedDiagnostics(at(2), claim)?.map((diagnostic) => diagnostic.line), [2], "above: where it is");
 });
 
 /** The text of a document with one thread on its code block, whose passage a retarget can change. */
@@ -462,7 +477,17 @@ async function codeThreadText(): Promise<string> {
  */
 type Action = "create" | "reply" | "resolve" | "reopen" | "delete" | "move" | "retarget";
 
-async function perform(action: Action, extensions: boolean, t: TestContext) {
+/** The document with a line after everything an action writes: where a diagnostic "below" stands. */
+const LONG = `${TEXT}The last line.\n`;
+const LAST_LINE = LONG.split("\n").indexOf("The last line.") + 1;
+
+/** Two diagnostics of the shown render: on the first line (above), and on the last (below). */
+const diagnosticsAround = (): unknown[] => [
+  { message: "above", line: 1, code: "myst-diagnostic", file: FILE, severity: "warning" },
+  { message: "below", line: LAST_LINE, code: "myst-diagnostic", file: FILE, severity: "warning" },
+];
+
+async function perform(action: Action, extensions: boolean, t: TestContext, diagnosed = false) {
   const spy = t.mock.method(renderer, "renderMyst");
   const line = TEXT.split("\n").indexOf("After the thread.") + 1;
   const stored = {
@@ -472,6 +497,7 @@ async function perform(action: Action, extensions: boolean, t: TestContext) {
   };
   const f = fixture({
     conf: extensions,
+    ...(diagnosed ? { text: LONG, diagnostics: diagnosticsAround(), trusted: true } : {}),
     ...(action === "move" ? { sidecar: serializeSidecar({ document: "a.md", threads: [stored] }) } : {}),
     ...(action === "retarget" ? { text: await codeThreadText() } : {}),
   });
@@ -516,6 +542,67 @@ for (const extensions of [false, true]) {
     });
   }
 }
+
+for (const extensions of [false, true]) {
+  for (const action of ["create", "reply", "resolve", "reopen", "delete", "move"] as const) {
+    // A diagnostic above the action and one below it: both stay in place, the one below moves with the
+    // text, and nothing renders. The "below" case rendered the document before this change.
+    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-076#S5
+    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-076#S9
+    test(`CR 617: ${action} ${extensions ? "under a conf.py with extensions" : "without a conf.py"}, with a diagnostic above and below, renders the document 0 times`, async (t) => {
+      const { f } = await perform(action, extensions, t, true);
+      assert.deepEqual(f.results().map((result) => result.ok), action === "reopen" ? [true, true] : [true], JSON.stringify(f.results()));
+      assert.equal(f.renders.length, 0, "in place: no render of the document");
+      assert.equal(f.preview.probe.threadChangeFallbacks, 0);
+      assert.equal(f.changes().length, action === "reopen" ? 2 : 1, "the page is told of the change");
+      const lastLine = f.document.getText().split("\n").indexOf("The last line.") + 1;
+      assert.deepEqual(f.preview.stage!.diagnostics.map((diagnostic) => diagnostic.line), [1, lastLine],
+        "above: where it was; below: the line the text now stands on, the line a render gives it");
+      const [change] = f.changes().slice(-1);
+      assert.deepEqual(change!.movedDiagnostics, lastLine === LAST_LINE ? undefined : [{
+        from: `${FILE}:${LAST_LINE}: below`, text: `${FILE}:${lastLine}: below`,
+      }], "the status region of the page follows");
+    });
+  }
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-076#S9
+test("CR 617: the Problems panel holds the line a full render gives a diagnostic below the new comment", async () => {
+  problems.clear();
+  // Two warnings of the extensions check, as the render publishes them to the Problems panel.
+  const f = fixture({
+    text: LONG, trusted: true,
+    diagnostics: [{ message: "above", line: 1, code: "myst-extension" }, { message: "below", line: LAST_LINE, code: "myst-extension" }],
+  });
+  f.manager.diagnostics.start();
+  const line = LONG.split("\n").indexOf("After the thread.") + 1;
+  await f.request("previewCommentCreate", { selection: { kind: "block", line, endLine: line }, body: "A new thread" });
+  await settle();
+  const [change] = f.changes();
+  assert.equal(f.changes().length, 1);
+  await f.answer("previewThreadChangeApplied", change!.newRevision);
+  await settle();
+  const lastLine = f.document.getText().split("\n").indexOf("The last line.") + 1;
+  assert.ok(lastLine > LAST_LINE, "the new comment is above the diagnostic: its line moved");
+  assert.deepEqual(problems.get(f.document.id)?.map((entry) => entry.range.start.line), [0, lastLine - 1],
+    "the lines of the Problems panel (0-based) are the lines of a render of the new text");
+  assert.equal(f.renders.length, 0);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-076#S9
+test("CR 617: a diagnostic inside the lines the action writes still renders the current text", async () => {
+  const lines = LONG.split("\n");
+  const markerLine = lines.findIndex((text) => text.includes(markerText("t_1", "start"))) + 1;
+  const headerLine = lines.indexOf(BLOCK.split("\n")[0]!) + 1;
+  for (const [action, line] of [["delete", markerLine], ["resolve", headerLine]] as const) {
+    const f = fixture({ text: LONG, diagnostics: [{ message: "inside", line, code: "myst-diagnostic", file: FILE }] });
+    if (action === "delete") await f.request("previewCommentDelete", { threadId: "t_1" });
+    else await f.request("previewCommentResolve", { threadId: "t_1", resolved: true });
+    await settle();
+    assert.equal(f.changes().length, 0, `${action}: nothing is told to the page`);
+    assert.equal(f.renders.length, 1, `${action}: the current text renders`);
+  }
+});
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-076#S8
 test("CR 617: the placement check renders with the context of the shown page: a conf.py with extensions and the source path", async (t) => {

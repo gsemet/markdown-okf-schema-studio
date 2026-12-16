@@ -17,7 +17,7 @@
 
 import type { CommentThread } from "../comments/commentModel";
 import type { ImageTarget } from "../comments/imageTarget";
-import { isThreadChangeUpdate, type ThreadChangeUpdate } from "../comments/threadChangeUpdate";
+import { isMovedStatusDiagnostics, isThreadChangeUpdate, type MovedStatusDiagnostic, type ThreadChangeUpdate } from "../comments/threadChangeUpdate";
 import { isBoundedString, type PageIdentity, type RenderIdentity } from "./envelope";
 import { isStudioMode, type StudioMode } from "./studioMode";
 
@@ -339,6 +339,8 @@ export interface PreviewThreadChangeMessage extends RenderMessage<"previewThread
   newRevision: number;
   update: ThreadChangeUpdate;
   threads: readonly PostedCommentThread[];
+  /** The lines of the status region whose line number the action moved; absent when none did. */
+  movedDiagnostics?: readonly MovedStatusDiagnostic[];
 }
 
 /** How a comment create, reply, resolve, delete or retarget ended. */
@@ -741,7 +743,8 @@ export function createHostMessageFilter(): HostMessageFilter {
     previewThreadChange: {
       addressing: "render",
       isValid: (message) => Number.isSafeInteger(message.newRevision) && (message.newRevision as number) >= 0
-        && isThreadChangeUpdate(message.update) && Array.isArray(message.threads),
+        && isThreadChangeUpdate(message.update) && Array.isArray(message.threads)
+        && (message.movedDiagnostics === undefined || isMovedStatusDiagnostics(message.movedDiagnostics)),
     },
     previewCommentResult: render,
     // @implements_req SwRS-MDOKFSTUDIO-TRUST-012

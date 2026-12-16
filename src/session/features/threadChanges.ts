@@ -6,9 +6,13 @@
  * through the change event of the document, and a `false` there is the whole of today's path.
  */
 
+import { shiftDiagnosticLines } from "../../core/comments/threadChangeDiagnostics";
+import type { MovedStatusDiagnostic } from "../../core/comments/threadChangeUpdate";
+import { diagnosticsFitPatch } from "../../core/preview/contentPatch";
+import { formatStatusDiagnostic } from "../../core/preview/previewStatus";
 import type { PostedCommentThread } from "../../core/protocol/hostToPage";
 import type { PageMessageOf } from "../../core/protocol/pageToHost";
-import type { RenderStage } from "../../core/render/renderPipeline";
+import type { PreviewDiagnostic, RenderStage } from "../../core/render/renderPipeline";
 import type { HostDocument } from "../../host-api/documentStore";
 import { fireAndForget } from "../../host-api/logger";
 import type { PageMessageRouter } from "../pageMessages";
@@ -24,27 +28,43 @@ interface PendingUpdate {
   readonly claim: ThreadChangeClaim;
   readonly newRevision: number;
   /** The text and revision the stage had; set once the stage holds the new ones. */
-  previous?: { sourceText: string; revision: number };
+  previous?: { sourceText: string; revision: number; diagnostics: PreviewDiagnostic[] };
+  /** Whether the diagnostics moved with the text: the Problems panel follows once the page applied it. */
+  moved?: boolean;
   timer?: ReturnType<typeof setTimeout>;
 }
 
 /**
- * Whether the diagnostics of the stage are the ones a render of the new text gives: each names no
- * line, or a line above the first line the action changed, so its line, its text in the status
- * region, and its entry in the Problems panel stay as they are. The files the render read
- * (`stage.dependencies`) are paths, not lines: an included file's nodes carry the lines of their
- * `{include}` directive, which the line map moves like any other, and a thread block never
- * changes what a file includes, so they stay as they are too.
+ * The diagnostics of the stage as a render of the new text gives them, or `undefined` when one stands
+ * in the lines the action writes (a render then). One that names no line, or a line the action does
+ * not write, is the same diagnostic at the line its text now stands on: the line map of the update
+ * (`mapLine`) moves it like any other line, in the status region, the Problems panel and the stage.
+ * The files the render read (`stage.dependencies`) are paths, not lines: an included file's nodes carry
+ * the lines of their `{include}` directive, which the line map moves like any other, and a thread
+ * block never changes what a file includes.
  */
-export function diagnosticsStay(stage: Pick<RenderStage, "diagnostics">, claim: Pick<ThreadChangeClaim, "before" | "after">): boolean {
-  if (stage.diagnostics.every((diagnostic) => diagnostic.line === undefined)) return true;
-  const { before, after } = claim;
-  const limit = Math.min(before.length, after.length);
-  let at = 0;
-  while (at < limit && before.charCodeAt(at) === after.charCodeAt(at)) at += 1;
-  let firstChangedLine = 1;
-  for (let index = 0; index < at; index += 1) if (before.charCodeAt(index) === 10) firstChangedLine += 1;
-  return stage.diagnostics.every((diagnostic) => diagnostic.line === undefined || diagnostic.line < firstChangedLine);
+export function shiftedDiagnostics(
+  stage: Pick<RenderStage, "diagnostics">,
+  claim: Pick<ThreadChangeClaim, "update" | "written">,
+): PreviewDiagnostic[] | undefined {
+  return shiftDiagnosticLines(stage.diagnostics, claim.update.lineMap, claim.written);
+}
+
+/** Whether the diagnostics of the stage are the ones a render of the new text gives, once their lines moved. */
+export function diagnosticsStay(stage: Pick<RenderStage, "diagnostics">, claim: Pick<ThreadChangeClaim, "update" | "written">): boolean {
+  const shifted = shiftedDiagnostics(stage, claim);
+  return shifted !== undefined && diagnosticsFitPatch(shifted.map(formatStatusDiagnostic));
+}
+
+/** The lines of the status region whose text the shifted diagnostics change (each text once). */
+export function movedStatusLines(before: readonly PreviewDiagnostic[], after: readonly PreviewDiagnostic[]): MovedStatusDiagnostic[] {
+  const moved = new Map<string, string>();
+  before.forEach((diagnostic, index) => {
+    const from = formatStatusDiagnostic(diagnostic).text;
+    const text = formatStatusDiagnostic(after[index]!).text;
+    if (from !== text) moved.set(from, text);
+  });
+  return [...moved].map(([from, text]) => ({ from, text }));
 }
 
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-076
@@ -143,11 +163,19 @@ export class ThreadChangeController {
       this.fallBack(preview, update);
       return;
     }
-    update.previous = { sourceText: stage.sourceText, revision: revisionOfStage(stage) };
+    const shifted = shiftedDiagnostics(stage, claim);
+    if (shifted === undefined) {
+      this.fallBack(preview, update);
+      return;
+    }
+    update.previous = { sourceText: stage.sourceText, revision: revisionOfStage(stage), diagnostics: stage.diagnostics };
     const previousRevision = update.previous.revision;
+    const movedDiagnostics = movedStatusLines(stage.diagnostics, shifted);
+    update.moved = shifted.some((diagnostic, index) => diagnostic !== stage.diagnostics[index]);
     preview.document = document;
     stage.sourceText = claim.after;
     stage.activeDocumentRevision = update.newRevision;
+    stage.diagnostics = shifted;
     this.manager.comments.noteTold(preview, threads);
     await preview.postToPage({
       type: "previewThreadChange",
@@ -157,6 +185,7 @@ export class ThreadChangeController {
       newRevision: update.newRevision,
       update: claim.update,
       threads,
+      ...(movedDiagnostics.length > 0 ? { movedDiagnostics } : {}),
     });
   }
 
@@ -166,6 +195,7 @@ export class ThreadChangeController {
     if (previous && preview.stage === stage && stage.activeDocumentRevision === update.newRevision) {
       stage.sourceText = previous.sourceText;
       stage.activeDocumentRevision = previous.revision;
+      stage.diagnostics = previous.diagnostics;
     }
   }
 
@@ -217,6 +247,9 @@ export class ThreadChangeController {
     manager.view.postSourceText(preview, update.stage.requestId);
     manager.scroll.markEditorSelectionInPreview(preview);
     manager.incoming.schedule(preview, 0);
+    // @implements_req SwRS-MDOKFSTUDIO-MYST-018
+    // The warnings of the document stand on the lines they now have in the Problems panel too.
+    if (update.moved) manager.diagnostics.republish(preview, update.stage);
   }
 
   // @implements_req SwRS-MDOKFSTUDIO-REVIEW-076

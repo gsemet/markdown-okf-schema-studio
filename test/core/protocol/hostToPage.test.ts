@@ -270,6 +270,13 @@ test("CR602: previewThreadChange addresses its render and needs a well-formed up
   const update = (extra: Record<string, unknown>): Record<string, unknown> =>
     ({ lineMap: [], blankRuns: "", remove: [], add: [], ...extra });
   assert.equal(send({ update: update({}) }), true);
+  // CR 617: the lines of the status region whose line number moved.
+  assert.equal(send({ movedDiagnostics: [{ from: "doc.md:4: w", text: "doc.md:5: w" }] }), true);
+  for (const bad of [{ from: 1, text: "x" }, { from: "x" }, { from: "x", text: "y".repeat(20_001) }, null]) {
+    assert.equal(send({ movedDiagnostics: [bad] }), false, JSON.stringify(bad));
+  }
+  assert.equal(send({ movedDiagnostics: "x" }), false);
+  assert.equal(send({ movedDiagnostics: Array.from({ length: 501 }, () => ({ from: "a", text: "b" })) }), false);
   assert.equal(send({ update: update({ remove: [{ id: "t1", side: "start" }] }) }), true);
   for (const lineBreak of ["after", "before"]) {
     assert.equal(send({ update: update({ remove: [{ id: "t1", side: "end", lineBreak }] }) }), true, lineBreak);

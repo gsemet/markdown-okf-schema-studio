@@ -21,10 +21,12 @@ import {
   NEAR_LENGTH,
   type MarkerAddition,
   type MarkerRemoval,
+  type MovedStatusDiagnostic,
   type ThreadChangeUpdate,
 } from "../../core/comments/threadChangeUpdate";
 import type { PreviewThreadChangeMessage } from "../../core/protocol/hostToPage";
 import type { PageRuntime } from "./pageRuntime";
+import type { StatusRegionState } from "./statusRegion";
 
 const CONTENT_ID = "sphinx-myst-preview-content";
 const RUNS_ATTRIBUTE = "data-okf-blank-runs";
@@ -173,9 +175,50 @@ function neighbours(removals: Removal[]): void {
   }
 }
 
+const STATUSES: readonly string[] = ["pending", "success", "stale", "error", "missing-source", "recovery"];
+
+/**
+ * The status region as the page shows it, with the text of the lines whose line number moved
+ * replaced (CR 617): what a render of the new text gives. `undefined` when the page holds no such
+ * region or no line with the text the host names: the host renders instead.
+ */
+function movedStatus(document: Document, moved: readonly MovedStatusDiagnostic[]): StatusRegionState | undefined {
+  const region = document.querySelector("[data-sphinx-preview-status]");
+  const status = region?.getAttribute("data-sphinx-preview-status") ?? "";
+  if (!region || !STATUSES.includes(status)) return undefined;
+  const items = Array.from(region.querySelectorAll("[data-sphinx-preview-diagnostics] > li"));
+  const replacement = new Map(moved.map((entry) => [entry.from, entry.text]));
+  const found = new Set<string>();
+  const diagnostics = items.map((item) => {
+    const text = item.textContent ?? "";
+    const code = item.getAttribute("data-sphinx-preview-diagnostic-code");
+    const moved = replacement.get(text);
+    if (moved !== undefined) found.add(text);
+    return {
+      severity: item.getAttribute("data-sphinx-preview-diagnostic-severity") ?? "error",
+      text: moved ?? text,
+      ...(code !== null ? { code } : {}),
+    };
+  });
+  if (found.size !== replacement.size) return undefined;
+  const detail = region.querySelector("[data-sphinx-preview-status-message]")?.textContent;
+  return {
+    status: status as StatusRegionState["status"],
+    label: region.querySelector("strong")?.textContent ?? "",
+    ...(detail ? { message: detail } : {}),
+    diagnostics,
+  };
+}
+
 /** What the update needs of the page, found without changing it; `undefined` when the page cannot take it. */
-function plan(rt: PageRuntime, update: ThreadChangeUpdate): { main: HTMLElement; removals: Removal[]; placements: Placement[]; runs: Element } | undefined {
+function plan(
+  rt: PageRuntime,
+  update: ThreadChangeUpdate,
+  moved?: readonly MovedStatusDiagnostic[],
+): { main: HTMLElement; removals: Removal[]; placements: Placement[]; runs: Element; status?: StatusRegionState } | undefined {
   const { document } = rt;
+  const status = moved ? movedStatus(document, moved) : undefined;
+  if (moved && !status) return undefined;
   const main = document.getElementById?.(CONTENT_ID);
   if (!main || busy(rt)) return undefined;
   const runs = runsElement(main);
@@ -200,7 +243,7 @@ function plan(rt: PageRuntime, update: ThreadChangeUpdate): { main: HTMLElement;
     if (!holder || !spotOf(document, holder, addition, new Set())) return undefined;
     placements.push({ addition, holder });
   }
-  return { main, removals, placements, runs };
+  return { main, removals, placements, runs, ...(status ? { status } : {}) };
 }
 
 /** Renumbers every line attribute and every identifier made from a line, in place. */
@@ -263,12 +306,12 @@ export function applyThreadChange(rt: PageRuntime, message: PreviewThreadChangeM
   const { document, context, host, state } = rt;
   const { update, newRevision } = message;
   const answer = { documentId: context.documentId, requestId: context.requestId, newRevision };
-  const planned = plan(rt, update);
+  const planned = plan(rt, update, message.movedDiagnostics);
   if (!planned) {
     host.postMessage({ type: "previewThreadChangeRefused", revision: context.revision, ...answer });
     return;
   }
-  const { main, removals, placements, runs } = planned;
+  const { main, removals, placements, runs, status } = planned;
   renumber(main, update);
   for (const { marker, lineBreak } of removals) {
     marker.remove();
@@ -284,6 +327,7 @@ export function applyThreadChange(rt: PageRuntime, message: PreviewThreadChangeM
   const added = new Set<Node>();
   placements.forEach((placement) => addMarker(rt, placement, added));
   runs.setAttribute(RUNS_ATTRIBUTE, update.blankRuns);
+  if (status) rt.parts.statusRegion.applyStatusRegion(status);
   context.revision = newRevision;
   document.documentElement.setAttribute("data-sphinx-preview-document-version", String(newRevision));
   // What the page holds as a line follows the renumbering, without measuring the layout again.
