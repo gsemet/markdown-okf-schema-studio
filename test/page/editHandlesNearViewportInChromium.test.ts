@@ -17,7 +17,7 @@ import { TAB_ORDER_OF_TEN_GROUPS } from "./editHandlesTabOrder";
 
 const SHIPPED_MARGIN = 1;
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-134#S2
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-138#S2
 test("the Tab list of the page in edit mode is the one of a page that built every handle at once", { timeout: TIMEOUT_MS * 4 }, async (t) => {
   const browser = await launch(t);
   if (!browser) return;
@@ -28,7 +28,7 @@ test("the Tab list of the page in edit mode is the one of a page that built ever
   } finally { await browser.close(); }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-136#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-140#S1
 test("with edit mode off no handle is visible, focusable or exported", { timeout: TIMEOUT_MS * 4 }, async (t) => {
   const browser = await launch(t);
   if (!browser) return;
@@ -122,9 +122,9 @@ async function workOf(t: Parameters<typeof launch>[0], groups: number): Promise<
 
 const within = (a: number, b: number): boolean => Math.abs(a - b) <= 0.1 * Math.max(a, b);
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-135#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-135#S2
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-134#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-139#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-139#S2
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-138#S1
 test("the elements a toggle and a block open touch do not grow with the size of the document", { timeout: TIMEOUT_MS * 6 }, async (t) => {
   const small = await workOf(t, 63);
   const large = await workOf(t, 250);
@@ -137,7 +137,7 @@ test("the elements a toggle and a block open touch do not grow with the size of 
   assert.deepEqual(failures, []);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-134#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-138#S1
 test("a block before a footnote definition in the middle of the source moves with its neighbour by line", { timeout: TIMEOUT_MS * 4 }, async (t) => {
   const browser = await launch(t);
   if (!browser) return;
@@ -174,7 +174,7 @@ test("a block before a footnote definition in the middle of the source moves wit
   } finally { await browser.close(); }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-134#S2
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-138#S2
 test("a Tab inside an open block editor builds no handle, a Tab on the page builds the rest", { timeout: TIMEOUT_MS * 4 }, async (t) => {
   const browser = await launch(t);
   if (!browser) return;

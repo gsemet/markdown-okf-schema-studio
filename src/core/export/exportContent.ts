@@ -31,7 +31,7 @@ const KEPT_PREVIEW_ATTRIBUTES = new Set([
 ]);
 
 // @implements_req SwRS-MDOKFSTUDIO-EDIT-049
-// @implements_req SwRS-MDOKFSTUDIO-EDIT-136
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-140
 const REMOVED_ATTRIBUTES = new Set([
   "contenteditable", "tabindex", "draggable", "spellcheck", "data-line", "data-okf-line", "data-okf-end-line",
   "data-okf-fold", "data-okf-folded", "data-okf-value", "data-okf-value-yaml", "data-okf-enums",
