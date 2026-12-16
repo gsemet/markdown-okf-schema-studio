@@ -60,7 +60,7 @@ export function bundledPackages(metafiles) {
 /** The text and the packages of a build of one entry that writes no file. */
 async function builtAsset(options) {
   const result = await build({ ...options, write: false, metafile: true });
-  return { text: result.outputFiles[0].text, packages: bundledPackages([result.metafile]) };
+  return { text: result.outputFiles[0].text, packages: bundledPackages([result.metafile]), metafile: result.metafile };
 }
 
 /** The Mermaid renderer as one classic script: a page that loads no file has no module chunks. */
@@ -69,7 +69,7 @@ function mermaidAsset() {
 }
 
 /** The browser render worker (part of the web host, not of the page) as one classic script. */
-async function renderWorkerAsset() {
+export async function renderWorkerAsset() {
   return builtAsset({
     ...browserBundleOptions(),
     absWorkingDir: process.cwd(),

@@ -123,14 +123,7 @@ script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; font-src 'self' data:; wor
 
 Your page needs `blob:` in `worker-src` (the render worker starts from text); the sample's `script-src`
 also lists `'wasm-unsafe-eval'` and `'unsafe-inline'`, as the desktop application's does. A policy of your own on images (`img-src`) applies to the frame as well as to
-any `srcdoc` frame, so it must allow the origins of your `url` answers. No engine needs `'unsafe-eval'`.
-
-**Known limit: schema validation under a policy without `'unsafe-eval'`.** The validation of the front
-matter against an OKF schema compiles validators with `new Function` (Ajv). Under a policy that refuses
-`'unsafe-eval'`, the properties table shows "Schema validation failed to run" instead of the errors
-found, and the browser console holds a policy violation. Everything else renders. Without such a policy
-(a plain web page) the validation works. This is a known gap, tracked by a test of the sample
-application that reports it without failing the job.
+any `srcdoc` frame, so it must allow the origins of your `url` answers. No engine needs `'unsafe-eval'`, and neither does the validation of the front matter against an OKF schema.
 
 ## Browsers and the desktop application
 

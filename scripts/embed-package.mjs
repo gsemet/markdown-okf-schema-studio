@@ -33,7 +33,7 @@ import * as path from "node:path";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 
-import { bundledPackages } from "./embed-page-assets.mjs";
+import { bundledPackages, renderWorkerAsset } from "./embed-page-assets.mjs";
 import { PAGE_ASSETS_INDEX, webHostBundleOptions } from "./web-host-bundle.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
@@ -226,6 +226,11 @@ function thirdPartyNotices(packages) {
     const head = unixLines(readRoot(source)).split("\n")[0];
     if (!engineLicense(engine).includes(head)) throw new PackageError(`out/embed/page/${engine}/LICENSE does not carry ${source}: run \`npm run bundle\``);
   }
+  // The schema validator is derived from other projects' code: the notices of the repository say from which.
+  if (!existsSync(path.join(root, "THIRD-PARTY-NOTICES.md"))) {
+    throw new PackageError("THIRD-PARTY-NOTICES.md is missing from the repository root: it holds the notices of the code the schema validator derives from");
+  }
+  const derived = `## Code the schema validator derives from\n\n${unixLines(readRoot("THIRD-PARTY-NOTICES.md")).trim().replace(/^# .*\n+/u, "")}\n`;
   return [
     "# Third-party notices",
     "",
@@ -233,22 +238,63 @@ function thirdPartyNotices(packages) {
     "",
     ...entries,
     ...notices,
+    derived,
   ].join("\n");
 }
 
+/** The patterns of dynamic code evaluation, by the name an allowlist entry gives them. */
+const EVAL_PATTERNS = [
+  ["eval(", /\beval\s*\(/gu],
+  ["new Function", /\bnew\s+Function\b/gu],
+  ["Function(", /(?<![\w$.])(?<!new\s+)Function\s*\(/gu],
+];
+
 /**
- * The package's own code, as the inputs of its metafile that come from `src/`: the files that must hold
- * no dynamic code evaluation: no call of the global evaluator and no use of the Function constructor.
- *
- * @param {import("esbuild").Metafile} metafile
+ * The inputs of a build that hold the code of the product or of a package: those of `src/` and of
+ * `node_modules/` (the engines' texts of `out/embed/page/` are scanned by the engine builds), no virtual
+ * module, no stylesheet or data file.
  */
-function ownSources(metafile) {
-  return Object.keys(metafile.inputs).filter((input) => !input.includes("node_modules/") && input.startsWith("src/"));
+function sourceInputs(metafile) {
+  return Object.keys(metafile.inputs).filter((input) => /^(?:src|node_modules)\//u.test(input) && /\.(?:[cm]?[jt]sx?)$/u.test(input));
+}
+
+/** The files that no entry of the eval allowlist may name: the schema validation path. */
+const VALIDATION_PATH = ["src/core/frontmatter/", "node_modules/ajv/", "node_modules/ajv-formats/"];
+
+/**
+ * The hits of the eval patterns in the source inputs of the given metafiles, as `input` then pattern
+ * name then count; an input of several builds is counted once.
+ *
+ * @param {import("esbuild").Metafile[]} metafiles
+ * @param {string} sourceRoot the folder the inputs are relative to
+ * @returns {Map<string, Map<string, number>>}
+ */
+export function evalHits(metafiles, sourceRoot = root) {
+  const hits = new Map();
+  for (const input of new Set(metafiles.flatMap(sourceInputs))) {
+    const file = path.join(sourceRoot, input);
+    if (!existsSync(file)) continue;
+    const text = readFileSync(file, "utf8");
+    for (const [name, pattern] of EVAL_PATTERNS) {
+      const count = [...text.matchAll(pattern)].length;
+      if (count > 0) hits.set(input, new Map([...(hits.get(input) ?? []), [name, count]]));
+    }
+  }
+  return hits;
 }
 
 // @implements_req SwRS-MDOKFSTUDIO-LIFE-214
-/** The failures of the build checks on the built folder, one line each. */
-export function buildChecks(folder, metafile) {
+// @implements_req SwRS-MDOKFSTUDIO-LIFE-215
+/**
+ * The failures of the build checks on the built folder, one line each.
+ *
+ * @param {string} folder the built package
+ * @param {{ host: import("esbuild").Metafile; worker: import("esbuild").Metafile }} builds the metafiles of
+ * the host bundle and of the render worker
+ * @param {{ input: string; pattern: string; count: number; reason: string }[]} allowlist the listed eval hits
+ * @param {string} sourceRoot the folder the inputs of the metafiles are relative to
+ */
+export function buildChecks(folder, builds, allowlist = [], sourceRoot = root) {
   const failures = [];
   const allowed = new Set(ALLOWED_FILES);
   for (const file of filesOf(folder)) {
@@ -258,10 +304,23 @@ export function buildChecks(folder, metafile) {
       failures.push(`${file}: a file that is neither JavaScript nor one of ${ALLOWED_FILES.join(", ")}`);
     }
   }
-  for (const input of ownSources(metafile)) {
-    const text = readRoot(input);
-    for (const pattern of [/\beval\s*\(/u, /\bnew\s+Function\b/u]) {
-      if (pattern.test(text)) failures.push(`${input}: ${pattern.source.replaceAll("\\s*", " ").replaceAll("\\b", "")}`);
+  const hits = evalHits([builds.host, builds.worker], sourceRoot);
+  const listed = new Map(allowlist.map((entry) => [`${entry.input}\u0000${entry.pattern}`, entry]));
+  for (const entry of allowlist) {
+    if (VALIDATION_PATH.some((prefix) => entry.input.startsWith(prefix))) {
+      failures.push(`${entry.input}: ${entry.pattern} is listed in the eval allowlist but the file is on the validation path`);
+    }
+  }
+  for (const [input, patterns] of hits) {
+    for (const [name, count] of patterns) {
+      const entry = listed.get(`${input}\u0000${name}`);
+      if (!entry) failures.push(`${input}: ${name} (${count}) is not in the eval allowlist`);
+      else if (entry.count !== count) failures.push(`${input}: ${name} appears ${count} times, the eval allowlist says ${entry.count}`);
+    }
+  }
+  for (const entry of allowlist) {
+    if (hits.get(entry.input)?.get(entry.pattern) === undefined) {
+      failures.push(`${entry.input}: ${entry.pattern} is in the eval allowlist but the file has none`);
     }
   }
   return failures;
@@ -324,8 +383,13 @@ export async function buildPackage() {
     "utf8",
   );
 
-  console.log(`embed-package: ${ownSources(result.metafile).length} source files of the package scanned for dynamic code evaluation`);
-  const failures = buildChecks(folder, result.metafile);
+  const worker = await renderWorkerAsset();
+  const allowlist = JSON.parse(readRoot("scripts/embed-eval-allowlist.json"));
+  const builds = { host: result.metafile, worker: worker.metafile };
+  console.log(
+    `embed-package: ${sourceInputs(builds.host).length} inputs of the host bundle and ${sourceInputs(builds.worker).length} of the render worker scanned for eval and new Function (${allowlist.length} listed in scripts/embed-eval-allowlist.json)`,
+  );
+  const failures = buildChecks(folder, builds, allowlist);
   if (failures.length > 0) throw new PackageError(`the package fails its checks:\n${failures.map((line) => `  ${line}`).join("\n")}`);
 
   const packFolder = path.join(root, PACK_FOLDER);

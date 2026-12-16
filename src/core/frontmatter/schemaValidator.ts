@@ -1,40 +1,51 @@
-import Draft202012Validator from "ajv/dist/2020.js";
-import addFormats from "ajv-formats";
-import type { ValidateFunction } from "ajv";
-import { boundedRegExp } from "./patternGuard";
+import { compileSchema } from "./jsonSchema";
+import type { SchemaValidator } from "./jsonSchema";
 
-// @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-084
-const sharedSchemaValidator = new Draft202012Validator({
-  allErrors: true,
-  addUsedSchema: false,
-  strict: false,
-  // @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-093
-  code: { regExp: boundedRegExp as never },
-});
-addFormats(sharedSchemaValidator as never);
-sharedSchemaValidator.addKeyword({ keyword: "x-okf-link", valid: true });
+/**
+ * The compiled validators of the frontmatter schemas. They are built by the project's own
+ * interpreter (`./jsonSchema`), which never generates or evaluates code, so they run in a page
+ * whose content security policy refuses `eval`. Each cache holds its validators weakly, by the
+ * schema object they were built from.
+ */
 
-const validatorCache = new WeakMap<object, ValidateFunction>();
-const branchValidatorCache = new WeakMap<object, WeakMap<object, ValidateFunction>>();
-// Expanded branch schemas compiled for a resolved root, so they can be released with it.
-const expandedBranchesByRoot = new WeakMap<object, object[]>();
+export type { SchemaValidator } from "./jsonSchema";
 
-// A failed compile leaves a half-built entry in Ajv's cache; a retry on the same (now stable)
-// schema object would report a different error, so forget it and let every attempt fail alike.
-function compileOrForget(schema: unknown): ValidateFunction {
-  try {
-    return sharedSchemaValidator.compile(schema as never);
-  } catch (error) {
-    if (schema && typeof schema === "object") sharedSchemaValidator.removeSchema(schema);
-    throw error;
-  }
+const validatorCache = new WeakMap<object, SchemaValidator>();
+const branchValidatorCache = new WeakMap<object, WeakMap<object, SchemaValidator>>();
+// The branches validated for a resolved root, so they can be released with it.
+const branchesByRoot = new WeakMap<object, object[]>();
+
+// The number of cache entries still alive: one per compiled schema and one per branch of a root.
+// An entry leaves the count when its root releases it or when the schema it hangs on is collected.
+interface Entry {
+  counted: boolean;
+}
+let liveEntries = 0;
+const collected = new FinalizationRegistry<Entry>((entry) => uncount(entry));
+
+function uncount(entry: Entry): void {
+  if (!entry.counted) return;
+  entry.counted = false;
+  liveEntries -= 1;
 }
 
-export function getCachedValidator(schema: object): ValidateFunction {
+function count(owner: object): Entry {
+  const entry: Entry = { counted: true };
+  liveEntries += 1;
+  collected.register(owner, entry);
+  return entry;
+}
+
+const entryOfSchema = new WeakMap<object, Entry>();
+const entryOfBranch = new WeakMap<object, WeakMap<object, Entry>>();
+
+// @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-084
+export function getCachedValidator(schema: object): SchemaValidator {
   const cached = validatorCache.get(schema);
   if (cached) return cached;
-  const compiled = compileOrForget(schema);
+  const compiled = compileSchema(schema);
   validatorCache.set(schema, compiled);
+  entryOfSchema.set(schema, count(schema));
   return compiled;
 }
 
@@ -42,21 +53,25 @@ export function getCachedBranchValidator(
   branch: object,
   rootSchema: object,
   expandedBranch: unknown,
-): ValidateFunction {
+): SchemaValidator {
   let validatorsByRoot = branchValidatorCache.get(branch);
   if (!validatorsByRoot) {
-    validatorsByRoot = new WeakMap<object, ValidateFunction>();
+    validatorsByRoot = new WeakMap<object, SchemaValidator>();
     branchValidatorCache.set(branch, validatorsByRoot);
   }
   const cached = validatorsByRoot.get(rootSchema);
   if (cached) return cached;
-  const compiled = compileOrForget(expandedBranch);
+  const compiled = compileSchema(expandedBranch);
   validatorsByRoot.set(rootSchema, compiled);
-  if (expandedBranch && typeof expandedBranch === "object") {
-    const expanded = expandedBranchesByRoot.get(rootSchema) ?? [];
-    expanded.push(expandedBranch);
-    expandedBranchesByRoot.set(rootSchema, expanded);
+  let entries = entryOfBranch.get(branch);
+  if (!entries) {
+    entries = new WeakMap<object, Entry>();
+    entryOfBranch.set(branch, entries);
   }
+  entries.set(rootSchema, count(branch));
+  const branches = branchesByRoot.get(rootSchema) ?? [];
+  branches.push(branch);
+  branchesByRoot.set(rootSchema, branches);
   return compiled;
 }
 
@@ -68,31 +83,27 @@ export function validateWithCachedValidator(schema: unknown, value: unknown): bo
 
 /**
  * Drops every compiled validator that belongs to a resolved schema (the root, its sub-schemas such
- * as `if`, and expanded branches) from Ajv's strong-reference cache so they can be collected.
+ * as `if`, and the validators of its branches) from the caches so they can be collected.
  */
 export function releaseSchemaValidators(root: object): void {
-  // Only objects that were actually compiled are removed: Ajv's removeSchema reads `$id` from its
-  // argument, which would throw or unregister unrelated ids on arbitrary nested nodes.
-  const forget = (node: object): void => {
-    try {
-      sharedSchemaValidator.removeSchema(node);
-    } catch {
-      // Best effort: a schema Ajv cannot unregister is still dropped from our own caches.
-    }
-  };
   const visit = (node: unknown): void => {
     if (!node || typeof node !== "object") return;
     if (validatorCache.has(node)) {
-      forget(node);
       validatorCache.delete(node);
+      const entry = entryOfSchema.get(node);
+      if (entry) uncount(entry);
     }
     for (const child of Object.values(node)) visit(child);
   };
   visit(root);
-  for (const expanded of expandedBranchesByRoot.get(root) ?? []) forget(expanded);
-  expandedBranchesByRoot.delete(root);
+  for (const branch of branchesByRoot.get(root) ?? []) {
+    branchValidatorCache.get(branch)?.delete(root);
+    const entry = entryOfBranch.get(branch)?.get(root);
+    if (entry) uncount(entry);
+  }
+  branchesByRoot.delete(root);
 }
 
 export function schemaValidatorCacheSizeForTests(): number {
-  return (sharedSchemaValidator as unknown as { _cache: Map<unknown, unknown> })._cache.size;
+  return liveEntries;
 }

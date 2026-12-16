@@ -1,9 +1,9 @@
 /**
  * Bound on the regular expressions of workspace schemas.
  *
- * Ajv runs the `pattern` and `patternProperties` of a schema with the native RegExp engine, which
+ * The schema validator runs the `pattern` and `patternProperties` of a schema with the native RegExp engine, which
  * has no time limit and backtracks exponentially on some patterns (`^(a+)+$`). A schema comes
- * from the workspace, so it is not trusted: the engine Ajv is given here refuses, before any
+ * from the workspace, so it is not trusted: the engine the validator is given here refuses, before any
  * match, the patterns whose shape can backtrack exponentially, and never matches a value longer
  * than {@link MAX_PATTERN_VALUE_LENGTH}. A refused pattern or value counts as matching and is
  * recorded, so the analysis can show the field as not checked instead of as an error.
@@ -146,7 +146,7 @@ interface RegExpLike {
   toString(): string;
 }
 
-/** The `code.regExp` engine of the shared Ajv instance. */
+/** The `code.regExp` engine of the schema validator. */
 // @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-093
 export function boundedRegExp(pattern: string, flags: string): RegExpLike {
   const refused = unsafePatternReason(pattern) !== null;
@@ -163,7 +163,7 @@ export function boundedRegExp(pattern: string, flags: string): RegExpLike {
       }
       return compiled.test(value);
     },
-    // Ajv keys its scope values by this text: distinct patterns must stay distinct.
+    // The validator keys its compiled patterns by this text: distinct patterns must stay distinct.
     toString: () => `/${pattern}/${flags}${refused ? " (refused)" : ""}`,
   };
 }

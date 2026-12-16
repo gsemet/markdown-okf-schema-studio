@@ -24,8 +24,8 @@ export const ALLOWED_MODULES: readonly string[] = [
   "buffer", "node:buffer",
 ];
 
-/** The runtime modules of the JSON schema validator, which the bundle step inlines or requires by name. */
-const ALLOWED_PREFIXES: readonly string[] = ["ajv/dist/runtime/", "ajv-formats/dist/formats", "./lazy/"];
+/** The module prefixes the bundle step requires by name, besides the Node.js modules above. */
+const ALLOWED_PREFIXES: readonly string[] = ["./lazy/"];
 
 /** Node.js modules and packages that talk to a network: never allowed, with or without `node:`. */
 export const NETWORK_MODULES: readonly string[] = [

@@ -1,0 +1,32 @@
+[
+  {
+    "input": "node_modules/markdown-it/lib/ruler.mjs",
+    "pattern": "Function(",
+    "count": 1,
+    "reason": "A comment that documents a rule function (`fn: Function(),`); the file builds no function from a string"
+  },
+  {
+    "input": "node_modules/@shikijs/langs/dist/javascript.mjs",
+    "pattern": "Function(",
+    "count": 6,
+    "reason": "Text of a TextMate grammar (a regular expression that matches the word Function in highlighted code), not a call"
+  },
+  {
+    "input": "node_modules/@shikijs/langs/dist/jsx.mjs",
+    "pattern": "Function(",
+    "count": 6,
+    "reason": "Text of a TextMate grammar (a regular expression that matches the word Function in highlighted code), not a call"
+  },
+  {
+    "input": "node_modules/@shikijs/langs/dist/typescript.mjs",
+    "pattern": "Function(",
+    "count": 6,
+    "reason": "Text of a TextMate grammar (a regular expression that matches the word Function in highlighted code), not a call"
+  },
+  {
+    "input": "node_modules/@shikijs/langs/dist/tsx.mjs",
+    "pattern": "Function(",
+    "count": 6,
+    "reason": "Text of a TextMate grammar (a regular expression that matches the word Function in highlighted code), not a call"
+  }
+]
