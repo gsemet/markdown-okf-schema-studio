@@ -3,10 +3,9 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-REVIEW-065
 uuid: 19f126ea-0d5d-41a4-aa49-9f6ef7ef14f1
 title: A thread block names the frames of a picture in a target element
-description: >-
-  When a thread block holds a target element of kind image, the review model SHALL
-  read the picture rank, its address as written and its frames, and SHALL take the
-  block as not valid when that element cannot be read for certain.
+description: When a thread block holds a target element of kind image, Markdown
+  OKF Studio SHALL read the picture rank, its address as written and its frames,
+  and take the block as not valid when that element cannot be read for certain.
 project: markdown-okf-schema-studio
 scope: review
 req_lifecycle: proposed
@@ -40,7 +39,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When a thread block holds a target element of kind image, the review model SHALL read the picture rank, its address as written and its frames, and SHALL take the block as not valid when that element cannot be read for certain.
+When a thread block holds a target element of kind image, Markdown OKF Studio SHALL read the picture
+rank, its address as written and its frames, and take the block as not valid when that element
+cannot be read for certain.
 
 ### Scenario S1 (nominal): A written target reads back
 
@@ -71,5 +72,5 @@ When a thread block holds a target element of kind image, the review model SHALL
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-REVIEW-002](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-002.md): A reviewer comments, replies, resolves and deletes, and no comment is lost
+  - [StRS-MDOKFSTUDIO-REVIEW-002](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-002.md): A reviewer comments, replies, resolves and deletes, losing no comment
 <!-- okf:links:end -->

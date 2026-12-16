@@ -2,12 +2,12 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-REVIEW-057
 uuid: bb315a2f-96dd-4268-aa4c-975a11c127f4
-title: A thread block targets a passage of a code block with a target element
-description: When the extension reads or writes a review thread whose thread
-  block holds a target element, it SHALL take as its code target the block rank,
-  the start and end positions and the unescaped text of that element, and SHALL
-  read as not valid a thread block whose target element it cannot read for
-  certain.
+title: A thread block targets a passage of a code block
+description: When Markdown OKF Studio reads or writes a review thread whose
+  thread block holds a target element, Markdown OKF Studio SHALL take as its
+  code target the block rank, the start and end positions and the unescaped text
+  of that element, and read as not valid a thread block whose target element it
+  cannot read for certain.
 project: markdown-okf-schema-studio
 scope: review
 req_lifecycle: proposed
@@ -44,11 +44,13 @@ tested_in_files:
 - test/session/codeTargetComments.test.ts
 ---
 
-## A thread block targets a passage of a code block with a target element
+## A thread block targets a passage of a code block
 
 ### Normative behavior
 
-When the extension reads or writes a review thread whose thread block holds a target element, it SHALL take as its code target the block rank, the start and end positions and the unescaped text of that element, and SHALL read as not valid a thread block whose target element it cannot read for certain.
+When Markdown OKF Studio reads or writes a review thread whose thread block holds a target element, Markdown OKF Studio SHALL take as its code target the block rank, the start and end positions and the unescaped text
+of that element, and read as not valid a thread block whose target element it cannot read for
+certain.
 
 ### Scenario S1 (nominal): A written target reads back
 
@@ -98,6 +100,6 @@ When the extension reads or writes a review thread whose thread block holds a ta
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-REVIEW-002](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-002.md): A reviewer comments, replies, resolves and deletes, and no comment is lost
-  - [StRS-MDOKFSTUDIO-REVIEW-005](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-005.md): A writer keeps a discussion in the Markdown source and answers it from the preview
+  - [StRS-MDOKFSTUDIO-REVIEW-002](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-002.md): A reviewer comments, replies, resolves and deletes, losing no comment
+  - [StRS-MDOKFSTUDIO-REVIEW-005](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-005.md): A writer keeps a discussion in the source and answers it on the page
 <!-- okf:links:end -->

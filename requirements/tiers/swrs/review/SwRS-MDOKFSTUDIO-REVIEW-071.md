@@ -3,11 +3,10 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-REVIEW-071
 uuid: 6f8d255d-5053-482b-88a4-0a906ded1874
 title: A framed picture that is no longer there is told, not lost
-description: >-
-  When the target of a picture thread is not found, the page SHALL keep the thread
-  on its markers with the outline of the whole picture or the badge of the block and
-  show "Target not found: the framed image is no longer here." in its popover, without
-  listing it as orphaned.
+description: When the target of a picture thread is not found, the page SHALL
+  keep the thread on its markers with the outline of the whole picture or the
+  badge of the block and tell in its popover that the framed image is no longer
+  here, without listing the thread as orphaned.
 project: markdown-okf-schema-studio
 scope: review
 req_lifecycle: proposed
@@ -45,7 +44,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the target of a picture thread is not found, the page SHALL keep the thread on its markers with the outline of the whole picture or the badge of the block and show "Target not found: the framed image is no longer here." in its popover, without listing it as orphaned.
+When the target of a picture thread is not found, the page SHALL keep the thread on its markers with
+the outline of the whole picture or the badge of the block and tell in its popover that the framed
+image is no longer here, without listing the thread as orphaned.
 
 ### Scenario S1 (nominal): The page is told
 
@@ -75,6 +76,7 @@ When the target of a picture thread is not found, the page SHALL keep the thread
 
 - Method: test. `test/session/imageComments.test.ts`, `test/page/imageFramesShownInChromium.test.ts`, `test/visual/imageFrameScenarios.ts`, `test/integration/realInput/imageFrames.ts`.
 - Criteria: every scenario above passes.
+- Detail: The text shown is Target not found: the framed image is no longer here.
 
 <!-- okf:links:start -->
 ### Links
@@ -82,5 +84,5 @@ When the target of a picture thread is not found, the page SHALL keep the thread
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-REVIEW-002](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-002.md): A reviewer comments, replies, resolves and deletes, and no comment is lost
+  - [StRS-MDOKFSTUDIO-REVIEW-002](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-002.md): A reviewer comments, replies, resolves and deletes, losing no comment
 <!-- okf:links:end -->

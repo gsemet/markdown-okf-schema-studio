@@ -4,9 +4,9 @@ id: SwRS-MDOKFSTUDIO-REVIEW-061
 uuid: 48f6311c-2432-4871-a41c-afd73db7f336
 title: Grips at both ends of a code target's highlight drag its ends
 description: While the popover of a writable thread with a found code target is
-  open and the thread's markers wrap the code block itself, the preview SHALL
-  show a grip at each end of the highlight that moves that end by code point
-  within the block and sends the new target on release.
+  open and its markers wrap the code block itself, the page SHALL show a grip at
+  each end of the highlight that moves that end by code point within the block
+  and sends the new target on release.
 project: markdown-okf-schema-studio
 scope: review
 req_lifecycle: proposed
@@ -52,7 +52,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-While the popover of a writable thread with a found code target is open and the thread's markers wrap the code block itself, the preview SHALL show a grip at each end of the highlight that moves that end by code point within the block and sends the new target on release.
+While the popover of a writable thread with a found code target is open and its markers wrap the
+code block itself, the page SHALL show a grip at each end of the highlight that moves that end by
+code point within the block and sends the new target on release.
 
 ### Scenario S1 (nominal): Grips only while the popover of a found target is open
 
@@ -122,15 +124,15 @@ While the popover of a writable thread with a found code target is open and the 
 - AND WHEN a grip is dragged, THEN that end alone moves, the other end stays, and the whole dragged passage is highlighted as the later thread's during the drag
 - AND the earlier thread takes its highlight first again once the threads are posted again or the drag is dropped or refused
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-REVIEW-062: Set target gives a thread the selected passage.
-- SwRS-MDOKFSTUDIO-REVIEW-064: what the host writes and refuses.
-
 ### Verification notes
 
 - Method: test. `test/page/modules/codeRetarget.test.ts` (S1 to S7 and S9), `test/session/retargetComments.test.ts` (S6, what the host posts), `test/integration/realInput/codeRetarget.ts` (S8) and the visual scenarios `review-annotations/v42-code-target-grips-light-900` and `v43-code-target-grips-dark-900` (the look of the grips).
 - Criteria: One grip at each end exactly under the stated condition; one message per release that moved an end, with the passage between the grips; the code block's text content is the same before, during and after.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-REVIEW-062: Set target gives a thread the selected passage.
+- SwRS-MDOKFSTUDIO-REVIEW-064: what the host writes and refuses.
 
 <!-- okf:links:start -->
 ### Links
@@ -138,5 +140,5 @@ While the popover of a writable thread with a found code target is open and the 
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-REVIEW-002](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-002.md): A reviewer comments, replies, resolves and deletes, and no comment is lost
+  - [StRS-MDOKFSTUDIO-REVIEW-002](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-002.md): A reviewer comments, replies, resolves and deletes, losing no comment
 <!-- okf:links:end -->

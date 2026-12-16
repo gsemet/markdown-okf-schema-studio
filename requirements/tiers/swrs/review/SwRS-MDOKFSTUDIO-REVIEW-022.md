@@ -2,11 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-REVIEW-022
 uuid: bde828fb-45ad-436e-ba70-d6919ab36cac
-title: "A comments file is never written when the document is saved"
-description: "When the threads of a review comments file are shown or their document
-  is saved, the extension SHALL check their lines against the document text to show
-  them where their quotes are, and SHALL never write the comments file because the
-  document was saved."
+title: A comments file is never written when the document is saved
+description: When the threads of a comments file are shown or their document is
+  saved, Markdown OKF Studio SHALL check their lines against the document text
+  to show them where their quotes are, and never write the comments file because
+  the document was saved.
 project: markdown-okf-schema-studio
 scope: review
 req_lifecycle: proposed
@@ -43,7 +43,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the threads of a review comments file are shown or their document is saved, the extension SHALL check their lines against the document text to show them where their quotes are, and SHALL never write the comments file because the document was saved.
+When the threads of a comments file are shown or their document is saved, Markdown OKF Studio SHALL
+check their lines against the document text to show them where their quotes are, and never write the
+comments file because the document was saved.
 
 ### Scenario S1 (nominal): A save writes nothing to the comments file
 
@@ -87,7 +89,7 @@ When the threads of a review comments file are shown or their document is saved,
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-REVIEW-001](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-001.md): A reviewer reads review threads on the text, and unplaceable ones are kept
-  - [StRS-MDOKFSTUDIO-REVIEW-002](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-002.md): A reviewer comments, replies, resolves and deletes, and no comment is lost
+  - [StRS-MDOKFSTUDIO-REVIEW-001](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-001.md): A reviewer reads review threads on their text and keeps orphaned ones
+  - [StRS-MDOKFSTUDIO-REVIEW-002](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-002.md): A reviewer comments, replies, resolves and deletes, losing no comment
   - [StRS-MDOKFSTUDIO-REVIEW-003](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-003.md): Review threads follow edits and renames of the document
 <!-- okf:links:end -->

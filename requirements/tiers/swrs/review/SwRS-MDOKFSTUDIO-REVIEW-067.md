@@ -3,10 +3,10 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-REVIEW-067
 uuid: 9744ef7b-5cc3-4cbe-ac4c-fb1689e438b8
 title: Frames are stored in the pixels of the picture itself
-description: >-
-  When the reviewer draws a frame, the page SHALL store it in the native coordinates
-  of the picture, as the page measures it, converted from the box where the picture
-  is drawn, whatever the preview zoom, the page width, the margins and the shown size.
+description: When the reviewer draws a frame, the page SHALL store it in the
+  native coordinates of the picture, converted from the box where the picture is
+  drawn, whatever the preview zoom, the page width, the margins and the shown
+  size.
 project: markdown-okf-schema-studio
 scope: review
 req_lifecycle: proposed
@@ -40,7 +40,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the reviewer draws a frame, the page SHALL store it in the native coordinates of the picture, as the page measures it, converted from the box where the picture is drawn, whatever the preview zoom, the page width, the margins and the shown size.
+When the reviewer draws a frame, the page SHALL store it in the native coordinates of the picture,
+converted from the box where the picture is drawn, whatever the preview zoom, the page width, the
+margins and the shown size.
 
 ### Scenario S1 (nominal): A drag is converted to native pixels
 
@@ -64,6 +66,7 @@ When the reviewer draws a frame, the page SHALL store it in the native coordinat
 
 - Method: test. `test/page/imageFramesInChromium.test.ts`, `test/visual/capture_image_frame_checks.py` and `test/visual/imageFrameScenarios.ts` (real Chromium).
 - Criteria: every scenario above passes; the posted frame is within one and a half CSS pixels of the dragged area.
+- Detail: The native size is the one the page measures.
 
 <!-- okf:links:start -->
 ### Links
@@ -71,5 +74,5 @@ When the reviewer draws a frame, the page SHALL store it in the native coordinat
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-REVIEW-002](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-002.md): A reviewer comments, replies, resolves and deletes, and no comment is lost
+  - [StRS-MDOKFSTUDIO-REVIEW-002](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-002.md): A reviewer comments, replies, resolves and deletes, losing no comment
 <!-- okf:links:end -->

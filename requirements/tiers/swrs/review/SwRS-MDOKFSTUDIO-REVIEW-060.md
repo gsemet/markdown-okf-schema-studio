@@ -2,11 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-REVIEW-060
 uuid: b976c012-e3ad-44a0-a4fb-97a726098c35
-title: A thread whose code target is not found badges its code block and says so
+title: A thread whose code target is not found badges its code block
 description: When the preview shows an anchored thread whose code target is not
-  found, it SHALL badge the code block the target names, else the whole
-  commented block, and its popover SHALL show above the messages that the
-  commented passage is no longer in this code block.
+  found, the page SHALL badge the code block the target names, else the whole
+  commented block, and show above the messages of its popover that the commented
+  passage is no longer in this code block.
 project: markdown-okf-schema-studio
 scope: review
 req_lifecycle: proposed
@@ -40,11 +40,13 @@ tested_in_files:
 - test/visual/scenarioDefinitions2.ts
 ---
 
-## A thread whose code target is not found badges its code block and says so
+## A thread whose code target is not found badges its code block
 
 ### Normative behavior
 
-When the preview shows an anchored thread whose code target is not found, it SHALL badge the code block the target names, else the whole commented block, and its popover SHALL show above the messages that the commented passage is no longer in this code block.
+When the preview shows an anchored thread whose code target is not found, the page SHALL badge the
+code block the target names, else the whole commented block, and show above the messages of its
+popover that the commented passage is no longer in this code block.
 
 ### Scenario S1 (nominal): The page is told where the passage is
 
@@ -84,5 +86,5 @@ When the preview shows an anchored thread whose code target is not found, it SHA
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-REVIEW-002](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-002.md): A reviewer comments, replies, resolves and deletes, and no comment is lost
+  - [StRS-MDOKFSTUDIO-REVIEW-002](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-002.md): A reviewer comments, replies, resolves and deletes, losing no comment
 <!-- okf:links:end -->

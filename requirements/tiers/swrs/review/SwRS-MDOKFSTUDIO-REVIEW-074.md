@@ -2,10 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-REVIEW-074
 uuid: deb959fb-a470-4ce5-8b63-2b9b4d43a20f
-title: Draw frames on an existing thread
+title: A reviewer draws frames on an existing thread
 description: While a thread popover is open on a preview that offers Reply and
-  shows comments, the preview SHALL let a drag on a picture the open thread can
-  take frames on draw a frame and send the new target of that thread to the
+  shows comments, the page SHALL let a drag on a picture that the open thread
+  can take frames on draw a frame and send the new target of that thread to the
   host.
 project: markdown-okf-schema-studio
 scope: review
@@ -41,11 +41,13 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## Draw frames on an existing thread
+## A reviewer draws frames on an existing thread
 
 ### Normative behavior
 
-While a thread popover is open on a preview that offers Reply and shows comments, the preview SHALL let a drag on a picture the open thread can take frames on draw a frame and send the new target of that thread to the host.
+While a thread popover is open on a preview that offers Reply and shows comments, the page SHALL let
+a drag on a picture that the open thread can take frames on draw a frame and send the new target of
+that thread to the host.
 
 ### Scenario S1 (nominal): Add a frame to a found target
 
@@ -79,6 +81,12 @@ While a thread popover is open on a preview that offers Reply and shows comments
 | a drag under 8 by 8 CSS pixels | dropped, nothing is sent |
 | 20 frames, and a press on the picture outside them | a press outside the popover |
 
+### Verification notes
+
+- Method: test. `test/page/modules/imageRetarget.test.ts` (S1 to S5), `test/session/imageRetarget.test.ts` (the pictures the host accepts) and `test/integration/realInput/imageFrames.ts` (S3 in a VS Code window).
+- Criteria: every scenario above passes.
+- Limits: frames are not drawn by touch.
+
 ### Related requirements
 
 - SwRS-MDOKFSTUDIO-REVIEW-069: drawing the frames of a new comment.
@@ -86,17 +94,11 @@ While a thread popover is open on a preview that offers Reply and shows comments
 - SwRS-MDOKFSTUDIO-REVIEW-038: a press outside the popover.
 - SwRS-MDOKFSTUDIO-REVIEW-075: what the host writes.
 
-### Verification notes
-
-- Method: test. `test/page/modules/imageRetarget.test.ts` (S1 to S5), `test/session/imageRetarget.test.ts` (the pictures the host accepts) and `test/integration/realInput/imageFrames.ts` (S3 in a VS Code window).
-- Criteria: every scenario above passes.
-- Limits: frames are not drawn by touch.
-
 <!-- okf:links:start -->
 ### Links
 
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-REVIEW-002](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-002.md): A reviewer comments, replies, resolves and deletes, and no comment is lost
+  - [StRS-MDOKFSTUDIO-REVIEW-002](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-002.md): A reviewer comments, replies, resolves and deletes, losing no comment
 <!-- okf:links:end -->

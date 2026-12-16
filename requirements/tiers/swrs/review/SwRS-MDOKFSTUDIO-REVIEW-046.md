@@ -2,17 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-REVIEW-046
 uuid: 0026502d-f1e3-4421-b5cb-fb4075885677
-title: A new thread is written around its passage without changing the rendered
-  page
-description: When the extension writes a new thread, it SHALL place its two
-  markers around the passage, a table cell, a list item and an admonition line
-  included, and its thread block below the top-level block so that the rendered
-  page differs only by the hidden marker elements, writing an end inside a code
-  span, a role, inline math, an image or an autolink just outside that
-  construct, widening an end to its whole top-level block where no inline marker
-  fits, and refuse when no placement keeps the page, comparing the page before
-  and after as rendered with what the shown page was rendered with (the source
-  path, the included files and the MyST extensions of the governing `conf.py`).
+title: A new thread is written around its passage without changing the page
+description: When Markdown OKF Studio writes a new thread, Markdown OKF Studio
+  SHALL place its two markers around the passage and its thread block below the
+  top-level block so that the rendered page differs only by the hidden marker
+  elements, and refuse when no placement keeps the page.
 project: markdown-okf-schema-studio
 scope: review
 req_lifecycle: proposed
@@ -71,11 +65,13 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## A new thread is written around its passage without changing the rendered page
+## A new thread is written around its passage without changing the page
 
 ### Normative behavior
 
-When the extension writes a new thread, it SHALL place its two markers around the passage, a table cell, a list item and an admonition line included, and its thread block below the top-level block so that the rendered page differs only by the hidden marker elements, writing an end inside a code span, a role, inline math, an image or an autolink just outside that construct, widening an end to its whole top-level block where no inline marker fits, and refuse when no placement keeps the page.
+When Markdown OKF Studio writes a new thread, Markdown OKF Studio SHALL place its two markers around the passage and
+its thread block below the top-level block so that the rendered page differs only by the hidden
+marker elements, and refuse when no placement keeps the page.
 
 ### Scenario S1 (nominal): Inline markers around a passage
 
@@ -203,6 +199,16 @@ A block editor and the cell editor of a table show the source, markers included,
 
 The picture is unchanged, the rendered page keeps its look, both markers are on the page, and the picture and its frames are named by the target element of the thread block (SwRS-MDOKFSTUDIO-REVIEW-065).
 
+### Verification notes
+
+- Method: test/core/comments/inFilePlacement.test.ts, test/core/render/commentMarkers.test.ts, test/page/modules/commentCompose.test.ts, test/page/modules/markdownTable.test.ts (markers kept by the table editor) and test/page/commentInContainerInChromium.test.ts (a selection in a pipe cell, over two cells, at the first word of a note and of a list item, after a hard break, inside a code span, a role or inline math, around an image in a cell, alone in a list item, linked or centred, around an autolink and a bare URL, after other markup, an `<img>` tag that is a block of its own, in a `list-table` cell too, a web address glued to the text before it and words under a tag line that opens a block of raw HTML, words of a footnote, of a tight item, of a table, of a paragraph before display math, of a heading and of a line before a literal backslash, and an image that closes a note with the note's height, written and highlighted in Chromium), test/page/modules/commentDocumentThreads.test.ts (the highlight of an image). The known-limit rows of S2 on a start at the first character of a line after another block, on an `<img>` tag under a footnote definition or a block of raw HTML or closing a directive, on raw HTML in a container, on tab items and on version notes were checked in Chromium with probes, for a selection on the page and for a selection given as source offsets, not by a test.
+- Method: test/core/comments/imageTarget.test.ts and test/session/imageComments.test.ts (A comment on a picture).
+- Method: test/core/comments/codeTarget.test.ts (a passage of a code block: markers around the top-level block, code unchanged, same rendered HTML).
+- Criteria: Each placement matches its row, and the rendered HTML without marker elements is equal before and after.
+- Detail: The passage may be in a table cell, a list item or an admonition line.
+- Detail: An end inside a code span, a role, inline math, an image or an autolink is written just outside that construct.
+- Detail: An end is widened to its whole top-level block where no inline marker fits.
+
 ### Related requirements
 
 - SwRS-MDOKFSTUDIO-REVIEW-045: the written form of the markers and the thread block.
@@ -210,19 +216,12 @@ The picture is unchanged, the rendered page keeps its look, both markers are on 
 - SwRS-MDOKFSTUDIO-REVIEW-014: the passage the page sends.
 - SwRS-MDOKFSTUDIO-REVIEW-069: a comment on frames of a picture.
 
-### Verification notes
-
-- Method: test/core/comments/inFilePlacement.test.ts, test/core/render/commentMarkers.test.ts, test/page/modules/commentCompose.test.ts, test/page/modules/markdownTable.test.ts (markers kept by the table editor) and test/page/commentInContainerInChromium.test.ts (a selection in a pipe cell, over two cells, at the first word of a note and of a list item, after a hard break, inside a code span, a role or inline math, around an image in a cell, alone in a list item, linked or centred, around an autolink and a bare URL, after other markup, an `<img>` tag that is a block of its own, in a `list-table` cell too, a web address glued to the text before it and words under a tag line that opens a block of raw HTML, words of a footnote, of a tight item, of a table, of a paragraph before display math, of a heading and of a line before a literal backslash, and an image that closes a note with the note's height, written and highlighted in Chromium), test/page/modules/commentDocumentThreads.test.ts (the highlight of an image). The known-limit rows of S2 on a start at the first character of a line after another block, on an `<img>` tag under a footnote definition or a block of raw HTML or closing a directive, on raw HTML in a container, on tab items and on version notes were checked in Chromium with probes, for a selection on the page and for a selection given as source offsets, not by a test.
-- Method: test/core/comments/imageTarget.test.ts and test/session/imageComments.test.ts (A comment on a picture).
-- Method: test/core/comments/codeTarget.test.ts (a passage of a code block: markers around the top-level block, code unchanged, same rendered HTML).
-- Criteria: Each placement matches its row, and the rendered HTML without marker elements is equal before and after.
-
 <!-- okf:links:start -->
 ### Links
 
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-REVIEW-002](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-002.md): A reviewer comments, replies, resolves and deletes, and no comment is lost
-  - [StRS-MDOKFSTUDIO-REVIEW-005](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-005.md): A writer keeps a discussion in the Markdown source and answers it from the preview
+  - [StRS-MDOKFSTUDIO-REVIEW-002](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-002.md): A reviewer comments, replies, resolves and deletes, losing no comment
+  - [StRS-MDOKFSTUDIO-REVIEW-005](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-005.md): A writer keeps a discussion in the source and answers it on the page
 <!-- okf:links:end -->

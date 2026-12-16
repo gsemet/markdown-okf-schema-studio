@@ -2,12 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-REVIEW-050
 uuid: adab1fc6-4ece-41ba-803d-09042673d8df
-title: With review comments turned off no review comment is created or changed
-description: While the setting preview.showComments is off, the extension SHALL
-  offer no Comment button, comment shortcut, Thread action, grip or Set target
-  button, post no review thread, and refuse every create, reply, resolve, delete
-  and retarget message with the reason that review comments are turned off,
-  changing neither the document nor the comments file.
+title: With review comments off, no review comment is created or changed
+description: While review comments are turned off by their setting, Markdown OKF
+  Studio SHALL offer no way to create or change a review comment, post no review
+  thread, and refuse every create, reply, resolve, delete and retarget message
+  with the reason that review comments are turned off, changing nothing.
 project: markdown-okf-schema-studio
 scope: review
 req_lifecycle: proposed
@@ -53,11 +52,13 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## With review comments turned off no review comment is created or changed
+## With review comments off, no review comment is created or changed
 
 ### Normative behavior
 
-While the setting preview.showComments is off, the extension SHALL offer no Comment button, comment shortcut, Thread action, grip or Set target button, post no review thread, and refuse every create, reply, resolve, delete and retarget message with the reason that review comments are turned off, changing neither the document nor the comments file.
+While review comments are turned off by their setting, Markdown OKF Studio SHALL offer no way to
+create or change a review comment, post no review thread, and refuse every create, reply, resolve,
+delete and retarget message with the reason that review comments are turned off, changing nothing.
 
 ### Scenario S1 (nominal): The shipped default offers review comments
 
@@ -90,17 +91,20 @@ While the setting preview.showComments is off, the extension SHALL offer no Comm
 - THEN no thread, highlight, popover or Orphaned comments box is shown, and the comments file is not read
 - AND the chip of the ordinary HTML comment is hidden as before
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-REVIEW-008: when the threads are posted.
-- SwRS-MDOKFSTUDIO-REVIEW-012: the comment chips the setting hides.
-
 ### Verification notes
 
 - Method: test/session/documentComments.requirements.test.ts, test/page/modules/commentCompose.test.ts, test/page/modules/editActions.test.ts and test/integration/reviewComments.test.ts.
 - Method: test/page/imageFramesShownInChromium.test.ts (no frame drawing) and test/page/modules/imageRetarget.test.ts (no grip).
 - Method: test/page/modules/codeRetarget.test.ts (no grip and no Set target) and test/session/retargetComments.test.ts (the retarget refused).
 - Criteria: Nothing is offered or posted, each message is refused with the text, and both files are byte for byte as before.
+- Detail: The setting is preview.showComments.
+- Detail: Nothing offered means no Comment button, comment shortcut, Thread action, grip or Set target button.
+- Detail: Neither the document nor the comments file is changed.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-REVIEW-008: when the threads are posted.
+- SwRS-MDOKFSTUDIO-REVIEW-012: the comment chips the setting hides.
 
 <!-- okf:links:start -->
 ### Links
@@ -109,6 +113,6 @@ While the setting preview.showComments is off, the extension SHALL offer no Comm
 
 - Derives from:
   - [StRS-MDOKFSTUDIO-REVIEW-004](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-004.md): A writer sees HTML comments and TODO notes as chips and toggles them
-  - [StRS-MDOKFSTUDIO-REVIEW-002](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-002.md): A reviewer comments, replies, resolves and deletes, and no comment is lost
-  - [StRS-MDOKFSTUDIO-REVIEW-005](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-005.md): A writer keeps a discussion in the Markdown source and answers it from the preview
+  - [StRS-MDOKFSTUDIO-REVIEW-002](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-002.md): A reviewer comments, replies, resolves and deletes, losing no comment
+  - [StRS-MDOKFSTUDIO-REVIEW-005](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-005.md): A writer keeps a discussion in the source and answers it on the page
 <!-- okf:links:end -->

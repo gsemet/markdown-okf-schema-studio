@@ -2,13 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-REVIEW-058
 uuid: c54e7915-7f99-4c9b-a4af-1ff3d6142297
-title: A code target is found again at its stored start, else at the nearest
-  occurrence
-description: When the extension reads an anchored review thread with a code
-  target, it SHALL take as its passage the stored text at the stored start in
-  the code block the target names, else the occurrence of that text nearest to
-  the stored start in that block, else none, and SHALL leave the stored target
-  unchanged.
+title: A code target is found at its stored start, else at the nearest copy
+description: When Markdown OKF Studio reads an anchored thread with a code
+  target, Markdown OKF Studio SHALL take as its passage the stored text at the
+  stored start in the code block the target names, else its nearest occurrence
+  in that block, else none, and leave the stored target unchanged.
 project: markdown-okf-schema-studio
 scope: review
 req_lifecycle: proposed
@@ -42,11 +40,13 @@ tested_in_files:
 - test/session/codeTargetComments.test.ts
 ---
 
-## A code target is found again at its stored start, else at the nearest occurrence
+## A code target is found at its stored start, else at the nearest copy
 
 ### Normative behavior
 
-When the extension reads an anchored review thread with a code target, it SHALL take as its passage the stored text at the stored start in the code block the target names, else the occurrence of that text nearest to the stored start in that block, else none, and SHALL leave the stored target unchanged.
+When Markdown OKF Studio reads an anchored thread with a code target, Markdown OKF Studio SHALL take as its passage
+the stored text at the stored start in the code block the target names, else its nearest occurrence
+in that block, else none, and leave the stored target unchanged.
 
 ### Scenario S1 (nominal): The text at its stored start
 
@@ -94,6 +94,6 @@ When the extension reads an anchored review thread with a code target, it SHALL 
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-REVIEW-002](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-002.md): A reviewer comments, replies, resolves and deletes, and no comment is lost
-  - [StRS-MDOKFSTUDIO-REVIEW-005](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-005.md): A writer keeps a discussion in the Markdown source and answers it from the preview
+  - [StRS-MDOKFSTUDIO-REVIEW-002](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-002.md): A reviewer comments, replies, resolves and deletes, losing no comment
+  - [StRS-MDOKFSTUDIO-REVIEW-005](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-005.md): A writer keeps a discussion in the source and answers it on the page
 <!-- okf:links:end -->

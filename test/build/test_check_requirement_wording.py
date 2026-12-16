@@ -113,8 +113,15 @@ def test_the_shipped_bundle_runs_with_exit_0_and_a_summary() -> None:
 
 def test_the_known_imperative_titles_are_flagged() -> None:
     flagged = {ident for _, ident, rule, _ in bundle_warnings() if rule == "title-imperative"}
-    expected = {"StRS-MDOKFSTUDIO-EMBED-001"} | {f"SwRS-MDOKFSTUDIO-REVIEW-0{n}" for n in (72, 73, 74, 75)}
-    assert expected <= flagged
+    assert "StRS-MDOKFSTUDIO-EMBED-001" in flagged
+    # The four imperative titles of the review scope were rewritten (CR-630): the case is kept on their former titles.
+    for title in (
+        "Change the frames of an image comment",
+        "Remove a frame of an image comment",
+        "Draw frames on an existing thread",
+        "Write the new image target of a thread",
+    ):
+        assert rules(title, GOOD) == ["title-imperative"], title
 
 
 def test_the_parts_of_the_six_splits_have_no_warning() -> None:

@@ -3,9 +3,9 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-REVIEW-063
 uuid: e5969560-c71f-4012-a97f-04e006d9b5e7
 title: A retarget message is validated and handled whatever revision it names
-description: When the host receives a previewCommentRetarget message, it SHALL
-  drop it unless it holds a thread id and a valid code target or image target,
-  and SHALL handle a valid one whatever render revision it names.
+description: When the host receives a retarget message, Markdown OKF Studio
+  SHALL drop it unless it holds a thread id and a valid code target or image
+  target, and handle a valid one whatever render revision it names.
 project: markdown-okf-schema-studio
 scope: review
 req_lifecycle: proposed
@@ -40,7 +40,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the host receives a previewCommentRetarget message, it SHALL drop it unless it holds a thread id and a valid code target or image target, and SHALL handle a valid one whatever render revision it names.
+When the host receives a retarget message, Markdown OKF Studio SHALL drop it unless it holds a
+thread id and a valid code target or image target, and handle a valid one whatever render revision
+it names.
 
 ### Scenario S1 (nominal): Valid retarget message
 
@@ -72,16 +74,17 @@ When the host receives a previewCommentRetarget message, it SHALL drop it unless
 | a frame outside the sent native size | accepted: the host checks the changed ones |
 | a rank below 1, an empty `src`, a native size of 0, no frame or more than 20, a value with more than two decimals, a negative `x` or `y`, a `width` or `height` of 0 | dropped without an answer |
 
+### Verification notes
+
+- Method: test. `test/core/protocol/pageToHost.test.ts` (S1, S2, S4) and `test/session/retargetComments.test.ts` (S3).
+- Criteria: The validator accepts the stated values and refuses each row; a message of revision 0 is written.
+- Detail: The message is previewCommentRetarget.
+
 ### Related requirements
 
 - SwRS-MDOKFSTUDIO-REVIEW-057: the rules of a code target.
 - SwRS-MDOKFSTUDIO-REVIEW-064: what the host writes and refuses for a code target.
 - SwRS-MDOKFSTUDIO-REVIEW-075: the same for an image target.
-
-### Verification notes
-
-- Method: test. `test/core/protocol/pageToHost.test.ts` (S1, S2, S4) and `test/session/retargetComments.test.ts` (S3).
-- Criteria: The validator accepts the stated values and refuses each row; a message of revision 0 is written.
 
 <!-- okf:links:start -->
 ### Links
@@ -89,5 +92,5 @@ When the host receives a previewCommentRetarget message, it SHALL drop it unless
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-REVIEW-002](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-002.md): A reviewer comments, replies, resolves and deletes, and no comment is lost
+  - [StRS-MDOKFSTUDIO-REVIEW-002](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-002.md): A reviewer comments, replies, resolves and deletes, losing no comment
 <!-- okf:links:end -->

@@ -2,16 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-REVIEW-017
 uuid: 495194d0-2127-40ff-a77a-99f239aa50cd
-title: "Reply, resolve, reopen and delete of a comments-file thread change that thread
-  only, and a malformed message changes nothing"
-description: "When the host handles a reply, resolve or delete message for a thread
-  that the review comments file holds and the document does not, the extension SHALL
-  move that thread into the document with the reply or the new resolved flag, or remove
-  it from the file for a delete, change no other thread, and refuse with a reason
-  and change nothing when that thread does not exist or already holds 200 comments;
-  a reply, resolve or delete message is dropped without an answer unless it has a
-  non-empty thread id, a reply has a body of 1 to 10 000 characters and a resolve
-  has a boolean resolved flag."
+title: A reply, resolve or delete of a comments-file thread changes it only
+description: When the host handles a reply, resolve or delete for a thread that
+  the comments file holds and the document does not, Markdown OKF Studio SHALL
+  move that thread into the document with the reply or the new resolved flag, or
+  remove it from the file for a delete, and change no other thread.
 project: markdown-okf-schema-studio
 scope: review
 req_lifecycle: proposed
@@ -64,11 +59,13 @@ default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
 
-## Reply, resolve, reopen and delete of a comments-file thread change that thread only, and a malformed message changes nothing
+## A reply, resolve or delete of a comments-file thread changes it only
 
 ### Normative behavior
 
-When the host handles a reply, resolve or delete message for a thread that the review comments file holds and the document does not, the extension SHALL move that thread into the document with the reply or the new resolved flag, or remove it from the file for a delete, change no other thread, and refuse with a reason and change nothing when that thread does not exist or already holds 200 comments; a reply, resolve or delete message is dropped without an answer unless it has a non-empty thread id, a reply has a body of 1 to 10 000 characters and a resolve has a boolean resolved flag.
+When the host handles a reply, resolve or delete for a thread that the comments file holds and the
+document does not, Markdown OKF Studio SHALL move that thread into the document with the reply or
+the new resolved flag, or remove it from the file for a delete, and change no other thread.
 
 ### Scenario S1 (nominal): Reply
 
@@ -145,15 +142,6 @@ The refusals of the host that apply to every comment change (a document that is 
 | previewCommentResolve or previewCommentDelete with an empty thread id | dropped without an answer |
 | previewCommentResolve with a resolved flag that is not a boolean | dropped without an answer |
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-REVIEW-015: the per-file queue and the refusals shared by every comment change.
-- SwRS-MDOKFSTUDIO-REVIEW-016: the author stored with a reply.
-- SwRS-MDOKFSTUDIO-REVIEW-013: the thread popover that sends the reply.
-- SwRS-MDOKFSTUDIO-REVIEW-018: the thread popover that sends resolve, reopen and delete.
-- SwRS-MDOKFSTUDIO-REVIEW-048: the same actions on a thread of the document.
-- SwRS-MDOKFSTUDIO-REVIEW-049: how a thread moves from the file into the document.
-
 ### Verification notes
 
 - Method: test/core/comments/commentEditing.test.ts, unit tests `T43: addReply appends to the named thread only` (Reply, A reply to an unknown or full thread at the model level), `T44: setResolved resolves and reopens the named thread only, without touching the input` (Resolve and reopen, A resolve of an unknown thread: undefined for a missing thread is part of the contract), `T44: deleteThread removes the named thread only; the last one leaves an empty list` (Delete one of two, Delete the last thread, A delete of an unknown thread).
@@ -165,6 +153,18 @@ The refusals of the host that apply to every comment change (a document that is 
 - Criteria: The validator accepts the boundary values and refuses one more.
 - Method: test/core/protocol/pageToHost.test.ts (unit test `T44: previewCommentResolve and previewCommentDelete validate the thread id and the flag`: scenarios valid resolve and delete messages, invalid resolve and delete messages).
 - Criteria: The validators accept only the valid shapes.
+- Detail: The change is refused with a reason, changing nothing, when the thread does not exist or already holds 200 comments.
+- Detail: A reply, resolve or delete message is dropped without an answer unless it has a non-empty thread id, a reply has a body of 1 to 10 000 characters and a resolve has a boolean resolved flag.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-REVIEW-079: the per-file queue and the atomic write of the comments file.
+- SwRS-MDOKFSTUDIO-REVIEW-015: the refusals shared by every comment change.
+- SwRS-MDOKFSTUDIO-REVIEW-016: the author stored with a reply.
+- SwRS-MDOKFSTUDIO-REVIEW-013: the thread popover that sends the reply.
+- SwRS-MDOKFSTUDIO-REVIEW-018: the thread popover that sends resolve, reopen and delete.
+- SwRS-MDOKFSTUDIO-REVIEW-048: the same actions on a thread of the document.
+- SwRS-MDOKFSTUDIO-REVIEW-049: how a thread moves from the file into the document.
 
 <!-- okf:links:start -->
 ### Links
@@ -172,7 +172,7 @@ The refusals of the host that apply to every comment change (a document that is 
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-REVIEW-002](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-002.md): A reviewer comments, replies, resolves and deletes, and no comment is lost
+  - [StRS-MDOKFSTUDIO-REVIEW-002](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-002.md): A reviewer comments, replies, resolves and deletes, losing no comment
 - Depends on:
   - [SwRS-MDOKFSTUDIO-TRUST-003](../trust/SwRS-MDOKFSTUDIO-TRUST-003.md): The host handles page messages the same whatever the trust
   - [SwRS-MDOKFSTUDIO-TRUST-016](../trust/SwRS-MDOKFSTUDIO-TRUST-016.md): Every page request is answered once or ends with a readable error

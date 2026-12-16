@@ -2,13 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-REVIEW-019
 uuid: bb5c7828-1583-4820-9a65-40af09f2c4e9
-title: "Edits move the stored lines of a thread in memory and write nothing to its
-  file"
-description: "When lines are inserted or removed above a thread of a review comments
-  file in an edited document, the extension SHALL move the stored lines of the thread
-  by the same number of lines in memory; the edit writes nothing to the comments file,
-  and a change of a document without unsaved changes drops the lines followed in memory
-  so that every thread is checked again against the new text."
+title: Edits move the stored lines of a thread in memory only
+description: When lines are inserted or removed above a thread of a comments
+  file in an edited document, Markdown OKF Studio SHALL move the stored lines of
+  the thread by the same number of lines in memory, and write nothing to the
+  comments file because of the edit.
 project: markdown-okf-schema-studio
 scope: review
 req_lifecycle: proposed
@@ -48,11 +46,13 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## Edits move the stored lines of a thread in memory and write nothing to its file
+## Edits move the stored lines of a thread in memory only
 
 ### Normative behavior
 
-When lines are inserted or removed above a thread of a review comments file in an edited document, the extension SHALL move the stored lines of the thread by the same number of lines in memory; the edit writes nothing to the comments file, and a change of a document without unsaved changes drops the lines followed in memory so that every thread is checked again against the new text.
+When lines are inserted or removed above a thread of a comments file in an edited document, Markdown
+OKF Studio SHALL move the stored lines of the thread by the same number of lines in memory, and
+write nothing to the comments file because of the edit.
 
 ### Scenario S1 (nominal): Lines inserted above
 
@@ -112,10 +112,6 @@ Every change is read in the coordinates of the text before the event and the thr
 | An undo or a redo whose change event reports unsaved changes (the flag is the state before the change, so an undo back to the saved text still reports unsaved changes) | The lines are shifted in memory as for any edit, then every thread is checked again against the new text starting from the lines followed in memory |
 | A document with unsaved changes changes (not an undo or a redo) | The lines are shifted in memory instead |
 
-### Related requirements
-
-- Threads of the document follow their markers instead (SwRS-MDOKFSTUDIO-REVIEW-047).
-
 ### Verification notes
 
 - Method: test/core/comments/anchoring.test.ts, `T45: shiftThreadLines follows lines inserted and removed above` (lines inserted, lines removed), `T45: shiftThreadLines applies several changes of one event (multi-cursor, undo order)` (several changes), `T45: shiftThreadLines keeps endLine at or after line` (end line, no edit), `T45: a quote still inside its lines stays anchored` and `T45r2: a copy in the old lines that does not fit the context yields to the copy that does` (quote still inside its lines), `T45: a thread without quote stays where it is while the line exists` (no quote).
@@ -124,6 +120,11 @@ Every change is read in the coordinates of the text before the event and the thr
 - Method: test/integration/commentAnchors.test.ts (no write while typing and the page follows: Typing writes nothing).
 - Method: test/session/reviewReqComments.requirements.test.ts: `a document without unsaved changes that changes drops the followed lines, a dirty one shifts them` and `an undo or a redo shifts the followed lines and marks every thread to be checked again` (Change of a clean document, the undo and redo rows), `an unrelated undo keeps a short-quote thread on its followed line, far beyond the search window` (the check starts from the lines followed in memory), `a clean document that changes is checked again even when the comments file did not change` (the same comments file text).
 - Criteria: The comments file text is identical before and after the edits; the view is set to undefined when the changed document is not dirty; after an undo or a redo flagged dirty, the view has recheck true and its thread line is shifted (4 to 5), and the short-quote thread followed in memory to line 73 is posted on line 73 with orphaned false after an unrelated undo.
+- Detail: A change of a document without unsaved changes drops the lines followed in memory, so that every thread is checked again against the new text.
+
+### Related requirements
+
+- Threads of the document follow their markers instead (SwRS-MDOKFSTUDIO-REVIEW-047).
 
 <!-- okf:links:start -->
 ### Links

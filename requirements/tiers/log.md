@@ -2,6 +2,27 @@
 
 ## 2026-12-16
 
+### Rewrite of the requirement texts, part 3b: review
+
+Reason: the scope `review` now reads as the guidelines say, like the nine scopes of parts 1, 2 and 3 (editing): one short third-person title, one EARS sentence with one SHALL and the subject "Markdown OKF Studio" (the host or the page where the actor is the host or the page), no message name, setting key, attribute, pixel or millisecond value in a title or a statement, a third-person user need, and the cases as typed scenarios, the details in the Verification notes. The behaviour is unchanged.
+
+- Scopes reworded: StRS and SwRS of `review` (8 StRS, 76 SwRS), plus the five new SwRS below.
+- Splits (new ids by `okfreq new`, `proposed`, `relates_to` both ways; the original keeps its id, its main behaviour and the ids of its scenarios, with gaps), 5 new SwRS:
+  - SwRS-MDOKFSTUDIO-REVIEW-007: S5 and S6 became SwRS-MDOKFSTUDIO-REVIEW-077 S1 and S2 (a changed card marks its removed and added words).
+  - SwRS-MDOKFSTUDIO-REVIEW-007: S7 and S8 became SwRS-MDOKFSTUDIO-REVIEW-078 S1 and S2 (the changed blocks are found from line hunks).
+  - SwRS-MDOKFSTUDIO-REVIEW-015: S3, S4 and S6 became SwRS-MDOKFSTUDIO-REVIEW-079 S1 to S3 (changes of one comments file run in turn and are written in one step).
+  - SwRS-MDOKFSTUDIO-REVIEW-053: S3 to S5 became SwRS-MDOKFSTUDIO-REVIEW-080 S1 to S3 (the comment CLI lists threads with their code or picture target).
+  - SwRS-MDOKFSTUDIO-REVIEW-054: the guidance on the waits left its S1 and became SwRS-MDOKFSTUDIO-REVIEW-081 S1 (the review skill tells the agent which wait to use and when to stop it).
+  - The other candidates stayed one behaviour each, with the reason in the pull request (a refusal, a boundary or a second side of the same rule is a scenario, not a requirement).
+- Markers: the `@tests_req` lines of every moved scenario now name the new id and fragment; the new parts got their own `@implements_req` at the code that produces their behaviour (`src/core/mapping/lineDiff.ts`, `src/core/mapping/wordDiff.ts`, `src/core/comments/commentStore.ts`, `skills/review/scripts/comment.py`, `skills/review/SKILL.md`), and the originals kept theirs only on the code that still serves them. A marker of `test/core/mapping/wordDiff.test.ts` that named a scenario of the cards for a test of the word comparison now names the word marks. `scripts/marker-baseline.json` did not grow.
+- Rationale moved: the "Rationale" section of SwRS-MDOKFSTUDIO-REVIEW-051 (how the two maximums were calibrated) is now in its Verification notes, a SwRS having no Rationale section; its two scenario headings and its two numbers are untouched, so `test/build/perfKpi.test.ts` still reads them.
+- Approved StRS reworded, form only, same meaning: StRS-MDOKFSTUDIO-REVIEW-001, StRS-MDOKFSTUDIO-REVIEW-002, StRS-MDOKFSTUDIO-REVIEW-004 and StRS-MDOKFSTUDIO-REVIEW-005 (title, description and user need). `approved_by` is the owner's email and `approved_at` the time of the rewording. A clause cut from a statement stays in the Rationale of the same StRS. The review skill requirements use "Markdown OKF Studio" as subject, as the owner decided.
+- Meaning corrected, to what the code does: none found.
+- Known issues: none added, none removed. SwRS-MDOKFSTUDIO-REVIEW-043, 044 and 076 keep theirs.
+- Evidence: `scripts/check_requirement_wording.py` lists 124 warnings in `review` at the base (39 `description-length`, 5 `implementation-detail`, 33 `one-shall`, 4 `title-imperative` and 43 `title-length`) and none at the head; the 145 warnings of the other scopes are unchanged.
+- Sources: requirements/tiers/strs/review and requirements/tiers/swrs/review, scripts/check_requirement_wording.py, requirements/guidelines/project.guidelines.md.
+- Tests: none added; the markers of the test files followed the splits (comment lines only). `test/build/test_check_requirement_wording.py` keeps its case of the four imperative titles on their former titles, as the bundle no longer holds them.
+
 ### Rewrite of the requirement texts, part 3: editing
 
 Reason: the scope `editing` now reads as the guidelines say, like the eight scopes of parts 1 and 2: one short third-person title, one EARS sentence with one SHALL and the subject "Markdown OKF Studio" (the host or the page where the actor is the host or the page), at most 60 words, no implementation detail in the title or description, a user need in the third person, and every refusal, boundary or failure a scenario with its kind. The text that left a statement went to "Rationale and constraints", to a scenario or to the Verification notes; no behaviour was added or removed.

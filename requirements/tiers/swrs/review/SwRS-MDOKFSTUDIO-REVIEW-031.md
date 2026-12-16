@@ -2,15 +2,12 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-REVIEW-031
 uuid: 7734894d-d131-4ec7-a255-fb2b67af57f6
-title: "The host appends a valid reply inside the thread comment under the author"
-description: "When the host receives a reply to an inline thread, the extension SHALL,
-  if the named lines are still exactly one thread comment and the document has not
-  changed meanwhile, add one message, a header with the author on one line and the
-  local date and time as YYYY-MM-DD HH:MM and the reply text indented by two spaces,
-  above the closing --> and change nothing else, and otherwise answer with the reason
-  and leave the document unchanged; a previewThreadReply message is dropped unless
-  it has an edit id, integer lines with 1 <= line <= endLine and a text of 1 to 10
-  000 characters that is not blank."
+title: The host appends a valid reply inside the thread comment
+description: When the host receives a reply to an inline thread, Markdown OKF
+  Studio SHALL, if the named lines are still exactly one thread comment and the
+  document has not changed meanwhile, add one message above the closing marker
+  under the author, change nothing else, and otherwise answer with the reason
+  and leave the document unchanged.
 project: markdown-okf-schema-studio
 scope: review
 req_lifecycle: proposed
@@ -62,11 +59,14 @@ default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
 
-## The host appends a valid reply inside the thread comment under the author
+## The host appends a valid reply inside the thread comment
 
 ### Normative behavior
 
-When the host receives a reply to an inline thread, the extension SHALL, if the named lines are still exactly one thread comment and the document has not changed meanwhile, add one message, a header with the author on one line and the local date and time as YYYY-MM-DD HH:MM and the reply text indented by two spaces, above the closing --> and change nothing else, and otherwise answer with the reason and leave the document unchanged; a previewThreadReply message is dropped unless it has an edit id, integer lines with 1 <= line <= endLine and a text of 1 to 10 000 characters that is not blank.
+When the host receives a reply to an inline thread, Markdown OKF Studio SHALL, if the named lines
+are still exactly one thread comment and the document has not changed meanwhile, add one message
+above the closing marker under the author, change nothing else, and otherwise answer with the reason
+and leave the document unchanged.
 
 ### Scenario S1 (nominal): Reply above the closing marker
 
@@ -128,11 +128,6 @@ When the host receives a reply to an inline thread, the extension SHALL, if the 
 | A blank text in a previewThreadReply | dropped |
 | A text of 10 001 characters in a previewThreadReply | dropped |
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-REVIEW-032: the delete of an inline thread, which re-reads the same lines.
-- SwRS-MDOKFSTUDIO-REVIEW-016: the order in which the author name is resolved.
-
 ### Verification notes
 
 - Method: test/core/comments/inlineThread.test.ts (unit tests `a reply goes above the closing marker and nothing else changes`, `the date is written in local time as YYYY-MM-DD HH:MM`, `a reply keeps the indentation and the text after the closing marker`, `a reply cannot close the comment early, and an empty reply or a non-thread is refused`, `a thread closed on the last message line is split before the reply`, `an author is written on one line`: scenarios reply above the closing marker, line break and indentation, author, closing marker position and marker in the text).
@@ -142,6 +137,13 @@ When the host receives a reply to an inline thread, the extension SHALL, if the 
 - Criteria: Only the closing line is replaced by the new lines and the closing marker; the edit text uses the document end of line and the marker line keeps its prefix and suffix; the header author has no control character or line break; the document text is identical after a refused request; the revision of the document is compared again after the author is known.
 - Method: test/core/protocol/pageToHost.test.ts (unit test `previewThreadReply and previewThreadDelete validate the lines, the edit id and the text`: scenarios valid, invalid).
 - Criteria: The validators accept the boundary values and refuse one more.
+- Detail: The message is a header with the author on one line and the local date and time as YYYY-MM-DD HH:MM, then the reply text indented by two spaces.
+- Detail: The message previewThreadReply is dropped unless it has an edit id, integer lines with 1 <= line <= endLine and a text of 1 to 10 000 characters that is not blank.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-REVIEW-032: the delete of an inline thread, which re-reads the same lines.
+- SwRS-MDOKFSTUDIO-REVIEW-016: the order in which the author name is resolved.
 
 <!-- okf:links:start -->
 ### Links
@@ -149,8 +151,8 @@ When the host receives a reply to an inline thread, the extension SHALL, if the 
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-REVIEW-005](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-005.md): A writer keeps a discussion in the Markdown source and answers it from the preview
-  - [StRS-MDOKFSTUDIO-REVIEW-002](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-002.md): A reviewer comments, replies, resolves and deletes, and no comment is lost
+  - [StRS-MDOKFSTUDIO-REVIEW-005](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-005.md): A writer keeps a discussion in the source and answers it on the page
+  - [StRS-MDOKFSTUDIO-REVIEW-002](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-002.md): A reviewer comments, replies, resolves and deletes, losing no comment
 - Depends on:
   - [SwRS-MDOKFSTUDIO-TRUST-011](../trust/SwRS-MDOKFSTUDIO-TRUST-011.md): A page message needs a registered type and a valid envelope
   - [SwRS-MDOKFSTUDIO-TRUST-003](../trust/SwRS-MDOKFSTUDIO-TRUST-003.md): The host handles page messages the same whatever the trust

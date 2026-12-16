@@ -2,22 +2,21 @@
 type: StRS
 id: StRS-MDOKFSTUDIO-REVIEW-005
 uuid: 3016ea7c-45cb-4985-b22a-62c27fcd6351
-title: A writer keeps a discussion in the Markdown source and answers it from
-  the preview
-description: "The Studio SHALL insert a thread in the COMMENT format around the block
-  when a writer presses Thread in a block editor, show an existing inline thread comment
-  as a thread chip that opens into its messages and lets the writer reply to it or
-  delete it, and refuse a reply or a deletion while an edit is open, telling the writer
-  to save or cancel the edit first."
+title: A writer keeps a discussion in the source and answers it on the page
+description: When a writer presses Thread in a block editor, Markdown OKF Studio
+  SHALL insert a thread around the block, show an existing inline thread comment
+  as a chip that opens into its messages with Reply and Delete, and refuse a
+  reply or a deletion while an edit is open, telling the writer to save or
+  cancel first.
 project: markdown-okf-schema-studio
 scope: review
 req_lifecycle: approved
 status: stable
 approved_by: gaetan@xeberon.net
-approved_at: '2026-12-16T12:00:00+01:00'
+approved_at: '2026-12-16T21:32:58+01:00'
 verified:
   by: human:gaetan@xeberon.net
-  at: '2026-12-16T12:00:00+01:00'
+  at: '2026-12-16T21:32:58+01:00'
 origin: native
 tier: StRS
 derives_from: []
@@ -30,9 +29,9 @@ scenarios:
   title: Delete an inline thread
 - id: S3
   title: Start a discussion from a block editor
-user_need: As a writer, I keep a discussion in the file itself and answer it
-  where I read it, and I never have a thread change collide with the text I am
-  typing.
+user_need: A writer needs to keep a discussion in the file itself and answer it
+  where it is read, and never to have a thread change collide with the text
+  being typed, so that a discussion stays with its document.
 derived_by:
 - SwRS-MDOKFSTUDIO-EDIT-092
 - SwRS-MDOKFSTUDIO-REVIEW-029
@@ -48,15 +47,20 @@ derived_by:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## A writer keeps a discussion in the Markdown source and answers it from the preview
+## A writer keeps a discussion in the source and answers it on the page
 
 ### Normative behavior
 
-The Studio SHALL insert a thread in the COMMENT format around the block when a writer presses Thread in a block editor, show an existing inline thread comment as a thread chip that opens into its messages and lets the writer reply to it or delete it, and refuse a reply or a deletion while an edit is open, telling the writer to save or cancel the edit first.
+When a writer presses Thread in a block editor, Markdown OKF Studio SHALL insert a thread around the
+block, show an existing inline thread comment as a chip that opens into its messages with Reply and
+Delete, and refuse a reply or a deletion while an edit is open, telling the writer to save or cancel
+first.
 
 ### Preserved stakeholder intent
 
-As a writer, I keep a discussion in the file itself and answer it where I read it, and I never have a thread change collide with the text I am typing.
+A writer needs to keep a discussion in the file itself and answer it where it is read, and never to
+have a thread change collide with the text being typed, so that a discussion stays with its
+document.
 
 ### Rationale and constraints
 
@@ -65,6 +69,7 @@ As a writer, I keep a discussion in the file itself and answer it where I read i
 - Only the lines of the thread change, in one undo step, and the line breaks of the document are kept.
 - Every preview offers the thread controls, Restricted Mode and a file outside the workspace included; a file that VS Code holds read-only is not changed and the writer is told.
 - The refusal under an open edit is made by the page first; the host refuses again when an edit of the Markdown is open on its side.
+- The thread inserted by Thread is written in the COMMENT format, which the preview reads back; an existing inline thread comment keeps its own form.
 
 ### Use case diagram
 
@@ -125,16 +130,16 @@ sequenceDiagram
 
 - Derived by:
   - [SwRS-MDOKFSTUDIO-EDIT-092](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-092.md): The Thread button starts a comment thread around a block
-  - [SwRS-MDOKFSTUDIO-REVIEW-029](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-029.md): An inline THREAD comment shows as a thread chip with its messages
+  - [SwRS-MDOKFSTUDIO-REVIEW-029](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-029.md): An inline thread comment shows as a thread chip with its messages
   - [SwRS-MDOKFSTUDIO-REVIEW-030](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-030.md): An open inline thread offers Reply and Delete thread
-  - [SwRS-MDOKFSTUDIO-REVIEW-031](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-031.md): The host appends a valid reply inside the thread comment under the author
-  - [SwRS-MDOKFSTUDIO-REVIEW-032](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-032.md): Deleting an inline thread removes whole lines, and a malformed delete message changes nothing
-  - [SwRS-MDOKFSTUDIO-REVIEW-045](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-045.md): Review threads in a Markdown source are read from markers and a thread block
-  - [SwRS-MDOKFSTUDIO-REVIEW-046](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-046.md): A new thread is written around its passage without changing the rendered page
-  - [SwRS-MDOKFSTUDIO-REVIEW-050](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-050.md): With review comments turned off no review comment is created or changed
-  - [SwRS-MDOKFSTUDIO-REVIEW-055](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-055.md): A start marker written before a heading is moved after its # marks when the document is saved
-  - [SwRS-MDOKFSTUDIO-REVIEW-057](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-057.md): A thread block targets a passage of a code block with a target element
-  - [SwRS-MDOKFSTUDIO-REVIEW-058](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-058.md): A code target is found again at its stored start, else at the nearest occurrence
+  - [SwRS-MDOKFSTUDIO-REVIEW-031](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-031.md): The host appends a valid reply inside the thread comment
+  - [SwRS-MDOKFSTUDIO-REVIEW-032](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-032.md): Deleting an inline thread removes whole lines
+  - [SwRS-MDOKFSTUDIO-REVIEW-045](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-045.md): Review threads of a Markdown source are markers and a thread block
+  - [SwRS-MDOKFSTUDIO-REVIEW-046](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-046.md): A new thread is written around its passage without changing the page
+  - [SwRS-MDOKFSTUDIO-REVIEW-050](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-050.md): With review comments off, no review comment is created or changed
+  - [SwRS-MDOKFSTUDIO-REVIEW-055](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-055.md): A start marker before a heading moves after its marks on save
+  - [SwRS-MDOKFSTUDIO-REVIEW-057](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-057.md): A thread block targets a passage of a code block
+  - [SwRS-MDOKFSTUDIO-REVIEW-058](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-058.md): A code target is found at its stored start, else at the nearest copy
 - Depends on:
   - [SwRS-MDOKFSTUDIO-EDIT-013](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-013.md): A source edit made for the preview is one undo step and renders once
 <!-- okf:links:end -->

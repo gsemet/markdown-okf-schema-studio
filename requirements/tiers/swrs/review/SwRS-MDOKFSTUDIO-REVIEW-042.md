@@ -2,13 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-REVIEW-042
 uuid: d557d011-1402-4034-a7cc-1f793ae923b8
-title: A click on a change bar or removed-lines marker opens the side-by-side
-  diff of that block only
+title: A click on a change bar or marker opens the diff of that block only
 description: When the reader clicks a change bar or a removed-lines marker
   outside edit mode, the page SHALL show the side-by-side diff card of that
-  block or removal only, in place, and SHALL close it on a second click on the
-  same bar or marker or on Escape, while the Side-by-side button keeps showing
-  every card.
+  block or removal only, in place, and close it on a second click or on Escape,
+  while the Side-by-side button keeps showing every card.
 project: markdown-okf-schema-studio
 scope: review
 req_lifecycle: proposed
@@ -47,11 +45,13 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## A click on a change bar or removed-lines marker opens the side-by-side diff of that block only
+## A click on a change bar or marker opens the diff of that block only
 
 ### Normative behavior
 
-When the reader clicks a change bar or a removed-lines marker outside edit mode, the page SHALL show the side-by-side diff card of that block or removal only, in place, and SHALL close it on a second click on the same bar or marker or on Escape, while the Side-by-side button keeps showing every card.
+When the reader clicks a change bar or a removed-lines marker outside edit mode, the page SHALL show
+the side-by-side diff card of that block or removal only, in place, and close it on a second click
+or on Escape, while the Side-by-side button keeps showing every card.
 
 ### Scenario S1 (nominal): Click a bar, then click it again
 
@@ -74,13 +74,6 @@ When the reader clicks a change bar or a removed-lines marker outside edit mode,
 - WHEN the reader clicks a bar or a marker
 - THEN no card opens, and no baseline is requested from the host
 
-
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-REVIEW-007: the side-by-side card that is reused.
-- SwRS-MDOKFSTUDIO-REVIEW-034: the change bar that is clicked.
-- SwRS-MDOKFSTUDIO-REVIEW-035: the Diff button that hides the bars.
-
 ### Verification notes
 
 - Method: test/page/sideBySideCards.test.ts (unit tests on the single card: open, close, Escape, edit mode, global button, removed marker).
@@ -88,6 +81,12 @@ When the reader clicks a change bar or a removed-lines marker outside edit mode,
 - Method: test/session/reviewReqIncoming.requirements.test.ts (the baseline is requested once, then dropped when the global diff is off).
 - Method: visual scenarios review-annotations/v35-change-bar-card-light-900 and v36-change-bar-card-dark-900.
 - Criteria: one click shows one card in place, a second click or Escape removes it, the global button is unchanged and edit mode refuses.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-REVIEW-007: the side-by-side card that is reused.
+- SwRS-MDOKFSTUDIO-REVIEW-034: the change bar that is clicked.
+- SwRS-MDOKFSTUDIO-REVIEW-035: the Diff button that hides the bars.
 
 <!-- okf:links:start -->
 ### Links
@@ -97,7 +96,7 @@ When the reader clicks a change bar or a removed-lines marker outside edit mode,
 - Derives from:
   - [StRS-MDOKFSTUDIO-REVIEW-006](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-006.md): A writer sees which blocks changed since the last commit
 - Relates to:
-  - [SwRS-MDOKFSTUDIO-REVIEW-007](SwRS-MDOKFSTUDIO-REVIEW-007.md): A changed block shows as a side-by-side diff with its word marks, cut by line hunks, and a malformed baseline message is dropped
-  - [SwRS-MDOKFSTUDIO-REVIEW-034](SwRS-MDOKFSTUDIO-REVIEW-034.md): Changed blocks get a thin change bar that moves nothing, and malformed ranges are ignored
-  - [SwRS-MDOKFSTUDIO-REVIEW-035](SwRS-MDOKFSTUDIO-REVIEW-035.md): The Diff button and the showIncomingChanges setting hide the change bars
+  - [SwRS-MDOKFSTUDIO-REVIEW-007](SwRS-MDOKFSTUDIO-REVIEW-007.md): A changed block shows as a card against its last-commit block
+  - [SwRS-MDOKFSTUDIO-REVIEW-034](SwRS-MDOKFSTUDIO-REVIEW-034.md): Changed blocks get a thin change bar that moves nothing
+  - [SwRS-MDOKFSTUDIO-REVIEW-035](SwRS-MDOKFSTUDIO-REVIEW-035.md): The Diff button and its setting hide and show the change bars
 <!-- okf:links:end -->

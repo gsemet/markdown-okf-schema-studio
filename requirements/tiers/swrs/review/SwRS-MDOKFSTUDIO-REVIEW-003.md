@@ -4,10 +4,9 @@ id: SwRS-MDOKFSTUDIO-REVIEW-003
 uuid: 181e563a-f6da-4b89-9c55-8a486f9121eb
 title: Edit mode titles an open comment with its literal tag
 description: While edit mode is on, when the writer opens an HTML comment chip,
-  the preview SHALL title the opened block with the literal opening syntax of
-  the comment, <!-- --> for a comment and <!-- TODO --> for a comment whose text
-  starts with TODO in any case, and the renderer SHALL treat that comment as a
-  TODO comment.
+  the page SHALL title the opened block with the literal opening syntax of the
+  comment and treat a comment whose text starts with TODO in any case as a TODO
+  comment.
 project: markdown-okf-schema-studio
 scope: review
 req_lifecycle: proposed
@@ -42,7 +41,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-While edit mode is on, when the writer opens an HTML comment chip, the preview SHALL title the opened block with the literal opening syntax of the comment, <!-- --> for a comment and <!-- TODO --> for a comment whose text starts with TODO in any case, and the renderer SHALL treat that comment as a TODO comment.
+While edit mode is on, when the writer opens an HTML comment chip, the page SHALL title the opened
+block with the literal opening syntax of the comment and treat a comment whose text starts with TODO
+in any case as a TODO comment.
 
 ### Scenario S1 (nominal): Comment titles
 
@@ -73,16 +74,17 @@ While edit mode is on, when the writer opens an HTML comment chip, the preview S
 - WHEN the document is rendered
 - THEN the title is the constant tag held in a `data-okf-tag` attribute, never the comment text
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-REVIEW-024: the gray comment chip and its hidden body.
-- SwRS-MDOKFSTUDIO-REVIEW-025: the green TODO chip.
-
 ### Verification notes
 
 - Method: test/core/render/commentMarkers.test.ts (`a TODO comment is detected in any case, with or without a colon, on one or several lines`, `a comment body carries its literal edit-mode tag as data`), test/core/render/blockTagTitle.test.ts (title rules), test/core/preview/previewStyles.test.ts (`edit mode titles an open comment with its literal tag`).
 - Method: real-window scenario test/integration/commentTitleWindow.ts (the title painted for each comment in edit and read mode).
 - Criteria: the body of each comment carries the constant data-okf-tag, a lower-case todo comment is of kind todo, the stylesheet shows the tag in code font only when edit mode is on, and the painted title equals the expected tag.
+- Detail: The title is <!-- --> for a comment and <!-- TODO --> for a TODO comment.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-REVIEW-024: the gray comment chip and its hidden body.
+- SwRS-MDOKFSTUDIO-REVIEW-025: the green TODO chip.
 
 <!-- okf:links:start -->
 ### Links

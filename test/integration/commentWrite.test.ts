@@ -88,7 +88,6 @@ const ORIGINAL = "# Notes\n\nThe first paragraph.\n\nThe second paragraph.\n\nTh
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-008#S6
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-015#S1
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-015#S2
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-015#S3
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-015#S10
 // @tests_req SwRS-MDOKFSTUDIO-TRUST-016#S7
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-004#S2
@@ -269,6 +268,7 @@ export async function run(): Promise<void> {
     assert.deepEqual(ids(), [], "the file stays, with an empty list");
 
     // Two deletes sent together: the queue of the file keeps both.
+    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-079#S1
     writeSidecar([jsonThread("t_000000b1", "first"), jsonThread("t_000000b2", "second"), jsonThread("t_000000b3", "third")]);
     await waitFor("the new threads of the file", () => postedFromFile().length === 3);
     await settled(document);

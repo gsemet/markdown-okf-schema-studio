@@ -2,14 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-REVIEW-041
 uuid: bf0870c9-173a-4aed-beee-fe6b036a5ccd
-title: A span of removed lines gets a red marker with a tooltip between the
-  blocks around it
+title: A span of removed lines gets a red marker with a tooltip
 description: When lines were removed since the last commit with no line left in
-  their place, the page SHALL show a red removed-lines marker in the change
-  column between the blocks around the removal, with a tooltip in the page's
-  tooltip style reading Removed lines 12–14 since last commit, or Removed line
-  12 since last commit for a single line, from the line numbers of the last
-  commit, and SHALL show no marker while the Diff button is off or in edit mode.
+  their place, the page SHALL show a red marker in the change column between the
+  blocks around the removal, with a tooltip of the removed lines, and no marker
+  while the Diff button is off or in edit mode.
 project: markdown-okf-schema-studio
 scope: review
 req_lifecycle: proposed
@@ -43,11 +40,13 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## A span of removed lines gets a red marker with a tooltip between the blocks around it
+## A span of removed lines gets a red marker with a tooltip
 
 ### Normative behavior
 
-When lines were removed since the last commit with no line left in their place, the page SHALL show a red removed-lines marker in the change column between the blocks around the removal, with a tooltip in the page's tooltip style reading Removed lines 12–14 since last commit, or Removed line 12 since last commit for a single line, from the line numbers of the last commit, and SHALL show no marker while the Diff button is off or in edit mode.
+When lines were removed since the last commit with no line left in their place, the page SHALL show
+a red marker in the change column between the blocks around the removal, with a tooltip of the
+removed lines, and no marker while the Diff button is off or in edit mode.
 
 ### Scenario S1 (nominal): A removed span between two blocks
 
@@ -70,13 +69,6 @@ When lines were removed since the last commit with no line left in their place, 
 - WHEN the preview renders
 - THEN no marker is shown for it
 
-
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-REVIEW-034: the green bars the marker sits beside.
-- SwRS-MDOKFSTUDIO-REVIEW-035: the Diff button that hides the marker.
-- SwRS-MDOKFSTUDIO-REVIEW-040: the tooltip style the marker reuses.
-
 ### Verification notes
 
 - Method: test/page/modules/incomingChanges.test.ts (unit tests on the removed marker: label, position, tooltip, malformed entries, end of page, edit mode).
@@ -84,6 +76,13 @@ When lines were removed since the last commit with no line left in their place, 
 - Method: test/core/preview/changeBarTooltipStyles.test.ts (the marker is red, hidden with the layer, clickable).
 - Method: visual scenarios review-annotations/v33-removed-marker-light-900 and v34-removed-marker-dark-900.
 - Criteria: the marker exists only for a pure removal, carries the Removed line(s) label of the last commit and disappears with Diff off or in edit mode.
+- Detail: The tooltip is in the style of the page tooltips and reads Removed lines 12–14 since last commit, or Removed line 12 since last commit for a single line, from the line numbers of the last commit.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-REVIEW-034: the green bars the marker sits beside.
+- SwRS-MDOKFSTUDIO-REVIEW-035: the Diff button that hides the marker.
+- SwRS-MDOKFSTUDIO-REVIEW-040: the tooltip style the marker reuses.
 
 <!-- okf:links:start -->
 ### Links
@@ -93,7 +92,7 @@ When lines were removed since the last commit with no line left in their place, 
 - Derives from:
   - [StRS-MDOKFSTUDIO-REVIEW-006](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-006.md): A writer sees which blocks changed since the last commit
 - Relates to:
-  - [SwRS-MDOKFSTUDIO-REVIEW-034](SwRS-MDOKFSTUDIO-REVIEW-034.md): Changed blocks get a thin change bar that moves nothing, and malformed ranges are ignored
-  - [SwRS-MDOKFSTUDIO-REVIEW-035](SwRS-MDOKFSTUDIO-REVIEW-035.md): The Diff button and the showIncomingChanges setting hide the change bars
-  - [SwRS-MDOKFSTUDIO-REVIEW-040](SwRS-MDOKFSTUDIO-REVIEW-040.md): A change bar shows the changed lines in a tooltip while the pointer is over it
+  - [SwRS-MDOKFSTUDIO-REVIEW-034](SwRS-MDOKFSTUDIO-REVIEW-034.md): Changed blocks get a thin change bar that moves nothing
+  - [SwRS-MDOKFSTUDIO-REVIEW-035](SwRS-MDOKFSTUDIO-REVIEW-035.md): The Diff button and its setting hide and show the change bars
+  - [SwRS-MDOKFSTUDIO-REVIEW-040](SwRS-MDOKFSTUDIO-REVIEW-040.md): A change bar shows its changed lines in a tooltip
 <!-- okf:links:end -->

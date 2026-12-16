@@ -2,14 +2,12 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-REVIEW-066
 uuid: 6d634dd5-2f89-4e90-8ce9-6e311c0a170c
-title: Images and inline SVG pictures take frames, diagrams and broken pictures
-  do not
-description: >-
-  When a reviewer comments on a picture, the preview SHALL count and take frames on
-  Markdown, reference, HTML, image directive and figure pictures, SVG files and inline
-  SVG pictures, and SHALL take none on a diagram file, an SVG it does not draw, a
-  broken picture, a picture without a native size, included content, an open block
-  editor or a picture that begins its line of a footnote.
+title: Images and inline SVG take frames, diagrams and broken ones do not
+description: When a reviewer comments on a picture, the page SHALL count and
+  take frames on Markdown, reference, HTML, image directive and figure pictures,
+  SVG files and inline SVG pictures, and take none on a diagram file, an undrawn
+  SVG, a broken picture, a picture without a native size, included content, an
+  open block editor or a footnote-leading picture.
 project: markdown-okf-schema-studio
 scope: review
 req_lifecycle: proposed
@@ -39,11 +37,14 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## Images and inline SVG pictures take frames, diagrams and broken pictures do not
+## Images and inline SVG take frames, diagrams and broken ones do not
 
 ### Normative behavior
 
-When a reviewer comments on a picture, the preview SHALL count and take frames on Markdown, reference, HTML, image directive and figure pictures, SVG files and inline SVG pictures, and SHALL take none on a diagram file, an SVG it does not draw, a broken picture, a picture without a native size, included content, an open block editor or a picture that begins its line of a footnote.
+When a reviewer comments on a picture, the page SHALL count and take frames on Markdown, reference,
+HTML, image directive and figure pictures, SVG files and inline SVG pictures, and take none on a
+diagram file, an undrawn SVG, a broken picture, a picture without a native size, included content,
+an open block editor or a footnote-leading picture.
 
 ### Scenario S1 (nominal): The pictures that count
 
@@ -61,6 +62,7 @@ When a reviewer comments on a picture, the preview SHALL count and take frames o
 
 - Method: test. `test/core/comments/imageTarget.test.ts`, `test/page/imageFramesInChromium.test.ts` (each picture form, host and page together), `test/page/imageFramesShownInChromium.test.ts`.
 - Criteria: every scenario above passes.
+- Detail: A footnote-leading picture is one that begins its line of a footnote.
 
 <!-- okf:links:start -->
 ### Links
@@ -68,5 +70,5 @@ When a reviewer comments on a picture, the preview SHALL count and take frames o
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-REVIEW-002](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-002.md): A reviewer comments, replies, resolves and deletes, and no comment is lost
+  - [StRS-MDOKFSTUDIO-REVIEW-002](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-002.md): A reviewer comments, replies, resolves and deletes, losing no comment
 <!-- okf:links:end -->

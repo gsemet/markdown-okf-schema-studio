@@ -50,7 +50,7 @@ function rangesOf(words: Token[], marked: boolean[]): CharRange[] {
   return ranges;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-007
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-077
 /**
  * Compares two texts word by word (a longest common subsequence of the words). The result lists
  * the character ranges of `before` that are not in `after` and the ranges of `after` that are not in
@@ -122,7 +122,7 @@ function splitRanges(segments: readonly string[], ranges: readonly CharRange[]):
   return result;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-007
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-077
 /**
  * {@link diffWords} for texts that come in pieces (the text nodes of a rendered block). The pieces
  * are compared as one text in which a piece boundary separates words; the ranges come back inside
@@ -133,7 +133,7 @@ export function diffSegments(before: readonly string[], after: readonly string[]
   return { removed: splitRanges(before, diff.removed), added: splitRanges(after, diff.added) };
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-007
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-077
 /**
  * How much two texts share, from 0 (no common word) to 1 (the same words): the words {@link diffWords}
  * keeps on both sides over all the words of both. Two texts without words share nothing (0).

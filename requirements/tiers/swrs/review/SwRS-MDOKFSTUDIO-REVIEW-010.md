@@ -4,9 +4,9 @@ id: SwRS-MDOKFSTUDIO-REVIEW-010
 uuid: f35e14fc-0a2f-46d5-99cb-9e9f19bad831
 title: A highlight, badge or orphan entry opens the thread popover
 description: When a reader clicks, or presses Enter or Space on, a thread
-  highlight, a thread badge or an orphaned comments entry while comments are
-  shown, the extension SHALL toggle the popover of that thread, which lists
-  every comment as plain text and stays inside the pane.
+  highlight, a thread frame on a picture, a thread badge or an orphaned comments
+  entry while comments are shown, the page SHALL toggle the popover of that
+  thread, which lists every comment as plain text and stays inside the pane.
 project: markdown-okf-schema-studio
 scope: review
 req_lifecycle: proposed
@@ -50,9 +50,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When a reader clicks, or presses Enter or Space on, a thread highlight, a thread frame on a picture, a thread badge or an orphaned comments entry while comments are shown, the extension SHALL toggle the popover of that thread, which lists every comment as plain text and stays inside the pane.
-
-Exception: while comments are hidden (the Comments button off or the setting preview.showComments false), the marks are plain text and open no popover (SwRS-MDOKFSTUDIO-REVIEW-027).
+When a reader clicks, or presses Enter or Space on, a thread highlight, a thread frame on a picture,
+a thread badge or an orphaned comments entry while comments are shown, the page SHALL toggle the
+popover of that thread, which lists every comment as plain text and stays inside the pane.
 
 ### Scenario S1 (nominal): Click toggles the popover of one thread
 
@@ -124,6 +124,7 @@ Exception: while comments are hidden (the Comments button off or the setting pre
 - Method: test/page/modules/reviewReq.requirements.test.ts (Enter and Space on a focused highlight or badge toggle its popover and another key does nothing; the popover is at most 360 px wide and stays 8 px inside the pane edges).
 - Untested: the toggle and replacement as such, the absence of the Resolved note for an open thread, the Thread-no-longer-posted column (popover, reply draft), the question shown for another thread, and the click outside a question.
 - Criteria: At most one popover element exists and it names the clicked thread. Each entry holds an author, a date and a body set with textContent. The note and the resolved attribute exist exactly for resolved threads. The keydown handler toggles the thread for Enter and Space only, and stops the event. Left is clamped between 8 px and the window width minus the popover width minus 8 px; width is min(360, max(200, window width - 16)); the vertical position is given by SwRS-MDOKFSTUDIO-REVIEW-037. stopImmediatePropagation is called only when a popover was open. After apply the popover element names the same thread id, the new reply box value equals the old one, and confirming equals the open thread id; confirming is undefined after close().
+- Detail: Exception: while comments are hidden, by the Comments button or by the setting preview.showComments, the marks are plain text and open no popover (SwRS-MDOKFSTUDIO-REVIEW-027).
 
 <!-- okf:links:start -->
 ### Links
@@ -131,8 +132,8 @@ Exception: while comments are hidden (the Comments button off or the setting pre
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-REVIEW-001](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-001.md): A reviewer reads review threads on the text, and unplaceable ones are kept
-  - [StRS-MDOKFSTUDIO-REVIEW-002](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-002.md): A reviewer comments, replies, resolves and deletes, and no comment is lost
+  - [StRS-MDOKFSTUDIO-REVIEW-001](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-001.md): A reviewer reads review threads on their text and keeps orphaned ones
+  - [StRS-MDOKFSTUDIO-REVIEW-002](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-002.md): A reviewer comments, replies, resolves and deletes, losing no comment
 - Depends on:
   - [SwRS-MDOKFSTUDIO-TRUST-012](../trust/SwRS-MDOKFSTUDIO-TRUST-012.md): The page accepts only registered host messages for its render
 <!-- okf:links:end -->

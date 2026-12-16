@@ -2,13 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-REVIEW-049
 uuid: 6ebb42aa-611d-4ece-8698-7cddbbedd451
-title: A thread of a comments file moves into the document on its first reply or
-  state change
+title: A comments-file thread moves into the document on its first action
 description: When the host handles the first reply, resolve or reopen of a
-  thread read from a comments file, the extension SHALL write the thread with
-  that change into the open document and remove it from the comments file only
-  once that edit is applied, and SHALL remove a deleted thread from the comments
-  file only.
+  thread read from a comments file, Markdown OKF Studio SHALL write the thread
+  with that change into the open document and remove it from the file only once
+  that edit is applied, and remove a deleted thread from the file only.
 project: markdown-okf-schema-studio
 scope: review
 req_lifecycle: proposed
@@ -43,11 +41,13 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## A thread of a comments file moves into the document on its first reply or state change
+## A comments-file thread moves into the document on its first action
 
 ### Normative behavior
 
-When the host handles the first reply, resolve or reopen of a thread read from a comments file, the extension SHALL write the thread with that change into the open document and remove it from the comments file only once that edit is applied, and SHALL remove a deleted thread from the comments file only.
+When the host handles the first reply, resolve or reopen of a thread read from a comments file,
+Markdown OKF Studio SHALL write the thread with that change into the open document and remove it
+from the file only once that edit is applied, and remove a deleted thread from the file only.
 
 ### Scenario S1 (nominal): A reply moves the thread into the document
 
@@ -93,16 +93,16 @@ When the host handles the first reply, resolve or reopen of a thread read from a
 | The comments file has unsaved changes in an editor, is not valid or is a symbolic link | Refused before the document changes |
 | The found passage can take no markers | Refused and both files are unchanged |
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-REVIEW-015: the per-file queue and the writes of the comments file.
-- SwRS-MDOKFSTUDIO-REVIEW-048: the document edit and its refusals.
-- SwRS-MDOKFSTUDIO-REVIEW-017: the messages for these actions.
-
 ### Verification notes
 
 - Method: test/session/documentComments.requirements.test.ts, test/core/comments/inFilePlacement.test.ts and test/integration/commentWrite.test.ts.
 - Criteria: After each action the document and the comments file hold what its row says, and the document edit comes before the removal.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-REVIEW-079: the per-file queue and the writes of the comments file.
+- SwRS-MDOKFSTUDIO-REVIEW-048: the document edit and its refusals.
+- SwRS-MDOKFSTUDIO-REVIEW-017: the messages for these actions.
 
 <!-- okf:links:start -->
 ### Links
@@ -110,5 +110,5 @@ When the host handles the first reply, resolve or reopen of a thread read from a
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-REVIEW-002](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-002.md): A reviewer comments, replies, resolves and deletes, and no comment is lost
+  - [StRS-MDOKFSTUDIO-REVIEW-002](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-002.md): A reviewer comments, replies, resolves and deletes, losing no comment
 <!-- okf:links:end -->

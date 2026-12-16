@@ -2,12 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-REVIEW-013
 uuid: e9332166-f796-4629-9afe-08cbdfbdf596
-title: "A comment editor sends its text on Save or Cmd+Enter and keeps it until the
-  host accepts it"
-description: "When a reader writes a comment in the comment box or a reply in the
-  reply box of a thread popover, the page SHALL send the typed text to the host only
-  on Save or Reply, Cmd+Enter or Ctrl+Enter with a text that is not blank, and keep
-  the box and its text until the host answers that the text is saved."
+title: A comment editor sends its text on Save and keeps it until accepted
+description: When a reader writes a comment in the comment box or a reply in the
+  reply box of a thread popover, the page SHALL send the typed text to the host
+  only on Save, Reply or the send shortcut with a non-blank text, and keep the
+  box and its text until the host answers that the text is saved.
 project: markdown-okf-schema-studio
 scope: review
 req_lifecycle: proposed
@@ -71,11 +70,13 @@ default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
 
-## A comment editor sends its text on Save or Cmd+Enter and keeps it until the host accepts it
+## A comment editor sends its text on Save and keeps it until accepted
 
 ### Normative behavior
 
-When a reader writes a comment in the comment box or a reply in the reply box of a thread popover, the page SHALL send the typed text to the host only on Save or Reply, Cmd+Enter or Ctrl+Enter with a text that is not blank, and keep the box and its text until the host answers that the text is saved.
+When a reader writes a comment in the comment box or a reply in the reply box of a thread popover,
+the page SHALL send the typed text to the host only on Save, Reply or the send shortcut with a
+non-blank text, and keep the box and its text until the host answers that the text is saved.
 
 ### Scenario S1 (nominal): Box content
 
@@ -206,14 +207,6 @@ When a create or reply message passes the protocol with a body that is blank or 
 - WHEN the reader presses Cmd+Z (macOS) or Ctrl+Z, or Cmd+Shift+Z, Ctrl+Shift+Z or Ctrl+Y
 - THEN the page cancels the key, stops it at the box and applies one native undo or redo to the text of the box; the box stays open, nothing is sent, the document is not undone, and a key pressed during an IME composition runs no command; the shared rule is SwRS-MDOKFSTUDIO-FM-028 scenario S10
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-REVIEW-012: the Comment button and the keyboard shortcut open the box.
-- SwRS-MDOKFSTUDIO-REVIEW-014: the anchor that the create message carries.
-- SwRS-MDOKFSTUDIO-REVIEW-015: the host writes the comment and refuses it with the reasons shown here.
-- SwRS-MDOKFSTUDIO-REVIEW-037: where the box sits and how it follows its text.
-- SwRS-MDOKFSTUDIO-REVIEW-038: Escape and a press outside, and the Discard question.
-
 ### Verification notes
 
 - Method: test/page/modules/commentCompose.test.ts, unit tests `T43: typing in the box is not seen by other key handlers, and the box text is data` (Box content, Keys typed in the box stay in the box), `T43: Escape cancels the box, Cmd/Ctrl+Enter saves, an empty body posts nothing` (Save or Cmd/Ctrl+Enter sends the comment, Empty or blank text is not sent, Escape on a blank box closes it), `T43 r2: results of other kinds, or without a pending save, are ignored` (A saved comment closes the box), `T43 r2: a refused save keeps the box and the text, shows the reason as text and allows a retry` (A refused comment; the default text is not asserted), `T43 r2: no answer in time keeps the text, says so, and a late ok still closes the box` (No answer from the host).
@@ -225,6 +218,15 @@ When a create or reply message passes the protocol with a body that is blank or 
 - The text typed since the reply was sent is untested.
 - Criteria: The reply box exists only when the reply hook is installed; one reply message is posted with the trimmed body; the textarea value is unchanged after a refusal and empty after ok true; the message appears after 15000 ms.
 - Method: test/page/modules/commentCompose.test.ts and test/page/modules/commentThreads.test.ts (CR 618: undo and redo keys in the new comment box and in the reply box run one native command and stay in the box).
+- Detail: The send shortcut is Cmd+Enter or Ctrl+Enter.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-REVIEW-012: the Comment button and the keyboard shortcut open the box.
+- SwRS-MDOKFSTUDIO-REVIEW-014: the anchor that the create message carries.
+- SwRS-MDOKFSTUDIO-REVIEW-015: the host writes the comment and refuses it with the reasons shown here.
+- SwRS-MDOKFSTUDIO-REVIEW-037: where the box sits and how it follows its text.
+- SwRS-MDOKFSTUDIO-REVIEW-038: Escape and a press outside, and the Discard question.
 
 <!-- okf:links:start -->
 ### Links
@@ -232,7 +234,7 @@ When a create or reply message passes the protocol with a body that is blank or 
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-REVIEW-002](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-002.md): A reviewer comments, replies, resolves and deletes, and no comment is lost
+  - [StRS-MDOKFSTUDIO-REVIEW-002](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-002.md): A reviewer comments, replies, resolves and deletes, losing no comment
 - Depends on:
   - [SwRS-MDOKFSTUDIO-TRUST-003](../trust/SwRS-MDOKFSTUDIO-TRUST-003.md): The host handles page messages the same whatever the trust
   - [SwRS-MDOKFSTUDIO-TRUST-016](../trust/SwRS-MDOKFSTUDIO-TRUST-016.md): Every page request is answered once or ends with a readable error

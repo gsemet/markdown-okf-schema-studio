@@ -103,7 +103,7 @@ function cardViews(opened: Opened): CardView[] {
 }
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-007#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-007#S5
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-077#S1
 test("CR147: a changed block is a card with HEAD left, now right and the words marked", () => {
   const opened = open();
   toggle(opened);
@@ -122,7 +122,7 @@ test("CR147: a changed block is a card with HEAD left, now right and the words m
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-007#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-007#S8
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-078#S2
 test("CR147: an added block has an empty left side and a removed block an empty right side", () => {
   const opened = open();
   toggle(opened);
@@ -143,7 +143,7 @@ test("CR147: an added block has an empty left side and a removed block an empty 
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-007#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-007#S5
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-077#S1
 test("CR147: the original of a changed block is marked replaced while its card shows, and the file text is untouched", () => {
   const opened = open();
   toggle(opened);
@@ -174,7 +174,7 @@ test("CR147: edit mode shows and builds no cards and keeps the green bars; leavi
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-007#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-007#S6
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-077#S2
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-006#S1
 test("CR147: toggling the diff off removes the cards and restores the default", () => {
   const opened = open();
@@ -224,7 +224,7 @@ const INCOMING_PAGE_HTML = `
 <p data-line="10" data-sphinx-preview-changed="true" id="added">A paragraph added after the commit.</p>
 </main>`;
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-007#S5
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-077#S1
 test("CR234: a paragraph removed next to an edited one is a removed card, the edited one is paired with its own last-commit text", () => {
   const { committed, current } = incomingTexts();
   assert.equal(current.split("\n")[2], "This paragraph changed in the buffer and is not saved.", "the page lines follow the buffer");
@@ -248,7 +248,7 @@ test("CR234: a paragraph removed next to an edited one is a removed card, the ed
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-007#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-007#S8
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-078#S2
 test("CR234: two blocks inside one hunk do not share a last-commit block: the closer keeps it, the other is added", () => {
   const base = ["Alpha stays", "", "The quick red fox", "", "Omega tail", ""].join("\n");
   const current = ["Alpha stays", "", "The quick brown fox", "", "A new paragraph", "", "Omega tail", ""].join("\n");

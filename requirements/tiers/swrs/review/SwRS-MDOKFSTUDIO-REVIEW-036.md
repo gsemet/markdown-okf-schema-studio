@@ -4,11 +4,9 @@ id: SwRS-MDOKFSTUDIO-REVIEW-036
 uuid: f03ec38c-7472-4537-afcd-938b53ae7925
 title: Changed or added front matter fields get their own change bar
 description: When the page receives line ranges that meet the lines of a front
-  matter field, the extension SHALL mark the properties table row of that field
-  with data-sphinx-preview-changed and draw one change bar for that row, like
-  the bar of a changed body block, and when a field present at HEAD is missing
-  from the shown text and no row is marked, it SHALL mark the whole properties
-  table.
+  matter field, the page SHALL mark the properties table row of that field and
+  draw one change bar for that row, and mark the whole table when a field
+  present at HEAD is missing from the shown text and no row is marked.
 project: markdown-okf-schema-studio
 scope: review
 req_lifecycle: proposed
@@ -47,7 +45,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the page receives line ranges that meet the lines of a front matter field, the extension SHALL mark the properties table row of that field with data-sphinx-preview-changed and draw one change bar for that row, like the bar of a changed body block, and when a field present at HEAD is missing from the shown text and no row is marked, it SHALL mark the whole properties table.
+When the page receives line ranges that meet the lines of a front matter field, the page SHALL mark
+the properties table row of that field and draw one change bar for that row, and mark the whole
+table when a field present at HEAD is missing from the shown text and no row is marked.
 
 ### Scenario S1 (nominal): A changed or added field
 
@@ -81,6 +81,7 @@ When the page receives line ranges that meet the lines of a front matter field, 
   that check the bar of a changed and of an added field row.
 - Criteria: every changed or added field row carries one bar with the top and the height of the
   row, and the unchanged rows carry none.
+- Detail: The mark is the attribute data-sphinx-preview-changed; the bar is like that of a changed body block.
 
 ### Related requirements
 
@@ -95,6 +96,6 @@ When the page receives line ranges that meet the lines of a front matter field, 
 - Derives from:
   - [StRS-MDOKFSTUDIO-REVIEW-006](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-006.md): A writer sees which blocks changed since the last commit
 - Relates to:
-  - [SwRS-MDOKFSTUDIO-REVIEW-033](SwRS-MDOKFSTUDIO-REVIEW-033.md): The host posts the lines that differ from the last commit, read from Git for small files
-  - [SwRS-MDOKFSTUDIO-REVIEW-034](SwRS-MDOKFSTUDIO-REVIEW-034.md): Changed blocks get a thin change bar that moves nothing, and malformed ranges are ignored
+  - [SwRS-MDOKFSTUDIO-REVIEW-033](SwRS-MDOKFSTUDIO-REVIEW-033.md): The host posts the lines that differ from the last commit
+  - [SwRS-MDOKFSTUDIO-REVIEW-034](SwRS-MDOKFSTUDIO-REVIEW-034.md): Changed blocks get a thin change bar that moves nothing
 <!-- okf:links:end -->

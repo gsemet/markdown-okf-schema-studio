@@ -2,11 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-REVIEW-072
 uuid: 081986a8-161c-48ec-88b6-7d8e76096629
-title: Change the frames of an image comment
+title: A reviewer changes the frames of an image comment
 description: While the popover of a thread with a found image target is open on
-  a preview that offers Reply and shows comments, the preview SHALL let the
-  pointer move each drawn frame and resize it with eight grips inside its
-  picture, and SHALL send the whole new target to the host when the drag ends.
+  a preview that offers Reply and shows comments, the page SHALL let the pointer
+  move each drawn frame and resize it with eight grips inside its picture, and
+  send the whole new target to the host when the drag ends.
 project: markdown-okf-schema-studio
 scope: review
 req_lifecycle: proposed
@@ -39,11 +39,13 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## Change the frames of an image comment
+## A reviewer changes the frames of an image comment
 
 ### Normative behavior
 
-While the popover of a thread with a found image target is open on a preview that offers Reply and shows comments, the preview SHALL let the pointer move each drawn frame and resize it with eight grips inside its picture, and SHALL send the whole new target to the host when the drag ends.
+While the popover of a thread with a found image target is open on a preview that offers Reply and
+shows comments, the page SHALL let the pointer move each drawn frame and resize it with eight grips
+inside its picture, and send the whole new target to the host when the drag ends.
 
 ### Scenario S1 (nominal): Move a frame
 
@@ -82,6 +84,12 @@ A frame cut to a smaller picture that is moved or resized is written with the cu
 - WHEN the page shows the thread
 - THEN it has no grip and no remove control; in edit mode the open popover has them, and a press on them opens no block editor
 
+### Verification notes
+
+- Method: test. `test/page/modules/imageRetarget.test.ts` (real Chromium page: S1 to S5, the same move at 70 % and 200 % zoom on a PNG, an SVG file with a `width` option and an inline SVG) and `test/integration/realInput/imageFrames.ts` (S1 in a VS Code window).
+- Criteria: every scenario above passes; a sent frame is within a few native pixels of the dragged area.
+- Limits: frames are not moved or resized with the keyboard or by touch.
+
 ### Related requirements
 
 - SwRS-MDOKFSTUDIO-REVIEW-070: how the frames are drawn.
@@ -89,17 +97,11 @@ A frame cut to a smaller picture that is moved or resized is written with the cu
 - SwRS-MDOKFSTUDIO-REVIEW-075: what the host writes.
 - SwRS-MDOKFSTUDIO-REVIEW-037: the place of the popover, which leaves the picture reachable.
 
-### Verification notes
-
-- Method: test. `test/page/modules/imageRetarget.test.ts` (real Chromium page: S1 to S5, the same move at 70 % and 200 % zoom on a PNG, an SVG file with a `width` option and an inline SVG) and `test/integration/realInput/imageFrames.ts` (S1 in a VS Code window).
-- Criteria: every scenario above passes; a sent frame is within a few native pixels of the dragged area.
-- Limits: frames are not moved or resized with the keyboard or by touch.
-
 <!-- okf:links:start -->
 ### Links
 
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-REVIEW-002](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-002.md): A reviewer comments, replies, resolves and deletes, and no comment is lost
+  - [StRS-MDOKFSTUDIO-REVIEW-002](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-002.md): A reviewer comments, replies, resolves and deletes, losing no comment
 <!-- okf:links:end -->

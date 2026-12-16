@@ -2,11 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-REVIEW-023
 uuid: b16efe6d-5546-4bdc-b119-329ec6042883
-title: A renamed document takes its review comments file along
-description: When a document is renamed or moved, the extension SHALL rename its
-  comments file to the new name and set the document name inside it, and leave
-  every comments file where it is, never overwriting one, when the move is not
-  safe.
+title: A renamed document takes its comments file along
+description: When a document is renamed or moved, Markdown OKF Studio SHALL
+  rename its comments file to the new name and set the document name inside it,
+  and leave every comments file where it is, never overwriting one, when the
+  move is not safe.
 project: markdown-okf-schema-studio
 scope: review
 req_lifecycle: proposed
@@ -40,11 +40,13 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## A renamed document takes its review comments file along
+## A renamed document takes its comments file along
 
 ### Normative behavior
 
-When a document is renamed or moved, the extension SHALL rename its comments file to the new name and set the document name inside it, and leave every comments file where it is, never overwriting one, when the move is not safe.
+When a document is renamed or moved, Markdown OKF Studio SHALL rename its comments file to the new
+name and set the document name inside it, and leave every comments file where it is, never
+overwriting one, when the move is not safe.
 
 ### Scenario S1 (nominal): Rename
 

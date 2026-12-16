@@ -3,11 +3,10 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-REVIEW-069
 uuid: 87d908f2-5471-4643-94b2-cf79207bf462
 title: A drag on a picture draws frames and saves a comment on them
-description: >-
-  When the reviewer drags on a picture that takes frames while comments are shown,
-  the page SHALL draw a frame and open the Comment box, and on save the host SHALL
-  write the markers around the picture and the target in one undo step, or refuse
-  and change nothing.
+description: When the reviewer drags on a picture that takes frames while
+  comments are shown, the page SHALL draw a frame, open the Comment box and, on
+  save, have the host write the markers around the picture and the target in one
+  undo step, or refuse and change nothing.
 project: markdown-okf-schema-studio
 scope: review
 req_lifecycle: proposed
@@ -58,7 +57,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the reviewer drags on a picture that takes frames while comments are shown, the page SHALL draw a frame and open the Comment box, and on save the host SHALL write the markers around the picture and the target in one undo step, or refuse and change nothing.
+When the reviewer drags on a picture that takes frames while comments are shown, the page SHALL draw
+a frame, open the Comment box and, on save, have the host write the markers around the picture and
+the target in one undo step, or refuse and change nothing.
 
 ### Scenario S1 (nominal): Draw frames and save
 
@@ -126,5 +127,5 @@ When the reviewer drags on a picture that takes frames while comments are shown,
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-REVIEW-002](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-002.md): A reviewer comments, replies, resolves and deletes, and no comment is lost
+  - [StRS-MDOKFSTUDIO-REVIEW-002](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-002.md): A reviewer comments, replies, resolves and deletes, losing no comment
 <!-- okf:links:end -->
