@@ -548,7 +548,9 @@ ci-visual-scope BASE="":
 # CI jobs "visual" (PART=1), "visual-2" (PART=2), "visual-3" (PART=3) and "visual-4" (PART=4): one part of the visual end-to-end stage,
 # reports under out/reports/e2e; part 1 then runs the page tests that need Chromium (table and code
 # block breakout widths, aligned-float layout, style cost of a comment, selection text of a scroll;
-# Chromium must start: STUDIO_REQUIRE_CHROMIUM=1), report under out/reports/breakout/. With no PART
+# Chromium must start: STUDIO_REQUIRE_CHROMIUM=1), report under out/reports/breakout/; parts 2 to 4 then
+# each run a third of the edit equality tests (STUDIO_EQUALITY_SHARD, test/page/editEqualityCorpus.ts),
+# report under out/reports/equality/. With no PART
 # (local runs, preflight): empty the screenshot folder and the first-gap and width-margins reports,
 # run the four parts and merge their manifests into the full run's. Parts run one by one pass `ci-report` only
 # under a pinned STUDIO_E2E_RUN_ID, as in CI. Every step runs even when an earlier one fails, so one
@@ -574,6 +576,8 @@ ci-visual PART="":
     for number in 2 3 4; do
         if [ -z "$part" ] || [ "$part" = "$number" ]; then
             {{ npm }} run test:visual -- --part "$number" || failed=1
+            # The edit equality tests, one shard of their documents per part (shard 1 to 3 in parts 2 to 4).
+            STUDIO_EQUALITY_SHARD=$((number - 1)) STUDIO_REQUIRE_CHROMIUM=1 {{ npm }} run test:equality || failed=1
         fi
     done
     if [ -z "$part" ]; then

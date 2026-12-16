@@ -24,7 +24,7 @@ import {
   buildPage, diagnosticsOfPage, drawn, launch, openPage, recordOfPage, TIMEOUT_MS,
 } from "./chromiumPage";
 import {
-  corpusDocuments, differenceOf, expectedPath, pathOfEdit, propertiesOf, shippedDocuments, stateOf, textOf,
+  corpusDocuments, differenceOf, expectedPath, inShard, pathOfEdit, propertiesOf, shippedDocuments, stateOf, textOf,
   type EqualityDocument, type EqualityEdit, type PageState, type RenderPath,
 } from "./editEqualityCorpus";
 import { send } from "./threadChangeHelpers";
@@ -162,7 +162,7 @@ async function runDocument(t: TestContext, document: EqualityDocument): Promise<
   }
 }
 
-const documents = [...corpusDocuments(), ...shippedDocuments()];
+const documents = inShard([...corpusDocuments(), ...shippedDocuments()]);
 
 // @tests_req SwRS-MDOKFSTUDIO-LIFE-069#S11
 // @tests_req SwRS-MDOKFSTUDIO-LIFE-069#S13
