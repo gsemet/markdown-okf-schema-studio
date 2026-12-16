@@ -1,7 +1,7 @@
 import * as path from "../path/hostPath";
 
 import { shownBlankLines } from "../mapping/blankRuns";
-import { listGlobDocuments, type GlobFiles } from "./documentGlob";
+import type { GlobFiles } from "./documentGlob";
 import type { RenderedHtmlChunk } from "./incrementalRender";
 import { loadEngine } from "./mystEngine";
 import { renderMyst, RenderDiagnostic } from "./mystRenderer";
@@ -12,7 +12,8 @@ import {
 import type { PlantUmlProcesses } from "./plantUmlHost";
 import type { PlantUmlEngine } from "../configuration/plantUmlConfiguration";
 import { enabledMystExtensionsFor, type ConfFiles } from "../myst/confLocator";
-import { createPreviewResourcePolicy, readBoundedText, type PolicyFiles } from "../security/resource-policy";
+import type { PolicyFiles } from "../security/resource-policy";
+import { createMystRenderContextWithPolicy } from "./mystRenderContext";
 
 /** The file access of a render: the policy's real paths and reads, the glob's listings, the `conf.py` lookup. */
 export type RenderFiles = PolicyFiles & GlobFiles & ConfFiles;
@@ -52,6 +53,11 @@ export interface RenderStage {
   dependencies: readonly string[];
   /** The PlantUML include bases the render wrote (see `MystRenderResult.plantUmlBases`). */
   plantUmlBases: readonly string[];
+  /**
+   * The MyST extensions the render of this stage used (see `SourceRenderInput.enabledMystExtensions`):
+   * the placement check of a new comment renders with these, not with a `conf.py` read again.
+   */
+  enabledMystExtensions?: readonly string[];
   sourceOrigins: ReadonlyMap<string, string>;
   diagnostics: PreviewDiagnostic[];
   dispose(): void;
@@ -234,28 +240,11 @@ export async function renderPreviewSource(
   input: SourceRenderInput,
   files: RenderFiles,
 ): Promise<SourceRenderOutput> {
-  const documentDirectory = path.dirname(input.documentPath);
-  const resourcePolicy = createPreviewResourcePolicy(files, documentDirectory, input.workspaceRoot, input.restrictedReads);
+  const { context, policy: resourcePolicy } = createMystRenderContextWithPolicy(input, files);
   // The first render loads the engine; that time is not the render's.
   await loadEngine();
   const started = performance.now();
-  const rendered = await renderMyst(input.text, {
-    sourcePath: input.documentPath,
-    ...(input.enabledMystExtensions ? { enabledMystExtensions: new Set(input.enabledMystExtensions) } : {}),
-    resolveInclude: async (request, sourcePath) => {
-      const read = await readBoundedText(resourcePolicy, request, path.dirname(sourcePath));
-      return read.ok ? { path: read.path, source: read.source } : undefined;
-    },
-    // `{uml} file.puml`: the same read as `{include}`, with the reason of a refusal.
-    readDiagramFile: (request, sourcePath) => readBoundedText(resourcePolicy, request, path.dirname(sourcePath)),
-    listDocuments: (pattern, sourcePath) => listGlobDocuments(
-      files,
-      pattern,
-      path.dirname(sourcePath),
-      async (candidate) => (await resourcePolicy.resolveResource(candidate, path.dirname(sourcePath))) !== undefined,
-      sourcePath,
-    ),
-  });
+  const rendered = await renderMyst(input.text, context);
   const diagnostics: PreviewDiagnostic[] = resourcePolicy.diagnostics.map((securityDiagnostic) => ({
     message: securityDiagnostic.message,
     severity: "warning",
@@ -339,6 +328,7 @@ export async function renderPreviewDocument(options: RenderOptions): Promise<Ren
       }
     } else {
       const enabled = await enabledMystExtensionsFor(options.files, stage.activeDocumentPath, options.workspaceRoot);
+      if (enabled) stage.enabledMystExtensions = [...enabled];
       const rendered = await (options.renderSource ?? ((input) => renderPreviewSource(input, options.files)))({
         text: options.document.getText(),
         documentPath: stage.activeDocumentPath,

@@ -129,6 +129,7 @@ The warnings stay in the status region in every case.
 
 ### Related requirements
 - SwRS-MDOKFSTUDIO-MYST-017: the conf.py warnings the banner announces.
+- SwRS-MDOKFSTUDIO-REVIEW-076: a comment action under a conf.py with extensions is applied in place and renders no new banner.
 
 <!-- okf:links:start -->
 ### Links

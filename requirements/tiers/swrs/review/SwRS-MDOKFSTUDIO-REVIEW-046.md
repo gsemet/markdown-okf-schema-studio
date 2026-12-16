@@ -10,7 +10,9 @@ description: When the extension writes a new thread, it SHALL place its two
   page differs only by the hidden marker elements, writing an end inside a code
   span, a role, inline math, an image or an autolink just outside that
   construct, widening an end to its whole top-level block where no inline marker
-  fits, and refuse when no placement keeps the page.
+  fits, and refuse when no placement keeps the page, comparing the page before
+  and after as rendered with what the shown page was rendered with (the source
+  path, the included files and the MyST extensions of the governing `conf.py`).
 project: markdown-okf-schema-studio
 scope: review
 req_lifecycle: proposed

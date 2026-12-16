@@ -14,6 +14,7 @@ import { canonicalAddress, type ShownPicture, writtenAddress } from "../../core/
 import { applyTextEdits, sourceLines, type TextEdit } from "../../core/edits/textEdit";
 import { definedReferences, imageOrAutolinkEnd } from "../../core/mapping/rawCopyInline";
 import * as path from "../../core/path/hostPath";
+import type { MystRenderContext } from "../../core/render/mystRenderer";
 import { resourcePathPart, resourceReferenceSuffix } from "../../core/security/resource-policy";
 import type { FileSystem } from "../../host-api/fileSystem";
 import { DOCUMENT_CHANGED, type PlannedComment } from "./documentComments";
@@ -87,6 +88,7 @@ export async function planImageThread(
   request: ImageTargetRequest,
   thread: { id: string; resolved: boolean; comments: readonly ThreadComment[] },
   stale: boolean,
+  context?: MystRenderContext,
 ): Promise<PlannedComment> {
   const pictures = await readShownPictures(source);
   // The pictures of the lines of the page's element, in the order the page counts them.
@@ -109,7 +111,7 @@ export async function planImageThread(
   const around = async (placed: SourceRange | CommentSelection): Promise<PlannedComment> => {
     const plan = (image: number) => planNewThread(source, placed, {
       ...thread, target: { kind: "image", image, ...address, frames: request.frames },
-    });
+    }, context);
     const read = async (edits: readonly TextEdit[]) =>
       (await readThreadSource(applyTextEdits(source, edits))).threads.find((one) => one.id === thread.id);
     const provisional = await plan(1);

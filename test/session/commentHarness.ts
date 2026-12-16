@@ -145,6 +145,7 @@ export function setup(): Setup {
     const value = {
       disposed: false,
       restrictedReads: false,
+      workspaceRoot: path.dirname(DOCUMENT),
       configuration: { showComments: true },
       edits: { active: false },
       documentUri: DOCUMENT_ID,

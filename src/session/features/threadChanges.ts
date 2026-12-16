@@ -7,7 +7,6 @@
  */
 
 import type { PostedCommentThread } from "../../core/protocol/hostToPage";
-import { enabledMystExtensionsFor } from "../../core/myst/confLocator";
 import type { PageMessageOf } from "../../core/protocol/pageToHost";
 import type { RenderStage } from "../../core/render/renderPipeline";
 import type { HostDocument } from "../../host-api/documentStore";
@@ -135,13 +134,6 @@ export class ThreadChangeController {
     const live = (): boolean => this.pending.get(preview) === update && preview.stage === stage && !preview.disposed;
     let threads: PostedCommentThread[] | undefined;
     try {
-      // The pages a new thread's placement check rendered are those of a render without a `conf.py`'s
-      // extensions: with some enabled, the shown page may differ, so the document renders.
-      if (claim.update.add.length > 0
-        && await enabledMystExtensionsFor(this.manager.host.files, stage.activeDocumentPath, preview.workspaceRoot)) {
-        this.fallBack(preview, update);
-        return;
-      }
       threads = await this.manager.comments.threadsFor(preview, stage, claim.after, live);
     } catch {
       threads = undefined;

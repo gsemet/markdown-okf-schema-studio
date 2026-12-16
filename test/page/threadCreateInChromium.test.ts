@@ -9,6 +9,8 @@
 import * as assert from "node:assert/strict";
 import { test } from "node:test";
 
+import * as nodePath from "node:path";
+
 import type { Page } from "playwright-core";
 
 import { codeTargetAt, type CodeTarget } from "../../src/core/comments/codeTarget";
@@ -21,6 +23,10 @@ import { readThreadSource } from "../../src/core/comments/inFileSource";
 import { classifyThreadChange } from "../../src/core/comments/threadOnlyChange";
 import type { ThreadChangeUpdate } from "../../src/core/comments/threadChangeUpdate";
 import { applyTextEdits } from "../../src/core/edits/textEdit";
+import { enabledMystExtensionsFor } from "../../src/core/myst/confLocator";
+import { createMystRenderContext } from "../../src/core/render/mystRenderContext";
+import type { MystRenderContext } from "../../src/core/render/mystRenderer";
+import { createNodeFileSystem } from "../../src/node-services/nodeFileSystem";
 import { planCodeRetarget, postedDocumentThreads } from "../../src/session/features/documentComments";
 import { buildPage, drawn, launch, openPage, TIMEOUT_MS } from "./chromiumPage";
 import { contentOf, firstDifference, identityOf, posted, send } from "./threadChangeHelpers";
@@ -255,8 +261,11 @@ test("a page that does not hold the place the markers go to refuses the update a
 });
 
 /** The page that took `update` for `before`, and the page of a full load of `after`, compared (comments shown). */
-async function sameAsFullLoad(browser: Awaited<ReturnType<typeof launch>> & object, before: string, after: string, update: ThreadChangeUpdate, name: string): Promise<void> {
-  const oldPath = await buildPage(before);
+async function sameAsFullLoad(
+  browser: Awaited<ReturnType<typeof launch>> & object, before: string, after: string, update: ThreadChangeUpdate, name: string,
+  files: Readonly<Record<string, string>> = {}, oldPage?: string,
+): Promise<void> {
+  const oldPath = oldPage ?? await buildPage(before, undefined, undefined, files);
   const newPath = await buildPage(after, undefined, oldPath);
   const threads = await postedDocumentThreads(after);
   const page = await openPage(browser, oldPath);
@@ -311,6 +320,102 @@ test("a new passage of a code target is applied in place", { timeout: 120_000 },
     assert.ok(update, "the retarget is thread-only");
     assert.equal(update.add.length + update.remove.length, 0, "no marker moves");
     await sameAsFullLoad(browser, before, applyTextEdits(before, edits.edits), update, "a retarget");
+  } finally {
+    await browser.close();
+  }
+});
+
+// The pages of a document under a `conf.py` that enables MyST extensions (CR 617). The thread is placed with
+// what the shown page was rendered with: the source path, the included files and the extensions of the
+// `conf.py` (as the session builds it from the shown render), so a creation, a move into the document and a
+// retarget are applied in place, and the page is what a full load gives.
+const CONF = 'extensions = ["myst_parser"]\nmyst_enable_extensions = ["colon_fence", "dollarmath"]\n';
+const PART = "An included paragraph.\n\n- an included item\n";
+const INCLUDING = BASE.replace("# Title\n", "# Title\n\n```{include} part.md\n```\n");
+
+/** The shown page of `before` under the `conf.py`, and the context its comments are placed with. */
+async function underConf(before: string): Promise<{ oldPath: string; context: MystRenderContext; files: Record<string, string> }> {
+  const files = { "part.md": PART, "conf.py": CONF };
+  const oldPath = await buildPage(before, undefined, undefined, files);
+  const root = nodePath.dirname(oldPath);
+  const documentPath = nodePath.join(root, "doc.md");
+  const enabled = await enabledMystExtensionsFor(createNodeFileSystem(), documentPath, root);
+  assert.deepEqual([...enabled ?? []].sort(), ["colon_fence", "dollarmath"], "the conf.py enables extensions");
+  const context = createMystRenderContext(
+    { documentPath, workspaceRoot: root, restrictedReads: false, enabledMystExtensions: [...enabled!] }, createNodeFileSystem());
+  return { oldPath, context, files };
+}
+
+// Expected path: in place (the update is defined) and the page of a full load; a render would leave no update.
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-076#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-076#S8
+test("a new thread under a conf.py with extensions is applied in place and gives the page a full load gives", { timeout: 240_000 }, async (t) => {
+  const browser = await launch(t);
+  if (!browser) return;
+  try {
+    const { oldPath, context, files } = await underConf(INCLUDING);
+    const selections: Array<[string, CommentSelection]> = [
+      ["words of a paragraph", { kind: "range",
+        start: edge(INCLUDING.split("\n").findIndex((line) => line.startsWith("A plain paragraph")) + 1, "A plain paragraph with some words to discuss.", 18),
+        end: edge(INCLUDING.split("\n").findIndex((line) => line.startsWith("A plain paragraph")) + 1, "A plain paragraph with some words to discuss.", 28) }],
+      ["a table cell", { kind: "block", line: INCLUDING.split("\n").findIndex((line) => line.includes("| cell one |")) + 1, endLine: INCLUDING.split("\n").findIndex((line) => line.includes("| cell one |")) + 1 }],
+      ["an admonition block", { kind: "block", line: INCLUDING.split("\n").indexOf(":::{note}") + 1, endLine: INCLUDING.split("\n").indexOf(":::{note}") + 3 }],
+    ];
+    for (const [name, selection] of selections) {
+      const placed = await planNewThread(INCLUDING, selection, THREAD, context);
+      assert.ok("edits" in placed && placed.rendered, `${name}: ${"refused" in placed ? placed.refused : "no render"}`);
+      const update = classifyCreate({ before: INCLUDING, edits: placed.edits, rendered: placed.rendered });
+      assert.ok(update, `${name}: in place, not a render`);
+      await sameAsFullLoad(browser, INCLUDING, applyTextEdits(INCLUDING, placed.edits), update, name, files, oldPath);
+    }
+  } finally {
+    await browser.close();
+  }
+});
+
+// Expected path: in place.
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-076#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-076#S8
+test("a thread moved into the document under a conf.py with extensions is applied in place", { timeout: 120_000 }, async (t) => {
+  const browser = await launch(t);
+  if (!browser) return;
+  try {
+    const { oldPath, context, files } = await underConf(INCLUDING);
+    const line = INCLUDING.split("\n").findIndex((one) => one.startsWith("A plain paragraph")) + 1;
+    const stored = {
+      id: "t_side", resolved: false, createdAt: DATE,
+      anchor: { line, endLine: line, quote: "some words", prefix: "with ", suffix: " to discuss" },
+      comments: [{ id: "c_side", author: "Ada", createdAt: DATE, body: "from the file" }],
+    };
+    const moved = await planJsonMove(INCLUDING, stored, context);
+    assert.ok("edits" in moved && moved.rendered, "the move is placed");
+    const update = classifyCreate({ before: INCLUDING, edits: moved.edits, rendered: moved.rendered });
+    assert.ok(update, "the move is in place, not a render");
+    await sameAsFullLoad(browser, INCLUDING, applyTextEdits(INCLUDING, moved.edits), update, "a move", files, oldPath);
+  } finally {
+    await browser.close();
+  }
+});
+
+// Expected path: in place (a retarget adds no marker and renders nothing).
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-076#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-076#S8
+test("a new passage of a code target under a conf.py with extensions is applied in place", { timeout: 120_000 }, async (t) => {
+  const browser = await launch(t);
+  if (!browser) return;
+  try {
+    const { context } = await underConf(INCLUDING);
+    const placed = await planNewThread(INCLUDING, { kind: "block", line: INCLUDING.split("\n").indexOf("```js") + 1, endLine: INCLUDING.split("\n").indexOf("```js") + 3 }, { ...THREAD, target: codeTargetAt("x();", 1, 0, 1) }, context);
+    assert.ok("edits" in placed);
+    const before = applyTextEdits(INCLUDING, placed.edits);
+    const edits = await planCodeRetarget(before, THREAD.id, codeTargetAt("x();", 1, 1, 3));
+    assert.ok("edits" in edits, "refused" in edits ? edits.refused : "");
+    const thread = (await readThreadSource(before)).threads.find((one) => one.id === THREAD.id)!;
+    const update = classifyThreadChange({ before, edits: edits.edits, thread, kind: "retarget" });
+    assert.ok(update, "the retarget is in place, not a render");
+    assert.equal(update.add.length + update.remove.length, 0, "no marker moves");
+    await sameAsFullLoad(browser, before, applyTextEdits(before, edits.edits), update, "a retarget",
+      { "part.md": PART, "conf.py": CONF });
   } finally {
     await browser.close();
   }
