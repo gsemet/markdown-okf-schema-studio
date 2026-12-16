@@ -54,7 +54,8 @@ export const PASTE_NEXT_TO_INCLUDED = "Text cannot be pasted next to a block tha
 /** The one-character edit of a checkbox, or no edit when the marker already has the state. */
 export type CheckboxTogglePlan = EditRefusal | { unchanged: true } | { edit: TextEdit };
 
-// @implements_req SwRS-MDOKFSTUDIO-GFM-021
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-001
+// @implements_req SwRS-MDOKFSTUDIO-MDEXT-003
 /**
  * Gives the task-list marker at 1-based `line`, zero-based `column` (its opening bracket) the
  * state `checked`: a one-character edit between the brackets.
@@ -73,7 +74,7 @@ export function planCheckboxToggle(text: string, line: number, column: number, c
 /** The one-character edits that move the `x` of a radio group, or no edit when nothing changes. */
 export type RadioSelectPlan = EditRefusal | { unchanged: true } | { edits: TextEdit[] };
 
-// @implements_req SwRS-MDOKFSTUDIO-GFM-041
+// @implements_req SwRS-MDOKFSTUDIO-MDEXT-006
 /**
  * Selects the radio option at 1-based `line`, zero-based `column` (its opening parenthesis) among
  * the options of `group`: the option becomes `(x)` and every other selected option `( )`. Each line
@@ -94,7 +95,7 @@ export function planRadioSelect(text: string, line: number, column: number, grou
   };
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-MYST-045
+// @implements_req SwRS-MDOKFSTUDIO-MYST-012
 /**
  * Renames the MyST label on 1-based `line`: only the `(oldName)=` text changes. A line that is not
  * exactly `(oldName)=` is refused, never searched for elsewhere. `remainingRefs` counts the
@@ -183,7 +184,7 @@ export interface BlockMoveRequest {
   direction: "up" | "down";
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-117
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-021
 /**
  * The range without the blank lines at its end. The renderer maps a list that is followed by a
  * blank line up to that blank line, so the page sends such a range as it is mapped; the block
@@ -214,8 +215,8 @@ function withoutTrailingCommonMarkBlankLines(text: string, block: BlockLines): B
   return { line: block.line, endLine };
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-117
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-127
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-021
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-023
 /**
  * Swaps a block range with its neighbour in one edit. `line` is the new first line of the moved
  * range. Refused: what the block move planner refuses, and a block that opens an `{include}`.
@@ -251,8 +252,8 @@ function linesOpenInclude(lines: SourceLines, line: number, endLine: number): bo
   return false;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-166
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-169
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-028
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-029
 /**
  * Copy (and for `cut`, removal) of the blocks at `line` to `endLine`: `copied` is their exact
  * Markdown; `cut` deletes them with one blank separator. The range's trailing CommonMark blank
@@ -276,7 +277,7 @@ export function planBlocksCopyCut(
   return { copied, cut: { edit: { start: plan.start, end: plan.end, text: "" }, followingLine: plan.followingLine } };
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-265
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-048
 /**
  * Deletes the blocks at `line` to `endLine` with one blank separator (the cut rules of `planCut`),
  * after the span's trailing blank lines are dropped (a list mapped up to its blank separator).
@@ -295,7 +296,7 @@ export function planBlocksDelete(
   return { edit: { start: plan.start, end: plan.end, text: "" }, followingLine: plan.followingLine };
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-264
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-047
 /**
  * The one edit that deletes a block whose editor was emptied and committed. The block starts at
  * `sourceStartOffset` and holds `lastSavedText` now (its autosaved text); `originalText` is what it
@@ -328,7 +329,7 @@ export function planEmptiedBlockRemoval(
   return { start, end, text: kept };
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-264
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-047
 /**
  * The placeholder of an emptied block of a GitHub alert body: one line holding the alert's prefix
  * alone (an empty line would cut the alert in two), with the line break of the block, else of the
@@ -384,7 +385,7 @@ export function checkBlocksPaste(text: string, afterLine: number): EditRefusal |
     : undefined;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-268
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-051
 /**
  * Inserts the clipboard text `clipboard` as new blocks after `afterLine` (0: start of the body); with
  * `blankRun` (one line), in place of that one blank line (a separator only where a neighbour line is not blank).
@@ -402,7 +403,7 @@ export function planBlocksPaste(
   return { edit: { start: plan.offset, end: plan.end ?? plan.offset, text: plan.text } };
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-269
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-052
 /** The one edit that removes one blank line; `followingLine` as in {@link planBlocksDelete}. */
 export function planBlankRunDelete(
   text: string,
@@ -413,7 +414,7 @@ export function planBlankRunDelete(
   return { edit: { start: plan.start, end: plan.end, text: "" }, followingLine: plan.followingLine };
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-042
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-010
 /**
  * The smallest edit that turns the block text last written to the document (`lastSavedText`,
  * starting at offset `blockStart`) into `editedText`; undefined when they are the same.

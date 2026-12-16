@@ -40,7 +40,7 @@ from typing import Any, Callable, NamedTuple
 WORKFLOW = "ci.yml"
 WORKFLOW_PATH = f".github/workflows/{WORKFLOW}"
 EVENT = "workflow_dispatch"
-# @implements_req SwRS-MDOKFSTUDIO-CORE-076
+# @implements_req SwRS-MDOKFSTUDIO-DELIV-005
 # The push run of a version change on main runs the heavy jobs itself (ci.yml release-check).
 PUSH_EVENT = "push"
 PUSH_BRANCH = "main"

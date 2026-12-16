@@ -16,7 +16,7 @@ const vscode = fake.vscode as unknown as typeof import("vscode");
 const STUDIO_TYPE = "markdown-okf-schema-studio.editor";
 const tab = (input: unknown, isPreview = false): import("vscode").Tab => ({ input, isPreview, label: "x", isActive: true } as never);
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-199#S2
+// @tests_req SwRS-MDOKFSTUDIO-WORK-050#S2
 test("the pair reads a Studio tab, a text tab and any other tab by the input kind and the file extension", () => {
   const md = vscode.Uri.file("C:/docs/a.md");
   const txt = vscode.Uri.file("C:/docs/a.txt");
@@ -27,7 +27,7 @@ test("the pair reads a Studio tab, a text tab and any other tab by the input kin
   assert.equal(readPairTab(tab(new vscode.TabInputTextDiff(md, md))).kind, "other", "a diff is no pair tab");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-201#S2
+// @tests_req SwRS-MDOKFSTUDIO-WORK-052#S2
 test("with no pair, no pane is the Studio pane, no link is imposed and a mode change does nothing", () => {
   const pair = new SourceStudioPair({
     manager: {} as never,
@@ -118,7 +118,7 @@ function restoredLayout(a: import("vscode").Uri): { groups: PairGroup[]; source:
   return { groups: [source, studio], source, studio };
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-202#S1
+// @tests_req SwRS-MDOKFSTUDIO-WORK-053#S1
 test("a restored pair opens, moves and closes nothing, and the tabs that follow it are not read as a split", async () => {
   const a = mdFile("restore-a.md");
   const { groups } = restoredLayout(a);
@@ -146,7 +146,7 @@ test("a restored pair opens, moves and closes nothing, and the tabs that follow 
   });
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-202#S1
+// @tests_req SwRS-MDOKFSTUDIO-WORK-053#S1
 test("a record whose groups lost their roles is dropped and restores no pair", async () => {
   const a = mdFile("restore-lost.md");
   const { groups, studio } = restoredLayout(a);
@@ -158,7 +158,7 @@ test("a record whose groups lost their roles is dropped and restores no pair", a
   });
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-200#S1
+// @tests_req SwRS-MDOKFSTUDIO-WORK-051#S1
 test("the tab kind of the opening reaches the other pane: a preview tab opens a preview tab, a kept tab a kept tab", async () => {
   const a = mdFile("kind-a.md");
   const b = mdFile("kind-b.md");

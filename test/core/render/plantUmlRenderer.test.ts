@@ -61,8 +61,8 @@ const render = (
     ...(extra.signal ? { signal: extra.signal } : {}),
   });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-084#S1
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-105#S6
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-016#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-019#S6
 test("renders PlantUML through the configured external JAR and injects an image", async () => {
   await withWorkspace(async (workspace) => {
     const runner = fakeRunner(() => exited(`PlantUML log\n<svg xmlns="http://www.w3.org/2000/svg"><rect /></svg>\n`));
@@ -102,8 +102,8 @@ test("renders PlantUML through the configured external JAR and injects an image"
   });
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-089#S2
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-089#S3
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-017#S2
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-017#S3
 test("uses the PATH executable when no JAR is configured and reports missing commands", async () => {
   await withWorkspace(async (workspace) => {
     const runner = fakeRunner(({ command }) => {
@@ -141,8 +141,8 @@ test("uses the PATH executable when no JAR is configured and reports missing com
   });
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-089#S2
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-089#S3
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-017#S2
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-017#S3
 test("a JAR path that is a folder is refused before any process starts", async () => {
   await withWorkspace(async (workspace) => {
     const runner = fakeRunner();
@@ -158,7 +158,7 @@ test("a JAR path that is a folder is refused before any process starts", async (
   });
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-089#S8
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-017#S8
 test("a host without a process runner reports the diagrams unavailable and starts nothing", async () => {
   await withWorkspace(async (workspace) => {
     const unconfigured = await renderPlantUmlDiagrams(diagramHtml(), {
@@ -225,7 +225,7 @@ test("a render canceled before it starts runs no process", async () => {
   });
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-097#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-018#S1
 test("asks the runner to cap stderr at 64 KiB and notes the truncation it reports", async () => {
   await withWorkspace(async (workspace) => {
     const runner = fakeRunner(() => ({
@@ -242,7 +242,7 @@ test("asks the runner to cap stderr at 64 KiB and notes the truncation it report
   });
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-097#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-018#S1
 test("a stderr within the cap carries no truncation note", async () => {
   await withWorkspace(async (workspace) => {
     const message = (await render(workspace, fakeRunner(() => exited("", 1, "boom")))).diagnostics[0]?.message ?? "";
@@ -250,8 +250,8 @@ test("a stderr within the cap carries no truncation note", async () => {
   });
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-097#S2
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-097#S3
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-018#S2
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-018#S3
 test("asks the runner to stop a program past 8 MiB of SVG and reports the limit", async () => {
   await withWorkspace(async (workspace) => {
     // A host that enforces the cap stops the program and says so; the renderer reports the limit
@@ -277,7 +277,7 @@ test("a program stopped at the timeout gives a clear diagnostic", async () => {
   });
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-145#S5
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-044#S5
 test("an inherited PLANTUML_ALLOWLIST_URL or PLANTUML_SECURITY_PROFILE is not in what the renderer hands the runner", async () => {
   await withWorkspace(async (workspace) => {
     const runner = fakeRunner();
@@ -306,8 +306,8 @@ test("an inherited PLANTUML_ALLOWLIST_URL or PLANTUML_SECURITY_PROFILE is not in
   });
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-084#S2
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-084#S3
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-016#S2
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-016#S3
 test("the JAR and the PATH command run under the allowlist security profile with a size limit", async () => {
   await withWorkspace(async (workspace) => {
     const runner = fakeRunner();
@@ -330,8 +330,8 @@ test("the JAR and the PATH command run under the allowlist security profile with
   });
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-084#S2
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-084#S3
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-016#S2
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-016#S3
 test("java is taken from JAVA_HOME when it holds a binary, else from the PATH", async () => {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), "markdown-okf-java-home-"));
   // Below the working directory: a temporary folder on another Windows drive has no relative path.
@@ -351,8 +351,8 @@ test("java is taken from JAVA_HOME when it holds a binary, else from the PATH", 
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-105#S1
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-135#S4
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-019#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-034#S4
 test("an injected picture takes its element's alternative and width, and a message has the shared error class", () => {
   const asked = '<div class="myst-diagram myst-plantuml-diagram" data-diagram-alt="Alice greets Bob" data-okf-width="55%">@startuml</div>';
   const plain = '<div class="myst-diagram myst-plantuml-diagram">@startuml</div>';
@@ -382,7 +382,7 @@ function filesHolding(...paths: string[]): { stat: (target: string) => Promise<{
   };
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-084#S11
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-016#S11
 test("a bare program name is looked up on the PATH only, in order, as the spawn does", async () => {
   const win = (...names: string[]): ReturnType<typeof filesHolding> => filesHolding(...names);
   const environment = { Path: 'C:\\Tools;"C:\\Quoted Tools";;relative\\bin;.;C:\\Last' };
@@ -401,7 +401,7 @@ test("a bare program name is looked up on the PATH only, in order, as the spawn 
   assert.equal(await resolveCommandOnPath(filesHolding("/opt/bin/java.exe", "rel/java"), "java", { PATH: "/opt/bin:rel:." }, "linux"), undefined);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-084#S11
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-016#S11
 test("a bare java or plantuml is the one found on the PATH, or none is started, on every platform and read", async () => {
   await withWorkspace(async (workspace) => {
     const windows = { Path: "C:\\Tools" };
@@ -450,7 +450,7 @@ test("a bare java or plantuml is the one found on the PATH, or none is started, 
   });
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-084#S11
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-016#S11
 test("the program is looked up in the environment and platform of the machine that runs it", async () => {
   await withWorkspace(async (workspace) => {
     // A machine unlike the one this code runs on: its PATH and platform come with its processes.
@@ -467,7 +467,7 @@ test("the program is looked up in the environment and platform of the machine th
   });
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-084#S12
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-016#S12
 test("a relative JAR path is always refused and no process is started", async () => {
   await withWorkspace(async (workspace) => {
     fs.mkdirSync(path.join(workspace.root, "tools"));
@@ -491,7 +491,7 @@ test("a relative JAR path is always refused and no process is started", async ()
   });
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-084#S11
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-016#S11
 test("with restricted reads a relative executable path is refused and no process is started", async () => {
   await withWorkspace(async (workspace) => {
     for (const [options, expected] of [
@@ -510,7 +510,7 @@ test("with restricted reads a relative executable path is refused and no process
   });
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-084#S11
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-016#S11
 test("with restricted reads the JAR is given the include rules of the built-in engine", async () => {
   await withWorkspace(async (workspace) => {
     fs.mkdirSync(path.join(workspace.root, ".private"));

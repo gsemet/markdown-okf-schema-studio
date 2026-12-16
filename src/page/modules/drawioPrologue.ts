@@ -10,7 +10,7 @@
  * address is set to a `data:` URL that nothing resolves to a request.
  */
 
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-139
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-038
 
 const NEVER_REQUESTED = "data:,";
 
@@ -38,7 +38,7 @@ function memoryStorage(): Storage {
 // In an opaque origin (a sandboxed frame without `allow-same-origin`) reading the browser's storage
 // throws a SecurityError. Where it does, the viewer finds a storage kept in memory, and no database;
 // the drawer takes both away again. Elsewhere the page keeps the real ones, untouched.
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-144
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-043
 const standIns: Array<[name: string, standIn: unknown]> = [["localStorage", memoryStorage()], ["indexedDB", undefined]];
 const restores: Array<() => void> = [];
 for (const [name, standIn] of standIns) {

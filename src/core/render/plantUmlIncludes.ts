@@ -43,7 +43,7 @@ export type PlantUmlIncludeAnswer =
 /** A URL or a standard-library name (`<C4/C4_Context>`): never read from the disk. */
 const NOT_LOCAL = /^\s*(?:<|[a-z][a-z\d+.-]*:)/iu;
 
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-054
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-013
 /**
  * Reads the file a PlantUML `!include` asks for. A nested include resolves next to the including
  * file (`from`), a top-level one next to the document. `watch` is the path whose change (or
@@ -88,7 +88,7 @@ export async function resolvePlantUmlInclude(
   return { ok: true, id: read.path, text: read.source, watch: read.path };
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-053
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-012
 /** The files the built-in engine was given (or asked for in vain), to draw again when they change. */
 export class PlantUmlIncludeWatch {
   private readonly paths = new Set<string>();
@@ -266,7 +266,7 @@ function maskBlockComments(text: string): string {
 /** What a word defined by `!define` stands for: its text, or null when the check cannot follow it. */
 type Definition = string | null;
 
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-084
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-016
 /**
  * The refusal message when a diagram source for the PlantUML JAR (or a file it includes) reads a
  * file outside `workspaceRoot`, or reads one the check cannot confirm; undefined when every read

@@ -32,7 +32,7 @@ def extension_members(archive: zipfile.ZipFile) -> list[tuple[zipfile.ZipInfo, P
     return members
 
 
-# @implements_req SwRS-MDOKFSTUDIO-CORE-076
+# @implements_req SwRS-MDOKFSTUDIO-DELIV-005
 def unpack(vsix: Path, folder: Path) -> int:
     """Writes the extension of `vsix` into `folder`; returns the number of files written."""
     if folder.exists() and any(folder.iterdir()):

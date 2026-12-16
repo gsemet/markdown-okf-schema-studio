@@ -105,7 +105,7 @@ export function mapLine(lineMap: readonly LineShift[], line: number, end = false
 
 const isSide = (value: unknown): boolean => value === "start" || value === "end";
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-257
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-076
 /** Whether a value has the shape of {@link ThreadChangeUpdate}. */
 export function isThreadChangeUpdate(value: unknown): value is ThreadChangeUpdate {
   if (!value || typeof value !== "object") return false;

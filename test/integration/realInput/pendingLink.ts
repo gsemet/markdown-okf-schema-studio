@@ -68,7 +68,7 @@ async function withHeldLink(
   }
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-073#S7
+// @tests_req SwRS-MDOKFSTUDIO-FM-017#S7
 /**
  * CR 581: a real click on a frontmatter link whose resolution is still pending opens its target.
  */
@@ -85,7 +85,7 @@ export async function scenarioPendingLinkClickFollows(page: Page, _evidence: Evi
   });
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-063#S11
+// @tests_req SwRS-MDOKFSTUDIO-FM-015#S11
 /**
  * CR 581: a preview hidden while its links are pending and shown again resolves them without a
  * refresh: the table shows the valid link, not the first-paint spinner.

@@ -64,7 +64,7 @@ function releaseShown(chart: HTMLElement, next: LiveChart | undefined): void {
   if (!views.holds(previous.key, previous)) previous.finalize();
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-135
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-034
 function showView(chart: HTMLElement, live: LiveChart): void {
   chart.replaceChildren(live.host);
   releaseShown(chart, live);
@@ -91,7 +91,7 @@ const readChartTheme = () => {
 let currentChartTheme = readChartTheme();
 let lastObservedChartThemeJson: string | undefined;
 
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-123
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-022
 async function drawChart(chart: HTMLElement): Promise<void> {
   const source = chartSources.get(chart) ?? chart.textContent?.trim() ?? "";
   if (!source) return;

@@ -7,9 +7,9 @@ import { COMMENT_CSS } from "../../../src/core/preview/styles/commentStyles";
 // The comment stylesheet is joined from named parts (chips, incoming changes, review popovers,
 // orphaned comments box, hiding rules, image fit). Joining them must not change one byte by accident:
 // a deliberate change of the stylesheet, comments included, updates the length and digest below.
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-143#S4
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-143#S6
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-028#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-026#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-026#S6
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-011#S2
 test("the comment stylesheet joined from its parts equals the pinned text", () => {
   assert.equal(Buffer.byteLength(COMMENT_CSS, "utf8"), 33504);
   assert.equal(

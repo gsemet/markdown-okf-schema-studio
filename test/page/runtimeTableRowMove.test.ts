@@ -151,8 +151,8 @@ test("dragging a handle onto a row moves it with one save and opens no cell edit
     element.getAttribute("data-sphinx-preview-table-cell-editor") === null));
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-121#S2
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-121#S3
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-021#S2
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-021#S3
 test("a row of a table inside a quote moves with the quote prefix kept on every line", () => {
   const quoted = "> | H1 | H2 |\n> | --- | --- |\n> | a | 1 |\n> | b | 2 |\n> | c | 3 |\n";
   const harness = createRuntimeHarness();
@@ -171,7 +171,7 @@ test("a row of a table inside a quote moves with the quote prefix kept on every 
   assert.equal(save.editedText, "> | H1 | H2 |\n> | --- | --- |\n> | b | 2 |\n> | c | 3 |\n> | a | 1 |\n");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-121#S3
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-021#S3
 test("a column of a table inside a quote moves with the quote prefix kept on every line", () => {
   const quoted = "> | H1 | H2 |\n> | --- | --- |\n> | a | 1 |\n> | b | 2 |\n> | c | 3 |\n";
   const harness = createRuntimeHarness();
@@ -342,8 +342,8 @@ function listTable(harness: ReturnType<typeof createRuntimeHarness>, bodyRows = 
   return entry;
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-007#S1
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-007#S4
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-004#S1
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-004#S4
 test("edit mode shows a handle above each column of a pipe table, outside its cells", () => {
   const harness = createRuntimeHarness();
   const { table, rows, cells } = pipeTable(harness);
@@ -370,8 +370,8 @@ test("edit mode shows a handle above each column of a pipe table, outside its ce
   assert.equal(table.getAttribute("data-okf-col-handles"), null);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-007#S1
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-007#S4
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-004#S1
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-004#S4
 test("a table with one body row has column handles and no row handle; one column has none", () => {
   const harness = createRuntimeHarness();
   const single = pipeTable(harness, 1);
@@ -387,8 +387,8 @@ test("a table with one body row has column handles and no row handle; one column
   assert.equal(columnHandle(0), undefined, "nothing to reorder in a one-column table");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-007#S1
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-007#S5
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-004#S1
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-004#S5
 test("a list-table, a captioned table and the properties table: column handles on the first only", () => {
   const harness = createRuntimeHarness();
   const list = listTable(harness);
@@ -401,8 +401,8 @@ test("a list-table, a captioned table and the properties table: column handles o
   assert.equal(list.table.getAttribute("data-okf-row-handles"), "true", "the list-table keeps its row handles");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-007#S1
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-007#S6
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-004#S1
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-004#S6
 test("dragging a column handle onto another column moves it with one save and no cell editor", () => {
   const harness = createRuntimeHarness();
   const { rows, cells } = pipeTable(harness);
@@ -439,8 +439,8 @@ test("dragging a column handle onto another column moves it with one save and no
   assert.ok(cells.length > 0);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-007#S1
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-007#S4
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-004#S1
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-004#S4
 test("a drop of a column on its own place requests nothing; a row drag does not drop on a column", () => {
   const harness = createRuntimeHarness();
   const { rows, cells } = pipeTable(harness);
@@ -463,7 +463,7 @@ test("a drop of a column on its own place requests nothing; a row drag does not 
   handle.dispatch("dragend");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-007#S2
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-004#S2
 test("Alt+Right and Alt+Left on a column handle move the column by one, at the edges nothing", () => {
   const harness = createRuntimeHarness();
   pipeTable(harness);
@@ -491,7 +491,7 @@ test("Alt+Right and Alt+Left on a column handle move the column by one, at the e
   assert.equal(columnHandle(1)!.focusOptions?.preventScroll, true);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-007#S5
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-004#S5
 test("a column of a list-table moves on the directive source, keeping its syntax", () => {
   const harness = createRuntimeHarness();
   const { rows } = listTable(harness);
@@ -510,7 +510,7 @@ test("a column of a list-table moves on the directive source, keeping its syntax
   ].join("\n"));
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-007#S7
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-004#S7
 test("a source that cannot move a column leaves the document alone", () => {
   const harness = createRuntimeHarness();
   pipeTable(harness);
@@ -526,8 +526,8 @@ test("a source that cannot move a column leaves the document alone", () => {
   assert.equal(harness.messages.at(-1)?.type, "previewEditClosed");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-007#S1
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-007#S4
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-004#S1
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-004#S4
 test("a click on a column handle opens no editor", () => {
   const harness = createRuntimeHarness();
   pipeTable(harness);
@@ -574,7 +574,7 @@ test("a row handle moves its row while a cell editor of the table is open, savin
   assert.equal(saves[0]!.originalText, SOURCE);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-007#S6
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-004#S6
 test("a column handle and Alt+Right move a column while a cell editor of the table is open", () => {
   const harness = createRuntimeHarness();
   const { cells } = pipeTable(harness);
@@ -601,8 +601,8 @@ test("a drag is still refused while the source of a cell editor has not arrived"
   assert.equal(prevented, true);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-007#S1
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-007#S4
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-004#S1
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-004#S4
 test("a column handle drags over the handle strip: the marker is on the nearest gap, a drop moves", () => {
   const harness = createRuntimeHarness();
   const { rows } = pipeTable(harness);
@@ -704,8 +704,8 @@ function breakoutTable(harness: ReturnType<typeof createRuntimeHarness>, bodyRow
 
 // @tests_req SwRS-MDOKFSTUDIO-TABLE-002#S5
 // @tests_req SwRS-MDOKFSTUDIO-TABLE-002#S6
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-007#S1
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-007#S4
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-004#S1
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-004#S4
 test("the handles of a table that breaks out of the column follow its real edges", () => {
   const harness = createRuntimeHarness();
   const { table, cells, rows } = breakoutTable(harness);
@@ -760,8 +760,8 @@ test("the handles of a table that stays in the column sit on its edge in Auto", 
   assert.equal(handleOf(cells[1]!)!.style.getPropertyValue("top"), "145px");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-007#S1
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-007#S4
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-004#S1
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-004#S4
 test("Alt+Left on a column handle moves the column of a table whose row has a block id after its pipe", () => {
   const harness = createRuntimeHarness();
   pipeTable(harness);

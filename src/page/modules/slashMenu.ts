@@ -187,7 +187,7 @@ export function createSlashMenu(
     return 0;
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-PALETTE-240
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-117
   /** Scores of the matching entries, best first (ties keep the registry order). */
   function rank(
     text: string,
@@ -246,7 +246,7 @@ export function createSlashMenu(
       : shown.length + (shown.length === 1 ? " command" : " commands") + " available";
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-PALETTE-238
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-116
   function render(): void {
     if (!list) return;
     list.textContent = "";
@@ -327,7 +327,7 @@ export function createSlashMenu(
     announce();
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-PALETTE-256
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-120
   /** Puts the menu under the caret, or above it when there is no room below; keeps it on screen. */
   function place(): void {
     if (!root) return;
@@ -367,7 +367,7 @@ export function createSlashMenu(
     if (root) place();
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-PALETTE-252
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-119
   function open(at: number): void {
     const entries = deps.getEntries();
     if (entries.length === 0) return;
@@ -468,7 +468,7 @@ export function createSlashMenu(
   }
 
   return {
-    // @implements_req SwRS-MDOKFSTUDIO-PALETTE-232
+    // @implements_req SwRS-MDOKFSTUDIO-EDIT-115
     handleInput(event) {
       if (applying) return;
       if (event.isComposing) {
@@ -486,7 +486,7 @@ export function createSlashMenu(
       const caret = Number(control.selectionEnd);
       if (canOpenAt(String(control.value ?? ""), caret - 1)) open(caret - 1);
     },
-    // @implements_req SwRS-MDOKFSTUDIO-PALETTE-242
+    // @implements_req SwRS-MDOKFSTUDIO-EDIT-118
     handleKey(event) {
       if (!root || event.isComposing) return false;
       const key = String(event.key);

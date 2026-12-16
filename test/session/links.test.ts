@@ -14,10 +14,10 @@ import { LinkController } from "../../src/session/features/links";
 import type { PreviewManager } from "../../src/session/previewManager";
 import type { PreviewSession } from "../../src/session/previewSession";
 
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-073#S1
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-073#S4
-// @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-102#S5
-// @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-102#S6
+// @tests_req SwRS-MDOKFSTUDIO-FM-017#S1
+// @tests_req SwRS-MDOKFSTUDIO-FM-017#S4
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-059#S5
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-059#S6
 test("a frontmatter link finds its marker with the identity of the text it was analysed from", async () => {
   const root = path.join(os.tmpdir(), "okf-links-snapshot");
   const documentPath = path.join(root, "doc.md");
@@ -171,7 +171,7 @@ function harness(options: {
   return { controller, preview, document, calls, request, click, targetPath };
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-073#S7
+// @tests_req SwRS-MDOKFSTUDIO-FM-017#S7
 test("a pending frontmatter link is resolved alone: its identity reaches analyzeLink, nothing is recorded as resolved", async () => {
   const run = harness();
   const navigation = await run.controller.resolve(run.preview, run.request);
@@ -183,7 +183,7 @@ test("a pending frontmatter link is resolved alone: its identity reaches analyze
   assert.equal((navigation as { path: string }).path, run.targetPath);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-073#S7
+// @tests_req SwRS-MDOKFSTUDIO-FM-017#S7
 test("an unusable pending frontmatter link is blocked with its reason", async () => {
   const run = harness({ link: { fieldPath: "see", arrayIndex: 2, status: "invalid", message: "filename stem 'x' was not found" } });
   assert.deepEqual(await run.controller.resolve(run.preview, run.request), {
@@ -196,7 +196,7 @@ test("an unusable pending frontmatter link is blocked with its reason", async ()
   ]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-073#S7
+// @tests_req SwRS-MDOKFSTUDIO-FM-017#S7
 test("a followed pending frontmatter link opens its target", async () => {
   const run = harness();
   await run.click();
@@ -204,7 +204,7 @@ test("a followed pending frontmatter link opens its target", async () => {
   assert.deepEqual(run.calls.shown, [`file://${run.targetPath}`]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-073#S8
+// @tests_req SwRS-MDOKFSTUDIO-FM-017#S8
 test("a result computed for a revision that changed during the resolution is neither followed nor warned about", async () => {
   const run = harness({
     analyzeLink: (document) => Object.defineProperty(document, "revision", { value: document.revision + 1 }),
@@ -215,7 +215,7 @@ test("a result computed for a revision that changed during the resolution is nei
   assert.deepEqual(run.calls.shown, []);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-073#S8
+// @tests_req SwRS-MDOKFSTUDIO-FM-017#S8
 test("a result computed for a page the preview left during the resolution is neither followed nor warned about", async () => {
   const run = harness({
     analyzeLink: (_document, preview) => { (preview as { documentUri: string }).documentUri = "file:///other.md"; },
@@ -225,7 +225,7 @@ test("a result computed for a page the preview left during the resolution is nei
   assert.deepEqual(run.calls.shown, []);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-073#S8
+// @tests_req SwRS-MDOKFSTUDIO-FM-017#S8
 test("a click on the page still shown while the preview already switches is followed against the stage's document", async () => {
   const run = harness();
   // The preview already points to the next document; its own document is not loaded yet.

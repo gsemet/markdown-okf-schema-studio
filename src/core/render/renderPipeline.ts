@@ -224,7 +224,7 @@ function createStage(options: RenderOptions, diagnostics: PreviewDiagnostic[]): 
   };
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-CORE-013
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-006
 /**
  * The source render, in-process: MyST to HTML under the preview's resource policy (includes,
  * diagram files and toctree globs are read through it). Plain data in and out, so a worker thread
@@ -277,7 +277,7 @@ export async function renderPreviewSource(
   };
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-266
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-049
 /**
  * The hidden element that tells the page where the shown blank lines of the document are (the ranges
  * of `shownBlankLines`, sorted by line), as `line-endLine` pairs, `L-L` for one line (empty when there
@@ -289,10 +289,10 @@ export function blankRunsMarker(text: string): string {
   return `<div hidden data-okf-blank-runs="${value}"></div>`;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-CORE-001
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-024
-// @implements_req SwRS-MDOKFSTUDIO-LIFE-039
-// @implements_req SwRS-MDOKFSTUDIO-TRUST-007
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-001
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-007
+// @implements_req SwRS-MDOKFSTUDIO-WORK-010
+// @implements_req SwRS-MDOKFSTUDIO-TRUST-004
 /**
  * Renders the active document to HTML in-process.
  *
@@ -324,7 +324,7 @@ export async function renderPreviewDocument(options: RenderOptions): Promise<Ren
     diagrams: [],
     diagnostics: [],
   });
-  // @implements_req SwRS-MDOKFSTUDIO-LIFE-004
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-004
   // A render whose request was already given up never starts.
   if (options.signal?.aborted) {
     stage.dispose();

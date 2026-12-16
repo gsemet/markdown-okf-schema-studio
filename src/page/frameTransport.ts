@@ -17,7 +17,7 @@ export type FrameWindow = Pick<Window, "addEventListener" | "parent">;
  * The state the host wrote into the page, or `undefined` when the page carries none or the element
  * does not hold a JSON object.
  */
-// @implements_req SwRS-MDOKFSTUDIO-TRUST-097
+// @implements_req SwRS-MDOKFSTUDIO-TRUST-019
 export function readPageState(document: Pick<Document, "querySelector">): unknown {
   const text = document.querySelector(`script[${PAGE_STATE_ATTRIBUTE}]`)?.textContent;
   if (!text) return undefined;
@@ -34,7 +34,7 @@ export function readPageState(document: Pick<Document, "querySelector">): unknow
  * of any other window, frame or opener, one the page posted to itself, and one of a page that has no
  * parent, are dropped. Messages go to the parent with the target `*`: an opaque origin cannot name it.
  */
-// @implements_req SwRS-MDOKFSTUDIO-TRUST-097
+// @implements_req SwRS-MDOKFSTUDIO-TRUST-019
 export function createFrameTransport(window: FrameWindow, initialState: unknown): HostTransport {
   let state = initialState;
   const send = (kind: FrameEnvelope["kind"], payload: unknown): void => {
@@ -60,7 +60,7 @@ export function createFrameTransport(window: FrameWindow, initialState: unknown)
 /**
  * The transport of this page: the VS Code webview one where the webview API exists, else the frame one.
  */
-// @implements_req SwRS-MDOKFSTUDIO-TRUST-097
+// @implements_req SwRS-MDOKFSTUDIO-TRUST-019
 export function createPageTransport(window: FrameWindow, document: Pick<Document, "querySelector">): HostTransport {
   return typeof acquireVsCodeApi === "function"
     ? createVsCodeTransport(acquireVsCodeApi(), window)

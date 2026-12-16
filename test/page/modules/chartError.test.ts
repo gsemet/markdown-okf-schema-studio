@@ -12,7 +12,7 @@ function chartWithSource(doc: FakeDocument): FakeElement {
   return chart;
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-123#S3
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-022#S3
 test("an invalid chart shown several times has exactly one error with one details and the reason", () => {
   const doc = new FakeDocument();
   const chart = chartWithSource(doc);
@@ -29,7 +29,7 @@ test("an invalid chart shown several times has exactly one error with one detail
   assert.doesNotMatch(chart.querySelector("details")!.textContent, /Unknown mark/u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-123#S3
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-022#S3
 test("the reason is plain text, never HTML", () => {
   const doc = new FakeDocument();
   const chart = chartWithSource(doc);
@@ -38,7 +38,7 @@ test("the reason is plain text, never HTML", () => {
   assert.ok(chart.querySelector("details")!.textContent.includes("<img src=x"));
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-123#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-022#S1
 test("the error styles use the theme error colour and keep long reasons inside the column", () => {
   assert.match(PREVIEW_THEME_CSS, /\.myst-vega-error\s*\{[^}]*color: var\(--studio-errorForeground, #f14c4c\)/u);
   assert.match(PREVIEW_THEME_CSS, /\.myst-vega-error-details pre\s*\{[^}]*(overflow-x: auto|white-space: pre-wrap)/u);
@@ -46,7 +46,7 @@ test("the error styles use the theme error colour and keep long reasons inside t
   assert.match(PREVIEW_THEME_CSS, /\.myst-vega-view > svg\s*\{[^}]*max-width: 100%;[^}]*height: auto;/u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-123#S4
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-022#S4
 test("the hover detail is fixed, lets the pointer through and has a stronger border on both dark pages", () => {
   assert.match(PREVIEW_THEME_CSS, /[/}]\s*\.myst-vega-tooltip\s*\{[^}]*position: fixed;/u);
   assert.match(PREVIEW_THEME_CSS, /[/}]\s*\.myst-vega-tooltip\s*\{[^}]*pointer-events: none;/u);
@@ -57,8 +57,8 @@ test("the hover detail is fixed, lets the pointer through and has a stronger bor
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-001#S1
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-023#S1
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-121#S4
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-006#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-020#S4
 test("the preview sheet hides the three source panels and shows them for a failed figure; the export sheet adds no rule", () => {
   const kinds = ["mermaid", "plantuml", "vega"];
   const shown = kinds.map((kind) => `#sphinx-myst-preview-content .myst-${kind}-diagram:is([data-render-state="error"], [data-render-state="unavailable"]) ~ details.myst-${kind}-source`);
@@ -70,7 +70,7 @@ test("the preview sheet hides the three source panels and shows them for a faile
   assert.doesNotMatch(exportSheet(0, "light"), /myst-(?:mermaid|plantuml|vega)-source/u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-136#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-035#S1
 test("the source panel of a file diagram shows too: the rule covers the diagram inside its link and the diagram beside its panel", () => {
   const states = '[data-render-state="error"], [data-render-state="unavailable"]';
   assert.ok(PREVIEW_THEME_CSS.includes(`#sphinx-myst-preview-content .myst-diagram:is(${states}) ~ details.myst-diagram-source`));

@@ -457,7 +457,7 @@ VISUAL_PARTS = {
 }
 
 
-# @implements_req SwRS-MDOKFSTUDIO-CORE-076
+# @implements_req SwRS-MDOKFSTUDIO-DELIV-005
 def parts_problem(group_ids: list[str]) -> str | None:
     """What keeps the parts from covering each of these groups exactly once, naming the groups."""
     listed = [group for groups in VISUAL_PARTS.values() for group in groups]

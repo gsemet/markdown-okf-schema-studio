@@ -24,7 +24,7 @@ export function applyFigureSizes(document: Document): void {
     });
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-135
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-034
 /** Gives the drawn element (an `img` or an inline `svg`) the width its diagram asked for. */
 export function sizeDrawnDiagram(diagram: Element, drawn: Element): void {
   const width = diagram.getAttribute("data-okf-width");

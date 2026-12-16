@@ -168,7 +168,7 @@ export class CommentsController {
     }
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-012
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-008
   /**
    * Tells the page the review comment threads of the shown document: those of its text, then those of
    * `<name>.comments.json` whose ID the document does not use. With none nothing is posted, unless
@@ -232,7 +232,7 @@ export class CommentsController {
     ];
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-257
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-076
   /**
    * The threads a page that shows `stage` with the text `shown` gets (a thread-only update carries
    * them); undefined when they cannot be told now. `stillCurrent` ends a read that a change overtook.
@@ -241,7 +241,7 @@ export class CommentsController {
     return this.collect(preview, stage, () => !preview.disposed && stillCurrent(), shown, true);
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-257
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-076
   /** The page was told `threads` with an update: the next post of the same threads tells nothing. */
   public noteTold(preview: PreviewSession, threads: PostedCommentThread[]): void {
     const state = preview.comments;
@@ -270,7 +270,7 @@ export class CommentsController {
     }), "postToPage");
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-119
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-022
   /** The threads of the comments file with the sidecar text `text` (none when there is no file). */
   private async fileThreads(
     preview: PreviewSession,
@@ -301,7 +301,7 @@ export class CommentsController {
       const view = state.view;
       live = view.threads;
       orphaned = view.orphaned;
-      // @implements_req SwRS-MDOKFSTUDIO-REVIEW-219
+      // @implements_req SwRS-MDOKFSTUDIO-REVIEW-039
       // An orphan whose quote returned (an undo, a paste, a retyped word) is placed again. Only while
       // one exists and only when the text changed since the view was built: anchored threads keep
       // following the edits without any check. After an undo or a redo every thread is checked again,
@@ -374,7 +374,7 @@ export class CommentsController {
     for (const preview of this.manager.sessions()) {
       if (preview.documentUri !== documentIdentity) continue;
       const view = preview.comments.view;
-      // @implements_req SwRS-MDOKFSTUDIO-REVIEW-094
+      // @implements_req SwRS-MDOKFSTUDIO-REVIEW-019
       // The dirty flag of a change event is the state before the change (VS Code reports the flip in a
       // later event without contents), so an undo back to the saved text still says "dirty". An undo or
       // a redo flagged dirty shifts the lines followed, then checks every thread again from them; one
@@ -396,7 +396,7 @@ export class CommentsController {
     }
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-125
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-023
   /**
    * T45: a renamed or moved document takes its comments file along and names itself in it. Nothing
    * is overwritten: when the new comments file exists, or the old one is not valid, belongs to another
@@ -443,7 +443,7 @@ export class CommentsController {
     }
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-012
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-008
   /** Releases the three subscriptions, then the watcher, of the sidecar watch (if any). */
   private unwatchSidecar(state: CommentsState): void {
     const watch = state.watch;
@@ -560,7 +560,7 @@ export class CommentsController {
     return { sidecar, name: path.basename(stage.activeDocumentPath) };
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-054
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-015
   /**
    * Removes the thread `threadId` from the comments file, through the per-file queue (read latest,
    * apply, serialize, write). The file stays, with an empty list, when its last thread goes. The
@@ -576,7 +576,7 @@ export class CommentsController {
     return { ok: true };
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-229
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-049
   /**
    * The first reply or state change of a thread of the comments file: the thread, with that effect,
    * is written into the document, and only once that edit is applied it is removed from the file.
@@ -636,8 +636,8 @@ export class CommentsController {
     }), "postToPage");
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-TRUST-090
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-230
+  // @implements_req SwRS-MDOKFSTUDIO-TRUST-016
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-050
   private async answer(
     preview: PreviewSession,
     kind: CommentKind,
@@ -654,9 +654,9 @@ export class CommentsController {
     this.postResult(preview, kind, threadId, outcome);
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-054
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-044
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-231
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-015
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-013
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-051
   private handleCreate(preview: PreviewSession, message: PageMessageOf<"previewCommentCreate">): Promise<void> {
     const body = normalizeBody(message.body);
     return this.answer(preview, "create", undefined, async () => {
@@ -692,7 +692,7 @@ export class CommentsController {
     });
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-074
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-017
   private handleReply(preview: PreviewSession, message: PageMessageOf<"previewCommentReply">): Promise<void> {
     const body = normalizeBody(message.body);
     const threadId = typeof message.threadId === "string" ? message.threadId : undefined;
@@ -709,7 +709,7 @@ export class CommentsController {
     });
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-074
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-017
   private handleResolve(preview: PreviewSession, message: PageMessageOf<"previewCommentResolve">): Promise<void> {
     const threadId = typeof message.threadId === "string" ? message.threadId : undefined;
     const resolved = message.resolved === true;
@@ -722,7 +722,7 @@ export class CommentsController {
     });
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-074
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-017
   private handleDelete(preview: PreviewSession, message: PageMessageOf<"previewCommentDelete">): Promise<void> {
     const threadId = typeof message.threadId === "string" ? message.threadId : undefined;
     return this.answer(preview, "delete", threadId, async () => {
@@ -744,8 +744,8 @@ export class CommentsController {
     };
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-244
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-255
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-064
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-075
   /** Only a thread of the document takes a target; one of the comments file is not found there. */
   private handleRetarget(preview: PreviewSession, message: PageMessageOf<"previewCommentRetarget">): Promise<void> {
     const { threadId, target } = message;

@@ -122,7 +122,7 @@ export const GFM_GALLERY_ASSERTIONS: ContentAssertion[] = [
   { message: "two footnote references and their texts", selector: `${MAIN} a[data-footnote-ref]`, count: 2, expr: "document.querySelector('#sphinx-myst-preview-content section.footnotes').textContent.includes('Second footnote text.')" },
   { message: "three task list checkboxes, one checked", selector: `${MAIN} input.myst-checkbox`, count: 3, expr: "document.querySelectorAll('#sphinx-myst-preview-content input.myst-checkbox:checked').length === 1" },
   { message: "the table honours column alignment", selector: `${MAIN} table:not(.myst-raw-html-table table) th:nth-child(3)`, css: { textAlign: "right" } },
-  // @tests_req SwRS-MDOKFSTUDIO-LAYOUT-032#S3
+  // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-023#S3
   {
     message: "every cell of the table keeps a computed minimum width of 5em",
     selector: `${MAIN} table:not(.myst-raw-html-table table) :where(th, td)`,
@@ -210,7 +210,7 @@ export function plantUmlBuiltinAssertions(dark: boolean): ContentAssertion[] {
     { message: `the engine drew the ${dark ? "dark" : "light"} variant`, selector: ".myst-plantuml-diagram", attr: { name: "data-plantuml-dark", value: String(dark) } },
     { message: "the picture holds the diagram labels", selector: "img.myst-plantuml-image", expr: `${FIRST_PLANTUML_SVG}.includes('>Alice<')` },
     { message: `the labels are ${dark ? "light on the dark" : "dark on the light"} page`, selector: "img.myst-plantuml-image", expr: `/<text[^>]*fill="${dark ? "#FFFFFF" : "#000000"}"[^>]*>Alice</.test(${FIRST_PLANTUML_SVG})` },
-    // @tests_req SwRS-MDOKFSTUDIO-DIAG-023#S4
+    // @tests_req SwRS-MDOKFSTUDIO-DIAG-006#S4
     hiddenSource("details.myst-plantuml-source", 2, "Alice -> Bob"),
     { message: "nothing is fetched from the network", selector: MAIN, expr: "performance.getEntriesByType('resource').every((entry) => entry.name.startsWith('file:'))" },
     { message: "the text after the diagrams continues", selector: `${MAIN} > p`, text: "continues normally" },
@@ -232,7 +232,7 @@ export const PLANTUML_UNSUPPORTED_ASSERTIONS: ContentAssertion[] = [
   { message: "one visible message names the standard-library include and its line", selector: ".myst-plantuml-error", count: 1, visible: true, text: "!include <C4/C4_Context> (line 2)" },
   { message: "the message hints at the useJar setting", selector: ".myst-plantuml-error", text: "markdownOkfSchemaStudio.plantuml.useJar" },
   { message: "no picture, not even the engine error picture", selector: "img.myst-plantuml-image", count: 0 },
-  // @tests_req SwRS-MDOKFSTUDIO-DIAG-023#S1
+  // @tests_req SwRS-MDOKFSTUDIO-DIAG-006#S1
   shownSource("details.myst-plantuml-source", "!include <C4/C4_Context>"),
   { message: "the host is never asked for a file", selector: MAIN, expr: "!window.visualMessages.some((message) => message.type === 'previewPlantUmlInclude')" },
   { message: "nothing is fetched from the network", selector: MAIN, expr: "performance.getEntriesByType('resource').every((entry) => entry.name.startsWith('file:'))" },
@@ -256,7 +256,7 @@ export function plantUmlFileAssertions(dark: boolean): ContentAssertion[] {
     { message: `the engine drew the ${dark ? "dark" : "light"} variant`, selector: ".myst-plantuml-diagram", attr: { name: "data-plantuml-dark", value: String(dark) } },
     { message: "the first picture is the sequence read from the file", selector: "img.myst-plantuml-image", expr: `${plantUmlSvg(0)}.includes('read from sequence.puml')` },
     { message: "the second picture is the class diagram read from the file", selector: "img.myst-plantuml-image", expr: `${plantUmlSvg(1)}.includes('DiagramFile')` },
-    // @tests_req SwRS-MDOKFSTUDIO-DIAG-068#S1
+    // @tests_req SwRS-MDOKFSTUDIO-DIAG-015#S1
     hiddenSource("details.myst-plantuml-source", 2, "read from sequence.puml"),
     { message: "the diagram files have no include to ask the host for", selector: MAIN, expr: "!window.visualMessages.some((message) => message.type === 'previewPlantUmlInclude')" },
     NO_NETWORK,
@@ -275,7 +275,7 @@ export function plantUmlIncludeAssertions(dark: boolean): ContentAssertion[] {
     { message: "the picture holds the participant of the nested include", selector: "img.myst-plantuml-image", expr: `${plantUmlSvg(0)}.includes('Included Carol')` },
     { message: "the page asked the host for the include, then for the nested one next to it", selector: MAIN, expr: `${requests}.length === 2 && ${requests}[0].path === 'plantuml/styles/common.puml' && ${requests}[0].from === null && ${requests}[1].path === 'participants.puml' && ${requests}[1].from.endsWith('/plantuml/styles/common.puml')` },
     { message: "the include requests carry the document context and an edit id", selector: MAIN, expr: `${requests}.every((message) => message.documentId && message.requestId === 1 && /^plantuml-\\d+$/u.test(message.editId))` },
-    // @tests_req SwRS-MDOKFSTUDIO-DIAG-023#S4
+    // @tests_req SwRS-MDOKFSTUDIO-DIAG-006#S4
     hiddenSource("details.myst-plantuml-source", 1, "!include plantuml/styles/common.puml"),
     NO_NETWORK,
     { message: "the text after the diagram continues", selector: `${MAIN} > p`, text: "continues normally" },
@@ -881,7 +881,7 @@ export const FIRST_GAP_SCENARIOS: ScenarioDefinition[] = [
   // Collapsed toolbar: the first element clears the shorter toolbar (P3) at 360 px.
   ...FIRST_GAP_CASES.filter(([name]) => ["paragraph", "table"].includes(name))
     .map(([name, fixture, kind]) => ({
-      // @tests_req SwRS-MDOKFSTUDIO-LAYOUT-011#S2
+      // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-019#S2
       id: `first-element-gap-${name}-360-collapsed`,
       fixture,
       theme: "light" as const,

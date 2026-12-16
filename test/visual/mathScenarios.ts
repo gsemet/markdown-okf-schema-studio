@@ -19,8 +19,8 @@ const MATH_ASSERTIONS: ContentAssertion[] = [
 
 export const MATH_SCENARIOS: ScenarioDefinition[] = [
   {
-    // @tests_req SwRS-MDOKFSTUDIO-MYST-024#S1
-    // @tests_req SwRS-MDOKFSTUDIO-MYST-024#S3
+    // @tests_req SwRS-MDOKFSTUDIO-MYST-008#S1
+    // @tests_req SwRS-MDOKFSTUDIO-MYST-008#S3
     id: "myst/v47-maths-offline-light-900",
     fixture: "89-maths-offline",
     theme: "light",

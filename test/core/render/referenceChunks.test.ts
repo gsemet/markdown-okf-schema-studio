@@ -29,7 +29,7 @@ async function chunked(source: string): Promise<boolean> {
   return rendered.htmlChunks !== undefined;
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-069#S14
+// @tests_req SwRS-MDOKFSTUDIO-WORK-015#S14
 test("a reference construct whose label is in the chunk of its reference is rendered per chunk", async () => {
   const constructs: Record<string, string> = {
     "{ref} to a labelled heading": "(held-target)=\n### Held target\n\nSee {ref}`held-target`.\n",
@@ -46,7 +46,7 @@ test("a reference construct whose label is in the chunk of its reference is rend
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-069#S14
+// @tests_req SwRS-MDOKFSTUDIO-WORK-015#S14
 test("a link definition is given to the chunks of other sections that use it", async () => {
   clearIncrementalRenderCache();
   const source = at(sections(120), {
@@ -61,7 +61,7 @@ test("a link definition is given to the chunks of other sections that use it", a
   assert.match((await renderMyst(source)).html, /href="https:\/\/example\.org\/far"/u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-069#S14
+// @tests_req SwRS-MDOKFSTUDIO-WORK-015#S14
 test("a figure, table or equation is numbered as in the whole render, and a number moves the chunks after it only", async () => {
   clearIncrementalRenderCache();
   const base = at(sections(120), {
@@ -78,7 +78,7 @@ test("a figure, table or equation is numbered as in the whole render, and a numb
   assert.equal(await chunked(base.join("\n")), true, "back to the first text");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-069#S14
+// @tests_req SwRS-MDOKFSTUDIO-WORK-015#S14
 test("a reference or link to a label of another chunk, a missing label, a label defined twice and a definition read in part keep the full render", async () => {
   const base = sections(120);
   const full: Record<string, string[]> = {
@@ -135,7 +135,7 @@ async function charactersFor(before: string, source: string): Promise<number> {
   return characters;
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-069#S14
+// @tests_req SwRS-MDOKFSTUDIO-WORK-015#S14
 test("a one-word edit gives the chunk renderer the same number of characters at 250 and at 1,000 blocks", async () => {
   const small = await charactersFor(referencesDocument(250, "Body paragraph"), referencesDocument(250, "Rewritten"));
   const large = await charactersFor(referencesDocument(1000, "Body paragraph"), referencesDocument(1000, "Rewritten"));
@@ -143,7 +143,7 @@ test("a one-word edit gives the chunk renderer the same number of characters at 
   assert.ok(Math.abs(large - small) <= small * 0.1, `${small} characters at 250 blocks, ${large} at 1,000`);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-069#S14
+// @tests_req SwRS-MDOKFSTUDIO-WORK-015#S14
 test("a reference whose label spans two lines takes the definition of another chunk", async () => {
   clearIncrementalRenderCache();
   const source = at(sections(120), {
@@ -154,7 +154,7 @@ test("a reference whose label spans two lines takes the definition of another ch
   assert.match((await renderMyst(source)).html, /href="https:\/\/example\.org\/multi"/u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-069#S14
+// @tests_req SwRS-MDOKFSTUDIO-WORK-015#S14
 test("a link definition inside a quote keeps the full render", async () => {
   clearIncrementalRenderCache();
   const source = at(sections(120), {

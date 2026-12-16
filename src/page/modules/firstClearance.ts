@@ -82,7 +82,7 @@ export function installFirstClearance(
     return { bar, left, right, contentTop: column.top + window.scrollY };
   };
 
-  // @implements_req SwRS-MDOKFSTUDIO-LAYOUT-011
+  // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-019
   // The toolbar's bottom edge (viewport coordinates, margin included), the extra room below the
   // 40px gap and the width the toolbar takes from a first-block editor.
   const measure = (
@@ -145,7 +145,7 @@ export function installFirstClearance(
     return result;
   };
 
-  // @implements_req SwRS-MDOKFSTUDIO-LAYOUT-043
+  // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-024
   // The part of the toolbar inside the column at the top of the document, margin included: the width
   // from its left edge to the column's inner right edge, the height from the content top (document
   // coordinates, so the same at any scroll position) to its bottom edge. Only the toolbar and the
@@ -319,7 +319,7 @@ export function installFirstClearance(
     window.requestAnimationFrame(tick);
   };
 
-  // @implements_req SwRS-MDOKFSTUDIO-LAYOUT-011
+  // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-019
   window.addEventListener("resize", on("window resize"));
   if (typeof ResizeObserver !== "undefined") {
     sectionObserver = new ResizeObserver(on("properties section resize"));

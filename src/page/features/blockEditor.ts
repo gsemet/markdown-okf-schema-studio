@@ -38,7 +38,7 @@ export function installBlockEditor(rt: PageRuntime): BlockEditor {
     edit.renderedCellContent = undefined;
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-228
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-035
   // The cancel branch is used by Cancel and Escape when something reached the document;
   // Done, Cmd/Ctrl+Enter and leaving edit mode commit the text instead.
   function closeBlockEdit(cancel = false): void {
@@ -47,7 +47,7 @@ export function installBlockEditor(rt: PageRuntime): BlockEditor {
     editorTrace.record(edit.selectedCell ? "cell editor closed" : "block editor closed",
       (cancel ? "cancel " : "") + "line=" + edit.line + " " + traceFocus(), traceStack());
     state.activeBlockEdit = undefined;
-    // @implements_req SwRS-MDOKFSTUDIO-BLOCK-148
+    // @implements_req SwRS-MDOKFSTUDIO-EDIT-026
     // An editor that closes without the patch of its save has nothing left to wait for.
     if (!state.applyingContentPatch) state.pendingBlockSelection = undefined;
     document.documentElement?.removeAttribute?.("data-sphinx-preview-block-editing");
@@ -71,7 +71,7 @@ export function installBlockEditor(rt: PageRuntime): BlockEditor {
         ...(edit.replaceBlankRun ? { replaceBlankRun: edit.replaceBlankRun } : {}),
       });
     }
-    // @implements_req SwRS-MDOKFSTUDIO-TABLE-064
+    // @implements_req SwRS-MDOKFSTUDIO-TABLE-011
     if (edit.tableMenuPositionListener) {
       window.removeEventListener?.("scroll", edit.tableMenuPositionListener, true);
       window.removeEventListener?.("resize", edit.tableMenuPositionListener);
@@ -84,7 +84,7 @@ export function installBlockEditor(rt: PageRuntime): BlockEditor {
     edit.codeBlockPanel?.destroy();
     edit.codeBlockPanel = undefined;
     edit.slashMenu?.destroy();
-    // @implements_req SwRS-MDOKFSTUDIO-TABLE-085
+    // @implements_req SwRS-MDOKFSTUDIO-TABLE-012
     edit.cellSlash?.destroy();
     edit.palette?.destroy();
     edit.cellPalette?.destroy();
@@ -136,7 +136,7 @@ export function installBlockEditor(rt: PageRuntime): BlockEditor {
   // A table that is not the first of its block (a quote with two tables) is found again by its rank.
   const rankField = (rank: number | undefined): { tableRank?: number } => (rank ? { tableRank: rank } : {});
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-079
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-016
   const rememberPendingBlockNavigation: BlockEditor["rememberPendingBlockNavigation"] = (
     target, caretPosition, selectedCell, explicitIndices, thenMove, addedRow,
   ) => {
@@ -164,7 +164,7 @@ export function installBlockEditor(rt: PageRuntime): BlockEditor {
     });
   };
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-263
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-046
   /**
    * The text of the text box as the source writes it: the box returns LF for every line break, the
    * source may use CR LF (or both), and a text the writer left as it was must equal the source.
@@ -182,7 +182,7 @@ export function installBlockEditor(rt: PageRuntime): BlockEditor {
     return top ?? undefined;
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-130
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-024
   /**
    * What the move chord of a list item's editor moves: the top-level block that holds the item,
    * or, inside an admonition, the outermost list of the admonition's body that holds it.
@@ -196,7 +196,7 @@ export function installBlockEditor(rt: PageRuntime): BlockEditor {
     return list;
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-264
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-047
   /**
    * True when the editor's block is a top-level body block (not the properties section) or a list
    * item of a top-level list: erasing its text and pressing Done deletes it. A block inside a list
@@ -218,7 +218,7 @@ export function installBlockEditor(rt: PageRuntime): BlockEditor {
     return parent !== null && isBodyBlock(parent) && ["UL", "OL"].includes(parent.tagName);
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-079
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-016
   function adjacentMappedBlock(edit: BlockEdit, step: number): HTMLElement | undefined {
     const blocks = rt.blocks.topLevelMappedBlocks();
     let from: HTMLElement | undefined = edit.target;
@@ -246,7 +246,7 @@ export function installBlockEditor(rt: PageRuntime): BlockEditor {
     return undefined;
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-130
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-024
   // Cmd+Alt (Ctrl+Alt elsewhere) + Up/Down in the block text box: save the edit, move the block,
   // reopen the editor on it with the caret where it was. Plain Option/Alt+arrow stays native.
   // Handled chords are always consumed; a key repeat or a move in flight does nothing.
@@ -309,7 +309,7 @@ export function installBlockEditor(rt: PageRuntime): BlockEditor {
   const openBlockEditor: BlockEditor["openBlockEditor"] = (target, selectedCell, sourceRange, initialCaretPosition = "end") => {
     // An editor whose open was refused only shows the reason: a new open replaces it.
     if (state.activeBlockEdit?.openRefused) closeBlockEdit(false);
-    // @implements_req SwRS-MDOKFSTUDIO-BLOCK-041
+    // @implements_req SwRS-MDOKFSTUDIO-EDIT-009
     if (state.activeBlockEdit) return;
     // A save left in flight by Cancel ends first; the block opens after it.
     if (rt.detachedSaves.deferOpen(target, selectedCell, initialCaretPosition)) return;
@@ -331,11 +331,11 @@ export function installBlockEditor(rt: PageRuntime): BlockEditor {
       }
       if (!field.saving) rt.frontmatter.closeFrontmatterEditor("block editor opened");
     }
-    // @implements_req SwRS-MDOKFSTUDIO-BLOCK-014
+    // @implements_req SwRS-MDOKFSTUDIO-EDIT-005
     const line = sourceRange?.line ?? Number(target.getAttribute("data-sphinx-source-line"));
     const endLine = sourceRange?.endLine
       ?? Number(target.getAttribute("data-sphinx-source-end-line") || line);
-    // @implements_req SwRS-MDOKFSTUDIO-BLOCK-102
+    // @implements_req SwRS-MDOKFSTUDIO-EDIT-019
     const insertAfterLine = sourceRange?.insertAfterLine;
     const replaceBlankRun = sourceRange?.replaceBlankRun;
     const rowIndex = (selectedCell?.parentElement as HTMLTableRowElement | null | undefined)?.rowIndex;
@@ -365,7 +365,7 @@ export function installBlockEditor(rt: PageRuntime): BlockEditor {
     if (selectedCell) {
       renderedCellContent = hideTableCellContent(selectedCell);
     }
-    // @implements_req SwRS-MDOKFSTUDIO-BLOCK-033
+    // @implements_req SwRS-MDOKFSTUDIO-EDIT-008
     const status = document.createElement("p");
     status.setAttribute("data-sphinx-preview-edit-status", "");
     status.setAttribute("role", "status");
@@ -399,12 +399,12 @@ export function installBlockEditor(rt: PageRuntime): BlockEditor {
       ...(replaceBlankRun ? { replaceBlankRun } : {}),
       ...(selectedCell ? { selectedCell, renderedCellContent, tableRowIndex: rowIndex, tableColumnIndex: columnIndex } : {}),
       initialCaretPosition,
-      // @implements_req SwRS-MDOKFSTUDIO-BLOCK-261
+      // @implements_req SwRS-MDOKFSTUDIO-EDIT-044
       // A one-line card part (marked by the renderer): a blank line would end the card's options.
       ...(!selectedCell && sourceRange === undefined && target.getAttribute("data-single-line") !== null
         ? { singleLine: true }
         : {}),
-      // @implements_req SwRS-MDOKFSTUDIO-BLOCK-255
+      // @implements_req SwRS-MDOKFSTUDIO-EDIT-039
       focusAtOpen: document.activeElement,
       ...(!selectedCell && insertAfterLine === undefined && deletesWhenEmpty(target, renderedTarget)
         ? { deleteWhenEmpty: true as const }
@@ -423,15 +423,15 @@ export function installBlockEditor(rt: PageRuntime): BlockEditor {
       endLine,
       ...(insertAfterLine !== undefined ? { insertAfterLine } : {}),
       ...(replaceBlankRun ? { replaceBlankRun } : {}),
-      // @implements_req SwRS-MDOKFSTUDIO-TABLE-119
+      // @implements_req SwRS-MDOKFSTUDIO-TABLE-019
       // The host follows the table of an open cell editor, to show the buffer after an outside change.
       ...(selectedCell ? { cellEditor: true as const } : {}),
     });
   };
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-047
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-234
-  // @implements_req SwRS-MDOKFSTUDIO-TABLE-018
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-011
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-036
+  // @implements_req SwRS-MDOKFSTUDIO-TABLE-006
   function postBlockEditSave(final: boolean): boolean | undefined {
     const edit = state.activeBlockEdit;
     if (
@@ -454,7 +454,7 @@ export function installBlockEditor(rt: PageRuntime): BlockEditor {
       return false;
     }
     if (!final && editedText === edit.lastPostedText) return;
-    // @implements_req SwRS-MDOKFSTUDIO-BLOCK-291
+    // @implements_req SwRS-MDOKFSTUDIO-EDIT-071
     // Over a cap the host would refuse the message: nothing is posted, the editor stays open with
     // its text and says why.
     if (!blockEditFitsMessage(edit.originalText, editedText)) {
@@ -491,7 +491,7 @@ export function installBlockEditor(rt: PageRuntime): BlockEditor {
     return true;
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-042
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-010
   function autosaveBlockEdit(): void {
     const edit = state.activeBlockEdit;
     if (!edit) return;
@@ -519,7 +519,7 @@ export function installBlockEditor(rt: PageRuntime): BlockEditor {
     rt.frontmatter.flushFrontmatterEditor();
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-LIFE-173
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-030
   // The save key (the host asks, CR 312): write the typed text of the open block or cell editor with
   // an autosave and keep that editor open, save an open frontmatter field as a flush (it closes, as
   // for a navigation), then ask the host to save the document. Messages arrive in order, so the
@@ -540,7 +540,7 @@ export function installBlockEditor(rt: PageRuntime): BlockEditor {
     });
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-047
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-011
   function saveBlockEdit(): void {
     postBlockEditSave(true);
   }
@@ -554,7 +554,7 @@ export function installBlockEditor(rt: PageRuntime): BlockEditor {
     }
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-FMEDIT-067
+  // @implements_req SwRS-MDOKFSTUDIO-FM-034
   // Before the preview leaves this document (a link to another file, Back / Next, the host
   // following another tab, CR 025): save and close every open editor now, whatever it holds, and
   // do not wait for the autosave timer. The host applies the saves before it switches document.
@@ -606,13 +606,13 @@ export function installBlockEditor(rt: PageRuntime): BlockEditor {
     timer = window.setTimeout(finish, 1000);
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-053
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-012
   // Cancel button and Escape: close without saving, and restore the block when an autosave already
   // reached the document.
   function cancelBlockEdit(): void {
     const edit = state.activeBlockEdit;
     if (!edit) return;
-    // @implements_req SwRS-MDOKFSTUDIO-BLOCK-053
+    // @implements_req SwRS-MDOKFSTUDIO-EDIT-012
     // A final save in flight goes on: the editor closes now and the host's answer ends the save.
     if (edit.finishing) {
       rt.detachedSaves.detach(edit);
@@ -621,7 +621,7 @@ export function installBlockEditor(rt: PageRuntime): BlockEditor {
     closeBlockEdit(edit.hasAutosavedChange === true);
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-033
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-008
   function blockEditHint(edit: BlockEdit): string {
     const applePlatform = isApplePlatform();
     const lines = edit.insertAfterLine !== undefined
@@ -633,7 +633,7 @@ export function installBlockEditor(rt: PageRuntime): BlockEditor {
     return lines + keys + (applePlatform ? "⌘↩" : "Ctrl+Enter") + ": done";
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-033
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-008
   // Done and Cancel, shared by the block editor and the table-cell editor. The mousedown default is
   // prevented to keep the focus in the field, so its blur commit does not run before the click.
   function createEditorButtons(edit: BlockEdit): HTMLElement {
@@ -652,7 +652,7 @@ export function installBlockEditor(rt: PageRuntime): BlockEditor {
     doneButton.addEventListener("click", () => saveBlockEdit());
     cancelButton.addEventListener("click", () => {
       if (state.activeBlockEdit !== edit) return;
-      // @implements_req SwRS-MDOKFSTUDIO-TABLE-025
+      // @implements_req SwRS-MDOKFSTUDIO-TABLE-007
       // The cell editor's Cancel is Escape: same path, so the cells left keep their text.
       if (edit.tableModel) rt.tableCellEditor.cancelTableCellEdit(edit);
       else cancelBlockEdit();
@@ -682,7 +682,7 @@ export function installBlockEditor(rt: PageRuntime): BlockEditor {
     navigateBlockEdit,
     hideTableCellContent,
     restoreTableCellContent,
-    // @implements_req SwRS-MDOKFSTUDIO-BLOCK-205
+    // @implements_req SwRS-MDOKFSTUDIO-EDIT-033
     bindPageHide() {
       window.addEventListener("pagehide", flushHiddenPage);
       document.addEventListener("visibilitychange", () => {

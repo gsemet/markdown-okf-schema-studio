@@ -37,7 +37,7 @@ import { SourceStudioPair } from "./sourceStudioPair";
 import { replaceStudioTabWithText } from "./studioAsText";
 import { PREVIEW_CONFIGURATION_SECTION, readPreviewConfiguration } from "../core/configuration/previewConfiguration";
 
-// @implements_req SwRS-MDOKFSTUDIO-LIFE-001
+// @implements_req SwRS-MDOKFSTUDIO-WORK-001
 /** The command that opens the side preview. */
 export const COMMAND_ID = "markdown-okf-schema-studio.openPreview";
 /** The command that renders the active preview again. */
@@ -116,11 +116,11 @@ export class StudioActivation {
       logger: host.logger,
     });
     fireAndForget(host.logger, migration, "Restoring the editor association");
-    // @implements_req SwRS-MDOKFSTUDIO-LIFE-187
+    // @implements_req SwRS-MDOKFSTUDIO-WORK-038
     // The only reader of the selection event for jumps: the side preview marker reads it.
     const editorJumps = startEditorJumps({ selections: this.studioSelections });
     this.editorJumps = editorJumps;
-    // @implements_req SwRS-MDOKFSTUDIO-LIFE-199
+    // @implements_req SwRS-MDOKFSTUDIO-WORK-050
     const sourceStudioPair = new SourceStudioPair({
       manager,
       studioSelections: this.studioSelections,
@@ -135,43 +135,43 @@ export class StudioActivation {
       editorJumps,
       ...sourceStudioPair.start(),
       editorJumps.onJump((jump) => manager.events.onEditorJumped(jump.uri.toString(), jump.line)),
-      // @implements_req SwRS-MDOKFSTUDIO-LIFE-176
+      // @implements_req SwRS-MDOKFSTUDIO-WORK-031
       vscode.commands.registerCommand(SHOW_INTRODUCTIONS_COMMAND_ID, async () => {
         await introductions.resetAll();
         fireAndForget(host.logger, host.ui.showInformation(
           "Markdown OKF-Schema Studio will show its feature introductions again.",
         ), "showInformation");
       }),
-      // @implements_req SwRS-MDOKFSTUDIO-LIFE-177
+      // @implements_req SwRS-MDOKFSTUDIO-WORK-032
       vscode.commands.registerCommand(OPEN_AS_TEXT_COMMAND_ID, () => this.openAsText()),
-      // @implements_req SwRS-MDOKFSTUDIO-LIFE-198
+      // @implements_req SwRS-MDOKFSTUDIO-WORK-049
       vscode.commands.registerCommand(OPEN_IN_STUDIO_AT_LINE_COMMAND_ID, () => openInStudioAtLine(host, this.studioLines)),
       vscode.workspace.onDidCloseTextDocument((document) => manager.events.onDocumentClosed(document.uri.toString())),
-      // @implements_req SwRS-MDOKFSTUDIO-LIFE-003
+      // @implements_req SwRS-MDOKFSTUDIO-WORK-003
       vscode.commands.registerCommand(COMMAND_ID, (uri?: unknown) => this.openPreview(uri)),
-      // @implements_req SwRS-MDOKFSTUDIO-LIFE-018
+      // @implements_req SwRS-MDOKFSTUDIO-WORK-005
       vscode.window.registerCustomEditorProvider(EDITOR_VIEW_TYPE, {
         resolveCustomTextEditor: (document, panel) => this.resolvePreviewEditor(document, panel),
       }, {
-        // @implements_req SwRS-MDOKFSTUDIO-CORE-043
+        // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-009
         webviewOptions: { enableFindWidget: true },
       }),
-      // @implements_req SwRS-MDOKFSTUDIO-LIFE-032
+      // @implements_req SwRS-MDOKFSTUDIO-WORK-008
       vscode.commands.registerCommand(REFRESH_COMMAND_ID, async () => {
         const active = vscode.window.activeTextEditor?.document;
         await manager.refreshActive(active ? host.documents.of(active) : undefined);
       }),
-      // @implements_req SwRS-MDOKFSTUDIO-BLOCK-003
+      // @implements_req SwRS-MDOKFSTUDIO-EDIT-003
       ...PREVIEW_EDIT_COMMANDS.map((command) =>
         vscode.commands.registerCommand(EDIT_COMMAND_IDS[command], () => manager.runEditCommand(command))),
-      // @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-003
+      // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-036
       ...PREVIEW_FOLD_COMMANDS.map((command) =>
         vscode.commands.registerCommand(FOLD_COMMAND_IDS[command], () => manager.runFoldCommand(command))),
-      // @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-009
+      // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-041
       vscode.commands.registerCommand(FIND_COMMAND_ID, () => manager.runFindCommand()),
-      // @implements_req SwRS-MDOKFSTUDIO-LIFE-173
+      // @implements_req SwRS-MDOKFSTUDIO-WORK-030
       vscode.commands.registerCommand(SAVE_COMMAND_ID, () => manager.runSaveCommand()),
-      // @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-134
+      // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-065
       vscode.commands.registerCommand(EXPORT_HTML_COMMAND_ID, () => {
         const active = vscode.window.activeTextEditor?.document;
         if (!manager.runExportCommand(active ? host.documents.of(active) : undefined)) {
@@ -183,7 +183,7 @@ export class StudioActivation {
       }),
       host.documents.onDidChange((event) => manager.events.onDocumentChanged(event)),
       vscode.workspace.onDidSaveTextDocument((document) => manager.events.onDocumentSaved(host.documents.of(document))),
-      // @implements_req SwRS-MDOKFSTUDIO-REVIEW-235
+      // @implements_req SwRS-MDOKFSTUDIO-REVIEW-055
       // The edits that repair an old comment marker placement are applied before the file is written.
       vscode.workspace.onWillSaveTextDocument((event) => {
         if (event.document.languageId !== "markdown") return;
@@ -201,7 +201,7 @@ export class StudioActivation {
         }
       }),
       vscode.window.onDidChangeVisibleTextEditors(() => manager.events.onVisibleEditorsChanged()),
-      // @implements_req SwRS-MDOKFSTUDIO-LIFE-094
+      // @implements_req SwRS-MDOKFSTUDIO-WORK-017
       startKeystrokeTracking(),
       vscode.window.onDidChangeTextEditorVisibleRanges((event) =>
         manager.events.onVisibleRangesChanged(host.editorOf(event.textEditor))),
@@ -222,7 +222,7 @@ export class StudioActivation {
     );
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-LIFE-004
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-004
   /**
    * Starts, once, what a Studio preview needs and a Markdown file alone does not: the MyST engine
    * warm-up, the render worker, the stem-root watchers, the Problems collection and the `conf.py`
@@ -263,7 +263,7 @@ export class StudioActivation {
     return this.started;
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-LIFE-143
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-023
   /** Disposes the sessions (not their panels) and what the activation holds; stops only what was started. */
   public stop(): void {
     const { manager } = this;
@@ -349,7 +349,7 @@ export class StudioActivation {
     }
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-LIFE-026
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-007
   /**
    * The active tab became a text diff: the side preview follows the diff's real file (a side that is
    * an eligible file; never the working-tree stand-in). The active text editor of a diff may be a
@@ -366,7 +366,7 @@ export class StudioActivation {
     });
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-CORE-043
+  // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-009
   /** The open-preview command: the side preview of the active (or given) Markdown file. */
   public async openPreview(uri?: unknown): Promise<void> {
     const { host, manager } = this;
@@ -398,12 +398,12 @@ export class StudioActivation {
         return;
       }
     }
-    // @implements_req SwRS-MDOKFSTUDIO-LIFE-003
+    // @implements_req SwRS-MDOKFSTUDIO-WORK-003
     const textDocument = fromDiff
       ? await this.openDiffFileDocument(diffFile?.uri)
       : vscode.window.activeTextEditor?.document ?? (await this.openStudioTabDocument());
     const document = textDocument ? host.documents.of(textDocument) : undefined;
-    // @implements_req SwRS-MDOKFSTUDIO-LIFE-003
+    // @implements_req SwRS-MDOKFSTUDIO-WORK-003
     if (!document || document.path === undefined || !isDocumentEligible(document)) {
       fireAndForget(host.logger, host.ui.showInformation(
         "Open a Markdown file to use Markdown OKF-Schema Studio.",
@@ -423,15 +423,15 @@ export class StudioActivation {
       return;
     }
 
-    // @implements_req SwRS-MDOKFSTUDIO-LIFE-149
-    // @implements_req SwRS-MDOKFSTUDIO-TRUST-007
+    // @implements_req SwRS-MDOKFSTUDIO-WORK-024
+    // @implements_req SwRS-MDOKFSTUDIO-TRUST-004
     const panel = vscode.window.createWebviewPanel(
       PANEL_VIEW_TYPE,
       "Studio",
       vscode.ViewColumn.Beside,
       {
         enableScripts: true,
-        // @implements_req SwRS-MDOKFSTUDIO-CORE-043
+        // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-009
         enableFindWidget: true,
         localResourceRoots: [],
       },
@@ -466,13 +466,13 @@ export class StudioActivation {
       const workspaceFolder = host.workspace.folderOf(document.path);
       preview = manager.createSession(panel, document, workspaceFolder, undefined, false);
       preview.inStudioTab = true;
-      // @implements_req SwRS-MDOKFSTUDIO-LIFE-200
+      // @implements_req SwRS-MDOKFSTUDIO-WORK-051
       // A Studio tab that opens in the Studio pane of the pair takes the pair's link: following keeps it.
       const pairLink = this.sourceStudioPair?.linkForNewStudioTab(panel.column);
       if (pairLink !== undefined) {
         preview.configuration = { ...preview.configuration, scrollPreviewWithEditor: pairLink };
       }
-      // @implements_req SwRS-MDOKFSTUDIO-LIFE-196
+      // @implements_req SwRS-MDOKFSTUDIO-WORK-047
       // A line handed to this Studio tab (a link, Back or Next, the command) is taken once, here.
       const pendingLine = this.studioLines.pending.take(document.id);
       if (pendingLine !== undefined) manager.scroll.requestRevealLine(preview, pendingLine, { documentId: document.id });
@@ -487,7 +487,7 @@ export class StudioActivation {
     }
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-LIFE-127
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-022
   /** A side preview restored with the window: it shows the document its saved state names. */
   public async deserializePreviewPanel(webviewPanel: vscode.WebviewPanel, rawState: unknown): Promise<void> {
     const { host, manager } = this;
@@ -523,7 +523,7 @@ export class StudioActivation {
       );
       return;
     }
-    // @implements_req SwRS-MDOKFSTUDIO-LIFE-038
+    // @implements_req SwRS-MDOKFSTUDIO-WORK-009
     // Earlier restored panels stay open with their live session; only the newest one follows the
     // active editor, so each older one becomes a fixed preview of the document it shows.
     for (const earlier of manager.sessions()) {

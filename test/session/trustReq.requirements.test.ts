@@ -78,7 +78,7 @@ const blockMove = (identity: { documentId?: string; revision: number; requestId:
   ...identity,
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-052#S2
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-011#S2
 test("a value that is not a registered message reaches no handler and nothing is sent to the page", () => {
   const { dispatcher, session, handled, errors } = harness();
   const posted: unknown[] = [];
@@ -104,7 +104,7 @@ test("a value that is not a registered message reaches no handler and nothing is
   assert.deepEqual(handled, ["previewBlockMove"]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-065#S2
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-013#S2
 test("each page message type has one gate, which decides on the identifiers it compares", () => {
   const types: Record<PageMessageGate, readonly PageToHostType[]> = {
     render: [
@@ -184,8 +184,8 @@ test("each page message type has one gate, which decides on the identifiers it c
   assert.equal(request.answers.length, 1);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-065#S1
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-065#S3
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-013#S1
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-013#S3
 test("a render-gated page message must name the render the host holds", () => {
   const { dispatcher, session, handled, state } = harness();
 
@@ -207,8 +207,8 @@ test("a render-gated page message must name the render the host holds", () => {
   assert.deepEqual(bare.handled, []);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-065#S3
-// @tests_req SwRS-MDOKFSTUDIO-MYST-038#S7
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-013#S3
+// @tests_req SwRS-MDOKFSTUDIO-MYST-011#S7
 test("a label rename from an older render is answered with the stale-line refusal", () => {
   const { dispatcher, session, handled, state } = harness();
   const posted: Array<Record<string, unknown>> = [];
@@ -236,9 +236,9 @@ test("a label rename from an older render is answered with the stale-line refusa
   assert.equal(posted.length, 1);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-MYST-081#S6
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-065#S3
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-065#S4
+// @tests_req SwRS-MDOKFSTUDIO-MYST-019#S6
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-013#S3
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-013#S4
 test("a document-gated page message must name the shown document", () => {
   const { dispatcher, session, handled, state } = harness();
   const banner = { type: "previewWarningBannerClosed", key: "ab-0123abcd", revision: 1, requestId: 1 };
@@ -259,8 +259,8 @@ test("a document-gated page message must name the shown document", () => {
   assert.equal(handled.length, accepted);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-065#S3
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-065#S4
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-013#S3
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-013#S4
 test("an own-identifier page message is matched by its own identifier", () => {
   const { dispatcher, session, handled, state } = harness();
   // The identifiers of the render are not those the host holds: the stage moved on.
@@ -275,8 +275,8 @@ test("an own-identifier page message is matched by its own identifier", () => {
   assert.deepEqual(handled, ["previewEditFlushed", "previewEditClosed"]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-065#S4
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-065#S5
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-013#S4
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-013#S5
 test("a page-state message must name the render the host holds, except the save of the open editor", () => {
   const { dispatcher, session, handled, errors } = harness({ activeEdit: { editId: "edit-1", revision: 3 } });
   const identity = { documentId: DOCUMENT, revision: 4, requestId: 9 };
@@ -329,7 +329,7 @@ function renderedSession(roots: string[][]): PreviewSession {
   } as unknown as PreviewSession;
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-007#S6
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-004#S6
 test("the pending page that clears the content and the missing-source page allow no local file", () => {
   const roots: string[][] = [];
   const controller = new RenderingController({} as unknown as PreviewManager);
@@ -347,10 +347,10 @@ test("the pending page that clears the content and the missing-source page allow
   assert.match(missing.panel.html, /data-sphinx-preview-status="missing-source"/u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-065#S3
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-065#S5
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-090#S4
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-090#S10
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-013#S3
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-013#S5
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-016#S4
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-016#S10
 test("every request of the render gate from an older render is answered with the out-of-date reason", () => {
   const { dispatcher, session, handled, errors } = harness();
   const posted: Array<Record<string, unknown>> = [];

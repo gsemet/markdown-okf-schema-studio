@@ -161,7 +161,7 @@ export function lineOf(scan: RawScan, offset: number): number {
   return low;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-280
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-063
 /** The constructs that enclose `offset` (after the first character of the construct, before the end of its last line), outermost first. */
 export function enclosingNodes(scan: RawScan, offset: number): RawNode[] {
   return scan.nodes.filter((node) => node.start < offset && offset < node.end).sort((first, second) => first.depth - second.depth || first.id - second.id);

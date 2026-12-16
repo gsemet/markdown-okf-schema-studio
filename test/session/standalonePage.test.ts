@@ -97,8 +97,8 @@ const MARKERS: Readonly<Record<string, string>> = {
 };
 const ENGINES = ["mermaid", "plantuml", "vega", "excalidraw", "drawio"];
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-096#S2
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-096#S6
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-018#S2
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-018#S6
 test("inline mode is taken before a bundle URL: placeholders, no bundle URL, a policy with no host source", async () => {
   asked.length = 0;
   const page = await built(EVERY_KIND, inline);
@@ -135,16 +135,16 @@ test("inline mode is taken before a bundle URL: placeholders, no bundle URL, a p
   assert.ok(!bare.html.includes("preview.js"));
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-144#S2
-// @tests_req SwRS-MDOKFSTUDIO-MYST-103#S2
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-043#S2
+// @tests_req SwRS-MDOKFSTUDIO-MYST-026#S2
 test("a standalone page asks only for the engines and the style sheets its document needs", async () => {
   assert.deepEqual(names((await built("Plain text.\n", inline)).html).sort(), ["runtime", "styles"]);
   assert.deepEqual(names((await built(fence("mermaid", "flowchart LR\n  A --> B"), inline)).html).sort(), ["mermaid", "runtime", "styles"]);
   assert.deepEqual(names((await built("$a^2$\n", inline)).html).sort(), ["katex", "runtime", "styles"]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-096#S4
-// @tests_req SwRS-MDOKFSTUDIO-MYST-103#S3
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-018#S4
+// @tests_req SwRS-MDOKFSTUDIO-MYST-026#S3
 test("assembly puts each asset in its element with the nonce, and nothing where the host lacks one", async () => {
   const page = await built(EVERY_KIND, inline);
   const lacking: PageAssetName[] = ["katex", "mermaid"];
@@ -167,7 +167,7 @@ test("assembly puts each asset in its element with the nonce, and nothing where 
   assert.ok(!assembleStandalonePage(page.html, page.nonce, () => undefined).includes(PAGE_STATE_ATTRIBUTE), "no state, no element");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-096#S5
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-018#S5
 test("the text of an asset or of the saved state cannot end its element", () => {
   const script = [
     'var a = "</script><!--<script>$& $\' $1</head>";',
@@ -190,7 +190,7 @@ test("the text of an asset or of the saved state cannot end its element", () => 
   assert.equal(text(sheet!), 'body::after { content: "<\\/style><script>$&"; }');
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-MYST-103#S1
+// @tests_req SwRS-MDOKFSTUDIO-MYST-026#S1
 test("the KaTeX style sheet of a standalone page holds each font it names as a data URL", () => {
   const katex = path.dirname(createRequire(__filename).resolve("katex"));
   const css = standaloneKatexStylesheet(fs.readFileSync(path.join(katex, "katex.min.css"), "utf8"), () => "data:font/woff2;base64,AA==");
@@ -200,8 +200,8 @@ test("the KaTeX style sheet of a standalone page holds each font it names as a d
   assert.deepEqual([...new Set(urlsOfSheet)], ["data:font/woff2;base64,AA=="]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-096#S3
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-096#S6
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-018#S3
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-018#S6
 test("a status page of an inline resolver carries the standalone policy, another the VS Code one", () => {
   const standalone = buildStatusWebviewHtml("pending", "", "Waiting.", [], true);
   const nonce = /nonce="([^"]+)"/u.exec(standalone)![1]!;
@@ -215,7 +215,7 @@ test("a status page of an inline resolver carries the standalone policy, another
     withoutNonce(buildStatusWebviewHtml("pending", "vscode-webview://csp", "Waiting.", [], undefined)));
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-096#S3
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-018#S3
 test("the pending and missing-source pages of a session with an inline resolver are standalone ones", () => {
   const session = (): PreviewSession => ({
     disposed: false,

@@ -97,7 +97,7 @@ function copyTree(entry, copied) {
   });
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-CORE-076
+// @implements_req SwRS-MDOKFSTUDIO-DELIV-005
 /** Writes the full run's integration manifest and campaign file from the newest attempt of each part. */
 function mergeParts(selected) {
   const kept = selected.map((entry) => ({

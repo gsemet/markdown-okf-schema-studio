@@ -80,7 +80,7 @@ export function excalidrawStubPlugin() {
         loadedModules = 0;
         strippedModules = 0;
       });
-      // @implements_req SwRS-MDOKFSTUDIO-DIAG-131
+      // @implements_req SwRS-MDOKFSTUDIO-DIAG-030
       build.onLoad({ filter: /\.js$/, namespace: "file" }, async (args) => {
         if (!inExcalidraw(args.path)) return undefined;
         loadedModules += 1;

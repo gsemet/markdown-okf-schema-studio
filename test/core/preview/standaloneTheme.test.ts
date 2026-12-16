@@ -24,7 +24,7 @@ import { THEMES } from "../../visual/themes";
 
 const PAGE = `<!doctype html><html><head><meta charset="utf-8"></head><body class="a b"><main>Hi</main></body></html>`;
 
-// @tests_req SwRS-MDOKFSTUDIO-THEME-057#S1
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-033#S1
 test("each standalone theme has a non-empty value for every theme token, and no other", () => {
   for (const theme of ["light", "dark"] as const) {
     const tokens: Record<string, string> = { ...STANDALONE_THEMES[theme] };
@@ -33,7 +33,7 @@ test("each standalone theme has a non-empty value for every theme token, and no 
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-THEME-057#S1
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-033#S1
 test("the standalone themes hold the colours of Default Light Modern and Default Dark Modern", () => {
   for (const [id, theme] of [["light", STANDALONE_THEMES.light], ["dark", STANDALONE_THEMES.dark]] as const) {
     const reference = THEMES.find((candidate) => candidate.id === id)!;
@@ -49,7 +49,7 @@ test("the standalone themes hold the colours of Default Light Modern and Default
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-THEME-057#S2
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-033#S2
 test("a theme kind picks a theme: dark and high contrast dark are dark, the others and none are light", () => {
   assert.equal(standaloneThemeOf(1), "light");
   assert.equal(standaloneThemeOf(2), "dark");
@@ -59,7 +59,7 @@ test("a theme kind picks a theme: dark and high contrast dark are dark, the othe
   assert.equal(standaloneThemeOf(99), "light");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-THEME-057#S2
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-033#S2
 test("the theme rules set every token under the class of their theme, and no style attribute is needed", () => {
   const css = standaloneThemeCss();
   for (const theme of ["light", "dark"] as const) {
@@ -71,7 +71,7 @@ test("the theme rules set every token under the class of their theme, and no sty
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-THEME-057#S2
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-033#S2
 test("the page of a standalone host gets the token sets with its nonce and one theme class on body", () => {
   for (const [kind, themeClass, other] of [[1, "vscode-light", "vscode-dark"], [2, "vscode-dark", "vscode-light"]] as const) {
     const html = withStandaloneTheme(PAGE, kind, "N0nce");

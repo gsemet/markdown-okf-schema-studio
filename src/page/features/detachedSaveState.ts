@@ -11,8 +11,8 @@ import type { BlockEdit, CaretPosition, PageRuntimeState, PendingBlockNavigation
  * A final save that goes on after Cancel or Escape closed its editor. It ends only on the host's
  * answer naming its `editId` (`done`, or an error that gives the writer's text back).
  */
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-041
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-053
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-009
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-012
 export interface DetachedSave {
   editId: string;
   /** The identity of the saves of this edit: the host matches them against the edit it holds. */

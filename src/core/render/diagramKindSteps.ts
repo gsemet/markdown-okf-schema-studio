@@ -48,7 +48,7 @@ function diagramSourceOf(node: MystNode): string {
   return parts.source || (typeof node.data?.diagramFilePath === "string" ? node.value ?? "" : "");
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-122
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-021
 /**
  * Reads the relative data files of a chart under the rules of `{include}`, charged to the include
  * budget and recorded as dependencies. `sourcePath` is the file the relative paths are next to (the
@@ -118,8 +118,8 @@ export interface DiagramKindStepEnvironment {
   readonly budget: IncludeBudget;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-053
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-068
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-012
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-015
 /**
  * The step of the kind of `node`, if it has one: sets `node.data.diagramAttributes`.
  *

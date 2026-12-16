@@ -31,7 +31,7 @@ function makeRoots(): { output: string; outside: string } {
   return { output, outside };
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-025#S2
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-008#S2
 test("a reference that is not a safe relative path is refused with the code of the failed check", async () => {
   const { output } = makeRoots();
   const policy = new ResourcePolicy(createNodeFileSystem(), [{ label: "output", directory: output }]);
@@ -53,9 +53,9 @@ test("a reference that is not a safe relative path is refused with the code of t
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-CORE-013#S5
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-025#S1
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-025#S3
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-006#S5
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-008#S1
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-008#S3
 test("canonicalizes local resources and rejects hostile paths", needsSymlinks, async () => {
   const { output, outside } = makeRoots();
   fs.symlinkSync(path.join(outside, "secret.txt"), path.join(output, "escape.txt"));

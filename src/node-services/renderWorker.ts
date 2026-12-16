@@ -137,7 +137,7 @@ interface Waiter {
   cancel: () => void;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-LIFE-004
+// @implements_req SwRS-MDOKFSTUDIO-WORK-004
 /** Creates the worker-thread renderer. Workers start on the first render, not before. */
 export function createWorkerRenderer(options: WorkerRendererOptions = {}): WorkerRenderer {
   const scriptPath = options.scriptPath ?? path.join(__dirname, "renderWorker.js");

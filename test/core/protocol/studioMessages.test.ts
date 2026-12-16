@@ -19,7 +19,7 @@ const page: PageIdentity = { documentId: "file:///doc.md", revision: 7, requestI
 const hostMessage = (type: string, extra: Record<string, unknown>): Record<string, unknown> => ({ type, ...page, ...extra });
 const pageMessage = (type: string, extra: Record<string, unknown>): Record<string, unknown> => ({ type, ...page, ...extra });
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-287#S4
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-005#S4
 test("previewMode names one of the three modes and survives a render change", () => {
   for (const mode of STUDIO_MODES) assert.equal(filter.accepts(hostMessage("previewMode", { mode }), page), true, mode);
   for (const mode of ["", "admin", undefined, 1, null, "READWRITE"]) {
@@ -31,7 +31,7 @@ test("previewMode names one of the three modes and survives a render change", ()
   assert.equal(isStudioMode("Limited"), false);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-099#S1
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-022#S1
 test("a notice, a confirmation and a picker listing of the host pass their rule", () => {
   assert.equal(filter.accepts(hostMessage("previewNotice", { noticeId: "n", severity: "error", message: "Failed." }), page), true);
   assert.equal(filter.accepts(hostMessage("previewNotice", {
@@ -43,7 +43,7 @@ test("a notice, a confirmation and a picker listing of the host pass their rule"
   }), page), true);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-099#S2
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-022#S2
 test("a malformed notice, confirmation or picker listing of the host is refused", () => {
   const notice = { noticeId: "n", severity: "error", message: "Failed." };
   for (const patch of [
@@ -68,7 +68,7 @@ test("a malformed notice, confirmation or picker listing of the host is refused"
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-099#S1
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-022#S1
 test("a new address for an image passes only as an http, https or data address", () => {
   const ok = { src: "https://a.test/old.png", url: "https://a.test/new.png" };
   assert.equal(filter.accepts(hostMessage("previewAssetUrl", ok), page), true);
@@ -78,7 +78,7 @@ test("a new address for an image passes only as an http, https or data address",
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-099#S3
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-022#S3
 test("the answers of the page to a notice, a confirmation and a picker, and its key and image reports, pass", () => {
   for (const message of [
     pageMessage("previewNoticeAnswer", { noticeId: "n" }),
@@ -95,7 +95,7 @@ test("the answers of the page to a notice, a confirmation and a picker, and its 
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-099#S4
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-022#S4
 test("a malformed answer, key report or image report of the page is refused", () => {
   const keys = { key: "s", code: "KeyS", ctrlKey: true, metaKey: false, shiftKey: false, altKey: false };
   const refused: Array<[string, Record<string, unknown>]> = [
@@ -118,7 +118,7 @@ test("a malformed answer, key report or image report of the page is refused", ()
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-139#S3
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-004#S3
 test("the hidden controls are a list of known, distinct names", () => {
   assert.equal(isHiddenControlList([]), true);
   assert.equal(isHiddenControlList([...HIDDEN_CONTROLS]), true);
@@ -135,7 +135,7 @@ function sourcesUnder(folder: string): string[] {
     .map((entry) => path.join(entry.parentPath, entry.name));
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-139#S3
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-004#S3
 test("open-as-text names an entry the page does not have: it is reserved for a host with no text editor", () => {
   // The page has no entry that puts a text editor in the place of the Studio (the VS Code host offers
   // it from its own commands), so there is no button to hide and nothing in the page that reads the name.

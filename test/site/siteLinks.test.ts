@@ -17,7 +17,7 @@ test("site branding resolves from root and nested pages", () => {
 });
 
 test("the site header links How we ship then How we test from root and nested pages", () => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-086#S1
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-013#S1
   for (const [currentPage, folder] of [["index.html", "docs/"], ["docs/guide.html", ""], ["reports/e2e/index.html", "../../docs/"]]) {
     const document = pageDocument("Studio", currentPage, "<h1>Studio</h1>");
     const pair = `<a href="${folder}how-we-ship.html">How we ship</a><a href="${folder}how-we-test.html">How we test</a>`;
@@ -26,8 +26,8 @@ test("the site header links How we ship then How we test from root and nested pa
 });
 
 test("a viewer page brands and links the site relative to its own folder", () => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-086#S1
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-086#S2
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-013#S1
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-013#S2
   const html = viewerDocument({ dir: "requirements/area/StRS-X-001", level: "use-case", title: "T", shareTitle: "T", description: "d", body: "", crumbs: [] }, { sha: "abc", generatedAt: "" });
   assert.ok(html.includes('src="../../../images/logo.svg" alt="" width="44" height="44"'));
   assert.ok(html.includes('class="site-brand" href="../../../index.html"'));

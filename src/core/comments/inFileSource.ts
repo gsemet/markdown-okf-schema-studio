@@ -103,7 +103,7 @@ function commentsApart(node: MystNode): MystNode[] {
   return [...children.slice(0, from), ...text, ...children.slice(to)];
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-244
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-064
 /** Notes, for each code block and lone picture of `siblings`, the comments that surround it and nothing else. */
 function noteWrapped(siblings: readonly MystNode[], around: Walk["around"], top: boolean): void {
   const nodes = siblings.flatMap(commentsApart);
@@ -177,7 +177,7 @@ function walk(node: MystNode, outer: Walk, depth: number, top: boolean): void {
   for (const child of node.children ?? []) walk(child, inner, depth, top && node.type === "block");
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-225
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-045
 /** The marker and thread block comments of `source` that are HTML, and the threads they make. */
 export async function readThreadSource(source: string): Promise<ThreadSource> {
   const known = recentReads.get(source);
@@ -203,7 +203,7 @@ const RECENT_READS = 4;
  */
 const recentReads = new Map<string, ThreadSource>();
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-238
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-058
 /** Finds the passage of each anchored thread with a code target among the code blocks between its markers. */
 function findTargets(threads: DocumentThread[], codes: string[], codesBefore: ReadonlyMap<number, number>): void {
   for (const thread of threads) {
@@ -215,7 +215,7 @@ function findTargets(threads: DocumentThread[], codes: string[], codesBefore: Re
   }
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-248
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-068
 /**
  * Says of each anchored thread with a picture target whether the picture of its rank between the
  * markers has its address. No other picture of the document is looked at.
@@ -249,7 +249,7 @@ function wrappedBy(
   return blocks.find((block) => block.before.has(start) && block.after.has(end));
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-254
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-074
 /** Says of each anchored thread without a target which one picture its markers wrap, and nothing else. */
 function findLonePictures(threads: DocumentThread[], candidates: readonly SourceComment[], around: Walk["around"]): void {
   const numbers = numbered(candidates);
@@ -268,7 +268,7 @@ function ownLine(source: string, comment: SourceComment): boolean {
   return /^(?:[ \t>]|(?:[-+*]|\d{1,9}[.)])(?=[ \t]))*$/u.test(source.slice(from, comment.start)) && source.slice(comment.end, to).trim() === "";
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-244
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-064
 /** Says of each anchored thread whether its code target can be set, and on what its markers stand. */
 function findRetargetable(
   source: string,
@@ -324,7 +324,7 @@ async function parseThreadSource(source: string): Promise<ThreadSource> {
   return { seen, threads };
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-246
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-066
 /** The counted pictures of `source`, in the order of the parsed tree (footnotes last). */
 export async function readShownPictures(source: string): Promise<ShownPicture[]> {
   const engine = await loadEngine();
@@ -338,7 +338,7 @@ export async function readShownPictures(source: string): Promise<ShownPicture[]>
   return pictures;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-226
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-046
 /** The bare addresses of the text of `source`, as the page shows them. */
 export async function shownUrls(source: string): Promise<Set<string>> {
   const engine = await loadEngine();

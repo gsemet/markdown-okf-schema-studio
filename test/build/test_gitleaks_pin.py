@@ -82,7 +82,7 @@ def system(monkeypatch: pytest.MonkeyPatch):
     return use
 
 
-# @tests_req SwRS-MDOKFSTUDIO-TRUST-094#S6
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-033#S6
 @pytest.mark.parametrize(("name", "machine"), [("Windows", "AMD64"), ("Linux", "x86_64"), ("Darwin", "arm64")])
 def test_a_matching_archive_gives_its_binary_alone(tmp_path: Path, system, name: str, machine: str) -> None:
     key = system(name, machine)
@@ -92,7 +92,7 @@ def test_a_matching_archive_gives_its_binary_alone(tmp_path: Path, system, name:
     assert (destination / install.binary_name(key)).read_bytes() == CONTENT
 
 
-# @tests_req SwRS-MDOKFSTUDIO-TRUST-094#S6
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-033#S6
 @pytest.mark.parametrize(
     ("changes", "members", "message"),
     [
@@ -155,7 +155,7 @@ def test_a_system_with_no_pinned_archive_is_named_with_the_file_to_edit(tmp_path
     assert not destination.exists()
 
 
-# @tests_req SwRS-MDOKFSTUDIO-TRUST-094#S7
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-033#S7
 def test_the_pinned_binaries_are_the_version_of_the_vendored_rules() -> None:
     version = SOURCE["tag"].removeprefix("v")
     assert set(SOURCE["binaries"]) == set(SYSTEMS)

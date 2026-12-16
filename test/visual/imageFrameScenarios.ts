@@ -69,8 +69,8 @@ const EDITED_ASSERTIONS: ContentAssertion[] = [
 
 export const IMAGE_FRAME_SCENARIOS: ScenarioDefinition[] = [
   {
-    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-247#S2
-    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-250#S1
+    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-067#S2
+    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-070#S1
     id: "review-annotations/v45-image-frames-native-size-light-900",
     fixture: "107-image-frames",
     theme: "light",
@@ -83,8 +83,8 @@ export const IMAGE_FRAME_SCENARIOS: ScenarioDefinition[] = [
       + "posts the same native frame at 70 %, 200 % and each width mode, and a saved thread's frames stay over their area.",
   },
   ...([70, 200] as const).map((zoom, index) => ({
-    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-250#S2
-    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-251#S2
+    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-070#S2
+    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-071#S2
     id: `review-annotations/v${46 + index}-review-threads-on-pictures-${zoom}-light-900`,
     fixture: "45-review-threads",
     theme: "light" as const,
@@ -95,9 +95,9 @@ export const IMAGE_FRAME_SCENARIOS: ScenarioDefinition[] = [
       + "thread's dotted frame, and the outline of a thread whose picture is not found.",
   })),
   {
-    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-252#S1
-    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-253#S1
-    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-217#S4
+    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-072#S1
+    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-073#S1
+    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-037#S4
     id: "review-annotations/v48-image-frames-popover-light-900",
     fixture: "45-review-threads",
     theme: "light",

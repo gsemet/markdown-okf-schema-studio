@@ -72,8 +72,8 @@ export interface MathTypesetting {
   readonly styles: ReadonlyMap<string, string>;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-MYST-024
-// @implements_req SwRS-MDOKFSTUDIO-MYST-103
+// @implements_req SwRS-MDOKFSTUDIO-MYST-008
+// @implements_req SwRS-MDOKFSTUDIO-MYST-026
 /**
  * Typesets the formulas of `root` (a page, or the tree the sanitizer has just written) in place.
  * The finished page is never parsed for it: the caller walks the tree it already has. Returns what

@@ -161,7 +161,7 @@ export class PreviewManager {
   // The set of sessions
   // ---------------------------------------------------------------------------------------------
 
-  // @implements_req SwRS-MDOKFSTUDIO-LIFE-032
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-008
   /** The session created or switched last that is still live; the target of the refresh command. */
   public get active(): PreviewSession | undefined {
     return this.activeSession;
@@ -182,7 +182,7 @@ export class PreviewManager {
     return [...this.live].reverse().find((session) => !session.disposed && matches(session));
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-TRUST-065
+  // @implements_req SwRS-MDOKFSTUDIO-TRUST-013
   /** True when a message names the render the session holds (document, revision and request). */
   public matchesCurrent(session: PreviewSession, message: PageMessageIdentity): boolean {
     const stage = session.stage;
@@ -209,7 +209,7 @@ export class PreviewManager {
     return result;
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-003
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-003
   /**
    * Tells the host whether a focused preview has an editor open, so the key bindings for undo,
    * redo, select all and delete line apply to it and to no other editor. Cheap: the host hears
@@ -223,7 +223,7 @@ export class PreviewManager {
     this.host.ui.setPreviewEditing(editing);
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-003
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-003
   /**
    * A key binding ran an editing command: the focused preview with an open editor gets it. False
    * when no preview qualifies (the context lagged behind a focus change).
@@ -243,7 +243,7 @@ export class PreviewManager {
     return true;
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-003
+  // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-036
   /**
    * A command of the palette folds or unfolds every section of the preview that has the focus.
    * False when no preview is focused.
@@ -262,7 +262,7 @@ export class PreviewManager {
     return true;
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-009
+  // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-041
   /**
    * The key binding of Cmd/Ctrl+F opens the find bar of the preview that has the focus. The page
    * also takes the key itself, from its content and its editor fields: when the bar already holds
@@ -282,7 +282,7 @@ export class PreviewManager {
     return true;
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-LIFE-173
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-030
   /**
    * The key binding of Cmd/Ctrl+S saves the document of the preview that has the focus: the page
    * writes its typed text first, then asks the host to save ({@link BlockEditController.saveDocument}),
@@ -325,7 +325,7 @@ export class PreviewManager {
     return true;
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-134
+  // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-065
   /**
    * The Export to HTML command asks the focused preview, else the open preview of the active
    * document, for a snapshot of its page. False when neither exists (the caller says so).
@@ -362,7 +362,7 @@ export class PreviewManager {
   /** The path with its symbolic links resolved; the resolved path when the file does not exist. */
   public readonly canonicalPath = (filePath: string): string => this.host.paths.canonicalPath(filePath);
 
-  // @implements_req SwRS-MDOKFSTUDIO-LIFE-062
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-014
   /** True when the session's source is an existing Markdown file inside its root. */
   public sourceAvailable(session: PreviewSession): boolean {
     const sourcePath = this.activePathOf(session);
@@ -371,7 +371,7 @@ export class PreviewManager {
       && this.host.paths.sourceExists(sourcePath);
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-LIFE-024
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-006
   /** The panel title: the side preview that follows the editor says so. */
   public previewTitle(session: { followsActiveEditor: boolean }, filePath: string): string {
     const name = path.basename(filePath);
@@ -397,7 +397,7 @@ export class PreviewManager {
     return this.factory.createSession(panel, document, workspaceFolder, restoredState, followsActiveEditor);
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-LIFE-151
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-025
   /** Locks the group of a new side preview (see {@link PanelGroups.lockNewPanelGroup}). */
   public async lockNewGroup(session: PreviewSession): Promise<void> {
     const locked = await this.groups.lockNewPanelGroup(session.panel);
@@ -438,10 +438,10 @@ export class PreviewManager {
     }
     const outcome = await session.queue.request(document);
     if (outcome.status === "failed" && this.live.has(session) && !session.stage) {
-      // @implements_req SwRS-MDOKFSTUDIO-CORE-025
+      // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-008
       this.rendering.setStatus(session, "error", failureMessage(outcome.error, "The render failed."));
     }
-    // @implements_req SwRS-MDOKFSTUDIO-LIFE-003
+    // @implements_req SwRS-MDOKFSTUDIO-WORK-003
     // The command completes once the page shows the document, not while it still holds the status page.
     await this.rendering.pendingShow(session);
   }
@@ -546,7 +546,7 @@ export class PreviewManager {
     });
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-LIFE-143
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-023
   /**
    * The workspace folders `removedFolderIds` were removed: each preview of a file in one of them
    * moves to a new session on the same panel, keeping its reading state: restricted reads (resource root
@@ -569,7 +569,7 @@ export class PreviewManager {
   }
 
   // @implements_req SwRS-MDOKFSTUDIO-TRUST-001
-  // @implements_req SwRS-MDOKFSTUDIO-LIFE-143
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-023
   /**
    * Replaces each live session for which `target` returns a workspace folder (or `null` for no
    * folder) by a new session on the same panel; `undefined` leaves the session alone. A page with an
@@ -609,7 +609,7 @@ export class PreviewManager {
     }
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-LIFE-125
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-021
   private switchDocument(session: PreviewSession, document: HostDocument): void {
     const { host } = this;
     if (!isDocumentEligible(document) || document.id === session.documentUri) {
@@ -640,7 +640,7 @@ export class PreviewManager {
     session.documentUri = document.id;
     // The marker belongs to the old document, and so does a line requested for another one.
     this.scroll.forgetLinesOutside(session, document.id);
-    // @implements_req SwRS-MDOKFSTUDIO-DIAG-053
+    // @implements_req SwRS-MDOKFSTUDIO-DIAG-012
     session.plantUml.includeWatch.clear();
     session.plantUml.issuedIds.clear();
     this.diagnostics.clear(previousDocumentUri);
@@ -648,14 +648,14 @@ export class PreviewManager {
     // The shown file changed: its folder is watched, the previous one no longer.
     session.dependencyWatch.sync();
     session.panel.title = this.previewTitle(session, documentPath);
-    // @implements_req SwRS-MDOKFSTUDIO-LIFE-026
+    // @implements_req SwRS-MDOKFSTUDIO-WORK-007
     this.rendering.showPending(session, true, "Following the active Markdown editor.");
     // After the pending page, which clears the state: the render of the returned-to document reads it.
     session.state = session.states.get(session.documentUri);
     fireAndForget(this.host.logger, this.rendering.refreshPreviewDocument(session, document), "refreshPreviewDocument");
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-LIFE-143
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-023
   /** Disposes a session (its panel too when `disposePanel`); idempotent. */
   public disposeSession(session: PreviewSession, disposePanel: boolean): void {
     if (session.disposed) {
@@ -704,8 +704,8 @@ export class PreviewManager {
     }
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-LIFE-032
-  // @implements_req SwRS-MDOKFSTUDIO-LIFE-039
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-008
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-010
   /** A refresh was asked (command or page button): the result replaces the page and no earlier shared render is joined. */
   public prepareRefresh(session: PreviewSession): void {
     session.edits.forceNextResult = true;

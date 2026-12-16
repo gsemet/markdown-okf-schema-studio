@@ -29,7 +29,7 @@ function stripLead(need: string): string {
 
 // ---------------------------------------------------------------- area
 
-// @implements_req SwRS-MDOKFSTUDIO-CORE-080
+// @implements_req SwRS-MDOKFSTUDIO-DELIV-007
 export function areaPage(model: ViewerModel, area: Area): PageSpec {
   const dir = areaDir(area.id);
   const cases = model.active.filter((requirement) => requirement.tier === "StRS" && requirement.scope === area.id);
@@ -89,7 +89,7 @@ function mapSection(model: ViewerModel, dir: string, paths: readonly MainPath[])
 }
 
 /** The paths a StRS declares (`S<n>` and title), each with the files that test it and the files that accept it. */
-// @implements_req SwRS-MDOKFSTUDIO-CORE-080
+// @implements_req SwRS-MDOKFSTUDIO-DELIV-007
 function declaredPathsSection(model: ViewerModel, useCase: Requirement): string {
   if (useCase.declared.length === 0) return "";
   const files = (list: readonly string[]): string => (list.length === 0 ? '<p class="hint">None.</p>' : fileList(model, list, true));
@@ -109,8 +109,8 @@ ${note}${rows}
 `;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-CORE-080
-// @implements_req SwRS-MDOKFSTUDIO-CORE-093
+// @implements_req SwRS-MDOKFSTUDIO-DELIV-007
+// @implements_req SwRS-MDOKFSTUDIO-DELIV-018
 export function useCasePage(model: ViewerModel, useCase: Requirement): PageSpec {
   const dir = requirementDir(useCase);
   const area = areaOf(model, useCase.scope);
@@ -194,7 +194,7 @@ function scenarioColumns(lines: readonly string[]): string {
 }
 
 /** The body of a scenario card: its steps, tables and notes in source order, or a line saying the source holds nothing. */
-// @implements_req SwRS-MDOKFSTUDIO-CORE-082
+// @implements_req SwRS-MDOKFSTUDIO-DELIV-009
 export function scenarioBody(scenario: Scenario): string {
   if (scenario.blocks.length === 0) return '<p class="hint">No text under this scenario in the source.</p>';
   return scenario.blocks.map((block) => {
@@ -216,8 +216,8 @@ function fileList(model: ViewerModel, files: readonly string[], tests: boolean):
   return `<ul class="files">${items.join("")}</ul>`;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-CORE-082
-// @implements_req SwRS-MDOKFSTUDIO-CORE-093
+// @implements_req SwRS-MDOKFSTUDIO-DELIV-009
+// @implements_req SwRS-MDOKFSTUDIO-DELIV-018
 export function behaviourPage(model: ViewerModel, behaviour: Requirement): PageSpec {
   const dir = requirementDir(behaviour);
   const area = areaOf(model, behaviour.scope);

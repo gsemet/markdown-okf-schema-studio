@@ -273,8 +273,8 @@ Tests mirror this tree under `test/` (`test/core/render/` tests `src/core/render
   only counts markers by verb). `@tests_req <StRS-ID>#S<n>` is a path walked on the simulated VS Code host,
   run on every pull request; `@accepts_req <StRS-ID>#S<n>` is a path walked end to end in real
   VS Code under `test/integration/`, run on pushes to `main`. The only exceptions are the StRS of the
-  release (CORE-007), the site (CORE-008), the built VSIX (TRUST-014) and the Studio embedded in a web
-  application (LIFE-025, walked in Chromium), whose `@accepts_req` sits on the test closest to that
+  release (DELIV-002), the site (DELIV-003), the built VSIX (TRUST-006) and the Studio embedded in a web
+  application (EMBED-001, walked in Chromium), whose `@accepts_req` sits on the test closest to that
   product under `test/build`, `test/security`, `test/site`, `test/core` or `test/host-web`.
   `just check-markers` fails an `@accepts_req` elsewhere, one on a SwRS, and a `@tests_req StRS-...`
   under `test/integration/`. It also fails a `@tests_req` or `@accepts_req` that has no `#S<n>` on a
@@ -572,7 +572,7 @@ poster; no video byte loads before a click, which plays that video.
 and the published `out/site/requirements/` ("Requirements" in the site navigation) is built from
 it, written by `test/site/requirementsViewer/`. The home holds the three layers, the areas, the
 chain from use case to test as a diagram, one real requirement as an example and the counts of
-active requirements (per scope, marker coverage, exemptions, known issues; retired ones apart),
+active requirements (per scope, the 13 requirement scopes, `delivery` apart from the product areas; marker coverage, exemptions, known issues; retired ones apart),
 with the cards "StRS paths tested", "StRS paths accepted", "StRS covered" (it follows okfreq's current
 coverage mode) and "SwRS scenarios tested", and the columns "Paths tested" and "Paths accepted" of
 the area table. The paths and scenarios are counted from the `scenarios:` of each requirement; the
@@ -652,7 +652,7 @@ Code. The scenario itself sets no limit; the KPIs below do.
 
 ### Performance KPIs
 
-Two paths of that scenario have a maximum on the CI runner (SwRS-MDOKFSTUDIO-REVIEW-231):
+Two paths of that scenario have a maximum on the CI runner (SwRS-MDOKFSTUDIO-REVIEW-051):
 `comment-selection` (the mouse release to the Comment button shown) and `comment-create` (the click
 on Save to the new highlight drawn). They are listed with their maximums in
 `test/shared/perfKpi.ts` (`PERF_KPIS`). A KPI score is the median in ms of the samples of all three
@@ -692,7 +692,7 @@ ms), then
 `node out/test/integration/perfKpiCampaign.js calibrate <kpi.json> <kpi.json> <kpi.json>` over the
 `kpi.json` of the three runs prints the run medians, the proposed maximum, its margin over the pooled
 median and its headroom over the slowest run. Write the numbers in `PERF_KPIS` and in the two
-scenarios of SwRS-MDOKFSTUDIO-REVIEW-231 in the same pull request, with the run ids, the medians and
+scenarios of SwRS-MDOKFSTUDIO-REVIEW-051 in the same pull request, with the run ids, the medians and
 the CPU model in the comment of `PERF_KPIS`; a test fails when the two differ. While a KPI has
 `maximumMs: null` the job fails on it. The job and step timeouts (13 and 11 minutes) come from the
 same three runs, from the slowest healthy job and step.
@@ -816,7 +816,7 @@ passes locally can fail on CI when it depends on text metrics:
 - Run a changed scenario three times locally, alone and inside its group, before pushing.
 
 The floating toolbar's width is an input to other layout. The `conf.py` warning banner reserves
-room for it (`--sphinx-preview-warning-banner-reserve`, SwRS-MDOKFSTUDIO-MYST-081, checked in
+room for it (`--sphinx-preview-warning-banner-reserve`, SwRS-MDOKFSTUDIO-MYST-019, checked in
 `test/core/preview/previewStyles.test.ts`), README crops must reach the viewport's right edge,
 and the 460 px scenarios leave room for it. A change that adds or removes a toolbar button, or
 changes a button's size, updates these values in the same pull request.

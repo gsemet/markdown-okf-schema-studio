@@ -44,7 +44,7 @@ interface Wanted {
   frame?: number;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-250
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-070
 export function createImageOverlay(
   document: Document,
   window: Window & typeof globalThis,
@@ -57,7 +57,7 @@ export function createImageOverlay(
   let stop: (() => void) | undefined;
   const boxes = new Map<string, HTMLElement>();
 
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-251
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-071
   /** The boxes of one thread on one picture: its frames in sight, and the outline when one is due. */
   const boxesOf = (thread: FramedThread, original: Element, index: number): Wanted[] => {
     const picture = shownVariant(original);

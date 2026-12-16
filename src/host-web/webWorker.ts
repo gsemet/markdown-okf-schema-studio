@@ -65,7 +65,7 @@ interface Shared {
   queue: Array<{ lease: Lease; message: RenderMessage }>;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-LIFE-211
+// @implements_req SwRS-MDOKFSTUDIO-EMBED-016
 /** Shared workers started by `startActual`; the web Studio uses `sharedBlobWorkers`. */
 export function createSharedRenderWorkers(startActual: (text: string) => RenderWorker): SharedRenderWorkers {
   const all = new Map<string, Shared>();

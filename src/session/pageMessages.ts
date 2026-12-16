@@ -99,7 +99,7 @@ export const PAGE_MESSAGE_GATES: { readonly [T in PageToHostType]: PageMessageGa
   previewEditClosed: "own-id",
   previewEditReopen: "own-id",
   previewEditFlushed: "own-id",
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-257
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-076
   previewThreadChangeApplied: "own-id",
   previewThreadChangeRefused: "own-id",
   // The answers of the page to a notice, a confirmation and a picker of the host: matched by the id
@@ -119,7 +119,7 @@ export class PageMessageDispatcher {
     private readonly router: PageMessageRouter,
   ) {}
 
-  // @implements_req SwRS-MDOKFSTUDIO-TRUST-065
+  // @implements_req SwRS-MDOKFSTUDIO-TRUST-013
   /**
    * Handles a message of a preview page. The result is the work the handler started (a save, a
    * navigation), or undefined when the message was dropped.
@@ -131,7 +131,7 @@ export class PageMessageDispatcher {
       return undefined;
     }
     const { manager } = this;
-    // @implements_req SwRS-MDOKFSTUDIO-TRUST-098
+    // @implements_req SwRS-MDOKFSTUDIO-EMBED-021
     if (!modeAllows(preview.mode, value)) {
       this.refuseForMode(preview, value);
       return undefined;
@@ -157,7 +157,7 @@ export class PageMessageDispatcher {
     }
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-GFM-021
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-001
   /**
    * A checkbox toggle the validator rejected is still answered (when it names its box and render),
    * so the box on the page never stays busy.
@@ -178,7 +178,7 @@ export class PageMessageDispatcher {
     );
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-135
+  // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-066
   /**
    * An export request the host refuses (a snapshot over the bound or of the wrong shape, or one of
    * another document) is answered, so the page ends its wait and the user is told. Only a message
@@ -203,7 +203,7 @@ export class PageMessageDispatcher {
     );
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-TRUST-065
+  // @implements_req SwRS-MDOKFSTUDIO-TRUST-013
   /**
    * A request of the render gate sent from an older render is answered with the out-of-date reason
    * instead of being dropped, so the page clears what it holds pending and shows the reason. The
@@ -213,7 +213,7 @@ export class PageMessageDispatcher {
     this.refuseRequest(preview, value, value.type === "previewLabelRename" ? LABEL_GONE : STALE_REQUEST);
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-TRUST-098
+  // @implements_req SwRS-MDOKFSTUDIO-EMBED-021
   /**
    * A message the session's mode does not allow is answered with the refusal the page already shows
    * for that kind of message (an editor's error, a failed checkbox, a failed comment, a failed
@@ -331,8 +331,8 @@ export class PageMessageDispatcher {
     }
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-TRUST-005
-  // @implements_req SwRS-MDOKFSTUDIO-TRUST-005
+  // @implements_req SwRS-MDOKFSTUDIO-TRUST-003
+  // @implements_req SwRS-MDOKFSTUDIO-TRUST-003
   /**
    * The gate of the page-state family. Before the render check, a ready report can show that the
    * webview reloaded an older document, or that it works through a chain of content patches. A stale
@@ -350,9 +350,9 @@ export class PageMessageDispatcher {
       else rendering.noteContentPatchFailed(preview, value);
       return undefined;
     }
-    // @implements_req SwRS-MDOKFSTUDIO-REVIEW-257
+    // @implements_req SwRS-MDOKFSTUDIO-REVIEW-076
     if (value.type === "previewReady" && !preview.disposed && rendering.noteOutdatedReload(preview, value)) return undefined;
-    // @implements_req SwRS-MDOKFSTUDIO-LIFE-071
+    // @implements_req SwRS-MDOKFSTUDIO-WORK-016
     if (value.type === "previewReady" && !preview.disposed && reportsReloadedDocument(value, {
       documentId: preview.stage?.activeDocumentIdentity,
       stageRequestId: preview.stage?.requestId,
@@ -365,7 +365,7 @@ export class PageMessageDispatcher {
       rendering.assignWebviewHtml(preview, preview.webview.html);
       return undefined;
     }
-    // @implements_req SwRS-MDOKFSTUDIO-LIFE-071
+    // @implements_req SwRS-MDOKFSTUDIO-WORK-016
     if (value.type === "previewReady" && rendering.noteEarlierPatchReady(preview, value)) {
       // The page handled an earlier patch of a chain: it is alive and works through the rest.
       return undefined;

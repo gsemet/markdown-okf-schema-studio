@@ -41,7 +41,7 @@ const VARIANTS = [
 ] as const;
 
 export const RADIO_PLAN_SCENARIOS: ScenarioDefinition[] = [...VARIANTS.map((variant, index) => ({
-  // @tests_req SwRS-MDOKFSTUDIO-GFM-040#S1
+  // @tests_req SwRS-MDOKFSTUDIO-MDEXT-005#S1
   id: `gfm/v${10 + index}-radio-plan-${variant.name}-900`,
   fixture: "74-radio-plan",
   theme: variant.theme,

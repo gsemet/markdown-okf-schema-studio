@@ -23,10 +23,10 @@ export function installContentPatch(rt: PageRuntime): ContentPatch {
   const initializedImages = new WeakSet<Element>();
   const initializedDetails = new WeakSet<Element>();
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-193
-  // @implements_req SwRS-MDOKFSTUDIO-GFM-021
-  // @implements_req SwRS-MDOKFSTUDIO-GFM-041
-  // @implements_req SwRS-MDOKFSTUDIO-LIFE-069
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-032
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-001
+  // @implements_req SwRS-MDOKFSTUDIO-MDEXT-006
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-015
   const applyContentPatch: ContentPatch["applyContentPatch"] = (message) => {
     if (!document.getElementById?.("sphinx-myst-preview-content")) return;
     // The identifiers of the render the patch moves the page to, read before the work changes the context.
@@ -71,9 +71,9 @@ export function installContentPatch(rt: PageRuntime): ContentPatch {
     state.deferredPropertiesMarkup = undefined;
     rt.frontmatter.closeFrontmatterEditor("content patch");
     state.applyingContentPatch = true;
-    // @implements_req SwRS-MDOKFSTUDIO-TABLE-119
+    // @implements_req SwRS-MDOKFSTUDIO-TABLE-019
     // A table cell editor an outside change reached closes here without a save: the buffer is the truth.
-    // @implements_req SwRS-MDOKFSTUDIO-BLOCK-268
+    // @implements_req SwRS-MDOKFSTUDIO-EDIT-051
     // The editor of a blank-line block stays open across an autosave's re-render: its block and frame
     // are put back after the swap. Once its final save was posted (`finishing`), the patch closes it,
     // as for any block: the host answers that save with this render, not with `done`.
@@ -82,7 +82,7 @@ export function installContentPatch(rt: PageRuntime): ContentPatch {
     state.applyingContentPatch = false;
     rt.detachedSaves.rendered();
     parts.linkTooltip.close();
-    // @implements_req SwRS-MDOKFSTUDIO-CODE-017
+    // @implements_req SwRS-MDOKFSTUDIO-GFM-010
     parts.codeCopy.hide();
     rt.editMode.setEditHover(undefined);
     parts.checkboxes.clearPending();
@@ -172,10 +172,10 @@ export function installContentPatch(rt: PageRuntime): ContentPatch {
       image.addEventListener("load", rt.scroll.stabilizeLayout, { once: true });
       image.decode?.().then(rt.scroll.stabilizeLayout).catch(() => undefined);
     });
-    // @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-004
+    // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-037
     parts.headingFold.apply();
     rt.blankLines.refresh();
-    // @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-010
+    // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-042
     // The matches are searched again in the new content.
     parts.find.refresh();
     parts.chipToggle.apply();

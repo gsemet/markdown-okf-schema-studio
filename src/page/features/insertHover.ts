@@ -23,7 +23,7 @@ export function installInsertHover(rt: PageRuntime): InsertHover {
   let pointer: { x: number; y: number } | undefined;
   let frame = false;
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-290
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-070
   // The bar the old `[data-sphinx-source-file]:hover + .sphinx-preview-insert-point` rules showed for a
   // pointer at `node`: the bar right after the nearest mapped block that contains `node` and has one.
   function barOf(node: EventTarget | null): Element | undefined {
@@ -35,7 +35,7 @@ export function installInsertHover(rt: PageRuntime): InsertHover {
     return undefined;
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-290
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-070
   function mark(bar: Element | undefined): void {
     if (bar === marked) return;
     marked?.removeAttribute?.(HOVER_ATTRIBUTE);
@@ -57,7 +57,7 @@ export function installInsertHover(rt: PageRuntime): InsertHover {
     clear(): void {
       mark(undefined);
     },
-    // @implements_req SwRS-MDOKFSTUDIO-BLOCK-290
+    // @implements_req SwRS-MDOKFSTUDIO-EDIT-070
     // One hit test in the next frame, at the last known pointer position: after a patch, a render or
     // a rebuild of the bars, the bar of the block under a pointer that did not move shows again, as
     // `:hover` did. Never synchronously: a hit test inside the patch would force its layout.

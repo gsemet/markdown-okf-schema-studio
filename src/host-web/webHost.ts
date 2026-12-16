@@ -58,9 +58,9 @@ const consoleLogger: Logger = {
   info: (message) => console.info(message),
 };
 
-// @implements_req SwRS-MDOKFSTUDIO-LIFE-208
-// @implements_req SwRS-MDOKFSTUDIO-TRUST-100
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-256
+// @implements_req SwRS-MDOKFSTUDIO-EMBED-013
+// @implements_req SwRS-MDOKFSTUDIO-EMBED-023
+// @implements_req SwRS-MDOKFSTUDIO-EMBED-008
 /** Creates the host services of one web Studio. */
 export function createWebHost(options: WebHostOptions): HostServices {
   const { files, documents } = options;

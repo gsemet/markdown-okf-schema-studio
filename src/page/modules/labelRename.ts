@@ -61,7 +61,7 @@ export function installLabelRename(
     const covers = toolbar !== undefined && toolbar.bottom > 0 && toolbar.left < right && toolbar.right > left;
     return Math.max(edgeInset, covers ? toolbar.bottom + edgeInset : 0);
   };
-  // @implements_req SwRS-MDOKFSTUDIO-MYST-038
+  // @implements_req SwRS-MDOKFSTUDIO-MYST-011
   // Under the icon, except for an icon in an `.okf-anchor-row` (no paragraph or heading holds it:
   // a table, a code block, a figure): the block it labels starts right below the icon, so the field
   // opens above it, anchored by its bottom edge so that the status line grows away from the block.
@@ -157,8 +157,8 @@ export function installLabelRename(
     field.select();
   };
 
-  // @implements_req SwRS-MDOKFSTUDIO-MYST-038
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-041
+  // @implements_req SwRS-MDOKFSTUDIO-MYST-011
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-009
   // Capture phase: this runs before the click handlers of the mapped blocks, which would open the
   // block editor. Outside edit mode the icon stays a plain link target.
   document.addEventListener("click", (event) => {

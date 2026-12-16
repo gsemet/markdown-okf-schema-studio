@@ -14,9 +14,9 @@ import {
   launchSample, openSample, SAMPLE_FOLDER, TIMEOUT_MS, unexpectedProblems, waitForFullDocument,
 } from "./sampleHarness";
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-208#S1
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-208#S2
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-100#S1
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-013#S1
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-013#S2
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-023#S1
 test("scenario 8: a link to a file, to a line, to an address or out of the root reaches the application as onOpen, or as nothing", { timeout: 8 * TIMEOUT_MS }, async (t) => {
   const browser = await launchSample(t);
   if (!browser) return;
@@ -60,7 +60,7 @@ test("scenario 8: a link to a file, to a line, to an address or out of the root 
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-209#S1
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-014#S1
 test("scenario 10: a preference the reader sets is still set after the application's page reloads and a new Studio", { timeout: 8 * TIMEOUT_MS }, async (t) => {
   const browser = await launchSample(t);
   if (!browser) return;

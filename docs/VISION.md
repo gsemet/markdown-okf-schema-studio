@@ -93,9 +93,9 @@ any significant change needs the owner's explicit agreement.
 
 | Point | Requirements |
 | --- | --- |
-| Faithful rich rendering, GFM and MyST | StRS-MDOKFSTUDIO-CORE-001, StRS-MDOKFSTUDIO-GFM-002, StRS-MDOKFSTUDIO-MYST-001 |
-| Diagrams and charts (Mermaid, Vega-Lite, PlantUML without setup) | StRS-MDOKFSTUDIO-DIAG-001, StRS-MDOKFSTUDIO-DIAG-006 |
-| Annotation: review threads in a side JSON file, TODO notes and discussions in the source | StRS-MDOKFSTUDIO-REVIEW-001, StRS-MDOKFSTUDIO-REVIEW-003, StRS-MDOKFSTUDIO-REVIEW-012, StRS-MDOKFSTUDIO-REVIEW-015 |
-| Editing in small raw blocks, exact edits, slash menu | StRS-MDOKFSTUDIO-BLOCK-003, StRS-MDOKFSTUDIO-BLOCK-025, StRS-MDOKFSTUDIO-PALETTE-015 |
-| Tables | StRS-MDOKFSTUDIO-TABLE-001, StRS-MDOKFSTUDIO-TABLE-015, StRS-MDOKFSTUDIO-TABLE-016 |
-| Reading width and wide content | StRS-MDOKFSTUDIO-LAYOUT-001, StRS-MDOKFSTUDIO-LAYOUT-003 |
+| Faithful rich rendering, GFM and MyST | StRS-MDOKFSTUDIO-PREVIEW-001, StRS-MDOKFSTUDIO-GFM-003, StRS-MDOKFSTUDIO-MYST-007 |
+| Diagrams and charts (Mermaid, Vega-Lite, PlantUML without setup) | StRS-MDOKFSTUDIO-DIAG-001, StRS-MDOKFSTUDIO-DIAG-002 |
+| Annotation: review threads in a side JSON file, TODO notes and discussions in the source | StRS-MDOKFSTUDIO-REVIEW-001, StRS-MDOKFSTUDIO-REVIEW-002, StRS-MDOKFSTUDIO-REVIEW-004, StRS-MDOKFSTUDIO-REVIEW-005 |
+| Editing in small raw blocks, exact edits, slash menu | StRS-MDOKFSTUDIO-EDIT-003, StRS-MDOKFSTUDIO-EDIT-009, StRS-MDOKFSTUDIO-EDIT-015 |
+| Tables | StRS-MDOKFSTUDIO-TABLE-001, StRS-MDOKFSTUDIO-TABLE-007, StRS-MDOKFSTUDIO-TABLE-008 |
+| Reading width and wide content | StRS-MDOKFSTUDIO-PREVIEW-004, StRS-MDOKFSTUDIO-PREVIEW-005 |

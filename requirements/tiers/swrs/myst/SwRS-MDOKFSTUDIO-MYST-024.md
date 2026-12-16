@@ -1,14 +1,12 @@
 ---
 type: SwRS
 id: SwRS-MDOKFSTUDIO-MYST-024
-uuid: f1610295-fdd2-4a96-82c2-db8472ab9c8d
-title: Maths is typeset offline by KaTeX and bad formulas stay readable
-description: When a document holds `$...$`, `$$...$$`, the `{math}` role or
-  directive, or an align-style environment inside `$$` or `{math}`, the
-  extension SHALL typeset it as maths with KaTeX from the extension bundle
-  without network or inline styles, keep a formula that cannot be parsed
-  readable, refuse active content, and scroll a long display equation inside its
-  own box.
+uuid: 28781b28-fac4-4b3f-a86f-dca3897f2e0d
+title: A card, in a grid or alone, shows header, title, body and footer
+description: 'When a document holds a {card} directive, or a {grid-item-card} in a
+  grid, the extension SHALL render a card showing its :header: and ^^^ header above
+  its title, its body, and its :footer: and +++ footer, make the title one link when
+  :link: is given and add the safe names of :class-card: to the card.'
 project: markdown-okf-schema-studio
 scope: myst
 req_lifecycle: proposed
@@ -16,133 +14,81 @@ status: stable
 origin: native
 tier: SwRS
 derives_from:
-- StRS-MDOKFSTUDIO-MYST-006
-depends_on: []
+- StRS-MDOKFSTUDIO-MYST-008
 scenarios:
 - id: S1
-  title: Inline maths is typeset in the text line
+  title: A standalone card shows its parts in order
 - id: S2
-  title: Display maths is typeset in its own block
+  title: A grid card shows its parts
 - id: S3
-  title: Maths typesets offline without inline styles
+  title: Card parts, link and classes
 - id: S4
-  title: A style declaration that could leave its rule
-- id: S5
-  title: The KaTeX bundle is missing
-- id: S6
-  title: Unparsable formulas stay readable
-- id: S7
-  title: Maths cannot run active content
-- id: S8
-  title: Sphinx-style math delimiters are typeset
-- id: S9
-  title: Long display equations scroll inside their box
+  title: Empty cards and unsafe class names
 annotation_exemption: false
 exemption_reason:
 derived_by: []
 implemented_in_files:
-- scripts/page-bundle.mjs
-- src/core/render/mathRenderer.ts
+- src/core/preview/styles/contentBlockStyles.markers.ts
+- src/core/render/mystGridToctree.ts
 tested_in_files:
-- test/build/bundleSplit.test.ts
-- test/core/render/contentCaches.test.ts
-- test/core/render/mathRenderer.test.ts
-- test/core/render/mystPaletteRendering.test.ts
-- test/visual/mathScenarios.ts
-- test/visual/scenarioDefinitions1.ts
+- test/core/render/cardsTabs.test.ts
+- test/core/render/gridCardTitleSourceLine.test.ts
+- test/core/render/gridToctree.test.ts
+- test/integration/mystBlocksWindow.ts
+- test/visual/cardsTabsScenarios.ts
 default_owner_email: gaetan@xeberon.net
-supersedes:
-- SwRS-MDOKFSTUDIO-MYST-025
-- SwRS-MDOKFSTUDIO-MYST-026
-- SwRS-MDOKFSTUDIO-MYST-027
-- SwRS-MDOKFSTUDIO-MYST-028
-- SwRS-MDOKFSTUDIO-MYST-029
 ---
 
-## Maths is typeset offline by KaTeX and bad formulas stay readable
+## A card, in a grid or alone, shows header, title, body and footer
 
 ### Normative behavior
 
-When a document holds `$...$`, `$$...$$`, the `{math}` role or directive, or an align-style environment inside `$$` or `{math}`, the extension SHALL typeset it as maths with KaTeX from the extension bundle without network or inline styles, keep a formula that cannot be parsed readable, refuse active content, and scroll a long display equation inside its own box.
+When a document holds a {card} directive, or a {grid-item-card} in a grid, the extension SHALL render a card showing its :header: and ^^^ header above its title, its body, and its :footer: and +++ footer, make the title one link when :link: is given and add the safe names of :class-card: to the card.
 
-### Scenario S1 (nominal): Inline maths is typeset in the text line
+### Scenario S1 (nominal): A standalone card shows its parts in order
 
-- GIVEN `$x^2$` and `$a + b$` in a sentence
+- GIVEN a `{card}` titled "Claude Code" with `:header: Since v2.1.154`, `:footer: Documented in the guide` and a body holding a list
 - WHEN the preview renders
-- THEN both inline math spans sit in the text line
+- THEN one card shows the header line, then the title, then the body with its list, then the footer line, with the grid card look, and a click on it in edit mode edits the lines of the directive
 
-### Scenario S2 (boundary): Display maths is typeset in its own block
+### Scenario S2 (nominal): A grid card shows its parts
 
-- GIVEN `$$ ... $$` and a `\begin{align}` block
+- GIVEN a `{grid-item-card}` with title, a header before `^^^`, body and a footer after `+++`
 - WHEN the preview renders
-- THEN display math is typeset in its own block
+- THEN all four parts show
 
-### Scenario S3 (nominal): Maths typesets offline without inline styles
+### Scenario S3 (boundary): Card parts, link and classes
 
-- GIVEN a document with display math
-- WHEN the preview renders offline
-- THEN the equation is typeset with the KaTeX stylesheet and fonts of the extension bundle, with no script, no network request and no inline style attribute, the styles being classes in one nonce-protected style block
-
-### Scenario S4 (refusal): A style declaration that could leave its rule
-
-- GIVEN typeset maths whose style value holds a declaration with a brace, an angle bracket, an at sign or a backslash
-- WHEN the nonce style block is built
-- THEN that declaration is dropped and the other declarations stay
-
-### Scenario S5 (refusal): The KaTeX bundle is missing
-
-- GIVEN the KaTeX bundle is missing
-- WHEN the preview renders
-- THEN equations stay as raw TeX text
-
-### Scenario S6 (refusal): Unparsable formulas stay readable
-
-- GIVEN a document with one invalid and one valid formula, or with only an invalid formula
-- WHEN the preview renders
-- THEN the outcomes of the table hold
-
-| Document | Outcome |
+| Input | Outcome |
 | --- | --- |
-| one invalid and one valid formula | the invalid one keeps its raw TeX with a wavy underline and the tooltip This equation could not be rendered by KaTeX, and the valid one is typeset |
-| only an invalid formula | the same raw TeX with underline and tooltip, and no warning is listed in the status region or Problems view |
+| a line `^^^` in the body | the blocks before it are the header, after the `:header:` line when both are given |
+| a line `+++` in the body | the blocks after it are the footer, after the `:footer:` line when both are given |
+| `:link:` (with `:link-type:` and `:link-alt:`) | the title is one link and the whole card is its click target; `:link-alt:` is its tooltip |
+| `:link:` with `:link-type: ref` | a `#label` link |
+| `:link:` with `:link-type: doc` | the link adds `.md` |
+| a title that already holds a link | only one link is made |
+| `:class-card:` with plain names | the names are added to the card's classes, on a `{card}` and on a `{grid-item-card}` |
+| the option text of `:header:` and `:footer:` | inline Markdown, rendered in the part as inline text only (a leading "4." stays literal) and mapped to its own option line, so a click opens the editor on it (see SwRS-MDOKFSTUDIO-EDIT-043) |
+| a card inside a grid item, a tab item or another card | renders the same way |
 
-### Scenario S7 (refusal): Maths cannot run active content
+### Scenario S4 (refusal): Empty cards and unsafe class names
 
-- GIVEN a formula that uses `\href`, `\htmlStyle`, another trusted command, or a runaway macro
-- WHEN the preview renders
-- THEN the outcomes of the table hold
-
-| Formula | Outcome |
+| Input | Outcome |
 | --- | --- |
-| `\href{...}{x}` | error text is shown and no link exists |
-| `\htmlStyle` | no style is applied |
-| runaway macro | expansion stays within 1000 (maxExpand) and size within 100 (maxSize); trust is off |
-
-### Scenario S8 (boundary): Sphinx-style math delimiters are typeset
-
-- GIVEN a math span `\(x^2\)` and a math block `\[...\]`, then plain text with `$...$` outside math nodes, code, and a second typesetting pass
-- WHEN the preview renders
-- THEN both delimiters are typeset, the text with `$...$` outside math nodes and the code are unchanged, and the second pass changes nothing
-
-### Scenario S9 (boundary): Long display equations scroll inside their box
-
-- GIVEN a very long display equation wider than the pane, and the long chapter scrolled to its display equation
-- WHEN the preview renders and the scroll lands
-- THEN the equation box has overflow-x auto, the page has no horizontal overflow and the equation block stays in the frame
+| a card without title, link or parts | an empty body shows |
+| a `{card}` without header, footer or link | the card shows the title and body only |
+| `:class-card:` names that start with `okf-`, `sphinx-`, `myst-`, `vscode-` or `studio-`, or hold characters other than letters, digits, `_` and `-` | the names are dropped |
+| more than 8 `:class-card:` names | at most 8 names are kept |
 
 ### Related requirements
 
-- SwRS-MDOKFSTUDIO-MYST-102: dollar prices stay text and keep their emphasis
+- SwRS-MDOKFSTUDIO-MYST-013: the grid columns that hold the grid cards.
 
 ### Verification notes
 
-- Method: test/core/render/mystPaletteRendering.test.ts (inline and display maths: "inline, display and aligned math from the palette typeset with KaTeX")
-- Method: test/core/render/mathRenderer.test.ts (offline: "typesets inline and display math with local assets and CSP-compatible styles"; missing bundle: "when the KaTeX bundle is missing, equations stay as their raw TeX text"; unparsable formulas: "invalid LaTeX stays readable without breaking valid equations"; active content: "math cannot inject trusted HTML commands or external links"; Sphinx delimiters: "supports Sphinx math delimiters and leaves ordinary text and code alone")
-- Method: test/visual/scenarioDefinitions1.ts (long display equations: visual scenario chapter-dark-half)
-- Method: test/visual/mathScenarios.ts (offline typesetting of an inline and a display formula, and an unparsable formula kept as its source: visual scenario myst/v47-maths-offline-light-900)
-- Criteria: Typesetting runs on the host-rendered page and makes no external request; failure is local to the formula; trust is off and the bounds maxExpand 1000 and maxSize 100 are set; typesetting is idempotent; overflow is local.
-- Internal (cache): a valid formula and one KaTeX rejects, typeset in an earlier render, give the same markup without a new KaTeX run, the rejected one keeps its wavy underline and tooltip, and the memory kept for this is bounded (2000 formulas, about 2 million characters): test/core/render/contentCaches.test.ts.
-- Internal (bundle): KaTeX is a separate file, `lazy/katex.js`, read on the first equation; a document without an equation does not load it and `extension.js` holds no KaTeX code: test/build/bundleSplit.test.ts (the split bundle typesets an equation).
+- Method: test/core/render/gridToctree.test.ts ("a grid-item-card renders header, body, footer and a stretched link": grid card parts and links).
+- Method: test/core/render/cardsTabs.test.ts (parts and their order, separators, link, class names, nesting, no mapped option line, style rules); the screenshot scenarios myst/v41-cards-tabs-version-cream-900 and myst/v42-cards-tabs-version-dark-900 (test/visual/cardsTabsScenarios.ts: parts, order, theme colours) and the real-window scenario test/integration/mystBlocksWindow.ts (the painted card in the cream and a dark theme)
+- Criteria: the rendered tree has the parts in the order header, title, body, footer, and the painted card shows them.
 
 <!-- okf:links:start -->
 ### Links
@@ -150,11 +96,5 @@ When a document holds `$...$`, `$$...$$`, the `{math}` role or directive, or an 
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-MYST-006](../../strs/myst/StRS-MDOKFSTUDIO-MYST-006.md): Maths is typeset offline and bad formulas stay readable
-- Supersedes:
-  - [SwRS-MDOKFSTUDIO-MYST-025](SwRS-MDOKFSTUDIO-MYST-025.md): Maths typesets offline without inline styles
-  - [SwRS-MDOKFSTUDIO-MYST-026](SwRS-MDOKFSTUDIO-MYST-026.md): Unparsable formulas stay readable
-  - [SwRS-MDOKFSTUDIO-MYST-027](SwRS-MDOKFSTUDIO-MYST-027.md): Maths cannot run active content
-  - [SwRS-MDOKFSTUDIO-MYST-028](SwRS-MDOKFSTUDIO-MYST-028.md): Sphinx-style math delimiters are typeset
-  - [SwRS-MDOKFSTUDIO-MYST-029](SwRS-MDOKFSTUDIO-MYST-029.md): Long display equations scroll inside their box
+  - [StRS-MDOKFSTUDIO-MYST-008](../../strs/myst/StRS-MDOKFSTUDIO-MYST-008.md): Grids, cards and tabs lay out a document in the preview
 <!-- okf:links:end -->

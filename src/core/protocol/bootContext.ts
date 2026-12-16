@@ -58,18 +58,18 @@ export interface PreviewRuntimeContext extends ScrollContext, Partial<PreviewBoo
   dismissedWarningBanner?: string;
   /** CR 050: false in Restricted Mode, where the Problems view does not list the conf.py warnings. */
   warningsInProblems?: boolean;
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-287
+  // @implements_req SwRS-MDOKFSTUDIO-EMBED-005
   /**
    * The mode of the Studio (see `studioMode.ts`), so the Edit button never shows for a moment in a
    * mode that has none. Absent in the VS Code host's pages: they are read-write.
    */
   studioMode?: StudioMode;
-  // @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-139
+  // @implements_req SwRS-MDOKFSTUDIO-EMBED-004
   /** The controls the host hides (the web host's page builder takes them from the host); absent: none. */
   hiddenControls?: readonly HiddenControl[];
   /** The panel state the page restores (scroll, focus, selection, open disclosures). */
   initialState?: Pick<PreviewPanelState, "sourceLine" | "scrollTop" | "focusedBlockId" | "selectedText" | "openDisclosures" | "descriptionsCollapsed">;
-  // @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-092
+  // @implements_req SwRS-MDOKFSTUDIO-FM-021
   /**
    * The reader's latest display choices in this panel, carried to every page it loads (kept in the
    * host's memory per panel, never stored). Absent fields leave the page to its start rules; not
@@ -84,7 +84,7 @@ export interface PreviewRuntimeContext extends ScrollContext, Partial<PreviewBoo
  */
 export const RUNTIME_CONTEXT_ATTRIBUTE = "data-sphinx-preview-runtime-context";
 
-// @implements_req SwRS-MDOKFSTUDIO-TRUST-022
+// @implements_req SwRS-MDOKFSTUDIO-TRUST-007
 /** JSON of a boot context that is safe inside a `<script>` element (no `</script>`). */
 export function serializeRuntimeContext(context: PreviewRuntimeContext): string {
   return JSON.stringify(context).replace(/</gu, "\\u003c");

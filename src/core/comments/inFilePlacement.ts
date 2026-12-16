@@ -69,7 +69,7 @@ function edgeOffset(source: string, table: LineTable, edge: SelectionEdge, side:
   return side === "start" ? spans[before]?.start : spans[before - 1]?.end;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-054
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-015
 /**
  * True when the text of each end of the selection renders at one place of `source` only. A selection
  * of an older render found at its lines could otherwise be a twin that moved onto them.
@@ -228,7 +228,7 @@ function inlineConstructs(text: string, page: PageReferences): Array<[number, nu
   return found;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-226
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-046
 /**
  * An offset inside an image, an autolink, a bare URL, a code span, a role or inline math moves just
  * outside that whole construct, also when the construct wraps over several lines of its paragraph
@@ -326,7 +326,7 @@ function inlinePlaces(source: string, scan: RawScan, offset: number, side: "star
     return [here, { kind: "inline", offset: line.end, lead: lineEnding(source) + image.indent }];
   }
   // The content of an ATX heading is inline: a start at its first character stays after the `#` marks.
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-226
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-046
   if (line.kind === "atx" && offset === line.start + line.textFrom) return [here];
   if (!LINE_LEAD.test(source.slice(line.start, offset))) {
     return [here, ...gluedAddressStarts(source, line, offset).flatMap((start) => inlinePlaces(source, scan, start, side))];
@@ -474,7 +474,7 @@ function inBacktickDirective(scan: RawScan, offset: number): boolean {
   return enclosingNodes(scan, offset).some((node) => node.kind === "fence" && node.fenceChar === "`");
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-226
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-046
 /**
  * The edits that write the new thread on the selected passage of `source`. The planner refuses
  * when no placement keeps the rendered page, or when the lines of the selection hold no block.

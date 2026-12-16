@@ -1,51 +1,66 @@
 ---
 type: SwRS
 id: SwRS-MDOKFSTUDIO-DIAG-036
-uuid: cb502cbf-4f61-4085-b7cb-19ea02e9d200
-title: "Unsupported directives inside included files name the file"
-description: "When a local file read for the built-in engine contains a directive
-  that needs a URL or a library, the diagram SHALL show the unavailable message naming
-  the directive, its line, the file name and the useJar hint."
+uuid: 85100069-f1ba-490d-9bdd-0b03302f34fb
+title: A click on a diagram read from a file opens the file
+description: When the writer clicks a diagram read from a file, the preview
+  SHALL open the file, or the source editor of the block with a plain click in
+  edit mode.
 project: markdown-okf-schema-studio
 scope: diagrams
-req_lifecycle: superseded
-status: deprecated
+req_lifecycle: proposed
+status: stable
 origin: native
 tier: SwRS
 derives_from:
-- StRS-MDOKFSTUDIO-DIAG-006
-annotation_exemption: true
-exemption_reason: "Superseded by SwRS-MDOKFSTUDIO-DIAG-032; no marker expected."
+- StRS-MDOKFSTUDIO-DIAG-007
+scenarios:
+- id: S1
+  title: Reading mode follows the link
+- id: S2
+  title: Edit mode keeps the source editor
+annotation_exemption: false
+exemption_reason:
 derived_by: []
-implemented_in_files: []
-tested_in_files: []
-superseded_by:
-- SwRS-MDOKFSTUDIO-DIAG-032
+implemented_in_files:
+- src/core/render/diagramFigures.ts
+tested_in_files:
+- test/page/diagramFileClick.test.ts
+- test/page/drawioClick.test.ts
+- test/page/excalidrawClick.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
 
-## Unsupported directives inside included files name the file
+## A click on a diagram read from a file opens the file
 
 ### Normative behavior
 
-When a local file read for the built-in engine contains a directive that needs a URL or a library, the diagram SHALL show the unavailable message naming the directive, its line, the file name and the useJar hint.
+When the writer clicks a diagram read from a file, the preview SHALL open the file, or the source editor of the block with a plain click in edit mode.
 
-### Scenario: Library include in a file
+### Scenario S1 (nominal): Reading mode follows the link
 
-- GIVEN an included file with an include of a library name on line 2
-- WHEN the diagram is drawn
-- THEN the message names the directive, line 2 and that file, with the useJar hint, and the state is unavailable
+- GIVEN a diagram read from a file, in the preview in reading mode
+- WHEN the writer clicks the drawing
+- THEN the file opens in the editor VS Code uses for it
 
-### Scenario: Not kept
+### Scenario S2 (boundary): Edit mode keeps the source editor
 
-- GIVEN the same diagram drawn again after the file was fixed
-- WHEN the page draws it
-- THEN the earlier refusal was not kept, so the engine runs again with the new file text
+| Click in edit mode | Outcome |
+| --- | --- |
+| plain click | the source editor of the block opens |
+| Ctrl or Cmd click | the file opens |
+| a diagram written in the page | the source editor of the block opens (no file) |
+
+The click is the same for every kind of diagram read from a file (Mermaid, PlantUML, Vega-Lite, Vega, Excalidraw), drawn or not yet drawn, on the picture (`img` or `svg`) inside the link.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-DIAG-026: a click on a picture opens its source editor
 
 ### Verification notes
 
-- Method: Unit test of the diagram renderer with included files.
-- Criteria: The refusing file is named and the result is not cached.
+- Method: test/page/diagramFileClick.test.ts (the link carries the navigation attribute through the sanitizer; reading and edit clicks, for a test kind and for the Mermaid, PlantUML and chart diagrams), test/page/excalidrawClick.test.ts and test/page/drawioClick.test.ts (the real runtime and the shipped drawer in Chromium: reading click, Ctrl+click and plain click in edit mode, for a drawing of a file and one written in the document); a click in a real VS Code window is not run by a test of its own
+- Criteria: the file opens on a reading click and on Ctrl or Cmd click.
 
 <!-- okf:links:start -->
 ### Links
@@ -53,7 +68,5 @@ When a local file read for the built-in engine contains a directive that needs a
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-DIAG-006](../../strs/diagrams/StRS-MDOKFSTUDIO-DIAG-006.md): A writer reads PlantUML diagrams without any setup
-- Superseded by:
-  - [SwRS-MDOKFSTUDIO-DIAG-032](SwRS-MDOKFSTUDIO-DIAG-032.md): The built-in engine refuses what needs a URL, a library or more than 1 MiB
+  - [StRS-MDOKFSTUDIO-DIAG-007](../../strs/diagrams/StRS-MDOKFSTUDIO-DIAG-007.md): A writer shows a diagram kept in its own file
 <!-- okf:links:end -->

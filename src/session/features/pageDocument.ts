@@ -43,13 +43,13 @@ export class PageDocumentController {
     preview.overlay.visible = false;
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-LIFE-049
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-012
   /**
    * The only place that assigns a session's page document; a new document must report ready again
    * and the overlay of the replaced document is gone with it.
    */
   public assignWebviewHtml(target: PreviewSession, html: string): void {
-    // @implements_req SwRS-MDOKFSTUDIO-REVIEW-257
+    // @implements_req SwRS-MDOKFSTUDIO-REVIEW-076
     // The record's content predates a thread-only change the page took in place: loading it would
     // show the page without that change. The current text is rendered first; the render replaces
     // the record, and a second attempt (a failed render shows its status) loads what the record holds.
@@ -89,7 +89,7 @@ export class PageDocumentController {
     }
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-257
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-076
   /**
    * Renders the current text because the record of the page is outdated (see `PreviewWebviewResult`):
    * once per record. Returns true when that render was requested now; the caller then loads nothing.
@@ -104,7 +104,7 @@ export class PageDocumentController {
     return true;
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-257
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-076
   /**
    * A ready report from a page that loaded the outdated record again (the webview was created anew):
    * it shows the render's text without the thread-only change, under the old revision. The page is
@@ -176,7 +176,7 @@ export class PageDocumentController {
     this.assignWebviewHtml(preview, preview.webview.html);
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-TRUST-022
+  // @implements_req SwRS-MDOKFSTUDIO-TRUST-007
   /**
    * A patch keeps the nonce of the loaded document, and the record of the page carries it. A new
    * document must not reuse a nonce that an earlier document already had: before the record is loaded
@@ -218,7 +218,7 @@ export class PageDocumentController {
     this.setPanelHtml(preview, page.html, [...securityDiagnostics, ...diagnostics], page.description);
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-TRUST-007
+  // @implements_req SwRS-MDOKFSTUDIO-TRUST-004
   /** Shows the pending status; `clearContent` replaces the page with a status document. */
   public showPending(
     preview: PreviewSession,
@@ -242,7 +242,7 @@ export class PageDocumentController {
     this.setStatus(preview, "pending", message);
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-LIFE-071
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-016
   /**
    * True when the loaded page shows `stage`, or will once it has handled the messages already sent
    * (a chain of content patches whose acknowledgements are still on their way).
@@ -271,7 +271,7 @@ export class PageDocumentController {
     preview.page.outsideChangeVersion = Math.max(preview.page.outsideChangeVersion ?? 0, pending.version);
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-LIFE-094
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-017
   /**
    * Sends the new content of the page to the loaded webview (T34). The message is addressed to the
    * identifiers the page currently has; `next` carries the ones it moves to. The caller has already
@@ -334,7 +334,7 @@ export class PageDocumentController {
     }), "postToPage");
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-LIFE-071
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-016
   /** True when `requestId` names a patch of the current chain: posted, not yet ended by a ready report. */
   private isChainPatch(preview: PreviewSession, requestId: number): boolean {
     const { page } = preview;
@@ -345,7 +345,7 @@ export class PageDocumentController {
       && preview.probe.patchTimings.some((entry) => entry.requestId === requestId);
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-LIFE-071
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-016
   /**
    * Records the page's receipt of a content patch (it starts the 30 s apply guard and ends the 2 s
    * delivery wait), and the host times of the receipt and of the ready report of a patch (the probe).
@@ -370,7 +370,7 @@ export class PageDocumentController {
     }
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-LIFE-071
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-016
   /**
    * The page reported ready for an earlier patch of a chain: it is alive and works through the rest.
    * That patch ends and its apply guard stops; when the page is not inside a later patch, the 2 s
@@ -391,7 +391,7 @@ export class PageDocumentController {
     return true;
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-LIFE-071
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-016
   /** The page failed while applying a patch of the chain: its state is unknown, load the full document at once. */
   public noteContentPatchFailed(preview: PreviewSession, report: { documentId: string; requestId: number }): void {
     if (preview.disposed || report.documentId !== preview.stage?.activeDocumentIdentity

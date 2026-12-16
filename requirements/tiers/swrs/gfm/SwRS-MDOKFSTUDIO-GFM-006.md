@@ -1,51 +1,71 @@
 ---
 type: SwRS
 id: SwRS-MDOKFSTUDIO-GFM-006
-uuid: 96c66aa4-6316-47b8-9982-5dcfc62481df
-title: Editing an autolink shows the raw URL
-description: When a writer opens a paragraph containing an autolinked URL for
-  editing, the extension SHALL send the unchanged source text, including the raw
-  URL, to the block editor.
+uuid: 106a957a-98bf-43a0-9ddc-1b4f0fecf381
+title: Inline code is a readable tinted pill in text, links, tables and forced
+  themes
+description: When the preview shows inline code, the extension SHALL typeset it
+  as a tinted pill derived from the text colour, compact in table cells and
+  readable with a contrast of at least 4.5:1 in links and in the forced themes.
 project: markdown-okf-schema-studio
 scope: gfm
-req_lifecycle: superseded
-status: deprecated
+req_lifecycle: proposed
+status: stable
 origin: native
 tier: SwRS
 derives_from:
-- StRS-MDOKFSTUDIO-GFM-002
-annotation_exemption: true
-exemption_reason: "Superseded by SwRS-MDOKFSTUDIO-GFM-001; no marker expected."
+- StRS-MDOKFSTUDIO-GFM-001
+- StRS-MDOKFSTUDIO-PREVIEW-001
+scenarios:
+- id: S1
+  title: Inline code pill
+- id: S2
+  title: Inline code in links and tables
+- id: S3
+  title: Link colour of inline code in the forced white and cream themes
+annotation_exemption: false
+exemption_reason:
 derived_by: []
-implemented_in_files: []
-tested_in_files: []
-superseded_by:
-- SwRS-MDOKFSTUDIO-GFM-001
+implemented_in_files:
+- src/core/preview/styles/contentBlockStyles.markers.ts
+tested_in_files:
+- test/core/preview/inlineCode.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
 
-## Editing an autolink shows the raw URL
+## Inline code is a readable tinted pill in text, links, tables and forced themes
 
 ### Normative behavior
 
-When a writer opens a paragraph containing an autolinked URL for editing, the extension SHALL send the unchanged source text, including the raw URL, to the block editor.
+When the preview shows inline code, the extension SHALL typeset it as a tinted pill derived from the text colour, compact in table cells and readable with a contrast of at least 4.5:1 in links and in the forced themes.
 
-### Scenario: Raw URL in the editor
+### Scenario S1 (nominal): Inline code pill
+- GIVEN inline code in a paragraph
+- WHEN it is shown
+- THEN it has a tint and a hairline derived from the text colour, a 4 px radius and a size of 0.875em, scaled inside headings
+- AND inline code that wraps over two lines is padded on each line and the line height is unchanged
 
-- GIVEN a paragraph 'visit https://example.com now'
-- WHEN the block editor source is requested
-- THEN the text equals the original source
+### Scenario S2 (boundary): Inline code in links and tables
+| Input | Outcome |
+| --- | --- |
+| inline code inside a link | the link colour |
+| inline code inside a link in the forced white or cream theme | the link colour on a translucent tint with a contrast of at least 4.5:1 |
+| a short identifier in inline code in a sideways-scrolling table | stays on one line, not split |
+| inline code in a table cell | compact padding |
 
-### Scenario: Link not materialised in source
-
-- GIVEN a paragraph with www.example.com
-- WHEN the block editor source is requested
-- THEN the text still reads www.example.com, not an https:// link
+### Scenario S3 (boundary): Link colour of inline code in the forced white and cream themes
+| Input | Outcome |
+| --- | --- |
+| properties fixture forced to Cream (visual scenario theme-zoom/v05), inline code after the properties table | text is rgb(161, 78, 50) |
+| code and tables fixture forced to Cream (visual scenario theme-zoom/v04), inline code | text is rgb(161, 78, 50) on a translucent tint of the same clay colour |
+| properties fixture forced to White (visual scenario theme-zoom/v07), inline code after the properties table | text is rgb(0, 106, 177), the link blue of White |
 
 ### Verification notes
 
-- Method: Unit test on the render pipeline output.
-- Criteria: Editor source text is byte-identical to the document source.
+- Method: test/core/preview/inlineCode.test.ts, tests "inline code is a subtle tinted pill derived from the text colour" (pill), "inline code text keeps 4.5:1 on the tinted background in every forced mode" (links), "inline code stays compact in table cells" (tables)
+- Method: test/core/preview/previewStyles.test.ts, test "overflowing content tables keep short cells whole and show scroll shadows" (inline code in tables)
+- Method: visual scenarios theme-zoom/v04, v05 and v07 in test/visual/capture_page_checks.py (check_frontmatter_rendering, check_forced_cream_theme) (link colour in the forced themes)
+- Criteria: The computed style of inline code matches the values above, in text, in links, in table cells and in the forced themes.
 
 <!-- okf:links:start -->
 ### Links
@@ -53,7 +73,6 @@ When a writer opens a paragraph containing an autolinked URL for editing, the ex
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-GFM-002](../../strs/gfm/StRS-MDOKFSTUDIO-GFM-002.md): GitHub Flavored Markdown renders as on GitHub, safely
-- Superseded by:
-  - [SwRS-MDOKFSTUDIO-GFM-001](SwRS-MDOKFSTUDIO-GFM-001.md): Bare URLs become safe links
+  - [StRS-MDOKFSTUDIO-GFM-001](../../strs/gfm/StRS-MDOKFSTUDIO-GFM-001.md): A reader reads highlighted and diff code
+  - [StRS-MDOKFSTUDIO-PREVIEW-001](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-001.md): A reader reads a faithful rendering of any document
 <!-- okf:links:end -->

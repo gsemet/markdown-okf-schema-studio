@@ -1,7 +1,7 @@
 import { COMMENT_INCOMING_CHANGE_CSS } from "./incomingChangeStyles";
 import { COMMENT_ORPHAN_BOX_CSS, COMMENT_REVIEW_POPOVER_CSS } from "./reviewCommentStyles";
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-143
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-026
 /** Comment and TODO chips, the opened comment box and inline threads. */
 const COMMENT_CHIP_CSS = `
 /* Comment and TODO chips: gray for an HTML comment, green for TODO. The chip never changes the line
@@ -205,7 +205,7 @@ html[data-sphinx-preview-edit-mode="on"] #sphinx-myst-preview-content .okf-comme
 
 `;
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-152
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-027
 /** The rules that hide the review marks with the Comments button or the showComments setting. */
 const COMMENT_HIDDEN_MARKS_CSS = `/* Toolbar Diff button off: the marks go away at once; the host stops sending ranges. */
 html[data-sphinx-preview-incoming="off"] [data-sphinx-preview-change-layer] {

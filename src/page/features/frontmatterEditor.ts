@@ -79,7 +79,7 @@ export function installFrontmatterEditor(rt: PageRuntime): FrontmatterEditor {
 
   const postFrontmatterAction: FrontmatterEditor["postFrontmatterAction"] = (edit, action, fieldName, fieldValue, afterField) => {
     if (!edit || edit.saving || !fieldName) return;
-    // @implements_req SwRS-MDOKFSTUDIO-BLOCK-291
+    // @implements_req SwRS-MDOKFSTUDIO-EDIT-071
     if (!fieldNamesFitMessage(fieldName, afterField)) {
       edit.status.textContent = EDIT_TOO_BIG_MESSAGE;
       edit.status.setAttribute("data-state", "error");
@@ -143,7 +143,7 @@ export function installFrontmatterEditor(rt: PageRuntime): FrontmatterEditor {
     host.setState?.(nextState);
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-FMEDIT-037
+  // @implements_req SwRS-MDOKFSTUDIO-FM-032
   // The pending edit is dropped as soon as it cannot be used, or when its editor closes. It is
   // kept across loads that cannot use it yet: a reload of the render that posted the add, or a
   // page without the rendered preview. A later load of the new render opens the editor, and a
@@ -187,8 +187,8 @@ export function installFrontmatterEditor(rt: PageRuntime): FrontmatterEditor {
     return state.activeFrontmatterEdit;
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-041
-  // @implements_req SwRS-MDOKFSTUDIO-FMEDIT-024
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-009
+  // @implements_req SwRS-MDOKFSTUDIO-FM-029
   function openFrontmatterKeyEditor(row: Element, nameCell: Element): void {
     // A save left in flight by Cancel ends first; the field opens after it when its row is still there.
     if (!state.activeBlockEdit && rt.detachedSaves.deferField(() => {
@@ -249,7 +249,7 @@ export function installFrontmatterEditor(rt: PageRuntime): FrontmatterEditor {
         status.setAttribute("data-visible", "true");
         return;
       }
-      // @implements_req SwRS-MDOKFSTUDIO-BLOCK-291
+      // @implements_req SwRS-MDOKFSTUDIO-EDIT-071
       if (!fieldNamesFitMessage(name, newFieldName)) {
         status.textContent = EDIT_TOO_BIG_MESSAGE;
         status.setAttribute("data-state", "error");
@@ -340,7 +340,7 @@ export function installFrontmatterEditor(rt: PageRuntime): FrontmatterEditor {
     openFrontmatterValueEditor(rt, row, options);
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-FMEDIT-019
+  // @implements_req SwRS-MDOKFSTUDIO-FM-028
   function receiveFrontmatterResult(message: Parameters<FrontmatterEditor["receiveFrontmatterResult"]>[0]): void {
     const edit = state.activeFrontmatterEdit;
     if (!edit || message.editId !== edit.editId) return;
@@ -388,7 +388,7 @@ export function installFrontmatterEditor(rt: PageRuntime): FrontmatterEditor {
     }
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-FMEDIT-019
+  // @implements_req SwRS-MDOKFSTUDIO-FM-028
   // What the control holds, to tell whether the writer changed it since the refusal.
   function controlText(edit: FrontmatterEdit): string {
     const control = edit.control as HTMLElement & { value?: unknown; checked?: boolean; type?: string };
@@ -405,8 +405,8 @@ export function installFrontmatterEditor(rt: PageRuntime): FrontmatterEditor {
       && controlText(edit) === edit.refusedText);
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-041
-  // @implements_req SwRS-MDOKFSTUDIO-FMEDIT-019
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-009
+  // @implements_req SwRS-MDOKFSTUDIO-FM-028
   function closeRefusedEditorFor(cell: Element): boolean {
     const edit = state.activeFrontmatterEdit;
     if (!edit || edit.valueCell === cell || !holdsRefusedText()) return false;
@@ -415,7 +415,7 @@ export function installFrontmatterEditor(rt: PageRuntime): FrontmatterEditor {
     return true;
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-FMEDIT-001
+  // @implements_req SwRS-MDOKFSTUDIO-FM-023
   function setFrontmatterEditCells(enabled: boolean): void {
     document.querySelectorAll?.("[data-okf-edit-cell]").forEach((cell) => {
       if (enabled) {
@@ -426,7 +426,7 @@ export function installFrontmatterEditor(rt: PageRuntime): FrontmatterEditor {
     });
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-FMEDIT-067
+  // @implements_req SwRS-MDOKFSTUDIO-FM-034
   // Saves the open frontmatter editor as a flush (typed text is kept whatever it holds).
   function flushFrontmatterEditor(): boolean {
     const frontmatterEdit = state.activeFrontmatterEdit;

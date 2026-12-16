@@ -6,7 +6,7 @@
  * handles: moving a rule to another part changes the cascade.
  */
 
-// @implements_req SwRS-MDOKFSTUDIO-TABLE-006
+// @implements_req SwRS-MDOKFSTUDIO-TABLE-003
 /** The table cell text box. */
 const CELL_EDITOR_CSS = `[data-sphinx-preview-table-cell-selected="true"] {
   position: relative;
@@ -95,7 +95,7 @@ html[data-sphinx-preview-edit-mode="on"] #sphinx-myst-preview-content table :whe
 
 `;
 
-// @implements_req SwRS-MDOKFSTUDIO-TABLE-048
+// @implements_req SwRS-MDOKFSTUDIO-TABLE-009
 /** The table bar above the table. */
 const TABLE_MENU_CSS = `/* CR 168: positioned (no offset, so still in the flow) with a z-index above the row and column handle
    layer (2): a handle that lands on a button, because it was placed before the bar grew or wrapped or
@@ -122,7 +122,7 @@ const TABLE_MENU_CSS = `/* CR 168: positioned (no offset, so still in the flow) 
 
 `;
 
-// @implements_req SwRS-MDOKFSTUDIO-TABLE-064
+// @implements_req SwRS-MDOKFSTUDIO-TABLE-011
 /** The table bar rides down with a tall table. */
 const TABLE_MENU_STUCK_CSS = `/* CR 034: while its table scrolls, the runtime translates the bar down to just under the sticky band
    or the preview controls (never past the table's bottom); nothing is laid out again, so the text
@@ -135,7 +135,7 @@ const TABLE_MENU_STUCK_CSS = `/* CR 034: while its table scrolls, the runtime tr
 
 `;
 
-// @implements_req SwRS-MDOKFSTUDIO-TABLE-048
+// @implements_req SwRS-MDOKFSTUDIO-TABLE-009
 /** The buttons of the table bar. */
 const TABLE_MENU_BUTTONS_CSS = `.sphinx-preview-table-menu button {
   display: inline-flex;

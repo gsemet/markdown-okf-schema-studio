@@ -23,7 +23,7 @@ export function isMarkdownFileName(name: string): boolean {
   return MARKDOWN_NAME.test(name);
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-PALETTE-004
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-075
 /**
  * The text of the first heading of a Markdown text (an ATX `# …` line outside the front matter and
  * outside fenced code), with the closing hashes and inline emphasis markers removed, or `undefined`.
@@ -89,7 +89,7 @@ export interface DroppedFile {
   title?: string;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-PALETTE-004
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-075
 /**
  * The Markdown of one dropped file seen from `documentPath`: `![name](path)` for an image,
  * `[title](path)` for anything else (the title is the first heading of a Markdown file, else the

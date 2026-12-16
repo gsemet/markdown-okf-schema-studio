@@ -73,7 +73,7 @@ const NO_FLOATS: ReadonlyArray<[string, string]> = [
   ["the class name written as text", "`align-right` and align-left in a sentence.\n"],
 ];
 
-// @tests_req SwRS-MDOKFSTUDIO-LAYOUT-043#S8
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-024#S8
 test("the rendered page marks its content root exactly when it holds an aligned image, figure or table", async () => {
   for (const [name, markdown] of FLOATS) {
     assert.equal(marked(await page(`# Title\n\n${markdown}\nAfter.\n`)), true, name);
@@ -83,7 +83,7 @@ test("the rendered page marks its content root exactly when it holds an aligned 
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LAYOUT-043#S7
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-024#S7
 test("a first or last aligned float keeps the page patchable: the mark is not part of the shell", async () => {
   const without = await page("# Title\n\nText.\n");
   const withFloat = await page(`# Title\n\n${RAW_TABLE("right")}\nText.\n`);
@@ -96,7 +96,7 @@ test("a first or last aligned float keeps the page patchable: the mark is not pa
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LAYOUT-043#S8
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-024#S8
 test("the exported file marks its content root for the content it keeps", () => {
   const exported = (content: string, rootAttribute = ""): string => buildHtmlExport({
     contentHtml: `<main id="sphinx-myst-preview-content"${rootAttribute}>${content}</main>`,
@@ -115,7 +115,7 @@ test("the exported file marks its content root for the content it keeps", () => 
     "the only aligned float left with the editor that held it");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LAYOUT-043#S7
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-024#S7
 test("no style rule of the preview or of the exported file tests the content root with :has()", () => {
   const exported = buildHtmlExport({
     contentHtml: '<main id="sphinx-myst-preview-content"><p>text</p></main>',

@@ -34,7 +34,7 @@ function nodeTypes(root: MystNode): Set<string> {
   return types;
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-MYST-013#S8
+// @tests_req SwRS-MDOKFSTUDIO-MYST-005#S8
 test("20,000 nested context tag pairs in one block render, with at most 257 parses", { timeout: 60_000 }, async () => {
   const { mystParse } = await loadEngine();
   let calls = 0;
@@ -48,7 +48,7 @@ test("20,000 nested context tag pairs in one block render, with at most 257 pars
   assert.ok(panels.length > 0 && panels.length <= 256, `${panels.length} panels`);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-MYST-013#S8
+// @tests_req SwRS-MDOKFSTUDIO-MYST-005#S8
 test("context tags nested 5, 100 and 256 deep in one block render one panel per level", { timeout: 60_000 }, async () => {
   for (const depth of [5, 100, 256]) {
     const result = await render(nested(depth));
@@ -57,7 +57,7 @@ test("context tags nested 5, 100 and 256 deep in one block render one panel per 
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-MYST-013#S8
+// @tests_req SwRS-MDOKFSTUDIO-MYST-005#S8
 test("Markdown below the 256th context tag level is no longer parsed (outline, label, include, directive)", { timeout: 60_000 }, async () => {
   const content = "# Deep heading\n(deep-label)=\n```{include} deep-missing.md\n```\n```{no-such-directive}\n```\n";
   const { mystParse } = await loadEngine();

@@ -80,7 +80,7 @@ import {
 } from "./mystTables";
 import type { MystIncludeSource, MystRenderContext, MystRenderResult, RenderDiagnostic } from "./mystTypes";
 
-// @implements_req SwRS-MDOKFSTUDIO-CODE-001
+// @implements_req SwRS-MDOKFSTUDIO-GFM-007
 // The highlighter loads on the first document with a code block (see lazyModules.ts).
 function highlightCodeBlocks(html: string): string {
   if (!html.includes("<code")) return html;
@@ -93,7 +93,7 @@ export type { MystIncludeSource, MystRenderContext, MystRenderResult, RenderDiag
 const MAX_INCLUDE_DEPTH = 8;
 export { INCLUDE_BUDGET_MAX_CHARS, INCLUDE_BUDGET_MAX_EXPANSIONS } from "./includeBudget";
 
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-014
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-005
 /**
  * Maps every node of an included tree to the `{include}` directive's own lines in the host
  * document and flags it as included, so the editor never targets unrelated host lines.
@@ -125,8 +125,8 @@ async function resolveIncludeOnce(
   return entry ?? undefined;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-CORE-012
-// @implements_req SwRS-MDOKFSTUDIO-CORE-013
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-005
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-006
 async function expandIncludes(
   node: MystNode,
   sourcePath: string,
@@ -312,7 +312,7 @@ const TREE_PASSES: ReadonlyArray<RenderPass<RenderState>> = [
   // The passes above read the parsed text line for line; from here on, every line is the document's.
   { name: "alert source lines", run: (state) => { if (state.alerts.sourceLines !== undefined) mapAlertSourceLines(state.ast, state.alerts, state.lineOffset + 1); } },
   {
-    // @implements_req SwRS-MDOKFSTUDIO-MYST-072
+    // @implements_req SwRS-MDOKFSTUDIO-MYST-017
     name: "MyST extension check",
     run: (state) => {
       if (!state.context?.enabledMystExtensions) return;
@@ -426,7 +426,7 @@ const TREE_PASSES: ReadonlyArray<RenderPass<RenderState>> = [
     run: (state) => mapBoxSourceLines(state.ast, state.sourceLines(), state.htmlTagLines),
   },
   {
-    // @implements_req SwRS-MDOKFSTUDIO-DIAG-053
+    // @implements_req SwRS-MDOKFSTUDIO-DIAG-012
     name: "normalize nodes",
     run: (state) => walk(state.ast, state.diagnostics),
   },
@@ -451,7 +451,7 @@ const HTML_PASSES: ReadonlyArray<{ readonly name: string; readonly run: (html: s
   { name: "code highlighting", run: (html) => highlightCodeBlocks(html) },
   { name: "anchor ids", run: (html, state) => resolveAnchorIds(html, state.anchorLabels) },
   {
-    // @implements_req SwRS-MDOKFSTUDIO-BLOCK-266
+    // @implements_req SwRS-MDOKFSTUDIO-EDIT-049
     name: "footnote lines",
     run: (html, state) => {
       if (!html.includes("footnotes")) return html;
@@ -528,8 +528,8 @@ export async function renderSinglePass(
   };
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-CORE-001
-// @implements_req SwRS-MDOKFSTUDIO-CORE-071
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-001
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-012
 /**
  * Renders one Markdown buffer to HTML entirely in-process.
  *
@@ -577,8 +577,8 @@ export async function renderMyst(
   };
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-CORE-003
-// @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-001
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-002
+// @implements_req SwRS-MDOKFSTUDIO-FM-001
 /**
  * Removes a leading YAML frontmatter block; MyST would otherwise emit it as a
  * `language-yaml` code block, duplicating the properties table above the body.

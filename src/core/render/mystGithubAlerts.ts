@@ -37,7 +37,7 @@ function readAlertMarker(line: string): { indent: string; kind: string; title: s
 /** True when `line` is the marker line of a GitHub alert. */
 export const isAlertMarkerLine = (line: string): boolean => readAlertMarker(line) !== undefined;
 
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-264
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-047
 /**
  * The prefix (indentation and `>`) of the GitHub alert whose body holds the zero-based lines
  * `from` to `to`: each of them carries it, and an alert marker line above them opens the quote
@@ -68,7 +68,8 @@ export interface ExpandedGithubAlerts {
   readonly alertLines: readonly number[];
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-GFM-009
+// @implements_req SwRS-MDOKFSTUDIO-GFM-015
+// @implements_req SwRS-MDOKFSTUDIO-MDEXT-001
 /** Rewrites alert blockquotes, including optional titles, into MyST admonitions. */
 export function expandGithubAlertsWithLines(text: string): ExpandedGithubAlerts {
   const lines = text.split(/\r?\n/u);
@@ -184,7 +185,8 @@ export function alertLineMapper(expanded: ExpandedGithubAlerts, firstLine = 1): 
   };
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-GFM-009
+// @implements_req SwRS-MDOKFSTUDIO-GFM-015
+// @implements_req SwRS-MDOKFSTUDIO-MDEXT-001
 /**
  * Maps the source lines of a tree parsed from `expanded.text` back to the lines of the input
  * text (see `alertLineMapper`): the positions of every node and the `data-line` /

@@ -120,7 +120,7 @@ const FAMILIES: Array<{ name: string; source: RegExp; html: RegExp }> = [
   { name: "front matter value in the text", source: /`= this\.status`/u, html: /<span class="okf-frontmatter-value"[^>]*>draft<\/span>[\s\S]*export, csv[\s\S]*<span class="okf-frontmatter-value"[^>]*>Ada<\/span>/u },
 ];
 
-// @tests_req SwRS-MDOKFSTUDIO-CORE-073#S2
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-002#S2
 test("the writing skill is a self-contained folder of the expected shape", () => {
   assert.ok(fs.existsSync(skillFile), `the skill file ${skillFile} does not exist`);
   const text = fs.readFileSync(skillFile, "utf8");
@@ -149,7 +149,7 @@ test("the writing skill is a self-contained folder of the expected shape", () =>
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-CORE-073#S1
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-002#S1
 test("every example of the writing skill renders without a diagnostic or an unresolved directive", async () => {
   const examples = skillSources().flatMap((file) => examplesOf(file).map((example) => ({ file: path.basename(file), example })));
   assert.ok(examples.length >= 6, `the skill holds ${examples.length} examples, expected at least 6`);
@@ -163,7 +163,7 @@ test("every example of the writing skill renders without a diagnostic or an unre
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-CORE-073#S1
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-002#S1
 test("the examples of the writing skill cover every syntax family it lists, each rendered as its own element", async () => {
   const examples = skillSources().flatMap((file) => examplesOf(file));
   assert.ok(examples.length > 0, "the skill holds examples");
@@ -175,7 +175,7 @@ test("the examples of the writing skill cover every syntax family it lists, each
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-CORE-073#S1
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-002#S1
 test("the review thread example of the writing skill shows its passage with hidden markers and no chip", async () => {
   const example = skillSources().flatMap((file) => examplesOf(file)).find((text) => /^<!-- COMMENT:t_[0-9a-f]{8}:thread$/mu.test(text));
   assert.ok(example, "no example of the skill shows a review thread");
@@ -188,7 +188,7 @@ test("the review thread example of the writing skill shows its passage with hidd
   assert.equal(text, "The export ships in week 3 after review.");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-CORE-073#S1
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-002#S1
 test("every review thread example of the writing skill reads back anchored and shows no marker, in a table and a list too", async () => {
   const examples = skillSources().flatMap((file) => examplesOf(file)).filter((text) => /^<!-- COMMENT:t_[0-9a-f]{8}:thread$/mu.test(text));
   assert.ok(examples.length >= 3, "SKILL.md, the rules and the table and list example each show a thread");
@@ -207,8 +207,8 @@ const TARGET_DOCUMENTS = [
   path.resolve(__dirname, "../../../../docs/user/review-comments.md"),
 ];
 
-// @tests_req SwRS-MDOKFSTUDIO-CORE-073#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-237#S1
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-002#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-057#S1
 test("the code target example of the writing skill and of the user guide is found at its start, the code unchanged", async () => {
   for (const file of TARGET_DOCUMENTS) {
     const example = examplesOf(file).find((text) => text.includes('<target kind="code"'));
@@ -223,8 +223,8 @@ test("the code target example of the writing skill and of the user guide is foun
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-CORE-073#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-245#S1
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-002#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-065#S1
 test("the image target example of the writing skill and of the user guide is found, the picture unchanged", async () => {
   for (const file of TARGET_DOCUMENTS) {
     const example = examplesOf(file).find((text) => text.includes('<target kind="image"'));
@@ -246,7 +246,7 @@ test("the image target example of the writing skill and of the user guide is fou
 /** The section of `references/examples.md` that shows charts and diagrams in the theme's colours. */
 const THEME_COLOUR_HEADING = "## Charts and diagrams in theme colours";
 
-// @tests_req SwRS-MDOKFSTUDIO-CORE-073#S1
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-002#S1
 test("the examples that show charts and diagrams in theme colours name no colour", () => {
   const text = fs.readFileSync(path.join(referencesDirectory, "examples.md"), "utf8");
   const start = text.indexOf(THEME_COLOUR_HEADING);
@@ -263,7 +263,7 @@ test("the examples that show charts and diagrams in theme colours name no colour
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-CORE-073#S1
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-002#S1
 test("SKILL.md states the Sankey ASCII-only limit and points to the chart and diagram examples", () => {
   const text = fs.readFileSync(skillFile, "utf8");
   const limit = text.split("\n").find((line) => /^- Diagrams:/u.test(line));
@@ -288,7 +288,7 @@ function radioGroupsSection(): string {
   return next < 0 ? rest : rest.slice(0, next + 3);
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-CORE-073#S1
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-002#S1
 test("the radio group example of SKILL.md renders as one labelled group", async () => {
   const section = radioGroupsSection();
   const fenceText = `${section}\n`;
@@ -307,7 +307,7 @@ test("the radio group example of SKILL.md renders as one labelled group", async 
   assert.equal(html.match(/aria-checked="true"/gu)?.length, 1, "exactly one preselected choice");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-CORE-073#S1
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-002#S1
 test("SKILL.md says how to write a radio group", () => {
   const text = fs.readFileSync(skillFile, "utf8");
   const lines = text.split("\n");
@@ -330,7 +330,7 @@ test("SKILL.md says how to write a radio group", () => {
   assert.match(sentence, /Before writing a document, open \[references\/examples\.md\]\(references\/examples\.md\) for any syntax of the table that has no code example in SKILL\.md/u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-CORE-073#S1
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-002#S1
 test("every syntax the sentence of SKILL.md names has an example in references/examples.md", async () => {
   const text = fs.readFileSync(skillFile, "utf8").replace(/\n(?!\n)/gu, " ");
   const named = /\(radio groups, definitions, `\{ref\}`, review threads\)/u.exec(text);
@@ -356,22 +356,22 @@ test("every syntax the sentence of SKILL.md names has an example in references/e
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-CORE-073#S1
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-002#S1
 test("the radio group section of SKILL.md stays at 100 columns", () => {
   for (const line of radioGroupsSection().split("\n")) {
     assert.ok(line.length <= 100, `more than 100 columns: ${line}`);
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-CORE-073#S1
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-002#S1
 test("an example with an unknown directive is caught by the same check", async () => {
   const { html, diagnostics } = await renderExample(":::{no-such-directive}\nbody\n:::");
   assert.match(html, /myst-unresolved/u);
   assert.ok(diagnostics.some((entry) => entry.severity === "warning"));
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-CORE-079#S2
-// @tests_req SwRS-MDOKFSTUDIO-CORE-079#S5
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-014#S2
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-014#S5
 test("the way the skill shows the front matter form itself renders plain code, with no value and no warning", async () => {
   const marker = "The form itself, shown as code:";
   const example = skillSources().flatMap((file) => examplesOf(file)).find((text) => text.includes(marker));

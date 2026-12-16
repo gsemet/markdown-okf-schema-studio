@@ -56,7 +56,7 @@ export interface PageStateFields {
   openDisclosures?: number[];
   /** Not checked by the validator: reported page state, normalized by the host. */
   descriptionsCollapsed?: boolean;
-  // @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-092
+  // @implements_req SwRS-MDOKFSTUDIO-FM-021
   /** Not checked by the validator: whether the frontmatter properties are folded; the host keeps it per panel only. */
   frontmatterCollapsed?: boolean;
   /** Not checked by the validator: set when the reader pressed that toggle (the only press the workspace choice follows). */
@@ -441,13 +441,13 @@ export interface PreviewEditFlushedMessage extends PageMessageBase<"previewEditF
   flushed: boolean;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-257
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-076
 /** The page applied the `previewThreadChange` that moved it to `newRevision`; it edits nothing. */
 export interface PreviewThreadChangeAppliedMessage extends PageMessageBase<"previewThreadChangeApplied"> {
   newRevision: number;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-257
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-076
 /** The page could not apply the `previewThreadChange` to `newRevision` and changed nothing; it edits nothing. */
 export interface PreviewThreadChangeRefusedMessage extends PageMessageBase<"previewThreadChangeRefused"> {
   newRevision: number;
@@ -495,7 +495,7 @@ export interface PreviewPlantUmlIncludeMessage extends PageMessageBase<"previewP
 /** The warning banner's button opens the Problems view. */
 export type PreviewShowProblemsMessage = PageMessageBase<"previewShowProblems">;
 
-// @implements_req SwRS-MDOKFSTUDIO-LIFE-173
+// @implements_req SwRS-MDOKFSTUDIO-WORK-030
 /** The page flushed its typed text and asks the host to save the document the preview shows. */
 export type PreviewSaveRequestMessage = PageMessageBase<"previewSaveRequest">;
 
@@ -509,7 +509,7 @@ export interface PreviewPasteHtmlMessage extends PageMessageBase<"previewPasteHt
   html: string;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-TRUST-099
+// @implements_req SwRS-MDOKFSTUDIO-EMBED-022
 /** The answer to a `previewNotice`: the label of the chosen action, absent when the notice was closed. */
 export interface PreviewNoticeAnswerMessage extends PageMessageBase<"previewNoticeAnswer"> {
   noticeId: string;

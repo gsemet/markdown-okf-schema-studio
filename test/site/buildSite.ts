@@ -90,7 +90,7 @@ function isTableScroll(node: HtmlNode | null | undefined): boolean {
  * The table pass of a rendered page: wraps each `<table>` once in `<div class="table-scroll">`, the
  * box in which a table wider than the column scrolls, and gives a table the class `short-labels`
  * when every first-column body cell is text of at most 30 characters, so that its labels do not wrap.
- * @implements_req SwRS-MDOKFSTUDIO-CORE-086
+ * @implements_req SwRS-MDOKFSTUDIO-DELIV-013
  */
 export function markTables(html: string): string {
   const fragment = parseFragment(html);
@@ -302,7 +302,7 @@ function writeVideoGallery(extensionRoot: string, outputRoot: string): { card: S
  * The last pages of the build: writes `performance.html` from the KPI scores of `reportsRoot`, with no
  * social card, then the Videos page and the manifest, which says whether those reports hold a
  * performance run. Returns every social card picture to draw.
- * @implements_req SwRS-MDOKFSTUDIO-CORE-100
+ * @implements_req SwRS-MDOKFSTUDIO-DELIV-025
  */
 export function writeLastPages(extensionRoot: string, outputRoot: string, reportsRoot: string, markdownPages: readonly string[], galleryPicture: CardPicture): CardPicture[] {
   const report = readKpiReport(reportsRoot);
@@ -315,8 +315,8 @@ export function writeLastPages(extensionRoot: string, outputRoot: string, report
  * Writes `videos.html` with its media, then `site-manifest.json`, which lists it and
  * `performance.html`; `performance` says whether that page shows a run. Returns every social card
  * picture to draw, the screenshot gallery's first.
- * @implements_req SwRS-MDOKFSTUDIO-CORE-098
- * @implements_req SwRS-MDOKFSTUDIO-CORE-100
+ * @implements_req SwRS-MDOKFSTUDIO-DELIV-023
+ * @implements_req SwRS-MDOKFSTUDIO-DELIV-025
  */
 export function writeVideosAndManifest(extensionRoot: string, outputRoot: string, markdownPages: readonly string[], galleryPicture: CardPicture, performance: boolean): CardPicture[] {
   const videoGallery = writeVideoGallery(extensionRoot, outputRoot);

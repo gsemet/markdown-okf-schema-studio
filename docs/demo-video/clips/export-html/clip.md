@@ -173,7 +173,7 @@ Values below are measured by the take (`check.json`, the take's notes) on Window
   caption), and both show a "Diagram source" line under a diagram. The preview and the exported file
   now show no source line under a figure that rendered; the source block shows only under one that
   failed (`src/core/preview/styles/contentBlockStyles.ts`, SwRS-MDOKFSTUDIO-DIAG-001,
-  SwRS-MDOKFSTUDIO-DIAG-121), so a new take has none.
+  SwRS-MDOKFSTUDIO-DIAG-020), so a new take has none.
 - **Scrolling.** The scroll is a CDP mouse wheel at the pointer (`t.page.mouse.wheel` in Studio,
   the browser page's `mouse.wheel` in the Integrated Browser), in small steps. The kit has no
   scroll helper and logs no wheel event. Both scrolls used the wheel (`scrollStudio` and

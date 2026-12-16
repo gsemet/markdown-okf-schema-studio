@@ -26,8 +26,8 @@ const BACKGROUNDS = {
 };
 
 for (const engine of ENGINES) {
-  // @tests_req SwRS-MDOKFSTUDIO-TRUST-096#S1
-  // @tests_req SwRS-MDOKFSTUDIO-DIAG-144#S1
+  // @tests_req SwRS-MDOKFSTUDIO-TRUST-018#S1
+  // @tests_req SwRS-MDOKFSTUDIO-DIAG-043#S1
   test(`${engine} draws in the sandboxed frame, light and dark, and loads nothing by URL`, { timeout: 6 * TIMEOUT_MS }, async (t) => {
     const browser = await launch(t);
     if (!browser) return;
@@ -55,7 +55,7 @@ for (const engine of ENGINES) {
   });
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-MYST-103#S1
+// @tests_req SwRS-MDOKFSTUDIO-MYST-026#S1
 test("a formula is drawn with the fonts that came with the page, light and dark, and loads nothing by URL", { timeout: 6 * TIMEOUT_MS }, async (t) => {
   const browser = await launch(t);
   if (!browser) return;
@@ -87,7 +87,7 @@ test("a formula is drawn with the fonts that came with the page, light and dark,
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-144#S2
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-043#S2
 test("a document with no figure gets no engine element, and no engine runs", { timeout: 6 * TIMEOUT_MS }, async (t) => {
   const browser = await launch(t);
   if (!browser) return;

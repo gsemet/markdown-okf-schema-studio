@@ -152,7 +152,7 @@ export class FrontmatterController {
   /** Bumped when a change outside any one preview can change what links resolve to (see {@link invalidateAllLinks}). */
   private linkEpoch = 0;
 
-  // @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-043
+  // @implements_req SwRS-MDOKFSTUDIO-FM-011
   /**
    * The analysis of the document `documentUri` at `revision`, made at most once for the same text and
    * settings (PERF-14): the render, the refresh and the link enrichment share it. Its links come from the
@@ -185,7 +185,7 @@ export class FrontmatterController {
     return analysis;
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-063
+  // @implements_req SwRS-MDOKFSTUDIO-FM-015
   /**
    * Forgets the analysis kept for the preview and the link results it reuses: a linked file, a save or a
    * click says the results may be out of date, so the next analysis resolves the links again.
@@ -294,7 +294,7 @@ export class FrontmatterController {
       .some((entry) => entry.canonical === canonical);
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-063
+  // @implements_req SwRS-MDOKFSTUDIO-FM-015
   /** Resolves the frontmatter links of `documentUri` at `revision` after a debounce (T30). */
   public scheduleLinkEnrichment(
     preview: PreviewSession,
@@ -367,7 +367,7 @@ export class FrontmatterController {
       frontmatter = await this.analyzeWithLinks(preview, filePath, current.getText());
     } catch (error) {
       if (stale()) return;
-      // @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-063
+      // @implements_req SwRS-MDOKFSTUDIO-FM-015
       // The resolution failed: no pending link stays, each says why (a click or a later change retries).
       const shown = preview.frontmatter;
       if (shown.documentUri !== documentUri || shown.revision !== revision || !shown.result) throw error;
@@ -399,7 +399,7 @@ export class FrontmatterController {
     });
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-043
+  // @implements_req SwRS-MDOKFSTUDIO-FM-011
   /**
    * Recomputes the frontmatter payload from the current buffer and re-renders
    * only the properties table, without running the heavier Sphinx build. Falls
@@ -462,7 +462,7 @@ export class FrontmatterController {
     preview.frontmatter.linkedTargetWatchers?.clear();
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-004
+  // @implements_req SwRS-MDOKFSTUDIO-FM-002
   /**
    * Applies a fresh frontmatter result to the properties section (T30). The host's record of the page
    * is always updated; a page that is ready for the current stage is patched in place with the same
@@ -517,7 +517,7 @@ export class FrontmatterController {
     }), "postToPage");
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-063
+  // @implements_req SwRS-MDOKFSTUDIO-FM-015
   /**
    * A page reports ready for the render it was assigned: when the host patched a table into the
    * document since (the page was discarded while its panel was hidden and reloaded from the first
@@ -537,7 +537,7 @@ export class FrontmatterController {
     this.postPropertiesTable(preview, stage, page.patchedPropertiesTable);
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-FMEDIT-067
+  // @implements_req SwRS-MDOKFSTUDIO-FM-034
   /** Answers a frontmatter save with an error the page shows next to the field. */
   public postEditError(
     preview: PreviewSession,
@@ -578,7 +578,7 @@ export class FrontmatterController {
     }), "postToPage");
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-058
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-013
   private handleSave(preview: PreviewSession, message: PageMessageOf<"previewFrontmatterSave">): PromiseLike<void> | undefined {
     const { manager } = this;
     const document = currentPreviewDocument(preview, message);
@@ -599,7 +599,7 @@ export class FrontmatterController {
         return;
       }
     }
-    // @implements_req SwRS-MDOKFSTUDIO-FMEDIT-019
+    // @implements_req SwRS-MDOKFSTUDIO-FM-028
     if (plan.candidateSource === document.getText()) {
       // Nothing to write, so no change event and no render: the answer must say so.
       this.postEditSaved(preview, message, true);

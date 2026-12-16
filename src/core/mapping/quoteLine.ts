@@ -12,7 +12,7 @@ export interface EmptyQuoteLine {
 const advance = (character: string, column: number): number =>
   character === "\t" ? column + 4 - (column % 4) : column + 1;
 
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-266
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-049
 /**
  * Reads an empty quote line (`>`, `> `, `>\t`, `> >`, `  >`): quote markers separated by spaces and
  * tabs, with only spaces and tabs after the last one. Undefined for any other line, a blank one
@@ -43,7 +43,7 @@ export function sameQuoteShape(first: EmptyQuoteLine, second: EmptyQuoteLine): b
   return first.depth === second.depth && first.columns.every((column, index) => column === second.columns[index]);
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-268
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-051
 /**
  * The text of a line inside the quote `shape`: the line must start with quote markers at the same
  * columns; they go with the one optional space after the last one, as CommonMark reads a quote's

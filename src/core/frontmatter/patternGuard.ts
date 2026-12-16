@@ -41,7 +41,7 @@ function newGroup(): Group {
 }
 
 /** The reason a pattern is refused, or null when its shape is accepted. */
-// @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-093
+// @implements_req SwRS-MDOKFSTUDIO-FM-022
 export function unsafePatternReason(pattern: string): string | null {
   if (pattern.length > MAX_PATTERN_LENGTH) return `longer than ${MAX_PATTERN_LENGTH} characters`;
   const stack: Group[] = [];
@@ -147,7 +147,7 @@ interface RegExpLike {
 }
 
 /** The `code.regExp` engine of the schema validator. */
-// @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-093
+// @implements_req SwRS-MDOKFSTUDIO-FM-022
 export function boundedRegExp(pattern: string, flags: string): RegExpLike {
   const refused = unsafePatternReason(pattern) !== null;
   let compiled: RegExp | null = null;
@@ -181,7 +181,7 @@ function schemaHoldsPattern(node: unknown, pattern: string, depth = 0): boolean 
  * Adds the warning "pattern was not checked" on each field whose schema holds an unchecked
  * pattern, or in `info` when no field does (a pattern of the root schema).
  */
-// @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-093
+// @implements_req SwRS-MDOKFSTUDIO-FM-022
 export function addUncheckedPatternWarnings(
   patterns: string[],
   properties: Record<string, unknown>,

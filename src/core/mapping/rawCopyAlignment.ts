@@ -168,7 +168,7 @@ const wrappedLength = (text: string): number =>
  * `from`, on the 1-based line `number`, and closes on a later line of its paragraph (their quote
  * markers and indentation are not part of it), or -1. `lengthOf` gives the construct's length.
  */
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-226
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-046
 function wrappedEnd(
   source: string, table: LineTable, from: number, number: number, lastLine: number, lengthOf: (text: string) => number,
 ): number {
@@ -482,8 +482,8 @@ function alignRendered(
   return spans.length === rendered.length ? spans : undefined;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-226
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-273
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-046
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-056
 /**
  * {@link alignRendered} for the element of the page that renders `text`, on its lines
  * `firstLine..lastLine`. An element the page names by its first line only (an item of a tight list)

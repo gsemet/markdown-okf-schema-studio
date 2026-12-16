@@ -23,7 +23,7 @@ export function installBlockSourceEditor(rt: PageRuntime): BlockSourceEditor {
   const { editorTrace, traceFocus } = rt.diagnostics;
   const { textEditing, editActions, figureTools, tableTools } = rt.tools;
 
-  // @implements_req SwRS-MDOKFSTUDIO-TABLE-121
+  // @implements_req SwRS-MDOKFSTUDIO-TABLE-021
   // The table of a clicked cell inside a quote, an alert or an admonition: its source lines carry the
   // container prefix, so the table is read without it and written back with it. Refused (the raw
   // editor opens) when the rendered and the source tables do not match one for one.
@@ -44,7 +44,7 @@ export function installBlockSourceEditor(rt: PageRuntime): BlockSourceEditor {
     return model;
   };
 
-  // @implements_req SwRS-MDOKFSTUDIO-PALETTE-114
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-092
   /**
    * The Thread action of an editor that does not hold a whole Markdown block (a nested block, a part
    * of a directive, a labelled block): the comment box takes the first message for the whole
@@ -82,7 +82,7 @@ export function installBlockSourceEditor(rt: PageRuntime): BlockSourceEditor {
     if (!edit || message.editId !== edit.editId) return;
     const { blockEditor, editorChrome, textControls } = rt;
     const { hostRequests, pasteImage, pasteHtml, pasteUrl } = rt.parts;
-    // @implements_req SwRS-MDOKFSTUDIO-BLOCK-263
+    // @implements_req SwRS-MDOKFSTUDIO-EDIT-046
     // The host ended the final save without a change to show (the text was the source's): the
     // editor closes, then a pending move to another block goes on, as after a patch.
     if (message.done === true) {
@@ -92,9 +92,9 @@ export function installBlockSourceEditor(rt: PageRuntime): BlockSourceEditor {
       }
       return;
     }
-    // @implements_req SwRS-MDOKFSTUDIO-BLOCK-216
+    // @implements_req SwRS-MDOKFSTUDIO-EDIT-034
     if (typeof message.error === "string") {
-      // @implements_req SwRS-MDOKFSTUDIO-TABLE-034
+      // @implements_req SwRS-MDOKFSTUDIO-TABLE-008
       blockEditor.clearPendingBlockNavigation();
       state.pendingBlockSelection = undefined;
       edit.finishing = false;
@@ -173,7 +173,7 @@ export function installBlockSourceEditor(rt: PageRuntime): BlockSourceEditor {
     textarea.setAttribute("autocorrect", "off");
     textarea.setAttribute("autocapitalize", "off");
     textarea.setAttribute("autocomplete", "off");
-    // @implements_req SwRS-MDOKFSTUDIO-BLOCK-087
+    // @implements_req SwRS-MDOKFSTUDIO-EDIT-017
     if (edit.insertAfterLine !== undefined) {
       textarea.setAttribute("placeholder", 'Type Markdown, for example "## Heading" or "- item"');
     }
@@ -186,7 +186,7 @@ export function installBlockSourceEditor(rt: PageRuntime): BlockSourceEditor {
       textarea.style.height = "auto";
       textarea.style.height = textarea.scrollHeight + "px";
     };
-    // @implements_req SwRS-MDOKFSTUDIO-BLOCK-033
+    // @implements_req SwRS-MDOKFSTUDIO-EDIT-008
     const hint = blockEditor.blockEditHint(edit);
     const actions = document.createElement("div");
     actions.className = "sphinx-preview-block-editor-actions";
@@ -201,7 +201,7 @@ export function installBlockSourceEditor(rt: PageRuntime): BlockSourceEditor {
         edit.status.textContent = hint;
       }
     });
-    // @implements_req SwRS-MDOKFSTUDIO-BLOCK-047
+    // @implements_req SwRS-MDOKFSTUDIO-EDIT-011
     // Focus moving into the palette or a panel of the same frame is not leaving the editor; only
     // a focus that goes outside the frame (or nowhere) commits.
     textarea.addEventListener("blur", (event) => {
@@ -227,12 +227,12 @@ export function installBlockSourceEditor(rt: PageRuntime): BlockSourceEditor {
     });
     textarea.addEventListener("blur", () => edit.slashMenu?.close());
     textarea.addEventListener("keydown", (event) => { pasteHtml.noteKey(event); pasteUrl.noteKey(event); });
-    // @implements_req SwRS-MDOKFSTUDIO-PALETTE-213
-    // @implements_req SwRS-MDOKFSTUDIO-PALETTE-264
+    // @implements_req SwRS-MDOKFSTUDIO-EDIT-112
+    // @implements_req SwRS-MDOKFSTUDIO-EDIT-122
     // Only this text box takes over a paste; the table cell editor has no paste listener (native paste).
     textarea.addEventListener("paste", (event) => {
       // An image on an otherwise empty clipboard first, then rich text; plain text stays native.
-      // @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-139
+      // @implements_req SwRS-MDOKFSTUDIO-EMBED-004
       // A host that hides the image paste leaves the paste to the browser (the text only).
       if (!rt.studio.hides("paste-image") && pasteImage.handle(event, textarea, {
         send: (mime, dataBase64, done) => hostRequests.ask(
@@ -284,7 +284,7 @@ export function installBlockSourceEditor(rt: PageRuntime): BlockSourceEditor {
     // the preview controls, and not at all on a page scrolled to its very top.
     const textTopBefore = textarea.getBoundingClientRect?.().top;
     edit.palette?.destroy();
-    // @implements_req SwRS-MDOKFSTUDIO-PALETTE-001
+    // @implements_req SwRS-MDOKFSTUDIO-EDIT-072
     const palette = createEditPalette(document, {
       actions: editActions,
       getControl: () => textarea,
@@ -332,7 +332,7 @@ export function installBlockSourceEditor(rt: PageRuntime): BlockSourceEditor {
       onDone: () => {
         if (state.activeBlockEdit === edit) blockEditor.saveBlockEdit();
       },
-      // @implements_req SwRS-MDOKFSTUDIO-LIFE-169
+      // @implements_req SwRS-MDOKFSTUDIO-WORK-027
       onModeChange: (nextMode) => {
         state.paletteMode = nextMode as PaletteMode;
         host.postMessage({
@@ -348,14 +348,14 @@ export function installBlockSourceEditor(rt: PageRuntime): BlockSourceEditor {
           paletteMode: state.paletteMode,
         });
       },
-      // @implements_req SwRS-MDOKFSTUDIO-PALETTE-114
+      // @implements_req SwRS-MDOKFSTUDIO-EDIT-092
       takeOver: (action) => (action.id === "thread" ? threadOnOuterBlock(edit) : undefined),
       apple: isApplePlatform(),
     });
     edit.palette = palette;
     // The slash command menu lists the palette's own entries and runs them through it.
     edit.slashMenu?.destroy();
-    // @implements_req SwRS-MDOKFSTUDIO-PALETTE-232
+    // @implements_req SwRS-MDOKFSTUDIO-EDIT-115
     edit.slashMenu = createSlashMenu(document, window, {
       getControl: () => textarea,
       getEntries: () => palette.menuEntries(),
@@ -363,7 +363,7 @@ export function installBlockSourceEditor(rt: PageRuntime): BlockSourceEditor {
       getCaretRect: () => caretRectOf(document, window, textarea),
       preferGroup: () => (state.paletteMode === "myst" ? "myst" : state.paletteMode === "full" ? "full" : undefined),
     });
-    // @implements_req SwRS-MDOKFSTUDIO-PALETTE-021
+    // @implements_req SwRS-MDOKFSTUDIO-EDIT-077
     editorChrome.placePaletteAboveFrame(edit, palette.element);
     editorChrome.syncPaletteSticky(edit);
     const shift = editorChrome.keepTextInPlaceBelowPalette(edit, textTopBefore);
@@ -386,7 +386,7 @@ export function installBlockSourceEditor(rt: PageRuntime): BlockSourceEditor {
       editorChrome.revealCaretBelowPalette(edit, textarea);
       revealedAt = caretState();
     };
-    // @implements_req SwRS-MDOKFSTUDIO-PALETTE-031
+    // @implements_req SwRS-MDOKFSTUDIO-EDIT-078
     let wasTall = false;
     textarea.addEventListener("input", (event) => {
       // A frame that grows taller than the viewport (or shrinks back) changes what the palette
@@ -413,9 +413,9 @@ export function installBlockSourceEditor(rt: PageRuntime): BlockSourceEditor {
         edit.slashMenu?.sync();
       });
     }
-    // @implements_req SwRS-MDOKFSTUDIO-BLOCK-053
-    // @implements_req SwRS-MDOKFSTUDIO-BLOCK-069
-    // @implements_req SwRS-MDOKFSTUDIO-PALETTE-017
+    // @implements_req SwRS-MDOKFSTUDIO-EDIT-012
+    // @implements_req SwRS-MDOKFSTUDIO-EDIT-015
+    // @implements_req SwRS-MDOKFSTUDIO-EDIT-076
     textarea.addEventListener("keydown", (event) => {
       if (edit.slashMenu?.handleKey(event)) return;
       if (palette.handleKey(event)) return;
@@ -443,7 +443,7 @@ export function installBlockSourceEditor(rt: PageRuntime): BlockSourceEditor {
       })) return;
       if (blockEditor.navigateBlockEdit(event, textarea)) return;
       if (textControls.homeEndInControl(event, textarea)) return;
-      // @implements_req SwRS-MDOKFSTUDIO-BLOCK-261
+      // @implements_req SwRS-MDOKFSTUDIO-EDIT-044
       // A one-line card part never takes a newline: Shift+Enter, Alt+Enter and Alt+Shift+Enter do
       // nothing (plain Enter and Cmd/Ctrl+Enter are done below).
       if (
@@ -471,7 +471,7 @@ export function installBlockSourceEditor(rt: PageRuntime): BlockSourceEditor {
           textarea.setSelectionRange(afterImage, afterImage);
           return;
         }
-        // @implements_req SwRS-MDOKFSTUDIO-BLOCK-261
+        // @implements_req SwRS-MDOKFSTUDIO-EDIT-044
         // A one-line card part: Enter is done, like Cmd/Ctrl+Enter (a blank line would cut the card).
         if (edit.singleLine) {
           event.preventDefault?.();
@@ -499,7 +499,7 @@ export function installBlockSourceEditor(rt: PageRuntime): BlockSourceEditor {
       ) {
         // Tab never leaves the editor; Escape (cancel) and Cmd/Ctrl+Enter (done) are the exits.
         event.preventDefault?.();
-        // @implements_req SwRS-MDOKFSTUDIO-BLOCK-261
+        // @implements_req SwRS-MDOKFSTUDIO-EDIT-044
         // A one-line card part is never indented: Tab and Shift+Tab do nothing.
         if (edit.singleLine) return;
         const indentation = textEditing.indentSelection(
@@ -524,7 +524,7 @@ export function installBlockSourceEditor(rt: PageRuntime): BlockSourceEditor {
         rt.selection.finishEditorWithSelection("save", () => blockEditor.saveBlockEdit());
       }
     });
-    // @implements_req SwRS-MDOKFSTUDIO-BLOCK-255
+    // @implements_req SwRS-MDOKFSTUDIO-EDIT-039
     // The source arrives after a round trip to the host. A text field outside the editor that took
     // the focus in the meantime (the find field, opened with Cmd/Ctrl+F right after the click) keeps
     // it: what the writer types there never lands in the Markdown source.

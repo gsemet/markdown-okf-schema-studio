@@ -63,7 +63,7 @@ export function mergeProperties(node: MystNode, properties: Record<string, unkno
   };
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-LIFE-178
+// @implements_req SwRS-MDOKFSTUDIO-WORK-033
 /**
  * The marker line attributes (`data-okf-marker-line`, `data-okf-marker-end-line`) of a node, from its
  * position: a source line for the line marker only, never a mapped block (no click, no scroll sync).
@@ -80,7 +80,7 @@ export function markerLineProperties(node: MystNode): Record<string, number> {
   };
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-CORE-003
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-002
 /** The source line attributes (`data-line`, `data-end-line`) of a block that starts at `line`. */
 export function sourcePositionProperties(node: MystNode, line?: number): Record<string, number | string> {
   if (line === undefined) {

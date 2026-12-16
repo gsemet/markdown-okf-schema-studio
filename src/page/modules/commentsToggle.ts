@@ -5,8 +5,8 @@ export interface CommentsToggleContext {
   initialViewPreferences?: { comments?: boolean };
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-152
-// @implements_req SwRS-MDOKFSTUDIO-LIFE-170
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-027
+// @implements_req SwRS-MDOKFSTUDIO-WORK-028
 /**
  * Comments button of row 4, in preview and in edit mode: shows or hides the gray comment
  * chips, the thread chips and every review mark (highlights, badges, the Orphaned comments box; TODO

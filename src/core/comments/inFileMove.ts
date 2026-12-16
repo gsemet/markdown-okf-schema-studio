@@ -78,7 +78,7 @@ function movedId(source: string, id: string): string {
   return isThreadId(id) && !taken ? id : newId("t_");
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-229
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-049
 /**
  * The edits that write `thread` (with the effect of the action already applied) into `source`. The
  * result is read again before it is returned: a document that would swallow the thread refuses.

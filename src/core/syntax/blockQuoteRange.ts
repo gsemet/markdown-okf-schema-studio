@@ -159,8 +159,9 @@ function continueParagraph(state: QuoteState, content: string): void {
   state.paragraphLine = content;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-GFM-009
-// @implements_req SwRS-MDOKFSTUDIO-PALETTE-115
+// @implements_req SwRS-MDOKFSTUDIO-GFM-015
+// @implements_req SwRS-MDOKFSTUDIO-MDEXT-001
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-093
 /**
  * The zero-based index of the last line of the block quote whose first (quoted) line is
  * `lines[start]`. `indent` is the width of the white space before its `>` markers (an alert in a

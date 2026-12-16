@@ -80,8 +80,8 @@ def toolbar_probe(page: Page) -> dict:
     )
 
 
-# @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-007#S1
-# @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-007#S2
+# @tests_req SwRS-MDOKFSTUDIO-PREVIEW-039#S1
+# @tests_req SwRS-MDOKFSTUDIO-PREVIEW-039#S2
 def check_toolbar_collapse(page: Page, toolbar, page_name: str, failures: list[Failure]) -> None:
     """P8: the collapse button hides rows 2 to 4 (not focusable), shrinks the toolbar and restores it."""
     button = toolbar.locator('[data-sphinx-preview-toolbar-collapse]')
@@ -168,7 +168,7 @@ FRESH_WORKSPACE_STATE_JS = """() => {
 }"""
 
 
-# @tests_req SwRS-MDOKFSTUDIO-LIFE-170#S4
+# @tests_req SwRS-MDOKFSTUDIO-WORK-028#S4
 def check_fresh_workspace(page: Page, scenario: dict, failures: list[Failure]) -> None:
     """A workspace that stored nothing opens in the cream theme mode with rows 2 to 4 of the toolbar hidden, before any click."""
     if not (scenario.get("render") or {}).get("freshWorkspace"):
@@ -203,8 +203,8 @@ def check_preview_toolbar(page: Page, scenario: dict, failures: list[Failure]) -
             page.wait_for_timeout(200)
 
 
-# @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-003#S1
-# @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-003#S2
+# @tests_req SwRS-MDOKFSTUDIO-PREVIEW-036#S1
+# @tests_req SwRS-MDOKFSTUDIO-PREVIEW-036#S2
 def check_heading_fold(page: Page, toolbar, page_name: str, failures: list[Failure]) -> None:
     """In Chromium the Fold button folds every section with content, a folded block keeps no height, and a chevron folds one section."""
     button = toolbar.locator("[data-sphinx-preview-fold-toggle]")
@@ -261,8 +261,8 @@ def check_heading_fold(page: Page, toolbar, page_name: str, failures: list[Failu
     page.wait_for_timeout(100)
 
 
-# @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-001#S1
-# @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-001#S5
+# @tests_req SwRS-MDOKFSTUDIO-PREVIEW-035#S1
+# @tests_req SwRS-MDOKFSTUDIO-PREVIEW-035#S5
 def check_preview_toolbar_rows(page: Page, scenario: dict, failures: list[Failure]) -> None:
     page_name = scenario["page"]
     toolbar = page.locator('[data-sphinx-preview-toolbar][role="toolbar"]')
@@ -761,7 +761,7 @@ def check_top_spacing(page: Page, scenario: dict, failures: list[Failure]) -> No
     failures.append(Failure(page_name, f"{selector} overlaps the floating toolbar"))
 
 
-# @tests_req SwRS-MDOKFSTUDIO-LAYOUT-020#S1
+# @tests_req SwRS-MDOKFSTUDIO-PREVIEW-020#S1
 def check_width_modes(page: Page, scenario: dict, failures: list[Failure]) -> None:
   """The Width button cycles margin, auto and full; only Auto lets wide blocks leave the column."""
   if not scenario.get("widthModeChecks"):
@@ -896,7 +896,7 @@ def apply_width_shot(page: Page, scenario: dict, failures: list[Failure]) -> Non
     return { column, pane: document.documentElement.clientWidth,
       table: rect(content.querySelector(':scope > table')), figure: rect(content.querySelector(':scope > figure')) };
   }""")
-  # Only single-word cells must stay whole: the 5em column floor (SwRS-MDOKFSTUDIO-LAYOUT-032) can push a
+  # Only single-word cells must stay whole: the 5em column floor (SwRS-MDOKFSTUDIO-PREVIEW-023) can push a
   # many-column table past the pane, and a multi-word header then wraps between words.
   wrapped = page.evaluate("""() => [...document.querySelectorAll('#sphinx-myst-preview-content > table :where(th, td)')].filter(cell => {
     if (/\\s/u.test((cell.textContent || '').trim())) return false;
@@ -919,11 +919,11 @@ def apply_width_shot(page: Page, scenario: dict, failures: list[Failure]) -> Non
 WIDTH_BREAK_REPORT_DIR = VISUAL_REPORT_DIR / "width-margins"
 
 
-# @tests_req SwRS-MDOKFSTUDIO-LAYOUT-001#S1
-# @tests_req SwRS-MDOKFSTUDIO-LAYOUT-022#S1
-# @tests_req SwRS-MDOKFSTUDIO-LAYOUT-022#S2
-# @tests_req SwRS-MDOKFSTUDIO-LAYOUT-023#S3
-# @tests_req SwRS-MDOKFSTUDIO-LAYOUT-023#S5
+# @tests_req SwRS-MDOKFSTUDIO-PREVIEW-016#S1
+# @tests_req SwRS-MDOKFSTUDIO-PREVIEW-021#S1
+# @tests_req SwRS-MDOKFSTUDIO-PREVIEW-021#S2
+# @tests_req SwRS-MDOKFSTUDIO-PREVIEW-022#S3
+# @tests_req SwRS-MDOKFSTUDIO-PREVIEW-022#S5
 def check_width_mode_break(page: Page, scenario: dict, failures: list[Failure]) -> None:
   """P2/P7: side margins of text, table, code block and figure in one width mode.
 
@@ -1147,7 +1147,7 @@ def check_change_bar(page: Page, scenario: dict, failures: list[Failure]) -> Non
   page.evaluate("window.scrollTo(0, 0)")
 
 
-# @tests_req SwRS-MDOKFSTUDIO-LIFE-094#S5
+# @tests_req SwRS-MDOKFSTUDIO-WORK-017#S5
 def check_update_glow(page: Page, scenario: dict, failures: list[Failure]) -> None:
   """CR 046: a content patch that carries updated ranges makes exactly those blocks glow, readable and
   without moving anything; with prefers-reduced-motion: reduce nothing glows. The glow is paused at its

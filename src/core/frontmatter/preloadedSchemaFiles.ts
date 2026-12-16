@@ -50,8 +50,8 @@ function referencesOf(node: unknown, found: Set<string>, seen: Set<object> = new
   }
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-019
-// @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-023
+// @implements_req SwRS-MDOKFSTUDIO-FM-006
+// @implements_req SwRS-MDOKFSTUDIO-FM-007
 /** Schema files read through `files`; one instance serves every document of a host. */
 export function createPreloadedSchemaFiles(files: FileSystem): PreloadedSchemaFiles {
   const known = new Map<string, Entry>();

@@ -126,7 +126,7 @@ function fromNothing(threads: Thread[], hidden = false): unknown {
 const holders = (document: PageDocument): FakeElement[] => document.querySelectorAll(
   "[data-okf-comment-thread], [data-okf-comment-badge], [data-okf-comment-orphan]");
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-224#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-044#S1
 test("adding one comment keeps the elements of the other threads and reads the mapped blocks once", () => {
   const { document, comments } = page();
   const shown = pick("a", "c", "g", "j", "l", "n", "q", "x");
@@ -165,7 +165,7 @@ test("adding one comment keeps the elements of the other threads and reads the m
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-224#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-044#S1
 test("a reply, a resolve and a delete keep the elements of the threads that did not change", () => {
   const { document, comments } = page();
   const [a, g, x, n] = pick("a", "g", "x", "n") as [Thread, Thread, Thread, Thread];
@@ -198,7 +198,7 @@ const SEQUENCES: Array<{ name: string; lists: Thread[][] }> = [
   { name: "text before and after a highlight", lists: [pick("f"), pick("a", "f"), pick("f", "B"), pick("B", "c", "a"), []] },
 ];
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-224#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-044#S2
 for (const { name, lists } of SEQUENCES) {
   test(`updated in place, the page is the page of a fresh render: ${name}`, () => {
     for (const hidden of [false, true]) {
@@ -214,7 +214,7 @@ for (const { name, lists } of SEQUENCES) {
   });
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-224#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-044#S2
 test("updated in place, the page is the page of a fresh render: seeded random lists", () => {
   let seed = 517;
   const random = (below: number): number => {
@@ -253,7 +253,7 @@ test("updated in place, the page is the page of a fresh render: seeded random li
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-224#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-044#S2
 test("an update keeps two text nodes side by side apart, as placing from nothing does", () => {
   const { document, comments } = page();
   const block = document.add("p", { "data-line": "30" }, document.content, "split in ");
@@ -268,7 +268,7 @@ test("an update keeps two text nodes side by side apart, as placing from nothing
   assert.ok(block.childNodes[1] === second);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-224#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-044#S2
 test("an update repairs what changed in the page since the last one", () => {
   const list = pick("a", "g", "n", "q", "y", "z", "x");
   const { document, comments } = page();
@@ -289,7 +289,7 @@ test("an update repairs what changed in the page since the last one", () => {
   assert.deepEqual(dump(document), dump(fresh.document));
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-224#S3
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-044#S3
 test("an open popover keeps its draft and its Delete question when the threads are posted again", () => {
   for (const id of ["a", "n", "x"]) {
     const { document, comments } = page();
@@ -337,7 +337,7 @@ const alsoInLine1 = thread("D", 1, "nowhere in the first block");
 const inText = thread("n", 10, "not in the list");
 const alsoInText = thread("n2", 10, "not in the item either");
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-224#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-044#S4
 for (const hidden of [false, true]) {
   const shown = hidden ? "hidden" : "shown";
   test(`the host's threads measure the page again when a highlight changes, comments ${shown}`, () => {
@@ -370,7 +370,7 @@ for (const hidden of [false, true]) {
   });
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-224#S5
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-044#S5
 for (const hidden of [false, true]) {
   test(`the host's threads do not measure the page when no block can have moved, comments ${hidden ? "hidden" : "shown"}`, () => {
     const { document, measured } = measuredPage();

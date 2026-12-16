@@ -71,7 +71,7 @@ export class SourceEditController {
     router.on("previewDropFiles", (message, preview) => this.handleDropFiles(preview, message));
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-058
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-013
   /** Applies edits a preview asked for, as one undo step in the editor that shows the document. */
   private apply(document: HostDocument, edits: readonly TextEdit[]): PromiseLike<boolean> {
     return applyWrittenEdits(this.manager.host.documents, document, edits, { ownUndoStep: true });
@@ -93,8 +93,9 @@ export class SourceEditController {
     }), "postToPage");
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-GFM-021
-  // @implements_req SwRS-MDOKFSTUDIO-GFM-041
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-001
+  // @implements_req SwRS-MDOKFSTUDIO-MDEXT-003
+  // @implements_req SwRS-MDOKFSTUDIO-MDEXT-006
   /**
    * Toggles one `[ ]`/`[x]` marker with a single-character edit, or selects a radio option with at
    * most one edit per option of its group; either way one undo step.
@@ -125,8 +126,8 @@ export class SourceEditController {
     }
     return this.apply(document, "edits" in toggle ? toggle.edits : [toggle.edit]).then((applied) => {
       // A read-only file rejects with its reason (see `applyWrittenEdits`).
-      // @implements_req SwRS-MDOKFSTUDIO-GFM-021
-      // @implements_req SwRS-MDOKFSTUDIO-GFM-041
+      // @implements_req SwRS-MDOKFSTUDIO-EDIT-001
+      // @implements_req SwRS-MDOKFSTUDIO-MDEXT-006
       this.postCheckboxResult(preview, message, applied
         ? { saved: true }
         : { error: "VS Code could not apply the checkbox edit." });
@@ -135,7 +136,7 @@ export class SourceEditController {
     });
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-MYST-045
+  // @implements_req SwRS-MDOKFSTUDIO-MYST-012
   private postLabelRenameResult(
     preview: PreviewSession,
     message: PageMessageOf<"previewLabelRename">,
@@ -151,10 +152,10 @@ export class SourceEditController {
     }), "postToPage");
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-TRUST-005
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-041
-  // @implements_req SwRS-MDOKFSTUDIO-TRUST-065
-  // @implements_req SwRS-MDOKFSTUDIO-MYST-045
+  // @implements_req SwRS-MDOKFSTUDIO-TRUST-003
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-009
+  // @implements_req SwRS-MDOKFSTUDIO-TRUST-013
+  // @implements_req SwRS-MDOKFSTUDIO-MYST-012
   /**
    * Renames a MyST label from its anchor icon: only the `(oldName)=` line changes, in one undo step.
    * A line that is not exactly `(oldName)=` is refused, never searched for elsewhere.
@@ -193,7 +194,7 @@ export class SourceEditController {
     });
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-TRUST-090
+  // @implements_req SwRS-MDOKFSTUDIO-TRUST-016
   private postThreadResult(
     preview: PreviewSession,
     type: "previewThreadReplyResult" | "previewThreadDeleteResult",
@@ -210,8 +211,8 @@ export class SourceEditController {
     }), "postToPage");
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-186
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-230
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-031
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-050
   /**
    * Reply to or delete an inline comment thread (`<!-- THREAD`). The page only names the source
    * lines: the host re-reads them, refuses anything that is not exactly one thread comment, and
@@ -286,7 +287,7 @@ export class SourceEditController {
     });
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-012
+  // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-043
   /**
    * Replaces the matches of the find bar. The page names the source lines, the matched text and the
    * occurrence; the planner edits those spans only (all of them in one undo step) and skips what
@@ -414,8 +415,8 @@ export class SourceEditController {
       ?? refuse(STALE_REQUEST);
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-166
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-169
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-028
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-029
   /**
    * Copy and cut of selected blocks (T40): the exact Markdown of the lines goes to the clipboard; cut
    * then deletes them (with one blank separator) in one edit. The page ranges are not trusted.
@@ -472,7 +473,7 @@ export class SourceEditController {
     }).then(undefined, fail);
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-265
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-048
   /**
    * Delete block: the blocks of the lines go with one blank separator in one edit (one undo step),
    * after the span's trailing blank lines are dropped. Nothing goes to the clipboard.
@@ -510,7 +511,7 @@ export class SourceEditController {
     }));
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-269
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-052
   /**
    * Removal of one blank line: the line and its line break go, in one edit (one undo step). The
    * line after it moves up into its place, so the screen is held there. Nothing goes to the clipboard.
@@ -548,7 +549,7 @@ export class SourceEditController {
     }));
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-174
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-030
   /** Paste of clipboard text as new blocks after a block or at the start of the body (T40). */
   private handleBlocksPaste(
     preview: PreviewSession,
@@ -590,7 +591,7 @@ export class SourceEditController {
     }).then(undefined, (error: unknown) => refuse(error instanceof Error ? error.message : String(error)));
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-PALETTE-004
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-075
   /**
    * Files dropped from the Explorer: one relative Markdown reference per file, written as a new
    * block after the line of the drop. Only `file:` addresses count, inside a workspace folder unless

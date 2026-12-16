@@ -58,10 +58,10 @@ export const CARDS_TABS_SCENARIOS: ScenarioDefinition[] = [
     { name: "cream", theme: "light", mode: "cream" },
     { name: "dark", theme: "dark", mode: undefined },
   ] as const).map((variant, index) => ({
-    // @tests_req SwRS-MDOKFSTUDIO-MYST-001#S4
-    // @tests_req SwRS-MDOKFSTUDIO-MYST-100#S1
-    // @tests_req SwRS-MDOKFSTUDIO-MYST-098#S1
-    // @tests_req SwRS-MDOKFSTUDIO-MYST-098#S2
+    // @tests_req SwRS-MDOKFSTUDIO-MYST-003#S4
+    // @tests_req SwRS-MDOKFSTUDIO-MYST-024#S1
+    // @tests_req SwRS-MDOKFSTUDIO-MYST-022#S1
+    // @tests_req SwRS-MDOKFSTUDIO-MYST-022#S2
     id: `myst/v${41 + index}-cards-tabs-version-${variant.name}-900`,
     fixture: "68-cards-tabs-version",
     theme: variant.theme,
@@ -73,8 +73,8 @@ export const CARDS_TABS_SCENARIOS: ScenarioDefinition[] = [
     description: `Version notes, a standalone card and a tab set, ${variant.name} preview, 900 px pane.`,
   })),
   {
-    // @tests_req SwRS-MDOKFSTUDIO-MYST-099#S1
-    // @tests_req SwRS-MDOKFSTUDIO-MYST-099#S7
+    // @tests_req SwRS-MDOKFSTUDIO-MYST-023#S1
+    // @tests_req SwRS-MDOKFSTUDIO-MYST-023#S7
     id: "myst/v43-tabs-keyboard-light-900",
     fixture: "68-cards-tabs-version",
     theme: "light",
@@ -94,8 +94,8 @@ export const CARDS_TABS_SCENARIOS: ScenarioDefinition[] = [
     { name: "light", theme: "light" },
     { name: "dark", theme: "dark" },
   ] as const).map((variant, index) => ({
-    // @tests_req SwRS-MDOKFSTUDIO-MYST-098#S1
-    // @tests_req SwRS-MDOKFSTUDIO-MYST-098#S3
+    // @tests_req SwRS-MDOKFSTUDIO-MYST-022#S1
+    // @tests_req SwRS-MDOKFSTUDIO-MYST-022#S3
     id: `myst/v${44 + index}-tab-panel-edit-${variant.name}-900`,
     fixture: "68-cards-tabs-version",
     theme: variant.theme,
@@ -108,7 +108,7 @@ export const CARDS_TABS_SCENARIOS: ScenarioDefinition[] = [
     description: `A click on the paragraph of the shown tab panel in edit mode opens the whole Node tab item in one Markdown editor, ${variant.name} theme, 900 px pane.`,
   })),
   {
-    // @tests_req SwRS-MDOKFSTUDIO-BLOCK-261#S1
+    // @tests_req SwRS-MDOKFSTUDIO-EDIT-044#S1
     id: "block-editing/v35-card-header-enter-commits-line-cream-900",
     fixture: "68-cards-tabs-version",
     theme: "light",

@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-import { GROUPS } from "../../shared/e2eGroups";
+import { SCOPES } from "./scopes";
 import { parseMainPaths, type MainPath } from "./mainPaths";
 import { parseUseCaseDiagram, type UseCaseDiagram } from "./useCaseDiagram";
 
@@ -10,11 +10,14 @@ import { parseUseCaseDiagram, type UseCaseDiagram } from "./useCaseDiagram";
 const RETIRED_LIFECYCLES: ReadonlySet<string> = new Set(["superseded", "deprecated", "archived"]);
 
 /** The SwRS shown as a worked example when the report holds it. */
-export const EXAMPLE_SWRS_ID = "SwRS-MDOKFSTUDIO-GFM-021";
+export const EXAMPLE_SWRS_ID = "SwRS-MDOKFSTUDIO-EDIT-001";
 
-/** Colour of each area, in the order of the areas; the only colour that means something besides the paths. */
+/** Colour of each of the 12 product areas, in the order of the areas; the only colour that means something besides the paths. */
 const AREA_COLOURS = ["#c2410c", "#be185d", "#7c3aed", "#4338ca", "#1d4ed8", "#0369a1", "#0f766e", "#047857",
-  "#4d7c0f", "#a16207", "#b45309", "#b91c1c", "#9333ea", "#0e7490", "#475569", "#9d174d"];
+  "#4d7c0f", "#a16207", "#b45309", "#b91c1c"];
+
+/** Colour of the areas shown apart from the product areas. */
+const APART_COLOUR = "#475569";
 
 /** One piece of a scenario section, in source order. */
 export type ScenarioBlock =
@@ -87,6 +90,8 @@ export interface Area {
   readonly behaviours: number;
   /** Percentage of the behaviours of the area linked to code and tests, from the report. */
   readonly linkedPercent: number | undefined;
+  /** Shown apart from the product area cards (the project itself). */
+  readonly apart?: boolean;
 }
 
 export interface ScopeStats {
@@ -203,7 +208,7 @@ function declaredOf(requirementId: string, value: unknown, trace: TraceMarkers):
 }
 
 /** The trace of `okfreq trace requirements --json`: `scenario_markers` by `<id>#<fragment>`; undefined when unusable. */
-// @implements_req SwRS-MDOKFSTUDIO-CORE-069
+// @implements_req SwRS-MDOKFSTUDIO-DELIV-001
 export function parseTraceMarkers(raw: string): TraceMarkers | undefined {
   let trace: unknown;
   try {
@@ -251,7 +256,7 @@ function tableCells(line: string): string[] {
  * The `### Scenario (kind): name` sections of a requirement file: the GIVEN / WHEN / THEN / AND lines,
  * and the content in source order as steps, tables and notes, with the basic entities decoded.
  */
-// @implements_req SwRS-MDOKFSTUDIO-CORE-082
+// @implements_req SwRS-MDOKFSTUDIO-DELIV-009
 export function parseScenarios(raw: string): Scenario[] {
   const scenarios: { id: string; kind: string; name: string; steps: string[]; blocks: ScenarioBlock[] }[] = [];
   let current: (typeof scenarios)[number] | undefined;
@@ -361,18 +366,19 @@ function buildAreas(
   requirements: readonly Requirement[],
   scopeReport: Json,
 ): Area[] {
-  const known = new Set<string>(GROUPS.map((group) => group.id));
+  const known = new Set<string>(SCOPES.map((scope) => scope.id));
   const seen = new Set(requirements.map((requirement) => requirement.scope));
-  const entries: { id: string; title: string; description: string }[] = [
-    ...GROUPS.filter((group) => seen.has(group.id)).map((group) => ({ id: group.id, title: group.title, description: group.scope })),
-    ...[...seen].filter((scope) => !known.has(scope)).sort(compareIds).map((scope) => ({ id: scope, title: scope, description: "" })),
+  const entries: { id: string; title: string; description: string; apart: boolean }[] = [
+    ...SCOPES.filter((scope) => seen.has(scope.id)).map((scope) => ({ id: scope.id, title: scope.title, description: scope.holds, apart: scope.apart === true })),
+    ...[...seen].filter((scope) => !known.has(scope)).sort(compareIds).map((scope) => ({ id: scope, title: scope, description: "", apart: false })),
   ];
-  return entries.map((entry, index) => {
+  const product = entries.filter((entry) => !entry.apart);
+  return entries.map((entry) => {
     const scopeEntry = scopeReport[entry.id];
     const percent = isRecord(scopeEntry) && typeof scopeEntry.combined_coverage_percent === "number" ? scopeEntry.combined_coverage_percent : undefined;
     return {
       ...entry,
-      colour: AREA_COLOURS[index % AREA_COLOURS.length] ?? "#1d4ed8",
+      colour: entry.apart ? APART_COLOUR : AREA_COLOURS[product.indexOf(entry) % AREA_COLOURS.length] ?? "#1d4ed8",
       useCases: requirements.filter((requirement) => requirement.active && requirement.tier === "StRS" && requirement.scope === entry.id).length,
       behaviours: requirements.filter((requirement) => requirement.active && requirement.tier === "SwRS" && requirement.scope === entry.id).length,
       linkedPercent: percent,
@@ -579,7 +585,7 @@ export function behavioursOf(model: ViewerModel, id: string): Requirement[] {
 }
 
 /** Retired requirements of one tier that derive from `id` (SwRS) or sit in the scope `id` (StRS). */
-// @implements_req SwRS-MDOKFSTUDIO-CORE-083
+// @implements_req SwRS-MDOKFSTUDIO-DELIV-010
 export function retiredBehavioursOf(model: ViewerModel, id: string): Requirement[] {
   return model.retired.filter((requirement) => requirement.tier === "SwRS" && requirement.derivesFrom.includes(id));
 }

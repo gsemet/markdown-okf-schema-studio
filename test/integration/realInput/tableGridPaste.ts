@@ -46,7 +46,7 @@ const CELL = "[data-sphinx-preview-table-cell-editor] textarea";
  * the cell `row five` with a real Select all and Paste fill the cells from that cell: no tab
  * reaches the source, a column and a row are added, the editor is open in the start cell, and one
  * undo in the source brings the table back.
- * @tests_req SwRS-MDOKFSTUDIO-TABLE-120#S2
+ * @tests_req SwRS-MDOKFSTUDIO-TABLE-020#S2
  */
 export async function scenarioTableGridPaste(page: Page): Promise<void> {
   await withDocument("realinput-table-grid-paste", READING_DOCUMENT, async (document) => {
@@ -128,7 +128,7 @@ async function openCellEditors(page: Page): Promise<Array<Record<"tag" | "text",
  * The paste of the clip paste-spreadsheet-cells: five spreadsheet rows pasted with a real Paste, and
  * no Select all, into the header cell "Task" of a two-column table fill the table, and the editor is
  * open in that header cell showing its new text, still there once the page has settled.
- * @tests_req SwRS-MDOKFSTUDIO-TABLE-120#S3
+ * @tests_req SwRS-MDOKFSTUDIO-TABLE-020#S3
  */
 export async function scenarioTableGridPasteFromHeader(page: Page): Promise<void> {
   assert.equal(fs.readFileSync(path.join(CLIP, "stage", "release-checklist.md"), "utf8"), CHECKLIST_DOCUMENT);

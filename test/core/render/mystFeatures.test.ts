@@ -19,7 +19,7 @@ import { fakeRunner, nodeFiles } from "./plantUmlFakes";
 import { fixtureDirectory, fixtureDocument, inlineDocument, isTag, workspaceRoot } from "./mystFeaturesSupport";
 import { createNodeFileSystem } from "../../../src/node-services/nodeFileSystem";
 
-// @tests_req SwRS-MDOKFSTUDIO-CORE-010#S1
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-004#S1
 test("wikilinks render as lazy note targets without changing code or existing links", async () => {
   const document = inlineDocument(
     "See [[Note]], [[Folder/My Note#Heading|Label]] and [[#Section]].\n\n"
@@ -36,8 +36,8 @@ test("wikilinks render as lazy note targets without changing code or existing li
   assert.match(result.html, /\[\[Fenced\]\]/u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-CORE-088#S1
-// @tests_req SwRS-MDOKFSTUDIO-CORE-088#S2
+// @tests_req SwRS-MDOKFSTUDIO-GFM-005#S1
+// @tests_req SwRS-MDOKFSTUDIO-GFM-005#S2
 test("the in-process renderer preserves the active-file MyST feature contract", async () => {
   const document = fixtureDocument("feature-contract.md");
   const result = await renderPreviewDocument({
@@ -85,8 +85,8 @@ test("the in-process renderer preserves the active-file MyST feature contract", 
   assert.equal(result.diagnostics.length, 0);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-MYST-019#S1
-// @tests_req SwRS-MDOKFSTUDIO-MYST-019#S3
+// @tests_req SwRS-MDOKFSTUDIO-MYST-007#S1
+// @tests_req SwRS-MDOKFSTUDIO-MYST-007#S3
 test("figure references render figures whose body supplies the caption", async () => {
   const result = await renderPreviewDocument({
     files: createNodeFileSystem(),
@@ -114,8 +114,8 @@ test("figure references render figures whose body supplies the caption", async (
   assert.equal(result.diagnostics.length, 0);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-MYST-019#S1
-// @tests_req SwRS-MDOKFSTUDIO-MYST-019#S3
+// @tests_req SwRS-MDOKFSTUDIO-MYST-007#S1
+// @tests_req SwRS-MDOKFSTUDIO-MYST-007#S3
 test("references to captionless figures and tables stay readable", async () => {
   const result = await renderPreviewDocument({
     files: createNodeFileSystem(),
@@ -143,8 +143,8 @@ test("references to captionless figures and tables stay readable", async () => {
   assert.equal(result.diagnostics.length, 0);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-MYST-019#S1
-// @tests_req SwRS-MDOKFSTUDIO-MYST-019#S3
+// @tests_req SwRS-MDOKFSTUDIO-MYST-007#S1
+// @tests_req SwRS-MDOKFSTUDIO-MYST-007#S3
 test("a numref to a captionless figure or table shows its number", async () => {
   const result = await renderPreviewDocument({
     files: createNodeFileSystem(),
@@ -185,9 +185,9 @@ test("a numref to a captionless figure or table shows its number", async () => {
   assert.equal(result.diagnostics.length, 0);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-CODE-039#S5
-// @tests_req SwRS-MDOKFSTUDIO-CODE-014#S1
-// @tests_req SwRS-MDOKFSTUDIO-CODE-014#S3
+// @tests_req SwRS-MDOKFSTUDIO-MYST-002#S2
+// @tests_req SwRS-MDOKFSTUDIO-MYST-001#S1
+// @tests_req SwRS-MDOKFSTUDIO-MYST-001#S3
 test("MyST code directives number and emphasize lines relative to their start", async () => {
   const result = await renderPreviewDocument({
     files: createNodeFileSystem(),
@@ -221,7 +221,7 @@ test("MyST code directives number and emphasize lines relative to their start", 
   assert.equal(result.diagnostics.length, 0);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-CORE-022#S5
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-007#S5
 test("MyST code-cell directives render numbered input without claiming execution", async () => {
   const result = await renderPreviewDocument({
     files: createNodeFileSystem(),
@@ -275,8 +275,8 @@ test("Mermaid fences and directives preserve diagram source for webview renderin
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-023#S4
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-023#S6
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-006#S4
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-006#S6
 test("PlantUML fences and directives preserve diagram source for external rendering", async () => {
   const sources = [
     "```plantuml\n@startuml\nAlice -> Bob: hello\n@enduml\n```",
@@ -306,8 +306,8 @@ test("PlantUML fences and directives preserve diagram source for external render
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-MYST-001#S4
-// @tests_req SwRS-MDOKFSTUDIO-MYST-001#S5
+// @tests_req SwRS-MDOKFSTUDIO-MYST-003#S4
+// @tests_req SwRS-MDOKFSTUDIO-MYST-003#S5
 test("Sphinx version admonitions render generated titles and Markdown bodies", async () => {
   const result = await renderPreviewDocument({
     files: createNodeFileSystem(),
@@ -347,7 +347,7 @@ test("Sphinx version admonitions render generated titles and Markdown bodies", a
   assert.equal(result.diagnostics.length, 0);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-MYST-001#S5
+// @tests_req SwRS-MDOKFSTUDIO-MYST-003#S5
 test("custom admonition titles preserve inline Markdown and their class", async () => {
   const result = await renderPreviewDocument({
     files: createNodeFileSystem(),
@@ -372,7 +372,7 @@ test("custom admonition titles preserve inline Markdown and their class", async 
   assert.match(textContent(admonition), /This is a custom title for a tip admonition\./u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-MYST-006#S4
+// @tests_req SwRS-MDOKFSTUDIO-MYST-004#S4
 test("nested backtick and colon delimiters preserve their enclosing Markdown", async () => {
   for (const outerLength of [4, 5]) {
     const outerFence = "`".repeat(outerLength);
@@ -461,8 +461,8 @@ test("GitHub alert syntax preserves an explicit title", async () => {
   assert.match(textContent(admonition), /Keep useful advice concise\./u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-GFM-009#S1
-// @tests_req SwRS-MDOKFSTUDIO-GFM-009#S2
+// @tests_req SwRS-MDOKFSTUDIO-GFM-015#S1
+// @tests_req SwRS-MDOKFSTUDIO-GFM-015#S2
 test("GitHub alert syntax defaults the title when none is provided", async () => {
   const result = await renderPreviewDocument({
     files: createNodeFileSystem(),
@@ -484,6 +484,7 @@ test("GitHub alert syntax defaults the title when none is provided", async () =>
   assert.match(textContent(admonition), /Tips remain visible\./u);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-MDEXT-001#S1
 test("GitHub bold Note, Important, and Warning markers become simple admonitions", async () => {
   const result = await renderPreviewDocument({
     files: createNodeFileSystem(),
@@ -511,7 +512,7 @@ test("GitHub bold Note, Important, and Warning markers become simple admonitions
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-MYST-017#S1
+// @tests_req SwRS-MDOKFSTUDIO-MYST-006#S1
 test("MyST typography renders definitions, abbreviations, scripts, and footnotes", async () => {
   const result = await renderPreviewDocument({
     files: createNodeFileSystem(),
@@ -546,8 +547,8 @@ test("MyST typography renders definitions, abbreviations, scripts, and footnotes
   assert.match(textContent(footnote), /Heart rate in beats per minute\./u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-MYST-001#S1
-// @tests_req SwRS-MDOKFSTUDIO-MYST-001#S5
+// @tests_req SwRS-MDOKFSTUDIO-MYST-003#S1
+// @tests_req SwRS-MDOKFSTUDIO-MYST-003#S5
 test("all named MyST admonitions receive their documented default title", async () => {
   const titles: Record<string, string> = {
     note: "Note",
@@ -583,8 +584,8 @@ test("all named MyST admonitions receive their documented default title", async 
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-MYST-001#S5
-// @tests_req SwRS-MDOKFSTUDIO-MYST-001#S6
+// @tests_req SwRS-MDOKFSTUDIO-MYST-003#S5
+// @tests_req SwRS-MDOKFSTUDIO-MYST-003#S6
 test("a leading bold paragraph or heading supplies the MyST admonition title", async () => {
   const result = await renderPreviewDocument({
     files: createNodeFileSystem(),
@@ -615,8 +616,8 @@ test("a leading bold paragraph or heading supplies the MyST admonition title", a
   assert.match(textContent(danger), /Body after the heading\./u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-MYST-001#S5
-// @tests_req SwRS-MDOKFSTUDIO-MYST-001#S9
+// @tests_req SwRS-MDOKFSTUDIO-MYST-003#S5
+// @tests_req SwRS-MDOKFSTUDIO-MYST-003#S9
 test("Quarto callout classes render as semantic MyST admonitions", async () => {
   const result = await renderPreviewDocument({
     files: createNodeFileSystem(),
@@ -639,10 +640,10 @@ test("Quarto callout classes render as semantic MyST admonitions", async () => {
   assert.match(textContent(callout), /This is a Quarto callout\./u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-MYST-001#S5
-// @tests_req SwRS-MDOKFSTUDIO-MYST-001#S8
-// @tests_req SwRS-MDOKFSTUDIO-MYST-006#S4
-// @tests_req SwRS-MDOKFSTUDIO-MYST-006#S5
+// @tests_req SwRS-MDOKFSTUDIO-MYST-003#S5
+// @tests_req SwRS-MDOKFSTUDIO-MYST-003#S8
+// @tests_req SwRS-MDOKFSTUDIO-MYST-004#S4
+// @tests_req SwRS-MDOKFSTUDIO-MYST-004#S5
 test("dropdown admonitions render as openable details with a summary", async () => {
   const result = await renderPreviewDocument({
     files: createNodeFileSystem(),
@@ -674,7 +675,7 @@ test("dropdown admonitions render as openable details with a summary", async () 
   assert.notEqual(attribute(openOnly, "open"), undefined);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-MYST-006#S5
+// @tests_req SwRS-MDOKFSTUDIO-MYST-004#S5
 test("the dropdown directive keeps its body in both fence styles", async () => {
   const result = await renderPreviewDocument({
     files: createNodeFileSystem(),
@@ -706,7 +707,7 @@ test("the dropdown directive keeps its body in both fence styles", async () => {
   assert.equal(attribute(colon, "data-end-line"), "3");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-MYST-063#S5
+// @tests_req SwRS-MDOKFSTUDIO-MYST-015#S5
 test("MyST GFM and directive tables preserve captions, headers, and alignment", async () => {
   const source = [
     "| left | center | right |",
@@ -779,8 +780,8 @@ test("MyST GFM and directive tables preserve captions, headers, and alignment", 
   assert.match(textContent(csvTable), /line one\s+line two/u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-MYST-063#S2
-// @tests_req SwRS-MDOKFSTUDIO-MYST-063#S4
+// @tests_req SwRS-MDOKFSTUDIO-MYST-015#S2
+// @tests_req SwRS-MDOKFSTUDIO-MYST-015#S4
 test("CR038: a list-table renders its title, header rows, widths and alignment as one editable block", async () => {
   const source = [
     "Before",
@@ -835,7 +836,7 @@ test("CR038: a list-table renders its title, header rows, widths and alignment a
   assert.equal(findElements(plain, isTag("col")).length, 0, "no widths, no columns");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-MYST-063#S2
+// @tests_req SwRS-MDOKFSTUDIO-MYST-015#S2
 test("CR038: :header-rows: decides how many rows are header cells", async () => {
   const result = await renderPreviewDocument({
     files: createNodeFileSystem(),
@@ -854,7 +855,7 @@ test("CR038: :header-rows: decides how many rows are header cells", async () => 
   assert.deepEqual(findElements(body, isTag("td")).map((cell) => textContent(cell).trim()), ["b1", "b2"]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-MYST-063#S3
+// @tests_req SwRS-MDOKFSTUDIO-MYST-015#S3
 test("CR038: list-table widths that do not match the columns or are not numbers are ignored", async () => {
   const result = await renderPreviewDocument({
     files: createNodeFileSystem(),
@@ -871,8 +872,8 @@ test("CR038: list-table widths that do not match the columns or are not numbers 
   assert.equal(findElements(html, isTag("col")).length, 0);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-GFM-031#S1
-// @tests_req SwRS-MDOKFSTUDIO-GFM-031#S5
+// @tests_req SwRS-MDOKFSTUDIO-GFM-017#S1
+// @tests_req SwRS-MDOKFSTUDIO-GFM-017#S5
 test("raw HTML tables preserve complex cell spans without active content", async () => {
   const result = await renderPreviewDocument({
     files: createNodeFileSystem(),
@@ -902,8 +903,8 @@ test("raw HTML tables preserve complex cell spans without active content", async
   assert.doesNotMatch(result.html, /<script|unsafe\(\)/u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-GFM-031#S1
-// @tests_req SwRS-MDOKFSTUDIO-GFM-031#S3
+// @tests_req SwRS-MDOKFSTUDIO-GFM-017#S1
+// @tests_req SwRS-MDOKFSTUDIO-GFM-017#S3
 test("raw HTML table cell styles are preserved as safe preview metadata", async () => {
   const result = await renderPreviewDocument({
     files: createNodeFileSystem(),
@@ -954,8 +955,8 @@ test("raw HTML table cell styles are preserved as safe preview metadata", async 
   assert.doesNotMatch(rewritten.html, /data-myst-table-style/u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-GFM-034#S1
-// @tests_req SwRS-MDOKFSTUDIO-GFM-034#S4
+// @tests_req SwRS-MDOKFSTUDIO-MDEXT-004#S1
+// @tests_req SwRS-MDOKFSTUDIO-MDEXT-004#S4
 test("a colour span inside a raw HTML table keeps named, hex, rgb and hsl colours", async () => {
   const result = await renderPreviewDocument({
     files: createNodeFileSystem(),
@@ -1014,8 +1015,8 @@ test("table directives render trusted workspace-local HTML includes", async () =
   assert.equal(result.diagnostics.length, 0);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-CORE-022#S2
-// @tests_req SwRS-MDOKFSTUDIO-CORE-022#S5
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-007#S2
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-007#S5
 test("Jupyter table output embeds show a project-build placeholder", async () => {
   const result = await renderPreviewDocument({
     files: createNodeFileSystem(),
@@ -1040,8 +1041,8 @@ test("Jupyter table output embeds show a project-build placeholder", async () =>
   assert.equal(result.diagnostics[0].line, 4);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-CORE-003#S1
-// @tests_req SwRS-MDOKFSTUDIO-CORE-003#S2
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-002#S1
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-002#S2
 test("block elements carry the source line the editor scrolls against", async () => {
   const result = await renderPreviewDocument({
     files: createNodeFileSystem(),
@@ -1058,8 +1059,8 @@ test("block elements carry the source line the editor scrolls against", async ()
   assert.match(result.html, /<table data-line="9" data-end-line="11">/u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-CORE-003#S1
-// @tests_req SwRS-MDOKFSTUDIO-CORE-003#S2
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-002#S1
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-002#S2
 test("multiline blocks retain their full mapped source range", async () => {
   const result = await renderPreviewDocument({
     files: createNodeFileSystem(),
@@ -1077,8 +1078,8 @@ test("multiline blocks retain their full mapped source range", async () => {
   assert.equal(attribute(paragraph, "data-end-line"), "2");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-MYST-006#S2
-// @tests_req SwRS-MDOKFSTUDIO-MYST-006#S3
+// @tests_req SwRS-MDOKFSTUDIO-MYST-004#S2
+// @tests_req SwRS-MDOKFSTUDIO-MYST-004#S3
 test("MyST admonitions retain the directive range through the closing fence", async () => {
   const result = await renderPreviewDocument({
     files: createNodeFileSystem(),
@@ -1101,8 +1102,8 @@ test("MyST admonitions retain the directive range through the closing fence", as
   assert.equal(attribute(admonition, "data-end-line"), "5");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-MYST-013#S1
-// @tests_req SwRS-MDOKFSTUDIO-MYST-013#S3
+// @tests_req SwRS-MDOKFSTUDIO-MYST-005#S1
+// @tests_req SwRS-MDOKFSTUDIO-MYST-005#S3
 test("standalone hyphenated context tags render as mapped Markdown admonitions", async () => {
   const result = await renderPreviewDocument({
     files: createNodeFileSystem(),
@@ -1142,8 +1143,8 @@ test("standalone hyphenated context tags render as mapped Markdown admonitions",
   assert.doesNotMatch(result.html, /<fullcycle-model-allocation>/u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-MYST-013#S1
-// @tests_req SwRS-MDOKFSTUDIO-MYST-013#S3
+// @tests_req SwRS-MDOKFSTUDIO-MYST-005#S1
+// @tests_req SwRS-MDOKFSTUDIO-MYST-005#S3
 test("simple and snake_case context tags preserve adjacent fences and source ranges", async () => {
   const result = await renderPreviewDocument({
     files: createNodeFileSystem(),
@@ -1185,8 +1186,8 @@ test("simple and snake_case context tags preserve adjacent fences and source ran
   assert.equal(result.diagnostics.length, 0);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-MYST-013#S1
-// @tests_req SwRS-MDOKFSTUDIO-MYST-013#S3
+// @tests_req SwRS-MDOKFSTUDIO-MYST-005#S1
+// @tests_req SwRS-MDOKFSTUDIO-MYST-005#S3
 test("nested context tags preserve each wrapper range", async () => {
   const result = await renderPreviewDocument({
     files: createNodeFileSystem(),
@@ -1217,8 +1218,8 @@ test("nested context tags preserve each wrapper range", async () => {
   assert.equal(attribute(contexts[1]!, "data-end-line"), "9");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-MYST-013#S2
-// @tests_req SwRS-MDOKFSTUDIO-MYST-013#S4
+// @tests_req SwRS-MDOKFSTUDIO-MYST-005#S2
+// @tests_req SwRS-MDOKFSTUDIO-MYST-005#S4
 test("unsupported context boundaries stay literal and fenced XML stays code", async () => {
   const result = await renderPreviewDocument({
     files: createNodeFileSystem(),
@@ -1254,8 +1255,8 @@ test("unsupported context boundaries stay literal and fenced XML stays code", as
   assert.doesNotMatch(result.html, /<attribute-context data-mode=/u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-MYST-013#S1
-// @tests_req SwRS-MDOKFSTUDIO-MYST-013#S6
+// @tests_req SwRS-MDOKFSTUDIO-MYST-005#S1
+// @tests_req SwRS-MDOKFSTUDIO-MYST-005#S6
 test("standard HTML and inline or fenced XML stay outside context grouping", async () => {
   const result = await renderPreviewDocument({
     files: createNodeFileSystem(),
@@ -1298,7 +1299,7 @@ test("standard HTML and inline or fenced XML stay outside context grouping", asy
   assert.equal(result.diagnostics.length, 0);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-CORE-003#S5
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-002#S5
 test("block source ranges stay absolute when leading frontmatter is stripped", async () => {
   const result = await renderPreviewDocument({
     files: createNodeFileSystem(),
@@ -1319,8 +1320,8 @@ test("block source ranges stay absolute when leading frontmatter is stripped", a
   assert.equal(attribute(paragraph, "data-end-line"), "8");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-CORE-022#S1
-// @tests_req SwRS-MDOKFSTUDIO-CORE-022#S4
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-007#S1
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-007#S4
 test("project-scoped roles and directives degrade to labelled placeholders", async () => {
   const result = await renderPreviewDocument({
     files: createNodeFileSystem(),
@@ -1356,8 +1357,8 @@ test("an untrusted workspace refuses to render", async () => {
   );
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-MYST-031#S1
-// @tests_req SwRS-MDOKFSTUDIO-MYST-031#S3
+// @tests_req SwRS-MDOKFSTUDIO-MYST-009#S1
+// @tests_req SwRS-MDOKFSTUDIO-MYST-009#S3
 test("figures and plain images are mapped blocks with their closing source line", async () => {
   const source = "Intro\n\n:::{figure} a.svg\n:alt: x\n\nCap\n:::\n\n"
     + "```{figure} b.svg\n\nCap2\n```\n\n![alt](c.png)\n";
@@ -1403,7 +1404,7 @@ test("image directives are mapped blocks spanning the directive's source lines",
   );
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-GFM-008#S1
+// @tests_req SwRS-MDOKFSTUDIO-GFM-014#S1
 test("tilde pairs render as struck-through text only in prose", async () => {
   const includedPath = path.join(fixtureDirectory, "included-strike.md");
   fs.writeFileSync(includedPath, "Included ~~gone~~ text.\n");
@@ -1432,8 +1433,8 @@ test("tilde pairs render as struck-through text only in prose", async () => {
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-CORE-003#S1
-// @tests_req SwRS-MDOKFSTUDIO-CORE-003#S8
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-002#S1
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-002#S8
 test("a lone raw <img> block is a mapped block with a source line", async () => {
   const result = await renderPreviewDocument({
     files: createNodeFileSystem(),
@@ -1472,8 +1473,8 @@ test("a table inserted by the edition palette renders as a table with its header
   assert.equal(findElements(rows[2], isTag("td")).length, 4);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-GFM-008#S3
-// @tests_req SwRS-MDOKFSTUDIO-GFM-008#S4
+// @tests_req SwRS-MDOKFSTUDIO-GFM-014#S3
+// @tests_req SwRS-MDOKFSTUDIO-GFM-014#S4
 test("a footnote reference with no definition invents no footnote text and the render succeeds", async () => {
   const result = await renderPreviewDocument({
     files: createNodeFileSystem(),

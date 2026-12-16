@@ -39,7 +39,7 @@ function page(standalone: boolean, bodyClasses: string[]) {
   return { theme, attributes, classes };
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-THEME-058#S1
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-034#S1
 test("a theme change swaps the theme class of the body of a standalone page, and records the kind", () => {
   const { theme, attributes, classes } = page(true, ["keep", "vscode-light"]);
   theme.applyTheme(2);
@@ -51,7 +51,7 @@ test("a theme change swaps the theme class of the body of a standalone page, and
   assert.ok(classes.has("vscode-dark") && !classes.has("vscode-light"), "high contrast dark is dark");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-THEME-058#S4
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-034#S4
 test("a page of VS Code only records the theme kind: its body classes are not touched", () => {
   const { theme, attributes, classes } = page(false, ["vscode-light", "keep"]);
   theme.applyTheme(2);

@@ -13,7 +13,7 @@ import { fakeApp, fakeContainer, FakeFrame } from "./harness";
 
 const entryPath = require.resolve("../../src/host-web/index");
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-204#S1
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-009#S1
 test("importing the entry loads no other module and exports createStudio alone", () => {
   // A fresh process: this one already holds the web host, for the other tests of the file.
   const script = `
@@ -32,7 +32,7 @@ function options(overrides: Record<string, unknown> = {}): StudioOptions {
   return { path: "a.md", text: "x", theme: "light", files, onChange: () => undefined, onOpen: () => undefined, ...overrides } as StudioOptions;
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-204#S4
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-009#S4
 test("options that cannot work are refused with a TypeError, and nothing is created", async () => {
   const bad: Array<[string, Record<string, unknown>]> = [
     ["a path with a dot segment", { path: "./a.md" }],

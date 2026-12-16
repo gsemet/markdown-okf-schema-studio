@@ -13,7 +13,7 @@ closing `-->`; the thread stays open (or resolved, as it was). The script never 
 or deletes a thread.
 """
 
-# @implements_req SwRS-MDOKFSTUDIO-REVIEW-233
+# @implements_req SwRS-MDOKFSTUDIO-REVIEW-053
 
 from __future__ import annotations
 

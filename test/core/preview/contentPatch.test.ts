@@ -90,7 +90,7 @@ test("T34: extractMainContent returns the inner HTML of the content container of
   assert.equal(extractMainContent("<html><body><p>no container</p></body></html>"), undefined);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-069#S3
+// @tests_req SwRS-MDOKFSTUDIO-WORK-015#S3
 test("T34: two renders of one document type have equal shell keys despite other text, nonces and identifiers", async () => {
   const first = await page("# Title\n\nFirst paragraph.\n", { requestId: 1, version: 1 });
   const second = await page("# Another title\n\nA different paragraph with **bold** text.\n\n- item\n", {
@@ -129,7 +129,7 @@ test("T34: the shell key ignores the status region and the runtime script, and n
   assert.notEqual(shellKey(withoutToolbar), shellKey(html), "a changed toolbar is a changed shell");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-071#S1
+// @tests_req SwRS-MDOKFSTUDIO-WORK-016#S1
 test("T34: shell keys differ when Mermaid appears or disappears, and when math appears", async () => {
   const plain = await page("Text only.\n");
   const diagram = await page("Text only.\n\n" + MERMAID);
@@ -178,8 +178,8 @@ test("T34: canPatch refuses pages without a content container", async () => {
   assert.equal(canPatch(rendered, statusPage), false);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-105#S2
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-105#S4
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-019#S2
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-019#S4
 test("T34: injecting PlantUML diagrams into a page keeps its shell key, so the diagrams can be patched in", async () => {
   const html = await page("```plantuml\n@startuml\nAlice -> Bob: hello\n@enduml\n```\n");
   assert.match(html, /myst-plantuml-diagram/u);
@@ -204,8 +204,8 @@ test("T34: content that mentions a container inside the content does not change 
   assert.equal(shellKey(nested), shellKey(html));
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-018#S10
-// @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-018#S11
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-044#S10
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-044#S11
 test("T34: the runtime context key covers the startup settings and nothing the page follows itself", () => {
   const base = {
     documentId: "file:///a.md",
@@ -269,7 +269,7 @@ test("T34: a ready report with the identifiers of the last assignment is a webvi
     false);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-022#S4
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-007#S4
 test("T34: the record of a patched page carries the nonce of the loaded page and keeps its shell", async () => {
   const loaded = await page("# Loaded\n\nText.\n", { requestId: 1, version: 1 });
   const next = await page("# Next\n\nOther text.\n", { requestId: 2, version: 2 });
@@ -294,8 +294,8 @@ test("T34: reuseNonce swaps every occurrence, in the policy tokens and in the at
   assert.equal(swapped.replaceAll("NEW456", "OLD123"), html);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-THEME-043#S5
-// @tests_req SwRS-MDOKFSTUDIO-THEME-043#S6
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-032#S5
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-032#S6
 test("T08: two renders with different zoom have the same shell key and the same context key", async () => {
   const first = await page("# Title\n\nText.\n", { requestId: 21, version: 21, zoom: 100 });
   const second = await page("# Title\n\nText.\n", { requestId: 23, version: 23, zoom: 130 });
@@ -326,8 +326,8 @@ test("the page script is injected verbatim even when it contains replacement pat
   assert.equal(built.html.split("</body>").length, 2, "the closing tag is not duplicated by a replacement pattern");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-069#S6
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-069#S10
+// @tests_req SwRS-MDOKFSTUDIO-WORK-015#S6
+// @tests_req SwRS-MDOKFSTUDIO-WORK-015#S10
 test("P-03: a plan of two described pages parses nothing, and a page without a description is parsed once", async () => {
   const first = await describedPage("# Title\n\nFirst.\n", { requestId: 1001 });
   const second = await describedPage("# Title\n\nSecond.\n", { requestId: 1003 });
@@ -359,7 +359,7 @@ test("P-03: a plan of two described pages parses nothing, and a page without a d
   assert.equal(parsedPageCount() - again, 1, "the new page alone is parsed, the previous one was analysed before");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-069#S6
+// @tests_req SwRS-MDOKFSTUDIO-WORK-015#S6
 test("R3: a nonce reuse keeps the description of a page whose engine script follows the content", async () => {
   const documents: Record<string, string> = {
     mermaid: `${MERMAID}\nText.\n`,
@@ -396,7 +396,7 @@ function assertPlansAgree(previous: DescribedPage, next: DescribedPage, label: s
   assert.deepEqual(described, analysed, label);
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-069#S6
+// @tests_req SwRS-MDOKFSTUDIO-WORK-015#S6
 test("E2: the plan of described pages equals the plan of their analysis, for each kind of change", async () => {
   const a = await describedPage("# Title\n\nFirst.\n", { requestId: 1 });
   const b = await describedPage("# Other\n\nSecond **bold**.\n", { requestId: 2 });
@@ -435,7 +435,7 @@ test("E2: the plan of described pages equals the plan of their analysis, for eac
   assertPlansAgree(a, scripted, "script or nonce in the content");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-069#S6
+// @tests_req SwRS-MDOKFSTUDIO-WORK-015#S6
 test("E2: aligned floats that appear and disappear keep the described plan equal to the analysed plan", async () => {
   const plain = await describedPage("# Title\n\nText.\n", { requestId: 21 });
   const floatedHtml = await describedPage('# Title\n\n<table align="left"><tr><td>a</td></tr></table>\n\nText.\n', { requestId: 22 });
@@ -451,7 +451,7 @@ test("E2: aligned floats that appear and disappear keep the described plan equal
   assertPlansAgree(floatedHtml, floatedMyst, "aligned floats on both pages");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-069#S6
+// @tests_req SwRS-MDOKFSTUDIO-WORK-015#S6
 test("E2: a status page is planned alike from its description and from its analysis", async () => {
   const a = await describedPage("# Title\n\nFirst.\n", { requestId: 31 });
   const b = await describedPage("# Title\n\nSecond.\n", { requestId: 33 });
@@ -464,7 +464,7 @@ test("E2: a status page is planned alike from its description and from its analy
   assert.deepEqual(planContentPatch(pageForPlan(bare), pageForPlan(a)), planContentPatch(stale.html, a.html));
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-069#S6
+// @tests_req SwRS-MDOKFSTUDIO-WORK-015#S6
 test("E2: a description stays true after a nonce reuse, a status change and a properties table edit", async () => {
   const a = await describedPage("---\ntitle: T\n---\n\n# Title\n\nFirst.\n", { requestId: 11 });
   const b = await describedPage("---\ntitle: T\n---\n\n# Title\n\nSecond.\n", { requestId: 13 });

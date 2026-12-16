@@ -23,8 +23,8 @@ import {
  * colours, the table cell bar and pasting (modules/figurePanel.ts, pasteImage.ts, pasteHtml.ts).
  */
 
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-001#S2
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-001#S7
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-072#S2
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-072#S7
 test("T28: the MyST buttons show in MyST mode only", () => {
   const ids = ["admonition", "deflist", "math", "sub", "sup", "label"];
   for (const mode of ["strict", "gfm"] as const) {
@@ -39,8 +39,8 @@ test("T28: the MyST buttons show in MyST mode only", () => {
   for (const id of ids) assert.ok(paletteButton(myst, id), id);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-047#S5
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-148#S2
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-011#S5
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-102#S2
 test("T30: the editor stays open while the host's file dialog has the focus, and the answer is inserted", () => {
   const harness = createRuntimeHarness({ initialPaletteMode: "myst" });
   const textarea = openBlockEditorWithSource(harness);
@@ -80,8 +80,8 @@ test("T30: a cancelled file dialog inserts nothing and the blur saves again", ()
 
 const paletteClick = { preventDefault: () => undefined, stopPropagation: () => undefined };
 
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-109#S1
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-109#S4
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-091#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-091#S4
 test("T31: Image keeps the editor open while the file dialog has the focus, then inserts the reference", () => {
   const harness = createRuntimeHarness();
   const textarea = openBlockEditorWithSource(harness);
@@ -104,7 +104,7 @@ test("T31: Image keeps the editor open while the file dialog has the focus, then
   assert.equal(harness.messages.some((message) => message.type === "previewEditSave" && message.final === true), true);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-090#S4
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-016#S4
 test("T31: a stale image answer, a refusal and a cancel insert nothing", () => {
   const harness = createRuntimeHarness();
   const textarea = openBlockEditorWithSource(harness);
@@ -125,7 +125,7 @@ test("T31: a stale image answer, a refusal and a cancel insert nothing", () => {
   assert.equal(textarea.value, "See ");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-090#S10
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-016#S10
 test("an out-of-date answer to a list request is shown in the popover at once, without the timeout", () => {
   const harness = createRuntimeHarness({ initialPaletteMode: "myst" });
   openBlockEditorWithSource(harness);
@@ -142,7 +142,7 @@ test("an out-of-date answer to a list request is shown in the popover at once, w
   assert.equal(note()?.textContent, reason, "the timeout of the answered request changes nothing");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-090#S8
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-016#S8
 test("closing the editor forgets a pending list request, and a PlantUML include request is still answered", () => {
   const harness = createRuntimeHarness({ initialPaletteMode: "myst" });
   const answers: unknown[] = [];
@@ -229,8 +229,8 @@ test("T32: the Figure button with the caret inside a figure opens the form, not 
   assert.equal(figureField(harness, "align").value, "");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-150#S1
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-150#S7
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-104#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-104#S7
 test("T32: the Figure button outside any figure still picks an image", () => {
   const { harness } = figureHarness("Just a paragraph.\n\n" + figureSource, 3);
   const before = harness.messages.length;
@@ -239,9 +239,9 @@ test("T32: the Figure button outside any figure still picks an image", () => {
   assert.equal(figurePanelOf(harness), undefined);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-150#S1
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-150#S5
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-153#S5
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-104#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-104#S5
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-105#S5
 test("CR117: inserting a figure from a picked image opens the figure form on its caption", () => {
   const { harness, textarea } = figureHarness("Just a paragraph.", 17);
   const proto = Object.getPrototypeOf(textarea) as { focus: (options?: FocusOptions) => void };
@@ -275,8 +275,8 @@ test("CR117: inserting a figure from a picked image opens the figure form on its
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-160#S4
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-160#S5
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-106#S4
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-106#S5
 test("T32: Apply rewrites the directive in one edit and keeps untouched options byte for byte", () => {
   const { harness, textarea, calls } = figureHarness(figureSource, 5);
   paletteButton(harness, "figure").dispatch("click", paletteClick);
@@ -327,8 +327,8 @@ test("T32: an invalid width shows an inline error and keeps the form open withou
   assert.match(textarea.value, /:width: 40%/u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-036#S1
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-036#S4
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-079#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-079#S4
 test("T32: focus moves inside the editor frame keep the editor open; leaving it saves", () => {
   const { harness, textarea } = figureHarness(figureSource, 5);
   textarea.value = figureSource + "\nmore";
@@ -343,7 +343,7 @@ test("T32: focus moves inside the editor frame keep the editor open; leaving it 
   assert.equal(saved(), true);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-031#S5
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-078#S5
 test("T32: Escape in the form closes it and gives the focus back to the text box", () => {
   const { harness, textarea, calls } = figureHarness(figureSource, 5);
   paletteButton(harness, "figure").dispatch("click", paletteClick);
@@ -410,8 +410,8 @@ function editFigureButton(harness: RuntimeHarness): RuntimeElement | undefined {
     element.getAttribute("data-sphinx-figure-edit") !== null);
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-153#S1
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-153#S2
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-105#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-105#S2
 test("T32: hovering a figure in edit mode shows Edit figure; outside edit mode it does not", () => {
   const off = createRuntimeHarness();
   hoverFigure(off);
@@ -456,8 +456,8 @@ test("T32: Edit figure opens the block editor and, once the source arrives, the 
   assert.equal(figureField(harness, "source").value, "images/chip.png");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-069#S1
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-069#S4
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-085#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-085#S4
 // T34: the colour picker and the colour-code swatch in the real page script.
 test("T34: the code swatch appears and disappears as the caret moves into and out of a colour code", () => {
   const harness = createRuntimeHarness();
@@ -479,8 +479,8 @@ test("T34: the code swatch appears and disappears as the caret moves into and ou
   assert.equal(swatch.getAttribute("hidden"), null, "typing next to a code shows it");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-039#S1
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-058#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-080#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-084#S1
 test("T34: the picker edits the text box as one undo step and keeps the editor open", () => {
   const harness = createRuntimeHarness();
   const textarea = openBlockEditorWithSource(harness);
@@ -555,8 +555,8 @@ function openCellEditorWithPalette(platform?: string) {
   return { harness, ...opened, control, calls };
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-085#S1
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-085#S6
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-012#S1
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-012#S6
 test("T35: the cell bar keeps the table operations and adds the inline group after a separator", () => {
   const { harness } = openCellEditorWithPalette();
   const bar = cellBar(harness);
@@ -636,8 +636,8 @@ test("T35: block-only shortcuts do nothing in a cell", () => {
   assert.equal(control.value, "foo", "the comment toggle is a block action");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-091#S2
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-091#S3
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-013#S2
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-013#S3
 test("T35: link text and URL with a pipe are escaped and newlines become spaces in a cell", () => {
   const { harness, control } = openCellEditorWithPalette();
   control.value = "see a|b";
@@ -671,7 +671,7 @@ test("T35: already escaped pipes stay single and a colour span has no pipe to br
   assert.match(control.value, /^<span style="color:#[0-9a-f]+">foo<\/span>$/u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-018#S4
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-006#S4
 test("T35: a popover opened from the cell bar keeps the editor open, outside focus still commits", () => {
   const { harness, control } = openCellEditorWithPalette();
   control.value = "foo";
@@ -693,7 +693,7 @@ test("T35: a popover opened from the cell bar keeps the editor open, outside foc
   assert.equal(harness.messages.at(-1)?.final, true, "focus left to nowhere: the cell commits");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-089#S7
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-089#S7
 test("T35: the link panel opened from the cell keeps the editor open and clicking outside commits", () => {
   const { harness, control } = openCellEditorWithPalette();
   control.value = "foo";
@@ -747,8 +747,8 @@ function imageItem(type = "image/png", size = 8): Record<string, unknown> {
   return { kind: "file", type, getAsFile: () => file };
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-203#S3
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-203#S5
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-111#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-111#S5
 test("T38: pasting an image posts it to the host with the selection remembered", () => {
   const harness = createRuntimeHarness();
   const textarea = openBlockEditorWithSource(harness);
@@ -799,7 +799,7 @@ test("T38: an image over 10 MB is refused in the editor without a message to the
   assert.match(String(status?.textContent), /larger than 10 MB/u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-090#S9
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-016#S9
 test("T38: a reply for another edit is ignored and a refusal shows its reason", () => {
   const harness = createRuntimeHarness();
   const textarea = openBlockEditorWithSource(harness);
@@ -830,7 +830,7 @@ function htmlPasteEvent(html: string, text = "") {
   };
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-213#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-112#S1
 test("T1: pasting rich text asks the host for Markdown and inserts the answer over the selection", () => {
   const harness = createRuntimeHarness();
   const textarea = openBlockEditorWithSource(harness);
@@ -883,8 +883,8 @@ test("T1: Cmd+Shift+V, an image paste and a clipboard without HTML stay untouche
   assert.equal(harness.messages.at(-1)!.type, "previewPasteImage");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-264#S1
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-264#S2
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-122#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-122#S2
 test("CR 145: a pasted URL makes a link over a selection, an autolink alone and an image for a picture", () => {
   const harness = createRuntimeHarness();
   const textarea = openBlockEditorWithSource(harness);
@@ -911,8 +911,8 @@ test("CR 145: a pasted URL makes a link over a selection, an autolink alone and 
   assert.equal(harness.messages.length, before, "no host request: the conversion is local");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-264#S1
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-264#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-122#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-122#S3
 test("CR 145: Ctrl+Shift+V, other schemes, other text and rich text keep their own paste", () => {
   const harness = createRuntimeHarness();
   const textarea = openBlockEditorWithSource(harness);
@@ -954,7 +954,7 @@ function directiveAction(harness: RuntimeHarness, name: string): RuntimeElement 
   return button;
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-270#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-125#S1
 test("CR245: the Card button opens the card form and Insert writes the directive", () => {
   const { harness, textarea } = figureHarness("Intro.", 6);
   assert.equal(directivePanelOf(harness, "card"), undefined);
@@ -973,7 +973,7 @@ test("CR245: the Card button opens the card form and Insert writes the directive
   );
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-270#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-125#S1
 test("CR245: Escape closes the card form and leaves the text unchanged", () => {
   const { harness, textarea } = figureHarness("Intro.", 6);
   paletteButton(harness, "card").dispatch("click", paletteClick);
@@ -982,7 +982,7 @@ test("CR245: Escape closes the card form and leaves the text unchanged", () => {
   assert.equal(textarea.value, "Intro.");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-271#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-126#S1
 test("CR245: the Grid button opens the grid form; a bad value keeps it open, a good one writes the grid", () => {
   const { harness, textarea } = figureHarness("Intro.", 6);
   paletteButton(harness, "grid").dispatch("click", paletteClick);
@@ -999,8 +999,8 @@ test("CR245: the Grid button opens the grid form; a bad value keeps it open, a g
   assert.equal(textarea.value.match(/\{grid-item-card\}/gu)?.length, 3);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-270#S1
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-271#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-125#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-126#S1
 test("CR245: the slash menu opens the card and the grid forms and removes the typed query", () => {
   for (const [query, kind] of [["/card", "card"], ["/grid", "grid"]] as const) {
     const { harness, textarea } = figureHarness("Intro.\n", 7);
@@ -1016,7 +1016,7 @@ test("CR245: the slash menu opens the card and the grid forms and removes the ty
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-271#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-126#S1
 test("CR245: the grid form has per-card header, footer and link fields; too many entries keep it open", () => {
   const { harness, textarea } = figureHarness("Intro.", 6);
   paletteButton(harness, "grid").dispatch("click", paletteClick);

@@ -75,7 +75,7 @@ allOf:
 unevaluatedProperties: false
 examples:
   - type: SwRS
-    id: SwRS-MDOKFSTUDIO-CORE-001
+    id: SwRS-MDOKFSTUDIO-PREVIEW-001
     uuid: 00000000-0000-4000-8000-000000000002
     title: Validate requirement frontmatter
     description: The validator SHALL report invalid requirement frontmatter.
@@ -85,7 +85,7 @@ examples:
     status: draft
     origin: native
     tier: SwRS
-    derives_from: [StRS-MDOKFSTUDIO-CORE-001]
+    derives_from: [StRS-MDOKFSTUDIO-PREVIEW-001]
     annotation_exemption: false
     exemption_reason: null
     implemented_in_files: [src/core/render/renderPipeline.ts]

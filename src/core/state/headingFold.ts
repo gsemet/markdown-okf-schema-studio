@@ -22,7 +22,7 @@ export function headingFoldKey(level: number, text: string, occurrence: number):
 /** One block of the content: the level of a heading (1 to 6), or `undefined` for any other block. */
 export type FoldBlock = number | undefined;
 
-// @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-003
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-036
 /**
  * For each block, whether a folded heading above it hides it. `folded` holds the indexes of the
  * folded headings. A folded heading stays visible; a heading inside a folded section is hidden
@@ -60,7 +60,7 @@ export function hasSection(blocks: readonly FoldBlock[], index: number): boolean
   return sectionEnd(blocks, index) > index + 1;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-004
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-037
 /** The fold state of a page state: documents mapped to arrays of keys; anything else is dropped. */
 export function normalizeHeadingFolds(value: unknown): HeadingFolds {
   const result: HeadingFolds = {};

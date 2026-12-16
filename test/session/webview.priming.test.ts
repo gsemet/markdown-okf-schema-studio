@@ -24,8 +24,8 @@ function fixture() {
 const build = (files: ReturnType<typeof fixture>, body: string) =>
   buildPreviewWebviewHtml(files, `<p>${body}</p>`, workspace, assets, undefined, workspace);
 
-// @tests_req SwRS-MDOKFSTUDIO-CORE-013#S4
-// @tests_req SwRS-MDOKFSTUDIO-CORE-013#S5
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-006#S4
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-006#S5
 test("a local image found by the guess is shown, and a link out of the folder is refused", async () => {
   const built = await build(fixture(), '<img src="ok.png"><img src="escape.png">');
   assert.ok(built.html.includes(`src="webview://${path.join(workspace, "ok.png")}"`), built.html);
@@ -40,7 +40,7 @@ test("an image the guess misses (an unquoted attribute) is found by the sanitize
     "the refusal of the first pass is not reported");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-025#S3
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-008#S3
 test("an image the guess misses that leaves the folder through a link is still refused, once", async () => {
   const built = await build(fixture(), "<img src=escape.png>");
   assert.ok(!built.html.includes(`webview://${path.join(outside, "secret.png")}`));

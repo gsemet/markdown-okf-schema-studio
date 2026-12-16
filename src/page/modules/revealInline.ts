@@ -9,7 +9,7 @@ const isScrollable = (value: string | undefined): boolean => value === "auto" ||
  * box (less a margin on each side) moves nothing; a range wider than the box is aligned on its
  * start. In a code block the margin is at least its 1em right margin, which covers the text under
  * it. Only the boxes' `scrollLeft` is written: the page itself never scrolls sideways for this.
- * @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-010
+ * @implements_req SwRS-MDOKFSTUDIO-PREVIEW-042
  */
 export function revealRangeInline(
   range: Pick<Range, "getBoundingClientRect">,

@@ -46,7 +46,7 @@ async function excalidrawScripts(markdown: string): Promise<string[]> {
 
 const FENCE = `\`\`\`excalidraw\n${SCENE}\n\`\`\`\n`;
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-129#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-028#S1
 test("a page holding an Excalidraw fence, directive or image link loads the Excalidraw script once, as a classic deferred script", async () => {
   const pages: ReadonlyArray<readonly [form: string, markdown: string]> = [
     ["fence", `# T\n\n${FENCE}`],
@@ -66,7 +66,7 @@ test("a page holding an Excalidraw fence, directive or image link loads the Exca
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-129#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-028#S1
 test("a page without a drawing loads no Excalidraw script, even when it speaks of one", async () => {
   const pages: ReadonlyArray<readonly [form: string, markdown: string]> = [
     ["plain text", "# T\n\nNothing to draw.\n"],

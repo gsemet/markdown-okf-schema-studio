@@ -26,7 +26,7 @@ async function only(source: string): Promise<DocumentThread> {
   return threads[0]!;
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-237#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-057#S1
 test("a written target reads back, whatever its text holds, with one column per code point", async () => {
   const code = "a\t😀 --> </comment> </target> &amp; <!-- COMMENT:t_9:start -->  \n\nlast";
   for (const eol of ["\n", "\r\n"]) {
@@ -44,7 +44,7 @@ test("a written target reads back, whatever its text holds, with one column per 
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-237#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-057#S2
 test("a thread block whose target cannot be read for certain is not valid", async () => {
   const good = "<target kind=\"code\" block=\"1\" start=\"1:1\" end=\"1:1\">\nx\n</target>";
   const comment = "<comment id=\"c_1\" name=\"Ada\" date=\"2026-12-10T10:00:00Z\">\nm\n</comment>";
@@ -73,7 +73,7 @@ test("a thread block whose target cannot be read for certain is not valid", asyn
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-237#S3
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-057#S3
 test("reply, resolve, delete and the marker repair keep the target element byte for byte", async () => {
   const aim = target("b  c");
   const element = threadBlock(aim).split("\n").slice(1, 4).join("\n");
@@ -91,15 +91,15 @@ test("reply, resolve, delete and the marker repair keep the target element byte 
   assert.ok(repaired.endsWith(`${threadBlock(aim)}\n`));
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-237#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-057#S4
 test("a thread without a target reads as before", async () => {
   const thread = await only(around("```\nx\n```", threadBlock()));
   assert.deepEqual([thread.target, thread.found, thread.reason], [undefined, undefined, undefined]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-238#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-238#S2
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-238#S3
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-058#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-058#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-058#S3
 test("a target is found at its stored start, else at the nearest occurrence, else nowhere", () => {
   const find = (code: string, aim: CodeTarget) => findCodeTarget(code, aim);
   assert.deepEqual(find("x ab\nab", target("ab", 1, 2, 1)), { from: 5, to: 7, exact: true });
@@ -148,7 +148,7 @@ function pageCodes(html: string): string[] {
     .map((match) => match[1]!.replace(/<[^>]*>/gu, "").trim());
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-238#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-058#S4
 test("a block rank names the same code block in the file and on the page", async () => {
   for (const [name, inner] of Object.entries(SHAPES)) {
     const shown = pageCodes((await renderMyst(around(inner, threadBlock()))).html);
@@ -170,7 +170,7 @@ const shownHtml = async (source: string): Promise<string> => (await renderMyst(s
   .replace(/ data-(?:end-|okf-marker-)?line="\d+"/gu, "")
   .trim();
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S8
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S8
 test("a thread on a code block leaves the rendered code as it was", async () => {
   for (const name of ["fence", "indented", "directives", "list", "admonition"]) {
     const inner = SHAPES[name]!;
@@ -178,7 +178,7 @@ test("a thread on a code block leaves the rendered code as it was", async () => 
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-238#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-058#S4
 test("only the code blocks between the markers of the thread count", async () => {
   // The blocks before and after the markers both hold `k1`; the one between them holds `k2`.
   const outside = "```\nk1\n```\n";
@@ -187,8 +187,8 @@ test("only the code blocks between the markers of the thread count", async () =>
   assert.equal((await only(between(target("k1")))).found, undefined, "the same text outside the markers");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-237#S5
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S8
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-057#S5
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S8
 test("a new thread on a code passage puts the markers around the top-level block and changes no code", async () => {
   for (const [source, line, endLine, block] of [
     ["Before.\n\n```py\nanswer = 42\n```\n\nAfter.\n", 3, 5, 1],
@@ -210,7 +210,7 @@ test("a new thread on a code passage puts the markers around the top-level block
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-238#S5
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-058#S5
 test("the target of an orphaned thread is not resolved", async () => {
   const thread = await only(`\`\`\`\nk1\n\`\`\`\n\n${END}\n\n${threadBlock(target("k1"))}\n`);
   assert.equal(thread.reason, "the start marker is missing");

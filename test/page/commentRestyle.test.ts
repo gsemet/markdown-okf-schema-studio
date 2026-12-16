@@ -353,12 +353,12 @@ async function saveOneComment(
   }
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-223#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-043#S1
 test("saving one comment on a large document restyles at most 100 elements with edit mode off", { timeout: 180_000 }, async (t) => {
   await saveOneComment(t, false);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-127#S1
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-027#S1
 test("saving one comment on a large document with edit mode on keeps the bars and the table handles and prints the restyle count", { timeout: 180_000 }, async (t) => {
   await saveOneComment(t, false, true);
 });
@@ -435,7 +435,7 @@ async function patchOneParagraph(t: { diagnostic(message: string): void; skip(me
   }
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-127#S1
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-027#S1
 test("a content patch of one paragraph on a large document with edit mode on keeps the bars and the table handles and prints the restyle count", { timeout: 180_000 }, async (t) => {
   await patchOneParagraph(t, true);
 });
@@ -444,12 +444,12 @@ test("a content patch of one paragraph on a large document with edit mode off pr
   await patchOneParagraph(t, false);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-223#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-043#S1
 test("saving one comment on a large git-tracked document restyles at most 100 elements with edit mode off", { timeout: 180_000 }, async (t) => {
   await saveOneComment(t, true);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-223#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-043#S1
 test("replying to a thread of a large document restyles at most 100 elements and renumbers the lines below", { timeout: 180_000 }, async (t) => {
   const opened = await openPage(withThread);
   if (!opened) {

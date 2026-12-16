@@ -1,7 +1,7 @@
 /**
  * Proof that a press on a block-editor control never reached the page because the VS Code window
  * lost the OS focus first (CI rule 12): the window blur made the block editor commit and close
- * (commit on leave, SwRS-MDOKFSTUDIO-BLOCK-047) before the press, so the press found no editor.
+ * (commit on leave, SwRS-MDOKFSTUDIO-EDIT-011) before the press, so the press found no editor.
  * Such a step may be redone once; any other failure is the product's or the test's.
  *
  * Pure, like stepInterruption.ts whose window-blur proof it builds on: the scenario reads the

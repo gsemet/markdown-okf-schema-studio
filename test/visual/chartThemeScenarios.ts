@@ -25,9 +25,9 @@ const COMMON = {
 
 export const CHART_THEME_SCENARIOS: ScenarioDefinition[] = [
   {
-    // @tests_req SwRS-MDOKFSTUDIO-DIAG-123#S1
-    // @tests_req SwRS-MDOKFSTUDIO-DIAG-005#S6
-    // @tests_req SwRS-MDOKFSTUDIO-DIAG-005#S7
+    // @tests_req SwRS-MDOKFSTUDIO-DIAG-022#S1
+    // @tests_req SwRS-MDOKFSTUDIO-DIAG-002#S6
+    // @tests_req SwRS-MDOKFSTUDIO-DIAG-002#S7
     id: "diagrams/v27-chart-theme-light-900",
     theme: "light",
     ...COMMON,
@@ -35,9 +35,9 @@ export const CHART_THEME_SCENARIOS: ScenarioDefinition[] = [
       + "the accent with a matching legend, the treemaps are not near-black, the Sankey holds no Tableau10 colour, and the tree's links are muted.",
   },
   {
-    // @tests_req SwRS-MDOKFSTUDIO-DIAG-123#S1
-    // @tests_req SwRS-MDOKFSTUDIO-DIAG-005#S6
-    // @tests_req SwRS-MDOKFSTUDIO-DIAG-005#S7
+    // @tests_req SwRS-MDOKFSTUDIO-DIAG-022#S1
+    // @tests_req SwRS-MDOKFSTUDIO-DIAG-002#S6
+    // @tests_req SwRS-MDOKFSTUDIO-DIAG-002#S7
     id: "diagrams/v28-chart-theme-dark-900",
     theme: "dark",
     ...COMMON,
@@ -45,8 +45,8 @@ export const CHART_THEME_SCENARIOS: ScenarioDefinition[] = [
       + "the accent with a matching legend, the treemaps are not near-black, the Sankey holds no Tableau10 colour, and the tree's links are muted.",
   },
   {
-    // @tests_req SwRS-MDOKFSTUDIO-DIAG-128#S1
-    // @tests_req SwRS-MDOKFSTUDIO-DIAG-123#S1
+    // @tests_req SwRS-MDOKFSTUDIO-DIAG-027#S1
+    // @tests_req SwRS-MDOKFSTUDIO-DIAG-022#S1
     id: "diagrams/v29-chart-theme-export-html-dark-900",
     theme: "dark",
     ...COMMON,
@@ -58,9 +58,9 @@ export const CHART_THEME_SCENARIOS: ScenarioDefinition[] = [
       + "and runs from the low end of the ramp to the accent, the treemap is not near-black, the Sankey holds no Tableau10 colour and the tree's links are muted, as in the preview.",
   },
   {
-    // @tests_req SwRS-MDOKFSTUDIO-DIAG-123#S1
-    // @tests_req SwRS-MDOKFSTUDIO-DIAG-005#S6
-    // @tests_req SwRS-MDOKFSTUDIO-DIAG-005#S7
+    // @tests_req SwRS-MDOKFSTUDIO-DIAG-022#S1
+    // @tests_req SwRS-MDOKFSTUDIO-DIAG-002#S6
+    // @tests_req SwRS-MDOKFSTUDIO-DIAG-002#S7
     id: "diagrams/v30-chart-theme-restricted-light-900",
     theme: "light",
     ...COMMON,

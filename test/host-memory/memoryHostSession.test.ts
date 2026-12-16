@@ -38,8 +38,8 @@ function memorySession() {
   return { files, ports, store, manager };
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-062#S4
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-062#S5
+// @tests_req SwRS-MDOKFSTUDIO-WORK-014#S4
+// @tests_req SwRS-MDOKFSTUDIO-WORK-014#S5
 test("a session on the memory host decides whether its source exists from the host's paths port", () => {
   const { store, manager, files } = memorySession();
   const document = store.add("file:///ws/docs/a.md", "# A\n", "/ws/docs/a.md");
@@ -66,8 +66,8 @@ test("the memory host's paths port answers from its file system and its user", (
   assert.equal(createMemoryHostPorts(files).paths.userName(), undefined);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-039#S4
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-039#S6
+// @tests_req SwRS-MDOKFSTUDIO-WORK-010#S4
+// @tests_req SwRS-MDOKFSTUDIO-WORK-010#S6
 test("the memory host's render queue compares changed files with the dependencies in canonical form", async (context) => {
   context.mock.timers.enable({ apis: ["setTimeout"] });
   const { ports } = memorySession();
@@ -85,8 +85,8 @@ test("the memory host's render queue compares changed files with the dependencie
   assert.equal(queue.dependsOn("/ws/other.md"), false);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-067#S6
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-067#S8
+// @tests_req SwRS-MDOKFSTUDIO-FM-016#S6
+// @tests_req SwRS-MDOKFSTUDIO-FM-016#S8
 test("linked-target watches of the memory host are shared, fired by the host and closed with the last preview", () => {
   const { ports } = memorySession();
   const watchers = new SharedWatchers({

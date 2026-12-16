@@ -1,55 +1,110 @@
 ---
 type: SwRS
 id: SwRS-MDOKFSTUDIO-DIAG-021
-uuid: 2f2259ba-c344-4458-a2e5-7aea08e07fe5
-title: Diagrams can use the wider column in Auto width
-description: When the width mode is Auto and a Mermaid diagram or a diagram
-  figure is wider than the text column, the page SHALL mark it wide so it can
-  use the available width, unless the diagram is being edited.
-project: markdown-okf-schema-studio
+uuid: c6976dc3-0663-4a3b-89b8-e1067fe4283a
+title: Chart data files are read through the resource policy
+description: When a Vega-Lite or Vega chart names a relative data url, the
+  extension SHALL read that file under the rules of the include directive
+  (inside the document folder or workspace, no symlink escape, at most 5 MiB),
+  hand its text to the page with the chart, and refuse every remote url with a
+  message.
+project: MDOKFSTUDIO
 scope: diagrams
-req_lifecycle: deprecated
-status: deprecated
+req_lifecycle: proposed
+status: stable
 origin: native
 tier: SwRS
 derives_from:
-- StRS-MDOKFSTUDIO-LAYOUT-003
-- StRS-MDOKFSTUDIO-DIAG-001
-annotation_exemption: true
-exemption_reason: "Archived. Another requirement specifies this behaviour, so no marker
-  is expected."
+- StRS-MDOKFSTUDIO-DIAG-005
+depends_on:
+- SwRS-MDOKFSTUDIO-TRUST-008
+scenarios:
+- id: S1
+  title: A relative data file
+- id: S2
+  title: A remote url
+- id: S3
+  title: A file outside the folders, missing, too large or of another format
+- id: S4
+  title: A chart read from a file reads its data next to the file
+- id: S5
+  title: The contents of a data file are data
+annotation_exemption: false
+exemption_reason:
 derived_by: []
-implemented_in_files: []
-tested_in_files: []
+implemented_in_files:
+- src/core/render/chartData.ts
+- src/core/render/chartInline.ts
+- src/core/render/diagramKindSteps.ts
+- src/page/modules/vegaChart.ts
+tested_in_files:
+- test/core/render/chartData.test.ts
+- test/core/render/chartRendering.test.ts
+- test/core/render/diagramFileLimits.test.ts
+- test/core/render/diagramKindsShipped.test.ts
+- test/page/chartCsp.test.ts
+- test/page/modules/vegaChart.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
 
-## Diagrams can use the wider column in Auto width
+## Chart data files are read through the resource policy
 
 ### Normative behavior
 
-When the width mode is Auto and a Mermaid diagram or a diagram figure is wider than the text column, the page SHALL mark it wide so it can use the available width, unless the diagram is being edited.
+When a Vega-Lite or Vega chart names a relative data url, the extension SHALL read that file under the rules of the include directive (inside the document folder or workspace, no symlink escape, at most 5 MiB), hand its text to the page with the chart, and refuse every remote url with a message.
 
-### Scenario: Wide diagram in Auto
+### Scenario S1 (nominal): A relative data file
 
-- GIVEN the Auto width mode and a diagram figure wider than the text column
-- WHEN the page measures the content
-- THEN the figure is marked wide with a breakout size so it uses the wider column
+- GIVEN a document in a workspace folder and a vega-lite chart with data.url data/rows.csv, a file next to the document
+- WHEN the preview renders
+- THEN the chart element carries the text of the file in data-myst-chart-files under the url as written, the file is a dependency of the render (the preview renders again when it changes), and the page draws the rows of the file; a CSV or TSV file is parsed by the extension without evaluating code, a JSON file as JSON
 
-### Scenario: Diagram under edit
+### Scenario S2 (refusal): A remote url
 
-- GIVEN a diagram whose block editor is open
-- WHEN the page measures the content
-- THEN the diagram keeps the column width
+- GIVEN a chart whose data url starts with https:, http:, file: or //
+- WHEN the preview renders and the page draws the chart
+- THEN nothing is read and no request is made (connect-src stays none), and the chart shows the message Remote chart data is not loaded followed by the url
 
-### Known issues
+### Scenario S3 (refusal): A file outside the folders, missing, too large or of another format
 
-- Known issue: No diagram test covers the breakout; both diagram kinds qualify because their figure element is in the measured list.
+- GIVEN a data url that the allowed-roots rule (SwRS-MDOKFSTUDIO-TRUST-008) refuses, names a missing file, an absolute path or a file larger than 5 MiB, or names a format other than csv, tsv or json
+- WHEN the preview renders
+- THEN no file text is handed to the page, a warning diagnostic names the refusal, and the chart shows the same message in place of the chart
+
+| Input | Outcome |
+| --- | --- |
+| data.url with a relative path inside the roots | the text is read, at most 16 files per chart, charged to the include budget |
+| a format type of topojson or another unknown type | refused with a message naming the format |
+| a csv or tsv file | the first record names the columns; numbers and true or false are typed |
+
+### Scenario S4 (nominal): A chart read from a file reads its data next to the file
+
+- GIVEN a `{vega-lite}` directive or an image link that names a chart file in another folder than the document, and a data url relative to that file
+- WHEN the preview renders
+- THEN the data file is read next to the chart file (under the same rules as S1 to S3), its text reaches the page in `data-myst-chart-files` with the chart, a data file that is missing is reported with the chart as for a fence, and both files are dependencies of the render
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-TRUST-008: the allowed-roots rule, which the chart data files follow
+
+### Scenario S5 (boundary): The contents of a data file are data
+
+- GIVEN a JSON data file whose rows hold a `data` field with a `url`, the file's own name included
+- WHEN the preview renders
+- THEN the rows are given to the chart as written, no further file is inlined and the preview does not hang
+
+| Input | Outcome |
+| --- | --- |
+| A JSON data file whose rows name a `data` `url`, itself included | The rows are given to the chart as written; no further file is inlined; the preview does not hang |
 
 ### Verification notes
 
-- Method: Unit test of the width mode; the width rules are owned by layout-width.
-- Criteria: Wide figures are marked, edited ones are not.
+- Method: test/core/render/chartData.test.ts (a data file that names itself and a row field that looks like a data source are kept as written)
+- Method: test/core/render/chartRendering.test.ts (a relative file is read, a remote url is not, a file outside the folders, a missing file and an absolute path are refused, Restricted Mode)
+- Method: test/core/render/chartData.test.ts (the data urls of a specification, remote urls, the CSV reader, the refusal messages)
+- Method: test/page/modules/vegaChart.test.ts (a chart draws the rows of a CSV file with new Function refused, the loader serves only what it was given)
+- Method: test/page/chartCsp.test.ts (the Vega chart of a real page draws data/series.csv)
+- Criteria: A relative data file inside the roots is drawn; every remote url and every refused file shows a message and loads nothing.
 
 <!-- okf:links:start -->
 ### Links
@@ -57,6 +112,7 @@ When the width mode is Auto and a Mermaid diagram or a diagram figure is wider t
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-LAYOUT-003](../../strs/layout-width/StRS-MDOKFSTUDIO-LAYOUT-003.md): A reader chooses how wide the text column is
-  - [StRS-MDOKFSTUDIO-DIAG-001](../../strs/diagrams/StRS-MDOKFSTUDIO-DIAG-001.md): A writer reads and inserts Mermaid diagrams that follow the theme
+  - [StRS-MDOKFSTUDIO-DIAG-005](../../strs/diagrams/StRS-MDOKFSTUDIO-DIAG-005.md): A writer reads charts and drawings in the page
+- Depends on:
+  - [SwRS-MDOKFSTUDIO-TRUST-008](../trust/SwRS-MDOKFSTUDIO-TRUST-008.md): A resource reference resolves only to an existing file inside a root
 <!-- okf:links:end -->

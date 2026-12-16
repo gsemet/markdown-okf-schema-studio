@@ -30,8 +30,8 @@ function paletteInsert(id: string, value: string, at: number, arg?: string): str
   return value.slice(0, edit.start) + edit.text + value.slice(edit.end);
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-GFM-009#S1
-// @tests_req SwRS-MDOKFSTUDIO-GFM-009#S2
+// @tests_req SwRS-MDOKFSTUDIO-GFM-015#S1
+// @tests_req SwRS-MDOKFSTUDIO-GFM-015#S2
 test("an alert inserted by the edition palette renders as an admonition of the chosen type", async () => {
   const written = paletteInsert("alert", "Mind the gap", 4, "WARNING");
   assert.equal(written, "> [!WARNING]\n> Mind the gap");
@@ -99,7 +99,7 @@ async function renderPalette(markdown: string) {
   return { html: parseHtml(result.html), raw: result.html };
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-CORE-071#S5
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-012#S5
 test("a collapsible section inserted by the edition palette renders as details with a summary", async () => {
   const { html } = await renderPalette(paletteInsert("details", "Intro", 5));
   const details = findElement(html, isTag("details"));
@@ -108,8 +108,8 @@ test("a collapsible section inserted by the edition palette renders as details w
   assert.match(textContent(details), /Content/u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-GFM-008#S3
-// @tests_req SwRS-MDOKFSTUDIO-GFM-008#S4
+// @tests_req SwRS-MDOKFSTUDIO-GFM-014#S3
+// @tests_req SwRS-MDOKFSTUDIO-GFM-014#S4
 test("a footnote inserted by the edition palette renders a reference and a definition", async () => {
   const written = paletteInsert("footnote", "A claim.", 7) + "The source.";
   assert.equal(written, "A claim[^1].\n\n[^1]: The source.");
@@ -120,8 +120,8 @@ test("a footnote inserted by the edition palette renders a reference and a defin
   assert.match(textContent(definition), /The source\./u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-017#S1
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-017#S4
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-005#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-005#S4
 test("a Mermaid fence inserted by the edition palette renders a diagram container", async () => {
   const { html } = await renderPalette(paletteInsert("mermaid", "Intro", 5));
   const diagram = findElement(html, (element) => hasClass(element, "myst-mermaid-diagram"));
@@ -129,7 +129,7 @@ test("a Mermaid fence inserted by the edition palette renders a diagram containe
   assert.match(textContent(diagram), /flowchart TD/u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-278#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-131#S1
 test("the Vega-Lite and Vega charts inserted by the edition palette render as chart figures", async () => {
   for (const [id, kind] of [["vegaLite", "vega-lite"], ["vega", "vega"]] as const) {
     const { html } = await renderPalette(paletteInsert(id, "Intro", 5));
@@ -177,8 +177,8 @@ test("an amsmath align environment in a dollar block and in a math directive ren
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-MYST-031#S1
-// @tests_req SwRS-MDOKFSTUDIO-MYST-031#S7
+// @tests_req SwRS-MDOKFSTUDIO-MYST-009#S1
+// @tests_req SwRS-MDOKFSTUDIO-MYST-009#S7
 test("a figure keeps its width and alignment as data attributes and classes", async () => {
   const { html } = await renderPalette(":::{figure} img/a.png\n:width: 60%\n:align: center\n:alt: A\n\nCaption\n:::");
   const figure = findElement(html, isTag("figure"))!;
@@ -206,9 +206,9 @@ test("an invalid figure width or alignment is ignored", async () => {
   assert.doesNotMatch(raw, /align-sideways|position:fixed/u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-MYST-019#S2
-// @tests_req SwRS-MDOKFSTUDIO-MYST-036#S1
-// @tests_req SwRS-MDOKFSTUDIO-MYST-036#S2
+// @tests_req SwRS-MDOKFSTUDIO-MYST-007#S2
+// @tests_req SwRS-MDOKFSTUDIO-MYST-010#S1
+// @tests_req SwRS-MDOKFSTUDIO-MYST-010#S2
 test("a label before a paragraph renders an anchor icon span that is the link target", async () => {
   const { html } = await renderPalette("(intro)=\nA paragraph.\n\nSee {ref}`intro` and {ref}`Title <intro>`.");
   const anchors = findElements(html, (element) => hasClass(element, "okf-anchor"));
@@ -237,7 +237,7 @@ test("a label before a heading keeps one element with the id and adds the icon i
   assert.equal(textContent(heading).trim(), "Heading");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-MYST-019#S1
+// @tests_req SwRS-MDOKFSTUDIO-MYST-007#S1
 test("a reference to a labelled heading shows the heading text, without the anchor icon", async () => {
   const { html } = await renderPalette("(intro)=\n# Getting started\n\nSee {ref}`intro`.");
   const links = findElements(html, (element) => element.tagName === "a" && attribute(element, "href") === "#intro");
@@ -327,8 +327,8 @@ test("a definition list from the palette renders a dl with its term and definiti
   assert.equal(textContent(findElement(list, isTag("dd"))!).trim(), "Definition");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-MYST-024#S1
-// @tests_req SwRS-MDOKFSTUDIO-MYST-024#S2
+// @tests_req SwRS-MDOKFSTUDIO-MYST-008#S1
+// @tests_req SwRS-MDOKFSTUDIO-MYST-008#S2
 test("inline, display and aligned math from the palette typeset with KaTeX", async () => {
   const inline = paletteWrite("math", "Value x here", [6, 7], "inline");
   const display = paletteWrite("math", "Intro", [5, 5], "display");
@@ -378,7 +378,7 @@ test("T30: a {ref} inserted by the edition palette renders as a link to the labe
   assert.match(textContent(link), /Introduction/u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-CORE-022#S3
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-007#S3
 test("T30: a {cite} inserted by the edition palette renders the citation placeholder", async () => {
   const edit = createEditActions([], createMarkdownTableTools()).byId.get("cite")!.apply({
     value: "Claim ", selectionStart: 6, selectionEnd: 6, scope: "block", arg: "smith2024" })!;
@@ -409,8 +409,8 @@ test("T30: a captioned table inserted by the edition palette renders a caption",
   assert.equal(findElements(html, (element) => element.tagName === "th").length, 2);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-MYST-017#S1
-// @tests_req SwRS-MDOKFSTUDIO-MYST-017#S2
+// @tests_req SwRS-MDOKFSTUDIO-MYST-006#S1
+// @tests_req SwRS-MDOKFSTUDIO-MYST-006#S2
 test("T30: a {kbd} role inserted by the edition palette renders a kbd element", async () => {
   const edit = createEditActions([], createMarkdownTableTools()).byId.get("roleKbd")!.apply({
     value: "Press ", selectionStart: 6, selectionEnd: 6, scope: "block" })!;
@@ -420,8 +420,8 @@ test("T30: a {kbd} role inserted by the edition palette renders a kbd element", 
   assert.equal(textContent(key), "Ctrl+K");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-GFM-034#S4
-// @tests_req SwRS-MDOKFSTUDIO-GFM-034#S5
+// @tests_req SwRS-MDOKFSTUDIO-MDEXT-004#S4
+// @tests_req SwRS-MDOKFSTUDIO-MDEXT-004#S5
 test("a span with a colour style renders as data attributes, anything else is dropped", async () => {
   const document = inlineDocument(
     "A <span style=\"color: #c00; background-color: rgb(1, 2, 3)\">red **bold**</span> and "

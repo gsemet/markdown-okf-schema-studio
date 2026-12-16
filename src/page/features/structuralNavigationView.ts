@@ -1,4 +1,4 @@
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-254
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-038
 /**
  * Structural keyboard navigation in edit mode: ArrowRight goes down one level of the document
  * structure (a table to its first cell, a container to its first inner block, the whole page to its
@@ -119,7 +119,7 @@ export function installStructuralNavigationView(rt: PageRuntime, host: Structura
     element.focus?.({ preventScroll: true });
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-254
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-038
   function apply(root: ElementNode, position: StructuralPosition): void {
     const top = root.children[position.path[0]]?.element;
     if (!top) return;

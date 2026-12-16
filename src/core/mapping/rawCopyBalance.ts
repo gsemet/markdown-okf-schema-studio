@@ -128,7 +128,7 @@ function tableCellAt(scan: RawScan, offset: number): { table: RawNode; line: num
  * The table rule: both edges in one cell are inside only; otherwise an edge in a row moves to the
  * row's start (start edge) or end (end edge), and a start in a body row asks for the header rows.
  */
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-282
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-065
 function applyTableRule(scan: RawScan, start: number, end: number): { start: number; end: number; header: RawNode | undefined } {
   const first = tableCellAt(scan, start);
   const last = tableCellAt(scan, end);
@@ -180,9 +180,9 @@ function wholeLine(scan: RawScan, line: number, separator: string): Spec {
 
 const hasClosing = (node: RawNode): boolean => node.closeLine !== undefined && (node.kind === "fence" || node.kind === "code");
 
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-280
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-281
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-283
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-063
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-064
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-066
 /**
  * The balanced copy of the source between the offsets `start` and `end` (`start <= end`): the
  * source's own text from edge to edge, the prefix of the containers around both edges removed, the
@@ -206,8 +206,8 @@ export function balanceEdges(source: string, lineBreak: string, startOffset: num
   const startItem = [...crossedStart].reverse().find((node) => node.kind === "item");
   const startFootnote = [...crossedStart].reverse().find((node) => node.kind === "footnote");
   for (const node of crossedStart) {
-    // @implements_req SwRS-MDOKFSTUDIO-BLOCK-284
-    // @implements_req SwRS-MDOKFSTUDIO-BLOCK-285
+    // @implements_req SwRS-MDOKFSTUDIO-EDIT-067
+    // @implements_req SwRS-MDOKFSTUDIO-EDIT-068
     if ((node.kind === "fence" || node.kind === "code" || node.kind === "alert" || node.kind === "html") && startLine >= node.firstLine + node.openLines) {
       for (let line = node.firstLine; line < node.firstLine + node.openLines; line += 1) openings.push(wholeLine(scan, line, lineBreak));
     } else if (node.kind === "atx" && start - startInfo.start >= startInfo.textFrom) {
@@ -281,7 +281,7 @@ export function balanceEdges(source: string, lineBreak: string, startOffset: num
   return specs.map((spec, at) => `${rendered[at]!.prefix}${spec.extra}${rendered[at]!.text}${spec.tail}${spec.separator}`).join("");
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-283
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-066
 /**
  * Brings the copied lines of the start item's top-level list left by the column of its shallowest
  * copied item, and the start item's marker line to column 3 at most.

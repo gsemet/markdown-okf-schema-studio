@@ -63,7 +63,7 @@ export function caretRectOf(
   }
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-PALETTE-021
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-077
 /**
  * How far to scroll (positive: down) so the caret is neither under the stuck edition palette nor
  * below the viewport. A palette that is not stuck (still above the frame) hides nothing, so only a

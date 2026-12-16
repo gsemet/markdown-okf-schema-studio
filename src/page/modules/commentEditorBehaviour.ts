@@ -15,7 +15,7 @@ export const DISCARD_KEEP = "data-okf-comment-discard-keep";
 const GAP = 6;
 const EDGE = 8;
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-217
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-037
 export function floatingTop(
   editor: Element,
   anchor: { top: number; bottom: number },
@@ -35,7 +35,7 @@ export function floatingTop(
 export const isGone = (rect: { left: number; top: number; right: number; bottom: number }): boolean =>
   rect.left === 0 && rect.top === 0 && rect.right === 0 && rect.bottom === 0;
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-218
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-038
 export function discardQuestion(document: Document, label: string): Element {
   const row = document.createElement("div");
   row.setAttribute(DISCARD, "true");

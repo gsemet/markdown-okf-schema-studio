@@ -85,7 +85,7 @@ for (const [id, input, expected] of cases) {
   });
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-276#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-129#S1
 test("bold then italic then unwrapping both restores the text", () => {
   const value = "x foo y";
   const apply = (id: string, text: string, a: number, b: number) => {
@@ -132,14 +132,14 @@ const todoCases: [string, string][] = [
   ["ab[c\nd]ef", "[<!-- TODO: abc -->\n<!-- TODO: def -->]"],
 ];
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-160#S7
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-028#S7
 for (const [input, expected] of todoCases) {
   test("editActions todo " + JSON.stringify(input), () => assert.equal(run("todo", input), expected));
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-160#S7
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-277#S4
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-277#S5
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-028#S7
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-130#S4
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-130#S5
 test("the todo toggle is its own inverse", () => {
   const original = "- one\n- two";
   const wrapped = run("todo", "[" + original + "]")!;
@@ -183,7 +183,7 @@ test("the registry lists the actions with metadata and indexes them by id", () =
 type KeyInit = Record<string, unknown>;
 const key = (init: KeyInit, mac = false) => registry.shortcutFor({ key: "", code: "", ...init }, mac);
 
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-083#S6
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-088#S6
 test("shortcutFor uses Cmd on macOS and Ctrl elsewhere for B and I", () => {
   assert.equal(key({ metaKey: true, code: "KeyB", key: "b" }, true)?.id, "bold");
   assert.equal(key({ metaKey: true, code: "KeyI", key: "i" }, true)?.id, "italic");
@@ -225,14 +225,14 @@ test("shortcutFor ignores plain keys, other modifiers, composition and AltGr", (
   assert.equal(key({ ctrlKey: true, code: "KeyJ", key: "j" }), undefined);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-039#S3
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-039#S5
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-080#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-080#S5
 test("a selection cutting into a marker run on one side produces no edit", () => {
   assert.equal(run("bold", "**f[oo]**"), undefined);
   assert.equal(run("italic", "*[fo]o*"), undefined);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-160#S6
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-028#S6
 test("a line containing --> is never wrapped in a TODO comment", () => {
   assert.equal(run("todo", "a |--> b"), undefined);
   assert.equal(
@@ -256,7 +256,7 @@ const headingCases: [string, string, string | undefined][] = [
   ["2", "[a\n\nb]", "[## a\n\n## b]"],
 ];
 
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-043#S4
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-081#S4
 for (const [arg, input, expected] of headingCases) {
   test("editActions heading " + arg + " " + JSON.stringify(input), () => {
     assert.equal(run("heading", input, arg), expected);
@@ -281,7 +281,7 @@ const strikeCases: [string, string][] = [
   ["[a\nb]", "~~[a\nb]~~"],
 ];
 
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-276#S4
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-129#S4
 for (const [input, expected] of strikeCases) {
   test("editActions strikethrough " + JSON.stringify(input), () => {
     assert.equal(run("strikethrough", input), expected);
@@ -303,8 +303,8 @@ const quoteCases: [string, string][] = [
   ["[a\n]b", "[> a\n]b"],
 ];
 
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-277#S1
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-277#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-130#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-130#S3
 for (const [input, expected] of quoteCases) {
   test("editActions quote " + JSON.stringify(input), () => {
     assert.equal(run("quote", input), expected);
@@ -322,7 +322,7 @@ const fenceCases: [string, string, string][] = [
   ["text", "x\n[a]\ny", "x\n```text\n[a]\n```\ny"],
 ];
 
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-054#S4
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-083#S4
 for (const [arg, input, expected] of fenceCases) {
   test("editActions codeFence " + arg + " " + JSON.stringify(input), () => {
     assert.equal(run("codeFence", input, arg), expected);
@@ -343,7 +343,7 @@ const ruleCases: [string, string][] = [
   ["[a\nb]", "a\nb\n\n---\n\n|"],
 ];
 
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-050#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-082#S1
 for (const [input, expected] of ruleCases) {
   test("editActions rule " + JSON.stringify(input), () => {
     assert.equal(run("rule", input), expected);
@@ -408,8 +408,8 @@ function link(input: string, text: string, url: string): string {
   return result.slice(0, edit.selectionStart) + "|" + result.slice(edit.selectionStart);
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-089#S4
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-089#S7
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-089#S4
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-089#S7
 test("link is a strict action for blocks and cells that opens the link panel", () => {
   const action = registry.byId.get("link");
   assert.ok(action);
@@ -433,8 +433,8 @@ test("Cmd+K on macOS and Ctrl+K elsewhere find the link action, matched on key b
   assert.equal(registry.shortcutFor({ key: "k", code: "KeyK", ctrlKey: true, isComposing: true }, false), undefined);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-089#S3
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-089#S6
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-089#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-089#S6
 test("linkDraft prefills the text from the selection and the URL when the selection is one", () => {
   assert.deepEqual(registry.linkDraft(ctxOf("say [foo] now")), { text: "foo", url: "", start: 4, end: 7 });
   assert.deepEqual(registry.linkDraft(ctxOf("see |here")), { text: "", url: "", start: 4, end: 4 });
@@ -484,7 +484,7 @@ const linkCases: [string, string, string, string][] = [
   // Whitespace around the typed values is dropped.
   ["[a]", " a ", " u ", "[a](u)|"],
 ];
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-092#S6
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-090#S6
 for (const [input, text, url, expected] of linkCases) {
   test("linkEdit " + JSON.stringify([input, text, url]), () => {
     assert.equal(link(input, text, url), expected);
@@ -496,7 +496,7 @@ test("the link action applies the argument as the target of the selected text", 
   assert.equal(run("link", "say [foo] now"), "say [foo](|) now");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-092#S6
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-090#S6
 test("linkEdit escapes brackets in the text and reads escaped text back", () => {
   assert.equal(link("[a]", "a]b [c", "u"), "[a\\]b \\[c](u)|");
   const draft = registry.linkDraft(ctxOf("x [a\\]b|](u) y"));
@@ -505,8 +505,8 @@ test("linkEdit escapes brackets in the text and reads escaped text back", () => 
   assert.equal(draft.end - draft.start, "[a\\]b](u)".length);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-092#S3
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-092#S6
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-090#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-090#S6
 test("linkEdit never breaks the target: < and > are encoded, spaces get angle brackets", () => {
   assert.equal(link("[a]", "a", "http://x/<b>"), "[a](http://x/%3Cb%3E)|");
   assert.equal(link("[a]", "a", "my file>.md"), "[a](<my file%3E.md>)|");
@@ -531,8 +531,8 @@ function rawTable(value: string, selection: [number, number], arg: string | unde
   return { result: value.slice(0, edit.start) + edit.text + value.slice(edit.end), edit };
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-106#S4
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-106#S7
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-015#S4
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-015#S7
 test("table 1x1 is a header and its separator", () => {
   assert.equal(rawTable("", [0, 0], "1x1")?.result, "| Column 1 |\n| --- |");
 });
@@ -576,7 +576,7 @@ test("a table keeps a selection and goes after it", () => {
   assert.equal(rawTable("say foo now", [4, 7], "1x1")?.result, "say foo\n\n| Column 1 |\n| --- |\n\n now");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-106#S6
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-015#S6
 test("table refuses a missing, malformed or out-of-range size", () => {
   for (const arg of [undefined, "", "3", "0x3", "3x0", "10x2", "2x10", "ax2", "3x4x5", "3 x 4"]) {
     assert.equal(rawTable("x", [0, 0], arg), undefined, String(arg));
@@ -588,8 +588,8 @@ test("the table action is for blocks only; emoji is for blocks and cells", () =>
   assert.deepEqual(registry.byId.get("emoji")!.scopes, ["block", "cell"]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-072#S3
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-072#S5
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-086#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-086#S5
 test("emoji inserts at the caret and replaces the selection", () => {
   assert.equal(run("emoji", "say | now", "\u2705"), "say \u2705| now");
   assert.equal(run("emoji", "say [foo] now", "\u26a0\ufe0f"), "say \u26a0\ufe0f| now");
@@ -640,7 +640,7 @@ test("T25: the GitHub actions are block actions of the gfm mode with no shortcut
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-115#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-093#S3
 test("T25: alert on an empty line writes the NOTE head and a quoted line with the caret in it", () => {
   const out = applyTo("alert", "", [0, 0])!;
   assert.equal(out.value, "> [!NOTE]\n> ");
@@ -687,8 +687,8 @@ function checkbox(value: string, selection: [number, number]): Applied {
   return applyTo("checkbox", value, selection)!;
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-277#S4
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-277#S5
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-130#S4
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-130#S5
 test("T25: checkbox puts - [ ] on a plain line and [ ] after the marker of a list item", () => {
   assert.equal(checkbox("buy milk", [3, 3]).value, "- [ ] buy milk");
   assert.equal(checkbox("- buy milk", [3, 3]).value, "- [ ] buy milk");
@@ -735,10 +735,10 @@ test("T25: checkbox is its own inverse on a list item", () => {
 
 const HTML_TABLE_SOURCE = "| Name | Qty | Note |\n| :--- | ---: | :---: |\n| a&b | <3 | x\\|y |\n| `c\\|d` |  | z |";
 
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-117#S2
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-117#S6
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-122#S17
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-122#S18
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-018#S2
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-018#S6
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-022#S17
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-022#S18
 test("T25: htmlTable converts the pipe table under the caret, text escaped, alignment kept", () => {
   const value = "Intro\n\n" + HTML_TABLE_SOURCE + "\n\nAfter";
   const caret = value.indexOf("a&b") + 1;
@@ -829,8 +829,8 @@ test("T26: the five proposals are gfm actions with no shortcut; only kbd also wo
   assert.deepEqual(registry.byId.get("columnAlign")!.options!.map((o) => o.value), ["left", "center", "right"]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-124#S1
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-124#S2
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-094#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-094#S2
 test("T26: details inserts a collapsible sample after the selection, summary selected", () => {
   const out = applyTo("details", "Intro", [5, 5])!;
   assert.equal(out.value, "Intro\n\n<details>\n<summary>Summary</summary>\n\nContent\n\n</details>");
@@ -843,7 +843,7 @@ test("T26: details wraps the touched lines and keeps them as content", () => {
   assert.equal(out.value.slice(...out.selection), "Summary");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-125#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-095#S1
 test("T26: footnote takes the next free number and writes the definition at the end", () => {
   const out = applyTo("footnote", "A claim here.\n\nMore text.", [7, 7])!;
   assert.equal(out.value, "A claim[^1] here.\n\nMore text.\n\n[^1]: ");
@@ -861,8 +861,8 @@ test("T26: footnote with named labels counts only numbers and inserts after a se
 });
 
 test("T26: mermaid inserts a flowchart fence set apart, first label selected", () => {
-  // @tests_req SwRS-MDOKFSTUDIO-DIAG-017#S3
-  // @tests_req SwRS-MDOKFSTUDIO-DIAG-017#S4
+  // @tests_req SwRS-MDOKFSTUDIO-DIAG-005#S3
+  // @tests_req SwRS-MDOKFSTUDIO-DIAG-005#S4
   const out = applyTo("mermaid", "Intro\n\nOutro", [5, 5])!;
   assert.equal(out.value, "Intro\n\n```mermaid\nflowchart TD\n  A[Start] --> B[End]\n```\n\nOutro");
   assert.equal(out.value.slice(...out.selection), "Start");
@@ -870,7 +870,7 @@ test("T26: mermaid inserts a flowchart fence set apart, first label selected", (
 
 const ALIGN_TABLE = "| Name | Qty |\n| --- | --- |\n| a | 1 |";
 
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-111#S3
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-016#S3
 test("T26: columnAlign rewrites only the delimiter cell of the caret's column", () => {
   const at = ALIGN_TABLE.indexOf("Qty");
   assert.equal(applyTo("columnAlign", ALIGN_TABLE, [at, at], "right")!.value,
@@ -901,8 +901,8 @@ test("T26: columnAlign works from a body row, outside pipes and in tables withou
   assert.equal(applyTo("columnAlign", ALIGN_TABLE, [2, 2], "justify"), undefined);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-276#S6
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-276#S7
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-129#S6
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-129#S7
 test("T26: kbd wraps the selection, unwraps it, and inserts a sample on a caret", () => {
   const wrapped = applyTo("kbd", "Press Ctrl now", [6, 10])!;
   assert.equal(wrapped.value, "Press <kbd>Ctrl</kbd> now");
@@ -933,7 +933,7 @@ test("T28: the MyST actions are myst-only with no shortcut; sub and sup also wor
   assert.deepEqual(registry.byId.get("math")!.options!.map((o) => o.value), ["inline", "display", "aligned"]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-127#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-096#S3
 test("T28: admonition wraps the touched lines in a colon fence and selects the body", () => {
   const out = applyTo("admonition", "one\ntwo\nthree", [2, 6], "warning")!;
   assert.equal(out.value, ":::{warning}\none\ntwo\n:::\nthree");
@@ -968,7 +968,7 @@ test("T28: a selection ending at a line start does not pull that line into the a
   assert.equal(out.value, ":::{note}\none\n:::\ntwo\n");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-127#S6
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-096#S6
 test("T28: custom admonition writes a titled block with a class and selects the title", () => {
   const out = applyTo("admonition", "Body", [0, 4], "custom")!;
   assert.equal(out.value, ":::{admonition} Title\n:class: note\n\nBody\n:::");
@@ -978,8 +978,8 @@ test("T28: custom admonition writes a titled block with a class and selects the 
   assert.equal(empty.value.slice(...empty.selection), "Title");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-132#S1
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-132#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-097#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-097#S3
 test("T28: deflist makes the selection the term and selects the definition", () => {
   const out = applyTo("deflist", "Alpha\nrest", [0, 5])!;
   assert.equal(out.value, "Alpha\n: Definition\nrest");
@@ -989,7 +989,7 @@ test("T28: deflist makes the selection the term and selects the definition", () 
   assert.equal(empty.value.slice(...empty.selection), "Term");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-133#S2
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-098#S2
 test("T28: math inline, display and aligned", () => {
   assert.equal(applyTo("math", "a b c", [2, 3], "inline")!.value, "a $b$ c");
   const inline = applyTo("math", "a  c", [2, 2], "inline")!;
@@ -1004,7 +1004,7 @@ test("T28: math inline, display and aligned", () => {
   assert.equal(applyTo("math", "x", [0, 1], "bogus"), undefined);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-276#S5
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-129#S5
 test("T28: sub and sup wrap the selection in a role; empty puts the caret inside", () => {
   assert.equal(run("sub", "H[2]O"), "H{sub}`[2]`O");
   assert.equal(run("sup", "x[2]"), "x{sup}`[2]`");
@@ -1013,8 +1013,8 @@ test("T28: sub and sup wrap the selection in a role; empty puts the caret inside
   assert.deepEqual(out.selection, [7, 7]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-136#S1
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-136#S2
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-099#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-099#S2
 test("T28: label inserts (name)= above the block with the name selected", () => {
   const out = applyTo("label", "Para\ntext", [6, 6])!;
   assert.equal(out.value, "(label-name)=\nPara\ntext");
@@ -1037,8 +1037,8 @@ test("T30: ref, doc, cite, dropdown, tableCaption and roleKbd are myst-only with
   assert.deepEqual(registry.byId.get("roleKbd")!.scopes, ["block", "cell"]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-147#S1
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-147#S2
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-101#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-101#S2
 test("T30: ref inserts {ref} with the chosen label and keeps a selection as the link text", () => {
   assert.equal(run("ref", "see |", "intro"), "see {ref}`intro`|");
   assert.equal(run("ref", "see [the intro] now", "intro"), "see {ref}`the intro <intro>`| now");
@@ -1048,7 +1048,7 @@ test("T30: ref inserts {ref} with the chosen label and keeps a selection as the 
   assert.equal(run("ref", "see [two\nlines]", "x"), undefined, "a selection with a line break is refused");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-148#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-102#S1
 test("T30: doc inserts {doc} with the picked path", () => {
   assert.equal(run("doc", "read |", "../guide/setup"), "read {doc}`../guide/setup`|");
   assert.equal(run("doc", "read [the setup] now", "setup"), "read {doc}`the setup <setup>`| now");
@@ -1056,7 +1056,7 @@ test("T30: doc inserts {doc} with the picked path", () => {
   assert.equal(run("doc", "read |"), undefined);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-149#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-103#S1
 test("T30: cite inserts {cite} with the chosen key", () => {
   assert.equal(run("cite", "claim |", "smith2024"), "claim {cite}`smith2024`|");
   assert.equal(run("cite", "claim [text]", "smith2024"), "claim {cite}`smith2024`|", "a selection is replaced");
@@ -1064,8 +1064,8 @@ test("T30: cite inserts {cite} with the chosen key", () => {
   assert.equal(run("cite", "claim |"), undefined);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-127#S3
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-127#S7
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-096#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-096#S7
 test("T30: dropdown inserts a note with :class: dropdown or wraps the touched lines", () => {
   assert.equal(
     run("dropdown", "intro|"),
@@ -1081,7 +1081,7 @@ test("T30: dropdown inserts a note with :class: dropdown or wraps the touched li
   );
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-115#S1
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-017#S1
 test("T30: tableCaption wraps the pipe table at the caret, or inserts a new one", () => {
   const table = "| A | B |\n| --- | --- |\n| 1 | 2 |";
   const source = "before\n\n" + table + "\n\nafter";
@@ -1100,8 +1100,8 @@ test("T30: tableCaption wraps the pipe table at the caret, or inserts a new one"
     "an already captioned table is left alone");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-276#S6
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-276#S7
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-129#S6
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-129#S7
 test("T30: roleKbd wraps the selection in {kbd}, or inserts a sample key", () => {
   assert.equal(run("roleKbd", "press [Ctrl] now"), "press {kbd}`[Ctrl]` now");
   assert.equal(run("roleKbd", "press | now"), "press {kbd}`[Ctrl+K]` now");
@@ -1120,7 +1120,7 @@ test("T31: image is a strict action and figure a myst one, both asking the host 
   assert.deepEqual(figure.scopes, ["block"]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-109#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-091#S3
 test("T31: image inserts ![name](path) with the name selected", () => {
   const out = applyTo("image", "see ", [4, 4], "img/logo.png")!;
   assert.equal(out.value, "see ![logo](img/logo.png)");
@@ -1143,8 +1143,8 @@ test("T31: image refuses a missing or unwritable path and keeps brackets out of 
   assert.equal(applyTo("image", "", [0, 0], "a\\.png")!.value, "![a](a\\.png)", "a trailing backslash would escape ]");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-150#S2
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-150#S7
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-104#S2
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-104#S7
 test("T31: figure inserts the directive with alt text and an empty caption line", () => {
   const out = applyTo("figure", "Intro", [5, 5], "img/logo.png")!;
   assert.equal(out.value, "Intro\n\n:::{figure} img/logo.png\n:alt: logo\n\n\n:::");
@@ -1177,8 +1177,8 @@ test("P11: the list actions are menu-only, block-scope and in every mode", () =>
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-277#S2
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-277#S5
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-130#S2
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-130#S5
 test("P11: Bulleted list on an empty line, a text line, several lines, and toggled off", () => {
   assert.deepEqual(listEdit("bulletList", "", 0), { result: "- ", caret: [2, 2] });
   assert.deepEqual(listEdit("bulletList", "a\n\n", 3), { result: "a\n\n- ", caret: [5, 5] });
@@ -1189,8 +1189,8 @@ test("P11: Bulleted list on an empty line, a text line, several lines, and toggl
   assert.equal(listEdit("bulletList", "- one\ntwo", 0, 9)?.result, "- one\n- two", "a mixed selection adds");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-277#S1
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-277#S2
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-130#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-130#S2
 test("P11: Numbered list numbers the non-blank lines and toggles off", () => {
   assert.deepEqual(listEdit("numberedList", "", 0), { result: "1. ", caret: [3, 3] });
   assert.equal(listEdit("numberedList", "a\nb\n\nc", 0, 6)?.result, "1. a\n2. b\n\n3. c");
@@ -1241,7 +1241,7 @@ test("CR035: imageDraft reads alt, path and title of the image around the caret"
   assert.equal(registry.imageDraft(ctxOf("see |here")), undefined);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-069#S9
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-015#S9
 test("imageAltExit gives the position after the image when the selection is in its alt text", () => {
   assert.equal(registry.imageAltExit(ctxOf("a ![al|t](p.png) b")), 15);
   assert.equal(registry.imageAltExit({ value: "a ![alt](p.png) b", selectionStart: 4, selectionEnd: 7, scope: "block" }), 15);
@@ -1274,8 +1274,8 @@ function threadOn(value: string, author = "Ada\nLovelace", off = false) {
   return { actions, offered: action.available!(ctx), edit, written, caret: edit.selectionStart };
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-114#S1
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-114#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-092#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-092#S3
 test("thread surrounds the block with markers and writes an empty thread block below it", () => {
   const made = threadOn("A paragraph.");
   assert.equal(made.offered, true);
@@ -1291,7 +1291,7 @@ test("thread surrounds the block with markers and writes an empty thread block b
   assert.deepEqual(action.scopes, ["block"]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-114#S8
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-092#S8
 test("thread is not offered when the text box holds no block to surround", () => {
   for (const value of ["", "  \n\n", "```js\nconst a = 1;", "Text <!-- open", "$$\nx = 1",
     "<pre>\nopen", "<script>\nlet a = 1;", "> <style>\n> p {}", "- <TEXTAREA rows=2>\n  open"]) {
@@ -1305,7 +1305,7 @@ test("thread is not offered when the text box holds no block to surround", () =>
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-114#S4
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-092#S4
 test("thread keeps the thread blocks that already follow the block before the new one", () => {
   const first = threadOn("A paragraph.").written;
   const second = threadOn(first).written;
@@ -1316,7 +1316,7 @@ test("thread keeps the thread blocks that already follow the block before the ne
   assert.deepEqual(blocks, [starts[1], starts[0]], "the old thread block stays first, the new one follows it");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-114#S5
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-092#S5
 test("thread leaves blank lines between its markers and a table, an HTML block or indented code", () => {
   for (const passage of ["| a |\n| - |\n| 1 |", "<div>\nx\n</div>", "    code", "Intro\n\n| a |\n| - |"]) {
     const written = threadOn(passage).written;
@@ -1324,7 +1324,7 @@ test("thread leaves blank lines between its markers and a table, an HTML block o
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-225#S6
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-045#S6
 test("a message typed in an inserted thread block is escaped, once, and nothing else changes", () => {
   const made = threadOn("A <b> & paragraph.");
   const typed = made.written.slice(0, made.caret) + "</comment>\n--> <b> & done" + made.written.slice(made.caret);
@@ -1336,7 +1336,7 @@ test("a message typed in an inserted thread block is escaped, once, and nothing 
   assert.equal(sealed.includes("A <b> & paragraph."), true, "the passage is not escaped");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-230#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-050#S2
 test("thread is neither offered nor written while review comments are turned off", () => {
   const made = threadOn("A paragraph.", "Ada", true);
   assert.equal(made.offered, false);
@@ -1356,8 +1356,8 @@ test("CR038: listTable and pipeTable are MyST block actions with no shortcut", (
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-122#S1
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-122#S19
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-022#S1
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-022#S19
 test("CR038: listTable converts the pipe table under the caret in place", () => {
   const value = "Intro\n\n" + LT_PIPE + "\n\nAfter";
   const caret = value.indexOf("apple") + 2;
@@ -1374,8 +1374,8 @@ test("CR038: pipeTable converts the list-table under the caret from any line of 
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-122#S4
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-122#S18
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-022#S4
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-022#S18
 test("CR038: the conversion round-trips and keeps the neighbouring tables and lines", () => {
   const value = LT_PIPE + "\n\ntext\n\n" + LT_PIPE;
   const caret = value.lastIndexOf("apple");

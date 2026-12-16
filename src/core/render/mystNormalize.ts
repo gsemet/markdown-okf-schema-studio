@@ -71,7 +71,7 @@ interface NodeRule {
  */
 const NODE_RULES: readonly NodeRule[] = [
   {
-    // @implements_req SwRS-MDOKFSTUDIO-BLOCK-266
+    // @implements_req SwRS-MDOKFSTUDIO-EDIT-049
     // A page-only line (never `data-line`, so the `dd` is no mapped block): the page reads it to
     // place the blank-line block of a run inside a definition, and to send the marker line.
     name: "definition line",
@@ -83,8 +83,9 @@ const NODE_RULES: readonly NodeRule[] = [
     },
   },
   {
-    // @implements_req SwRS-MDOKFSTUDIO-CODE-039
-    // @implements_req SwRS-MDOKFSTUDIO-CODE-014
+    // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-015
+    // @implements_req SwRS-MDOKFSTUDIO-MYST-001
+    // @implements_req SwRS-MDOKFSTUDIO-MYST-002
     name: "code block options",
     kinds: ["code"],
     run: (node) => {
@@ -194,8 +195,8 @@ const NODE_RULES: readonly NodeRule[] = [
     },
   },
   {
-    // @implements_req SwRS-MDOKFSTUDIO-MYST-001
-    // @implements_req SwRS-MDOKFSTUDIO-MYST-006
+    // @implements_req SwRS-MDOKFSTUDIO-MYST-003
+    // @implements_req SwRS-MDOKFSTUDIO-MYST-004
     /*
      * The stock admonition handler prints the kind as a title and then also renders an
      * explicit `admonitionTitle` child, so a titled admonition shows two headings. It also
@@ -230,7 +231,7 @@ const NODE_RULES: readonly NodeRule[] = [
         ];
       }
       const title = node.children?.find((child) => child.type === "admonitionTitle");
-      // @implements_req SwRS-MDOKFSTUDIO-REVIEW-226
+      // @implements_req SwRS-MDOKFSTUDIO-REVIEW-046
       // A title the source does not write is never part of a review thread's highlight.
       const titleMark = generated ? { [GENERATED_TITLE]: "" } : {};
       if (isDropdown && title) {
@@ -243,7 +244,8 @@ const NODE_RULES: readonly NodeRule[] = [
       setHast(node, isDropdown ? "details" : "aside", {
         class: [...classes].join(" "),
         ...(isDropdown && node.open ? { open: true } : {}),
-        // @implements_req SwRS-MDOKFSTUDIO-GFM-009
+        // @implements_req SwRS-MDOKFSTUDIO-GFM-015
+        // @implements_req SwRS-MDOKFSTUDIO-MDEXT-001
         // A rewritten GitHub alert: its title or frame opens the whole alert (see mappedBlocks).
         ...(node.data?.githubAlert === true ? { "data-okf-github-alert": "true" } : {}),
         ...sourcePositionProperties(node, line),
@@ -253,7 +255,7 @@ const NODE_RULES: readonly NodeRule[] = [
     },
   },
   {
-    // @implements_req SwRS-MDOKFSTUDIO-MYST-006
+    // @implements_req SwRS-MDOKFSTUDIO-MYST-004
     /*
      * The `{dropdown}` directive yields a `details` node whose stock handler drops every child,
      * so the body vanished. Render it as the admonition dropdown: same classes, a summary styled
@@ -324,8 +326,8 @@ const NODE_RULES: readonly NodeRule[] = [
     },
   },
   {
-    // @implements_req SwRS-MDOKFSTUDIO-CORE-012
-    // @implements_req SwRS-MDOKFSTUDIO-CORE-022
+    // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-005
+    // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-007
     /*
      * A directive the parser understands is rewritten into real nodes (admonition,
      * container, table...) beneath its `mystDirective` wrapper. One the parser knows but
@@ -393,7 +395,7 @@ const NODE_RULES: readonly NodeRule[] = [
     },
   },
   {
-    // @implements_req SwRS-MDOKFSTUDIO-MYST-031
+    // @implements_req SwRS-MDOKFSTUDIO-MYST-009
     name: "figure alignment",
     kinds: ["container"],
     run: (node) => {
@@ -417,7 +419,7 @@ NODE_RULES.forEach((rule, order) => {
   }
 });
 
-// @implements_req SwRS-MDOKFSTUDIO-CORE-003
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-002
 /**
  * Rewrites nodes the HTML writer cannot resolve without a project-wide build, and gives block
  * nodes their source line. Runs the rules of the node's kind in order; a rule that changes the

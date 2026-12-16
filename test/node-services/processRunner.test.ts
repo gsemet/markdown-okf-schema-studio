@@ -35,7 +35,7 @@ async function waitUntilDead(pid: number): Promise<boolean> {
   return false;
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-145#S4
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-044#S4
 test("a program started without the host's environment sees only the one it was given", async () => {
   // Built at run time so that no scanner reads a literal as a credential.
   const canary = ["canary", "secret"].join("-");
@@ -59,7 +59,7 @@ test("a program started without the host's environment sees only the one it was 
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-145#S5
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-044#S5
 test("a real child started with the options of the PlantUML renderer sees no inherited PLANTUML_ALLOWLIST_URL", async () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "markdown-okf-plantuml-env-"));
   const saved = { url: process.env.PLANTUML_ALLOWLIST_URL, profile: process.env.PLANTUML_SECURITY_PROFILE };
@@ -147,7 +147,7 @@ test("reports the signal that ended the program", posixOnly, async () => {
   assert.equal(result.stopped, false);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-084#S8
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-016#S8
 test("a timeout kills the whole process group, not only the program", posixOnly, async () => {
   // The program starts a grandchild in its own group, as a launcher script starts a JVM.
   const result = await node(
@@ -161,7 +161,7 @@ test("a timeout kills the whole process group, not only the program", posixOnly,
   assert.equal(await waitUntilDead(grandchild), true, "the grandchild is still running");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-084#S8
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-016#S8
 test("an abort kills the whole process group", posixOnly, async () => {
   const controller = new AbortController();
   const pending = node(
@@ -192,8 +192,8 @@ test("decodes a multibyte character split across chunks", async () => {
   assert.equal(result.stdout, "a\u00e9\u{1F600}z");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-097#S4
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-097#S5
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-018#S4
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-018#S5
 test("stops a program that writes more than maxStdoutBytes", async () => {
   const result = await node(
     "setInterval(()=>process.stdout.write('x'.repeat(65536)),1)",
@@ -217,7 +217,7 @@ test("keeps an output within maxStdoutBytes whole", async () => {
   assert.equal(result.exitCode, 0);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-097#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-018#S1
 test("cuts the standard error at maxStderrChars and lets the program finish", async () => {
   const result = await node("process.stderr.write('e'.repeat(10000));process.exit(1)", { maxStderrChars: 100 });
   assert.equal(result.stderr, "e".repeat(100));

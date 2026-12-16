@@ -42,7 +42,7 @@ function fixtureDocuments(): Array<{ name: string; source: string }> {
   }));
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-CORE-003#S1
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-002#S1
 test("the fast writer writes what the stock myst-to-html writer writes", async () => {
   const engine = await loadEngine();
   const stock = await import("myst-to-html");

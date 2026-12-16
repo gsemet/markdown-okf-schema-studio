@@ -5,7 +5,7 @@ import { compileSchema } from "../../../src/core/frontmatter/jsonSchema";
 import { allCases, POOL } from "./schemaParityCorpus";
 import { fuzzCases } from "./schemaParityFuzz";
 
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-084#S2
+// @tests_req SwRS-MDOKFSTUDIO-FM-018#S2
 test("the interpreter builds and runs the whole corpus with eval and the Function constructor stubbed to throw", () => {
   const realFunction = globalThis.Function;
   const realEval = globalThis.eval;

@@ -37,7 +37,7 @@ const PER_CARD_FIELDS = [["headers", "Headers"], ["footers", "Footers"], ["links
 
 const oneLine = (value: string): string => value.replace(/\s+/gu, " ").trim();
 
-// @implements_req SwRS-MDOKFSTUDIO-PALETTE-271
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-126
 /** Why the Grid form values cannot be written, or `undefined` when they can. */
 export function validateGrid(values: GridValues): string | undefined {
   const columns = oneLine(values.columns).split(" ").filter((part) => part !== "");
@@ -63,7 +63,7 @@ export function validateGrid(values: GridValues): string | undefined {
 /** The entries of a per-card field, one per card. */
 const perCard = (value: string | undefined): string[] => (value ?? "").trim() === "" ? [] : (value ?? "").split("|");
 
-// @implements_req SwRS-MDOKFSTUDIO-PALETTE-270
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-125
 /** The `{card}` text and where the body placeholder starts in it. */
 export function cardText(values: CardValues): { text: string; bodyAt: number } {
   const title = oneLine(values.title);
@@ -76,7 +76,7 @@ export function cardText(values: CardValues): { text: string; bodyAt: number } {
   return { text: head + "Content\n:::", bodyAt: head.length };
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-PALETTE-271
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-126
 /**
  * One `{grid-item-card}`: a grid card takes its header and footer from the `^^^` and `+++`
  * separators of its body, as in sphinx-design (only a standalone `{card}` reads `:header:` and
@@ -92,7 +92,7 @@ function gridCardText(title: string, header: string, footer: string, link: strin
     + ":::";
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-PALETTE-271
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-126
 /** The `{grid}` text, its cards numbered, and where the first card's title starts in it. */
 export function gridText(values: GridValues): { text: string; titleAt: number } {
   const gutter = oneLine(values.gutter);
@@ -106,14 +106,14 @@ export function gridText(values: GridValues): { text: string; titleAt: number } 
   return { text: text + "::::", titleAt };
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-PALETTE-270
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-125
 /** Inserts a card after the selection; the caret selects its body placeholder. */
 export function cardEdit(ctx: EditActionContext, values: CardValues): TextEdit {
   const { text, bodyAt } = cardText(values);
   return insertBlockAt(ctx, text, bodyAt, "Content".length);
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-PALETTE-271
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-126
 /** Inserts a grid of cards after the selection; the caret selects the first card's title. */
 export function gridEdit(ctx: EditActionContext, values: GridValues): TextEdit {
   const { text, titleAt } = gridText(values);

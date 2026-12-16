@@ -68,7 +68,7 @@ export class EditLock {
     this.pageCellRange = cellRange;
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-TABLE-119
+  // @implements_req SwRS-MDOKFSTUDIO-TABLE-019
   /** Replaces the recorded range of the open cell editor's table (the host edit moved or resized it). */
   public setPageCellEditorRange(range: SourceRange): void {
     if (this.pageCellRange) this.pageCellRange = range;
@@ -79,7 +79,7 @@ export class EditLock {
     this.pageCellRange = undefined;
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-TABLE-119
+  // @implements_req SwRS-MDOKFSTUDIO-TABLE-019
   /**
    * Keeps the open cell editor's table range in step with `changes` (offsets before the event). A
    * change before the table moves it ("tracked"), a change that overlaps it is reported ("overlap")
@@ -93,7 +93,7 @@ export class EditLock {
     return "tracked";
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-191
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-031
   /**
    * The page closed the editor `editId` (any editor when omitted). Returns the queued work when
    * nothing else holds it any more.
@@ -139,7 +139,7 @@ export class EditLock {
     return { released: true, flush: this.release() };
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-193
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-032
   /** True while work that replaces the webview document or its content has to wait. */
   public shouldDeferReload(): boolean {
     return this.held || this.pageEditorId !== undefined;

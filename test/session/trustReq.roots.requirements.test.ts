@@ -100,7 +100,7 @@ function fixture(trusted: boolean) {
   return { manager, first, second, outside, documents, outsideDocument, panel, bundleRoot, roots, show, cleanup };
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-007#S1
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-004#S1
 test("a preview of a file outside every workspace folder has its folder as resource root and loads the image beside it", async () => {
   // A trusted window, so only the place of the file restricts the reads.
   const f = fixture(true);
@@ -117,7 +117,7 @@ test("a preview of a file outside every workspace folder has its folder as resou
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-007#S2
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-004#S2
 test("in Restricted Mode the resource root of a document in a subfolder is that subfolder", async () => {
   const f = fixture(false);
   try {
@@ -134,7 +134,7 @@ test("in Restricted Mode the resource root of a document in a subfolder is that 
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-007#S3
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-004#S3
 test("in a trusted window the resource root is the folder that holds the document, the second one in a multi-root window", async () => {
   const f = fixture(true);
   try {
@@ -151,7 +151,7 @@ test("in a trusted window the resource root is the folder that holds the documen
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-007#S4
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-004#S4
 test("a shown page may load from its resource root and the bundle folder, and a restricted-reads workspace document also from its workspace folder", async () => {
   const full = fixture(true);
   try {

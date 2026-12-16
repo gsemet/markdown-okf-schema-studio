@@ -4,21 +4,21 @@
  * prefers-reduced-motion block at the end of the motion section.
  */
 
-// @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-129
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-063
 /** Reduced motion, tooltips: the bubbles of the toolbar, the table menu and the edit bar slide in no more. */
 const TOOLTIP_REDUCED_MOTION_SELECTORS = `  /* The toolbar motion of pageChromeStyles: the tooltip slide-in and the unroll of rows 2 to 4. */
   [data-sphinx-preview-toolbar] button[data-tooltip]::after,
   .sphinx-preview-table-menu button[data-tooltip]::after,
   .sphinx-preview-edit-palette > button[data-tooltip]::after,`;
 
-// @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-130
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-064
 /** Reduced motion, toolbar rows: rows 2 to 4 unroll no more; the body is shared with the tooltips above. */
 const ROWS_REDUCED_MOTION_RULE = `  [data-sphinx-preview-toolbar-more][data-sphinx-preview-toolbar-animating] {
     animation: none !important;
     transition: none !important;
   }`;
 
-// @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-005
+// @implements_req SwRS-MDOKFSTUDIO-FM-003
 /**
  * The OKF frontmatter properties table and the motion rules (transitions, reduced motion).
  *

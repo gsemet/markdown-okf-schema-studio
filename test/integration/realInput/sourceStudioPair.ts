@@ -71,8 +71,8 @@ const SOURCE = [
   ...Array.from({ length: 120 }, (_, index) => `Line ${index + 1}: filler paragraph.\n`),
 ].join("\n");
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-199#S1
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-200#S1
+// @tests_req SwRS-MDOKFSTUDIO-WORK-050#S1
+// @tests_req SwRS-MDOKFSTUDIO-WORK-051#S1
 /**
  * CR-575, the owner's scenario by real input, with the `*.md` association set: a Studio tab of
  * `source.md`; a real click on the Split Editor button of the editor title bar makes the pair (text

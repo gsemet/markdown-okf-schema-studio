@@ -257,13 +257,14 @@ audit:
     {{ npm }} audit --omit=dev --audit-level=high
     {{ npm }} --prefix examples/embed-vite audit --omit=dev --audit-level=high
 
-# Validate the okfreq requirements bundle: schemas, links, navigation, generated coverage, the Main paths citations and the use case diagrams.
+# Validate the okfreq requirements bundle: schemas, links, navigation, generated coverage, the Main paths citations, the wording warnings (advisory) and the use case diagrams.
 requirements-lint:
     {{ okfreq }} validate requirements --check-links --project-root .
     uv run --no-sync --group requirements python scripts/requirements_log.py --check requirements/tiers/log.md
     {{ okfreq }} lint requirements --check --check-links --project-root .
     {{ okfreq }} update-coverage requirements --check
     uv run --no-sync --group requirements python scripts/check_main_paths.py requirements
+    uv run --no-sync --group requirements python scripts/check_requirement_wording.py requirements
     {{ npm }} run check:diagrams
 
 # Refresh generated coverage fields, OKF fields (status, verified, Links) and navigation after adding requirements or markers.
@@ -297,7 +298,7 @@ release-tests:
         echo "release-tests: pytest-xdist is not installed; run \`just dev\`" >&2
         exit 1
     fi
-    uv run --no-sync --group docs --group release --group requirements pytest -n auto test/build/test_release.py test/build/test_select_e2e_run.py test/build/test_guideline_isolation.py test/build/test_workflows.py test/build/test_perf_workflows.py test/build/test_perf_reports.py test/build/test_ci_concurrency.py test/build/test_ci_parts.py test/build/test_plugin_manifests.py test/build/test_review_skill.py test/build/test_security_scan_summary.py test/build/test_gitleaks_pin.py test/build/test_table_bar_flow.py test/build/test_check_main_paths.py test/build/test_no_merge_commits.py test/build/test_changelog_refs.py test/build/test_unpack_vsix.py test/build/test_visual_parts.py test/build/test_check_runner.py test/build/test_visual_scope.py test/build/test_package_secret_scan.py test/build/test_package_content_check.py test/build/test_requirements_log.py test/build/test_check_requirement_ids.py
+    uv run --no-sync --group docs --group release --group requirements pytest -n auto test/build/test_release.py test/build/test_select_e2e_run.py test/build/test_guideline_isolation.py test/build/test_workflows.py test/build/test_perf_workflows.py test/build/test_perf_reports.py test/build/test_ci_concurrency.py test/build/test_ci_parts.py test/build/test_plugin_manifests.py test/build/test_review_skill.py test/build/test_security_scan_summary.py test/build/test_gitleaks_pin.py test/build/test_table_bar_flow.py test/build/test_check_main_paths.py test/build/test_no_merge_commits.py test/build/test_changelog_refs.py test/build/test_unpack_vsix.py test/build/test_visual_parts.py test/build/test_check_runner.py test/build/test_visual_scope.py test/build/test_package_secret_scan.py test/build/test_package_content_check.py test/build/test_requirements_log.py test/build/test_check_requirement_ids.py test/build/test_requirements_renumber.py test/build/test_check_requirement_wording.py
 
 # Check that the current version has valid release notes under docs/releases-notes/.
 release-notes-check:

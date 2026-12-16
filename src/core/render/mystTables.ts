@@ -59,7 +59,7 @@ function countRawTables(node: RawHtmlNode): number {
   return count;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-GFM-031
+// @implements_req SwRS-MDOKFSTUDIO-GFM-017
 function rawHtmlChildren(node: RawHtmlNode): unknown[] {
   if (node.nodeName === "#text") {
     return [{ type: "text", value: node.value ?? "" }];
@@ -131,7 +131,7 @@ export function normalizeRawHtmlTable(node: MystNode, line?: number): void {
   node.type = "rawHtmlTableBlock";
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-LIFE-192
+// @implements_req SwRS-MDOKFSTUDIO-WORK-043
 /**
  * The marker lines of a pipe table: its rows' lines, and its own pair when it sits
  * in a container. None for a `{list-table}` and a table of a captioned `{table}` directive (the top
@@ -206,7 +206,7 @@ function setHtmlAttribute(node: RawHtmlNode, name: string, value: string): void 
   node.attrs.push({ name, value });
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-MYST-063
+// @implements_req SwRS-MDOKFSTUDIO-MYST-015
 /** Removes the source lines of everything inside a list-table: a click anywhere edits the table. */
 function stripSourceLines(table: RawHtmlNode): void {
   for (const child of table.childNodes ?? []) {
@@ -340,7 +340,7 @@ function mergePropertiesAfterWriterReset(node: MystNode, properties: Record<stri
   });
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-GFM-008
+// @implements_req SwRS-MDOKFSTUDIO-GFM-014
 /** Applies the recorded specs to the tables of the written HTML, in the same order. */
 export function applyTableAlignments(
   html: string,

@@ -49,8 +49,8 @@ async function buildOf(options: BuildOptions): Promise<{ metafile: Metafile; out
   return { metafile: result.metafile, outputFiles: result.outputFiles };
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-CODE-001#S3
-// @tests_req SwRS-MDOKFSTUDIO-MYST-024#S5
+// @tests_req SwRS-MDOKFSTUDIO-GFM-007#S3
+// @tests_req SwRS-MDOKFSTUDIO-MYST-008#S5
 test("the extension bundle leaves Shiki, KaTeX and js-yaml out and loads the first two from lazy files", async () => {
   const meta = await metafileOf(bundles.extensionBundleOptions());
   const [file, output] = Object.entries(meta.outputs)[0];
@@ -83,7 +83,7 @@ test("the Mermaid renderer is an ES module whose entry is small and whose diagra
 const MEASURED_EXCALIDRAW_BYTES = 1_653_346;
 const EXCALIDRAW_BUDGET = Math.round(MEASURED_EXCALIDRAW_BYTES * 1.1);
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-131#S3
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-030#S3
 test("the Excalidraw drawer is one classic script within its size budget without Mermaid, locales or the font subsetter", async () => {
   const options = bundles.excalidrawBundleOptions();
   assert.equal(options.format, "iife", "a classic script: the page loads it with a nonce, not as a module");
@@ -108,7 +108,7 @@ test("the Excalidraw drawer is one classic script within its size budget without
   assert.equal(sizes.has("pica"), false);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-139#S2
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-038#S2
 test("the page runtime holds nothing of the draw.io viewer: the viewer is a script loaded on a page with a draw.io figure", async () => {
   const meta = await metafileOf(bundles.pageBundleOptions({ highlightLanguages: [], minify: false }));
   const [, output] = Object.entries(meta.outputs)[0]!;
@@ -117,9 +117,9 @@ test("the page runtime holds nothing of the draw.io viewer: the viewer is a scri
   assert.ok(output.bytes < 4 * 1024 * 1024, `preview.js is ${output.bytes} bytes: the 9 MB viewer is not in it`);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-CODE-001#S4
-// @tests_req SwRS-MDOKFSTUDIO-MYST-024#S2
-// @tests_req SwRS-MDOKFSTUDIO-MYST-024#S3
+// @tests_req SwRS-MDOKFSTUDIO-GFM-007#S4
+// @tests_req SwRS-MDOKFSTUDIO-MYST-008#S2
+// @tests_req SwRS-MDOKFSTUDIO-MYST-008#S3
 test("the split bundle still highlights code, typesets maths and reads YAML directive options", async () => {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), "studio-split-"));
   try {

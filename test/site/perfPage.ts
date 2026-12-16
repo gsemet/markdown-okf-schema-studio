@@ -119,7 +119,7 @@ function tableRow(row: Row, model: ViewerModel | undefined): string {
 /**
  * The body of the Performance page: the run and one row per KPI of `PERF_KPIS`, or that these reports
  * hold no performance run. A report the page cannot read throws an error that names it.
- * @implements_req SwRS-MDOKFSTUDIO-CORE-100
+ * @implements_req SwRS-MDOKFSTUDIO-DELIV-025
  */
 export function perfPageBody(report: unknown, model: ViewerModel | undefined): string {
   const heading = "<h1>Performance</h1>";

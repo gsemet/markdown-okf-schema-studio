@@ -25,7 +25,7 @@ import { globLiteral, revisionOfStage } from "../sessionDocuments";
 import { lineSelection } from "./history";
 import { fireAndForget } from "../../host-api/logger";
 
-// @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-079
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-054
 /** Folders a link-target search skips: dependencies, VCS data and build output never hold a link target. */
 export const DISCOVERY_EXCLUDE = "{**/node_modules/**,**/.git/**,**/_build/**,**/.venv/**,**/venv/**}";
 /** A link name matching more files than this is ambiguous long before; the search stops there. */
@@ -64,11 +64,11 @@ export class LinkController {
 
   /** Registers the handlers of link requests and link discovery. */
   public register(router: PageMessageRouter): void {
-    // @implements_req SwRS-MDOKFSTUDIO-TRUST-005
+    // @implements_req SwRS-MDOKFSTUDIO-TRUST-003
     router.on("previewLinkDiscover", (message, preview) => {
       fireAndForget(this.manager.host.logger, this.handleDiscovery(preview, message), "handleDiscovery");
     });
-    // @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-077
+    // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-053
     router.on("previewLink", (message, preview) => {
       this.manager.view.recordPreviewState(preview, message);
       if (message.request) {
@@ -78,8 +78,8 @@ export class LinkController {
     });
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-TRUST-007
-  // @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-098
+  // @implements_req SwRS-MDOKFSTUDIO-TRUST-004
+  // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-058
   /** Resolves a link request of the page (a URL, a path, a wiki link or an `okf-link:` identity). */
   public async resolve(preview: PreviewSession, request: string) {
     const { manager } = this;
@@ -119,7 +119,7 @@ export class LinkController {
         if (cachedFrontmatter && cachedLink?.resolution !== "filename-stem") {
           link = cachedLink;
         } else {
-          // @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-073
+          // @implements_req SwRS-MDOKFSTUDIO-FM-017
           // Only the clicked link is resolved; the rest of the table catches up through the enrichment.
           // What the table shows is not trusted any more: the next analysis resolves the links again.
           manager.frontmatter.invalidateLinks(preview);
@@ -137,7 +137,7 @@ export class LinkController {
             )
             : undefined;
         }
-        // @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-073
+        // @implements_req SwRS-MDOKFSTUDIO-FM-017
         if (stale()) return { kind: "dropped" as const };
         if (!link || link.status !== "valid" || !link.resolvedPath) {
           return {
@@ -185,7 +185,7 @@ export class LinkController {
         try {
           // A leading byte order mark is kept, so the text is that of the file.
           targetSource = new TextDecoder("utf-8", { ignoreBOM: true }).decode(
-            // Only the start is read (SwRS-MDOKFSTUDIO-FMSCHEMA-067): a marker beyond it is not found.
+            // Only the start is read (SwRS-MDOKFSTUDIO-FM-016): a marker beyond it is not found.
             await host.files.readFilePrefix(navigation.path, MAX_LINKED_FILE_BYTES),
           );
         } catch {
@@ -217,7 +217,7 @@ export class LinkController {
     }, preview.restrictedReads ? "the standalone document directory" : "the workspace", navigationRoots);
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-079
+  // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-054
   private async handleDiscovery(preview: PreviewSession, message: PageMessageOf<"previewLinkDiscover">): Promise<void> {
     const { manager } = this;
     try {
@@ -244,12 +244,12 @@ export class LinkController {
     }
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-077
+  // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-053
   private async handleLink(preview: PreviewSession, request: string): Promise<void> {
     const { manager } = this;
     const { host } = manager;
     // The page posted the save of its open editor before this link: apply it before anything else.
-    // @implements_req SwRS-MDOKFSTUDIO-BLOCK-205
+    // @implements_req SwRS-MDOKFSTUDIO-EDIT-033
     await manager.edits.settleHostEdits(preview);
     const stage = preview.stage;
     if (!stage || !manager.matchesCurrent(preview, {
@@ -271,13 +271,13 @@ export class LinkController {
     // The document or its revision changed during the resolution: silent, as for a changed stage.
     if (navigation.kind === "dropped") return;
     if (navigation.kind === "blocked") {
-      // @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-073
+      // @implements_req SwRS-MDOKFSTUDIO-FM-017
       fireAndForget(host.logger, host.ui.showWarning(`Markdown OKF-Schema Studio could not follow the link: ${navigation.reason}`), "showWarning");
       return;
     }
     if (navigation.kind === "anchor") {
-      // @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-117
-      // @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-059
+      // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-060
+      // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-052
       const activeDocument = preview.document && preview.document.id === preview.documentUri
         ? preview.document
         : undefined;
@@ -332,15 +332,15 @@ export class LinkController {
       if (preview.followsActiveEditor && markdownTarget) {
         manager.history.recordNavigation(preview, { uri: opened!.id, line: (selection?.start.line ?? 0) + 1 });
       }
-      // @implements_req SwRS-MDOKFSTUDIO-LIFE-191
+      // @implements_req SwRS-MDOKFSTUDIO-WORK-042
       // The side preview that follows the editor marks the target line itself; the host records the
       // selection as Studio's own, so the jump signal does not mark it a second time.
       if (preview.followsActiveEditor && selection !== undefined) {
         manager.scroll.requestJumpMarker(preview, targetId, selection.start.line + 1);
       }
       if (preview.inStudioTab && !preview.followsActiveEditor && markdownTarget) {
-        // @implements_req SwRS-MDOKFSTUDIO-LIFE-196
-        // @implements_req SwRS-MDOKFSTUDIO-LIFE-197
+        // @implements_req SwRS-MDOKFSTUDIO-WORK-047
+        // @implements_req SwRS-MDOKFSTUDIO-WORK-048
         // A Studio tab hands the target's line (line 1 for a link with neither) and learns what opened.
         const line = (selection?.start.line ?? 0) + 1;
         const outcome = await host.navigation.showDocument(targetId, selection, { fromStudioTab: true, line });

@@ -55,7 +55,7 @@ export function installScrollCore(rt: PageRuntime): ScrollCore {
   // it, or of what it shows, can change the text of an unmoved selection.
   const blocks = createBlockLayout(rt, { onContentChange: forgetSelectionText });
 
-  // @implements_req SwRS-MDOKFSTUDIO-LIFE-108
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-019
   // `reuse`: a scroll reports many times over the same selection, which is turned into text once.
   function selectionText(reuse: boolean): string | undefined {
     const selection = window.getSelection?.();
@@ -101,7 +101,7 @@ export function installScrollCore(rt: PageRuntime): ScrollCore {
       ...(Object.keys(headingFold.state()).length > 0 ? { headingFolds: headingFold.state() } : {}),
       expandedChips: chipToggle.expanded(),
       // Kept across snapshots: this panel already showed the toolbar load hint (toolbarCollapse.ts).
-      // @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-130
+      // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-064
       ...((host.getState?.() as { viewToolbarHintShown?: unknown } | undefined)?.viewToolbarHintShown === true
         ? { viewToolbarHintShown: true } : {}),
     };
@@ -127,7 +127,7 @@ export function installScrollCore(rt: PageRuntime): ScrollCore {
     return blocks.entryForLine(sourceLine);
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-128
+  // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-062
   function markSourceLine(sourceLine: number): void {
     clearMarkedSourceLine();
     if (!settings.markEditorSelection || !Number.isFinite(sourceLine) || blocks.list().length === 0) return;
@@ -197,7 +197,7 @@ export function installScrollCore(rt: PageRuntime): ScrollCore {
           editing.paletteHeight = barHeight;
           rt.editorChrome.syncPaletteSticky(editing);
           rt.editorChrome.reservePaletteClearance(editing);
-          // @implements_req SwRS-MDOKFSTUDIO-PALETTE-021
+          // @implements_req SwRS-MDOKFSTUDIO-EDIT-077
           // A frame taller than the viewport whose bar sticks on its own line under the band as shown
           // (data-sphinx-palette-top) is not revealed: that line is above the reading offset by design,
           // and the page never scrolls up to bring the first lines below the bar (CR 123).
@@ -250,7 +250,7 @@ export function installScrollCore(rt: PageRuntime): ScrollCore {
     return pinFields(1, properties);
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-228
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-035
   function blockPinFields(edit: BlockEdit): PinFields {
     const line = edit.insertAfterLine !== undefined
       ? Math.max(1, edit.insertAfterLine + 1)
@@ -261,7 +261,7 @@ export function installScrollCore(rt: PageRuntime): ScrollCore {
     return pinFields(line, table || edit.renderedTarget || edit.target, edit.host ?? edit.element, edit.paletteShift ?? 0);
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-LIFE-069
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-015
   function restoreState(): void {
     const initial = context.initialState;
     let disclosuresOpened = false;
@@ -314,7 +314,7 @@ export function installScrollCore(rt: PageRuntime): ScrollCore {
     rt.parts.stickyBand.refreshReadingOffset();
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-257
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-076
   // The blocks did not move, only their numbers: what the page holds as a line follows them.
   function remapLines(map: (line: number) => number): void {
     // A line can be fractional (a position inside a line): the whole part moves, the fraction stays.
@@ -328,7 +328,7 @@ export function installScrollCore(rt: PageRuntime): ScrollCore {
     if (lastPostedLine !== undefined) lastPostedLine = moved(lastPostedLine);
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-LIFE-108
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-019
   function postScroll(): void {
     frame = undefined;
     rt.parts.stickyBand.updateStickyHeadings(true);
@@ -385,7 +385,7 @@ export function installScrollCore(rt: PageRuntime): ScrollCore {
     return !(target?.isContentEditable || (target?.tagName !== undefined && KEY_USERS.has(target.tagName)));
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-LIFE-119
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-020
   // The inputs that scroll the page: a scroll that follows one within READER_INPUT_MARK_MS is the reader's.
   function bindReaderInput(): void {
     const root = document.documentElement;
@@ -410,7 +410,7 @@ export function installScrollCore(rt: PageRuntime): ScrollCore {
     if (frame === undefined) frame = window.requestAnimationFrame(() => { if (frame !== undefined) postScroll(); });
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-LAYOUT-032
+  // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-023
   // Keeps short identifiers whole in a table that scrolls sideways and flags the overflow so the
   // stylesheet can draw edge shadows. Attributes are written only when the value changes, so the
   // ResizeObserver never loops. All the cells are marked first, then every table is measured, then
@@ -441,7 +441,7 @@ export function installScrollCore(rt: PageRuntime): ScrollCore {
   // One pending frame serves every call made before it runs: an image load, a resize and the
   // content observer in the same tick measure once, not once each.
   let layoutPending = false;
-  // @implements_req SwRS-MDOKFSTUDIO-LAYOUT-023
+  // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-022
   function stabilizeLayout(): void {
     if (layoutPending) return;
     layoutPending = true;
@@ -450,7 +450,7 @@ export function installScrollCore(rt: PageRuntime): ScrollCore {
       let readerScroll = false;
       if (frame !== undefined) {
         const changed = blocks.moved();
-        // @implements_req SwRS-MDOKFSTUDIO-LIFE-119
+        // @implements_req SwRS-MDOKFSTUDIO-WORK-020
         // Blocks moved and a scroll is pending: with a reader's input just before, the scroll is the
         // reader's and is kept (reported below, once the new layout is measured). Without one it was
         // caused by the layout (a clamp) and the stored anchor is re-applied.
@@ -480,7 +480,7 @@ export function installScrollCore(rt: PageRuntime): ScrollCore {
 
   // Scrolls silently so a document position sits at the reading line, and takes its line as the
   // anchor (the page does not post `previewScroll`: the request came from the host).
-  // @implements_req SwRS-MDOKFSTUDIO-LIFE-178
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-033
   function revealPositionSilently(documentY: number, sourceLine: number): void {
     programmaticScroll(anchorPolicy.scrollTopForY(documentY, readingOffset(), maxScrollTop()));
     state.anchor = { line: lineAtScroll(window.scrollY) ?? sourceLine, owner: "preview" };
@@ -517,7 +517,7 @@ export function installScrollCore(rt: PageRuntime): ScrollCore {
   }
 
   // Puts an element at the reading line, below the sticky heading band.
-  // @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-006
+  // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-038
   function revealElement(target: Element): void {
     if (rt.parts.headingFold.reveal(target)) measure();
     const rectangle = target.getBoundingClientRect?.();
@@ -544,7 +544,7 @@ export function installScrollCore(rt: PageRuntime): ScrollCore {
     revealElement,
     entryForLine,
     revealPositionSilently,
-    // @implements_req SwRS-MDOKFSTUDIO-LIFE-100
+    // @implements_req SwRS-MDOKFSTUDIO-WORK-018
     followSourceScroll(message) {
       markSourceLine(Number(message.selectionLine ?? message.line));
       if (!settings.scrollPreviewWithEditor && message.reveal !== true) return;
@@ -568,7 +568,7 @@ export function installScrollCore(rt: PageRuntime): ScrollCore {
         applyAnchor();
       });
     },
-    // @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-117
+    // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-060
     navigateToAnchor(message) {
       const value = typeof message.value === "string" ? message.value : "";
       const decodeFragment = (fragment: string): string | undefined => {
@@ -597,7 +597,7 @@ export function installScrollCore(rt: PageRuntime): ScrollCore {
           ? document.getElementById?.(decodedValue.slice(1))
           : undefined);
       if (!target) return;
-      // @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-006
+      // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-038
       // A target inside a folded section unfolds it first, then the layout is measured again.
       if (rt.parts.headingFold.reveal(target)) measure();
       const rectangle = target.getBoundingClientRect?.();

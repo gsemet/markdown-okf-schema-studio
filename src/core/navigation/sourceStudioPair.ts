@@ -50,7 +50,7 @@ export function isTextMarkdown(tab: PairTab): boolean {
   return tab.kind === "text" && tab.markdown;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-LIFE-199
+// @implements_req SwRS-MDOKFSTUDIO-WORK-050
 /**
  * Whether a new editor group is a split of a Studio tab: its only tab is a Studio tab of the
  * Markdown document D, the tab that was active in the group that was active before is a Studio tab
@@ -94,7 +94,7 @@ function followCandidate(pane: PairPane, pairDocument: string): PairTab | undefi
   return tab;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-LIFE-200
+// @implements_req SwRS-MDOKFSTUDIO-WORK-051
 /**
  * Whether the linked pair follows: a Markdown document other than the pair's became the active tab
  * of one of its panes. A non-Markdown document, a diff or the pair's own document is no following
@@ -120,7 +120,7 @@ export function decideFollow(input: {
   };
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-LIFE-203
+// @implements_req SwRS-MDOKFSTUDIO-WORK-054
 /**
  * Whether the pair ends: one of its two groups closed, or a pane has no tab left in its role (the
  * source pane no Markdown text tab, the Studio pane no Studio tab). A non-Markdown tab shown in a
@@ -135,7 +135,7 @@ export function sourceStudioPairEnds(input: {
   return !sourceTabs.some(isTextMarkdown) || !studioTabs.some(isStudioMarkdown);
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-LIFE-201
+// @implements_req SwRS-MDOKFSTUDIO-WORK-052
 /**
  * The document the source pane must show for a relink: the Studio pane's active Studio tab's
  * document, when the source pane's active tab is not already a text tab of it.
@@ -156,7 +156,7 @@ export interface SourceStudioPairRecord {
   readonly studioViewColumn: number;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-LIFE-202
+// @implements_req SwRS-MDOKFSTUDIO-WORK-053
 /** The record read back from the workspace state; undefined when it is missing or malformed. */
 export function parseSourceStudioPairRecord(raw: unknown): SourceStudioPairRecord | undefined {
   if (typeof raw !== "object" || raw === null) return undefined;

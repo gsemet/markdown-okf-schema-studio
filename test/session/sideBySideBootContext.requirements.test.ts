@@ -96,8 +96,8 @@ function showFixture(root: string, incoming: IncomingChangesController, panel: o
   return { preview, show, toolbars };
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-008#S3
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-008#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-006#S3
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-006#S4
 test("CR579: showPreview hands the panel's side-by-side choice to the page, on and off, and a move to another document keeps it", async () => {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "sbs-boot-")));
   try {
@@ -118,7 +118,7 @@ test("CR579: showPreview hands the panel's side-by-side choice to the page, on a
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-008#S3
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-006#S3
 test("CR579: a new session of the same panel boots on, another panel boots off", async () => {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "sbs-boot-")));
   try {

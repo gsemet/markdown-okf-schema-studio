@@ -77,8 +77,8 @@ export class ScrollSyncController {
       this.manager.view.recordPreviewState(preview, message);
       this.revealFromPage(preview, message);
     });
-    // @implements_req SwRS-MDOKFSTUDIO-LIFE-169
-    // @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-120
+    // @implements_req SwRS-MDOKFSTUDIO-WORK-027
+    // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-061
     router.on("previewAnchorModeChanged", (value, preview) => {
       this.manager.view.recordPreviewState(preview, value);
       if (typeof value.anchorToEditor === "boolean") {
@@ -90,7 +90,7 @@ export class ScrollSyncController {
         if (preview.page.loadedContext) {
           preview.page.loadedContext = { ...preview.page.loadedContext, scrollPreviewWithEditor: value.anchorToEditor };
         }
-        // @implements_req SwRS-MDOKFSTUDIO-LIFE-201
+        // @implements_req SwRS-MDOKFSTUDIO-WORK-052
         // In the Studio pane of a source/Studio pair the button is the pair's link: the host learns it.
         this.manager.sourceStudioPair?.anchorModeChanged(preview.panel.column, value.anchorToEditor);
         if (value.anchorToEditor) {
@@ -100,7 +100,7 @@ export class ScrollSyncController {
     });
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-LIFE-100
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-018
   /** The visible text editor that shows the preview's document, if any. */
   public visibleEditorFor(preview: PreviewSession): PairedEditor | undefined {
     const { host } = this.manager;
@@ -110,7 +110,7 @@ export class ScrollSyncController {
     return host.editors.visible().find((candidate) => candidate.document.id === preview.documentUri);
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-LIFE-108
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-019
   private revealEditorLine(
     preview: PreviewSession,
     line: number,
@@ -125,7 +125,7 @@ export class ScrollSyncController {
     }
     const documentPath = path.resolve(stage.activeDocumentPath);
     // The real file's side only: a `git:` side or a virtual document of a diff can share the path
-    // but its id is not a `file:` one (SwRS-MDOKFSTUDIO-LIFE-108).
+    // but its id is not a `file:` one (SwRS-MDOKFSTUDIO-WORK-019).
     const editor = this.manager.host.editors.visible().find(
       (candidate) => candidate.document.id.startsWith("file:") && path.resolve(candidate.fsPath) === documentPath,
     );
@@ -142,8 +142,8 @@ export class ScrollSyncController {
     editor.revealLine(zeroBasedLine, position);
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-LIFE-100
-  // @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-128
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-018
+  // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-062
   /** The editor's first visible line moves the pages of its document (all visible editors when undefined). */
   public syncEditorToPreview(editor: PairedEditor | undefined): void {
     const sourceEditors = editor ? [editor] : this.manager.host.editors.visible();
@@ -158,8 +158,8 @@ export class ScrollSyncController {
         if (preview.disposed || !stage || preview.documentUri !== documentIdentity) {
           continue;
         }
-        // @implements_req SwRS-MDOKFSTUDIO-PALETTE-021
-        // @implements_req SwRS-MDOKFSTUDIO-PALETTE-279
+        // @implements_req SwRS-MDOKFSTUDIO-EDIT-077
+        // @implements_req SwRS-MDOKFSTUDIO-EDIT-132
         // The editor scrolled to show the edit the preview just applied: the page is where the writer is.
         if (preview.scroll.ownEditUntil !== undefined && Date.now() < preview.scroll.ownEditUntil) {
           continue;
@@ -192,7 +192,7 @@ export class ScrollSyncController {
     }
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-228
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-035
   /** Remembers the pin of an accepted final save for the render that shows the saved text (R7). */
   public storePendingPin(
     preview: PreviewSession,
@@ -241,7 +241,7 @@ export class ScrollSyncController {
     return { line: pin.line, viewportTop: pin.viewportTop };
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-LIFE-119
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-020
   /** Source line the next render shows at the preview reading line (anchoring rule R6). */
   public initialAnchorLine(preview: PreviewSession): number | undefined {
     if (preview.scroll.anchor?.documentId === preview.documentUri) {
@@ -254,7 +254,7 @@ export class ScrollSyncController {
     return firstVisibleLine !== undefined ? firstVisibleLine + 1 : undefined;
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-LIFE-181
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-036
   /**
    * Asks the page to reveal and mark a 1-based source line of `options.documentId` (the shown
    * document by default): at once when the page already shows its render of that document, else
@@ -280,7 +280,7 @@ export class ScrollSyncController {
     }
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-LIFE-188
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-039
   /**
    * Asks the side preview that follows the editor to mark a jump's line. The scroll follows the
    * live anchor setting: with scroll sync on the editor leads (`"if-off-screen"`), with it off the
@@ -293,7 +293,7 @@ export class ScrollSyncController {
     });
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-LIFE-181
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-036
   /**
    * Posts the requested line once, only to a visible page that shows its document, and only inside
    * the window (a line past it is dropped; one for another document waits for its render, or is
@@ -332,7 +332,7 @@ export class ScrollSyncController {
     }), "postToPage");
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-LIFE-189
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-040
   /** Removes the line marker of the page of `documentId`: the text editor edited the marked document. */
   public clearLineMarker(preview: PreviewSession, documentId: string): void {
     const marked = preview.scroll.markedLine;
@@ -395,7 +395,7 @@ export class ScrollSyncController {
     }
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-LIFE-026
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-007
   /** A hidden panel shown again catches up with an editor that moved meanwhile. */
   public restorePreviewState(preview: PreviewSession): void {
     preview.probe.restoreCalls += 1;
@@ -431,7 +431,7 @@ export class ScrollSyncController {
     }), "postToPage");
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-THEME-016
+  // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-027
   /**
    * Answers a page's ready report with the live state it read from its render's context: a change
    * announced while the page was still loading may have reached it before it listened.

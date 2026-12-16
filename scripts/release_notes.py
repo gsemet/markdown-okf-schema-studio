@@ -10,7 +10,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-# @implements_req SwRS-MDOKFSTUDIO-CORE-078
+# @implements_req SwRS-MDOKFSTUDIO-DELIV-006
 NOTES_ROOT = Path("docs/releases-notes")
 NOTES_FILE = "release-notes.md"
 RELEASE_ASSETS = (
@@ -86,7 +86,7 @@ def version_key(tag: str) -> tuple[int, ...]:
     return tuple(int(part) for part in tag[1:].split("."))
 
 
-# @implements_req SwRS-MDOKFSTUDIO-LIFE-217
+# @implements_req SwRS-MDOKFSTUDIO-DELIV-028
 def check_embedding_api(notes: str, version: str) -> None:
     """While the version has no tag, a changed API snapshot needs an "Embedding API" section.
 

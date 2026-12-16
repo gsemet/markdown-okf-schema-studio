@@ -6,13 +6,13 @@ import type { PreviewRuntimeContext } from "../../src/core/protocol/bootContext"
 
 const BASE: PreviewRuntimeContext = { documentId: "file:///a.md", revision: 1, requestId: 1, activeSourceFile: "/a.md" };
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-100#S3
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-100#S10
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-156#S5
-// @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-128#S1
-// @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-128#S3
+// @tests_req SwRS-MDOKFSTUDIO-WORK-018#S3
+// @tests_req SwRS-MDOKFSTUDIO-WORK-018#S10
+// @tests_req SwRS-MDOKFSTUDIO-WORK-026#S5
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-062#S1
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-062#S3
 test("page settings default to following both ways and without selection marks", () => {
-  // @tests_req SwRS-MDOKFSTUDIO-LIFE-108#S10
+  // @tests_req SwRS-MDOKFSTUDIO-WORK-019#S10
   assert.deepEqual(pageSettings(BASE), {
     scrollPreviewWithEditor: true,
     scrollEditorWithPreview: true,
@@ -30,7 +30,7 @@ test("page settings default to following both ways and without selection marks",
   });
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-018#S1
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-044#S1
 test("the sticky heading depth is rounded and clamped to 1..6, else 3", () => {
   assert.equal(stickyHeadingDepthOf(BASE), 3);
   assert.equal(stickyHeadingDepthOf({ ...BASE, stickyHeadingDepth: 0 }), 1);
@@ -39,10 +39,10 @@ test("the sticky heading depth is rounded and clamped to 1..6, else 3", () => {
   assert.equal(stickyHeadingDepthOf({ ...BASE, stickyHeadingDepth: Number.NaN }), 3);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-CODE-039#S1
-// @tests_req SwRS-MDOKFSTUDIO-CODE-039#S5
-// @tests_req SwRS-MDOKFSTUDIO-CODE-040#S1
-// @tests_req SwRS-MDOKFSTUDIO-CODE-040#S4
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-015#S1
+// @tests_req SwRS-MDOKFSTUDIO-MYST-002#S2
+// @tests_req SwRS-MDOKFSTUDIO-GFM-012#S1
+// @tests_req SwRS-MDOKFSTUDIO-GFM-012#S4
 test("the code block settings reach the stylesheet as attributes of the root element, on by default", () => {
   const read = (context: PreviewRuntimeContext): Record<string, string> => {
     const attributes: Record<string, string> = {};

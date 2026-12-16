@@ -55,8 +55,8 @@ export interface ThreadChangeClaim {
 /** Holds a claim while the action is applied; the returned function releases it. */
 export type ClaimHolder = (claim: ThreadChangeClaim) => () => void;
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-240
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-251
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-060
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-071
 /** What the page is told of a thread's target, found or not. */
 function postedTarget(
   thread: DocumentThread,
@@ -70,7 +70,7 @@ function postedTarget(
   };
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-227
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-047
 /** The threads of `source` as the page gets them, in the order of their blocks. */
 export async function postedDocumentThreads(source: string): Promise<PostedCommentThread[]> {
   const { threads } = await readThreadSource(source);
@@ -110,7 +110,7 @@ export async function postedDocumentThreads(source: string): Promise<PostedComme
   });
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-054
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-015
 /**
  * The rank, among the code blocks between the markers of a thread just planned, of the block the
  * page's target names, when its passage stands there at its positions; else none. The page counts
@@ -128,7 +128,7 @@ export async function placedTargetBlock(source: string, edits: readonly TextEdit
   return code !== undefined && findCodeTarget(code, target)?.exact ? block : undefined;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-244
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-064
 /**
  * The edit that gives the thread `threadId` the code target `target`, when the passage stands at its
  * positions in that code block between the markers today and the thread may take it there; else the
@@ -162,7 +162,7 @@ export function commentDocument(preview: PreviewSession): HostDocument | string 
   return document;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-228
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-048
 /**
  * Plans on the current text and applies the edits as one undo step, leaving the document unsaved.
  * Refused while a Markdown edit is open, when the text moved between the plan and the apply, and
@@ -183,7 +183,7 @@ export async function editDocument(
   const current = commentDocument(preview);
   if (typeof current === "string") return { ok: false, reason: current };
   if (current.id !== document.id || current.revision !== revision) return { ok: false, reason: DOCUMENT_CHANGED };
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-257
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-076
   // The session shows a change of the thread alone without a render, while the change event of this
   // very edit reaches it: the claim is held until the edit is applied.
   const update = !hold ? undefined : planned.change

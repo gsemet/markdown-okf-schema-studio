@@ -86,7 +86,7 @@ export class MarkdownStemIndex {
    * several folders counts once, at its closest folder. Only `directory` itself is resolved
    * through `files`.
    */
-  // @implements_req SwRS-MDOKFSTUDIO-FMEDIT-010
+  // @implements_req SwRS-MDOKFSTUDIO-FM-026
   async nearestStems(files: LinkFiles, directory: string, limit: number): Promise<string[]> {
     const max = Number.isFinite(limit) ? Math.max(0, Math.floor(limit)) : limit > 0 ? this.candidatesByStem.size : 0;
     const from = await canonicalRoot(files, directory);
@@ -129,7 +129,7 @@ export class MarkdownStemIndex {
     };
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-055
+  // @implements_req SwRS-MDOKFSTUDIO-FM-014
   private async visit(files: LinkFiles, directory: string, realRoot: string): Promise<void> {
     let entries: Awaited<ReturnType<LinkFiles["readDirectory"]>>;
     try {

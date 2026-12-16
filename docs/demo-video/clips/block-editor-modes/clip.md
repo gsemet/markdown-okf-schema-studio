@@ -98,9 +98,9 @@ changed):
   `src/core/palette/paletteActions.ts` (modes are additive: `strict` in all, `gfm` in GFM, MyST and
   Full, `myst` in MyST and Full, `full` in Full only); the select, its labels and its change in
   `src/page/modules/editPalette.ts`; Ctrl+Shift+M in `src/page/features/blockSourceEditor.ts`
-  (SwRS-MDOKFSTUDIO-PALETTE-001, PALETTE-017, LIFE-169); "it changes buttons only, never the
+  (SwRS-MDOKFSTUDIO-EDIT-072, PALETTE-017, LIFE-169); "it changes buttons only, never the
   rendering" in `src/session/features/viewState.ts`, `docs/user/settings.md`,
-  StRS-MDOKFSTUDIO-CORE-001 and the writing skill (`SKILL.md`: every syntax renders in every mode).
+  StRS-MDOKFSTUDIO-PREVIEW-001 and the writing skill (`SKILL.md`: every syntax renders in every mode).
 - The render does not differ between modes: the render pipeline has no mode. The clip says so
   (Text 2, marks 2 and 3) instead of inventing a difference. The GitHub alert renders as an
   admonition, like the MyST tip.

@@ -49,7 +49,7 @@ test("packaging pins Marketplace URLs to the release without editing the README"
     assert.equal(fs.existsSync(path.join(root, "scan-arguments.txt")), false, "a packaging tool that failed leaves nothing to scan");
     assert.equal(fs.existsSync(path.join(root, "content-arguments.txt")), false, "a packaging tool that failed leaves nothing to check");
     // Either check fails the package step, and the other one runs too.
-    // @tests_req SwRS-MDOKFSTUDIO-TRUST-095#S3
+    // @tests_req SwRS-MDOKFSTUDIO-DELIV-034#S3
     fs.writeFileSync(path.join(root, "node_modules/@vscode/vsce/vsce"), "console.log('[]');\n");
     for (const [scanExit, contentExit] of [["1", "0"], ["0", "1"]]) {
       fs.writeFileSync(path.join(root, "scan-exit"), scanExit);

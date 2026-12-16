@@ -70,7 +70,7 @@ function inlineDollarLine(
   return undefined;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-MYST-072
+// @implements_req SwRS-MDOKFSTUDIO-MYST-017
 export function detectMystSyntax(root: DetectNode, source: string): MystSyntaxUse[] {
   const lines = source.split(/\r\n|\r|\n/u);
   const first = new Map<string, MystSyntaxUse>();

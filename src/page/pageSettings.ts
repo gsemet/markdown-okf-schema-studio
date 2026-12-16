@@ -19,7 +19,7 @@ export interface PageSettings {
 /** Delay between the last keystroke in a block editor and its autosave. */
 export const AUTOSAVE_DELAY_MS = 400;
 
-// @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-128
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-062
 /** The scroll and reveal settings of a boot context, read as the settings registry says. */
 export function pageSettings(context: PreviewRuntimeContext): PageSettings {
   const boot = readPreviewBootSettings(context);
@@ -30,8 +30,8 @@ export function pageSettings(context: PreviewRuntimeContext): PageSettings {
   };
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-CODE-039
-// @implements_req SwRS-MDOKFSTUDIO-CODE-040
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-015
+// @implements_req SwRS-MDOKFSTUDIO-GFM-012
 /**
  * Sets the code block settings of a boot context as attributes of the root element, where the
  * stylesheet reads them (`data-okf-code-dark-background`, `data-okf-code-line-numbers`).
@@ -42,7 +42,7 @@ export function applyCodeBlockSettings(root: Element, context: PreviewRuntimeCon
   root.setAttribute("data-okf-code-line-numbers", boot["codeBlocks.lineNumbers"] ? "true" : "false");
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-018
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-044
 /** How many heading levels the sticky band shows: the setting rounded and clamped to 1..6, else 3. */
 export function stickyHeadingDepthOf(context: PreviewRuntimeContext): number {
   return readPreviewBootSettings(context).stickyHeadingDepth;

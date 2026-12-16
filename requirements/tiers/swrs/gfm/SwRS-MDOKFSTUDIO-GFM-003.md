@@ -1,51 +1,68 @@
 ---
 type: SwRS
 id: SwRS-MDOKFSTUDIO-GFM-003
-uuid: 83a744eb-0750-4ec2-ba44-c6b5c3b53122
-title: Text with a meaning is not autolinked
-description: When a URL-like string sits in code, math, raw HTML, an existing
-  link, image, reference, directive option or e-mail address, or is glued to a
-  preceding word character, the extension SHALL leave it unlinked.
+uuid: 93d63231-240e-4a20-a067-c018f304c354
+title: Right-to-left text aligns to the right and blocks get an automatic
+  direction
+description: When a paragraph, heading, list item, block quote or table cell
+  holds text, the extension SHALL give it `dir="auto"` when it has no dir
+  attribute and keep an author's dir attribute only as ltr, rtl or auto, so that
+  Hebrew or Arabic text aligns to the right edge of the column.
 project: markdown-okf-schema-studio
 scope: gfm
-req_lifecycle: superseded
-status: deprecated
+req_lifecycle: proposed
+status: stable
 origin: native
 tier: SwRS
 derives_from:
-- StRS-MDOKFSTUDIO-GFM-002
-annotation_exemption: true
-exemption_reason: "Superseded by SwRS-MDOKFSTUDIO-GFM-001; no marker expected."
+- StRS-MDOKFSTUDIO-PREVIEW-001
+depends_on: []
+scenarios:
+- id: S1
+  title: Text direction of a paragraph
+- id: S2
+  title: Block elements without a dir attribute
+- id: S3
+  title: Author dir attribute
+annotation_exemption: false
+exemption_reason:
 derived_by: []
-implemented_in_files: []
-tested_in_files: []
-superseded_by:
-- SwRS-MDOKFSTUDIO-GFM-001
+implemented_in_files:
+- src/core/security/html-sanitizer.ts
+tested_in_files:
+- test/page/coreReq.direction.requirements.test.ts
+- test/security/html-policy.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
 
-## Text with a meaning is not autolinked
+## Right-to-left text aligns to the right and blocks get an automatic direction
 
 ### Normative behavior
 
-When a URL-like string sits in code, math, raw HTML, an existing link, image, reference, directive option or e-mail address, or is glued to a preceding word character, the extension SHALL leave it unlinked.
+When a paragraph, heading, list item, block quote or table cell holds text, the extension SHALL give it `dir="auto"` when it has no dir attribute and keep an author's dir attribute only as ltr, rtl or auto, so that Hebrew or Arabic text aligns to the right edge of the column.
 
-### Scenario: Code and links keep their text
+### Scenario S1 (nominal): Text direction of a paragraph
+- GIVEN a Hebrew paragraph, then an English paragraph
+- WHEN they are shown
+- THEN the Hebrew text ends at the right edge of the column
+- AND the English text starts at the left edge
 
-- GIVEN inline code, a fenced block and a Markdown link each containing https://example.com
-- WHEN the preview is rendered
-- THEN no additional link is created and the code text is unchanged
+### Scenario S2 (nominal): Block elements without a dir attribute
+| Input | Outcome |
+| --- | --- |
+| a heading, a paragraph, a list item, a block quote, a table header cell and a table data cell without dir | each carries dir auto |
+| a div without dir | gets no dir attribute |
 
-### Scenario: URL glued to a word character
-
-- GIVEN the text 'abchttps://example.com' and 'a@example.com'
-- WHEN the preview is rendered
-- THEN neither string becomes a link
+### Scenario S3 (refusal): Author dir attribute
+| Input | Outcome |
+| --- | --- |
+| paragraphs with dir rtl and dir RTL with a trailing space | both read dir rtl (lower case, without spaces) |
+| a paragraph with dir evil | the attribute is gone and the diagnostic blocked-dir is recorded |
 
 ### Verification notes
-
-- Method: Unit test on the render pipeline output.
-- Criteria: No nested or extra link element appears in any excluded context.
+- Method: test/security/html-policy.test.ts, test "emits dir=auto on block elements and keeps only ltr, rtl and auto" (block elements without a dir attribute, author dir attribute)
+- Method: test/page/coreReq.direction.requirements.test.ts, test "a Hebrew paragraph ends at the right edge of the column and an English one starts at the left" (text direction of a paragraph, measured in Chromium on the built preview page; skipped where no Chromium starts)
+- Criteria: Every dir attribute of the sanitized page is ltr, rtl or auto; the diagnostic blocked-dir is recorded for an unknown value; the right-to-left text of a paragraph aligns to the right without a dir attribute written by the author.
 
 <!-- okf:links:start -->
 ### Links
@@ -53,7 +70,5 @@ When a URL-like string sits in code, math, raw HTML, an existing link, image, re
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-GFM-002](../../strs/gfm/StRS-MDOKFSTUDIO-GFM-002.md): GitHub Flavored Markdown renders as on GitHub, safely
-- Superseded by:
-  - [SwRS-MDOKFSTUDIO-GFM-001](SwRS-MDOKFSTUDIO-GFM-001.md): Bare URLs become safe links
+  - [StRS-MDOKFSTUDIO-PREVIEW-001](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-001.md): A reader reads a faithful rendering of any document
 <!-- okf:links:end -->

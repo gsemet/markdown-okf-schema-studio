@@ -48,7 +48,7 @@ function assertClickToPlay(video: string, id: string): void {
 }
 
 test("the presentation video comes first, then each clip with its poster, source and on-screen title", () => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-098#S1
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-023#S1
   withTree((root) => {
     addClip(root, "beta", "Second **bold** clip");
     addClip(root, "alpha", "Type <a> & \"b\" in **/grid**");
@@ -83,7 +83,7 @@ test("the presentation video comes first, then each clip with its poster, source
 });
 
 test("a new clip folder appears on the next build", () => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-098#S2
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-023#S2
   withTree((root) => {
     addClip(root, "beta", "Beta");
     assert.deepEqual(listVideos(root).map((video) => video.id), ["beta"]);
@@ -93,7 +93,7 @@ test("a new clip folder appears on the next build", () => {
 });
 
 test("a folder without a WebM is skipped, a clip without a Text 1 row is titled with its name, one without a poster has none", () => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-098#S3
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-023#S3
   withTree((root) => {
     write(root, `${CLIPS}/draft/poster.png`);
     write(root, `${CLIPS}/draft/draft.gif`);
@@ -109,7 +109,7 @@ test("a folder without a WebM is skipped, a clip without a Text 1 row is titled 
 });
 
 test("no clips folder and no presentation video give a page with no card", () => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-098#S4
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-023#S4
   withTree((root) => {
     assert.deepEqual(listVideos(root), []);
     const body = buildVideoGallery(listVideos(root));
@@ -120,8 +120,8 @@ test("no clips folder and no presentation video give a page with no card", () =>
 });
 
 test("the build writes the Videos page, copies the presentation video and its poster, and lists the page", () => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-098#S1
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-100#S2
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-023#S1
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-025#S2
   withTree((root) => {
     addClip(root, "alpha", "Alpha");
     write(root, PRESENTATION_VIDEO, "the video's bytes");
@@ -144,8 +144,8 @@ test("the build writes the Videos page, copies the presentation video and its po
 });
 
 test("the shipped videos: the presentation video, then one click-to-play card per clip with a WebM", () => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-098#S1
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-098#S2
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-023#S1
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-023#S2
   const root = path.resolve(__dirname, "../../..");
   const shipped = fs.readdirSync(path.join(root, CLIPS)).filter((name) => fs.existsSync(path.join(root, CLIPS, name, `${name}.webm`))).sort();
   assert.ok(shipped.length >= 17, "the shipped clips are found");

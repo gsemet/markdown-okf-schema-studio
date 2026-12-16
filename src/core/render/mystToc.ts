@@ -151,7 +151,7 @@ function list(entries: TocEntry[], depth: number | undefined, level: number): Ha
   };
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-CORE-072
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-013
 /**
  * Replaces each `[TOC]` / `[[_TOC_]]` paragraph and each `{contents}` directive by the table of
  * contents of the document. `:depth:` counts the levels of the generated list (1 = the top

@@ -107,7 +107,7 @@ def add_commits(lines: list[str], base: str, skip_missing: bool) -> tuple[list[s
     return result, report
 
 
-# @implements_req SwRS-MDOKFSTUDIO-CORE-094
+# @implements_req SwRS-MDOKFSTUDIO-DELIV-019
 def main() -> int:
     """Add the commit item to every line of `## Unreleased`."""
     parser = argparse.ArgumentParser(description=__doc__)

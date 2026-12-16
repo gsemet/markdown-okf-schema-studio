@@ -1,10 +1,10 @@
-// @implements_req SwRS-MDOKFSTUDIO-TRUST-022
+// @implements_req SwRS-MDOKFSTUDIO-TRUST-007
 export function createNonce(): string {
   const bytes = globalThis.crypto.getRandomValues(new Uint8Array(18));
   return btoa(String.fromCharCode(...bytes)).replace(/\+/gu, "-").replace(/\//gu, "_");
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-TRUST-096
+// @implements_req SwRS-MDOKFSTUDIO-TRUST-018
 /**
  * The policy of a standalone page (see `src/core/preview/standalonePage.ts`): everything it runs and
  * styles itself with is inline text with the nonce, so no source of the host is allowed. `sources`
@@ -28,7 +28,7 @@ export function createStandaloneContentSecurityPolicy(nonce: string, sources = "
   ].join("; ");
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-TRUST-012
+// @implements_req SwRS-MDOKFSTUDIO-TRUST-006
 export function createContentSecurityPolicy(cspSource: string, nonce: string): string {
   return [
     "default-src 'none'",

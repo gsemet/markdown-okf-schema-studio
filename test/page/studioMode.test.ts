@@ -17,7 +17,7 @@ const editKey = () => ({
 const editModeReports = (harness: ReturnType<typeof createRuntimeHarness>) =>
   harness.messages.filter((message) => message.type === "previewEditModeChanged");
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-287#S5
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-005#S5
 test("the page of a read-write Studio shows the Edit button and enters edit mode, as in VS Code", () => {
   for (const options of [{}, { studioMode: "readwrite" as const }]) {
     const harness = createRuntimeHarness(options);
@@ -28,7 +28,7 @@ test("the page of a read-write Studio shows the Edit button and enters edit mode
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-287#S6
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-005#S6
 test("a limited or read-only page hides the Edit button and ignores its click and the E key", () => {
   for (const studioMode of ["limited", "readonly"] as const) {
     const harness = createRuntimeHarness({ studioMode });
@@ -40,13 +40,13 @@ test("a limited or read-only page hides the Edit button and ignores its click an
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-287#S6
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-005#S6
 test("a saved edit mode is not restored in a mode that has none", () => {
   const harness = createRuntimeHarness({ studioMode: "limited", savedState: { editMode: true } });
   assert.equal(harness.documentElement.getAttribute("data-sphinx-preview-edit-mode"), "off");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-287#S4
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-005#S4
 test("previewMode takes the page out of edit mode and shows the Edit button again in read-write", () => {
   const harness = createRuntimeHarness();
   harness.editModeButton.dispatch("click");
@@ -63,7 +63,7 @@ test("previewMode takes the page out of edit mode and shows the Edit button agai
   assert.equal(harness.documentElement.getAttribute("data-sphinx-preview-edit-mode"), "on");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-139#S1
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-004#S1
 test("the toolbar buttons a host hides are hidden and the others are not", () => {
   const harness = createRuntimeHarness({ hiddenControls: ["export", "anchor", "diff", "side-by-side"] });
   for (const button of [harness.exportButton, harness.anchorButton, harness.diffButton, harness.sideBySideButton]) {
@@ -73,7 +73,7 @@ test("the toolbar buttons a host hides are hidden and the others are not", () =>
   assert.equal(harness.themeButton.getAttribute("hidden"), null);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-139#S2
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-004#S2
 test("a page whose context names no hidden control hides nothing", () => {
   const harness = createRuntimeHarness();
   for (const button of [harness.exportButton, harness.anchorButton, harness.diffButton, harness.sideBySideButton, harness.editModeButton]) {
@@ -83,7 +83,7 @@ test("a page whose context names no hidden control hides nothing", () => {
   assert.equal(malformed.exportButton.getAttribute("hidden"), null);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-139#S4
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-004#S4
 test("a page whose host hides the image paste leaves an image paste to the browser, and keeps it otherwise", () => {
   const image = () => {
     let prevented = false;
@@ -131,7 +131,7 @@ const COMMENT_ATTRIBUTES = [
   "data-okf-comment-delete-yes", "data-okf-comment-retarget", "data-okf-thread-reply", "data-okf-thread-delete",
 ];
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-098#S5
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-021#S5
 test("a read-only page shows the task checkbox and the radio options unavailable and toggles nothing", () => {
   const harness = createRuntimeHarness({ studioMode: "readonly", radioGroup: ["x", " ", " "] });
   assert.equal(harness.checkbox.getAttribute("aria-disabled"), "true");
@@ -149,7 +149,7 @@ test("a read-only page shows the task checkbox and the radio options unavailable
   assert.equal(harness.radios[0].getAttribute("aria-checked"), "true", "the selected option is unchanged");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-098#S5
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-021#S5
 test("a read-only page shows the comment controls unavailable when the mode arrives", () => {
   const harness = createRuntimeHarness({ studioMode: "readonly" });
   const controls = COMMENT_ATTRIBUTES.map((attribute) => commentControl(harness, attribute));
@@ -165,7 +165,7 @@ test("a read-only page shows the comment controls unavailable when the mode arri
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-098#S5
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-021#S5
 test("a limited page and a read-write page leave every write control available", () => {
   for (const studioMode of ["limited", "readwrite"] as const) {
     const harness = createRuntimeHarness({ studioMode, radioGroup: ["x", " "] });
@@ -181,7 +181,7 @@ test("a limited page and a read-write page leave every write control available",
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-098#S5
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-021#S5
 test("the controls come back when the mode changes from read-only, and keep what they had of their own", () => {
   const harness = createRuntimeHarness({ studioMode: "readonly" });
   const own = commentControl(harness, "data-okf-comment-resolve");

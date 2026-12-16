@@ -88,9 +88,9 @@ async function save(page: Page): Promise<ImageTargetRequest> {
 const close = (actual: number, expected: number, tolerance: number, name: string): void =>
   assert.ok(Math.abs(actual - expected) <= tolerance, `${name}: ${actual} is not within ${tolerance} of ${expected}`);
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-247#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-249#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-049#S7
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-067#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-069#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-014#S7
 test("a drag draws frames in native pixels, more drags add some, and Save needs one", async (t) => {
   const browser = await launch(t);
   if (!browser) return;
@@ -128,9 +128,9 @@ test("a drag draws frames in native pixels, more drags add some, and Save needs 
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-249#S7
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-249#S9
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-218#S5
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-069#S7
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-069#S9
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-038#S5
 test("Escape drops the frames, and a press without a drag stays a click", async (t) => {
   const browser = await launch(t);
   if (!browser) return;
@@ -253,8 +253,8 @@ async function drawSaveAndShow(browser: Browser, source: string, count: number):
     names.map((name, index) => ({ id: `t_${String(index).padStart(8, "0")}`, kind: "frame", name })), written);
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-246#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-250#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-066#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-070#S1
 test("the host plans each picture form the page counts, and the frames come back over the same picture", async (t) => {
   const browser = await launch(t);
   if (!browser) return;
@@ -289,7 +289,7 @@ const ALONE = [
   "![P5](a.svg)",
 ].join("\n\n") + "\n";
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-246#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-066#S1
 test("a picture alone in <details>, a +++ section or another container takes frames that save", async (t) => {
   const browser = await launch(t);
   if (!browser) return;
@@ -301,7 +301,7 @@ test("a picture alone in <details>, a +++ section or another container takes fra
 });
 
 // The host writes no marker at the start of a footnote's line, so no frame is drawn there.
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-246#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-066#S2
 test("no rectangle is drawn on a picture that begins its line of a footnote", async (t) => {
   const browser = await launch(t);
   if (!browser) return;

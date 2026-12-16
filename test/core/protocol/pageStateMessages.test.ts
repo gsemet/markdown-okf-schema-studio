@@ -221,11 +221,11 @@ function variantsOf(base: Record<string, unknown>): Record<string, unknown>[] {
   return out;
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-259#S1
-// @tests_req SwRS-MDOKFSTUDIO-GFM-021#S7
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-169#S2
-// @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-079#S12
-// @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-120#S2
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-042#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-001#S7
+// @tests_req SwRS-MDOKFSTUDIO-WORK-027#S2
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-054#S12
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-061#S2
 test("the page-state validators accept exactly what the frozen validator accepted", () => {
   let checked = 0;
   let accepted = 0;
@@ -255,9 +255,9 @@ test("the page-state validators accept exactly what the frozen validator accepte
   assert.ok(accepted > 10_000 && checked - accepted > 10_000, `accepted ${accepted} of ${checked}`);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-259#S4
-// @tests_req SwRS-MDOKFSTUDIO-FMEDIT-016#S10
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-291#S2
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-042#S4
+// @tests_req SwRS-MDOKFSTUDIO-FM-027#S10
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-071#S2
 // Changed for CR-606: the oracle above holds the caps (1 MiB of text, 1024 characters of field name);
 // the values at the cap and one over it are not in the cross-product, they would make it huge.
 test("the edit messages accept editedText, originalText and fieldName at their cap and refuse one character over", () => {
@@ -295,7 +295,7 @@ function verdicts(base: Record<string, unknown>, changes: ReadonlyArray<Record<s
   return changes.map((change) => isPageToHostMessage({ ...base, ...change }));
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-052#S3
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-011#S3
 test("the identity fields of an envelope are of their kind and the document id is bounded", () => {
   const copy = { type: "previewCopyText", ...envelope, editId: "e", text: "code", userGesture: true };
   assert.equal(isPageToHostMessage({ ...copy, documentId: "x".repeat(4096) }), true);
@@ -313,7 +313,7 @@ test("the identity fields of an envelope are of their kind and the document id i
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-052#S4
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-011#S4
 test("the shared optional fields of a page-state message are of their kind and within their bounds", () => {
   const scroll = { type: "previewScroll", ...envelope, line: 2, anchorLine: 3.5, scrollTop: 120, request: "other.md" };
   assert.equal(isPageToHostMessage(scroll), true);
@@ -327,7 +327,7 @@ test("the shared optional fields of a page-state message are of their kind and w
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-052#S5
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-011#S5
 test("a field is accepted only on the message type that owns it", () => {
   const frontmatter = { type: "previewFrontmatterSave", ...envelope, editId: "f1", fieldName: "title", fieldValue: "x" };
   const save = { type: "previewEditSave", ...envelope, editId: "e1", line: 3, endLine: 5, originalText: "a", editedText: "b" };
@@ -356,14 +356,14 @@ test("a field is accepted only on the message type that owns it", () => {
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-052#S6
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-011#S6
 test("a block edit or checkbox request names its editor and its lines", () => {
   const lines = { ...envelope, editId: "e1", line: 3, endLine: 5 };
   for (const base of [
     { type: "previewEditOpen", ...lines },
     { type: "previewEditSave", ...lines, originalText: "a", editedText: "b" },
     { type: "previewEditCancel", ...lines },
-    // A checkbox toggle is on one line and names its column and state (SwRS-MDOKFSTUDIO-GFM-021).
+    // A checkbox toggle is on one line and names its column and state (SwRS-MDOKFSTUDIO-EDIT-001).
     { type: "previewCheckboxToggle", ...lines, line: 5, column: 2, checked: true },
   ]) {
     assert.equal(isPageToHostMessage(base), true, base.type);
@@ -371,7 +371,7 @@ test("a block edit or checkbox request names its editor and its lines", () => {
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-119#S1
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-019#S1
 test("the open of a table cell editor says so with cellEditor true, and no other message may", () => {
   const open = { type: "previewEditOpen", ...envelope, editId: "e1", line: 3, endLine: 5 };
   assert.equal(isPageToHostMessage({ ...open, cellEditor: true }), true);

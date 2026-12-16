@@ -87,7 +87,7 @@ function findRuns(lines: SourceLine[]): Run[] {
   return runs;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-TABLE-121
+// @implements_req SwRS-MDOKFSTUDIO-TABLE-021
 /**
  * The table of rank `tableRank` (zero based, in source order) among the pipe tables of
  * `sourceText`, the source of a quote, an alert, an admonition or a table of those. `undefined`

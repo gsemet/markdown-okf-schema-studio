@@ -52,7 +52,7 @@ export const LINE_BEARING_SELECTOR = [...LINE_ATTRIBUTES, "data-myst-radio-group
 const TAB_IDENTIFIER = /^(myst-tab(?:panel)?-)(\d+)(-\d+)$/u;
 const RADIO_IDENTIFIER = /^(myst-radio(?:-group)?-)(\d+)((?:-label)?)$/u;
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-257
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-076
 /**
  * The line of `value` (a decimal integer value of the attribute `name`) as the new text numbers it;
  * `undefined` when it is no line. The attributes that end in `end-line` hold the end of an element.

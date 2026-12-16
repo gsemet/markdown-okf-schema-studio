@@ -81,8 +81,8 @@ def apply_scroll(page: Page, scroll: dict) -> str:
     raise ValueError(f"unknown scroll mode: {kind}")
 
 
-# @tests_req SwRS-MDOKFSTUDIO-FMEDIT-001#S6
-# @tests_req SwRS-MDOKFSTUDIO-FMEDIT-001#S7
+# @tests_req SwRS-MDOKFSTUDIO-FM-023#S6
+# @tests_req SwRS-MDOKFSTUDIO-FM-023#S7
 def stress_frontmatter_scroll(page: Page, scenario: dict, failures: list[Failure]) -> None:
     if not scenario.get("scrollFeedbackStress"):
         return
@@ -190,8 +190,8 @@ def stress_frontmatter_scroll(page: Page, scenario: dict, failures: list[Failure
       )
 
 
-# @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-030#S4
-# @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-030#S5
+# @tests_req SwRS-MDOKFSTUDIO-PREVIEW-046#S4
+# @tests_req SwRS-MDOKFSTUDIO-PREVIEW-046#S5
 def stress_sticky_heading_scroll(page: Page, scenario: dict, failures: list[Failure]) -> None:
     if not scenario.get("scrollOscillationStress"):
         return
@@ -626,8 +626,8 @@ def sidecar_json(scenario: dict, position: str, result: dict) -> str:
     }, indent=2) + "\n"
 
 
-# @tests_req SwRS-MDOKFSTUDIO-THEME-025#S1
-# @tests_req SwRS-MDOKFSTUDIO-THEME-025#S5
+# @tests_req SwRS-MDOKFSTUDIO-PREVIEW-028#S1
+# @tests_req SwRS-MDOKFSTUDIO-PREVIEW-028#S5
 def check_forced_white_theme(page: Page, scenario: dict, failures: list[Failure]) -> None:
     if scenario.get("previewThemeMode") != "white":
         return
@@ -723,9 +723,9 @@ FORCED_CREAM_CHECKS = """
 """
 
 
-# @tests_req SwRS-MDOKFSTUDIO-THEME-031#S3
-# @tests_req SwRS-MDOKFSTUDIO-THEME-031#S4
-# @tests_req SwRS-MDOKFSTUDIO-CORE-028#S5
+# @tests_req SwRS-MDOKFSTUDIO-PREVIEW-029#S3
+# @tests_req SwRS-MDOKFSTUDIO-PREVIEW-029#S4
+# @tests_req SwRS-MDOKFSTUDIO-GFM-001#S5
 def check_forced_cream_theme(page: Page, scenario: dict, failures: list[Failure]) -> None:
     if scenario.get("previewThemeMode") != "cream":
         return

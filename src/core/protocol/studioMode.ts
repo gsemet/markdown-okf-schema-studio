@@ -9,7 +9,7 @@
  * - `readonly`: no write gesture at all.
  */
 
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-287
+// @implements_req SwRS-MDOKFSTUDIO-EMBED-005
 /** The modes of a Studio, from the most to the least permissive. */
 export const STUDIO_MODES = ["readwrite", "limited", "readonly"] as const;
 

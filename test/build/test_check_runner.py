@@ -119,7 +119,7 @@ def _lines(output: str) -> list[str]:
     return output.splitlines()
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-099#S1
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-024#S1
 def test_every_step_passes_with_one_line_each_a_summary_and_exit_0(tmp_path: Path) -> None:
     result = _run(tmp_path, "ok", "ok-too:ok")
     assert result.returncode == 0, result.stdout + result.stderr
@@ -138,7 +138,7 @@ def test_every_step_passes_with_one_line_each_a_summary_and_exit_0(tmp_path: Pat
     assert "ok-output" not in result.stdout
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-099#S2
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-024#S2
 def test_a_failed_step_is_named_with_its_whole_log_and_the_others_still_finish(tmp_path: Path) -> None:
     result = _run(tmp_path, "ok", "fail", "ok-too")
     assert result.returncode == 1
@@ -163,7 +163,7 @@ def test_a_failed_step_is_named_with_its_whole_log_and_the_others_still_finish(t
     assert "ok-output" not in "\n".join(lines[begin:end])
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-099#S3
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-024#S3
 def test_the_steps_that_need_a_failed_step_are_not_run_and_the_others_run(tmp_path: Path) -> None:
     result = _run(tmp_path, "fail", "ok", "ok-too:fail", "consume:ok-too", "ok-more")
     assert result.returncode == 1
@@ -181,7 +181,7 @@ def test_the_steps_that_need_a_failed_step_are_not_run_and_the_others_run(tmp_pa
     assert lines[-1] == "check: FAILED (fail)"
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-099#S1
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-024#S1
 def test_a_step_starts_only_after_the_steps_it_reads_from_have_passed(tmp_path: Path) -> None:
     result = _run(tmp_path, "produce", "consume:produce")
     assert result.returncode == 0, result.stdout
@@ -192,7 +192,7 @@ def test_a_step_starts_only_after_the_steps_it_reads_from_have_passed(tmp_path: 
     assert (tmp_path / "out/reports/check/consume.log").read_text(encoding="utf-8").strip() == "produced"
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-099#S1
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-024#S1
 def test_steps_without_a_prerequisite_run_at_the_same_time(tmp_path: Path) -> None:
     result = _run(tmp_path, "meet-a", "meet-b", "meet-c")
     # run one after another, the first would wait for the others in vain and fail
@@ -201,7 +201,7 @@ def test_steps_without_a_prerequisite_run_at_the_same_time(tmp_path: Path) -> No
     assert {"a.up", "b.up", "c.up"} <= {path.name for path in tmp_path.iterdir()}
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-099#S1
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-024#S1
 def test_the_logs_go_to_the_folder_the_runner_is_given(tmp_path: Path) -> None:
     result = _run(tmp_path, "--label", "stub", "--log-dir", "logs/here", "ok")
     assert result.returncode == 0, result.stdout
@@ -244,7 +244,7 @@ def _stop(pid: int) -> None:
         os.kill(pid, 9)
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-099#S4
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-024#S4
 def test_an_interrupt_stops_the_process_tree_of_each_running_step(tmp_path: Path) -> None:
     (tmp_path / "justfile").write_text(STUB_JUSTFILE, encoding="utf-8", newline="\n")
     (tmp_path / "spawn.py").write_text(SPAWN_SCRIPT, encoding="utf-8", newline="\n")
@@ -307,7 +307,7 @@ def _check_steps() -> list[tuple[str, list[str]]]:
     return steps
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-099#S5
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-024#S5
 def test_the_check_recipe_runs_the_steps_it_always_ran_with_format_alone_first() -> None:
     steps = _check_steps()
     names = [name for name, _ in steps]
@@ -319,7 +319,7 @@ def test_the_check_recipe_runs_the_steps_it_always_ran_with_format_alone_first()
         assert after[0] in ("format", "compile")
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-099#S5
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-024#S5
 def test_unit_contracts_and_security_start_only_after_compile() -> None:
     steps = dict(_check_steps())
     for name in ("unit", "contracts", "security"):
@@ -329,14 +329,14 @@ def test_unit_contracts_and_security_start_only_after_compile() -> None:
     assert [name for name, after in steps.items() if "compile" in after] == ["unit", "contracts", "security"]
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-099#S5
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-024#S5
 def test_the_check_recipe_hands_the_steps_to_the_runner_with_a_log_folder_under_the_reports() -> None:
     recipe = _recipe("check")
     assert "bash scripts/run-steps.sh --label check --log-dir out/reports/check" in recipe
     assert (ROOT / "scripts/run-steps.sh").is_file()
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-099#S5
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-024#S5
 def test_no_step_of_check_changes_the_virtual_environment() -> None:
     """A `uv run` that syncs could rewrite .venv under steps that run okfreq or python."""
     for name, _ in _check_steps():
@@ -345,7 +345,7 @@ def test_no_step_of_check_changes_the_virtual_environment() -> None:
                 assert "--no-sync" in call, f"{name}: {line.strip()}"
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-099#S6
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-024#S6
 def test_release_tests_runs_pytest_in_parallel_after_the_xdist_probe() -> None:
     recipe = _recipe("release-tests")
     probe = recipe.index('python -c "import xdist"')

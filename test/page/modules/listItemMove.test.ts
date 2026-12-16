@@ -10,8 +10,8 @@ import { moveListItem } from "../../../src/page/modules/listItemMove";
 
 const lines = (...text: string[]): string => text.join("\n");
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-262#S1
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-262#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-045#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-045#S3
 test("a bullet item moves first to last, last to first and in the middle, for each bullet marker", () => {
   for (const bullet of ["-", "*", "+"]) {
     const source = lines(`${bullet} a`, `${bullet} b`, `${bullet} c`, "");
@@ -21,15 +21,15 @@ test("a bullet item moves first to last, last to first and in the middle, for ea
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-262#S2
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-262#S7
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-045#S2
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-045#S7
 test("task items move with their checkbox text unchanged", () => {
   const source = lines("- [ ] write", "- [x] read", "- [ ] sleep", "");
   assert.equal(moveListItem(source, 3, 1, 0), lines("- [x] read", "- [ ] write", "- [ ] sleep", ""));
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-262#S1
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-262#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-045#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-045#S3
 test("an item with a nested list, a fenced block and a blank line inside moves whole", () => {
   const source = lines(
     "- one",
@@ -61,7 +61,7 @@ test("an item with a nested list, a fenced block and a blank line inside moves w
   ));
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-262#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-045#S1
 test("a tight list stays tight and a loose list keeps its gaps in place", () => {
   assert.equal(moveListItem(lines("- a", "- b", "- c", ""), 3, 2, 0), lines("- c", "- a", "- b", ""));
   const loose = lines("- a", "", "- b", "", "- c", "");
@@ -69,15 +69,15 @@ test("a tight list stays tight and a loose list keeps its gaps in place", () => 
   assert.equal(moveListItem(loose, 3, 0, 2), lines("- b", "", "- c", "", "- a", ""));
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-262#S1
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-262#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-045#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-045#S3
 test("a trailing blank line or blank quote line after the last item stays at the end", () => {
   assert.equal(moveListItem(lines("- a", "- b", "- c", "", ""), 3, 2, 0), lines("- c", "- a", "- b", "", ""));
   assert.equal(moveListItem(lines("> - a", "> - b", ">", ""), 2, 1, 0), lines("> - b", "> - a", ">", ""));
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-262#S1
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-262#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-045#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-045#S3
 test("an ordered list keeps its numbers in order from its first number and each item its delimiter", () => {
   assert.equal(moveListItem(lines("3. a", "4. b", "5. c", ""), 3, 0, 2), lines("3. b", "4. c", "5. a", ""));
   assert.equal(moveListItem(lines("1) a", "2) b", ""), 2, 1, 0), lines("1) b", "2) a", ""));
@@ -85,7 +85,7 @@ test("an ordered list keeps its numbers in order from its first number and each 
     "a list whose items all carry the same number keeps it");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-262#S4
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-045#S4
 test("a marker that grows from 9. to 10. indents the item's continuation lines; the nesting stays", async () => {
   const source = lines(
     "8. eight",
@@ -118,7 +118,7 @@ test("a marker that grows from 9. to 10. indents the item's continuation lines; 
     lines("9.  b", "    b more", "10. a", ""));
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-262#S5
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-045#S5
 test("a list in a quote keeps its prefix on every line, blank quote lines included", () => {
   assert.equal(moveListItem(lines("> - a", ">", "> - b", ">   - b1", "> - c", ""), 3, 0, 2),
     lines("> - b", ">   - b1", ">", "> - c", "> - a", ""));
@@ -126,14 +126,14 @@ test("a list in a quote keeps its prefix on every line, blank quote lines includ
     lines("> > 1. b", "> >", "> > 2. a", ""));
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-262#S7
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-045#S7
 test("CRLF line endings and a source without a final line break are kept", () => {
   assert.equal(moveListItem("- a\r\n- b\r\n- c\r\n", 3, 0, 2), "- b\r\n- c\r\n- a\r\n");
   assert.equal(moveListItem("- a\n- b", 2, 1, 0), "- b\n- a");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-262#S2
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-262#S7
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-045#S2
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-045#S7
 test("a source that does not read as the rendered items, or a move out of range, is refused", () => {
   const source = lines("- a", "- b", "- c", "");
   assert.equal(moveListItem(source, 2, 0, 1), undefined, "a count mismatch");

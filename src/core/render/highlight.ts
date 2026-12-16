@@ -145,6 +145,8 @@ function resolveLanguage(raw: string): string | undefined {
 
 const CODE_BLOCK = /<pre([^>]*)><code([^>]*)>([\s\S]*?)<\/code><\/pre>/gu;
 const LANGUAGE_CLASS = /class="[^"]*language-([^"\s]+)/u;
+// @implements_req SwRS-MDOKFSTUDIO-MYST-002
+// The options a code directive sets: line numbers, start line, emphasized lines and file name.
 const ATTR_LINE_NUMBERS = /data-myst-line-numbers="([^"]*)"/u;
 const ATTR_LINE_START = /data-myst-line-start="([^"]*)"/u;
 const ATTR_EMPHASIZE_LINES = /data-myst-emphasize-lines="([^"]*)"/u;
@@ -218,7 +220,7 @@ function tokenizeLines(source: string, language: string): string[] {
 
 type DiffLineKind = "addition" | "deletion" | undefined;
 
-// @implements_req SwRS-MDOKFSTUDIO-CODE-008
+// @implements_req SwRS-MDOKFSTUDIO-GFM-009
 function classifyDiffLines(lines: readonly string[]): DiffLineKind[] {
   return lines.map((line) => {
     if (line.startsWith("+")) {
@@ -231,7 +233,8 @@ function classifyDiffLines(lines: readonly string[]): DiffLineKind[] {
   });
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-CODE-039
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-015
+// @implements_req SwRS-MDOKFSTUDIO-MYST-002
 /**
  * One block span per line. Each line keeps its own newline, so the text of the block is the source
  * text: a selection, a find and the copy button all read the original lines, empty ones included.
@@ -254,9 +257,9 @@ function wrapCodeLines(
   }).join("");
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-CODE-001
-// @implements_req SwRS-MDOKFSTUDIO-CODE-014
-// @implements_req SwRS-MDOKFSTUDIO-CODE-039
+// @implements_req SwRS-MDOKFSTUDIO-GFM-007
+// @implements_req SwRS-MDOKFSTUDIO-MYST-001
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-015
 /**
  * Rewrites every fenced code block in `html` with highlighted markup.
  *

@@ -130,4 +130,4 @@ thread. Replies are written by `comment.py`, never by hand. The Markdown OKF-Sch
 extension is not needed to run the loop: the writer adds comments in its preview, or writes them
 by hand.
 
-<!-- @implements_req SwRS-MDOKFSTUDIO-REVIEW-234 -->
+<!-- @implements_req SwRS-MDOKFSTUDIO-REVIEW-054 -->

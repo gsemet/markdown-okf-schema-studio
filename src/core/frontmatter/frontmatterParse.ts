@@ -36,8 +36,8 @@ export interface FrontmatterBlock {
  */
 const FRONTMATTER_FENCE = /^(---[ \t]*\r?\n)(?:([\s\S]*?)\r?\n)?(?:---|\.\.\.)[ \t]*(?:\r?\n|$)/u;
 
-// @implements_req SwRS-MDOKFSTUDIO-FMEDIT-043
-// @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-001
+// @implements_req SwRS-MDOKFSTUDIO-FM-033
+// @implements_req SwRS-MDOKFSTUDIO-FM-001
 /** Finds the frontmatter block at the start of `source`; undefined when the document has none. */
 export function matchFrontmatterBlock(source: string): FrontmatterBlock | undefined {
   const match = FRONTMATTER_FENCE.exec(source);
@@ -54,7 +54,7 @@ export function matchFrontmatterBlock(source: string): FrontmatterBlock | undefi
 const SHARED_EXTRACTION_LIMIT = 8;
 const sharedExtractions = new Map<string, FrontmatterExtraction>();
 
-// @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-001
+// @implements_req SwRS-MDOKFSTUDIO-FM-001
 /**
  * Like {@link extractFrontmatter}, but parses a given frontmatter body once and hands the same
  * extraction to every reader (analysis at render, the 300 ms refresh, the link enrichment). The
@@ -142,7 +142,7 @@ export function parseYamlValue(source: string): ParsedYamlValue {
   }
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-023
+// @implements_req SwRS-MDOKFSTUDIO-FM-007
 /**
  * Strips line and block comments outside strings: the JSON5 a schema file may use, read as JSON.
  */

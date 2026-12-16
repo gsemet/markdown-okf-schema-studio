@@ -7,8 +7,8 @@ import { MYSTMD_DIAGRAM_DIRECTIVES, type MystDirectiveSpec, withoutMystDirective
 import { createFastMystToHtml, type MystHtmlPrimitives, type TargetCounts } from "./fastMystToHtml";
 import type { MystNode } from "./mystNode";
 
-// @implements_req SwRS-MDOKFSTUDIO-GFM-008
-// @implements_req SwRS-MDOKFSTUDIO-CORE-088
+// @implements_req SwRS-MDOKFSTUDIO-GFM-014
+// @implements_req SwRS-MDOKFSTUDIO-GFM-005
 /** Parser options shared by every `mystParse` call so all parse sites agree. */
 export const MYST_PARSE_OPTIONS = { extensions: { strikethrough: true } };
 
@@ -18,7 +18,7 @@ export interface MystEngine {
   mystToHtml: (ast: MystNode, targetCounts?: TargetCounts) => string;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-CORE-001
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-001
 /**
  * A loader that starts the import on its first call and shares it with later calls. A failed
  * import is forgotten, so the next call tries again instead of failing with the same error.

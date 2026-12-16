@@ -47,7 +47,7 @@ test("files dragged over the page mark the nearest insertion bar and the drop po
   assert.equal(sent[0]!.documentId, "file:///active.md");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-004#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-075#S3
 test("a drag without files, or outside edit mode is left to the browser", () => {
   const plain = createRuntimeHarness({ savedState: { editMode: true } });
   const text = { dataTransfer: { types: ["text/plain"], getData: () => "x" }, clientY: 0, preventDefault: () => { throw new Error("prevented"); } };

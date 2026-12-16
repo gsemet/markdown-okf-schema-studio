@@ -17,7 +17,7 @@ import { imageDraft } from "./linkEditActions";
 import type { EditActionContext } from "./editActions";
 import type { TextEdit } from "./textEditing";
 
-// @implements_req SwRS-MDOKFSTUDIO-PALETTE-043
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-081
 /** Sets (or, with level 0, removes) the `#` prefix on each touched non-blank line. */
 export function setHeading(ctx: EditActionContext): TextEdit | undefined {
   if (ctx.arg === undefined || !/^[0-5]$/u.test(ctx.arg)) return undefined;
@@ -33,7 +33,7 @@ export function setHeading(ctx: EditActionContext): TextEdit | undefined {
   });
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-PALETTE-277
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-130
 /**
  * Quotes every touched line with `> ` in front of any list marker, or removes one quote level
  * when every non-blank touched line is already quoted.
@@ -55,7 +55,7 @@ export function toggleQuote(ctx: EditActionContext): TextEdit | undefined {
   });
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-PALETTE-277
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-130
 /**
  * Turns the touched lines into a bulleted (`- `) or numbered (`1. `) list, or removes the marker
  * when every non-blank touched line already has it. A marker of the other kind is replaced; an
@@ -85,7 +85,7 @@ export function toggleList(ctx: EditActionContext, ordered: boolean): TextEdit |
   });
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-PALETTE-054
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-083
 /**
  * Wraps the touched lines in a fence, or inserts an empty fence with the caret inside (on a
  * blank line, otherwise below the caret line). The fence outgrows any backtick run inside.
@@ -128,7 +128,7 @@ export function insertCodeFence(ctx: EditActionContext): TextEdit | undefined {
   };
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-PALETTE-050
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-082
 /** Puts a horizontal rule, set apart by blank lines, after the line the selection ends on. */
 export function insertRule(ctx: EditActionContext): TextEdit | undefined {
   if (!validSelection(ctx)) return undefined;
@@ -150,7 +150,7 @@ export function insertRule(ctx: EditActionContext): TextEdit | undefined {
   return { start, end, text, selectionStart: caret, selectionEnd: caret };
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-PALETTE-003
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-074
 /** A `[TOC]` marker set apart after the line the selection ends on, the caret after it. */
 export function insertToc(ctx: EditActionContext): TextEdit | undefined {
   if (!validSelection(ctx)) return undefined;
@@ -205,7 +205,7 @@ function retypeEdit(ctx: EditActionContext, existing: { start: number; end: numb
   };
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-PALETTE-269
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-124
 /** The type word of the alert head when the caret is on it (the type picker opens there). */
 export function alertTypeAt(ctx: EditActionContext): { start: number; end: number } | undefined {
   const found = alertAtCaret(ctx);
@@ -214,7 +214,7 @@ export function alertTypeAt(ctx: EditActionContext): { start: number; end: numbe
   return on ? found : undefined;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-PALETTE-115
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-093
 /**
  * Inserts a GitHub alert (`> [!NOTE]` and the touched lines quoted) or, with the caret inside
  * an alert, changes its type to `ctx.arg`. An unknown type is refused.
@@ -301,7 +301,7 @@ function toggleMarker(
   };
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-PALETTE-277
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-130
 /**
  * Toggles a task-list checkbox on the touched lines: when every non-blank line has one they
  * lose it (the list item stays), otherwise the lines without one gain `[ ]` after their list
@@ -311,7 +311,7 @@ export function toggleCheckbox(ctx: EditActionContext): TextEdit | undefined {
   return toggleMarker(ctx, CHECKBOX_LINE, undefined, "[ ] ");
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-PALETTE-277
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-130
 /**
  * Toggles an option marker `( )` on the touched lines, as Toggle checkbox does for `[ ]`: when
  * every non-blank line has one they lose it, otherwise the lines without one gain `( )` after
@@ -321,7 +321,7 @@ export function toggleOption(ctx: EditActionContext): TextEdit | undefined {
   return toggleMarker(ctx, OPTION_LINE, CHECKBOX_LINE, "( ) ");
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-PALETTE-124
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-094
 /**
  * Wraps the touched lines (or a new sample) in `<details><summary>`; the summary text is
  * selected. A blank line after the summary lets the content render as Markdown.
@@ -344,7 +344,7 @@ export function insertDetails(ctx: EditActionContext): TextEdit | undefined {
   };
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-PALETTE-125
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-095
 /**
  * Adds a footnote: `[^n]` after the selection and an empty `[^n]: ` definition at the end of
  * the text (after the footnote definitions already there), the caret in it. `n` is one more than
@@ -369,7 +369,7 @@ export function insertFootnote(ctx: EditActionContext): TextEdit | undefined {
 
 const ADMONITION_HEAD = /^(\s*(?:`{3,}|:{3,})\{)([a-z]+)\}/u;
 
-// @implements_req SwRS-MDOKFSTUDIO-PALETTE-269
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-124
 /** The type word of a MyST admonition head when the caret is on it (the type picker opens there). */
 export function admonitionTypeAt(ctx: EditActionContext): { start: number; end: number; type: string } | undefined {
   const { lines, index } = lineAt(ctx.value, ctx.selectionStart);
@@ -380,7 +380,7 @@ export function admonitionTypeAt(ctx: EditActionContext): { start: number; end: 
   return ctx.selectionStart >= start && ctx.selectionStart <= end ? { start, end, type: head[2] } : undefined;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-PALETTE-269
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-124
 /** Changes the type of the admonition head under the caret to `ctx.arg`; nothing else is touched. */
 export function retypeAdmonition(ctx: EditActionContext): TextEdit | undefined {
   if (!validSelection(ctx) || ctx.arg === undefined || !ADMONITION_TYPES.includes(ctx.arg)) return undefined;
@@ -388,7 +388,7 @@ export function retypeAdmonition(ctx: EditActionContext): TextEdit | undefined {
   return existing && existing.type !== ctx.arg ? retypeEdit(ctx, existing, ctx.arg) : undefined;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-PALETTE-127
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-096
 /**
  * Wraps the touched lines in a MyST colon-fence admonition (`:::{type}`), or inserts an empty one;
  * "custom" writes `{admonition} Title` with a `:class:`, and a version admonition writes
@@ -431,7 +431,7 @@ export function insertAdmonition(ctx: EditActionContext): TextEdit | undefined {
   return insertBlockAt(ctx, text, select ? titleAt : head.length, select ? titleLength : 0);
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-PALETTE-132
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-097
 /** Makes the touched lines a definition list term with an `: Definition` line below (or a sample). */
 export function insertDefinitionList(ctx: EditActionContext): TextEdit | undefined {
   if (!validSelection(ctx)) return undefined;
@@ -448,7 +448,7 @@ export function insertDefinitionList(ctx: EditActionContext): TextEdit | undefin
   };
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-PALETTE-133
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-098
 /** Math: `inline` wraps in `$…$`, `display` in a `$$` block and `aligned` in `\begin{align}`. */
 export function insertMath(ctx: EditActionContext): TextEdit | undefined {
   if (!validSelection(ctx)) return undefined;
@@ -487,7 +487,7 @@ function imageName(imagePath: string): string {
   return stem === "" ? "image" : stem;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-PALETTE-109
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-091
 /** A picked path the actions can write: relative text without line breaks or angle brackets. */
 function pickedImagePath(ctx: EditActionContext): string | undefined {
   const picked = ctx.arg;
@@ -511,7 +511,7 @@ export function insertImage(ctx: EditActionContext): TextEdit | undefined {
   };
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-PALETTE-150
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-104
 /**
  * `:::{figure} path` with `:alt:` and an empty caption line. The touched lines of a selection
  * become the caption; the fence is one colon longer than the longest colon fence inside them.
@@ -537,7 +537,7 @@ export function insertFigure(ctx: EditActionContext): TextEdit | undefined {
   return insertBlockAt(ctx, text, head.length, 0);
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-PALETTE-127
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-096
 /** A MyST dropdown: a note admonition with `:class: dropdown`; the touched lines become its body. */
 export function insertDropdown(ctx: EditActionContext): TextEdit | undefined {
   if (!validSelection(ctx)) return undefined;
@@ -560,7 +560,7 @@ export function insertDropdown(ctx: EditActionContext): TextEdit | undefined {
   return insertBlockAt(ctx, text, titleAt, 5);
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-PALETTE-278
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-131
 /** A fenced Vega-Lite bar chart with inline data, set apart after the selection, its title selected. */
 export function insertVegaLite(ctx: EditActionContext): TextEdit | undefined {
   if (!validSelection(ctx)) return undefined;
@@ -583,7 +583,7 @@ export function insertVegaLite(ctx: EditActionContext): TextEdit | undefined {
   ].join("\n"), "Chart title");
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-PALETTE-278
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-131
 /** A fenced Vega bar chart with inline data, set apart after the selection, its title selected. */
 export function insertVega(ctx: EditActionContext): TextEdit | undefined {
   if (!validSelection(ctx)) return undefined;
@@ -620,7 +620,7 @@ export function insertVega(ctx: EditActionContext): TextEdit | undefined {
   ].join("\n"), "Chart title");
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-017
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-005
 /** A fenced Mermaid flowchart set apart after the selection, its first node label selected. */
 export function insertMermaid(ctx: EditActionContext): TextEdit | undefined {
   if (!validSelection(ctx)) return undefined;
@@ -628,7 +628,7 @@ export function insertMermaid(ctx: EditActionContext): TextEdit | undefined {
     ctx, "```mermaid\nflowchart TD\n  A[Start] --> B[End]\n```", "Start");
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-PALETTE-278
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-131
 /** A MyST tab set of two tabs set apart after the selection, the first tab title selected. */
 export function insertTabs(ctx: EditActionContext): TextEdit | undefined {
   if (!validSelection(ctx)) return undefined;
@@ -644,7 +644,7 @@ export function insertTabs(ctx: EditActionContext): TextEdit | undefined {
   ].join("\n"), "Tab 1");
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-PALETTE-278
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-131
 /** A fenced PlantUML sequence diagram set apart after the selection, its first message selected. */
 export function insertPlantUml(ctx: EditActionContext): TextEdit | undefined {
   if (!validSelection(ctx)) return undefined;

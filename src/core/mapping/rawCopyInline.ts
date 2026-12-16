@@ -93,7 +93,7 @@ const DEFINITION = /^[ \t>]*(?:(?:[-*+]|\d{1,9}[.)])[ \t]+)?\[(?!\^)((?:\\.|[^\]
 
 const referenceLabel = (label: string): string => label.trim().replace(/\s+/gu, " ").toLowerCase().toUpperCase();
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-226
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-046
 /** Whether `source` defines a reference label, which makes `![label]` an image rather than text. */
 export function definedReferences(source: string): (label: string) => boolean {
   const labels = new Set(Array.from(source.matchAll(DEFINITION), (match) => referenceLabel(match[1]!)));
@@ -270,7 +270,7 @@ function parseRange(text: string, from: number, to: number, spans: InlineSpan[])
   matchEmphasis(delimiters, spans);
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-279
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-062
 /**
  * The inline constructs of `text` (one block's source), nested ones included, each with the
  * `[start, end)` indexes of its opening and closing delimiters.

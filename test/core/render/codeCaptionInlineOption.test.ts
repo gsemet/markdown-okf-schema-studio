@@ -6,7 +6,7 @@ import { createNodeFileSystem } from "../../../src/node-services/nodeFileSystem"
 import { attribute, findElement, findElements, parseHtml, textContent } from "./dom";
 import { inlineDocument, isTag, workspaceRoot } from "./mystFeaturesSupport";
 
-// @tests_req SwRS-MDOKFSTUDIO-CODE-014#S7
+// @tests_req SwRS-MDOKFSTUDIO-MYST-001#S7
 test("a code-block caption given as an inline option shows its link and bold text once, as the option-line form does", async () => {
   const document = inlineDocument(
     "```{code-block} text\n:caption: [A](a.md) **b**\nx = 1\n```\n\n"

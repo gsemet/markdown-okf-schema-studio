@@ -17,7 +17,7 @@ test("the policy is spliced into the head and the rest of the page is left as wr
   );
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-012#S4
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-006#S4
 test("a weaker policy meta in the head is dropped, in any case and quoting", () => {
   const html = injectContentSecurityPolicy(
     "<html><head><META HTTP-EQUIV='content-security-policy' content='default-src *'><meta charset=\"UTF-8\"></head><body><meta http-equiv=\"Content-Security-Policy\" content=\"x\">ok</body></html>",

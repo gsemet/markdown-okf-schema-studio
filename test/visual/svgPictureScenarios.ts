@@ -37,8 +37,8 @@ const PICTURE_ASSERTIONS: ContentAssertion[] = [
 
 export const SVG_PICTURE_SCENARIOS: ScenarioDefinition[] = [
   ...THEMES.map(([version, mode, theme, label]) => ({
-    // @tests_req SwRS-MDOKFSTUDIO-DIAG-125#S1
-    // @tests_req SwRS-MDOKFSTUDIO-DIAG-126#S1
+    // @tests_req SwRS-MDOKFSTUDIO-DIAG-024#S1
+    // @tests_req SwRS-MDOKFSTUDIO-DIAG-025#S1
     id: `diagrams/${version}-svg-picture-${mode}-900`,
     fixture: "82-svg-picture",
     theme,
@@ -50,7 +50,7 @@ export const SVG_PICTURE_SCENARIOS: ScenarioDefinition[] = [
       + "in the theme's colours, with an unknown variable in the text colour.",
   })),
   {
-    // @tests_req SwRS-MDOKFSTUDIO-DIAG-127#S2
+    // @tests_req SwRS-MDOKFSTUDIO-DIAG-026#S2
     id: "diagrams/v22-svg-picture-edit-light-900",
     fixture: "82-svg-picture",
     theme: "light",

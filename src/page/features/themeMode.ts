@@ -60,16 +60,16 @@ export function installThemeMode(
 ): ThemeMode {
   const { host, context, savedState } = deps;
   const themeButton = document.querySelector?.("[data-sphinx-preview-theme-toggle]");
-  // @implements_req SwRS-MDOKFSTUDIO-LIFE-170
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-028
   let previewThemeMode: PreviewThemeMode = isThemeMode(context.previewThemeMode)
     ? context.previewThemeMode
     : isThemeMode(savedState?.previewThemeMode)
       ? savedState.previewThemeMode
       : DEFAULT_PREVIEW_THEME_MODE;
 
-  // @implements_req SwRS-MDOKFSTUDIO-THEME-016
-  // @implements_req SwRS-MDOKFSTUDIO-CORE-050
-  // @implements_req SwRS-MDOKFSTUDIO-THEME-058
+  // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-027
+  // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-010
+  // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-034
   function applyTheme(themeKind: number | undefined): void {
     // A standalone page holds both token sets and follows the class of its body: the one class
     // change is the whole switch, and the figures see it as the one they already watch.
@@ -99,8 +99,8 @@ export function installThemeMode(
     themeButton?.setAttribute?.("data-tooltip", tooltip);
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-THEME-001
-  // @implements_req SwRS-MDOKFSTUDIO-LIFE-169
+  // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-026
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-027
   function cyclePreviewThemeMode(): void {
     const currentIndex = PREVIEW_THEME_MODES.indexOf(previewThemeMode);
     deps.themeSwitch();

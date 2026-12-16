@@ -28,7 +28,7 @@ export class HistoryController {
 
   /** Registers the handler of Back / Next. */
   public register(router: PageMessageRouter): void {
-    // @implements_req SwRS-MDOKFSTUDIO-TRUST-005
+    // @implements_req SwRS-MDOKFSTUDIO-TRUST-003
     // Back / Next walk the navigation history of the panel. Only navigation, no document edit.
     router.on("previewHistoryGo", (message, preview) => this.go(preview, message.direction));
   }
@@ -76,7 +76,7 @@ export class HistoryController {
     }), "postToPage");
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-059
+  // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-052
   /** Records the place being left and the target of a followed link. */
   public recordNavigation(preview: PreviewSession, target: NavigationEntry): void {
     const history = this.historyOf(preview);
@@ -96,7 +96,7 @@ export class HistoryController {
     this.postHistoryState(created);
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-LIFE-197
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-048
   /**
    * Records a link followed from the Studio tab `source` to the Markdown file of `target`, by what
    * opened: a new Studio tab shares the source's history; a Studio tab already open keeps its own,
@@ -121,8 +121,8 @@ export class HistoryController {
     this.postHistoryState(opened);
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-205
-  // @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-054
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-033
+  // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-051
   private async go(preview: PreviewSession, direction: "back" | "forward"): Promise<void> {
     const { host } = this.manager;
     if (!preview.stage) return;
@@ -163,16 +163,16 @@ export class HistoryController {
       const document = await host.documents.open(target.uri);
       this.postHistoryState(preview);
       const lineIndex = Math.min(Math.max(0, target.line - 1), Math.max(0, document.lineCount - 1));
-      // @implements_req SwRS-MDOKFSTUDIO-LIFE-191
+      // @implements_req SwRS-MDOKFSTUDIO-WORK-042
       // The side preview that follows the editor marks the target line itself (see links.ts).
       if (preview.followsActiveEditor) this.manager.scroll.requestJumpMarker(preview, target.uri, lineIndex + 1);
       const selection = lineSelection(document, lineIndex, lineIndex);
       if (preview.inStudioTab && !preview.followsActiveEditor && document.path?.toLowerCase().endsWith(".md")) {
-        // @implements_req SwRS-MDOKFSTUDIO-LIFE-196
+        // @implements_req SwRS-MDOKFSTUDIO-WORK-047
         // A Studio tab hands the stored line, and a Studio tab the move created follows this history.
         const outcome = await host.navigation.showDocument(target.uri, selection, { fromStudioTab: true, line: lineIndex + 1 });
         // Intent: a Studio tab that Back or Next created shares this history, as a followed link's does
-        // (SwRS-MDOKFSTUDIO-LIFE-197), so Back in the new tab walks the same places. An existing tab
+        // (SwRS-MDOKFSTUDIO-WORK-048), so Back in the new tab walks the same places. An existing tab
         // keeps its own history, and a text editor has none.
         const opened = outcome === "studio-created" ? this.studioTabOf(preview, target.uri) : undefined;
         if (opened) this.shareHistory(preview, opened);

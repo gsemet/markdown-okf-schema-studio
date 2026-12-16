@@ -10,7 +10,7 @@ class FakeView {
   finalize(): void { this.finalized += 1; }
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-123#S5
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-022#S5
 test("a chart drawn under its key is kept, a detached view of the key is reused, anything else is rendered", () => {
   const cache = createChartViewCache<FakeView>(4);
   assert.deepEqual(cache.plan(undefined, "a"), { action: "render" }, "first draw");

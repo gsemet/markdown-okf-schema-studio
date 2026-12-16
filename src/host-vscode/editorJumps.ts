@@ -55,7 +55,7 @@ function kindOf(kind: vscode.TextEditorSelectionChangeKind | undefined): Selecti
   }
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-LIFE-186
+// @implements_req SwRS-MDOKFSTUDIO-WORK-037
 /** Starts listening to the selection changes; the disposable stops it. */
 export function startEditorJumps(deps: { readonly selections: StudioSelections }): EditorJumps {
   const emitter = new vscode.EventEmitter<EditorJump>();

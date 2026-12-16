@@ -138,7 +138,7 @@ function countMatches(pattern: RegExp, line: string): number {
   return count;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-LIFE-069
+// @implements_req SwRS-MDOKFSTUDIO-WORK-015
 /**
  * Splits `markdown` (body after frontmatter) into safe independent top-level chunks, or returns
  * `undefined` when the document is small or uses document-wide constructs that cannot be chunked.

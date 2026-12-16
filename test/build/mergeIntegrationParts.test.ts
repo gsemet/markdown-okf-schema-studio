@@ -73,7 +73,7 @@ function readJson(file: string): Record<string, unknown> | undefined {
 
 const campaignOf = (root: string): Record<string, unknown> | undefined => readJson(path.join(root, CAMPAIGN));
 
-// @tests_req SwRS-MDOKFSTUDIO-CORE-076#S12
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
 test("three parts passed: the merged run is passed, scope all, from the earliest start to the latest end", () => {
   const root = workspace();
   download(root, "1", { artifact: "e2e-integration-1-attempt-1", start: 3, end: 12 });
@@ -98,7 +98,7 @@ test("three parts passed: the merged run is passed, scope all, from the earliest
   assert.equal(fs.readFileSync(path.join(root, "out/reports/e2e/hang-dumps/post-step/ps.txt"), "utf8"), "ps of part 1");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-CORE-076#S12
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
 test("a failed part fails the run and is named with its attempt", () => {
   const root = workspace();
   download(root, "1", { artifact: "e2e-integration-1-attempt-1" });
@@ -120,7 +120,7 @@ test("a failed part fails the run and is named with its attempt", () => {
   assert.doesNotMatch(red, /part 1|part 2/u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-CORE-076#S12
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
 test("a missing part fails the run and is named", () => {
   const root = workspace();
   download(root, "1", { artifact: "e2e-integration-1-attempt-1" });
@@ -147,7 +147,7 @@ test("a missing part fails the run and is named", () => {
 });
 
 // "Re-run failed jobs" leaves attempt 1 of the other part beside the newest attempt of the re-run one.
-// @tests_req SwRS-MDOKFSTUDIO-CORE-076#S12
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
 test("a part keeps its newest attempt, compared as a number", () => {
   const root = workspace();
   download(root, "1", { artifact: "e2e-integration-1-attempt-1" });
@@ -162,7 +162,7 @@ test("a part keeps its newest attempt, compared as a number", () => {
   assert.match(stdout, /integration part 3: passed, kept attempt 12 /u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-CORE-076#S12
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
 test("attempt 2 of a part without a report beats its attempt 1: the run fails", () => {
   const root = workspace();
   download(root, "1", { artifact: "e2e-integration-1-attempt-1" });
@@ -179,7 +179,7 @@ test("attempt 2 of a part without a report beats its attempt 1: the run fails", 
 });
 
 // download-artifact extracts a single matching artifact straight into the destination folder.
-// @tests_req SwRS-MDOKFSTUDIO-CORE-076#S12
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
 test("the single-artifact layout reads its part from the manifest", () => {
   const root = workspace();
   download(root, "2", {});
@@ -192,7 +192,7 @@ test("the single-artifact layout reads its part from the manifest", () => {
 });
 
 // The review step checks the manifest and the campaign file of the stage against each other.
-// @tests_req SwRS-MDOKFSTUDIO-CORE-076#S12
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
 test("under a pinned run id the campaign is aligned on the earliest part", () => {
   const root = workspace();
   // Part 2 began its campaign first (the jobs start in any order).
@@ -209,7 +209,7 @@ test("under a pinned run id the campaign is aligned on the earliest part", () =>
 });
 
 // A part run again by itself beside an older other part is not one campaign: the review step refuses it.
-// @tests_req SwRS-MDOKFSTUDIO-CORE-076#S12
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
 test("without a pinned run id the campaign file is left as it is", () => {
   const root = workspace();
   download(root, "1", { artifact: "e2e-integration-1-attempt-1" });
@@ -220,7 +220,7 @@ test("without a pinned run id the campaign file is left as it is", () => {
   assert.equal(fs.readFileSync(path.join(root, CAMPAIGN), "utf8"), "local campaign");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-CORE-076#S12
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
 test("parts of two runs or two revisions are not one run", () => {
   const root = workspace();
   download(root, "1", { artifact: "e2e-integration-1-attempt-1" });
@@ -233,7 +233,7 @@ test("parts of two runs or two revisions are not one run", () => {
   assert.match(String(manifest?.error), /the parts disagree on revision \(part 1: abc, part 2: def, part 3: abc\)/u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-CORE-076#S12
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
 test("without any download a local report changes nothing", () => {
   const root = workspace();
   write(root, MANIFEST, "local manifest");

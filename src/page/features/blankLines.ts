@@ -36,7 +36,7 @@ interface Run extends RunLines {
   inside?: true;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-266
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-049
 /** The ranges of the host's list, in order; a malformed or overlapping entry is dropped (a range may be one line). */
 function parseRuns(value: string | null): RunLines[] {
   const runs: RunLines[] = [];
@@ -74,7 +74,7 @@ export function installBlankLines(rt: PageRuntime): BlankLines {
     block.remove();
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-268
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-051
   function open(block: HTMLElement): void {
     const run = runs.get(block);
     if (!run || !state.editMode || state.activeFrontmatterEdit) return;
@@ -158,7 +158,7 @@ export function installBlankLines(rt: PageRuntime): BlankLines {
   const skipOwn = (child: HTMLElement): boolean =>
     runs.has(child) || child === state.activeBlockEdit?.element || hasClass(child, INSERT_POINT_CLASS);
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-266
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-049
   function refresh(): void {
     const editing = state.activeBlockEdit?.replaceBlankRun ? state.activeBlockEdit.target : undefined;
     if (!state.editMode) {

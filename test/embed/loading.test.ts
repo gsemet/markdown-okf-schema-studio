@@ -11,9 +11,9 @@ import { ENGINE_CHUNKS, launchSample, openSample, TIMEOUT_MS, waitForFullDocumen
 
 const count = (names: readonly string[], prefix: string): number => names.filter((name) => name.startsWith(`${prefix}-`)).length;
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-204#S1
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-212#S1
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-212#S2
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-009#S1
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-017#S1
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-017#S2
 test("scenario 1: before the first createStudio the page loads only its own chunks, then the host and the worker once", { timeout: 6 * TIMEOUT_MS }, async (t) => {
   const browser = await launchSample(t);
   if (!browser) return;
@@ -41,9 +41,9 @@ test("scenario 1: before the first createStudio the page loads only its own chun
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-213#S3
-// @tests_req SwRS-MDOKFSTUDIO-MYST-103#S2
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-144#S2
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-018#S3
+// @tests_req SwRS-MDOKFSTUDIO-MYST-026#S2
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-043#S2
 test("scenario 2: a text-only document is drawn and no engine chunk is requested", { timeout: 6 * TIMEOUT_MS }, async (t) => {
   const browser = await launchSample(t);
   if (!browser) return;
@@ -67,8 +67,8 @@ test("scenario 2: a text-only document is drawn and no engine chunk is requested
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-211#S1
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-213#S2
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-016#S1
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-018#S2
 test("scenario 12: two instances on one page request each engine chunk and the worker once", { timeout: 8 * TIMEOUT_MS }, async (t) => {
   const browser = await launchSample(t);
   if (!browser) return;

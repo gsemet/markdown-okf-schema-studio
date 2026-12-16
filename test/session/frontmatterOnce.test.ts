@@ -65,15 +65,15 @@ async function once(context: TestContext) {
   return { ...run, edit, settle, counts, analyze, resolve };
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-043#S5
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-063#S12
+// @tests_req SwRS-MDOKFSTUDIO-FM-011#S5
+// @tests_req SwRS-MDOKFSTUDIO-FM-015#S12
 test("one edit and its refresh analyse the frontmatter once and resolve its links once", async (context) => {
   const run = await once(context);
   await run.edit(textOf("target", "two"));
   assert.deepEqual(run.counts(), { analyses: 1, resolutions: 1 });
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-063#S12
+// @tests_req SwRS-MDOKFSTUDIO-FM-015#S12
 test("an edit that leaves the link-bearing values alone resolves no link again and keeps the table resolved", async (context) => {
   const run = await once(context);
   await run.edit(textOf("target", "two"));
@@ -84,7 +84,7 @@ test("an edit that leaves the link-bearing values alone resolves no link again a
   assert.equal(run.session.frontmatter.result?.linkResults?.[0]?.status, "valid");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-063#S12
+// @tests_req SwRS-MDOKFSTUDIO-FM-015#S12
 test("an edit of a link-bearing value resolves the links once more", async (context) => {
   const run = await once(context);
   await run.edit(textOf("target", "two"));
@@ -94,7 +94,7 @@ test("an edit of a link-bearing value resolves the links once more", async (cont
   assert.equal(path.basename(run.session.frontmatter.result?.linkResults?.[0]?.resolvedPath ?? ""), "other.md");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-063#S12
+// @tests_req SwRS-MDOKFSTUDIO-FM-015#S12
 test("a linked target that changed is resolved again from its folder watch alone", async (context) => {
   const run = await once(context);
   await run.edit(textOf("target", "two"));
@@ -109,7 +109,7 @@ test("a linked target that changed is resolved again from its folder watch alone
   assert.match(JSON.stringify(run.session.frontmatter.result?.linkResults), /Second title/u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-063#S12
+// @tests_req SwRS-MDOKFSTUDIO-FM-015#S12
 test("a linked target saved in the editor is resolved again", async (context) => {
   const run = await once(context);
   await run.edit(textOf("target", "two"));
@@ -124,7 +124,7 @@ test("a linked target saved in the editor is resolved again", async (context) =>
   assert.match(JSON.stringify(run.session.frontmatter.result?.linkResults), /Saved title/u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-063#S12
+// @tests_req SwRS-MDOKFSTUDIO-FM-015#S12
 test("a Markdown file that appears changes the stem index: the next edit resolves the links again", async (context) => {
   const run = await once(context);
   run.manager.events.watchStemRoot(run.root);
@@ -138,7 +138,7 @@ test("a Markdown file that appears changes the stem index: the next edit resolve
   assert.deepEqual(run.counts(), { analyses: before.analyses + 1, resolutions: before.resolutions + 1 });
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-063#S12
+// @tests_req SwRS-MDOKFSTUDIO-FM-015#S12
 test("a changed frontmatter setting resolves the links again", async (context) => {
   const run = await once(context);
   await run.edit(textOf("target", "two"));
@@ -148,7 +148,7 @@ test("a changed frontmatter setting resolves the links again", async (context) =
   assert.deepEqual(run.counts(), { analyses: before.analyses + 1, resolutions: before.resolutions + 1 });
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-063#S12
+// @tests_req SwRS-MDOKFSTUDIO-FM-015#S12
 test("the analysis key differs when a link root or where it comes from differs", async (context) => {
   const run = await once(context);
   const keyOf = (): string => run.manager.frontmatter
@@ -169,7 +169,7 @@ test("the analysis key differs when a link root or where it comes from differs",
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-073#S9
+// @tests_req SwRS-MDOKFSTUDIO-FM-017#S9
 test("a click on a filename-stem link resolves it again, and the next analysis resolves every link again", async (context) => {
   const run = await once(context);
   await run.edit(textOf("target", "two"));

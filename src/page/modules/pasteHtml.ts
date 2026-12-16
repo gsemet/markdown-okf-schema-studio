@@ -42,8 +42,8 @@ export function installPasteHtml(): PasteHtml {
         plainNext = false;
       }
     },
-    // @implements_req SwRS-MDOKFSTUDIO-PALETTE-213
-    // @implements_req SwRS-MDOKFSTUDIO-TRUST-090
+    // @implements_req SwRS-MDOKFSTUDIO-EDIT-112
+    // @implements_req SwRS-MDOKFSTUDIO-TRUST-016
     handle(event, textarea, hooks) {
       const plainRequested = plainNext;
       plainNext = false;

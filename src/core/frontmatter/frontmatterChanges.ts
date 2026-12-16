@@ -31,7 +31,7 @@ function lineAt(text: string, offset: number): number {
   return line;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-LIFE-178
+// @implements_req SwRS-MDOKFSTUDIO-WORK-033
 /** The line (1-based) of the closing fence of the front matter of `source`; undefined without front matter. */
 export function frontmatterEndLine(source: string): number | undefined {
   const block = matchFrontmatterBlock(source);
@@ -40,7 +40,7 @@ export function frontmatterEndLine(source: string): number | undefined {
   return fenced.split("\n").length;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-215
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-036
 /**
  * The source lines of each top-level field of the front matter of `source`, in YAML order: from the
  * line of its key to the last line of its value. Empty when there is no front matter or it is not a
@@ -80,7 +80,7 @@ function fieldValues(source: string): Map<string, string> | undefined {
   return values;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-215
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-036
 /**
  * The fields of the front matter added, modified (another value) and removed between `base` and
  * `current`. A reordered field is not a change. Nothing is reported when either front matter is not
@@ -101,7 +101,7 @@ export function frontmatterFieldChanges(base: string, current: string): Frontmat
   return changes;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-215
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-036
 /**
  * The line ranges the page marks as changed since HEAD: the lines that differ, and line 1 when a
  * front matter field was removed, so that a removed field still marks the properties table (a

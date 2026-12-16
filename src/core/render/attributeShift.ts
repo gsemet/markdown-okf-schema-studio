@@ -52,7 +52,7 @@ function shiftValue(name: string, value: string, shift: AttributeShift): string 
   return value;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-TRUST-104
+// @implements_req SwRS-MDOKFSTUDIO-TRUST-022
 /** `html` with the attributes of its start tags renumbered as `shift` says; the same text when nothing moved. */
 export function shiftAttributes(html: string, shift: AttributeShift): string {
   if (html === "") return html;

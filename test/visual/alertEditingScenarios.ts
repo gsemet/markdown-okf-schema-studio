@@ -22,7 +22,7 @@ const BAR_ABOVE_TEXT = {
 
 export const ALERT_EDITING_SCENARIOS: ScenarioDefinition[] = [
   {
-    // @tests_req SwRS-MDOKFSTUDIO-BLOCK-014#S3
+    // @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S3
     id: "gfm/v14-alert-body-opens-pointed-paragraph-dark-900",
     fixture: "71-gfm-alert-editing",
     theme: "dark",
@@ -51,7 +51,7 @@ export const ALERT_EDITING_SCENARIOS: ScenarioDefinition[] = [
     ],
   },
   {
-    // @tests_req SwRS-MDOKFSTUDIO-BLOCK-014#S1
+    // @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S1
     id: "gfm/v15-alert-title-opens-whole-alert-dark-900",
     fixture: "71-gfm-alert-editing",
     theme: "dark",
@@ -78,8 +78,8 @@ export const ALERT_EDITING_SCENARIOS: ScenarioDefinition[] = [
     ],
   },
   {
-    // @tests_req SwRS-MDOKFSTUDIO-BLOCK-014#S3
-    // @tests_req SwRS-MDOKFSTUDIO-PALETTE-021#S9
+    // @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S3
+    // @tests_req SwRS-MDOKFSTUDIO-EDIT-077#S9
     id: "block-editing/v57-admonition-body-opens-pointed-paragraph-dark-900",
     fixture: "72-myst-admonition-editing",
     theme: "dark",
@@ -108,7 +108,7 @@ export const ALERT_EDITING_SCENARIOS: ScenarioDefinition[] = [
     ],
   },
   {
-    // @tests_req SwRS-MDOKFSTUDIO-BLOCK-014#S1
+    // @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S1
     id: "block-editing/v58-admonition-title-opens-whole-directive-dark-900",
     fixture: "72-myst-admonition-editing",
     theme: "dark",
@@ -135,8 +135,8 @@ export const ALERT_EDITING_SCENARIOS: ScenarioDefinition[] = [
     ],
   },
   {
-    // @tests_req SwRS-MDOKFSTUDIO-BLOCK-254#S5
-    // @tests_req SwRS-MDOKFSTUDIO-PALETTE-021#S9
+    // @tests_req SwRS-MDOKFSTUDIO-EDIT-038#S5
+    // @tests_req SwRS-MDOKFSTUDIO-EDIT-077#S9
     id: "block-editing/v59-admonition-keyboard-opens-first-item-dark-900",
     fixture: "98-admonition-keyboard-open",
     theme: "dark",

@@ -20,8 +20,8 @@ async function readyLongPreview(t: TestContext): Promise<HostSession> {
   return host;
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-069#S12
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-071#S6
+// @tests_req SwRS-MDOKFSTUDIO-WORK-015#S12
+// @tests_req SwRS-MDOKFSTUDIO-WORK-016#S6
 test("a delta the page refuses is followed by the whole new content", async (t) => {
   const host = await readyLongPreview(t);
   const assignments = host.assignments.length;

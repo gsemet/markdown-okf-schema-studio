@@ -1,13 +1,15 @@
 ---
 type: SwRS
 id: SwRS-MDOKFSTUDIO-GFM-008
-uuid: fae00a2f-255b-46fc-b3da-95c9708eb762
-title: Strikethrough, footnotes and pipe tables render as on GitHub
-description: When prose contains ~~text~~, a footnote reference with its
-  definition, or a GFM pipe table, the extension SHALL render the text struck
-  through, the reference with its footnote text, and the table header with the
-  alignment of the delimiter row on every cell of the column, leaving a single
-  ~x~ pair and tildes in code literal.
+uuid: a9e2c6ed-4d23-4ee1-a77c-663ca28f4e90
+title: Code blocks use one font scale, one box and scroll long lines
+description: When a code block is shown, the extension SHALL style the block
+  with the editor foreground colour, a font size of 0.92em, a 4 px radius, a
+  border and the code-block background, scroll a line wider than the block
+  inside it outside Auto width mode, keep a right margin of 1em between the text
+  and the right border at every horizontal scroll position, the end of the
+  scroll included, in every width mode, and keep the background soft and
+  readable in the forced white and cream themes.
 project: markdown-okf-schema-studio
 scope: gfm
 req_lifecycle: proposed
@@ -15,84 +17,109 @@ status: stable
 origin: native
 tier: SwRS
 derives_from:
-- StRS-MDOKFSTUDIO-GFM-002
+- StRS-MDOKFSTUDIO-GFM-001
 depends_on: []
 scenarios:
 - id: S1
-  title: Struck text in prose and tables
+  title: Fenced blocks share one style
 - id: S2
-  title: Single tildes and code
+  title: A nested block has the same style
 - id: S3
-  title: Footnote renders
+  title: A long line scrolls inside its block
 - id: S4
-  title: Reference without definition
+  title: An exact-fit line needs no scrollbar
 - id: S5
-  title: Aligned column
+  title: Forced white and cream themes
 - id: S6
-  title: Unaligned columns
+  title: A long line keeps a right margin
 annotation_exemption: false
 exemption_reason:
 derived_by: []
 implemented_in_files:
-- src/core/render/mystEngine.ts
-- src/core/render/mystTables.ts
+- src/core/preview/styles/codeBlockStyles.ts
+- src/core/preview/styles/contentBlockStyles.markers.ts
 tested_in_files:
-- test/core/render/mystFeatures.test.ts
-- test/core/render/mystPaletteRendering.test.ts
+- test/core/preview/codeBlockStyles.test.ts
+- test/core/preview/creamTheme.test.ts
+- test/core/preview/previewStyles.test.ts
+- test/page/codeBlockRightMargin.test.ts
+- test/visual/codeBlockComfortScenarios.ts
+- test/visual/scenarioDefinitions1.ts
 default_owner_email: gaetan@xeberon.net
-supersedes:
-- SwRS-MDOKFSTUDIO-GFM-014
-- SwRS-MDOKFSTUDIO-GFM-015
+supersedes: []
 ---
 
-## Strikethrough, footnotes and pipe tables render as on GitHub
+## Code blocks use one font scale, one box and scroll long lines
 
 ### Normative behavior
 
-When prose contains ~~text~~, a footnote reference with its definition, or a GFM pipe table, the extension SHALL render the text struck through, the reference with its footnote text, and the table header with the alignment of the delimiter row on every cell of the column, leaving a single ~x~ pair and tildes in code literal.
+When a code block is shown, the extension SHALL style the block with the editor foreground colour, a font size of 0.92em, a 4 px radius, a border and the code-block background, scroll a line wider than the block inside it outside Auto width mode, keep a right margin of 1em between the text and the right border at every horizontal scroll position, the end of the scroll included, in every width mode, and keep the background soft and readable in the forced white and cream themes.
 
-### Scenario S1 (nominal): Struck text in prose and tables
+### Scenario S1 (nominal): Fenced blocks share one style
 
-- GIVEN ~~old~~ in a paragraph, a list item and a table cell
-- WHEN the preview is rendered
-- THEN each is rendered struck through
+- GIVEN any fenced block in the preview
+- WHEN the page renders
+- THEN the block has the editor foreground colour, a font size of 0.92em, the code-block background, border and a 4 px radius, and the inner code has no own box
 
-### Scenario S2 (boundary): Single tildes and code
+### Scenario S2 (boundary): A nested block has the same style
 
-- GIVEN '~x~' in prose and '~~x~~' in inline code
-- WHEN the preview is rendered
-- THEN both stay literal text
+- GIVEN a block nested in a list or admonition
+- WHEN the page renders
+- THEN it uses the same style as a top-level block
 
-### Scenario S3 (nominal): Footnote renders
+### Scenario S3 (nominal): A long line scrolls inside its block
 
-- GIVEN a paragraph with [^1] and a definition [^1]: Text
-- WHEN the preview is rendered
-- THEN a reference and the footnote text are present
+- GIVEN a Python block with a very long line in a 460 px panel outside Auto width mode
+- WHEN the reader scrolls the block to the right
+- THEN the line's far end becomes visible and the page has no horizontal overflow
 
-### Scenario S4 (boundary): Reference without definition
+### Scenario S4 (boundary): An exact-fit line needs no scrollbar
 
-- GIVEN a [^2] reference with no definition
-- WHEN the preview is rendered
-- THEN no footnote text is invented and rendering succeeds
+- GIVEN a block whose longest line is exactly as wide as the room between the two margins
+- WHEN the preview renders it
+- THEN the block shows no horizontal scrollbar and the page has no overflow
+- AND a block whose longest line is one character longer, so that it ends within the right margin, scrolls
 
-### Scenario S5 (nominal): Aligned column
+### Scenario S5 (boundary): Forced white and cream themes
 
-- GIVEN a pipe table with a '---:' column
-- WHEN the preview is rendered
-- THEN each cell of that column is right-aligned and the header row is a header
+| Forced theme | Outcome |
+| --- | --- |
+| cream, with a Python block | The block has a soft background and readable text while the dark background setting is off; by default it is the Dark+ surface (SwRS-MDOKFSTUDIO-GFM-012) |
+| white, with a Python block | The text stays readable on the soft background while the dark background setting is off |
 
-### Scenario S6 (boundary): Unaligned columns
+### Scenario S6 (nominal): A long line keeps a right margin
 
-- GIVEN a pipe table with plain '---' columns
-- WHEN the preview is rendered
-- THEN no alignment is applied
+- GIVEN a block with a line wider than the block
+- WHEN it is shown at scroll start and scrolled to its end
+- THEN no character is drawn within 1em of the right border and the last character of the longest line stops 1em before it
+
+| Block with a long line | Outcome |
+| --- | --- |
+| dark, numbered | The margin holds at scroll start and at the end |
+| light, not numbered | The margin holds at scroll start and at the end |
+| diff, dark | The margin holds at scroll start and at the end |
+| diff, light | The margin holds at scroll start and at the end |
+| with emphasized lines | The margin holds at scroll start and at the end |
+| with a file name | The margin holds at scroll start and at the end |
+| captioned | The margin holds at scroll start and at the end |
+| nested in a list | The margin holds at scroll start and at the end |
+| nested in an admonition | The margin holds at scroll start and at the end |
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-GFM-007: highlights fenced code
+- SwRS-MDOKFSTUDIO-GFM-009: colours and shapes diff blocks
+- SwRS-MDOKFSTUDIO-GFM-012: draws code blocks on the dark background and sets the token colours
 
 ### Verification notes
 
-- Method: test/core/render/mystFeatures.test.ts (all six scenarios: unit tests on the render pipeline output; a reference without a definition: "a footnote reference with no definition invents no footnote text and the render succeeds").
-- Method: test/core/render/mystPaletteRendering.test.ts (footnote and pipe table scenarios: unit tests on the render pipeline output).
-- Internal (tables): a pipe table with plain '---' columns gets its data-line and data-end-line from the syntax tree, with no second parse of the HTML, and a paragraph 'a --> b' next to it reaches the page as written; only aligned columns, list-tables and raw HTML tables are completed on the written HTML: test/core/render/mystTablesTree.test.ts.
-- Criteria: Strikethrough elements exist only for double-tilde prose pairs; footnote reference and definition elements are present for defined notes; alignment appears on all cells of aligned columns only.
+- Method: test/core/preview/previewStyles.test.ts (block style on top-level and nested blocks, white and cream rules; one font scale, one box and the scroll rule: "code blocks use one font scale, one box, and scroll a long line only when it does not fit")
+- Method: test/core/preview/creamTheme.test.ts (cream and white soft background and readable text)
+- Method: test/visual/scenarioDefinitions1.ts (`syntax-narrow-python`: long line scroll at 460 px with geometry check)
+- Method: test/core/preview/codeBlockStyles.test.ts (the shipped stylesheet holds the rules that give the right margin: a plain block, a diff block on the dark background and a light diff block)
+- Method: test/page/codeBlockRightMargin.test.ts, a real Chromium page on the rendered page and the shipped stylesheet, 460 px pane, dark background and line numbers on and off, Margin and Auto width: the rows of S6 at scroll start and end (pixels of the right 1em strip, gap of the longest line, no wrap, nothing else moved), and the exact-fit line and the one a character longer; the margin has the block's background inside a table row, a quote in an admonition, side-by-side panes and an HTML frame in edit mode, and a file name does not widen its block
+- Method: test/visual/codeBlockComfortScenarios.ts (`code-blocks/v24-right-margin-end-dark-460`, a dark numbered block scrolled to its end)
+- Criteria: computed values equal the stated style on top-level and nested blocks; block scrollWidth exceeds clientWidth for the long line, equals it for the exact-fit line and the document never overflows; no character is drawn within 1em of the right border and the longest line ends 1em (within 1 px) before it at the end of the scroll; the white and cream rules set a soft background and a readable text colour
 
 <!-- okf:links:start -->
 ### Links
@@ -100,8 +127,5 @@ When prose contains ~~text~~, a footnote reference with its definition, or a GFM
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-GFM-002](../../strs/gfm/StRS-MDOKFSTUDIO-GFM-002.md): GitHub Flavored Markdown renders as on GitHub, safely
-- Supersedes:
-  - [SwRS-MDOKFSTUDIO-GFM-014](SwRS-MDOKFSTUDIO-GFM-014.md): Footnotes render reference and text
-  - [SwRS-MDOKFSTUDIO-GFM-015](SwRS-MDOKFSTUDIO-GFM-015.md): Pipe tables keep header and column alignment
+  - [StRS-MDOKFSTUDIO-GFM-001](../../strs/gfm/StRS-MDOKFSTUDIO-GFM-001.md): A reader reads highlighted and diff code
 <!-- okf:links:end -->

@@ -109,7 +109,7 @@ export interface PaletteActionHandler {
    */
   current?(ctx: EditActionContext): string | undefined;
   apply(ctx: EditActionContext): TextEdit | undefined;
-  // @implements_req SwRS-MDOKFSTUDIO-PALETTE-269
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-124
   /**
    * The type picker: where the type text sits when the caret is on it (the palette then lists the
    * `options` above it), and `retype`, the edit that writes the chosen `ctx.arg` over it.
@@ -209,7 +209,7 @@ export function createEditActions(
     createTableEditActions(tableTools);
   const { colourOk, applyColour, colourCodeAt, applyColourCode } = createColourEditActions(isSafeColor);
 
-  // @implements_req SwRS-MDOKFSTUDIO-PALETTE-054
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-083
   // Eight hues at two intensities, whatever the theme: they are colours of the document.
   const LANGUAGE_OPTIONS: EditActionOption[] = [
     { value: "text", label: "text" },
@@ -248,11 +248,11 @@ export function createEditActions(
     toc: { apply: insertToc },
     table: { apply: insertTable },
     emoji: { apply: insertEmoji },
-    // @implements_req SwRS-MDOKFSTUDIO-REVIEW-160
+    // @implements_req SwRS-MDOKFSTUDIO-REVIEW-028
     todo: { apply: toggleTodo },
-    // @implements_req SwRS-MDOKFSTUDIO-PALETTE-266
+    // @implements_req SwRS-MDOKFSTUDIO-EDIT-123
     comment: { apply: toggleComment },
-    // @implements_req SwRS-MDOKFSTUDIO-REVIEW-230
+    // @implements_req SwRS-MDOKFSTUDIO-REVIEW-050
     thread: {
       available: (ctx) => !commentsOff?.() && threadRange(ctx.value, ctx.selectionEnd) !== undefined,
       apply: (ctx) => {
@@ -261,7 +261,7 @@ export function createEditActions(
         return made?.edit;
       },
     },
-    // @implements_req SwRS-MDOKFSTUDIO-PALETTE-269
+    // @implements_req SwRS-MDOKFSTUDIO-EDIT-124
     alert: { apply: insertAlert, typeAt: alertTypeAt, retype: insertAlert },
     checkbox: { apply: toggleCheckbox },
     option: { apply: toggleOption },
@@ -282,7 +282,7 @@ export function createEditActions(
     label: { apply: insertLabel },
     ref: { apply: (ctx) => insertTargetRole(ctx, "ref", true) },
     doc: { apply: (ctx) => insertTargetRole(ctx, "doc", true) },
-    // @implements_req SwRS-MDOKFSTUDIO-PALETTE-149
+    // @implements_req SwRS-MDOKFSTUDIO-EDIT-103
     cite: {
       apply: (ctx) => {
         if (!validSelection(ctx) || !roleArgument(ctx.arg) || /[\s,]/u.test(ctx.arg)) return undefined;
@@ -326,7 +326,7 @@ export function createEditActions(
   const byId = new Map<string, EditAction>();
   for (const action of actions) byId.set(action.id, action);
 
-  // @implements_req SwRS-MDOKFSTUDIO-PALETTE-083
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-088
   function shortcutFor(event: EditActionKeyEvent, mac?: boolean): EditAction | undefined {
     if (event.isComposing) return undefined;
     // AltGr reports ctrlKey and altKey together: it types characters, it is not a shortcut.

@@ -54,7 +54,7 @@ function directoryStamp(dir: string): { stamp: string; modifiedMs: number } | un
   }
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-019
+// @implements_req SwRS-MDOKFSTUDIO-FM-006
 function listFiles(dir: string): string[] {
   const current = directoryStamp(dir);
   if (current === undefined) {

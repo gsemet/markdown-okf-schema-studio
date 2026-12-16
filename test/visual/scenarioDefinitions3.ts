@@ -41,7 +41,7 @@ export const SCENARIO_DEFINITIONS_3: ScenarioDefinition[] = [
       + "selected. The final frame shows the editor after the paste at the end.",
   },
   ...(["light", "dark"] as const).map((theme, index) => ({
-    // @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-085#S3
+    // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-055#S3
     id: `toolbar-navigation/v${35 + index}-link-warning-${theme}-900`,
     fixture: "61-link-warnings",
     theme,
@@ -59,7 +59,7 @@ export const SCENARIO_DEFINITIONS_3: ScenarioDefinition[] = [
       + "a small warning icon follows each of the two that cannot be opened.",
   })),
   ...(["light", "dark"] as const).map((theme, index) => ({
-    // @tests_req SwRS-MDOKFSTUDIO-GFM-034#S4
+    // @tests_req SwRS-MDOKFSTUDIO-MDEXT-004#S4
     id: `gfm/v0${7 + index}-raw-table-colour-spans-${theme}-900`,
     fixture: "59-raw-table-colour-spans",
     theme,
@@ -70,8 +70,8 @@ export const SCENARIO_DEFINITIONS_3: ScenarioDefinition[] = [
     description: `Coloured spans in a raw HTML table (a named colour, hsl(), a hex colour on an rgba() background, and a var()/url() value that is dropped), ${theme}, 900 px pane.`,
   })),
   ...(["light", "dark"] as const).map((theme, index) => ({
-    // @tests_req SwRS-MDOKFSTUDIO-MYST-102#S1
-    // @tests_req SwRS-MDOKFSTUDIO-MYST-102#S2
+    // @tests_req SwRS-MDOKFSTUDIO-MYST-025#S1
+    // @tests_req SwRS-MDOKFSTUDIO-MYST-025#S2
     id: `myst/v${35 + index}-dollar-prices-full-${theme}-900`,
     fixture: "55-dollar-prices",
     theme,
@@ -186,7 +186,7 @@ export const SCENARIO_DEFINITIONS_3: ScenarioDefinition[] = [
     description: `Edit mode, ${variant.name} preview, 900 px pane: a pipe table of fourteen columns, wider than the pane and scrolled sideways, keeps the handle of each body row left of the table, outside its scrolling box, visible and centred on its row.`,
   })),
   ...(["light", "dark"] as const).map((theme, index) => ({
-    // @tests_req SwRS-MDOKFSTUDIO-TABLE-048#S4
+    // @tests_req SwRS-MDOKFSTUDIO-TABLE-009#S4
     id: `table-editing/v${24 + index}-table-bar-groups-${theme}-360`,
     fixture: "60-table-bar-groups",
     theme,

@@ -26,8 +26,8 @@ const createOnCode = (document: HostDocument, extra: Record<string, unknown> = {
 
 const threadsIn = async (document: HostDocument) => (await readThreadSource(document.getText())).threads;
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-054#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-228#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-015#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-048#S1
 test("a comment on a code passage writes markers around the block and a target, in one undo step", async () => {
   const s = setup();
   const document = s.openDocument(SOURCE);
@@ -62,8 +62,8 @@ test("a comment on a code passage writes markers around the block and a target, 
   s.controller.clear(preview);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-054#S5
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-230#S3
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-015#S5
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-050#S3
 test("a comment on a code passage that is not at its positions, or cannot be written, changes nothing", async () => {
   const cases: Array<{ reason: string; extra?: Record<string, unknown>; message?: Record<string, unknown>; arrange?: (s: Setup) => void }> = [
     { reason: CHANGED, message: { target: { ...AIM, text: "reply!" } } },
@@ -97,7 +97,7 @@ const fenceLines = (source: string, code: string) => {
   return { kind: "block", line, endLine: line + fence(code).split("\n").length - 1 };
 };
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-054#S12
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-015#S12
 test("a rank counted over the code of several blocks in one element of the page is brought to its block", async () => {
   const cases: Array<[source: string, aimed: string, sent: number, written: number]> = [
     // Raw HTML holding Markdown: the markers go around the second fence only.
@@ -122,7 +122,7 @@ test("a rank counted over the code of several blocks in one element of the page 
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-054#S12
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-015#S12
 test("a passage that left its code block is never written onto another block with the same text", async () => {
   const cases: Array<[source: string, selected: string, sent: number]> = [
     // The block named no longer holds it; the one before it does.
@@ -146,8 +146,8 @@ test("a passage that left its code block is never written onto another block wit
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-240#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-238#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-060#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-058#S2
 test("the page is told where a moved passage is now, and when it is not found", async () => {
   const stored = (code: string): string => [
     markerText("t_1", "start"), "", "```py", code, "```", "", markerText("t_1", "end"), "",
@@ -169,7 +169,7 @@ test("the page is told where a moved passage is now, and when it is not found", 
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-237#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-057#S2
 test("a create message with a malformed code target is dropped", () => {
   const message = {
     type: "previewCommentCreate", documentId: "doc", revision: 1, requestId: 1,

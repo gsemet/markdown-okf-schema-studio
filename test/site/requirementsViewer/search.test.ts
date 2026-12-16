@@ -6,7 +6,7 @@ import { parseRequirementsReport } from "./model";
 import { searchIndex, searchIndexScript } from "./searchIndex";
 
 test("search index entries: areas, use cases, behaviours, files, retired flagged", () => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-084#S1
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-011#S1
   const model = parseRequirementsReport(fixtureReport(), "abc123");
   assert.ok(model);
   const items = searchIndex(model);
@@ -22,7 +22,7 @@ test("search index entries: areas, use cases, behaviours, files, retired flagged
   ]);
   const file = kinds("File").find((item) => item.t === "src/a.ts");
   assert.equal(file?.n, 5, "five active behaviours carry the file");
-  assert.equal(file?.h, "gfm/SwRS-MDOKFSTUDIO-GFM-021/");
+  assert.equal(file?.h, "gfm/SwRS-MDOKFSTUDIO-EDIT-001/");
   assert.ok(kinds("File").some((item) => item.t === "test/integration/a.test.ts" && item.s === "test"));
   for (const item of items.filter((candidate) => candidate.k === "Use case" || candidate.k === "Behaviour")) {
     assert.ok(item.i !== undefined && /^(?:StRS|SwRS)-/u.test(item.i), `${item.t} carries its full ID`);

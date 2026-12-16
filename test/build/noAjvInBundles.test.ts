@@ -41,12 +41,12 @@ async function metafileOf(options: BuildOptions): Promise<Metafile> {
 
 const ajvInputs = (meta: Metafile): string[] => Object.keys(meta.inputs).filter((input) => /node_modules\/ajv\//u.test(input));
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-215#S1
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-020#S1
 test("the extension bundle carries no input of Ajv", async () => {
   assert.deepEqual(ajvInputs(await metafileOf(pageBundle.extensionBundleOptions())), []);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-215#S1
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-020#S1
 test("the web host bundle carries no input of Ajv", async () => {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), "no-ajv-"));
   try {
@@ -62,7 +62,7 @@ test("the web host bundle carries no input of Ajv", async () => {
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-215#S1
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-020#S1
 test("the render worker carries no input of Ajv", async () => {
   const { metafile } = await embedAssets.renderWorkerAsset();
   assert.deepEqual(ajvInputs(metafile), []);

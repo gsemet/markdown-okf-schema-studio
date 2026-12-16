@@ -66,10 +66,10 @@ const ASSERTIONS: ContentAssertion[] = [
 ];
 
 export const DIAGRAM_FILE_SCENARIOS: ScenarioDefinition[] = THEMES.map(([version, mode, theme, label]) => ({
-  // @tests_req SwRS-MDOKFSTUDIO-DIAG-134#S1
-  // @tests_req SwRS-MDOKFSTUDIO-DIAG-135#S1
-  // @tests_req SwRS-MDOKFSTUDIO-DIAG-135#S4
-  // @tests_req SwRS-MDOKFSTUDIO-DIAG-136#S1
+  // @tests_req SwRS-MDOKFSTUDIO-DIAG-033#S1
+  // @tests_req SwRS-MDOKFSTUDIO-DIAG-034#S1
+  // @tests_req SwRS-MDOKFSTUDIO-DIAG-034#S4
+  // @tests_req SwRS-MDOKFSTUDIO-DIAG-035#S1
   id: `diagrams/${version}-diagram-files-${mode}-900`,
   fixture: "104-diagram-files",
   theme,
@@ -137,9 +137,9 @@ export const DIAGRAM_FILE_ERROR_SCENARIOS: ScenarioDefinition[] = ([
   ["v37", "cream", "light", "Cream"],
   ["v38", "dark", "dark", "Dark"],
 ] as const).map(([version, mode, theme, label]) => ({
-  // @tests_req SwRS-MDOKFSTUDIO-DIAG-015#S1
-  // @tests_req SwRS-MDOKFSTUDIO-DIAG-032#S1
-  // @tests_req SwRS-MDOKFSTUDIO-DIAG-123#S3
+  // @tests_req SwRS-MDOKFSTUDIO-DIAG-004#S1
+  // @tests_req SwRS-MDOKFSTUDIO-DIAG-008#S1
+  // @tests_req SwRS-MDOKFSTUDIO-DIAG-022#S3
   id: `diagrams/${version}-diagram-file-errors-${mode}-900`,
   fixture: "105-diagram-file-errors",
   theme,

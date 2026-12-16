@@ -1,4 +1,4 @@
-// @implements_req SwRS-MDOKFSTUDIO-CODE-017
+// @implements_req SwRS-MDOKFSTUDIO-GFM-010
 /**
  * Copy button over the hovered or keyboard-focused code block. Each code block of the preview is a
  * tab stop; focusing it shows the button, Tab moves to the button and Enter or Space copies.
@@ -79,7 +79,7 @@ export function installCodeCopy(
     });
     return created;
   };
-  // @implements_req SwRS-MDOKFSTUDIO-CODE-019
+  // @implements_req SwRS-MDOKFSTUDIO-GFM-011
   // Raw code. Wrapped blocks (diff, line numbers, emphasized lines) hold one span per line, each
   // ending with its own newline (older markup has none): the lines are joined again with exactly one
   // newline each, and the trailing newline matches plain blocks. A line number is generated content
@@ -102,7 +102,7 @@ export function installCodeCopy(
     }
     return pre;
   };
-  // @implements_req SwRS-MDOKFSTUDIO-CODE-017
+  // @implements_req SwRS-MDOKFSTUDIO-GFM-010
   // Makes every copyable block a tab stop; run again after the content is replaced.
   const refresh = (): void => {
     const content = document.getElementById(contentId);
@@ -168,7 +168,7 @@ export function installCodeCopy(
     pointed = undefined;
     if (waiting) pointTo(waiting.target);
   };
-  // @implements_req SwRS-MDOKFSTUDIO-CODE-017
+  // @implements_req SwRS-MDOKFSTUDIO-GFM-010
   // The pointer crosses many elements between two frames: the button follows the latest of them,
   // once per frame.
   const pointAtFrame = (target: EventTarget | null): void => {

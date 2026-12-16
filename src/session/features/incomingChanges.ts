@@ -53,8 +53,8 @@ export class IncomingChangesController {
     private readonly renderBaseline: typeof renderBaselineContent = renderBaselineContent,
   ) {}
 
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-195
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-215
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-033
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-036
   /**
    * Tells the page which source lines differ from HEAD (T16). Nothing is posted for a file Git does
    * not know, unless marks or a different "enabled" value must be taken back. Stale ids are dropped by
@@ -72,7 +72,7 @@ export class IncomingChangesController {
     const marksOn = tracked && choices.viewPreferences.incomingChanges;
     const sideBySide = tracked && (state.sideBySide || state.baselineWanted);
     let baseline: { html: string; hunks: ReturnType<typeof lineHunks> } | undefined;
-    // @implements_req SwRS-MDOKFSTUDIO-REVIEW-006
+    // @implements_req SwRS-MDOKFSTUDIO-REVIEW-005
     // No comparison can be made (untrusted workspace, not a file): the page says so while the mode is on.
     const unavailable = enabled && !tracked && state.sideBySide;
     if (marksOn || sideBySide) {
@@ -127,7 +127,7 @@ export class IncomingChangesController {
     }), "postToPage");
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-006
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-005
   /**
    * Tells the page the HEAD rendering and the hunks of the shown text (empty when nothing differs).
    * `available` is false, with an empty rendering and no hunk, when no comparison can be made for the
@@ -166,13 +166,13 @@ export class IncomingChangesController {
     return state;
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-008
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-006
   /** The side-by-side choice of the panel of `preview`: what a page it loads starts with. */
   public sideBySideChoice(preview: PreviewSession): boolean {
     return this.adopt(preview).sideBySide;
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-008
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-006
   /**
    * Switches the side-by-side diff on or off for a page and posts the baseline when it goes on. The
    * choice belongs to the panel: it is kept across the documents the panel shows.
@@ -185,7 +185,7 @@ export class IncomingChangesController {
     else this.schedule(preview, 0);
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-222
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-042
   /** The page asks for the HEAD rendering once, to show the diff card of one block or removal. */
   public requestBaseline(preview: PreviewSession): void {
     preview.incoming.baselineWanted = true;

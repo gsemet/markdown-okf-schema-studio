@@ -32,7 +32,7 @@ export function expandAsShown(root: MystNode, engine: MystEngine, svg: RawSvgBlo
   restoreDollarPlaceholders(root);
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-237
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-057
 /** The content of `node` when the page shows it as a code block: not a diagram, not a drawn picture. */
 export function shownCode(node: MystNode): string | undefined {
   if (node.type !== "code" || diagramKindOfFence(node.lang)) return undefined;
@@ -40,7 +40,7 @@ export function shownCode(node: MystNode): string | undefined {
   return node.lang?.toLowerCase() === "svg" && sanitizeSvg(value, "okf-svg-count-") ? undefined : lfText(value);
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-054
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-015
 /**
  * How many code blocks the page counts before the start marker of `threadId`, in the element of its
  * content that holds the marker; `html` is the render of the text with the markers. A comment is

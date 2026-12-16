@@ -30,7 +30,7 @@ export interface PageFrame {
   remove(): void;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-TRUST-101
+// @implements_req SwRS-MDOKFSTUDIO-EMBED-024
 /** Makes the sandboxed frame in `container`; only a message of its own window is heard. */
 export function createIframeFrame(container: HTMLElement): PageFrame {
   const document = container.ownerDocument;
@@ -116,8 +116,8 @@ export interface WebPanelOptions {
   logger?: Logger;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-CORE-102
-// @implements_req SwRS-MDOKFSTUDIO-TRUST-101
+// @implements_req SwRS-MDOKFSTUDIO-EMBED-001
+// @implements_req SwRS-MDOKFSTUDIO-EMBED-024
 /** Creates the panel over `options.frame`. */
 export function createWebPanel(options: WebPanelOptions): WebPanel {
   const { frame, files } = options;

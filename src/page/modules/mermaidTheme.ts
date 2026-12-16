@@ -32,7 +32,7 @@ const TREEMAP_LABEL_CLASSES = ["treemapLabel", "treemapValue", "treemapSectionLa
 /** The colour an edge label is drawn on when the page gives none: a light page. */
 const EDGE_LABEL_BACKGROUND_FALLBACK = "#ffffff";
 
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-005
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-002
 /**
  * The style sheet given to Mermaid as `themeCSS`, which applies inside the image (SwRS DIAG-005):
  * - lighter tints for the treemap, so the label colour reaches 4.5:1. Mermaid writes `fill-opacity`
@@ -53,7 +53,7 @@ export function mermaidThemeCss(edgeLabelBackground: string = EDGE_LABEL_BACKGRO
   ].join("\n");
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-005
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-002
 /** The parser and serializer of the browser, created at each call: Node has neither global. */
 export const browserSvgXml: SvgXml = {
   parse(svg) {
@@ -71,20 +71,20 @@ function hasRole(svg: string, role: string): boolean {
   return new RegExp(`\\saria-roledescription=(["'])${role}\\1`, "u").test(root);
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-005
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-002
 /** `mix-blend-mode: multiply` of a style, as `mix-blend-mode: normal`. */
 export function blendNormal(style: string): string {
   return style.replace(/mix-blend-mode\s*:\s*multiply/giu, "mix-blend-mode: normal");
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-005
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-002
 /** A Tableau10 colour as the colour of the same index in `categories`; any other colour as it is. */
 export function mapTableau(colour: string, categories: readonly string[]): string {
   const index = TABLEAU10.indexOf(colour.trim().toLowerCase());
   return index === -1 || categories.length === 0 ? colour : categories[index % categories.length]!;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-005
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-002
 /**
  * A style with every `fill` that has no `!important` set to `foreground`, whatever its value (hex,
  * `rgb()`), and every `fill` with `!important` kept: Mermaid writes an author's style only that way.
@@ -104,7 +104,7 @@ function remapAttribute(doc: SvgDoc, selector: string, name: string, categories:
   }
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-005
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-002
 /**
  * A Mermaid Sankey with its nodes and links in `categories` instead of Tableau10, and its links not
  * multiplied. Any other diagram, and a Sankey that is not well-formed XML, is returned as it is.
@@ -123,7 +123,7 @@ export function recolourSankey(svg: string, categories: readonly string[], xml: 
   return xml.serialize(doc);
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-005
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-002
 /**
  * A Mermaid treemap with the default fill of its labels set to `foreground` (see
  * {@link rewriteDefaultFills}). Any other diagram, and a treemap that is not well-formed XML, is
@@ -142,7 +142,7 @@ export function recolourTreemapLabels(svg: string, foreground: string, xml: SvgX
   return xml.serialize(doc);
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-005
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-002
 /** The repaint of a finished Mermaid SVG, by the type of the diagram (Sankey, treemap). */
 export function repaintMermaidSvg(
   svg: string,

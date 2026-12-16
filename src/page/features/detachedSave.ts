@@ -10,9 +10,9 @@ import type { DetachedSave, DetachedSaves } from "./detachedSaveState";
 import type { BlockEdit, PageRuntime } from "./pageRuntime";
 
 /** Installs the detached saves of the page. */
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-053
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-216
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-270
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-012
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-034
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-053
 export function installDetachedSaves(rt: PageRuntime): DetachedSaves {
   const { context, host, state } = rt;
   let reopening: string | undefined;
@@ -60,7 +60,7 @@ export function installDetachedSaves(rt: PageRuntime): DetachedSaves {
     }
   };
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-216
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-034
   /** Opens an editor on the block of the failed save, holding the text the writer typed. */
   const reopen = (record: DetachedSave, message: PreviewEditSourceMessage, text: string): void => {
     reopening = record.editId;
@@ -114,7 +114,7 @@ export function installDetachedSaves(rt: PageRuntime): DetachedSaves {
   };
 
   return {
-    // @implements_req SwRS-MDOKFSTUDIO-BLOCK-053
+    // @implements_req SwRS-MDOKFSTUDIO-EDIT-012
     detach(edit: BlockEdit): void {
       const { blockEditor } = rt;
       blockEditor.clearPendingBlockNavigation();

@@ -15,8 +15,8 @@ const SCREEN = '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="200"
  * Two frames drawn on an image with the mouse and saved: the file takes the markers around the image
  * and the target in the pixels of the picture, the image line unchanged, in one step of the editor's
  * undo; an image address changed afterwards shows the frames as not found.
- * @tests_req SwRS-MDOKFSTUDIO-REVIEW-249#S6
- * @tests_req SwRS-MDOKFSTUDIO-REVIEW-251#S4
+ * @tests_req SwRS-MDOKFSTUDIO-REVIEW-069#S6
+ * @tests_req SwRS-MDOKFSTUDIO-REVIEW-071#S4
  */
 export async function scenarioCommentFrames(page: Page): Promise<void> {
   await withDocument("realinput-comment-frames", DOCUMENT, async (document) => {
@@ -95,9 +95,9 @@ const framesIn = (written: string): number[][] =>
  * The frames of a saved thread changed with the mouse while its popover is open: one dragged, the
  * other removed, each one step of the editor's undo and the image line unchanged; then, the address
  * changed in the text editor, a frame drawn with the popover open replaces the lost target.
- * @tests_req SwRS-MDOKFSTUDIO-REVIEW-255#S5
- * @tests_req SwRS-MDOKFSTUDIO-REVIEW-252#S1
- * @tests_req SwRS-MDOKFSTUDIO-REVIEW-254#S3
+ * @tests_req SwRS-MDOKFSTUDIO-REVIEW-075#S5
+ * @tests_req SwRS-MDOKFSTUDIO-REVIEW-072#S1
+ * @tests_req SwRS-MDOKFSTUDIO-REVIEW-074#S3
  */
 export async function scenarioCommentFramesChange(page: Page): Promise<void> {
   await withDocument("realinput-comment-frames-change", THREAD, async (document) => {

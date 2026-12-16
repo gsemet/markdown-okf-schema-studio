@@ -37,7 +37,7 @@ export interface PageFooter {
 }
 
 /** The social card of a page: its own share title and text, the picture of its area (the index's own picture on the index). */
-// @implements_req SwRS-MDOKFSTUDIO-CORE-085
+// @implements_req SwRS-MDOKFSTUDIO-DELIV-012
 export function shareCard(spec: Pick<PageSpec, "dir" | "shareTitle" | "description" | "area">): SocialCard {
   const base = { title: spec.shareTitle, description: spec.description, page: `${spec.dir}/` };
   return spec.area

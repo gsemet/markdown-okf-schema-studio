@@ -36,7 +36,7 @@ function onScreenTitle(storyboard: string): string | undefined {
 /**
  * The videos of the gallery: the presentation video when it exists, then each folder of
  * docs/demo-video/clips/ that holds `<clip>.webm`, in name order.
- * @implements_req SwRS-MDOKFSTUDIO-CORE-098
+ * @implements_req SwRS-MDOKFSTUDIO-DELIV-023
  */
 export function listVideos(extensionRoot: string): GalleryVideo[] {
   const exists = (repoPath: string): boolean => fs.existsSync(path.join(extensionRoot, repoPath));
@@ -94,7 +94,7 @@ function videoCard(video: GalleryVideo): string {
 /**
  * The body of `videos.html`: one card per video, in the order given, with no autoplay, and the
  * script that starts a video on a click on its picture.
- * @implements_req SwRS-MDOKFSTUDIO-CORE-098
+ * @implements_req SwRS-MDOKFSTUDIO-DELIV-023
  */
 export function buildVideoGallery(videos: readonly GalleryVideo[]): string {
   return `<h1>Videos</h1><p>Feature clips and the one-minute demo. Click a picture to watch it.</p><section class="gallery video-gallery">${videos.map(videoCard).join("\n")}</section>${CLICK_TO_PLAY}`;

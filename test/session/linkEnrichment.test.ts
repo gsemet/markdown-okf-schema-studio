@@ -124,13 +124,13 @@ async function pendingPage(context: TestContext) {
   return { ...run, document, source, html, ready, enrich, tables: () => run.of("previewPropertiesTable") };
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-063#S9
+// @tests_req SwRS-MDOKFSTUDIO-FM-015#S9
 test("the first paint of the properties table holds a pending link a click can activate", async (context) => {
   const run = await pendingPage(context);
   assert.match(run.html, /<a href="#" role="link" tabindex="0" class="okf-frontmatter-link okf-link-pending"[^>]*data-sphinx-preview-navigation="okf-link:[^"]+"[^>]*data-okf-link-status="pending" aria-busy="true"/u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-063#S10
+// @tests_req SwRS-MDOKFSTUDIO-FM-015#S10
 test("a failed link resolution leaves no pending link: each is unavailable with the error", async (context) => {
   const run = await pendingPage(context);
   run.manager.frontmatter.analyzeWithLinks = () => Promise.reject(new Error("disk gone"));
@@ -146,7 +146,7 @@ test("a failed link resolution leaves no pending link: each is unavailable with 
   assert.match(markup, /The linked files could not be resolved: disk gone/u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-063#S10
+// @tests_req SwRS-MDOKFSTUDIO-FM-015#S10
 test("a failed link resolution never overwrites the table of a newer revision", async (context) => {
   const run = await pendingPage(context);
   let reject!: (error: Error) => void;
@@ -161,7 +161,7 @@ test("a failed link resolution never overwrites the table of a newer revision", 
   assert.deepEqual(run.tables(), []);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-073#S6
+// @tests_req SwRS-MDOKFSTUDIO-FM-017#S6
 test("a click on a pending link schedules the enrichment of the current revision", async (context) => {
   const run = await pendingPage(context);
   const scheduled: Array<[string, number]> = [];
@@ -174,7 +174,7 @@ test("a click on a pending link schedules the enrichment of the current revision
   assert.deepEqual(scheduled, [[run.document.id, run.document.revision]]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-063#S11
+// @tests_req SwRS-MDOKFSTUDIO-FM-015#S11
 test("a page reloaded from its first-paint html gets the resolved table again", async (context) => {
   const run = await pendingPage(context);
   await run.enrich();
@@ -190,14 +190,14 @@ test("a page reloaded from its first-paint html gets the resolved table again", 
   assert.ok(Number(run.tables()[1]?.seq) > Number(run.tables()[0]?.seq));
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-063#S11
+// @tests_req SwRS-MDOKFSTUDIO-FM-015#S11
 test("a page that reports ready before any table was patched gets no table", async (context) => {
   const run = await pendingPage(context);
   await run.ready();
   assert.deepEqual(run.tables(), []);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-063#S8
+// @tests_req SwRS-MDOKFSTUDIO-FM-015#S8
 test("an enrichment that finished for a document the preview left is dropped, nothing is patched", async (context) => {
   const run = await pendingPage(context);
   let release!: () => void;
@@ -218,7 +218,7 @@ test("an enrichment that finished for a document the preview left is dropped, no
   assert.deepEqual(run.tables(), []);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-063#S8
+// @tests_req SwRS-MDOKFSTUDIO-FM-015#S8
 test("a move to another document and back drops the stale enrichment and the new render resolves the table once", async (context) => {
   const run = await pendingPage(context);
   const { manager, preview, document } = run;
@@ -252,7 +252,7 @@ test("a move to another document and back drops the stale enrichment and the new
   assert.match(String(run.tables()[0]?.markup), /data-okf-link-status="valid"/u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-063#S8
+// @tests_req SwRS-MDOKFSTUDIO-FM-015#S8
 test("a disposed preview resolves and patches nothing", async (context) => {
   const run = await pendingPage(context);
   run.manager.frontmatter.scheduleLinkEnrichment(run.preview, run.document.id, run.document.revision);
@@ -273,8 +273,8 @@ function chunkedRecord(html: string, table: string) {
   };
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-004#S4
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-069#S11
+// @tests_req SwRS-MDOKFSTUDIO-FM-002#S4
+// @tests_req SwRS-MDOKFSTUDIO-WORK-015#S11
 test("O-4: the host's record keeps the table the page shows after a refresh, so a later delta cannot leave a stale table", async (context) => {
   const run = await pendingPage(context);
   const pending = /<section[^>]*data-okf-properties[\s\S]*?<\/section>/u.exec(run.html)?.[0];

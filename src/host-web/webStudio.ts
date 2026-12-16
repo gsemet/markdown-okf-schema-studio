@@ -94,9 +94,9 @@ function assertOptions(options: StudioOptions): void {
   }
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-LIFE-204
-// @implements_req SwRS-MDOKFSTUDIO-LIFE-205
-// @implements_req SwRS-MDOKFSTUDIO-LIFE-206
+// @implements_req SwRS-MDOKFSTUDIO-EMBED-009
+// @implements_req SwRS-MDOKFSTUDIO-EMBED-010
+// @implements_req SwRS-MDOKFSTUDIO-EMBED-011
 /** Creates the web Studio in `container`, and what a test reaches into. Resolves once the page shows the document. */
 export async function createWebStudioParts(
   container: HTMLElement,
@@ -193,8 +193,8 @@ export async function createWebStudioParts(
       bubbles: true,
     }));
   };
-  // @implements_req SwRS-MDOKFSTUDIO-LIFE-210
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-289
+  // @implements_req SwRS-MDOKFSTUDIO-EMBED-015
+  // @implements_req SwRS-MDOKFSTUDIO-EMBED-007
   const keys = panel.webMessages((message) => {
     if (finished || message.type !== "previewKeyDown" || message.documentId !== documentId) return;
     const modifier = message.ctrlKey || message.metaKey;
@@ -295,7 +295,7 @@ export async function createWebStudioParts(
       manager.prepareRefresh(preview);
       manager.startRender(preview, document);
     },
-    // @implements_req SwRS-MDOKFSTUDIO-LIFE-207
+    // @implements_req SwRS-MDOKFSTUDIO-EMBED-012
     dispose() {
       if (finished) return Promise.resolve();
       if (disposing) return disposing;

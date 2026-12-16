@@ -62,7 +62,7 @@ function fakeDocument() {
   return { element, container: container as unknown as HTMLElement, appended, dispatch, listeners };
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-101#S1
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-024#S1
 test("the page frame is an iframe sandboxed with allow-scripts alone, holds the page as srcdoc and is removed with the panel", () => {
   const { element, container, appended, listeners } = fakeDocument();
   const frame = createIframeFrame(container);
@@ -78,7 +78,7 @@ test("the page frame is an iframe sandboxed with allow-scripts alone, holds the 
   assert.equal(listeners.get("message")?.size, 0, "the window listener is removed");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-101#S2
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-024#S2
 test("only a message of the frame's own window is heard, and not after the frame is removed", () => {
   const { element, container, dispatch } = fakeDocument();
   const frame = createIframeFrame(container);
@@ -98,8 +98,8 @@ test("only a message of the frame's own window is heard, and not after the frame
   assert.equal(unloaded.post({}), false, "a frame with no page hears nothing");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-CORE-102#S1
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-101#S3
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-001#S1
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-024#S3
 test("an image placeholder becomes the application's address, asked once, and the policy lists its origin and no self", async () => {
   const app = fakeApp();
   app.urls.set("pics/a.png", () => "https://cdn.test/a.png?sig=1");
@@ -126,7 +126,7 @@ test("an image placeholder becomes the application's address, asked once, and th
   assert.equal(panel.html.includes("studio-embed.invalid"), true, "the panel keeps the page of the session as it is");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-101#S3
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-024#S3
 test("a page with no image keeps its policy as it is, and the same html is not loaded twice", async () => {
   const { frame, panel } = panelFixture();
   const html = PAGE("<p>text</p>");
@@ -138,7 +138,7 @@ test("a page with no image keeps its policy as it is, and the same html is not l
   assert.ok(!policyOf(frame.html).includes("'self'"));
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-CORE-102#S2
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-001#S2
 test("an address the application cannot give leaves the image to fail to load, with no origin in the policy", async () => {
   const app = fakeApp();
   app.urls.set("x.png", () => "file:///etc/passwd");
@@ -150,7 +150,7 @@ test("an address the application cannot give leaves the image to fail to load, w
   assert.equal(app.calls.url.includes("y.png"), false, "an address outside the root is never asked");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-101#S4
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-024#S4
 test("what is no envelope, no valid web-only message or too large a state is dropped, the rest reaches its listener", async () => {
   const { frame, panel, received, web } = panelFixture();
   panel.html = PAGE("");
@@ -222,7 +222,7 @@ test("messages are posted one after the other, in the order given, and none befo
   assert.equal(frame.posted[0]!.src, "https://cdn.test/slow.png");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-CORE-102#S3
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-001#S3
 test("an image that failed to load is asked again once, and the page is given the new address under the failure's identity", async () => {
   const app = fakeApp();
   app.urls.set("a.png", (count) => `https://cdn.test/a.png?sig=${count}`);
@@ -247,7 +247,7 @@ test("an image that failed to load is asked again once, and the page is given th
   assert.equal(app.calls.url.length, 3, "an address the panel did not give is no file of the project");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-CORE-102#S3
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-001#S3
 test("a failed image the application has no new address for stays failed", async () => {
   const app = fakeApp();
   let answer: string | null = "https://cdn.test/a.png?sig=1";
@@ -261,7 +261,7 @@ test("a failed image the application has no new address for stays failed", async
   assert.equal(frame.of("previewAssetUrl").length, 0);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-CORE-102#S4
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-001#S4
 test("a new address on an origin the policy lacks loads the page again with it", async () => {
   const app = fakeApp();
   app.urls.set("a.png", (count) => count === 1 ? "https://cdn.test/a.png" : "https://moved.test/a.png");
@@ -277,7 +277,7 @@ test("a new address on an origin the policy lacks loads the page again with it",
   assert.ok(frame.html.includes('src="https://moved.test/a.png"') || frame.html.includes("https://cdn.test/a.png"));
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-CORE-102#S4
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-001#S4
 test("a message that brings an origin the policy lacks waits for the page loaded again, and is posted with the address once it is ready", async () => {
   const app = fakeApp();
   app.urls.set("new.png", () => "https://fresh.test/new.png");

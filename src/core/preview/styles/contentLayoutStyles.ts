@@ -1,8 +1,8 @@
 import { DEFAULT_PREVIEW_CONTENT_WIDTH } from "../../configuration/previewConfiguration";
 import { ALIGNED_FLOAT_ATTRIBUTE } from "../alignedFloat";
 
-// @implements_req SwRS-MDOKFSTUDIO-LAYOUT-007
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-226
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-018
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-046
 /** The first element of the page starts 40px below the top (read and edit mode). */
 const FIRST_ELEMENT_GAP_CSS = `/*
  * The first-element gap: whatever opens the page starts 40px below the top. This is a margin on
@@ -21,7 +21,7 @@ const FIRST_ELEMENT_GAP_CSS = `/*
   margin-top: 40px;
 }`;
 
-// @implements_req SwRS-MDOKFSTUDIO-LAYOUT-007
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-018
 /** The first-block editor, the Start writing button and a leading properties table keep the 40px under the toolbar. */
 const FIRST_ELEMENT_CLEARANCE_CSS = `/*
  * Every first element starts 40px below the top. Only an interactive first element that sits under
@@ -45,8 +45,8 @@ const FIRST_ELEMENT_CLEARANCE_CSS = `/*
   margin-inline-end: var(--sphinx-preview-first-inset, 0px);
 }`;
 
-// @implements_req SwRS-MDOKFSTUDIO-LAYOUT-043
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-223
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-024
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-043
 /** Text wraps around the floating toolbar where it overlaps the column; boxes start below it. */
 const TOOLBAR_FLOAT_CSS = `/*
  * An invisible float at the start of the column, the size of the part of the toolbar inside it at the
@@ -87,7 +87,7 @@ main#sphinx-myst-preview-content[${ALIGNED_FLOAT_ATTRIBUTE}]::before {
   display: none;
 }`;
 
-// @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-037
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-048
 /** The TOC column on the right below the toolbar, and the rail with its overlay in a narrow pane. */
 const TOC_COLUMN_CSS = `/* TOC column (runtime-created nav, filled by the page script). Off by default; when open and the
    pane is at least 760px wide it takes 240px plus a 16px gap from the right of the pane, so the
@@ -215,7 +215,7 @@ nav[data-sphinx-preview-toc] {
   }
 }`;
 
-// @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-045
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-050
 /** The TOC entries: the list, the twisty, the current section mark and the empty state. */
 const TOC_ENTRIES_CSS = `nav[data-sphinx-preview-toc] ol {
   margin: 0;
@@ -291,7 +291,7 @@ nav[data-sphinx-preview-toc] [data-sphinx-preview-toc-empty] {
   opacity: 0.7;
 }`;
 
-// @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-025
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-045
 /** The Full width column variables that the sticky band padding reads, so the band text lines up with the column. */
 const BAND_FULL_WIDTH_CSS = `/* Full width: no column limit. A large pixel width keeps the sticky band padding math valid. The side
    margin is the 16 px gutter a table keeps when it breaks out in Auto, so both modes line up. */
@@ -300,7 +300,7 @@ html[data-sphinx-preview-width="full"] {
   --sphinx-preview-content-gutter: 16px;
 }`;
 
-// @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-003
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-036
 /** The fold chevron in the margin of a heading, and the folded blocks that collapse to nothing. */
 const FOLD_CHEVRON_CSS = `/* CR 143: folding. The chevron hangs in the left margin of a heading that has a section; it shows
    on hover, on focus and while the section is folded. The blocks of a folded section are

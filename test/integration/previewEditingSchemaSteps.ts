@@ -63,9 +63,9 @@ async function readIssueHighlights(frame: Frame): Promise<{
 }
 
 /** The table lists the schema fields in schema order; the badge counts the issues and a press focuses the first row with one. */
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-029#S1
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-039#S2
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-039#S7
+// @tests_req SwRS-MDOKFSTUDIO-FM-009#S1
+// @tests_req SwRS-MDOKFSTUDIO-FM-010#S2
+// @tests_req SwRS-MDOKFSTUDIO-FM-010#S7
 export async function stepSchemaOrderAndBadge(ctx: EditingContext): Promise<void> {
   const { page, document } = ctx;
   await waitForCurrentPreview(document);
@@ -144,9 +144,9 @@ async function withPreviewEvidence(document: vscode.TextDocument, wait: () => Pr
 }
 
 /** A document of a type finds the schema of its type; a schema that cannot be parsed is reported by a warning row. */
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-019#S4
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-023#S5
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-023#S7
+// @tests_req SwRS-MDOKFSTUDIO-FM-006#S4
+// @tests_req SwRS-MDOKFSTUDIO-FM-007#S5
+// @tests_req SwRS-MDOKFSTUDIO-FM-007#S7
 export async function stepSchemaProblem(ctx: EditingContext): Promise<void> {
   const { document, directory } = ctx;
   await vscode.window.showTextDocument(document, vscode.ViewColumn.One);
@@ -154,7 +154,7 @@ export async function stepSchemaProblem(ctx: EditingContext): Promise<void> {
   const found = getActivePreviewForTests()?.html ?? "";
   assert.match(found, /data-okf-schema-found="true"/u, "the typed document finds its schema");
   assert.match(found, /data-okf-field="status"[^]*?data-okf-enums=/u, "the schema fields render with their declarations");
-  // A YAML syntax error of a schema is a known unreported issue (SwRS-MDOKFSTUDIO-FMSCHEMA-023), so
+  // A YAML syntax error of a schema is a known unreported issue (SwRS-MDOKFSTUDIO-FM-007), so
   // the broken schema is a JSON5 file; .yaml outranks .json5, so the YAML schema is moved aside.
   // Renaming and adding an entry move the schema directory's time, so the refresh lists it again.
   const schemaPath = path.join(directory, "_schema", "finding.schema.yaml");

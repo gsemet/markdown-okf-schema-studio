@@ -1,4 +1,4 @@
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-266
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-049
 /**
  * The blank-line block inside a container (a quote, an alert, an admonition, a context-tag panel, a
  * figure, a card, a grid item, a definition, a footnote, a list item): it sits in the container's

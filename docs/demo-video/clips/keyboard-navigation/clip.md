@@ -95,9 +95,9 @@ Expected result, the scenario's check (read from the preview after each press, a
 ## Review notes
 
 - **The `E` key and the Enter key.** The owner's request uses `e` at step 6 to open the list for
-  editing. In Studio `E` alone turns edit mode on from reading mode (SwRS-MDOKFSTUDIO-LIFE-172,
+  editing. In Studio `E` alone turns edit mode on from reading mode (SwRS-MDOKFSTUDIO-WORK-029,
   `src/page/features/editMode.ts`) and does nothing in edit mode; Enter opens the selected block,
-  item or inner block (SwRS-MDOKFSTUDIO-BLOCK-004, SwRS-MDOKFSTUDIO-BLOCK-254,
+  item or inner block (SwRS-MDOKFSTUDIO-EDIT-004, SwRS-MDOKFSTUDIO-EDIT-038,
   `src/page/features/blockSelectionView.ts`, `src/page/features/structuralNavigationView.ts`). The
   clip keeps the owner's intent, "how easy it is to enter editing with `e`", by pressing `E` first,
   and uses Enter at step 6 (keyboard-nav-Q6).
@@ -118,7 +118,7 @@ Expected result, the scenario's check (read from the preview after each press, a
   one margin click in `setup` (keyboard-nav-Q8).
 - **The admonition title.** The trial checks that Right lands on the sentence, not on the title "Before
   the release". Right goes to the first mapped block inside the admonition (`mappedChildren` in
-  `src/page/features/mappedBlocks.ts`), and SwRS-MDOKFSTUDIO-BLOCK-254 says "its first inner
+  `src/page/features/mappedBlocks.ts`), and SwRS-MDOKFSTUDIO-EDIT-038 says "its first inner
   block". If the take shows the title selected first, it is a finding against the feature, reported
   with what was selected, and the clip waits.
 - **Changing one word.** Enter on the selected sub-item opens that item alone, its one line

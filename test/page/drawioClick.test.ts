@@ -69,7 +69,7 @@ const toEditMode = async (page: Page): Promise<void> => {
   await page.waitForTimeout(200);
 };
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-137#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-036#S1
 test("reading mode: a click on a draw.io drawing of a file follows its link, one of the document reveals its lines", (t) => withDrawings(t, async (page, file, inDocument) => {
   const followed = await postedBy(page, () => file.click());
   assert.deepEqual(followed.filter((message) => message.type === "previewLink").map((message) => message.request), ["drawings/a.drawio"]);
@@ -79,7 +79,7 @@ test("reading mode: a click on a draw.io drawing of a file follows its link, one
   assert.equal(revealed.some((message) => message.type === "previewLink" || message.type === "previewEditOpen"), false);
 }));
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-137#S2
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-036#S2
 test("edit mode: Ctrl+click on a draw.io drawing of a file follows its link and opens no editor", (t) => withDrawings(t, async (page, file) => {
   await toEditMode(page);
   const followed = await postedBy(page, () => file.click({ modifiers: ["Control"] }));
@@ -87,7 +87,7 @@ test("edit mode: Ctrl+click on a draw.io drawing of a file follows its link and 
   assert.equal(followed.some((message) => message.type === "previewEditOpen"), false, "Ctrl+click opens no editor");
 }));
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-137#S2
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-036#S2
 test("edit mode: a plain click on a draw.io drawing of a file edits its block and opens nothing", (t) => withDrawings(t, async (page, file) => {
   await toEditMode(page);
   const edited = await postedBy(page, () => file.click());
@@ -95,7 +95,7 @@ test("edit mode: a plain click on a draw.io drawing of a file edits its block an
   assert.equal(edited.some((message) => message.type === "previewLink"), false, "the file is not opened");
 }));
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-137#S2
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-036#S2
 test("edit mode: a plain click on a draw.io drawing written in the document edits its block", (t) => withDrawings(t, async (page, _file, inDocument) => {
   await toEditMode(page);
   const edited = await postedBy(page, () => inDocument.click());

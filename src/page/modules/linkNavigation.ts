@@ -27,7 +27,7 @@ export function linkBaseTitle(link: Element): string | null {
   return title === withHint(stored, hint) ? stored || null : title;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-014
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-005
 /**
  * Sets (`hint`) or removes (undefined) the second line of a link's tooltip, keeping the first line:
  * the title the link has without the hint. A title rewritten since the hint was set (a later
@@ -113,7 +113,7 @@ export function installLinkNavigation(
       window.queueMicrotask(flush);
     }
   };
-  // @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-079
+  // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-054
   const discover = (link: Element): void => {
     const request = link.getAttribute("data-sphinx-preview-navigation");
     if (!request || request.startsWith("#") || request.startsWith("okf-link:")
@@ -163,7 +163,7 @@ export function installLinkNavigation(
       if (document.visibilityState === "visible") refresh();
     });
   }
-  // @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-077
+  // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-053
   const activate = (event: Event): void => {
     if (event.type === "auxclick" && (event as MouseEvent).button !== 1) return;
     // Edit mode: a plain click, Enter or Space on a link edits its block (CR 217); the page input
@@ -188,7 +188,7 @@ export function installLinkNavigation(
   // Called after the content was replaced: observes the links that are not observed yet, releases
   // the ones the content no longer holds and makes the target hints apply to the new links.
   return {
-    // @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-079
+    // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-054
     rescan(): void {
       const next = Array.from(document.querySelectorAll<HTMLAnchorElement>(selector));
       const kept = new Set<Element>(next);
@@ -197,7 +197,7 @@ export function installLinkNavigation(
       links = next;
       links.forEach(observe);
     },
-    // @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-085
+    // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-055
     // The host's answer to a discovery (previewLinkTargets, routed by the page once the host
     // message filter has matched it to this render): a hint per link, never a new target.
     applyTargets(message): void {

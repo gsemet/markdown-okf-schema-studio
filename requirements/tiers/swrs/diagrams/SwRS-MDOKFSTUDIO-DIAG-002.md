@@ -1,56 +1,170 @@
 ---
 type: SwRS
 id: SwRS-MDOKFSTUDIO-DIAG-002
-uuid: 20cd8979-d677-493a-a123-278be04b053d
-title: The Mermaid renderer loads only when a Mermaid figure exists
-description: "When the rendered content contains a Mermaid figure, the extension SHALL
-  add the Mermaid renderer script from its bundle to the page with the page's script
-  nonce, and adds no Mermaid script when the content has none."
+uuid: 8753fd04-8b2e-4a31-82ad-d1e6a64addf5
+title: "Mermaid colours follow the preview theme"
+description: "When the page draws a Mermaid diagram, the extension SHALL take its
+  colours from the preview theme variables, use a built-in fallback for any variable
+  that is missing, empty or a CSS system colour keyword, and draw it again when the
+  theme colours change."
 project: markdown-okf-schema-studio
 scope: diagrams
-req_lifecycle: superseded
-status: deprecated
+req_lifecycle: proposed
+status: stable
 origin: native
 tier: SwRS
 derives_from:
 - StRS-MDOKFSTUDIO-DIAG-001
-annotation_exemption: true
-exemption_reason: "Superseded by SwRS-MDOKFSTUDIO-DIAG-001; no marker expected."
+scenarios:
+- id: S1
+  title: Colours come from the theme variables
+- id: S2
+  title: The theme changes
+- id: S3
+  title: The theme colours stay the same
+- id: S4
+  title: Built-in fallbacks
+- id: S5
+  title: Edge labels stay readable
+- id: S6
+  title: Palette diagrams take the chart palette
+- id: S7
+  title: A Sankey is repainted with the palette
+- id: S8
+  title: Node text, edge labels, borders and shadows are clean in every theme
+annotation_exemption: false
+exemption_reason:
 derived_by: []
-implemented_in_files: []
-tested_in_files: []
-superseded_by:
-- SwRS-MDOKFSTUDIO-DIAG-001
+implemented_in_files:
+- src/page/modules/chartTheme.ts
+- src/page/modules/mermaidPreview.ts
+- src/page/modules/mermaidTheme.ts
+tested_in_files:
+- test/core/preview/themeTokens.test.ts
+- test/page/chartCsp.test.ts
+- test/page/mermaidCompact.test.ts
+- test/page/modules/chartTheme.test.ts
+- test/page/modules/diagReq.pageDiagrams.requirements.test.ts
+- test/page/modules/mermaidPreviewEntry.test.ts
+- test/page/modules/mermaidTheme.test.ts
+- test/visual/capture_chart_theme.py
+- test/visual/chartThemeScenarios.ts
+- test/visual/diagramCompactScenarios.ts
+- test/visual/scenarioDefinitions1.ts
 default_owner_email: gaetan@xeberon.net
+supersedes: []
 ---
 
-## The Mermaid renderer loads only when a Mermaid figure exists
+## Mermaid colours follow the preview theme
 
 ### Normative behavior
 
-When the rendered content contains a Mermaid figure, the extension SHALL add the Mermaid renderer script from its bundle to the page with the page's script nonce, and adds no Mermaid script when the content has none.
+When the page draws a Mermaid diagram, the extension SHALL take its colours from the preview theme variables, use a built-in fallback for any variable that is missing, empty or a CSS system colour keyword, and draw it again when the theme colours change.
 
-### Scenario: Figure present
+The palette diagrams (treemap, mindmap, timeline, kanban and radar) take the chart palette of the theme with a label colour that reads on each palette colour, and a Sankey is repainted with the same palette; an author's own colour wins (scenarios S6 and S7).
 
-- GIVEN rendered content that contains a figure of class myst-mermaid-figure
-- WHEN the preview page HTML is built
-- THEN the page holds one script tag with the page nonce, the bundle URL of mermaidPreview.js and the attribute data-sphinx-preview-mermaid
+### Scenario S1 (nominal): Colours come from the theme variables
 
-### Scenario: No figure
+| Part of the picture | Source | Checked |
+| --- | --- | --- |
+| Node fill | --studio-textCodeBlock-background | in the drawn picture (the node fill of the visual fixture) |
+| Diagram background | transparent | in the drawn picture |
+| Text and line colours | --studio-editor-foreground | as the value given to Mermaid |
+| Border colour | --sphinx-preview-border | as the value given to Mermaid |
+| Secondary and tertiary colours | --studio-textBlockQuote-background and --studio-editor-background | as the value given to Mermaid |
+| Edge label background | the page background (the body background colour), as `edgeLabelBackground` | as the value given to Mermaid, and in the drawn picture |
+| Node shadow | --studio-widget-shadow (fallback rgba(0, 0, 0, 0.2)), as `dropShadow`: one pixel down, one of blur | as the value given to Mermaid, and in the drawn picture |
 
-- GIVEN rendered content with a PlantUML figure but no Mermaid figure
-- WHEN the preview page HTML is built
-- THEN the page holds no Mermaid script tag
+- GIVEN a dark preview theme that defines those variables
+- WHEN the page draws a Mermaid diagram
+- THEN each part takes its value from the variable in the table: the drawn node fill equals --studio-textCodeBlock-background and the picture background is transparent, and the other colours are the values given to Mermaid (the Mermaid base theme uses the secondary and tertiary colours only for clusters and for the derived edge-label background, which the visual fixture does not draw as such, and its nodes carry their own border)
+
+### Scenario S2 (nominal): The theme changes
+
+- GIVEN a drawn Mermaid diagram on a dark preview
+- WHEN the data-sphinx-preview-theme-mode, data-sphinx-preview-theme, class or style attribute of the html element, or the class or style attribute of the body element, changes and the theme mode becomes white
+- THEN the page checks every Mermaid diagram, draws again each one whose theme colours differ from those it was drawn with, and keeps its node labels
+
+### Scenario S3 (boundary): The theme colours stay the same
+
+- GIVEN a drawn Mermaid diagram
+- WHEN an observed attribute changes and leaves the theme colours as they were
+- THEN the diagram is not drawn again and keeps its picture
+
+### Scenario S4 (boundary): Built-in fallbacks
+
+The built-in fallbacks are #f0f0f0, #1f1f1f, #808080 and #ffffff, and, for the palette diagrams, the chart colours below. The font is not a theme value; SwRS-MDOKFSTUDIO-DIAG-001 pins it.
+
+| Chart colour | Light theme | Dark theme | Used for |
+| --- | --- | --- | --- |
+| Accent (--studio-textLink-foreground not defined) | #2f6db5 | #6aa7e8 | the first palette colour (cScale0) |
+| Background (the page background cannot be read, or is transparent) | #ffffff | #1e1e1e | the background candidate of a label colour |
+| Foreground (--studio-editor-foreground not defined) | #1f1f1f | #e6e6e6 | the text of treemap labels and a label candidate |
+
+The two palettes of eight colours (light and dark) are fixed colours, not fallbacks: S6 lists how they are used. A transparent page background counts as light, so it gives #ffffff.
+
+| Variable state | Outcome |
+| --- | --- |
+| --studio-editor-foreground is not defined by the preview | The text and line colour is the fallback #1f1f1f |
+| --studio-textCodeBlock-background has the value Canvas in any letter case (a CSS system colour keyword) | The node colour is the fallback #f0f0f0 instead of the keyword |
+| A variable is empty | Its built-in fallback is used |
+
+### Scenario S5 (nominal): Edge labels stay readable
+
+| Theme | Outcome |
+| --- | --- |
+| Dark theme, a map whose edges carry labels | The picture holds as many edge labels as the source defines and each has a text contrast of at least 4.5:1 against its background |
+| Fallback theme (a preview that gives no host colour variables), same map | The labels are kept and each has a contrast of at least 4.5:1 |
+
+### Scenario S6 (nominal): Palette diagrams take the chart palette
+
+- GIVEN a preview whose theme defines the chart colours, and a treemap, a mindmap, a timeline, a kanban board and a radar chart
+- WHEN the page draws them
+- THEN the twelve scale colours of each take the eight colours of the chart palette in order and repeat from the ninth, the first being the accent of the theme, and each label colour is the one of white, the foreground and the editor background that has the highest contrast on its palette colour, at least 4.5:1 with the default VS Code colours; the text of a treemap is in the foreground, over section and leaf tints of 0.25 and 0.2; a `classDef` or `style` fill, an opacity and a label `color` set by the author still win, and the label of an author's section keeps its colour
+
+### Scenario S7 (nominal): A Sankey is repainted with the palette
+
+- GIVEN a Sankey diagram drawn with the default colours of Mermaid, and another whose author sets its own `nodeColors`
+- WHEN the page draws them
+- THEN each node, gradient stop and link that has one of the ten default colours of Mermaid takes the palette colour of the same index (the tenth and ninth fold onto the eight colours), a link is no longer multiplied with the page, and a colour that is not one of the ten, such as an author's `nodeColors` entry, is kept
+
+### Scenario S8 (nominal): Node text, edge labels, borders and shadows are clean in every theme
+
+| Part of the picture | Outcome |
+| --- | --- |
+| Node text | centred in its shape, within 2px, horizontally and vertically (the label box is measured as the image draws it: the measure element gives a label paragraph no margin) |
+| Edge label | drawn whole on the page background (opacity 1, the colour of the page), covering the text and the line under it, with no frame offset from the text |
+| Borders | at most 1px on nodes and clusters |
+| Shadow | lighter than Mermaid's (an offset of at most 1px and a blur of at most 1px, in a translucent colour), never removed |
+| Style sheet | no `!important`: an author's `classDef`, `style` and `linkStyle` still win |
+
+- GIVEN a flowchart and a state diagram whose edges carry labels, in the light, dark, cream and high contrast previews
+- WHEN the page draws them
+- THEN each part of the picture is as the table says, and the picture stays readable in high contrast (forced colours)
 
 ### Known issues
 
-- Known issue: Appearing or disappearing Mermaid changes the shell key, so the whole page reloads instead of being patched in place.
-- Known issue: No test asserts that the Content Security Policy lets the Mermaid bundle run; only a real VS Code run would show such a regression.
+- Known issue: The redraw evidence covers dark, white and cream; the light mode relies on the same observer.
+- Known issue: The fallback colours are fixed colours of a light palette.
+- Known issue: Edge label readability is checked by the visual campaign only; no unit test.
+- Known issue: The fallback ramp end of a chart (#eef3fa light, #262c35 dark) is used only when the theme's background or accent is unreadable or fully transparent; otherwise the low end is the background mixed with 10 % of the accent, so a white page with the fallback accent gives #eaf0f8 and a #1e1e1e page gives #262c32.
+- Known issue: A Sankey colour set by the author that is exactly one of the ten default colours of Mermaid is repainted like a default colour.
+- Known issue: A Sankey with more than eight nodes repeats palette colours unevenly: node 9 takes the colour of node 1 and node 10 that of node 2, and from node 11 on Mermaid's own cycle repeats, so node 11 again takes the colour of node 1.
+- Known issue: The Sankey link keeps the multiply blend rule in the diagram style sheet; only the link style written in the picture is repainted.
+- Known issue: Under the preview's content security policy the leaf labels of a treemap lose the inline style of their text (including an author's `color`) when Mermaid measures them, so the foreground reaches them through the style sheet rule and the repaint acts on the section labels and the values.
 
 ### Verification notes
 
-- Method: Unit test on the page shell and the shell key; integration test that the script tag and the bundle folder resource root exist.
-- Criteria: The script tag appears only with a Mermaid figure; the shell key changes when Mermaid appears or disappears.
+- Method: test/core/preview/themeTokens.test.ts (colours come from the theme variables: every token the Mermaid theme reads is in the token map)
+- Method: test/visual/scenarioDefinitions1.ts (diagrams v01: node fills equal the code block background in dark, white, cream and the original mode, and the theme switch check keeps the label count; v03: theme fallback draws a loaded picture; v01 to v03: edge label count against the source and contrast ratio)
+- Method: test/page/modules/diagReq.pageDiagrams.requirements.test.ts `the Mermaid border, secondary and tertiary colours come from their theme variables, with fixed fallbacks` (the theme values given to Mermaid: border, secondary and tertiary colours from their variables; with empty variables or the keyword CANVAS, the fallbacks #f0f0f0, #1f1f1f, #808080 and #ffffff)
+- Method: test/page/modules/diagReq.pageDiagrams.requirements.test.ts `a theme attribute change that leaves the Mermaid colours as they were draws nothing` (the theme colours stay the same: Mermaid is neither run nor initialised again and the same picture stays)
+- Method: test/page/modules/chartTheme.test.ts (the contrast ratio, the background fallbacks, the label colour on each palette colour of both themes at least 4.5:1)
+- Method: test/page/mermaidCompact.test.ts (headless Chromium: the text of every node within 2px of the middle of its shape, an edge label drawn on the page background with no offset frame, borders at most 1px, a drop shadow of at most 1px, in the light and dark themes, for a state diagram and a flowchart)
+- Method: test/visual/diagramCompactScenarios.ts (visual scenarios diagrams v39 to v42: the diagrams in light, dark, cream and high contrast)
+- Method: test/page/modules/mermaidTheme.test.ts (the Sankey repaint by index of the ten colours, the author's colours kept, no multiplied link, the treemap labels in the foreground with the author's fill kept, the diagram style sheet with the two tints and no !important)
+- Method: test/page/chartCsp.test.ts (in a real page: the treemap default labels in the foreground and an author's `classDef` fill and colour kept, a Sankey painted with the first five palette colours and no default colour of Mermaid or multiplied link, and no policy violation beyond the measurement baseline)
+- Criteria: Node fills follow --studio-textCodeBlock-background in every checked theme mode; node fills follow the theme after each switch and the label count is unchanged; the picture loads and is readable with no host colour variable; label count equals the source and every ratio is at least 4.5; the border, secondary and tertiary colours given to Mermaid equal their variables or their fallbacks; an attribute change with unchanged colours draws nothing; each palette label reaches 4.5:1 and the treemap labels are in the foreground; a default Sankey carries only palette colours and an author's colour is kept.
 
 <!-- okf:links:start -->
 ### Links
@@ -59,6 +173,4 @@ When the rendered content contains a Mermaid figure, the extension SHALL add the
 
 - Derives from:
   - [StRS-MDOKFSTUDIO-DIAG-001](../../strs/diagrams/StRS-MDOKFSTUDIO-DIAG-001.md): A writer reads and inserts Mermaid diagrams that follow the theme
-- Superseded by:
-  - [SwRS-MDOKFSTUDIO-DIAG-001](SwRS-MDOKFSTUDIO-DIAG-001.md): Mermaid fences become inert diagram pictures
 <!-- okf:links:end -->

@@ -5,7 +5,7 @@ import { PREVIEW_THEME_CSS } from "../../../src/core/preview/previewStyles";
 
 const selectors = (css: string): string => css.replace(/\/\*[\s\S]*?\*\//gu, "").replace(/\{[^{}]*\}/gu, "{}");
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-223#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-043#S1
 test("no style rule of the page is keyed on a line number or on the place of a block among all blocks", () => {
   const written = selectors(PREVIEW_THEME_CSS);
   // A content patch writes the new line numbers on the blocks it keeps: a rule that names such an

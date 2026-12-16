@@ -132,7 +132,7 @@ function isHeading(block: readonly string[], box: Box): boolean {
     && SETEXT_UNDERLINE.test(block[block.length - 1]!.replace(box.container, ""));
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-124
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-022
 /**
  * The reason why `block` may not take the place of the block that starts on line `first`: that
  * line starts the body of a box, which `block` would hide or give a title. Undefined otherwise.

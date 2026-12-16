@@ -39,7 +39,7 @@ function keyString(key: SharedRenderKey): string {
   ]);
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-LIFE-039
+// @implements_req SwRS-MDOKFSTUDIO-WORK-010
 /** The renders in flight or just finished, by key. */
 export class SharedRenders {
   private readonly entries = new Map<string, SharedEntry>();

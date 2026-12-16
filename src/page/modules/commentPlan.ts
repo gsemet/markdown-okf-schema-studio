@@ -34,7 +34,7 @@ const SKIP = "pre, code, script, style, textarea, svg, .katex, .math, .math-inli
   + `[${GENERATED_TITLE}], [${MARK}], [${BADGE}], [${POPOVER}]`;
 const EDITING = "[data-sphinx-preview-block-editor], [data-sphinx-preview-editing]";
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-226
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-046
 /**
  * Between the two markers of a thread of the document, inline code and inline math are highlighted
  * too: an end inside one is written outside the whole construct. Their hidden MathML is not.
@@ -171,7 +171,7 @@ const piecesOf = (run: TextRun, from: number, to: number): MarkPiece[] => {
  * after the thread `first` when one is named (the passage being dragged).
  * `marks` are the highlights now in the page, read as the plain text they wrap.
  */
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-241
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-061
 export function planThreads(
   document: Document,
   threads: readonly PageCommentThread[],
@@ -274,7 +274,7 @@ export function planThreads(
   const isLayout = (run: TextRun, text: string): boolean => text.trim() === ""
     && (text.includes("\n") || LAYOUT.has((run.head.parentNode as Element).tagName.toUpperCase()));
 
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-226
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-046
   /**
    * The pieces without the white space at both ends of the passage: a start marker written at the end
    * of the line before (the start of a line takes none) leaves the line break inside the passage.
@@ -305,7 +305,7 @@ export function planThreads(
 
   const taken = new Set<Element>(); // images an earlier thread highlights
 
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-227
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-047
   /** The text and the images between the two marker elements of a thread of the document. */
   const between = (thread: PageCommentThread): ThreadPlace | undefined => {
     const { runs, starts, ends, images } = readContent();
@@ -328,7 +328,7 @@ export function planThreads(
     }
     pieces = trimmed(pieces);
     for (const piece of pieces) claim(piece.run, piece.offset, piece.offset + piece.length);
-    // @implements_req SwRS-MDOKFSTUDIO-REVIEW-226
+    // @implements_req SwRS-MDOKFSTUDIO-REVIEW-046
     const pictures = images
       .filter(({ element, order, svg }) => !svg && order > start.order && order < stop.order && !taken.has(element))
       .map(({ element }) => element);
@@ -336,8 +336,8 @@ export function planThreads(
     return pieces.length + pictures.length > 0 ? { kind: "mark", pieces, images: pictures } : undefined;
   };
 
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-239
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-240
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-059
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-060
   /**
    * The passage of a thread with a code target, in the code block of its rank between its markers;
    * the badge on that block when the passage is not found there (or an earlier thread took its text);
@@ -369,8 +369,8 @@ export function planThreads(
       : { kind: "badge", block: code.parentNode as Element, after: true };
   };
 
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-250
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-251
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-070
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-071
   /**
    * The picture of the rank of a picture target between the markers of its thread, with its frames;
    * outlined only when the target is not found, and every picture there when that rank is empty;
@@ -389,7 +389,7 @@ export function planThreads(
     return pictures.length > 0 ? { kind: "frames", pictures, frames: [] } : undefined;
   };
 
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-017
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-009
   const highlight = (thread: PageCommentThread): ThreadPlace | undefined => {
     const quote = thread.anchor.quote;
     if (quote === "") return undefined;

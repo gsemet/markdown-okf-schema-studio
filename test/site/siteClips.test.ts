@@ -15,8 +15,8 @@ const IMG = '<p><img src="../demo-video/clips/x/x.gif" alt="A &quot;clip&quot;">
 const exists = (...paths: string[]) => (candidate: string) => paths.includes(candidate);
 
 test("a clip's GIF with its WebM and poster becomes a looping video that falls back to the GIF", () => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-095#S1
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-095#S2
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-020#S1
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-020#S2
   const html = clipVideos(IMG, "docs/user/settings.md", exists(`${CLIP}/x.webm`, `${CLIP}/poster.png`));
   assert.equal(
     html,
@@ -25,21 +25,21 @@ test("a clip's GIF with its WebM and poster becomes a looping video that falls b
 });
 
 test("a clip without poster.png has no poster attribute", () => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-095#S2
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-020#S2
   const html = clipVideos(IMG, "docs/user/settings.md", exists(`${CLIP}/x.webm`));
   assert.ok(html.includes("<video "));
   assert.ok(!html.includes("poster="));
 });
 
 test("a clip GIF with no WebM beside it stays an image", () => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-095#S3
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-095#S4
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-020#S3
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-020#S4
   assert.equal(clipVideos(IMG, "docs/user/settings.md", exists(`${CLIP}/poster.png`)), IMG);
 });
 
 test("a GIF outside the clips folder, or not named like its folder, is unchanged", () => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-095#S1
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-095#S3
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-020#S1
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-020#S3
   const everything = (): boolean => true;
   for (const [html, page] of [
     ['<p><img src="../../images/x.gif" alt="a"></p>', "docs/user/settings.md"],
@@ -52,8 +52,8 @@ test("a GIF outside the clips folder, or not named like its folder, is unchanged
 });
 
 test("copyClipMedia copies the WebM, GIF and poster of each clip and nothing else", () => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-095#S1
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-095#S2
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-020#S1
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-020#S2
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "clip-media-"));
   try {
     const clip = path.join(root, "repo", "docs", "demo-video", "clips", "x");
@@ -69,8 +69,8 @@ test("copyClipMedia copies the WebM, GIF and poster of each clip and nothing els
 });
 
 test("copyClipMedia with no clips folder does nothing", () => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-095#S3
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-095#S4
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-020#S3
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-020#S4
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "clip-media-"));
   try {
     copyClipMedia(path.join(root, "repo"), path.join(root, "site"));
@@ -81,7 +81,7 @@ test("copyClipMedia with no clips folder does nothing", () => {
 });
 
 test("the shipped settings page plays the raw copy clip as video", async () => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-095#S1
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-020#S1
   const clip = "docs/demo-video/clips/raw-copy-balance-edges";
   const source = fs.readFileSync(path.join(EXTENSION_ROOT, "docs", "user", "settings.md"), "utf8");
   const rendered = await renderMyst(source);
@@ -93,7 +93,7 @@ test("the shipped settings page plays the raw copy clip as video", async () => {
 });
 
 test("the shipped Mermaid page plays the diagram files clip as video", async () => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-095#S1
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-020#S1
   const clip = "docs/demo-video/clips/diagram-files-mermaid-plantuml-vega";
   const source = fs.readFileSync(path.join(EXTENSION_ROOT, "docs", "user", "mermaid.md"), "utf8");
   const rendered = await renderMyst(source);
@@ -109,7 +109,7 @@ test("the shipped Mermaid page plays the diagram files clip as video", async () 
 });
 
 test("the shipped charts page plays the diagram files clip as video", async () => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-095#S1
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-020#S1
   const clip = "docs/demo-video/clips/diagram-files-mermaid-plantuml-vega";
   const source = fs.readFileSync(path.join(EXTENSION_ROOT, "docs", "user", "charts.md"), "utf8");
   const rendered = await renderMyst(source);
@@ -125,7 +125,7 @@ test("the shipped charts page plays the diagram files clip as video", async () =
 });
 
 test("the shipped editing page plays the list drag clip as video", async () => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-095#S1
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-020#S1
   const clip = "docs/demo-video/clips/drag-list-item";
   const source = fs.readFileSync(path.join(EXTENSION_ROOT, "docs", "user", "editing.md"), "utf8");
   const rendered = await renderMyst(source);
@@ -137,7 +137,7 @@ test("the shipped editing page plays the list drag clip as video", async () => {
 });
 
 test("the shipped editing page plays the renderings tour clip as video", async () => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-095#S1
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-020#S1
   const clip = "docs/demo-video/clips/advanced-renderings-tour";
   const source = fs.readFileSync(path.join(EXTENSION_ROOT, "docs", "user", "editing.md"), "utf8");
   const rendered = await renderMyst(source);
@@ -149,7 +149,7 @@ test("the shipped editing page plays the renderings tour clip as video", async (
 });
 
 test("the shipped editing page plays the radio clip as video", async () => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-095#S1
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-020#S1
   const clip = "docs/demo-video/clips/radio-buttons";
   const source = fs.readFileSync(path.join(EXTENSION_ROOT, "docs", "user", "editing.md"), "utf8");
   const rendered = await renderMyst(source);
@@ -161,7 +161,7 @@ test("the shipped editing page plays the radio clip as video", async () => {
 });
 
 test("the shipped editing page plays the block editor modes clip as video", async () => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-095#S1
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-020#S1
   const clip = "docs/demo-video/clips/block-editor-modes";
   const source = fs.readFileSync(path.join(EXTENSION_ROOT, "docs", "user", "editing.md"), "utf8");
   const rendered = await renderMyst(source);
@@ -173,7 +173,7 @@ test("the shipped editing page plays the block editor modes clip as video", asyn
 });
 
 test("the shipped editing page plays the keyboard navigation clip as video", async () => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-095#S1
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-020#S1
   const clip = "docs/demo-video/clips/keyboard-navigation";
   const source = fs.readFileSync(path.join(EXTENSION_ROOT, "docs", "user", "editing.md"), "utf8");
   const rendered = await renderMyst(source);
@@ -185,7 +185,7 @@ test("the shipped editing page plays the keyboard navigation clip as video", asy
 });
 
 test("the shipped toolbar page plays the export clip as video", async () => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-095#S1
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-020#S1
   const clip = "docs/demo-video/clips/export-html";
   const source = fs.readFileSync(path.join(EXTENSION_ROOT, "docs", "user", "toolbar.md"), "utf8");
   const rendered = await renderMyst(source);
@@ -197,7 +197,7 @@ test("the shipped toolbar page plays the export clip as video", async () => {
 });
 
 test("the shipped toolbar page plays the diff clip as video", async () => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-095#S1
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-020#S1
   const clip = "docs/demo-video/clips/diff-side-by-side";
   const source = fs.readFileSync(path.join(EXTENSION_ROOT, "docs", "user", "toolbar.md"), "utf8");
   const rendered = await renderMyst(source);
@@ -209,7 +209,7 @@ test("the shipped toolbar page plays the diff clip as video", async () => {
 });
 
 test("the shipped editing page plays the spreadsheet paste clip as video", async () => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-095#S1
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-020#S1
   const clip = "docs/demo-video/clips/paste-spreadsheet-cells";
   const source = fs.readFileSync(path.join(EXTENSION_ROOT, "docs", "user", "editing.md"), "utf8");
   const rendered = await renderMyst(source);
@@ -221,7 +221,7 @@ test("the shipped editing page plays the spreadsheet paste clip as video", async
 });
 
 test("the shipped editing page plays the table handles clip as video", async () => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-095#S1
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-020#S1
   const clip = "docs/demo-video/clips/table-anchors";
   const source = fs.readFileSync(path.join(EXTENSION_ROOT, "docs", "user", "editing.md"), "utf8");
   const rendered = await renderMyst(source);
@@ -233,7 +233,7 @@ test("the shipped editing page plays the table handles clip as video", async () 
 });
 
 test("the shipped editing page plays the figure editor clip as video", async () => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-095#S1
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-020#S1
   const clip = "docs/demo-video/clips/figure-editor";
   const source = fs.readFileSync(path.join(EXTENSION_ROOT, "docs", "user", "editing.md"), "utf8");
   const rendered = await renderMyst(source);
@@ -246,7 +246,7 @@ test("the shipped editing page plays the figure editor clip as video", async () 
 });
 
 test("the shipped slash menu page plays the grid clip as video", async () => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-095#S1
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-020#S1
   const clip = "docs/demo-video/clips/slash-menu-grid";
   const source = fs.readFileSync(path.join(EXTENSION_ROOT, "docs", "user", "slash-menu.md"), "utf8");
   const rendered = await renderMyst(source);
@@ -258,7 +258,7 @@ test("the shipped slash menu page plays the grid clip as video", async () => {
 });
 
 test("the shipped themes page plays the theme switch clip as video", async () => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-095#S1
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-020#S1
   const clip = "docs/demo-video/clips/theme-switch";
   const source = fs.readFileSync(path.join(EXTENSION_ROOT, "docs", "user", "themes-and-motion.md"), "utf8");
   const rendered = await renderMyst(source);
@@ -270,7 +270,7 @@ test("the shipped themes page plays the theme switch clip as video", async () =>
 });
 
 test("the shipped OKF page plays the frontmatter clip as video", async () => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-095#S1
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-020#S1
   const clip = "docs/demo-video/clips/okf-frontmatter";
   const source = fs.readFileSync(path.join(EXTENSION_ROOT, "docs", "user", "okf.md"), "utf8");
   const rendered = await renderMyst(source);
@@ -282,7 +282,7 @@ test("the shipped OKF page plays the frontmatter clip as video", async () => {
 });
 
 test("the shipped wide tables page plays the wide table clip as video", async () => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-095#S1
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-020#S1
   const clip = "docs/demo-video/clips/wide-table-auto-width";
   const source = fs.readFileSync(path.join(EXTENSION_ROOT, "docs", "user", "wide-tables.md"), "utf8");
   const rendered = await renderMyst(source);
@@ -294,7 +294,7 @@ test("the shipped wide tables page plays the wide table clip as video", async ()
 });
 
 test("the shipped OKF page plays the schema bundle frontmatter clip as video", async () => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-095#S1
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-020#S1
   const clip = "docs/demo-video/clips/okf-schema-bundle-frontmatter";
   const source = fs.readFileSync(path.join(EXTENSION_ROOT, "docs", "user", "okf.md"), "utf8");
   const rendered = await renderMyst(source);
@@ -309,7 +309,7 @@ test("the shipped OKF page plays the schema bundle frontmatter clip as video", a
 });
 
 test("the shipped draw.io page plays the drawio and Excalidraw clip as video", async () => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-095#S1
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-020#S1
   const clip = "docs/demo-video/clips/drawio-excalidraw-files";
   const source = fs.readFileSync(path.join(EXTENSION_ROOT, "docs", "user", "drawio.md"), "utf8");
   const rendered = await renderMyst(source);
@@ -321,7 +321,7 @@ test("the shipped draw.io page plays the drawio and Excalidraw clip as video", a
 });
 
 test("the shipped Excalidraw page plays the drawio and Excalidraw clip as video", async () => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-095#S1
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-020#S1
   const clip = "docs/demo-video/clips/drawio-excalidraw-files";
   const source = fs.readFileSync(path.join(EXTENSION_ROOT, "docs", "user", "excalidraw.md"), "utf8");
   const rendered = await renderMyst(source);
@@ -333,7 +333,7 @@ test("the shipped Excalidraw page plays the drawio and Excalidraw clip as video"
 });
 
 test("a clip's storyboard and stage documents are not site pages", () => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-095#S1
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-020#S1
   assert.equal(isClipSource("docs/demo-video/clips/x/clip.md"), true);
   assert.equal(isClipSource("docs/demo-video/clips/x/stage/runbook.md"), true);
   assert.equal(isClipSource("docs/user/settings.md"), false);
@@ -344,8 +344,8 @@ test("a clip's storyboard and stage documents are not site pages", () => {
 });
 
 test("a performance report under docs/performance is not a site page; the other docs pages are", () => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-101#S1
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-101#S2
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-026#S1
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-026#S2
   assert.equal(isPerformanceReport("docs\\performance\\2027-01-01-performance-analysis.md"), true);
   assert.equal(isPerformanceReport("docs/user/settings.md"), false);
   const rendered = renderedMarkdownFiles().map((file) => path.relative(EXTENSION_ROOT, file).split(path.sep).join("/"));

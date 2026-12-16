@@ -4,7 +4,7 @@
  * takes the warning colour, so it is never mistaken for a value. Part of the preview theme
  * stylesheet (`PREVIEW_THEME_CSS`, `../previewStyles.ts`).
  */
-// @implements_req SwRS-MDOKFSTUDIO-CORE-079
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-014
 export const FRONTMATTER_VALUE_CSS = `
 #sphinx-myst-preview-content .okf-frontmatter-value {
   font: inherit;

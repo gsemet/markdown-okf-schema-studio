@@ -19,7 +19,7 @@ function plan(text: string, first: [number, number], second: [number, number]): 
   return result;
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-117#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-021#S3
 test("swaps two blocks and keeps the separator and the final line break", () => {
   assert.equal(move("A\n\nB\n", [1, 1], [3, 3]), "B\n\nA\n");
   assert.equal(move("A\n\nB", [1, 1], [3, 3]), "B\n\nA", "no final newline stays absent");
@@ -82,8 +82,8 @@ test("refuses non-blank text between the blocks", () => {
   assert.ok("refused" in (move("A\n\n[ref]: http://x\n\nB\n", [1, 1], [5, 5]) as object));
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-124#S1
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-124#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-022#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-022#S3
 test("refuses overlapping, unordered, out-of-range and blank-edged ranges", () => {
   const text = "A\n\nB\n\nC\n";
   for (const [first, second] of [
@@ -96,7 +96,7 @@ test("refuses overlapping, unordered, out-of-range and blank-edged ranges", () =
   assert.ok("refused" in planBlockMove(text, { line: Number.NaN, endLine: 1 }, { line: 3, endLine: 3 }));
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-127#S8
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-023#S8
 test("detects the line that opens an include directive", () => {
   for (const line of ["```{include} other.md", ":::{include} other.md", "  ~~~{include} x.md"]) {
     assert.equal(opensIncludeDirective(line), true, line);
@@ -106,8 +106,8 @@ test("detects the line that opens an include directive", () => {
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-156#S3
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-156#S7
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-027#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-027#S7
 // A selection of blocks moves as one range: its inner separators travel with it, untouched.
 test("a span of blocks moves past one block, inner separators untouched", () => {
   const text = "# T\n\nA\n\n\nB\n\nC\n\nD\n";
@@ -140,7 +140,7 @@ test("a span next to the frontmatter cannot cross it", () => {
   assert.equal(move(text, [5, 7], [9, 9]), "---\ntitle: x\n---\n\nC\n\nA\n\nB\n");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-117#S7
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-021#S7
 test("two blocks of an alert body swap and keep the quote's empty line between them", () => {
   assert.equal(move("> [!NOTE]\n> A\n>\n> B\n\nC\n", [2, 2], [4, 4]), "> [!NOTE]\n>\n> B\n>\n> A\n\nC\n");
   assert.equal(move("> [!NOTE]\r\n>\r\n> A\r\n>\r\n> B\r\n", [3, 3], [5, 5]),
@@ -151,14 +151,14 @@ test("two blocks of an alert body swap and keep the quote's empty line between t
     "> [!NOTE]\n>\n> > quoted\n>\n> A\n", "a nested quote moves whole");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-117#S7
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-021#S7
 test("a separator added inside a quote carries the quote prefix", () => {
   assert.equal(move("> [!NOTE]\n>\n> A\n> - x\n", [3, 3], [4, 4]), "> [!NOTE]\n>\n> - x\n>\n> A\n");
   assert.equal(move("   > [!NOTE]\n   > A\n   > - x\n   > ```\n   > c\n   > ```\n", [2, 2], [3, 3]),
     "   > [!NOTE]\n   >\n   > - x\n   >\n   > A\n   >\n   > ```\n   > c\n   > ```\n");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-117#S7
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-021#S7
 test("blocks that are not in the same quote are refused", () => {
   const OUT_OF_DATE = { refused: "The preview is out of date. Refresh it and try again." };
   const twoQuotes = "> [!NOTE]\n> A\n\n> [!TIP]\n> B\n";
@@ -168,8 +168,8 @@ test("blocks that are not in the same quote are refused", () => {
   assert.equal(move("A\n\n> [!NOTE]\n> B\n", [1, 1], [3, 4]), "> [!NOTE]\n> B\n\nA\n", "a whole alert is a top-level block");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-117#S4
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-117#S7
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-021#S4
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-021#S7
 test("two blocks of an admonition body swap, with a blank line where one would touch a fence", () => {
   for (const [open, close] of [[":::{note}", ":::"], ["```{note}", "```"]] as const) {
     assert.equal(move(`${open}\nA\n\n- x\n${close}\n`, [2, 2], [4, 4]), `${open}\n\n- x\n\nA\n\n${close}\n`, open);

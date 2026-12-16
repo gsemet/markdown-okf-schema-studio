@@ -46,8 +46,8 @@ async function withPage(
   }
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-132#S1
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-132#S2
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-031#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-031#S2
 test("a drawing follows the page's theme, is transparent, and a return to the first theme shows the first picture again", async (t) => {
   await withPage(t, fence(sampleScene()), "light", "cream", {}, async ({ page, problems }) => {
     await stateCount(page, "rendered", 1);
@@ -83,7 +83,7 @@ const FAILING: readonly Failing[] = [
   { name: "a scene whose only elements are deleted", source: sceneText([{ ...textElement({ text: "x", fontFamily: EXCALIFONT, y: 0 }), isDeleted: true }]), reason: /The Excalidraw drawing is empty\./u },
 ];
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-133#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-032#S1
 test("a scene that cannot be drawn leaves its figure in the error state with the reason and the source shown, beside one that is drawn", async (t) => {
   const markdown = [...FAILING.map((failing) => fence(failing.source)), fence(sampleScene())].join("\n");
   await withPage(t, markdown, "light", "cream", {}, async ({ page, problems }) => {
@@ -119,7 +119,7 @@ test("a scene that cannot be drawn leaves its figure in the error state with the
   });
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-130#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-029#S1
 test("the fence example of the writing skill and of the user guide really draws", async (t) => {
   const root = path.resolve(__dirname, "../../..");
   for (const file of ["skills/writing-for-markdown-okf-schema-studio/references/examples.md", "docs/user/excalidraw.md"]) {
@@ -132,7 +132,7 @@ test("the fence example of the writing skill and of the user guide really draws"
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-133#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-032#S1
 test("an Excalidraw file that cannot be drawn shows its error, and its source panel is shown after the link of the file", async (t) => {
   const files = { "drawings/bad.excalidraw": "{not json", "drawings/good.excalidraw": sampleScene() };
   const markdown = ["```{excalidraw} drawings/bad.excalidraw", "```", "", "```{excalidraw} drawings/good.excalidraw", "```", ""].join("\n");
@@ -164,7 +164,7 @@ test("an Excalidraw file that cannot be drawn shows its error, and its source pa
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-133#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-032#S1
 test("a scene the engine throws on is an error figure, and the figures after it are still drawn", async (t) => {
   const broken = JSON.stringify({ type: "excalidraw", version: 2, elements: [null], appState: {}, files: {} });
   await withPage(t, [fence(broken), fence(sampleScene())].join("\n"), "light", "cream", {}, async ({ page }) => {
@@ -175,7 +175,7 @@ test("a scene the engine throws on is an error figure, and the figures after it 
   });
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-133#S2
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-032#S2
 test("when the drawer script is missing, empty or not served, the figure is unavailable with its source shown", async (t) => {
   for (const drawerScript of ["missing", "empty", "not-served"] as const) {
     await withPage(t, fence(sampleScene()), "light", "cream", { drawerScript }, async ({ page }) => {
@@ -193,7 +193,7 @@ test("when the drawer script is missing, empty or not served, the figure is unav
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-135#S3
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-034#S3
 test("a floated Excalidraw figure takes its :width: and the picture fills it", async (t) => {
   const markdown = ["```{excalidraw}", ":align: right", ":width: 40%", "", sampleScene(), "```", "", "A paragraph that wraps around the figure."].join("\n");
   await withPage(t, markdown, "light", "cream", {}, async ({ page }) => {
@@ -214,7 +214,7 @@ test("a floated Excalidraw figure takes its :width: and the picture fills it", a
   });
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-131#S2
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-030#S2
 test("the page's own FontFace and setAttribute are back after a drawing, an overlapping one and a drawing that throws", async (t) => {
   await withPage(t, "A page.\n", "light", "cream", {}, async ({ page }) => {
     const bundled = await build({

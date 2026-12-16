@@ -86,7 +86,7 @@ export interface WebDocumentStore extends DocumentStore {
   history(id: string): { undo: number; redo: number };
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-289
+// @implements_req SwRS-MDOKFSTUDIO-EMBED-007
 /** Creates an empty web document store. Ids of file documents are `file://` URIs. */
 export function createWebDocumentStore(options: WebDocumentStoreOptions = {}): WebDocumentStore {
   const revisions = new RevisionCounter();

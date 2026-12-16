@@ -133,7 +133,7 @@ function nearestMapped(rt: PageRuntime, run: RunLines, blocks: readonly HTMLElem
   return found;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-266
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-049
 /** The footnote that holds a run no top-level block holds (a body paragraph, or the gap between two). */
 function footnoteHost(rt: PageRuntime, run: RunLines, blocks: readonly HTMLElement[]): Host | undefined {
   const inAbove = footnoteOf(nearestMapped(rt, run, blocks, -1));
@@ -169,8 +169,8 @@ function chainOf(rt: PageRuntime, top: HTMLElement, run: RunLines): HTMLElement[
   return pure ? chain : undefined;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-266
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-268
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-049
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-051
 /** The host of a run held by the top-level block `top`, or undefined when the run shows nothing. */
 function heldHost(rt: PageRuntime, top: HTMLElement, run: RunLines, blocks: readonly HTMLElement[]): Host | undefined {
   if (top.getAttribute(FOLDED_ATTRIBUTE) !== null || rt.blocks.isIncludedBlock(top)) return undefined;
@@ -198,7 +198,7 @@ function heldHost(rt: PageRuntime, top: HTMLElement, run: RunLines, blocks: read
   return own() < run.line ? { container: deepest, containerLine: own(), holder: top } : undefined;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-266
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-049
 /**
  * Where the block of `run` goes. `blocks` are the top-level mapped blocks of the page. A run held by a
  * container shows inside it; any other run shows after the block above it, unless that block or the

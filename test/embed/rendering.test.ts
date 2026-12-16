@@ -27,13 +27,13 @@ async function figureLoaded(session: Session, expectedOrigin: string | undefined
   assert.ok(src !== null && (expectedOrigin === undefined ? src.startsWith("data:") : src.startsWith(`${expectedOrigin}/`)), `the figure's address: ${src?.slice(0, 60)}`);
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-096#S1
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-144#S1
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-101#S3
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-018#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-043#S1
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-024#S3
 test("scenario 3: every engine draws once, the image comes from the other origin, and the frame asks for images only", { timeout: 8 * TIMEOUT_MS }, async (t) => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-102#S4
-  // @tests_req SwRS-MDOKFSTUDIO-MYST-103#S1
-  // @tests_req SwRS-MDOKFSTUDIO-LIFE-213#S1
+  // @tests_req SwRS-MDOKFSTUDIO-EMBED-001#S4
+  // @tests_req SwRS-MDOKFSTUDIO-MYST-026#S1
+  // @tests_req SwRS-MDOKFSTUDIO-EMBED-018#S1
   const browser = await launchSample(t);
   if (!browser) return;
   try {
@@ -56,8 +56,8 @@ test("scenario 3: every engine draws once, the image comes from the other origin
       const headers = await (await session.page.request.get(`${session.assets}/${FIGURE}`)).headersArray();
       assert.deepEqual(headers.filter(({ name }) => name.toLowerCase().startsWith("access-control-")), [], "no CORS header on the assets origin");
 
-      // @tests_req SwRS-MDOKFSTUDIO-LIFE-214#S3
-      // @tests_req SwRS-MDOKFSTUDIO-LIFE-215#S1
+      // @tests_req SwRS-MDOKFSTUDIO-EMBED-019#S3
+      // @tests_req SwRS-MDOKFSTUDIO-EMBED-020#S1
       const frameRequests = session.hits.filter((hit) => hit.fromFrame);
       assert.ok(frameRequests.length > 0);
       assert.deepEqual(frameRequests.filter((hit) => hit.type !== "image" && hit.type !== "media").map((hit) => `${hit.type} ${hit.url}`), [],
@@ -76,7 +76,7 @@ test("scenario 3: every engine draws once, the image comes from the other origin
 
 // The schema validator of the core is an interpreter that evaluates no string, so the policy without the
 // unsafe evaluation keyword does not stop it: the properties table shows the one error.
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-215#S3
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-020#S3
 test("scenario 3: the properties are validated against the schema under the CSP", {
   timeout: 8 * TIMEOUT_MS,
 }, async (t) => {
@@ -99,7 +99,7 @@ test("scenario 3: the properties are validated against the schema under the CSP"
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-CORE-102#S3
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-001#S3
 test("scenario 6: an image whose address expired is asked for again and then shows", { timeout: 8 * TIMEOUT_MS }, async (t) => {
   const browser = await launchSample(t);
   if (!browser) return;
@@ -123,8 +123,8 @@ test("scenario 6: an image whose address expired is asked for again and then sho
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-256#S1
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-100#S2
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-008#S1
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-023#S2
 test("scenario 9: a comments sidecar next to the document shows no thread and is never read", { timeout: 8 * TIMEOUT_MS }, async (t) => {
   const browser = await launchSample(t);
   if (!browser) return;
@@ -154,7 +154,7 @@ test("scenario 9: a comments sidecar next to the document shows no thread and is
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-215#S2
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-020#S2
 test("scenario 13: with no CSP (the web version) the same document renders the same", { timeout: 8 * TIMEOUT_MS }, async (t) => {
   const browser = await launchSample(t);
   if (!browser) return;

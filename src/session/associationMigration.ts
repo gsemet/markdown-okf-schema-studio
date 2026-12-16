@@ -35,7 +35,7 @@ export interface AssociationRestorePorts {
 
 const SCOPES: readonly SettingScope[] = ["user", "workspace"];
 
-// @implements_req SwRS-MDOKFSTUDIO-LIFE-195
+// @implements_req SwRS-MDOKFSTUDIO-WORK-046
 /**
  * Restores the `*.md` association in each scope whose own value of the retired setting is on, then
  * removes the retired settings of that scope. The association is written first, so a failure never

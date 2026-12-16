@@ -263,7 +263,7 @@ test(`a diagram is shown at least 20 % smaller than on main (${MAIN_COMMIT}) in 
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-005#S8
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-002#S8
 test("the text of every node is centred in its shape, within 2px, in both themes", async (t) => {
   for (const name of ["state", "flow"] as const) {
     for (const themeId of ["light", "dark"] as const) {
@@ -276,7 +276,7 @@ test("the text of every node is centred in its shape, within 2px, in both themes
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-005#S8
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-002#S8
 test("an edge label is drawn whole on the page background, with no offset frame, in both themes", async (t) => {
   for (const name of ["state", "flow"] as const) {
     for (const themeId of ["light", "dark"] as const) {
@@ -294,7 +294,7 @@ test("an edge label is drawn whole on the page background, with no offset frame,
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-005#S8
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-002#S8
 test("the text of every edge label reaches a 4.5:1 contrast on its background, in both themes", async (t) => {
   for (const name of ["state", "flow"] as const) {
     for (const themeId of ["light", "dark"] as const) {
@@ -310,7 +310,7 @@ test("the text of every edge label reaches a 4.5:1 contrast on its background, i
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-005#S8
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-002#S8
 test("node and cluster borders are at most 1px and the shadow is a light one, in both themes", async (t) => {
   for (const name of ["state", "flow"] as const) {
     for (const themeId of ["light", "dark"] as const) {
@@ -372,7 +372,7 @@ test("the width of a diagram sets its shown width only: the drawing has the same
   assert.deepEqual(narrow.cut, []);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-005#S8
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-002#S8
 test("a label is measured with no paragraph margin, as the image draws it: the box is as tall as its text", async (t) => {
   const opened = await openPreviewPage(markdownOf("flowchart TD\n  A --> B"), {}, "light", undefined, "mermaid");
   if (!opened) {

@@ -10,7 +10,7 @@ import { ACCEPTANCE_SOURCE_DIR, acceptanceModulePath, pinnedRunIdOf, selectAccep
 import { parseRunnerArgs } from "../shared/runnerArgs";
 import { integrationLaunches, trustedLaunches, type IntegrationLaunch } from "../shared/trustedParts";
 
-// @tests_req SwRS-MDOKFSTUDIO-CORE-076#S7
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S7
 test("--acceptance-only asks for the acceptance files, of one group with --group", () => {
   assert.deepEqual(parseRunnerArgs(["--acceptance-only"]), { mode: "acceptance" });
   assert.deepEqual(parseRunnerArgs(["--acceptance-only", "--group", "trust-security"]), { mode: "acceptance", group: "trust-security" });
@@ -29,7 +29,7 @@ test("without --acceptance-only the launcher runs the integration suites its fla
     { mode: "integration", suites: "reverse-migration", scope: "untrusted" });
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-CORE-076#S7
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S7
 test("a --group the launcher cannot honour is refused", () => {
   for (const [args, message] of [
     [["--acceptance-only", "--group=diagrams"], /not `--group=<id>`/u],
@@ -45,7 +45,7 @@ test("a --group the launcher cannot honour is refused", () => {
 });
 
 // The refusal comes before any VS Code is downloaded or started: the process ends at once.
-// @tests_req SwRS-MDOKFSTUDIO-CORE-076#S7
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S7
 test("the launcher process refuses an unknown group at once and names the groups", () => {
   const launcher = path.join(process.cwd(), "out", "test", "integration", "run-tests.js");
   const result = spawnSync(process.execPath, [launcher, "--acceptance-only", "--group", "nope"], { encoding: "utf8", timeout: 60_000 });
@@ -53,7 +53,7 @@ test("the launcher process refuses an unknown group at once and names the groups
   assert.match(result.stderr, /--group needs an e2e group id, got "nope"/u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-CORE-076#S7
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S7
 test("the acceptance files are selected by group, in the group order", () => {
   const names = ["trust-security.vsix.acceptance.ts", "support.ts", "trust-security.acceptance.ts", "gfm.acceptance.ts"];
   assert.deepEqual(selectAcceptanceFiles(names), [
@@ -83,7 +83,7 @@ test("a file declares its window kind once, as the line the launcher reads", () 
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-CORE-076#S7
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S7
 test("every acceptance file of the repository is named after a group and declares its window", () => {
   const folder = path.join(process.cwd(), ACCEPTANCE_SOURCE_DIR);
   const files = selectAcceptanceFiles(fs.readdirSync(folder));
@@ -94,7 +94,7 @@ test("every acceptance file of the repository is named after a group and declare
   assert.equal(windows["trust-security.vsix.acceptance"], "vsix");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-CORE-076#S9
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S9
 test("a run is pinned only by the campaign file of its own CI run", () => {
   const campaign = { runId: "4242", startedAt: "2026-11-26T10:00:00.000Z", pinnedRunId: true };
   const environment = { STUDIO_E2E_RUN_ID: "4242", STUDIO_E2E_STARTED_AT: campaign.startedAt };
@@ -113,7 +113,7 @@ test("a run is pinned only by the campaign file of its own CI run", () => {
 });
 
 // CI runs the integration job as three parts on three runners: `just ci-integration 1|2|3`.
-// @tests_req SwRS-MDOKFSTUDIO-CORE-076#S12
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
 test("--part 1, --part 2 and --part 3 select one part of the full integration run", () => {
   assert.deepEqual(parseRunnerArgs(["--part", "1"]), { mode: "integration", suites: "all", scope: "all", part: "1" });
   assert.deepEqual(parseRunnerArgs(["--part", "2"]), { mode: "integration", suites: "all", scope: "all", part: "2" });
@@ -122,7 +122,7 @@ test("--part 1, --part 2 and --part 3 select one part of the full integration ru
   assert.deepEqual(parseRunnerArgs([]), { mode: "integration", suites: "all", scope: "all" });
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-CORE-076#S12
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
 test("a --part the launcher cannot honour is refused, naming the argument", () => {
   for (const [args, message] of [
     [["--part"], /--part needs 1, 2 or 3, got nothing/u],
@@ -145,7 +145,7 @@ test("a --part the launcher cannot honour is refused, naming the argument", () =
 });
 
 // The refusal comes before any manifest is written and before any VS Code starts.
-// @tests_req SwRS-MDOKFSTUDIO-CORE-076#S12
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
 test("the launcher process refuses an unknown part at once", () => {
   const launcher = path.join(process.cwd(), "out", "test", "integration", "run-tests.js");
   const result = spawnSync(process.execPath, [launcher, "--part", "4"], { encoding: "utf8", timeout: 60_000 });
@@ -156,7 +156,7 @@ test("the launcher process refuses an unknown part at once", () => {
 const labels = (launches: readonly IntegrationLaunch[]): string[] =>
   launches.map((launch) => (launch.kind === "trusted" ? `trusted ${launch.launch.part ?? "single"}` : launch.kind));
 
-// @tests_req SwRS-MDOKFSTUDIO-CORE-076#S12
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
 test("parts 1, 2 and 3 together are the full integration run, in its order, with no launch twice", () => {
   const full = integrationLaunches("all", undefined, {});
   assert.deepEqual(labels(full), ["scroll", "untrusted", "trusted 1", "trusted 2", "standalone", "reverse-migration", "reload"]);
@@ -216,7 +216,7 @@ test("the stress recipe ends with the reverse-migration launcher run", () => {
 });
 
 // The `perf` CI job makes three launches of the perf-547 scenario: `run-tests.js --perf-only --launch <k>`.
-// @tests_req SwRS-MDOKFSTUDIO-CORE-076#S14
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S14
 test("--perf-only --launch <k> selects one launch of the perf-547 scenario", () => {
   for (const launch of [1, 2, 3] as const) {
     assert.deepEqual(parseRunnerArgs(["--perf-only", "--launch", String(launch)], {}), { mode: "perf", launch });
@@ -227,7 +227,7 @@ test("--perf-only --launch <k> selects one launch of the perf-547 scenario", () 
     { mode: "perf", launch: 2 });
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-CORE-076#S14
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S14
 test("a perf run the launcher cannot honour is refused, naming the reason", () => {
   for (const [args, message] of [
     [["--perf-only"], /needs `--launch <1\|2\|3>`/u],
@@ -253,7 +253,7 @@ test("a perf run the launcher cannot honour is refused, naming the reason", () =
     /runs the perf-547 scenario; STUDIO_REAL_INPUT_SCENARIO is "probe"/u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-CORE-076#S14
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S14
 test("the launcher process refuses a perf launch out of range at once, before any manifest", () => {
   const launcher = path.join(process.cwd(), "out", "test", "integration", "run-tests.js");
   const result = spawnSync(process.execPath, [launcher, "--perf-only", "--launch", "9"], { encoding: "utf8", timeout: 60_000 });

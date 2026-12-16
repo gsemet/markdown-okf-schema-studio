@@ -26,7 +26,7 @@ function packageFiles(t: { skip(message: string): void }): string[] | undefined 
     .map((entry) => path.relative(installed, path.join(entry.parentPath, entry.name)).replaceAll("\\", "/"));
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-216#S1
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-027#S1
 test("the packed package is named and versioned like the extension and declares no dependency", (t) => {
   if (!packageFiles(t)) return;
   const manifest = JSON.parse(fs.readFileSync(path.join(installed, "package.json"), "utf8")) as Record<string, unknown>;
@@ -38,7 +38,7 @@ test("the packed package is named and versioned like the extension and declares 
   assert.match(String(manifest.description), /experimental/iu);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-216#S2
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-027#S2
 test("the packed package ships the licence and the third-party notices, one entry per bundled package", (t) => {
   if (!packageFiles(t)) return;
   assert.match(fs.readFileSync(path.join(installed, "LICENSE"), "utf8"), /MIT/u);
@@ -49,7 +49,7 @@ test("the packed package ships the licence and the third-party notices, one entr
   for (const engine of ["katex", "mermaid", "vega", "excalidraw"]) assert.ok(entries.some((entry) => entry!.includes(engine)), `${engine} has an entry`);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-214#S2
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-019#S2
 test("the packed package holds JavaScript and the allowed files only, and loads nothing by URL", (t) => {
   const files = packageFiles(t);
   if (!files) return;

@@ -1,6 +1,6 @@
 /**
  * What the two settings files of the reverse-migration window hold once the migration is saved
- * (SwRS-MDOKFSTUDIO-LIFE-195 S1). VS Code writes a `.code-workspace` file in place (it empties it,
+ * (SwRS-MDOKFSTUDIO-WORK-046 S1). VS Code writes a `.code-workspace` file in place (it empties it,
  * then writes), so a read can see an empty or cut text (CR 553, CI run 47306965721). A file is
  * therefore read whole and parsed: what does not parse is not saved yet, never the end state.
  *

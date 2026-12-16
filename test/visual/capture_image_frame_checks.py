@@ -122,8 +122,8 @@ def _zoom(page: Page, percent: int) -> None:
     page.evaluate(NEXT_FRAMES)
 
 
-# @tests_req SwRS-MDOKFSTUDIO-REVIEW-247#S2
-# @tests_req SwRS-MDOKFSTUDIO-REVIEW-247#S3
+# @tests_req SwRS-MDOKFSTUDIO-REVIEW-067#S2
+# @tests_req SwRS-MDOKFSTUDIO-REVIEW-067#S3
 def check_image_frames(page: Page, scenario: dict, failures: list[Failure]) -> None:
   """The same drag posts the same native frame at 70 % and 200 % and in each width mode."""
   if not scenario.get("imageFrameChecks"):

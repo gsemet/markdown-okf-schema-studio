@@ -82,7 +82,7 @@ function placed(position: (typeof CHUNK_POSITIONS)[number], html: string, moved 
   return moved === 0 ? injected : moveChunks(injected, moved);
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-104#S1
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-022#S1
 for (const attack of ATTACKS) {
   test(`attack through the incremental sanitizer: ${attack.name}`, () => {
     for (const position of CHUNK_POSITIONS) {
@@ -116,7 +116,7 @@ const SPELLINGS: ReadonlyArray<(tag: string) => string> = [
   (tag) => `<${tag}\n class="a">`,
 ];
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-104#S1
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-022#S1
 test("a document-level tag in any spelling sends the page to the full sanitizer", () => {
   for (const tag of GUARDED_TAGS) {
     for (const spelling of SPELLINGS) {
@@ -131,7 +131,7 @@ test("a document-level tag in any spelling sends the page to the full sanitizer"
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-104#S1
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-022#S1
 test("a doctype in any spelling sends the page to the full sanitizer", () => {
   for (const doctype of ["<!doctype html>", "<!DOCTYPE html>", "<!DocType html>", "<!doctype\thtml>", "<!doctype\nhtml>"]) {
     for (const position of CHUNK_POSITIONS) {
@@ -142,7 +142,7 @@ test("a doctype in any spelling sends the page to the full sanitizer", () => {
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-104#S1
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-022#S1
 test("a table style sends the page to the full sanitizer, warm or not", () => {
   const html = '<table data-line="@LINE@"><tbody><tr><td data-myst-table-style="width: 40%; color: red">x</td></tr></tbody></table>';
   for (const position of CHUNK_POSITIONS) {
@@ -156,7 +156,7 @@ test("a table style sends the page to the full sanitizer, warm or not", () => {
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-104#S1
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-022#S1
 test("an unsupported table style is refused the same way on both paths", () => {
   const html = '<table data-line="@LINE@"><tbody><tr><td data-myst-table-style="position: fixed; width: 40px">x</td></tr></tbody></table>';
   for (const position of CHUNK_POSITIONS) {

@@ -24,7 +24,7 @@ function harness(mode: StudioMode, hiddenControls: readonly HiddenControl[] = []
   return { controller, preview: preview as unknown as PreviewSession & typeof preview, posted };
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-139#S2
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-004#S2
 test("a read-write session with no hidden control adds nothing to the boot context: the VS Code page is unchanged", () => {
   const { controller, preview } = harness("readwrite");
   assert.deepEqual(controller.bootFields(preview), {});
@@ -32,7 +32,7 @@ test("a read-write session with no hidden control adds nothing to the boot conte
   assert.deepEqual(controller.initialHiddenControls, []);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-139#S1
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-004#S1
 test("another mode and the hidden controls are in the boot context; hiding Problems turns the Problems button off", () => {
   const limited = harness("limited", ["export", "paste-image"]);
   assert.deepEqual(limited.controller.bootFields(limited.preview), {
@@ -44,7 +44,7 @@ test("another mode and the hidden controls are in the boot context; hiding Probl
   });
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-287#S4
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-005#S4
 test("a mode that changed after the html was built is sent again when the page reports ready", async () => {
   const { controller, preview, posted } = harness("readwrite");
   controller.bootFields(preview);

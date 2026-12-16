@@ -87,10 +87,10 @@ function markdownExtensionManifest(): {
   return manifest.contributes;
 }
 
-// @accepts_req StRS-MDOKFSTUDIO-LIFE-001#S2
+// @accepts_req StRS-MDOKFSTUDIO-WORK-001#S2
 export async function run(): Promise<void> {
   assert.equal(vscode.workspace.isTrusted, true);
-  // @tests_req SwRS-MDOKFSTUDIO-LIFE-059#S5
+  // @tests_req SwRS-MDOKFSTUDIO-WORK-013#S5
   for (const status of ["pending", "error"] as const) {
     const html = buildStatusWebviewHtml(status, "vscode-webview://unit", "Sphinx message");
     const nonce = html.match(/<style nonce="([^"]+)"/u)?.[1];
@@ -178,7 +178,7 @@ export async function run(): Promise<void> {
     );
     assert.ok(getActivePreviewForTests());
     assert.ok(customEditorTabs("vscode.markdown.preview.editor").length >= 1);
-    // @tests_req SwRS-MDOKFSTUDIO-LIFE-149#S2
+    // @tests_req SwRS-MDOKFSTUDIO-WORK-024#S2
     assert.equal(snapshotStockSettings(), settingsBefore);
     const sidePreviewPanel = getActivePreviewPanelForTests();
     assert.ok(sidePreviewPanel, "the MyST side preview did not open");
@@ -187,8 +187,8 @@ export async function run(): Promise<void> {
       sidePreviewDisposed = true;
     });
 
-    // @tests_req SwRS-MDOKFSTUDIO-LIFE-018#S4
-    // @tests_req SwRS-MDOKFSTUDIO-LIFE-018#S5
+    // @tests_req SwRS-MDOKFSTUDIO-WORK-005#S4
+    // @tests_req SwRS-MDOKFSTUDIO-WORK-005#S5
     await vscode.commands.executeCommand("vscode.openWith", document.uri, EDITOR_VIEW_TYPE);
     await waitFor("the optional MyST Open With editor", () =>
       customEditorTabs(EDITOR_VIEW_TYPE).length === 1
@@ -243,7 +243,7 @@ export async function run(): Promise<void> {
       `Open With of the delayed document left a ready preview active: ${openWithState()}`);
     assert.equal(getActivePreviewForTests()?.status, "pending",
       `Open With of the delayed document left no pending preview active: ${openWithState()}`);
-    // @tests_req SwRS-MDOKFSTUDIO-LIFE-049#S4
+    // @tests_req SwRS-MDOKFSTUDIO-WORK-012#S4
     assert.match(getActivePreviewForTests()?.html ?? "", /data-sphinx-preview-status="pending"/u);
     await waitFor("the delayed fixture MyST view", () => {
       const preview = getActivePreviewForTests();

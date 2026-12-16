@@ -97,7 +97,7 @@ const CLOSING_FENCE = /^[ \t]*(?:`{3,}|~{3,}|:{3,})[ \t]*$/u;
  * would shift every line number inside the grid, so the body is cut from the source text; `value`
  * is only the fallback when the fences cannot be located.
  */
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-260
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-043
 function directiveBody(node: GridNode, source: GridSource): GridSource {
   const start = node.position?.start?.line;
   const end = node.position?.end?.line;
@@ -164,7 +164,7 @@ function stripToColumn(text: string, column: number, target: number): { text: st
  * multiples of 4 columns. A line without a level's prefix, such as a blank line or a lazy
  * continuation, loses only what it has. Lines whose opener has no container are returned unchanged.
  */
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-260
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-043
 function stripContainerPrefix(lines: string[]): string[] {
   const levels: ContainerLevel[] = [];
   let rest = lines[0];
@@ -285,7 +285,7 @@ function parseBody(lines: readonly string[], firstLine: number, parse: GridParse
   return parsed.children ?? [];
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-MYST-053
+// @implements_req SwRS-MDOKFSTUDIO-MYST-013
 /** The per-breakpoint column counts of a `{grid}` argument; missing breakpoints inherit. */
 export function gridColumns(args: string | undefined): string[] {
   const given = (args ?? "").trim().split(/\s+/u).filter(Boolean).slice(0, GRID_BREAKPOINTS.length);
@@ -346,7 +346,7 @@ function inlineContent(text: string, parse: GridParse): GridNode[] {
     : [{ type: "text", value: text }];
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-260
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-043
 /**
  * The properties that map a click on a one-line card part (the title, a `:header:` or `:footer:`
  * option) to its own source line, the editor's range. `data-single-line` tells the editor the line
@@ -366,8 +366,8 @@ function optionLine(text: string, parse: GridParse, line: number | undefined): G
   return option;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-MYST-100
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-260
+// @implements_req SwRS-MDOKFSTUDIO-MYST-024
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-043
 function buildCard(node: GridNode, source: GridSource, parse: GridParse, depth: number, standalone = false): void {
   const raw = directiveBody(node, source);
   const { options, indexes, body } = splitOptions(raw.lines);
@@ -472,8 +472,8 @@ function tabLabel(node: GridNode, parse: GridParse, index: number): string {
   return plainText(parse(title).children?.[0]?.children ?? [{ type: "text", value: title }]).trim() || title;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-MYST-098
-// @implements_req SwRS-MDOKFSTUDIO-LIFE-178
+// @implements_req SwRS-MDOKFSTUDIO-MYST-022
+// @implements_req SwRS-MDOKFSTUDIO-WORK-033
 /**
  * Drops the source line attributes under a tab item (and writes their marker lines), so that only the item itself is a mapped block
  * (a table, code block, grid, card or nested tab set in the item is no block of its own). The node
@@ -482,8 +482,8 @@ function tabLabel(node: GridNode, parse: GridParse, index: number): string {
  */
 function unmapPlainBlocks(nodes: readonly GridNode[]): void {
   for (const node of nodes) {
-    // @implements_req SwRS-MDOKFSTUDIO-REVIEW-133
-    // @implements_req SwRS-MDOKFSTUDIO-REVIEW-167
+    // @implements_req SwRS-MDOKFSTUDIO-REVIEW-024
+    // @implements_req SwRS-MDOKFSTUDIO-REVIEW-029
     if (node.type === "html" && isCommentHtml(node.value)) continue;
     const properties = node.data?.hProperties as Record<string, unknown> | undefined;
     if (properties) {
@@ -498,7 +498,7 @@ function unmapPlainBlocks(nodes: readonly GridNode[]): void {
   }
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-MYST-098
+// @implements_req SwRS-MDOKFSTUDIO-MYST-022
 function buildTabSet(node: GridNode, source: GridSource, parse: GridParse, depth: number): void {
   const raw = directiveBody(node, source);
   const { options, body } = splitOptions(raw.lines);
@@ -654,7 +654,7 @@ function link(href: string, label: string, extra = ""): unknown {
   return element("a", `myst-toctree-link${extra}`, [text(label)], { href });
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-MYST-057
+// @implements_req SwRS-MDOKFSTUDIO-MYST-014
 async function toctreeEntry(name: string, title: string | undefined, context: ToctreeContext): Promise<unknown> {
   if (EXTERNAL_URL.test(name)) {
     return element("li", "myst-toctree-entry", [link(name, title ?? name, " myst-toctree-external")]);
@@ -734,7 +734,7 @@ async function expandToctreesOnce(node: GridNode, context: ToctreeContext): Prom
   }
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-257
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-041
 /**
  * The stylesheet rules that choose the column count of each `{grid}` breakpoint. The tracks read
  * `--myst-grid-track-min` (0 by default; `auto` while a card of the row is edited) so the card

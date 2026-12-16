@@ -44,7 +44,7 @@ export const DIAGRAM_BUNDLE_ASSETS: Readonly<Record<string, PageAssetName>> = {
 };
 
 /** The element that stands where an asset goes: `marker` is the attribute the inline element keeps. */
-// @implements_req SwRS-MDOKFSTUDIO-TRUST-096
+// @implements_req SwRS-MDOKFSTUDIO-TRUST-018
 export function assetPlaceholder(name: PageAssetName, nonce: string, marker = ""): string {
   return `<script type="${PLACEHOLDER_TYPE}" ${PLACEHOLDER_ATTRIBUTE}="${name}" nonce="${nonce}"${marker ? ` ${marker}` : ""}></script>`;
 }
@@ -75,7 +75,7 @@ function stateElement(state: unknown): string {
  * leaves no element, and the page shows what it shows for a missing renderer. `state` is the saved
  * state the page starts with (see `src/page/frameTransport.ts`).
  */
-// @implements_req SwRS-MDOKFSTUDIO-TRUST-096
+// @implements_req SwRS-MDOKFSTUDIO-TRUST-018
 export function assembleStandalonePage(html: string, nonce: string, assets: PageAssets, state?: unknown): string {
   // The state element goes in first: the text of an asset may name `</head>`.
   const element = stateElement(state);

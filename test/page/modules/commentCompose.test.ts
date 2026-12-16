@@ -79,9 +79,9 @@ const mapped = (line: number, endLine = line) => ({
   "data-sphinx-source-line": String(line), "data-sphinx-source-end-line": String(endLine),
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-038#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-038#S2
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-049#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-012#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-012#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-014#S2
 test("T43: a selection inside one block shows the Comment button near the range and posts its two ends", () => {
   const { document, select, button, click, box, posted, compose } = setup();
   const text = "Please say hello to the world today";
@@ -117,7 +117,7 @@ const saveComment = (button: () => FakeElement | null, box: () => FakeElement | 
   click(box()!.querySelectorAll("button").find((candidate) => candidate.textContent === "Save")!);
 };
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-049#S5
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-014#S5
 test("the create names the render the box opened on, whatever the page shows at Save", () => {
   let revision = 4;
   const { document, select, button, click, box, posted } = setup({ revision: () => revision });
@@ -130,7 +130,7 @@ test("the create names the render the box opened on, whatever the page shows at 
   assert.equal(posted[0].fields.revision, 4);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-049#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-014#S4
 test("T43: the box shows the quote whitespace-collapsed and capped at 500", () => {
   const { document, select, button, click, box } = setup();
   const long = "w ".repeat(400);
@@ -142,7 +142,7 @@ test("T43: the box shows the quote whitespace-collapsed and capped at 500", () =
   assert.doesNotMatch(quote, /\s{2}|\n/u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-049#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-014#S1
 test("T43: a selection across blocks names the block and the offset of each end", () => {
   const { document, select, button, click, box, posted } = setup();
   const first = document.add("p", mapped(3, 4), document.content, "First block");
@@ -157,8 +157,8 @@ test("T43: a selection across blocks names the block and the offset of each end"
   });
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-049#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-049#S3
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-014#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-014#S3
 test("T43: a triple-click selection that ends at offset 0 of the next block stays in its own block", () => {
   const { document, select, button, click, box, posted } = setup();
   const first = document.add("p", mapped(3), document.content, "A whole paragraph");
@@ -168,7 +168,7 @@ test("T43: a triple-click selection that ends at offset 0 of the next block stay
   assert.deepEqual(posted[0].fields.selection.end, { line: 3, endLine: 3, text: "A whole paragraph", offset: 17 });
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S6
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S6
 test("a selection inside one table posts its two ends like any block, and a block without source lines its line range", () => {
   const { document, select, button, click, box, posted, compose } = setup();
   const table = document.add("table", mapped(3, 5), document.content);
@@ -177,7 +177,7 @@ test("a selection inside one table posts its two ends like any block, and a bloc
   const right = document.add("td", {}, row, "beta");
   select([textOf(left), 1], [textOf(right), 2], "lpha be");
   saveComment(button, box, click);
-  // The host places inline markers in the cells (SwRS-MDOKFSTUDIO-REVIEW-226#S1), so the ends are posted.
+  // The host places inline markers in the cells (SwRS-MDOKFSTUDIO-REVIEW-046#S1), so the ends are posted.
   assert.deepEqual(posted[0].fields.selection, {
     kind: "range",
     start: { line: 3, endLine: 5, text: "alphabeta", offset: 1 },
@@ -190,7 +190,7 @@ test("a selection inside one table posts its two ends like any block, and a bloc
   assert.deepEqual(posted[1].fields.selection, { kind: "block", line: 8, endLine: 8 });
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-230#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-050#S2
 test("with review comments turned off there is no Comment button and the shortcut does nothing", () => {
   const { document, select, button, box, compose } = setup();
   const root = { attrs: new Map<string, string>(), getAttribute: (name: string) => root.attrs.get(name) ?? null };
@@ -284,7 +284,7 @@ test("T43: Cmd/Ctrl+C and Shift+click are not intercepted", () => {
   assert.deepEqual([click.prevented, click.stopped], [0, 0]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-218#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-038#S1
 test("T43: Escape cancels the box, Cmd/Ctrl+Enter saves, an empty body posts nothing", () => {
   const { document, select, button, click, box, posted, compose } = setup();
   const p = document.add("p", { "data-line": "2" }, document.content, "some selectable text");
@@ -324,8 +324,8 @@ test("T43: the keyboard shortcut opens the box for the current selection", () =>
   assert.ok(box());
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-044#S7
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-044#S16
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-013#S7
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-013#S16
 test("T43: typing in the box is not seen by other key handlers, and the box text is data", () => {
   const { document, select, button, click, box } = setup();
   const p = document.add("p", { "data-line": "2" }, document.content, "<b>x</b> selectable text");
@@ -353,7 +353,7 @@ function openAndType(text = "My remark") {
   return { ...kit, input, save };
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-044#S7
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-013#S7
 test("T43 r2: a refused save keeps the box and the text, shows the reason as text and allows a retry", () => {
   const { click, save, box, input, posted, compose } = openAndType();
   click(save());
@@ -375,8 +375,8 @@ test("T43 r2: a refused save keeps the box and the text, shows the reason as tex
   assert.equal(box(), null);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-044#S7
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-044#S16
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-013#S7
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-013#S16
 test("T43 r2: no answer in time keeps the text, says so, and a late ok still closes the box", () => {
   const { click, save, box, input, fireTimers, compose, posted } = openAndType();
   click(save());
@@ -390,7 +390,7 @@ test("T43 r2: no answer in time keeps the text, says so, and a late ok still clo
   assert.equal(box(), null, "a late success closes the box");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-044#S11
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-013#S11
 test("T43 r2: results of other kinds, or without a pending save, are ignored", () => {
   const { click, save, box, compose } = openAndType();
   assert.equal(compose.result({ kind: "create", ok: true }), false, "nothing was sent yet");
@@ -400,7 +400,7 @@ test("T43 r2: results of other kinds, or without a pending save, are ignored", (
   assert.ok(box());
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-090#S7
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-016#S7
 test("a comment save waits 15 seconds for the host's answer", () => {
   const { click, save, delays, posted } = openAndType();
   click(save());
@@ -408,7 +408,7 @@ test("a comment save waits 15 seconds for the host's answer", () => {
   assert.deepEqual(delays, [15000]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-038#S7
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-012#S7
 test("selection changes between two frames are answered once, at the frame", () => {
   const { document, select, button, change, textReads, frame, frames } = setup();
   const p = document.add("p", { "data-line": "1" }, document.content, "some selectable text");
@@ -426,7 +426,7 @@ test("selection changes between two frames are answered once, at the frame", () 
   frame();
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-038#S8
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-012#S8
 test("a scroll moves the Comment button with its text and does not read the selection again", () => {
   const { document, select, button, textReads, frames, scroll } = setup();
   const p = document.add("p", { "data-line": "1" }, document.content, "some selectable text");
@@ -447,7 +447,7 @@ test("a scroll moves the Comment button with its text and does not read the sele
   assert.equal(frames.length, 0);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-038#S8
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-012#S8
 test("a scroll hides the Comment button while the pointer is down or the page is busy, as a selection change does", () => {
   for (const cause of ["busy", "pointer"] as const) {
     let busy = false;
@@ -465,7 +465,7 @@ test("a scroll hides the Comment button while the pointer is down or the page is
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-049#S3
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-014#S3
 test("a selection that ends at offset 0 of a block finds the block before it among nested blocks, without a search of the document", () => {
   const { document, select, button, click, box, posted, compose } = setup();
   const lines = mapped;
@@ -493,7 +493,7 @@ test("a selection that ends at offset 0 of a block finds the block before it amo
   assert.deepEqual(searches.filter((selector) => selector.includes("data-line")), [], "no search of the document");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-038#S10
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-012#S10
 test("the shortcut pressed before the frame answers the selection as it is then, collapsed or changed", () => {
   const chord = { key: "m", altKey: true, ctrlKey: true };
   for (const next of ["collapsed", "in code", "elsewhere"] as const) {
@@ -546,8 +546,8 @@ function codeSetup() {
   return { ...made, codeBlock, save };
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-038#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-049#S6
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-012#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-014#S6
 test("a selection over lines and token spans of a code block posts its exact passage and rank", () => {
   const { document, select, button, box, save, codeBlock } = codeSetup();
   const { pre, tokens } = codeBlock(["const first = 1;", "const second = 2;"]);
@@ -564,7 +564,7 @@ test("a selection over lines and token spans of a code block posts its exact pas
   assert.equal(box()!.querySelector("[data-okf-comment-quote]")!.textContent, "first");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-049#S6
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-014#S6
 test("a code passage is named by the lines of its block and by the rank of the block in its block of the page", () => {
   const { document, select, save } = codeSetup();
   const list = document.add("ul", mapped(1, 20));
@@ -583,7 +583,7 @@ test("a code passage is named by the lines of its block and by the rank of the b
     "the line break after the passage is left out");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-049#S6
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-014#S6
 test("a triple click on the last line of a code block, and a selection ending on its pre, stay in the block", () => {
   const { document, select, save, codeBlock } = codeSetup();
   const { pre, tokens } = codeBlock(["alpha", "omega"]);
@@ -595,7 +595,7 @@ test("a triple click on the last line of a code block, and a selection ending on
     { kind: "code", block: 1, start: { line: 1, column: 3 }, end: { line: 2, column: 5 }, text: "pha\nomega" });
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-038#S11
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-012#S11
 test("no code passage in a diagram, included content, footnotes, an editor or raw HTML code", () => {
   const { document, select, button, save, codeBlock } = codeSetup();
   for (const [name, attrs] of [
@@ -613,7 +613,7 @@ test("no code passage in a diagram, included content, footnotes, an editor or ra
   assert.equal(save().target, undefined);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-038#S11
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-012#S11
 test("a code passage longer than 10 000 offers nothing; a shorter one of a longer block does", () => {
   const { document, select, button, box, codeBlock, save } = codeSetup();
   const { tokens } = codeBlock(["a".repeat(10001)]);

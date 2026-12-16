@@ -70,7 +70,7 @@ function createMockEnvironment() {
   return { document, window, observed, emitIntersecting, runRaf, runTimers, emitWindow };
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-009#S8
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-003#S8
 test("diagramQueue defers initial drain until after first animation frame and draws visible diagrams first", async () => {
   const env = createMockEnvironment();
   const drawn: string[] = [];
@@ -96,7 +96,7 @@ test("diagramQueue defers initial drain until after first animation frame and dr
   assert.deepEqual(drawn, ["visible-3", "offscreen-1", "offscreen-2"]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-009#S8
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-003#S8
 test("diagramQueue skips elements detached before their turn and drains immediately on flush event or beforeprint", async () => {
   const env = createMockEnvironment();
   const drawn: string[] = [];

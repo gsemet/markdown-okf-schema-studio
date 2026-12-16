@@ -7,9 +7,9 @@ import {
   readPreviewConfiguration,
 } from "../../../src/core/configuration/previewConfiguration";
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-278#S2
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-278#S3
-// @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-138#S5
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-061#S2
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-061#S3
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-069#S5
 test("reads independent studio preview settings without stock configuration keys", () => {
   const values = new Map<string, boolean | number>([
     ["scrollPreviewWithEditor", false],
@@ -84,8 +84,8 @@ test("comment chips are shown by default and can be turned off", () => {
   assert.equal(read(false), false);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-044#S4
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-069#S2
+// @tests_req SwRS-MDOKFSTUDIO-WORK-011#S4
+// @tests_req SwRS-MDOKFSTUDIO-WORK-015#S2
 test("incremental updates can be turned off and default to on", () => {
   const read = (value?: boolean): boolean => readPreviewConfiguration({
     get<T>(section: string, defaultValue: T): T {
@@ -97,8 +97,8 @@ test("incremental updates can be turned off and default to on", () => {
   assert.equal(read(false), false);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LAYOUT-002#S3
-// @tests_req SwRS-MDOKFSTUDIO-LAYOUT-002#S4
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-017#S3
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-017#S4
 test("normalizes preview content width and reserves zero for unlimited", () => {
   const values = new Map<string, number>([
     ["maxContentWidth", 2500],
@@ -122,8 +122,8 @@ test("normalizes preview content width and reserves zero for unlimited", () => {
   }).maxContentWidth, DEFAULT_PREVIEW_CONFIGURATION.maxContentWidth);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-018#S1
-// @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-018#S4
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-044#S1
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-044#S4
 test("normalizes sticky heading depth to one through six levels", () => {
   const readDepth = (value: number): number => readPreviewConfiguration({
     get<T>(section: string, defaultValue: T): T {
@@ -138,8 +138,8 @@ test("normalizes sticky heading depth to one through six levels", () => {
   assert.equal(readDepth(Number.NaN), 3);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LAYOUT-002#S2
-// @tests_req SwRS-MDOKFSTUDIO-LAYOUT-002#S3
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-017#S2
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-017#S3
 test("the content width setting is rounded to whole pixels and a negative value gives the default", () => {
   const readWidth = (value: number): number => readPreviewConfiguration({
     get<T>(section: string, defaultValue: T): T {

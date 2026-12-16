@@ -18,8 +18,8 @@ const secrets = {
   HTTPS_PROXY: ["http://", ["user", "pass"].join(":"), "@proxy"].join(""),
 };
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-145#S1
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-145#S2
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-044#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-044#S2
 test("the allowlist keeps the variables a JVM needs and drops the rest", () => {
   const posix = plantUmlProcessEnvironment({
     PATH: "/usr/bin", JAVA_HOME: "/jdk", HOME: "/home/u", TMPDIR: "/tmp", LANG: "C", LC_ALL: "C", TZ: "UTC", DISPLAY: ":0",
@@ -43,9 +43,9 @@ test("the allowlist keeps the variables a JVM needs and drops the rest", () => {
   assert.deepEqual(plantUmlProcessEnvironment({ PATH: undefined }, "linux"), {});
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-145#S1
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-145#S2
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-145#S3
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-044#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-044#S2
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-044#S3
 test("the PlantUML process is started with the allowlist and the variables the extension sets", async () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "markdown-okf-plantuml-env-"));
   try {

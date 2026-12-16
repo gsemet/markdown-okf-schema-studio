@@ -48,7 +48,7 @@ export function diagnosticsStay(stage: Pick<RenderStage, "diagnostics">, claim: 
   return stage.diagnostics.every((diagnostic) => diagnostic.line === undefined || diagnostic.line < firstChangedLine);
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-257
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-076
 /** Shows the thread-only changes of comment actions on the pages without a render. */
 export class ThreadChangeController {
   /** The claim of the comment action being applied to each document (see `editDocument`). */
@@ -79,7 +79,7 @@ export class ThreadChangeController {
     this.drop(preview);
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-257
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-076
   /**
    * The document of the preview changed. True when the change is a thread-only change the page
    * takes in place: nothing is rendered or assigned for it, and the caller does no more than the
@@ -185,7 +185,7 @@ export class ThreadChangeController {
     this.pending.delete(preview);
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-257
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-076
   /** No answer in time, the page refused, or the threads could not be listed: renders the current text as today. */
   private fallBack(preview: PreviewSession, update: PendingUpdate): void {
     if (this.pending.get(preview) !== update) return;
@@ -208,7 +208,7 @@ export class ThreadChangeController {
       && answer.newRevision === update.newRevision ? update : undefined;
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-257
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-076
   /**
    * The page applied the update. The host's record of the page is kept true for it: the content of
    * the record is marked outdated (a load of it renders first), and what a ready report after a
@@ -227,7 +227,7 @@ export class ThreadChangeController {
     manager.incoming.schedule(preview, 0);
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-257
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-076
   private refused(preview: PreviewSession, answer: PageMessageOf<"previewThreadChangeRefused">): void {
     const update = this.awaited(preview, answer);
     if (update) this.fallBack(preview, update);

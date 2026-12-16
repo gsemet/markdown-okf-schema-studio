@@ -34,8 +34,8 @@ export type JumpVerdict = { readonly jump: false } | { readonly jump: true; read
 
 const NO_JUMP: JumpVerdict = { jump: false };
 
-// @implements_req SwRS-MDOKFSTUDIO-LIFE-186
-// @implements_req SwRS-MDOKFSTUDIO-LIFE-190
+// @implements_req SwRS-MDOKFSTUDIO-WORK-037
+// @implements_req SwRS-MDOKFSTUDIO-WORK-041
 /**
  * Every change of kind `command` with one selection is a jump, except one Studio expected. A cursor
  * move by keyboard or mouse, and a change of no kind (a restored view state, undo, an edit's side

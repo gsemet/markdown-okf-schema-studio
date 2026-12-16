@@ -45,15 +45,15 @@ function setup(options: { restrictedReads: boolean; blockEditOpen: boolean; read
   return { applied, posted, run: () => router.dispatch(rename, preview) };
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-005#S1
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-003#S1
 test("a rename in a standalone file or in Restricted Mode is not refused for the missing trust", async () => {
   const t = setup({ restrictedReads: true, blockEditOpen: false });
   await (t.run() as { result?: unknown }).result;
   assert.equal(t.applied.length, 1, "the label line is renamed in the document");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-041#S6
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-041#S8
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-009#S6
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-009#S8
 test("a rename while a block edit is open changes nothing and answers Save or cancel the open Markdown edit", () => {
   const t = setup({ restrictedReads: false, blockEditOpen: true });
   t.run();

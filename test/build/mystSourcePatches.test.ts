@@ -126,8 +126,8 @@ function fingerprint(): string[] {
   });
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-CORE-070#S2
-// @tests_req SwRS-MDOKFSTUDIO-CORE-070#S3
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-011#S2
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-011#S3
 test("the esbuild plugin patches the MyST packages in memory: one line split per parse, same tightness", async () => {
   const before = fingerprint();
   const root = scratchInstall();
@@ -156,8 +156,8 @@ test("the esbuild plugin patches the MyST packages in memory: one line split per
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-CORE-070#S2
-// @tests_req SwRS-MDOKFSTUDIO-CORE-070#S3
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-011#S2
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-011#S3
 test("the Node load hook patches the MyST packages for Node-run code without writing them", () => {
   const before = fingerprint();
   const root = scratchInstall();
@@ -179,7 +179,7 @@ test("the Node load hook patches the MyST packages for Node-run code without wri
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-CORE-070#S3
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-011#S3
 test("a MyST package of another version or with unexpected content fails the build", async () => {
   for (const change of ["version", "content"] as const) {
     const root = scratchInstall();

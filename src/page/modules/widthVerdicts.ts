@@ -81,8 +81,8 @@ const boxesOf = (wrapper: Element): string | undefined => {
   return sizes.join(" ");
 };
 
-// @implements_req SwRS-MDOKFSTUDIO-LAYOUT-023
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-223
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-022
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-043
 export function createWidthVerdicts(
   document: Document,
   window: Window & typeof globalThis,

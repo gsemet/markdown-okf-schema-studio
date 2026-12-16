@@ -42,9 +42,9 @@ const DRAWN_ASSERTIONS: ContentAssertion[] = [
 
 export const EXCALIDRAW_SCENARIOS: ScenarioDefinition[] = [
   ...THEMES.map(([version, mode, theme, label]) => ({
-    // @tests_req SwRS-MDOKFSTUDIO-DIAG-130#S1
-    // @tests_req SwRS-MDOKFSTUDIO-DIAG-131#S1
-    // @tests_req SwRS-MDOKFSTUDIO-DIAG-132#S1
+    // @tests_req SwRS-MDOKFSTUDIO-DIAG-029#S1
+    // @tests_req SwRS-MDOKFSTUDIO-DIAG-030#S1
+    // @tests_req SwRS-MDOKFSTUDIO-DIAG-031#S1
     id: `diagrams/${version}-excalidraw-${mode}-900`,
     fixture: "100-excalidraw",
     theme,
@@ -56,7 +56,7 @@ export const EXCALIDRAW_SCENARIOS: ScenarioDefinition[] = [
       + "are drawn natively as two pictures with the drawing's fonts.",
   })),
   ...BROKEN_THEMES.map(([version, mode, theme, label]) => ({
-    // @tests_req SwRS-MDOKFSTUDIO-DIAG-133#S1
+    // @tests_req SwRS-MDOKFSTUDIO-DIAG-032#S1
     id: `diagrams/${version}-excalidraw-broken-${mode}-900`,
     fixture: "101-excalidraw-broken",
     theme,

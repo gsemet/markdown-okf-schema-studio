@@ -43,7 +43,7 @@ export class StudioController {
     };
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-287
+  // @implements_req SwRS-MDOKFSTUDIO-EMBED-005
   /**
    * Changes the mode of a session, and tells its loaded page without a reload. Leaving read-write
    * first writes the typed text of the open block (`flushSession`), then has the page save and close

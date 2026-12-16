@@ -1,51 +1,72 @@
 ---
 type: SwRS
 id: SwRS-MDOKFSTUDIO-GFM-002
-uuid: bca0778f-7bc2-4553-93d4-ef9c29f19229
-title: Trailing punctuation stays outside bare URLs
-description: When a bare URL is followed by sentence punctuation or an
-  unbalanced closing parenthesis, the extension SHALL leave that character
-  outside the link and keep balanced parentheses inside it.
+uuid: 1fe02d1c-773a-4ec9-9067-767cfdd7228b
+title: Long words, URLs, identifiers and CJK text wrap in the column
+description: When a word, a URL, an inline code identifier or a Japanese,
+  Chinese or Korean paragraph is longer than the available width, the extension
+  SHALL wrap it inside the column or pane at 900 px and 460 px, without
+  horizontal overflow of the page.
 project: markdown-okf-schema-studio
 scope: gfm
-req_lifecycle: superseded
-status: deprecated
+req_lifecycle: proposed
+status: stable
 origin: native
 tier: SwRS
 derives_from:
-- StRS-MDOKFSTUDIO-GFM-002
-annotation_exemption: true
-exemption_reason: "Superseded by SwRS-MDOKFSTUDIO-GFM-001; no marker expected."
+- StRS-MDOKFSTUDIO-PREVIEW-001
+depends_on: []
+scenarios:
+- id: S1
+  title: Words, URLs and identifiers
+- id: S2
+  title: CJK text
+- id: S3
+  title: Identifier as wide as the viewport
+annotation_exemption: false
+exemption_reason:
 derived_by: []
-implemented_in_files: []
-tested_in_files: []
-superseded_by:
-- SwRS-MDOKFSTUDIO-GFM-001
+implemented_in_files:
+- src/core/preview/styles/contentBlockStyles.markers.ts
+- src/core/preview/styles/contentLayoutStyles.markers.ts
+- src/core/preview/styles/tableStyles.markers.ts
+tested_in_files:
+- test/core/preview/previewStylesGutter.test.ts
+- test/core/render/renderReq.renderingCore.requirements.test.ts
 default_owner_email: gaetan@xeberon.net
+supersedes: []
 ---
 
-## Trailing punctuation stays outside bare URLs
+## Long words, URLs, identifiers and CJK text wrap in the column
 
 ### Normative behavior
 
-When a bare URL is followed by sentence punctuation or an unbalanced closing parenthesis, the extension SHALL leave that character outside the link and keep balanced parentheses inside it.
+When a word, a URL, an inline code identifier or a Japanese, Chinese or Korean paragraph is longer than the available width, the extension SHALL wrap it inside the column or pane at 900 px and 460 px, without horizontal overflow of the page.
 
-### Scenario: Sentence punctuation excluded
+### Scenario S1 (nominal): Words, URLs and identifiers
+| Input | Outcome |
+| --- | --- |
+| a 120-character word with no break opportunity at 900 px | wraps inside the column |
+| the same word at 460 px | wraps inside the column |
+| a paragraph holding a 200-character URL link | wraps inside the column |
+| the pane narrowed to 460 px with that URL | the page has no horizontal overflow |
+| a long identifier in inline code that exceeds the available width at 460 px | wraps inside the viewport |
 
-- GIVEN the text 'see https://example.com/a.' and '(https://example.com/a_(b))'
-- WHEN the preview is rendered
-- THEN the link ends before the final period and keeps the balanced parentheses of a_(b)
+### Scenario S2 (nominal): CJK text
+| Input | Outcome |
+| --- | --- |
+| a Japanese paragraph at 900 px | wraps inside the pane |
+| a Korean paragraph at 460 px | wraps inside the pane and no horizontal scrolling appears |
 
-### Scenario: Unbalanced parenthesis excluded
-
-- GIVEN the text '(see https://example.com/a)'
-- WHEN the preview is rendered
-- THEN the closing parenthesis is outside the link
+### Scenario S3 (boundary): Identifier as wide as the viewport
+- GIVEN an inline code identifier exactly as wide as the viewport
+- WHEN it is shown
+- THEN it neither overflows nor wraps needlessly
 
 ### Verification notes
-
-- Method: Unit test on the render pipeline output.
-- Criteria: Link text equals the URL without trailing punctuation in every listed case.
+- Method: test/core/preview/previewStyles.test.ts, test "K1: long words and bare URLs wrap inside text blocks, links and table cells" (words, URLs, identifiers, identifier as wide as the viewport)
+- Method: test/core/render/renderReq.renderingCore.requirements.test.ts, test "the content stylesheet lets paragraphs, including CJK text, wrap inside the pane" (CJK text)
+- Criteria: No horizontal overflow from a long word, URL or identifier at 460 px; CJK paragraphs stay within the pane width; links are covered by the wrap rule.
 
 <!-- okf:links:start -->
 ### Links
@@ -53,7 +74,5 @@ When a bare URL is followed by sentence punctuation or an unbalanced closing par
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-GFM-002](../../strs/gfm/StRS-MDOKFSTUDIO-GFM-002.md): GitHub Flavored Markdown renders as on GitHub, safely
-- Superseded by:
-  - [SwRS-MDOKFSTUDIO-GFM-001](SwRS-MDOKFSTUDIO-GFM-001.md): Bare URLs become safe links
+  - [StRS-MDOKFSTUDIO-PREVIEW-001](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-001.md): A reader reads a faithful rendering of any document
 <!-- okf:links:end -->

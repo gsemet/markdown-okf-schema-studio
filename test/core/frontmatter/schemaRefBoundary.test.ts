@@ -78,7 +78,7 @@ function cleanup(where: Layout): void {
   fs.rmSync(where.parent, { recursive: true, force: true });
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-023#S11
+// @tests_req SwRS-MDOKFSTUDIO-FM-007#S11
 test("a reference that climbs out of the schema folder is not read: the node is a reference to the schema root and one warning row names it", () => {
   const where = layout({ "bundle/_schema/finding.schema.yaml": schemaWith("../../x.yaml") });
   try {
@@ -92,7 +92,7 @@ test("a reference that climbs out of the schema folder is not read: the node is 
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-023#S11
+// @tests_req SwRS-MDOKFSTUDIO-FM-007#S11
 test("an absolute reference is refused, with or without an extension, and a missing absolute target too", () => {
   const where = layout({ "bundle/_schema/finding.schema.yaml": schemaWith("placeholder.yaml") });
   try {
@@ -112,7 +112,7 @@ test("an absolute reference is refused, with or without an extension, and a miss
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-023#S11
+// @tests_req SwRS-MDOKFSTUDIO-FM-007#S11
 test("a sibling folder whose name starts like the schema folder is outside it", () => {
   const where = layout({
     "bundle/_schema/finding.schema.yaml": schemaWith("../_schema-more/y.yaml"),
@@ -128,7 +128,7 @@ test("a sibling folder whose name starts like the schema folder is outside it", 
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-023#S11
+// @tests_req SwRS-MDOKFSTUDIO-FM-007#S11
 test("a symbolic link in the schema folder that points outside it is refused, for a file and for a folder", needsSymlinks, () => {
   const where = layout({
     "bundle/_schema/finding.schema.yaml": "type: object\nproperties:\n  type: { const: finding }\n  viaFile:\n    $ref: linked-file.yaml\n  viaFolder:\n    $ref: linked-folder/z.yaml\n",
@@ -149,7 +149,7 @@ test("a symbolic link in the schema folder that points outside it is refused, fo
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-023#S11
+// @tests_req SwRS-MDOKFSTUDIO-FM-007#S11
 test("a symbolic link that stays inside the schema folder is inlined", needsSymlinks, () => {
   const where = layout({
     "bundle/_schema/finding.schema.yaml": schemaWith("alias.yaml"),
@@ -165,7 +165,7 @@ test("a symbolic link that stays inside the schema folder is inlined", needsSyml
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-023#S11
+// @tests_req SwRS-MDOKFSTUDIO-FM-007#S11
 test("a reference to a file in a subfolder of the schema folder is inlined, with the extension fallback, and shows no warning", () => {
   const where = layout({
     "bundle/_schema/finding.schema.yaml": schemaWith("parts/id"),
@@ -181,7 +181,7 @@ test("a reference to a file in a subfolder of the schema folder is inlined, with
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-023#S11
+// @tests_req SwRS-MDOKFSTUDIO-FM-007#S11
 test("a second analysis of the same document still shows the row: the refusal is cached with the resolved schema", () => {
   const where = layout({ "bundle/_schema/finding.schema.yaml": schemaWith("../../x.yaml") });
   try {

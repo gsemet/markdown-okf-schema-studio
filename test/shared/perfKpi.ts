@@ -6,7 +6,7 @@
  *
  * A KPI score is the median time in ms of the pooled samples of one path over the three window
  * launches, and its ratio to the maximum (1 or less means met). The maximums are set by
- * SwRS-MDOKFSTUDIO-REVIEW-231 and written here from calibration runs of the `perf` job
+ * SwRS-MDOKFSTUDIO-REVIEW-051 and written here from calibration runs of the `perf` job
  * (CONTRIBUTING.md, "Performance KPIs").
  */
 import * as assert from "node:assert/strict";
@@ -27,7 +27,7 @@ export interface PerfKpi {
   readonly maximumMs: number | null;
 }
 
-const REQUIREMENT = "SwRS-MDOKFSTUDIO-REVIEW-231";
+const REQUIREMENT = "SwRS-MDOKFSTUDIO-REVIEW-051";
 
 /**
  * The KPIs, in the order of the reports. The maximums come from three runs of the `perf` job with

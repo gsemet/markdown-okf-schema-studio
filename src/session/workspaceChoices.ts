@@ -46,7 +46,7 @@ export class WorkspaceChoices {
   /** Bounded per-document `descriptionsCollapsed` memory, persisted under one workspace key. */
   private collapsedDescriptions = new BoundedMap<boolean>();
   private author = "";
-  // @implements_req SwRS-MDOKFSTUDIO-MYST-081
+  // @implements_req SwRS-MDOKFSTUDIO-MYST-019
   /**
    * CR 050: the warning banner closed per document for this session, by the key of the warning set it
    * showed. A new set (another key) shows the banner again. Bounded like the other per-document memory: the
@@ -107,13 +107,13 @@ export class WorkspaceChoices {
     }, () => undefined), "resolveAuthor");
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-LIFE-170
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-028
   /** The theme mode the reader picked in the page, if any. */
   public get previewThemeMode(): PreviewThemeMode | undefined {
     return this.themeMode;
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-LIFE-169
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-027
   /** Remembers the theme mode for the session and the workspace. */
   public setPreviewThemeMode(mode: PreviewThemeMode): void {
     this.themeMode = mode;
@@ -163,7 +163,7 @@ export class WorkspaceChoices {
     ), "writeViewPreferences");
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-287
+  // @implements_req SwRS-MDOKFSTUDIO-EMBED-005
   /**
    * The stored edit mode, as stored (no page reads it at start: every document opens in preview
    * mode). A Studio that is not read-write never reads it: it has no edit mode to restore.
@@ -172,7 +172,7 @@ export class WorkspaceChoices {
     return modeAllowsEditing(mode) ? this.storage?.get(EDIT_MODE_STORAGE_KEY) : undefined;
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-287
+  // @implements_req SwRS-MDOKFSTUDIO-EMBED-005
   /** Stores the last edit mode a page reported; a Studio that is not read-write stores nothing. */
   public setEditMode(editMode: boolean, mode: StudioMode): void {
     if (!modeAllowsEditing(mode)) return;
@@ -197,7 +197,7 @@ export class WorkspaceChoices {
     return this.collapsedDescriptions.get(documentUri);
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-014
+  // @implements_req SwRS-MDOKFSTUDIO-FM-005
   /** Remembers `descriptionsCollapsed` of a document for the workspace when it changed. */
   public recordCollapsedDescriptions(documentUri: string, collapsed: boolean): void {
     const storage = this.storage;

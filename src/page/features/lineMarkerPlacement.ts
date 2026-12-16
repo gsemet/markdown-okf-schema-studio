@@ -23,7 +23,7 @@ const isRow = (element: Element): boolean => String(element.tagName).toUpperCase
 // A row and its cells carry the row's marker lines; none of them is a target of its own (the row is).
 const isRowPart = (element: Element): boolean => /^(TR|TD|TH)$/.test(String(element.tagName).toUpperCase());
 
-// @implements_req SwRS-MDOKFSTUDIO-LIFE-178
+// @implements_req SwRS-MDOKFSTUDIO-WORK-033
 /**
  * The innermost element of `block` whose marker lines hold `line`, table rows excluded; undefined
  * when there is none (the block itself is then the target).
@@ -42,7 +42,7 @@ export function targetIn(block: Element, line: number): Element | undefined {
   return best;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-LIFE-192
+// @implements_req SwRS-MDOKFSTUDIO-WORK-043
 /**
  * The row of a pipe table that `line` marks, among the rows of `scope`: the row of that line, or the
  * header row for the line after it (the delimiter line). Undefined when no row fits.
@@ -57,7 +57,7 @@ export function tableRowFor(scope: Element, line: number): Element | undefined {
   });
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-LIFE-194
+// @implements_req SwRS-MDOKFSTUDIO-WORK-045
 /** The property row of the properties section `section` whose lines hold `line` (a multi-line value included). */
 export function frontmatterRowFor(section: Element, line: number): Element | undefined {
   return Array.from(section.querySelectorAll("tr[data-okf-field]")).find((row) => {
@@ -67,7 +67,7 @@ export function frontmatterRowFor(section: Element, line: number): Element | und
   });
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-LIFE-193
+// @implements_req SwRS-MDOKFSTUDIO-WORK-044
 /** The tab panels around `element` (itself included), outermost first. */
 export function panelsAround(element: Element): Element[] {
   const panels: Element[] = [];
@@ -77,7 +77,7 @@ export function panelsAround(element: Element): Element[] {
   return panels;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-LIFE-178
+// @implements_req SwRS-MDOKFSTUDIO-WORK-033
 /**
  * True when `element` is a code block itself: it holds line spans and no mapped block or marker line
  * element of its own (a tab panel around a code block, or a table, is not one).

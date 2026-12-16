@@ -32,7 +32,7 @@ function fixture(options: { app?: FakeApp; page?: boolean; deliver?: boolean; cl
 
 const lastOf = (posted: Array<Record<string, any>>, type: string): Record<string, any> => posted.filter((message) => message.type === type).pop()!;
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-099#S8
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-022#S8
 test("a notice with actions is posted with a fresh id and resolves with the action that carries it", async () => {
   const { ui, posted, answer } = fixture();
   const first = ui.showWarning("Changed.", "Reload", "Keep");
@@ -51,7 +51,7 @@ test("a notice with actions is posted with a fresh id and resolves with the acti
   answer("previewNoticeAnswer", { noticeId: one, action: "Keep" });
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-099#S8
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-022#S8
 test("a notice without actions resolves at once; with no page, or a page that did not get it, nothing waits", async () => {
   const shown = fixture();
   assert.equal(await shown.ui.showInformation("Hello"), undefined);
@@ -69,7 +69,7 @@ test("a notice without actions resolves at once; with no page, or a page that di
   assert.equal(await undelivered.ui.pickFile({ defaultDirectory: "/project", filters: {}, openLabel: "Open" }), undefined);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-099#S8
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-022#S8
 test("a question is posted with its label and detail and resolves with the answer that carries its id", async () => {
   const { ui, posted, answer } = fixture();
   const yes = ui.confirm({ message: "Replace?", detail: "Two blocks.", confirmLabel: "Replace" });
@@ -84,7 +84,7 @@ test("a question is posted with its label and detail and resolves with the answe
   assert.equal(await no, false);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-099#S8
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-022#S8
 test("the picker opens in the folder asked, or the root, lists folders first below the root, and resolves with the chosen file", async () => {
   const app = fakeApp({ "docs/b.md": "", "docs/a.md": "", "docs/z.png": "", "docs/sub/c.md": "", "docs/n.comments.json": "", "top.md": "" });
   const { ui, posted, answer } = fixture({ app });
@@ -110,7 +110,7 @@ test("the picker opens in the folder asked, or the root, lists folders first bel
   assert.equal(await outside, undefined, "a choice with no path cancels");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-099#S8
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-022#S8
 test("the picker lists nothing outside the root, and a choice outside the root, of a comment file or the wrong kind cancels", async () => {
   const app = fakeApp({ "a.md": "", "b.png": "" });
   const { ui, posted, answer } = fixture({ app });
@@ -132,7 +132,7 @@ test("the picker lists nothing outside the root, and a choice outside the root, 
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-099#S8
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-022#S8
 test("a search goes through the application's find when it has one, with a glob made of the typed name", async () => {
   const app = fakeApp({}, { find: (pattern) => pattern.includes("rea") ? ["docs/readme.md", "docs/read.png", "other/read[me].md"] : [] });
   const { ui, posted, answer } = fixture({ app });
@@ -149,7 +149,7 @@ test("a search goes through the application's find when it has one, with a glob 
   ui.dispose();
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-099#S8
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-022#S8
 test("a picker listing past its bound is truncated and says so", async () => {
   const many: Record<string, string> = {};
   for (let index = 0; index < 1100; index += 1) many[`f${String(index).padStart(4, "0")}.md`] = "";
@@ -162,7 +162,7 @@ test("a picker listing past its bound is truncated and says so", async () => {
   ui.dispose();
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-099#S8
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-022#S8
 test("disposing settles every waiting notice, question and pick, and later answers are ignored", async () => {
   const { ui, posted, answer } = fixture();
   const notice = ui.showWarning("W", "Go");
@@ -179,7 +179,7 @@ test("disposing settles every waiting notice, question and pick, and later answe
   assert.equal(ui.setPreviewEditing(true), undefined);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-CORE-104#S1
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-003#S1
 test("copy writes to the clipboard and paste reads from it", async () => {
   const written: string[] = [];
   const { ui } = fixture({ clipboard: { write: (text) => { written.push(text); return Promise.resolve(); }, read: () => Promise.resolve("from the clipboard") } });
@@ -188,7 +188,7 @@ test("copy writes to the clipboard and paste reads from it", async () => {
   assert.equal(await ui.readClipboard(), "from the clipboard");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-CORE-104#S2
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-003#S2
 test("a clipboard that refuses rejects the copy and the paste, and the browser's is used when none is given", async () => {
   const { ui } = fixture({ clipboard: { write: () => Promise.reject(new Error("denied")), read: () => Promise.reject(new Error("denied")) } });
   await assert.rejects(async () => ui.writeClipboard("x"), /denied/u);

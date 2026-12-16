@@ -29,7 +29,7 @@ function isTypingTarget(target: EventTarget | null): boolean {
   return element.isContentEditable === true || element.closest?.("[contenteditable]:not([contenteditable=\"false\"])") != null;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-TRUST-099
+// @implements_req SwRS-MDOKFSTUDIO-EMBED-022
 /** Installs the key hand-back and the image failure report of a page inside an application. */
 export function installHostHandBack(rt: PageRuntime): void {
   const { document, context, host, hostMessages } = rt;
@@ -47,7 +47,7 @@ export function installHostHandBack(rt: PageRuntime): void {
 
   if (!isEmbeddedPage(context)) return;
 
-  // @implements_req SwRS-MDOKFSTUDIO-TRUST-099
+  // @implements_req SwRS-MDOKFSTUDIO-EMBED-022
   // A key nothing in the page consumed goes to the host. Typing in a text box is not handed back
   // (it is typing); the save key is, whatever has the focus.
   document.addEventListener("keydown", (event) => {

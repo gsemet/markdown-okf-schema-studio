@@ -15,7 +15,7 @@ const BIG = `graph TD\n${"  A-->B\n".repeat(8_000)}`;
 const SMALL = "graph TD\n  Start --> Finish\n";
 const LIMIT_MESSAGE = "Maximum text size in diagram exceeded";
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-136#S3
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-035#S3
 test("a .mmd file and a fence of the same text over 50,000 characters both draw Mermaid's own limit picture", async (t) => {
   assert.ok(BIG.length > 50_000 && BIG.length < 5 * 1024 * 1024);
   const markdown = `# Mermaid limit\n\n\`\`\`{mermaid} big.mmd\n\`\`\`\n\n\`\`\`mermaid\n${BIG}\`\`\`\n\n\`\`\`mermaid\n${SMALL}\`\`\`\n`;

@@ -14,7 +14,7 @@ import type { VscodeHost } from "./vscodeHost";
 /** The command that opens the active Markdown text editor's file in Studio at the caret's line. */
 export const OPEN_IN_STUDIO_AT_LINE_COMMAND_ID = "markdown-okf-schema-studio.openInStudioAtLine";
 
-// @implements_req SwRS-MDOKFSTUDIO-LIFE-198
+// @implements_req SwRS-MDOKFSTUDIO-WORK-049
 /**
  * Opens the active Markdown text editor's file in a Studio tab of the editor's group, with the
  * caret's line (1-based) revealed and marked by the Studio tab. A Studio tab of the file open in

@@ -32,7 +32,7 @@ const key = (init: Record<string, unknown>): Record<string, unknown> => ({
   target: null, ...init,
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-099#S6
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-022#S6
 test("a key nothing consumed goes to the host with its key, code and modifiers", () => {
   const page = handBackPage(EMBEDDED);
   page.document.dispatch("keydown", key({ key: "z", code: "KeyZ", ctrlKey: true }));
@@ -43,7 +43,7 @@ test("a key nothing consumed goes to the host with its key, code and modifiers",
   ]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-099#S6
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-022#S6
 test("a consumed key, a modifier alone and a composition key are not handed back", () => {
   const page = handBackPage(EMBEDDED);
   for (const init of [{ defaultPrevented: true }, { key: "Shift" }, { key: "Control", ctrlKey: true }, { key: "Meta" }, { isComposing: true }, { key: "" }]) {
@@ -52,7 +52,7 @@ test("a consumed key, a modifier alone and a composition key are not handed back
   assert.deepEqual(page.posted, []);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-099#S6
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-022#S6
 test("typing in a text box is not handed back, except the save key", () => {
   const page = handBackPage(EMBEDDED);
   const box = page.document.createElement("textarea");
@@ -64,7 +64,7 @@ test("typing in a text box is not handed back, except the save key", () => {
   assert.deepEqual(page.posted.map((message) => [message.key, message.metaKey]), [["S", true]]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-099#S6
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-022#S6
 test("a page whose host sets no mode and hides nothing (VS Code) reports no key and no image", () => {
   const page = handBackPage({});
   assert.equal(isEmbeddedPage({} as never), false);
@@ -77,7 +77,7 @@ test("a page whose host sets no mode and hides nothing (VS Code) reports no key 
   assert.deepEqual(page.posted, []);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-099#S7
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-022#S7
 test("an image or media element that fails to load is reported once by its address", () => {
   const page = handBackPage(EMBEDDED);
   const image = page.document.createElement("img");
@@ -94,7 +94,7 @@ test("an image or media element that fails to load is reported once by its addre
   ]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-099#S7
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-022#S7
 test("a new address replaces the address of the elements that failed, and of them only", () => {
   const page = handBackPage(EMBEDDED);
   const make = (tag: string, src: string): FakeElement => {

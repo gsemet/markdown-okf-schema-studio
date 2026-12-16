@@ -45,9 +45,9 @@ function assertUntouched(s: Setup, document: HostDocument, text: string, sidecar
   assert.equal(s.files.get(SIDECAR), sidecar, "the comments file is unchanged");
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-054#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-054#S8
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-228#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-015#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-015#S8
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-048#S1
 test("with no user setting a comment is written into the open document, unsaved, in one undo step", async () => {
   const s = setup();
   const source = `${SOURCE}\n${block("t_0")}`;
@@ -78,7 +78,7 @@ test("with no user setting a comment is written into the open document, unsaved,
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-004#S6
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-054#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-015#S2
 test("a new comment goes into the document and leaves a comments file as it was, an invalid one too", async () => {
   for (const sidecar of [undefined, sidecarOf("a.md", [thread("t_file", 3, "gamma")]), "{not json"]) {
     const s = setup();
@@ -107,9 +107,9 @@ test("a new comment goes into the document and leaves a comments file as it was,
   s.controller.clear(preview);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-054#S3
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-054#S5
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-228#S5
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-015#S3
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-015#S5
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-048#S5
 test("a comment the document cannot take is refused with its reason and changes nothing", async () => {
   const many = `${SOURCE}\n${Array.from({ length: 1000 }, (_, index) => block(`t_${index}`)).join("\n")}`;
   const unclosed = "Text.\n\n```\nunclosed\n";
@@ -188,8 +188,8 @@ test("a comment the document cannot take is refused with its reason and changes 
   s.controller.clear(preview);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-228#S2
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-228#S3
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-048#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-048#S3
 test("reply, resolve, reopen and delete change only their own ranges, each as one undo step", async () => {
   const s = setup();
   const source = `Intro ${marked("t_1", "word")} end.\r\n\r\n${block("t_1", element("c_1", "first")).replace(/\n/gu, "\r\n")}\r\nTail.\r\n`;
@@ -219,8 +219,8 @@ test("reply, resolve, reopen and delete change only their own ranges, each as on
   s.controller.clear(preview);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-228#S4
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-228#S5
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-048#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-048#S5
 test("an orphaned thread still takes actions, an invalid or duplicated thread block is never rewritten", async () => {
   // A missing end marker: the actions run, and delete removes the marker that is left.
   const s = setup();
@@ -276,8 +276,8 @@ function moving(sidecar = TWO()): { s: Setup; document: HostDocument; preview: a
   return { s, document, preview: s.preview() };
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-229#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-074#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-049#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-017#S1
 test("a reply moves a thread of the comments file into the document before it leaves the file", async () => {
   const { s, document, preview } = moving();
   const applyEdits = s.store.applyEdits.bind(s.store);
@@ -301,8 +301,8 @@ test("a reply moves a thread of the comments file into the document before it le
   s.controller.clear(preview);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-229#S2
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-074#S3
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-049#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-017#S3
 test("a resolve or a reopen moves the thread into the document with that state", async () => {
   const { s, document, preview } = moving();
   await s.send("previewCommentResolve", { threadId: "t_one", resolved: true }, preview);
@@ -320,11 +320,11 @@ test("a resolve or a reopen moves the thread into the document with that state",
   closed.s.controller.clear(closed.preview);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-229#S3
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-074#S2
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-074#S4
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-074#S5
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-074#S6
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-049#S3
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-017#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-017#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-017#S5
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-017#S6
 test("a delete removes a thread from the comments file only, an unknown or full thread is refused", async () => {
   const { s, document, preview } = moving();
   await s.send("previewCommentReply", { threadId: "t_ffffffff", body: "x" }, preview);
@@ -353,7 +353,7 @@ test("a delete removes a thread from the comments file only, an unknown or full 
   full.s.controller.clear(full.preview);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-229#S5
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-049#S5
 test("when the removal from the comments file fails the thread stays in both and a warning says so", async () => {
   const { s, document, preview } = moving();
   s.hooks.failWrite = (path) => path.startsWith(SIDECAR);
@@ -368,8 +368,8 @@ test("when the removal from the comments file fails the thread stays in both and
   s.controller.clear(preview);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-229#S6
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-054#S7
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-049#S6
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-015#S7
 test("a move that cannot be made leaves the document and the comments file unchanged", async () => {
   interface Case {
     reason: RegExp;
@@ -421,7 +421,7 @@ async function until(done: () => boolean): Promise<void> {
   assert.ok(done(), "the expected post did not come");
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-012#S12
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-008#S12
 test("the threads of a text the page does not show yet wait for its render, unless that render failed", async () => {
   const s = setup();
   const source = `The ${marked("t_one", "quick")} brown fox.\n\n${block("t_one", element("c_1", "in the text"))}`;
@@ -444,11 +444,11 @@ test("the threads of a text the page does not show yet wait for its render, unle
   assert.equal(lists(), 2, "no newer render is coming: the threads do not wait");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-012#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-012#S5
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-012#S8
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-012#S10
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-227#S5
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-008#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-008#S5
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-008#S8
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-008#S10
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-047#S5
 test("the threads of the document are posted with those of the file, follow its changes and survive a failed read", async () => {
   const s = setup();
   const source = `The ${marked("t_one", "quick")} brown fox.\n\n${block("t_one", element("c_1", "in the text"))}`;
@@ -487,7 +487,7 @@ test("the threads of the document are posted with those of the file, follow its 
   s.controller.clear(preview);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-119#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-022#S1
 test("a save writes nothing to the comments file, whose threads moved", async () => {
   const s = setup();
   const document = s.openDocument("added\n\nsee the needle\n");
@@ -513,7 +513,7 @@ test("a save writes nothing to the comments file, whose threads moved", async ()
   s.controller.clear(preview);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-230#S3
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-050#S3
 test("with review comments turned off every comment message is refused and both files stay byte for byte", async () => {
   const s = setup();
   const source = `The ${marked("t_one", "quick")} brown fox.\n\n${block("t_one")}`;
@@ -554,8 +554,8 @@ test("with review comments turned off every comment message is refused and both 
   s.controller.clear(preview);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-230#S4
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-012#S9
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-050#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-008#S9
 test("with review comments turned off no thread is posted, the comments file is not read and shown threads go", async () => {
   const s = setup();
   s.openDocument(`The ${marked("t_one", "quick")} brown fox.\n\n<!-- a note -->\n\n${block("t_one")}`);

@@ -38,7 +38,7 @@ function contains(root: string, folder: string): boolean {
  * Path "show an image of the document": a document refers to an image beside it, the page holds a
  * webview address of that file inside an allowed folder, and the page shows the image from there.
  */
-// @accepts_req StRS-MDOKFSTUDIO-TRUST-004#S1
+// @accepts_req StRS-MDOKFSTUDIO-TRUST-002#S1
 async function showsALocalImage(page: Page): Promise<void> {
   const alt = "A diagram kept next to the document";
   await withFixturePreview(GROUP, ["local-image.md", "diagram.svg"], async (source) => {
@@ -120,7 +120,7 @@ function assertInertPage(html: string): void {
  * raw HTML, the page has neither its scripts nor anything active, and shows the document without
  * running foreign code or loading from the network.
  */
-// @accepts_req StRS-MDOKFSTUDIO-TRUST-006#S1
+// @accepts_req StRS-MDOKFSTUDIO-TRUST-003#S1
 async function showsAHostileDocumentInert(browser: Browser, page: Page): Promise<void> {
   const sentence = "The reader still sees this sentence.";
   const requests: string[] = [];
@@ -173,7 +173,7 @@ async function showsAHostileDocumentInert(browser: Browser, page: Page): Promise
  * Path "the page asks the host to act": the Copy button of a code block, clicked by the reader,
  * sends its message to the host, whose handler of that type writes the clipboard and answers.
  */
-// @accepts_req StRS-MDOKFSTUDIO-TRUST-009#S1
+// @accepts_req StRS-MDOKFSTUDIO-TRUST-004#S1
 async function sendsAPageMessageToItsHandler(page: Page): Promise<void> {
   const code = "const answer = 42;\nconsole.log(answer);\n";
   const button = "[data-sphinx-preview-code-copy]";
@@ -219,7 +219,7 @@ async function waitForSettledPage(document: vscode.TextDocument, patchesBefore =
  * Path "the host answers the page": the host sends a content patch for a new version of the
  * document, and the page accepts it: the same page shows the new text, without being loaded again.
  */
-// @accepts_req StRS-MDOKFSTUDIO-TRUST-009#S2
+// @accepts_req StRS-MDOKFSTUDIO-TRUST-004#S2
 async function acceptsAContentPatchOfTheHost(page: Page): Promise<void> {
   const added = "A paragraph that arrives in a content patch.";
   await withFixturePreview(GROUP, ["host-patch.md"], async (document) => {

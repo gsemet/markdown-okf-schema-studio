@@ -148,8 +148,8 @@ const missing = (result: FrontmatterResult): readonly string[] => result.missing
 const statusIssues = (result: FrontmatterResult): string[] =>
   result.fields.find((field) => field.name === "status")?.issues.map((issue) => issue.message) ?? [];
 
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-019#S2
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-023#S2
+// @tests_req SwRS-MDOKFSTUDIO-FM-006#S2
+// @tests_req SwRS-MDOKFSTUDIO-FM-007#S2
 test("the page is validated against a schema preloaded from late files, and a changed schema is seen by its new time", async () => {
   const f = fixture();
   try {
@@ -167,7 +167,7 @@ test("the page is validated against a schema preloaded from late files, and a ch
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-019#S2
+// @tests_req SwRS-MDOKFSTUDIO-FM-006#S2
 test("without modification times a change of the same size is seen after a refresh, not before", async () => {
   const f = fixture({ withoutTimes: true });
   try {
@@ -184,7 +184,7 @@ test("without modification times a change of the same size is seen after a refre
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-023#S11
+// @tests_req SwRS-MDOKFSTUDIO-FM-007#S11
 test("a reference to a file outside the schema folder is refused as on a disk, and that file is not read", async () => {
   const f = fixture({ statusRef: "../outside.schema.json" });
   const disk = fs.mkdtempSync(path.join(os.tmpdir(), "preloaded-schemas-"));

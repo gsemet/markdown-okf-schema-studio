@@ -20,17 +20,17 @@ is not enforced yet.
 One example, from the `trust-security` area:
 
 - The use case
-  [StRS-MDOKFSTUDIO-TRUST-001](../requirements/tiers/strs/trust-security/StRS-MDOKFSTUDIO-TRUST-001.md),
+  [StRS-MDOKFSTUDIO-TRUST-001](../requirements/tiers/strs/trust/StRS-MDOKFSTUDIO-TRUST-001.md),
   "A document opens editable whatever the trust, with narrow reads outside a trusted folder", has
   path `S1`, "Edit in an untrusted workspace". The file
   `test/integration/acceptance/trust-security.restricted.acceptance.ts` walks it in a Restricted
   Mode window and carries `@accepts_req StRS-MDOKFSTUDIO-TRUST-001#S1`.
 - The behaviour
-  [SwRS-MDOKFSTUDIO-TRUST-005](../requirements/tiers/swrs/trust-security/SwRS-MDOKFSTUDIO-TRUST-005.md),
+  [SwRS-MDOKFSTUDIO-TRUST-003](../requirements/tiers/swrs/trust/SwRS-MDOKFSTUDIO-TRUST-003.md),
   "The host handles the page messages of every preview, whatever the trust", derives from that use
   case. Its scenario `S1`, "Every write request type is handled", is tested for example in
   `test/session/blockReq.requirements.test.ts`, with
-  `@tests_req SwRS-MDOKFSTUDIO-TRUST-005#S1`.
+  `@tests_req SwRS-MDOKFSTUDIO-TRUST-003#S1`.
 
 ## The levels at a glance
 
@@ -51,10 +51,10 @@ One example, from the `trust-security` area:
 | --- | --- | --- | --- | --- |
 | Unit | `just unit` | `static`, `static-windows`; every pull request | SwRS scenario | `@tests_req <SwRS-ID>#S<n>` |
 | Contract | `just contracts`, `just sphinx-check` | `static`, `static-windows`; every pull request | SwRS scenario (no contract test carries a marker today) | `@tests_req <SwRS-ID>#S<n>` |
-| Security | `just security`, `just audit`, `just ci-security` | `static`, `static-windows`, `security`; every pull request | SwRS scenario; may accept a TRUST-014 path | `@tests_req <SwRS-ID>#S<n>`; `@accepts_req <StRS-ID>#S<n>` allowed for TRUST-014 |
-| Release and tooling | `just release-tests` | `static`, `static-windows`; every pull request | SwRS scenario; may accept a CORE-007 path | `@tests_req <SwRS-ID>#S<n>`; `@accepts_req <StRS-ID>#S<n>` allowed for CORE-007 |
+| Security | `just security`, `just audit`, `just ci-security` | `static`, `static-windows`, `security`; every pull request | SwRS scenario; may accept a TRUST-006 path | `@tests_req <SwRS-ID>#S<n>`; `@accepts_req <StRS-ID>#S<n>` allowed for TRUST-006 |
+| Release and tooling | `just release-tests` | `static`, `static-windows`; every pull request | SwRS scenario; may accept a DELIV-002 path | `@tests_req <SwRS-ID>#S<n>`; `@accepts_req <StRS-ID>#S<n>` allowed for DELIV-002 |
 | Simulated VS Code host | `just ci-visual`, `just ci-viewer-graph` | `visual-scope`, `visual`, `visual-2`, `visual-3`, `visual-4`, `viewer-graph`; pull request in the visual scope (`viewer-graph`: every pull request), push to `main`, dispatch | SwRS scenario; StRS path **tested** | `@tests_req <SwRS-ID>#S<n>`, `@tests_req <StRS-ID>#S<n>` |
-| Embedded in a web page | `just ci-embed` | `embed`; every pull request, push to `main`, dispatch | the packed Studio in a sample web application in Chromium (StRS-MDOKFSTUDIO-LIFE-025 paths, the SwRS of the package) | `@accepts_req <StRS-ID>#S<n>` (LIFE-025 only); `@tests_req <SwRS-ID>#S<n>` |
+| Embedded in a web page | `just ci-embed` | `embed`; every pull request, push to `main`, dispatch | the packed Studio in a sample web application in Chromium (StRS-MDOKFSTUDIO-EMBED-001 paths, the SwRS of the package) | `@accepts_req <StRS-ID>#S<n>` (EMBED-001 only); `@tests_req <SwRS-ID>#S<n>` |
 | Real VS Code integration | `just ci-integration [PART]` | `integration` (three parts, `integration (1)`, `integration (2)` and `integration (3)`); push to `main`, heavy dispatch | SwRS scenario; StRS path **accepted** (suites that walk one) | `@tests_req <SwRS-ID>#S<n>`, `@accepts_req <StRS-ID>#S<n>` |
 | Acceptance | `just ci-acceptance [GROUP]` | `acceptance` (one shard per group with a file); push to `main`, heavy dispatch | StRS path **accepted** | `@accepts_req <StRS-ID>#S<n>` |
 | Stress | `just ci-stress [REPEAT] [SHARD]` | `stress` (two shards, `stress (1)` and `stress (2)`); push to `main`, heavy dispatch; the reverse-migration launch is repeated on demand only (`stress (1)`) | that a passing test passes every time | none |
@@ -71,10 +71,10 @@ The rules of the markers, which `just check-markers` holds:
   `test/integration/`.
 - A StRS path is **accepted** by `@accepts_req <StRS-ID>#S<n>` on a walk in a real VS Code window,
   under `test/integration/`.
-- Some use cases have a product that is not the editor: StRS-MDOKFSTUDIO-CORE-007 (the release),
-  StRS-MDOKFSTUDIO-CORE-008 (the site) and StRS-MDOKFSTUDIO-TRUST-014 (the built VSIX). They may be
+- Some use cases have a product that is not the editor: StRS-MDOKFSTUDIO-DELIV-002 (the release),
+  StRS-MDOKFSTUDIO-DELIV-003 (the site) and StRS-MDOKFSTUDIO-TRUST-006 (the built VSIX). They may be
   accepted on the test closest to their product, under `test/build`, `test/security`, `test/site` or
-  `test/core`. StRS-MDOKFSTUDIO-LIFE-025 (the Studio embedded in a web application) is accepted in
+  `test/core`. StRS-MDOKFSTUDIO-EMBED-001 (the Studio embedded in a web application) is accepted in
   Chromium, over `http://127.0.0.1`, under `test/host-web`, and again on the packed package in the
   sample application, under `test/embed`: its product is the browser host, not the editor.
 - `@accepts_req` never targets a SwRS. No new `@tests_req <StRS-ID>` goes under
@@ -116,7 +116,7 @@ scan of the committed files. The folder `test/release` holds a lockfile audit sc
 - CI job: `static` and `static-windows`, through `just ci-static` and `just ci-static windows`, for
   the tests; the audit in `static` only; `security` (Linux), through `just ci-security`, for the scan; all on every pull request.
   `just check` runs `just security` but neither `just audit` nor the scan.
-- Marker: `@tests_req <SwRS-ID>#S<n>`; a TRUST-014 path may take `@accepts_req <StRS-ID>#S<n>`. The
+- Marker: `@tests_req <SwRS-ID>#S<n>`; a TRUST-006 path may take `@accepts_req <StRS-ID>#S<n>`. The
   scan itself carries no marker; the tests of its gitleaks step do.
 
 The scan, `just security-scan`, reads the tracked files of the checked-out commit with
@@ -138,7 +138,7 @@ paths, merge commits, changelog).
   at the same time, and it refuses with a message when pytest-xdist is missing (`just dev` installs
   it). `just check` runs it.
 - CI job: `static` and `static-windows`, through `just ci-static`, on every pull request.
-- Marker: `@tests_req <SwRS-ID>#S<n>`; a CORE-007 path may take `@accepts_req <StRS-ID>#S<n>`.
+- Marker: `@tests_req <SwRS-ID>#S<n>`; a DELIV-002 path may take `@accepts_req <StRS-ID>#S<n>`.
 
 ### Simulated VS Code host
 
@@ -177,7 +177,7 @@ go under `out/reports/embed/`.
 - Command: `just ci-embed` (builds the package and the sample first).
 - CI job: `embed`, on every pull request, every push to `main` and every dispatch; it is one of the
   jobs `checks` requires.
-- Marker: `@accepts_req StRS-MDOKFSTUDIO-LIFE-025#S1` to `#S4` on scenarios 4, 5, 7 and 11 (the same
+- Marker: `@accepts_req StRS-MDOKFSTUDIO-EMBED-001#S1` to `#S4` on scenarios 4, 5, 7 and 11 (the same
   four paths as `test/host-web`, walked on the packed package built by Vite), and `@tests_req` of the
   SwRS of the page, the host and the package at the scenario that checks each of them end to end.
 
@@ -292,7 +292,8 @@ The folders `test/shared` and `test/fixtures` hold shared code and data only.
 
 The groups of
 [`test/shared/e2eGroups.ts`](https://github.com/gsemet/markdown-okf-schema-studio/blob/main/test/shared/e2eGroups.ts)
-are the scopes of okfreq, the areas of the requirements viewer, the first part of the visual
+are no longer the okfreq scopes nor the areas of the requirements viewer (the 13 scopes of
+`requirements/config.yml` are); they are the first part of the visual
 scenario ids, the folders of their captures, and the possible shards of the `acceptance` job. In
 order: `rendering-core`, `code-blocks`, `gfm`, `myst`, `diagrams`, `frontmatter-schema`,
 `frontmatter-editing`, `layout-width`, `theme-zoom`, `toolbar-navigation`, `block-editing`,
@@ -329,6 +330,10 @@ job only: `just ci-static windows` leaves it out, as the commands give the same 
 - `okfreq update-coverage --check` fails when the generated coverage fields are out of date;
 - `scripts/check_main_paths.py` fails when a `### Main paths` section cites a SwRS that does not
   exist, is not active, or neither derives from the use case nor is one of its `depends_on`;
+- `scripts/check_requirement_wording.py` warns, without failing, on a description with no SHALL or
+  several, over 60 words, a title over 70 characters or starting with an imperative verb, and a
+  title or description holding inline code, a pixel or a millisecond value (project guideline
+  "Statement"); its `--strict` option, not used yet, fails on the first two;
 - `check:diagrams` fails on a use case diagram that Mermaid cannot parse.
 
 Reports:
@@ -382,6 +387,8 @@ These jobs run no test level:
 - For coverage, a SwRS counts as tested with one test marker, whatever the number of its scenarios.
 - Acceptance files exist only for the groups of the line in the Acceptance section. The paths of the
   other groups are accepted, where they are, by real-window suites of `integration`, or not yet.
+- The wording warnings of `scripts/check_requirement_wording.py` do not block yet: most existing
+  texts are reworded by a later change request, which switches the recipe to `--strict`.
 - The stricter mode of okfreq, `linked-swrs-and-acceptance-paths` (every declared scenario tested,
   every path accepted), is not the mode of the project yet.
 

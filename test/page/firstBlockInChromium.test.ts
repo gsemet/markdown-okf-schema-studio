@@ -24,8 +24,8 @@ const headingTop = (page: Page): Promise<number> => page.evaluate(() =>
   document.querySelector("#sphinx-myst-preview-content h2")!.getBoundingClientRect().top
   - document.getElementById("sphinx-myst-preview-content")!.getBoundingClientRect().top);
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S4
-// @tests_req SwRS-MDOKFSTUDIO-LAYOUT-007#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S4
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-018#S2
 test("a first block behind the markers of a thread keeps the place of a first element", { timeout: 120_000 }, async (t) => {
   const plainPath = await buildPage(PLAIN);
   const plainHtml = fs.readFileSync(plainPath, "utf8");

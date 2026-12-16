@@ -19,7 +19,7 @@ function fixture(text = "one\ntwo\nthree\n") {
   return { store, document, events };
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-289#S1
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-007#S1
 test("one applyEdits is one undo step: undone whole, then redone, each with its change and reason", async () => {
   const { store, document, events } = fixture();
   assert.equal(await store.applyEdits(document, [{ start: 0, end: 3, text: "ONE" }, { start: 8, end: 13, text: "THREE" }]), true);
@@ -37,7 +37,7 @@ test("one applyEdits is one undo step: undone whole, then redone, each with its 
   assert.equal(store.undo(ID), false, "nothing is left to undo after one step");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-289#S1
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-007#S1
 test("every applyEdits is its own step, whether or not it asks for an own undo step, and fires its change while applying", async () => {
   const { store, document, events } = fixture("a");
   let applyingDuringChange: boolean | undefined;
@@ -53,7 +53,7 @@ test("every applyEdits is its own step, whether or not it asks for an own undo s
   assert.equal(document.getText(), "ab");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-289#S2
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-007#S2
 test("a new edit drops the redo steps", async () => {
   const { store, document } = fixture("a");
   await store.applyEdits(document, [{ start: 1, end: 1, text: "b" }]);
@@ -65,7 +65,7 @@ test("a new edit drops the redo steps", async () => {
   assert.equal(document.getText(), "ac");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-289#S3
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-007#S3
 test("an edit that leaves the text as it was succeeds, with no step and no change", async () => {
   const { store, document, events } = fixture("same");
   assert.equal(await store.applyEdits(document, [{ start: 0, end: 4, text: "same" }]), true);
@@ -75,7 +75,7 @@ test("an edit that leaves the text as it was succeeds, with no step and no chang
   assert.equal(document.isDirty, false);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-289#S4
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-007#S4
 test("the history keeps the most recent steps only", async () => {
   const { store, document } = fixture("");
   for (let index = 0; index < MAX_UNDO_STEPS + 5; index += 1) await store.applyEdits(document, [{ start: index, end: index, text: "x" }]);
@@ -86,7 +86,7 @@ test("the history keeps the most recent steps only", async () => {
   assert.equal(document.getText().length, 5, "the five oldest edits cannot be undone");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-289#S5
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-007#S5
 test("setText replaces the text as another's change, clears the history and refuses the same text", async () => {
   const { store, document, events } = fixture("hello world");
   await store.applyEdits(document, [{ start: 0, end: 5, text: "HELLO" }]);

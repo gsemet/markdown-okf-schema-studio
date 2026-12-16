@@ -52,7 +52,7 @@ function shownTabs(root: ParentNode): number[] {
 
 const PAGE_URL_REFERENCE = /^url\(\s*[^#)]*#([^)\s]+)\s*\)$/u;
 
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-128
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-027
 /**
  * A gradient of a live chart is written as `url(<page URL>#gradient_N)`, which breaks once copied
  * into another file: every `fill` and `stroke` reference inside a chart view becomes `url(#id)`.
@@ -66,7 +66,7 @@ function localizeChartReferences(clone: ParentNode): void {
   }
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-137
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-068
 /** The snapshot of the page now: a copy of the content (the task checkboxes as they are checked) and what the page resolved. */
 export function takeExportSnapshot(document: ExportDocument, window: ExportWindow): ExportSnapshot | undefined {
   const content = document.getElementById("sphinx-myst-preview-content");
@@ -99,8 +99,8 @@ export function takeExportSnapshot(document: ExportDocument, window: ExportWindo
   };
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-137
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-128
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-068
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-027
 /** Calls `done` when no diagram is drawing any more, or after `timeoutMs`. */
 export function whenDiagramsSettled(
   document: Pick<Document, "querySelectorAll"> & Partial<Pick<Document, "dispatchEvent">>,
@@ -124,7 +124,7 @@ export function whenDiagramsSettled(
   check();
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-134
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-065
 /** Binds the Export button and returns the control the command of the palette uses. */
 export function installExportSnapshot(
   document: ExportDocument & Pick<Document, "addEventListener">,
@@ -143,7 +143,7 @@ export function installExportSnapshot(
     run(userGesture) {
       if (running) return;
       setBusy(true);
-      // @implements_req SwRS-MDOKFSTUDIO-DIAG-128
+      // @implements_req SwRS-MDOKFSTUDIO-DIAG-027
       whenDiagramsSettled(document, window, EXPORT_DIAGRAM_WAIT_MS, () => {
         const snapshot = takeExportSnapshot(document, window);
         if (!snapshot) {

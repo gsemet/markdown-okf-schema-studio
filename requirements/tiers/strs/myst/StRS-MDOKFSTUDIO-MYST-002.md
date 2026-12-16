@@ -1,45 +1,79 @@
 ---
 type: StRS
 id: StRS-MDOKFSTUDIO-MYST-002
-uuid: fa6be311-f482-47a1-a40c-b3ff4c1f860b
-title: Context tags render as readable panels
-description: When a writer pastes prompt-style context tags, the Studio SHALL
-  show each as a readable panel and SHALL NOT lose its content or run it as
-  HTML.
+uuid: 7a515e64-8640-46e7-a87b-013219481ae4
+title: Constructs the preview cannot build stay visible and labelled
+description: When a document uses citations, a bibliography or an unknown
+  directive, the Studio SHALL show an inert, labelled placeholder for it.
 project: markdown-okf-schema-studio
 scope: myst
-req_lifecycle: superseded
-status: deprecated
+req_lifecycle: proposed
+status: stable
 origin: native
 tier: StRS
 derives_from: []
-user_need: As a writer, I want pasted context tags to stay readable and inert so
-  that I never lose text or run active markup.
-derived_by: []
-superseded_by:
-- StRS-MDOKFSTUDIO-MYST-001
+scenarios:
+- id: S1
+  title: A construct only a build resolves
+- id: S2
+  title: A fence the parser cannot build
+user_need: As a writer, I want to know which constructs need a full project
+  build so that I do not mistake a placeholder for a result.
+derived_by:
+- SwRS-MDOKFSTUDIO-MYST-020
+- SwRS-MDOKFSTUDIO-PREVIEW-007
 default_owner_email: gaetan@xeberon.net
 ---
 
-## Context tags render as readable panels
+## Constructs the preview cannot build stay visible and labelled
 
 ### Normative behavior
 
-When a writer pastes prompt-style context tags, the Studio SHALL show each as a readable panel and SHALL NOT lose its content or run it as HTML.
+When a document uses citations, a bibliography or an unknown directive, the Studio SHALL show an inert, labelled placeholder for it.
 
 ### Preserved stakeholder intent
 
-As a writer, I want pasted context tags to stay readable and inert so that I never lose text or run active markup.
+As a writer, I want to know which constructs need a full project build so that I do not mistake a placeholder for a result.
 
 ### Rationale and constraints
 
-- Pasted text is shown as a panel, never executed; unknown tags stay visible as text.
+- Placeholders never pretend to be the built result.
+
+### Use case diagram
+
+```mermaid
+sequenceDiagram
+    actor W as Writer
+    participant P as Preview page
+    W->>P: writes a citation, a bibliography or an unknown directive
+    P-->>W: an inert, muted placeholder with its name, arguments and body
+    P-->>W: a warning for a directive, and the render stays successful
+    W->>P: writes a directive or fence the parser cannot build
+    P-->>W: its raw source lines as a code block, and the rest of the document
+```
+
+### Main paths
+
+#### Path S1: A construct only a build resolves
+
+1. A document holds a construct that only a full project build can resolve
+   - SwRS-MDOKFSTUDIO-PREVIEW-007: the page renders an inert, muted placeholder with its name, arguments and body, and lists a warning for a directive
+   - Option SwRS-MDOKFSTUDIO-PREVIEW-007 (boundary): a citation
+2. A muted placeholder is drawn and the render stays successful
+
+#### Path S2: A fence the parser cannot build
+
+1. A document holds a directive or fence the parser cannot build
+   - SwRS-MDOKFSTUDIO-MYST-020: the page renders its raw source lines as a code block and renders the rest of the document
+   - Option SwRS-MDOKFSTUDIO-MYST-020 (refusal): labels and includes are not touched
+2. The raw source is shown as code and the rest of the document is drawn
 
 <!-- okf:links:start -->
 ### Links
 
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
-- Superseded by:
-  - [StRS-MDOKFSTUDIO-MYST-001](StRS-MDOKFSTUDIO-MYST-001.md): MyST directives and roles render as readable blocks
+- Derived by:
+  - [SwRS-MDOKFSTUDIO-MYST-020](../../swrs/myst/SwRS-MDOKFSTUDIO-MYST-020.md): A directive the parser cannot build shows its source and the render continues
+  - [SwRS-MDOKFSTUDIO-PREVIEW-007](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-007.md): Build-dependent constructs show an inert placeholder with a warning
 <!-- okf:links:end -->

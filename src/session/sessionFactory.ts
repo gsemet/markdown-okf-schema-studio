@@ -44,9 +44,9 @@ export class SessionFactory {
     private readonly hooks: SessionFactoryHooks,
   ) {}
 
-  // @implements_req SwRS-MDOKFSTUDIO-LIFE-038
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-009
   // @implements_req SwRS-MDOKFSTUDIO-TRUST-001
-  // @implements_req SwRS-MDOKFSTUDIO-TRUST-007
+  // @implements_req SwRS-MDOKFSTUDIO-TRUST-004
   /**
    * Creates the session of `panel` for `document` (or, for a restored panel whose document could
    * not be opened, for the document `restoredState` names). The session renders nothing until
@@ -117,7 +117,7 @@ export class SessionFactory {
       mode: manager.studio.initialMode,
       hiddenControls: manager.studio.initialHiddenControls,
     });
-    // @implements_req SwRS-MDOKFSTUDIO-LIFE-039
+    // @implements_req SwRS-MDOKFSTUDIO-WORK-010
     session.queue = host.renderQueues.create<HostDocument, RenderResult>({
       debounceMs: 40,
       // The MyST render time alone: a worker start or the engine load does not slow typing down.
@@ -148,7 +148,7 @@ export class SessionFactory {
           plantUmlJarPath: session.plantUmlConfiguration.jarPath,
           plantUmlEngine: manager.plantUml.engineFor(session),
           ...(host.capabilities.processes ? { plantUmlProcesses: host.processes } : {}),
-          // @implements_req SwRS-MDOKFSTUDIO-LIFE-004
+          // @implements_req SwRS-MDOKFSTUDIO-WORK-004
           // The host's renderer (a worker thread in VS Code), else in-process.
           renderSource: host.previewRenderer?.render,
           files: host.files,

@@ -160,7 +160,7 @@ test("a source that is no pipe table, or has no cell at the clicked position, op
   assert.equal(beyond.cell.getAttribute("data-sphinx-preview-table-cell-selected"), null);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-018#S3
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-006#S3
 test("an unchanged cell closes without a save; typed back after an autosave it saves a final text", () => {
   const untouched = createRuntimeHarness();
   const first = openTableCellEditorForTab(untouched);
@@ -185,7 +185,7 @@ test("an unchanged cell closes without a save; typed back after an autosave it s
   assert.equal(last.editedText, PIPE);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-205#S9
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-033#S9
 test("turning edit mode off saves a changed open cell and closes an unchanged or loading one without a save", () => {
   const changed = createRuntimeHarness();
   const opened = openTableCellEditorForTab(changed);
@@ -209,8 +209,8 @@ test("turning edit mode off saves a changed open cell and closes an unchanged or
   assert.equal(cellEditorRegion(loading).removed, true);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-034#S1
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-034#S2
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-008#S1
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-008#S2
 test("a host refusal of a cell save shows in the table bar; a refused open replaces the loading status", () => {
   const harness = createRuntimeHarness();
   const opened = openTableCellEditorForTab(harness);
@@ -237,7 +237,7 @@ test("a host refusal of a cell save shows in the table bar; a refused open repla
   assert.equal(refusedOpen.createdElements.some((element) => element.tagName === "TEXTAREA"), false);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-055#S8
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-010#S8
 test("rendering the cell editor again closes the emoji picker, the link panel and the slash menu", () => {
   const picker = createRuntimeHarness({ initialPaletteMode: "myst" });
   const first = openTableCellEditorForTab(picker);
@@ -264,7 +264,7 @@ test("rendering the cell editor again closes the emoji picker, the link panel an
   assert.equal(linkPanelOf(panel), undefined, "the panel closed when the editor moved to the next cell");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-064#S4
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-011#S4
 test("the table bar position follows a window resize and stops once the editor is closed", () => {
   const harness = createRuntimeHarness({ viewportHeight: 600 });
   const section = new RuntimeElement({}, harness.windowState, 0, 3000, "section");
@@ -314,8 +314,8 @@ test("the table bar position follows a window resize and stops once the editor i
   assert.equal(shiftOf(), resized, "nothing is recomputed once the editor is closed");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-122#S9
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-122#S19
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-022#S9
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-022#S19
 test("a cell change after a refused conversion drops the prepared list-table and saves the pipe table", () => {
   const harness = createRuntimeHarness();
   const opened = openTableCellEditorForTab(harness);
@@ -339,8 +339,8 @@ test("a cell change after a refused conversion drops the prepared list-table and
   assert.equal(saves(plain).at(-1)!.editedText, next.editedText);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-122#S9
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-122#S10
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-022#S9
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-022#S10
 test("the List table button converts the table after a line break was pasted into the cell", () => {
   const harness = createRuntimeHarness();
   const opened = openTableCellEditorForTab(harness);
@@ -353,7 +353,7 @@ test("the List table button converts the table after a line break was pasted int
   assert.match(String(last.editedText), /a b/u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-091#S5
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-013#S5
 test("a line break pasted into the cell text box becomes a space in the source row", () => {
   const harness = createRuntimeHarness();
   const opened = openTableCellEditorForTab(harness);

@@ -72,7 +72,7 @@ export class HtmlExportController {
     router.on("previewExportHtml", (message, preview) => this.handle(preview, message));
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-134
+  // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-065
   /** Remembers that the command asked `session` for a snapshot: its next snapshot needs no click. */
   public expectSnapshot(session: PreviewSession): void {
     this.asked.set(session, Date.now());
@@ -85,7 +85,7 @@ export class HtmlExportController {
     return at !== undefined && Date.now() - at <= COMMAND_WINDOW_MS;
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-136
+  // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-067
   /** The data URI of each image of the page the render mapped to a file; the others are left out (they count as missing). */
   private async readImages(preview: PreviewSession, sources: readonly string[]): Promise<Map<string, string>> {
     const resources = preview.webview.resources;
@@ -103,7 +103,7 @@ export class HtmlExportController {
     return images;
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-136
+  // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-067
   /** The KaTeX sheet with its fonts, read from the host's bundle; undefined when the host has no bundle or it cannot be read. */
   private async readKatex(preview: PreviewSession): Promise<HtmlExportInputs["katex"]> {
     const root = preview.panel.bundleRoot;
@@ -137,8 +137,8 @@ export class HtmlExportController {
     return path.join(folder, `${stem}.html`);
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-134
-  // @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-135
+  // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-065
+  // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-066
   private async handle(preview: PreviewSession, message: PageMessageOf<"previewExportHtml">): Promise<void> {
     const { host, requests } = this.manager;
     const answer = (result: Parameters<typeof requests.postHostResult>[2]): void => requests.postHostResult(preview, message, result);

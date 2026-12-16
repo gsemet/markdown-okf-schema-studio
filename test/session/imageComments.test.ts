@@ -104,9 +104,9 @@ const CASES: Case[] = [
     shows: "a.png", written: 'src="a.png"', held: "![A](a.png)" },
 ];
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-245#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-249#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-228#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-065#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-069#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-048#S1
 test("a comment on frames writes markers around the picture and the target, in one undo step", async () => {
   for (const value of CASES) {
     const { s, document, preview } = open(value.source);
@@ -135,8 +135,8 @@ test("a comment on frames writes markers around the picture and the target, in o
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-245#S3
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-244#S3
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-065#S3
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-064#S3
 test("reply, resolve and reopen keep the target element; delete removes it with the thread", async () => {
   const source = "Look at ![A](a.png) here.\n";
   const { s, document, preview } = open(source);
@@ -156,7 +156,7 @@ test("reply, resolve and reopen keep the target element; delete removes it with 
   s.controller.clear(preview);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-249#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-069#S2
 test("the address of a themed picture is accepted for each of its colour schemes", async () => {
   const source = '<picture>\n<source srcset="d.png" media="(prefers-color-scheme: dark)">\n<img src="l.png">\n</picture>\n';
   for (const shows of ["d.png", "l.png"]) {
@@ -168,8 +168,8 @@ test("the address of a themed picture is accepted for each of its colour schemes
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-249#S3
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-228#S5
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-069#S3
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-048#S5
 test("a frame comment that cannot be written, or names no such picture, changes nothing", async () => {
   const source = "![A](a.png)\n\n![A](a.png)\n";
   const image = { line: 1, endLine: 1, src: shownAs("a.png") };
@@ -195,7 +195,7 @@ test("a frame comment that cannot be written, or names no such picture, changes 
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-249#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-069#S1
 test("a create keeps the rest of a CRLF document byte for byte", async () => {
   const source = "# T\r\n\r\nLook at ![A](a.png) here.  \r\n\r\nMore\ttext.\r\n";
   const { s, document, preview } = open(source);
@@ -209,7 +209,7 @@ test("a create keeps the rest of a CRLF document byte for byte", async () => {
   s.controller.clear(preview);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-249#S3
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-069#S3
 test("a read-only file takes no frame comment", async () => {
   const { s, document, preview } = open("![A](a.png)\n");
   s.store.applyEdits = async () => true;
@@ -219,7 +219,7 @@ test("a read-only file takes no frame comment", async () => {
   s.controller.clear(preview);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-249#S3
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-069#S3
 test("an older render is trusted for an address the document shows once", async () => {
   const { s, document, preview } = open("![A](a.png)\n");
   await s.send("previewCommentCreate",
@@ -228,9 +228,9 @@ test("an older render is trusted for an address the document shows once", async 
   s.controller.clear(preview);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-248#S3
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-251#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-227#S6
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-068#S3
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-071#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-047#S6
 test("the page is told that the framed picture is no longer between the markers", async () => {
   const { s, document, preview } = open("Look at ![A](a.png) here.\n");
   await s.send("previewCommentCreate", create(document, { line: 1, endLine: 1, src: shownAs("a.png") }), preview);
@@ -243,8 +243,8 @@ test("the page is told that the framed picture is no longer between the markers"
   s.controller.clear(preview);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-249#S4
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-054#S10
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-069#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-015#S10
 test("a create message with a malformed image target is not a page message", () => {
   const target = { kind: "image", image: 1, line: 1, endLine: 1, src: "a.png", width: 1600, height: 900, frames: FRAMES };
   const message = (change: Record<string, unknown>) => ({

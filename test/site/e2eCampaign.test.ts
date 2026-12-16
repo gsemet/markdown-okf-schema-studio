@@ -139,8 +139,8 @@ test("the visual-only report fails when the visual stage failed or did not run",
   assert.equal(run(root, "report", "--visual-only").status, 1);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-CORE-076#S3
-// @tests_req SwRS-MDOKFSTUDIO-CORE-076#S6
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S3
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S6
 test("the report names each failed check of a visual manifest", () => {
   const { root, e2e } = workspace();
   writeCampaign(e2e, "visual", "run-v", hoursAgo(0.1));
@@ -155,8 +155,8 @@ test("the report names each failed check of a visual manifest", () => {
   assert.match(run(root, "report", "--visual-only").stdout, /FAILED visual: first; second/);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-CORE-076#S1
-// @tests_req SwRS-MDOKFSTUDIO-CORE-076#S2
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S1
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S2
 test("a stage records that its run id was pinned by the CI workflow", () => {
   const { root, e2e } = workspace();
   assert.equal(runWith(root, { STUDIO_E2E_RUN_ID: "4242" }, "begin", "visual").status, 0);
@@ -171,8 +171,8 @@ test("a stage records that its run id was pinned by the CI workflow", () => {
 
 // "Re-run failed jobs" re-runs integration in the same CI run, possibly hours later, while visual
 // (not re-run) keeps its attempt-1 start: one run id pinned by the workflow is one campaign.
-// @tests_req SwRS-MDOKFSTUDIO-CORE-076#S2
-// @tests_req SwRS-MDOKFSTUDIO-CORE-076#S6
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S2
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S6
 test("the report accepts stages started hours apart when both carry the same pinned CI run id", () => {
   const { root, e2e } = workspace();
   writeCampaign(e2e, "visual", "4242", hoursAgo(26), { pinnedRunId: true });
@@ -187,8 +187,8 @@ test("the report accepts stages started hours apart when both carry the same pin
   assert.equal(manifest.runId, "4242");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-CORE-076#S1
-// @tests_req SwRS-MDOKFSTUDIO-CORE-076#S2
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S1
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S2
 test("the two-hour limit still applies unless both stages carry the same pinned run id", () => {
   for (const [visual, integration] of [
     [{ runId: "4242", pinned: true }, { runId: "4243", pinned: true }],
@@ -206,7 +206,7 @@ test("the two-hour limit still applies unless both stages carry the same pinned 
 });
 
 // A CI report job has the group manifests of the shards and no campaign-acceptance.json.
-// @tests_req SwRS-MDOKFSTUDIO-CORE-076#S9
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S9
 test("the report merges the group manifests and needs no acceptance campaign file", () => {
   const { root, e2e } = workspace();
   // A plain .acceptance.ts file and its window-kind siblings are one group.
@@ -220,7 +220,7 @@ test("the report merges the group manifests and needs no acceptance campaign fil
   assert.deepEqual(report.groups, { navigation: "passed", "trust-security": "passed" });
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-CORE-076#S9
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S9
 test("the report fails naming a group whose manifest is missing, failed or of another campaign", () => {
   for (const [name, extra, message] of [
     ["missing", undefined, /navigation: its manifest is missing/u],
@@ -244,7 +244,7 @@ test("the report fails naming a group whose manifest is missing, failed or of an
 });
 
 // A manifest left for a group the checkout has no file for is not evidence of anything.
-// @tests_req SwRS-MDOKFSTUDIO-CORE-076#S9
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S9
 test("the report fails when the checkout has no acceptance file at all", () => {
   const { root, e2e } = workspace();
   writeGroup(root, "trust-security");
@@ -254,8 +254,8 @@ test("the report fails when the checkout has no acceptance file at all", () => {
 });
 
 // "Re-run failed jobs" re-runs one shard hours later in the same CI run.
-// @tests_req SwRS-MDOKFSTUDIO-CORE-076#S2
-// @tests_req SwRS-MDOKFSTUDIO-CORE-076#S9
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S2
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S9
 test("a group of the pinned CI run is accepted hours after the visual stage", () => {
   for (const [integrationPinned, status] of [[true, 0], [false, 1]] as const) {
     const { root, e2e } = workspace();
@@ -271,7 +271,7 @@ test("a group of the pinned CI run is accepted hours after the visual stage", ()
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-CORE-076#S9
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S9
 test("starting the acceptance stage again deletes every group manifest and the merged one", () => {
   const { root, e2e } = workspace();
   writeCampaign(e2e, "visual", "run-1", hoursAgo(0.5));

@@ -225,22 +225,22 @@ const ALERT_OF_DIRECTIVES = text(
 );
 const ALERT_RANGES: Range[] = [[2, 2], [4, 7], [9, 11], [13, 15], [17, 19], [21, 23], [25, 25]];
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-014#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S3
 test("a click or Enter on a directive of an admonition opens the whole directive", async () => {
   await assertWholeBlocks(NOTE_OF_DIRECTIVES, NOTE_RANGES);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-014#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S3
 test("a click or Enter on a directive of a GitHub alert opens the whole directive", async () => {
   await assertWholeBlocks(ALERT_OF_DIRECTIVES, ALERT_RANGES);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-130#S8
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-024#S8
 test("the chord moves a directive of an admonition, and a block past it, without cutting a fence", async () => {
   await assertWholeMoves(NOTE_OF_DIRECTIVES, NOTE_RANGES);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-130#S8
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-024#S8
 test("the chord moves a directive of a GitHub alert, and a block past it, without cutting a fence", async () => {
   await assertWholeMoves(ALERT_OF_DIRECTIVES, ALERT_RANGES);
 });
@@ -264,8 +264,8 @@ const TABLES_IN_A_NOTE = text(
 );
 const TABLE_RANGES: Range[] = [[2, 2], [4, 7], [9, 12], [14, 14]];
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-014#S3
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-130#S8
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-024#S8
 test("a {list-table} and a {csv-table} of an admonition are opened and moved as whole directives", async () => {
   await assertWholeBlocks(TABLES_IN_A_NOTE, TABLE_RANGES);
   await assertWholeMoves(TABLES_IN_A_NOTE, TABLE_RANGES);
@@ -274,7 +274,7 @@ test("a {list-table} and a {csv-table} of an admonition are opened and moved as 
 const TABLE_DIRECTIVE = ["```{table}", "| a |", "| - |", "| 1 |", "```"] as const;
 
 for (const [name, opening] of [["with a caption", "```{table} Caption"], ["without a caption", "```{table}"]] as const) {
-  // @tests_req SwRS-MDOKFSTUDIO-BLOCK-130#S8
+  // @tests_req SwRS-MDOKFSTUDIO-EDIT-024#S8
   test(`neither a {table} ${name} of an admonition or an alert nor its neighbour moves past it`, async () => {
     const body = ["Before.", "", opening, ...TABLE_DIRECTIVE.slice(1), "", "After.", "", "Last."];
     for (const source of [
@@ -303,7 +303,7 @@ const CARD_WITH_OPTIONS = [
   "```",
 ] as const;
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-260#S7
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-043#S7
 test("in an admonition or an alert, a card title opens the whole card, its header and footer their lines", async () => {
   for (const source of [
     text("::::{note}", ...CARD_WITH_OPTIONS, "::::"),
@@ -332,8 +332,8 @@ const AMSMATH_IN_A_NOTE = text(
   "::::",
 );
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-014#S3
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-130#S8
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-024#S8
 test("a bare LaTeX environment of an admonition holds its closing line", async () => {
   await assertWholeBlocks(AMSMATH_IN_A_NOTE, [[2, 2], [4, 6], [8, 8]]);
   await assertWholeMoves(AMSMATH_IN_A_NOTE, [[2, 2], [4, 6], [8, 8]]);
@@ -362,8 +362,8 @@ const NESTED = text(
   ":::::",
 );
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-014#S3
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-130#S8
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-024#S8
 test("in nested admonitions, a directive opens whole, in a list item too", async () => {
   const loaded = await load(NESTED);
   const outer = loaded.box();
@@ -394,7 +394,7 @@ const CALLOUTS = text(
   "> :::",
 );
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-014#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S3
 test("a callout inside an admonition or an alert spans its two fence lines", async () => {
   const loaded = await load(CALLOUTS);
   for (const [parent, range] of [[0, [2, 4]], [2, [10, 12]]] as const) {
@@ -411,7 +411,7 @@ const ONE_LINE_BODIES = [
 ] as const;
 
 for (const [name, opening, closing] of ONE_LINE_BODIES) {
-  // @tests_req SwRS-MDOKFSTUDIO-BLOCK-014#S3
+  // @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S3
   test(`the body written on the opening line of ${name} opens the whole directive`, async () => {
     const source = text(opening, closing, "", "After.");
     const loaded = await load(source);
@@ -440,8 +440,8 @@ const UNCLOSED_AROUND_A_DIRECTIVE = [
 ] as const;
 
 for (const [name, admonition, ...directive] of UNCLOSED_AROUND_A_DIRECTIVE) {
-  // @tests_req SwRS-MDOKFSTUDIO-BLOCK-014#S3
-  // @tests_req SwRS-MDOKFSTUDIO-BLOCK-130#S8
+  // @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S3
+  // @tests_req SwRS-MDOKFSTUDIO-EDIT-024#S8
   test(`in an unclosed admonition, ${name} that ends the file is a block of its own`, async () => {
     const source = text(admonition, "Before.", "", ...directive);
     await assertWholeBlocks(source, [[2, 2], [4, 6]]);
@@ -449,7 +449,7 @@ for (const [name, admonition, ...directive] of UNCLOSED_AROUND_A_DIRECTIVE) {
   });
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-014#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S3
 test("in an unclosed admonition, a shorter or an indented admonition that ends the file keeps its blocks", async () => {
   for (const source of [
     text("::::{note}", "Before.", "", ":::{tip}", "Inner.", ":::"),
@@ -469,8 +469,8 @@ const CODE_AT_THE_END = [
 ] as const;
 
 for (const [name, opening] of CODE_AT_THE_END) {
-  // @tests_req SwRS-MDOKFSTUDIO-BLOCK-014#S3
-  // @tests_req SwRS-MDOKFSTUDIO-BLOCK-130#S8
+  // @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S3
+  // @tests_req SwRS-MDOKFSTUDIO-EDIT-024#S8
   test(`${name} that ends an unclosed admonition keeps all its lines`, async () => {
     const source = text(":::{note}", "Before.", "", opening, "print(1)", "print(2)", "```");
     await assertWholeBlocks(source, [[2, 2], [4, 7]]);
@@ -478,8 +478,8 @@ for (const [name, opening] of CODE_AT_THE_END) {
   });
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-014#S3
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-260#S7
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-043#S7
 test("a table caption and a card title written on an opening line are no blocks of their own", async () => {
   const source = text(
     "::::::{note}",
@@ -512,8 +512,8 @@ const BESIDE_A_NESTED_DIRECTIVE = [
 ] as const;
 
 for (const [name, value, range, body] of BESIDE_A_NESTED_DIRECTIVE) {
-  // @tests_req SwRS-MDOKFSTUDIO-BLOCK-014#S3
-  // @tests_req SwRS-MDOKFSTUDIO-BLOCK-254#S3
+  // @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S3
+  // @tests_req SwRS-MDOKFSTUDIO-EDIT-038#S3
   test(`in an admonition or an alert, Enter on ${name} opens and erases no fence line`, async () => {
     for (const source of [
       text("::::{note}", ...body, "::::", "", "After."),
@@ -538,8 +538,8 @@ for (const [name, value, range, body] of BESIDE_A_NESTED_DIRECTIVE) {
   });
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-014#S3
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-254#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-038#S3
 test("in an admonition, text after a code block of a tight item opens that item", async () => {
   const source = text(
     ":::{note}",
@@ -561,8 +561,8 @@ test("in an admonition, text after a code block of a tight item opens that item"
   assert.deepEqual((await loaded.open(deepest(paragraphs[0]!), true)).range, [3, 8]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-014#S3
-// @tests_req SwRS-MDOKFSTUDIO-MYST-001#S4
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S3
+// @tests_req SwRS-MDOKFSTUDIO-MYST-003#S4
 test("the body of a version admonition opens its own lines, wherever it starts", async () => {
   const source = text(
     "```{versionadded} 1.0",
@@ -590,8 +590,8 @@ test("the body of a version admonition opens its own lines, wherever it starts",
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-014#S3
-// @tests_req SwRS-MDOKFSTUDIO-MYST-001#S4
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S3
+// @tests_req SwRS-MDOKFSTUDIO-MYST-003#S4
 test("a version admonition body whose source lines cannot be found opens the whole directive", async () => {
   const source = text(
     "```{deprecated} 2.0",
@@ -620,8 +620,8 @@ const FORMULAS_WITHOUT_LINES = [
 ] as const;
 
 for (const [name, [from, to], body] of FORMULAS_WITHOUT_LINES) {
-  // @tests_req SwRS-MDOKFSTUDIO-BLOCK-014#S3
-  // @tests_req SwRS-MDOKFSTUDIO-BLOCK-254#S3
+  // @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S3
+  // @tests_req SwRS-MDOKFSTUDIO-EDIT-038#S3
   test(`in an admonition or an alert, a formula ${name} opens only lines that hold all of it`, async () => {
     for (const source of [
       text(":::{note}", ...body, ":::", "", "After."),
@@ -645,8 +645,8 @@ for (const [name, [from, to], body] of FORMULAS_WITHOUT_LINES) {
   });
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-014#S3
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-254#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-038#S3
 test("in an admonition, a paragraph of an item keeps its lines above a closing HTML tag", async () => {
   for (const gap of [[""], []]) {
     const source = text(
@@ -662,8 +662,8 @@ test("in an admonition, a paragraph of an item keeps its lines above a closing H
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-014#S3
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-254#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-038#S3
 test("a formula directly in the body of a box, with text after it, opens its own line", async () => {
   for (const [opening, line] of [[[":::{note}"], 4], [[":::{div}", ":class: callout-tip", ""], 6]] as const) {
     const source = text(...opening, "Before.", "", "***", "$$ y = 2 $$ after", ":::");
@@ -675,8 +675,8 @@ test("a formula directly in the body of a box, with text after it, opens its own
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-014#S3
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-254#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-038#S3
 test("a formula with text after it, first in a paragraph of two lines, opens no part of the paragraph", async () => {
   const body = ["$$ y = 2 $$ after", "more words"];
   for (const [source, from] of [
@@ -706,8 +706,8 @@ const SHIFTED_BODIES = [
 ] as const;
 
 for (const [name, source, box] of SHIFTED_BODIES) {
-  // @tests_req SwRS-MDOKFSTUDIO-BLOCK-014#S3
-  // @tests_req SwRS-MDOKFSTUDIO-BLOCK-254#S3
+  // @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S3
+  // @tests_req SwRS-MDOKFSTUDIO-EDIT-038#S3
   test(`a body mapped one line down opens its whole box: ${name}`, async () => {
     const loaded = await load(source);
     const paragraph = loaded.page.elementWithText("Alpha");
@@ -725,8 +725,8 @@ const WRAPPED_HTML = [
 ] as const;
 
 for (const [name, line, definition] of WRAPPED_HTML) {
-  // @tests_req SwRS-MDOKFSTUDIO-BLOCK-014#S3
-  // @tests_req SwRS-MDOKFSTUDIO-BLOCK-254#S3
+  // @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S3
+  // @tests_req SwRS-MDOKFSTUDIO-EDIT-038#S3
   test(`in an admonition, inline HTML of a definition ${name} opens only lines that hold it`, async () => {
     const source = text(":::{note}", "- Text", "", "  Term", ...definition, "- next", ":::");
     const loaded = await load(source);
@@ -755,8 +755,8 @@ const UNPAIRED_DETAILS = [
 ] as const;
 
 for (const [name, summary, [from, to], body] of UNPAIRED_DETAILS) {
-  // @tests_req SwRS-MDOKFSTUDIO-BLOCK-014#S3
-  // @tests_req SwRS-MDOKFSTUDIO-BLOCK-254#S3
+  // @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S3
+  // @tests_req SwRS-MDOKFSTUDIO-EDIT-038#S3
   test(`in an admonition, a details element ${name} opens only lines that hold all of it`, async () => {
     const quoted = body.map((line) => (line ? `  > ${line}` : "  >"));
     const source = text("::::{note}", "- Text", ...quoted, "- next", "::::");
@@ -790,8 +790,8 @@ const BLOCKS_ABOVE_TAGS = [
 ] as const;
 
 for (const [name, block] of BLOCKS_ABOVE_TAGS) {
-  // @tests_req SwRS-MDOKFSTUDIO-BLOCK-014#S3
-  // @tests_req SwRS-MDOKFSTUDIO-BLOCK-254#S3
+  // @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S3
+  // @tests_req SwRS-MDOKFSTUDIO-EDIT-038#S3
   test(`in an admonition, ${name} of an item above a closing HTML tag leaves the tag`, async () => {
     for (const tag of ["details", "div"]) {
       for (const gap of [[""], []]) {
@@ -810,8 +810,8 @@ for (const [name, block] of BLOCKS_ABOVE_TAGS) {
   });
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-014#S3
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-254#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-038#S3
 test("in an admonition, text right under a closing HTML tag does not open with that tag", async () => {
   for (const source of [
     text(":::{note}", "<div>", "", "Inside.", "", "</div>", "Under.", ":::"),
@@ -842,8 +842,8 @@ const MISPAIRED_TAGS: ReadonlyArray<readonly [string, readonly Range[], readonly
 ];
 
 for (const [name, pairs, body] of MISPAIRED_TAGS) {
-  // @tests_req SwRS-MDOKFSTUDIO-BLOCK-014#S3
-  // @tests_req SwRS-MDOKFSTUDIO-BLOCK-254#S3
+  // @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S3
+  // @tests_req SwRS-MDOKFSTUDIO-EDIT-038#S3
   test(`in an admonition, with ${name}, nothing opens one tag line without the other`, async () => {
     const source = text(":::{note}", ...body, ":::");
     const loaded = await load(source);
@@ -851,7 +851,7 @@ for (const [name, pairs, body] of MISPAIRED_TAGS) {
   });
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-014#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S3
 test("directly in a box body, a formula in a table row opens the table", async () => {
   const source = text(":::{note}", "| a | b |", "| --- | --- |", "| 1 | 2 |", "$$ y = 2 $$ more", ":::");
   const loaded = await load(source);
@@ -878,8 +878,8 @@ const AROUND_BODY = [
 ];
 
 for (const [name, [from, to], body] of BODY_FORMULAS) {
-  // @tests_req SwRS-MDOKFSTUDIO-BLOCK-014#S3
-  // @tests_req SwRS-MDOKFSTUDIO-BLOCK-254#S3
+  // @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S3
+  // @tests_req SwRS-MDOKFSTUDIO-EDIT-038#S3
   test(`directly in a box body, a formula ${name} opens only lines that hold all of it`, async () => {
     for (const [index, around] of AROUND_BODY.entries()) {
       const source = text(...around(body), "", "After.");
@@ -896,8 +896,8 @@ for (const [name, [from, to], body] of BODY_FORMULAS) {
   });
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-014#S3
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-254#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-038#S3
 test("directly in a box body, an unpaired details element opens only lines that hold all of it", async () => {
   const body = [
     "<details>", "<summary>Table</summary>", "", "word", "", "</details>",
@@ -913,7 +913,7 @@ test("directly in a box body, an unpaired details element opens only lines that 
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-014#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S3
 test("a callout opens from its opening fence to its closing fence", async () => {
   for (const opening of [[":::{div}", ":class: callout-tip", ""], ["::: {.callout-tip}"]]) {
     const source = text(...opening, "Before.", "", "Last.", ":::", "", "After.");
@@ -978,7 +978,7 @@ const REFUSED_FIRST_BLOCKS = [
     TAKEN_AS_TITLE],
 ] as const;
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-124#S7
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-022#S7
 for (const [name, source, reason] of REFUSED_FIRST_BLOCKS) {
   test(`the chord is refused when it would start a box with a block that spoils it: ${name}`, async () => {
     const loaded = await load(source);
@@ -990,7 +990,7 @@ for (const [name, source, reason] of REFUSED_FIRST_BLOCKS) {
   });
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-124#S7
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-022#S7
 test("the chord is also refused in a {div} whose options name a callout class that it does not get", async () => {
   const source = text(":::{div}", ":name: callout-ref", "", "Before.", "", "# Head", ":::");
   const loaded = await load(source);
@@ -1017,7 +1017,7 @@ const ACCEPTED_FIRST_BLOCKS = [
     text(":::{div} callout-tip", "Before.", "", "# Head", ":::"), 2, 4],
 ] as const;
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-124#S7
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-022#S7
 test("the chord still moves a rule or a heading to a first place that renders it", async () => {
   for (const [name, source, upper, lower] of ACCEPTED_FIRST_BLOCKS) {
     const run = fixture({ text: source });

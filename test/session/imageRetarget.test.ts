@@ -46,9 +46,9 @@ async function sent(source: string, message: Record<string, unknown>, extra: Rec
   return { s, document, preview };
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-255#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-228#S2
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-243#S3
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-075#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-048#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-063#S3
 test("changed frames are written into the target element alone, in one undo step, whatever the render", async () => {
   const added = { x: 1, y: 1, width: 8, height: 8 };
   for (const [name, frames] of [
@@ -65,7 +65,7 @@ test("changed frames are written into the target element alone, in one undo step
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-255#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-075#S1
 test("a frame left outside a smaller picture is written as it stood", async () => {
   const outside = { x: 900, y: 900, width: 5, height: 5 };
   const { s, document, preview } = await sent(wrapped("![A](a.png)", block(stored([FIRST, outside]))), retarget([MOVED, outside]));
@@ -75,8 +75,8 @@ test("a frame left outside a smaller picture is written as it stood", async () =
   s.controller.clear(preview);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-255#S2
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-254#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-075#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-074#S2
 test("a thread on a whole picture takes a target, and the picture's line stays", async () => {
   const cases: Array<[string, Record<string, unknown>, Partial<ImageTarget>]> = [
     ["![A](a.png)", {}, { src: "a.png" }],
@@ -94,8 +94,8 @@ test("a thread on a whole picture takes a target, and the picture's line stays",
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-254#S2
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-254#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-074#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-074#S4
 test("the page is told which threads without a target wrap one picture alone", async () => {
   for (const [content, expected] of [["![A](a.png)", true], ["Text ![A](a.png)", undefined]] as const) {
     const s = setup();
@@ -107,8 +107,8 @@ test("the page is told which threads without a target wrap one picture alone", a
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-255#S3
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-254#S3
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-075#S3
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-074#S3
 test("a target that is not found is replaced on a picture between the markers, and is then found", async () => {
   const content = "![B](b.png)";
   const { s, document, preview } = await sent(wrapped(content, block(stored([FIRST, SECOND], "a.png"))),
@@ -121,9 +121,9 @@ test("a target that is not found is replaced on a picture between the markers, a
   s.controller.clear(preview);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-255#S4
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-230#S3
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-228#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-075#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-050#S3
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-048#S4
 test("a change of frames that cannot be written is refused and changes nothing", async () => {
   const source = wrapped("![A](a.png)", block(stored([FIRST])));
   const code = "```py\nanswer = 42\n```";
@@ -158,7 +158,7 @@ test("a change of frames that cannot be written is refused and changes nothing",
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-255#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-075#S4
 test("a thread block that is not valid is never rewritten", async () => {
   const source = wrapped("![A](a.png)", block(stored([FIRST])).replace("<comment ", "<comment? "));
   assert.equal((await readThreadSource(source)).threads[0]!.reason, "the thread block is not valid");

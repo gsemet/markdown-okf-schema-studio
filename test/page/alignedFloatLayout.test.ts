@@ -125,8 +125,8 @@ async function startChromium(t: { skip(message: string): void }): Promise<Browse
   }
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-LAYOUT-043#S6
-// @tests_req SwRS-MDOKFSTUDIO-LAYOUT-043#S8
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-024#S6
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-024#S8
 test("a page and an exported file with no page script lay out with and without an aligned float", { timeout: 180_000 }, async (t) => {
   const { plain, floated, root } = await renderPages();
   const exported = (html: string): string => buildHtmlExport({
@@ -155,7 +155,7 @@ test("a page and an exported file with no page script lay out with and without a
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LAYOUT-043#S7
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-024#S7
 test("the layout switches when a change of the content adds the first aligned float or removes the last", { timeout: 180_000 }, async (t) => {
   const { plain, floated, identity, root } = await renderPages();
   const browser = await startChromium(t);

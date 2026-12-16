@@ -74,7 +74,7 @@ function pool(): { workers: ReturnType<typeof createSharedRenderWorkers>; starte
   return { workers, started };
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-211#S1
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-016#S1
 test("the first instance starts the one worker; the other instances share it", () => {
   const { workers, started } = pool();
   assert.deepEqual(workers.state("script"), { instances: 0, running: false });
@@ -87,7 +87,7 @@ test("the first instance starts the one worker; the other instances share it", (
   second.release();
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-211#S3
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-016#S3
 test("disposing one instance never stops the worker another uses; the last one stops it", () => {
   const { workers, started } = pool();
   const first = workers.acquire("script");
@@ -105,7 +105,7 @@ test("disposing one instance never stops the worker another uses; the last one s
   third.release();
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-211#S2
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-016#S2
 test("renders of two instances run one after the other on the shared worker, each answered to its own instance", () => {
   const { workers, started } = pool();
   const first = workers.acquire("script");
@@ -138,7 +138,7 @@ test("renders of two instances run one after the other on the shared worker, eac
   second.release();
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-211#S4
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-016#S4
 test("an abort of the render in flight stops the worker and the next render starts a fresh one; another instance keeps its place", () => {
   const { workers, started } = pool();
   const first = workers.acquire("script");
@@ -164,7 +164,7 @@ test("an abort of the render in flight stops the worker and the next render star
   assert.equal(started[1]!.terminated, true);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-211#S5
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-016#S5
 test("a worker that stops on its own fails the render in flight only", () => {
   const { workers, started } = pool();
   const first = workers.acquire("script");
@@ -183,8 +183,8 @@ test("a worker that stops on its own fails the render in flight only", () => {
   second.release();
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-211#S1
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-211#S3
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-016#S1
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-016#S3
 test("two Studios share one worker: both render through it, disposing one leaves the other rendering, the last disposal stops it", async () => {
   const actual: InProcessWorker[] = [];
   const workers = createSharedRenderWorkers(() => {

@@ -43,7 +43,7 @@ const stateDocument = (text: string | null): Pick<Document, "querySelector"> => 
   }) as Document["querySelector"],
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-097#S1
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-019#S1
 test("a framed page posts its messages and its saved state to its parent in an envelope", () => {
   const frame = fakeFrame();
   const transport = createFrameTransport(frame.window, { zoom: 1 });
@@ -60,8 +60,8 @@ test("a framed page posts its messages and its saved state to its parent in an e
   assert.equal(FRAME_CHANNEL, "studio-page");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-097#S1
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-097#S2
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-019#S1
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-019#S2
 test("a framed page takes the messages of its parent frame only", () => {
   const frame = fakeFrame();
   const received: unknown[] = [];
@@ -76,7 +76,7 @@ test("a framed page takes the messages of its parent frame only", () => {
   assert.deepEqual(received, [{ type: "themeChanged" }], "the parent's message, unwrapped");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-097#S2
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-019#S2
 test("a page that has no parent frame takes no message, not even its own", () => {
   const frame = fakeFrame({ framed: false });
   const received: unknown[] = [];
@@ -87,7 +87,7 @@ test("a page that has no parent frame takes no message, not even its own", () =>
   assert.deepEqual(received, []);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-097#S3
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-019#S3
 test("the saved state of a page is the JSON object of its state element, else there is none", () => {
   assert.deepEqual(readPageState(stateDocument('{"zoom":2}')), { zoom: 2 });
   for (const text of [null, "", "{", "null", "3", '"text"', "[1]"]) {
@@ -95,8 +95,8 @@ test("the saved state of a page is the JSON object of its state element, else th
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-097#S1
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-097#S4
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-019#S1
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-019#S4
 test("the page takes the webview transport where the webview API exists, else the frame one", () => {
   const scope = globalThis as unknown as { acquireVsCodeApi?: () => unknown };
   assert.equal(scope.acquireVsCodeApi, undefined);

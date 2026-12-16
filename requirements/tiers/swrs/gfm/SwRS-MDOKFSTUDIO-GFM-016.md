@@ -2,12 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-GFM-016
 uuid: d811b979-2c9b-409b-a238-db546a61e8e3
-title: Task list markers render as checkboxes with their source position
-description: When a task-list item, paragraph, table cell, directive body or
-  admonition title contains [ ], [x] or [X], the extension SHALL render a
-  checkbox carrying its source line and UTF-16 column, marking a task-list item
-  so that the checkbox replaces the bullet and keeping the checkbox input and
-  its attributes in the sanitized webview HTML.
+title: A task list item renders as a checkbox with its source position
+description: When a list item starts with [ ], [x] or [X], the extension SHALL
+  render a checkbox carrying its source line and UTF-16 column, replacing the
+  bullet, and keep the checkbox input and its attributes in the sanitized
+  webview HTML.
 project: markdown-okf-schema-studio
 scope: gfm
 req_lifecycle: proposed
@@ -17,6 +16,9 @@ tier: SwRS
 derives_from:
 - StRS-MDOKFSTUDIO-GFM-003
 depends_on: []
+relates_to:
+- SwRS-MDOKFSTUDIO-EDIT-001
+- SwRS-MDOKFSTUDIO-MDEXT-003
 scenarios:
 - id: S1
   title: Markers become checkboxes
@@ -26,8 +28,6 @@ scenarios:
   title: Task-list checkboxes sit in the bullet gutter
 - id: S4
   title: Markers stay literal where they have another meaning
-- id: S5
-  title: Defined reference label
 - id: S6
   title: The webview keeps checkbox inputs
 annotation_exemption: false
@@ -41,18 +41,14 @@ tested_in_files:
 - test/core/render/checkboxMarkers.test.ts
 - test/core/render/checkboxRendering.test.ts
 default_owner_email: gaetan@xeberon.net
-supersedes:
-- SwRS-MDOKFSTUDIO-GFM-017
-- SwRS-MDOKFSTUDIO-GFM-018
-- SwRS-MDOKFSTUDIO-GFM-019
-- SwRS-MDOKFSTUDIO-GFM-020
+supersedes: []
 ---
 
-## Task list markers render as checkboxes with their source position
+## A task list item renders as a checkbox with its source position
 
 ### Normative behavior
 
-When a task-list item, paragraph, table cell, directive body or admonition title contains [ ], [x] or [X], the extension SHALL render a checkbox carrying its source line and UTF-16 column, marking a task-list item so that the checkbox replaces the bullet and keeping the checkbox input and its attributes in the sanitized webview HTML.
+When a list item starts with [ ], [x] or [X], the extension SHALL render a checkbox carrying its source line and UTF-16 column, replacing the bullet, and keep the checkbox input and its attributes in the sanitized webview HTML.
 
 ### Scenario S1 (nominal): Markers become checkboxes
 
@@ -85,12 +81,6 @@ When a task-list item, paragraph, table cell, directive body or admonition title
 | `## [ ] h` (ATX heading) | no checkbox |
 | [ ] or [x] in code, math, diagrams, URLs, images, raw HTML, directive arguments, wikilink or reference syntax | literal text, no checkbox |
 
-### Scenario S5 (boundary): Defined reference label
-
-- GIVEN a document defining '[x]: url' and using '[x]' and '[ ]'
-- WHEN the preview is rendered
-- THEN [x] stays a link and [ ] is a checkbox
-
 ### Scenario S6 (nominal): The webview keeps checkbox inputs
 
 - GIVEN rendered HTML with a checkbox input, and a checked checkbox input with line and column attributes
@@ -99,9 +89,9 @@ When a task-list item, paragraph, table cell, directive body or admonition title
 
 ### Verification notes
 
-- Method: test/core/render/checkboxRendering.test.ts (markers, line and column counting, gutter classes, literal contexts, defined reference label: unit and integration tests on the render pipeline output and DOM classes; sanitizer scenario: unit test on the sanitizer output).
-- Method: test/core/render/checkboxMarkers.test.ts (literal contexts and defined reference label: unit tests on the render pipeline output).
-- Criteria: Checkbox count and positions equal the source markers, in LF and CRLF; class names are present only for task lists; checkbox elements appear only in the allowed contexts; checkbox inputs keep their state and source attributes after sanitizing.
+- Method: test/core/render/checkboxRendering.test.ts (markers of list items, line and column counting, gutter classes, literal contexts: unit and integration tests on the render pipeline output and DOM classes; sanitizer scenario: unit test on the sanitizer output).
+- Method: test/core/render/checkboxMarkers.test.ts (literal contexts: unit tests on the render pipeline output).
+- Criteria: Checkbox count and positions equal the source markers of the list items, in LF and CRLF; the bullet-gutter class names are present only for task lists; checkbox inputs keep their state and source attributes after sanitizing.
 
 <!-- okf:links:start -->
 ### Links
@@ -109,10 +99,8 @@ When a task-list item, paragraph, table cell, directive body or admonition title
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-GFM-003](../../strs/gfm/StRS-MDOKFSTUDIO-GFM-003.md): A writer toggles task checkboxes from the preview
-- Supersedes:
-  - [SwRS-MDOKFSTUDIO-GFM-017](SwRS-MDOKFSTUDIO-GFM-017.md): Task-list checkboxes sit in the bullet gutter
-  - [SwRS-MDOKFSTUDIO-GFM-018](SwRS-MDOKFSTUDIO-GFM-018.md): Checkbox markers stay literal where they have another meaning
-  - [SwRS-MDOKFSTUDIO-GFM-019](SwRS-MDOKFSTUDIO-GFM-019.md): CRLF documents keep exact checkbox columns
-  - [SwRS-MDOKFSTUDIO-GFM-020](SwRS-MDOKFSTUDIO-GFM-020.md): The webview keeps checkbox inputs
+  - [StRS-MDOKFSTUDIO-GFM-003](../../strs/gfm/StRS-MDOKFSTUDIO-GFM-003.md): GitHub Flavored Markdown renders as on GitHub, safely
+- Relates to:
+  - [SwRS-MDOKFSTUDIO-EDIT-001](../editing/SwRS-MDOKFSTUDIO-EDIT-001.md): Clicking a checkbox toggles one source character
+  - [SwRS-MDOKFSTUDIO-MDEXT-003](../markdown-extensions/SwRS-MDOKFSTUDIO-MDEXT-003.md): Clicking a checkbox in a table cell toggles one source character
 <!-- okf:links:end -->

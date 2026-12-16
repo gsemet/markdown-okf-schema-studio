@@ -26,7 +26,7 @@ class RefusingStorage implements StorageLike {
   removeItem(): void { throw new Error("denied"); }
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-209#S1
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-014#S1
 test("a value is JSON under the Studio's prefix, read back, listed and removed; another script's keys are never touched", async () => {
   const storage = new MapStorage();
   storage.items.set("theme", "other script");
@@ -45,14 +45,14 @@ test("a value is JSON under the Studio's prefix, read back, listed and removed; 
   assert.equal(storage.items.get("theme"), "other script");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-209#S1
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-014#S1
 test("a value stored by an earlier instance is read by the next one", async () => {
   const storage = new MapStorage();
   await createWebPreferences(storage).update("palette", "gfm");
   assert.equal(createWebPreferences(storage).get("palette"), "gfm");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-209#S2
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-014#S2
 test("a storage that throws keeps the value in memory, and nothing throws", async () => {
   const preferences = createWebPreferences(new RefusingStorage());
   assert.equal(preferences.get("a"), undefined);
@@ -63,7 +63,7 @@ test("a storage that throws keeps the value in memory, and nothing throws", asyn
   assert.equal(preferences.get("a"), undefined);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-209#S2
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-014#S2
 test("a full storage keeps what it could not take in memory, for the life of the instance only", async () => {
   const storage = new MapStorage();
   storage.setItem = () => { throw new Error("quota"); };
@@ -73,7 +73,7 @@ test("a full storage keeps what it could not take in memory, for the life of the
   assert.equal(createWebPreferences(storage).get("k"), undefined);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-209#S3
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-014#S3
 test("without a storage the memory answers, and a stored text that is no JSON is no value", async () => {
   const none = createWebPreferences(undefined);
   await none.update("a", 1);
@@ -84,7 +84,7 @@ test("without a storage the memory answers, and a stored text that is no JSON is
   assert.equal(createWebPreferences(storage).get("broken"), undefined);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-209#S3
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-014#S3
 test("the browser's storage is looked up when none is given, and a browser that throws on the access has none", () => {
   const holder = globalThis as { localStorage?: unknown };
   const original = Object.getOwnPropertyDescriptor(globalThis, "localStorage");

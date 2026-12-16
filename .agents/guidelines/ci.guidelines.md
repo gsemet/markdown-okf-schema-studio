@@ -136,7 +136,7 @@ The CI only runs what a developer can run locally. All logic lives in the task r
     rounds of three steps), inside the 35-minute step of the 45-minute job; the launcher prints it.
     The job does not gate merges and is not part of `checks`; failed rounds are counted and the job
     is red if any failed.
-    The `perf` job measures the performance KPIs of the preview in a real window (SwRS-MDOKFSTUDIO-REVIEW-231):
+    The `perf` job measures the performance KPIs of the preview in a real window (SwRS-MDOKFSTUDIO-REVIEW-051):
     `just ci-perf [enforce|compare]` makes three launches of the perf-547 scenario
     (`run-tests.js --perf-only --launch <k>`, each under `out/reports/perf/runs/launch-<k>/` so that
     `out/reports/e2e/` keeps the campaign of the integration job), scores the pooled samples

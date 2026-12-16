@@ -87,8 +87,8 @@ export function studioToken(name: ThemeTokenName): string {
   return STUDIO_TOKEN_PREFIX + name;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-THEME-016
-// @implements_req SwRS-MDOKFSTUDIO-THEME-034
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-027
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-030
 /**
  * The VS Code mapping of the theme tokens: each token takes the value of its `--vscode-*` variable.
  * It is declared on the root element, where VS Code sets its variables, and again on `body`, so a
@@ -235,7 +235,7 @@ const DARK_TOKENS: TokenSet = {
   "widget-shadow": "#0000005c",
 };
 
-// @implements_req SwRS-MDOKFSTUDIO-THEME-057
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-033
 /** The standalone themes: a value for every theme token, in the look of VS Code's default light and dark themes. */
 export const STANDALONE_THEMES: Readonly<Record<StandaloneThemeName, TokenSet>> = {
   light: LIGHT_TOKENS,
@@ -256,7 +256,7 @@ export function standaloneThemeOf(themeKind: number | undefined): StandaloneThem
   return themeKind === 2 || themeKind === 3 ? "dark" : "light";
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-THEME-057
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-033
 /**
  * The rules of the standalone themes: each sets every token under the body class of its theme. A
  * rule on `body` with a class beats the `:root, body` mapping of {@link VSCODE_THEME_TOKEN_CSS},

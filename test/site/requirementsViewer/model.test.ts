@@ -11,7 +11,7 @@ function model() {
 }
 
 test("the model separates active from retired by req_lifecycle and reads the older key", () => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-083#S1
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-010#S1
   const m = model();
   assert.deepEqual(m.retired.map((r) => r.id), ["StRS-X-002", "SwRS-X-015", "SwRS-X-016"]);
   assert.equal(m.byId.get("SwRS-X-014")?.lifecycle, "proposed", "lifecycle is the fallback of req_lifecycle");
@@ -28,7 +28,7 @@ test("the model separates active from retired by req_lifecycle and reads the old
 });
 
 test("the model counts the figures of active requirements and the areas", () => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-069#S1
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-001#S1
   const { stats, areas } = model();
   assert.equal(stats.targets, 5);
   assert.equal(stats.implemented, 4);
@@ -47,8 +47,8 @@ test("the model counts the figures of active requirements and the areas", () => 
 });
 
 test("the model reads scenarios, files, parents, paths and known issues", () => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-082#S3
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-082#S4
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-009#S3
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-009#S4
   const m = model();
   const go = m.byId.get("SwRS-X-011")!;
   assert.deepEqual(go.scenarios.map((s) => [s.kind, s.name]), [["nominal", "Go on"], ["boundary", "Go on twice"]]);
@@ -70,8 +70,8 @@ test("the model reads scenarios, files, parents, paths and known issues", () => 
 });
 
 test("the model reads table scenarios, notes and mixed scenarios in source order", () => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-082#S3
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-082#S4
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-009#S3
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-009#S4
   const m = model();
   const [table, mixed] = m.byId.get("SwRS-X-014")!.scenarios;
   assert.deepEqual(table?.blocks.map((b) => b.type), ["table"]);
@@ -110,8 +110,8 @@ function traced() {
 }
 
 test("paths and scenarios are read from the frontmatter and joined with the trace markers", () => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-069#S5
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-080#S3
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-001#S5
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-007#S3
   const m = traced();
   const first = m.byId.get("StRS-X-001")!;
   assert.deepEqual(first.declared.map((d) => [d.id, d.title]), [["S1", "Do it"], ["S2", "Do it <twice>"]]);
@@ -133,7 +133,7 @@ test("paths and scenarios are read from the frontmatter and joined with the trac
 });
 
 test("without the trace the declared counts stay and no file is listed", () => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-069#S6
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-001#S6
   const { stats, byId } = model();
   assert.equal(stats.hasTrace, false);
   assert.deepEqual([stats.pathsTotal, stats.pathsTested, stats.pathsAccepted, stats.scenariosTotal, stats.scenariosTested], [3, 0, 0, 5, 0]);
@@ -142,7 +142,7 @@ test("without the trace the declared counts stay and no file is listed", () => {
 });
 
 test("the acceptance waiver of a StRS is read with its reason", () => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-080#S4
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-007#S4
   const report = JSON.parse(fixtureReport()) as { requirements: { id: string; frontmatter: Record<string, unknown> }[] };
   const waived = report.requirements.find((entry) => entry.id === "StRS-X-003")!;
   waived.frontmatter.acceptance_exemption = true;

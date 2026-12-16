@@ -58,9 +58,9 @@ function fileErrors(html: ReturnType<typeof parseHtml>): string[] {
     .map((element) => textContent(element).trim());
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-068#S2
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-068#S3
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-068#S7
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-015#S2
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-015#S3
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-015#S7
 test("{uml} path.puml and a body-less {plantuml} path.puml render the file, name it and depend on it", async () => {
   const { result, html, docs } = await render(
     "# Page\n\n```{uml} diagrams/flow.puml\n```\n\n```{plantuml} diagrams/flow.puml\n:caption: Flow\n```\n\n"
@@ -132,8 +132,8 @@ test("in an included document, {uml} resolves next to it and inline diagrams tak
   assert.equal(attribute(inline, "data-plantuml-base"), path.join(docs, "sub", "part.md"));
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-053#S3
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-068#S8
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-012#S3
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-015#S8
 test("a render lists the include bases it wrote: a {uml} file and the diagrams of an included document", async () => {
   const { workspaceRoot, docs } = workspace();
   const result = await renderPreviewSource({
@@ -154,7 +154,7 @@ test("a render lists the include bases it wrote: a {uml} file and the diagrams o
   ].sort(), "the document's own fence adds none");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-053#S3
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-012#S3
 test("raw HTML of the document adds no include base", async () => {
   const { workspaceRoot, docs, root } = workspace();
   const forged = path.join(root, "outside", "x.puml");
@@ -195,7 +195,7 @@ test("with useJar the JAR receives the text of the {uml} file", async () => {
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-068#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-015#S1
 test("a diagram file larger than 5 MiB is refused with a message and one warning; a file of exactly 5 MiB is read", async () => {
   const { workspaceRoot, docs } = workspace();
   const limit = 5 * 1024 * 1024;

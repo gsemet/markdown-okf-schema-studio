@@ -45,7 +45,7 @@ function scrollTo(harness: RuntimeHarness, scrollY: number): unknown {
   return report.selectedText;
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-108#S11
+// @tests_req SwRS-MDOKFSTUDIO-WORK-019#S11
 test("scroll reports over an unchanged selection turn it into text once and keep carrying it", () => {
   const harness = createRuntimeHarness({ virtualClock: true });
   harness.flushFrames();
@@ -56,7 +56,7 @@ test("scroll reports over an unchanged selection turn it into text once and keep
   assert.equal(selection.reads, 1, "one text for three reports");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-108#S11
+// @tests_req SwRS-MDOKFSTUDIO-WORK-019#S11
 test("a changed selection is turned into text again for the next scroll report", () => {
   const harness = createRuntimeHarness({ virtualClock: true });
   harness.flushFrames();

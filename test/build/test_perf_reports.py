@@ -1,4 +1,4 @@
-"""The scores of the `perf` job in the merged reports (SwRS-MDOKFSTUDIO-CORE-076 S14): the `report` and
+"""The scores of the `perf` job in the merged reports (SwRS-MDOKFSTUDIO-DELIV-005 S14): the `report` and
 `pages` jobs of `ci.yml` and the perf step of `just ci-report`, run with bash on prepared folders. The
 shared helpers are those of test_workflows.py."""
 
@@ -16,7 +16,7 @@ MISSING_LINE = "perf stage: no perf artifact"
 HEAVY = ("integration", "acceptance", "stress", "perf")
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S14
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S14
 def test_report_downloads_the_perf_artifact_apart_from_the_merged_reports() -> None:
     jobs = _ci_jobs()
     job = jobs["report"]
@@ -36,7 +36,7 @@ def test_report_downloads_the_perf_artifact_apart_from_the_merged_reports() -> N
     assert "perf" not in _needs(jobs["checks"])
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S14
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S14
 def test_pages_takes_the_reports_of_the_calling_run_only_with_a_green_perf_job() -> None:
     job = _ci_jobs()["pages"]
     assert "perf" in _needs(job)
@@ -56,7 +56,7 @@ def _perf_step() -> str:
     return textwrap.dedent("\n".join(lines[first:last + 1]) + "\n")
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S14
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S14
 def test_ci_report_takes_the_perf_stage_before_the_e2e_report_in_both_stages() -> None:
     recipe = _recipe((ROOT / "justfile").read_text(encoding="utf-8"), 'ci-report STAGES="all":')
     selected = recipe.index("node scripts/select-acceptance-attempts.mjs")
@@ -82,7 +82,7 @@ def _files(folder: Path) -> dict[str, str]:
             for path in sorted(folder.rglob("*")) if path.is_file()}
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S14
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S14
 @pytest.mark.parametrize("merged", [True, False], ids=["over a former report", "in an empty tree"])
 def test_the_perf_step_copies_only_the_perf_folder_of_the_artifact(tmp_path: Path, merged: bool) -> None:
     artifact = tmp_path / "out/ci-artifacts/perf"
@@ -102,7 +102,7 @@ def test_the_perf_step_copies_only_the_perf_folder_of_the_artifact(tmp_path: Pat
     assert _files(reports) == {**others, "perf/kpi.json": "of the perf job", "perf/runs/run-1.json": "run 1"}
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S14
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S14
 def test_the_perf_step_without_a_perf_artifact_leaves_the_reports_and_does_not_fail(tmp_path: Path) -> None:
     # An artifact with no `perf/` folder (a job stopped before its first launch) is no perf report either.
     _write(tmp_path / "out/ci-artifacts/perf/e2e/hang-dumps/post-step/processes.txt", "of the perf job")

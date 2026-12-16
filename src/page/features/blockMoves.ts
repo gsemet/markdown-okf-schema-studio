@@ -63,7 +63,7 @@ export function installBlockMoves(rt: PageRuntime): BlockMoves {
 
   let retrying = false;
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-041
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-009
   function postBlockMove(block: HTMLElement, neighbour: HTMLElement, direction: "up" | "down",
     span?: { line: number; endLine: number }): boolean {
     if (!state.editMode || editInFlight(state) || state.activeFrontmatterEdit) return false;
@@ -96,7 +96,7 @@ export function installBlockMoves(rt: PageRuntime): BlockMoves {
     staleRetry = undefined;
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-109
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-020
   // The host held an older render than the one the move was made on. Send the move again, once,
   // from the blocks of the render that is in (now, or when it arrives).
   function scheduleStaleRetry(): boolean {
@@ -161,7 +161,7 @@ export function installBlockMoves(rt: PageRuntime): BlockMoves {
     return holder.parentElement === admonition;
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-130
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-024
   // The block a move swaps `block` with: the body neighbour of a top-level block, else, for a
   // direct block of an admonition, the direct block of that admonition before or after it.
   function moveNeighbour(block: HTMLElement, direction: "up" | "down"): HTMLElement | undefined {
@@ -238,7 +238,7 @@ export function installBlockMoves(rt: PageRuntime): BlockMoves {
   function updateMoveLabels(blocks: HTMLElement[]): void {
     rt.insertPoints.moves.forEach((move, point) => {
       const owns = blockSelection.isActive() && blocks[blockSelection.endIndex!] === move.block;
-      // @implements_req SwRS-MDOKFSTUDIO-BLOCK-109
+      // @implements_req SwRS-MDOKFSTUDIO-EDIT-020
       // The bar of the keyboard selection shows its actions (the style gates it on the owner).
       if (owns) point.setAttribute("data-sphinx-actions-shown", "true");
       else point.removeAttribute("data-sphinx-actions-shown");
@@ -256,7 +256,7 @@ export function installBlockMoves(rt: PageRuntime): BlockMoves {
     });
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-156
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-027
   function requestSelectionMove(direction: "up" | "down"): boolean {
     if (blockMoveInFlight) return false;
     const blocks = rt.selection.syncSelectionModel();
@@ -363,8 +363,8 @@ export function installBlockMoves(rt: PageRuntime): BlockMoves {
       ? direction : undefined;
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-109
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-127
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-020
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-023
   function addMoveButtons(point: HTMLElement, move: InsertMove): void {
     rt.insertPoints.moves.set(point, move);
     MOVE_BUTTON_SPECS.forEach((spec) => {
@@ -392,7 +392,7 @@ export function installBlockMoves(rt: PageRuntime): BlockMoves {
       });
       point.appendChild(button);
     });
-    // @implements_req SwRS-MDOKFSTUDIO-BLOCK-265
+    // @implements_req SwRS-MDOKFSTUDIO-EDIT-048
     // The Delete block button touches the down arrow; an included block has none.
     if (!rt.blocks.isIncludedBlock(move.block)) {
       point.appendChild(createDeleteBlockButton(document, () => {
@@ -434,7 +434,7 @@ export function installBlockMoves(rt: PageRuntime): BlockMoves {
       dropStaleRetry();
       finishMoveRefusal(message.ok === false && typeof message.reason === "string" ? message.reason : undefined);
     },
-    // @implements_req SwRS-MDOKFSTUDIO-BLOCK-130
+    // @implements_req SwRS-MDOKFSTUDIO-EDIT-024
     bindKeys() {
       // Alt+Up/Down on a focused block or insertion bar moves the block like its arrow buttons.
       document.addEventListener("keydown", (event) => {

@@ -425,9 +425,9 @@ function visit(node: MystNode, scope: Scope, source: Source): void {
   }
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-014
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-130
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-254
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-005
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-024
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-038
 /**
  * Makes every mapped block of a box the whole source of its element: what a directive builds takes
  * the lines of that directive, and a block that is only a part of one and holds one of its fence

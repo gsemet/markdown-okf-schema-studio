@@ -11,9 +11,9 @@ import type { PreviewSession } from "../previewSession";
 import type { BlockEditController } from "./blockEdits";
 
 /** The text of a final save the host did not write, kept until the page says whether it shows it again. */
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-191
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-216
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-270
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-031
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-034
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-053
 export interface UnsavedText {
   editId: string;
   text: string;

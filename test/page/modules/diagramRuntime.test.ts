@@ -132,7 +132,7 @@ test("a drawer queued before the runtime is taken up, and the alternative text f
 });
 
 // A kind's own option reaches `draw` and is part of the key a drawing is kept under.
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-135#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-034#S1
 test("the kind's options reach draw and change the cache key; a same key draws once", async () => {
   const { window, run, figure } = setup();
   const bold = figure("sketch", "SRC", { "data-diagram-options": '{"style":"bold"}' });
@@ -268,7 +268,7 @@ test("a kind with its own page module is left alone: no queue, no state, no unav
 
 // The four kinds that draw in their own page module are never touched by the runtime's "renderer
 // is not available" message, whatever their script and the page load do.
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-129#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-028#S1
 test("the shipped Mermaid, PlantUML and Vega kinds are left alone by a window load with no drawer and a failed script", async () => {
   const { document, window, run, figure } = setup([...diagramKinds()]);
   const scripts = ["data-sphinx-preview-mermaid", "data-sphinx-preview-plantuml", "data-sphinx-preview-vega"]
@@ -309,7 +309,7 @@ test("a drawn diagram takes its width: on the figure when it floats, on the pict
   assert.equal(svg.styles.get("width"), "50%", "an inline SVG inside the diagram element is sized too");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-135#S3
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-034#S3
 test("an inline svg in a floating figure takes the width on the figure, as a drawn picture does", async () => {
   const { document, window, run, figure } = setup();
   const floating = figure("sketch", "C", { "data-okf-width": "40%" }, "align-right");

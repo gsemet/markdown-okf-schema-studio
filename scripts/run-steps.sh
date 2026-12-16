@@ -22,7 +22,7 @@
 #   group (`setsid`) and the group gets the signal. Only the pids recorded at the start are used,
 #   never a name or a pattern.
 #
-# @implements_req SwRS-MDOKFSTUDIO-CORE-099
+# @implements_req SwRS-MDOKFSTUDIO-DELIV-024
 
 set -u
 

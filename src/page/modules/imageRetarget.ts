@@ -57,7 +57,7 @@ function side(
   return far ? [start, round(within(start + length + by, start + least, most) - start)] : [start, length];
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-252
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-072
 /**
  * The frame `start`, inside a picture of `native` size, after a drag of `by` native pixels: moved when
  * `grip` is empty, else resized on the sides the grip names. It stays inside the picture, and a resize
@@ -172,7 +172,7 @@ export function installImageRetarget(
     return { ...rest, target: moved.target };
   };
 
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-230
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-050
   /** The open thread, as shown, when this preview can change its frames. */
   const editable = (): PageCommentThread | undefined => {
     const key = deps.openId();
@@ -194,7 +194,7 @@ export function installImageRetarget(
     return box && box.getAttribute(MARK) === thread!.id ? box : undefined;
   };
 
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-254
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-074
   /** The picture at `target` and its rank, when the open thread can take frames on it. */
   const framable = (target: Element): { picture: Element; rank: number } | undefined => {
     const thread = editable();
@@ -230,8 +230,8 @@ export function installImageRetarget(
     return element;
   };
 
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-252
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-253
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-072
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-073
   /** The grips and, unless it is the last frame, the remove control around the box of frame `index`. */
   const putHandles = (box: Element, index: number, count: number): void => {
     const home = layerFor();
@@ -289,7 +289,7 @@ export function installImageRetarget(
     }
   };
 
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-252
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-072
   const area = (): { left: number; top: number; right: number; bottom: number } | undefined => {
     const thread = editable();
     const stored = thread?.target as ImageTarget | undefined;
@@ -314,9 +314,9 @@ export function installImageRetarget(
     deps.repaint();
   };
 
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-252
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-253
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-254
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-072
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-073
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-074
   /** Shows the thread with `frames` on `picture`, the picture of rank `rank`, and sends that target. */
   const send = (key: string, picture: Element, native: Size, rank: number, frames: ImageFrame[]): void => {
     const thread = deps.thread(key);
@@ -368,7 +368,7 @@ export function installImageRetarget(
     return true;
   };
 
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-247
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-067
   /** The dragged frame where the pointer is now, in the picture's native pixels. */
   const draggedTo = (held: Press, x: number, y: number): ImageFrame | undefined => {
     const drawn = drawnArea(window, held.picture, held.native);
@@ -408,8 +408,8 @@ export function installImageRetarget(
     deps.replace();
   };
 
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-252
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-254
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-072
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-074
   const release = (x: number, y: number): void => {
     const held = press;
     if (!held?.dragging) {
@@ -436,7 +436,7 @@ export function installImageRetarget(
     else paint();
   };
 
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-253
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-073
   const remove = (around: Element): void => {
     const box = boxOfHandles.get(around);
     const thread = editable();

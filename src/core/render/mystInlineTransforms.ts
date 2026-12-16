@@ -31,8 +31,8 @@ function anchorProperties(label: string, line: number | undefined): Record<strin
   };
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-MYST-019
-// @implements_req SwRS-MDOKFSTUDIO-MYST-036
+// @implements_req SwRS-MDOKFSTUDIO-MYST-007
+// @implements_req SwRS-MDOKFSTUDIO-MYST-010
 /**
  * Adds the anchor icon for each `(name)=` target: the first child of the following paragraph or
  * heading, else a zero-height row of its own before the block (or alone at the end). Returns the
@@ -107,7 +107,7 @@ export function resolveAnchorIds(html: string, labels: ReadonlySet<string>): str
     labels.has(label) && html.includes(` id="${label}"`) ? "" : ` id="${label}"`);
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-CORE-010
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-004
 /**
  * Turns `[[target]]` and `[[target|text]]` in text into links (not in code, math, links or HTML).
  */
@@ -187,7 +187,7 @@ export function bareUrls(value: string): Array<{ index: number; text: string }> 
   return found;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-GFM-001
+// @implements_req SwRS-MDOKFSTUDIO-GFM-013
 /**
  * Links bare `http(s)://` and `www.` URLs in text, except inside links, references, code, math,
  * HTML and roles.
@@ -263,6 +263,7 @@ function markTaskList(node: MystNode): void {
 }
 
 // @implements_req SwRS-MDOKFSTUDIO-GFM-016
+// @implements_req SwRS-MDOKFSTUDIO-MDEXT-002
 /**
  * Turns marker placeholders in prose into checkbox inputs and restores the literal marker
  * everywhere else (code, math, raw HTML, link text, URLs, directive arguments and options).
@@ -373,7 +374,7 @@ function protectedRegionEnd(source: string, index: number): number | undefined {
 }
 
 /** Masks only dollar delimiters that the MyST dollarmath rules reject. */
-// @implements_req SwRS-MDOKFSTUDIO-MYST-102
+// @implements_req SwRS-MDOKFSTUDIO-MYST-025
 export function prepareDollarAmounts(source: string): string {
   if (!source.includes("$")) return source;
   let prepared = "";
@@ -428,7 +429,7 @@ function restoreDollarValue(value: unknown): unknown {
 }
 
 /** Restores the dollar placeholders in every parsed node value before HTML writing. */
-// @implements_req SwRS-MDOKFSTUDIO-MYST-102
+// @implements_req SwRS-MDOKFSTUDIO-MYST-025
 export function restoreDollarPlaceholders(node: MystNode): void {
   const record = node as unknown as Record<string, unknown>;
   for (const key of Object.keys(record)) {
@@ -437,7 +438,7 @@ export function restoreDollarPlaceholders(node: MystNode): void {
   node.children?.forEach(restoreDollarPlaceholders);
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-MYST-102
+// @implements_req SwRS-MDOKFSTUDIO-MYST-025
 /**
  * Gives dollar amounts back to the text, as markdown-it dollarmath does: the parser reads the text
  * between $5 and $6 as inline maths, but a $...$ span is maths only when the opening $ is

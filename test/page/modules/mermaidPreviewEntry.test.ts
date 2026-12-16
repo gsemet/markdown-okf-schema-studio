@@ -98,8 +98,8 @@ test("Mermaid measures in the page's styled measure element, which goes away onc
   assert.equal(measure?.parentNode, null, "removed once the diagram is drawn");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-009#S1
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-009#S3
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-003#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-003#S3
 test("Mermaid element ids never repeat, also for the diagrams of replaced content", async () => {
   const { page, diagrams } = openPage(["graph TD; A-->B", "graph TD; C-->D"]);
   await page.run.settle();
@@ -118,7 +118,7 @@ test("Mermaid element ids never repeat, also for the diagrams of replaced conten
   assert.equal(added.dataset.renderState, "rendered");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-009#S4
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-003#S4
 test("Mermaid draw passes run one at a time, in the order they were requested", async () => {
   const { page } = openPage(["graph TD; A-->B"]);
   await page.run.settle();
@@ -146,7 +146,7 @@ test("Mermaid draw passes run one at a time, in the order they were requested", 
   assert.equal(added.dataset.renderState, "rendered");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-009#S2
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-003#S2
 test("a Mermaid theme change during a drawing is drawn after that drawing ends", async () => {
   const { page, diagrams } = openPage(["graph TD; A-->B"]);
   await page.run.settle();
@@ -169,7 +169,7 @@ test("a Mermaid theme change during a drawing is drawn after that drawing ends",
   assert.match(decodeURIComponent(shown(diagrams[0]!)!), /old theme/u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-009#S6
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-003#S6
 test("a failed Mermaid drawing shows one error for the current key and sets the error state", async () => {
   const { page, diagrams } = openPage(["graph TD; A-->"]);
   await page.run.settle();
@@ -190,8 +190,8 @@ async function drawnVariables(tokens: Record<string, string>): Promise<Record<st
   return page.initializations[0]!.themeVariables;
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-005#S1
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-005#S4
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-002#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-002#S4
 test("a light page gives Mermaid the chart palette as its twelve scale colours, with a label colour for each", async () => {
   const variables = await drawnVariables({});
   const palette = ["#2f6db5", "#d9822b", "#3f9a68", "#b6455f", "#7a5ab8", "#2e9aa6", "#a08a1f", "#6b7280"];
@@ -205,7 +205,7 @@ test("a light page gives Mermaid the chart palette as its twelve scale colours, 
   assert.equal(variables.primaryColor, "#f0f0f0", "the existing variables are kept");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-005#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-002#S1
 test("a dark page gives Mermaid the dark palette (cScale1 is #f0a85c), and the accent token is cScale0", async () => {
   const dark = await drawnVariables({ "background-color": "rgb(30, 30, 30)" });
   assert.equal(dark.cScale0, "#6aa7e8", "the dark fallback accent");
@@ -218,7 +218,7 @@ test("a dark page gives Mermaid the dark palette (cScale1 is #f0a85c), and the a
   assert.equal(accented.cScale1, "#f0a85c");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-005#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-002#S1
 test("Mermaid gets the treemap tints as its diagram style sheet", async () => {
   const { page } = openPage(["graph TD; A-->B"]);
   await page.run.settle();
@@ -227,8 +227,8 @@ test("Mermaid gets the treemap tints as its diagram style sheet", async () => {
   assert.doesNotMatch(themeCSS, /!important/u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-009#S2
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-005#S3
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-003#S2
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-002#S3
 test("a change of the link colour alone draws the diagram again; the same tokens draw nothing", async () => {
   const { page, diagrams } = openPage(["graph TD; A-->B"]);
   await page.run.settle();
@@ -256,7 +256,7 @@ test("a change of the link colour alone draws the diagram again; the same tokens
   assert.equal(page.calls.length, 2, "the same tokens again draw nothing");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-009#S2
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-003#S2
 test("a drawing of another type than Sankey and treemap is shown as Mermaid returned it, with its <br> fixed", async () => {
   const { page, diagrams } = openPage(["graph TD; A-->B"]);
   await page.run.settle();
@@ -268,7 +268,7 @@ test("a drawing of another type than Sankey and treemap is shown as Mermaid retu
   );
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-135#S4
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-034#S4
 test("a drawn Mermaid image takes the writer's alternative and width, and says \"Mermaid diagram\" otherwise", async () => {
   const { page, diagrams } = openPage(["graph TD; A-->B", "graph TD; C-->D"]);
   diagrams[0]!.setAttribute("data-diagram-alt", "The flow of A to B");
@@ -283,8 +283,8 @@ test("a drawn Mermaid image takes the writer's alternative and width, and says \
   assert.equal(second!.getAttribute("data-okf-width"), null);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-135#S4
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-009#S2
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-034#S4
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-003#S2
 test("a Mermaid image drawn again after a theme change keeps the writer's alternative and width, new drawing or reused one", async () => {
   const { page, diagrams } = openPage(["graph TD; A-->B"]);
   diagrams[0]!.setAttribute("data-diagram-alt", "The flow of A to B");
@@ -373,7 +373,7 @@ test("Mermaid is initialized with the pinned label size and spacings of at most 
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-005#S8
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-002#S8
 test("Mermaid gets the page background as its edge label colour and a light shadow in the theme's shadow colour", async () => {
   const { page } = openPage(["graph TD; A-->B"]);
   page.theme.tokens["background-color"] = "rgb(250, 250, 250)";
@@ -390,8 +390,8 @@ test("Mermaid gets the page background as its edge label colour and a light shad
   assert.equal(shadowed.page.initializations[0]!.themeVariables.dropShadow, "drop-shadow(0px 1px 1px rgb(1, 2, 3))");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-005#S8
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-009#S2
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-002#S8
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-003#S2
 test("a new page background draws the diagram again with its edge label colour", async () => {
   const { page } = openPage(["graph TD; A-->B"]);
   await page.run.settle();
@@ -431,7 +431,7 @@ test("the width of a diagram changes its shown width only: Mermaid gets the same
   assert.equal(widthened.page.calls[0]!.source, plain.page.calls[0]!.source);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-009#S2
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-003#S2
 test("a change of the shadow colour alone draws the diagram again, with the new shadow", async () => {
   const { page } = openPage(["graph TD; A-->B"]);
   await page.run.settle();
@@ -484,7 +484,7 @@ test("a diagram with a width or its own label size is not scaled again: the widt
   assert.equal(own!.getAttribute("height"), null);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-009#S2
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-003#S2
 test("a reused drawing is shown at the display scale too", async () => {
   const { page, diagrams } = openPage(["graph TD; A-->B"]);
   await page.run.settle();

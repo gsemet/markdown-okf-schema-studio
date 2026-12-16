@@ -77,8 +77,8 @@ import {
 
 export const SCENARIO_DEFINITIONS_2: ScenarioDefinition[] = [
   {
-    // @tests_req SwRS-MDOKFSTUDIO-BLOCK-014#S5
-    // @tests_req SwRS-MDOKFSTUDIO-BLOCK-014#S8
+    // @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S5
+    // @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S8
     id: "edit-list-narrow",
     fixture: "11-list-editing",
     theme: "dark",
@@ -137,8 +137,8 @@ export const SCENARIO_DEFINITIONS_2: ScenarioDefinition[] = [
         : (viewport.width === 900 || theme === "light" ? " (the `open` step keeps the opened editor)." : ".")),
   }))),
   {
-    // @tests_req SwRS-MDOKFSTUDIO-FMEDIT-024#S2
-    // @tests_req SwRS-MDOKFSTUDIO-FMEDIT-024#S3
+    // @tests_req SwRS-MDOKFSTUDIO-FM-029#S2
+    // @tests_req SwRS-MDOKFSTUDIO-FM-029#S3
     id: "edit-frontmatter-key-dark",
     fixture: "08-okf-schema",
     theme: "dark",
@@ -152,10 +152,10 @@ export const SCENARIO_DEFINITIONS_2: ScenarioDefinition[] = [
       "The expanded key suggestions show an unused property from the matching JSON Schema.",
   },
   {
-    // @tests_req SwRS-MDOKFSTUDIO-FMEDIT-003#S1
-    // @tests_req SwRS-MDOKFSTUDIO-FMEDIT-019#S7
-    // @tests_req SwRS-MDOKFSTUDIO-FMEDIT-019#S12
-    // @tests_req SwRS-MDOKFSTUDIO-FMEDIT-028#S3
+    // @tests_req SwRS-MDOKFSTUDIO-FM-024#S1
+    // @tests_req SwRS-MDOKFSTUDIO-FM-028#S7
+    // @tests_req SwRS-MDOKFSTUDIO-FM-028#S12
+    // @tests_req SwRS-MDOKFSTUDIO-FM-030#S3
     id: "edit-frontmatter-value-dark",
     fixture: "08-okf-schema",
     theme: "dark",
@@ -210,7 +210,7 @@ export const SCENARIO_DEFINITIONS_2: ScenarioDefinition[] = [
   },
   ...LINK_HINT_SCENARIOS,
   {
-    // @tests_req SwRS-MDOKFSTUDIO-BLOCK-228#S8
+    // @tests_req SwRS-MDOKFSTUDIO-EDIT-035#S8
     id: "preview-edit-activation-scroll-wide",
     fixture: "05-long-chapter",
     theme: "dark",
@@ -260,8 +260,8 @@ export const SCENARIO_DEFINITIONS_2: ScenarioDefinition[] = [
       + "the original $$ Markdown editor after activation without a scroll jump.",
   },
   {
-    // @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-018#S3
-    // @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-018#S4
+    // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-044#S3
+    // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-044#S4
     id: "preview-sticky-headings-1",
     fixture: "05-long-chapter",
     theme: "dark",
@@ -307,7 +307,7 @@ export const SCENARIO_DEFINITIONS_2: ScenarioDefinition[] = [
       "Depth three remains legible in a narrow preview at the normal text size.",
   },
   {
-    // @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-025#S7
+    // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-045#S7
     id: "preview-sticky-headings-natural-growth",
     fixture: "10-sticky-heading-wrap",
     theme: "dark",
@@ -322,7 +322,7 @@ export const SCENARIO_DEFINITIONS_2: ScenarioDefinition[] = [
       "Long heading ancestry keeps one line per level in the sticky band, each cut with an ellipsis, and the band is three lines tall.",
   },
   {
-    // @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-006#S1
+    // @tests_req SwRS-MDOKFSTUDIO-FM-004#S1
     id: "okf-schema-dark",
     fixture: "08-okf-schema",
     theme: "dark",
@@ -334,8 +334,8 @@ export const SCENARIO_DEFINITIONS_2: ScenarioDefinition[] = [
       + "title badge with readable contrast.",
   },
   {
-    // @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-039#S5
-    // @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-039#S6
+    // @tests_req SwRS-MDOKFSTUDIO-FM-010#S5
+    // @tests_req SwRS-MDOKFSTUDIO-FM-010#S6
     id: "okf-schema-missing-required-dark",
     fixture: "09-okf-schema-missing-required",
     theme: "dark",
@@ -356,8 +356,8 @@ export const SCENARIO_DEFINITIONS_2: ScenarioDefinition[] = [
       + "summary below the last property row.",
   },
   {
-    // @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-023#S5
-    // @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-023#S6
+    // @tests_req SwRS-MDOKFSTUDIO-FM-007#S5
+    // @tests_req SwRS-MDOKFSTUDIO-FM-007#S6
     id: "schema-validation-error-dark",
     fixture: "10-schema-validation-error",
     theme: "dark",
@@ -398,7 +398,7 @@ export const SCENARIO_DEFINITIONS_2: ScenarioDefinition[] = [
       "Three scroll cycles reach both ends; the final frame returns to the top of the tall frontmatter table.",
   },
   {
-    // @tests_req SwRS-MDOKFSTUDIO-FMEDIT-001#S7
+    // @tests_req SwRS-MDOKFSTUDIO-FM-023#S7
     id: "frontmatter-scroll-feedback-edit",
     fixture: "08-okf-schema",
     theme: "dark",
@@ -611,7 +611,7 @@ export const SCENARIO_DEFINITIONS_2: ScenarioDefinition[] = [
   ] as const).flatMap(([theme, viewport]) => (viewport.width >= 760
     ? (["margin", "auto", "full"] as const)
     : (["margin"] as const)).map((mode) => ({
-    // @tests_req StRS-MDOKFSTUDIO-TOOLBAR-006#S2
+    // @tests_req StRS-MDOKFSTUDIO-PREVIEW-014#S2
     id: `toc-column-${theme}-${viewport.width}${mode === "margin" ? "" : `-${mode}`}`,
     fixture: "30-toc",
     theme,
@@ -700,7 +700,7 @@ export const SCENARIO_DEFINITIONS_2: ScenarioDefinition[] = [
     ["dark", undefined],
     ["dark", "cream"],
   ] as const).map(([theme, mode]) => ({
-    // @tests_req SwRS-MDOKFSTUDIO-MYST-036#S1
+    // @tests_req SwRS-MDOKFSTUDIO-MYST-010#S1
     id: `figure-anchors-${theme}-${mode ?? "theme"}`,
     fixture: "33-figures-anchors",
     theme,
@@ -715,7 +715,7 @@ export const SCENARIO_DEFINITIONS_2: ScenarioDefinition[] = [
       + "to a label scrolls to it.",
   })),
   ...["white", "dark"].flatMap((mode) => [WIDE, NARROW].map((viewport) => ({
-    // @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-067#S1
+    // @tests_req SwRS-MDOKFSTUDIO-FM-016#S1
     id: `frontmatter-link-details-${mode}-${viewport.width}`,
     fixture: "14-frontmatter-links",
     theme: "dark",
@@ -762,7 +762,7 @@ export const SCENARIO_DEFINITIONS_2: ScenarioDefinition[] = [
       + "the code is left-aligned like the plain fence and the caption is a left-aligned monospace title bar joined to the top of the block.",
   })),
   {
-    // @tests_req SwRS-MDOKFSTUDIO-CORE-008#S4
+    // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-003#S4
     id: "rendering-core/v19-missing-image-dark-900",
     fixture: "36-missing-image",
     theme: "dark",
@@ -773,8 +773,8 @@ export const SCENARIO_DEFINITIONS_2: ScenarioDefinition[] = [
       + "and the broken pictures do not push the content outside the column.",
   },
   {
-    // @tests_req SwRS-MDOKFSTUDIO-CORE-001#S1
-    // @tests_req SwRS-MDOKFSTUDIO-CORE-001#S2
+    // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-001#S1
+    // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-001#S2
     id: "rendering-core/v20-huge-document-bottom-dark-900",
     fixture: "gen-huge-document",
     theme: "dark",
@@ -786,7 +786,7 @@ export const SCENARIO_DEFINITIONS_2: ScenarioDefinition[] = [
       + "the last paragraph is reachable inside the frame with its bottom padding.",
   },
   ...([["dark", 900], ["light", 900], ["light", 460]] as const).map(([theme, width], index) => ({
-    // @tests_req StRS-MDOKFSTUDIO-GFM-002#S1
+    // @tests_req StRS-MDOKFSTUDIO-GFM-003#S1
     id: `gfm/v0${index + 2}-gfm-gallery-full-${theme}-${width}`,
     fixture: "37-gfm-gallery",
     theme,
@@ -797,7 +797,7 @@ export const SCENARIO_DEFINITIONS_2: ScenarioDefinition[] = [
     description: `Every GFM construct on one page (five alerts, strikethrough, footnotes, task list, aligned table, raw HTML table and details, colour span, autolink), ${theme}, ${width} px pane.`,
   })),
   ...(["dark", "light"] as const).map((theme, index) => ({
-    // @tests_req StRS-MDOKFSTUDIO-MYST-018#S1
+    // @tests_req StRS-MDOKFSTUDIO-MYST-010#S1
     id: `myst/v${20 + index}-myst-gallery-full-${theme}-900`,
     fixture: "38-myst-gallery",
     theme,
@@ -808,7 +808,7 @@ export const SCENARIO_DEFINITIONS_2: ScenarioDefinition[] = [
     description: `Every MyST construct on one page (label and references, dropdown, definition list, sub and sup, kbd and abbr roles, footnote, math, glossary), ${theme}, 900 px pane.`,
   })),
   ...([["light", 900, 2], ["dark", 900, 2], ["light", 460, 1]] as const).map(([theme, width, columns], index) => ({
-    // @tests_req SwRS-MDOKFSTUDIO-MYST-053#S3
+    // @tests_req SwRS-MDOKFSTUDIO-MYST-013#S3
     id: `myst/v${22 + index}-grid-cards-full-${theme}-${width}`,
     fixture: "46-grid-cards",
     theme,
@@ -819,7 +819,7 @@ export const SCENARIO_DEFINITIONS_2: ScenarioDefinition[] = [
     description: `A {grid} of items and cards with header, body, footer, link and a nested grid, ${theme}, ${width} px pane (${columns} column${columns === 1 ? "" : "s"}).`,
   })),
   ...(["light", "dark"] as const).map((theme, index) => ({
-    // @tests_req StRS-MDOKFSTUDIO-MYST-012#S1
+    // @tests_req StRS-MDOKFSTUDIO-MYST-006#S1
     id: `myst/v${25 + index}-toctree-caption-full-${theme}-900`,
     fixture: "47-toctree",
     theme,
@@ -830,7 +830,7 @@ export const SCENARIO_DEFINITIONS_2: ScenarioDefinition[] = [
     description: `Three {toctree} lists: with caption and a missing target, a glob and a hidden one, ${theme}, 900 px pane.`,
   })),
   ...(["light", "dark"] as const).map((theme, index) => ({
-    // @tests_req SwRS-MDOKFSTUDIO-MYST-063#S2
+    // @tests_req SwRS-MDOKFSTUDIO-MYST-015#S2
     id: `myst/v${27 + index}-list-table-full-${theme}-900`,
     fixture: "46-list-table",
     theme,
@@ -841,8 +841,8 @@ export const SCENARIO_DEFINITIONS_2: ScenarioDefinition[] = [
     description: `A pipe table and two {list-table} directives (a titled one with :widths: and a centred table, one with two header rows), ${theme}, 900 px pane: the list-tables use the pipe table's cell, header and border styles.`,
   })),
   ...(["light", "dark"] as const).map((theme, index) => ({
-    // @tests_req SwRS-MDOKFSTUDIO-DIAG-015#S1
-    // @tests_req SwRS-MDOKFSTUDIO-DIAG-015#S3
+    // @tests_req SwRS-MDOKFSTUDIO-DIAG-004#S1
+    // @tests_req SwRS-MDOKFSTUDIO-DIAG-004#S3
     id: `diagrams/v0${8 + index}-mermaid-syntax-error-${theme}-900`,
     fixture: "40-mermaid-error",
     theme,
@@ -854,8 +854,8 @@ export const SCENARIO_DEFINITIONS_2: ScenarioDefinition[] = [
     description: `An invalid Mermaid diagram in the ${theme} theme: the error message replaces the picture, the source shows under it, closed, and the text after it continues.`,
   })),
   ...(["light", "dark"] as const).map((theme, index) => ({
-    // @tests_req SwRS-MDOKFSTUDIO-DIAG-024#S4
-    // @tests_req SwRS-MDOKFSTUDIO-DIAG-023#S4
+    // @tests_req SwRS-MDOKFSTUDIO-DIAG-007#S4
+    // @tests_req SwRS-MDOKFSTUDIO-DIAG-006#S4
     id: `diagrams/v${10 + index}-plantuml-builtin-${theme}-900`,
     fixture: "48-plantuml-builtin",
     theme,
@@ -868,8 +868,8 @@ export const SCENARIO_DEFINITIONS_2: ScenarioDefinition[] = [
       + "(no Java, no plantuml command, no network): two pictures in the theme colours and no source shown below them.",
   })),
   {
-    // @tests_req SwRS-MDOKFSTUDIO-DIAG-032#S3
-    // @tests_req SwRS-MDOKFSTUDIO-DIAG-032#S4
+    // @tests_req SwRS-MDOKFSTUDIO-DIAG-008#S3
+    // @tests_req SwRS-MDOKFSTUDIO-DIAG-008#S4
     id: "diagrams/v12-plantuml-builtin-unsupported-light-900",
     fixture: "49-plantuml-unsupported",
     theme: "light",
@@ -883,8 +883,8 @@ export const SCENARIO_DEFINITIONS_2: ScenarioDefinition[] = [
       + "for a file and the source shows under it, closed.",
   },
   ...(["light", "dark"] as const).map((theme, index) => ({
-    // @tests_req SwRS-MDOKFSTUDIO-DIAG-068#S1
-    // @tests_req SwRS-MDOKFSTUDIO-DIAG-068#S7
+    // @tests_req SwRS-MDOKFSTUDIO-DIAG-015#S1
+    // @tests_req SwRS-MDOKFSTUDIO-DIAG-015#S7
     id: `diagrams/v${13 + index}-plantuml-file-${theme}-900`,
     fixture: "50-plantuml-file",
     theme,
@@ -897,7 +897,7 @@ export const SCENARIO_DEFINITIONS_2: ScenarioDefinition[] = [
       + "reads the files like {include} and the built-in engine draws both, with no source shown below them.",
   })),
   ...(["light", "dark"] as const).map((theme, index) => ({
-    // @tests_req SwRS-MDOKFSTUDIO-DIAG-046#S1
+    // @tests_req SwRS-MDOKFSTUDIO-DIAG-010#S1
     id: `diagrams/v${15 + index}-plantuml-include-${theme}-900`,
     fixture: "51-plantuml-include",
     theme,
@@ -910,7 +910,7 @@ export const SCENARIO_DEFINITIONS_2: ScenarioDefinition[] = [
       + "the host for both files (the nested one next to the including file) and the built-in engine draws the result.",
   })),
   {
-    // @tests_req SwRS-MDOKFSTUDIO-DIAG-024#S7
+    // @tests_req SwRS-MDOKFSTUDIO-DIAG-007#S7
     id: "diagrams/v18-plantuml-theme-sprite-light-900",
     fixture: "63-plantuml-theme-sprite",
     theme: "light",
@@ -923,8 +923,8 @@ export const SCENARIO_DEFINITIONS_2: ScenarioDefinition[] = [
       + "engine draws it with the Smetana layout, the theme colours and the icon, without a request.",
   },
   {
-    // @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-001#S4
-    // @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-001#S6
+    // @tests_req SwRS-MDOKFSTUDIO-FM-001#S4
+    // @tests_req SwRS-MDOKFSTUDIO-FM-001#S6
     id: "frontmatter-schema/v20-invalid-yaml-dark-900",
     fixture: "41-invalid-yaml",
     theme: "dark",
@@ -934,8 +934,8 @@ export const SCENARIO_DEFINITIONS_2: ScenarioDefinition[] = [
     description: "Frontmatter with broken YAML: the preview reports the parse problem and still renders the Markdown body.",
   },
   {
-    // @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-084#S5
-    // @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-084#S6
+    // @tests_req SwRS-MDOKFSTUDIO-FM-018#S5
+    // @tests_req SwRS-MDOKFSTUDIO-FM-018#S6
     id: "frontmatter-schema/v21-unknown-field-strict-light-900",
     fixture: "42-strict-unknown-field",
     theme: "light",
@@ -946,8 +946,8 @@ export const SCENARIO_DEFINITIONS_2: ScenarioDefinition[] = [
     description: "A schema-typed document with a field the schema does not declare, with the strict setting on: the field gets a warning and the badge counts it.",
   },
   {
-    // @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-004#S3
-    // @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-004#S4
+    // @tests_req SwRS-MDOKFSTUDIO-FM-002#S3
+    // @tests_req SwRS-MDOKFSTUDIO-FM-002#S4
     id: "frontmatter-schema/v22-properties-hidden-light-900",
     fixture: "43-properties-hidden",
     theme: "light",
@@ -958,8 +958,8 @@ export const SCENARIO_DEFINITIONS_2: ScenarioDefinition[] = [
     description: "Frontmatter with the properties table setting off: no table is shown and the raw YAML block is not shown either.",
   },
   {
-    // @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-084#S1
-    // @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-084#S6
+    // @tests_req SwRS-MDOKFSTUDIO-FM-018#S1
+    // @tests_req SwRS-MDOKFSTUDIO-FM-018#S6
     id: "frontmatter-schema/v32-field-issue-rows-light-900",
     fixture: "98-field-issue-rows",
     theme: "light",
@@ -972,8 +972,8 @@ export const SCENARIO_DEFINITIONS_2: ScenarioDefinition[] = [
       + "tinted background, with a wavy underline under the value.",
   },
   {
-    // @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-084#S1
-    // @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-084#S6
+    // @tests_req SwRS-MDOKFSTUDIO-FM-018#S1
+    // @tests_req SwRS-MDOKFSTUDIO-FM-018#S6
     id: "frontmatter-schema/v33-field-issue-rows-dark-900",
     fixture: "98-field-issue-rows",
     theme: "dark",
@@ -986,7 +986,7 @@ export const SCENARIO_DEFINITIONS_2: ScenarioDefinition[] = [
       + "tinted background, with a wavy underline under the value.",
   },
   {
-    // @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-023#S5
+    // @tests_req SwRS-MDOKFSTUDIO-FM-007#S5
     id: "frontmatter-schema/v34-schema-warning-row-light-900",
     fixture: "99-unparsable-schema",
     theme: "light",
@@ -998,7 +998,7 @@ export const SCENARIO_DEFINITIONS_2: ScenarioDefinition[] = [
       + "tinted background spans the table and holds its message, and the badge counts one warning.",
   },
   {
-    // @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-023#S5
+    // @tests_req SwRS-MDOKFSTUDIO-FM-007#S5
     id: "frontmatter-schema/v35-schema-warning-row-dark-900",
     fixture: "99-unparsable-schema",
     theme: "dark",
@@ -1011,7 +1011,7 @@ export const SCENARIO_DEFINITIONS_2: ScenarioDefinition[] = [
   },
   // P9 B5 (a): theme, zoom, trust, layout, toolbar, block and palette states of the extension.
   {
-    // @tests_req SwRS-MDOKFSTUDIO-THEME-025#S2
+    // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-028#S2
     id: "theme-zoom/v08-forced-dark-handbook-light-900",
     fixture: "01-handbook-overview",
     theme: "light",
@@ -1023,7 +1023,7 @@ export const SCENARIO_DEFINITIONS_2: ScenarioDefinition[] = [
       + "the page, text, note panels and headings all use the dark palette.",
   },
   ...([[70, WIDE, "900"], [200, WIDE, "900"], [150, NARROW, "460"]] as const).map(([zoom, viewport, width], index) => ({
-    // @tests_req SwRS-MDOKFSTUDIO-THEME-043#S1
+    // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-032#S1
     id: `theme-zoom/v${String(9 + index).padStart(2, "0")}-zoom-${zoom}-light-${width}`,
     fixture: "01-handbook-overview",
     theme: "light",
@@ -1072,9 +1072,9 @@ export const SCENARIO_DEFINITIONS_2: ScenarioDefinition[] = [
     description: "A preview with restricted reads, edit mode switched on and a click on a paragraph: the block editor opens, as in a trusted workspace.",
   },
   {
-    // @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-054#S2
-    // @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-054#S3
-    // @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-117#S1
+    // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-051#S2
+    // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-051#S3
+    // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-060#S1
     id: "toolbar-navigation/v30-back-enabled-after-anchor-light-900",
     fixture: "01-handbook-overview",
     theme: "light",
@@ -1095,8 +1095,8 @@ export const SCENARIO_DEFINITIONS_2: ScenarioDefinition[] = [
       + "and the target heading sits at the top of the pane.",
   },
   {
-    // @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-128#S3
-    // @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-128#S4
+    // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-062#S3
+    // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-062#S4
     id: "toolbar-navigation/v31-mark-editor-selection-light-900",
     fixture: "01-handbook-overview",
     theme: "light",
@@ -1111,8 +1111,8 @@ export const SCENARIO_DEFINITIONS_2: ScenarioDefinition[] = [
       + "(the dispatch path sentence) in the preview, and only that block.",
   },
   {
-    // @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-025#S4
-    // @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-025#S5
+    // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-045#S4
+    // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-045#S5
     id: "toolbar-navigation/v32-sticky-shadow-light-900",
     fixture: "05-long-chapter",
     theme: "light",
@@ -1125,8 +1125,8 @@ export const SCENARIO_DEFINITIONS_2: ScenarioDefinition[] = [
       + "that scrolls under it, the band keeps its place and the toolbar stays above it.",
   },
   {
-    // @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-025#S4
-    // @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-025#S5
+    // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-045#S4
+    // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-045#S5
     id: "toolbar-navigation/v33-sticky-shadow-dark-900",
     fixture: "05-long-chapter",
     theme: "dark",
@@ -1139,8 +1139,8 @@ export const SCENARIO_DEFINITIONS_2: ScenarioDefinition[] = [
       + "that scrolls under it, the band keeps its place and the toolbar stays above it.",
   },
   {
-    // @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-025#S4
-    // @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-025#S5
+    // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-045#S4
+    // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-045#S5
     id: "toolbar-navigation/v34-sticky-shadow-cream-900",
     fixture: "05-long-chapter",
     theme: "dark",
@@ -1154,8 +1154,8 @@ export const SCENARIO_DEFINITIONS_2: ScenarioDefinition[] = [
       + "that scrolls under it, the band keeps its place and the toolbar stays above it.",
   },
   {
-    // @tests_req SwRS-MDOKFSTUDIO-BLOCK-140#S1
-    // @tests_req SwRS-MDOKFSTUDIO-BLOCK-140#S4
+    // @tests_req SwRS-MDOKFSTUDIO-EDIT-025#S1
+    // @tests_req SwRS-MDOKFSTUDIO-EDIT-025#S4
     id: "block-editing/v17-block-selection-light-900",
     fixture: "01-handbook-overview",
     theme: "light",
@@ -1184,9 +1184,9 @@ export const SCENARIO_DEFINITIONS_2: ScenarioDefinition[] = [
       + "is not covered by anything and flips above the caret near the bottom; the final frame shows it with /tab typed.",
   },
   {
-    // @tests_req SwRS-MDOKFSTUDIO-LAYOUT-002#S3
-    // @tests_req SwRS-MDOKFSTUDIO-LAYOUT-002#S5
-    // @tests_req StRS-MDOKFSTUDIO-LAYOUT-003#S2
+    // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-017#S3
+    // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-017#S5
+    // @tests_req StRS-MDOKFSTUDIO-PREVIEW-005#S2
     id: "layout-width/v85-max-width-setting-light-2000",
     fixture: "05-long-chapter",
     theme: "light",
@@ -1256,8 +1256,8 @@ export const SCENARIO_DEFINITIONS_2: ScenarioDefinition[] = [
       + "lists both with their quote, first comment and comment count.",
   },
   {
-    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-227#S1
-    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-227#S4
+    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-047#S1
+    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-047#S4
     id: "review-annotations/v37-review-threads-in-document-light-900",
     fixture: "45-review-threads",
     theme: "light",
@@ -1273,8 +1273,8 @@ export const SCENARIO_DEFINITIONS_2: ScenarioDefinition[] = [
       + "reason, and the popover of the clicked orphan entry.",
   },
   ...(["light", "dark"] as const).map((theme, index) => ({
-    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-239#S1
-    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-240#S2
+    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-059#S1
+    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-060#S2
     id: `review-annotations/v${40 + index}-review-threads-on-code-${theme}-900`,
     fixture: "45-review-threads",
     theme,
@@ -1287,7 +1287,7 @@ export const SCENARIO_DEFINITIONS_2: ScenarioDefinition[] = [
       + "code block, the second, whose passage is gone, shows a badge beside its block and a popover that says the target is not found.",
   })),
   ...(["light", "dark"] as const).map((theme, index) => ({
-    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-241#S1
+    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-061#S1
     id: `review-annotations/v${42 + index}-code-target-grips-${theme}-900`,
     fixture: "45-review-threads",
     theme,
@@ -1299,7 +1299,7 @@ export const SCENARIO_DEFINITIONS_2: ScenarioDefinition[] = [
     description: `The popover of a thread on a passage of code is open, ${theme} theme: a grip stands at each end of its highlight.`,
   })),
   {
-    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-242#S4
+    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-062#S4
     id: "review-annotations/v44-set-target-light-900",
     fixture: "45-review-threads",
     theme: "light",
@@ -1327,7 +1327,7 @@ export const SCENARIO_DEFINITIONS_2: ScenarioDefinition[] = [
     description: "The show-comments setting off: the gray comment chips are in the document but not displayed, and the TODO chips stay visible.",
   },
   {
-    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-152#S6
+    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-027#S6
     id: "review-annotations/v22-comments-button-hides-thread-light-900",
     fixture: "46-inline-thread",
     theme: "light",
@@ -1338,7 +1338,7 @@ export const SCENARIO_DEFINITIONS_2: ScenarioDefinition[] = [
       + "and the thread chips at once, the TODO chip stays, and a second press brings them back.",
   },
   ...(["light", "dark"] as const).map((theme, index) => ({
-    // @tests_req SwRS-MDOKFSTUDIO-GFM-021#S5
+    // @tests_req SwRS-MDOKFSTUDIO-EDIT-001#S5
     id: `gfm/v0${5 + index}-checkbox-refusal-${theme}-900`,
     fixture: "37-gfm-gallery",
     theme,
@@ -1353,8 +1353,8 @@ export const SCENARIO_DEFINITIONS_2: ScenarioDefinition[] = [
     ["dark", undefined, 2],
     ["dark", "cream", 3],
   ] as const).map(([theme, mode, number]) => ({
-    // @tests_req SwRS-MDOKFSTUDIO-LIFE-094#S7
-    // @tests_req SwRS-MDOKFSTUDIO-LIFE-094#S8
+    // @tests_req SwRS-MDOKFSTUDIO-WORK-017#S7
+    // @tests_req SwRS-MDOKFSTUDIO-WORK-017#S8
     id: `lifecycle-sync/v0${number}-update-glow-${mode ?? theme}-900`,
     fixture: "44-change-bar",
     theme,
@@ -1374,7 +1374,7 @@ export const SCENARIO_DEFINITIONS_2: ScenarioDefinition[] = [
     ["dark", undefined, 30],
     ["light", "cream", 31],
   ] as const).map(([theme, mode, number]) => ({
-    // @tests_req SwRS-MDOKFSTUDIO-MYST-081#S1
+    // @tests_req SwRS-MDOKFSTUDIO-MYST-019#S1
     id: `myst/v${number}-conf-warning-banner-${mode ?? theme}-900`,
     fixture: "53-conf-warnings",
     theme,

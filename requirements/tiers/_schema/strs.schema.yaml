@@ -70,7 +70,7 @@ allOf:
 unevaluatedProperties: false
 examples:
   - type: StRS
-    id: StRS-MDOKFSTUDIO-CORE-001
+    id: StRS-MDOKFSTUDIO-PREVIEW-001
     uuid: 00000000-0000-4000-8000-000000000001
     title: Validate requirements
     description: The tool SHALL validate requirement frontmatter.

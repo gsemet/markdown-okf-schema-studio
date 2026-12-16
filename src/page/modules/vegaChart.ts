@@ -13,7 +13,7 @@ import type * as vega from "vega";
 import { type ChartFiles, isRemoteDataUrl } from "../../core/render/chartData";
 import { type ChartTheme, chartCategories, rampLow } from "./chartTheme";
 
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-123
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-022
 /**
  * What a full Vega spec needs on top of {@link chartConfig}: Vega (unlike Vega-Lite) has no default
  * mark colour, so the marks that carry no colour of their own take the accent of the page, and the
@@ -35,7 +35,7 @@ function vegaMarkColours(theme: ChartTheme): Record<string, unknown> {
 
 const round1 = (value: number): number => Math.round(value * 10) / 10;
 
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-123
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-022
 /**
  * The Vega config that gives a chart the colours, the font and the text sizes of the page: every
  * size is a ratio of the body font size, so it follows the Markdown font size and the zoom.
@@ -102,7 +102,7 @@ export function chartConfig(theme: ChartTheme): Record<string, unknown> {
   };
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-123
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-022
 /**
  * The config given to Vega-Lite: {@link chartConfig} and the tooltip of every mark (its encoded
  * fields). A spec's own `tooltip` encoding, or `"tooltip": null` on a mark, wins over it.
@@ -117,7 +117,7 @@ export function vegaConfig(theme: ChartTheme): Record<string, unknown> {
   return { ...chartConfig(theme), ...vegaMarkColours(theme) };
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-122
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-021
 /**
  * The loader of a chart: the files the host read are served by the url the spec names, anything
  * else is refused with a message (remote urls included), and only `data:image/` pictures pass.

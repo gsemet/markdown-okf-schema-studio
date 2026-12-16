@@ -184,7 +184,7 @@ def _after_a_skippable_job(jobs: dict[str, dict]) -> set[str]:
     return downstream
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S5
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S5
 def test_every_job_after_a_skippable_job_opts_out_of_the_implicit_success() -> None:
     jobs = _ci_jobs()
     for name in sorted(_after_a_skippable_job(jobs)):
@@ -197,8 +197,8 @@ def test_every_job_after_a_skippable_job_opts_out_of_the_implicit_success() -> N
         assert checked, f"{name}: no explicit needs.<job>.result check in: {condition}"
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S4
-# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S14
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S4
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S14
 def test_tag_release_runs_on_a_push_to_main_when_the_checks_passed() -> None:
     condition = str(_ci_jobs()["tag-release"]["if"])
     for part in ("!cancelled()", "needs.checks.result == 'success'", "github.event_name == 'push'",
@@ -206,7 +206,7 @@ def test_tag_release_runs_on_a_push_to_main_when_the_checks_passed() -> None:
         assert part in condition, f"tag-release: {part} missing from: {condition}"
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S6
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S6
 @pytest.mark.parametrize("name", ["release", "pages"])
 def test_release_and_pages_run_when_a_tag_was_created(name: str) -> None:
     condition = str(_ci_jobs()[name]["if"])
@@ -238,8 +238,8 @@ def _step(name: str) -> dict:
     return steps[0]
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-078#S2
-# @tests_req SwRS-MDOKFSTUDIO-CORE-078#S3
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-006#S2
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-006#S3
 def test_release_dispatch_runs_the_notes_script_of_the_workflow_ref() -> None:
     load = _step("Load the release notes script of the workflow ref")
     assert DISPATCH in str(load["if"])
@@ -253,8 +253,8 @@ def test_release_dispatch_runs_the_notes_script_of_the_workflow_ref() -> None:
     assert steps.index(load) < steps.index(step)
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-078#S2
-# @tests_req SwRS-MDOKFSTUDIO-CORE-078#S3
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-006#S2
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-006#S3
 def test_release_tag_push_runs_the_notes_script_of_the_tag() -> None:
     step = _step("Prepare the reviewed release notes")
     assert str(step["if"]) == "github.event_name != 'workflow_dispatch'"
@@ -265,7 +265,7 @@ def test_release_tag_push_runs_the_notes_script_of_the_tag() -> None:
     assert checkout[0]["with"]["lfs"] is True, "the images to attach are in Git LFS"
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-078#S2
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-006#S2
 def test_release_prepares_the_notes_before_publishing_and_attaches_the_images() -> None:
     steps = _release_steps()
     publish = _step("Publish to VS Code Marketplace")
@@ -291,7 +291,7 @@ def test_release_builds_the_embed_package_and_attaches_its_tgz() -> None:
     assert "npm publish" not in RELEASE.read_text()  # attached to the GitHub release only
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-078#S3
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-006#S3
 def test_the_repository_check_includes_the_release_notes() -> None:
     # `check` used to be one dependency line and is now a recipe that hands its steps to
     # scripts/run-steps.sh, one per line (`step` or `step:prerequisite`): the steps are read there.
@@ -348,7 +348,7 @@ PART_2_CALLS, PART_3_CALLS, PART_4_CALLS = ([f"npm run test:visual -- --part {n}
 MERGE_CALL = "uv run --no-sync --group docs python test/visual/merge_parts.py"
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S12
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
 @pytest.mark.parametrize(("part", "expected"), [("1", PART_1_CALLS), ("2", PART_2_CALLS),
                                                 ("3", PART_3_CALLS), ("4", PART_4_CALLS),
                                                 ("", [*PART_1_CALLS, *PART_2_CALLS, *PART_3_CALLS, *PART_4_CALLS, MERGE_CALL])])
@@ -390,14 +390,14 @@ def test_ci_visual_runs_the_table_breakout_width_tests_with_chromium_required(
     assert scripts["test:breakout"].startswith("npm run bundle:web-host && ")
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S12
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
 def test_ci_visual_runs_every_step_and_fails_when_one_is_red(tmp_path: Path) -> None:
     result, calls = _ci_visual(tmp_path, "", red="--part 1")
     assert calls == [*PART_1_CALLS, *PART_2_CALLS, *PART_3_CALLS, *PART_4_CALLS, MERGE_CALL]
     assert result.returncode == 1 and "ci-visual: FAILED" in result.stderr
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S12
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
 @pytest.mark.parametrize("part", ["5", "0", "1 2", "all"])
 def test_ci_visual_refuses_another_part(tmp_path: Path, part: str) -> None:
     result, calls = _ci_visual(tmp_path, part)
@@ -406,14 +406,14 @@ def test_ci_visual_refuses_another_part(tmp_path: Path, part: str) -> None:
     assert calls == [] and not (tmp_path / "out").exists()
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S12
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
 def test_the_report_target_merges_the_visual_parts_before_anything_reads_the_run_manifest() -> None:
     recipe = (ROOT / "justfile").read_text().split("\nci-report ")[1].split("\n\n")[0]
     merge = recipe.index(f"{MERGE_CALL} || failed=1")
     assert merge < recipe.index("{{ npm }} run compile") < recipe.index("{{ npm }} run review:finish")
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S12
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
 def test_the_visual_stage_runs_in_four_jobs_each_within_its_time_budget() -> None:
     jobs = _ci_jobs()
     names = ("visual", "visual-2", "visual-3", "visual-4")
@@ -567,7 +567,7 @@ def _locked_screen_run(tmp_path: Path, *arguments: str) -> "subprocess.Completed
 
 
 # The ci-acceptance case: a locked screen stops the target with exit code 3 before it runs anything.
-# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S7
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S7
 @pytest.mark.parametrize(
     ("arguments", "dispatch"),
     [
@@ -687,7 +687,7 @@ def test_preflight_skips_report_and_gallery_when_the_screen_is_locked(
     assert ("ci-perf: skipped, the screen is locked" in result.stderr) == (perf == 3)
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S7
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S7
 @pytest.mark.parametrize(("group", "status", "passed"), [("trust-security", 0, True), ("", 0, True), ("two words", 1, False)])
 def test_ci_acceptance_runs_the_group_it_is_given_as_one_argument(
     tmp_path: Path, group: str, status: int, passed: bool
@@ -805,8 +805,8 @@ def test_release_tag_verification_rejects_a_tag_off_main(released_main: Path) ->
     assert _verify_tag(released_main, "v1.0.0") != 0
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-078#S2
-# @tests_req SwRS-MDOKFSTUDIO-CORE-078#S3
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-006#S2
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-006#S3
 def test_release_generates_no_notes() -> None:
     assert "COPILOT" not in RELEASE.read_text()
     assert not (ROOT / ".github/workflows/release-notes.yml").exists()
@@ -934,7 +934,7 @@ def _run_if(condition: object, values: dict) -> object:
     return eval(_expression(str(condition)), {"ctx": values})  # noqa: S307  # nosemgrep: python-eval -- a workflow condition of this repository, in the test's own evaluator
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S3
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S3
 def test_every_needs_reference_names_a_job_the_job_needs() -> None:
     jobs = _ci_jobs()
     for name, job in jobs.items():
@@ -944,8 +944,8 @@ def test_every_needs_reference_names_a_job_the_job_needs() -> None:
             assert referenced in _needs(job), f"{name}: reads needs.{referenced} without needing it"
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S1
-# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S4
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S1
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S4
 def test_release_check_detects_a_version_change_on_a_push_to_main() -> None:
     job = _ci_jobs()["release-check"]
     assert _run_if(job["if"], _context("push"))
@@ -957,8 +957,8 @@ def test_release_check_detects_a_version_change_on_a_push_to_main() -> None:
     assert step["env"]["BEFORE_SHA"] == "${{ github.event.before }}"
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S1
-# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S2
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S1
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S2
 @pytest.mark.parametrize("name", ["integration", "acceptance", "stress", "perf"])
 def test_heavy_jobs_run_on_every_push_to_main_and_on_a_heavy_dispatch(name: str) -> None:
     job = _ci_jobs()[name]
@@ -971,8 +971,8 @@ def test_heavy_jobs_run_on_every_push_to_main_and_on_a_heavy_dispatch(name: str)
     assert not _run_if(condition, _context("workflow_dispatch", heavy=False))
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S1
-# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S6
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S1
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S6
 def test_gallery_runs_on_a_heavy_dispatch_when_integration_and_report_passed() -> None:
     import yaml
 
@@ -1018,7 +1018,7 @@ def _steps_before_the_window(job: dict) -> list[dict]:
     return steps[:next(i for i, s in enumerate(steps) if "xvfb-run" in str(s.get("run", "")))]
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S7
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S7
 def test_the_acceptance_job_runs_one_window_job_per_group_within_its_own_budget() -> None:
     jobs = _ci_jobs()
     job, integration = jobs["acceptance"], jobs["integration"]
@@ -1040,7 +1040,7 @@ def test_the_acceptance_job_runs_one_window_job_per_group_within_its_own_budget(
     assert upload["with"]["path"] == "out/reports/"
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S7
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S7
 def test_the_acceptance_matrix_lists_the_groups_with_an_acceptance_file_in_group_order() -> None:
     declared = (ROOT / "test/shared/e2eGroups.ts").read_text().split("export const GROUPS = [", 1)[1].split("] as const")[0]
     groups = re.findall(r'\{ id: "([a-z0-9-]+)"', declared)
@@ -1077,8 +1077,8 @@ def test_ci_stress_recipe_defaults_to_11_rounds_and_leaves_the_deadline_computed
     assert "STUDIO_LAUNCH_TIMEOUT_MS" not in recipe_text
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S1
-# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S2
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S1
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S2
 def test_stress_blocks_only_a_version_change() -> None:
     flag = _ci_jobs()["stress"]["continue-on-error"]
     assert _run_if(flag, _context("push", bump="false"))
@@ -1086,7 +1086,7 @@ def test_stress_blocks_only_a_version_change() -> None:
     assert not _run_if(flag, _context("push", bump="true"))
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S4
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S4
 def test_report_merges_the_real_window_stage_of_every_push_to_main() -> None:
     job = _ci_jobs()["report"]
     assert {"visual", "visual-2", "visual-3", "visual-4", "integration", "acceptance"} <= set(_needs(job))
@@ -1106,9 +1106,9 @@ def _tag_steps() -> tuple[dict, dict]:
     return refuse, tag
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S1
-# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S4
-# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S10
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S1
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S4
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S10
 def test_tag_release_needs_the_heavy_jobs_and_runs_on_every_push_to_main() -> None:
     job = _ci_jobs()["tag-release"]
     assert {"checks", "release-check", "integration", "acceptance", "stress", "perf"} <= set(_needs(job))
@@ -1133,9 +1133,9 @@ def test_tag_release_needs_the_heavy_jobs_and_runs_on_every_push_to_main() -> No
     assert "!cancelled()" in str(job["if"])
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S1
-# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S4
-# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S10
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S1
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S4
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S10
 @pytest.mark.parametrize(
     ("bump", "checks", "integration", "acceptance", "stress", "perf", "tags"),
     [
@@ -1174,9 +1174,9 @@ def test_tag_step_requires_checks_and_both_heavy_jobs_on_a_version_change(
     assert bool(_run_if(refuse["if"], values)) is not tags
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S1
-# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S2
-# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S10
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S1
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S2
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S10
 def test_every_untagged_version_change_explains_why() -> None:
     """Truth table over every result: on a version change that reaches tag-release, exactly one of
     the two steps runs, and the tag step runs only when checks and every heavy job succeeded."""
@@ -1198,9 +1198,9 @@ def test_every_untagged_version_change_explains_why() -> None:
             assert bool(_run_if(refuse["if"], values)) is (bump == "true" and not green), values
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S1
-# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S3
-# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S10
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S1
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S3
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S10
 def test_refused_tag_names_each_heavy_result_in_the_job_summary(tmp_path: Path) -> None:
     import os
     import subprocess
@@ -1233,9 +1233,9 @@ def test_refused_tag_names_each_heavy_result_in_the_job_summary(tmp_path: Path) 
     assert "checks: failure, integration: failure, acceptance: cancelled, stress: skipped, perf: failure" in result.stdout
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S1
-# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S2
-# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S10
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S1
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S2
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S10
 def test_pages_reuses_the_reports_of_the_release_run_when_its_heavy_jobs_are_green() -> None:
     job = _ci_jobs()["pages"]
     assert {"tag-release", "integration", "acceptance", "stress", "perf"} <= set(_needs(job))
@@ -1288,7 +1288,7 @@ def _is_matrix(job: dict) -> bool:
     return "matrix" in job.get("strategy", {})
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S3
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S3
 def test_every_ci_artifact_name_carries_the_attempt() -> None:
     names = [name for names in _uploads(_ci_jobs()).values() for name in names]
     assert names, "ci.yml uploads no artifact"
@@ -1297,7 +1297,7 @@ def test_every_ci_artifact_name_carries_the_attempt() -> None:
     assert len(set(names)) == len(names), f"two jobs upload the same name: {names}"
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S3
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S3
 @pytest.mark.parametrize(("job", "base", "axis"), [("visual", "e2e-visual", ""), ("visual-2", "e2e-visual-2", ""),
                                                    ("visual-3", "e2e-visual-3", ""), ("visual-4", "e2e-visual-4", ""),
                                                    ("integration", "e2e-integration", "part"),
@@ -1323,8 +1323,8 @@ def test_a_consumed_artifact_is_announced_by_its_job(job: str, base: str, axis: 
     assert announced == base + ATTEMPT_SUFFIX
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S3
-# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S8
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S3
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S8
 def test_every_ci_download_names_the_artifact_of_the_job_it_needs() -> None:
     jobs = _ci_jobs()
     uploads = _uploads(jobs)
@@ -1349,10 +1349,10 @@ def test_every_ci_download_names_the_artifact_of_the_job_it_needs() -> None:
     assert seen >= 8  # report (the four visual parts, integration, acceptance, perf) and gallery
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S2
-# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S3
-# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S8
-# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S12
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S2
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S3
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S8
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
 def test_report_merges_each_stage_from_the_attempt_that_produced_it() -> None:
     job = _ci_jobs()["report"]
     steps = _downloads(job["steps"])
@@ -1398,8 +1398,8 @@ def test_report_merges_each_stage_from_the_attempt_that_produced_it() -> None:
         assert not _run_if(step["if"], {**rerun, f"needs.{producer}.outputs.artifact": ""})
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S3
-# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S6
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S3
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S6
 def test_pages_gets_the_reports_artifact_of_the_newest_report_attempt() -> None:
     job = _ci_jobs()["pages"]
     assert "report" in _needs(job)
@@ -1437,8 +1437,8 @@ def _find_reports(tmp_path: Path, **env: str) -> tuple[int, dict[str, str], str]
     return result.returncode, values, calls.read_text()
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S3
-# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S6
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S3
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S6
 def test_pages_find_step_outputs_the_run_and_its_reports_artifact(tmp_path: Path) -> None:
     status, values, calls = _find_reports(
         tmp_path, FROM_CALLER="true", CALLER_ARTIFACT="studio-reports-attempt-2")
@@ -1455,7 +1455,7 @@ def test_pages_find_step_outputs_the_run_and_its_reports_artifact(tmp_path: Path
     assert status == 0 and values == {}
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S3
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S3
 def test_site_from_run_downloads_the_reports_of_the_newest_attempt() -> None:
     justfile = (ROOT / "justfile").read_text()
     recipe = re.search(r"(?m)^site-from-run RUN_ID:\n((?:    .*\n)+)", justfile)

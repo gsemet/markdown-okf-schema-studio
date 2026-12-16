@@ -10,7 +10,7 @@ export interface BlankRun {
   endLine: number;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-266
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-049
 /**
  * Drops the runs inside a thread block: their lines are part of a message, which the page never
  * shows as source, and a block typed there would become part of it.
@@ -60,7 +60,7 @@ function plainShownStart(run: BlankRun, lineCount: number): number | undefined {
   return first <= run.endLine ? first : undefined;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-266
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-049
 /**
  * Every maximal run of CommonMark blank lines after the frontmatter, in document order, that shows
  * at least one blank line: a run of two or more lines, or a single line that a rule shows (at the end
@@ -72,7 +72,7 @@ export function blankRuns(text: string): BlankRun[] {
   return runs.filter((run) => run.endLine > run.line || plainShownStart(run, lineCount) !== undefined);
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-266
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-049
 /**
  * Every quote run after the frontmatter, in document order: a maximal sequence of two or more
  * consecutive empty quote lines of the same depth and marker columns. A line of another depth does
@@ -103,7 +103,7 @@ export function quoteBlankRuns(text: string): BlankRun[] {
   return outsideThreadBlocks(text, runs);
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-266
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-049
 /**
  * The ranges of shown blank lines, in line order, one range per run that shows at least one line
  * (a range may be one line). Rules, first match wins: a quote run keeps its first line as the

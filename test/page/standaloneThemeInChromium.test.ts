@@ -83,9 +83,9 @@ async function inFrame(
   }
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-THEME-057#S1
-// @tests_req SwRS-MDOKFSTUDIO-THEME-057#S2
-// @tests_req SwRS-MDOKFSTUDIO-THEME-058#S1
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-033#S1
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-033#S2
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-034#S1
 test("the same frame shows the light theme, then the dark one after a themeChanged, with no reload", { timeout: 6 * TIMEOUT_MS }, async (t) => {
   await inFrame(t, MARKDOWN, { themeKind: 1, previewThemeMode: "current" }, async (opened, navigations) => {
     await opened.frame().evaluate(() => { (window as unknown as { loaded: string }).loaded = "the first load"; });
@@ -119,8 +119,8 @@ test("the same frame shows the light theme, then the dark one after a themeChang
   });
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-THEME-057#S3
-// @tests_req SwRS-MDOKFSTUDIO-THEME-058#S3
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-033#S3
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-034#S3
 test("the Cream mode keeps painting on top of the host's theme, and the Current mode shows the host's theme", { timeout: 6 * TIMEOUT_MS }, async (t) => {
   await inFrame(t, MARKDOWN, { themeKind: 1, previewThemeMode: "cream" }, async (opened) => {
     await eventually(async () => (await bodyLook(opened)).background === rgb(CREAM.background), "the page is Cream");

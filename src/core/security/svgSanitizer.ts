@@ -83,7 +83,7 @@ const PRESENTATION = new Set(PRESENTATION_PROPERTIES);
  * token it takes (so it follows Cream, White, Dark and the VS Code theme). Each value is a CSS
  * `var()` chain of `--studio-*` tokens.
  */
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-126
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-025
 export const SVG_THEME_VARIABLES: Readonly<Record<string, string>> = {
   surface: "var(--studio-textCodeBlock-background, var(--studio-editorWidget-background, transparent))",
   background: "var(--studio-textCodeBlock-background, var(--studio-editorWidget-background, transparent))",
@@ -326,7 +326,7 @@ function findSvg(node: ParsedNode): ParsedNode | undefined {
  * same rules as {@link safeValue} without the picture's ids (a `url()` may only hold a `#id`, no
  * other function than the allowed ones, no scheme).
  */
-// @implements_req SwRS-MDOKFSTUDIO-TRUST-036
+// @implements_req SwRS-MDOKFSTUDIO-TRUST-009
 export function isSafeSvgPresentationValue(value: string): boolean {
   if (value.length > 4000 || UNSAFE_VALUE.test(value)) return false;
   for (const call of value.matchAll(FUNCTION_CALL)) {
@@ -338,7 +338,7 @@ export function isSafeSvgPresentationValue(value: string): boolean {
   return !/url\(/iu.test(value.replace(/url\(\s*(['"]?)#[^)'"]*\1\s*\)/giu, ""));
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-125
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-024
 /**
  * Sanitizes the source of one picture. Returns undefined when the source holds no `<svg>` element.
  * `idPrefix` is put in front of every id of the picture (and of its references): it differs from

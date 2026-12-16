@@ -59,7 +59,7 @@ export class EditWaits {
     await waitForSettled(() => preview.disposed || (!preview.edits.active && preview.edits.pendingSaves.size === 0));
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-LIFE-173
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-030
   /**
    * Saves the document the preview shows, once the texts the page sent before its request reached
    * it (CR 312). Unlike {@link settleHostEdits} it does not wait for the block edit to end: the
@@ -89,7 +89,7 @@ export class EditWaits {
     for (const resolve of waiters) resolve(settled);
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-288
+  // @implements_req SwRS-MDOKFSTUDIO-EMBED-006
   /**
    * Flushes the typed text of this session's page, and only this session's (unlike the save key,
    * which acts on the focused panel): the page writes the open block, keeps the editor open, and
@@ -125,7 +125,7 @@ export class EditWaits {
     return inTime && settled;
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-TRUST-005
+  // @implements_req SwRS-MDOKFSTUDIO-TRUST-003
   /**
    * Asks the page to save and close what its open editors hold, then waits for the saves to reach the
    * document (CR 025). Used before the host switches document on its own (tab follow, Back / Next):

@@ -28,8 +28,8 @@ import { createMemoryLogger } from "../../src/host-memory/memoryLogger";
 
 const DOCUMENT = "file:///notes/doc.md";
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-065#S3
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-065#S4
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-013#S3
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-013#S4
 test("an include request is handled for the current document even one render behind, and dropped otherwise", () => {
   const handled: string[] = [];
   const session = {
@@ -68,7 +68,7 @@ test("an include request is handled for the current document even one render beh
   assert.deepEqual(handled, ["previewPlantUmlInclude"]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-090#S6
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-016#S6
 test("an include request is answered once with the request's edit id: the file, or a refusal", async () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "diag-req-include-"));
   try {
@@ -123,8 +123,8 @@ test("an include request is answered once with the request's edit id: the file, 
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-053#S6
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-053#S8
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-012#S6
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-012#S8
 test("the include watch is emptied when the preview follows another document", () => {
   const includeWatch = new PlantUmlIncludeWatch();
   includeWatch.remember("/notes/included.puml");
@@ -186,9 +186,9 @@ function writeFiles(root: string, files: Record<string, string>): void {
   }
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-053#S3
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-053#S8
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-068#S8
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-012#S3
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-012#S8
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-015#S8
 test("the includes of a {uml} file and of an included document's fence are served from the bases of the render", async () => {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "diag-req-include-base-")));
   try {
@@ -260,8 +260,8 @@ test("the includes of a {uml} file and of an included document's fence are serve
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-053#S3
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-068#S8
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-012#S3
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-015#S8
 test("the include of a .puml image link is served from the base the render reported for the link", async () => {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "diag-req-link-base-")));
   try {
@@ -384,7 +384,7 @@ async function showFixture(root: string) {
   return { controller, preview, result, shown, duringPageBuild };
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-053#S3
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-012#S3
 test("a show accepts the include bases of its render before it gives the page the content", async () => {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "diag-req-show-base-")));
   try {
@@ -400,8 +400,8 @@ test("a show accepts the include bases of its render before it gives the page th
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-053#S3
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-053#S8
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-012#S3
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-012#S8
 test("a render the preview drops, after a switch during the show, leaves no include base", async () => {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "diag-req-show-switch-")));
   try {
@@ -462,8 +462,8 @@ const applyOf = (controller: PlantUmlController): (
   preview: PreviewSession, result: unknown, generation: number, plantUml: unknown,
 ) => void => (controller as unknown as { apply: never }).apply;
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-089#S2
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-089#S7
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-017#S2
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-017#S7
 test("each failing JAR diagram is also a plantuml-render warning with the document path", () => {
   const { controller, preview, result, set } = applyFixture(true);
   const plantUml = {
@@ -493,7 +493,7 @@ test("each failing JAR diagram is also a plantuml-render warning with the docume
   assert.doesNotMatch(ok.set[0]!.html, /plantuml-render/u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-105#S6
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-019#S6
 test("JAR results of a render that is no longer the current one are dropped", () => {
   const plantUml = { diagrams: [{ status: "rendered", svg: "<svg></svg>" }], diagnostics: [] };
 
@@ -511,7 +511,7 @@ test("JAR results of a render that is no longer the current one are dropped", ()
   assert.match(current.set[0]!.html, /myst-plantuml-image/u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-053#S3
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-012#S3
 test("an include request is refused for the Java engine and for a file id the host never issued", async () => {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "diag-req-include-gate-")));
   try {
@@ -557,8 +557,8 @@ test("an include request is refused for the Java engine and for a file id the ho
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-053#S1
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-053#S3
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-012#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-012#S3
 test("the host remembers the canonical path of a served include and of a missing one, and nothing for a refused one", async () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "diag-req-watch-"));
   try {

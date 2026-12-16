@@ -48,7 +48,7 @@ async function build(content: string, directory = folder()) {
 const codes = (diagnostics: ReadonlyArray<{ code: string }>, code: string): number =>
   diagnostics.filter((entry) => entry.code === code).length;
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-036#S1
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-009#S1
 test("an embed, an object and a form are removed with their content and each records blocked-active-element", async () => {
   const built = await build(
     '<p>before</p><embed src="movie.swf"><object data="file.pdf"><p>inside-object</p></object>'
@@ -65,7 +65,7 @@ test("an embed, an object and a form are removed with their content and each rec
   ]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-025#S4
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-008#S4
 test("the lookup ignores the query and fragment of a reference and the webview address ends with them", async () => {
   const directory = folder();
   fs.writeFileSync(path.join(directory, "image.png"), "png");
@@ -80,7 +80,7 @@ test("the lookup ignores the query and fragment of a reference and the webview a
   assert.equal(codes(built.diagnostics, "missing-resource"), 0);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-025#S7
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-008#S7
 test("a srcset whose candidates are all refused is removed and records blocked-srcset", async () => {
   const directory = folder();
   fs.writeFileSync(path.join(directory, "local.png"), "png");
@@ -100,7 +100,7 @@ test("a srcset whose candidates are all refused is removed and records blocked-s
   assert.equal(srcset[0]?.message, "Removed a srcset with no safe local candidates.");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-042#S2
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-010#S2
 test("a wiki link is routed by the host, a bad anchor and javascript: lose their href with blocked-navigation", async () => {
   const built = await build('<a href="wiki:Some Page">wiki</a><a href="# x">bad</a><a href="javascript:alert(1)">script</a>');
   assert.match(built.html, /<a href="#" data-sphinx-preview-navigation="wiki:Some Page">wiki<\/a>/u);
@@ -116,7 +116,7 @@ test("a wiki link is routed by the host, a bad anchor and javascript: lose their
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-042#S3
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-010#S3
 test("an SVG xlink:href is treated like an HTML link: blocked loses its address, allowed keeps it, both keep the request for the host", async () => {
   const built = await build(
     '<svg><a xlink:href="javascript:alert(2)"><text>blocked</text></a><a xlink:href="#section"><text>allowed</text></a></svg>',
@@ -133,7 +133,7 @@ test("an SVG xlink:href is treated like an HTML link: blocked loses its address,
   assert.match(allowed, /data-sphinx-preview-navigation="#section"/u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-042#S4
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-010#S4
 test("a linked stylesheet is removed: inside the roots it is ignored, outside it is refused, each with blocked-stylesheet", async () => {
   const directory = folder();
   fs.writeFileSync(path.join(directory, "theme.css"), "p { color: red }");
@@ -146,7 +146,7 @@ test("a linked stylesheet is removed: inside the roots it is ignored, outside it
   ]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-012#S4
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-006#S4
 test("a policy meta element in the body is kept as an inert element; only the policy of the head applies", async () => {
   const built = await build('<meta http-equiv="Content-Security-Policy" content="default-src *"><p>Text</p>');
   const head = /<head>([\s\S]*?)<\/head>/u.exec(built.html)?.[1] ?? "";
@@ -158,7 +158,7 @@ test("a policy meta element in the body is kept as an inert element; only the po
   assert.equal(built.html.match(/http-equiv="Content-Security-Policy"/gu)?.length, 1);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-022#S2
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-007#S2
 test("the Mermaid and PlantUML scripts and the maths style carry the page nonce", async () => {
   const directory = folder();
   const documentPath = path.join(directory, "page.md");
@@ -235,7 +235,7 @@ function checkPolicyAndScripts(html: string): void {
   }
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-012#S6
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-006#S6
 test("a head or a meta with a > in an attribute cannot move or remove the policy, from a document or from a page", async () => {
   const vector1 = '<head title=">" class="><script>alert(1)</script>">';
   const vector2 = '<meta name="author" content="http-equiv=content-security-policy" title="><script src=x></script>">';
@@ -246,7 +246,7 @@ test("a head or a meta with a > in an attribute cannot move or remove the policy
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-012#S6
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-006#S6
 test("a page whose text mentions http-equiv parses to the same document as one that does not", async () => {
   const body = "```mermaid\ngraph TD; A-->B\n```\n\n$$\n\\sqrt{x^2}\n$$\n\n";
   const directory = folder();
@@ -263,8 +263,8 @@ test("a page whose text mentions http-equiv parses to the same document as one t
   assert.equal(policies.length, 1);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-125#S4
-// @tests_req SwRS-MDOKFSTUDIO-MYST-013#S8
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-024#S4
+// @tests_req SwRS-MDOKFSTUDIO-MYST-005#S8
 test("a 20,000-deep svg fence and a 20,000-deep context tag block build a page with the depth marker and no foreign script", { timeout: 120_000 }, async () => {
   const directory = folder();
   const documentPath = path.join(directory, "page.md");
@@ -358,14 +358,14 @@ const SPLICE_VECTORS: ReadonlyArray<readonly [string, string]> = [
 ];
 
 for (const [name, markdown] of SPLICE_VECTORS) {
-  // @tests_req SwRS-MDOKFSTUDIO-TRUST-011#S3
+  // @tests_req SwRS-MDOKFSTUDIO-TRUST-005#S3
   test(`${name} cannot move the host's insertions or carry markup out of its element`, async () => {
     const { html, withStatus } = await builtFromMarkdown(markdown);
     assertInsertionsInPlace(html, withStatus);
   });
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-011#S3
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-005#S3
 test("the text of a document that holds an end tag stays where it was, once", async () => {
   const { html } = await builtFromMarkdown("`</head>` `</body>` `</html>` and `<body>`\n");
   const text = findElement(parseHtml(html), (element) => element.tagName === "main");
@@ -376,7 +376,7 @@ test("the text of a document that holds an end tag stays where it was, once", as
   assert.equal(html.match(/data-sphinx-preview-toolbar /gu)?.length, 1);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-011#S3
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-005#S3
 test("a diagnostic whose text holds a dollar sign is shown as written, once, at the start of the body", async () => {
   const markdown = "![x](#tbl:$')\n\n![y](#tbl:$&)\n\n![z](#tbl:$`)\n";
   const { html, withStatus, diagnostics } = await builtFromMarkdown(markdown);
@@ -393,7 +393,7 @@ test("a diagnostic whose text holds a dollar sign is shown as written, once, at 
   assert.equal(withStatus.length, html.length + statusMarkup("success", undefined, diagnostics).length, "the page grows by the status markup only");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-011#S3
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-005#S3
 test("a normal page keeps each insertion where it always was: the style before the head end, the toolbar after the body start, the scripts before the body end", async () => {
   const { html, withStatus } = await builtFromMarkdown("# Title\n\nA paragraph with a [link](https://example.com).\n");
   assert.match(html, /<style nonce="[^"]+" data-sphinx-preview-accessibility>[^<]*<\/style><\/head><body><div data-sphinx-preview-toolbar /u);

@@ -69,7 +69,7 @@ const UNSUPPORTED_DIRECTIVE = new RegExp(
   "iu",
 );
 
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-032
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-008
 export function findUnsupportedPlantUmlFeature(source: string): UnsupportedPlantUmlFeature | undefined {
   const lines = source.split(/\r\n|\r|\n/u);
   for (const [index, line] of lines.entries()) {
@@ -119,7 +119,7 @@ export function installPlantUmlLoaders(target: Record<string, unknown>, fileLoad
   };
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-023
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-006
 /** True for an opaque, dark CSS colour (`rgb()`/`rgba()` as `getComputedStyle` reports it). */
 export function isDarkBackground(color: string): boolean {
   const channels = (color.match(/[\d.]+/gu) ?? []).map(Number);
@@ -206,8 +206,8 @@ function isEngineErrorPicture(svg: string, source: string): boolean {
     && countMessage(compactDrawn, entry.message) > countMessage(compactWritten, entry.message));
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-032
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-135
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-008
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-034
 function showImage(diagram: HTMLElement, svg: string, source: string): void {
   const image = diagram.ownerDocument.createElement("img");
   image.setAttribute("class", "myst-plantuml-image");
@@ -296,8 +296,8 @@ export function createPlantUmlDiagramRenderer(
     return seen;
   };
 
-  // @implements_req SwRS-MDOKFSTUDIO-DIAG-046
-  // @implements_req SwRS-MDOKFSTUDIO-DIAG-061
+  // @implements_req SwRS-MDOKFSTUDIO-DIAG-010
+  // @implements_req SwRS-MDOKFSTUDIO-DIAG-014
   const loadFile: PlantUmlFileLoader = (path, from, ok, err, request) => {
     const current = session;
     if (!current || !host) {
@@ -407,7 +407,7 @@ export function createPlantUmlDiagramRenderer(
       }
     });
 
-  // @implements_req SwRS-MDOKFSTUDIO-DIAG-039
+  // @implements_req SwRS-MDOKFSTUDIO-DIAG-009
   const outcome = (
     source: string,
     dark: boolean,

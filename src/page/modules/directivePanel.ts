@@ -36,8 +36,8 @@ type KeyEventLike = {
   stopPropagation?: () => void;
 };
 
-// @implements_req SwRS-MDOKFSTUDIO-PALETTE-270
-// @implements_req SwRS-MDOKFSTUDIO-PALETTE-271
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-125
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-126
 /**
  * The form of a MyST directive (Card, Grid): text fields with Insert and Cancel, shown under the
  * edition palette like the link panel, whose styling and focus handling it shares. It only

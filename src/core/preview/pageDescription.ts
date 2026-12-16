@@ -8,8 +8,8 @@
  * Pure module: no host API, no DOM.
  */
 
-// @implements_req SwRS-MDOKFSTUDIO-LIFE-069
-// @implements_req SwRS-MDOKFSTUDIO-LIFE-071
+// @implements_req SwRS-MDOKFSTUDIO-WORK-015
+// @implements_req SwRS-MDOKFSTUDIO-WORK-016
 
 import { ALIGNED_FLOAT_ATTRIBUTE } from "./alignedFloat";
 import { STANDALONE_THEME_ATTRIBUTE, STANDALONE_THEME_BODY_CLASSES } from "./standaloneTheme";
@@ -37,7 +37,7 @@ export interface DescribedPage {
 
 const NONCE_PLACEHOLDER = "NONCE";
 
-// @implements_req SwRS-MDOKFSTUDIO-TRUST-022
+// @implements_req SwRS-MDOKFSTUDIO-TRUST-007
 /** `html` with its nonces replaced by a constant, so that two renders of one shell compare equal. */
 export function normalizeNonces(html: string): string {
   return html
@@ -74,7 +74,7 @@ function withoutThemeClass(attributes: string): string {
   });
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-THEME-043
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-032
 /**
  * The key of a page's shell: `before` and `after` are the text before and after the content
  * container's opening tag `openingTag` and its content (so `after` starts with the closing tag).

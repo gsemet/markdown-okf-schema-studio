@@ -1,6 +1,6 @@
 /**
  * The real file of a text diff: the file Studio previews when a VS Code diff editor is the active
- * tab (SwRS-MDOKFSTUDIO-LIFE-003). A diff shows two sides, and one of them is not always a file on
+ * tab (SwRS-MDOKFSTUDIO-WORK-003). A diff shows two sides, and one of them is not always a file on
  * disk: a git diff compares a `git:` document with the working-tree file, and the search and
  * replace preview compares the working-tree file with a virtual "after replacement" document. The
  * only place that reads a diff tab for this feature; the jump marker of a diff reuses it.

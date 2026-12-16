@@ -153,7 +153,7 @@ function splitItem(item: string[]): ItemCells | undefined {
   return { markers, contents };
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-TABLE-007
+// @implements_req SwRS-MDOKFSTUDIO-TABLE-004
 /**
  * `source` (one whole `{list-table}` directive) with the column at `from` moved to index `to` in
  * every row, header rows included. A cell travels with the continuation lines under it; the

@@ -150,9 +150,9 @@ export function installRawCopy(
     return rawMarkdownForSelection(text, tree.edge(start, "start"), tree.edge(end, "end"), { balanceEdges });
   };
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-272
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-277
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-278
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-055
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-060
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-061
   document.addEventListener("copy", (event: ClipboardEvent) => {
     const text = sourceText();
     const content = document.getElementById(CONTENT_ID);

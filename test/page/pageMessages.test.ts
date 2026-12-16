@@ -65,7 +65,7 @@ const CASES: readonly MessageCase[] = [
     badPayloads: [{ visible: "yes" }, { label: 7 }, { label: "x".repeat(501) }, { message: undefined }],
   },
   {
-    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-257#S6
+    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-076#S6
     type: "previewThreadChange",
     rule: "render",
     message: () => ({
@@ -188,7 +188,7 @@ const CASES: readonly MessageCase[] = [
     badPayloads: [{ editId: "another-edit" }],
   },
   {
-    // @tests_req SwRS-MDOKFSTUDIO-DIAG-053#S6
+    // @tests_req SwRS-MDOKFSTUDIO-DIAG-012#S6
     type: "previewPlantUmlIncludesChanged",
     rule: "document",
     message: () => ({ type: "previewPlantUmlIncludesChanged", ...IDS }),

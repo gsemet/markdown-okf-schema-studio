@@ -24,7 +24,7 @@ export interface HostDialogs {
 
 const NOTICES_ATTRIBUTE = "data-studio-notices";
 
-// @implements_req SwRS-MDOKFSTUDIO-TRUST-099
+// @implements_req SwRS-MDOKFSTUDIO-EMBED-022
 /** Installs the notice, confirmation and picker of the host, and handles their messages. */
 export function installHostDialogs(rt: PageRuntime): HostDialogs {
   const { document, context, host, hostMessages } = rt;

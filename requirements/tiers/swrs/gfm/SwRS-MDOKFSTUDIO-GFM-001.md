@@ -1,13 +1,13 @@
 ---
 type: SwRS
 id: SwRS-MDOKFSTUDIO-GFM-001
-uuid: 08ce96d2-5a64-426d-a802-35be3f1faecb
-title: Bare URLs become safe links
-description: When prose contains a bare http://, https:// or www. URL, the
-  extension SHALL render it as a link that follows the Markdown link policy,
-  opening www. URLs as https://, leaving trailing sentence punctuation and
-  unbalanced closing parentheses outside the link, and leaving unlinked any text
-  that has another meaning or another scheme.
+uuid: 4c0f69e4-6354-4612-a9a5-f586c216bb35
+title: 'Body text, headings, lists and block quotes are typeset readably'
+description: 'When the preview shows paragraphs, list items, table cells, quotes,
+  captions, headings or lists, the extension SHALL use the preview font, the zoomed
+  font size and the VS Code Markdown preview line height for the body text, and typeset
+  headings, list spacing, block quotes and the end of the document by the rules of
+  the scenarios.'
 project: markdown-okf-schema-studio
 scope: gfm
 req_lifecycle: proposed
@@ -15,102 +15,92 @@ status: stable
 origin: native
 tier: SwRS
 derives_from:
-- StRS-MDOKFSTUDIO-GFM-002
+- StRS-MDOKFSTUDIO-GFM-001
+- StRS-MDOKFSTUDIO-PREVIEW-001
 depends_on: []
 scenarios:
 - id: S1
-  title: Bare URLs in prose, lists and tables
+  title: Body text
 - id: S2
-  title: Trailing punctuation stays outside the link
+  title: Headings
 - id: S3
-  title: Text with a meaning is not autolinked
+  title: List spacing
 - id: S4
-  title: Only http, https and www hosts are autolinked
+  title: Block quote tint
 - id: S5
-  title: Autolinks follow the Markdown link policy
+  title: Code blocks do not take the link colour in the forced themes
 - id: S6
-  title: The block editor shows the raw URL
-- id: S7
-  title: Pathological URLs render in linear time
+  title: Reach the end of the document
 annotation_exemption: false
 exemption_reason:
 derived_by: []
 implemented_in_files:
-- src/core/render/mystInlineTransforms.ts
+- src/core/preview/styles/contentBlockStyles.markers.ts
+- src/core/preview/styles/contentLayoutStyles.markers.ts
 tested_in_files:
-- test/core/render/bareUrlAutolink.test.ts
+- test/core/preview/creamTheme.test.ts
+- test/core/preview/previewStyles.test.ts
+- test/core/render/renderReq.renderingCore.requirements.test.ts
+- test/visual/capture_page_checks.py
+- test/visual/scenarioDefinitions1.ts
 default_owner_email: gaetan@xeberon.net
-supersedes:
-- SwRS-MDOKFSTUDIO-GFM-002
-- SwRS-MDOKFSTUDIO-GFM-003
-- SwRS-MDOKFSTUDIO-GFM-004
-- SwRS-MDOKFSTUDIO-GFM-005
-- SwRS-MDOKFSTUDIO-GFM-006
-- SwRS-MDOKFSTUDIO-GFM-007
+supersedes: []
 ---
 
-## Bare URLs become safe links
+## Body text, headings, lists and block quotes are typeset readably
 
 ### Normative behavior
 
-When prose contains a bare http://, https:// or www. URL, the extension SHALL render it as a link that follows the Markdown link policy, opening www. URLs as https://, leaving trailing sentence punctuation and unbalanced closing parentheses outside the link, and leaving unlinked any text that has another meaning or another scheme.
+When the preview shows paragraphs, list items, table cells, quotes, captions, headings or lists, the extension SHALL use the preview font, the zoomed font size and the VS Code Markdown preview line height for the body text, and typeset headings, list spacing, block quotes and the end of the document by the rules of the scenarios.
 
-### Scenario S1 (nominal): Bare URLs in prose, lists and tables
+### Scenario S1 (nominal): Body text
+- GIVEN a zoom of 120 percent
+- WHEN a paragraph is shown
+- THEN its font size is the zoomed size and its line height the Markdown preview value
+- AND a table cell shown in the same page uses the same font and line height
 
-- GIVEN a paragraph, a list item and a table cell each containing https://example.com and www.example.com
-- WHEN the preview is rendered
-- THEN each URL is a link and the www. link targets https://www.example.com
-
-### Scenario S2 (boundary): Trailing punctuation stays outside the link
-
+### Scenario S2 (nominal): Headings
 | Input | Outcome |
 | --- | --- |
-| `see https://example.com/a.` | the link ends before the final period |
-| `(https://example.com/a_(b))` | the link keeps the balanced parentheses of a_(b) and ends before the last closing parenthesis |
-| `(see https://example.com/a)` | the closing parenthesis is outside the link |
+| any heading | weight 600 |
+| h1 | 2em, with a bottom rule |
+| h2 | 1.5em, with a bottom rule |
+| h3 | 1.25em |
+| h4 | 1em |
+| a top-level heading after a floating figure | starts below the figure |
 
-### Scenario S3 (refusal): Text with a meaning is not autolinked
+### Scenario S3 (nominal): List spacing
+- GIVEN a loose list
+- WHEN it is shown
+- THEN paragraph margins inside items are reduced
+- AND a nested list indents each level by 2em
 
+### Scenario S4 (nominal): Block quote tint
+- GIVEN a block quote in the Cream theme, in another forced theme or in the host theme
+- WHEN it is shown
+- THEN it keeps its left rule and takes the block quote background token of that theme as its background
+- AND in the Cream theme that background is a step darker than the page
+
+### Scenario S5 (boundary): Code blocks do not take the link colour in the forced themes
 | Input | Outcome |
 | --- | --- |
-| inline code, a fenced block and a Markdown link each containing https://example.com | no additional link is created and the code text is unchanged |
-| https://example.com in math, raw HTML, an image, a reference or an e-mail address | no link is created |
-| a directive option line containing https://example.com | the option text stays literal and no link is created |
-| `abchttps://example.com` (glued to a word character) | not a link |
-| `a@example.com` | not a link |
+| cream theme forced, YAML block | its tokens use the Dark+ colours like every language; the link colour no longer applies to code blocks (SwRS-MDOKFSTUDIO-GFM-012) |
+| white theme forced, YAML block | its tokens use the Dark+ colours like every language |
+| white theme forced, Python block | the Python text does not use the link colour |
 
-### Scenario S4 (refusal): Only http, https and www hosts are autolinked
-
-| Input | Outcome |
-| --- | --- |
-| `javascript:alert(1)` | stays plain text |
-| `ftp://example.com` | stays plain text |
-| `data:` and `vbscript:` text | no link is created |
-| `www.` and `www.localhost` (no dotted host) | no link is created |
-
-### Scenario S5 (nominal): Autolinks follow the Markdown link policy
-
-- GIVEN a bare https://example.com URL, and a bare URL whose generated link the sanitizer would reject
-- WHEN the rendered HTML is sanitized
-- THEN the first link carries the same attributes and navigation routing as [x](https://example.com), and the rejected link is removed exactly as for a Markdown link
-
-### Scenario S6 (nominal): The block editor shows the raw URL
-
-- GIVEN a paragraph 'visit https://example.com now', and a paragraph with www.example.com
-- WHEN the block editor source is requested
-- THEN the text equals the original source, so the www.example.com paragraph still reads www.example.com and not an https:// link
-
-### Scenario S7 (boundary): Pathological URLs render in linear time
-
-| Input | Outcome |
-| --- | --- |
-| a 100 000-character URL | rendering completes in under 1 s |
-| a URL followed by 50 000 closing parentheses | rendering completes in under 1 s and the link ends at the balanced position |
+### Scenario S6 (boundary): Reach the end of the document
+- GIVEN a long document scrolled to its end, or a short document
+- WHEN the last block is shown
+- THEN a bottom padding keeps it at least 30 px above the frame bottom
 
 ### Verification notes
-
-- Method: test/core/render/bareUrlAutolink.test.ts (all scenarios: unit tests on the render pipeline output, the sanitized output and the block editor source; the pathological inputs with a timing bound of 1 s).
-- Criteria: Link elements exist for every bare URL in prose contexts and none in directive options, code, links, math, raw HTML, images, references, e-mail addresses or unsafe schemes; the link text equals the URL without trailing punctuation; autolink and Markdown link outputs are identical after sanitizing; the editor source text is byte-identical to the document source; both pathological inputs render in under 1 s.
+- Method: test/core/preview/previewStyles.test.ts, tests "typography is driven by VS Code markdown preview variables" (body text), "the top heading keeps the stock preview rule underneath it" (headings), "overflowing content tables keep short cells whole and show scroll shadows" and the absence of a YAML rule on the code element (the Dark+ token colours apply)
+- Method: test/core/preview/previewStyles.test.ts, test "a block quote is tinted with the theme block quote background" (block quote tint)
+- Method: test/core/render/renderReq.renderingCore.requirements.test.ts, test "the content stylesheet tightens list paragraphs and indents every list level by 2em" (list spacing)
+- Method: test/core/preview/creamTheme.test.ts, test "cream mirrors the white-mode code colouring" (no YAML override)
+- Method: visual scenarios theme-zoom/v04, v05 and v07 in test/visual/capture_page_checks.py (check_frontmatter_rendering, check_forced_cream_theme) (no link colour on code blocks in the forced themes)
+- Method: visual scenario handbook-dark-bottom in test/visual/scenarioDefinitions1.ts (reach the end of the document)
+- Criteria: Computed styles of body text, headings, list margins and indent match the values above; the last block bottom is at least 30 px from the frame bottom. Fenced blocks in the forced modes are specified in SwRS-MDOKFSTUDIO-GFM-008.
 
 <!-- okf:links:start -->
 ### Links
@@ -118,12 +108,6 @@ When prose contains a bare http://, https:// or www. URL, the extension SHALL re
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-GFM-002](../../strs/gfm/StRS-MDOKFSTUDIO-GFM-002.md): GitHub Flavored Markdown renders as on GitHub, safely
-- Supersedes:
-  - [SwRS-MDOKFSTUDIO-GFM-002](SwRS-MDOKFSTUDIO-GFM-002.md): Trailing punctuation stays outside bare URLs
-  - [SwRS-MDOKFSTUDIO-GFM-003](SwRS-MDOKFSTUDIO-GFM-003.md): Text with a meaning is not autolinked
-  - [SwRS-MDOKFSTUDIO-GFM-004](SwRS-MDOKFSTUDIO-GFM-004.md): Only http, https and www hosts are autolinked
-  - [SwRS-MDOKFSTUDIO-GFM-005](SwRS-MDOKFSTUDIO-GFM-005.md): Autolinks follow the Markdown link policy
-  - [SwRS-MDOKFSTUDIO-GFM-006](SwRS-MDOKFSTUDIO-GFM-006.md): Editing an autolink shows the raw URL
-  - [SwRS-MDOKFSTUDIO-GFM-007](SwRS-MDOKFSTUDIO-GFM-007.md): Pathological URLs render in linear time
+  - [StRS-MDOKFSTUDIO-GFM-001](../../strs/gfm/StRS-MDOKFSTUDIO-GFM-001.md): A reader reads highlighted and diff code
+  - [StRS-MDOKFSTUDIO-PREVIEW-001](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-001.md): A reader reads a faithful rendering of any document
 <!-- okf:links:end -->

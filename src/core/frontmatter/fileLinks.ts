@@ -43,7 +43,7 @@ export {
 /** The most of a linked file that is read for its fields and its marker line. */
 export const MAX_LINKED_FILE_BYTES = 64 * 1024;
 
-// @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-067
+// @implements_req SwRS-MDOKFSTUDIO-FM-016
 async function linkedFileDetails(
   files: LinkFiles,
   targetPath: string,
@@ -126,7 +126,7 @@ async function gitRoot(files: LinkFiles, filePath: string): Promise<string | und
   }
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-050
+// @implements_req SwRS-MDOKFSTUDIO-FM-013
 async function configuredRoot(
   files: LinkFiles,
   configured: string | undefined,
@@ -249,7 +249,7 @@ export interface FilenameStemSuggestions {
 }
 
 /** Known Markdown filename stems under the roots used by filename-stem resolution. */
-// @implements_req SwRS-MDOKFSTUDIO-FMEDIT-010
+// @implements_req SwRS-MDOKFSTUDIO-FM-026
 export async function filenameStemSuggestions(
   options: FileLinkInspectionOptions,
   limit = 500,
@@ -280,7 +280,7 @@ async function withinAnyRealRoot(
   return false;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-050
+// @implements_req SwRS-MDOKFSTUDIO-FM-013
 async function resolveExact(
   target: string,
   resolution: FileLinkResolution,
@@ -331,7 +331,7 @@ async function resolveExact(
   }
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-055
+// @implements_req SwRS-MDOKFSTUDIO-FM-014
 async function resolveFilenameStem(
   files: LinkFiles,
   target: string,
@@ -550,7 +550,7 @@ async function resolveCollectedLink(
   };
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-063
+// @implements_req SwRS-MDOKFSTUDIO-FM-015
 export async function inspectFrontmatterLinks(
   frontmatter: Record<string, unknown>,
   schema: Record<string, unknown>,
@@ -574,7 +574,7 @@ export interface FrontmatterLinkIdentity {
  * Resolves the one link `identity` names, reading no target of another link; the same result as
  * that link has in `inspectFrontmatterLinks`. Undefined when no link matches.
  */
-// @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-073
+// @implements_req SwRS-MDOKFSTUDIO-FM-017
 export async function inspectFrontmatterLink(
   frontmatter: Record<string, unknown>,
   schema: Record<string, unknown>,

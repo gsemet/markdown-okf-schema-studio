@@ -10,7 +10,7 @@ const CELL_EDITOR_ROOM_PROPERTY = "--sphinx-preview-cell-editor-room";
 /** The gap kept between a revealed cell and the side edges of its table's scroll box. */
 export const CELL_REVEAL_MARGIN = 16;
 
-// @implements_req SwRS-MDOKFSTUDIO-TABLE-006
+// @implements_req SwRS-MDOKFSTUDIO-TABLE-003
 // The room is the widest the table's scroll box can be (the content width of its column, less the
 // row-handle shift of its inline-start margin) less the reveal margin on both sides and the cell's
 // own horizontal padding and borders: the start alignment of the reveal then fits the whole cell.

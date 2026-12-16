@@ -90,7 +90,7 @@ export const SCENARIO_DEFINITIONS_1: ScenarioDefinition[] = [
       + "list, a fenced Python block, and a titled warning admonition.",
   },
   {
-    // @tests_req SwRS-MDOKFSTUDIO-CORE-028#S6
+    // @tests_req SwRS-MDOKFSTUDIO-GFM-001#S6
     id: "handbook-dark-bottom",
     fixture: "01-handbook-overview",
     theme: "dark",
@@ -111,7 +111,7 @@ export const SCENARIO_DEFINITIONS_1: ScenarioDefinition[] = [
       + "on a white page would be invisible.",
   },
   {
-    // @tests_req SwRS-MDOKFSTUDIO-THEME-025#S1
+    // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-028#S1
     id: "handbook-forced-white",
     fixture: "01-handbook-overview",
     theme: "dark",
@@ -123,7 +123,7 @@ export const SCENARIO_DEFINITIONS_1: ScenarioDefinition[] = [
       + "must all use the light palette.",
   },
   {
-    // @tests_req SwRS-MDOKFSTUDIO-THEME-001#S2
+    // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-026#S2
     id: "handbook-forced-cream",
     fixture: "01-handbook-overview",
     theme: "dark",
@@ -136,7 +136,7 @@ export const SCENARIO_DEFINITIONS_1: ScenarioDefinition[] = [
       + "the page. Nothing may look dark, yellow or washed out.",
   },
   {
-    // @tests_req SwRS-MDOKFSTUDIO-THEME-031#S3
+    // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-029#S3
     id: "admonitions-forced-cream-full",
     fixture: "02-admonition-gallery",
     theme: "dark",
@@ -207,9 +207,9 @@ export const SCENARIO_DEFINITIONS_1: ScenarioDefinition[] = [
       + "and that admonition padding does not eat the usable column.",
   },
   {
-    // @tests_req SwRS-MDOKFSTUDIO-LAYOUT-001#S1
-    // @tests_req SwRS-MDOKFSTUDIO-LAYOUT-032#S1
-    // @tests_req SwRS-MDOKFSTUDIO-LAYOUT-032#S3
+    // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-016#S1
+    // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-023#S1
+    // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-023#S3
     id: "handbook-narrow-table",
     horizontalOverflow: true,
     fixture: "01-handbook-overview",
@@ -221,8 +221,8 @@ export const SCENARIO_DEFINITIONS_1: ScenarioDefinition[] = [
       + "far-right Audit column. The page itself must not widen.",
   },
   {
-    // @tests_req SwRS-MDOKFSTUDIO-MYST-001#S4
-    // @tests_req SwRS-MDOKFSTUDIO-MYST-001#S5
+    // @tests_req SwRS-MDOKFSTUDIO-MYST-003#S4
+    // @tests_req SwRS-MDOKFSTUDIO-MYST-003#S5
     id: "admonitions-dark-full",
     fixture: "02-admonition-gallery",
     theme: "dark",
@@ -245,7 +245,7 @@ export const SCENARIO_DEFINITIONS_1: ScenarioDefinition[] = [
       + "for a generic admonition carrying an author-supplied class.",
   },
   {
-    // @tests_req SwRS-MDOKFSTUDIO-MYST-006#S4
+    // @tests_req SwRS-MDOKFSTUDIO-MYST-004#S4
     id: "admonitions-dark-titled",
     fixture: "02-admonition-gallery",
     theme: "dark",
@@ -275,7 +275,7 @@ export const SCENARIO_DEFINITIONS_1: ScenarioDefinition[] = [
     description: "The same gallery at panel width, to catch wrapping inside tinted panels.",
   },
   {
-    // @tests_req SwRS-MDOKFSTUDIO-CORE-022#S2
+    // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-007#S2
     id: "unresolved-dark-full",
     fixture: "03-unresolved-constructs",
     theme: "dark",
@@ -322,7 +322,7 @@ export const SCENARIO_DEFINITIONS_1: ScenarioDefinition[] = [
   },
   // CR 118: Enter on the selected alt text of a pasted image validates it and moves the caret after the image.
   ...(["cream", "dark"] as const).map((mode, index) => ({
-    // @tests_req SwRS-MDOKFSTUDIO-BLOCK-069#S9
+    // @tests_req SwRS-MDOKFSTUDIO-EDIT-015#S9
     id: `palette-slash/v${25 + index}-pasted-image-alt-enter-${mode}-900`,
     fixture: "52-inline-image",
     theme: "dark" as const,
@@ -335,7 +335,7 @@ export const SCENARIO_DEFINITIONS_1: ScenarioDefinition[] = [
       + "Enter keeps the alt text and moves the caret just after the image instead of replacing the name by a line break.",
   })),
   ...([["dark", 460], ["light", 900]] as const).map(([theme, width], index) => ({
-    // @tests_req SwRS-MDOKFSTUDIO-PALETTE-213#S1
+    // @tests_req SwRS-MDOKFSTUDIO-EDIT-112#S1
     id: `block-editing/v1${index + 5}-paste-rich-text-${theme}-${width}`,
     fixture: "17-wrapped-editing",
     theme,
@@ -348,8 +348,8 @@ export const SCENARIO_DEFINITIONS_1: ScenarioDefinition[] = [
   })),
   ...["dark", "light"].flatMap((theme) => [
     {
-      // @tests_req SwRS-MDOKFSTUDIO-MYST-013#S1
-      // @tests_req SwRS-MDOKFSTUDIO-MYST-013#S3
+      // @tests_req SwRS-MDOKFSTUDIO-MYST-005#S1
+      // @tests_req SwRS-MDOKFSTUDIO-MYST-005#S3
       id: `context-tags-${theme}-wide`,
       fixture: "15-context-tags",
       theme,
@@ -373,7 +373,7 @@ export const SCENARIO_DEFINITIONS_1: ScenarioDefinition[] = [
     },
   ]),
   {
-    // @tests_req SwRS-MDOKFSTUDIO-DIAG-005#S2
+    // @tests_req SwRS-MDOKFSTUDIO-DIAG-002#S2
     id: "mermaid-map-dark",
     mermaidThemeSwitch: true,
     fixture: "06-mermaid-map",
@@ -403,7 +403,7 @@ export const SCENARIO_DEFINITIONS_1: ScenarioDefinition[] = [
     description: "The OKF knowledge-base map without host color variables.",
   },
   {
-    // @tests_req SwRS-MDOKFSTUDIO-DIAG-105#S3
+    // @tests_req SwRS-MDOKFSTUDIO-DIAG-019#S3
     id: "plantuml-success-light",
     fixture: "12-plantuml-optional",
     theme: "light",
@@ -436,7 +436,7 @@ export const SCENARIO_DEFINITIONS_1: ScenarioDefinition[] = [
     description: "Intentionally unconfigured PlantUML shows the JAR-path guidance and expandable source, not a successful diagram.",
   },
   {
-    // @tests_req SwRS-MDOKFSTUDIO-DIAG-089#S5
+    // @tests_req SwRS-MDOKFSTUDIO-DIAG-017#S5
     id: "plantuml-executable-not-found",
     fixture: "13-plantuml-executable-not-found",
     theme: "light",
@@ -448,7 +448,7 @@ export const SCENARIO_DEFINITIONS_1: ScenarioDefinition[] = [
       "A missing PlantUML executable shows an actionable settings message and preserves the source.",
   },
   ...(["light", "dark", "cream"] as const).map((mode) => ({
-    // @tests_req SwRS-MDOKFSTUDIO-CODE-017#S1
+    // @tests_req SwRS-MDOKFSTUDIO-GFM-010#S1
     id: `code-copy-button-${mode}`,
     fixture: "04-code-and-tables",
     theme: mode === "light" ? "light" : "dark",
@@ -462,7 +462,7 @@ export const SCENARIO_DEFINITIONS_1: ScenarioDefinition[] = [
       + "the floating toolbar; clicking it posts the raw code and turns the icon into a check mark.",
   })),
   ...(["light", "dark"] as const).map((theme, index) => ({
-    // @tests_req SwRS-MDOKFSTUDIO-CODE-017#S8
+    // @tests_req SwRS-MDOKFSTUDIO-GFM-010#S8
     id: `code-blocks/v${17 + index}-copy-button-keyboard-focus-${theme}-900`,
     fixture: "04-code-and-tables",
     theme,
@@ -586,8 +586,8 @@ export const SCENARIO_DEFINITIONS_1: ScenarioDefinition[] = [
       + "The caption has no generated figure number; inspect its separation from body text.",
   },
   {
-    // @tests_req SwRS-MDOKFSTUDIO-MYST-031#S1
-    // @tests_req SwRS-MDOKFSTUDIO-MYST-031#S3
+    // @tests_req SwRS-MDOKFSTUDIO-MYST-009#S1
+    // @tests_req SwRS-MDOKFSTUDIO-MYST-009#S3
     id: "chapter-figure-dark",
     fixture: "05-long-chapter",
     theme: "dark",
@@ -606,7 +606,7 @@ export const SCENARIO_DEFINITIONS_1: ScenarioDefinition[] = [
     description: "The important-block landmark and following body-colour paragraph.",
   },
   {
-    // @tests_req SwRS-MDOKFSTUDIO-MYST-024#S9
+    // @tests_req SwRS-MDOKFSTUDIO-MYST-008#S9
     id: "chapter-dark-half",
     fixture: "05-long-chapter",
     theme: "dark",
@@ -641,8 +641,8 @@ export const SCENARIO_DEFINITIONS_1: ScenarioDefinition[] = [
     description: "Same chapter opening on a light theme, for side-by-side contrast review.",
   },
   {
-    // @tests_req SwRS-MDOKFSTUDIO-LAYOUT-002#S5
-    // @tests_req SwRS-MDOKFSTUDIO-LAYOUT-002#S6
+    // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-017#S5
+    // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-017#S6
     id: "chapter-max-width-dark-full",
     fixture: "05-long-chapter",
     theme: "dark",
@@ -678,7 +678,7 @@ export const SCENARIO_DEFINITIONS_1: ScenarioDefinition[] = [
       + "content that escaped the block.",
   },
   {
-    // @tests_req SwRS-MDOKFSTUDIO-CODE-001#S1
+    // @tests_req SwRS-MDOKFSTUDIO-GFM-007#S1
     id: "syntax-dark-rust",
     fixture: "06-syntax-highlighting",
     theme: "dark",
@@ -720,7 +720,7 @@ export const SCENARIO_DEFINITIONS_1: ScenarioDefinition[] = [
       + "unregistered grammar that must degrade to plain monospace text.",
   },
   {
-    // @tests_req SwRS-MDOKFSTUDIO-CODE-008#S4
+    // @tests_req SwRS-MDOKFSTUDIO-GFM-009#S4
     id: "diff-dark-preview",
     fixture: "06-syntax-highlighting",
     theme: "dark",
@@ -763,7 +763,7 @@ export const SCENARIO_DEFINITIONS_1: ScenarioDefinition[] = [
       + "must retain its green and red line treatments.",
   },
   {
-    // @tests_req SwRS-MDOKFSTUDIO-CODE-007#S3
+    // @tests_req SwRS-MDOKFSTUDIO-GFM-008#S3
     id: "syntax-narrow-python",
     horizontalOverflow: true,
     fixture: "06-syntax-highlighting",
@@ -786,9 +786,9 @@ export const SCENARIO_DEFINITIONS_1: ScenarioDefinition[] = [
       + "readable link-blue text against the soft white-mode code background.",
   },
   {
-    // @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-006#S1
-    // @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-029#S1
-    // @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-029#S6
+    // @tests_req SwRS-MDOKFSTUDIO-FM-004#S1
+    // @tests_req SwRS-MDOKFSTUDIO-FM-009#S1
+    // @tests_req SwRS-MDOKFSTUDIO-FM-009#S6
     id: "okf-schema-table",
     fixture: "08-okf-schema",
     theme: "dark",
@@ -812,8 +812,8 @@ export const SCENARIO_DEFINITIONS_1: ScenarioDefinition[] = [
       + "the name and value columns remain readable without horizontal crowding.",
   },
   {
-    // @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-063#S2
-    // @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-063#S7
+    // @tests_req SwRS-MDOKFSTUDIO-FM-015#S2
+    // @tests_req SwRS-MDOKFSTUDIO-FM-015#S7
     id: "frontmatter-links-loading",
     fixture: "14-frontmatter-links",
     theme: "dark",
@@ -917,8 +917,8 @@ export const SCENARIO_DEFINITIONS_1: ScenarioDefinition[] = [
       "Edit mode on, light theme, a paragraph in the middle of the chapter open in its editor: the edition palette (heading, bold, italic, strikethrough, link, code, quote, rule, table, emoji, TODO) sits on top of the edit box, outside its border and attached to it, and the clicked text keeps its screen position. The steps `bar`, `menu`, `grid`, `emoji`, `alert`, `colour` and `colour-code` keep the palette after Bold and undo, the heading list, the table grid, the emoji picker, the alert type list, the colour picker and the colour-code swatch.",
   },
   {
-    // @tests_req SwRS-MDOKFSTUDIO-PALETTE-021#S3
-    // @tests_req SwRS-MDOKFSTUDIO-PALETTE-021#S4
+    // @tests_req SwRS-MDOKFSTUDIO-EDIT-077#S3
+    // @tests_req SwRS-MDOKFSTUDIO-EDIT-077#S4
     id: "edit-palette-tall-light",
     fixture: "05-long-chapter",
     theme: "light",
@@ -1143,8 +1143,8 @@ export const SCENARIO_DEFINITIONS_1: ScenarioDefinition[] = [
       + "overflowing it, and its heading list stays inside the box's width.",
   },
   {
-    // @tests_req SwRS-MDOKFSTUDIO-PALETTE-021#S1
-    // @tests_req SwRS-MDOKFSTUDIO-PALETTE-021#S6
+    // @tests_req SwRS-MDOKFSTUDIO-EDIT-077#S1
+    // @tests_req SwRS-MDOKFSTUDIO-EDIT-077#S6
     id: "palette-slash/v27-palette-clears-content-cream-1100",
     fixture: "67-toolbar-cover",
     theme: "dark",
@@ -1160,8 +1160,8 @@ export const SCENARIO_DEFINITIONS_1: ScenarioDefinition[] = [
       + "a code block taller than the pane, opened scrolled, keeps its first seen row under the bar.",
   },
   {
-    // @tests_req SwRS-MDOKFSTUDIO-PALETTE-153#S1
-    // @tests_req SwRS-MDOKFSTUDIO-PALETTE-153#S3
+    // @tests_req SwRS-MDOKFSTUDIO-EDIT-105#S1
+    // @tests_req SwRS-MDOKFSTUDIO-EDIT-105#S3
     id: "palette-slash/v29-edit-figure-button-narrow-cream-420",
     fixture: "68-figure-button-narrow",
     theme: "dark",
@@ -1177,8 +1177,8 @@ export const SCENARIO_DEFINITIONS_1: ScenarioDefinition[] = [
       + "the figure form opens below the palette.",
   },
   {
-    // @tests_req SwRS-MDOKFSTUDIO-PALETTE-021#S2
-    // @tests_req SwRS-MDOKFSTUDIO-PALETTE-021#S6
+    // @tests_req SwRS-MDOKFSTUDIO-EDIT-077#S2
+    // @tests_req SwRS-MDOKFSTUDIO-EDIT-077#S6
     id: "palette-slash/v28-palette-clears-text-rule-cream-900",
     fixture: "64-rule-edit",
     theme: "dark",
@@ -1204,8 +1204,8 @@ export const SCENARIO_DEFINITIONS_1: ScenarioDefinition[] = [
       "Edit mode on, light theme. A hovered list is outlined with a dashed line (the `hover` step, which also shows the round + insertion button in the left gutter), then a paragraph editor opens with its frame and Done/Cancel row.",
   },
   {
-    // @tests_req SwRS-MDOKFSTUDIO-BLOCK-087#S5
-    // @tests_req SwRS-MDOKFSTUDIO-BLOCK-087#S7
+    // @tests_req SwRS-MDOKFSTUDIO-EDIT-017#S5
+    // @tests_req SwRS-MDOKFSTUDIO-EDIT-017#S7
     id: "edit-insert-after-final-figure",
     fixture: "18-figure-at-end",
     theme: "light",
@@ -1286,7 +1286,7 @@ export const SCENARIO_DEFINITIONS_1: ScenarioDefinition[] = [
       + "open with its caret in it, replacing the Start writing button, with at least 20 px above its frame.",
   },
   ...(["light", "dark"] as const).map((theme, index) => ({
-    // @tests_req SwRS-MDOKFSTUDIO-BLOCK-253#S1
+    // @tests_req SwRS-MDOKFSTUDIO-EDIT-037#S1
     id: `layout-width/v${86 + index}-empty-start-writing-hint-${theme}-700`,
     fixture: "20-empty-document",
     theme,
@@ -1300,7 +1300,7 @@ export const SCENARIO_DEFINITIONS_1: ScenarioDefinition[] = [
       + "and the hint line \"Enter to create a new block\" is visible under it, at least 20 px below the top edge.",
   })),
   ...(["light", "dark"] as const).map((theme, index) => ({
-    // @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-018#S9
+    // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-044#S9
     id: `toolbar-navigation/v${39 + index}-sticky-running-text-${theme}-900`,
     fixture: "62-cursor-block",
     theme,
@@ -1313,8 +1313,8 @@ export const SCENARIO_DEFINITIONS_1: ScenarioDefinition[] = [
       + "so the note's own heading never appears in the band.",
   })),
   ...(["light", "dark"] as const).map((theme, index) => ({
-    // @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-128#S2
-    // @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-128#S4
+    // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-062#S2
+    // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-062#S4
     id: `toolbar-navigation/v${37 + index}-mark-containing-block-${theme}-900`,
     fixture: "62-cursor-block",
     theme,
@@ -1332,8 +1332,8 @@ export const SCENARIO_DEFINITIONS_1: ScenarioDefinition[] = [
     { n: "24", theme: "light", mode: "cream" },
     { n: "25", theme: "dark", mode: undefined },
   ] as const).map(({ n, theme, mode }) => ({
-    // @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-005#S3
-    // @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-005#S5
+    // @tests_req SwRS-MDOKFSTUDIO-FM-003#S3
+    // @tests_req SwRS-MDOKFSTUDIO-FM-003#S5
     id: `frontmatter-schema/v${n}-frontmatter-long-keys-${mode ?? theme}-900`,
     fixture: "64-frontmatter-long-keys",
     theme,
@@ -1348,7 +1348,7 @@ export const SCENARIO_DEFINITIONS_1: ScenarioDefinition[] = [
     { n: "26", fixture: "65-frontmatter-skill-metadata", name: "skill-metadata-cream", theme: "light", mode: "cream", keys: 3 },
     { n: "27", fixture: "66-frontmatter-short-keys", name: "short-keys-dark", theme: "dark", mode: undefined, keys: 3 },
   ] as const).map(({ n, fixture, name, theme, mode, keys }) => ({
-    // @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-005#S5
+    // @tests_req SwRS-MDOKFSTUDIO-FM-003#S5
     id: `frontmatter-schema/v${n}-frontmatter-${name}-900`,
     fixture,
     theme,
@@ -1384,8 +1384,8 @@ export const SCENARIO_DEFINITIONS_1: ScenarioDefinition[] = [
     { name: "cream", theme: "dark", mode: "cream" },
     { name: "dark", theme: "dark", mode: undefined },
   ] as const).map((variant, index) => ({
-    // @tests_req SwRS-MDOKFSTUDIO-MYST-096#S1
-    // @tests_req StRS-MDOKFSTUDIO-MYST-005#S2
+    // @tests_req SwRS-MDOKFSTUDIO-MYST-020#S1
+    // @tests_req StRS-MDOKFSTUDIO-MYST-002#S2
     id: `myst/v${37 + index}-unclosed-directives-${variant.name}-900`,
     fixture: "64-unclosed-directives",
     theme: variant.theme,
@@ -1401,8 +1401,8 @@ export const SCENARIO_DEFINITIONS_1: ScenarioDefinition[] = [
     { name: "cream", theme: "dark", mode: "cream" },
     { name: "dark", theme: "dark", mode: undefined },
   ] as const).map((variant, index) => ({
-    // @tests_req SwRS-MDOKFSTUDIO-MYST-096#S2
-    // @tests_req StRS-MDOKFSTUDIO-MYST-005#S2
+    // @tests_req SwRS-MDOKFSTUDIO-MYST-020#S2
+    // @tests_req StRS-MDOKFSTUDIO-MYST-002#S2
     id: `myst/v${39 + index}-unclosed-fence-mid-document-${variant.name}-900`,
     fixture: "65-unclosed-fence-mid-document",
     theme: variant.theme,
@@ -1415,7 +1415,7 @@ export const SCENARIO_DEFINITIONS_1: ScenarioDefinition[] = [
       + "each shows its opening line as a code block and every section after it renders.",
   })),
   ...(["cream", "dark"] as const).map((mode, index) => ({
-    // @tests_req SwRS-MDOKFSTUDIO-PALETTE-002#S1
+    // @tests_req SwRS-MDOKFSTUDIO-EDIT-073#S1
     id: `palette-slash/v${23 + index}-edit-bar-tooltip-rule-${mode}-900`,
     fixture: "64-rule-edit",
     theme: mode === "dark" ? "dark" as const : "light" as const,
@@ -1434,7 +1434,7 @@ export const SCENARIO_DEFINITIONS_1: ScenarioDefinition[] = [
     ["cream", "light", "cream", 18],
     ["dark", "dark", undefined, 19],
   ] as const).map(([name, theme, mode, number]) => ({
-    // @tests_req SwRS-MDOKFSTUDIO-BLOCK-004#S1
+    // @tests_req SwRS-MDOKFSTUDIO-EDIT-004#S1
     id: `block-editing/v${number}-keyboard-selection-${name}-900`,
     fixture: "01-handbook-overview",
     theme,
@@ -1456,7 +1456,7 @@ export const SCENARIO_DEFINITIONS_1: ScenarioDefinition[] = [
     ["light", "light", 20],
     ["dark", "dark", 21],
   ] as const).map(([name, theme, number]) => ({
-    // @tests_req SwRS-MDOKFSTUDIO-BLOCK-254#S2
+    // @tests_req SwRS-MDOKFSTUDIO-EDIT-038#S2
     id: `block-editing/v${number}-keyboard-table-cell-${name}-900`,
     fixture: "26-first-table",
     theme,

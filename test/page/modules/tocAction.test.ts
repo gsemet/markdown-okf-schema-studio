@@ -15,7 +15,7 @@ function run(value: string, start: number, end = start): { text: string; caret: 
   return { text, caret: edit.selectionStart };
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-003#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-074#S1
 test("the Table of contents action writes [TOC] set apart after the line, the caret after it", () => {
   assert.deepEqual(run("para", 4), { text: "para\n\n[TOC]", caret: 11 });
   const middle = run("one\n\ntwo", 1);

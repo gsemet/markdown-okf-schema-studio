@@ -103,7 +103,7 @@ export class StudioLines {
     viewColumn: vscode.ViewColumn,
     openAsVscodeDecides: () => PromiseLike<unknown>,
   ): Promise<ShowDocumentOutcome> {
-    // @implements_req SwRS-MDOKFSTUDIO-LIFE-200
+    // @implements_req SwRS-MDOKFSTUDIO-WORK-051
     // From the linked pair's Studio pane the target opens in the Studio pane, never in a Studio tab elsewhere.
     const pane = this.paneForLinks?.();
     if (pane !== undefined) return this.openStudioAt(uri, line, pane, pane);

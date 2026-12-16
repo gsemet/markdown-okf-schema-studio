@@ -71,7 +71,7 @@ function rows(body: string): string[][] {
 const textOf = (cell: string): string => cell.replace(/<[^>]+>/gu, "");
 
 test("the page shows the run and one row per KPI in PERF_KPIS order", () => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-100#S1
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-025#S1
   withReports({ kpis: [...PERF_KPIS].reverse() }, (reportsRoot) => {
     const report = readKpiReport(reportsRoot) as Written;
     assert.deepEqual(report.kpis.map((kpi) => kpi.id), PERF_KPIS.map((kpi) => kpi.id).reverse(), "the file is in another order");
@@ -90,7 +90,7 @@ test("the page shows the run and one row per KPI in PERF_KPIS order", () => {
 });
 
 test("a local run has no run link, and a title links only to an active requirement", () => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-100#S1
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-025#S1
   withReports({ runId: "local" }, (reportsRoot) => {
     const report = readKpiReport(reportsRoot);
     for (const held of [undefined, model(false)]) {
@@ -103,7 +103,7 @@ test("a local run has no run link, and a title links only to an active requireme
 });
 
 test("reports without a performance run say so", () => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-100#S2
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-025#S2
   const reportsRoot = fs.mkdtempSync(path.join(os.tmpdir(), "perf-page-"));
   try {
     assert.equal(readKpiReport(reportsRoot), undefined);
@@ -114,8 +114,8 @@ test("reports without a performance run say so", () => {
 });
 
 test("the build writes performance.html, and the manifest says whether the reports hold a run", () => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-100#S1
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-100#S2
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-025#S1
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-025#S2
   withReports({}, (reportsRoot) => {
     // A site folder inside the reports folder, which is also a repository without videos or requirements.
     const site = path.join(reportsRoot, "site");
@@ -137,7 +137,7 @@ test("the build writes performance.html, and the manifest says whether the repor
 });
 
 test("a KPI over its maximum reads so and is marked", () => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-100#S3
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-025#S3
   const slow = PERF_KPIS[PERF_KPIS.length - 1];
   withReports({ sample: (kpi) => (kpi.id === slow.id ? kpi.maximumMs! * 2 : HALF(kpi)) }, (reportsRoot) => {
     const body = perfPageBody(readKpiReport(reportsRoot), undefined);
@@ -149,7 +149,7 @@ test("a KPI over its maximum reads so and is marked", () => {
 });
 
 test("a report the page cannot read fails, naming the file and the reason", () => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-100#S4
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-025#S4
   withReports({}, (reportsRoot) => {
     const written = readKpiReport(reportsRoot) as Written;
     const [first, ...others] = written.kpis;
@@ -174,7 +174,7 @@ test("a report the page cannot read fails, naming the file and the reason", () =
 });
 
 test("the texts of the report are escaped", () => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-100#S1
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-025#S1
   withReports({}, (reportsRoot) => {
     const written = readKpiReport(reportsRoot) as Written;
     const [first, ...others] = written.kpis;

@@ -10,7 +10,7 @@ export const STUDIO_SELECTION_WINDOW_MS = 1000;
 /** Why Studio is about to select a line: it needs no mark, or the session marks the line itself. */
 export type StudioSelectionPurpose = "no-mark" | "marked-by-session";
 
-// @implements_req SwRS-MDOKFSTUDIO-LIFE-186
+// @implements_req SwRS-MDOKFSTUDIO-WORK-037
 /**
  * The selections Studio itself is about to make in a text editor ("Open as Text", a link followed
  * in the side preview), by URI and 0-based line. The jump signal drops a `Command` selection change

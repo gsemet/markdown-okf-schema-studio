@@ -61,9 +61,9 @@ const buttonOf = (page: Page, index: number, selector: string): Promise<{ x: num
   return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
 }, [index, selector]);
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-290#S1
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-290#S2
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-290#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-070#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-070#S2
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-070#S3
 test("the bar of the hovered block is shown by a mark the page sets, for a pointer, a wheel, a key and a patch", { timeout: 180_000 }, async (t) => {
   const oldPath = await buildPage(BODY);
   const oldHtml = fs.readFileSync(oldPath, "utf8");

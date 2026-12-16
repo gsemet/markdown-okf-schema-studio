@@ -1,13 +1,12 @@
 ---
 type: SwRS
 id: SwRS-MDOKFSTUDIO-MYST-017
-uuid: e0fc7db4-405d-40d9-b36e-18b77c088728
-title: Definition lists and inline roles are typeset
-description: "When a document holds a term followed by `: Definition` lines or an
-  inline `{sub}`, `{sup}`, `{abbr}`, `{kbd}`, `{doc}`, `{download}` or `{numref}`
-  role, the extension SHALL render a definition list, subscript, superscript, an abbreviation
-  with its expansion as title, a keyboard key, a plain link to the written target,
-  or an inert placeholder for the numbered reference."
+uuid: 007d57b5-c2f6-4d59-af7f-d8cb1ff0777f
+title: MyST syntax of a disabled extension is reported with its line
+description: When a document uses syntax of a MyST extension that the governing
+  conf.py does not enable, the extension SHALL list one `myst-extension` warning
+  per extension, at the first use of that syntax and with the line of the syntax
+  itself, at most 10 per render, and leave the rendering unchanged.
 project: markdown-okf-schema-studio
 scope: myst
 req_lifecycle: proposed
@@ -15,72 +14,97 @@ status: stable
 origin: native
 tier: SwRS
 derives_from:
-- StRS-MDOKFSTUDIO-MYST-018
+- StRS-MDOKFSTUDIO-MYST-004
 depends_on: []
 scenarios:
 - id: S1
-  title: Definition lists render
+  title: Each missing extension is detected once at its first use
 - id: S2
-  title: Inline roles sub, sup, abbr and kbd
+  title: The same syntax twice gives one warning
 - id: S3
-  title: Doc and download roles are plain links
+  title: The warning carries the line of the syntax
 - id: S4
-  title: Numbered references stay inert placeholders
+  title: The status list shows the fixed wording
+- id: S5
+  title: Nothing is reported for look-alikes, code, includes or a missing conf
+- id: S6
+  title: At most 10 warnings are kept
 annotation_exemption: false
 exemption_reason:
 derived_by: []
 implemented_in_files:
-- src/core/render/mystBlockTransforms.ts
+- src/core/preview/previewStatus.ts
+- src/core/render/mystRenderer.ts
+- src/core/render/mystSyntaxDetect.ts
 tested_in_files:
-- test/core/render/mystFeatures.test.ts
-- test/core/render/mystPaletteRendering.test.ts
+- test/core/render/mystSyntaxDetect.test.ts
+- test/core/render/renderPipeline.test.ts
 - test/core/render/renderReq.myst.requirements.test.ts
+- test/page/modules/warningBanner.test.ts
 default_owner_email: gaetan@xeberon.net
-supersedes:
-- SwRS-MDOKFSTUDIO-MYST-018
-- SwRS-MDOKFSTUDIO-MYST-095
+supersedes: []
 ---
 
-## Definition lists and inline roles are typeset
+## MyST syntax of a disabled extension is reported with its line
 
 ### Normative behavior
 
-When a document holds a term followed by `: Definition` lines or an inline `{sub}`, `{sup}`, `{abbr}`, `{kbd}`, `{doc}`, `{download}` or `{numref}` role, the extension SHALL render a definition list, subscript, superscript, an abbreviation with its expansion as title, a keyboard key, a plain link to the written target, or an inert placeholder for the numbered reference.
+When a document uses syntax of a MyST extension that the governing conf.py does not enable, the extension SHALL list one `myst-extension` warning per extension, at the first use of that syntax and with the line of the syntax itself, at most 10 per render, and leave the rendering unchanged.
 
-### Scenario S1 (nominal): Definition lists render
+### Scenario S1 (nominal): Each missing extension is detected once at its first use
+The detected extensions are colon_fence, dollarmath, amsmath, deflist, fieldlist, tasklist, strikethrough, substitution, attrs_inline, html_image and html_admonition.
+- GIVEN `:::` and `$x$` in a document whose conf.py enables neither
+- WHEN the document is checked
+- THEN colon_fence and dollarmath are detected once each, ordered by line, and the rendering is unchanged
 
-- GIVEN a term line and a `: Definition` line, and a definition list written by the palette Definition list button
+### Scenario S2 (boundary): The same syntax twice gives one warning
+- GIVEN a document using the same syntax twice
+- WHEN the document is checked
+- THEN one detection per extension, the first use
+
+### Scenario S3 (nominal): The warning carries the line of the syntax
+- GIVEN a document with frontmatter and syntax on its ninth line
+- WHEN the document is checked
+- THEN the warning line is 9, the frontmatter lines being counted
+
+| Input | Outcome |
+| --- | --- |
+| Syntax inside a long paragraph | the line is the line of the syntax itself, not of the paragraph start |
+| CRLF line breaks | lines are split like LF |
+| CR line breaks | lines are split like LF |
+
+### Scenario S4 (nominal): The status list shows the fixed wording
+- GIVEN a missing dollarmath
 - WHEN the preview renders
-- THEN a definition list with the term and the definition is shown (term and definition become dt and dd), the palette form rendering the same list form
-
-### Scenario S2 (nominal): Inline roles sub, sup, abbr and kbd
-
-- GIVEN ``{abbr}`HR (Heart Rate)` ``, and the roles `{sub}`, `{sup}` and `{kbd}`
+- THEN the status area lists one warning as file:line: message, severity warning and code myst-extension, reading: `SYNTAX` is used but this needs the MyST extension `EXTENSION`, which is not enabled in your conf.py. Add "EXTENSION" to `myst_enable_extensions`. (SYNTAX is the used syntax, EXTENSION the missing extension), and the rendering is unchanged
+- GIVEN another render diagnostic
 - WHEN the preview renders
-- THEN HR is shown with the title Heart Rate, and subscript, superscript and a keyboard key appear, each role mapping to its element (a `{kbd}` role inserted by the edition palette renders a kbd element)
+- THEN it is coded myst-diagnostic
 
-### Scenario S3 (boundary): Doc and download roles are plain links
+### Scenario S5 (refusal): Nothing is reported for look-alikes, code, includes or a missing conf
+| Input | Outcome |
+| --- | --- |
+| No conf.py | no warning is listed |
+| `$x$` in a fenced block, an indented code block, inline code, a comment or a role | nothing is reported |
+| `{math}` role, a backtick-fence directive, braces, `{% %}` or `$ 5` | none counts as dollarmath, colon_fence or substitution |
+| A `$$` block with a leading begin align | amsmath-guarded |
+| Prices such as `$19 base ... ($200)`, `$5 and $6` or `$100-$380` with a conf.py without dollarmath | no myst-extension warning is raised |
+| A real `$x$` span (opening `$` not followed by a space, closing `$` not after a space or before a digit) | dollarmath is reported as missing |
+| An included file (`{include}`) using colon fences without colon_fence enabled | no warning is raised for the included text |
+| The same syntax in the document's own text | the warning is raised |
 
-- GIVEN a doc role and a download role, each written with a label and a target in angle brackets, and a doc role written with a bare target
-- WHEN the preview renders
-- THEN each is a plain link whose `href` is the written target, with the label as text; a role written without a label shows the written target as text (the file name for a download role)
-
-### Scenario S4 (refusal): Numbered references stay inert placeholders
-
-- GIVEN ``{numref}`fig-x` `` where `(fig-x)=` labels a heading in the same buffer, and the same role with an explicit title
-- WHEN the preview renders
-- THEN an inert placeholder (`reference role unhandled`) holding the role name and the written key is shown, not a numbered link, and the same holds with the explicit title
-
-### Known issues
-
-- Known issue: the preview adds no resolution of its own. `{doc}` and `{download}` targets are not checked against the workspace and `{numref}` to a heading label is never resolved to a number (it stays an inert placeholder span).
+### Scenario S6 (boundary): At most 10 warnings are kept
+| Input | Outcome |
+| --- | --- |
+| 11 missing extensions | 10 warnings are kept |
+| 10 or fewer missing | all are kept |
 
 ### Verification notes
-
-- Method: test/core/render/mystFeatures.test.ts (definition lists and sub, sup, abbr, kbd: "MyST typography renders definitions, abbreviations, scripts, and footnotes")
-- Method: test/core/render/mystPaletteRendering.test.ts (palette-written kbd role: "T30: a {kbd} role inserted by the edition palette renders a kbd element")
-- Method: test/core/render/renderReq.myst.requirements.test.ts (doc and download links, numref placeholder: "doc and download roles render as plain links and numref as an inert placeholder")
-- Criteria: Term and definition become dt and dd; each role maps to its element; doc and download are plain links with the written target; the doc and download text is the label, or the written target (file name for a download) without a label; the numref placeholder holds the role name and the written key.
+- Method: test/core/render/mystSyntaxDetect.test.ts ("detects ${name}": first use of each extension; "only the first use per extension is reported": once per extension; "the line is the line of the syntax inside a long paragraph and counts the frontmatter": line; "nothing is detected inside code fences or inline code": look-alikes and code; "prices and ordinary braces are not math or substitutions": prices)
+- Method: test/core/render/renderPipeline.test.ts ("MyST syntax missing from the nearest conf.py warns once per extension, rendering unchanged": nominal detection, wording, no conf, rendering unchanged)
+- Method: test/core/render/renderReq.myst.requirements.test.ts ("at most 10 extension warnings are kept and 10 or fewer are all kept": cap; "an included file is not checked against conf.py while the document's own text is": includes)
+- Method: test/page/modules/warningBanner.test.ts ("CR 050: the status region marks the conf.py warnings with their code": status list code myst-extension)
+- Criteria: One warning per extension, capped at 10 (MAX_EXTENSION_WARNINGS). The wording is fixed. Only the document's own text is read. CRLF and CR line breaks have no dedicated assertion (untested).
 
 <!-- okf:links:start -->
 ### Links
@@ -88,8 +112,5 @@ When a document holds a term followed by `: Definition` lines or an inline `{sub
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-MYST-018](../../strs/myst/StRS-MDOKFSTUDIO-MYST-018.md): Definition lists and inline roles are typeset in the preview
-- Supersedes:
-  - [SwRS-MDOKFSTUDIO-MYST-018](SwRS-MDOKFSTUDIO-MYST-018.md): Inline roles sub, sup, abbr and kbd render
-  - [SwRS-MDOKFSTUDIO-MYST-095](SwRS-MDOKFSTUDIO-MYST-095.md): Doc and download roles render as plain links
+  - [StRS-MDOKFSTUDIO-MYST-004](../../strs/myst/StRS-MDOKFSTUDIO-MYST-004.md): Sphinx configuration gaps are reported before building
 <!-- okf:links:end -->

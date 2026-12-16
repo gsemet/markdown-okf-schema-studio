@@ -37,9 +37,9 @@ const DOCUMENT = [
 const FILES = { "drawings/auto.drawio": THEME_AUTO_FILE, "drawings/none.drawio": THEME_NONE_FILE };
 
 for (const themeId of ["light", "dark"]) {
-  // @tests_req SwRS-MDOKFSTUDIO-DIAG-128#S1
-  // @tests_req SwRS-MDOKFSTUDIO-DIAG-140#S1
-  // @tests_req SwRS-MDOKFSTUDIO-DIAG-142#S1
+  // @tests_req SwRS-MDOKFSTUDIO-DIAG-027#S1
+  // @tests_req SwRS-MDOKFSTUDIO-DIAG-039#S1
+  // @tests_req SwRS-MDOKFSTUDIO-DIAG-041#S1
   test(`the HTML export keeps a drawn draw.io figure as its picture, in the page's look, and a failed one with its source (${themeId} page)`, async (t) => {
     const opened = await openPreviewPage(DOCUMENT, FILES, themeId, undefined, "drawio", { pageRuntime: true });
     if (!opened) {

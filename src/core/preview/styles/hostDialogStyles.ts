@@ -4,7 +4,7 @@
  * light and dark themes apply.
  */
 
-// @implements_req SwRS-MDOKFSTUDIO-TRUST-099
+// @implements_req SwRS-MDOKFSTUDIO-EMBED-022
 export const HOST_DIALOG_CSS = `
 [data-studio-notices] {
   position: fixed;

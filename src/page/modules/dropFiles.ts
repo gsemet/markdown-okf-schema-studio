@@ -20,7 +20,7 @@ export function carriesFiles(data: DropData | null | undefined): boolean {
   return types.includes(URI_LIST) || types.includes(RESOURCE_URLS);
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-PALETTE-004
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-075
 /** The `file:` addresses of a drag, in order and without repeats (at most 50); empty for any other drag. */
 export function droppedFileUris(data: DropData | null | undefined): string[] {
   if (!data || typeof data.getData !== "function") return [];

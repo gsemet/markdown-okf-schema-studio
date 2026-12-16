@@ -172,7 +172,7 @@ function cell(facts: TableFacts, text: string): TableFacts["firstCells"][number]
 }
 
 test("How we ship: its tables span the column, headers sit left and short labels stay on one line", async (t) => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-086#S5
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-013#S5
   await withSite(t, async (open) => {
     const page = await open("docs/how-we-ship.html", 1128);
     const roles = await page.evaluate(tableFacts, "Role");
@@ -192,7 +192,7 @@ test("How we ship: its tables span the column, headers sit left and short labels
 });
 
 test("the comparison page: its feature table spans main and a long first cell wraps", async (t) => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-086#S5
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-013#S5
   await withSite(t, async (open) => {
     const page = await open("docs/user/comparison.html", 1128);
     const features = await page.evaluate(tableFacts, "Studio feature");
@@ -208,7 +208,7 @@ test("the comparison page: its feature table spans main and a long first cell wr
 });
 
 test("guard: the README's Cream and Dark picture table wraps and its pictures stay in their column", async (t) => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-086#S5
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-013#S5
   await withSite(t, async (open) => {
     const page = await open("index.html", 1128);
     const facts = await page.evaluate(tableFacts, "Cream");
@@ -229,7 +229,7 @@ test("guard: the README's Cream and Dark picture table wraps and its pictures st
 });
 
 test("guard: the requirements home's area table spans its box and its area titles stay on one line", async (t) => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-086#S5
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-013#S5
   await withSite(t, async (open, { homeDir }) => {
     const page = await open(`${homeDir}/`, 1128);
     const areas = await page.evaluate(tableFacts, "Area");
@@ -241,7 +241,7 @@ test("guard: the requirements home's area table spans its box and its area title
 });
 
 test("a wide table scrolls in its own box at 420 px, not the page", async (t) => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-086#S5
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-013#S5
   await withSite(t, async (open) => {
     const page = await open("docs/how-we-test.html", 420);
     const facts = await page.evaluate(() => {
@@ -265,7 +265,7 @@ test("a wide table scrolls in its own box at 420 px, not the page", async (t) =>
 });
 
 test("a behaviour page: the Tested by list has the side margin of the scenario columns", async (t) => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-082#S5
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-009#S5
   await withSite(t, async (open, { behaviourDir }) => {
     const page = await open(`${behaviourDir}/`, 1128);
     const edges = await page.evaluate(() => {
@@ -294,7 +294,7 @@ test("a behaviour page: the Tested by list has the side margin of the scenario c
 });
 
 test("the requirements home shows ten cards in two rows of five", async (t) => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-069#S5
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-001#S5
   await withSite(t, async (open, { homeDir }) => {
     const page = await open(`${homeDir}/`, 1128);
     const tops = await page.evaluate(() => [...document.querySelectorAll(".req-stats .req-stat")].map((card) => Math.round(card.getBoundingClientRect().top)));

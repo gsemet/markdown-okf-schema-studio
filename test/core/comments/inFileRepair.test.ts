@@ -48,7 +48,7 @@ async function repair(source: string): Promise<string> {
 
 const TITLE = "Title here";
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-235#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-055#S1
 test("a start marker the old planner wrote before a heading moves after its # marks", async () => {
   const rows: Array<[string, string, string, number]> = [
     ["the issue", "...scanner output.\n\n## Title here\n\nText.\n", "...scanner output.", 3],
@@ -75,7 +75,7 @@ test("a start marker the old planner wrote before a heading moves after its # ma
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-235#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-055#S2
 test("a start marker anywhere else is left as written", async () => {
   const quiet: Array<[string, string]> = [
     ["a correct placement", await written("Scanner output.\n\n## Title here\n", words(3, TITLE, "Title", "here"))],
@@ -97,7 +97,7 @@ test("a start marker anywhere else is left as written", async () => {
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-235#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-055#S1
 test("a repair deletes the marker comment alone and inserts it unchanged", async () => {
   const first = await written("Intro.\n\n## Title here\n", words(3, TITLE, "Title", "here"));
   const old = oldPlacement(first, "Intro.");
@@ -108,7 +108,7 @@ test("a repair deletes the marker comment alone and inserts it unchanged", async
   assert.equal(edits[1]!.start, edits[1]!.end);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-235#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-055#S1
 test("two misplaced starts for one heading are both repaired, in source order", async () => {
   const second = { ...THREAD, id: "t_2", comments: [{ ...THREAD.comments[0]!, id: "c_2", body: "and this?" }] };
   const S2 = "<!-- COMMENT:t_2:start -->";

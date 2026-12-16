@@ -90,7 +90,7 @@ export function frontmatterLinkIdentity(
   return path.basename(filePath, path.extname(filePath));
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-019
+// @implements_req SwRS-MDOKFSTUDIO-FM-006
 /**
  * The folders that can be the schema directory of a file, nearest first: `_schema` then `_schemas`
  * of each ancestor, up to the filesystem root or `stopDir`.
@@ -109,7 +109,7 @@ export function* schemaDirectoryCandidates(filePath: string, stopDir?: string): 
   }
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-019
+// @implements_req SwRS-MDOKFSTUDIO-FM-006
 /**
  * Finds the schema directory for a file: walks ancestors and returns the
  * first directory named `_schema` or `_schemas` (with `_schema` preferred at
@@ -187,7 +187,7 @@ function readSchemaFile(files: SchemaFiles, schemaPath: string): string {
 }
 
 
-// @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-023
+// @implements_req SwRS-MDOKFSTUDIO-FM-007
 /** The value a schema file's text holds, parsed as its extension says (JSON, JSON5 comments, else YAML). */
 export function parseSchemaText(raw: string, extension: string): Record<string, unknown> {
   if (extension === ".json" || extension === ".json5") {
@@ -198,7 +198,7 @@ export function parseSchemaText(raw: string, extension: string): Record<string, 
   return parseDocument(raw).toJS() as Record<string, unknown>;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-023
+// @implements_req SwRS-MDOKFSTUDIO-FM-007
 function parseSchemaFile(files: SchemaFiles, candidate: SchemaCandidate): Record<string, unknown> {
   return parseSchemaText(readSchemaFile(files, candidate.path), candidate.extension);
 }
@@ -264,7 +264,7 @@ function resolveCandidateSchema(files: SchemaFiles, candidate: SchemaCandidate):
   });
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-023
+// @implements_req SwRS-MDOKFSTUDIO-FM-007
 /**
  * Recursively inlines relative `$ref`s inside the schema directory, the same
  * way `okf-schema` resolves `base.schema.yaml`-style references. Cycles are
@@ -439,7 +439,7 @@ export async function analyzeFrontmatterWithLinks(options: FrontmatterWithLinksO
  * settings as {@link analyzeFrontmatterWithLinks}; no other target is read, no stem suggestion
  * and no field is built. Undefined when the frontmatter has no such link.
  */
-// @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-073
+// @implements_req SwRS-MDOKFSTUDIO-FM-017
 export async function analyzeFrontmatterLink(
   options: FrontmatterWithLinksOptions,
   identity: FrontmatterLinkIdentity,
@@ -454,7 +454,7 @@ export async function analyzeFrontmatterLink(
  * The analysis with every `pending` link replaced by an unavailable one (code W15) that says why:
  * the link resolution failed, so no spinner must stay. The other links keep their result.
  */
-// @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-063
+// @implements_req SwRS-MDOKFSTUDIO-FM-015
 export function withPendingLinksUnavailable(result: FrontmatterResult, reason: string): FrontmatterResult {
   const unavailable = (link: FrontmatterLinkResult): FrontmatterLinkResult => link.status === "pending"
     ? {
@@ -503,7 +503,7 @@ interface PendingAnalysis {
 
 /** Everything that needs no link lookup: the final result when no table is built, else the state to finish. */
 function prepareAnalysis(options: FrontmatterOptions): FrontmatterResult | PendingAnalysis {
-  // @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-001
+  // @implements_req SwRS-MDOKFSTUDIO-FM-001
   const extraction = extractFrontmatterShared(options.sourceText);
   if (!extraction.present) {
     return {
@@ -530,7 +530,7 @@ function prepareAnalysis(options: FrontmatterOptions): FrontmatterResult | Pendi
   const frontmatter = extraction.frontmatter;
   const info: FieldIssue[] = [];
   const typeValue = typeof frontmatter.type === "string" ? frontmatter.type : undefined;
-  // @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-005
+  // @implements_req SwRS-MDOKFSTUDIO-FM-003
   if (!typeValue) {
     return {
       present: true,
@@ -545,7 +545,7 @@ function prepareAnalysis(options: FrontmatterOptions): FrontmatterResult | Pendi
   const schemaDir = options.allowSchemaResolution === false
     ? undefined
     : options.schemaDirOverride ?? findSchemaDirectory(options.schemaFiles, options.filePath, options.stopDir);
-  // @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-005
+  // @implements_req SwRS-MDOKFSTUDIO-FM-003
   if (!schemaDir) {
     const schemaSuppressed = options.allowSchemaResolution === false;
     const suppressionInfo = schemaSuppressed
@@ -655,7 +655,7 @@ function completeAnalysis(
       };
     });
 
-  // @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-084
+  // @implements_req SwRS-MDOKFSTUDIO-FM-018
   // Map the validator's instance paths to field names for per-row underlines.
   const fieldIssues = new Map<string, FieldIssue[]>();
   try {
@@ -712,7 +712,7 @@ function completeAnalysis(
     }
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-039
+  // @implements_req SwRS-MDOKFSTUDIO-FM-010
   const summary = { errors: 0, warnings: 0, infos: 0 };
   for (const field of fields) {
     for (const issue of field.issues) {

@@ -191,7 +191,7 @@ export class BuildQueue<TDocument extends QueueDocument, TResult> {
     return Math.min(this.maxDebounceMs, Math.max(this.debounceMs, Math.round(2 * this.lastBuildMs)));
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-LIFE-039
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-010
   /**
    * Queues a build of `document` after the adaptive wait, or at once with `immediate` (a single
    * edit the writer is waiting to see, not a keystroke of a burst).
@@ -338,7 +338,7 @@ export class BuildQueue<TDocument extends QueueDocument, TResult> {
     return this.lastWallMs === undefined ? undefined : Math.max(this.maxDebounceMs, 2 * this.lastWallMs);
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-LIFE-039
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-010
   /**
    * Starts the pending request once its wait elapsed. A running build is left to finish (its
    * result is still worth showing), unless it overruns: it has run more than twice the wall-clock

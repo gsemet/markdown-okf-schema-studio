@@ -135,7 +135,7 @@ async function clickPicture(video: Locator): Promise<{ paused: boolean; events: 
 }
 
 test("the Videos page loads no video file until a click on a picture, which plays that video", async (t) => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-098#S5
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-023#S5
   await withVideosPage(t, async ({ page, videoRequests }) => {
     assert.equal(await page.locator(".video-gallery figure video").count(), FILES.length);
     // A copy: the assertion would otherwise narrow the list to an empty one for the compiler.
@@ -162,7 +162,7 @@ test("the Videos page loads no video file until a click on a picture, which play
 });
 
 test("the Videos page does not toggle a video twice: neither under a browser's own click toggle, nor once started", async (t) => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-098#S5
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-023#S5
   await withVideosPage(t, async ({ page, pageErrors }) => {
     // Stands for a browser whose own click toggles playback, after the page's listeners and unless one prevents it.
     const alpha = page.locator("figure#alpha video");

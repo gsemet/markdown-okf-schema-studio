@@ -107,7 +107,7 @@ const mermaidReady = import("mermaid").then(({ default: mermaid }) => {
   const readThemeState = () => {
     // The labels are measured in the page and drawn in an SVG image: both use the same pinned
     // system font and size (mermaidFont.ts), not the page font, or the image cuts the labels.
-    // @implements_req SwRS-MDOKFSTUDIO-DIAG-005
+    // @implements_req SwRS-MDOKFSTUDIO-DIAG-002
     const theme = chartThemeFrom((name) => themeVariable(name, ""), getComputedStyle(document.body).backgroundColor);
     const categories = chartCategories(theme);
     const scaleColours: Record<string, string> = {};
@@ -152,7 +152,7 @@ const mermaidReady = import("mermaid").then(({ default: mermaid }) => {
   };
 
   // @implements_req SwRS-MDOKFSTUDIO-DIAG-001
-  // @implements_req SwRS-MDOKFSTUDIO-DIAG-135
+  // @implements_req SwRS-MDOKFSTUDIO-DIAG-034
   const showImage = (diagram: HTMLElement, src: string, scaled: boolean): void => {
     const image = document.createElement("img");
     image.className = "myst-mermaid-image";
@@ -168,7 +168,7 @@ const mermaidReady = import("mermaid").then(({ default: mermaid }) => {
     sizeDrawnDiagram(diagram, image);
   };
 
-  // @implements_req SwRS-MDOKFSTUDIO-DIAG-009
+  // @implements_req SwRS-MDOKFSTUDIO-DIAG-003
   const drawOne = async (diagram: HTMLElement): Promise<void> => {
     const source = diagramSources.get(diagram) ?? diagram.textContent?.trim() ?? "";
     if (!source) return;

@@ -50,8 +50,8 @@ function listRows(text: string): string[][] {
   return rows;
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-064#S1
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-064#S2
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-011#S1
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-011#S2
 export async function scenarioTableStructure(page: Page): Promise<void> {
   const fixture = createFixture("realinput-t114", { "structure.md": SOURCE });
   try {

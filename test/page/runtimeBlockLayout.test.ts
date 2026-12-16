@@ -97,7 +97,7 @@ function measureReads(count: number): number {
   return readsOf(blocks) - before;
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-119#S9
+// @tests_req SwRS-MDOKFSTUDIO-WORK-020#S9
 test("a measure reads the blocks near the viewport, and as many on a page ten times longer", () => {
   const short = measureReads(100);
   const long = measureReads(1_000);
@@ -107,7 +107,7 @@ test("a measure reads the blocks near the viewport, and as many on a page ten ti
   assert.ok(long - short <= 40, `${short} reads for 100 blocks, ${long} for 1000`);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-119#S9
+// @tests_req SwRS-MDOKFSTUDIO-WORK-020#S9
 test("the blocks far from the viewport are not read by the boot, a scroll or a resize", () => {
   const { harness, blocks } = longPage(500);
   scrollTo(harness, 20 * BLOCK_STEP);
@@ -117,7 +117,7 @@ test("the blocks far from the viewport are not read by the boot, a scroll or a r
   assert.ok(readsOf(far) < 60, `${readsOf(far)} reads for ${far.length} blocks: the probes of a search only`);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-119#S9
+// @tests_req SwRS-MDOKFSTUDIO-WORK-020#S9
 test("the settling pass reads the measured blocks only", () => {
   const { harness, blocks } = longPage(400);
   scrollTo(harness, 200 * BLOCK_STEP);
@@ -137,7 +137,7 @@ test("the settling pass reads the measured blocks only", () => {
   assert.equal(harness.messages.slice(settled).some((message) => message.type === "previewScroll"), false, "nothing is reported");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-119#S9
+// @tests_req SwRS-MDOKFSTUDIO-WORK-020#S9
 test("a layout change does not read the list of the blocks again, a content change does", () => {
   const { harness } = longPage(200);
   const queries = (): number => harness.counters.mappedBlockQueries;
@@ -162,7 +162,7 @@ test("a layout change does not read the list of the blocks again, a content chan
   assert.equal(queries(), before + 2, "a rewritten mapping attribute, too");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-119#S9
+// @tests_req SwRS-MDOKFSTUDIO-WORK-020#S9
 test("the line at the reading line is the same as on a page measured whole, at any scroll", () => {
   for (const scrollY of [0, 4_321, 25_000, 49_700, 70_000]) {
     const zoned = longPage(800);
@@ -173,7 +173,7 @@ test("the line at the reading line is the same as on a page measured whole, at a
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-119#S9
+// @tests_req SwRS-MDOKFSTUDIO-WORK-020#S9
 test("a source scroll to a far line, and a far pin, land where the page measured whole puts them", () => {
   for (const index of [3, 150, 399, 640, 799]) {
     const zoned = longPage(800);
@@ -195,7 +195,7 @@ test("a source scroll to a far line, and a far pin, land where the page measured
   assert.ok(zoned.harness.windowState.scrollY > 40_000);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-119#S9
+// @tests_req SwRS-MDOKFSTUDIO-WORK-020#S9
 test("a far fragment, with or without its line, scrolls where the page measured whole does", () => {
   for (const sourceLine of [lineOf(250) + 1, lineOf(700), undefined]) {
     const zoned = longPage(800);
@@ -210,7 +210,7 @@ test("a far fragment, with or without its line, scrolls where the page measured 
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-119#S9
+// @tests_req SwRS-MDOKFSTUDIO-WORK-020#S9
 test("a pending anchor far from the viewport is kept through a height change near it", () => {
   const zoned = longPage(600);
   const whole = longPage(600, { zoned: false });
@@ -228,7 +228,7 @@ test("a pending anchor far from the viewport is kept through a height change nea
     "the anchor line is back at the reading line");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-119#S9
+// @tests_req SwRS-MDOKFSTUDIO-WORK-020#S9
 test("the blocks of a closed disclosure are skipped as one run, and a line in it takes the block before", () => {
   const closed = [200, 399] as const;
   const zoned = longPage(600, { closed });
@@ -245,8 +245,8 @@ test("the blocks of a closed disclosure are skipped as one run, and a line in it
   assert.ok(readsOf(hidden) < 40, `${readsOf(hidden)} reads for ${hidden.length} blocks of a closed run`);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-119#S4
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-119#S9
+// @tests_req SwRS-MDOKFSTUDIO-WORK-020#S4
+// @tests_req SwRS-MDOKFSTUDIO-WORK-020#S9
 test("a height change below the zone is settled as on a page measured whole, with and without the reader's wheel", () => {
   for (const wheel of [true, false]) {
     const outcome = [longPage(400), longPage(400, { zoned: false })].map(({ harness, blocks }) => {
@@ -269,7 +269,7 @@ test("a height change below the zone is settled as on a page measured whole, wit
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-119#S9
+// @tests_req SwRS-MDOKFSTUDIO-WORK-020#S9
 test("the blocks of a folded section, each hidden on its own, cost no read and a line in them takes the block before", () => {
   const folded = [200, 399] as const;
   const zoned = longPage(600, { folded });

@@ -6,8 +6,8 @@ import { lineDelta } from "../../shared/lineDelta";
 import { createEditActions } from "../../../src/page/modules/editActions";
 import { createMarkdownTableTools } from "../../../src/page/modules/markdownTable";
 
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-094#S12
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-094#S13
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-014#S12
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-014#S13
 test("pipe tables round-trip escaped cells and CRLF line endings", () => {
   const tools = createMarkdownTableTools();
   const source = "| Name | Detail |\r\n| :--- | ---: |\r\n| Brake | `a\\|b` and x\\|y |\r\n";
@@ -19,7 +19,7 @@ test("pipe tables round-trip escaped cells and CRLF line endings", () => {
   assert.equal(tools.serialize(table), source);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-055#S3
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-010#S3
 test("inserting and deleting table rows and columns preserves the remaining cells", () => {
   const tools = createMarkdownTableTools();
   const source = "| A | B |\n| --- | :---: |\n| x | y |\n| p | q |\n";
@@ -107,7 +107,7 @@ test("a heading over a dash line with no pipe is no table, a piped block still n
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-111#S3
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-016#S3
 test("Column alignment on a short delimiter cell grows it to three dashes and changes only that line", () => {
   const align = (value: string, at: number, arg: string): string => {
     const edit = createEditActions([], createMarkdownTableTools()).byId.get("columnAlign")!.apply({
@@ -172,7 +172,7 @@ test("inserting a column re-serializes the table with one more column", () => {
   assert.equal(reparsed.rows[2].length, 3);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-234#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-036#S3
 test("a row inserted into a CRLF table keeps CRLF line endings", () => {
   const tools = createMarkdownTableTools();
   const table = tools.parse("| A | B |\r\n|---|---|\r\n| 1 | 2 |\r\n");
@@ -183,8 +183,8 @@ test("a row inserted into a CRLF table keeps CRLF line endings", () => {
   assert.equal(output.replace(/\r\n/gu, "").includes("\n"), false);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-094#S8
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-094#S10
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-014#S8
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-014#S10
 test("rows without outer pipes stay parseable when an edge cell is emptied", () => {
   const tools = createMarkdownTableTools();
   const source = "a | b\n--- | ---\nc | d";
@@ -311,8 +311,8 @@ test("T24: the table inserted by the palette parses back with its header and emp
   assert.equal(tools.serialize({ rows: model.rows, lineEnding: model.lineEnding, trailingLineEnding: model.trailingLineEnding }), edit.text);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-117#S2
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-117#S6
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-018#S2
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-018#S6
 test("T25: toHtmlTable writes thead and tbody with escaped text and alignment attributes", () => {
   const tools = createMarkdownTableTools();
   const model = tools.parse("| A & B | <C> |\n| :--- | :---: |\n| 1 \\| 2 | **bold** |")!;
@@ -377,7 +377,7 @@ test("the table model refuses a move of the header, past the ends or onto the sa
   assert.equal(tools.serialize(table), "| A | B |\r\n| --- | --- |\r\n| p | q |\r\n| x | y |\r\n");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-055#S7
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-010#S7
 test("a column operation keeps the padding, indentation and outer pipes of every line", () => {
   const tools = createMarkdownTableTools();
   const source = "  | Name   | Qty  |\n  | :----- | ---: |\n  | brake  | 1    |\n  | pedal  | 22   |\n";
@@ -408,7 +408,7 @@ test("a column operation keeps the padding, indentation and outer pipes of every
   assert.equal(tools.parse(tools.serialize(bare))?.rows[0]?.length, 3);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-094#S14
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-014#S14
 test("an unescaped pipe inside a code span splits the cell as the preview does", () => {
   const tools = createMarkdownTableTools();
   assert.deepEqual(tools.parse("| a | b |\n| --- | --- |\n| x | `y` |")?.rows[2], ["x", "`y`"]);
@@ -446,8 +446,8 @@ test("a body row with text after its closing pipe is a row of the header's colum
   assert.equal(tools.parse("| A | B |\n| --- | --- |\n| x |\n"), undefined, "a short row is still refused");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-094#S2
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-094#S4
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-014#S2
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-014#S4
 test("a cell edit of a row with a tail changes only that cell and keeps the tail", () => {
   const tools = createMarkdownTableTools();
   const table = tools.parse(TAILED(" ^row-a"))!;
@@ -472,8 +472,8 @@ test("a row move takes the tail along and a new row after a tailed row has no ta
   assert.doesNotMatch(tools.serialize(inserted), /\^row-a/u, "a deleted row takes its tail");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-122#S8
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-122#S15
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-022#S8
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-022#S15
 test("converting a pipe table whose row has a tail is refused, nothing changes", () => {
   const tools = createMarkdownTableTools();
   const result = tools.convertTable(TAILED(" ^row-a"), "list-table");
@@ -499,7 +499,7 @@ async function threadAfter(table: string): Promise<string> {
   return threads[0]?.reason ?? "anchored";
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S1
 test("the markers of a thread on cell text stay with their cell on row and column edits", async () => {
   const tools = createMarkdownTableTools();
   const edited = (edit: (model: NonNullable<ReturnType<typeof tools.parse>>) => unknown): string => {
@@ -525,7 +525,7 @@ test("the markers of a thread on cell text stay with their cell on row and colum
   assert.match(await threadAfter(columnDeleted), /both markers are missing/u, "the column delete orphans the thread, with its reason");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S4
 test("toHtmlTable keeps the markers of a review thread as comments in the cell", async () => {
   const tools = createMarkdownTableTools();
   const html = tools.toHtmlTable(tools.parse(THREAD_TABLE)!);

@@ -37,7 +37,7 @@ export interface AnchorMode {
   start(): void;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-LIFE-170
+// @implements_req SwRS-MDOKFSTUDIO-WORK-028
 /**
  * The anchor feature. The first mode is the saved state's, else the setting. Handles
  * `previewPairing`.
@@ -56,7 +56,7 @@ export function installAnchorMode(document: Document, router: HostMessageRouter,
     settings.scrollPreviewWithEditor = enabled;
     anchorButton?.setAttribute?.("data-anchor-mode", enabled ? "on" : "off");
     anchorButton?.setAttribute?.("aria-pressed", String(enabled));
-    // @implements_req SwRS-MDOKFSTUDIO-LIFE-201
+    // @implements_req SwRS-MDOKFSTUDIO-WORK-052
     const tooltip = inPair
       ? (enabled
         ? "Source and Studio scroll together and follow the same document"
@@ -68,7 +68,7 @@ export function installAnchorMode(document: Document, router: HostMessageRouter,
     anchorButton?.setAttribute?.("data-tooltip", tooltip);
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-120
+  // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-061
   function applyPairing(paired: boolean, inSourceStudioPair = false): void {
     if (!anchorButton) return;
     inPair = inSourceStudioPair;
@@ -105,7 +105,7 @@ export function installAnchorMode(document: Document, router: HostMessageRouter,
     anchored: () => anchorToEditor,
     applyAnchorMode,
     applyPairing,
-    // @implements_req SwRS-MDOKFSTUDIO-LIFE-169
+    // @implements_req SwRS-MDOKFSTUDIO-WORK-027
     start() {
       anchorButton?.addEventListener?.("click", () => {
         applyAnchorMode(!anchorToEditor);

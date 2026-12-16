@@ -5,7 +5,7 @@ import { carriesFiles, droppedFileUris, nearestPointIndex } from "../../../src/p
 
 const data = (items: Record<string, string>) => ({ types: Object.keys(items), getData: (format: string) => items[format] ?? "" });
 
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-004#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-075#S1
 test("an Explorer drag is recognised and its file addresses read", () => {
   assert.equal(carriesFiles(data({ "text/plain": "x" })), false);
   assert.equal(carriesFiles(data({ "text/uri-list": "file:///a.md" })), true);

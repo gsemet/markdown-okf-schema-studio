@@ -147,7 +147,7 @@ async function readBlocks(page: Page): Promise<{ titles: string[]; card: string[
   }));
 }
 
-// @accepts_req StRS-MDOKFSTUDIO-MYST-016#S2
+// @accepts_req StRS-MDOKFSTUDIO-MYST-008#S2
 /** myst-blocks: version titles, the card and the tab set render in read and edit mode. */
 export async function scenarioMystBlocks(page: Page): Promise<void> {
   await logSideBarState(page, "myst-blocks");
@@ -179,16 +179,16 @@ export async function scenarioMystBlocks(page: Page): Promise<void> {
         await setPreviewMode(page, mode);
         if (shots !== undefined) await shoot(page, path.join(shots, `read-${name}.png`));
         const blocks = await readBlocks(page);
-        // @tests_req SwRS-MDOKFSTUDIO-MYST-001#S4
+        // @tests_req SwRS-MDOKFSTUDIO-MYST-003#S4
         if (JSON.stringify(blocks.titles) !== JSON.stringify(["Added in version 0.47", "Changed in version 0.50", "Deprecated since version 1.0"])) {
           failures.push(`${name}: version titles ${JSON.stringify(blocks.titles)}`);
         }
-        // @tests_req SwRS-MDOKFSTUDIO-MYST-100#S2
+        // @tests_req SwRS-MDOKFSTUDIO-MYST-024#S2
         const parts = blocks.card.map((part) => part.split(":")[0].replace("myst-grid-card-", ""));
         if (JSON.stringify(parts) !== JSON.stringify(["header", "title", "body", "footer"])) {
           failures.push(`${name}: card parts ${JSON.stringify(blocks.card)}`);
         }
-        // @tests_req SwRS-MDOKFSTUDIO-MYST-098#S1
+        // @tests_req SwRS-MDOKFSTUDIO-MYST-022#S1
         if (JSON.stringify(blocks.tabs) !== JSON.stringify(["Python", "Node", "Shell"])) {
           failures.push(`${name}: tabs ${JSON.stringify(blocks.tabs)}`);
         }
@@ -202,8 +202,8 @@ export async function scenarioMystBlocks(page: Page): Promise<void> {
       }
       assert.deepEqual(failures, [], "version titles, the card and the tab set render in read mode");
 
-      // @tests_req SwRS-MDOKFSTUDIO-MYST-099#S1
-      // @tests_req SwRS-MDOKFSTUDIO-MYST-099#S2
+      // @tests_req SwRS-MDOKFSTUDIO-MYST-023#S1
+      // @tests_req SwRS-MDOKFSTUDIO-MYST-023#S2
       // The keyboard: a click selects a tab, then arrows, Home and End move the selection and the focus.
       await setEditMode(page, false);
       await withCurrentFrame(page, (frame) => frame.locator(".myst-tab", { hasText: "Shell" }).click());

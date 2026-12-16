@@ -79,8 +79,8 @@ async function markedThreads(page: Page): Promise<string[]> {
  * so that thread is orphaned with its reason, never attached elsewhere, and the thread of the
  * comments file that quotes the row is orphaned too. The undo brings the buffer back byte for byte
  * and both marks with it, and the comments file is untouched.
- * @tests_req SwRS-MDOKFSTUDIO-REVIEW-219#S1
- * @tests_req SwRS-MDOKFSTUDIO-REVIEW-227#S2
+ * @tests_req SwRS-MDOKFSTUDIO-REVIEW-039#S1
+ * @tests_req SwRS-MDOKFSTUDIO-REVIEW-047#S2
  */
 export async function scenarioUndoRestoresCommentMark(page: Page): Promise<void> {
   await withDocument("realinput-table-comment-undo", DOCUMENT, async (document) => {

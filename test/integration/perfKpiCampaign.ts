@@ -95,8 +95,8 @@ function writeScores(io: CampaignIo, scores: readonly KpiScore[]): void {
 }
 
 // The comparison of each KPI with its maximum, `comment-selection` and `comment-create`:
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-231#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-231#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-051#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-051#S2
 function describe(score: KpiScore, enforce: boolean): string {
   const count = `[${score.samples.length} samples]`;
   if (score.maximumMs === null) return `${score.id}: median ${score.medianMs} ms, no maximum yet ${count}`;

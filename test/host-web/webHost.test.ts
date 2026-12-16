@@ -70,7 +70,7 @@ test("a path is canonical below the root, and a source exists once the applicati
   assert.equal(host.paths.sourceExists("/project/docs/missing.md"), false);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-208#S1
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-013#S1
 test("a document the session shows is handed to the application as a file below the root, with its line", async () => {
   const { host, documents, opened } = fixture();
   documents.add("file:///project/docs/b.md", "B", "/project/docs/b.md");
@@ -82,21 +82,21 @@ test("a document the session shows is handed to the application as a file below 
   assert.equal(opened.length, 3, "a document outside the root is no file of the application");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-208#S2
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-013#S2
 test("a link to an address is handed to the application and never opened by the Studio", async () => {
   const { host, opened } = fixture();
   assert.equal(await host.navigation.openExternal("https://example.test/page"), true);
   assert.deepEqual(opened, [{ url: "https://example.test/page" }]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-256#S2
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-008#S2
 test("the author of a comment is the application's user name, trimmed, and none when it is empty", () => {
   assert.equal(fixture({ userName: "  Ada  " }).host.paths.userName(), "Ada");
   assert.equal(fixture({ userName: "   " }).host.paths.userName(), undefined, "the session then names the author Anonymous");
   assert.equal(fixture().host.paths.userName(), undefined);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-100#S1
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-023#S1
 test("the files of the host are the application's: a path outside the root is never given to it", async () => {
   const { host, app } = fixture();
   await assert.rejects(async () => host.files.readFile("/etc/passwd"));

@@ -28,7 +28,7 @@ function bodyClass(attributes: string, themeClass: string): string {
   return attributes.replace(existing[0], () => `${existing[1]}${[...kept, themeClass].join(" ")}"`);
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-THEME-057
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-033
 /**
  * The page of a standalone host in the look of its theme: the token sets in a `<style>` element with
  * the nonce, and the class of the theme kind's look on `body`. The runtime switches the class when

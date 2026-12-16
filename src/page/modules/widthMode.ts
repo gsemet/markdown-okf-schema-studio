@@ -8,8 +8,8 @@ export interface WidthModeContext {
   initialViewPreferences?: { widthMode?: string };
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-LAYOUT-020
-// @implements_req SwRS-MDOKFSTUDIO-LIFE-169
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-020
+// @implements_req SwRS-MDOKFSTUDIO-WORK-027
 /**
  * Width button of row 3: Margin (the configured column), Auto (the column stays, but
  * tables, figures, images and code blocks wider than it break out, up to the available width and
@@ -49,7 +49,7 @@ export function installWidthMode(
   const pick = (value: unknown): string | undefined => (
     typeof value === "string" && modes.includes(value) ? value : undefined
   );
-  // @implements_req SwRS-MDOKFSTUDIO-LIFE-170
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-028
   let mode = pick(saved?.viewWidthMode) ?? pick(context.initialViewPreferences?.widthMode) ?? "margin";
   const marked = new Set<Element>();
   const figures = new Set<Element>();
@@ -89,7 +89,7 @@ export function installWidthMode(
     return (hidden ?? cell).textContent ?? "";
   };
 
-  // @implements_req SwRS-MDOKFSTUDIO-LAYOUT-023
+  // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-022
   // The images of an image paragraph: each a direct child of the paragraph, or the only shown child
   // of a link that is a direct child of it (the hidden elements of comment markers do not count).
   const imagesOf = (paragraph: Element): Element[] => {
@@ -105,7 +105,7 @@ export function installWidthMode(
     return images;
   };
 
-  // @implements_req SwRS-MDOKFSTUDIO-LAYOUT-023
+  // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-022
   // The element that breaks out: a top-level block, or the top-level paragraph holding no text and
   // images (each one bare, or alone in a link).
   const wrapperOf = (element: Element, content: HTMLElement): Element | undefined => {
@@ -120,7 +120,7 @@ export function installWidthMode(
     return undefined;
   };
 
-  // @implements_req SwRS-MDOKFSTUDIO-LAYOUT-023
+  // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-022
   // The elements that may break out in Auto: an element whose source editor is open, or a figure
   // sized relative to the column, keeps the column width. A table whose cell is being edited stays
   // rendered, so its cell editor (a textarea inside the cell) does not count: it keeps its breakout.
@@ -185,7 +185,7 @@ export function installWidthMode(
     return scrolled;
   };
 
-  // @implements_req SwRS-MDOKFSTUDIO-LAYOUT-023
+  // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-022
   // The same pixel offset, clamped to the new maximum; written only when it changed.
   const restoreScroll = (scrolled: Array<[Element, number]>): void => {
     for (const [box, left] of scrolled) {
@@ -198,7 +198,7 @@ export function installWidthMode(
     wrapper.tagName === "TABLE" ? wrapper : wrapper.tagName === "FIGURE" ? wrapper.querySelector?.("table") ?? null : null
   );
 
-  // @implements_req SwRS-MDOKFSTUDIO-LAYOUT-023
+  // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-022
   // The code box of a wrapper: a code block itself, or the code of a captioned one (a figure whose
   // direct child is a `pre`). A Mermaid figure holds its source deeper: it is not a code block.
   const codeOf = (wrapper: Element): Element | null => {
@@ -216,7 +216,7 @@ export function installWidthMode(
     longest: number[];
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-LAYOUT-044
+  // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-025
   /**
    * Sorts the columns of a table from its text alone: a token column (every body cell at most three
    * words: inline code, a number, a date, an identifier) never wraps; a column holding a code block
@@ -245,7 +245,7 @@ export function installWidthMode(
     return plan;
   };
 
-  // @implements_req SwRS-MDOKFSTUDIO-LAYOUT-044
+  // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-025
   /**
    * The width a planned table needs at the least, read while it is uncapped: a token column or a
    * column holding a code block needs its widest cell; a prose column needs about 24 characters of
@@ -292,14 +292,14 @@ export function installWidthMode(
     return { column, pane, reserved, shift, key: [column, pane, reserved, shift].join(" ") };
   };
 
-  // @implements_req SwRS-MDOKFSTUDIO-LAYOUT-023
-  // @implements_req SwRS-MDOKFSTUDIO-LAYOUT-022
+  // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-022
+  // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-021
   const measureWide = (): void => {
     const content = document.getElementById(contentId);
     const wrappers = content && mode === "auto" ? eligibleWrappers(content) : undefined;
     // The measure below uncaps each wrapper, which makes the browser reset its sideways scroll.
     const scrolled = wrappers ? scrolledBoxes(wrappers) : [];
-    // @implements_req SwRS-MDOKFSTUDIO-LAYOUT-023
+    // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-022
     // A table whose cell editor is open keeps the verdict of the pass before the editor opened: the
     // selected cell's minimum width would otherwise move the breakout at every Tab, arrow or click.
     const held = new Set<Element>(

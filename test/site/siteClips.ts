@@ -31,7 +31,7 @@ export function isClipSource(repoRelativePath: string): boolean {
  * A dated performance report under `docs/performance/`: kept and reviewed in the repository, not
  * published on the site.
  *
- * @implements_req SwRS-MDOKFSTUDIO-CORE-101
+ * @implements_req SwRS-MDOKFSTUDIO-DELIV-026
  */
 export function isPerformanceReport(repoRelativePath: string): boolean {
   return repoRelativePath.replaceAll("\\", "/").startsWith("docs/performance/") && repoRelativePath.endsWith(".md");
@@ -54,7 +54,7 @@ function videoFor(img: HtmlNode, sourcePage: string, fileExists: (repoRelativePa
 /**
  * In a page's rendered HTML, an image of a feature clip's GIF with its WebM beside it becomes a looping video
  * that falls back to the GIF.
- * @implements_req SwRS-MDOKFSTUDIO-CORE-095
+ * @implements_req SwRS-MDOKFSTUDIO-DELIV-020
  */
 export function clipVideos(html: string, sourcePage: string, fileExists: (repoRelativePath: string) => boolean): string {
   const fragment = parseFragment(html);
@@ -76,7 +76,7 @@ export function clipVideos(html: string, sourcePage: string, fileExists: (repoRe
 
 /**
  * Copies the WebM, GIF and poster of each clip under docs/demo-video/clips/ into the site, and nothing else.
- * @implements_req SwRS-MDOKFSTUDIO-CORE-095
+ * @implements_req SwRS-MDOKFSTUDIO-DELIV-020
  */
 export function copyClipMedia(extensionRoot: string, siteRoot: string): void {
   const clipsRoot = path.join(extensionRoot, ...CLIPS_ROOT.split("/"));

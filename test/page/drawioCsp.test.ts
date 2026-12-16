@@ -181,7 +181,7 @@ const PAGE_NAMES = ["Overview", "Flow", "Network"];
 
 const oneShape = (name: string, style: string, width = 120, height = 60): string => file(pageOf(name, model(vertex("u", "Shape", style, 40, 40, width, height))));
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-139#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-038#S1
 test("step 0: the draw.io viewer draws the fixtures under the page's policy, requests nothing and runs nothing", async (t) => {
   const loaded = await openWithDrawio();
   if (!loaded) {
@@ -276,7 +276,7 @@ test("step 0: the draw.io viewer draws the fixtures under the page's policy, req
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-139#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-038#S1
 test("step 0: the names the bundle adds to the window overwrite none the page runtime or another bundle defined", async (t) => {
   const loaded = await openWithDrawio();
   if (!loaded) {
@@ -292,7 +292,7 @@ test("step 0: the names the bundle adds to the window overwrite none the page ru
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-142#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-041#S1
 test("step 0: a page that is not there, a file that is not draw.io and an empty page are errors with their reason", async (t) => {
   const loaded = await openWithDrawio();
   if (!loaded) {
@@ -342,7 +342,7 @@ const hex = (value: string): { red: number; green: number; blue: number } => ({
  * look of `auto` and `simple` they must be light strokes and text on a dark fill; `none` keeps the
  * author's black on a white panel.
  */
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-140#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-039#S1
 test("step 0: the adaptive colours of a drawing show in pixels, dark and light (route A, color-scheme on the SVG)", async (t) => {
   const loaded = await openWithDrawio();
   if (!loaded) {

@@ -3,7 +3,7 @@ import { test } from "node:test";
 
 import { shiftAttributes } from "../../../src/core/render/attributeShift";
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-069#S11
+// @tests_req SwRS-MDOKFSTUDIO-WORK-015#S11
 test("shiftAttributes renumbers the line, identifier and block attributes of start tags", () => {
   const html = [
     '<p data-line="10" data-end-line="12" data-sphinx-source-line="10" data-sphinx-preview-block="source-block-4">x</p>',
@@ -18,7 +18,7 @@ test("shiftAttributes renumbers the line, identifier and block attributes of sta
   assert.equal(shiftAttributes(html, { lines: 0, blocks: 0 }), html, "no shift is the same text");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-069#S11
+// @tests_req SwRS-MDOKFSTUDIO-WORK-015#S11
 test("shiftAttributes leaves alone the same words anywhere but in the named attributes", () => {
   const html = [
     '<p data-line="3" title="data-line=&quot;5&quot; myst-tab-20-0 source-block-3">data-line="5" myst-tab-20-0 myst-radio-5 source-block-3</p>',
@@ -34,13 +34,13 @@ test("shiftAttributes leaves alone the same words anywhere but in the named attr
   assert.equal(shifted, expected);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-069#S11
+// @tests_req SwRS-MDOKFSTUDIO-WORK-015#S11
 test("shiftAttributes reads a start tag whose quoted value holds a greater-than sign", () => {
   const html = '<p title="a > b" data-line="3">x</p>';
   assert.equal(shiftAttributes(html, { lines: 1 }), '<p title="a > b" data-line="4">x</p>');
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-069#S11
+// @tests_req SwRS-MDOKFSTUDIO-WORK-015#S11
 test("shiftAttributes renames math style classes by token, in class attributes only", () => {
   const html = '<span class="katex studio-math-style-0" data-line="2">studio-math-style-0</span><span class="studio-math-style-1x"></span>';
   const renamed = shiftAttributes(html, { mathClasses: new Map([["studio-math-style-0", "studio-math-style-3"]]) });

@@ -165,7 +165,7 @@ const TEXT = "const first = 1;\nconst second = 2;";
 const FROM = TEXT.indexOf("first");
 const TO = FROM + "first".length;
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-241#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-061#S1
 test("a found target has no grip with its popover closed and one at each end with it open", () => {
   const { threads, wrapped, grips, marks, popover, open, document } = setup();
   const code = wrapped(...LINES);
@@ -194,7 +194,7 @@ test("a found target has no grip with its popover closed and one at each end wit
   assert.equal(grips().length, 0, "a target that is not found");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-241#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-061#S2
 test("dragging the end grip across tokens and a line break sends the new passage, and the popover stays", () => {
   const { threads, sent, wrapped, highlighted, grips, popover, open, press, move, release, marks, document } = setup();
   const code = wrapped(...LINES);
@@ -230,7 +230,7 @@ test("dragging the end grip across tokens and a line break sends the new passage
   assert.equal(code.textContent, before);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-241#S3
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-061#S3
 test("a grip stops one character short of the other end, at the ends of the block and at 10 000", () => {
   const { threads, sent, wrapped, highlighted, open, press, move, release } = setup();
   const code = wrapped(["abc \u{1F600} def"]);
@@ -258,7 +258,7 @@ test("a grip stops one character short of the other end, at the ends of the bloc
   assert.deepEqual(draggedPassage("one\ntwo", 5, 7, "start", 3), { from: 4, to: 7 });
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-241#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-061#S4
 test("Escape cancels a drag, and a release where it started sends nothing", () => {
   const { threads, sent, wrapped, highlighted, popover, open, press, move, release, document } = setup();
   const code = wrapped(...LINES);
@@ -281,8 +281,8 @@ test("Escape cancels a drag, and a release where it started sends nothing", () =
   assert.equal(highlighted(), "first");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-241#S5
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-086#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-061#S5
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-018#S4
 test("a refused drag puts the highlight back and shows why; the actions wait for the answer", () => {
   const { threads, wrapped, highlighted, popover, open, press, move, release, sent, grips } = setup();
   const code = wrapped(...LINES);
@@ -326,7 +326,7 @@ const offsetOf = (code: FakeElement, element: FakeElement): number => {
   return count;
 };
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-241#S9
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-061#S9
 for (const [name, first] of [["part of", 11], ["all of", 16]] as const) {
   test(`with an earlier passage over ${name} it, the grips hold the stored ends and a drag moves one of them`, () => {
     const t = setup();
@@ -366,8 +366,8 @@ for (const [name, first] of [["part of", 11], ["all of", 16]] as const) {
   });
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-241#S6
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-242#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-061#S6
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-062#S1
 test("markers inside a block around its code: no grips, and a thread with no target can take one", () => {
   const t = setup();
   const aside = t.document.add("aside", { "data-line": "1", "data-end-line": "12" });
@@ -384,8 +384,8 @@ test("markers inside a block around its code: no grips, and a thread with no tar
   assert.equal(t.grips().length, 0, "a found target");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-241#S6
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-242#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-061#S6
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-062#S1
 for (const [name, tag] of [["an admonition", "aside"], ["a list item", "li"], ["a quote", "blockquote"]] as const) {
   test(`code in ${name} has no grips, and a selection in it sets the target`, () => {
     const { threads, sent, document, marker, codeBlock, grips, setTarget, open, select, clickSetTarget } = setup();
@@ -411,7 +411,7 @@ for (const [name, tag] of [["an admonition", "aside"], ["a list item", "li"], ["
   });
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-242#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-062#S2
 test("in an admonition with two code blocks the second is rank 2, and its text offers nothing", () => {
   const { threads, sent, document, marker, codeBlock, setTarget, open, select, selectNodes, clickSetTarget } = setup();
   marker(document.content, "start");
@@ -435,7 +435,7 @@ test("in an admonition with two code blocks the second is rank 2, and its text o
   assert.equal(sent[0]!.target.text, "two");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-242#S3
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-062#S3
 test("Set target is offered for a whole-block thread on code, not for a text thread, a long passage or a diagram", () => {
   const { threads, document, marker, codeBlock, setTarget, open, select } = setup();
   marker(document.content, "start");
@@ -459,9 +459,9 @@ test("Set target is offered for a whole-block thread on code, not for a text thr
   assert.equal(setTarget(), null);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-241#S7
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-230#S2
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-152#S7
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-061#S7
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-050#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-027#S7
 test("no grip and no Set target while the comments are hidden", () => {
   const { threads, document, wrapped, grips, setTarget, open, select } = setup();
   const code = wrapped(...LINES);
@@ -489,7 +489,7 @@ test("no grip and no Set target while the comments are hidden", () => {
   assert.equal(setTarget(), null);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-242#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-062#S4
 test("a press outside closes the popover; Set target stays for that thread until the selection collapses", () => {
   const t = setup();
   const code = t.wrapped(...LINES);
@@ -523,8 +523,8 @@ test("a press outside closes the popover; Set target stays for that thread until
   assert.equal(t.sent[0]!.target.text, "first");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-218#S4
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-242#S5
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-038#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-062#S5
 test("with a reply draft the press outside asks, Set target is offered and the draft is kept", () => {
   const t = setup();
   const code = t.wrapped(...LINES);
@@ -548,7 +548,7 @@ test("with a reply draft the press outside asks, Set target is offered and the d
   assert.equal((t.popover()!.querySelector("textarea") as any).value, "half a reply");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-242#S6
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-062#S6
 test("Set target waits for the answer, shows a refusal and changes nothing, and goes once accepted", () => {
   const { threads, sent, wrapped, highlighted, setTarget, open, select, clickSetTarget, document, elapse } = setup();
   const code = wrapped(...LINES);
@@ -579,7 +579,7 @@ test("Set target waits for the answer, shows a refusal and changes nothing, and 
   assert.equal(sent.length, 3);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-242#S8
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-062#S8
 test("a refusal that arrives after the selection collapsed still shows its reason, until a press elsewhere", () => {
   const t = setup();
   const code = t.wrapped(...LINES);

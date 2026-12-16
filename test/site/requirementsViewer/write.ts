@@ -34,7 +34,7 @@ export function viewerPages(model: ViewerModel | undefined, root: string): PageS
 }
 
 /** The page that sends the old URL `requirements.html` to the folder of the viewer; it carries the tags of the index, since a crawler does not follow the redirect. */
-// @implements_req SwRS-MDOKFSTUDIO-CORE-085
+// @implements_req SwRS-MDOKFSTUDIO-DELIV-012
 export function redirectDocument(card: SocialCard): string {
   const target = `${VIEWER_DIR}/`;
   return `<!doctype html>

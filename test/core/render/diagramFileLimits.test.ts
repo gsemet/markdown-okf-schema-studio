@@ -37,7 +37,7 @@ const diagramsOf = (html: ReturnType<typeof parseHtml>) => findElements(html, (e
 const fileErrors = (html: ReturnType<typeof parseHtml>) => findElements(html, (element) => hasClass(element, "myst-diagram-file-error"));
 const messages = (result: { diagnostics: readonly { message: string }[] }): string[] => result.diagnostics.map((item) => item.message);
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-136#S3
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-035#S3
 test("a .mmd file over Mermaid's 50,000 characters, under 5 MiB, reaches the page whole, as a fence of the same text does", async () => {
   const text = `graph TD\n${"  A-->B\n".repeat(8_000)}`;
   assert.ok(text.length > 50_000 && text.length < 5 * 1024 * 1024);
@@ -54,7 +54,7 @@ test("a .mmd file over Mermaid's 50,000 characters, under 5 MiB, reaches the pag
   assert.deepEqual(messages(file.result), messages(fence.result));
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-122#S4
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-021#S4
 test("a chart file naming more than 16 data files reads the first 16, as a fence of the same chart does", async () => {
   const names = Array.from({ length: MAX_CHART_FILES + 4 }, (_unused, index) => `rows-${index + 1}.csv`);
   const spec = JSON.stringify({ vconcat: names.map((url) => ({ data: { url }, mark: "bar" })) });
@@ -71,8 +71,8 @@ test("a chart file naming more than 16 data files reads the first 16, as a fence
   assert.deepEqual(fileErrors(file.html), []);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-061#S2
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-084#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-014#S2
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-016#S1
 test("a .puml file over 1 MiB, under 5 MiB, gives each engine its limit message, as a fence of the same text does", async () => {
   const text = `@startuml\n${"A -> B\n".repeat(180_000)}@enduml\n`;
   assert.ok(text.length > 1024 * 1024 && text.length < 5 * 1024 * 1024);

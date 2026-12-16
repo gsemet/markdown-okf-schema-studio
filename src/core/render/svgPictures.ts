@@ -64,7 +64,7 @@ function closingLine(lines: readonly string[], start: number): number | undefine
   return undefined;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-125
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-024
 /** Sets aside each raw `<svg>` block (see the module comment): same lines, placeholder in the first. */
 export function prepareRawSvg(text: string): RawSvgBlocks {
   if (!/<svg/iu.test(text)) return { text, sources: [], token: "" };
@@ -98,7 +98,7 @@ export function prepareRawSvg(text: string): RawSvgBlocks {
       fence = { marker: opening[1]?.[0] ?? "`", length: opening[1]?.length ?? 3 };
       continue;
     }
-    // A raw HTML table drops an svg in a cell (SwRS-MDOKFSTUDIO-GFM-031): its lines are not blocks.
+    // A raw HTML table drops an svg in a cell (SwRS-MDOKFSTUDIO-GFM-017): its lines are not blocks.
     if (!BLOCK_START.test(line)) {
       tableDepth = Math.max(0, tableDepth + (line.match(TABLE_OPEN)?.length ?? 0) - (line.match(TABLE_CLOSE)?.length ?? 0));
     }
@@ -153,7 +153,7 @@ function textOf(element: SvgElement, tagName: string): string | undefined {
   return undefined;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-125
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-024
 /** Turns the code nodes of language `svg` into pictures (see the module comment). */
 function renderSvgNodes(node: MystNode, state: { count: number }, diagnostics: RenderDiagnostic[]): void {
   if (node.type === "code" && node.lang?.toLowerCase() === "svg") {
@@ -196,7 +196,7 @@ export function restoreRawSvgBlocks(ast: MystNode, blocks: readonly string[], to
   }
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-125
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-024
 /** The second tree pass: renders every `svg` code node (fence or raw block) as a picture. */
 export function expandSvgPictures(ast: MystNode, diagnostics: RenderDiagnostic[]): void {
   renderSvgNodes(ast, { count: 0 }, diagnostics);

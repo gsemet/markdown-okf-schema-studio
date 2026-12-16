@@ -21,8 +21,8 @@ function setup() {
   return { requests, posted, timers };
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-090#S1
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-090#S2
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-016#S1
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-016#S2
 test("ask posts the type and payload with a fresh edit id and answers by edit id", () => {
   const { requests, posted } = setup();
   const results: unknown[] = [];
@@ -48,7 +48,7 @@ test("a request without an answer times out with an error result", () => {
   assert.match(String(results[0].reason), /did not answer/u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-047#S5
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-011#S5
 test("a dialog request keeps the editor's blur suspended until it is answered, even on a timeout", () => {
   const { requests, timers } = setup();
   assert.equal(requests.isDialogOpen(), false);
@@ -71,7 +71,7 @@ test("a list request never suspends the blur", () => {
   assert.equal(requests.isDialogOpen(), false);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-090#S5
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-016#S5
 test("with no timeout given, a list request waits 6 seconds and a dialog request 10 minutes", () => {
   const { requests, timers } = setup();
   requests.ask("previewListTargets", {}, {}, () => undefined);
@@ -79,7 +79,7 @@ test("with no timeout given, a list request waits 6 seconds and a dialog request
   assert.deepEqual(timers.map((timer) => timer.at), [6000, 600000]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-090#S5
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-016#S5
 test("an answer that comes after the timeout is not taken and calls nothing again", () => {
   const { requests, timers } = setup();
   const results: Array<Record<string, unknown>> = [];

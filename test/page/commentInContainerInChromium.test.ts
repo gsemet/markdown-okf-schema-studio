@@ -133,8 +133,8 @@ async function commentOn(
   }
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-049#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-014#S1
 test("a comment on words of a pipe table cell is written around those words and highlights only them",
   { timeout: 120_000 }, async (t) => {
     const result = await commentOn(t, PIPE, (page) => selectIn(page, "td", "120 ms", 0, 3), (selection) => {
@@ -145,7 +145,7 @@ test("a comment on words of a pipe table cell is written around those words and 
     assert.deepEqual(result.marks, [{ text: "120", cell: "120 ms" }]);
   });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S1
 test("a comment over two cells highlights the text of each cell between the ends", { timeout: 120_000 }, async (t) => {
   const result = await commentOn(t, PIPE, async (page) => {
     await page.evaluate(() => {
@@ -164,8 +164,8 @@ test("a comment over two cells highlights the text of each cell between the ends
   assert.deepEqual(result.marks, [{ text: "120 ms", cell: "120 ms" }, { text: "Frontend", cell: "Frontend" }]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S4
 test("a comment on the first word of an untitled note highlights that word, not the title or the line break",
   { timeout: 120_000 }, async (t) => {
     const source = "Intro.\n\n:::{note}\nFirst line of note.\n:::\n";
@@ -176,7 +176,7 @@ test("a comment on the first word of an untitled note highlights that word, not 
     assert.deepEqual(result.marks.map((mark) => mark.text), ["First"]);
   });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S1
 test("a comment on the first word of a list item highlights that word only", { timeout: 120_000 }, async (t) => {
   const source = "Intro.\n\n- First item\n- Second item text\n";
   const result = await commentOn(t, source, (page) => selectIn(page, "li", "Second item text", 0, 6));
@@ -185,8 +185,8 @@ test("a comment on the first word of a list item highlights that word only", { t
   assert.deepEqual(result.marks.map((mark) => mark.text), ["Second"]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S2
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-049#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-014#S1
 test("a selection that starts inside a code span of a cell is written and highlighted around the whole code span",
   { timeout: 120_000 }, async (t) => {
     const source = "Intro.\n\n| A | B |\n| --- | --- |\n| x `foobar` y | z |\n";
@@ -204,7 +204,7 @@ test("a selection that starts inside a code span of a cell is written and highli
     assert.deepEqual(result.marks.map((mark) => mark.text), ["foobar", " y"]);
   });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S2
 test("a selection inside a role or inline math of a list item is written and highlighted around the whole construct",
   { timeout: 120_000 }, async (t) => {
     for (const [source, selector, written, marked] of [
@@ -224,7 +224,7 @@ test("a selection inside a role or inline math of a list item is written and hig
     }
   });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S1
 test("a comment on the first word of a list item after a hard break highlights that word only", { timeout: 120_000 }, async (t) => {
   const source = "Intro.\n\n- first line  \n- Second item\n";
   const result = await commentOn(t, source, (page) => selectIn(page, "li", "Second item", 0, 6));
@@ -234,7 +234,7 @@ test("a comment on the first word of a list item after a hard break highlights t
   assert.deepEqual(result.marks.map((mark) => mark.text), ["Second"]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S1
 test("a comment on a line after a backslash hard break highlights the selected word only", { timeout: 120_000 }, async (t) => {
   const source = "Intro.\n\nFirst line\\\nSecond line.\n";
   const result = await commentOn(t, source, (page) => page.evaluate(() => {
@@ -254,7 +254,7 @@ test("a comment on a line after a backslash hard break highlights the selected w
   assert.deepEqual(result.marks.map((mark) => mark.text.trim()).filter(Boolean), ["Second"]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S1
 test("after an item ending in a literal backslash, the highlight also takes that backslash (known limit)",
   { timeout: 120_000 }, async (t) => {
     const source = "Intro.\n\n- one\\\n- Two words\n";
@@ -325,7 +325,7 @@ type Point = readonly [selector: string, at: number | "before" | "after"];
 /** What `framed` reports for the picture: drawn, with the outline of a highlight. */
 const IMAGE = "<img alt text> 40px solid 4px";
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S2
 test("a selection that ends or starts with an image of a cell is written outside the whole image, which is framed",
   { timeout: 120_000 }, async (t) => {
     const source = "Intro.\n\n| A | B |\n| --- | --- |\n| x ![alt text](a.png) y | z |\n";
@@ -339,7 +339,7 @@ test("a selection that ends or starts with an image of a cell is written outside
     assert.deepEqual(start.marks, [IMAGE, "y", "z"]);
   });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S2
 test("an image alone in a list item or first on its line is framed, the markers outside it",
   { timeout: 120_000 }, async (t) => {
     const alone = await commentBetween(t, "Intro.\n\n- First item\n- ![alt text](a.png)\n- Third\n",
@@ -355,7 +355,7 @@ test("an image alone in a list item or first on its line is framed, the markers 
     assert.deepEqual(linked.marks, ["First", IMAGE]);
   });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S4
 test("a framed image that is alone in its paragraph stays a centred figure", { timeout: 120_000 }, async (t) => {
   const written = `Intro.${S}\n\n![alt text](a.png)${E}\n\n<!-- COMMENT:t_1:thread\n`
     + `<comment id="c_1" name="Ada" date="2026-12-04T00:00:00.000Z">\nAbout this.\n</comment>\n-->\n`;
@@ -374,7 +374,7 @@ test("a framed image that is alone in its paragraph stays a centred figure", { t
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S2
 test("a selection that ends or starts inside an autolink or a bare URL is written and highlighted around all of it",
   { timeout: 120_000 }, async (t) => {
     for (const url of ["<https://example.com/x>", "https://example.com/x"]) {
@@ -390,7 +390,7 @@ test("a selection that ends or starts inside an autolink or a bare URL is writte
     }
   });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S2
 test("words under a tag line that opens a block of raw HTML are highlighted by markers around the block",
   { timeout: 120_000 }, async (t) => {
     const rows: Array<[source: string, written: string]> = [
@@ -405,9 +405,9 @@ test("words under a tag line that opens a block of raw HTML are highlighted by m
     }
   });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S2
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-049#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-014#S1
 test("a selection beside an image or a URL is written and highlighted on it",
   { timeout: 240_000 }, async (t) => {
     const url = "https://example.com/x";
@@ -430,8 +430,8 @@ test("a selection beside an image or a URL is written and highlighted on it",
     }
   });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S2
 test("an img tag that is its own block is written and highlighted exactly",
   { timeout: 240_000 }, async (t) => {
     const image = "<img src=\"a.png\" alt=\"alt text\">";
@@ -450,8 +450,8 @@ test("an img tag that is its own block is written and highlighted exactly",
     }
   });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S2
 test("an img cell of a list-table, a glued address and a list-table in a note keep their markers",
   { timeout: 240_000 }, async (t) => {
     const image = "<img src=\"a.png\" alt=\"alt text\">";
@@ -472,7 +472,7 @@ test("an img cell of a list-table, a glued address and a list-table in a note ke
     }
   });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S1
 test("a comment on a whole heading is written after its # marks and highlights the heading text",
   { timeout: 120_000 }, async (t) => {
     const source = "Intro paragraph.\n\n## Results\n\nBody text.\n";
@@ -482,8 +482,8 @@ test("a comment on a whole heading is written after its # marks and highlights t
     assert.deepEqual(result.marks.map((mark) => mark.text), ["Results"]);
   });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-049#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-014#S1
 test("words of a footnote, a tight item, a table, a paragraph before math, a heading and a backslash line are highlighted alone",
   { timeout: 240_000 }, async (t) => {
     for (const [source, word] of [
@@ -503,8 +503,8 @@ test("words of a footnote, a tight item, a table, a paragraph before math, a hea
   });
 
 // A marker element that ends the note would bring back the 14px under its last paragraph.
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S2
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S4
 test("a passage that ends on an img closing a note is framed there and adds no space under the image",
   { timeout: 240_000 }, async (t) => {
     const image = "<img src=\"a.png\" alt=\"alt text\">";

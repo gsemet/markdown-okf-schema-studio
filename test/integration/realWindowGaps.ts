@@ -97,10 +97,10 @@ async function waitForGitRepository(uri: vscode.Uri): Promise<void> {
     api.getRepository(uri)?.state.HEAD?.commit !== undefined, 30_000);
 }
 
-// @accepts_req StRS-MDOKFSTUDIO-REVIEW-018#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-008#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-009#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-009#S5
+// @accepts_req StRS-MDOKFSTUDIO-REVIEW-007#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-006#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-007#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-007#S5
 /**
  * CR 147: the Side-by-side button turns each changed block into a card with the block at HEAD on the
  * left and the current block on the right. Runs on the buffer of {@link scenarioIncomingChanges}
@@ -249,9 +249,9 @@ async function revertBuffer(document: vscode.TextDocument, committed: string): P
   await waitFor(`${path.basename(document.uri.fsPath)} to be reverted`, () => !document.isDirty && document.getText() === committed);
 }
 
-// @accepts_req StRS-MDOKFSTUDIO-REVIEW-018#S2
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-008#S4
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-236#S1
+// @accepts_req StRS-MDOKFSTUDIO-REVIEW-007#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-006#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-056#S1
 /**
  * CR 579: the Side-by-side mode stays on while the reader moves between documents of the panel. With
  * the mode on, a link to a second tracked document shows that document's cards and not the first's,
@@ -670,7 +670,7 @@ export async function scenarioReviewThreads(page: Page, evidence: Evidence): Pro
  * editor's textarea with the PNG file in its clipboard data (a test cannot put an image on the
  * system clipboard of the CI display); everything after it is the product's own path: the page
  * reads the file, the host writes it next to the document, the page inserts the reference.
- * @accepts_req StRS-MDOKFSTUDIO-PALETTE-018#S1
+ * @accepts_req StRS-MDOKFSTUDIO-EDIT-016#S1
  */
 export async function scenarioImagePaste(page: Page, evidence: Evidence): Promise<void> {
   const png = fs.readFileSync(path.join(extensionRoot, "test", "integration", "fixtures", "markdown-logo.png"));
@@ -726,9 +726,9 @@ export async function scenarioImagePaste(page: Page, evidence: Evidence): Promis
   });
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-150#S5
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-150#S7
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-153#S5
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-104#S5
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-104#S7
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-105#S5
 /**
  * CR 117: Figure with a picked image inserts the directive and opens the figure form right away,
  * on the caption field. The native image dialog is stubbed in the host (a test cannot drive it);

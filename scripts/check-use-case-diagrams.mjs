@@ -186,7 +186,7 @@ async function loadMermaid() {
  * Parses the use case diagram of every StRS of the bundle at `root`; `{ checked, failures, version }`,
  * where each failure is the report text of one diagram.
  */
-// @implements_req SwRS-MDOKFSTUDIO-CORE-090
+// @implements_req SwRS-MDOKFSTUDIO-DELIV-015
 export async function checkUseCaseDiagrams(root) {
   const dir = strsFolder(root);
   const { mermaid, version } = await loadMermaid();

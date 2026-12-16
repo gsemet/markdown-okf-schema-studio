@@ -29,7 +29,7 @@ def _uploads(jobs: dict[str, dict]) -> dict[str, list[str]]:
             for name, job in jobs.items()}
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S12
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
 def test_integration_runs_as_three_legs_and_stress_as_two_with_the_same_gates() -> None:
     jobs = _ci_jobs()
     for name, axis, legs in (("integration", "part", [1, 2, 3]), ("stress", "shard", [1, 2])):
@@ -53,7 +53,7 @@ def test_integration_runs_as_three_legs_and_stress_as_two_with_the_same_gates() 
         assert set(needed) <= set(_needs(jobs[dependant])), dependant
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S12
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
 def test_the_stress_step_has_its_own_timeout_and_leaves_a_hang_dump_before_the_upload() -> None:
     job = _ci_jobs()["stress"]
     step = next(s for s in job["steps"] if "ci-stress" in s.get("run", ""))
@@ -63,7 +63,7 @@ def test_the_stress_step_has_its_own_timeout_and_leaves_a_hang_dump_before_the_u
     assert UPLOAD in after[1]["uses"] and after[1]["if"] == "always()"
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S12
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
 def test_ci_integration_recipe_takes_a_part_and_refuses_another() -> None:
     recipe = (ROOT / "justfile").read_text().split("\nci-integration ", 1)[1].split("\n\n", 1)[0]
     assert recipe.startswith('PART=""') and "_require-unlocked-screen" in recipe.split("\n", 1)[0]
@@ -71,7 +71,7 @@ def test_ci_integration_recipe_takes_a_part_and_refuses_another() -> None:
     assert "{{ quote(PART) }}" in recipe and recipe.count("{{ PART }}") == 0
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S12
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
 def test_ci_stress_recipe_takes_a_shard_from_the_environment_and_refuses_another() -> None:
     recipe = (ROOT / "justfile").read_text().split("\nci-stress ", 1)[1].split("\n\n", 1)[0]
     assert 'SHARD=env("STUDIO_STRESS_SHARD"' in recipe.split("\n", 1)[0]
@@ -79,7 +79,7 @@ def test_ci_stress_recipe_takes_a_shard_from_the_environment_and_refuses_another
     assert "{{ quote(SHARD) }}" in recipe and recipe.count("{{ SHARD }}") == 0
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S12
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
 def test_ci_report_merges_the_integration_parts_beside_the_visual_ones_before_the_review_reads_them() -> None:
     recipe = (ROOT / "justfile").read_text().split("\nci-report ", 1)[1].split("\n\n", 1)[0]
     lines = [line.strip() for line in recipe.splitlines()]
@@ -93,7 +93,7 @@ def test_ci_report_merges_the_integration_parts_beside_the_visual_ones_before_th
     assert visual < integration < finish
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S12
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
 @pytest.mark.parametrize(("arguments", "message"), [(["ci-integration", "4"], "usage: just ci-integration [1|2|3]; got '4'"),
                                                     (["ci-stress", "11", "0"], "SHARD must be 1 or 2")])
 def test_a_part_or_shard_that_does_not_exist_is_refused_before_anything_runs(

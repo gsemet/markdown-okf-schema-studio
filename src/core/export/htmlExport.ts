@@ -35,13 +35,13 @@ export interface HtmlExportResult {
   hasMath: boolean;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-137
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-068
 /** True when the page has rendered math: the session then reads the KaTeX sheet and its fonts. */
 export function snapshotHasMath(snapshot: ExportSnapshot): boolean {
   return snapshot.contentHtml.includes("data-studio-math-rendered");
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-136
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-067
 /** The `src` and `srcset` URLs of the images of the snapshot that are not data URIs (the files the session reads), unique. */
 export function collectImageSources(snapshot: ExportSnapshot): string[] {
   return imageSourcesOf(parseFragment(snapshot.contentHtml));
@@ -49,7 +49,7 @@ export function collectImageSources(snapshot: ExportSnapshot): string[] {
 
 const isDarkKind = (kind: string | undefined): boolean => kind === "2" || kind === "3";
 
-// @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-136
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-067
 /** Builds the self-contained document of a snapshot. */
 export function buildHtmlExport(snapshot: ExportSnapshot, inputs: HtmlExportInputs): HtmlExportResult {
   const fragment = parseFragment(snapshot.contentHtml);

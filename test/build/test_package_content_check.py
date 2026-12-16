@@ -35,14 +35,14 @@ def check(vsix: Path, *arguments: str) -> subprocess.CompletedProcess[str]:
     )
 
 
-# @tests_req SwRS-MDOKFSTUDIO-TRUST-095#S1
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-034#S1
 def test_entries_on_the_allowlist_pass(tmp_path: Path) -> None:
     result = check(write_vsix(tmp_path / "shipped.vsix", SHIPPED))
     assert result.returncode == 0, result.stdout + result.stderr
     assert result.stdout == f"package content check: {len(SHIPPED)} entries checked, all on the allowlist\n"
 
 
-# @tests_req SwRS-MDOKFSTUDIO-TRUST-095#S2
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-034#S2
 def test_an_entry_outside_the_build_output_is_refused_and_named(tmp_path: Path) -> None:
     extra = "extension/notes/draft.md"
     result = check(write_vsix(tmp_path / "extra.vsix", [*SHIPPED, extra]))
@@ -53,7 +53,7 @@ def test_an_entry_outside_the_build_output_is_refused_and_named(tmp_path: Path) 
     ]
 
 
-# @tests_req SwRS-MDOKFSTUDIO-TRUST-095#S2
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-034#S2
 def test_a_star_stays_inside_its_folder_and_every_other_character_is_literal(tmp_path: Path) -> None:
     refused = [
         "extension/docs/user/private/notes.md",
@@ -67,7 +67,7 @@ def test_a_star_stays_inside_its_folder_and_every_other_character_is_literal(tmp
     assert result.stdout.splitlines()[:-1] == [f"package content check: unexpected entry {name}" for name in refused]
 
 
-# @tests_req SwRS-MDOKFSTUDIO-TRUST-095#S3
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-034#S3
 def test_an_input_the_check_cannot_read_exits_2(tmp_path: Path) -> None:
     broken = tmp_path / "broken.vsix"
     broken.write_bytes(b"not a zip")

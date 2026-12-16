@@ -54,7 +54,7 @@ function watchForEndState(): { within(timeoutMs: number): Promise<void>; dispose
   };
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-195#S1
+// @tests_req SwRS-MDOKFSTUDIO-WORK-046#S1
 /**
  * CR 477 reverse migration, in a window of its own (the launcher `runReverseMigrationScenario` of
  * run-tests.ts): the user `settings.json` was seeded with the retired setting on, and so was the

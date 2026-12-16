@@ -74,7 +74,7 @@ function assertCommonMarkup(html: HtmlDocument, kind: ShippedKind): { figure: Ht
   return { figure, diagram };
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-143#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-042#S1
 test("the four fences give the common markup, the kind classes and the kind's own attributes", async () => {
   for (const kind of KINDS) {
     const { html } = await render(`Before.\n\n${fence(kind, kind.text)}\nAfter.\n`);
@@ -86,7 +86,7 @@ test("the four fences give the common markup, the kind classes and the kind's ow
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-134#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-033#S1
 test("a directive with a path draws the file, names it, links to it and depends on it, for every kind", async () => {
   for (const kind of KINDS) {
     for (const name of kind.directives) {
@@ -105,8 +105,8 @@ test("a directive with a path draws the file, names it, links to it and depends 
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-121#S5
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-143#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-020#S5
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-042#S1
 test("a directive with a body draws the body, with the shared options on the diagram", async () => {
   for (const kind of KINDS) {
     const name = kind.directives[0]!;
@@ -121,7 +121,7 @@ test("a directive with a body draws the body, with the shared options on the dia
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-135#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-034#S1
 test("a figure takes the number, the caption, the identifier and the alignment of the shared options", async () => {
   for (const kind of KINDS) {
     const name = kind.directives[0]!;
@@ -139,7 +139,7 @@ test("a figure takes the number, the caption, the identifier and the alignment o
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-135#S2
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-034#S2
 test(":label: wins over its alias :name: with a warning, and the alias alone is the identifier", async () => {
   const both = await render(directive("mermaid", "a.mmd", ":name: by-name\n:label: by-label"));
   assert.equal(attribute(figures(both.html)[0]!, "id"), "by-label");
@@ -149,7 +149,7 @@ test(":label: wins over its alias :name: with a warning, and the alias alone is 
   assert.deepEqual(messages(alias.result), []);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-135#S2
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-034#S2
 test("an option the kind does not have warns and is ignored, on every kind", async () => {
   for (const kind of KINDS) {
     const name = kind.directives[0]!;
@@ -158,7 +158,7 @@ test("an option the kind does not have warns and is ignored, on every kind", asy
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-134#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-033#S1
 test("an image link to a diagram file alone in its paragraph is drawn, its text is the alternative", async () => {
   for (const kind of KINDS) {
     const { html, result, docs } = await render(`![The picture](${kind.file})\n`);
@@ -172,7 +172,7 @@ test("an image link to a diagram file alone in its paragraph is drawn, its text 
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-134#S2
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-033#S2
 test("an image link inside a sentence stays a link with the kind's warning; a plain .json image is untouched", async () => {
   for (const kind of KINDS) {
     const { html, result } = await render(`A sentence with ![inline](${kind.file}) in it.\n`);
@@ -187,7 +187,7 @@ test("an image link inside a sentence stays a link with the kind's warning; a pl
   assert.equal(attribute(image, "alt"), "plain");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-134#S2
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-033#S2
 test("a {figure} of a diagram file is one figure, an {image} of it takes the directive's markup", async () => {
   for (const kind of KINDS) {
     const { html } = await render(`\`\`\`{figure} ${kind.file}\n:align: right\n:label: fig-label\n\nThe caption text\n\`\`\`\n\n\`\`\`{image} ${kind.file}\n:alt: By image\n:width: 30%\n\`\`\`\n`);
@@ -204,7 +204,7 @@ test("a {figure} of a diagram file is one figure, an {image} of it takes the dir
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-136#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-035#S1
 test("a file that is missing, absolute or not named gives the kind's message in the shared error layout", async () => {
   for (const kind of KINDS) {
     const name = kind.directives[0]!;
@@ -228,7 +228,7 @@ test("a file that is missing, absolute or not named gives the kind's message in 
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-136#S2
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-035#S2
 test("a file created after a failed render is drawn by the next render, a changed file shows its new text", async () => {
   for (const kind of KINDS) {
     const workspace = workspaceWith({});
@@ -249,14 +249,14 @@ test("a file created after a failed render is drawn by the next render, a change
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-136#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-035#S1
 test("a path that leaves the workspace is refused with the kind's message", async () => {
   const { html } = await render(directive("uml", "../outside.puml"), FILES);
   const message = findElement(html, (element) => hasClass(element, "myst-diagram-file-message"));
   assert.equal(textContent(message!), "PlantUML file not found: ../outside.puml.");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-122#S4
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-021#S4
 test("a chart file's relative data is read next to the file and handed to the page with the chart", async () => {
   const files = {
     "charts/c.vl.json": '{"data":{"url":"rows.csv"},"mark":"bar"}',
@@ -276,7 +276,7 @@ test("a chart file's relative data is read next to the file and handed to the pa
   assert.deepEqual(JSON.parse(attribute(diagrams(fenced.html)[0]!, "data-myst-chart-files")!), { "rows.csv": "NOT,THIS\n" });
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-122#S4
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-021#S4
 test("a chart of a file with a data file that is missing reports it with the chart, as a fence does", async () => {
   const { html, result } = await render(directive("vega", "c.vg.json"), { "c.vg.json": '{"data":{"url":"nope.csv"},"marks":[]}' });
   const errors = JSON.parse(attribute(diagrams(html)[0]!, "data-myst-chart-errors")!) as Record<string, string>;
@@ -284,7 +284,7 @@ test("a chart of a file with a data file that is missing reports it with the cha
   assert.ok(messages(result).includes("Chart data file not found: nope.csv."));
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-068#S8
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-015#S8
 test("a PlantUML file reached by a directive or an image link makes its path the base of its includes, and the base is allowed", async () => {
   const text = `${directive("uml", "a.puml")}\n![link](a.puml)\n\n${fence(KINDS[1]!, "A -> B")}`;
   const { html, result, docs } = await render(text);
@@ -293,7 +293,7 @@ test("a PlantUML file reached by a directive or an image link makes its path the
   assert.deepEqual([...new Set(result.stage.plantUmlBases)], [path.join(docs, "a.puml")], "the host serves an include from the link's base");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-068#S8
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-015#S8
 test("a .puml image link alone, with no directive, writes the base of its includes and reports it in plantUmlBases", async () => {
   const { html, result, docs } = await render("![link](a.puml)\n");
   const bases = diagrams(html).map((element) => attribute(element, "data-plantuml-base"));
@@ -302,7 +302,7 @@ test("a .puml image link alone, with no directive, writes the base of its includ
   assert.deepEqual([...result.stage.plantUmlBases], [path.join(docs, "a.puml")]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-068#S8
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-015#S8
 test("a PlantUML diagram of an included document takes that document as the base of its includes", async () => {
   const files = { "sub/part.md": "```plantuml\n!include styles.puml\nA -> B\n```\n\n```{uml} inner.puml\n```\n", "sub/inner.puml": "@startuml\nX\n@enduml" };
   const { html, result, docs } = await render("```{include} sub/part.md\n```\n", files);
@@ -311,7 +311,7 @@ test("a PlantUML diagram of an included document takes that document as the base
   assert.deepEqual([...result.stage.plantUmlBases].sort(), [path.join(docs, "sub", "inner.puml"), path.join(docs, "sub", "part.md")].sort());
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-143#S3
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-042#S3
 test("a {mermaid} directive with a path, options and no body gives no diagnostic of the parser, at every parse site", async () => {
   const options = ":alt: Words\n:width: 40%\n:align: right\n:caption: Cap\n:label: map-label\n";
   const files = { ...FILES, "inc.md": `${directive("mermaid", "a.mmd", ":label: included-one")}` };
@@ -327,7 +327,7 @@ test("a {mermaid} directive with a path, options and no body gives no diagnostic
   assert.deepEqual(figures(html).map((figure) => attribute(figure, "id")), ["map-label", "included-one", "nested-one"]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-143#S2
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-042#S2
 test("a diagram written in a version admonition or a raw details block gets the common markup, for every kind", async () => {
   for (const kind of KINDS) {
     const name = kind.directives[0]!;
@@ -363,7 +363,7 @@ test("a diagram written in a version admonition or a raw details block gets the 
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-136#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-035#S1
 test("a diagram file named in a version admonition says it could not be read, for the file forms", async () => {
   for (const kind of KINDS.filter((candidate) => candidate.id !== "vega")) {
     const { html } = await render(`\`\`\`\`{versionadded} 1.0\n${directive(kind.directives[0]!, kind.file)}\`\`\`\`\n`);
@@ -372,7 +372,7 @@ test("a diagram file named in a version admonition says it could not be read, fo
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-129#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-028#S1
 test("each engine script is asked for by a figure of its kind, whatever its form; the two chart kinds share one script", async () => {
   const forms: Array<[string, (kind: ShippedKind) => string]> = [
     ["a fence", (kind) => fence(kind, kind.text)],
@@ -394,7 +394,7 @@ test("each engine script is asked for by a figure of its kind, whatever its form
   assert.deepEqual(diagramScripts(none.source, { plantUmlRenderer: "builtin" }), []);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-129#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-028#S1
 test("PlantUML's script is asked for only with the built-in renderer", async () => {
   const { source } = await render(fence(KINDS[1]!, KINDS[1]!.text));
   assert.deepEqual(diagramScripts(source, { plantUmlRenderer: "builtin" }).map((script) => script.bundle), ["plantumlPreview.js"]);

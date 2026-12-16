@@ -21,9 +21,9 @@ from pathlib import Path, PurePosixPath, PureWindowsPath
 import jsonschema
 import pytest
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-074#S1
-# @tests_req SwRS-MDOKFSTUDIO-CORE-074#S2
-# @tests_req SwRS-MDOKFSTUDIO-CORE-075#S1
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-003#S1
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-003#S2
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-004#S1
 
 ROOT = Path(__file__).resolve().parents[2]
 SKILL = "writing-for-markdown-okf-schema-studio"

@@ -1,4 +1,4 @@
-// @implements_req SwRS-MDOKFSTUDIO-PALETTE-021
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-077
 /**
  * A block editor open on one block inside an admonition: a paragraph, a list item or another block
  * of its body.

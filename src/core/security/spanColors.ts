@@ -1,4 +1,4 @@
-// @implements_req SwRS-MDOKFSTUDIO-GFM-034
+// @implements_req SwRS-MDOKFSTUDIO-MDEXT-004
 /**
  * The one colour grammar of the sanitizer, shared by colour spans (`<span style="color: ...">`),
  * raw HTML table styles and the page re-validation. Inline styles are blocked by the CSP, so the

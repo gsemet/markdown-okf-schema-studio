@@ -56,7 +56,7 @@ export function startsDefinitionEntry(block: readonly string[]): boolean {
   return next !== undefined && isDefinitionMarkerLine(next);
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-268
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-051
 /**
  * The indent of a block written in place of the blank line `line` (already checked by
  * `checkBlankLine`), read from the whole run that holds it (`blankRunAround`: the container line and

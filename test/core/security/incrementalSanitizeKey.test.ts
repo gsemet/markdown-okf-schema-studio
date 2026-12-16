@@ -37,7 +37,7 @@ function placed(position: (typeof CHUNK_POSITIONS)[number], html: string, chunks
 const LINK = '<p data-line="@LINE@"><a href="other.md">a note</a> <a href="#top">top</a> <a href="https://example.com/">web</a></p>';
 const PICTURE = '<p data-line="@LINE@"><img src="pic.png" alt="a"> <img src="other.png" alt="b"></p>';
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-104#S2
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-022#S2
 test("a link is resolved again when the navigation policy changes between two renders", () => {
   for (const position of CHUNK_POSITIONS) {
     clearIncrementalSanitizeCache();
@@ -55,7 +55,7 @@ test("a link is resolved again when the navigation policy changes between two re
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-104#S2
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-022#S2
 test("a resource is resolved again when the policy allows, refuses or no longer knows it between two renders", () => {
   const states: ReadonlyArray<[string, RunOptions]> = [
     ["allowed", { images: new Map([image("pic.png"), image("other.png")]) }],
@@ -74,7 +74,7 @@ test("a resource is resolved again when the policy allows, refuses or no longer 
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-104#S2
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-022#S2
 test("a nonce, a policy object or a restricted-reads policy changes nothing in the page and in the cache hits", () => {
   for (const position of CHUNK_POSITIONS) {
     clearIncrementalSanitizeCache();
@@ -91,7 +91,7 @@ test("a nonce, a policy object or a restricted-reads policy changes nothing in t
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-104#S2
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-022#S2
 test("another document, another source file or another root never reuses a chunk of a document", () => {
   for (const position of CHUNK_POSITIONS) {
     clearIncrementalSanitizeCache();
@@ -115,7 +115,7 @@ const POSITION_TEXT = [
   'studio-math-style-2 data-sphinx-preview-block="source-block-3" data-okf-line="4"',
 ].join(" ");
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-104#S1
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-022#S1
 test("text that looks like a line, a tab, a radio, a math style or a block number is not rewritten when a chunk moves", () => {
   const snippets = [
     `<p data-line="@LINE@">${POSITION_TEXT}</p>`,
@@ -142,7 +142,7 @@ function nested(levels: number): string {
   return `${"<div>".repeat(levels)}deep${"</div>".repeat(levels)}`;
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-104#S3
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-022#S3
 test("nesting is cut at the same depth on both paths", () => {
   for (const levels of [10, MAX_SANITIZER_DEPTH - 4, MAX_SANITIZER_DEPTH - 3, MAX_SANITIZER_DEPTH - 2, MAX_SANITIZER_DEPTH - 1, MAX_SANITIZER_DEPTH, MAX_SANITIZER_DEPTH + 1, MAX_SANITIZER_DEPTH + 40]) {
     for (const position of CHUNK_POSITIONS) {
@@ -188,7 +188,7 @@ const UNBALANCED: ReadonlyArray<{ readonly name: string; readonly first: string;
 /** Shapes a chunk can hold on its own, because the parser drops the stray piece or the chunk closes it. */
 const BALANCED_SHAPES = new Set(["stray closing tags", "a table row outside a table", "a table cell outside a row"]);
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-104#S3
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-022#S3
 for (const shape of UNBALANCED) {
   test(`HTML that is not balanced across two chunks is sanitized as the whole page is: ${shape.name}`, () => {
     for (const position of CHUNK_POSITIONS) {

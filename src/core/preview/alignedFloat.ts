@@ -32,7 +32,7 @@ function isAlignedFloat(element: ParsedElement): boolean {
   });
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-LAYOUT-043
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-024
 /** Sets {@link ALIGNED_FLOAT_ATTRIBUTE} on a parsed content root when a descendant is an aligned float, else removes it. */
 export function markAlignedFloat(root: ParsedElement): void {
   const pending: ParsedElement[] = [...(root.childNodes ?? [])] as ParsedElement[];

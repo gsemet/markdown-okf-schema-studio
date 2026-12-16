@@ -57,7 +57,7 @@ function frontmatterValueText(value: unknown): string | undefined {
   return text === "" ? undefined : text;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-CORE-079
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-014
 /**
  * Shows the front matter value of each inline code `= this.<field>` of the tree. Only the document's
  * own front matter (`source`) is read; the value is set as a text child of a span, never as Markdown

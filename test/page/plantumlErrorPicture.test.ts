@@ -144,7 +144,7 @@ const EXPECTED = [
 
 const named = (rows: Awaited<ReturnType<typeof figures>>) => rows.map((row, index) => ({ name: EXPECTED[index]?.name, ...row }));
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-032#S8
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-008#S8
 test("the built-in engine's error picture is a failed render that keeps its source, in the preview and the export", async (t) => {
   for (const themeId of ["light", "dark"]) {
     await checkTheme(t, themeId);

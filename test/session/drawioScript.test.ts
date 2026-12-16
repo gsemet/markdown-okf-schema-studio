@@ -46,7 +46,7 @@ async function drawioScripts(markdown: string): Promise<string[]> {
 
 const FENCE = `\`\`\`drawio\n${SCENE}\n\`\`\`\n`;
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-129#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-028#S1
 test("a page holding a draw.io fence, directive or image link loads the draw.io script once, as a classic deferred script", async () => {
   const pages: ReadonlyArray<readonly [form: string, markdown: string]> = [
     ["fence", `# T\n\n${FENCE}`],
@@ -66,7 +66,7 @@ test("a page holding a draw.io fence, directive or image link loads the draw.io 
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-129#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-028#S1
 test("a page without a drawing loads no draw.io script, even when it speaks of one", async () => {
   const pages: ReadonlyArray<readonly [form: string, markdown: string]> = [
     ["plain text", "# T\n\nNothing to draw.\n"],
@@ -80,7 +80,7 @@ test("a page without a drawing loads no draw.io script, even when it speaks of o
   for (const [form, markdown] of pages) assert.deepEqual(await drawioScripts(markdown), [], form);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-129#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-028#S1
 test("an Excalidraw figure loads no draw.io script, and a draw.io figure no Excalidraw one", async () => {
   const excalidraw = `# T\n\n\`\`\`excalidraw\n${JSON.stringify({ type: "excalidraw", version: 2, elements: [] })}\n\`\`\`\n`;
   assert.deepEqual(await drawioScripts(excalidraw), []);

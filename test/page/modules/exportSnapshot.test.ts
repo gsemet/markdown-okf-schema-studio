@@ -14,7 +14,7 @@ import { createRuntimeHarness, RuntimeElement } from "../runtimeHarness";
 const exportRequests = (harness: ReturnType<typeof createRuntimeHarness>): Array<Record<string, unknown>> =>
   harness.messages.filter((message) => message.type === "previewExportHtml");
 
-// @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-134#S1
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-065#S1
 test("a click on the Export button asks the host for the export with a user gesture", () => {
   const harness = createRuntimeHarness();
   harness.exportButton.dispatch("click");
@@ -26,7 +26,7 @@ test("a click on the Export button asks the host for the export with a user gest
   assert.match(String((request.snapshot as { contentHtml: string }).contentHtml), /^<main/u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-134#S2
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-065#S2
 test("the command of the host asks for the export without a user gesture", () => {
   const harness = createRuntimeHarness();
   harness.dispatchMessage({ type: "previewExportCommand", documentId: "file:///active.md", revision: 7, requestId: 11 });
@@ -36,7 +36,7 @@ test("the command of the host asks for the export without a user gesture", () =>
   assert.equal(request.userGesture, false);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-134#S2
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-065#S2
 test("a command of another render is ignored, and a second click while one export runs sends nothing more", () => {
   const harness = createRuntimeHarness();
   harness.dispatchMessage({ type: "previewExportCommand", documentId: "file:///other.md", revision: 7, requestId: 11 });
@@ -143,8 +143,8 @@ function stubs(options: {
   };
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-136#S2
-// @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-136#S3
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-067#S2
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-067#S3
 test("the snapshot holds the resolved value of each theme token and the root attributes the CSS reads, and leaves out the zoom", () => {
   const tokens = Object.fromEntries(THEME_TOKEN_NAMES.map((name) => [`--studio-${name}`, ` value-${name} `]));
   const { document, window } = stubs({ tokens, math: ".m1{margin:0}" });
@@ -156,8 +156,8 @@ test("the snapshot holds the resolved value of each theme token and the root att
   assert.match(snapshot.contentHtml, /^<main id="sphinx-myst-preview-content">/u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-137#S2
-// @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-137#S3
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-068#S2
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-068#S3
 test("the snapshot records the shown tab of each tab set and the ticked task boxes", () => {
   const { document, window } = stubs({ tabSets: [["false", "true"], ["true", "false", "false"]], checkboxes: [true, false] });
   const snapshot = takeExportSnapshot(document, window)!;
@@ -183,7 +183,7 @@ test("taking a snapshot changes nothing on the page", () => {
   assert.equal(after, before);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-128#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-027#S1
 test("a diagram that is still drawing is awaited, then the export goes ahead", () => {
   const diagram = new RuntimeElement({ "data-render-state": "rendering" }, { scrollY: 0 }, 0, 10);
   const harness = createRuntimeHarness();
@@ -196,7 +196,7 @@ test("a diagram that is still drawing is awaited, then the export goes ahead", (
   assert.equal(exportRequests(harness).length, 1);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-128#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-027#S1
 test("a diagram in error does not hold the export, and a diagram that never settles is given up after 10 s", () => {
   const failed = new RuntimeElement({ "data-render-state": "error" }, { scrollY: 0 }, 0, 10);
   const first = createRuntimeHarness();
@@ -215,15 +215,15 @@ test("a diagram in error does not hold the export, and a diagram that never sett
   assert.equal(exportRequests(second).length, 1, "the wait is bounded");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-128#S1
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-128#S2
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-027#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-027#S2
 test("whenDiagramsSettled calls back at once with no diagram", () => {
   let called = 0;
   whenDiagramsSettled({ querySelectorAll: () => [] } as never, { setTimeout: () => 0 } as never, 10_000, () => { called += 1; });
   assert.equal(called, 1);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-128#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-027#S1
 test("a diagram that is unavailable is settled and does not hold the export", () => {
   const unavailable = new RuntimeElement({ "data-render-state": "unavailable" }, { scrollY: 0 }, 0, 10);
   const harness = createRuntimeHarness();
@@ -233,7 +233,7 @@ test("a diagram that is unavailable is settled and does not hold the export", ()
   assert.equal(exportRequests(harness).length, 1);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-134#S1
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-065#S1
 test("a page over the size bound tells the user, sends nothing and leaves the button free", () => {
   const { document, window } = stubs();
   const huge = "x".repeat(50_000_001);
@@ -265,7 +265,7 @@ test("a page over the size bound tells the user, sends nothing and leaves the bu
   assert.equal(attributes.has("aria-busy"), false, "the button is free again");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-128#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-027#S1
 test("a gradient of a chart view is written local to the file: url(<page URL>#id) becomes url(#id)", () => {
   const { document, window, chartElements, otherElements } = stubs({
     chartAttributes: [

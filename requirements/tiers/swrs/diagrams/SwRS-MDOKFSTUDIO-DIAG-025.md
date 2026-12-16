@@ -1,51 +1,69 @@
 ---
 type: SwRS
 id: SwRS-MDOKFSTUDIO-DIAG-025
-uuid: fd70f647-577f-4e95-ba98-214053648d23
-title: useJar in an untrusted workspace keeps the JAR pipeline
-description: "When useJar is true in an untrusted workspace, the extension SHALL still
-  select the JAR pipeline, which refuses to start a process, and does not fall back
-  to the built-in engine."
-project: markdown-okf-schema-studio
+uuid: 77542380-5c28-4397-98bb-4515a05565da
+title: A picture takes its colours from the preview theme
+description: When the preview draws an svg picture, it SHALL define the
+  variables surface, background, bg, border, text, foreground, fg, muted,
+  accent, primary, red, green, blue and orange from the theme of the page
+  (Cream, White, Dark or the VS Code theme), and SHALL give a variable of
+  another name that has no fallback the text colour.
+project: MDOKFSTUDIO
 scope: diagrams
-req_lifecycle: superseded
-status: deprecated
+req_lifecycle: proposed
+status: stable
 origin: native
 tier: SwRS
 derives_from:
-- StRS-MDOKFSTUDIO-DIAG-007
-annotation_exemption: true
-exemption_reason: "Superseded by SwRS-MDOKFSTUDIO-DIAG-024; no marker expected."
+- StRS-MDOKFSTUDIO-DIAG-005
+scenarios:
+- id: S1
+  title: The vocabulary follows the theme
+- id: S2
+  title: A variable of another name
+annotation_exemption: false
+exemption_reason:
 derived_by: []
-implemented_in_files: []
-tested_in_files: []
-superseded_by:
-- SwRS-MDOKFSTUDIO-DIAG-024
+implemented_in_files:
+- src/core/preview/styles/svgPictureStyles.ts
+- src/core/security/svgSanitizer.ts
+tested_in_files:
+- test/core/render/svgRendering.test.ts
+- test/security/svgSanitizer.test.ts
+- test/visual/svgPictureScenarios.ts
 default_owner_email: gaetan@xeberon.net
 ---
 
-## useJar in an untrusted workspace keeps the JAR pipeline
+## A picture takes its colours from the preview theme
 
 ### Normative behavior
 
-When useJar is true in an untrusted workspace, the extension SHALL still select the JAR pipeline, which refuses to start a process, and does not fall back to the built-in engine.
+When the preview draws an svg picture, it SHALL define the variables surface, background, bg, border, text, foreground, fg, muted, accent, primary, red, green, blue and orange from the theme of the page (Cream, White, Dark or the VS Code theme), and SHALL give a variable of another name that has no fallback the text colour.
 
-### Scenario: Restricted Mode
+### Scenario S1 (nominal): The vocabulary follows the theme
 
-- GIVEN useJar true in an untrusted workspace
-- WHEN a preview is rendered
-- THEN the JAR pipeline is selected, no process starts and no diagram is drawn by the built-in engine
+- GIVEN a picture that fills shapes with var(--surface), var(--border), var(--accent), var(--green) and writes text in var(--text)
+- WHEN the page is in Cream, White, Dark or the VS Code theme
+- THEN each variable resolves to the matching --studio token of that theme (surface, background and bg to the code block background, border to the panel border, text, foreground and fg to the editor foreground, muted to the description foreground, accent and primary to the link colour, red, green, blue and orange to the chart colours)
 
-### Scenario: Option off
+### Scenario S2 (boundary): A variable of another name
 
-- GIVEN useJar false in the same untrusted workspace
-- WHEN a preview is rendered
-- THEN the built-in engine draws the diagrams
+- GIVEN a picture that writes fill="var(--nope)" and fill="var(--nope, #123456)"
+- WHEN the preview renders it
+- THEN the first fill takes the text colour and the second keeps its fallback
+
+| Input | Outcome |
+| --- | --- |
+| a name of the vocabulary | the theme colour |
+| another name with a fallback | the fallback |
+| another name without a fallback | the text colour |
 
 ### Verification notes
 
-- Method: Unit tests of the engine resolver and of the render pipeline.
-- Criteria: jar-untrusted never becomes builtin.
+- Method: test/security/svgSanitizer.test.ts (the vocabulary and the unknown variable)
+- Method: test/core/render/svgRendering.test.ts (the stylesheet defines every name from --studio tokens)
+- Method: the visual scenarios diagrams/v19 to v21 (computed fills in each theme)
+- Criteria: A picture changes colour with the theme and never falls back to black.
 
 <!-- okf:links:start -->
 ### Links
@@ -53,7 +71,5 @@ When useJar is true in an untrusted workspace, the extension SHALL still select 
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-DIAG-007](../../strs/diagrams/StRS-MDOKFSTUDIO-DIAG-007.md): A writer renders PlantUML with an own JAR or command, safely bounded
-- Superseded by:
-  - [SwRS-MDOKFSTUDIO-DIAG-024](SwRS-MDOKFSTUDIO-DIAG-024.md): The useJar and jarPath settings choose the PlantUML engine
+  - [StRS-MDOKFSTUDIO-DIAG-005](../../strs/diagrams/StRS-MDOKFSTUDIO-DIAG-005.md): A writer reads charts and drawings in the page
 <!-- okf:links:end -->

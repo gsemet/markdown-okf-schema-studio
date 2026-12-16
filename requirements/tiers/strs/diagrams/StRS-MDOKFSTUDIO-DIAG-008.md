@@ -1,51 +1,115 @@
 ---
 type: StRS
 id: StRS-MDOKFSTUDIO-DIAG-008
-uuid: a8f68e1d-c525-48cf-a4da-0cac128e52bd
-title: Understand why a bundled PlantUML diagram is not drawn
-description: When a writer previews a diagram the bundled engine cannot draw,
-  the Studio SHALL show a message that names the cause and the JAR option, and
-  keep the source readable.
+uuid: 1c36e468-e455-4f7c-b59d-33839d1a5a97
+title: A writer reads a draw.io diagram in the page
+description: When a document holds a draw.io diagram, as a fence, a directive or
+  an image link to a file, the Studio SHALL draw it in the page in the colours
+  of the preview theme, with nothing fetched or executed, and show the message
+  and the source when the diagram cannot be drawn.
 project: markdown-okf-schema-studio
 scope: diagrams
-req_lifecycle: superseded
-status: deprecated
+req_lifecycle: proposed
+status: stable
 origin: native
 tier: StRS
 derives_from: []
-user_need: As a writer, I learn why my diagram has no picture and what to
-  change, instead of seeing a blank block.
-derived_by: []
-superseded_by:
-- StRS-MDOKFSTUDIO-DIAG-006
+depends_on:
+- SwRS-MDOKFSTUDIO-DIAG-028
+- SwRS-MDOKFSTUDIO-DIAG-033
+- SwRS-MDOKFSTUDIO-DIAG-035
+scenarios:
+- id: S1
+  title: Read a draw.io diagram in the page
+- id: S2
+  title: Pick one page of a file
+- id: S3
+  title: Know why a diagram is not drawn
+user_need: A writer keeps a draw.io diagram in the document or next to it and
+  reads it in the page, in the theme of the preview, without opening the draw.io
+  editor.
+derived_by:
+- SwRS-MDOKFSTUDIO-DIAG-037
+- SwRS-MDOKFSTUDIO-DIAG-038
+- SwRS-MDOKFSTUDIO-DIAG-039
+- SwRS-MDOKFSTUDIO-DIAG-040
+- SwRS-MDOKFSTUDIO-DIAG-041
+- SwRS-MDOKFSTUDIO-DIAG-043
 default_owner_email: gaetan@xeberon.net
 ---
 
-## Understand why a bundled PlantUML diagram is not drawn
+## A writer reads a draw.io diagram in the page
 
 ### Normative behavior
 
-When a writer previews a diagram the bundled engine cannot draw, the Studio SHALL show a message that names the cause and the JAR option, and keep the source readable.
+When a document holds a draw.io diagram, as a fence, a directive or an image link to a file, the Studio SHALL draw it in the page in the colours of the preview theme, with nothing fetched or executed, and show the message and the source when the diagram cannot be drawn.
 
 ### Preserved stakeholder intent
 
-Writers expect a failed or unsupported diagram to say why and how to proceed, never to disappear.
-
-As a writer, I learn why my diagram has no picture and what to change, instead of seeing a blank block.
+A writer keeps a draw.io diagram in the document or next to it and reads it in the page, in the theme of the preview, without opening the draw.io editor.
 
 ### Rationale and constraints
 
-- A diagram using `!includeurl`, `!include https://...`, a `!include` of a standard-library name in angle brackets, `!includedef`, `!import` or `!theme ... from` shows one message naming the directive and its line, and the `markdownOkfSchemaStudio.plantuml.useJar` hint. The engine does not run. The directive is matched at line start only; one placed after text on a line falls under the generic failure message.
-- The engine's loaders refuse standard-library bundles, optional scripts such as emoji, a `!theme` read from a folder, any local file when no host is connected, and a URL or library directive inside an included file; nothing is fetched. An emoji refusal appears as the generic failure message.
-- When the engine fails (syntax error or exception) the diagram reads "The built-in PlantUML engine could not render this diagram: followed by the reason", the reason as plain text without a Java-style class prefix, with the `useJar` hint, no picture, and the source kept. Known issue: no diagnostic reaches the status line; only the picture area shows the message.
-- A source longer than 1 MiB is refused before the engine runs with "The PlantUML source exceeds the 1 MiB preview limit."
-- Known issue: a diagram with empty source is skipped and left blank.
+- The diagram is drawn by the draw.io viewer, shipped with the extension unedited together with its stencils; it is loaded only on a page that holds a draw.io diagram, and the page keeps its Content Security Policy: nothing is fetched and nothing of the file is run (SwRS-MDOKFSTUDIO-DIAG-038).
+- A diagram kept in its own file, its options, its click and its redraw are the shared rules of SwRS-MDOKFSTUDIO-DIAG-033 to 137; draw.io adds a row to their tables and one option, `:page:`.
+- The picture is transparent: the page colour a diagram saves is not drawn, the theme of the preview shows through (a limit of the first version).
+- A broken diagram never loses the writer's text: the reason replaces the drawing and the source stays reachable.
+
+### Use case diagram
+
+```mermaid
+sequenceDiagram
+    actor W as Writer
+    participant P as Preview page
+    participant E as draw.io viewer
+    W->>P: writes a drawio fence, a directive or an image link
+    P->>E: the diagram text, the page and the theme
+    alt the diagram is drawn
+        E-->>P: a picture with no request and nothing run
+        P-->>W: the diagram, in the colours of the theme
+    else the text cannot be drawn
+        P-->>W: the reason, with the source below it
+    end
+    W->>P: changes the theme or the text
+    P-->>W: the diagram is drawn again
+```
+
+### Main paths
+
+#### Path S1: Read a draw.io diagram in the page
+
+1. A document holds a drawio fence, a `{drawio}` directive with a body or a path, or an image link to a `.drawio` file
+   - SwRS-MDOKFSTUDIO-DIAG-037: a fence or a body is a figure that holds the XML
+   - SwRS-MDOKFSTUDIO-DIAG-033: a path or an image link draws the file
+2. The page draws the diagram
+   - SwRS-MDOKFSTUDIO-DIAG-038: from the bundled shapes and stencils, no request, no violation, nothing of the file run
+   - SwRS-MDOKFSTUDIO-DIAG-039: in the colours of the preview theme, and again when the theme or the text changes
+
+#### Path S2: Pick one page of a file
+
+1. The file holds several pages
+   - SwRS-MDOKFSTUDIO-DIAG-040: the first page is drawn, or the page `:page:` names by its name or its number
+
+#### Path S3: Know why a diagram is not drawn
+
+1. The text is not a draw.io file, the page does not exist or is empty, or the viewer is missing
+   - SwRS-MDOKFSTUDIO-DIAG-041: the reason replaces the drawing and the source panel shows
+   - SwRS-MDOKFSTUDIO-DIAG-035: a file that is not read has its own text
 
 <!-- okf:links:start -->
 ### Links
 
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
-- Superseded by:
-  - [StRS-MDOKFSTUDIO-DIAG-006](StRS-MDOKFSTUDIO-DIAG-006.md): A writer reads PlantUML diagrams without any setup
+- Derived by:
+  - [SwRS-MDOKFSTUDIO-DIAG-037](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-037.md): A drawio fence or a body directive is drawn as a figure
+  - [SwRS-MDOKFSTUDIO-DIAG-038](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-038.md): The draw.io engine draws with its bundled shapes and stencils, no request, no violation, nothing from the file run
+  - [SwRS-MDOKFSTUDIO-DIAG-039](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-039.md): A draw.io drawing follows the preview theme by its adaptiveColors and redraws on a change
+  - [SwRS-MDOKFSTUDIO-DIAG-040](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-040.md): A draw.io file with several pages shows its first page and the page option picks one
+  - [SwRS-MDOKFSTUDIO-DIAG-041](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-041.md): A broken draw.io source shows the message and its source
+  - [SwRS-MDOKFSTUDIO-DIAG-043](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-043.md): A standalone page draws each diagram kind from its own inlined engine
+- Depends on:
+  - [SwRS-MDOKFSTUDIO-DIAG-028](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-028.md): A diagram renderer script loads only when the page holds a figure of its engine
+  - [SwRS-MDOKFSTUDIO-DIAG-033](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-033.md): A diagram directive with a path and an image link draw a diagram file
+  - [SwRS-MDOKFSTUDIO-DIAG-035](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-035.md): A diagram file is read under the include rules and a changed file redraws
 <!-- okf:links:end -->

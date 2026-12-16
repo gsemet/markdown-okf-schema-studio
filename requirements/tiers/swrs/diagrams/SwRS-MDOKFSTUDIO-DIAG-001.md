@@ -19,7 +19,7 @@ tier: SwRS
 derives_from:
 - StRS-MDOKFSTUDIO-DIAG-001
 depends_on:
-- SwRS-MDOKFSTUDIO-DIAG-129
+- SwRS-MDOKFSTUDIO-DIAG-028
 scenarios:
 - id: S1
   title: Fence and directive
@@ -72,11 +72,7 @@ tested_in_files:
 - test/visual/scenarioDefinitions1.ts
 - test/visual/scenarioDefinitions2.ts
 default_owner_email: gaetan@xeberon.net
-supersedes:
-- SwRS-MDOKFSTUDIO-DIAG-002
-- SwRS-MDOKFSTUDIO-DIAG-003
-- SwRS-MDOKFSTUDIO-DIAG-004
-- SwRS-MDOKFSTUDIO-DIAG-022
+supersedes: []
 ---
 
 ## Mermaid fences become inert diagram pictures
@@ -165,8 +161,8 @@ When a document contains a mermaid fence or a {mermaid} directive, the extension
 
 ### Related requirements
 
-- SwRS-MDOKFSTUDIO-DIAG-129: the renderer script loads only when the page holds a Mermaid figure, and loads the diagram types it needs
-- SwRS-MDOKFSTUDIO-DIAG-009: a diagram is drawn once per source and theme
+- SwRS-MDOKFSTUDIO-DIAG-028: the renderer script loads only when the page holds a Mermaid figure, and loads the diagram types it needs
+- SwRS-MDOKFSTUDIO-DIAG-003: a diagram is drawn once per source and theme
 
 ### Verification notes
 
@@ -198,10 +194,5 @@ When a document contains a mermaid fence or a {mermaid} directive, the extension
 - Derives from:
   - [StRS-MDOKFSTUDIO-DIAG-001](../../strs/diagrams/StRS-MDOKFSTUDIO-DIAG-001.md): A writer reads and inserts Mermaid diagrams that follow the theme
 - Depends on:
-  - [SwRS-MDOKFSTUDIO-DIAG-129](SwRS-MDOKFSTUDIO-DIAG-129.md): A diagram renderer script loads only when the page holds a figure of its engine
-- Supersedes:
-  - [SwRS-MDOKFSTUDIO-DIAG-002](SwRS-MDOKFSTUDIO-DIAG-002.md): The Mermaid renderer loads only when a Mermaid figure exists
-  - [SwRS-MDOKFSTUDIO-DIAG-003](SwRS-MDOKFSTUDIO-DIAG-003.md): Mermaid diagrams are drawn as inert pictures
-  - [SwRS-MDOKFSTUDIO-DIAG-004](SwRS-MDOKFSTUDIO-DIAG-004.md): Mermaid pictures keep their natural size within the content width
-  - [SwRS-MDOKFSTUDIO-DIAG-022](SwRS-MDOKFSTUDIO-DIAG-022.md): A diagram under edit is hidden
+  - [SwRS-MDOKFSTUDIO-DIAG-028](SwRS-MDOKFSTUDIO-DIAG-028.md): A diagram renderer script loads only when the page holds a figure of its engine
 <!-- okf:links:end -->

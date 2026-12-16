@@ -1,51 +1,70 @@
 ---
 type: SwRS
 id: SwRS-MDOKFSTUDIO-MYST-026
-uuid: d53449b0-66cb-465c-8945-11dfdc8f51dc
-title: Unparsable formulas stay readable
-description: When KaTeX cannot parse a formula, the extension SHALL keep its raw
-  TeX with a wavy underline and the tooltip This equation could not be rendered
-  by KaTeX, and still render the other equations.
+uuid: bac5b09a-cb06-4454-b75d-ca211357df44
+title: A standalone page typesets maths with fonts held in the page
+description: When a standalone page holds a typeset formula, the Studio SHALL
+  put the KaTeX stylesheet into the page as one inline style whose fonts are
+  data URIs, so that the formula is drawn with the KaTeX fonts and nothing is
+  requested.
 project: markdown-okf-schema-studio
 scope: myst
-req_lifecycle: superseded
-status: deprecated
+req_lifecycle: proposed
+status: stable
 origin: native
 tier: SwRS
 derives_from:
-- StRS-MDOKFSTUDIO-MYST-006
-annotation_exemption: true
-exemption_reason: "Superseded by SwRS-MDOKFSTUDIO-MYST-024; no marker expected."
+- StRS-MDOKFSTUDIO-MYST-003
+scenarios:
+- id: S1
+  title: Formulas are typeset with fonts held in the page
+- id: S2
+  title: A document without a formula asks for no KaTeX asset
+- id: S3
+  title: A host without the KaTeX asset
+annotation_exemption: false
+exemption_reason:
 derived_by: []
-implemented_in_files: []
-tested_in_files: []
-superseded_by:
-- SwRS-MDOKFSTUDIO-MYST-024
+implemented_in_files:
+- src/core/preview/pageBuildEntry.ts
+- src/core/render/mathRenderer.ts
+tested_in_files:
+- test/embed/loading.test.ts
+- test/embed/rendering.test.ts
+- test/page/standaloneEnginesInChromium.test.ts
+- test/session/standalonePage.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
 
-## Unparsable formulas stay readable
+## A standalone page typesets maths with fonts held in the page
 
 ### Normative behavior
 
-When KaTeX cannot parse a formula, the extension SHALL keep its raw TeX with a wavy underline and the tooltip This equation could not be rendered by KaTeX, and still render the other equations.
+When a standalone page holds a typeset formula, the Studio SHALL put the KaTeX stylesheet into the page as one inline style whose fonts are data URIs, so that the formula is drawn with the KaTeX fonts and nothing is requested.
 
-### Scenario: Nominal
+### Scenario S1 (nominal): Formulas are typeset with fonts held in the page
 
-- GIVEN a document with one invalid and one valid formula
-- WHEN the preview renders
-- THEN the invalid one shows raw TeX with the tooltip and the valid one is typeset
+- GIVEN a standalone page whose document holds a formula, in a frame with `sandbox="allow-scripts"` only
+- WHEN the page loads with the `katex` asset
+- THEN the formula is typeset, the KaTeX font faces it uses load from `data:` URLs, and the frame sends no request
 
-### Scenario: Boundary or refusal
+### Scenario S2 (boundary): A document without a formula asks for no KaTeX asset
 
-- GIVEN a document with only an invalid formula
-- WHEN the preview renders
-- THEN no warning is listed in the status region or Problems view
+- GIVEN a document with no formula
+- WHEN its standalone page is built
+- THEN the page holds no KaTeX placeholder
+
+### Scenario S3 (boundary): A host without the KaTeX asset
+
+- GIVEN a document with a formula and a host that lacks the `katex` asset
+- WHEN the page is assembled
+- THEN the page holds no KaTeX style sheet and no placeholder, and the rest of the page is unchanged
 
 ### Verification notes
 
-- Method: Unit test "invalid LaTeX stays readable without breaking valid equations" in test/core/render/mathRenderer.test.ts
-- Criteria: Failure is local to the formula.
+- Method: test/session/standalonePage.test.ts (placeholders and assembly)
+- Method: test/page/standaloneEnginesInChromium.test.ts (a formula in the frame: the faces `document.fonts` reports loaded, no violation allowed)
+- Criteria: no `url(` of the asset names a file; no request.
 
 <!-- okf:links:start -->
 ### Links
@@ -53,7 +72,5 @@ When KaTeX cannot parse a formula, the extension SHALL keep its raw TeX with a w
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-MYST-006](../../strs/myst/StRS-MDOKFSTUDIO-MYST-006.md): Maths is typeset offline and bad formulas stay readable
-- Superseded by:
-  - [SwRS-MDOKFSTUDIO-MYST-024](SwRS-MDOKFSTUDIO-MYST-024.md): Maths is typeset offline by KaTeX and bad formulas stay readable
+  - [StRS-MDOKFSTUDIO-MYST-003](../../strs/myst/StRS-MDOKFSTUDIO-MYST-003.md): Maths is typeset offline and bad formulas stay readable
 <!-- okf:links:end -->

@@ -32,7 +32,7 @@ const COPY_INSET = 6;
 /** The font size of a code block in the default theme, in px: the margin it keeps (1em). */
 const EM = 12.88;
 
-/** The block kinds of SwRS-MDOKFSTUDIO-CODE-007 S6. `diff` is the dark or the light diff block of its cell. */
+/** The block kinds of SwRS-MDOKFSTUDIO-GFM-008 S6. `diff` is the dark or the light diff block of its cell. */
 const KINDS = ["plain", "numbered", "diff", "emphasized", "filenamed", "captioned", "listed", "admonished"] as const;
 type Kind = typeof KINDS[number];
 
@@ -324,7 +324,7 @@ async function checkBlocks(page: Page, cell: Cell, mode: "margin" | "auto"): Pro
 for (const darkBackground of [true, false]) {
   for (const lineNumbers of [true, false]) {
     const name = `dark background ${darkBackground ? "on" : "off"}, line numbers ${lineNumbers ? "on" : "off"}`;
-    // @tests_req SwRS-MDOKFSTUDIO-CODE-007#S6
+    // @tests_req SwRS-MDOKFSTUDIO-GFM-008#S6
     test(`a long code line keeps a right margin (${name})`, async (t) => {
       const cell = { darkBackground, lineNumbers };
       await withPage(t, MARKDOWN, cell, async (page) => {
@@ -339,7 +339,7 @@ for (const darkBackground of [true, false]) {
   }
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-CODE-007#S4
+// @tests_req SwRS-MDOKFSTUDIO-GFM-008#S4
 test("a line exactly as wide as the room between the margins does not scroll, one character more does", async (t) => {
   const markdown = "```text\nexact_start abcdefghi abcdefghi abcdefghi\n```\n";
   await withPage(t, markdown, { darkBackground: true, lineNumbers: true }, async (page) => {
@@ -375,7 +375,7 @@ test("a line exactly as wide as the room between the margins does not scroll, on
 
 // A container with its own translucent background, around a code block whose colour is translucent too
 // (the fallbacks of the theme colours, as a VS Code theme may set): the margin shows what the block does.
-// @tests_req SwRS-MDOKFSTUDIO-CODE-007#S6
+// @tests_req SwRS-MDOKFSTUDIO-GFM-008#S6
 test("the right margin has the block's background inside a tinted container", async (t) => {
   const fence = ["```text", "plain_start", "```"];
   const markdown = [
@@ -416,7 +416,7 @@ test("the right margin has the block's background inside a tinted container", as
   });
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-CODE-007#S6
+// @tests_req SwRS-MDOKFSTUDIO-GFM-008#S6
 test("a file name does not widen its code block", async (t) => {
   const markdown = "```{code-block} text\n:filename: a.py\n\nx\n```\n";
   await withPage(t, markdown, { darkBackground: true, lineNumbers: true }, async (page) => {

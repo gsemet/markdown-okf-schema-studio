@@ -103,7 +103,7 @@ function findContextTagClose(
   return undefined;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-MYST-013
+// @implements_req SwRS-MDOKFSTUDIO-MYST-005
 function createContextAdmonition(
   opening: MystNode,
   closing: MystNode,
@@ -156,7 +156,7 @@ function groupContextTagChildren(children: MystNode[]): MystNode[] {
 
 /**
  * How many context tag levels one HTML block is split into. The page sanitizer cuts content nested
- * deeper than 256 levels anyway (SwRS-MDOKFSTUDIO-TRUST-036), so a deeper split is never shown; the
+ * deeper than 256 levels anyway (SwRS-MDOKFSTUDIO-TRUST-009), so a deeper split is never shown; the
  * bound keeps a crafted block from being re-parsed once per level without end.
  */
 const MAX_CONTEXT_TAG_SPLIT_DEPTH = 256;
@@ -197,8 +197,8 @@ function contextTagLevels(lines: readonly string[], depth: number): number {
   return levels;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-CORE-012
-// @implements_req SwRS-MDOKFSTUDIO-MYST-013
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-005
+// @implements_req SwRS-MDOKFSTUDIO-MYST-005
 function splitGroupedContextTagHtml(
   node: MystNode,
   mystParse: MystEngine["mystParse"],

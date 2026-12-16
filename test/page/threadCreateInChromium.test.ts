@@ -111,9 +111,9 @@ async function applied(page: Page): Promise<void> {
 }
 
 for (const editMode of [false, true]) {
-  // @tests_req SwRS-MDOKFSTUDIO-REVIEW-257#S2
-  // @tests_req SwRS-MDOKFSTUDIO-REVIEW-257#S3
-  // @tests_req SwRS-MDOKFSTUDIO-REVIEW-257#S4
+  // @tests_req SwRS-MDOKFSTUDIO-REVIEW-076#S2
+  // @tests_req SwRS-MDOKFSTUDIO-REVIEW-076#S3
+  // @tests_req SwRS-MDOKFSTUDIO-REVIEW-076#S4
   test(`a new thread applied in place gives the page a full load of the new text gives (edit mode ${editMode})`,
     { timeout: 560_000 }, async (t) => {
       const browser = await launch(t);
@@ -156,8 +156,8 @@ for (const editMode of [false, true]) {
     });
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-257#S2
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-257#S3
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-076#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-076#S3
 test("a new thread of a document with included files gives the page a full load gives", { timeout: 240_000 }, async (t) => {
   const browser = await launch(t);
   if (!browser) return;
@@ -208,7 +208,7 @@ test("a new thread of a document with included files gives the page a full load 
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-257#S6
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-076#S6
 test("a page that does not hold the place the markers go to refuses the update and changes nothing", { timeout: 120_000 }, async (t) => {
   const browser = await launch(t);
   if (!browser) return;
@@ -275,7 +275,7 @@ async function sameAsFullLoad(browser: Awaited<ReturnType<typeof launch>> & obje
   await full.close();
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-257#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-076#S2
 test("a thread moved from the comments file into the document is applied in place", { timeout: 120_000 }, async (t) => {
   const browser = await launch(t);
   if (!browser) return;
@@ -295,7 +295,7 @@ test("a thread moved from the comments file into the document is applied in plac
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-257#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-076#S2
 test("a new passage of a code target is applied in place", { timeout: 120_000 }, async (t) => {
   const browser = await launch(t);
   if (!browser) return;

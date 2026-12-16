@@ -20,7 +20,7 @@ const REMOVED_BY_ATTRIBUTE = [
   "data-sphinx-preview-block-editor", "data-sphinx-preview-block-editor-host", "data-sphinx-preview-edit-status",
   "data-okf-row-handle", "data-okf-col-handle", "data-okf-frontmatter-editor", "data-okf-frontmatter-menu",
   "data-okf-fold-toggle", "data-okf-comment-kind", "data-okf-blank-runs", "data-okf-blank-lines",
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-236
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-056
   // The side-by-side message of a document with no comparison with its last commit.
   "data-okf-sbs-unavailable",
 ];

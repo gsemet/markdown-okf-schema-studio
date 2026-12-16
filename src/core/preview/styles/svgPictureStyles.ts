@@ -11,7 +11,7 @@ const VARIABLES_CSS = Object.entries(SVG_THEME_VARIABLES)
  * keeps its `viewBox` and declared width, capped at the column, and an Auto breakout measures it like
  * an image. Part of the preview theme stylesheet (`PREVIEW_THEME_CSS`, `../previewStyles.ts`).
  */
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-126
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-025
 export const SVG_PICTURE_CSS = `
 #sphinx-myst-preview-content figure.myst-svg-figure {
 ${VARIABLES_CSS}

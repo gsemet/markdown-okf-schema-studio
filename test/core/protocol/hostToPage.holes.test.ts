@@ -28,7 +28,7 @@ test("a value that is not an object is never a host message", () => {
   assert.equal(filter.accepts({ type: 5, ...page }, page), false);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-059#S6
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-012#S6
 test("the patch content and its text fields are accepted up to their cap and refused one past it", () => {
   assert.equal(accepts(patch({ contentHtml: "x".repeat(20 * 1024 * 1024) })), true, "20 MiB of content");
   assert.equal(accepts(patch({ contentHtml: "x".repeat(20 * 1024 * 1024 + 1) })), false);
@@ -41,7 +41,7 @@ test("the patch content and its text fields are accepted up to their cap and ref
   assert.equal(accepts(patch({ contentHtml: 3 })), false);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-059#S6
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-012#S6
 test("a patch status is one of the six known ones", () => {
   for (const status of ["pending", "success", "stale", "error", "missing-source", "recovery"]) {
     assert.equal(accepts(patch({ status })), true, status);
@@ -49,7 +49,7 @@ test("a patch status is one of the six known ones", () => {
   for (const status of ["", "done", "Success", undefined, 1]) assert.equal(accepts(patch({ status })), false, String(status));
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-059#S6
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-012#S6
 test("a patch carries at most 500 diagnostics, each with bounded severity, text and code", () => {
   const entry = { severity: "error", text: "t" };
   assert.equal(accepts(patch({ diagnostics: Array.from({ length: 500 }, () => entry) })), true);
@@ -75,7 +75,7 @@ test("a patch carries at most 500 diagnostics, each with bounded severity, text 
   assert.equal(diagnosticsOf(entry, { severity: "error" }), false, "every entry is checked, not only the first");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-059#S6
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-012#S6
 test("the next render of a patch is a plain object with safe integers, and its pin and anchor are finite", () => {
   const nonObject = (value: Record<string, unknown>) => Object.assign(() => undefined, value);
   assert.equal(accepts(patch({ next: null })), false);
@@ -97,8 +97,8 @@ test("the next render of a patch is a plain object with safe integers, and its p
 
 const baseline = (extra: Record<string, unknown>) => accepts({ type: "previewBaselineDiff", ...page, available: true, ...extra });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-009#S4
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-009#S7
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-007#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-007#S7
 test("a baseline diff is accepted up to 20 MiB of html and 100,000 hunks, with hunk bounds exact", () => {
   const hunk = { baseStart: 2, baseEnd: 1, start: 2, end: 1 };
   assert.equal(baseline({ html: "x".repeat(20 * 1024 * 1024), hunks: [] }), true);

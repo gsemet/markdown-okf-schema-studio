@@ -50,7 +50,7 @@ def rules_config() -> str:
     return f"{PROJECT_RULES.read_text(encoding='utf-8')}\n[extend]\nuseDefault = true\n"
 
 
-# @implements_req SwRS-MDOKFSTUDIO-TRUST-094
+# @implements_req SwRS-MDOKFSTUDIO-DELIV-033
 def scan(folder: Path, report: Path) -> int:
     """gitleaks on every file of `folder`; returns 0 or `FINDINGS_STATUS`, else raises or its status."""
     key = install_gitleaks.system_key(platform.system(), platform.machine())

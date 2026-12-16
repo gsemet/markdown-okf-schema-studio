@@ -102,8 +102,8 @@ function cardViews(opened: Opened): CardView[] {
   });
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-009#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-009#S5
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-007#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-007#S5
 test("CR147: a changed block is a card with HEAD left, now right and the words marked", () => {
   const opened = open();
   toggle(opened);
@@ -121,8 +121,8 @@ test("CR147: a changed block is a card with HEAD left, now right and the words m
   assert.ok(opened.layouts.count > 0, "the page is told the layout changed");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-009#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-009#S8
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-007#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-007#S8
 test("CR147: an added block has an empty left side and a removed block an empty right side", () => {
   const opened = open();
   toggle(opened);
@@ -142,8 +142,8 @@ test("CR147: an added block has an empty left side and a removed block an empty 
   assert.equal(card.nextElementSibling?.getAttribute("id"), "omega");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-009#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-009#S5
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-007#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-007#S5
 test("CR147: the original of a changed block is marked replaced while its card shows, and the file text is untouched", () => {
   const opened = open();
   toggle(opened);
@@ -157,9 +157,9 @@ test("CR147: the original of a changed block is marked replaced while its card s
   assert.equal(opened.document.documentElement.getAttribute("data-sphinx-preview-sbs"), "on");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-009#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-009#S2
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-008#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-007#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-007#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-006#S2
 test("CR147: edit mode shows and builds no cards and keeps the green bars; leaving it brings them back", () => {
   const opened = open();
   toggle(opened);
@@ -173,9 +173,9 @@ test("CR147: edit mode shows and builds no cards and keeps the green bars; leavi
   assert.equal(opened.cards().length, 3, "the cards return after edit mode");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-009#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-009#S6
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-008#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-007#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-007#S6
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-006#S1
 test("CR147: toggling the diff off removes the cards and restores the default", () => {
   const opened = open();
   toggle(opened);
@@ -224,7 +224,7 @@ const INCOMING_PAGE_HTML = `
 <p data-line="10" data-sphinx-preview-changed="true" id="added">A paragraph added after the commit.</p>
 </main>`;
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-009#S5
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-007#S5
 test("CR234: a paragraph removed next to an edited one is a removed card, the edited one is paired with its own last-commit text", () => {
   const { committed, current } = incomingTexts();
   assert.equal(current.split("\n")[2], "This paragraph changed in the buffer and is not saved.", "the page lines follow the buffer");
@@ -247,8 +247,8 @@ test("CR234: a paragraph removed next to an edited one is a removed card, the ed
   assert.equal(opened.element("list").hasAttribute("data-okf-sbs-replaced"), false, "the unchanged list has no card");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-009#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-009#S8
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-007#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-007#S8
 test("CR234: two blocks inside one hunk do not share a last-commit block: the closer keeps it, the other is added", () => {
   const base = ["Alpha stays", "", "The quick red fox", "", "Omega tail", ""].join("\n");
   const current = ["Alpha stays", "", "The quick brown fox", "", "A new paragraph", "", "Omega tail", ""].join("\n");
@@ -275,7 +275,7 @@ test("CR234: two blocks inside one hunk do not share a last-commit block: the cl
   ]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-222#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-042#S1
 test("CR463: a click on a block's bar asks for the baseline and shows the card of that block only; a second click closes it", () => {
   const opened = open();
   opened.module.toggleSingle({ element: opened.element("changed") as unknown as Element });
@@ -298,8 +298,8 @@ test("CR463: a click on a block's bar asks for the baseline and shows the card o
   assert.equal(opened.element("changed").hasAttribute("data-okf-sbs-replaced"), false);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-222#S2
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-222#S3
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-042#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-042#S3
 test("CR463: Escape closes the single card, edit mode takes the click away, and the Side-by-side button still shows every card", () => {
   const opened = open();
   opened.module.toggleSingle({ element: opened.element("changed") as unknown as Element });
@@ -326,7 +326,7 @@ test("CR463: Escape closes the single card, edit mode takes the click away, and 
   assert.equal(opened.cards().length, 3);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-222#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-042#S2
 test("CR463: a click on a removed-lines marker shows the removed card of that hunk, in place", () => {
   const base = ["Alpha", "", "Gone paragraph", "", "Omega", ""].join("\n");
   const current = ["Alpha", "", "Omega", ""].join("\n");
@@ -352,7 +352,7 @@ test("CR463: a click on a removed-lines marker shows the removed card of that hu
   assert.equal(opened.cards().length, 0);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-222#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-042#S1
 test("CR463: after a content change with the diff off, the next click on the same bar opens its card at once", () => {
   const document = new DomDocument(PAGE_HTML);
   document.documentElement.setAttribute("data-sphinx-preview-sbs", "off");
@@ -375,7 +375,7 @@ test("CR463: after a content change with the diff off, the next click on the sam
   assert.equal(document.body.querySelectorAll("[data-okf-sbs-card]").length, 2);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-222#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-042#S1
 test("CR463: a click on a bar whose card is not showing opens it again instead of closing nothing", () => {
   const opened = open();
   const target = { element: opened.element("changed") as unknown as Element };
@@ -389,7 +389,7 @@ test("CR463: a click on a bar whose card is not showing opens it again instead o
   assert.equal(opened.cards().length, 2);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-008#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-006#S1
 test("CR579: a page that starts on is pressed, labelled to hide, draws the cards of its baseline and never posts off", () => {
   const opened = open(PAGE_HTML, true);
   const button = opened.document.querySelector("[data-sphinx-preview-sbs-toggle]")!;
@@ -407,7 +407,7 @@ test("CR579: a page that starts on is pressed, labelled to hide, draws the cards
   assert.deepEqual(opened.posted.map((message) => (message as { on: boolean }).on), [false]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-008#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-006#S1
 test("CR579: a page that starts with the choice off or absent is as before: off, and a baseline is answered with off", () => {
   for (const initial of [false, undefined]) {
     const opened = open(PAGE_HTML, initial);
@@ -427,7 +427,7 @@ function messages(opened: Opened): DomElement[] {
   return opened.document.body.querySelectorAll("[data-okf-sbs-unavailable]");
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-236#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-056#S1
 test("CR579: an unavailable baseline while on shows one status message at the top of the content and no card", () => {
   const opened = open(PAGE_HTML, true);
   unavailable(opened);
@@ -447,7 +447,7 @@ test("CR579: an unavailable baseline while on shows one status message at the to
   assert.deepEqual(opened.posted, []);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-236#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-056#S2
 test("CR579: the message goes when an available baseline arrives, the mode goes off, edit mode starts or the content is replaced", () => {
   const opened = open(PAGE_HTML, true);
   unavailable(opened);
@@ -471,7 +471,7 @@ test("CR579: the message goes when an available baseline arrives, the mode goes 
   assert.equal(messages(opened).length, 1);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-236#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-056#S2
 test("CR579: replaced content takes the message back until the baseline of its render arrives", () => {
   const document = new DomDocument(PAGE_HTML);
   const context = { documentId: "file:///a.md", revision: 7, requestId: 1, initialSideBySide: true };
@@ -485,7 +485,7 @@ test("CR579: replaced content takes the message back until the baseline of its r
   assert.equal(document.body.querySelectorAll("[data-okf-sbs-unavailable]").length, 1);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-236#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-056#S2
 test("CR579: a page that is off shows no message, and a message of another render draws nothing", () => {
   const off = open();
   unavailable(off);
@@ -498,7 +498,7 @@ test("CR579: a page that is off shows no message, and a message of another rende
   assert.equal(other.document.body.querySelectorAll("[data-okf-sbs-replaced]").length, 0);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-236#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-056#S2
 test("CR579: with preview.showIncomingChanges off, no message and no card show, and both come back with the setting", () => {
   const opened = open(PAGE_HTML, true);
   const root = opened.document.documentElement;
@@ -518,7 +518,7 @@ test("CR579: with preview.showIncomingChanges off, no message and no card show, 
   assert.equal(messages(opened).length, 1, "the held baseline says so again");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-236#S3
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-056#S3
 test("CR579: the message is page chrome: no copy and no export carries it", () => {
   const opened = open(PAGE_HTML, true);
   unavailable(opened);

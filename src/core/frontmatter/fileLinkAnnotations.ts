@@ -115,7 +115,7 @@ function valueMatchesSchema(
   }
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-046
+// @implements_req SwRS-MDOKFSTUDIO-FM-012
 export function iterAnnotations(
   schema: unknown,
   value: unknown,

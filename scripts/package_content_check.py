@@ -35,7 +35,7 @@ def to_regex(pattern: str) -> re.Pattern[str]:
     return re.compile("".join({"**": ".*", "*": "[^/]*"}.get(token, re.escape(token)) for token in tokens))
 
 
-# @implements_req SwRS-MDOKFSTUDIO-TRUST-095
+# @implements_req SwRS-MDOKFSTUDIO-DELIV-034
 def unexpected_entries(names: list[str], patterns: list[str]) -> list[str]:
     regexes = [to_regex(pattern) for pattern in patterns]
     return [name for name in names if not any(regex.fullmatch(name) for regex in regexes)]

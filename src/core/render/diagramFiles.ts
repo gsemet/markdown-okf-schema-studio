@@ -18,7 +18,7 @@ import type { MystNode } from "./mystNode";
 import type { MystRenderContext, RenderDiagnostic } from "./mystTypes";
 import type { BoundedTextRead } from "../security/resource-policy";
 
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-068
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-015
 /**
  * Reads one diagram file under the rules of `{include}`, charged to the include budget and
  * recorded as a dependency (a missing file inside the roots too, so the preview renders again once
@@ -85,7 +85,7 @@ function hrefFromDocument(request: string, sourcePath: string, context: MystRend
  * its text becomes the node's source, its path as written and as resolved stay on the node, and a
  * refusal is kept for the "diagram figures" pass to show.
  */
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-136
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-035
 export async function resolveDiagramFiles(
   node: MystNode,
   parent: MystNode,

@@ -42,7 +42,7 @@ const IN_FRONTMATTER = "Blocks of the frontmatter cannot be cut, copied or paste
 
 const isBlank = (text: string): boolean => text.trim() === "";
 
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-266
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-049
 /**
  * True for a CommonMark blank line: only spaces and tabs. `trim()` also strips U+00A0, which
  * renders as a paragraph, so it cannot decide this.
@@ -56,7 +56,7 @@ export function frontmatterLineCount(text: string): number {
   return frontmatter ? splitLines(text.slice(0, frontmatter.length)).length : 0;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-124
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-022
 /** Validates a span against the text: lines in bounds, first and last line not blank. */
 function checkSpan(text: string, span: BlockSpan): BlockRangeRefusal | undefined {
   const { line, endLine } = span;
@@ -76,7 +76,7 @@ function checkSpan(text: string, span: BlockSpan): BlockRangeRefusal | undefined
 const DISAGREE_ON_LINES =
   "The preview and the document disagree about this block's lines. Refresh the preview and try again.";
 
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-256
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-040
 /**
  * Validates the lines the page sends to edit one block: integers in the document, and a first line
  * that is not blank. The last line may be blank because the renderer ends a list, or a list item
@@ -94,7 +94,7 @@ export function checkBlockLines(text: string, line: number, endLine: number): Bl
   return undefined;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-166
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-028
 /**
  * The exact source text of the lines `line`..`endLine`, without the final line break, with the
  * document's own line breaks. Refused for a span that is out of bounds or in the frontmatter.
@@ -108,7 +108,7 @@ export function spanText(text: string, line: number, endLine: number): string | 
   return lines.map((entry, index) => entry.text + (index === lines.length - 1 ? "" : entry.eol)).join("");
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-169
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-029
 /**
  * Plans the deletion of a span of blocks together with one blank separator, so no gap of two blank
  * lines is left and no two blocks are glued. In the middle the span goes with the blank lines that
@@ -166,8 +166,8 @@ export function pastedBlockText(raw: string): string {
   return lines.join("\n");
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-174
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-124
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-030
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-022
 /**
  * Plans the insertion of clipboard text as new blocks after `afterLine` (0 = start of the body).
  * An anchor that is a CommonMark blank line under a body line (the blank separator a list is
@@ -212,8 +212,8 @@ export function planPaste(text: string, afterLine: number, raw: string): PastePl
   return { offset: plan.offset, text: insertionText(plan, block) };
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-268
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-269
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-051
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-052
 /**
  * Validates one blank line against the text: it must be a shown blank line (`shownBlankLines`: not a
  * separator, not in the frontmatter, not past the end, not a line of text).
@@ -227,7 +227,7 @@ export function checkBlankLine(text: string, line: number): BlockRangeRefusal | 
     : { refused: OUT_OF_DATE };
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-269
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-052
 /**
  * Plans the removal of one shown blank line: the line and its line break go, one `TextEdit`. The
  * separator is never a shown line, so it stays and two blocks are never glued. The last line of the
@@ -256,7 +256,7 @@ export function planBlankRunRemoval(text: string, line: number): BlankRunRemoval
   };
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-268
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-051
 /** Plans a paste in place of one blank line: a separator on a side only where the neighbour is not blank. */
 export function planBlankRunPaste(
   text: string,

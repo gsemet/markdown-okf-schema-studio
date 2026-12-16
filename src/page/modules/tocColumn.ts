@@ -9,7 +9,7 @@ const LIST_ITEM_EXCLUDED = "nav.okf-toc, section.footnotes, table, [hidden]";
 /** The most characters of a list item's first line the TOC shows; a longer line ends with "…". */
 export const LIST_ITEM_TEXT_LIMIT = 80;
 
-// @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-138
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-069
 /**
  * The TOC text of a list item: the first line of its first paragraph (or of its own text in a
  * tight list), white space collapsed, cut to {@link LIST_ITEM_TEXT_LIMIT} characters.
@@ -76,7 +76,7 @@ export function installTocColumn(
     + "[data-sphinx-preview-block-editor], [data-sphinx-preview-sticky-headings]";
   const button = document.querySelector("[data-sphinx-preview-toc-toggle]");
   const saved = vscode.getState?.() as { viewToc?: unknown; tocCollapsed?: unknown } | undefined;
-  // @implements_req SwRS-MDOKFSTUDIO-LIFE-170
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-028
   let open = typeof saved?.viewToc === "boolean"
     ? saved.viewToc
     : context.initialViewPreferences?.toc === true;
@@ -98,7 +98,7 @@ export function installTocColumn(
   let dirty = true;
   let scheduled = false;
 
-  // @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-037
+  // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-048
   const layout = (): void => {
     const toolbar = document.querySelector("[data-sphinx-preview-toolbar]");
     const bounds = toolbar?.getBoundingClientRect?.();
@@ -169,7 +169,7 @@ export function installTocColumn(
   // element (the pointer alone can have opened it). A key typed in the text or in a field, or
   // already consumed by another handler, is not ours: it stays with its owner. The focus goes back
   // to the rail only when it was inside.
-  // @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-037
+  // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-048
   window.addEventListener?.("keydown", (event) => {
     const key = event as KeyboardEvent;
     if (key.key !== "Escape" || !overlayOpen || key.defaultPrevented) return;
@@ -221,8 +221,8 @@ export function installTocColumn(
 
   type Found = { heading: Element; level: number; text: string; key: string; listItem?: boolean };
 
-  // @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-040
-  // @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-138
+  // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-049
+  // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-069
   // With `preview.listItemsInToc` on, an item of a top-level list (a list that is not inside
   // another list item) is listed by its first line, cut to LIST_ITEM_TEXT_LIMIT characters, one
   // level below the heading before it (level 1 before any heading). An item whose first line has
@@ -285,7 +285,7 @@ export function installTocColumn(
     return undefined;
   };
 
-  // @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-045
+  // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-050
   // Marks the entry of the section at the reading line from the cached tops; no layout read.
   const track = (force = false): void => {
     if (!open || entries.length === 0) return;
@@ -447,7 +447,7 @@ export function installTocColumn(
     else run();
   };
 
-  // @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-033
+  // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-047
   const apply = (): void => {
     document.documentElement.setAttribute("data-sphinx-preview-toc", open ? "open" : "closed");
     if (button) {
@@ -467,7 +467,7 @@ export function installTocColumn(
   };
 
   apply();
-  // @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-033
+  // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-047
   button?.addEventListener("click", () => {
     open = !open;
     apply();
@@ -476,7 +476,7 @@ export function installTocColumn(
       ...(state && typeof state === "object" ? state : {}),
       viewToc: open,
     });
-    // @implements_req SwRS-MDOKFSTUDIO-LIFE-169
+    // @implements_req SwRS-MDOKFSTUDIO-WORK-027
     vscode.postMessage({
       type: "previewViewPreferenceChanged",
       documentId: context.documentId,

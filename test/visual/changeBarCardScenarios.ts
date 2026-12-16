@@ -63,7 +63,7 @@ const UNAVAILABLE_ASSERTIONS: ContentAssertion[] = [
 
 export const CHANGE_BAR_CARD_SCENARIOS: ScenarioDefinition[] = (["light", "dark"] as const).flatMap((theme, index) => [
   {
-    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-221#S1
+    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-041#S1
     id: `review-annotations/v${33 + index}-removed-marker-${theme}-900`,
     fixture: "44-change-bar",
     theme,
@@ -76,7 +76,7 @@ export const CHANGE_BAR_CARD_SCENARIOS: ScenarioDefinition[] = (["light", "dark"
       + "and the pointer over it shows Removed lines 21–23 since last commit in a bubble beside the marker, in the gap, over no text.",
   },
   {
-    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-222#S1
+    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-042#S1
     id: `review-annotations/v${35 + index}-change-bar-card-${theme}-900`,
     fixture: "44-change-bar",
     theme,
@@ -100,7 +100,7 @@ export const CHANGE_BAR_CARD_SCENARIOS: ScenarioDefinition[] = (["light", "dark"
       + "the last commit left and the text now right, and the other blocks keep their original.",
   },
   {
-    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-236#S1
+    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-056#S1
     id: `review-annotations/v${38 + index}-no-comparison-message-${theme}-900`,
     fixture: "44-change-bar",
     theme,

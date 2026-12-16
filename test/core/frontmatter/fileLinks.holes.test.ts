@@ -40,7 +40,7 @@ async function link(
   return (await inspectFrontmatterLinks({ target }, schemaFor(resolution), { files, filePath, ...options }))[0];
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-046#S3
+// @tests_req SwRS-MDOKFSTUDIO-FM-012#S3
 test("without a workspace folder the navigation root is the folder of the document, and with one it is that folder", async () => {
   const root = makeRoot();
   try {
@@ -118,7 +118,7 @@ test("a document-relative target is resolved from the real folder of the documen
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-067#S6
+// @tests_req SwRS-MDOKFSTUDIO-FM-016#S6
 test("bundle-relative and project-relative targets start from their own root, and bundle-relative-stem adds .md", async () => {
   const root = makeRoot();
   try {

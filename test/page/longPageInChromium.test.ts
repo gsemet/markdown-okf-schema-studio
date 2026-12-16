@@ -181,7 +181,7 @@ const sameReport = (zoned: Posted, whole: Posted, when: string): void => {
   assert.equal(zoned.anchorLine, whole.anchorLine, `${when}: the anchor line`);
 };
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-119#S9
+// @tests_req SwRS-MDOKFSTUDIO-WORK-020#S9
 test("the blocks the page reads at opening do not grow with the document", { timeout: 240_000 }, async (t) => {
   const small = await buildPage(documentOf(GROUPS), undefined, undefined, {}, SHIPPED);
   const large = await buildPage(documentOf(GROUPS * 2), undefined, undefined, {}, SHIPPED);
@@ -205,8 +205,8 @@ test("the blocks the page reads at opening do not grow with the document", { tim
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-119#S9
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-119#S1
+// @tests_req SwRS-MDOKFSTUDIO-WORK-020#S9
+// @tests_req SwRS-MDOKFSTUDIO-WORK-020#S1
 test("the reader's scroll to the end, by keys and by the scroll bar, reports the line the page measured whole reports", { timeout: 240_000 }, async (t) => {
   const browser = await launch(t, BROWSER_ARGS);
   if (!browser) return;
@@ -235,8 +235,8 @@ test("the reader's scroll to the end, by keys and by the scroll bar, reports the
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-119#S9
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-100#S1
+// @tests_req SwRS-MDOKFSTUDIO-WORK-020#S9
+// @tests_req SwRS-MDOKFSTUDIO-WORK-018#S1
 test("a source scroll and a link to a far line land at the reading line, where the page measured whole puts them", { timeout: 240_000 }, async (t) => {
   const browser = await launch(t, BROWSER_ARGS);
   if (!browser) return;
@@ -283,8 +283,8 @@ test("a source scroll and a link to a far line land at the reading line, where t
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-119#S4
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-119#S9
+// @tests_req SwRS-MDOKFSTUDIO-WORK-020#S4
+// @tests_req SwRS-MDOKFSTUDIO-WORK-020#S9
 test("an image that loads late above the viewport leaves the anchor at the reading line", { timeout: 240_000 }, async (t) => {
   const browser = await launch(t, BROWSER_ARGS);
   if (!browser) return;

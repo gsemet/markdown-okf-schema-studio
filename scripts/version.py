@@ -14,7 +14,7 @@ from pathlib import Path
 from commitizen.config import read_cfg
 from commitizen.providers.npm_provider import NpmProvider
 
-# @implements_req SwRS-MDOKFSTUDIO-CORE-075
+# @implements_req SwRS-MDOKFSTUDIO-DELIV-004
 # Plugin manifests whose "version" always equals package.json (Agent Plugins, Claude Code, Codex).
 PLUGIN_MANIFESTS = ("plugin.json", ".claude-plugin/plugin.json", ".codex-plugin/plugin.json")
 # Marketplace catalogs whose plugin entries carry a "version" equal to package.json (GitHub Copilot).
@@ -78,7 +78,7 @@ def pushed_versions(before: str) -> tuple[str | None, str]:
     return previous, version
 
 
-# @implements_req SwRS-MDOKFSTUDIO-CORE-076
+# @implements_req SwRS-MDOKFSTUDIO-DELIV-005
 def version_changed(before: str) -> bool:
     """Whether the push changes the npm version: the same test tag_release uses to tag.
 

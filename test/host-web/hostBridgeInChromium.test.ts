@@ -1,6 +1,6 @@
 /**
  * What the embedded Studio hands to and takes from the application around the document, in a real
- * Chromium (the bench of `StRS-MDOKFSTUDIO-LIFE-025`, see `studioInChromium.test.ts`): the links the
+ * Chromium (the bench of `StRS-MDOKFSTUDIO-EMBED-001`, see `studioInChromium.test.ts`): the links the
  * reader follows, an image whose first address fails, the keys the page gives back, the clipboard and
  * the reader's preferences across a reload of the application's page. The test page, its server and
  * the instance are those of `hostPage.ts`. Skipped, with a message, when no Chromium starts
@@ -15,8 +15,8 @@ import { appState, imageUrls, launchHost, openHostPage, startStudio } from "./ho
 const TEXTBOX = "textarea[aria-label='Raw Markdown block']";
 const NOTE = "# Notes\n\n## Section\n\nA second document.\n";
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-208#S1
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-208#S2
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-013#S1
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-013#S2
 test("a link to a file, to an address or out of the project reaches the application as onOpen, or nothing", { timeout: 6 * TIMEOUT_MS }, async (t) => {
   const browser = await launchHost(t);
   if (!browser) return;
@@ -50,9 +50,9 @@ test("a link to a file, to an address or out of the project reaches the applicat
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-CORE-102#S3
-// @tests_req SwRS-MDOKFSTUDIO-CORE-102#S4
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-101#S3
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-001#S3
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-001#S4
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-024#S3
 test("an image whose first address fails loads with the second, and the policy lists the origin and never self", { timeout: 6 * TIMEOUT_MS }, async (t) => {
   const browser = await launchHost(t);
   if (!browser) return;
@@ -85,8 +85,8 @@ test("an image whose first address fails loads with the second, and the policy l
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-210#S1
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-210#S2
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-015#S1
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-015#S2
 test("a key the Studio does not use is handed back to the application, and the save key writes first", { timeout: 6 * TIMEOUT_MS }, async (t) => {
   const browser = await launchHost(t);
   if (!browser) return;
@@ -130,7 +130,7 @@ test("a key the Studio does not use is handed back to the application, and the s
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-CORE-104#S1
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-003#S1
 test("the copy button fills the window's clipboard and a paste in a text box inserts what it holds", { timeout: 6 * TIMEOUT_MS }, async (t) => {
   const browser = await launchHost(t);
   if (!browser) return;
@@ -161,7 +161,7 @@ test("the copy button fills the window's clipboard and a paste in a text box ins
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-CORE-104#S2
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-003#S2
 test("with the clipboard permissions refused, the copy button says it could not copy", { timeout: 6 * TIMEOUT_MS }, async (t) => {
   const browser = await launchHost(t);
   if (!browser) return;
@@ -182,7 +182,7 @@ test("with the clipboard permissions refused, the copy button says it could not 
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-209#S1
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-014#S1
 test("a preference the reader sets is still set after the application's page reloads", { timeout: 6 * TIMEOUT_MS }, async (t) => {
   const browser = await launchHost(t);
   if (!browser) return;

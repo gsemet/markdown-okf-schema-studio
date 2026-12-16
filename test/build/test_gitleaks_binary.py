@@ -76,7 +76,7 @@ def verdict(status: int, capsys: pytest.CaptureFixture[str]) -> tuple[int, str]:
     return code, capsys.readouterr().out
 
 
-# @tests_req SwRS-MDOKFSTUDIO-TRUST-094#S1
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-033#S1
 def test_a_google_key_in_a_bundle_of_the_vsix_fails_the_scan_redacted(root: Path, capsys) -> None:
     key = google_key()
     # A `gitleaks:allow` comment silences nothing: allowances are in .gitleaks.toml only.
@@ -98,7 +98,7 @@ def test_a_vsix_with_no_key_passes(root: Path, capsys) -> None:
     assert code == 0, output
 
 
-# @tests_req SwRS-MDOKFSTUDIO-TRUST-094#S1
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-033#S1
 def test_a_google_key_in_a_chunk_of_the_embed_package_fails_the_scan_redacted(root: Path) -> None:
     key = google_key()
     package = write_tgz(root / "x.tgz", {"webStudio-AAAA.js": f'var config={{apiKey:"{key}"}};\n'})

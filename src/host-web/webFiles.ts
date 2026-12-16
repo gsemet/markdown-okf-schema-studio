@@ -16,7 +16,7 @@ export const WEB_ROOT = "/project";
 const ROOT_SEGMENTS = WEB_ROOT.split("/").filter((segment) => segment !== "");
 const COMMENTS_SUFFIX = ".comments.json";
 
-// @implements_req SwRS-MDOKFSTUDIO-TRUST-100
+// @implements_req SwRS-MDOKFSTUDIO-EMBED-023
 /**
  * The application's path of an internal path: POSIX, relative to the project root, `""` for the root
  * itself; undefined when the path leaves the root. `.` and `..` segments are resolved first. A
@@ -109,9 +109,9 @@ export interface WebFiles extends FileSystem {
   findFiles(search: FileSearch, documentFolder: string): Promise<string[]>;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-CORE-103
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-256
-// @implements_req SwRS-MDOKFSTUDIO-LIFE-206
+// @implements_req SwRS-MDOKFSTUDIO-EMBED-002
+// @implements_req SwRS-MDOKFSTUDIO-EMBED-008
+// @implements_req SwRS-MDOKFSTUDIO-EMBED-011
 /** Creates the files port over the application's `files`. */
 export function createWebFiles(files: StudioFiles): WebFiles {
   let generation = 0;

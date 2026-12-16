@@ -169,7 +169,7 @@ export function createCommentPlacements(
     return changed;
   };
 
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-226
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-046
   // An image is never wrapped: the attributes of a highlight go on it, and the stylesheet draws its
   // frame as an outline, which moves nothing.
   const updateImages = (threads: readonly PageCommentThread[], places: ThreadPlace[]): void => {
@@ -284,7 +284,7 @@ export function createCommentPlacements(
     return { box, title, entries: [] };
   };
 
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-028
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-011
   // The "Orphaned comments" box: after the content element, outside the HTML a patch replaces. The
   // stylesheet puts it in the empty space under the end of the document, so no block of the content
   // moves; the page scrolls further only when the box is taller than that space.
@@ -302,7 +302,7 @@ export function createCommentPlacements(
       const entry = take(before, thread.id) ?? newEntry(thread.id);
       paintResolved(entry.element, thread.resolved);
       // A thread of the document has no quote: its entry says why it is orphaned.
-      // @implements_req SwRS-MDOKFSTUDIO-REVIEW-227
+      // @implements_req SwRS-MDOKFSTUDIO-REVIEW-047
       paintText(entry.quote, thread.reason ?? (thread.anchor.quote !== "" ? thread.anchor.quote : "(no quoted text)"));
       const first = thread.comments[0];
       const count = thread.comments.length;
@@ -343,7 +343,7 @@ export function createCommentPlacements(
       badges = badges.filter(connected);
       badgedBlocks = new Set([...badgedBlocks].filter(connected));
     },
-    // @implements_req SwRS-MDOKFSTUDIO-REVIEW-224
+    // @implements_req SwRS-MDOKFSTUDIO-REVIEW-044
     update(threads, first) {
       const places = planThreads(document, threads, new Set<Node>(marks), first);
       const marked = updateMarks(threads, places);

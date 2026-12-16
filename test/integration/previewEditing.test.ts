@@ -49,8 +49,8 @@ async function stepFrontmatterTable(ctx: EditingContext): Promise<NonNullable<Re
 }
 
 /** A link tooltip shows the target description and excerpt; the violation of the closed schema counts in the badge and shows as an error row. */
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-067#S1
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-067#S3
+// @tests_req SwRS-MDOKFSTUDIO-FM-016#S1
+// @tests_req SwRS-MDOKFSTUDIO-FM-016#S3
 async function stepLinkTooltips(ctx: EditingContext): Promise<void> {
   const { page, evidence } = ctx;
   for (const theme of ["white", "dark"] as const) {
@@ -78,7 +78,7 @@ async function stepLinkTooltips(ctx: EditingContext): Promise<void> {
 }
 
 /** The Description column collapses, the choice survives a refresh, in wide and narrow layouts. */
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-014#S4
+// @tests_req SwRS-MDOKFSTUDIO-FM-005#S4
 async function stepDescriptionColumn(ctx: EditingContext): Promise<void> {
   const { page, document, evidence } = ctx;
   assert.match(
@@ -123,8 +123,8 @@ async function stepDescriptionColumn(ctx: EditingContext): Promise<void> {
 }
 
 /** The Description column and the frontmatter properties keep their state when the side preview follows another document. */
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-092#S1
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-092#S2
+// @tests_req SwRS-MDOKFSTUDIO-FM-021#S1
+// @tests_req SwRS-MDOKFSTUDIO-FM-021#S2
 async function stepStateAcrossDocuments(ctx: EditingContext): Promise<void> {
   const { page, document, directory } = ctx;
   const other = await vscode.workspace.openTextDocument(path.join(directory, "references/frontmatter-target.md"));
@@ -175,9 +175,9 @@ async function stepStateAcrossDocuments(ctx: EditingContext): Promise<void> {
 }
 
 /** Each frontmatter link opens its target at its fragment or marker line; the line badge follows the file. */
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-073#S1
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-063#S2
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-063#S7
+// @tests_req SwRS-MDOKFSTUDIO-FM-017#S1
+// @tests_req SwRS-MDOKFSTUDIO-FM-015#S2
+// @tests_req SwRS-MDOKFSTUDIO-FM-015#S7
 async function stepLinksOpen(ctx: EditingContext): Promise<void> {
   const { page, document, directory, evidence, implementationPath, testPath, expectedOutsidePath } = ctx;
   const refreshedFrame = await previewFrame(page);
@@ -278,10 +278,10 @@ async function stepLinksOpen(ctx: EditingContext): Promise<void> {
 }
 
 /** An invalid link value shows its code, a repaired one resolves; an ambiguous stem and an escaped symlink are refused at click time. */
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-073#S4
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-073#S5
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-063#S1
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-063#S3
+// @tests_req SwRS-MDOKFSTUDIO-FM-017#S4
+// @tests_req SwRS-MDOKFSTUDIO-FM-017#S5
+// @tests_req SwRS-MDOKFSTUDIO-FM-015#S1
+// @tests_req SwRS-MDOKFSTUDIO-FM-015#S3
 async function stepLinkRepair(ctx: EditingContext): Promise<void> {
   const { document, directory, stemTarget, cleanup } = ctx;
   const invalidLinkContext = currentContext(document);
@@ -360,8 +360,8 @@ async function stepLinkRepair(ctx: EditingContext): Promise<void> {
 }
 
 /** The Anchor button switches whether the preview follows the editor. */
-// @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-120#S1
-// @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-120#S6
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-061#S1
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-061#S6
 async function stepAnchorMode(ctx: EditingContext, initial: ReturnType<typeof currentContext>): Promise<void> {
   sendPreviewMessageForTests({
     type: "previewAnchorModeChanged",
@@ -385,7 +385,7 @@ async function stepAnchorMode(ctx: EditingContext, initial: ReturnType<typeof cu
 }
 
 /** Frontmatter saves of an enum, a boolean, an added, removed and renamed field change only their lines; a required field is not removed. */
-// @tests_req SwRS-MDOKFSTUDIO-FMEDIT-043#S1
+// @tests_req SwRS-MDOKFSTUDIO-FM-033#S1
 async function stepFrontmatterSaves(ctx: EditingContext, initial: ReturnType<typeof currentContext>): Promise<void> {
   const { document } = ctx;
   sendPreviewMessageForTests({
@@ -576,8 +576,8 @@ async function stepFrontmatterSaves(ctx: EditingContext, initial: ReturnType<typ
 }
 
 /** The host refuses a value that breaks the enum, the stale revision, the array item or the object property, and writes the valid ones. */
-// @tests_req SwRS-MDOKFSTUDIO-FMEDIT-016#S1
-// @tests_req SwRS-MDOKFSTUDIO-FMEDIT-016#S11
+// @tests_req SwRS-MDOKFSTUDIO-FM-027#S1
+// @tests_req SwRS-MDOKFSTUDIO-FM-027#S11
 async function stepFrontmatterRefusals(ctx: EditingContext, initial: ReturnType<typeof currentContext>): Promise<void> {
   const { document } = ctx;
   const current = currentContext(document);
@@ -703,7 +703,7 @@ async function stepBodyEdits(ctx: EditingContext): Promise<void> {
   assert.match(document.getText(), /# Preserve this comment/u);
 
   await waitForCurrentPreview(document);
-  // @tests_req SwRS-MDOKFSTUDIO-BLOCK-058#S4
+  // @tests_req SwRS-MDOKFSTUDIO-EDIT-013#S4
   const autosaveContext = currentContext(document);
   const autosaveEditId = "integration-body-autosave";
   const autosaveOriginalText = "Edited first line\nEdited second line\n";
@@ -756,7 +756,7 @@ async function stepBodyEdits(ctx: EditingContext): Promise<void> {
   await waitForCurrentPreview(document);
   assert.match(document.getText(), /Autosaved final line\nAutosaved second line\n/u);
 
-  // @tests_req SwRS-MDOKFSTUDIO-BLOCK-191#S7
+  // @tests_req SwRS-MDOKFSTUDIO-EDIT-031#S7
   const latest = currentContext(document);
   const beforeMismatchedBlockEdit = document.getText();
   sendPreviewMessageForTests({
@@ -772,8 +772,8 @@ async function stepBodyEdits(ctx: EditingContext): Promise<void> {
 }
 
 /** A table is edited cell by cell, a new block is inserted with clean blank lines, and a cancelled insertion is removed. */
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-094#S2
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-094#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-018#S2
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-018#S3
 async function stepTableAndInsert(ctx: EditingContext): Promise<void> {
   const { document } = ctx;
   const tableContext = currentContext(document);
@@ -892,8 +892,8 @@ async function stepTableAndInsert(ctx: EditingContext): Promise<void> {
 }
 
 /** An open block edit holds the render until it ends. */
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-191#S2
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-191#S6
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-031#S2
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-031#S6
 async function stepEditLock(ctx: EditingContext): Promise<void> {
   const { page, document, directory } = ctx;
   // Edit lock and save-triggered renders (STAB-02, PERF-06, STAB-03): a reload must not leave the

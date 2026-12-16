@@ -1,55 +1,78 @@
 ---
 type: SwRS
 id: SwRS-MDOKFSTUDIO-DIAG-041
-uuid: b057ea17-cfda-4db3-b804-b2e9ea798022
-title: Results with refused includes are not kept
-description: When a built-in render ends with a refused include or an included
-  file holding an unsupported directive, the page SHALL NOT keep the result, so
-  the next render asks again.
+uuid: 58ef8fee-5ff6-452f-9302-613d1b8fcefe
+title: A broken draw.io source shows the message and its source
+description: When a draw.io source is not XML, is not a draw.io file, has no
+  page, names an unknown page, holds an unreadable or empty page, or the engine
+  fails or is unavailable, the page SHALL show the reason in place of the
+  drawing and show the source panel.
 project: markdown-okf-schema-studio
 scope: diagrams
-req_lifecycle: superseded
-status: deprecated
+req_lifecycle: proposed
+status: stable
 origin: native
 tier: SwRS
 derives_from:
-- StRS-MDOKFSTUDIO-DIAG-006
-annotation_exemption: true
-exemption_reason: "Superseded by SwRS-MDOKFSTUDIO-DIAG-039; no marker expected."
+- StRS-MDOKFSTUDIO-DIAG-008
+scenarios:
+- id: S1
+  title: A source that cannot be drawn shows its reason and source
+- id: S2
+  title: The engine is unavailable
+annotation_exemption: false
+exemption_reason:
 derived_by: []
-implemented_in_files: []
-tested_in_files: []
-superseded_by:
-- SwRS-MDOKFSTUDIO-DIAG-039
 default_owner_email: gaetan@xeberon.net
+implemented_in_files:
+- src/page/modules/drawioPreview.ts
+- src/page/modules/drawioStructure.ts
+tested_in_files:
+- test/page/drawioCsp.test.ts
+- test/page/drawioExport.test.ts
+- test/page/drawioPage.test.ts
+- test/page/modules/drawioStructure.test.ts
+- test/visual/drawioScenarios.ts
 ---
 
-## Results with refused includes are not kept
+## A broken draw.io source shows the message and its source
 
 ### Normative behavior
 
-When a built-in render ends with a refused include or an included file holding an unsupported directive, the page SHALL NOT keep the result, so the next render asks again.
+When a draw.io source is not XML, is not a draw.io file, has no page, names an unknown page, holds an unreadable or empty page, or the engine fails or is unavailable, the page SHALL show the reason in place of the drawing and show the source panel.
 
-### Scenario: Refused include
+### Scenario S1 (nominal): A source that cannot be drawn shows its reason and source
 
-- GIVEN a diagram whose include the host refuses
-- WHEN the diagram is drawn twice
-- THEN the host is asked again at the second render and a fixed file then shows the picture
+| Source | Message in place of the drawing |
+| --- | --- |
+| text that is not XML | "Not a draw.io file: " with the first certain mistake (the text does not start with an XML element) |
+| XML that is not closed (an element, a tag, a comment or a CDATA section) | "Not a draw.io file: " with what is not closed |
+| an end tag that closes nothing or another element | "Not a draw.io file: the end tag </x> does not close <y>." |
+| XML whose root is not `mxfile` or `mxGraphModel` | "Not a draw.io file: the root element is X." |
+| an `mxfile` with no page | "Not a draw.io file: it has no page." |
+| a page that does not exist | "The draw.io file has no page "X". Its pages: A, B." (SwRS-MDOKFSTUDIO-DIAG-040) |
+| a compressed page that cannot be read | "The draw.io page "X" could not be read" with the reason |
+| a page with no cell to draw | "The draw.io page "X" is empty." |
 
-### Scenario: Plain engine error
+In each case the figure shows `div.myst-diagram-error` with the message, the source panel is shown, and the other diagrams of the page are drawn. A failed diagram is exported with its source (SwRS-MDOKFSTUDIO-DIAG-027). The structure check runs before the engine reads the text, so a text that is not well-formed never reaches the engine's own error document.
 
-- GIVEN a diagram with a syntax error and no include problem
-- WHEN it is drawn twice with the same source
-- THEN the second drawing shows the kept error without running the engine
+### Scenario S2 (boundary): The engine is unavailable
 
-### Known issues
+| Event | Outcome |
+| --- | --- |
+| the drawer script is missing, empty or not served | each draw.io figure shows "The draw.io renderer is not available. Its source remains available below." at once, with its source |
+| the page has loaded and no draw.io drawer registered | the same, at once |
 
-- Known issue: A plain engine failure (syntax error) is kept by the result cache and is not retried until the source or the variant changes, unlike an include failure.
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-DIAG-032: the same rules for an Excalidraw scene
+- SwRS-MDOKFSTUDIO-DIAG-040: the pages of a file
 
 ### Verification notes
 
-- Method: Unit test: a refused include shows the host's reason and is asked again at the next render.
-- Criteria: Include failures are not cached; plain engine errors are.
+- Method: test/page/drawioPage.test.ts (each row of the first table in a real page, beside a diagram that is drawn; the three ways the script is not there), test/page/modules/drawioStructure.test.ts (the structure check), test/page/drawioCsp.test.ts (the reasons in the page's own policy), test/page/drawioExport.test.ts (a failed figure exported with its source)
+- Method: test/visual (the diagrams scenario: a broken file and an unknown page, cream and dark)
+- Criteria: the message and the source are visible; no timer is waited for.
 
 <!-- okf:links:start -->
 ### Links
@@ -57,7 +80,5 @@ When a built-in render ends with a refused include or an included file holding a
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-DIAG-006](../../strs/diagrams/StRS-MDOKFSTUDIO-DIAG-006.md): A writer reads PlantUML diagrams without any setup
-- Superseded by:
-  - [SwRS-MDOKFSTUDIO-DIAG-039](SwRS-MDOKFSTUDIO-DIAG-039.md): Built-in pictures are kept by source and drawn one at a time
+  - [StRS-MDOKFSTUDIO-DIAG-008](../../strs/diagrams/StRS-MDOKFSTUDIO-DIAG-008.md): A writer reads a draw.io diagram in the page
 <!-- okf:links:end -->

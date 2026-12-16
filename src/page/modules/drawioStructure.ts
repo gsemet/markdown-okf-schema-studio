@@ -9,7 +9,7 @@
 
 const NAME = /^[^\s/>]+/u;
 
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-142
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-041
 /** A message for the first certain mistake in `text`, or undefined when the scan sees none. */
 export function structureProblem(text: string): string | undefined {
   const source = text.replace(/^﻿/u, "");

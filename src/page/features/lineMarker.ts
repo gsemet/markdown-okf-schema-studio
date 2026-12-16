@@ -69,9 +69,9 @@ export function postsASourceEdit(message: unknown): boolean {
   return typeof type === "string" && SOURCE_EDIT_TYPES.has(type);
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-LIFE-178
-// @implements_req SwRS-MDOKFSTUDIO-LIFE-179
-// @implements_req SwRS-MDOKFSTUDIO-LIFE-180
+// @implements_req SwRS-MDOKFSTUDIO-WORK-033
+// @implements_req SwRS-MDOKFSTUDIO-WORK-034
+// @implements_req SwRS-MDOKFSTUDIO-WORK-035
 /** The line marker of a page. */
 export function installLineMarker(rt: PageRuntime): LineMarker {
   const { document, window, context, state } = rt;

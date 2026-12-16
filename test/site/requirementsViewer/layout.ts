@@ -311,7 +311,7 @@ function route(x1: number, y1: number, x2: number, y2: number, depth: number): {
  * The map as an SVG at its own size: states are circles drawn once, the paths join and leave them; a behaviour
  * is a pill on its line, its scenarios dots and its caption under it; other outcomes are listed under their state.
  */
-// @implements_req SwRS-MDOKFSTUDIO-CORE-081
+// @implements_req SwRS-MDOKFSTUDIO-DELIV-008
 export function metroSvg(model: ViewerModel, paths: readonly MainPath[], fromDir: string): string {
   const map = buildMetroMap(paths);
   const mainIds = new Set(map.edges.map((edge) => edge.via.id));

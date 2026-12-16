@@ -97,9 +97,9 @@ function lineData(source: MystNode): Record<string, unknown> {
   };
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-130
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-137
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-143
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-029
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-036
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-042
 /** The diagram element (inside a link to its file, when it has one) and the source panel. */
 function drawingNodes(conversion: DiagramConversion, kind: DiagramKindDescriptor, drawing: Drawing): MystNode[] {
   const css = diagramCssName(kind);
@@ -215,7 +215,7 @@ interface DirectiveOptions {
   readonly kindOptions: ReadonlyMap<string, string>;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-135
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-034
 /** The options of a diagram directive; each one it cannot use gives a warning and is ignored. */
 function readOptions(
   conversion: DiagramConversion,
@@ -285,7 +285,7 @@ function missingFile(
   return message;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-134
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-033
 function fromDirective(conversion: DiagramConversion, kind: DiagramKindDescriptor, node: MystNode): MystNode {
   // The file read replaced the body with the file's text and kept the parts it had.
   const parts = (node.data?.diagramDirective as DiagramDirectiveParts | undefined) ?? splitDiagramDirective(node);
@@ -362,7 +362,7 @@ function fromImage(
 }
 
 /** A diagram image inside a sentence stays a link to its file. */
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-134
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-033
 function asSentenceLink(
   conversion: DiagramConversion,
   kind: DiagramKindDescriptor,
@@ -444,8 +444,8 @@ function convertFigure(conversion: DiagramConversion, figure: MystNode, place: P
   return figure;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-130
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-138
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-029
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-037
 /** The nodes `node`, a child of `parent`, becomes. */
 function convertNode(conversion: DiagramConversion, node: MystNode, parent: MystNode, outer: Place): MystNode[] {
   const place: Place = {

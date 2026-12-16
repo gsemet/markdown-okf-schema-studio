@@ -4,7 +4,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { test } from "node:test";
 
-import { GROUPS } from "../../shared/e2eGroups";
+import { SCOPES } from "./scopes";
 import { fixtureReport, fixtureTrace, requirement } from "./fixture";
 import { homePage, extractMarkerSnippet } from "./home";
 import { EXAMPLE_SWRS_ID, parseRequirementsReport, parseTraceMarkers } from "./model";
@@ -16,8 +16,8 @@ function load(raw = fixtureReport()) {
 }
 
 test("home: layers, areas, sections and figures", () => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-069#S1
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-080#S1
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-001#S1
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-007#S1
   const { body } = homePage(load(), "/nonexistent-root");
   assert.ok(body.includes('class="layers"') && body.includes("StRS · 2") && body.includes("SwRS · 6") && body.includes("75% linked"));
   assert.equal(body.match(/<a class="arow"/gu)?.length, 2);
@@ -37,16 +37,20 @@ test("home: layers, areas, sections and figures", () => {
   assert.ok(!body.includes("Browse the requirements"));
 });
 
-test("home lists the 16 areas", () => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-080#S1
-  const raw = JSON.stringify({ requirements: GROUPS.map((group, index) => requirement(`StRS-X-${100 + index}`, "StRS", group.id)) });
+test("home lists the 12 product areas and shows delivery apart", () => {
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-007#S1
+  const raw = JSON.stringify({ requirements: SCOPES.map((scope, index) => requirement(`StRS-X-${100 + index}`, "StRS", scope.id)) });
   const { body } = homePage(load(raw), "/nonexistent-root");
-  assert.equal(body.match(/<a class="arow"/gu)?.length, 16);
+  assert.equal(body.match(/<a class="arow"/gu)?.length, 13, "12 product areas and the delivery row");
+  const [areas = "", project = ""] = body.split("<h2>The project</h2>");
+  assert.equal(areas.match(/<a class="arow"/gu)?.length, 12);
+  assert.equal(project.match(/<a class="arow"/gu)?.length, 1);
+  assert.ok(project.includes("Delivery"), "the project section holds delivery");
 });
 
 test("home degrades without a report", () => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-069#S1
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-069#S3
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-001#S1
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-001#S3
   const { body } = homePage(undefined, "/nonexistent-root");
   assert.ok(body.includes("The requirements report was not generated"));
   assert.ok(body.includes("<svg"), "the diagram does not depend on the report");
@@ -54,7 +58,7 @@ test("home degrades without a report", () => {
 });
 
 test("an empty report shows n/a", () => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-069#S4
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-001#S4
   const { body } = homePage(load(JSON.stringify({ requirements: [] })), "/nonexistent-root");
   assert.ok(body.includes("<strong>n/a</strong>") && !body.includes("NaN"));
   assert.ok(!body.includes("A real example"));
@@ -83,7 +87,7 @@ test("marker snippets come from the repository files and fall back to the path",
 });
 
 test("home: the cards of paths, StRS covered and scenarios, and the area columns", () => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-069#S5
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-001#S5
   const model = parseRequirementsReport(fixtureReport(), "abc123", parseTraceMarkers(fixtureTrace()));
   assert.ok(model);
   const { body } = homePage(model, "/nonexistent-root");
@@ -101,7 +105,7 @@ test("home: the cards of paths, StRS covered and scenarios, and the area columns
 });
 
 test("home: without the trace file the path and scenario counts read n/a", () => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-069#S6
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-001#S6
   const { body } = homePage(load(), "/nonexistent-root");
   assert.ok(body.includes("<strong>n/a/3</strong><span>StRS paths tested</span>"));
   assert.ok(body.includes("<strong>n/a/3</strong><span>StRS paths accepted</span>"));
@@ -111,7 +115,7 @@ test("home: without the trace file the path and scenario counts read n/a", () =>
 });
 
 test("home: the diagram shows where each marker sits", () => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-069#S7
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-001#S7
   for (const model of [load(), undefined]) {
     const { body } = homePage(model, "/nonexistent-root");
     const svg = /<svg\b.*<\/svg>/su.exec(body)?.[0] ?? "";
