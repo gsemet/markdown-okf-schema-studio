@@ -200,7 +200,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-    timeout-minutes: 15
+    timeout-minutes: 20
     outputs:
       artifact: e2e-visual-attempt-${{ github.run_attempt }}
     steps:
@@ -267,7 +267,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-    timeout-minutes: 15
+    timeout-minutes: 20
     outputs:
       artifact: e2e-visual-2-attempt-${{ github.run_attempt }}
     steps:
@@ -321,7 +321,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-    timeout-minutes: 15
+    timeout-minutes: 20
     outputs:
       artifact: e2e-visual-3-attempt-${{ github.run_attempt }}
     steps:
@@ -375,7 +375,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-    timeout-minutes: 15
+    timeout-minutes: 20
     outputs:
       artifact: e2e-visual-4-attempt-${{ github.run_attempt }}
     steps:
