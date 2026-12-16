@@ -759,7 +759,7 @@ The 35 `table-editing` requirements were read, one by one: none specifies how a 
 ## Open points for the owner
 
 - SwRS-GFM-004 (the table tints) is now in `gfm`, and the dark background of a code block by setting (old SwRS-GFM-012 and SwRS-CODE-040) is in `gfm` too: both conflict with the rule "`gfm` holds no display setting". They are kept where the specification names them; the owner decides whether they move to `preview`.
-- StRS-MDEXT-001 still words the whole scope (alerts, footnotes, coloured spans); only SwRS-MDEXT-001 was narrowed to the legacy bold markers.
+- StRS-MDEXT-001 was reworded to the Studio-only additions it derives (legacy bold alert markers, coloured spans with safe colours); it is approved and needs the owner's re-approval at the merge.
 - SwRS-CORE-090 moved to `delivery`, a move the specification list does not name.
 
 ## Hand changes

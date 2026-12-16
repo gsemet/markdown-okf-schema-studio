@@ -102,5 +102,5 @@ When a span style declares color or background-color as a named colour (a closed
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-MDEXT-001](../../strs/markdown-extensions/StRS-MDOKFSTUDIO-MDEXT-001.md): GitHub extensions render as on GitHub, safely
+  - [StRS-MDOKFSTUDIO-MDEXT-001](../../strs/markdown-extensions/StRS-MDOKFSTUDIO-MDEXT-001.md): The Studio's own Markdown additions render safely
 <!-- okf:links:end -->
