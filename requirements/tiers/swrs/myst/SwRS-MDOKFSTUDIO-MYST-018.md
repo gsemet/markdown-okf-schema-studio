@@ -33,7 +33,6 @@ derived_by: []
 implemented_in_files:
 - src/session/features/diagnostics.ts
 - src/session/features/threadChanges.ts
-- src/session/hostEvents.ts
 tested_in_files:
 - test/integration/mystDiagnostics.test.ts
 default_owner_email: gaetan@xeberon.net
