@@ -42,6 +42,17 @@ Reason: the scope `editing` now reads as the guidelines say, like the eight scop
 - Evidence: `scripts/check_requirement_wording.py` lists 141 warnings in `editing` at the base (70 `description-length`, 8 `implementation-detail`, 20 `one-shall` and 43 `title-length`) and none at the head; the 268 warnings of the other scopes are unchanged (409 at the base, 268 at the head, 697 requirements checked then 701).
 - Sources: requirements/tiers/strs/editing and requirements/tiers/swrs/editing, scripts/check_requirement_wording.py, requirements/guidelines/project.guidelines.md.
 - Tests: none added; the markers of the test files followed the splits (comment lines only).
+### CR-619: edit handles are built near the viewport; 3 SwRS added, 1 changed
+
+Reason: turning edit mode on and opening a block read the whole page, so the cost grew with the document. The handles that take no room (the row and column handles of tables, the handles of list items, the insertion bars) are now built for the blocks near the viewport, and a toggle or a block open reads only what is near.
+
+- Added (by `okfreq new`, `proposed`, derive from StRS-MDOKFSTUDIO-EDIT-007): SwRS-MDOKFSTUDIO-EDIT-134 (the handles are built near the viewport, the first Tab builds the rest), SwRS-MDOKFSTUDIO-EDIT-135 (a toggle and a block open read what is near; the cause named in the text), SwRS-MDOKFSTUDIO-EDIT-136 (with edit mode off no handle is visible, focusable or exported).
+- Changed: SwRS-MDOKFSTUDIO-EDIT-020 (the insertion points are those of the blocks near the viewport, and of every block once the first Tab has built them).
+- Reviewed, text unchanged: the `@implements_req` of editMode, tableRowMove, listItemMove, insertPoints, blankLines and blockEditor (SwRS-MDOKFSTUDIO-EDIT-002, EDIT-045, EDIT-049, TABLE-027 state behaviour, not when a handle is built) and SwRS-MDOKFSTUDIO-WORK-020 (S9 is about the geometry of the measured zone; the zone is unchanged).
+- Markers: `@implements_req` on `handleZone.ts`, `mappedBlocks.ts` and the export attribute list; `@tests_req` on `test/page/editHandlesNearViewportInChromium.test.ts`.
+- Known issues: none added, none removed.
+- Tests: `test/page/editHandlesNearViewportInChromium.test.ts` (Tab order recorded on the previous code, edit mode off, counters at 250 and 1,000 blocks).
+- Sources: src/page/features/handleZone.ts, src/page/features/mappedBlocks.ts, src/page/features/editMode.ts.
 
 ### Rewrite of the requirement texts, part 2: frontmatter, preview, tables, trust
 

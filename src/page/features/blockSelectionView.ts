@@ -89,7 +89,19 @@ export function installBlockSelectionView(rt: PageRuntime): BlockSelectionView {
     renderBlockSelection([]);
   }
 
+  // The anchor is named by position among the body blocks, which takes every block of the page: it is
+  // read when something uses it, or when a content patch is about to replace the blocks, not when an
+  // editor opens (SwRS-MDOKFSTUDIO-EDIT-135).
+  let rememberedBlock: { block: Element | undefined } | undefined;
   function rememberSelectionAnchor(block: Element | undefined): void {
+    rememberedBlock = { block };
+    selectionAnchor = undefined;
+  }
+
+  function settleSelectionAnchor(): void {
+    if (!rememberedBlock) return;
+    const { block } = rememberedBlock;
+    rememberedBlock = undefined;
     const blocks = rt.blocks.selectableBlocks();
     const element = block?.closest ? rt.insertPoints.blockOfTarget(block) : block;
     const index = blocks.indexOf(element as HTMLElement);
@@ -136,6 +148,7 @@ export function installBlockSelectionView(rt: PageRuntime): BlockSelectionView {
     if (state.activeFrontmatterEdit) return;
     const blocks = rt.blocks.selectableBlocks();
     const targetIndex = blocks.indexOf(block);
+    settleSelectionAnchor();
     const anchor = blockSelection.isActive() ? undefined : selectionAnchor;
     const edit = state.activeBlockEdit;
     if (edit) {
@@ -426,6 +439,7 @@ export function installBlockSelectionView(rt: PageRuntime): BlockSelectionView {
       focusSelectionEnd(blocks, false);
       return;
     }
+    settleSelectionAnchor();
     const remembered = selectionAnchor && selectionAnchor.count === blocks.length
       && selectionAnchor.index < blocks.length && !rt.blocks.isIncludedBlock(blocks[selectionAnchor.index])
       ? selectionAnchor.index : undefined;
@@ -466,6 +480,7 @@ export function installBlockSelectionView(rt: PageRuntime): BlockSelectionView {
     renderBlockSelection,
     clearBlockSelection,
     rememberSelectionAnchor,
+    settleSelectionAnchor,
     selectBlocksNow,
     selectBlocksTo,
     applyPendingBlockSelection,

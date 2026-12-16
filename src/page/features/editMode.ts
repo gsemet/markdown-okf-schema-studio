@@ -73,7 +73,7 @@ export function installEditMode(rt: PageRuntime): EditMode {
   // @implements_req SwRS-MDOKFSTUDIO-EDIT-002
   // @implements_req SwRS-MDOKFSTUDIO-FM-028
   // @implements_req SwRS-MDOKFSTUDIO-EDIT-033
-  function applyEditMode(enabled: boolean): void {
+  function applyEditMode(enabled: boolean, buildHandles = true): void {
     if (!enabled) {
       rt.selection.clearBlockSelection();
       rt.parts.labelRename.close();
@@ -100,9 +100,11 @@ export function installEditMode(rt: PageRuntime): EditMode {
     editModeButton?.setAttribute?.("data-tooltip", tooltip);
     rt.frontmatter.setFrontmatterEditCells(enabled);
     syncLinkFollowHints(document, enabled);
-    rt.tableRowMove.refresh();
-    rt.listItemMove.refresh();
-    rt.insertPoints.refreshInsertPoints();
+    // Nothing page-wide here: `handleZone` builds the handles of the blocks near the view (the content setup
+    // builds them once the view is measured) and drops those built when the mode ends.
+    if (!enabled) rt.handleZone.contentChanged();
+    else if (buildHandles) rt.handleZone.build(true);
+    else rt.handleZone.hold();
     rt.blankLines.refresh();
     // @implements_req SwRS-MDOKFSTUDIO-REVIEW-006
     // The side-by-side diff is a read-mode view: its button is disabled and its cards go in edit mode.

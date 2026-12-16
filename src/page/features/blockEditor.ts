@@ -176,10 +176,7 @@ export function installBlockEditor(rt: PageRuntime): BlockEditor {
 
   /** The top-level mapped block that holds `element` (itself when it is one). */
   function topLevelBlockOf(element: HTMLElement): HTMLElement | undefined {
-    const blocks = rt.blocks.topLevelMappedBlocks();
-    let top: HTMLElement | null = element;
-    while (top && !blocks.includes(top)) top = top.parentElement;
-    return top ?? undefined;
+    return rt.blocks.topLevelOf(element);
   }
 
   // @implements_req SwRS-MDOKFSTUDIO-EDIT-024
@@ -205,13 +202,11 @@ export function installBlockEditor(rt: PageRuntime): BlockEditor {
   function deletesWhenEmpty(target: HTMLElement, renderedTarget: HTMLElement): boolean {
     const isBodyBlock = (block: HTMLElement | undefined): boolean => block !== undefined
       && block.getAttribute("data-okf-properties") === null;
-    const blocks = rt.blocks.topLevelMappedBlocks();
-    if (blocks.includes(target) || blocks.includes(renderedTarget)) {
-      return isBodyBlock(blocks.includes(target) ? target : renderedTarget);
-    }
+    const isTop = (block: HTMLElement): boolean => rt.blocks.topLevelOf(block) === block;
+    if (isTop(target) || isTop(renderedTarget)) return isBodyBlock(isTop(target) ? target : renderedTarget);
     if (target.tagName !== "LI") return false;
     let parent = target.parentElement;
-    while (parent && !blocks.includes(parent)) {
+    while (parent && !isTop(parent)) {
       if (!["UL", "OL", "LI"].includes(parent.tagName)) return false;
       parent = parent.parentElement;
     }
@@ -350,11 +345,14 @@ export function installBlockEditor(rt: PageRuntime): BlockEditor {
     element.className = selectedCell
       ? "sphinx-preview-table-cell-editor"
       : "sphinx-preview-block-editor";
-    // Nothing above the document's first block: the frame gets room before the top edge.
+    // Nothing above the document's first block: the frame gets room before the top edge. This is the
+    // page-wide work an open used to do (SwRS-MDOKFSTUDIO-EDIT-135): `topLevelMappedBlocks()` here, in
+    // `topLevelBlockOf` and in `deletesWhenEmpty`, and `propertiesSection()`, each read every mapped block
+    // of the page. The reads now start from `target` or stop at the first block.
     if (!selectedCell && !rt.blocks.propertiesSection()
       && (target.className?.split?.(" ").includes("sphinx-preview-insert-point--first")
-        || rt.blocks.topLevelMappedBlocks()[0] === target
-        || (target.tagName === "LI" && rt.blocks.topLevelMappedBlocks()[0]?.querySelector?.("li") === target))) {
+        || rt.blocks.firstTopLevelMappedBlock() === target
+        || (target.tagName === "LI" && rt.blocks.firstTopLevelMappedBlock()?.querySelector?.("li") === target))) {
       element.className += " sphinx-preview-block-editor--first";
     }
     element.setAttribute("data-sphinx-preview-block-editor", "true");

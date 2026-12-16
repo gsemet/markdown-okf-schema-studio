@@ -52,6 +52,12 @@ export interface MappedBlocks {
   bodyBlockAtLine(line: number): HTMLElement | undefined;
   /** The properties section (frontmatter table), if the page shows one. */
   propertiesSection(): HTMLElement | null | undefined;
+  /** The outermost valid mapped block that is `element` or holds it, read from its ancestors only. */
+  topLevelOf(element: Element): HTMLElement | undefined;
+  /** The first top-level mapped block of the page (none for an empty one). */
+  firstTopLevelMappedBlock(): HTMLElement | undefined;
+  /** The top-level body blocks before and after `block`, found from its place in the DOM (no properties section). */
+  topLevelNeighbours(block: Element): { previous?: HTMLElement; next?: HTMLElement };
   /** The nearest GitHub alert or admonition around `element`, itself included (no context-tag panel). */
   admonitionAround(element: Element): HTMLElement | undefined;
   /**
@@ -91,6 +97,10 @@ export interface ScrollCore {
   restoreState(): void;
   /** Measures the mapped blocks of the measured zone (viewport plus margin) and rebuilds the anchor map. */
   measure(): void;
+  /** The mapped elements of the measured zone (viewport plus margin), none before the first measure. */
+  nearElements(): readonly Element[];
+  /** Calls `listener` after each measure of the zone (a scroll that leaves the zone held, a content change). */
+  onZoneChange(listener: () => void): void;
   /**
    * Renumbers the lines the core holds (the block list, the measured blocks, the anchor map, the
    * anchor) by a line map, without measuring the layout again (CR 602).
@@ -247,6 +257,8 @@ export interface BlockSelectionView {
   renderBlockSelection(blocks: HTMLElement[]): void;
   clearBlockSelection(keepPending?: boolean): void;
   rememberSelectionAnchor(block: Element | undefined): void;
+  /** Reads the position of the remembered block now (before a patch replaces the blocks). */
+  settleSelectionAnchor(): void;
   selectBlocksNow(anchor: SelectionAnchor | undefined, targetIndex: number, scroll?: boolean): void;
   selectBlocksTo(node: Element): void;
   applyPendingBlockSelection(): void;
@@ -315,7 +327,7 @@ export interface InsertPoints {
   points(): HTMLElement[];
   /** The move of each insertion bar that has one. */
   readonly moves: Map<Element, InsertMove>;
-  refreshInsertPoints(): void;
+  refreshInsertPoints(scope?: readonly Element[]): void;
   /** The top-level block a focused or clicked node belongs to (the block of a bar's buttons too). */
   blockOfTarget(target: Element): HTMLElement | undefined;
   bindKeys(): void;
@@ -344,10 +356,11 @@ export interface BlockMoves {
 /** The row and column handles of pipe tables and list-tables and their moves (`features/tableRowMove.ts`). */
 export interface TableRowMove {
   /**
-   * Rebuilds the handles: one per body row and one per column of a movable table in edit mode,
-   * none otherwise.
+   * Brings the handles up to date: one per body row and one per column of a movable table in edit
+   * mode, none otherwise. With a `scope` (top-level blocks) the handles are those of the tables of
+   * these blocks only, the others are taken off; without one, those of every table of the page.
    */
-  refresh(): void;
+  refresh(scope?: readonly Element[], blurFocused?: boolean): void;
   /** Places the handles again on the boxes the tables have now (a breakout or a render moved them). */
   reposition(): void;
   /** Takes the table source a move asked for; false when the message is not for a move. */
@@ -356,8 +369,11 @@ export interface TableRowMove {
 
 /** The handles of list items and their moves among their sibling items (`features/listItemMove.ts`). */
 export interface ListItemMove {
-  /** Rebuilds the handles: one per item of a list of two items or more in edit mode, none otherwise. */
-  refresh(): void;
+  /**
+   * Brings the handles up to date: one per item of a list of two items or more in edit mode, none
+   * otherwise. With a `scope` (top-level blocks) the handles are those of the lists of these blocks only.
+   */
+  refresh(scope?: readonly Element[]): void;
   /** Places the handles again on the boxes the lists have now (a breakout or a render moved them). */
   reposition(): void;
   /** Takes the list source a move asked for; false when the message is not for a move. */
@@ -368,7 +384,7 @@ export interface ListItemMove {
 
 /** Edit mode, the edit hover, and opening the editor of a clicked block (`features/editMode.ts`). */
 export interface EditMode {
-  applyEditMode(enabled: boolean): void;
+  applyEditMode(enabled: boolean, buildHandles?: boolean): void;
   setEditHover(element: Element | undefined): void;
   /**
    * Opens the editor of `target` (see `MappedBlocks.editingElementFor`); `exact` opens a block
@@ -404,4 +420,14 @@ export interface PageInput {
   /** Reports the page state after a display choice changed; `viewToggle` marks a reader's press. */
   postViewState(viewToggle?: "descriptions" | "frontmatter"): void;
   bindClicks(): void;
+}
+
+/** The handle zone of a page. */
+export interface HandleZone {
+  /** Builds the handles of the blocks that came near the view since the last call (all of them when `force`). */
+  build(force?: boolean, blurFocused?: boolean): void;
+  /** Waits for the next `contentChanged` to build: a content setup measures the view first. */
+  hold(): void;
+  /** The content was replaced or patched: the handles are made again for the blocks near the view. */
+  contentChanged(): void;
 }
