@@ -222,14 +222,14 @@ def parse_text(text: str) -> tuple[str, str]:
 
 
 def load_requirements(root: Path) -> dict[str, Req]:
-    yaml = YAML(typ="safe")
+    loader = YAML(typ="safe")
     reqs: dict[str, Req] = {}
     for path in sorted((root / "requirements/tiers").glob("*/*/*.md")):
         if PREFIX not in path.name:
             continue
         text = path.read_text(encoding="utf-8")
         fm_text, _ = parse_text(text)
-        fm = yaml.load(fm_text)
+        fm = loader.load(fm_text)
         tier, token, num = split_id(fm["id"])
         reqs[fm["id"]] = Req(fm["id"], path, text, fm, fm["req_lifecycle"], fm["scope"], tier, int(num), str(fm["uuid"]), str(fm["title"]))
     return reqs
@@ -537,8 +537,8 @@ def apply_to_other_files(root: Path, m: Mapping, events: list[Event], dry: bool)
 
 
 def scope_dirs(root: Path, m: Mapping, reqs: dict[str, Req]) -> dict[str, tuple[list[str], list[str]]]:
-    yaml = YAML(typ="safe")
-    cfg = yaml.load((root / "requirements/config.yml").read_text(encoding="utf-8"))
+    loader = YAML(typ="safe")
+    cfg = loader.load((root / "requirements/config.yml").read_text(encoding="utf-8"))
     old = cfg["scopes"]
     out: dict[str, tuple[list[str], list[str]]] = {}
     for old_id, parts in m.parts.items():
@@ -750,14 +750,14 @@ def blob_reader(root: Path, ref: str):
 
 def base_requirements(root: Path, ref: str) -> dict[str, tuple[str, str, str]]:
     """Base requirement files: id -> (path, lifecycle, uuid)."""
-    yaml = YAML(typ="safe")
+    loader = YAML(typ="safe")
     names = [p for p in git(root, "ls-tree", "-r", "--name-only", ref, "requirements/tiers").splitlines() if PREFIX in p and p.endswith(".md")]
     read = blob_reader(root, ref)
     out = {}
     for name in names:
         text = read(name) or ""
         try:
-            fm = yaml.load(parse_text(text)[0])
+            fm = loader.load(parse_text(text)[0])
         except Exception:
             continue
         out[fm["id"]] = (name, fm["req_lifecycle"], str(fm["uuid"]))
