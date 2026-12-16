@@ -116,7 +116,8 @@ const repositoryRoot = path.resolve(__dirname, "../../../..");
 export const REAL_SPLITTABLE_FILES: readonly string[] = [
   "docs/performance/2026-12-11-performance-analysis.md",
   "requirements/tiers/swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-022.md",
-  "requirements/tiers/swrs/tables/SwRS-MDOKFSTUDIO-TABLE-022.md",
+  // Frozen render input: a copy of the previous text of SwRS-MDOKFSTUDIO-TABLE-022 (long enough to be split), not a live requirement.
+  "test/fixtures/incremental-render/long-requirement.md",
 ];
 
 /** The text of a repository file, read at the head under test. */
