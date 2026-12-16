@@ -37,15 +37,18 @@ async function readField(page: Parameters<typeof findCurrentFrame>[0]): Promise<
 async function scenario(page: Parameters<typeof findCurrentFrame>[0], source: vscode.TextDocument): Promise<void> {
   const original = bufferText(source);
   await setEditMode(page, true);
-  await withCurrentFrame(page, (frame) => frame.locator('tr[data-okf-field="metadata"] [data-okf-edit-cell="value"]').click());
+  await withCurrentFrame(page, (frame) =>
+    frame.locator('tr[data-okf-field="metadata"] [data-okf-edit-cell="value"]').click(),
+  );
   await waitForEditor(page, FIELD);
   await caretToEnd(page);
   const base = await readField(page);
   assert.ok(base !== undefined, "the raw YAML box opens focused");
   await typeText(page, " abc");
-  await new Promise((resolve) => setTimeout(resolve, 600));
+  // A caret move closes the browser's typing command: the two chunks are two undo steps.
+  await press(page, "ArrowLeft");
+  await press(page, "ArrowRight");
   await typeText(page, " def");
-  await new Promise((resolve) => setTimeout(resolve, 600));
   const typed = await readField(page);
   assert.ok(typed !== undefined && typed.length > base.length, "the typed text is in the box");
 
