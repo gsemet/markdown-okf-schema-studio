@@ -324,7 +324,7 @@ def _ci_visual(tmp_path: Path, part: str, red: str = "") -> tuple["subprocess.Co
     for script in ("e2e-campaign.mjs", "run-e2e.mjs"):
         shutil.copy(ROOT / "scripts" / script, tmp_path / "scripts")
     (tmp_path / "fake-npm.sh").write_text(
-        'echo "npm $* chromium=${STUDIO_REQUIRE_CHROMIUM:-}" >> calls\n'
+        'echo "npm $* chromium=${STUDIO_REQUIRE_CHROMIUM:-}${STUDIO_EQUALITY_SHARD:+ shard=$STUDIO_EQUALITY_SHARD}" >> calls\n'
         'echo "$STUDIO_E2E_STARTED_AT" >> campaign-starts\n'
         'if [[ -n "$RED" && "$*" == *"$RED"* ]]; then exit 1; fi\n', newline="\n")
     (tmp_path / "bin").mkdir(exist_ok=True)
@@ -344,7 +344,7 @@ def _ci_visual(tmp_path: Path, part: str, red: str = "") -> tuple["subprocess.Co
 
 
 PART_1_CALLS = ["npm run test:visual -- --part 1 chromium=", "npm run test:breakout chromium=1"]
-PART_2_CALLS, PART_3_CALLS, PART_4_CALLS = ([f"npm run test:visual -- --part {n} chromium="] for n in (2, 3, 4))
+PART_2_CALLS, PART_3_CALLS, PART_4_CALLS = ([f"npm run test:visual -- --part {n} chromium=", f"npm run test:equality chromium=1 shard={n - 1}"] for n in (2, 3, 4))
 MERGE_CALL = "uv run --no-sync --group docs python test/visual/merge_parts.py"
 
 
@@ -380,12 +380,12 @@ def test_ci_visual_runs_the_table_breakout_width_tests_with_chromium_required(
     chromium_files = [
         f"out/test/page/{name}.test.js"
         for name in ("tableBreakout", "codeBlockBreakout", "codeBlockRightMargin", "alignedFloatLayout", "commentRestyle", "insertHoverInChromium", "frameReadsInChromium", "readerScrollInChromium",
-                     "longPageInChromium",
-                     "commentThreadActionInChromium", "renderWorkerInChromium", "standaloneFrameInChromium",
-                     "standaloneEnginesInChromium", "standaloneThemeInChromium")
-    ]
-    chromium_files += [f"out/test/host-web/{name}.test.js" for name in ("studioInChromium", "hostBridgeInChromium", "longPageInChromium")] + [f"out/test/{layer}/editEqualityInChromium.test.js" for layer in ("page", "host-web")]
+                     "longPageInChromium", "commentThreadActionInChromium", "renderWorkerInChromium", "standaloneFrameInChromium",
+                     "standaloneEnginesInChromium", "standaloneThemeInChromium")]
+    chromium_files += [f"out/test/host-web/{name}.test.js" for name in ("studioInChromium", "hostBridgeInChromium", "longPageInChromium")]
     assert scripts["test:breakout"].endswith(" ".join(chromium_files))
+    assert scripts["test:equality"].startswith("npm run bundle:web-host && ") and "editEquality" not in scripts["test:breakout"]
+    assert scripts["test:equality"].endswith(" ".join(f"out/test/{layer}/editEqualityInChromium.test.js" for layer in ("page", "host-web")))
     # The embedded Studio's tests load the web host bundle: it is built before they run.
     assert scripts["test:breakout"].startswith("npm run bundle:web-host && ")
 

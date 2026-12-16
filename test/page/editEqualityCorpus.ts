@@ -365,6 +365,31 @@ export function shippedDocuments(): EqualityDocument[] {
   });
 }
 
+/**
+ * The documents of each shard of the equality tests, by name: CI runs shard n in visual part n + 1
+ * (`STUDIO_EQUALITY_SHARD=n`), so that no part passes about eleven minutes. Sized by the measured cost of a
+ * case, about 7 s in the Studio test and 2.5 s in the page test on a CI runner: the shards hold 40, 58 and 36
+ * Studio cases (of 134) and 82, 65 and 45 page cases (of 192); `test/page/editEqualitySharding.test.ts`
+ * checks that each document is in exactly one shard.
+ */
+export const EQUALITY_SHARDS: ReadonlyArray<readonly string[]> = [
+  ["blocks", "references: footnote", "references: ref role"],
+  ["references: numref role", "references: eq role", "references: link definition", "references: target label",
+    "references: table of contents marker", "included files", "diagnostics", "docs/how-we-test.md"],
+  ["math", "comments", "diagrams", "docs/user/review-comments.md"],
+];
+
+/**
+ * The documents of the shard named by `STUDIO_EQUALITY_SHARD` (1 to the number of shards), or all of them
+ * when it is not set (a local run).
+ */
+export function inShard(documents: readonly EqualityDocument[], shard = process.env["STUDIO_EQUALITY_SHARD"]): EqualityDocument[] {
+  if (shard === undefined || shard === "") return [...documents];
+  const names = EQUALITY_SHARDS[Number(shard) - 1];
+  if (!names) throw new Error(`STUDIO_EQUALITY_SHARD must be 1 to ${EQUALITY_SHARDS.length}, got '${shard}'`);
+  return documents.filter((document) => names.includes(document.name));
+}
+
 /** What a page shows of a document: its content, its comment highlights, its edit handles, the diagnostics it lists. */
 export interface PageState {
   readonly content: string;

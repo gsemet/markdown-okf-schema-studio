@@ -14,7 +14,7 @@ import { test, type TestContext } from "node:test";
 import type { Browser, Frame, Page } from "playwright-core";
 
 import {
-  corpusDocuments, differenceOf, expectedPath, pathOfEdit, shippedDocuments, stateOf, textOf,
+  corpusDocuments, differenceOf, expectedPath, inShard, pathOfEdit, shippedDocuments, stateOf, textOf,
   type EqualityDocument, type EqualityEdit, type EqualityText, type PageState, type RenderPath,
 } from "../page/editEqualityCorpus";
 import { TIMEOUT_MS } from "../page/chromiumPage";
@@ -137,7 +137,7 @@ async function runDocument(t: TestContext, document: EqualityDocument): Promise<
 
 // @tests_req SwRS-MDOKFSTUDIO-LIFE-069#S11
 // @tests_req SwRS-MDOKFSTUDIO-LIFE-069#S13
-for (const document of [...corpusDocuments(), ...shippedDocuments()]) {
+for (const document of inShard([...corpusDocuments(), ...shippedDocuments()])) {
   test(`an edited Studio is the loaded Studio: ${document.name}`, { timeout: 120 * TIMEOUT_MS }, async (t) => {
     await runDocument(t, document);
   });
