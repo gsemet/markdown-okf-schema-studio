@@ -90,7 +90,7 @@ row below is its bold-marker case.
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-MDEXT-001](../../strs/markdown-extensions/StRS-MDOKFSTUDIO-MDEXT-001.md): GitHub extensions render as on GitHub, safely
+  - [StRS-MDOKFSTUDIO-MDEXT-001](../../strs/markdown-extensions/StRS-MDOKFSTUDIO-MDEXT-001.md): The Studio's own Markdown additions render safely
 - Depends on:
   - [SwRS-MDOKFSTUDIO-PREVIEW-002](../preview/SwRS-MDOKFSTUDIO-PREVIEW-002.md): Every rendered block maps to its absolute source lines
 <!-- okf:links:end -->

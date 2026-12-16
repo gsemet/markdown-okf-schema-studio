@@ -2,11 +2,10 @@
 type: StRS
 id: StRS-MDOKFSTUDIO-MDEXT-001
 uuid: ed534e62-bb6d-5f49-803c-68140249684b
-title: GitHub extensions render as on GitHub, safely
-description: When a document uses GitHub alerts, footnotes or the small raw HTML
-  subset of collapsible details, keyboard keys, HTML tables and coloured spans,
-  the Studio SHALL show them as GitHub would, in both LF and CRLF files, and
-  drop unsafe colours.
+title: The Studio's own Markdown additions render safely
+description: When a document uses a legacy bold alert marker in a block quote or
+  a coloured span, the Studio SHALL render the marker as an admonition and keep
+  only safe colours on the span.
 project: markdown-okf-schema-studio
 scope: markdown-extensions
 req_lifecycle: approved
@@ -21,10 +20,10 @@ tier: StRS
 derives_from: []
 scenarios:
 - id: S1
-  title: Alerts and raw HTML tables
-user_need: A writer needs alerts, footnotes and the small raw HTML subset used
-  in GitHub documents to display as they do on GitHub, so that a README reads
-  the same in the preview and on GitHub.
+  title: Legacy bold alert markers and coloured spans
+user_need: A writer who marks a note with a bold word in a block quote, or
+  colours a word, needs the preview to show an admonition and the colour, and
+  never an unsafe colour.
 derived_by:
 - SwRS-MDOKFSTUDIO-MDEXT-001
 - SwRS-MDOKFSTUDIO-MDEXT-004
@@ -32,21 +31,21 @@ default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
 
-## GitHub extensions render as on GitHub, safely
+## The Studio's own Markdown additions render safely
 
 ### Normative behavior
 
-When a document uses GitHub alerts, footnotes or the small raw HTML subset of collapsible details, keyboard keys, HTML tables and coloured spans, the Studio SHALL show them as GitHub would, in both LF and CRLF files, and drop unsafe colours.
+When a document uses a legacy bold alert marker in a block quote or a coloured span, the Studio SHALL render the marker as an admonition and keep only safe colours on the span.
 
 ### Preserved stakeholder intent
 
-Writers expect alerts and footnotes to look in the preview as they do on GitHub, whatever the line endings of the file. They also expect the small raw HTML subset used in GitHub documents to display, and expect unsafe colours never to reach the preview.
+Writers who mark a note with a bold word in a block quote expect an admonition in the preview. They also expect a coloured span to show its colour, and expect unsafe colours never to reach the preview.
 
 ### Rationale and constraints
 
-- Applies to documents using LF or CRLF line endings; alerts inside code fences stay literal.
+- Applies to documents using LF or CRLF line endings; a legacy bold marker inside a code fence stays literal.
 - Only named, hex, rgb/rgba and hsl/hsla colours are kept on coloured text.
-- These constructs are GitHub extensions to the GFM specification, which is why they live in the markdown-extensions scope.
+- These constructs are Studio additions to the GFM specification, which is why they live in the markdown-extensions scope; GitHub alerts and footnotes belong to the gfm scope.
 
 ### Use case diagram
 
@@ -54,15 +53,12 @@ Writers expect alerts and footnotes to look in the preview as they do on GitHub,
 sequenceDiagram
     actor W as Writer
     participant P as Preview page
-    W->>P: writes GitHub alerts, footnotes or raw HTML, in an LF or a CRLF file
-    opt a block quote that starts with a GitHub alert marker
+    W->>P: writes a legacy bold alert marker or a coloured span, in an LF or a CRLF file
+    opt a block quote that starts with a bold Note, Important or Warning marker
         P-->>W: an admonition of that type
     end
-    opt a footnote reference
-        P-->>W: the footnote, linked both ways
-    end
-    opt raw HTML details, keyboard keys, tables or coloured spans
-        P-->>W: the allowed subset, with only safe colours
+    opt a coloured span
+        P-->>W: the text with its colour, only if the colour is safe
     end
 ```
 
