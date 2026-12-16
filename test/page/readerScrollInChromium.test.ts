@@ -255,8 +255,8 @@ test("the window is proven by the order of the events, not by the hold", () => {
   assert.equal(hitWindow(noKey), undefined, "no key reached the page");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-119#S4
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-108#S1
+// @tests_req SwRS-MDOKFSTUDIO-WORK-020#S4
+// @tests_req SwRS-MDOKFSTUDIO-WORK-019#S1
 test("a key scroll made after a height change and before its settling pass is kept and reported", { timeout: 180_000 }, async (t) => {
   const pagePath = await buildPage(MARKDOWN);
   const browser = await launch(t, BROWSER_ARGS);
@@ -310,7 +310,7 @@ test("a key scroll made after a height change and before its settling pass is ke
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-119#S4
+// @tests_req SwRS-MDOKFSTUDIO-WORK-020#S4
 test("a clamp caused by a height change, with no reader input, is not reported and keeps the anchor", { timeout: 180_000 }, async (t) => {
   const pagePath = await buildPage(MARKDOWN);
   const browser = await launch(t, BROWSER_ARGS);

@@ -42,8 +42,8 @@ function themePage(options: {
   return { theme, root };
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-THEME-001#S2
-// @tests_req SwRS-MDOKFSTUDIO-THEME-001#S3
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-026#S2
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-026#S3
 test("an unknown theme mode is ignored: the saved mode comes next, Cream last", () => {
   assert.equal(themePage({ context: "sepia" }).theme.mode(), "cream");
   assert.equal(themePage({ context: "sepia", saved: "white" }).theme.mode(), "white");
@@ -55,8 +55,8 @@ test("an unknown theme mode is ignored: the saved mode comes next, Cream last", 
   assert.equal(theme.mode(), "cream");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-CORE-050#S5
-// @tests_req SwRS-MDOKFSTUDIO-CORE-050#S6
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-010#S5
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-010#S6
 test("the page root records whether the system prefers reduced motion", () => {
   const reduced = themePage({ matchMedia: (query) => ({ matches: query === "(prefers-reduced-motion: reduce)" }) });
   reduced.theme.applyTheme(2);
@@ -84,7 +84,7 @@ function zoomAtStart(saved: unknown, initial: unknown): { zoom: number; property
   return { zoom: controls.zoom(), property: root.properties.get("--sphinx-preview-zoom") };
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-170#S6
+// @tests_req SwRS-MDOKFSTUDIO-WORK-028#S6
 test("a saved or initial zoom is rounded to the grid, clamped to 70-200, and ignored when not a number", () => {
   assert.equal(zoomAtStart(133, undefined).zoom, 130);
   assert.equal(zoomAtStart(300, undefined).zoom, 200);
@@ -120,7 +120,7 @@ function stabilisedScroll(): number {
   return baseline.windowState.scrollY;
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-THEME-038#S8
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-031#S8
 test("a zoom change keeps the text at the reading line, with or without an anchor already set", () => {
   const expected = stabilisedScroll();
   assert.notEqual(expected, 250, "the reflow moves the reading line");

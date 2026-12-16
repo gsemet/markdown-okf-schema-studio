@@ -125,7 +125,7 @@ export const MAX_STICKY_HEADING_DEPTH = 6;
 /** Default of `preview.stickyHeadingDepth`. */
 export const DEFAULT_STICKY_HEADING_DEPTH = 3;
 
-// @implements_req SwRS-MDOKFSTUDIO-LAYOUT-002
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-017
 /** The column width of a `preview.maxContentWidth` value: rounded, at most 2400, else the default. */
 export function normalizePreviewContentWidth(value: unknown): number {
   if (typeof value !== "number" || !Number.isFinite(value) || value < 0) {
@@ -134,7 +134,7 @@ export function normalizePreviewContentWidth(value: unknown): number {
   return Math.min(MAX_PREVIEW_CONTENT_WIDTH, Math.round(value));
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-018
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-044
 /** The sticky band depth of a `preview.stickyHeadingDepth` value: rounded, clamped to 1..6, else 3. */
 export function normalizeStickyHeadingDepth(value: unknown): number {
   if (typeof value !== "number" || !Number.isFinite(value)) {
@@ -170,7 +170,7 @@ export const PREVIEW_SETTINGS = {
     markdownDescription: "Makes the editor follow the preview: scrolling or clicking in the preview reveals the matching source line in the editor. **On**: the editor follows. **Off**: the editor is never moved by the preview, and `#markdownOkfSchemaStudio.preview.doubleClickToSwitchToEditor#` has no effect.",
     order: 31,
   }, asStored, bootFlag(true)),
-  // @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-128
+  // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-062
   /** The page marks the block of the editor selection. */
   markEditorSelection: startupSetting<boolean>({
     type: "boolean",
@@ -188,8 +188,8 @@ export const PREVIEW_SETTINGS = {
     markdownDescription: "Sets how many heading levels stay pinned at the top of the preview while you scroll. **1**: only the top-level heading. **3** (default): up to three levels. **6**: every level.",
     order: 11,
   }, normalizeStickyHeadingDepth, normalizeStickyHeadingDepth),
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-152
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-230
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-027
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-050
   /** The review comments and the gray chips of HTML comments; TODO chips always show (T15). */
   showComments: liveSetting<boolean>({
     type: "boolean",
@@ -214,7 +214,7 @@ export const PREVIEW_SETTINGS = {
     markdownDescription: "Controls how the preview refreshes while you type. **On**: the changed parts of the page are updated in place, so scroll position and open sections are kept. **Off**: the whole page reloads on every change; turn this off if the preview shows stale or broken content.",
     order: 20,
   }, asStored),
-  // @implements_req SwRS-MDOKFSTUDIO-CODE-040
+  // @implements_req SwRS-MDOKFSTUDIO-GFM-012
   /** Code blocks use the dark Dark+ background in every preview theme. */
   "codeBlocks.darkBackground": startupSetting<boolean>({
     type: "boolean",
@@ -223,7 +223,7 @@ export const PREVIEW_SETTINGS = {
     markdownDescription: "Draws code blocks on the dark VS Code Dark+ background, with its syntax colors, in every preview theme, cream and white included. **On** (default): code blocks are dark. **Off**: code blocks keep the light background of the preview theme and use the Light+ colors. Inline code is not affected.",
     order: 23,
   }, asStored, bootFlag(true)),
-  // @implements_req SwRS-MDOKFSTUDIO-CODE-039
+  // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-015
   /** Number the lines of code blocks of two lines or more. */
   "codeBlocks.lineNumbers": startupSetting<boolean>({
     type: "boolean",
@@ -232,7 +232,7 @@ export const PREVIEW_SETTINGS = {
     markdownDescription: "Shows line numbers on code blocks of two lines or more. The numbers are never copied: neither the copy button nor a selection picks them up. **On** (default): such blocks are numbered. **Off**: no numbers. A MyST `{code-block}` with `:linenos:` or `:lineno-start:` is always numbered, whatever this setting says.",
     order: 24,
   }, asStored, bootFlag(true)),
-  // @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-138
+  // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-069
   /** The table of contents also lists the items of top-level lists under their heading. */
   listItemsInToc: startupSetting<boolean>({
     type: "boolean",
@@ -241,7 +241,7 @@ export const PREVIEW_SETTINGS = {
     markdownDescription: "Lists list items in the table of contents, for documents that write each requirement, rule or record as a list item. **On**: the table of contents also shows each item of a top-level list (not a list inside another item) by its first line, cut to about 80 characters, one level below the heading before it. **Off** (default): the table of contents lists the headings only.",
     order: 25,
   }, asStored, bootFlag(false)),
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-278
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-061
   /** A raw Markdown copy balances the edges of the selection (opt-in). */
   "rawCopy.balanceEdges": startupSetting<boolean>({
     type: "boolean",
@@ -249,7 +249,7 @@ export const PREVIEW_SETTINGS = {
     markdownDescription: "Balances the edges of a copied selection. Copying a selection in the preview (Ctrl+C, Cmd+C) puts the raw Markdown under it on the clipboard. **On**: a selection entirely inside a construct (an admonition, a code block, a table cell, a list item, a bold word) copies its content only, and a selection that starts or ends inside a construct and crosses its boundary gets the missing delimiters added (closing `**`, the admonition's fence lines, the table's header rows, the list marker, the heading marker), so the pasted Markdown stays well formed. **Off** (default): the exact source between the two edges, nothing added or removed.",
     order: 26,
   }, asStored, bootFlag(false)),
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-214
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-035
   /** Mark blocks changed since the last commit with a green bar (T16). */
   showIncomingChanges: setting<boolean>({
     type: "boolean",
@@ -261,7 +261,7 @@ export const PREVIEW_SETTINGS = {
 
 /** The `markdownOkfSchemaStudio.editing.*` settings. */
 export const EDITING_SETTINGS = {
-  // @implements_req SwRS-MDOKFSTUDIO-PALETTE-001
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-072
   /** The palette buttons a workspace starts with, until the user picks another mode. */
   defaultPaletteMode: setting<PaletteMode>({
     type: "string",
@@ -285,7 +285,7 @@ function trimmedPath(value: unknown): string {
 
 /** The `markdownOkfSchemaStudio.frontmatter.*` settings. */
 export const FRONTMATTER_SETTINGS = {
-  // @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-004
+  // @implements_req SwRS-MDOKFSTUDIO-FM-002
   /** Show the frontmatter properties table at the top of the preview. */
   propertiesTable: setting<boolean>({
     type: "boolean",
@@ -300,7 +300,7 @@ export const FRONTMATTER_SETTINGS = {
     markdownDescription: "Controls warnings for frontmatter fields that the matching OKF schema does not declare. **On**: such fields are reported as warnings. **Off**: they are accepted silently.",
     order: 61,
   }, asStored),
-  // @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-050
+  // @implements_req SwRS-MDOKFSTUDIO-FM-013
   /** The bundle root of `x-okf-link` values (trimmed); empty: found from the schema folder. */
   bundleRoot: setting<string>({
     type: "string",
@@ -339,7 +339,7 @@ export const COMMENTS_SETTINGS = {
 
 /** The `markdownOkfSchemaStudio.plantuml.*` settings. */
 export const PLANTUML_SETTINGS = {
-  // @implements_req SwRS-MDOKFSTUDIO-DIAG-024
+  // @implements_req SwRS-MDOKFSTUDIO-DIAG-007
   /** Use the external `java -jar` / `plantuml` pipeline; only a real `true` starts a process. */
   useJar: setting<boolean>({
     type: "boolean",
@@ -370,7 +370,7 @@ export interface SettingCategory {
   readonly settings: SettingsTable;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-LIFE-156
+// @implements_req SwRS-MDOKFSTUDIO-WORK-026
 /** Every section of the table, in the order of `contributes.configuration`. */
 export const SETTING_CATEGORIES: readonly SettingCategory[] = [
   { section: "preview", title: "Preview", order: 1, settings: PREVIEW_SETTINGS },
@@ -457,7 +457,7 @@ export function restrictedConfigurationNames(): string[] {
   return RESTRICTED_SETTINGS.map((name) => `${SETTINGS_NAMESPACE}.${name}`);
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-TRUST-102
+// @implements_req SwRS-MDOKFSTUDIO-TRUST-020
 /**
  * The full names of the `machine` settings: read from the user (or remote) settings only, never
  * from a workspace or folder file (`useJar`, `jarPath`, `allowOutsideWorkspaceLinks`).

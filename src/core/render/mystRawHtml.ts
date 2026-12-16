@@ -214,7 +214,7 @@ function blockProperties(node: MystNode, openTag: string | undefined, line: numb
   };
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-226
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-046
 /**
  * The thread marker `kids[index]` as a part of the inline run before it, else undefined. A marker
  * between two parts of one run stays in it: the page without the marker has one paragraph there.
@@ -288,7 +288,7 @@ function imagesOnly(nodes: MystNode[]): boolean {
   return parts.every((part) => part !== undefined) && parts.some((part) => part!.some((one) => "image" in one));
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-226
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-046
 /**
  * Gives a paragraph the parser added around the `<img>` tags of a list item (it has no position) the
  * lines of those tags, so the page names them and not the line where the item starts. Other raw HTML
@@ -305,7 +305,7 @@ export function positionHtmlParagraphs(node: MystNode): void {
   children.forEach(positionHtmlParagraphs);
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-CORE-071
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-012
 /**
  * Replaces the raw HTML of README-style elements by element nodes, in the children of `node` and of
  * every descendant. Opening and closing tags are paired across sibling nodes.

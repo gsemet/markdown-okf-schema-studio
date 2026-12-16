@@ -73,8 +73,8 @@ function openPreview(text: string) {
   return { posted, send };
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-GFM-009#S1
-// @tests_req SwRS-MDOKFSTUDIO-GFM-009#S9
+// @tests_req SwRS-MDOKFSTUDIO-GFM-015#S1
+// @tests_req SwRS-MDOKFSTUDIO-GFM-015#S9
 test("the paragraph of the second alert of a document is mapped to its own lines and the host returns them", async () => {
   const source = fs.readFileSync(LAYOUT_FIXTURE, "utf8");
   const lines = source.split("\n");
@@ -166,8 +166,8 @@ const TWO_PARAGRAPH_ALERT = [
   "",
 ].join("\n");
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-014#S1
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-014#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S3
 test("a click on a paragraph of a two-paragraph alert opens that paragraph, its title or frame the whole alert", async () => {
   await assertOpens(TWO_PARAGRAPH_ALERT, "The first paragraph of the note.", 8, 8, "the first paragraph");
   await assertOpens(TWO_PARAGRAPH_ALERT, "The second paragraph of the note.", 10, 10, "the second paragraph");
@@ -193,7 +193,7 @@ const CONSECUTIVE_ALERTS = [
   "",
 ].join("\n");
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-014#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S3
 test("each of several consecutive alerts opens only its own lines from its title", async () => {
   const expected: Array<[number, number]> = [[1, 2], [4, 7], [9, 10], [12, 13]];
   for (const [index, [from, to]] of expected.entries()) {
@@ -213,7 +213,7 @@ const ALERT_IN_LIST_ITEM = [
   "",
 ].join("\n");
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-014#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S3
 test("an alert inside a list item opens on its own indented lines from its title", async () => {
   const opened = await openByClick(ALERT_IN_LIST_ITEM, title());
   assert.deepEqual([opened.line, opened.endLine], [3, 6]);
@@ -226,7 +226,7 @@ test("an alert inside a list item opens on its own indented lines from its title
   assert.equal(item.originalText, "- The last list item.\n");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-014#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S3
 test("a paragraph in the body of an alert inside a list item opens that paragraph, not the item and not the alert", async () => {
   await assertOpens(ALERT_IN_LIST_ITEM, "The warning inside the list item.", 4, 4, "the first paragraph");
   await assertOpens(ALERT_IN_LIST_ITEM, "Its second paragraph.", 6, 6, "the second paragraph");
@@ -241,13 +241,13 @@ const LIST_IN_ALERT = [
   "",
 ].join("\n");
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-014#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S3
 test("a click on a list item inside an alert opens that item", async () => {
   await assertOpens(LIST_IN_ALERT, "second item", 5, 5, "the second item");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-014#S1
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-014#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S3
 test("a click on the paragraph of the second alert of the layout fixture opens that paragraph", async () => {
   const source = fs.readFileSync(LAYOUT_FIXTURE, "utf8");
   await assertOpens(source,
@@ -264,8 +264,8 @@ const MYST_ADMONITION = [
   "",
 ].join("\n");
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-014#S1
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-014#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S3
 test("a click on a paragraph of a MyST admonition opens that paragraph, its title the whole directive", async () => {
   await assertOpens(MYST_ADMONITION, "The second paragraph of the admonition.", 4, 4, "the second paragraph");
   await assertOpens(MYST_ADMONITION, title(), 1, 5, "the title");
@@ -286,8 +286,8 @@ const COLON_ADMONITION = [
   "",
 ].join("\n");
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-014#S1
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-014#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S3
 test("a click in a colon-fence admonition opens the pointed paragraph or item, its title the whole directive", async () => {
   await assertOpens(COLON_ADMONITION, "The first paragraph of the warning.", 4, 4, "the paragraph");
   await assertOpens(COLON_ADMONITION, "another list item", 7, 7, "the second item");
@@ -306,7 +306,7 @@ const NESTED_ADMONITIONS = [
   "",
 ].join("\n");
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-014#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S3
 test("in nested admonitions the nearest one decides: body block, inner title or frame, outer title", async () => {
   await assertOpens(NESTED_ADMONITIONS, "The inner paragraph.", 5, 5, "the inner paragraph");
   await assertOpens(NESTED_ADMONITIONS, title(1), 4, 6, "the inner title");
@@ -333,7 +333,7 @@ const WALKED_ADMONITIONS: ReadonlyArray<[string, string]> = [
   ["a GitHub alert", ["> [!NOTE]", ...WALKED_BODY.map((line) => (line === "" ? ">" : `> ${line}`)), ""].join("\n")],
 ];
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-254#S5
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-038#S5
 for (const [kind, source] of WALKED_ADMONITIONS) {
   test(`Enter on an element of ${kind} reached with the arrows opens that element only`, async () => {
     const end = kind === "a MyST admonition" ? 12 : 11;
@@ -361,9 +361,9 @@ const CONTEXT_TAG = [
   "",
 ].join("\n");
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-014#S1
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-014#S3
-// @tests_req SwRS-MDOKFSTUDIO-MYST-013#S2
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S3
+// @tests_req SwRS-MDOKFSTUDIO-MYST-005#S2
 test("a click in the body of a context-tag panel still opens the clicked paragraph only", async () => {
   const opened = await openByClick(CONTEXT_TAG, "The first paragraph of the instructions.");
   assert.deepEqual([opened.line, opened.endLine], [5, 5]);

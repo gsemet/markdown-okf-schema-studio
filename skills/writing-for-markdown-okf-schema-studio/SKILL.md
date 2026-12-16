@@ -174,5 +174,5 @@ list table, Mermaid, PlantUML, Vega-Lite, front matter, review comments, README 
 - Not rendered: `[[toc]]` (use `[TOC]`), emoji shortcodes such as `:smile:`. An unknown directive shows as a warning box: write only the names above.
 - Restricted Mode (untrusted workspace) renders everything above; included files and chart data stay inside the document's folder.
 
-<!-- @implements_req SwRS-MDOKFSTUDIO-CORE-073 -->
-<!-- @implements_req SwRS-MDOKFSTUDIO-CORE-074 -->
+<!-- @implements_req SwRS-MDOKFSTUDIO-DELIV-002 -->
+<!-- @implements_req SwRS-MDOKFSTUDIO-DELIV-003 -->

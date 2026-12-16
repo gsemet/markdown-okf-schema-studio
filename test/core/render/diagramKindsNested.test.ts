@@ -155,7 +155,7 @@ const FILE_ERROR = (kind: Kind): string =>
   `<div class="myst-diagram-file-error myst-${kind.css}-file-error">${kind.message}</div>`;
 
 for (const container of CONTAINERS) {
-  // @tests_req SwRS-MDOKFSTUDIO-DIAG-143#S2
+  // @tests_req SwRS-MDOKFSTUDIO-DIAG-042#S2
   test(`a fence of each kind in ${container.name} is the base's figure with the common markup`, async () => {
     for (const kind of KINDS) {
       const { html, diagnostics } = await render(container.wrap(fence(kind)));
@@ -164,7 +164,7 @@ for (const container of CONTAINERS) {
     }
   });
 
-  // @tests_req SwRS-MDOKFSTUDIO-DIAG-143#S2
+  // @tests_req SwRS-MDOKFSTUDIO-DIAG-042#S2
   test(`a directive body of each kind in ${container.name} has the common markup; the chart kinds are no longer unresolved`, async () => {
     for (const kind of KINDS) {
       const { html, diagnostics } = await render(container.wrap(body(kind)));
@@ -177,7 +177,7 @@ for (const container of CONTAINERS) {
     }
   });
 
-  // @tests_req SwRS-MDOKFSTUDIO-DIAG-136#S1
+  // @tests_req SwRS-MDOKFSTUDIO-DIAG-035#S1
   test(`a file directive and an image link of each kind in ${container.name} say the file could not be read, as one box for every kind`, async () => {
     for (const kind of KINDS) {
       const read = `${kind.label} file ${kind.file} could not be read.`;
@@ -194,7 +194,7 @@ for (const container of CONTAINERS) {
 }
 
 // A raw `<details>` of several blocks is part of the tree: its file is read, and drawn as everywhere else.
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-134#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-033#S1
 test("a file directive and an image link of each kind in a raw details of several blocks are read and drawn", async () => {
   for (const kind of KINDS) {
     for (const make of [file, link]) {

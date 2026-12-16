@@ -29,7 +29,7 @@ test("each image type is saved with its own extension and announced with its own
   for (const mime of PASTED_IMAGE_MIME_TYPES) assert.notEqual(imageTypeOfMime(mime), undefined, mime);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-196#S5
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-110#S5
 test("sniffImage accepts input exactly as long as the signature and refuses one byte less", () => {
   const png = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
   assert.equal(sniffImage(bytes(...png)), "png");
@@ -60,7 +60,7 @@ test("each announced MIME type maps to its own type, and anything else maps to n
   assert.equal(imageTypeOfMime("image/bmp"), undefined);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-196#S5
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-110#S5
 test("isBase64 refuses a foreign character anywhere in a string of valid length", () => {
   assert.equal(isBase64("AAAA"), true);
   assert.equal(isBase64("AA=="), true);
@@ -72,7 +72,7 @@ test("isBase64 refuses a foreign character anywhere in a string of valid length"
   assert.equal(isBase64("A==="), false, "three padding characters");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-196#S4
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-110#S4
 test("nextImageName still finds image-1000 and gives up only after it", () => {
   const upTo = (last: number) => ["image.png", ...Array.from({ length: last }, (_, index) => `image-${index + 1}.png`)];
   assert.equal(nextImageName(new Set(upTo(999)), "png"), "image-1000.png");

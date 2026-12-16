@@ -26,7 +26,7 @@ interface SharedEntry {
 /** At most this many distinct linked targets are watched at once, however many previews link them. */
  const MAX_LINKED_TARGET_WATCHES = 256;
 
-// @implements_req SwRS-MDOKFSTUDIO-LIFE-143
+// @implements_req SwRS-MDOKFSTUDIO-WORK-023
 /** One host watcher per (base, pattern), shared by every listener, disposed with the last one. */
 export class SharedWatchers {
   private readonly entries = new Map<string, SharedEntry>();

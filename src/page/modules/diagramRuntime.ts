@@ -50,7 +50,7 @@ function showImage(diagram: Element, source: string): void {
   sizeDrawnDiagram(diagram, image);
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-133
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-032
 function showProblem(diagram: Element, state: "error" | "unavailable", text: string, reason?: string): void {
   const document = diagram.ownerDocument;
   const create = (tag: string, content?: string, className?: string): Element => {
@@ -98,7 +98,7 @@ export function installDiagramRuntime(
     return turnDark;
   };
 
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-132
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-031
   const draw = async (kind: DiagramKindDescriptor, diagram: Element): Promise<void> => {
     const drawer = drawers.get(kind.id);
     if (!drawer) {

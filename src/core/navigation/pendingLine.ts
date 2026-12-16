@@ -4,7 +4,7 @@ export const PENDING_LINE_WINDOW_MS = 5000;
 /** Gives a line to a live Studio session of a document, in the group `column` when known; answers whether one took it. */
 export type LiveLineSender = (uri: string, line: number, column?: number) => boolean;
 
-// @implements_req SwRS-MDOKFSTUDIO-LIFE-181
+// @implements_req SwRS-MDOKFSTUDIO-WORK-036
 /**
  * The line hand-off to a Studio tab: a line for a Studio tab that is about to open (recorded by
  * URI, taken once by the custom editor provider, dropped past the window), and the way to give a

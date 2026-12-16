@@ -70,8 +70,8 @@ const DOCUMENT = [
   "",
 ].join("\n");
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-131#S1
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-131#S2
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-030#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-030#S2
 test("an Excalidraw fence and file are drawn under the page's policy with nothing fetched and no worker or WebAssembly", async (t) => {
   const spied: Spied = { requests: [] };
   const opened = await openPreviewPage(DOCUMENT, { "drawings/a.excalidraw": FILE_SCENE }, "light", "cream", "excalidraw", {
@@ -143,7 +143,7 @@ async function pixelsOf(page: Page, svg: string): Promise<Buffer> {
 
 const withoutFonts = (svg: string): string => svg.replace(/(<style class="style-fonts">)[\s\S]*?(<\/style>)/u, "$1$2");
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-131#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-030#S1
 test("the bundled fonts apply inside the data: SVG image: the same scene without its font rules looks different", async (t) => {
   const document = [fence(textOnlyScene(EXCALIFONT)), fence(textOnlyScene(CASCADIA))].join("\n");
   const opened = await openPreviewPage(document, {}, "light", "cream", "excalidraw", { pageRuntime: true });

@@ -38,7 +38,7 @@ async function only(source: string): Promise<DocumentThread> {
   return threads[0]!;
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-225#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-045#S1
 test("a thread written with awkward bodies and authors reads back unchanged", async () => {
   const comments = [
     message("c_1", "--> then </comment>\n<script>x()</script>\n&amp; and \"quoted\"  ", 'Ada "the" <author>'),
@@ -57,8 +57,8 @@ test("a thread written with awkward bodies and authors reads back unchanged", as
   assert.match(written, /name="Ada &quot;the&quot; &lt;author&gt;"/u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-225#S2
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-228#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-045#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-048#S2
 test("every line written into a document keeps its line ending", async () => {
   for (const eol of ["\r\n", "\n"]) {
     const threadBlock = serializeThreadBlock("t_1", false, [message("c_1", "two\nlines")], eol);
@@ -72,7 +72,7 @@ test("every line written into a document keeps its line ending", async () => {
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-225#S3
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-045#S3
 test("IDs of 1 to 64 letters, digits, underscores and dashes are read; other forms are ordinary comments", async () => {
   for (const id of ["a", "A-_9", "x".repeat(64)]) {
     const threadBlock = serializeThreadBlock(id, false, [message(id, "hi")], "\n");
@@ -85,7 +85,7 @@ test("IDs of 1 to 64 letters, digits, underscores and dashes are read; other for
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-225#S3
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-045#S3
 test("a message of 10000 characters and a block of 200 comments are read; more is not valid", async () => {
   const full = Array.from({ length: 200 }, (_, index) => message(`c_${index}`, index === 0 ? "y".repeat(10_000) : "ok"));
   const read = await only(anchored(serializeThreadBlock("t_1", false, full, "\n")));
@@ -100,7 +100,7 @@ test("a message of 10000 characters and a block of 200 comments are read; more i
   assert.deepEqual([many.reason, many.comments.length], ["the thread block is not valid", 200]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-225#S3
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-045#S3
 test("only the first 1000 thread blocks of a document are threads", async () => {
   const blocks = Array.from({ length: 1001 }, (_, index) => `<!-- COMMENT:t_${index}:thread\n-->`);
   const threads = await threadsOf(`Text.\n\n${blocks.join("\n\n")}\n`);
@@ -108,7 +108,7 @@ test("only the first 1000 thread blocks of a document are threads", async () => 
   assert.equal(threads[999]!.id, "t_999");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-225#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-045#S4
 test("COMMENT text in code or front matter is neither a thread nor a marker", async () => {
   const sources = [
     `Text.\n\n\`\`\`markdown\n${anchored(BLOCK)}\`\`\`\n`,
@@ -121,7 +121,7 @@ test("COMMENT text in code or front matter is neither a thread nor a marker", as
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-225#S5
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-045#S5
 test("a block that cannot be read for certain is not valid and keeps the messages that can be", async () => {
   const good = element(attributes("c_2"), "kept");
   const rows: Array<[string, string]> = [
@@ -150,7 +150,7 @@ test("a block that cannot be read for certain is not valid and keeps the message
   assert.deepEqual([nameless.reason, nameless.comments[0]!.author], [undefined, "Anonymous"]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-227#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-047#S2
 test("each broken arrangement of markers and blocks has its reason", async () => {
   const rows: Array<[string, OrphanReason | undefined]> = [
     [`${START}passage${END}\n\n${BLOCK}\n`, undefined],
@@ -174,7 +174,7 @@ test("each broken arrangement of markers and blocks has its reason", async () =>
   assert.deepEqual(await threadsOf(`${START}no block${END}\n`), []);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-228#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-048#S2
 test("reply, resolve and reopen change only their own ranges", async () => {
   const source = `# Title\n\nThe ${START}passage${END} here.\n\n${BLOCK}\n\nAfter  \n`;
   const reply = planReply(source, await only(source), message("c_2", "<ok>")) as TextEdit[];
@@ -195,8 +195,8 @@ test("reply, resolve and reopen change only their own ranges", async () => {
   });
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-228#S3
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-228#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-048#S3
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-048#S4
 test("delete removes the thread block and every marker of its ID, and nothing else", async () => {
   const cases: Array<[string, string]> = [
     // Inline markers, a block between two paragraphs.
@@ -215,7 +215,7 @@ test("delete removes the thread block and every marker of its ID, and nothing el
   assert.equal(applyTextEdits(crlf, planDelete(crlf, await only(crlf))), "The passage.\r\n\r\nAfter.\r\n");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-225#S6
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-045#S6
 test("sealing escapes the message typed in an inserted block, once, and nothing else", () => {
   const value = `a < b & c\n\n${block(element(attributes("c_new"), "a --> b </comment> <b> &amp; &"))}\n\ntail > end`;
   const drafts = new Map([["c_new", "t_1"]]);
@@ -229,7 +229,7 @@ test("sealing escapes the message typed in an inserted block, once, and nothing 
   assert.equal(sealThreadDrafts("no block <here>", drafts), "no block <here>");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-225#S6
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-045#S6
 test("sealing ends a typed message where the next message, thread block or marker starts", () => {
   const typed = "a </comment>\n--> <b>\n</comment>\n-->\nmore";
   const escaped = "a &lt;/comment&gt;\n--&gt; &lt;b&gt;\n&lt;/comment&gt;\n--&gt;\nmore";

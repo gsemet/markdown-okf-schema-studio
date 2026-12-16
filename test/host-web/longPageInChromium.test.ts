@@ -87,7 +87,7 @@ const headingTop = (frame: Frame, group: number): Promise<number> => frame.evalu
   return heading.getBoundingClientRect().top;
 }, `Group ${group}`);
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-119#S9
+// @tests_req SwRS-MDOKFSTUDIO-WORK-020#S9
 test("a long document shown by createStudio reads about as many blocks at opening, whatever its length", { timeout: 240_000 }, async (t) => {
   const browser = await launchHost(t);
   if (!browser) return;
@@ -115,8 +115,8 @@ test("a long document shown by createStudio reads about as many blocks at openin
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-119#S9
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-119#S1
+// @tests_req SwRS-MDOKFSTUDIO-WORK-020#S9
+// @tests_req SwRS-MDOKFSTUDIO-WORK-020#S1
 test("the reader's keys and jumps of the scroll bar reach the end of a long document shown by createStudio, reading few blocks", { timeout: 240_000 }, async (t) => {
   const browser = await launchHost(t, ["--disable-smooth-scrolling"]);
   if (!browser) return;
@@ -149,8 +149,8 @@ test("the reader's keys and jumps of the scroll bar reach the end of a long docu
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-119#S9
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-119#S4
+// @tests_req SwRS-MDOKFSTUDIO-WORK-020#S9
+// @tests_req SwRS-MDOKFSTUDIO-WORK-020#S4
 test("a link to a far group lands at the reading line and a late image above leaves the anchor in place, in a Studio of fixed height", { timeout: 240_000 }, async (t) => {
   const browser = await launchHost(t);
   if (!browser) return;

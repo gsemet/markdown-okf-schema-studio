@@ -39,7 +39,7 @@ function includes(options: { watch?: boolean } = {}) {
   return { ...run, part, spies };
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-218#S1
+// @tests_req SwRS-MDOKFSTUDIO-WORK-055#S1
 test("a preview watches the folders of what its render reads, each with a non-recursive pattern", () => {
   const run = includes();
   try {
@@ -60,7 +60,7 @@ test("a preview watches the folders of what its render reads, each with a non-re
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-218#S2
+// @tests_req SwRS-MDOKFSTUDIO-WORK-055#S2
 test("the folders follow the render: a dependency that leaves the render leaves the watch", () => {
   const run = includes();
   try {
@@ -73,7 +73,7 @@ test("the folders follow the render: a dependency that leaves the render leaves 
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-218#S3
+// @tests_req SwRS-MDOKFSTUDIO-WORK-055#S3
 test("a host that cannot watch files watches nothing", () => {
   const run = includes({ watch: false });
   try {
@@ -85,8 +85,8 @@ test("a host that cannot watch files watches nothing", () => {
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-218#S4
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-044#S2
+// @tests_req SwRS-MDOKFSTUDIO-WORK-055#S4
+// @tests_req SwRS-MDOKFSTUDIO-WORK-011#S2
 test("an event of a file nothing depends on refreshes nothing and resolves no real path", () => {
   const run = includes();
   try {
@@ -107,7 +107,7 @@ test("an event of a file nothing depends on refreshes nothing and resolves no re
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-044#S1
+// @tests_req SwRS-MDOKFSTUDIO-WORK-011#S1
 test("a changed include renders the document again and drops the shared renders", () => {
   const run = includes();
   try {
@@ -122,7 +122,7 @@ test("a changed include renders the document again and drops the shared renders"
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-044#S6
+// @tests_req SwRS-MDOKFSTUDIO-WORK-011#S6
 test("a file of the render that is deleted or created renders the document again", () => {
   const run = includes();
   try {
@@ -136,7 +136,7 @@ test("a file of the render that is deleted or created renders the document again
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-044#S7
+// @tests_req SwRS-MDOKFSTUDIO-WORK-011#S7
 test("a deleted active document shows the missing source and a recreated one recovers it", () => {
   const run = includes();
   try {
@@ -152,7 +152,7 @@ test("a deleted active document shows the missing source and a recreated one rec
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-053#S4
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-012#S4
 test("a changed PlantUML include tells the page to draw its built-in diagrams again", async () => {
   const run = includes();
   try {
@@ -171,8 +171,8 @@ test("a changed PlantUML include tells the page to draw its built-in diagrams ag
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-218#S5
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-143#S3
+// @tests_req SwRS-MDOKFSTUDIO-WORK-055#S5
+// @tests_req SwRS-MDOKFSTUDIO-WORK-023#S3
 test("two previews of one folder share one host watcher of it", () => {
   const run = includes();
   try {

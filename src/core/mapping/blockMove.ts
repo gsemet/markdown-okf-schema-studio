@@ -68,7 +68,7 @@ export interface QuoteContainer {
   prefix: string;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-117
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-021
 /**
  * The block quote (a GitHub alert) that holds both the block starting on line `first` and the one
  * starting on line `second`, below it: `undefined` when neither lies in a quote (a block that is
@@ -91,9 +91,9 @@ export function quoteContainer(text: string, first: number, second: number): Quo
 
 const OUT_OF_DATE = "The preview is out of date. Refresh it and try again.";
 
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-117
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-124
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-156
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-021
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-022
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-027
 /**
  * Plans the swap of two blocks, `first` above `second`: two top-level blocks, or two blocks of one
  * block quote (the body of a GitHub alert). Only the lines from the start of `first` to the end of
@@ -176,7 +176,7 @@ export function planBlockMove(
   };
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-127
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-023
 /** True when a line opens an `{include}` directive (a block that is not part of this file). */
 export function opensIncludeDirective(lineText: string): boolean {
   return /^\s*(?::{3,}|`{3,}|~{3,})\s*\{include\}/u.test(lineText);

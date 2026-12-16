@@ -50,7 +50,7 @@ async function openEditor(page: Page, target: string, originalText: string): Pro
 const openItemEditor = (page: Page): Promise<Posted> =>
   openEditor(page, "#sphinx-myst-preview-content li >> nth=1", "- second item\n");
 
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-114#S6
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-092#S6
 test("Thread in the editor of a list item takes the message in the comment box for the whole list",
   { timeout: 120_000 }, async (t) => {
     const pagePath = await buildPage(SOURCE);
@@ -83,7 +83,7 @@ test("Thread in the editor of a list item takes the message in the comment box f
     }
   });
 
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-114#S6
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-092#S6
 test("Thread in the changed editor of a list item asks to save first and keeps the editor",
   { timeout: 120_000 }, async (t) => {
     const pagePath = await buildPage(SOURCE);
@@ -103,7 +103,7 @@ test("Thread in the changed editor of a list item asks to save first and keeps t
     }
   });
 
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-114#S7
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-092#S7
 test("Thread in the editor of a labelled heading takes the message in the box and keeps the label on it",
   { timeout: 120_000 }, async (t) => {
     const source = "Intro.\n\n(lab)=\n# Title\n\nText.\n";

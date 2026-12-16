@@ -26,7 +26,7 @@ import {
  */
 export type ModeClass = "read" | "reading-write" | "edit" | "edit-entry";
 
-// @implements_req SwRS-MDOKFSTUDIO-TRUST-098
+// @implements_req SwRS-MDOKFSTUDIO-EMBED-021
 /** The mode class of every page message type. */
 export const PAGE_MESSAGE_MODE_CLASSES: { readonly [T in PageToHostType]: ModeClass } = {
   previewReady: "read",
@@ -82,7 +82,7 @@ export const PAGE_MESSAGE_MODE_CLASSES: { readonly [T in PageToHostType]: ModeCl
   previewEditClosed: "read",
   previewEditReopen: "read",
   previewEditFlushed: "read",
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-257
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-076
   previewThreadChangeApplied: "read",
   previewThreadChangeRefused: "read",
   previewNoticeAnswer: "read",

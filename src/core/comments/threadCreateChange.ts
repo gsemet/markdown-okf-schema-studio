@@ -124,7 +124,7 @@ function withoutMarkers(html: string, id: string): { page: string; found: FoundM
   return found.length !== 2 || sides.size !== 2 ? undefined : { page, found };
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-257
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-076
 /**
  * The update of the page for the edits that write a new thread, or `undefined` when its page is not
  * shown to be the page shown plus the marker elements of the thread.

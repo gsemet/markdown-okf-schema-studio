@@ -42,7 +42,7 @@ export interface EditActionOption {
   label: string;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-PALETTE-275
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-128
 /**
  * Data of the `/` command menu, next to the action it belongs to. `aliases` are short names the
  * completion also matches (`/hr` finds the horizontal rule). `variants` are extra entries that run
@@ -50,7 +50,7 @@ export interface EditActionOption {
  * chosen (`/h2`, `/warning`); `variantsOnly` lists only the variants, not the action itself.
  */
 export interface EditActionSlash {
-  // @implements_req SwRS-MDOKFSTUDIO-PALETTE-263
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-121
   /** Short names the completion also matches. */
   aliases?: string[];
   /** Entries that run the action with a ready-made argument. */
@@ -74,7 +74,7 @@ export interface PaletteActionDescriptor {
   icon: PaletteIcon;
   /** The palette group (`inline`, `block`, `insert`, `annotation`, `github`, `myst`, `full`). */
   group: string;
-  // @implements_req SwRS-MDOKFSTUDIO-PALETTE-001
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-072
   /** The modes that list the action (additive, see the interface comment). */
   modes: EditActionMode[];
   /** The text boxes that offer the action. */
@@ -182,7 +182,7 @@ const HEADING_OPTIONS: EditActionOption[] = [
   ...[1, 2, 3, 4, 5].map((level) => ({ value: String(level), label: "Heading " + level })),
 ];
 
-// @implements_req SwRS-MDOKFSTUDIO-PALETTE-238
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-116
 // `/` menu variants: the options of the popovers that are worth a direct entry.
 const HEADING_SLASH = [
   ...[1, 2, 3, 4, 5].map((level) => ({
@@ -197,7 +197,7 @@ const ALERT_SLASH = ALERT_OPTIONS.map((option) => ({
   arg: option.value,
   aliases: [option.label.toLowerCase(), "callout", "github"],
 }));
-// @implements_req SwRS-MDOKFSTUDIO-PALETTE-238
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-116
 const ADMONITION_SLASH = [
   ...ADMONITION_OPTIONS.slice(0, -1),
   ...VERSION_ADMONITION_TYPES.map((type) => ({ value: type, label: type })),
@@ -214,7 +214,7 @@ const ADMONITION_SLASH = [
  * order). Add an action here and its handler in `src/page/modules/editActions.ts`.
  */
 export const PALETTE_ACTIONS = {
-  // @implements_req SwRS-MDOKFSTUDIO-PALETTE-043
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-081
   heading: {
     slash: { variantsOnly: true, variants: HEADING_SLASH },
     label: "Heading",
@@ -304,7 +304,7 @@ export const PALETTE_ACTIONS = {
     scopes: ["block"],
     popover: "language",
   },
-  // @implements_req SwRS-MDOKFSTUDIO-PALETTE-277
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-130
   bulletList: {
     slash: { menuOnly: true, aliases: ["bullet", "bullets", "ul", "unordered", "list", "-", "*"] },
     label: "Bulleted list",
@@ -313,7 +313,7 @@ export const PALETTE_ACTIONS = {
     modes: ["strict"],
     scopes: ["block"],
   },
-  // @implements_req SwRS-MDOKFSTUDIO-PALETTE-277
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-130
   numberedList: {
     slash: { menuOnly: true, aliases: ["numbered", "ol", "ordered", "list", "1."] },
     label: "Numbered list",
@@ -338,7 +338,7 @@ export const PALETTE_ACTIONS = {
     modes: ["strict"],
     scopes: ["block"],
   },
-  // @implements_req SwRS-MDOKFSTUDIO-PALETTE-003
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-074
   toc: {
     slash: { aliases: ["toc", "contents", "table of contents", "outline", "summary"] },
     label: "Table of contents",
@@ -348,7 +348,7 @@ export const PALETTE_ACTIONS = {
     modes: ["strict"],
     scopes: ["block"],
   },
-  // @implements_req SwRS-MDOKFSTUDIO-TABLE-106
+  // @implements_req SwRS-MDOKFSTUDIO-TABLE-015
   table: {
     slash: { aliases: ["grid", "tbl"] },
     label: "Table",
@@ -380,7 +380,7 @@ export const PALETTE_ACTIONS = {
     modes: ["strict"],
     scopes: ["block"],
   },
-  // @implements_req SwRS-MDOKFSTUDIO-PALETTE-266
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-123
   comment: {
     label: "Comment",
     title: "Toggle comment",
@@ -457,7 +457,7 @@ export const PALETTE_ACTIONS = {
     modes: ["gfm"],
     scopes: ["block"],
   },
-  // @implements_req SwRS-MDOKFSTUDIO-DIAG-017
+  // @implements_req SwRS-MDOKFSTUDIO-DIAG-005
   mermaid: {
     slash: { aliases: ["diagram", "chart", "graph", "flowchart"] },
     label: "Mermaid",
@@ -467,7 +467,7 @@ export const PALETTE_ACTIONS = {
     modes: ["gfm"],
     scopes: ["block"],
   },
-  // @implements_req SwRS-MDOKFSTUDIO-TABLE-111
+  // @implements_req SwRS-MDOKFSTUDIO-TABLE-016
   columnAlign: {
     slash: { aliases: ["align", "left", "center", "right"] },
     label: "Column alignment",
@@ -492,7 +492,7 @@ export const PALETTE_ACTIONS = {
     modes: ["gfm"],
     scopes: ["block", "cell"],
   },
-  // @implements_req SwRS-MDOKFSTUDIO-PALETTE-127
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-096
   admonition: {
     slash: { aliases: ["callout"], variants: ADMONITION_SLASH },
     label: "Admonition",
@@ -513,7 +513,7 @@ export const PALETTE_ACTIONS = {
     modes: ["myst"],
     scopes: ["block"],
   },
-  // @implements_req SwRS-MDOKFSTUDIO-PALETTE-133
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-098
   math: {
     slash: { aliases: ["equation", "latex", "formula", "katex"] },
     label: "Math",
@@ -635,7 +635,7 @@ export const PALETTE_ACTIONS = {
     hostDialog: "image",
     panelWhenInside: "figure",
   },
-  // @implements_req SwRS-MDOKFSTUDIO-PALETTE-270
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-125
   card: {
     slash: { aliases: ["panel", "box", "tile"] },
     label: "Card",
@@ -646,7 +646,7 @@ export const PALETTE_ACTIONS = {
     scopes: ["block"],
     panel: "card",
   },
-  // @implements_req SwRS-MDOKFSTUDIO-PALETTE-271
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-126
   grid: {
     slash: { aliases: ["columns", "column", "cards", "layout"] },
     label: "Grid",
@@ -657,7 +657,7 @@ export const PALETTE_ACTIONS = {
     scopes: ["block"],
     panel: "grid",
   },
-  // @implements_req SwRS-MDOKFSTUDIO-PALETTE-278
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-131
   tabs: {
     slash: { aliases: ["tab-set", "tab-item", "tabset", "tabbed", "switch"] },
     label: "Content tabs",
@@ -676,7 +676,7 @@ export const PALETTE_ACTIONS = {
     modes: ["myst"],
     scopes: ["block", "cell"],
   },
-  // @implements_req SwRS-MDOKFSTUDIO-PALETTE-272
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-127
   codeBlock: {
     slash: { aliases: ["code-block", "codeblock", "linenos", "emphasize"] },
     label: "Code-block (MyST)",
@@ -687,7 +687,7 @@ export const PALETTE_ACTIONS = {
     scopes: ["block"],
     panel: "codeBlock",
   },
-  // @implements_req SwRS-MDOKFSTUDIO-PALETTE-278
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-131
   vegaLite: {
     slash: { aliases: ["chart", "vega-lite", "vegalite", "plot", "graph"] },
     label: "Vega-Lite chart",
@@ -697,7 +697,7 @@ export const PALETTE_ACTIONS = {
     modes: ["full"],
     scopes: ["block"],
   },
-  // @implements_req SwRS-MDOKFSTUDIO-PALETTE-278
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-131
   vega: {
     slash: { aliases: ["vega", "chart", "plot"] },
     label: "Vega chart",
@@ -707,7 +707,7 @@ export const PALETTE_ACTIONS = {
     modes: ["full"],
     scopes: ["block"],
   },
-  // @implements_req SwRS-MDOKFSTUDIO-PALETTE-278
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-131
   plantuml: {
     slash: { aliases: ["uml", "sequence", "diagram", "puml"] },
     label: "PlantUML diagram",

@@ -17,8 +17,8 @@ export type ChartKind = "vega-lite" | "vega";
 /** At most this many data files are read for one chart. */
 export const MAX_CHART_FILES = 16;
 
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-121
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-134
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-020
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-033
 /**
  * The kind of chart a node holds, through the kind registry: a code block by its language, a
  * directive by its name, an image by its ending (`.vl.json`, `.vg.json`); undefined for other nodes.
@@ -68,7 +68,7 @@ function containsItself(root: object): boolean {
   return false;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-121
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-020
 /**
  * The spec of a chart block: JSON or YAML text to an object, or the reason it is no spec. A spec
  * that contains itself (a YAML alias inside its own anchor) is refused.
@@ -87,7 +87,7 @@ export function parseChartSource(source: string): { ok: true; spec: Record<strin
   }
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-122
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-021
 /**
  * The `url` of every data source of a spec (`data: {url}` of Vega-Lite, `data: [{url}]` of Vega,
  * nested views, lookups included), in order and without duplicates.

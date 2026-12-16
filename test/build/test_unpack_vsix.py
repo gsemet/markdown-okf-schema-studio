@@ -28,7 +28,7 @@ def _files(folder: Path) -> dict[str, bytes]:
     return {path.relative_to(folder).as_posix(): path.read_bytes() for path in folder.rglob("*") if path.is_file()}
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S7
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S7
 def test_only_the_extension_folder_is_unpacked_without_its_prefix(tmp_path: Path) -> None:
     vsix = _vsix(tmp_path / "studio.vsix", {
         "extension.vsixmanifest": b"<manifest/>",
@@ -44,7 +44,7 @@ def test_only_the_extension_folder_is_unpacked_without_its_prefix(tmp_path: Path
     assert "unpack_vsix: 2 files of " in result.stdout
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S7
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S7
 @pytest.mark.parametrize("name", ["extension/../outside.txt", "extension//root.txt", "extension/..\\outside.txt", "extension/C:/x"])
 def test_a_member_that_would_leave_the_folder_stops_before_anything_is_written(tmp_path: Path, name: str) -> None:
     # On Windows zipfile stores a backslash as a slash: the name is refused either way.
@@ -57,7 +57,7 @@ def test_a_member_that_would_leave_the_folder_stops_before_anything_is_written(t
     assert not (tmp_path / "outside.txt").exists()
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S7
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S7
 def test_a_folder_that_holds_something_and_a_file_that_is_no_vsix_are_refused(tmp_path: Path) -> None:
     good = _vsix(tmp_path / "good.vsix", {"extension/package.json": b"{}"})
     used = tmp_path / "used"

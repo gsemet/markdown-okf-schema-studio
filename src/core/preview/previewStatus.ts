@@ -25,7 +25,7 @@ export interface PreviewStatusDiagnostic {
   code?: string;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-LIFE-049
+// @implements_req SwRS-MDOKFSTUDIO-WORK-012
 export const PREVIEW_STATUS_LABELS: Record<PreviewStatus, string> = {
   pending: "Preview pending",
   success: "Preview ready",
@@ -43,8 +43,8 @@ export interface PreviewStatusDiagnosticItem {
   code?: string;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-CORE-025
-// @implements_req SwRS-MDOKFSTUDIO-MYST-072
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-008
+// @implements_req SwRS-MDOKFSTUDIO-MYST-017
 /**
  * The text of one diagnostic as the status region shows it. The page markup and the in-place
  * content patch (T34) both use it, so a patched page shows the same lines as a loaded one.
@@ -60,7 +60,7 @@ export function formatStatusDiagnostic(diagnostic: PreviewStatusDiagnostic): Pre
   };
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-LIFE-059
+// @implements_req SwRS-MDOKFSTUDIO-WORK-013
 export function statusMarkup(
   status: PreviewStatus,
   message?: string,
@@ -77,7 +77,7 @@ export function statusMarkup(
   return `<aside data-sphinx-preview-status="${status}" role="status" aria-live="polite"><strong>${PREVIEW_STATUS_LABELS[status]}</strong>${detail}${diagnosticItems}</aside>`;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-LIFE-059
+// @implements_req SwRS-MDOKFSTUDIO-WORK-013
 export function setPreviewStatus(
   html: string,
   status: PreviewStatus,

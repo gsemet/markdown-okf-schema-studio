@@ -1,44 +1,104 @@
 ---
 type: StRS
 id: StRS-MDOKFSTUDIO-MYST-004
-uuid: 137599c0-018a-46a0-8fcc-c0392d8c8801
-title: Reference roles show where a link goes
-description: When a writer links to a heading, figure, table, equation or label
-  with a reference role, the Studio SHALL show a link whose target is visible.
+uuid: 6dc4b21c-8a19-42ee-b55b-d508ae4d265e
+title: Sphinx configuration gaps are reported before building
+description: When a Sphinx project's configuration does not enable MyST syntax
+  used in a document, the Studio SHALL tell the author which syntax is missing
+  and where, through a non-intrusive closable banner that opens the Problems
+  view, without running the configuration file.
 project: markdown-okf-schema-studio
 scope: myst
-req_lifecycle: superseded
-status: deprecated
+req_lifecycle: proposed
+status: stable
 origin: native
 tier: StRS
 derives_from: []
-user_need: As a writer, I want to see where each cross-reference points so that
-  I can spot broken links early.
-derived_by: []
-superseded_by:
-- StRS-MDOKFSTUDIO-MYST-009
+scenarios:
+- id: S1
+  title: Missing extensions are reported
+- id: S2
+  title: The banner
+user_need: As a Sphinx author, I want to learn about unsupported syntax before
+  building, through a quiet warning with a path to details, so that I avoid
+  failed builds and can act without being interrupted.
+derived_by:
+- SwRS-MDOKFSTUDIO-MYST-016
+- SwRS-MDOKFSTUDIO-MYST-017
+- SwRS-MDOKFSTUDIO-MYST-018
+- SwRS-MDOKFSTUDIO-MYST-019
 default_owner_email: gaetan@xeberon.net
+supersedes: []
 ---
 
-## Reference roles show where a link goes
+## Sphinx configuration gaps are reported before building
 
 ### Normative behavior
 
-When a writer links to a heading, figure, table, equation or label with a reference role, the Studio SHALL show a link whose target is visible.
+When a Sphinx project's configuration does not enable MyST syntax used in a document, the Studio SHALL tell the author which syntax is missing and where, through a non-intrusive closable banner that opens the Problems view, without running the configuration file.
 
 ### Preserved stakeholder intent
 
-As a writer, I want to see where each cross-reference points so that I can spot broken links early.
+As a Sphinx author, I want to learn about unsupported syntax before building so that I avoid failed builds, and I want a quiet warning with a path to details so that I can act without being interrupted.
 
 ### Rationale and constraints
 
-- Targets that cannot be resolved without a project build are shown as written rather than hidden.
+- The configuration file is read as text and never executed.
+- The banner can be closed and does not block editing; it also appears in Restricted Mode.
+
+### Use case diagram
+
+```mermaid
+sequenceDiagram
+    actor A as Sphinx author
+    participant P as Preview page
+    participant H as Extension host
+    A->>P: opens a document that uses MyST syntax
+    H->>H: reads the nearest conf.py as text, never running it
+    alt conf.py does not enable an extension the document uses
+        H-->>P: one warning per missing extension, at its first use
+        P-->>A: a one-line banner with the count, Open Problems and Close
+        opt a trusted workspace
+            H-->>A: the warnings in the Problems view
+        end
+        A->>P: clicks Open Problems
+        P->>H: asks to open the Problems view
+        H-->>A: the Problems view opens
+    else the enabled extensions are not certain
+        P-->>A: no warning
+    end
+```
+
+### Main paths
+
+#### Path S1: Missing extensions are reported
+
+1. A document uses syntax of a MyST extension
+   - SwRS-MDOKFSTUDIO-MYST-016: the extension reads the enabled MyST extensions from the nearest `conf.py`, as text, never running it
+   - Option SwRS-MDOKFSTUDIO-MYST-016 (refusal): without a certain list nothing is reported
+2. The enabled MyST extensions are known
+   - SwRS-MDOKFSTUDIO-MYST-017: one `myst-extension` warning per extension is listed, at the first use of the syntax, with its line
+   - Option SwRS-MDOKFSTUDIO-MYST-017 (boundary): the same syntax twice gives one warning
+3. The warnings are listed
+   - SwRS-MDOKFSTUDIO-MYST-018: a live preview in a trusted workspace publishes them to the Problems view as whole-line warnings
+   - Option SwRS-MDOKFSTUDIO-MYST-018 (refusal): an untrusted workspace publishes nothing
+4. The warnings are in the Problems view
+
+#### Path S2: The banner
+
+1. The warnings are listed
+   - SwRS-MDOKFSTUDIO-MYST-019: a successful render shows a one-line banner with the count, an Open Problems button and a Close button
+   - Option SwRS-MDOKFSTUDIO-MYST-019 (refusal): other statuses show the full list instead
+2. The banner shows the number of MyST syntax warnings from conf.py
 
 <!-- okf:links:start -->
 ### Links
 
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
-- Superseded by:
-  - [StRS-MDOKFSTUDIO-MYST-009](StRS-MDOKFSTUDIO-MYST-009.md): A writer sees, links and renames labels safely
+- Derived by:
+  - [SwRS-MDOKFSTUDIO-MYST-016](../../swrs/myst/SwRS-MDOKFSTUDIO-MYST-016.md): The governing conf.py is found and read as text
+  - [SwRS-MDOKFSTUDIO-MYST-017](../../swrs/myst/SwRS-MDOKFSTUDIO-MYST-017.md): MyST syntax of a disabled extension is reported with its line
+  - [SwRS-MDOKFSTUDIO-MYST-018](../../swrs/myst/SwRS-MDOKFSTUDIO-MYST-018.md): Extension warnings appear in the Problems view and follow conf.py
+  - [SwRS-MDOKFSTUDIO-MYST-019](../../swrs/myst/SwRS-MDOKFSTUDIO-MYST-019.md): A closable banner announces conf.py warnings
 <!-- okf:links:end -->

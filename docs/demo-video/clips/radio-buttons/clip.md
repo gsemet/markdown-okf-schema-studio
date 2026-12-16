@@ -78,7 +78,7 @@ Approach:
   lists); rendering in `src/core/render/radioMarkers.ts` and `radioGroups.ts` (`.myst-radio`,
   `role="radio"`, `aria-checked`, `data-myst-radio-line`, `data-myst-radio-column`), the look in
   `src/core/preview/styles/contentLayoutStyles.ts` (round controls in place of the bullets); the
-  click in SwRS-MDOKFSTUDIO-GFM-040 (render) and SwRS-MDOKFSTUDIO-GFM-041 (choice: in reading or
+  click in SwRS-MDOKFSTUDIO-MDEXT-005 (render) and SwRS-MDOKFSTUDIO-MDEXT-006 (choice: in reading or
   edit mode, the page shows the choice at once, two lines change, one undo step, no block editor
   opens).
 - The scenario clicks the `.myst-radio` control whose `data-myst-radio-line` is 8 (1-based source

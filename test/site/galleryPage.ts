@@ -32,7 +32,7 @@ const withoutExtension = (relative: string): string => relative.replace(/\.[^./]
  * scenario id (and step) of a `visual/` capture, the registry id of a real-window capture (its run
  * folder, whose suffix changes on every run, is dropped), else the path itself.
  */
-// @implements_req SwRS-MDOKFSTUDIO-CORE-096
+// @implements_req SwRS-MDOKFSTUDIO-DELIV-021
 export function captureId(relative: string): string {
   const stem = withoutExtension(relative);
   const [first, ...rest] = stem.split("/");
@@ -89,7 +89,7 @@ ${galleryScript()}`;
  * a history entry, and `syncFromUrl` shows whatever the URL names (load, Back, Forward, edited
  * address) without ever pushing one.
  */
-// @implements_req SwRS-MDOKFSTUDIO-CORE-096
+// @implements_req SwRS-MDOKFSTUDIO-DELIV-021
 function galleryScript(): string {
   return `<script>
 const viewer = document.querySelector('.capture-viewer');

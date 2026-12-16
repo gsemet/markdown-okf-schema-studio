@@ -273,7 +273,7 @@ def gitleaks_scope(root: Path, scope: str, status: int, allowed: list[tuple[str,
     return check, used
 
 
-# @implements_req SwRS-MDOKFSTUDIO-TRUST-094
+# @implements_req SwRS-MDOKFSTUDIO-DELIV-033
 def gitleaks(root: Path, statuses: dict[str, int], config: Path, judge_unused: bool) -> list[Check]:
     """One check per scope of `statuses`; with `judge_unused`, an unused allowance fails."""
     try:

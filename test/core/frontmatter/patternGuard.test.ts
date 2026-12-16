@@ -35,7 +35,7 @@ const SCHEMA = [
   "required: [type]",
 ].join("\n");
 
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-093#S1
+// @tests_req SwRS-MDOKFSTUDIO-FM-022#S1
 test("a pattern with nested quantifiers is not run: the field is shown as not checked", () => {
   // On the previous code `^(a+)+$` against 30 `a` then `!` backtracked for about 4 s (measured on a
   // developer machine: 26 characters 2.4 s, 30 characters 3.9 s, 32 characters 38 s).
@@ -53,7 +53,7 @@ test("a pattern with nested quantifiers is not run: the field is shown as not ch
   assert.equal(result.summary.warnings, 1);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-093#S2
+// @tests_req SwRS-MDOKFSTUDIO-FM-022#S2
 test("a safe pattern is checked, and a value over the length cap is not matched", () => {
   const ok = analyze(SCHEMA, "---\ntype: doc\nname: abc\n---\n");
   assert.equal(ok.fields.find((field) => field.name === "name")?.issues.length, 0);
@@ -63,7 +63,7 @@ test("a safe pattern is checked, and a value over the length cap is not matched"
   assert.deepEqual(name?.issues.map((issue) => issue.severity), ["warning"]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-093#S1
+// @tests_req SwRS-MDOKFSTUDIO-FM-022#S1
 test("the shapes that backtrack exponentially are refused, linear ones are not", () => {
   for (const pattern of ["^(a+)+$", "(a*)*b", "^(a|aa)+$", "((a+)b)+", "(.*a){3,}", "(a)\\1", "^(a?){10,}$"]) {
     assert.notEqual(unsafePatternReason(pattern), null, pattern);

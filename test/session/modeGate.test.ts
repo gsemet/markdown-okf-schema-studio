@@ -89,7 +89,7 @@ const READING_WRITES: readonly PageToHostType[] = [
   "previewCommentDelete", "previewCommentRetarget", "previewThreadReply", "previewThreadDelete",
 ];
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-098#S1
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-021#S1
 test("every page message type is classified, and the classes are the ones the mode policy names", () => {
   const types = Object.keys(PAGE_TO_HOST_VALIDATORS) as PageToHostType[];
   assert.deepEqual(Object.keys(PAGE_MESSAGE_MODE_CLASSES).sort(), [...types].sort(), "one class per validator");
@@ -102,8 +102,8 @@ test("every page message type is classified, and the classes are the ones the mo
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-098#S2
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-098#S3
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-021#S2
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-021#S3
 test("the mode table: read-write allows every message, limited the reading writes, read-only only reads", () => {
   const base = { documentId: "d", revision: 1, requestId: 1 };
   for (const type of Object.keys(PAGE_TO_HOST_VALIDATORS) as PageToHostType[]) {
@@ -122,7 +122,7 @@ test("the mode table: read-write allows every message, limited the reading write
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-098#S1
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-021#S1
 test("a read-write session applies an edit and a checkbox toggle", async () => {
   const f = fixture("readwrite");
   await f.send("previewEditSave", EDIT_SAVE);
@@ -133,7 +133,7 @@ test("a read-write session applies an edit and a checkbox toggle", async () => {
   assert.match(toggled.document.getText(), /- \[x\] task/);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-098#S2
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-021#S2
 test("a limited session refuses every edit message, applies nothing and answers the page", async () => {
   const f = fixture("limited");
   await f.send("previewEditOpen", { editId: "e1", line: 5, endLine: 5 });
@@ -153,14 +153,14 @@ test("a limited session refuses every edit message, applies nothing and answers 
   assert.ok(frontmatter, "the frontmatter editor is answered");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-098#S3
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-021#S3
 test("a limited session still applies a checkbox toggle: reading mode keeps its writes", async () => {
   const f = fixture("limited");
   await f.send("previewCheckboxToggle", TOGGLE);
   assert.match(f.document.getText(), /- \[x\] task/);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-098#S4
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-021#S4
 test("a read-only session refuses the checkbox toggle and the edits, and still takes a refresh", async () => {
   const f = fixture("readonly");
   await f.send("previewCheckboxToggle", TOGGLE);
@@ -176,7 +176,7 @@ test("a read-only session refuses the checkbox toggle and the edits, and still t
   assert.deepEqual(f.posted, [], "a read is not refused");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-287#S1
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-005#S1
 test("a report that edit mode is on is answered with the mode in a limited session", async () => {
   const f = fixture("limited");
   await f.send("previewEditModeChanged", { editMode: true });
@@ -184,7 +184,7 @@ test("a report that edit mode is on is answered with the mode in a limited sessi
   assert.deepEqual(f.posted.map((message) => [message.type, message.mode]), [["previewMode", "limited"]]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-287#S2
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-005#S2
 test("the stored edit mode is neither read nor written outside read-write, and is in read-write", async () => {
   const updates: Array<[string, unknown]> = [];
   const store = {
@@ -207,7 +207,7 @@ test("the stored edit mode is neither read nor written outside read-write, and i
   assert.equal(writable.manager.choices.storedEditMode("readwrite"), true);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-287#S3
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-005#S3
 test("a mode change flushes the page, tells it the mode, and keeps the mode when the flush fails", async (t: TestContext) => {
   t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
   let answer: ((message: Record<string, any>) => void) | undefined;
@@ -242,8 +242,8 @@ test("a mode change flushes the page, tells it the mode, and keeps the mode when
   assert.equal(silent.preview.mode, "readwrite", "a flush that did not finish changes no mode");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-287#S4
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-288#S1
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-005#S4
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-006#S1
 test("leaving read-write with an open editor: the typed text is saved, the editor is closed, then the mode applies", async (t: TestContext) => {
   t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
   // The page of the real sequence: it answers the save command with an autosave and the save request,
@@ -291,7 +291,7 @@ test("leaving read-write with an open editor: the typed text is saved, the edito
   assert.equal(editorOpen, false);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-288#S1
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-006#S1
 test("the flush of a session is true when its page answers, and acts on that session only", async (t: TestContext) => {
   t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
   const f = fixture("readwrite");
@@ -307,7 +307,7 @@ test("the flush of a session is true when its page answers, and acts on that ses
   assert.equal(await flushed, true);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-288#S2
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-006#S2
 test("a page that never answers makes the flush false after the bound, and the session still works", async (t: TestContext) => {
   t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
   const f = fixture("readwrite");
@@ -324,7 +324,7 @@ test("a page that never answers makes the flush false after the bound, and the s
   assert.match(f.document.getText(), /Changed\./, "the session still applies an edit");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-288#S3
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-006#S3
 test("a session with no page up has nothing to flush", async () => {
   const f = fixture("readwrite");
   f.preview.page.readyRequestId = undefined;
@@ -335,7 +335,7 @@ test("a session with no page up has nothing to flush", async () => {
   assert.equal(unreachable.preview.edits.saveWaiters.length, 0);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-099#S3
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-022#S3
 test("the VS Code host registers no handler for the Studio answers: a page's notice, picker or key report is ignored", async () => {
   const f = fixture("readwrite");
   for (const [type, extra] of [

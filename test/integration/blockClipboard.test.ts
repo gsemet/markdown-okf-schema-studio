@@ -79,12 +79,12 @@ async function withFixture(
   }
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-166#S2
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-174#S5
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-127#S5
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-127#S8
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-124#S2
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-124#S4
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-028#S2
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-030#S5
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-023#S5
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-023#S8
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-022#S2
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-022#S4
 /** Copy, cut and paste of blocks as Markdown, and every unsafe request refused. */
 export async function run(): Promise<void> {
   await withFixture("block-clipboard", async (document, send) => {
@@ -136,7 +136,7 @@ export async function run(): Promise<void> {
   });
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-058#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-013#S1
 /** One cut is one undo step, one paste is one undo step. Needs a real keyboard-free undo command. */
 export async function runUndo(): Promise<void> {
   await withFixture("block-clipboard-undo", async (document, send) => {
@@ -157,7 +157,7 @@ export async function runUndo(): Promise<void> {
   });
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-005#S1
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-003#S1
 /** A preview in Restricted Mode copies, pastes and cuts blocks like a trusted one; each edit is undone here. */
 export async function runUntrusted(
   preview: { documentUri: string; documentVersion?: number; requestId?: number },

@@ -103,7 +103,7 @@ async function nextWidthMode(page: Page, mode: "margin" | "auto" | "full"): Prom
   await page.waitForFunction((expected) => document.documentElement.getAttribute("data-sphinx-preview-width") === expected, mode);
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-LAYOUT-023#S10
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-022#S10
 test("Auto widens a linked image and a paragraph of several images to its widest image, in a real browser",
   { timeout: 120_000 }, async (t) => {
     // The renderer keeps an image only when its file exists: the folder is made first, then the page.

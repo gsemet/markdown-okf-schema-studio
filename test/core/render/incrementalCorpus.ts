@@ -115,8 +115,8 @@ const repositoryRoot = path.resolve(__dirname, "../../../..");
 /** Real Markdown files of the repository that are long enough to be split into chunks (checked by running the renderer over every Markdown file of the repository: the others have a body under 16384 characters, or use footnotes, references or labels). */
 export const REAL_SPLITTABLE_FILES: readonly string[] = [
   "docs/performance/2026-12-11-performance-analysis.md",
-  "requirements/tiers/swrs/layout-width/SwRS-MDOKFSTUDIO-LAYOUT-023.md",
-  "requirements/tiers/swrs/table-editing/SwRS-MDOKFSTUDIO-TABLE-122.md",
+  "requirements/tiers/swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-022.md",
+  "requirements/tiers/swrs/tables/SwRS-MDOKFSTUDIO-TABLE-022.md",
 ];
 
 /** The text of a repository file, read at the head under test. */

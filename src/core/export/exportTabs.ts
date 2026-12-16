@@ -28,7 +28,7 @@ export interface ConvertedTabs {
   maxTabs: number;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-137
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-068
 /**
  * Turns every `.myst-tab-set` under `root` into a CSS-only tab set. `shown` holds the index of the
  * tab each set shows, in document order; a set without an entry shows the tab its markup selects,

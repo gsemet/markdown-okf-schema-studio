@@ -29,7 +29,7 @@ const LOCALE_PREFIX = "LC_";
 const REFUSED_NAMES: readonly string[] = ["JAVA_TOOL_OPTIONS", "_JAVA_OPTIONS", "JDK_JAVA_OPTIONS"];
 const REFUSED_PREFIX = "PLANTUML_";
 
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-145
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-044
 /**
  * The variables of `environment` the PlantUML process may see, with the host's own spelling of each
  * name. On `win32` the names are matched without regard to case (`Path`, `SystemRoot`); elsewhere

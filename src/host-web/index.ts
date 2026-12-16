@@ -25,8 +25,8 @@ async function assetText(name: string): Promise<string | undefined> {
   return load ? (await load()).default : undefined;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-LIFE-204
-// @implements_req SwRS-MDOKFSTUDIO-LIFE-212
+// @implements_req SwRS-MDOKFSTUDIO-EMBED-009
+// @implements_req SwRS-MDOKFSTUDIO-EMBED-017
 /**
  * Shows `options.text` in a Studio inside `container` and resolves once the page shows it. The
  * application saves from `options.onChange`; it follows links through `options.onOpen`. See

@@ -1,4 +1,4 @@
-// @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-084
+// @implements_req SwRS-MDOKFSTUDIO-FM-018
 /*
  * Derived in part from ajv 8.20.0 (https://github.com/ajv-validator/ajv, MIT licence, Copyright (c) 2015-2021 Evgeny Poberezkin):
  * lib/vocabularies/validation (limits, multipleOf, pattern, required, const, enum, uniqueItems) for the messages and the order of errors.
@@ -18,7 +18,7 @@ import type { Check, KCtx, KeywordDef } from "./types";
 
 /** Builds a pattern matcher; a pattern that is too costly is bounded by `boundedRegExp`. */
 export function usePattern(pattern: string): { test(value: string): boolean } {
-  // @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-093
+  // @implements_req SwRS-MDOKFSTUDIO-FM-022
   return boundedRegExp(pattern, "u");
 }
 

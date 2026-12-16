@@ -7,7 +7,7 @@ import { escapeHtml } from "../../../src/core/syntax/markdownSyntax";
 const page = (body: string): string =>
   `<!DOCTYPE html><html><head></head><body class="a">${body}<script nonce="n1">const first = 1;</script><script nonce="n1" src="preview.js"></script></body></html>`;
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-059#S7
+// @tests_req SwRS-MDOKFSTUDIO-WORK-013#S7
 test("a dollar sign in a diagnostic stays text: the page keeps one copy of its scripts and grows by the status markup only", () => {
   const input = page("<main>content</main>");
   const diagnostics = [
@@ -29,7 +29,7 @@ test("a dollar sign in a diagnostic stays text: the page keeps one copy of its s
   assert.equal(result.match(/const first = 1;/gu)?.length, 1);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-059#S7
+// @tests_req SwRS-MDOKFSTUDIO-WORK-013#S7
 test("a second status replaces the first one and a page with no body gets the markup at its end", () => {
   const once = setPreviewStatus(page("<main>x</main>"), "pending", undefined, [{ message: "a $& b" }]);
   const twice = setPreviewStatus(once, "error", "failed $'", []);

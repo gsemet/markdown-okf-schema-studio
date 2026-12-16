@@ -34,7 +34,7 @@ function defaultFrontmatterFieldValue(field: AvailableField): unknown {
   return "";
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-FMEDIT-028
+// @implements_req SwRS-MDOKFSTUDIO-FM-030
 /** Builds the field menu of `edit` and appends it to its editor. */
 export function createFrontmatterMenu(rt: PageRuntime, edit: FrontmatterEdit, anchor: Element,
   properties: Element | null | undefined): void {
@@ -219,7 +219,7 @@ export function createFrontmatterMenu(rt: PageRuntime, edit: FrontmatterEdit, an
       fieldControl.focus?.({ preventScroll: true });
     }
   });
-  // @implements_req SwRS-MDOKFSTUDIO-FMEDIT-029
+  // @implements_req SwRS-MDOKFSTUDIO-FM-031
   removeButton.addEventListener("click", () => {
     postFrontmatterAction(edit, "remove", edit.fieldName, undefined);
   });

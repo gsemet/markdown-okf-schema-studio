@@ -1,7 +1,7 @@
 import { CALLOUT_ICONS } from "../calloutIcons";
 import { DEFAULT_PREVIEW_CONTENT_WIDTH } from "../../configuration/previewConfiguration";
 
-// @implements_req SwRS-MDOKFSTUDIO-THEME-025
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-028
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-002
 /**
  * The Dark, White and Cream palettes: each forced mode sets the whole `--studio-*` palette itself.
@@ -150,7 +150,7 @@ html[data-sphinx-preview-theme-mode="cream"] body {
   --studio-charts-orange: #94500c;
 }`;
 
-// @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-001
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-035
 /** The floating toolbar box, its rows, and the hidden rows 2 to 4. */
 const TOOLBAR_ROWS_CSS = `[data-sphinx-preview-toolbar] {
   position: fixed;
@@ -188,7 +188,7 @@ const TOOLBAR_ROWS_CSS = `[data-sphinx-preview-toolbar] {
   display: none;
 }`;
 
-// @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-130
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-064
 /** The rows unroll and roll up as one block (the animating mark and its keyframes). */
 const TOOLBAR_ROWS_MOTION_CSS = `/* The rows unroll and roll up as one block (height and fade). Everything sits under the mark the
    runtime sets just before it changes 'hidden', so a page that loads with the rows open never
@@ -214,7 +214,7 @@ const TOOLBAR_ROWS_MOTION_CSS = `/* The rows unroll and roll up as one block (he
   from { height: 0; opacity: 0; }
 }`;
 
-// @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-129
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-063
 /** The slide-in keyframes of every tooltip bubble. */
 const TOOLBAR_TOOLTIP_KEYFRAMES_CSS = `/* One slide-in for every tooltip bubble (main toolbar, edit palette, table menu): from 6 px to the
    left of its place, fading in. It uses 'translate', which adds to each bubble's own 'transform'.
@@ -224,7 +224,7 @@ const TOOLBAR_TOOLTIP_KEYFRAMES_CSS = `/* One slide-in for every tooltip bubble 
   to { opacity: 1; translate: 0 0; }
 }`;
 
-// @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-129
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-063
 /** The rule that shows a tooltip bubble on hover or focus, with the slide-in animation. */
 const TOOLBAR_TOOLTIP_SHOW_CSS = `[data-sphinx-preview-toolbar] button[data-tooltip]:hover::after,
 [data-sphinx-preview-toolbar] button[data-tooltip]:focus-visible::after,
@@ -237,7 +237,7 @@ const TOOLBAR_TOOLTIP_SHOW_CSS = `[data-sphinx-preview-toolbar] button[data-tool
   animation: sphinx-preview-tooltip-in var(--sphinx-preview-motion-fast, 120ms) var(--sphinx-preview-motion-ease, ease);
 }`;
 
-// @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-025
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-045
 /** The sticky heading band: fixed and out of flow, and the shadow under it while text scrolls under it. */
 const TOOLBAR_STICKY_BAND_CSS = `/* Fixed, out of flow: showing or resizing the band never moves the content (scroll anchoring R8).
    One line per heading level, cut with an ellipsis: the band is never taller than the depth. */
@@ -275,8 +275,8 @@ const TOOLBAR_STICKY_BAND_CSS = `/* Fixed, out of flow: showing or resizing the 
   box-shadow: 0 6px 8px -5px var(--sphinx-preview-band-shadow, rgba(0, 0, 0, 0.28));
 }`;
 
-// @implements_req SwRS-MDOKFSTUDIO-LIFE-049
-// @implements_req SwRS-MDOKFSTUDIO-MYST-081
+// @implements_req SwRS-MDOKFSTUDIO-WORK-012
+// @implements_req SwRS-MDOKFSTUDIO-MYST-019
 /**
  * The page chrome: layout variables, the theme modes, the toolbar and its menus, the status banners,
  * the sticky heading band and the tooltips.

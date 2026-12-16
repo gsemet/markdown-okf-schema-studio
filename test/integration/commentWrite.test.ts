@@ -84,21 +84,21 @@ const readThreads = (file: string): any[] => JSON.parse(fs.readFileSync(file, "u
 
 const ORIGINAL = "# Notes\n\nThe first paragraph.\n\nThe second paragraph.\n\nThe third paragraph.\n";
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-012#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-012#S6
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-054#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-054#S2
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-054#S3
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-054#S10
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-090#S7
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-008#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-008#S6
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-015#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-015#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-015#S3
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-015#S10
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-016#S7
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-004#S2
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-004#S6
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-065#S4
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-065#S6
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-074#S6
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-074#S11
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-065#S3
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-065#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-016#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-016#S6
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-017#S6
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-017#S11
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-013#S3
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-013#S4
 /**
  * Creating, answering, resolving and deleting a thread edit the Markdown document in the real
  * editor: the buffer is left unsaved, one Undo takes one action back, and no comments file appears.
@@ -128,9 +128,9 @@ export async function run(): Promise<void> {
     assert.match(getActivePreviewForTests()!.html, /"commentsEnabled":true/u, "a writable preview offers comments");
 
     // A new comment is written into the buffer only: nothing on disk, no comments file.
-    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-228#S1
-    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-228#S2
-    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-228#S3
+    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-048#S1
+    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-048#S2
+    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-048#S3
     const create = () => act(document!, "previewCommentCreate",
       { selection: selectionOf(document!, "The first paragraph.", "first"), body: "  First remark  " });
     let outcome = await create();
@@ -228,9 +228,9 @@ export async function run(): Promise<void> {
     await commentOnCode(document, filePath);
 
     // Threads still in a comments file are shown, and move or go one at a time.
-    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-229#S1
-    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-229#S2
-    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-229#S3
+    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-049#S1
+    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-049#S2
+    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-049#S3
     const whole = new vscode.WorkspaceEdit();
     whole.replace(document.uri, new vscode.Range(0, 0, document.lineCount, 0), ORIGINAL);
     await vscode.workspace.applyEdit(whole);
@@ -350,9 +350,9 @@ export async function run(): Promise<void> {
   }
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-228#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-238#S2
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-240#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-048#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-058#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-060#S1
 /**
  * A thread on a passage of a code block: markers around the block and a target element, the code left
  * as it was. The page is told where the passage is after an edit above it, then that it is not found.
@@ -396,8 +396,8 @@ async function commentOnCode(document: vscode.TextDocument, filePath: string): P
   await waitFor("no thread to be shown", () => getActivePreviewForTests()?.comments.last?.length === 0);
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-235#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-235#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-055#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-055#S2
 /**
  * A start marker the old planner wrote before a heading moves after its `#` marks when the dirty
  * document is saved: the file on disk holds the repair, the editor is not dirty after the save, and
@@ -438,7 +438,7 @@ async function repairOnSave(extensionRoot: string): Promise<void> {
 }
 
 // @tests_req SwRS-MDOKFSTUDIO-TRUST-001#S2
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-005#S1
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-003#S1
 /** A preview in Restricted Mode offers comments and writes them into the document, like a trusted one. */
 export async function runUntrusted(
   preview: NonNullable<ReturnType<typeof getActivePreviewForTests>>,

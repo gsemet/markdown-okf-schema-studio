@@ -29,9 +29,9 @@ export class ViewStateController {
   /** Registers the handlers of the page's view messages. */
   public register(router: PageMessageRouter): void {
     const { manager } = this;
-    // @implements_req SwRS-MDOKFSTUDIO-LIFE-169
-    // @implements_req SwRS-MDOKFSTUDIO-TRUST-005
-    // @implements_req SwRS-MDOKFSTUDIO-REVIEW-214
+    // @implements_req SwRS-MDOKFSTUDIO-WORK-027
+    // @implements_req SwRS-MDOKFSTUDIO-TRUST-003
+    // @implements_req SwRS-MDOKFSTUDIO-REVIEW-035
     // A view preference only changes how the preview looks (workspace state, no document edit); the
     // value is validated by the protocol.
     router.on("previewViewPreferenceChanged", (message, preview) => {
@@ -40,13 +40,13 @@ export class ViewStateController {
         manager.incoming.schedule(preview, 0);
       }
     });
-    // @implements_req SwRS-MDOKFSTUDIO-REVIEW-006
+    // @implements_req SwRS-MDOKFSTUDIO-REVIEW-005
     // The side-by-side diff is a view of the page like the preferences above: no document edit; the
     // baseline is posted for a trusted, tracked file only.
     router.on("previewSideBySideChanged", (message, preview) => {
       manager.incoming.setSideBySide(preview, message.on);
     });
-    // @implements_req SwRS-MDOKFSTUDIO-REVIEW-222
+    // @implements_req SwRS-MDOKFSTUDIO-REVIEW-042
     // A click on a change bar or a removed-lines marker asks for the HEAD rendering, once.
     router.on("previewBaselineRequested", (_message, preview) => {
       manager.incoming.requestBaseline(preview);
@@ -59,14 +59,14 @@ export class ViewStateController {
         fireAndForget(manager.host.logger, manager.choices.setPaletteMode(message.mode), "setPaletteMode");
       }
     });
-    // @implements_req SwRS-MDOKFSTUDIO-MYST-081
+    // @implements_req SwRS-MDOKFSTUDIO-MYST-019
     // CR 050: the warning banner. Opening the Problems view and closing the banner edit nothing.
     router.on("previewShowProblems", () =>
       manager.host.ui.showProblems());
     router.on("previewWarningBannerClosed", (message, preview) => {
       manager.choices.dismissedWarningBanners.set(preview.documentUri, message.key);
     });
-    // @implements_req SwRS-MDOKFSTUDIO-LIFE-169
+    // @implements_req SwRS-MDOKFSTUDIO-WORK-027
     router.on("previewThemeModeChanged", (message) => {
       if (isPreviewThemeMode(message.previewThemeMode)) {
         manager.choices.setPreviewThemeMode(message.previewThemeMode);
@@ -81,8 +81,8 @@ export class ViewStateController {
     router.on("previewState", (message, preview) => {
       this.recordPreviewState(preview, message);
     });
-    // @implements_req SwRS-MDOKFSTUDIO-BLOCK-041
-    // @implements_req SwRS-MDOKFSTUDIO-LIFE-032
+    // @implements_req SwRS-MDOKFSTUDIO-EDIT-009
+    // @implements_req SwRS-MDOKFSTUDIO-WORK-008
     router.on("previewRefresh", (value, preview) => {
       this.recordPreviewState(preview, value);
       if (preview.document) {
@@ -92,7 +92,7 @@ export class ViewStateController {
     });
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-LIFE-125
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-021
   /** Records the scroll and disclosure state a page message reports. */
   public recordPreviewState(preview: PreviewSession, message: PageStateMessageUnion): void {
     const stage = preview.stage;
@@ -115,20 +115,20 @@ export class ViewStateController {
     preview.state = state;
     preview.states.set(preview.documentUri, state);
     this.carryFromMessage(preview, message);
-    // @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-014
+    // @implements_req SwRS-MDOKFSTUDIO-FM-005
     // The workspace choice follows the reader's press only, never a state the page merely reports.
     if (message.viewToggle === "descriptions" && typeof state.descriptionsCollapsed === "boolean") {
       this.manager.choices.recordCollapsedDescriptions(preview.documentUri, state.descriptionsCollapsed);
     }
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-092
+  // @implements_req SwRS-MDOKFSTUDIO-FM-021
   /** The panel's carried display choices, in memory only; undefined before the page reported any. */
   public carriedViewOf(panel: PreviewPanel): CarriedView | undefined {
     return this.carried.get(panel);
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-092
+  // @implements_req SwRS-MDOKFSTUDIO-FM-021
   /** Keeps the state the page shows, each control apart, for the next page of the panel. */
   private carryFromMessage(preview: PreviewSession, message: PageStateMessageUnion): void {
     const { descriptionsCollapsed, frontmatterCollapsed } = message;
@@ -142,7 +142,7 @@ export class ViewStateController {
     });
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-152
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-027
   /** Tells the page whether the gray comment chips show. Stale ids are dropped by the page. */
   public postShowComments(preview: PreviewSession): void {
     const stage = preview.stage;
@@ -156,7 +156,7 @@ export class ViewStateController {
     }), "postToPage");
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-271
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-054
   /**
    * Gives the page the text of the document of the render it reports ready for, so a copied
    * selection can be cut from the source. Nothing is posted for a render that is no longer the
@@ -174,7 +174,7 @@ export class ViewStateController {
     }), "postToPage");
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-THEME-016
+  // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-027
   /** The host's color theme changed: the page re-themes at once, the render follows. */
   public notifyTheme(preview: PreviewSession): void {
     const { manager } = this;

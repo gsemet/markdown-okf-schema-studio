@@ -59,7 +59,7 @@ for (const [setting, effective, userValue, expected] of [
   [OUTSIDE, true, undefined, (read: ReturnType<typeof readStudioConfiguration>) => read.frontmatterConfiguration.allowOutsideWorkspaceLinks === false],
 ] as const) {
   for (const level of ["workspace", "workspaceFolder"] as const) {
-    // @tests_req SwRS-MDOKFSTUDIO-TRUST-102#S2
+    // @tests_req SwRS-MDOKFSTUDIO-TRUST-020#S2
     test(`a ${level} value of ${setting} is ignored and named in one status line`, () => {
       const host = fakeHost({ [setting]: effective }, { [setting]: { [level]: effective, ...(userValue === undefined ? {} : { user: userValue }) } });
       const read = readStudioConfiguration(host, DOCUMENT);
@@ -71,7 +71,7 @@ for (const [setting, effective, userValue, expected] of [
     });
   }
 
-  // @tests_req SwRS-MDOKFSTUDIO-TRUST-102#S2
+  // @tests_req SwRS-MDOKFSTUDIO-TRUST-020#S2
   test(`the user value of ${setting} is used and raises no status line`, () => {
     const user = setting === JAR_PATH ? "/opt/plantuml.jar" : true;
     const read = readStudioConfiguration(fakeHost({ [setting]: user }, { [setting]: { user } }), DOCUMENT);
@@ -82,7 +82,7 @@ for (const [setting, effective, userValue, expected] of [
   });
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-102#S2
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-020#S2
 test("a repository value never hides the user value of the same setting", () => {
   const read = readStudioConfiguration(
     fakeHost({ [USE_JAR]: false }, { [USE_JAR]: { user: true, workspace: false } }),
@@ -92,7 +92,7 @@ test("a repository value never hides the user value of the same setting", () => 
   assert.equal(named(read.diagnostics, USE_JAR), 1, "and the repository value is still named");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-102#S3
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-020#S3
 test("a host without the port reads the three settings as set, with no status line", () => {
   const read = readStudioConfiguration(
     fakeHost({ [USE_JAR]: true, [JAR_PATH]: "/x/plantuml.jar", [OUTSIDE]: true }, {}, false),
@@ -107,7 +107,7 @@ test("a host without the port reads the three settings as set, with no status li
 const ROOT = "markdownOkfSchemaStudio.frontmatter.bundleRoot";
 const PROJECT = "markdownOkfSchemaStudio.frontmatter.projectRoot";
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-102#S4
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-020#S4
 test("a link root says which level holds it: a repository's is confined, the user's is free", () => {
   const effective = { [ROOT]: "/a", [PROJECT]: "/b" };
   const mixed = readStudioConfiguration(fakeHost(effective, { [ROOT]: { workspaceFolder: "/a" }, [PROJECT]: { user: "/b" } }), DOCUMENT);
@@ -116,13 +116,13 @@ test("a link root says which level holds it: a repository's is confined, the use
   assert.deepEqual(mixed.diagnostics, [], "a root a repository set is not a restricted setting: it is confined, not refused");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-102#S4
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-020#S4
 test("a host without the port treats every link root as a repository value", () => {
   const read = readStudioConfiguration(fakeHost({ [ROOT]: "/a", [PROJECT]: "/b" }, {}, false), DOCUMENT);
   assert.deepEqual(read.rootSources, { bundleRoot: "workspace", projectRoot: "workspace" });
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-102#S2
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-020#S2
 test("an empty resource asks for the levels of no document", () => {
   const seen: Array<string | undefined> = [];
   const host = fakeHost({}, {});
@@ -136,7 +136,7 @@ test("an empty resource asks for the levels of no document", () => {
   assert.ok(seen.includes(DOCUMENT));
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-084#S12
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-016#S12
 test("a relative jarPath gives one error line while useJar is on, on any host", () => {
   for (const withScopes of [true, false]) {
     const levels = { [USE_JAR]: { user: true }, [JAR_PATH]: { user: "tools/plantuml.jar" } };
@@ -179,7 +179,7 @@ function eventsFixture(levels: Levels, withScopes = true) {
   return { session, effective, change };
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-102#S2
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-020#S2
 test("the status line of a repository value leaves after the value is removed and the change event fires", () => {
   const levels: Levels = { [USE_JAR]: { workspace: true }, [JAR_PATH]: { workspaceFolder: "/x/p.jar" } };
   const { session, effective, change } = eventsFixture(levels);
@@ -200,7 +200,7 @@ test("the status line of a repository value leaves after the value is removed an
   assert.deepEqual(session.settingsDiagnostics, []);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-102#S3
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-020#S3
 test("with no port a settings change raises no status line and the values read as set", () => {
   const { session, effective, change } = eventsFixture({}, false);
   effective[USE_JAR] = true;
@@ -290,7 +290,7 @@ async function showPage(options: {
   return { html, settingsDiagnostics: preview.settingsDiagnostics };
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-102#S4
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-020#S4
 test("a repository root outside every workspace folder is named on the page, and a user root is not", async () => {
   const outside = path.join(sandbox, "elsewhere");
   const repository = await showPage({ settingsDiagnostics: [], bundleRoot: outside, bundleRootSource: "workspace" });
@@ -300,7 +300,7 @@ test("a repository root outside every workspace folder is named on the page, and
   assert.deepEqual(user.settingsDiagnostics, []);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-102#S5
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-020#S5
 test("a repository root inside the workspace folder raises no status line, and one that was fixed leaves", async () => {
   const inside = path.join(sandbox, "ws");
   const kept = await showPage({ settingsDiagnostics: [], bundleRoot: inside, bundleRootSource: "workspace" });

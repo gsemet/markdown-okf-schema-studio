@@ -328,7 +328,7 @@ export interface PreviewCommentsMessage extends RenderMessage<"previewComments">
   threads: readonly PostedCommentThread[];
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-257
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-076
 /**
  * A comment action changed nothing of the page but its comments: the page moves to `newRevision`
  * in place (its source lines renumbered, markers removed and added) and places `threads`. The
@@ -416,20 +416,20 @@ export interface PreviewFindCommandMessage extends RenderMessage<"previewFindCom
   command: "open";
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-LIFE-173
+// @implements_req SwRS-MDOKFSTUDIO-WORK-030
 /** A command of the host (the key binding of Cmd/Ctrl+S) asks the page to flush its typed text, then request the save. */
 export interface PreviewSaveCommandMessage extends RenderMessage<"previewSaveCommand"> {}
 
 /** A command of the host (the palette) asks the page to send a snapshot of itself to export as HTML. */
 export interface PreviewExportCommandMessage extends RenderMessage<"previewExportCommand"> {}
 
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-287
+// @implements_req SwRS-MDOKFSTUDIO-EMBED-005
 /** The mode of the Studio changed: the page shows or hides what the mode allows, without a reload. */
 export interface PreviewModeMessage extends RenderMessage<"previewMode"> {
   mode: StudioMode;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-TRUST-099
+// @implements_req SwRS-MDOKFSTUDIO-EMBED-022
 /**
  * A notice of the host, shown inside the page (the browser answer of the host's information, warning
  * and error messages). With `actions` the page shows one button per label and answers with the
@@ -556,9 +556,9 @@ export interface HostMessageFilter {
   accepts(value: unknown, page: PageIdentity): value is HostToPageMessage;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-054
-// @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-120
-// @implements_req SwRS-MDOKFSTUDIO-TRUST-059
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-051
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-061
+// @implements_req SwRS-MDOKFSTUDIO-TRUST-012
 /**
  * The most characters of text a message carries either way: a content patch, a text saved from an
  * editor, and the text a refused save gives back.
@@ -578,7 +578,7 @@ export function createHostMessageFilter(): HostMessageFilter {
   // In-place content patch (T34): the limits the host's patch stays within.
   const PATCH_STATUSES = ["pending", "success", "stale", "error", "missing-source", "recovery"];
   const MAX_PATCH_DIAGNOSTICS = 500;
-  // @implements_req SwRS-MDOKFSTUDIO-TRUST-059
+  // @implements_req SwRS-MDOKFSTUDIO-TRUST-012
   const isValidContentPatch = (message: Readonly<Record<string, unknown>>): boolean => {
     const next = message.next as Record<string, unknown> | undefined;
     if (!next || typeof next !== "object"
@@ -614,7 +614,7 @@ export function createHostMessageFilter(): HostMessageFilter {
         && entry.severity.length <= 50 && typeof entry.text === "string" && entry.text.length <= 20000
         && (entry.code === undefined || (typeof entry.code === "string" && entry.code.length <= 100)));
   };
-  // @implements_req SwRS-MDOKFSTUDIO-TRUST-059
+  // @implements_req SwRS-MDOKFSTUDIO-TRUST-012
   const isValidEditSource = (message: Readonly<Record<string, unknown>>): boolean =>
     typeof message.editId === "string"
     && (message.error === undefined || typeof message.error === "string")
@@ -626,7 +626,7 @@ export function createHostMessageFilter(): HostMessageFilter {
       || (typeof message.originalText === "string" && message.originalText.length <= MAX_PAGE_TEXT_LENGTH))
     && [message.line, message.endLine, message.insertAfterLine]
       .every((value) => value === undefined || (Number.isSafeInteger(value) && (value as number) >= 0));
-  // @implements_req SwRS-MDOKFSTUDIO-TRUST-059
+  // @implements_req SwRS-MDOKFSTUDIO-TRUST-012
   const isValidFrontmatterResult = (message: Readonly<Record<string, unknown>>): boolean =>
     typeof message.editId === "string"
     && (message.saved === undefined || typeof message.saved === "boolean")
@@ -634,7 +634,7 @@ export function createHostMessageFilter(): HostMessageFilter {
     && (message.error === undefined || typeof message.error === "string");
   const MAX_BASELINE_LENGTH = 20 * 1024 * 1024;
   const MAX_BASELINE_HUNKS = 100_000;
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-009
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-007
   const isValidBaselineDiff = (message: Readonly<Record<string, unknown>>): boolean => {
     if (typeof message.html !== "string" || message.html.length > MAX_BASELINE_LENGTH) return false;
     if (typeof message.available !== "boolean") return false;
@@ -649,14 +649,14 @@ export function createHostMessageFilter(): HostMessageFilter {
   const render: HostMessageRule = { addressing: "render" };
   const ownId: HostMessageRule = { addressing: "own-id" };
   const isStudioId = (value: unknown): boolean => isBoundedString(value, MAX_STUDIO_ID_LENGTH) && value !== "";
-  // @implements_req SwRS-MDOKFSTUDIO-TRUST-099
+  // @implements_req SwRS-MDOKFSTUDIO-EMBED-022
   const isValidNotice = (message: Readonly<Record<string, unknown>>): boolean =>
     isStudioId(message.noticeId)
     && (message.severity === "information" || message.severity === "warning" || message.severity === "error")
     && isBoundedString(message.message, MAX_NOTICE_LENGTH)
     && (message.actions === undefined || (Array.isArray(message.actions) && message.actions.length <= MAX_NOTICE_ACTIONS
       && message.actions.every((label) => isBoundedString(label, MAX_NOTICE_ACTION_LENGTH) && label !== "")));
-  // @implements_req SwRS-MDOKFSTUDIO-TRUST-099
+  // @implements_req SwRS-MDOKFSTUDIO-EMBED-022
   const isValidPickerListing = (message: Readonly<Record<string, unknown>>): boolean =>
     isStudioId(message.pickerId)
     && isBoundedString(message.folder, MAX_PICKER_PATH_LENGTH)
@@ -671,10 +671,10 @@ export function createHostMessageFilter(): HostMessageFilter {
     && (message.query === undefined || isBoundedString(message.query, MAX_PICKER_PATH_LENGTH))
     && (message.error === undefined || isBoundedString(message.error, MAX_NOTICE_LENGTH));
   const rules: { readonly [T in HostToPageType]: HostMessageRule } = {
-    // @implements_req SwRS-MDOKFSTUDIO-BLOCK-287
+    // @implements_req SwRS-MDOKFSTUDIO-EMBED-005
     // The mode belongs to the document, not to one render: a patch in flight must not lose it.
     previewMode: { addressing: "document", isValid: (message) => isStudioMode(message.mode) },
-    // @implements_req SwRS-MDOKFSTUDIO-TRUST-099
+    // @implements_req SwRS-MDOKFSTUDIO-EMBED-022
     previewNotice: { addressing: "document", isValid: isValidNotice },
     previewConfirm: {
       addressing: "document",
@@ -682,14 +682,14 @@ export function createHostMessageFilter(): HostMessageFilter {
         && isBoundedString(message.confirmLabel, MAX_NOTICE_ACTION_LENGTH) && message.confirmLabel !== "",
     },
     previewPickerListing: { addressing: "document", isValid: isValidPickerListing },
-    // @implements_req SwRS-MDOKFSTUDIO-TRUST-099
+    // @implements_req SwRS-MDOKFSTUDIO-EMBED-022
     previewAssetUrl: {
       addressing: "document",
       isValid: (message) => isBoundedString(message.src, MAX_PICKER_PATH_LENGTH) && message.src !== ""
         && isBoundedString(message.url, MAX_PICKER_PATH_LENGTH) && /^(https?:|data:)/iu.test(message.url as string),
     },
     previewPendingOverlay: render,
-    // @implements_req SwRS-MDOKFSTUDIO-TRUST-059
+    // @implements_req SwRS-MDOKFSTUDIO-TRUST-012
     previewPropertiesTable: { addressing: "render", isValid: (message) => typeof message.markup === "string" },
     previewContentPatch: { addressing: "render", isValid: isValidContentPatch },
     previewFrontmatterResult: { addressing: "render", isValid: isValidFrontmatterResult },
@@ -699,12 +699,12 @@ export function createHostMessageFilter(): HostMessageFilter {
     previewCheckboxResult: render,
     // Matched by edit id: the rename itself moves the revision before the answer arrives.
     previewLabelRenameResult: ownId,
-    // @implements_req SwRS-MDOKFSTUDIO-BLOCK-109
+    // @implements_req SwRS-MDOKFSTUDIO-EDIT-020
     previewBlockMoveResult: render,
     previewBlocksResult: render,
     // Host round trips, matched by edit id by the page's pending requests.
     previewCopyTextResult: ownId,
-    // @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-134
+    // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-065
     previewExportHtmlResult: ownId,
     previewThreadReplyResult: ownId,
     previewThreadDeleteResult: ownId,
@@ -717,19 +717,19 @@ export function createHostMessageFilter(): HostMessageFilter {
     previewPasteHtmlResult: ownId,
     previewPlantUmlIncludeResult: ownId,
     sourceScroll: render,
-    // @implements_req SwRS-MDOKFSTUDIO-LIFE-181
+    // @implements_req SwRS-MDOKFSTUDIO-WORK-036
     previewRevealLine: {
       addressing: "render",
       isValid: (message) => typeof message.line === "number" && Number.isSafeInteger(message.line) && message.line >= 1
         && (message.scroll === undefined || message.scroll === "reading-line" || message.scroll === "if-off-screen"),
     },
-    // @implements_req SwRS-MDOKFSTUDIO-LIFE-189
+    // @implements_req SwRS-MDOKFSTUDIO-WORK-040
     previewLineMarkerClear: render,
-    // @implements_req SwRS-MDOKFSTUDIO-TRUST-059
+    // @implements_req SwRS-MDOKFSTUDIO-TRUST-012
     previewLinkTargets: { addressing: "render", isValid: (message) => Array.isArray(message.targets) },
     previewHistoryState: render,
     previewShowComments: render,
-    // @implements_req SwRS-MDOKFSTUDIO-BLOCK-271
+    // @implements_req SwRS-MDOKFSTUDIO-EDIT-054
     previewSourceText: {
       addressing: "render",
       isValid: (message) => typeof message.text === "string" && message.text.length <= MAX_PAGE_TEXT_LENGTH,
@@ -737,14 +737,14 @@ export function createHostMessageFilter(): HostMessageFilter {
     previewIncomingChanges: render,
     previewBaselineDiff: { addressing: "render", isValid: isValidBaselineDiff },
     previewComments: render,
-    // @implements_req SwRS-MDOKFSTUDIO-REVIEW-257
+    // @implements_req SwRS-MDOKFSTUDIO-REVIEW-076
     previewThreadChange: {
       addressing: "render",
       isValid: (message) => Number.isSafeInteger(message.newRevision) && (message.newRevision as number) >= 0
         && isThreadChangeUpdate(message.update) && Array.isArray(message.threads),
     },
     previewCommentResult: render,
-    // @implements_req SwRS-MDOKFSTUDIO-TRUST-059
+    // @implements_req SwRS-MDOKFSTUDIO-TRUST-012
     // The host is about to switch document: the flush id is the match.
     previewFlushEdit: { addressing: "own-id", isValid: (message) => typeof message.flushId === "string" },
     navigateAnchor: render,
@@ -752,21 +752,21 @@ export function createHostMessageFilter(): HostMessageFilter {
     previewEditorWatch: { addressing: "own-id", isValid: (message) => typeof message.editId === "string" },
     previewPlantUmlIncludesChanged: { addressing: "document" },
     previewPairing: render,
-    // @implements_req SwRS-MDOKFSTUDIO-BLOCK-003
+    // @implements_req SwRS-MDOKFSTUDIO-EDIT-003
     previewEditCommand: {
       addressing: "render",
       isValid: (message) => (PREVIEW_EDIT_COMMANDS as readonly unknown[]).includes(message.command),
     },
-    // @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-003
+    // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-036
     previewFoldCommand: {
       addressing: "render",
       isValid: (message) => (PREVIEW_FOLD_COMMANDS as readonly unknown[]).includes(message.command),
     },
-    // @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-009
+    // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-041
     previewFindCommand: { addressing: "render", isValid: (message) => message.command === "open" },
-    // @implements_req SwRS-MDOKFSTUDIO-LIFE-173
+    // @implements_req SwRS-MDOKFSTUDIO-WORK-030
     previewSaveCommand: render,
-    // @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-134
+    // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-065
     previewExportCommand: render,
     themeChanged: render,
   };

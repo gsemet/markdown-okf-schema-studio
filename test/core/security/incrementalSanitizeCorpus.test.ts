@@ -132,7 +132,7 @@ async function checkBlock(markdownCase: MarkdownCase, position: ChunkPosition): 
   checkOutcome(sanitizeBothWays(restored.chunks, restored.blank, { images: IMAGES }), markdownCase, `${label}, block restored`);
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-104#S1
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-022#S1
 for (const markdownCase of [...ORDINARY_CASES, ...HOSTILE_CASES]) {
   test(`incremental sanitization equals full sanitization: ${markdownCase.name}`, { timeout: 120_000 }, async () => {
     for (const position of CHUNK_POSITIONS) {
@@ -141,7 +141,7 @@ for (const markdownCase of [...ORDINARY_CASES, ...HOSTILE_CASES]) {
   });
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-104#S1
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-022#S1
 for (const file of REAL_SPLITTABLE_FILES) {
   test(`incremental sanitization equals full sanitization on a real file: ${file}`, { timeout: 120_000 }, async () => {
     clearIncrementalRenderCache();

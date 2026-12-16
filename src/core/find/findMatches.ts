@@ -31,7 +31,7 @@ const WORD_CHAR = "[\\p{L}\\p{N}_]";
 
 const escapeLiteral = (query: string): string => query.replace(/[.*+?^${}()|[\]\\/]/gu, "\\$&");
 
-// @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-010
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-042
 /**
  * Compiles `query` for the options. A literal query is escaped; a whole-word query must start and
  * end between non-word characters. An empty query has no pattern (nothing is searched); a regular
@@ -48,7 +48,7 @@ export function compileFind(query: string, options: FindOptions): FindPattern | 
   }
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-010
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-042
 /**
  * The non-empty matches of `pattern` in `text`, in order, at most `limit`. An empty match (`a*`
  * between letters) is skipped and the search moves on by one character.
@@ -66,7 +66,7 @@ export function findInText(text: string, pattern: RegExp, limit = MAX_FIND_MATCH
   return matches;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-012
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-043
 /**
  * The replacement text of one match. Literal mode inserts `template` as typed. Regular expression
  * mode reads `$&` (the match), `$1`..`$99` (a group), `$<name>` and `$$` (a dollar sign); a `$n` of

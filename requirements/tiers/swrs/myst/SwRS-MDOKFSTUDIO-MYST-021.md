@@ -1,52 +1,70 @@
 ---
 type: SwRS
 id: SwRS-MDOKFSTUDIO-MYST-021
-uuid: 08e33de7-cb69-4fc9-b4a8-ff4d117235e2
-title: Directives needing a build show an inert placeholder with a warning
-description: When a document holds a directive the preview cannot resolve
-  without a project build, the extension SHALL show an inert placeholder `{name}
-  arguments` with its body and one warning Directive {name} is not available
-  outside a full build.
+uuid: ee78ae4d-4030-4892-91d5-75bc9a6cc958
+title: Code fences and front matter are read the same way everywhere
+description: When the extension reads a Markdown source to render it, to anchor
+  a review comment, to resolve a link fragment or to list label targets, it
+  SHALL find a code fence only at up to three spaces of indent, close it only
+  with a fence of the same mark, at least as long, followed by nothing but white
+  space, and find the front matter only as a first-line "---" marker closed by a
+  "---" or "..." line, so that every one of them sees the same lines as code or
+  front matter.
 project: markdown-okf-schema-studio
 scope: myst
-req_lifecycle: superseded
-status: deprecated
+req_lifecycle: proposed
+status: stable
 origin: native
 tier: SwRS
 derives_from:
-- StRS-MDOKFSTUDIO-MYST-005
-annotation_exemption: true
-exemption_reason: "Superseded by SwRS-MDOKFSTUDIO-CORE-022; no marker expected."
+- StRS-MDOKFSTUDIO-PREVIEW-001
+scenarios:
+- id: S1
+  title: A fence ends only at a matching closing fence
+- id: S2
+  title: Indent, info string, length and mark
+- id: S3
+  title: Front matter
+annotation_exemption: false
+exemption_reason:
 derived_by: []
-implemented_in_files: []
-tested_in_files: []
-superseded_by:
-- SwRS-MDOKFSTUDIO-CORE-022
+implemented_in_files:
+- src/core/syntax/markdownSyntax.ts
+tested_in_files:
+- test/core/syntax/markdownSyntax.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
 
-## Directives needing a build show an inert placeholder with a warning
+## Code fences and front matter are read the same way everywhere
 
 ### Normative behavior
 
-When a document holds a directive the preview cannot resolve without a project build, the extension SHALL show an inert placeholder `{name} arguments` with its body and one warning Directive {name} is not available outside a full build.
+When the extension reads a Markdown source to render it, to anchor a review comment, to resolve a link fragment or to list label targets, it SHALL find a code fence only at up to three spaces of indent, close it only with a fence of the same mark, at least as long, followed by nothing but white space, and find the front matter only as a first-line "---" marker closed by a "---" or "..." line, so that every one of them sees the same lines as code or front matter.
 
-### Scenario: Nominal
+### Scenario S1 (nominal): A fence ends only at a matching closing fence
+- GIVEN a source with a ```` ``` ```` fence closed by a line of three backticks and a label, a comment target or an alert after it
+- WHEN the preview renders, a comment is anchored or a link fragment is resolved
+- THEN the lines inside the fence are code for each of them and the lines after it are content
 
-- GIVEN an unknown directive `{animation}` with a body
-- WHEN the preview renders
-- THEN a placeholder with the body shows and the warning is listed on that line
+### Scenario S2 (boundary): Indent, info string, length and mark
+| Input | Outcome |
+| --- | --- |
+| A fence indented by four spaces or more | not a fence; the line is content |
+| A closing line with an info string (```` ```js ````) | does not close the fence |
+| A closing fence shorter than the opening one, or of the other mark | does not close the fence |
+| A closing fence longer than the opening one, or with trailing spaces | closes the fence |
 
-### Scenario: Boundary or refusal
-
-- GIVEN `toc`, `{embed}`, `{glossary}` or an unexpanded `{include}`
-- WHEN the preview renders
-- THEN each shows the same placeholder and warning
+### Scenario S3 (boundary): Front matter
+| Input | Outcome |
+| --- | --- |
+| `---` on the first line, closed by `---` or `...` (trailing spaces allowed) | the lines between are front matter, not content |
+| An opening `---` that is indented, or never closed | not front matter; the lines are content |
+| An indented closing marker | does not close the front matter |
 
 ### Verification notes
 
-- Method: Unit test "project-scoped roles and directives degrade to labelled placeholders" in test/core/render/mystFeatures.test.ts; Unit test "a toctree lists links labelled by the target H1, the file name or an explicit title" in test/core/render/gridToctree.test.ts
-- Criteria: Supported directives (admonitions, figure, image, tables, grid, toctree, math, code family, mermaid, uml, include) show no placeholder.
+- Method: one table test run through comment anchoring, link-fragment navigation, label targets, GitHub alerts and the first-heading scan.
+- Criteria: every consumer gives the same answer for every row of the tables above.
 
 <!-- okf:links:start -->
 ### Links
@@ -54,7 +72,5 @@ When a document holds a directive the preview cannot resolve without a project b
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-MYST-005](../../strs/myst/StRS-MDOKFSTUDIO-MYST-005.md): Constructs the preview cannot build stay visible and labelled
-- Superseded by:
-  - [SwRS-MDOKFSTUDIO-CORE-022](../rendering-core/SwRS-MDOKFSTUDIO-CORE-022.md): Build-dependent constructs show an inert placeholder with a warning
+  - [StRS-MDOKFSTUDIO-PREVIEW-001](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-001.md): A reader reads a faithful rendering of any document
 <!-- okf:links:end -->

@@ -116,7 +116,7 @@ const ALLOWED_ATTRIBUTES = new Set([
 ]);
 const ALLOWED_ATTRIBUTE_PREFIXES = ["aria-", "data-sphinx-", "data-okf-", "data-myst-", "data-plantuml-", "data-footnote"];
 const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-260
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-043
 // `data-single-line`: a one-line card part whose editor takes Enter as done.
 const ALLOWED_DATA_ATTRIBUTES = new Set([
   "data-line", "data-end-line", "data-single-line", "data-line-number", "data-footnotes",
@@ -154,7 +154,7 @@ const SAFE_DIR_VALUES = new Set(["ltr", "rtl", "auto"]);
 
 const NATURALLY_FOCUSABLE_ELEMENTS = new Set(["a", "button", "input", "select", "textarea", "summary"]);
 
-// @implements_req SwRS-MDOKFSTUDIO-GFM-031
+// @implements_req SwRS-MDOKFSTUDIO-GFM-017
 export function sanitizeTableStyle(tagName: string, style: string): string | undefined {
   if (!TABLE_STYLE_ELEMENTS.has(tagName.toLowerCase())) {
     return undefined;
@@ -291,6 +291,7 @@ function markRemoved(frame: WalkFrame, child: HtmlNode): void {
 }
 
 // @implements_req SwRS-MDOKFSTUDIO-GFM-016
+// @implements_req SwRS-MDOKFSTUDIO-MDEXT-002
 function rewriteNode(
   node: HtmlNode,
   frame: WalkFrame,
@@ -300,14 +301,14 @@ function rewriteNode(
   stats: WalkStats,
 ): boolean {
   const tagName = (node.tagName ?? node.nodeName).toLowerCase();
-  // @implements_req SwRS-MDOKFSTUDIO-TRUST-036
+  // @implements_req SwRS-MDOKFSTUDIO-TRUST-009
   if (REMOVED_ELEMENTS.has(tagName)) {
     markRemoved(frame, node);
     addDiagnostic(diagnostics, "blocked-active-element", `Removed <${tagName}> from preview output.`);
     return false;
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-TRUST-042
+  // @implements_req SwRS-MDOKFSTUDIO-TRUST-010
   if (tagName === "link") {
     markRemoved(frame, node);
     const isStylesheet = attr(node, "rel")?.value.toLowerCase().split(/\s+/u).includes("stylesheet");
@@ -331,7 +332,7 @@ function rewriteNode(
     return false;
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-TRUST-011
+  // @implements_req SwRS-MDOKFSTUDIO-TRUST-005
   if (tagName === "script") {
     // No document script reaches the preview. The host adds its own scripts after sanitizing.
     markRemoved(frame, node);
@@ -349,7 +350,7 @@ function rewriteNode(
     return false;
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-CORE-008
+  // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-003
   if (tagName === "img" && !attr(node, "alt")) {
     setAttr(node, "alt", "");
   }
@@ -397,7 +398,7 @@ function rewriteNode(
         }
         continue;
       }
-      // @implements_req SwRS-MDOKFSTUDIO-CORE-041
+      // @implements_req SwRS-MDOKFSTUDIO-GFM-003
       if (name === "dir") {
         const direction = attribute.value.trim().toLowerCase();
         if (SAFE_DIR_VALUES.has(direction)) {
@@ -417,7 +418,7 @@ function rewriteNode(
         }
         continue;
       }
-      // @implements_req SwRS-MDOKFSTUDIO-GFM-034
+      // @implements_req SwRS-MDOKFSTUDIO-MDEXT-004
       if (name === "data-okf-color" || name === "data-okf-background") {
         if (tagName !== "span" || !isSafeOkfColor(attribute.value)) {
           removeAttr(node, attribute.name);
@@ -447,7 +448,7 @@ function rewriteNode(
         }
         continue;
       }
-      // @implements_req SwRS-MDOKFSTUDIO-TRUST-036
+      // @implements_req SwRS-MDOKFSTUDIO-TRUST-009
       if (name.startsWith("on") || name === "srcdoc" || name === "style") {
         removeAttr(node, attribute.name);
         addDiagnostic(diagnostics, "blocked-event-attribute", `Removed unsafe ${attribute.name} attribute.`);
@@ -472,7 +473,7 @@ function rewriteNode(
       else if (name === "data-sphinx-source-line") hasSourceLine = true;
       else if (name === "data-sphinx-preview-block") hasPreviewBlock = true;
 
-      // @implements_req SwRS-MDOKFSTUDIO-TRUST-025
+      // @implements_req SwRS-MDOKFSTUDIO-TRUST-008
       if (name === "srcset") {
         const rewritten = rewriteSrcset(attribute.value, (request) => {
           const resolved = context.resolveResource(request, context.outputRoot);
@@ -487,7 +488,7 @@ function rewriteNode(
         continue;
       }
 
-      // @implements_req SwRS-MDOKFSTUDIO-TRUST-025
+      // @implements_req SwRS-MDOKFSTUDIO-TRUST-008
       if (RESOURCE_ATTRIBUTES.has(name)) {
         const resolved = context.resolveResource(attribute.value, context.outputRoot);
         if (resolved) {
@@ -499,7 +500,7 @@ function rewriteNode(
         continue;
       }
 
-      // @implements_req SwRS-MDOKFSTUDIO-TRUST-042
+      // @implements_req SwRS-MDOKFSTUDIO-TRUST-010
       // parse5 reports `xlink:href` of an SVG link with the local name `href`, so an SVG link is handled
       // exactly like an HTML link here; the `xlink:href` comparisons are kept as defence.
       if (name === "href" || name === "xlink:href") {
@@ -533,12 +534,12 @@ function rewriteNode(
     }
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-CORE-041
+  // @implements_req SwRS-MDOKFSTUDIO-GFM-003
   if (AUTO_DIRECTION_ELEMENTS.has(tagName) && !hasDir) {
     setAttr(node, "dir", "auto");
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-GFM-040
+  // @implements_req SwRS-MDOKFSTUDIO-MDEXT-005
   // A mapped block is a tab stop unless it already says otherwise (a radio group's list is not).
   if (
     hasSourceFile
@@ -553,7 +554,7 @@ function rewriteNode(
   return true;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-LIFE-119
+// @implements_req SwRS-MDOKFSTUDIO-WORK-020
 function injectSourceMappings(
   node: HtmlNode,
   sourceMapping: { sourceFile: string; documentId: string },
@@ -681,7 +682,7 @@ function escapeAttributeValue(value: string): string {
 const SERIALIZED_PREFIX =
   /^(?:<!DOCTYPE[^>]*>)?(?:<!--(?:(?!-->)[\s\S])*-->)*<html(?:\s+[^\s"'>/=]+(?:="[^"]*")?)*>$/iu;
 
-// @implements_req SwRS-MDOKFSTUDIO-TRUST-012
+// @implements_req SwRS-MDOKFSTUDIO-TRUST-006
 /**
  * Puts the policy as the first element of `<head>` and drops any policy meta the head already has.
  * A string splice on the head of a page the sanitizer wrote (one parse of the page is enough); a

@@ -46,7 +46,7 @@ const CSP_SOURCE = "vscode-webview://csp";
 // ---------------------------------------------------------------------------------------------
 // The policy of a page
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-012#S1
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-006#S1
 test("a built policy starts from none and every other directive names a kind of source", () => {
   const [first, ...others] = createContentSecurityPolicy(CSP_SOURCE, "abc").split("; ");
   assert.equal(first, "default-src 'none'");
@@ -70,7 +70,7 @@ test("a built policy starts from none and every other directive names a kind of 
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-012#S2
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-006#S2
 test("fonts and media load only from the webview source", () => {
   const policy = createContentSecurityPolicy(CSP_SOURCE, "abc");
   assert.equal(directive(policy, "font-src"), CSP_SOURCE);
@@ -90,7 +90,7 @@ test("the page may not change its base address or submit a form", () => {
   assert.equal(directive(policy, "form-action"), "'none'");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-022#S1
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-007#S1
 test("each nonce is 18 random bytes as 24 base64url characters, fresh for every page", () => {
   const nonces = Array.from({ length: 20 }, () => createNonce());
   for (const nonce of nonces) {
@@ -105,7 +105,7 @@ test("each nonce is 18 random bytes as 24 base64url characters, fresh for every 
   );
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-012#S5
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-006#S5
 test("a status page carries the policy and its own nonce and no script", () => {
   const nonces = [
     buildStatusWebviewHtml("pending", CSP_SOURCE, "Rendering."),
@@ -124,7 +124,7 @@ test("a status page carries the policy and its own nonce and no script", () => {
 // ---------------------------------------------------------------------------------------------
 // The resource policy
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-025#S3
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-008#S3
 test("a resource must be an existing regular file", async () => {
   const root = makeDirectory();
   fs.writeFileSync(path.join(root, "image.png"), "image");
@@ -144,7 +144,7 @@ test("a resource must be an existing regular file", async () => {
   assert.equal(policy.diagnostics.filter((entry) => entry.code === "missing-resource").length, 3);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-025#S5
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-008#S5
 test("a resource root that does not exist is dropped with the diagnostic missing-root", async () => {
   const present = makeDirectory();
   fs.writeFileSync(path.join(present, "image.png"), "image");
@@ -168,8 +168,8 @@ test("a resource root that does not exist is dropped with the diagnostic missing
 // ---------------------------------------------------------------------------------------------
 // Includes
 
-// @tests_req SwRS-MDOKFSTUDIO-CORE-013#S2
-// @tests_req SwRS-MDOKFSTUDIO-CORE-013#S4
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-006#S2
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-006#S4
 test("an include that cannot be read is left unresolved", async (t) => {
   const root = makeDirectory();
   const policy = new ResourcePolicy(createNodeFileSystem(), [{ label: "folder", directory: root }]);
@@ -220,7 +220,7 @@ test("an include that cannot be read is left unresolved", async (t) => {
   assert.doesNotMatch(result.html, /Secret text/u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-007#S7
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-004#S7
 test("a read-only preview reads includes from the folder of its document", async () => {
   const root = makeDirectory();
   const folder = path.join(root, "docs");
@@ -260,7 +260,7 @@ function sanitize(html: string): string {
   }).html;
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-036#S2
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-009#S2
 test("the sanitizer removes style elements and records blocked-inline-style", () => {
   const result = rewriteSphinxHtml(
     "<html><head></head><body><style>p { color: red }</style><p>Text</p></body></html>",
@@ -277,7 +277,7 @@ test("the sanitizer removes style elements and records blocked-inline-style", ()
   assert.ok(result.diagnostics.some((entry) => entry.code === "blocked-inline-style"));
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-036#S3
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-009#S3
 test("an automatic refresh is removed in any letter case and the viewport meta stays", () => {
   const run = (meta: string) => rewriteSphinxHtml(`<html><head>${meta}</head><body><p>Text</p></body></html>`, {
     outputRoot: "/workspace",
@@ -295,7 +295,7 @@ test("an automatic refresh is removed in any letter case and the viewport meta s
   assert.match(viewport.html, /<meta name="viewport" content="width=device-width">/u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-036#S4
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-009#S4
 test("event, srcdoc and style attributes are removed and each removal is recorded", () => {
   const result = rewriteSphinxHtml(
     '<html><body onload="run()"><img src="a.png" alt="a" onclick="run()"><p style="color: red">Text</p>'
@@ -313,14 +313,14 @@ test("event, srcdoc and style attributes are removed and each removal is recorde
   assert.equal(result.diagnostics.filter((entry) => entry.code === "blocked-event-attribute").length, 4);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-036#S5
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-009#S5
 test("an image without an alternative text gets an empty one, an existing one is kept", () => {
   const html = sanitize('<html><body><img title="bare"><img alt="image" title="named"></body></html>');
   assert.match(/<img[^>]*title="bare"[^>]*>/u.exec(html)?.[0] ?? "", /\salt=""/u);
   assert.match(/<img[^>]*title="named"[^>]*>/u.exec(html)?.[0] ?? "", /\salt="image"/u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-036#S6
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-009#S6
 test("the sanitizer keeps only listed elements and attributes", () => {
   const html = sanitize(
     '<html><head><base href="https://example.test/"><link rel="icon" href="x.ico"></head><body>'
@@ -333,7 +333,7 @@ test("the sanitizer keeps only listed elements and attributes", () => {
   assert.match(html, /<p[^>]*aria-label="a"/u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-036#S6
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-009#S6
 test("the sanitizer reports a removed element and a removed attribute", () => {
   const result = rewriteSphinxHtml(
     '<html><head><base href="https://example.test/"></head><body><p data-example="1">Text</p></body></html>',
@@ -366,7 +366,7 @@ test("an ignored linked stylesheet is reported and its link element is removed",
   assert.doesNotMatch(result.html, /<link|theme\.css/u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-042#S1
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-010#S1
 test("an anchor or external link keeps its address and the original request", async () => {
   const assets = fakeAssetResolver({ cspSource: CSP_SOURCE, url: (filePath) => `webview:/${filePath}` });
   const directoryPath = makeDirectory();
@@ -445,7 +445,7 @@ test("the manifest declares limited support for untrusted workspaces", () => {
   );
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-001#S4
+// @tests_req SwRS-MDOKFSTUDIO-WORK-001#S4
 test("the manifest declares support for the Agents window", () => {
   const manifest = JSON.parse(
     fs.readFileSync(path.join(path.resolve(__dirname, "../../.."), "package.json"), "utf8"),

@@ -78,7 +78,7 @@ export function createCodeBlockTools(): CodeBlockTools {
     return -1;
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-PALETTE-272
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-127
   function parse(text: string): CodeBlockModel | undefined {
     const lines = text.split("\n");
     let first = 0;
@@ -110,7 +110,7 @@ export function createCodeBlockTools(): CodeBlockTools {
     };
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-PALETTE-272
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-127
   function serialize(model: CodeBlockModel): string {
     // A new directive, or code holding a fence run, needs a fence that is longer than every run.
     const character = model.fence === "" ? "`" : model.fence.charAt(0);
@@ -185,7 +185,7 @@ export function createCodeBlockTools(): CodeBlockTools {
     };
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-PALETTE-272
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-127
   function locate(text: string, caret: number): { start: number; end: number } | undefined {
     const lines = text.split("\n");
     let start = 0;
@@ -206,7 +206,7 @@ export function createCodeBlockTools(): CodeBlockTools {
     return undefined;
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-PALETTE-272
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-127
   function insertion(value: string, selectionStart: number, selectionEnd: number, model: CodeBlockModel): TextEdit {
     const firstStart = value.lastIndexOf("\n", selectionStart - 1) + 1;
     const probe = selectionEnd > selectionStart && value.charAt(selectionEnd - 1) === "\n"

@@ -160,7 +160,13 @@ ${card(`${ratio(stats.scenariosTested, stats.scenariosTotal)}`, "SwRS scenarios 
 
 function layersAndAreas(model: ViewerModel): string {
   const linked = model.linkedPercent === undefined ? "n/a" : `${model.linkedPercent}%`;
-  const rows = model.areas.map((area) => `<a class="arow" href="${dirLink(VIEWER_DIR, areaDir(area.id))}"><span class="sw" style="background:${e(area.colour)}"></span><span class="name">${e(area.title)}</span><span class="desc">${e(area.description)}</span><span class="num">${area.useCases}</span><span class="num">${area.behaviours}</span></a>`);
+  const row = (area: ViewerModel["areas"][number]) => `<a class="arow" href="${dirLink(VIEWER_DIR, areaDir(area.id))}"><span class="sw" style="background:${e(area.colour)}"></span><span class="name">${e(area.title)}</span><span class="desc">${e(area.description)}</span><span class="num">${area.useCases}</span><span class="num">${area.behaviours}</span></a>`;
+  const rows = model.areas.filter((area) => area.apart !== true).map(row);
+  const apart = model.areas.filter((area) => area.apart === true).map(row);
+  const project = apart.length === 0 ? "" : `
+<h2>The project</h2>
+<p class="hint">The project itself (release, site, CI) is written as requirements too, apart from the product areas.</p>
+<div class="areas"><div class="arow head"><span></span><span class="name">Scope</span><span class="desc">Covers</span><span class="num">Use cases</span><span class="num">Behaviours</span></div>${apart.join("")}</div>`;
   return `<ol class="layers">
   <li><b>Use case</b><span>What a user does and gets, from start to end. Written for a person.</span><code>StRS · ${model.stats.activeStrs}</code></li>
   <li><b>Behaviour</b><span>One rule the software follows, small enough to test on its own.</span><code>SwRS · ${model.stats.activeSwrs}</code></li>
@@ -168,13 +174,13 @@ function layersAndAreas(model: ViewerModel): string {
 </ol>
 <h2>Areas</h2>
 <p class="hint">Requirements are grouped by product area; open one to read its use cases.</p>
-<div class="areas"><div class="arow head"><span></span><span class="name">Area</span><span class="desc">Covers</span><span class="num">Use cases</span><span class="num">Behaviours</span></div>${rows.join("")}</div>`;
+<div class="areas"><div class="arow head"><span></span><span class="name">Area</span><span class="desc">Covers</span><span class="num">Use cases</span><span class="num">Behaviours</span></div>${rows.join("")}</div>${project}`;
 }
 
 export const HOME_DESCRIPTION = "Every feature of Studio written down as use cases, behaviours, code and tests, each linked to the next.";
 
 /** The home page. Without a model (no report) it says so and shows no figure and no area. */
-// @implements_req SwRS-MDOKFSTUDIO-CORE-069
+// @implements_req SwRS-MDOKFSTUDIO-DELIV-001
 export function homePage(model: ViewerModel | undefined, root: string): PageSpec {
   const missing = `<h2>The figures</h2><p class="req-missing">The requirements report was not generated, so there are no figures or areas to show. Run <code>just requirements-report</code> and rebuild the site.</p>`;
   const body = `

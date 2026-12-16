@@ -30,8 +30,8 @@ export function installTextControls(rt: PageRuntime): TextControls {
   const { document, window, state } = rt;
   const { textEditing, editActions } = rt.tools;
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-079
-  // @implements_req SwRS-MDOKFSTUDIO-TABLE-123
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-016
+  // @implements_req SwRS-MDOKFSTUDIO-TABLE-023
   function boundaryNavigation(control: TextControl, event: KeyboardEvent): ReturnType<TextControls["boundaryNavigation"]> {
     if (event.shiftKey || event.ctrlKey || event.metaKey || event.altKey) return undefined;
     if (control.selectionStart !== control.selectionEnd) return undefined;
@@ -153,7 +153,7 @@ export function installTextControls(rt: PageRuntime): TextControls {
     return true;
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-003
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-003
   // Undo, redo, select all and delete line in a block or cell text box are VS Code key bindings:
   // the page cancels the native action and lets the key reach VS Code, whose `previewEditCommand`
   // answer (see runEditCommand) applies the command, so a rebound key works.
@@ -163,7 +163,7 @@ export function installTextControls(rt: PageRuntime): TextControls {
     return true;
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-003
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-003
   // Applies an editing command to the text box that has the focus; false when none has it.
   function runEditCommand(command: PreviewEditCommandName): boolean {
     const control = document.activeElement as TextControl | null;
@@ -187,7 +187,7 @@ export function installTextControls(rt: PageRuntime): TextControls {
     return true;
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-FMEDIT-019
+  // @implements_req SwRS-MDOKFSTUDIO-FM-028
   function keepUndoInControl(event: KeyboardEvent): boolean {
     const mod = event.metaKey || event.ctrlKey;
     const code = event.keyCode;
@@ -199,7 +199,7 @@ export function installTextControls(rt: PageRuntime): TextControls {
     return false;
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-069
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-015
   // Typing *, _, backtick or ~ over a selection wraps it (as one native, undoable edit) and keeps the text
   // selected, so a second press wraps again. No selection, modifiers and IME stay native.
   function wrapSelectionInControl(event: KeyboardEvent, control: TextControl, onFallbackInput: () => void): boolean {
@@ -220,7 +220,7 @@ export function installTextControls(rt: PageRuntime): TextControls {
     return true;
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-TABLE-085
+  // @implements_req SwRS-MDOKFSTUDIO-TABLE-012
   // Cmd/Ctrl+B, +I and +/ run a registered edit action on the block text box as one native edit.
   // The key is consumed even when the action has nothing to change, so the host editor never
   // sees it (Cmd+B would toggle the side bar).
@@ -244,7 +244,7 @@ export function installTextControls(rt: PageRuntime): TextControls {
     return true;
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-PALETTE-039
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-080
   // Applies a text edit through the native editing path so the undo stack keeps the step; falls
   // back to a manual splice where execCommand is unavailable.
   function applyTextEdit(control: TextControl, rawEdit: Parameters<TextControls["applyTextEdit"]>[1],
@@ -272,7 +272,7 @@ export function installTextControls(rt: PageRuntime): TextControls {
     control.setSelectionRange(edit.selectionStart, edit.selectionEnd);
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-026
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-007
   function focusTextControlAtLastContent(element: HTMLElement, caretPosition: CaretPosition = "end"): void {
     element.focus({ preventScroll: true });
     const control = element as TextControl;
@@ -295,8 +295,8 @@ export function installTextControls(rt: PageRuntime): TextControls {
     control.setSelectionRange(position, position);
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-255
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-255
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-039
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-039
   /** A text field outside the editor took the focus after the editor opened. */
   function focusMovedToAnotherField(edit: { element: HTMLElement; focusAtOpen?: Element | null }): boolean {
     const active = document.activeElement;

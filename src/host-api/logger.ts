@@ -22,7 +22,7 @@ export function describeError(error: unknown): string {
   return String(error);
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-LIFE-002
+// @implements_req SwRS-MDOKFSTUDIO-WORK-002
 /**
  * Starts `work` and does not wait for it: a rejection is logged under `context` instead of
  * becoming an unhandled rejection (`undefined`, from an optional call, is ignored). Use it where a `void` promise used to be.

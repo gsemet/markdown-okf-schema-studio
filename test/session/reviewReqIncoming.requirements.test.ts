@@ -88,8 +88,8 @@ async function flush(): Promise<void> {
 
 const incoming = (f: Fixture) => f.posted.filter((message) => message.type === "previewIncomingChanges");
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-195#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-195#S6
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-033#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-033#S6
 test("a tracked file posts the 1-based ranges of the shown lines that differ from HEAD", async (t) => {
   const f = fixture(t);
   f.controller.schedule(f.preview, 0);
@@ -211,8 +211,8 @@ test("nothing is posted for a page without marks and an unchanged enabled value,
   assert.deepEqual(incoming(f)[3]!.ranges, []);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-152#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-152#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-027#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-027#S2
 test("the value of preview.showComments is posted to the page when the settings change, without a render", async (t) => {
   const f = fixture(t);
   f.manager.view.postShowComments(f.preview);
@@ -255,7 +255,7 @@ function sideBySideFixture(t: TestContext, html: string | null = "<p data-line=\
   return { ...f, controller, renders, stages, baselines, run };
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-006#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-005#S1
 test("CR147: with the side-by-side diff on, the page gets the HEAD rendering and the hunks, rendered once per HEAD text", async (t) => {
   const f = sideBySideFixture(t);
   await f.run();
@@ -295,7 +295,7 @@ test("CR147: with the side-by-side diff on, the page gets the HEAD rendering and
   assert.equal(f.renders.length, 2);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-006#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-005#S2
 test("CR147: the baseline does not depend on the Diff button and is empty for an untracked file", async (t) => {
   const f = sideBySideFixture(t);
   f.state.diff = false;
@@ -312,7 +312,7 @@ test("CR147: the baseline does not depend on the Diff button and is empty for an
 
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-006#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-005#S1
 test("CR147: a HEAD text that cannot be rendered is posted empty, so the page keeps the green bars", async (t) => {
   const broken = sideBySideFixture(t, null);
   broken.controller.setSideBySide(broken.preview, true);
@@ -321,7 +321,7 @@ test("CR147: a HEAD text that cannot be rendered is posted empty, so the page ke
   assert.deepEqual([(broken.baselines()[0] as any).html, (broken.baselines()[0] as any).hunks], ["", []]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-006#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-005#S2
 test("CR147: with preview.showIncomingChanges off nothing is read or posted", async (t) => {
   const off = sideBySideFixture(t);
   off.preview.configuration.showIncomingChanges = false;
@@ -332,8 +332,8 @@ test("CR147: with preview.showIncomingChanges off nothing is read or posted", as
   assert.equal(off.headReads(), 0);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-006#S3
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-006#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-005#S3
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-005#S4
 test("CR147: the page message switches the diff on the session", async (t) => {
   const f = sideBySideFixture(t);
   const handlers = new Map<string, (message: any, preview: any) => void>();
@@ -348,7 +348,7 @@ test("CR147: the page message switches the diff on the session", async (t) => {
   assert.equal(f.preview.incoming.baseline, undefined);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-221#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-041#S1
 test("CR463: lines removed since HEAD with nothing in their place are posted as removed hunks with their lines at HEAD", async (t) => {
   const f = fixture(t);
   f.preview.stage.sourceText = "one\nfour\n";
@@ -365,8 +365,8 @@ test("CR463: lines removed since HEAD with nothing in their place are posted as 
   assert.deepEqual(incoming(f)[1]!.removed, []);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-222#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-222#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-042#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-042#S2
 test("CR463: a click asks for the HEAD rendering once, without the Side-by-side button", async (t) => {
   const f = sideBySideFixture(t);
   await f.run();
@@ -393,7 +393,7 @@ function sessionOfSamePanel(f: Fixture, path: string, uri: string): any {
   return next;
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-008#S3
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-006#S3
 test("CR579: the side-by-side choice belongs to the panel and a new session of it starts with it", async (t) => {
   const f = sideBySideFixture(t);
   assert.equal(f.controller.sideBySideChoice(f.preview), false, "a new panel starts off");
@@ -422,7 +422,7 @@ test("CR579: the side-by-side choice belongs to the panel and a new session of i
   assert.equal(f.controller.sideBySideChoice(other), false);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-006#S5
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-005#S5
 test("CR579: the HEAD rendering is kept per document: two documents with one HEAD text each get their own", async (t) => {
   const f = sideBySideFixture(t);
   f.controller.setSideBySide(f.preview, true);
@@ -449,7 +449,7 @@ test("CR579: the HEAD rendering is kept per document: two documents with one HEA
 
 const answer = (message: any) => [message.available, message.html, message.hunks];
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-006#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-005#S2
 test("CR579: with the mode on, a file Git does not know posts available false", async (t) => {
   const f = sideBySideFixture(t);
   f.state.head = undefined;
@@ -459,7 +459,7 @@ test("CR579: with the mode on, a file Git does not know posts available false", 
   assert.deepEqual(f.baselines().map(answer), [[false, "", []]]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-006#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-005#S2
 test("CR579: with the mode on, a HEAD text that cannot be rendered posts available false", async (t) => {
   const f = sideBySideFixture(t, null);
   f.controller.setSideBySide(f.preview, true);
@@ -468,7 +468,7 @@ test("CR579: with the mode on, a HEAD text that cannot be rendered posts availab
   assert.deepEqual(f.baselines().map(answer), [[false, "", []]]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-006#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-005#S1
 test("CR579: a document that equals HEAD has a comparison with no hunk: available true", async (t) => {
   const f = sideBySideFixture(t);
   f.preview.stage.sourceText = HEAD;
@@ -478,7 +478,7 @@ test("CR579: a document that equals HEAD has a comparison with no hunk: availabl
   assert.deepEqual(f.baselines().map(answer), [[true, "", []]]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-006#S6
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-005#S6
 test("CR579: an untrusted workspace posts available false and reads nothing from Git", async (t) => {
   const f = sideBySideFixture(t);
   f.state.trusted = false;
@@ -490,7 +490,7 @@ test("CR579: an untrusted workspace posts available false and reads nothing from
   assert.deepEqual(f.renders, []);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-006#S6
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-005#S6
 test("CR579: a document that is not a file posts available false and reads nothing from Git", async (t) => {
   const f = sideBySideFixture(t);
   f.preview.documentUri = "untitled:Untitled-1";
@@ -501,7 +501,7 @@ test("CR579: a document that is not a file posts available false and reads nothi
   assert.equal(f.headReads(), 0);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-006#S6
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-005#S6
 test("CR579: with the mode off no unavailable answer is posted", async (t) => {
   const f = sideBySideFixture(t);
   f.state.trusted = false;
@@ -509,7 +509,7 @@ test("CR579: with the mode off no unavailable answer is posted", async (t) => {
   assert.deepEqual(f.baselines(), []);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-006#S6
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-005#S6
 test("CR579: with preview.showIncomingChanges off no unavailable answer is posted", async (t) => {
   const f = sideBySideFixture(t);
   f.state.trusted = false;
@@ -528,8 +528,8 @@ function navigate(f: ReturnType<typeof sideBySideFixture>, path: string, request
   return stage;
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-008#S4
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-006#S5
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-006#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-005#S5
 test("CR579: with the mode on, a link to another document and Back each post the baseline of that document", async (t) => {
   const f = sideBySideFixture(t);
   f.controller.setSideBySide(f.preview, true);
@@ -554,7 +554,7 @@ test("CR579: with the mode on, a link to another document and Back each post the
   assert.deepEqual(f.stages, [stageA, stageB, stageA2]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-008#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-006#S4
 test("CR579: with the mode off, a link and Back leave it off and post no baseline", async (t) => {
   const f = sideBySideFixture(t);
   await f.run();
@@ -568,7 +568,7 @@ test("CR579: with the mode off, a link and Back leave it off and post no baselin
   assert.deepEqual(f.renders, []);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-006#S6
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-005#S6
 test("CR579: a document unknown to Git says unavailable, the mode stays on and the next tracked document has its cards", async (t) => {
   const f = sideBySideFixture(t);
   f.controller.setSideBySide(f.preview, true);

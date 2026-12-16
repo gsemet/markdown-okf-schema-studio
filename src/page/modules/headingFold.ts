@@ -105,14 +105,14 @@ export function installHeadingFold(
     return { blocks, levels, keys: headingKeys };
   };
 
-  // @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-004
+  // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-037
   const persist = (): void => {
     folds = withDocumentFolds(folds, context.documentId, Array.from(keys));
     const state = vscode.getState?.();
     vscode.setState?.({ ...(state && typeof state === "object" ? state : {}), headingFolds: folds });
   };
 
-  // @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-003
+  // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-036
   const setToggle = (heading: HTMLElement, foldable: boolean, folded: boolean, text: string): void => {
     let toggle = Array.from(heading.children).find((child) => has(child, "data-okf-fold-toggle")) as
       HTMLElement | undefined;
@@ -185,7 +185,7 @@ export function installHeadingFold(
     return true;
   };
 
-  // @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-003
+  // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-036
   const toggle = (heading: Element): void => {
     change(() => {
       const index = layout().blocks.indexOf(heading as HTMLElement);
@@ -194,7 +194,7 @@ export function installHeadingFold(
     });
   };
 
-  // @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-003
+  // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-036
   const foldAll = (): void => {
     change(() => {
       const { levels, keys: headingKeys } = layout();
@@ -206,7 +206,7 @@ export function installHeadingFold(
     });
   };
 
-  // @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-003
+  // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-036
   const unfoldAll = (): void => {
     change(() => {
       if (keys.size === 0) return false;
@@ -256,7 +256,7 @@ export function installHeadingFold(
     });
   };
 
-  // @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-006
+  // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-038
   const reveal = (target: Element): boolean => {
     if (keys.size === 0) return false;
     const { blocks, levels, keys: headingKeys } = layout();

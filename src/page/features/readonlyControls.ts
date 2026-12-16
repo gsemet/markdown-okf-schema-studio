@@ -7,7 +7,7 @@
  * actions again, so a mutation observer marks what appears while the mode lasts.
  */
 
-// @implements_req SwRS-MDOKFSTUDIO-TRUST-098
+// @implements_req SwRS-MDOKFSTUDIO-EMBED-021
 /** The selectors of the controls a read-only Studio shows unavailable, one per control. */
 export const WRITE_CONTROL_SELECTORS: readonly string[] = [
   "input.myst-checkbox",

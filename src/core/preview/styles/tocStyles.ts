@@ -1,4 +1,4 @@
-// @implements_req SwRS-MDOKFSTUDIO-CORE-072
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-013
 /**
  * The `[TOC]` / `[[_TOC_]]` / `{contents}` table of contents (`mystToc.ts`): a plain nested list in read mode, and in edit
  * mode an admonition-like box titled with the literal marker that hides the generated list.

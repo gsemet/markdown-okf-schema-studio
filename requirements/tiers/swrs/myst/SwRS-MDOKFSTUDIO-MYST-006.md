@@ -1,13 +1,13 @@
 ---
 type: SwRS
 id: SwRS-MDOKFSTUDIO-MYST-006
-uuid: d02093c6-70d2-494a-bc0f-194a5342ee02
-title: Admonitions nest, collapse and map as one block
-description: When an admonition directive contains another directive, the
-  extension SHALL render the inner panel inside its parent panel, keep inner
-  fences as literal code under a longer outer fence, collapse a dropdown under
-  its title (a dropdown admonition or a dropdown directive), and map each
-  admonition as one block from its opening line to its closing fence.
+uuid: e0fc7db4-405d-40d9-b36e-18b77c088728
+title: Definition lists and inline roles are typeset
+description: "When a document holds a term followed by `: Definition` lines or an
+  inline `{sub}`, `{sup}`, `{abbr}`, `{kbd}`, `{doc}`, `{download}` or `{numref}`
+  role, the extension SHALL render a definition list, subscript, superscript, an abbreviation
+  with its expansion as title, a keyboard key, a plain link to the written target,
+  or an inert placeholder for the numbered reference."
 project: markdown-okf-schema-studio
 scope: myst
 req_lifecycle: proposed
@@ -15,92 +15,70 @@ status: stable
 origin: native
 tier: SwRS
 derives_from:
-- StRS-MDOKFSTUDIO-MYST-015
+- StRS-MDOKFSTUDIO-MYST-010
 depends_on: []
 scenarios:
 - id: S1
-  title: Admonitions nest inside each other
+  title: Definition lists render
 - id: S2
-  title: The fence length decides which fence closes the directive
+  title: Inline roles sub, sup, abbr and kbd
 - id: S3
-  title: An admonition is one mapped block over its whole directive
+  title: Doc and download roles are plain links
 - id: S4
-  title: Dropdown admonitions collapse under their title
-- id: S5
-  title: The dropdown directive keeps its title and body
+  title: Numbered references stay inert placeholders
 annotation_exemption: false
 exemption_reason:
 derived_by: []
 implemented_in_files:
-- src/core/directives/admonition.ts
 - src/core/render/mystBlockTransforms.ts
-- src/core/render/mystNormalize.ts
 tested_in_files:
 - test/core/render/mystFeatures.test.ts
-- test/page/runtimeLineMarkerPlacement.test.ts
-- test/visual/scenarioDefinitions1.ts
+- test/core/render/mystPaletteRendering.test.ts
+- test/core/render/renderReq.myst.requirements.test.ts
 default_owner_email: gaetan@xeberon.net
-supersedes:
-- SwRS-MDOKFSTUDIO-MYST-003
-- SwRS-MDOKFSTUDIO-MYST-007
-- SwRS-MDOKFSTUDIO-MYST-008
-- SwRS-MDOKFSTUDIO-MYST-009
-- SwRS-MDOKFSTUDIO-MYST-052
+supersedes: []
 ---
 
-## Admonitions nest, collapse and map as one block
+## Definition lists and inline roles are typeset
 
 ### Normative behavior
 
-When an admonition directive contains another directive, the extension SHALL render the inner panel inside its parent panel, keep inner fences as literal code under a longer outer fence, collapse a dropdown under its title (an admonition with `:class: dropdown` or a `{dropdown}` directive, in a colon or a backtick fence), and map each admonition as one block from its opening line to its closing fence.
+When a document holds a term followed by `: Definition` lines or an inline `{sub}`, `{sup}`, `{abbr}`, `{kbd}`, `{doc}`, `{download}` or `{numref}` role, the extension SHALL render a definition list, subscript, superscript, an abbreviation with its expansion as title, a keyboard key, a plain link to the written target, or an inert placeholder for the numbered reference.
 
-### Scenario S1 (nominal): Admonitions nest inside each other
+### Scenario S1 (nominal): Definition lists render
 
-- GIVEN `::::{note}` around `:::{tip}`, and a palette-written warning around a note
+- GIVEN a term line and a `: Definition` line, and a definition list written by the palette Definition list button
 - WHEN the preview renders
-- THEN the tip panel sits inside the note panel and the note panel stays inside the warning panel, the inner panel being a descendant of the outer one
+- THEN a definition list with the term and the definition is shown (term and definition become dt and dd), the palette form rendering the same list form
 
-### Scenario S2 (boundary): The fence length decides which fence closes the directive
+### Scenario S2 (nominal): Inline roles sub, sup, abbr and kbd
 
-- GIVEN a four-colon admonition holding a literal `markdown` code fence, and an outer fence not longer than the inner one
+- GIVEN ``{abbr}`HR (Heart Rate)` ``, and the roles `{sub}`, `{sup}` and `{kbd}`
 - WHEN the preview renders
-- THEN the outcomes of the table hold
+- THEN HR is shown with the title Heart Rate, and subscript, superscript and a keyboard key appear, each role mapping to its element (a `{kbd}` role inserted by the edition palette renders a kbd element)
 
-| Outer fence | Inner fence | Outcome |
-| --- | --- | --- |
-| longer than the inner one | `markdown` code fence or inner admonition | the inner fence shows as literal code inside the panel |
-| not longer than the inner one | any | the inner fence closes the outer one as Markdown defines |
+### Scenario S3 (boundary): Doc and download roles are plain links
 
-### Scenario S3 (nominal): An admonition is one mapped block over its whole directive
-
-- GIVEN a three-line admonition at lines 5 to 7, and an admonition nested in another
+- GIVEN a doc role and a download role, each written with a label and a target in angle brackets, and a doc role written with a bare target
 - WHEN the preview renders
-- THEN the panel carries data-line 5 and data-end-line 7, and the outer panel of the nested pair spans the whole outer directive
+- THEN each is a plain link whose `href` is the written target, with the label as text; a role written without a label shows the written target as text (the file name for a download role)
 
-### Scenario S4 (boundary): Dropdown admonitions collapse under their title
+### Scenario S4 (refusal): Numbered references stay inert placeholders
 
-- GIVEN an admonition with `:class: dropdown` or with an `:open:` option
+- GIVEN ``{numref}`fig-x` `` where `(fig-x)=` labels a heading in the same buffer, and the same role with an explicit title
 - WHEN the preview renders
-- THEN a collapsible section (the native details element) shows the title as its summary, as the table gives
+- THEN an inert placeholder (`reference role unhandled`) holding the role name and the written key is shown, not a numbered link, and the same holds with the explicit title
 
-| Options | State |
-| --- | --- |
-| `:class: dropdown` without `:open:` | closed |
-| `:class: dropdown` with `:open: true` | open |
-| `:open: true` without `:class: dropdown` | collapsible section, open |
+### Known issues
 
-### Scenario S5 (nominal): The dropdown directive keeps its title and body
-
-- GIVEN `:::{dropdown} Title` and a backtick `{dropdown}` fence with `:open:`, each with a body, and one `{dropdown}` with no title
-- WHEN the preview renders
-- THEN each is a collapsible section (details element, classes admonition and dropdown) whose summary is the title (Details when none), whose body text shows, which is closed unless `:open:` is given, and which carries data-line and data-end-line from its opening to its closing fence
+- Known issue: the preview adds no resolution of its own. `{doc}` and `{download}` targets are not checked against the workspace and `{numref}` to a heading label is never resolved to a number (it stays an inert placeholder span).
 
 ### Verification notes
 
-- Method: test/core/render/mystFeatures.test.ts (nesting and fence length: "nested backtick and colon delimiters preserve their enclosing Markdown"; mapped block: "MyST admonitions retain the directive range through the closing fence"; dropdown: "dropdown admonitions render as openable details with a summary"; dropdown directive: "the dropdown directive keeps its body in both fence styles")
-- Method: test/visual/scenarioDefinitions1.ts (admonition gallery, visual scenario admonitions-dark-titled: in dark and light themes at 900 px each admonition has exactly one title line, a source line and a panel colour distinct from the page, the paragraph after it keeps the body text colour and the page does not scroll sideways; at 460 px, scrolled to a titled block or to the end, the same holds and the scrolled-to block stays inside the frame)
-- Method: test/visual/scenarioDefinitions2.ts (MyST gallery, visual scenario `myst/v${20 + index}-myst-gallery-full-${theme}-900`: in dark and light themes a reference link, a closed dropdown, a definition list, sub and superscript, a kbd key, an abbreviation, a footnote and typeset inline math are present and the page does not overflow horizontally)
-- Criteria: The inner panel is a descendant of the outer panel; the fence length decides which fence closes the directive; data-line and data-end-line match the directive's source lines; the toggle is the native details element; the visual families (one for each gallery, two themes) pass the shared checks.
+- Method: test/core/render/mystFeatures.test.ts (definition lists and sub, sup, abbr, kbd: "MyST typography renders definitions, abbreviations, scripts, and footnotes")
+- Method: test/core/render/mystPaletteRendering.test.ts (palette-written kbd role: "T30: a {kbd} role inserted by the edition palette renders a kbd element")
+- Method: test/core/render/renderReq.myst.requirements.test.ts (doc and download links, numref placeholder: "doc and download roles render as plain links and numref as an inert placeholder")
+- Criteria: Term and definition become dt and dd; each role maps to its element; doc and download are plain links with the written target; the doc and download text is the label, or the written target (file name for a download) without a label; the numref placeholder holds the role name and the written key.
 
 <!-- okf:links:start -->
 ### Links
@@ -108,11 +86,5 @@ When an admonition directive contains another directive, the extension SHALL ren
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-MYST-015](../../strs/myst/StRS-MDOKFSTUDIO-MYST-015.md): Admonitions and context tags read as distinct callouts
-- Supersedes:
-  - [SwRS-MDOKFSTUDIO-MYST-003](SwRS-MDOKFSTUDIO-MYST-003.md): Admonition galleries keep one title line per panel without sideways scroll
-  - [SwRS-MDOKFSTUDIO-MYST-007](SwRS-MDOKFSTUDIO-MYST-007.md): A longer outer fence keeps inner fences as literal code
-  - [SwRS-MDOKFSTUDIO-MYST-008](SwRS-MDOKFSTUDIO-MYST-008.md): An admonition is one mapped block over its whole directive
-  - [SwRS-MDOKFSTUDIO-MYST-009](SwRS-MDOKFSTUDIO-MYST-009.md): Dropdown admonitions collapse under their title
-  - [SwRS-MDOKFSTUDIO-MYST-052](SwRS-MDOKFSTUDIO-MYST-052.md): The MyST gallery renders without sideways scroll
+  - [StRS-MDOKFSTUDIO-MYST-010](../../strs/myst/StRS-MDOKFSTUDIO-MYST-010.md): Definition lists and inline roles are typeset in the preview
 <!-- okf:links:end -->

@@ -82,7 +82,7 @@ const hasTwoDecimalsAtMost = (value: number): boolean => Math.abs(value * 100 - 
 const isFrameNumber = (value: unknown, minimum: number): value is number =>
   typeof value === "number" && Number.isFinite(value) && value >= minimum && value < 1e9 && hasTwoDecimalsAtMost(value);
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-245
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-065
 function isImageFrame(value: unknown): value is ImageFrame {
   if (typeof value !== "object" || value === null) return false;
   const { x, y, width, height } = value as ImageFrame;
@@ -99,7 +99,7 @@ function hasAddress(src: unknown, picture: unknown): boolean {
   return typeof src === "string" && src.length >= 1 && src.length <= MAX_SRC_LENGTH && !/[\u0000-\u001f]/u.test(src);
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-245
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-065
 /** Whether `value` is a target a thread block can hold. */
 export function isImageTarget(value: unknown): value is ImageTarget {
   if (typeof value !== "object" || value === null) return false;
@@ -109,7 +109,7 @@ export function isImageTarget(value: unknown): value is ImageTarget {
 
 const isSize = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value) && value > 0;
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-243
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-063
 /**
  * The shape of an image retarget. Whether a frame lies inside the native size is not checked here:
  * a frame the thread already holds may leave a picture replaced by a smaller one.
@@ -128,7 +128,7 @@ export const sameFrame = (left: ImageFrame, right: ImageFrame): boolean =>
 export const isInside = (frame: ImageFrame, { width, height }: { width: number; height: number }): boolean =>
   frame.x + frame.width <= width + TOLERANCE && frame.y + frame.height <= height + TOLERANCE;
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-249
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-069
 /** Whether `value` is what the page may send: every frame inside the native size it gives. */
 export function isImageTargetRequest(value: unknown): value is ImageTargetRequest {
   if (typeof value !== "object" || value === null) return false;
@@ -175,7 +175,7 @@ function readFrames(body: string): ImageFrame[] | undefined {
   return body.replace(FRAME, "").trim() === "" ? frames : undefined;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-245
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-065
 /**
  * The picture target of the attributes of an opening `<target>` line and of its body lines, else
  * `undefined`. `unescape` reads an attribute value back from its written form.

@@ -86,7 +86,7 @@ function followsText(picture: Element): boolean {
   return false;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-246
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-066
 const takesFrames = (picture: Element): boolean => Boolean(picture.closest(`#${CONTENT_ID}`))
   && !picture.closest("[data-sphinx-preview-editing]") && onePerPicture([picture]).length === 1
   && (!picture.closest(`[${FOOTNOTE_LINE}]`) || followsText(picture))
@@ -143,7 +143,7 @@ function nameOf(picture: Element): string {
   }
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-249
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-069
 export function installImageDrawing(document: Document, window: Window & typeof globalThis, hooks: DrawingHooks): void {
   let draft: Draft | undefined;
   let press: Press | undefined;
@@ -155,7 +155,7 @@ export function installImageDrawing(document: Document, window: Window & typeof 
   // A drag drew one frame more than a thread holds.
   let full = false;
 
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-230
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-050
   const hidden = (): boolean => document.documentElement.getAttribute("data-okf-show-comments") === "false"
     || document.documentElement.getAttribute("data-sphinx-preview-comments") === "off";
 

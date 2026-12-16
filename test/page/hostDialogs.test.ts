@@ -30,7 +30,7 @@ function dialogsPage() {
 const notices = (document: FakeDocument): FakeElement[] => document.body.withAttribute("data-studio-notice");
 const dialog = (document: FakeDocument): FakeElement | undefined => document.body.withAttribute("data-studio-dialog")[0];
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-099#S5
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-022#S5
 test("a notice with actions answers with the chosen label, and with nothing when it is closed", () => {
   const page = dialogsPage();
   page.send("previewNotice", { noticeId: "n1", severity: "warning", message: "Careful.", actions: ["Copy text", "Retry"] });
@@ -54,7 +54,7 @@ test("a notice with actions answers with the chosen label, and with nothing when
   assert.deepEqual(page.dialogs.openNotices(), []);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-099#S5
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-022#S5
 test("a notice is closed with Escape, and a notice shown again under the same id replaces the first", () => {
   const page = dialogsPage();
   page.send("previewNotice", { noticeId: "n1", severity: "error", message: "First." });
@@ -66,7 +66,7 @@ test("a notice is closed with Escape, and a notice shown again under the same id
   assert.equal(page.posted[0]!.noticeId, "n1");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-099#S5
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-022#S5
 test("the modal question answers true on its confirm button and false on Cancel and on Escape", () => {
   for (const [how, expected] of [["confirm", true], ["cancel", false], ["escape", false]] as const) {
     const page = dialogsPage();
@@ -87,7 +87,7 @@ test("the modal question answers true on its confirm button and false on Cancel 
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-099#S5
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-022#S5
 test("Tab stays inside the dialog", () => {
   const page = dialogsPage();
   page.send("previewConfirm", { confirmId: "c1", message: "Sure?", confirmLabel: "Yes" });
@@ -101,7 +101,7 @@ test("Tab stays inside the dialog", () => {
   assert.equal(page.document.activeElement, box.button("Yes"), "before the first, the last");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-099#S5
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-022#S5
 test("a new question while one is open cancels the first", () => {
   const page = dialogsPage();
   page.send("previewConfirm", { confirmId: "c1", message: "One?", confirmLabel: "Yes" });
@@ -110,7 +110,7 @@ test("a new question while one is open cancels the first", () => {
   assert.equal(page.dialogs.openDialog(), "c2");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-099#S5
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-022#S5
 test("the picker lists a folder, browses into it, goes up, searches when it can, and picks a file", () => {
   const page = dialogsPage();
   const entries = [
@@ -145,7 +145,7 @@ test("the picker lists a folder, browses into it, goes up, searches when it can,
   assert.equal(dialog(page.document), undefined);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-099#S5
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-022#S5
 test("the picker has no search field when the host cannot search, shows an error and a truncation note, and Cancel and Escape end it", () => {
   const page = dialogsPage();
   page.send("previewPickerListing", {
@@ -165,7 +165,7 @@ test("the picker has no search field when the host cannot search, shows an error
   assert.equal(dialog(page.document), undefined);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-099#S5
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-022#S5
 test("the focus goes back where it was when a dialog closes", () => {
   const page = dialogsPage();
   const trigger = page.document.createElement("button");
@@ -177,7 +177,7 @@ test("the focus goes back where it was when a dialog closes", () => {
   assert.equal(page.document.activeElement, trigger);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-099#S5
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-022#S5
 test("the text of a message is set as text, never as markup", () => {
   const page = dialogsPage();
   page.send("previewNotice", { noticeId: "n1", severity: "information", message: "<img src=x onerror=alert(1)>" });

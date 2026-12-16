@@ -17,8 +17,8 @@ function pathKey(filePath: string): string {
   return filePath.replace(/\\/gu, "/").replace(/^[A-Za-z]:/u, (drive) => drive.toLowerCase());
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-LIFE-218
-// @implements_req SwRS-MDOKFSTUDIO-LIFE-044
+// @implements_req SwRS-MDOKFSTUDIO-WORK-055
+// @implements_req SwRS-MDOKFSTUDIO-WORK-011
 /**
  * What a preview's render depends on, watched one folder at a time (a non-recursive pattern per
  * folder, shared between previews by the manager's shared watchers): the shown document, the files

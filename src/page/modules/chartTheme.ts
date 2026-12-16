@@ -82,7 +82,7 @@ function bodyFontSize(computed: string): number {
   return Number.isFinite(size) && size > 0 ? size : 13;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-123
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-022
 /** The chart theme of a page from the value of its CSS variables (`read` returns "" when unset). */
 export function chartThemeFrom(read: (name: string) => string, backgroundColor: string, fontSize = ""): ChartTheme {
   const value = (name: string, fallback: string): string => read(name) || fallback;
@@ -99,13 +99,13 @@ export function chartThemeFrom(read: (name: string) => string, backgroundColor: 
   };
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-123
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-022
 /** The categorical colours of a chart: the accent of the page, then the rest of the palette. */
 export function chartCategories(theme: ChartTheme): string[] {
   return [theme.accent, ...(theme.dark ? DARK_CATEGORIES : LIGHT_CATEGORIES).slice(1)];
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-123
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-022
 /**
  * The low end of a colour ramp: the page background mixed with the accent (`#rrggbb`). When either
  * colour cannot be read, the constant of the light or dark theme.
@@ -129,7 +129,7 @@ export function contrastRatio(a: string, b: string): number {
   return (light! + 0.05) / (dark! + 0.05);
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-005
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-002
 /**
  * The text colour (`#rrggbb`) for text drawn on `colour`: the one of white, the foreground and the
  * background of the theme with the highest contrast. A candidate that cannot be read is not one.

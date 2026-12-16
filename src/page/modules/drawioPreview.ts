@@ -44,7 +44,7 @@ function pagesOf(root: Element): Page[] {
     .map((node, index) => ({ name: node.getAttribute("name") ?? `Page ${index + 1}`, node }));
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-141
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-040
 /** The page the writer asked for: an exact name first, then a 1-based number; the first page by default. */
 function pickPage(pages: readonly Page[], wanted: string | undefined): Page {
   if (wanted === undefined || wanted === "") return pages[0]!;
@@ -138,7 +138,7 @@ function sanitised(svg: Element): void {
   }
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-140
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-039
 /** The SVG text, with the light panel of a drawing without adaptive colours in a dark preview. */
 function serialised(svg: SVGSVGElement, dark: boolean, adaptiveColors: string): string {
   sanitised(svg);
@@ -265,8 +265,8 @@ function drawModelNow(model: Element, dark: boolean, pageName: string): string {
   }
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-139
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-142
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-038
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-041
 /** A complete SVG document of the draw.io file `source`, in the light or the dark look. */
 async function drawDrawio(source: string, dark: boolean, wanted: string | undefined): Promise<string> {
   const structure = structureProblem(source);

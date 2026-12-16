@@ -8,8 +8,8 @@ from playwright.sync_api import Page
 from capture_support import Failure
 
 
-# @tests_req SwRS-MDOKFSTUDIO-REVIEW-008#S1
-# @tests_req SwRS-MDOKFSTUDIO-REVIEW-009#S1
+# @tests_req SwRS-MDOKFSTUDIO-REVIEW-006#S1
+# @tests_req SwRS-MDOKFSTUDIO-REVIEW-007#S1
 def check_side_by_side(page: Page, toolbar, page_name: str, failures: list[Failure]) -> None:
     """The Side-by-side button turns a changed block into a two-column card (HEAD left, now right) and hides the original; turning it off, or entering edit mode, shows the original again."""
     button = toolbar.locator("[data-sphinx-preview-sbs-toggle]")
@@ -93,7 +93,7 @@ def check_side_by_side(page: Page, toolbar, page_name: str, failures: list[Failu
     check_unavailable_message(page, button, page_name, failures)
 
 
-# @tests_req SwRS-MDOKFSTUDIO-REVIEW-236#S1
+# @tests_req SwRS-MDOKFSTUDIO-REVIEW-056#S1
 def check_unavailable_message(page: Page, button, page_name: str, failures: list[Failure]) -> None:
     """A document with no comparison with its last commit (CR 579): the mode stays on, no card is made and one status line at the top of the content says so; edit mode and turning the mode off hide it."""
     button.click()

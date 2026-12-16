@@ -61,8 +61,8 @@ function isMappingAttributeOnly(record: MutationRecord): boolean {
  * are looked at (their nodes are matched, not the page): `mapping.changed` runs when one of them touches
  * a mapped element, and a record of a mapping attribute alone does not run `changed`.
  */
-// @implements_req SwRS-MDOKFSTUDIO-LIFE-108
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-038
+// @implements_req SwRS-MDOKFSTUDIO-WORK-019
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-012
 export function watchShownContent(
   document: Document,
   changed: () => void,

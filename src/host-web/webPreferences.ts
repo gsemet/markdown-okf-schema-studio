@@ -29,7 +29,7 @@ export function browserStorage(): StorageLike | undefined {
   }
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-LIFE-209
+// @implements_req SwRS-MDOKFSTUDIO-EMBED-014
 /** Creates the store over `storage` (the browser's, by default), falling back to memory on any failure. */
 export function createWebPreferences(storage: StorageLike | undefined = browserStorage()): KeyValueStore {
   /** The values the storage could not take (or, without a storage, every value). */

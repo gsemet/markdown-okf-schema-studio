@@ -81,7 +81,7 @@ const CASES: Array<{ name: string; html: string; markdown: string }> = [
 ];
 
 for (const { name, html, markdown } of CASES) {
-  // @tests_req SwRS-MDOKFSTUDIO-PALETTE-217#S8
+  // @tests_req SwRS-MDOKFSTUDIO-EDIT-113#S8
   test("T1: htmlToMarkdown, " + name, () => {
     assert.equal(htmlToMarkdown(html), markdown);
   });

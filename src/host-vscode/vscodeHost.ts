@@ -102,7 +102,7 @@ function createVscodeFileSystem(): FileSystem {
       const entries = await vscode.workspace.fs.readDirectory(vscode.Uri.file(path));
       return entries.map(([name, type]): [string, FileKind] => [name, kindOf(type)]);
     },
-    // @implements_req SwRS-MDOKFSTUDIO-REVIEW-054
+    // @implements_req SwRS-MDOKFSTUDIO-REVIEW-015
     /**
      * A replacing rename goes through Node: VS Code's `workspace.fs.rename` with `overwrite` deletes
      * the target first and renames after, so a reader (a watcher, another process) could find the
@@ -183,7 +183,7 @@ function isWritableSetting(section: string, key: string): boolean {
     || section === "markdownOkfSchemaStudio" || section.startsWith("markdownOkfSchemaStudio.");
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-LIFE-195
+// @implements_req SwRS-MDOKFSTUDIO-WORK-046
 /** The one place that writes a setting (VS Code `ConfigurationTarget`); every other key is refused. */
 export function createVscodeSettingScopes(files: WorkspaceSettingsFiles = createWorkspaceSettingsFiles()): SettingScopes {
   const target = (scope: SettingScope): vscode.ConfigurationTarget =>
@@ -225,20 +225,20 @@ function createVscodeUi(logger: Logger): HostUi {
       const file = picked?.[0];
       return file ? { path: file.fsPath, local: file.scheme === "file" } : undefined;
     }),
-    // @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-134
+    // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-065
     pickSaveFile: (options) => Promise.resolve(vscode.window.showSaveDialog({
       defaultUri: vscode.Uri.file(options.defaultPath),
       filters: options.filters,
       saveLabel: options.saveLabel,
     })).then((picked) => picked?.fsPath),
-    // @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-135
+    // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-066
     confirm: (options) => Promise.resolve(vscode.window.showWarningMessage(
       options.message,
       { modal: true, ...(options.detail === undefined ? {} : { detail: options.detail }) },
       options.confirmLabel,
     )).then((choice) => choice === options.confirmLabel),
     showProblems: () => vscode.commands.executeCommand<void>("workbench.actions.view.problems"),
-    // @implements_req SwRS-MDOKFSTUDIO-BLOCK-003
+    // @implements_req SwRS-MDOKFSTUDIO-EDIT-003
     setPreviewEditing: (editing) => {
       fireAndForget(
         logger,
@@ -331,13 +331,13 @@ function createVscodeNavigation(selections: StudioSelections, lines: StudioLines
         preview: false,
         ...(selection ? { selection: toVscodeRange(selection) } : {}),
       });
-      // @implements_req SwRS-MDOKFSTUDIO-LIFE-196
+      // @implements_req SwRS-MDOKFSTUDIO-WORK-047
       if (options?.fromStudioTab) {
         return lines.openFromStudioTab(targetUri, options.line ?? 1, viewColumn, open);
       }
       await open();
     },
-    // @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-090
+    // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-056
     openExternal: async (url) => {
       // Last line of defence: the parsed URI, not the raw string, decides what the OS opens.
       let uri: vscode.Uri;
@@ -404,7 +404,7 @@ function createVscodeTheme(): ColorTheme {
   };
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-LIFE-002
+// @implements_req SwRS-MDOKFSTUDIO-WORK-002
 /** The log lines go to one output channel, created when the first line is written. */
 function createVscodeLogger(): Logger {
   let channel: vscode.OutputChannel | undefined;
@@ -453,7 +453,7 @@ export function createVscodeHost(selections = new StudioSelections(), lines = ne
     navigation: createVscodeNavigation(selections, lines),
     editors: createVscodeEditors(documents),
     theme: createVscodeTheme(),
-    // @implements_req SwRS-MDOKFSTUDIO-LIFE-004
+    // @implements_req SwRS-MDOKFSTUDIO-WORK-004
     // The source renders run in a worker thread: the extension host stays free while one runs.
     previewRenderer: createWorkerRenderer(),
     editorOf: (editor) => pairedEditor(editor, documents),

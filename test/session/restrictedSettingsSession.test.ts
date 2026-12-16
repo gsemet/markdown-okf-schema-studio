@@ -135,7 +135,7 @@ async function settle(): Promise<void> {
   await new Promise<void>((resolve) => setTimeout(resolve, 300));
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-102#S3
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-020#S3
 test("with no port, useJar true starts the JAR, an outside link resolves and no status line shows", async () => {
   const run = await shownSession({
     settings: { [USE_JAR]: true, [JAR_PATH]: jar, [OUTSIDE]: true },
@@ -157,7 +157,7 @@ test("with no port, useJar true starts the JAR, an outside link resolves and no 
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-102#S3
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-020#S3
 test("with no port and allowOutsideWorkspaceLinks off, the outside link stays blocked", async () => {
   const run = await shownSession({ settings: {} });
   try {
@@ -168,7 +168,7 @@ test("with no port and allowOutsideWorkspaceLinks off, the outside link stays bl
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-102#S2
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-020#S2
 test("a repository useJar is ignored by the session: the built-in engine draws and the status region names it", async () => {
   const run = await shownSession({
     settings: { [USE_JAR]: true, [JAR_PATH]: jar },
@@ -188,7 +188,7 @@ test("a repository useJar is ignored by the session: the built-in engine draws a
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-102#S2
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-020#S2
 test("the status line of a repository setting shows on a preview with no diagram, through the factory", async () => {
   const run = await shownSession({
     settings: { [OUTSIDE]: true },
@@ -203,7 +203,7 @@ test("the status line of a repository setting shows on a preview with no diagram
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-084#S12
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-016#S12
 for (const withScopes of [false, true]) {
   test(`a relative jarPath shows its status line on a page with no diagram (${withScopes ? "with" : "without"} a port)`, async () => {
     const run = await shownSession({
@@ -222,7 +222,7 @@ for (const withScopes of [false, true]) {
   });
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-084#S12
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-016#S12
 test("a relative jarPath does not show while the JAR engine is off, and an absolute one does not show at all", async () => {
   const off = await shownSession({ settings: { [JAR_PATH]: "tools/plantuml.jar" } });
   try {
@@ -239,7 +239,7 @@ test("a relative jarPath does not show while the JAR engine is off, and an absol
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-084#S12
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-016#S12
 test("a relative jarPath on a page with a diagram: the JAR does not start and the diagram gets the error once in the status", async () => {
   const run = await shownSession({
     settings: { [USE_JAR]: true, [JAR_PATH]: "tools/plantuml.jar" },

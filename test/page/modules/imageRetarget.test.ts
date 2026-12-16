@@ -172,7 +172,7 @@ const closeFrame = (actual: ImageFrame, expected: Values, tolerance: number): vo
   close(actual.height, height, tolerance, "height");
 };
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-252#S3
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-072#S3
 test("a dragged frame stays inside its picture and a side keeps the shortest length", () => {
   const native = { width: 1600, height: 900 };
   const shortest = { width: 16, height: 16 };
@@ -192,8 +192,8 @@ test("a dragged frame stays inside its picture and a side keeps the shortest len
   assert.deepEqual(dragged("e", 20, 0, tiny), frameOf([100, 100, 30, 10]));
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-252#S3
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-247#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-072#S3
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-067#S2
 test("a frame at the edge of a picture whose size has more than two decimals stays inside it", () => {
   const native = { width: 1600.456, height: 900.456 };
   const shortest = { width: 16, height: 16 };
@@ -209,10 +209,10 @@ test("a frame at the edge of a picture whose size has more than two decimals sta
   assert.ok(isInside(drawnFrame, native), JSON.stringify(drawnFrame));
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-252#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-252#S2
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-252#S3
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-217#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-072#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-072#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-072#S3
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-037#S4
 test("the open thread's frames move and resize, and the whole target is sent on release", async (t) => {
   const browser = await launch(t);
   if (!browser) return;
@@ -311,7 +311,7 @@ test("the open thread's frames move and resize, and the whole target is sent on 
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-252#S5
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-072#S5
 test("a preview that does not offer Reply has no grip and no remove control", async (t) => {
   const browser = await launch(t);
   if (!browser) return;
@@ -339,9 +339,9 @@ test("a preview that does not offer Reply has no grip and no remove control", as
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-252#S4
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-253#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-253#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-072#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-073#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-073#S2
 test("a small frame can be moved and removed, a linked picture is not followed, the last frame stays", async (t) => {
   const browser = await launch(t);
   if (!browser) return;
@@ -389,9 +389,9 @@ test("a small frame can be moved and removed, a linked picture is not followed, 
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-254#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-254#S5
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-249#S7
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-074#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-074#S5
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-069#S7
 test("a drag on the open thread's picture adds a frame and keeps the popover and the draft", async (t) => {
   const browser = await launch(t);
   if (!browser) return;
@@ -450,7 +450,7 @@ test("a drag on the open thread's picture adds a frame and keeps the popover and
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-253#S3
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-073#S3
 test("the remove control is out of reach of the keyboard", async (t) => {
   const browser = await launch(t);
   if (!browser) return;
@@ -480,7 +480,7 @@ test("the remove control is out of reach of the keyboard", async (t) => {
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-217#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-037#S4
 test("the popover beside a picture low in the window stays inside the window", async (t) => {
   const browser = await launch(t);
   if (!browser) return;
@@ -512,7 +512,7 @@ test("the popover beside a picture low in the window stays inside the window", a
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-254#S5
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-074#S5
 test("a click without a movement on a picture that takes frames does nothing", async (t) => {
   const browser = await launch(t);
   if (!browser) return;
@@ -566,8 +566,8 @@ const WHOLE = [
   ["an inline SVG picture", INLINE, "figure.myst-svg-figure > svg", undefined],
 ] as const;
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-254#S2
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-254#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-074#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-074#S4
 test("a thread on a whole picture takes frames when its markers wrap that picture alone", async (t) => {
   const browser = await launch(t);
   if (!browser) return;
@@ -600,9 +600,9 @@ test("a thread on a whole picture takes frames when its markers wrap that pictur
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-254#S3
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-254#S4
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-218#S6
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-074#S3
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-074#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-038#S6
 test("a target not found is replaced from any picture between its markers; elsewhere is outside", async (t) => {
   const browser = await launch(t);
   if (!browser) return;
@@ -653,7 +653,7 @@ test("a target not found is replaced from any picture between its markers; elsew
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-254#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-074#S4
 test("another picture of a found target's markers, an included one and a diagram file are outside", async (t) => {
   // A narrow picture in a wide window: the popover goes beside it, clear of the pictures below.
   const source = marked("```{image} big.svg\n:alt: Big\n:width: 300px\n```\n\n![Small](small.svg)\n\n```{include} part.md\n```\n\n![Plan](plan.drawio)", "wide0001");
@@ -685,8 +685,8 @@ test("another picture of a found target's markers, an included one and a diagram
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-252#S5
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-230#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-072#S5
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-050#S2
 test("no grip with comments hidden or in an open block editor; edit mode has them", async (t) => {
   const browser = await launch(t);
   if (!browser) return;
@@ -738,8 +738,8 @@ async function zoom(page: Page, percent: number): Promise<void> {
   await drawn(page);
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-252#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-247#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-072#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-067#S2
 test("the same move sends the same native frame at every zoom and width", async (t) => {
   const browser = await launch(t);
   if (!browser) return;

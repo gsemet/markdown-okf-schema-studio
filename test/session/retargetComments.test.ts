@@ -37,8 +37,8 @@ async function sent(source: string, message: Record<string, unknown>, extra: Rec
   return { s, document, preview };
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-244#S3
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-228#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-064#S3
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-048#S2
 test("a retarget writes the new target into the thread block alone, in one undo step", async () => {
   for (const [name, before] of [["a found target", block(FIRST)], ["a whole-block thread", block()]] as const) {
     const { s, document, preview } = await sent(wrapped(fence(CODE), before), retarget(ANSWER));
@@ -55,9 +55,9 @@ test("a retarget writes the new target into the thread block alone, in one undo 
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-244#S4
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-243#S3
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-240#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-064#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-063#S3
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-060#S4
 test("a target that is not found is replaced, whatever render the message names", async () => {
   const lost = { ...FIRST, text: "gone!" };
   const { s, document, preview } = await sent(wrapped(fence(CODE), block(lost)), retarget(ANSWER, { revision: 0 }));
@@ -71,7 +71,7 @@ test("a target that is not found is replaced, whatever render the message names"
   s.controller.clear(preview);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-244#S5
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-064#S5
 test("a thread with a target around an admonition takes the code block of its rank", async () => {
   const note = (...codes: string[]): string => `:::{note}\n${codes.map(fence).join("\n\n")}\n:::`;
   const content = note("other", CODE);
@@ -88,8 +88,8 @@ test("a thread with a target around an admonition takes the code block of its ra
   s.controller.clear(preview);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-241#S6
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-244#S5
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-061#S6
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-064#S5
 test("markers inside a block around a code block are not on the code block itself", async () => {
   const marked = [markerText("t_1", "start"), "", ...fence(CODE).split("\n"), "", markerText("t_1", "end")];
   const containers: Array<[string, string]> = [
@@ -120,7 +120,7 @@ test("markers inside a block around a code block are not on the code block itsel
   assert.equal((await readThreadSource(section)).threads[0]!.retarget, "codeBlock");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-242#S3
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-062#S3
 test("no retarget is posted for a text thread, or for a thread with no target around more than a code block", async () => {
   const note = `:::{note}\n${fence(CODE)}\n:::`;
   const inline = (thread: string): string => [
@@ -147,9 +147,9 @@ test("no retarget is posted for a text thread, or for a thread with no target ar
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-244#S6
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-230#S3
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-228#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-064#S6
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-050#S3
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-048#S4
 test("a retarget that cannot be written is refused and changes nothing", async () => {
   const source = wrapped(fence(CODE), block(FIRST));
   const inline = [
@@ -182,7 +182,7 @@ test("a retarget that cannot be written is refused and changes nothing", async (
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-244#S7
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-064#S7
 test("a thread block that is not valid is never rewritten", async () => {
   const source = wrapped(fence(CODE), block(FIRST).replace("<comment ", "<comment? "));
   assert.equal((await readThreadSource(source)).threads[0]!.reason, "the thread block is not valid");

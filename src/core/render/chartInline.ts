@@ -59,7 +59,7 @@ function dataFormat(url: string, format: unknown): { type: string; delimiter?: s
   return { type: extension === "csv" || extension === "tsv" ? extension : "json" };
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-122
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-021
 /**
  * A copy of `spec` whose data sources name no `url`: each one holds the rows of its file as
  * `values`. Throws the message to show when a file was refused, was never read, or is remote.

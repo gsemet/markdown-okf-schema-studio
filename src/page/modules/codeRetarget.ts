@@ -35,7 +35,7 @@ interface Grip {
 const textNodes = (node: Node): Node[] =>
   (node.nodeType === 3 ? [node] : Array.from(node.childNodes).flatMap(textNodes));
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-241
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-061
 /**
  * Puts a grip in `code` before the character at offset `at` (`start`), or after the character before
  * it (`end`), whatever highlight holds that character; at an end of a highlight, outside it.
@@ -73,7 +73,7 @@ const before = (text: string, at: number): number => (insidePair(text, at) ? at 
 const after = (text: string, at: number): number => (insidePair(text, at) ? at + 1 : at);
 const within = (value: number, low: number, high: number): number => Math.max(low, Math.min(value, high));
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-241
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-061
 /**
  * The passage [from, to) of `text`, the content of a code block, once `end` is dragged to the offset
  * `at`: it stays in the block, holds one character or more and 10 000 UTF-16 code units or fewer,
@@ -169,7 +169,7 @@ export function installCodeRetarget(
     grips = [];
   };
 
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-241
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-061
   // Grips only where the markers wrap the code block itself, on a found target, popover open.
   const paintGrips = (): void => {
     clearGrips();
@@ -188,7 +188,7 @@ export function installCodeRetarget(
     }
   };
 
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-242
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-062
   /** The target "Set target" would send for the selection, and its thread; none when not offered. */
   const offer = (): { thread: PageCommentThread; target: CodeTarget } | undefined => {
     const key = deps.openId() ?? kept;
@@ -217,7 +217,7 @@ export function installCodeRetarget(
     line.textContent = refused.reason;
   };
 
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-242
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-062
   // The button stays while its answer is awaited and while its refusal shows, whatever the selection.
   const paint = (): void => {
     const offered = offer() !== undefined;
@@ -259,8 +259,8 @@ export function installCodeRetarget(
     paint();
   };
 
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-241
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-242
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-061
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-062
   const send = (thread: PageCommentThread, target: CodeTarget, grip: boolean): void => {
     const mine = { key: thread.id, hostId: thread.hostId ?? thread.id, grip, timer: undefined as number | undefined };
     mine.timer = window.setTimeout(() => {
@@ -323,7 +323,7 @@ export function installCodeRetarget(
     return caret ? caretOffset(code, caret.startContainer, caret.startOffset) : undefined;
   };
 
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-241
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-061
   const dragTo = (x: number, y: number): void => {
     if (!drag || !moved) return;
     const at = offsetAt(drag.code, x, y);
@@ -334,7 +334,7 @@ export function installCodeRetarget(
     deps.replace();
   };
 
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-241
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-061
   const release = (): void => {
     if (!drag || !moved) return;
     const { key, code, block } = drag;
@@ -353,7 +353,7 @@ export function installCodeRetarget(
     const current = window.getSelection?.();
     return !current || current.rangeCount === 0 || current.isCollapsed;
   };
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-242
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-062
   const forgetSoon = (): void => {
     if (kept === undefined) return;
     if (forgetting !== undefined) window.clearTimeout(forgetting);
@@ -441,7 +441,7 @@ export function installCodeRetarget(
       if (why === undefined) return;
       cancelDrag();
       refused = undefined;
-      // @implements_req SwRS-MDOKFSTUDIO-REVIEW-218
+      // @implements_req SwRS-MDOKFSTUDIO-REVIEW-038
       // A press outside keeps "Set target" offered for the thread; any other close ends it.
       kept = why.startsWith("pointerdown outside") || why === "discarded" ? threadId : undefined;
       paint();

@@ -89,9 +89,9 @@ function resolveEdge(source: string, table: LineTable, edge: RawCopyEdge, side: 
   return { kind: "placed", offset, frames };
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-273
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-274
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-275
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-056
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-057
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-058
 /**
  * The raw Markdown under a selection: the source between the character under `start` and the
  * character under `end`. An edge in generated content or an included block moves to the whole

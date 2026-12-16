@@ -13,9 +13,9 @@ export const EXPORT_HTML_SCENARIOS: ScenarioDefinition[] = ([
   { name: "cream", theme: "light", mode: "cream", number: 42 },
   { name: "dark", theme: "dark", mode: undefined, number: 43 },
 ] as const).map((variant) => ({
-  // @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-136#S1
-  // @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-136#S2
-  // @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-091#S1
+  // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-067#S1
+  // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-067#S2
+  // @tests_req SwRS-MDOKFSTUDIO-FM-020#S1
   id: `toolbar-navigation/v${variant.number}-export-html-${variant.name}-900`,
   fixture: "87-export-html",
   theme: variant.theme,

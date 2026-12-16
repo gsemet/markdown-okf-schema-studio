@@ -32,7 +32,7 @@ const rewritten = async (text: string, aim: ImageTarget): Promise<string> => {
   return applyTextEdits(text, planImageTarget(text, thread!.block, stored, aim));
 };
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-255#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-075#S1
 test("only the target element changes, and an untouched frame keeps its text, whatever the line endings", async () => {
   const before = element(KEPT, OTHER);
   const moved = { x: 101.25, y: 100, width: 20, height: 20 };
@@ -46,7 +46,7 @@ test("only the target element changes, and an untouched frame keeps its text, wh
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-255#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-075#S1
 test("a removed frame goes, an added one comes last, and a frame outside the picture is written as it stood", async () => {
   const outside = '<frame x="900.0" y="900" width="5" height="5"/>';
   const before = element(KEPT, OTHER, outside);
@@ -55,7 +55,7 @@ test("a removed frame goes, an added one comes last, and a frame outside the pic
   assert.equal(written, source(element(KEPT, outside, '<frame x="1" y="1" width="8" height="8"/>')));
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-255#S3
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-075#S3
 test("a target replaced on another picture takes its rank and address", async () => {
   const written = await rewritten(source(element(OTHER), "![B](b.png)\n\n![C](c.png)"),
     picture([{ x: 4, y: 5, width: 6, height: 7 }], 2, "c.png"));
@@ -63,7 +63,7 @@ test("a target replaced on another picture takes its rank and address", async ()
     "![B](b.png)\n\n![C](c.png)"));
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-255#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-075#S1
 test("an inline SVG picture keeps picture=\"svg\"", async () => {
   const svg = '```{raw} html\n<svg width="10" height="10"><rect width="5" height="5"/></svg>\n```';
   const before = '<target kind="image" image="1" picture="svg">\n<frame x="1" y="1" width="2" height="2"/>\n</target>\n';
@@ -72,7 +72,7 @@ test("an inline SVG picture keeps picture=\"svg\"", async () => {
   assert.equal(written, source(before.replace('x="1"', 'x="3"'), svg));
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-255#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-075#S2
 test("a thread block with no target takes one before its first message, the picture's line unchanged", async () => {
   for (const eol of ["\n", "\r\n"]) {
     const lines = (text: string): string => text.replace(/\n/gu, eol);
@@ -81,8 +81,8 @@ test("a thread block with no target takes one before its first message, the pict
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-254#S2
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-254#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-074#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-074#S4
 test("markers wrap one picture and nothing else, or the thread takes no frame without a target", async () => {
   const lone = async (inner: string): Promise<string | undefined> => {
     const [thread] = (await readThreadSource(source("", inner))).threads;

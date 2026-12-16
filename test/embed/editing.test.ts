@@ -57,9 +57,9 @@ async function scenario(
   }
 }
 
-// @accepts_req StRS-MDOKFSTUDIO-LIFE-025#S1
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-289#S1
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-210#S2
+// @accepts_req StRS-MDOKFSTUDIO-EMBED-001#S1
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-007#S1
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-015#S2
 test("scenario 4: an edit is one autosave and one undo step, the save key writes first, and the clipboard works", { timeout: 8 * TIMEOUT_MS }, async (t) => {
   await scenario(t, "04-edit-readwrite", async (session) => {
     const frame = await plainStudio(session);
@@ -96,8 +96,8 @@ test("scenario 4: an edit is one autosave and one undo step, the save key writes
   });
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-CORE-104#S1
-// @tests_req SwRS-MDOKFSTUDIO-CORE-104#S2
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-003#S1
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-003#S2
 test("scenario 4: the copy button fills the clipboard and a paste inserts it; without the permission it says it could not copy", { timeout: 8 * TIMEOUT_MS }, async (t) => {
   await scenario(t, "04-clipboard", async (session) => {
     const frame = await plainStudio(session);
@@ -139,9 +139,9 @@ test("scenario 4: the copy button fills the clipboard and a paste inserts it; wi
   });
 });
 
-// @accepts_req StRS-MDOKFSTUDIO-LIFE-025#S3
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-206#S3
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-287#S6
+// @accepts_req StRS-MDOKFSTUDIO-EMBED-001#S3
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-011#S3
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-005#S6
 test("scenario 5: the mode at run time: limited checks a task, read-only changes nothing, and leaving read-write writes first", { timeout: 8 * TIMEOUT_MS }, async (t) => {
   await scenario(t, "05-modes", async (session) => {
     // No mode in the options is read-write: the edit button is there.
@@ -190,10 +190,10 @@ test("scenario 5: the mode at run time: limited checks a task, read-only changes
   });
 });
 
-// @accepts_req StRS-MDOKFSTUDIO-LIFE-025#S2
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-205#S3
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-205#S4
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-289#S5
+// @accepts_req StRS-MDOKFSTUDIO-EMBED-001#S2
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-010#S3
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-010#S4
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-007#S5
 test("scenario 7: a text the application sets while a block is open never overwrites what is typed", { timeout: 8 * TIMEOUT_MS }, async (t) => {
   await scenario(t, "07-set-text-while-editing", async (session) => {
     const frame = await plainStudio(session);
@@ -227,9 +227,9 @@ test("scenario 7: a text the application sets while a block is open never overwr
   });
 });
 
-// @accepts_req StRS-MDOKFSTUDIO-LIFE-025#S4
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-207#S1
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-207#S4
+// @accepts_req StRS-MDOKFSTUDIO-EMBED-001#S4
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-012#S1
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-012#S4
 test("scenario 11: dispose writes the typed text last, removes the frame, and a new Studio works in the same container", { timeout: 8 * TIMEOUT_MS }, async (t) => {
   await scenario(t, "11-dispose", async (session) => {
     const frame = await plainStudio(session);

@@ -73,7 +73,7 @@ function writtenSpan(source: string, from: number, to: number, rank: number, cou
 /** What two pictures with the same frames cannot be told apart by. */
 const identity = (picture: ShownPicture): string => picture.svg ? "svg" : `url:${canonicalAddress(picture.url!)}`;
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-249
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-069
 /**
  * The edits of a new thread on the picture `request` names in `source`: its markers around the
  * picture (around the whole block for an SVG picture, a directive or where no inline marker keeps
@@ -137,7 +137,7 @@ export async function planImageThread(
   return around({ kind: "block", line: picture.line + 1, endLine: picture.line + 1 });
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-255
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-075
 /**
  * The edit that gives the thread `threadId` the frames of `sent`, written into its `<target>` alone:
  * on the picture of its found target, on a picture between its markers when that target is not found,

@@ -51,8 +51,8 @@ const sameId = (svg: string): string => svg.replaceAll(/ge-svg-[\w-]+/gu, "ge-sv
 const directive = (target: string, options: readonly string[] = []): string =>
   ["```{drawio} " + target, ...options, "```", ""].join("\n");
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-135#S1
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-141#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-034#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-040#S1
 test("a figure shows the first page, the page named by :page: or the page of that number, each drawn natively as an image", async (t) => {
   const markdown = [
     directive("pages.drawio"),
@@ -74,7 +74,7 @@ test("a figure shows the first page, the page named by :page: or the page of tha
   });
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-141#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-040#S1
 test("a page stored compressed (deflate and base64) is drawn like a plain one", async (t) => {
   await withPage(t, directive("c.drawio"), { "c.drawio": COMPRESSED_FILE }, "cream", {}, async ({ page, problems }) => {
     await stateCount(page, "rendered", 1);
@@ -83,7 +83,7 @@ test("a page stored compressed (deflate and base64) is drawn like a plain one", 
   });
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-141#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-040#S1
 test("a bare mxGraphModel (a fence with no file around it) is drawn as one page", async (t) => {
   await withPage(t, `\`\`\`drawio\n${TWO_BOXES}\n\`\`\`\n`, {}, "cream", {}, async ({ page, problems }) => {
     await stateCount(page, "rendered", 1);
@@ -92,8 +92,8 @@ test("a bare mxGraphModel (a fence with no file around it) is drawn as one page"
   });
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-128#S1
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-140#S2
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-027#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-039#S2
 test("the drawing follows the page's theme and a return to the first theme shows the first picture again", async (t) => {
   await withPage(t, directive("t.drawio"), { "t.drawio": THEME_AUTO_FILE }, "cream", {}, async ({ page, problems }) => {
     await stateCount(page, "rendered", 1);
@@ -116,7 +116,7 @@ test("the drawing follows the page's theme and a return to the first theme shows
   });
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-140#S3
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-039#S3
 test("a background the file declares is not drawn: the picture is transparent in every theme", async (t) => {
   const painted = file(pageOf("Painted", model(vertex("a", "Boxed", "rounded=0;whiteSpace=wrap;html=1;", 40, 40), ' background="#ff00ff" pageColor="#ff00ff"')));
   await withPage(t, directive("p.drawio"), { "p.drawio": painted }, "cream", {}, async ({ page }) => {
@@ -149,9 +149,9 @@ const FAILING: readonly Failing[] = [
 ];
 
 for (const failing of FAILING) {
-  // @tests_req SwRS-MDOKFSTUDIO-DIAG-133#S1
-  // @tests_req SwRS-MDOKFSTUDIO-DIAG-141#S3
-  // @tests_req SwRS-MDOKFSTUDIO-DIAG-142#S1
+  // @tests_req SwRS-MDOKFSTUDIO-DIAG-032#S1
+  // @tests_req SwRS-MDOKFSTUDIO-DIAG-040#S3
+  // @tests_req SwRS-MDOKFSTUDIO-DIAG-041#S1
   test(`${failing.name} leaves its figure in the error state with the reason and the source shown, beside one that is drawn`, async (t) => {
     const markdown = [directive("f.drawio", failing.options), directive("good.drawio")].join("\n");
     const files = { ...failing.files, "good.drawio": file(pageOf("Good", TWO_BOXES)) };
@@ -184,8 +184,8 @@ for (const failing of FAILING) {
   });
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-133#S2
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-142#S2
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-032#S2
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-041#S2
 test("when the drawer script is missing, empty or not served, the figure is unavailable with its source shown", async (t) => {
   for (const drawerScript of ["missing", "empty", "not-served"] as const) {
     await withPage(t, directive("a.drawio"), { "a.drawio": PAGES_FILE }, "cream", { drawerScript }, async ({ page }) => {

@@ -13,7 +13,7 @@ export interface RemovedLines {
 /** What a click on a bar or a removed-lines marker asks the diff card to show (CR 463). */
 export type ChangeTarget = { element: Element } | { removed: RemovedLines };
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-221
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-041
 /** The tooltip of a removed-lines marker: the lines at the last commit. */
 export function removedLinesLabel(removed: RemovedLines): string {
   return removed.baseEnd === removed.baseStart
@@ -21,7 +21,7 @@ export function removedLinesLabel(removed: RemovedLines): string {
     : `Removed lines ${removed.baseStart}–${removed.baseEnd} since last commit`;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-220
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-040
 /** The tooltip of a bar: the changed lines of a block that spans `start`..`end`, from the ranges. */
 export function changedLinesLabel(ranges: IncomingChangeRange[], start: number, end: number): string {
   let first = Infinity;
@@ -115,7 +115,7 @@ export function installIncomingChanges(document: Document, onActivate?: (target:
       layer = document.createElement("div");
       layer.setAttribute("data-sphinx-preview-change-layer", "");
       layer.setAttribute("aria-hidden", "true");
-      // @implements_req SwRS-MDOKFSTUDIO-REVIEW-222
+      // @implements_req SwRS-MDOKFSTUDIO-REVIEW-042
       layer.addEventListener?.("click", (event) => {
         const bar = (event.target as Element | null)?.closest?.("[data-sphinx-preview-change-layer] > span");
         const target = bar ? targets.get(bar) : undefined;
@@ -168,8 +168,8 @@ export function installIncomingChanges(document: Document, onActivate?: (target:
     for (let index = used; index < bars.length; index += 1) bars[index].hidden = true;
   };
 
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-207
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-215
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-034
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-036
   const apply = (): void => {
     marked.forEach((element) => element.removeAttribute(MARK));
     marked = [];

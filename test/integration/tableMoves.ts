@@ -190,8 +190,8 @@ async function activeHandle(page: Page, selector: string): Promise<boolean> {
 
 // @tests_req SwRS-MDOKFSTUDIO-TABLE-001#S4
 // @tests_req SwRS-MDOKFSTUDIO-TABLE-001#S5
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-122#S18
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-122#S23
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-022#S18
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-022#S23
 /** The pipe table becomes a list-table with every cell, stays in view, and comes back as a pipe table. */
 async function scenarioConversionRoundTrip(page: Page): Promise<void> {
   await withTable(page, "tablemoves-convert", PIPE, async (document) => {
@@ -300,8 +300,8 @@ async function scenarioRowMoves(page: Page, syntax: "pipe" | "list-table"): Prom
 }
 
 // @accepts_req StRS-MDOKFSTUDIO-TABLE-002#S2
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-007#S4
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-007#S5
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-004#S4
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-004#S5
 /** A column moves by mouse and by key, with and without a cell editor open. */
 async function scenarioColumnMoves(page: Page, syntax: "pipe" | "list-table"): Promise<void> {
   await withTable(page, `tablemoves-columns-${syntax}`, syntax === "pipe" ? PIPE : LIST, async (document) => {
@@ -455,8 +455,8 @@ async function setPreviewTheme(page: Page, mode: "dark" | "cream"): Promise<void
   await page.mouse.move(10, 10);
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-007#S4
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-007#S5
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-004#S4
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-004#S5
 /**
  * CR 128: while a column handle is held, the strip of the handles above the table and every cell
  * of a column are a drop zone (the marker shows on the nearest gap and follows the pointer); a

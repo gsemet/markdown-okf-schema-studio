@@ -39,7 +39,7 @@ function changeEvent(run: Run): void {
   } as never);
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-191#S6
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-031#S6
 test("the first ready report of the render an edit opened on keeps the edit, whatever blockEditOpen says", async () => {
   const { run, renders } = loadingPage();
   await run.send("previewEditOpen", FIRST);
@@ -56,7 +56,7 @@ test("the first ready report of the render an edit opened on keeps the edit, wha
   assert.equal(renders(), 0, "the edit still holds the document: no render replaces the page under it");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-191#S6
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-031#S6
 test("a later ready report of that render with no editor open releases the edit (STAB-02)", async () => {
   const { run } = loadingPage();
   await run.send("previewEditOpen", FIRST);
@@ -68,7 +68,7 @@ test("a later ready report of that render with no editor open releases the edit 
   assert.equal(run.preview.edits.lock.isHeld, false);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-191#S6
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-031#S6
 test("an edit that opens on a page already ready is released by a ready report with no editor open (STAB-02)", async () => {
   const { run } = loadingPage();
   run.preview.page.readyRequestId = 1;
@@ -80,7 +80,7 @@ test("an edit that opens on a page already ready is released by a ready report w
   assert.equal(run.preview.edits.lock.isHeld, false);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-191#S6
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-031#S6
 test("the report of a newer render still releases an edit that opened before the page was ready", async () => {
   const { run } = loadingPage();
   await run.send("previewEditOpen", FIRST);

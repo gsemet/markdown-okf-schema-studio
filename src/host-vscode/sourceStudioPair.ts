@@ -116,12 +116,12 @@ export class SourceStudioPair implements SourceStudioPairView {
     return this.deps.state.get(SOURCE_STUDIO_PAIR_RECORD_KEY);
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-LIFE-201
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-052
   public isStudioPane(column: number | undefined): boolean {
     return this.pair !== undefined && column !== undefined && this.pair.studio.viewColumn === column;
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-LIFE-201
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-052
   public anchorModeChanged(column: number | undefined, linked: boolean): void {
     const pair = this.pair;
     if (!pair || !this.isStudioPane(column) || pair.linked === linked) return;
@@ -188,7 +188,7 @@ export class SourceStudioPair implements SourceStudioPairView {
     if (active && tab && this.known.has(active)) this.previousActive = { group: active, tab: readPairTab(tab) };
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-LIFE-199
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-050
   private async detectSplit(groups: readonly vscode.TabGroup[]): Promise<void> {
     const previous = this.previousActive;
     if (!previous) return;
@@ -231,7 +231,7 @@ export class SourceStudioPair implements SourceStudioPairView {
     this.markSeen(this.pair);
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-LIFE-203
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-054
   private async reconcilePair(groups: readonly vscode.TabGroup[]): Promise<void> {
     const pair = this.pair!;
     const sourceTabs = groups.includes(pair.source) ? pair.source.tabs.map(readPairTab) : undefined;
@@ -274,7 +274,7 @@ export class SourceStudioPair implements SourceStudioPairView {
   // Acting
   // -------------------------------------------------------------------------------------------
 
-  // @implements_req SwRS-MDOKFSTUDIO-LIFE-200
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-051
   /** Shows the document in each pane in its role, with the tab kind of the opening; the focus stays. */
   private async follow(pair: LivePair, decision: FollowDecision): Promise<void> {
     const uri = vscode.Uri.parse(decision.documentId);
@@ -306,7 +306,7 @@ export class SourceStudioPair implements SourceStudioPairView {
     }
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-LIFE-201
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-052
   /** The link was turned on: the source pane shows the Studio pane's document as text. */
   private async relink(pair: LivePair): Promise<void> {
     const document = relinkDocument({
@@ -349,7 +349,7 @@ export class SourceStudioPair implements SourceStudioPairView {
   // The end, the record and the restore
   // -------------------------------------------------------------------------------------------
 
-  // @implements_req SwRS-MDOKFSTUDIO-LIFE-203
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-054
   private endPair(): void {
     this.pair = undefined;
     this.relinkRequested = false;
@@ -357,7 +357,7 @@ export class SourceStudioPair implements SourceStudioPairView {
     this.notifyPanes();
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-LIFE-202
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-053
   /** Keeps the record of the pair: its groups' view columns (they shift when a group opens before them). */
   private persist(): void {
     const pair = this.pair;
@@ -368,7 +368,7 @@ export class SourceStudioPair implements SourceStudioPairView {
     void this.deps.state.update(SOURCE_STUDIO_PAIR_RECORD_KEY, next);
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-LIFE-202
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-053
   /** After a reload: the pair is back when its groups still hold their roles; the record is dropped otherwise. Opens nothing. */
   private restore(groups: readonly vscode.TabGroup[]): void {
     const raw = this.deps.state.get(SOURCE_STUDIO_PAIR_RECORD_KEY);

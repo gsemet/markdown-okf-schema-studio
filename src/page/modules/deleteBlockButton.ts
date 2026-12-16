@@ -1,4 +1,4 @@
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-265
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-048
 /** The label of the Delete block button: its accessible name and its tooltip. */
 const DELETE_BLOCK_LABEL = "Delete block";
 

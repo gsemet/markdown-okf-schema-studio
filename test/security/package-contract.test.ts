@@ -25,8 +25,8 @@ function assertIconContract(manifest: { icon: string }, icon: Buffer): void {
   assert.equal(icon.readUInt32BE(20), 256);
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-074#S1
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-074#S2
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-029#S1
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-029#S2
 test("extension icon is a 256 pixel PNG and the Sphinx favicon matches the shared logo", () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(extensionRoot, "package.json"), "utf8")) as { icon: string };
   assertIconContract(manifest, fs.readFileSync(path.join(extensionRoot, manifest.icon)));
@@ -36,7 +36,7 @@ test("extension icon is a 256 pixel PNG and the Sphinx favicon matches the share
   );
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-074#S3
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-029#S3
 test("the icon contract fails for another icon file and for a file that is not a 256 pixel PNG", () => {
   const icon = fs.readFileSync(path.join(extensionRoot, "images/logo.png"));
   const manifest = { icon: "images/logo.png" };
@@ -52,7 +52,7 @@ test("the icon contract fails for another icon file and for a file that is not a
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-024#S8
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-007#S8
 test("contributes only opt-in Markdown OKF-Schema Studio commands", () => {
   const packageJson = JSON.parse(fs.readFileSync(path.join(extensionRoot, "package.json"), "utf8")) as {
     name: string;
@@ -72,10 +72,10 @@ test("contributes only opt-in Markdown OKF-Schema Studio commands", () => {
   assert.equal(packageJson.displayName, "Markdown OKF-Schema Studio");
   assert.match(packageJson.scripts["test:integration"], /npm run bundle/u);
   // CR 119 appended the four edit-mode commands (asserted below); the first two are unchanged.
-  // @tests_req SwRS-MDOKFSTUDIO-LIFE-003#S2
-  // @tests_req SwRS-MDOKFSTUDIO-LIFE-003#S9
-  // @tests_req SwRS-MDOKFSTUDIO-LIFE-032#S1
-  // @tests_req SwRS-MDOKFSTUDIO-LIFE-032#S5
+  // @tests_req SwRS-MDOKFSTUDIO-WORK-003#S2
+  // @tests_req SwRS-MDOKFSTUDIO-WORK-003#S9
+  // @tests_req SwRS-MDOKFSTUDIO-WORK-008#S1
+  // @tests_req SwRS-MDOKFSTUDIO-WORK-008#S5
   assert.deepEqual(packageJson.contributes.commands.slice(0, 2), [
     {
       command: "markdown-okf-schema-studio.openPreview",
@@ -91,10 +91,10 @@ test("contributes only opt-in Markdown OKF-Schema Studio commands", () => {
       enablement: "resourceExtname == .md",
     },
   ]);
-  // @tests_req SwRS-MDOKFSTUDIO-LIFE-001#S1
-  // @tests_req SwRS-MDOKFSTUDIO-LIFE-001#S2
+  // @tests_req SwRS-MDOKFSTUDIO-WORK-001#S1
+  // @tests_req SwRS-MDOKFSTUDIO-WORK-001#S2
   assert.doesNotMatch(serialized, /markdown\./u);
-  // @tests_req SwRS-MDOKFSTUDIO-LIFE-018#S5
+  // @tests_req SwRS-MDOKFSTUDIO-WORK-005#S5
   assert.deepEqual(packageJson.contributes.customEditors, [{
     viewType: "markdown-okf-schema-studio.editor",
     displayName: "Markdown OKF-Schema Studio",
@@ -146,7 +146,7 @@ test("contributes only opt-in Markdown OKF-Schema Studio commands", () => {
       when: "editorTextFocus && resourceExtname == .md",
     },
   ]);
-  // @tests_req SwRS-MDOKFSTUDIO-LIFE-156#S1
+  // @tests_req SwRS-MDOKFSTUDIO-WORK-026#S1
   // The Settings UI shows the categories in this order, most used first; every setting sits in the
   // category of its key prefix.
   const categories = packageJson.contributes.configuration;
@@ -200,7 +200,7 @@ test("contributes only opt-in Markdown OKF-Schema Studio commands", () => {
     "markdownOkfSchemaStudio.comments.authorName"
   ] as { type: string; default: string; order: number; markdownDescription: string; description?: string; scope?: string };
   assert.equal(authorName.type, "string");
-  // @tests_req SwRS-MDOKFSTUDIO-REVIEW-065#S5
+  // @tests_req SwRS-MDOKFSTUDIO-REVIEW-016#S5
   assert.equal(authorName.scope, "resource", "a workspace or folder can override the author name");
   assert.equal(authorName.default, "");
   assert.equal(authorName.order, 50);
@@ -214,8 +214,8 @@ test("contributes only opt-in Markdown OKF-Schema Studio commands", () => {
   assert.equal(showIncomingChanges.default, true);
   assert.equal(showIncomingChanges.order, 22);
   assert.match(showIncomingChanges.markdownDescription, /\*\*On\*\*.*\*\*Off\*\*/u);
-  // @tests_req SwRS-MDOKFSTUDIO-CODE-040#S1
-  // @tests_req SwRS-MDOKFSTUDIO-CODE-040#S4
+  // @tests_req SwRS-MDOKFSTUDIO-GFM-012#S1
+  // @tests_req SwRS-MDOKFSTUDIO-GFM-012#S4
   for (const [name, order] of [["darkBackground", 23], ["lineNumbers", 24]] as const) {
     const codeSetting = properties[
       `markdownOkfSchemaStudio.preview.codeBlocks.${name}`
@@ -255,7 +255,7 @@ test("contributes only opt-in Markdown OKF-Schema Studio commands", () => {
   assert.equal(packageJson.contributes.editors, undefined);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-075
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-030
 test("pins Node 24 and keeps the lockfile on the official npm registry", () => {
   assert.equal(fs.readFileSync(path.join(extensionRoot, ".nvmrc"), "utf8").trim(), "24");
   const lockfile = fs.readFileSync(path.join(extensionRoot, "package-lock.json"), "utf8");
@@ -296,7 +296,7 @@ test("every contributed setting is explained with a markdownDescription and a un
     "the removed double-click reveal setting is not contributed");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-102#S1
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-020#S1
 test("the settings that start a program or widen the link roots are machine scoped, the two roots keep theirs", () => {
   const packageJson = JSON.parse(fs.readFileSync(path.join(extensionRoot, "package.json"), "utf8")) as {
     contributes: { configuration: ConfigurationCategory[] };
@@ -341,7 +341,7 @@ test("the built-in PlantUML engine ships pinned and the JAR is an explicit opt-i
   assert.ok(!ignore.some((line) => /^out\/bundle|^out\/\*\*/u.test(line.trim())), "the webview bundles must ship in the VSIX");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-124#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-023#S1
 test("CR 149: the chart runtime ships pinned in its own bundle and evaluates expressions with the interpreter", () => {
   const packageJson = JSON.parse(fs.readFileSync(path.join(extensionRoot, "package.json"), "utf8")) as { dependencies: Record<string, string> };
   for (const name of ["vega", "vega-lite", "vega-interpreter"]) {
@@ -359,7 +359,7 @@ test("CR 149: the chart runtime ships pinned in its own bundle and evaluates exp
   assert.doesNotMatch(preview, /\bfetch\(|XMLHttpRequest|import\(/u, "the chart runtime loads nothing by itself");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-003#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-003#S1
 test("CR 119: undo, redo, select all and delete line are VS Code key bindings on the preview edit context", () => {
   const packageJson = JSON.parse(fs.readFileSync(path.join(extensionRoot, "package.json"), "utf8")) as {
     contributes: {
@@ -384,7 +384,7 @@ test("CR 119: undo, redo, select all and delete line are VS Code key bindings on
   ]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-003#S6
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-036#S6
 test("CR 143: Fold All and Unfold All are command palette entries offered to the preview only", () => {
   const packageJson = JSON.parse(fs.readFileSync(path.join(extensionRoot, "package.json"), "utf8")) as {
     contributes: {
@@ -405,7 +405,7 @@ test("CR 143: Fold All and Unfold All are command palette entries offered to the
   ]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-009#S3
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-041#S3
 test("CR 144: Cmd/Ctrl+F runs the find command on the focused preview only", () => {
   const packageJson = JSON.parse(fs.readFileSync(path.join(extensionRoot, "package.json"), "utf8")) as {
     contributes: {
@@ -435,14 +435,14 @@ function assertIgnoreContract(ignore: readonly string[]): void {
 const ignoreLines = (): string[] => fs.readFileSync(path.join(extensionRoot, ".vscodeignore"), "utf8")
   .split(/\r?\n/u).map((line) => line.trim());
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-092#S3
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-096#S6
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-031#S3
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-018#S6
 test("CR 135: the VSIX leaves out source maps, internal docs, agent files, the Python project file and development files", () => {
   assertIgnoreContract(ignoreLines());
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-092#S4
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-096#S6
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-031#S4
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-018#S6
 test("the .vscodeignore contract fails when out is excluded or source maps are kept", () => {
   const ignore = ignoreLines();
   assert.throws(() => assertIgnoreContract([...ignore, "out/**"]), /out\/bundle must ship/u);
@@ -467,7 +467,7 @@ test("the Marketplace listing declares its categories and keywords", () => {
   assert.deepEqual(manifest.keywords, ["markdown", "OKF", "MyST"]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-173#S1
+// @tests_req SwRS-MDOKFSTUDIO-WORK-030#S1
 test("CR 312: Cmd/Ctrl+S runs the save command on the side preview and the custom editor, and the command is not in the palette", () => {
   const packageJson = JSON.parse(fs.readFileSync(path.join(extensionRoot, "package.json"), "utf8")) as {
     contributes: {
@@ -489,10 +489,10 @@ test("CR 312: Cmd/Ctrl+S runs the save command on the side preview and the custo
   ], "no input or editor focus clause: the key saves from every text box of the page");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-176#S1
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-176#S2
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-177#S1
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-177#S2
+// @tests_req SwRS-MDOKFSTUDIO-WORK-031#S1
+// @tests_req SwRS-MDOKFSTUDIO-WORK-031#S2
+// @tests_req SwRS-MDOKFSTUDIO-WORK-032#S1
+// @tests_req SwRS-MDOKFSTUDIO-WORK-032#S2
 test("CR-445: Open as Text is in the palette and the editor title overflow of a Studio tab, and the introductions reset is in the palette", () => {
   const packageJson = JSON.parse(fs.readFileSync(path.join(extensionRoot, "package.json"), "utf8")) as {
     contributes: {
@@ -518,7 +518,7 @@ test("CR-445: Open as Text is in the palette and the editor title overflow of a 
   assert.notEqual(title[0]!.group, "navigation", "an overflow entry, not a toolbar button");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-198#S1
+// @tests_req SwRS-MDOKFSTUDIO-WORK-049#S1
 test("CR-483: Open in Studio at This Line is a palette and title command for Markdown text editors, with no keybinding and no opening setting", () => {
   const packageJson = JSON.parse(fs.readFileSync(path.join(extensionRoot, "package.json"), "utf8")) as {
     contributes: {
@@ -540,7 +540,7 @@ test("CR-483: Open in Studio at This Line is a palette and title command for Mar
     "no setting for how a file opens");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-201#S1
+// @tests_req SwRS-MDOKFSTUDIO-WORK-052#S1
 test("the source/Studio pair adds no command, no menu and no setting: the anchor setting says what it starts", () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(extensionRoot, "package.json"), "utf8")) as {
     contributes: { commands: Array<{ command: string }>; configuration: ConfigurationCategory[] };

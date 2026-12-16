@@ -11,7 +11,7 @@ import type { PreviewSession } from "../previewSession";
 import { buildPreviewWebviewHtml } from "../webview";
 import { pagePolicyRoot } from "./rendering";
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-006
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-005
 /**
  * The sanitized inner HTML of the content container for `baseText`, its blocks numbered by the lines
  * of `baseText`, or undefined when it cannot be rendered, is too large or would carry a script.

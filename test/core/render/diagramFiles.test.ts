@@ -79,7 +79,7 @@ test("a node that names no diagram file is left alone and nothing is read", asyn
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-136#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-035#S1
 test("a missing diagram file is kept as the text to show, reported once and watched", async () => {
   const node = directive("sketch", "gone.sketch");
   const { diagnostics, dependencies } = await resolve(node, { type: "root", children: [node] });
@@ -88,7 +88,7 @@ test("a missing diagram file is kept as the text to show, reported once and watc
   assert.deepEqual([...dependencies], ["/ws/docs/gone.sketch"]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-136#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-035#S1
 test("a spent include budget leaves the file unread, without a diagnostic of its own", async () => {
   const budget = createIncludeBudget();
   budget.exhausted = true;
@@ -103,7 +103,7 @@ test("a spent include budget leaves the file unread, without a diagnostic of its
   );
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-136#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-035#S1
 test("a file that overruns the include budget is refused, and the budget diagnostic is reported once", async () => {
   for (const spent of [{ expansions: INCLUDE_BUDGET_MAX_EXPANSIONS, bytes: 0 }, { expansions: 1, bytes: INCLUDE_BUDGET_MAX_CHARS }]) {
     const budget = createIncludeBudget();
@@ -120,7 +120,7 @@ test("a file that overruns the include budget is refused, and the budget diagnos
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-068#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-015#S1
 test("the shared read of a PlantUML directive and the PlantUML step keep the file and its resolved path as the base", async () => {
   const reads: string[] = [];
   const diagnostics: RenderDiagnostic[] = [];

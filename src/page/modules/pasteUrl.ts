@@ -99,7 +99,7 @@ export function installPasteUrl(): PasteUrl {
         plainNext = false;
       }
     },
-    // @implements_req SwRS-MDOKFSTUDIO-PALETTE-264
+    // @implements_req SwRS-MDOKFSTUDIO-EDIT-122
     handle(event, textarea, insert) {
       const plainRequested = plainNext;
       plainNext = false;

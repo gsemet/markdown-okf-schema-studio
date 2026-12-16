@@ -45,8 +45,8 @@ function workspaceOf(found: string[][]): never {
   } as never;
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-183#S3
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-183#S5
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-108#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-108#S5
 test("the scan skips files that do not fit in 2 MiB, marks the list truncated and skips an unreadable file", async () => {
   const big = MAX_BIB_BYTES - 10;
   const { files, read } = bibFiles({
@@ -69,8 +69,8 @@ test("the scan skips files that do not fit in 2 MiB, marks the list truncated an
   assert.equal(fits.truncated, false, "files within the cap do not truncate");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-183#S4
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-183#S5
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-108#S4
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-108#S5
 test("exactly 20 bibliography files are a complete list, a 21st marks it truncated", async () => {
   const names = Array.from({ length: 21 }, (_, index) => `/ws/docs/f${index}.bib`);
   const entries = Object.fromEntries(names.map((name, index) => [name, { size: 5, text: `@book{k${index},\n}\n` }]));
@@ -218,7 +218,7 @@ function setup(options: SetupOptions = {}): Setup {
   }) as Setup;
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-065#S5
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-013#S5
 test("a label request for a stale preview is answered with the out-of-date error, a current one with the labels", async () => {
   const stale = setup({ stageRevision: 2 });
   assert.deepEqual(await stale.ask("previewListTargets"), {
@@ -230,7 +230,7 @@ test("a label request for a stale preview is answered with the out-of-date error
   assert.deepEqual((current.items as Array<{ value: string }>).map((item) => item.value), ["intro", "next"]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-005#S2
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-003#S2
 test("the label list is answered in a preview with restricted reads, the citation list is refused", async () => {
   const restrictedReads = setup({ restrictedReads: true });
   const labels = await restrictedReads.ask("previewListTargets");
@@ -240,7 +240,7 @@ test("the label list is answered in a preview with restricted reads, the citatio
   assert.equal(citations.ok, false);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-005#S4
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-003#S4
 // @tests_req SwRS-MDOKFSTUDIO-TRUST-001#S3
 test("the citation list needs a trusted workspace folder: refused with its reason in a restricted-reads preview, no file read", async () => {
   const restrictedReads = setup({ restrictedReads: true });
@@ -253,7 +253,7 @@ test("the citation list needs a trusted workspace folder: refused with its reaso
   assert.deepEqual(writable.items, []);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-090#S3
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-016#S3
 test("every answer carries the result type and the identity of its request, with the payload or the reason", async () => {
   const preview = setup({ picked: { path: "/ws/docs/other.md", local: true } as PickedFile });
   const identity = (type: string, count: number) =>
@@ -271,7 +271,7 @@ test("every answer carries the result type and the identity of its request, with
     { ...identity("previewPasteImageResult", 4), ok: false, reason: "That clipboard image type is not supported." });
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-065#S5
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-013#S5
 test("a citation request for a stale preview is answered with the out-of-date error and reads no file", async () => {
   const stale = setup({ stageRevision: 2 });
   const answer = await stale.ask("previewListCitations");
@@ -287,7 +287,7 @@ test("a citation scan that throws is answered with ok false and the message of t
   assert.equal(answer.reason, "search backend down");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-148#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-102#S1
 test("the document picker opens in a restricted-reads preview and in a writable one", async () => {
   for (const options of [{ restrictedReads: true }, {}]) {
     const preview = setup(options);
@@ -298,8 +298,8 @@ test("the document picker opens in a restricted-reads preview and in a writable 
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-192#S1
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-005#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-109#S1
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-003#S1
 test("the image picker of a standalone file accepts an image of the document folder and refuses one elsewhere", async () => {
   const picked = (path: string): { picked: PickedFile } => ({ picked: { path, local: true } as PickedFile });
   const inside = setup({ restrictedReads: true, workspaceFolder: undefined, ...picked("/ws/docs/pic.png") });
@@ -310,7 +310,7 @@ test("the image picker of a standalone file accepts an image of the document fol
   assert.equal(refusal.reason, "The image must be inside the folder of the document.");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-065#S5
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-013#S5
 test("the document picker does not open for a stale preview or a document that is not a file", async () => {
   const stale = setup({ stageRevision: 2 });
   assert.equal((await stale.ask("previewPickDocument")).reason, NOT_A_FILE);
@@ -320,7 +320,7 @@ test("the document picker does not open for a stale preview or a document that i
   assert.equal(untitled.dialogs, 0);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-065#S5
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-013#S5
 test("the image picker does not open for a stale preview or an unsaved document", async () => {
   const stale = setup({ stageRevision: 2 });
   const refusal = await stale.ask("previewPickImage");
@@ -332,8 +332,8 @@ test("the image picker does not open for a stale preview or an unsaved document"
   assert.equal(untitled.dialogs, 0);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-065#S4
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-065#S5
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-013#S4
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-013#S5
 test("while the block editor is open, palette requests are answered after its autosave moved the document", async () => {
   // The editor opened on render 3 and saved: the document is at revision 4, the preview still shows render 3.
   const open = () => setup({ revision: 4, stageRevision: 3, editorOpenOn: 3, picked: { path: "/ws/docs/a.md", local: true } as PickedFile });
@@ -351,7 +351,7 @@ test("while the block editor is open, palette requests are answered after its au
 
 const paste = { mime: "image/png", dataBase64: PNG.toString("base64") };
 
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-196#S5
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-110#S5
 test("an image paste is refused for an unsaved document or one that is not the previewed document", async () => {
   const unsaved = setup({ documentPath: undefined });
   const answer = await unsaved.ask("previewPasteImage", paste);
@@ -378,7 +378,7 @@ test("an image paste is refused for a folder outside the workspace, links resolv
   assert.ok(inside.writes > 0);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-005#S1
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-003#S1
 test("an image paste is saved next to a standalone file and in Restricted Mode", async () => {
   const standalone = setup({ restrictedReads: true, workspaceFolder: undefined });
   assert.equal((await standalone.ask("previewPasteImage", paste)).ok, true);

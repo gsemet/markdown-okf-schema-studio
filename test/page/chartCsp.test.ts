@@ -20,11 +20,11 @@ import { buildHtmlExport } from "../../src/core/export/htmlExport";
 import { chartCategories, chartThemeFrom } from "../../src/page/modules/chartTheme";
 import { CHART_DATA, CHART_DOCUMENT, CHART_EXPORT_DOCUMENT, CHART_SHOWCASE_DOCUMENT, openChartPage, openPreviewPage, type ChartPage } from "./chartPage";
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-121#S1
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-122#S1
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-123#S1
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-124#S1
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-124#S2
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-020#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-021#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-022#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-023#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-023#S2
 test("a Vega-Lite and a Vega chart are drawn under the page's Content Security Policy, with no eval violation", async (t) => {
   const opened = await openChartPage(CHART_DOCUMENT, { "data/series.csv": CHART_DATA }, "light", "cream");
   if (!opened) {
@@ -122,8 +122,8 @@ const hiddenTooltip = (page: Page): Promise<unknown> => page.waitForFunction(() 
   return box === null || box.hasAttribute("hidden");
 }, undefined, { timeout: 5_000 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-123#S2
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-123#S5
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-022#S2
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-022#S5
 test("a theme change draws the charts again in the new colours, and changing back shows the same view", async (t) => {
   const opened = await openChartPage(CHART_DOCUMENT, FILES, "light");
   if (!opened) {
@@ -179,7 +179,7 @@ test("two identical charts each get their own view", async (t) => {
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-123#S4
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-022#S4
 test("hovering a mark shows its fields, the box follows the page colours, and leaving hides it", async (t) => {
   const opened = await openChartPage(CHART_DOCUMENT, FILES, "light", "cream");
   if (!opened) {
@@ -237,7 +237,7 @@ test("hovering a mark shows its fields, the box follows the page colours, and le
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-123#S4
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-022#S4
 test("a chart with tooltip null shows no box, and the box border is stronger on a dark page", async (t) => {
   const quiet = CHART_SHOWCASE_DOCUMENT.replace('"mark": "bar",\n  "encoding"', '"mark": { "type": "bar", "tooltip": null },\n  "encoding"');
   assert.match(quiet, /"tooltip": null/u, "the first chart carries the opt-out");
@@ -270,7 +270,7 @@ test("a chart with tooltip null shows no box, and the box border is stronger on 
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-123#S4
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-022#S4
 test("in the current mode the box border is stronger over a VS Code dark theme, and in the White theme it is the page border", async (t) => {
   const opened = await openChartPage(CHART_DOCUMENT, FILES, "light", "current");
   if (!opened) {
@@ -349,7 +349,7 @@ test("a chart with an input binding draws no input widget", async (t) => {
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-123#S4
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-022#S4
 test("on a narrow page the scaled chart still finds the mark under the pointer and shows the box", async (t) => {
   const opened = await openPreviewPage(CHART_DOCUMENT, FILES, "light", "cream", "vega", { viewport: { width: 300, height: 1300 } });
   if (!opened) {
@@ -373,7 +373,7 @@ test("on a narrow page the scaled chart still finds the mark under the pointer a
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-123#S3
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-022#S3
 test("a chart in error has no view and shows no hover box", async (t) => {
   const opened = await openChartPage(CHART_DOCUMENT, FILES, "light", "cream");
   if (!opened) {
@@ -395,7 +395,7 @@ test("a chart in error has no view and shows no hover box", async (t) => {
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-123#S6
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-022#S6
 test("the chart text follows the page text size, and the Quarter labels are horizontal", async (t) => {
   const opened = await openChartPage(CHART_DOCUMENT, FILES, "light", "cream");
   if (!opened) {
@@ -447,8 +447,8 @@ function chartSources(page: Page): Promise<Array<{ open: boolean; display: strin
     .map((source) => ({ open: source.open, display: getComputedStyle(source).display })));
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-121#S4
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-123#S3
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-020#S4
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-022#S3
 test("only the broken chart shows its Chart source section, closed, in reading and edit mode, under its message", async (t) => {
   const opened = await openChartPage(CHART_DOCUMENT, FILES, "light", "cream");
   if (!opened) {
@@ -474,7 +474,7 @@ test("only the broken chart shows its Chart source section, closed, in reading a
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-121#S4
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-020#S4
 test("the HTML export shows only the Chart source section of the broken chart, closed, and keeps the charts as inline SVG", async (t) => {
   const opened = await openChartPage(CHART_DOCUMENT, FILES, "light", "cream");
   if (!opened) {
@@ -510,7 +510,7 @@ async function takeSnapshot(page: Page): Promise<ExportSnapshot> {
   return await page.evaluate(`${taken.outputFiles[0]!.text}\n__snapshot()`) as ExportSnapshot;
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-128#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-027#S1
 test("the HTML export keeps each chart as inline SVG with local gradients, no hover box and no script", async (t) => {
   const opened = await openChartPage(CHART_EXPORT_DOCUMENT, FILES, "light", "cream");
   if (!opened) {
@@ -582,8 +582,8 @@ ${JSON.stringify({
 \`\`\`
 `;
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-123#S1
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-128#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-022#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-027#S1
 test("the exported heatmap legend gradient goes from the near-background colour to the accent, with a local reference", async (t) => {
   for (const themeId of ["light", "dark"]) {
     const opened = await openChartPage(HEATMAP_DOCUMENT, {}, themeId);
@@ -688,8 +688,8 @@ async function assertOnlyMeasureStyleReports(opened: ChartPage, label: string): 
     `${label}: no console error and no exception but the style reports of the measuring`);
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-005#S7
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-128#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-002#S7
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-027#S1
 test("a Mermaid Sankey is drawn in the chart palette, with no Tableau10 colour and links not multiplied, and no script or image is refused", async (t) => {
   for (const themeId of ["light", "dark"]) {
     const opened = await openPreviewPage(SANKEY_DOCUMENT, {}, themeId, undefined, "mermaid");
@@ -746,7 +746,7 @@ classDef shaded fill:#aa0000,color:#ffffff
 \`\`\`
 `;
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-005#S6
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-002#S6
 test("a Mermaid treemap has its default labels in the foreground, its author's classDef keeps fill and colour, and no script or image is refused", async (t) => {
   for (const themeId of ["light", "dark"]) {
     const opened = await openPreviewPage(TREEMAP_DOCUMENT, {}, themeId, undefined, "mermaid");
@@ -826,7 +826,7 @@ test("a Mermaid treemap has its default labels in the foreground, its author's c
 
 const posted = (page: Page): Promise<Array<{ type: string; activation?: string }>> => page.evaluate(() => (window as unknown as { __posted: Array<{ type: string; activation?: string }> }).__posted);
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-123#S6
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-022#S6
 test("in the page runtime a chart redraws with the zoom, opens the editor in edit mode and reveals in reading mode", async (t) => {
   const opened = await openChartPage(CHART_DOCUMENT, FILES, "light", "cream", { pageRuntime: true });
   if (!opened) {
@@ -869,8 +869,8 @@ test("in the page runtime a chart redraws with the zoom, opens the editor in edi
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-121#S4
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-009#S3
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-020#S4
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-003#S3
 test("in the page runtime the find skips the chart text, and a content patch keeps the drawn views", async (t) => {
   const opened = await openChartPage(CHART_DOCUMENT, FILES, "light", "cream", { pageRuntime: true });
   if (!opened) {
@@ -937,8 +937,8 @@ test("Opening a chart page closes the browser when its setup fails", async (t) =
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-135#S4
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-123#S3
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-034#S4
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-022#S3
 test("a drawn chart says what it shows and takes the width it asked for; a failed chart shows the shared error box with its source closed", async (t) => {
   const chart = '{"data":{"values":[{"a":"x","b":3},{"a":"y","b":5}]},"mark":"bar","encoding":{"x":{"field":"a","type":"nominal"},"y":{"field":"b","type":"quantitative"}}}';
   const markdown = [
@@ -992,8 +992,8 @@ test("a drawn chart says what it shows and takes the width it asked for; a faile
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-135#S4
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-123#S2
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-034#S4
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-022#S2
 test("a Vega-Lite and a Vega chart drawn again after a theme change keep their label, role and width, new view or reused one", async (t) => {
   const lite = '{"data":{"values":[{"a":"x","b":3},{"a":"y","b":5}]},"mark":"bar","encoding":{"x":{"field":"a","type":"nominal"},"y":{"field":"b","type":"quantitative"}}}';
   const vega = '{"$schema":"https://vega.github.io/schema/vega/v5.json","width":120,"height":60,"marks":[{"type":"rect","encode":{"enter":{"x":{"value":0},"y":{"value":0},"width":{"value":60},"height":{"value":30},"fill":{"value":"steelblue"}}}}]}';
@@ -1042,7 +1042,7 @@ test("a Vega-Lite and a Vega chart drawn again after a theme change keep their l
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-012#S3
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-006#S3
 test("a code-split Mermaid diagram type is drawn under a script-src with no host source, with no violation", async (t) => {
   const markdown = [
     "# Mermaid under the page policy",

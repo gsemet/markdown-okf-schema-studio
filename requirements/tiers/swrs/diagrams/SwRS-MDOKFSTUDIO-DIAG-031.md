@@ -1,57 +1,64 @@
 ---
 type: SwRS
 id: SwRS-MDOKFSTUDIO-DIAG-031
-uuid: 7100d8fe-f77d-4970-8699-260f9f8f49c1
-title: The built-in engine needs nothing outside the extension
-description: When the built-in engine draws a diagram that uses a bundled theme,
-  an OpenIconic sprite or a class-like layout, the extension SHALL need no
-  network access and no Graphviz installation, using PlantUML's own Smetana
-  layout.
+uuid: 3ba79ec3-29e2-4373-8399-13bb93a74c34
+title: An Excalidraw drawing follows the preview theme and redraws on a change
+description: When the preview theme or the source of an Excalidraw drawing
+  changes, the page SHALL draw the scene again in the colours of the theme on a
+  transparent background.
 project: markdown-okf-schema-studio
 scope: diagrams
-req_lifecycle: superseded
-status: deprecated
+req_lifecycle: proposed
+status: stable
 origin: native
 tier: SwRS
 derives_from:
 - StRS-MDOKFSTUDIO-DIAG-006
-annotation_exemption: true
-exemption_reason: "Superseded by SwRS-MDOKFSTUDIO-DIAG-024; no marker expected."
+scenarios:
+- id: S1
+  title: The drawing takes the colours of the preview theme
+- id: S2
+  title: A theme or source change draws again
+annotation_exemption: false
+exemption_reason:
 derived_by: []
-implemented_in_files: []
-tested_in_files: []
-superseded_by:
-- SwRS-MDOKFSTUDIO-DIAG-024
+implemented_in_files:
+- src/page/modules/diagramRuntime.ts
+- src/page/modules/excalidrawPreview.ts
+tested_in_files:
+- test/page/excalidrawPage.test.ts
+- test/visual/excalidrawScenarios.ts
 default_owner_email: gaetan@xeberon.net
 ---
 
-## The built-in engine needs nothing outside the extension
+## An Excalidraw drawing follows the preview theme and redraws on a change
 
 ### Normative behavior
 
-When the built-in engine draws a diagram that uses a bundled theme, an OpenIconic sprite or a class-like layout, the extension SHALL need no network access and no Graphviz installation, using PlantUML's own Smetana layout.
+When the preview theme or the source of an Excalidraw drawing changes, the page SHALL draw the scene again in the colours of the theme on a transparent background.
 
-### Scenario: Theme and sprite
+### Scenario S1 (nominal): The drawing takes the colours of the preview theme
 
-- GIVEN a diagram that selects a theme of the bundled library and uses an OpenIconic icon
-- WHEN the built-in engine draws it
-- THEN the picture is drawn and nothing is fetched
+| Preview theme | Drawing |
+| --- | --- |
+| light (cream or white palette) | the scene as drawn, on a transparent background |
+| dark | the scene with the dark filter of Excalidraw (`invert` and `hue-rotate`), on a transparent background, so the page background shows |
 
-### Scenario: Class diagram without Graphviz
+### Scenario S2 (boundary): A theme or source change draws again
 
-- GIVEN a class diagram on a machine without Graphviz
-- WHEN the built-in engine draws it
-- THEN the picture is drawn with the Smetana layout
+- GIVEN a drawn Excalidraw figure
+- WHEN the theme switches between light and dark, or the scene text changes
+- THEN the figure is drawn again for the new theme or text, and a drawing already made for the same theme, scene and options is shown without being drawn twice
 
-### Known issues
+### Related requirements
 
-- Known issue: Smetana layouts can differ from the JAR output produced with Graphviz.
-- Known issue: Untested: the bundled themes and sprites are registered by imports in plantumlPreview.ts.
+- SwRS-MDOKFSTUDIO-DIAG-003: diagrams are drawn once per source and theme
 
 ### Verification notes
 
-- Method: No test draws a themed or icon diagram; to be checked by a visual scenario.
-- Criteria: No request leaves the page and no Graphviz is used.
+- Method: test/page/excalidrawPage.test.ts (light and dark drawings differ by the filter, the cache key follows the theme, a return to the first theme shows the first picture)
+- Method: test/visual (the diagrams scenarios v23 cream and v24 dark)
+- Criteria: the dark drawing holds the filter, the light one does not; neither paints a background.
 
 <!-- okf:links:start -->
 ### Links
@@ -59,7 +66,5 @@ When the built-in engine draws a diagram that uses a bundled theme, an OpenIconi
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-DIAG-006](../../strs/diagrams/StRS-MDOKFSTUDIO-DIAG-006.md): A writer reads PlantUML diagrams without any setup
-- Superseded by:
-  - [SwRS-MDOKFSTUDIO-DIAG-024](SwRS-MDOKFSTUDIO-DIAG-024.md): The useJar and jarPath settings choose the PlantUML engine
+  - [StRS-MDOKFSTUDIO-DIAG-006](../../strs/diagrams/StRS-MDOKFSTUDIO-DIAG-006.md): A writer reads an Excalidraw drawing in the page
 <!-- okf:links:end -->

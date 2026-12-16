@@ -68,7 +68,7 @@ export function installEditorChrome(rt: PageRuntime): EditorChrome {
     return top;
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-TABLE-064
+  // @implements_req SwRS-MDOKFSTUDIO-TABLE-011
   // Keeps the table toolbar fully visible while its table is edited: when it sits above the usable
   // top of the viewport (under the sticky band or the preview controls, or off-screen), scroll up
   // just enough to show it, but only if the selected cell stays inside the viewport. The scroll is
@@ -90,7 +90,7 @@ export function installEditorChrome(rt: PageRuntime): EditorChrome {
     if (line !== undefined) state.anchor = { line, owner: state.anchor?.owner ?? "preview" };
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-PALETTE-021
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-077
   // After a row (the palette, the link panel) was added above the text box, the page scrolls down
   // by the height it added so the text the user is editing stays where it was. Returns the shift
   // applied: none on a page at its very top, and never more than the room under the sticky band.
@@ -120,7 +120,7 @@ export function installEditorChrome(rt: PageRuntime): EditorChrome {
     return height !== undefined && Number.isFinite(height) && height > window.innerHeight;
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-PALETTE-021
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-077
   // The line a tall frame's bar sticks to: 4 px under the sticky heading band as it shows now (the
   // top of the pane when it is hidden; synced again after the band follows a scroll) when none of the bar's buttons shares columns with the
   // preview controls (they only overlap its empty end), else the stylesheet's line under the
@@ -204,7 +204,7 @@ export function installEditorChrome(rt: PageRuntime): EditorChrome {
       || Boolean(edit.element.contains?.(node));
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-228
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-035
   // Opening the palette adds its height above the frame, in the host. The frame is the scroll
   // anchor, so the text would stay where it is and the content above scrolls up by that height
   // (scroll shift). Not on a page scrolled to its top, and never so far that the bar would end
@@ -244,7 +244,7 @@ export function installEditorChrome(rt: PageRuntime): EditorChrome {
     return shift;
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-PALETTE-021
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-077
   // The sticky palette stays under the preview controls and the sticky band. A block whose host is
   // closer to the top than that line (a block near the top of the page, a pane narrow enough for
   // the controls to share its columns) gets its bar pushed down over the frame, hiding the first
@@ -306,7 +306,7 @@ export function installEditorChrome(rt: PageRuntime): EditorChrome {
     return shift;
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-PALETTE-089
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-089
   // The link panel (Cmd/Ctrl+K and the palette's Link button): Text and URL fields under the
   // palette. The text box selection is remembered on open and restored on every way out; the
   // blur commit of the text box ignores the move into the panel.
@@ -361,7 +361,7 @@ export function installEditorChrome(rt: PageRuntime): EditorChrome {
         rt.textControls.applyTextEdit(control, editActions.linkEdit(selection, text, url), onFallbackInput);
       },
       onCancel: () => closePanel(),
-      // @implements_req SwRS-MDOKFSTUDIO-PALETTE-036
+      // @implements_req SwRS-MDOKFSTUDIO-EDIT-079
       onLeave: () => {
         if (state.activeBlockEdit === edit) rt.blockEditor.saveBlockEdit();
       },
@@ -380,8 +380,8 @@ export function installEditorChrome(rt: PageRuntime): EditorChrome {
     panel.focusFirst();
   };
 
-  // @implements_req SwRS-MDOKFSTUDIO-PALETTE-270
-  // @implements_req SwRS-MDOKFSTUDIO-PALETTE-271
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-125
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-126
   // The Card and Grid forms (palette buttons and the `/` menu): they take the link panel's slot, so
   // typing, a click in the text box and the end of the editor close them the same way. Insert
   // writes the directive after the selection remembered when the form opened.
@@ -469,8 +469,8 @@ export function installEditorChrome(rt: PageRuntime): EditorChrome {
     panel.focusFirst();
   };
 
-  // @implements_req SwRS-MDOKFSTUDIO-PALETTE-160
-  // @implements_req SwRS-MDOKFSTUDIO-PALETTE-150
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-106
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-104
   // The figure form: the {figure} directive around the caret (the first one when the editor was
   // opened by the Edit figure button), or a Markdown image alone in its paragraph. Apply rewrites
   // that range as one native edit; the text box keeps its caret and the editor stays open.
@@ -571,7 +571,7 @@ export function installEditorChrome(rt: PageRuntime): EditorChrome {
     else panel.focusFirst();
   };
 
-  // @implements_req SwRS-MDOKFSTUDIO-PALETTE-272
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-127
   // The code-block form: the {code-block} directive around the caret, or a new one inserted at the
   // selection. Apply rewrites that range as one native edit; the editor stays open.
   const openCodeBlockPanel: EditorChrome["openCodeBlockPanel"] = (control, onFallbackInput) => {
@@ -657,8 +657,8 @@ export function installEditorChrome(rt: PageRuntime): EditorChrome {
     panel.focusFirst();
   };
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-041
-  // @implements_req SwRS-MDOKFSTUDIO-PALETTE-153
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-009
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-105
   // The Edit figure button: open the figure's block editor, then its form once the source arrives.
   function openFigureEditor(figure: HTMLElement): void {
     if (!state.editMode || state.activeFrontmatterEdit) return;

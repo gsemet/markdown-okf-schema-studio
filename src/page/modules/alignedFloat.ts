@@ -11,7 +11,7 @@ import { ALIGNED_FLOAT_ATTRIBUTE, ALIGNED_FLOAT_SELECTOR } from "../../core/prev
 /** The elements that can be an aligned float. */
 const CANDIDATES = "img, figure, table";
 
-// @implements_req SwRS-MDOKFSTUDIO-LAYOUT-043
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-024
 /** Sets or removes the attribute on `content` after one look for an aligned float; true on a change. */
 export function syncAlignedFloat(content: Element): boolean {
   const present = Boolean(content.querySelector(ALIGNED_FLOAT_SELECTOR));
@@ -28,7 +28,7 @@ function holdsAlignedFloat(node: Node): boolean {
   return element.matches(ALIGNED_FLOAT_SELECTOR) || element.querySelector(ALIGNED_FLOAT_SELECTOR) !== null;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-LAYOUT-043
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-024
 /**
  * Follows the changes of the rendered content; `changed` runs after one that added the first aligned
  * float or removed the last one (the page layout is another one then).

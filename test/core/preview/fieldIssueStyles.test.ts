@@ -62,7 +62,7 @@ function styles(subject: string): boolean {
   return rules().some((rule) => rule.selectors.some((selector) => selector.includes(subject)));
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-084#S1
+// @tests_req SwRS-MDOKFSTUDIO-FM-018#S1
 test("a field row with an error has a red name cell and a red wavy underline under its value", () => {
   const name = "tr[data-okf-field].okf-error > th";
   themed(name, "color", ERROR_COLOR);
@@ -72,7 +72,7 @@ test("a field row with an error has a red name cell and a red wavy underline und
   assert.equal(styles("tr[data-okf-field].okf-info"), false, "an info field row keeps the plain look");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-084#S6
+// @tests_req SwRS-MDOKFSTUDIO-FM-018#S6
 test("a field row with a warning has the same marks in the warning colour", () => {
   const name = "tr[data-okf-field].okf-warning > th";
   themed(name, "color", WARNING_COLOR);
@@ -82,7 +82,7 @@ test("a field row with a warning has the same marks in the warning colour", () =
 });
 
 // A text decoration of the cell is drawn on everything inside it, the open editor and its menu too.
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-084#S8
+// @tests_req SwRS-MDOKFSTUDIO-FM-018#S8
 test("a value cell that is being edited drops the issue underline", () => {
   const editing = "tr[data-okf-field] > td[data-okf-editing=\"true\"]";
   assert.deepEqual(valuesOf(editing, "text-decoration"), ["none"]);
@@ -94,7 +94,7 @@ test("a value cell that is being edited drops the issue underline", () => {
 });
 
 // The severity background is set under an id, so it outranks the hover rule of the edit cells.
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-084#S9
+// @tests_req SwRS-MDOKFSTUDIO-FM-018#S9
 test("in edit mode the name cell of an error or warning row highlights under the pointer", () => {
   const editMode = "html[data-sphinx-preview-edit-mode=\"on\"]";
   const otherCells = valuesOf(`${editMode} [data-okf-edit-cell]:hover`, "background");
@@ -222,19 +222,19 @@ function assertForcedModeRow(name: string, value?: string): void {
   }
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-084#S10
+// @tests_req SwRS-MDOKFSTUDIO-FM-018#S10
 test("in a forced preview mode the marked field rows take every colour from the mode's palette", () => {
   assertForcedModeRow("tr[data-okf-field].okf-error > th", "tr[data-okf-field] > td.okf-error");
   assertForcedModeRow("tr[data-okf-field].okf-warning > th", "tr[data-okf-field] > td.okf-warning");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-023#S10
+// @tests_req SwRS-MDOKFSTUDIO-FM-007#S10
 test("in a forced preview mode the whole-document warning row takes its colours from the mode's palette", () => {
   assertForcedModeRow(".okf-info-row.okf-warning th");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-084#S1
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-084#S6
+// @tests_req SwRS-MDOKFSTUDIO-FM-018#S1
+// @tests_req SwRS-MDOKFSTUDIO-FM-018#S6
 test("the mode that follows the VS Code theme keeps the theme tokens, and the palette colours stay on these rows", () => {
   for (const host of ["dark", "light"] as const) {
     const tokens = HOSTS[host];
@@ -262,7 +262,7 @@ test("the mode that follows the VS Code theme keeps the theme tokens, and the pa
   assert.doesNotMatch(wholeDocumentError.join(" "), /--sphinx-preview-/u, "the whole-document error row keeps its look");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-023#S5
+// @tests_req SwRS-MDOKFSTUDIO-FM-007#S5
 test("a warning row about the whole document takes the warning colour and wraps its message", () => {
   const row = ".okf-info-row.okf-warning th";
   themed(row, "color", WARNING_COLOR);

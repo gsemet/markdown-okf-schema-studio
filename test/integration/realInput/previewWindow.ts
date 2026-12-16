@@ -214,7 +214,7 @@ export async function scenarioTitleBarButton(page: Page, evidence: Evidence): Pr
   });
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-THEME-016#S7
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-027#S7
 /** RI-T38: the anchor button needs a paired text editor; a reopened preview starts in preview mode. */
 export async function scenarioToolbarState(page: Page, evidence: Evidence): Promise<void> {
   const demo = [
@@ -352,9 +352,9 @@ export async function scenarioToolbarState(page: Page, evidence: Evidence): Prom
               return actual.every((color, index) => color === expected[index]);
             }, { mode, palettes });
           });
-          // @tests_req SwRS-MDOKFSTUDIO-THEME-025#S1
-          // @tests_req SwRS-MDOKFSTUDIO-THEME-025#S2
-          // @tests_req SwRS-MDOKFSTUDIO-THEME-025#S3
+          // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-028#S1
+          // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-028#S2
+          // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-028#S3
           await captureAfter(evidence, page, realInputId(`38-toolbar-${host.toLowerCase()}-${mode}`),
             `${mode} preview mode updates the document and floating toolbar on the ${host} VS Code theme.`);
         }
@@ -447,8 +447,8 @@ export async function scenarioToolbarState(page: Page, evidence: Evidence): Prom
   });
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-151#S1
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-151#S2
+// @tests_req SwRS-MDOKFSTUDIO-WORK-025#S1
+// @tests_req SwRS-MDOKFSTUDIO-WORK-025#S2
 /** RI-T39: files opened while the side preview has focus land in another group. */
 export async function scenarioPreviewGroupLock(page: Page, evidence: Evidence): Promise<void> {
   const fixture = createFixture("realinput-t39", {

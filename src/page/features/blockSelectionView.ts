@@ -69,7 +69,7 @@ export function installBlockSelectionView(rt: PageRuntime): BlockSelectionView {
       .map((block) => block.closest?.("pre") || block);
     selectionElements.forEach((element) => element.setAttribute("data-sphinx-preview-block-selected", "true"));
     announceSelection(selectionElements.length);
-    // @implements_req SwRS-MDOKFSTUDIO-BLOCK-109
+    // @implements_req SwRS-MDOKFSTUDIO-EDIT-020
     // A selection that just moved owns the block actions; none left gives them back to the pointer.
     const root = document.documentElement;
     if (selectionElements.length > 0) root?.setAttribute?.("data-sphinx-preview-actions-owner", "keyboard");
@@ -77,7 +77,7 @@ export function installBlockSelectionView(rt: PageRuntime): BlockSelectionView {
     rt.blockMoves.updateMoveLabels(blocks);
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-148
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-026
   // A selection that waits for a save (pendingBlockSelection) survives the patch that clears the
   // old one; every other reason to clear drops it too.
   function clearBlockSelection(keepPending = false): void {
@@ -128,8 +128,8 @@ export function installBlockSelectionView(rt: PageRuntime): BlockSelectionView {
     focusSelectionEnd(blocks, scroll);
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-140
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-041
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-025
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-009
   function selectBlocksTo(node: Element): void {
     const block = rt.insertPoints.blockOfTarget(node);
     if (!block || block.getAttribute("data-okf-properties") !== null) return;
@@ -169,7 +169,7 @@ export function installBlockSelectionView(rt: PageRuntime): BlockSelectionView {
     selectBlocksNow(pending.anchor, pending.targetIndex, pending.quiet !== true);
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-269
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-052
   // After a blank line was removed: the blank-line block of the same line number in the same run (the
   // next blank line took its number), else the one just above it in that run, else nothing is selected,
   // so a further Delete or Backspace posts nothing.
@@ -181,7 +181,7 @@ export function installBlockSelectionView(rt: PageRuntime): BlockSelectionView {
     if (next) selectBlank(next.block, false);
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-265
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-048
   // The block that took the deleted block's place is selected, else the one above; with no block
   // left the Start writing button gets the focus.
   function selectAfterDelete(pending: PendingBlockSelection, count: number): void {
@@ -195,14 +195,14 @@ export function installBlockSelectionView(rt: PageRuntime): BlockSelectionView {
     selectBlocksNow(undefined, Math.min(pending.targetIndex, count - 1), pending.quiet !== true);
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-265
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-048
   /** True while a delete waits for its render: a second one would name lines that moved. */
   function deleteWaitsForRender(): boolean {
     const pending = state.pendingBlockSelection;
     return pending?.afterDelete === true && Date.now() - (pending.at ?? 0) < 5000;
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-265
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-048
   /** Sends the delete of the blocks `startIndex`.. (`range`) and remembers where the selection goes. */
   function postDelete(blocks: HTMLElement[], startIndex: number, range: { line: number; endLine: number }): boolean {
     if (blocksFlight || deleteWaitsForRender()) return false;
@@ -215,7 +215,7 @@ export function installBlockSelectionView(rt: PageRuntime): BlockSelectionView {
     return true;
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-269
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-052
   /** Sends the delete of one blank line; the blank-line block now at its place (else the one above) gets the selection. */
   function requestDeleteBlankLines(block: HTMLElement): boolean {
     const run = rt.blankLines.runOf(block);
@@ -240,7 +240,7 @@ export function installBlockSelectionView(rt: PageRuntime): BlockSelectionView {
     return true;
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-265
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-048
   /**
    * The one dispatch of Delete and Backspace: the selected blocks go. Nothing without a block
    * selection, and nothing while the structural cursor is below the top level.
@@ -254,7 +254,7 @@ export function installBlockSelectionView(rt: PageRuntime): BlockSelectionView {
     return range !== undefined && postDelete(blocks, blockSelection.startIndex!, range);
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-265
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-048
   function requestDeleteBlock(block: HTMLElement): boolean {
     if (!state.editMode || editInFlight(state) || state.activeFrontmatterEdit) return false;
     const blocks = syncSelectionModel();
@@ -295,7 +295,7 @@ export function installBlockSelectionView(rt: PageRuntime): BlockSelectionView {
     blocksFlight = { timer: window.setTimeout(() => { blocksFlight = undefined; }, 5000) };
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-004
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-004
   // The block that gets the selection on the first Up or Down: the first one that reaches into the
   // viewport, that is the block nearest its top. Included blocks never join a selection.
   function topVisibleIndex(blocks: HTMLElement[]): number {
@@ -308,7 +308,7 @@ export function installBlockSelectionView(rt: PageRuntime): BlockSelectionView {
     return (visible ?? usable[0])?.index ?? -1;
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-266
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-049
   // A blank-line block is the current stop: only the blank-line blocks and the body blocks, by line.
   function selectBlank(block: HTMLElement, scroll = true): void {
     if (blockSelection.isActive()) {
@@ -339,7 +339,7 @@ export function installBlockSelectionView(rt: PageRuntime): BlockSelectionView {
     return list.sort((a, b) => a.line - b.line || Number(a.blank) - Number(b.blank));
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-267
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-050
   /**
    * The stop next to `from` (a blank-line block, or the free end of the block selection), in the
    * order of the first lines: a list is followed by the blank-line blocks inside it, then by the
@@ -363,8 +363,8 @@ export function installBlockSelectionView(rt: PageRuntime): BlockSelectionView {
     return undefined;
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-004
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-267
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-004
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-050
   // Plain Up / Down: without a selection the block nearest the top of the viewport is selected; with
   // one, the selection collapses onto the neighbour of its free end (skipping included blocks).
   function stepSelection(delta: number, fromBlank?: HTMLElement): void {
@@ -411,7 +411,7 @@ export function installBlockSelectionView(rt: PageRuntime): BlockSelectionView {
       || target === document.getElementById?.("sphinx-myst-preview-content");
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-004
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-004
   // The window or the tab comes back with the page itself holding the focus: the selection is
   // restored (its block, else the last one the keyboard selected, else the block nearest the top of
   // the viewport) and the focus moves to that block, so Up / Down carry on and the page never shows
@@ -469,7 +469,7 @@ export function installBlockSelectionView(rt: PageRuntime): BlockSelectionView {
     selectBlocksNow,
     selectBlocksTo,
     applyPendingBlockSelection,
-    // @implements_req SwRS-MDOKFSTUDIO-BLOCK-004
+    // @implements_req SwRS-MDOKFSTUDIO-EDIT-004
     finishEditorWithSelection(kind, action) {
       const edit = state.activeBlockEdit;
       const blocks = rt.blocks.selectableBlocks();
@@ -490,7 +490,7 @@ export function installBlockSelectionView(rt: PageRuntime): BlockSelectionView {
         };
       }
     },
-    // @implements_req SwRS-MDOKFSTUDIO-BLOCK-169
+    // @implements_req SwRS-MDOKFSTUDIO-EDIT-029
     requestDeleteBlock,
     requestDeleteBlankLines,
     receiveBlocksResult(message) {
@@ -550,7 +550,7 @@ export function installBlockSelectionView(rt: PageRuntime): BlockSelectionView {
         }
       });
 
-      // @implements_req SwRS-MDOKFSTUDIO-BLOCK-254
+      // @implements_req SwRS-MDOKFSTUDIO-EDIT-038
       // Structural keys: Right goes down a level, Left and Escape up, the arrows walk table cells.
       // Registered before the plain-key listener and the page input, so Enter on a cell is ours.
       document.addEventListener("keydown", (event) => {
@@ -561,7 +561,7 @@ export function installBlockSelectionView(rt: PageRuntime): BlockSelectionView {
         event.stopImmediatePropagation?.();
       });
 
-      // @implements_req SwRS-MDOKFSTUDIO-BLOCK-004
+      // @implements_req SwRS-MDOKFSTUDIO-EDIT-004
       // Keyboard-only editing: plain Up / Down move the block selection, Enter opens the selected
       // block (the Enter of a focused block is the page input's; this one covers a page that lost
       // the focus to the body). The edit-mode toggle may hold the focus right after it was pressed.
@@ -577,7 +577,7 @@ export function installBlockSelectionView(rt: PageRuntime): BlockSelectionView {
           stepSelection(event.key === "ArrowUp" ? -1 : 1, blank);
           return;
         }
-        // @implements_req SwRS-MDOKFSTUDIO-BLOCK-268
+        // @implements_req SwRS-MDOKFSTUDIO-EDIT-051
         const opening = blank ?? (focused ? undefined : rt.blankLines.selected());
         if (opening) {
           if (event.target instanceof Element && event.target.closest("button")) return;
@@ -606,9 +606,9 @@ export function installBlockSelectionView(rt: PageRuntime): BlockSelectionView {
         clearBlockSelection();
       });
 
-      // @implements_req SwRS-MDOKFSTUDIO-BLOCK-166
-      // @implements_req SwRS-MDOKFSTUDIO-BLOCK-174
-      // @implements_req SwRS-MDOKFSTUDIO-BLOCK-127
+      // @implements_req SwRS-MDOKFSTUDIO-EDIT-028
+      // @implements_req SwRS-MDOKFSTUDIO-EDIT-030
+      // @implements_req SwRS-MDOKFSTUDIO-EDIT-023
       // With a block selection Cmd/Ctrl+C and +X send its source lines to the host; Cmd/Ctrl+V
       // pastes after the selection or after the block of a focused "+" bar.
       document.addEventListener("keydown", (event) => {
@@ -627,7 +627,7 @@ export function installBlockSelectionView(rt: PageRuntime): BlockSelectionView {
         event.stopPropagation?.();
         if (blocksFlight) return;
         if (key === "v" && blank && blankRun) {
-          // @implements_req SwRS-MDOKFSTUDIO-BLOCK-268
+          // @implements_req SwRS-MDOKFSTUDIO-EDIT-051
           postBlocksMessage("previewBlocksPaste", {
             insertAfterLine: blankRun.line - 1,
             replaceBlankRun: {
@@ -660,8 +660,8 @@ export function installBlockSelectionView(rt: PageRuntime): BlockSelectionView {
         }
       });
 
-      // @implements_req SwRS-MDOKFSTUDIO-BLOCK-265
-      // @implements_req SwRS-MDOKFSTUDIO-BLOCK-004
+      // @implements_req SwRS-MDOKFSTUDIO-EDIT-048
+      // @implements_req SwRS-MDOKFSTUDIO-EDIT-004
       // Delete and Backspace delete the selected blocks. Only a block selection owns them: a merely
       // focused block, a focused button or link, a text box, the properties table and an open editor
       // keep their keys.

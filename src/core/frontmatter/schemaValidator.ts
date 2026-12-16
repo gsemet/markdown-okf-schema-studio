@@ -39,7 +39,7 @@ function count(owner: object): Entry {
 const entryOfSchema = new WeakMap<object, Entry>();
 const entryOfBranch = new WeakMap<object, WeakMap<object, Entry>>();
 
-// @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-084
+// @implements_req SwRS-MDOKFSTUDIO-FM-018
 export function getCachedValidator(schema: object): SchemaValidator {
   const cached = validatorCache.get(schema);
   if (cached) return cached;

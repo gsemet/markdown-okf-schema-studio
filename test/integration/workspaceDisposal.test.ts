@@ -61,7 +61,7 @@ export async function run(): Promise<void> {
     true,
     "the extension-host workspace folder could not be removed",
   );
-  // @tests_req SwRS-MDOKFSTUDIO-LIFE-143#S5
+  // @tests_req SwRS-MDOKFSTUDIO-WORK-023#S5
   await waitFor("the preview with restricted reads after workspace removal", () => {
     const preview = getActivePreviewForTests();
     return preview?.restrictedReads === true && preview.phase === "ready" && preview.status === "success";

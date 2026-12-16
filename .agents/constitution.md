@@ -21,6 +21,11 @@ respect.
   fix changes the code, the test and the SwRS in the same change.
 - Every feature or fix updates its SwRS or creates one with `okfreq new`. IDs are never reused or
   hand-allocated; generated fields and index blocks are never hand-edited.
+  - One-time exception, 2026-12-16: the restructure of the requirement scopes deleted the
+    retired requirement files without `okfreq retire` (672 files) and renumbered every id from 001 per
+    new scope with `scripts/requirements_renumber.py`, reusing the old tokens, with the mapping file
+    [requirements/id-mapping-2026-12.md](../requirements/id-mapping-2026-12.md). The rule holds again
+    from that commit.
 
 Details: [requirements/guidelines/requirements.guidelines.md](../requirements/guidelines/requirements.guidelines.md).
 

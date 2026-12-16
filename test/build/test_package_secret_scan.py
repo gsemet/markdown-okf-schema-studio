@@ -86,7 +86,7 @@ def test_the_planted_keys_are_above_the_entropy_of_their_rules() -> None:
     assert scan.shannon_entropy(azure_token()) > 3.5
 
 
-# @tests_req SwRS-MDOKFSTUDIO-TRUST-093#S2
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-032#S2
 def test_a_planted_google_key_is_found_with_its_entry_and_line_and_shown_masked(tmp_path: Path) -> None:
     key = google_key()
     vsix = write_vsix(tmp_path / "planted.vsix", {"extension/out/app.js": f'const a = 1;\nconst b = 2;\nconst k = "{key}";\n'})
@@ -102,7 +102,7 @@ def test_a_planted_google_key_is_found_with_its_entry_and_line_and_shown_masked(
     assert result.stdout.splitlines()[-1] == "package secret scan: 1 finding(s) in 1 files"
 
 
-# @tests_req SwRS-MDOKFSTUDIO-TRUST-093#S1
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-032#S1
 def test_a_vsix_without_a_key_passes_and_says_how_many_files_and_rules(tmp_path: Path) -> None:
     vsix = write_vsix(tmp_path / "clean.vsix", {"extension/out/app.js": "const k = 1;\n", "extension/README.md": "hello\n"})
     result = run("--vsix", vsix)
@@ -110,7 +110,7 @@ def test_a_vsix_without_a_key_passes_and_says_how_many_files_and_rules(tmp_path:
     assert re.fullmatch(r"package secret scan: no finding in 2 files \(\d+ rules\)\n", result.stdout), result.stdout
 
 
-# @tests_req SwRS-MDOKFSTUDIO-TRUST-093#S3
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-032#S3
 def test_a_key_in_a_font_entry_and_in_a_very_long_line_is_found(tmp_path: Path) -> None:
     key = google_key()
     long_line = "x" * 10000 + f'"{key}"' + "y" * 10000
@@ -128,7 +128,7 @@ def test_a_key_in_a_font_entry_and_in_a_very_long_line_is_found(tmp_path: Path) 
     assert names == ["extension/fonts/face.woff2", "extension/out/bundle/line.js"], result.stdout
 
 
-# @tests_req SwRS-MDOKFSTUDIO-TRUST-093#S3
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-032#S3
 def test_a_suppression_marker_on_the_line_does_not_hide_the_key(tmp_path: Path) -> None:
     key = google_key()
     vsix = write_vsix(tmp_path / "marked.vsix", {"extension/out/app.js": f'const k = "{key}"; // gitleaks:allow\n'})
@@ -137,7 +137,7 @@ def test_a_suppression_marker_on_the_line_does_not_hide_the_key(tmp_path: Path) 
     assert len(finding_lines(result)) == 1
 
 
-# @tests_req SwRS-MDOKFSTUDIO-TRUST-093#S3
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-032#S3
 def test_a_generic_api_key_shape_is_not_a_finding(tmp_path: Path) -> None:
     value = digest_text("generic", 40, "b64")
     vsix = write_vsix(tmp_path / "generic.vsix", {"extension/out/app.js": f'api_key = "{value}"\n'})
@@ -145,7 +145,7 @@ def test_a_generic_api_key_shape_is_not_a_finding(tmp_path: Path) -> None:
     assert result.returncode == 0, result.stdout + result.stderr
 
 
-# @tests_req SwRS-MDOKFSTUDIO-TRUST-093#S2
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-032#S2
 def test_each_project_rule_finds_its_planted_token(tmp_path: Path) -> None:
     cases = {
         "openvsx-access-token": f'const planted = "{openvsx_token()}";\n',
@@ -158,7 +158,7 @@ def test_each_project_rule_finds_its_planted_token(tmp_path: Path) -> None:
         assert [line.split(" in ")[0] for line in finding_lines(result)] == [f"package secret scan: {rule}"], result.stdout
 
 
-# @tests_req SwRS-MDOKFSTUDIO-TRUST-093#S3
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-032#S3
 def test_a_changed_rules_file_stops_the_scan_with_exit_code_two(tmp_path: Path) -> None:
     vendor = tmp_path / "gitleaks"
     shutil.copytree(VENDOR, vendor)
@@ -175,7 +175,7 @@ def test_a_changed_rules_file_stops_the_scan_with_exit_code_two(tmp_path: Path) 
         scan.load_rules(vendor)
 
 
-# @tests_req SwRS-MDOKFSTUDIO-TRUST-093#S1
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-032#S1
 def test_every_regex_of_the_vendored_file_compiles_and_the_rules_are_counted() -> None:
     vendored = tomllib.loads((VENDOR / "gitleaks.toml").read_text(encoding="utf-8"))
     with_regex = [rule for rule in vendored["rules"] if "regex" in rule]
@@ -193,7 +193,7 @@ def test_every_regex_of_the_vendored_file_compiles_and_the_rules_are_counted() -
     assert {"openvsx-access-token", "vsce-azure-devops-token", "gcp-api-key", "pkcs12-file"} <= {rule.id for rule in rules.rules}
 
 
-# @tests_req SwRS-MDOKFSTUDIO-TRUST-093#S1
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-032#S1
 def test_the_files_list_gives_the_same_findings_as_the_vsix(tmp_path: Path) -> None:
     key = google_key()
     contents = {
@@ -216,7 +216,7 @@ def test_the_files_list_gives_the_same_findings_as_the_vsix(tmp_path: Path) -> N
     assert len(finding_lines(from_list)) == 2
 
 
-# @tests_req SwRS-MDOKFSTUDIO-TRUST-093#S3
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-032#S3
 def test_an_input_the_scan_cannot_read_ends_with_exit_code_two_naming_it(tmp_path: Path) -> None:
     clean = tmp_path / "clean.js"
     clean.write_text("const b = 2;\n", encoding="utf-8")

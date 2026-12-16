@@ -97,9 +97,9 @@ function pagePolicy(cspSource: string, nonce: string, standalone: boolean | unde
   return standalone ? createStandaloneContentSecurityPolicy(nonce, cspSource) : createContentSecurityPolicy(cspSource, nonce);
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-LIFE-059
-// @implements_req SwRS-MDOKFSTUDIO-TRUST-012
-// @implements_req SwRS-MDOKFSTUDIO-TRUST-096
+// @implements_req SwRS-MDOKFSTUDIO-WORK-013
+// @implements_req SwRS-MDOKFSTUDIO-TRUST-006
+// @implements_req SwRS-MDOKFSTUDIO-TRUST-018
 export function buildStatusWebviewHtml(
   status: PreviewStatus,
   cspSource: string,
@@ -114,13 +114,13 @@ export function buildStatusWebviewHtml(
   return injectAccessibilityStyles(html, PREVIEW_ACCESSIBILITY_CSS, nonce);
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-TRUST-007
+// @implements_req SwRS-MDOKFSTUDIO-TRUST-004
 /**
  * The element that runs the runtime bundle (src/page/main.ts): the file by its URL (PERF-11), or its
  * placeholder in a standalone page. Without a bundle URL (a host that serves no bundle) there is
  * none: the runtime exists as the bundle file alone.
  */
-// @implements_req SwRS-MDOKFSTUDIO-TRUST-096
+// @implements_req SwRS-MDOKFSTUDIO-TRUST-018
 function runtimeElement(assets: AssetResolver, nonce: string): string {
   if (assets.inlineBundles) return assetPlaceholder("runtime", nonce, "data-sphinx-preview-scroll-sync");
   const uri = assets.bundleUri("preview.js");
@@ -140,7 +140,7 @@ function injectRuntimeFile(html: string, context: PreviewRuntimeContext, runtime
   );
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-TRUST-011
+// @implements_req SwRS-MDOKFSTUDIO-TRUST-005
 function injectAccessibilityStyles(html: string, css: string, nonce: string, before = ""): string {
   const style = `${before}<style nonce="${escapeHtml(nonce)}" data-sphinx-preview-accessibility>${css}</style>`;
   if (/<\/head>/iu.test(html)) {
@@ -217,9 +217,9 @@ function likelyResourceRequests(html: string, baseDirectory: string): ResourceRe
 }
 
 // @implements_req SwRS-MDOKFSTUDIO-DIAG-001
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-023
-// @implements_req SwRS-MDOKFSTUDIO-LAYOUT-002
-// @implements_req SwRS-MDOKFSTUDIO-TRUST-022
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-006
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-017
+// @implements_req SwRS-MDOKFSTUDIO-TRUST-007
 // @implements_req SwRS-MDOKFSTUDIO-TRUST-002
 export async function buildPreviewWebviewHtml(
   files: PolicyFiles,
@@ -267,7 +267,7 @@ export async function buildPreviewWebviewHtml(
       resources.set(uri, resourcePath);
       return { path: resourcePath, uri };
     };
-    // @implements_req SwRS-MDOKFSTUDIO-TRUST-042
+    // @implements_req SwRS-MDOKFSTUDIO-TRUST-010
     const resolveNavigation = (
       request: string,
       _baseDirectory: string,
@@ -392,7 +392,7 @@ export async function buildPreviewWebviewHtml(
   // The table is the first child of the content container: with a shell it joins the content.
   const withFrontmatter = parts ? html : injectPropertiesTable(html, propertiesTable);
   // A standalone page has no `--vscode-*` variable: it gets the token set of its host's theme kind.
-  // @implements_req SwRS-MDOKFSTUDIO-THEME-057
+  // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-033
   const themed = inline ? withStandaloneTheme(withFrontmatter, scrollContext?.themeKind, nonce) : withFrontmatter;
   const shell = injectContentSecurityPolicy(themed, csp);
   const common = {

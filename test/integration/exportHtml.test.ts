@@ -54,8 +54,8 @@ export async function run(): Promise<void> {
   const manifest = JSON.parse(fs.readFileSync(path.join(extensionRoot, "package.json"), "utf8")) as {
     contributes: { commands: { command: string; title: string }[]; menus: { commandPalette: { command: string }[] } };
   };
-  // @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-134#S1
-  // @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-134#S2
+  // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-065#S1
+  // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-065#S2
   assert.equal(manifest.contributes.commands.find((entry) => entry.command === EXPORT_HTML_COMMAND_ID)?.title, "Export to HTML");
   assert.ok(manifest.contributes.menus.commandPalette.some((entry) => entry.command === EXPORT_HTML_COMMAND_ID));
   assert.ok((await vscode.commands.getCommands(true)).includes(EXPORT_HTML_COMMAND_ID));
@@ -70,7 +70,7 @@ export async function run(): Promise<void> {
   try {
     await openPreview(uri);
 
-    // @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-135#S3
+    // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-066#S3
     // Cancel the warning: no save dialog and no file.
     const cancelled = stubExportDialogsForTests({ confirm: false, savePath: outputPath });
     await vscode.commands.executeCommand(EXPORT_HTML_COMMAND_ID);
@@ -91,10 +91,10 @@ export async function run(): Promise<void> {
     const html = fs.readFileSync(outputPath, "utf8");
     assert.doesNotMatch(html, /<script|<link|@import|javascript:/u);
     assert.match(html, /<img[^>]+src="data:image\/png;base64,/u);
-    // @tests_req SwRS-MDOKFSTUDIO-DIAG-128#S1
+    // @tests_req SwRS-MDOKFSTUDIO-DIAG-027#S1
     assert.match(html, /<img[^>]+class="myst-mermaid-image"[^>]+src="data:image\/svg\+xml/u);
-    // @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-135#S1
-    // @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-135#S2
+    // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-066#S1
+    // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-066#S2
     assert.match(html, /href="https:\/\/example\.com\/guide"/u);
     assert.doesNotMatch(html, /href="other\.md"/u);
     assert.match(html, /other file/u);

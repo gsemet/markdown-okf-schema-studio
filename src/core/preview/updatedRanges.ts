@@ -25,7 +25,7 @@ export interface SelectedSpan {
 /** Lines a cursor may be away from a change and still touch it: VS Code moves the cursor after the change. */
 const CURSOR_LAG_LINES = 1;
 
-// @implements_req SwRS-MDOKFSTUDIO-LIFE-094
+// @implements_req SwRS-MDOKFSTUDIO-WORK-017
 /**
  * Whether a change of the document is the writer typing (CR 139). VS Code does not say who made a
  * change, so the rule is: a change is typing only when a keystroke reached the text editor in the
@@ -53,7 +53,7 @@ export function touchesSelection(changes: readonly ChangedSpan[], selections: re
   });
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-LIFE-094
+// @implements_req SwRS-MDOKFSTUDIO-WORK-017
 /**
  * Whether a change of the previewed document makes the updated blocks glow (CR 046): an undo or a
  * redo always does. Any other change glows only when it comes from elsewhere: another extension or

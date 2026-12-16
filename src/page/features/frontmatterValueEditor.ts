@@ -11,8 +11,8 @@ import { buildFrontmatterListEditor, type FrontmatterListEditor } from "./frontm
 import type { FrontmatterControl, FrontmatterEdit, PageRuntime } from "./pageRuntime";
 import { editInFlight } from "./detachedSaveState";
 
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-041
-// @implements_req SwRS-MDOKFSTUDIO-FMEDIT-001
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-009
+// @implements_req SwRS-MDOKFSTUDIO-FM-023
 /** Opens the value editor of a properties row (nothing when an editor is open or the row is read-only). */
 export function openFrontmatterValueEditor(rt: PageRuntime, row: Element,
   options?: { newField?: boolean; toggleBoolean?: boolean }): void {
@@ -43,7 +43,7 @@ export function openFrontmatterValueEditor(rt: PageRuntime, row: Element,
   const useListEditor = Array.isArray(value);
   const structuredValue = useListEditor
     || (value !== null && typeof value === "object");
-  // @implements_req SwRS-MDOKFSTUDIO-FMEDIT-037
+  // @implements_req SwRS-MDOKFSTUDIO-FM-032
   // A key that was just added as a custom key holds an empty string: it is edited as one line
   // of text, like a text field, and saved as a plain YAML scalar when that is safe.
   const newCustomKey = Boolean(options && options.newField) && value === ""
@@ -71,7 +71,7 @@ export function openFrontmatterValueEditor(rt: PageRuntime, row: Element,
   const setListEditorDisabled = (disabled: boolean): void => listEditor?.setDisabled(disabled);
   let checkboxValueLabel: HTMLElement | undefined;
   let setNullButton: HTMLButtonElement | undefined;
-  // @implements_req SwRS-MDOKFSTUDIO-FMEDIT-003
+  // @implements_req SwRS-MDOKFSTUDIO-FM-024
   if (nullable) {
     setNullButton = document.createElement("button");
     setNullButton.type = "button";
@@ -94,7 +94,7 @@ export function openFrontmatterValueEditor(rt: PageRuntime, row: Element,
       saveValue: () => saveValue(),
     });
   }
-  // @implements_req SwRS-MDOKFSTUDIO-FMEDIT-003
+  // @implements_req SwRS-MDOKFSTUDIO-FM-024
   if (schemaFound && fieldType === "enum") {
     const enumValues = Array.isArray(enums)
       ? enums.filter((enumValue): enumValue is string => typeof enumValue === "string")
@@ -128,7 +128,7 @@ export function openFrontmatterValueEditor(rt: PageRuntime, row: Element,
     control.setAttribute("aria-keyshortcuts", "Enter Shift+Enter");
     control.setAttribute("title", "Enter saves · Shift+Enter adds a line");
   } else if (fieldType === "checkbox") {
-    // @implements_req SwRS-MDOKFSTUDIO-FMEDIT-003
+    // @implements_req SwRS-MDOKFSTUDIO-FM-024
     control.type = "checkbox";
     control.className = "okf-value-checkbox";
     control.checked = value === true;
@@ -136,7 +136,7 @@ export function openFrontmatterValueEditor(rt: PageRuntime, row: Element,
     checkboxValueLabel.className = "okf-boolean-value";
     checkboxValueLabel.textContent = String(control.checked);
   } else {
-    // @implements_req SwRS-MDOKFSTUDIO-FMEDIT-003
+    // @implements_req SwRS-MDOKFSTUDIO-FM-024
     control.type = fieldType === "number" ? "number"
       : fieldType === "date" ? "date"
         : fieldType === "time" ? "time"
@@ -178,8 +178,8 @@ export function openFrontmatterValueEditor(rt: PageRuntime, row: Element,
     edit.resizeTextarea = resizeTextarea;
   }
   edit.save = () => saveValue();
-  // @implements_req SwRS-MDOKFSTUDIO-FMEDIT-019
-  // @implements_req SwRS-MDOKFSTUDIO-FMEDIT-067
+  // @implements_req SwRS-MDOKFSTUDIO-FM-028
+  // @implements_req SwRS-MDOKFSTUDIO-FM-034
   const saveValue = (forcedValue?: unknown): void => {
     if (cancelled || edit.saving || control.disabled) return;
     if (forcedValue === undefined && fieldType === "text" && !useYamlEditor && !useListEditorValue
@@ -216,7 +216,7 @@ export function openFrontmatterValueEditor(rt: PageRuntime, row: Element,
       rt.frontmatter.closeFrontmatterEditor("save of an unchanged value");
       return;
     }
-    // @implements_req SwRS-MDOKFSTUDIO-BLOCK-291
+    // @implements_req SwRS-MDOKFSTUDIO-EDIT-071
     // A field name over its cap would be refused by the host: the editor stays open and says why.
     if (!fieldNamesFitMessage(name)) {
       status.textContent = EDIT_TOO_BIG_MESSAGE;
@@ -258,7 +258,7 @@ export function openFrontmatterValueEditor(rt: PageRuntime, row: Element,
     event.stopPropagation?.();
     saveValue(null);
   });
-  // @implements_req SwRS-MDOKFSTUDIO-FMEDIT-004
+  // @implements_req SwRS-MDOKFSTUDIO-FM-025
   control.addEventListener("keydown", (event) => {
     if (rt.textControls.keepUndoInControl(event)) return;
     if (event.key === "Escape") {
@@ -326,7 +326,7 @@ export function openFrontmatterValueEditor(rt: PageRuntime, row: Element,
   } else {
     rt.textControls.focusTextControlAtLastContent(control);
   }
-  // @implements_req SwRS-MDOKFSTUDIO-FMEDIT-003
+  // @implements_req SwRS-MDOKFSTUDIO-FM-024
   if (options && options.toggleBoolean && fieldType === "checkbox" && schemaFound) {
     control.checked = value !== true;
     if (checkboxValueLabel) checkboxValueLabel.textContent = String(control.checked);

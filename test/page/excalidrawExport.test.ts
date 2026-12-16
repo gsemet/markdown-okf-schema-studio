@@ -29,8 +29,8 @@ const DOCUMENT = [
 ].join("\n");
 
 for (const themeId of ["light", "dark"]) {
-  // @tests_req SwRS-MDOKFSTUDIO-DIAG-131#S1
-  // @tests_req SwRS-MDOKFSTUDIO-DIAG-133#S1
+  // @tests_req SwRS-MDOKFSTUDIO-DIAG-030#S1
+  // @tests_req SwRS-MDOKFSTUDIO-DIAG-032#S1
   test(`the HTML export keeps a drawn Excalidraw figure as its picture and a failed one with its source (${themeId} page)`, async (t) => {
     const opened = await openPreviewPage(DOCUMENT, { "drawings/a.excalidraw": sampleScene([{ text: "From a file", fontFamily: CASCADIA }]) }, themeId, undefined, "excalidraw", { pageRuntime: true });
     if (!opened) {

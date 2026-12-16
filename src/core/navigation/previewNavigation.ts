@@ -25,7 +25,7 @@ export interface MarkdownFragmentRange {
   endLine: number;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-102
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-059
 /**
  * The source lines the `#fragment` of `suffix` selects in `source`: `#L3` or `#L3-L7` line ranges,
  * `#^block-id` block ids, MyST `(label)=` targets, `{#explicit-id}` heading ids or heading slugs,
@@ -82,7 +82,7 @@ export function markdownFragmentLine(source: string, suffix: string): number | u
   return markdownFragmentRange(source, suffix)?.startLine;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-067
+// @implements_req SwRS-MDOKFSTUDIO-FM-016
 /** Finds the first source line containing a marker followed by an exact identity. */
 export function markdownMarkerLine(
   source: string,
@@ -109,7 +109,7 @@ export type PreviewReference =
   | { kind: "wiki"; value: string }
   | { kind: "blocked"; reason: string };
 
-// @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-090
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-056
 /**
  * Classifies a link of the page without touching the file system: a valid anchor, an allowed
  * external URL (http, https, mailto), a relative path, a wikilink (`wiki:`), or a blocked target

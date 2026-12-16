@@ -37,7 +37,7 @@ async function only(source: string): Promise<DocumentThread> {
 const found = async (inner: string, aim: ImageTarget): Promise<boolean | undefined> =>
   (await only(around(inner, threadBlock(aim)))).pictureFound;
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-245#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-065#S1
 test("a written picture target reads back, whatever its address holds", async () => {
   const src = 'img/a & "b" <c> --> é d.png?x=1&amp;y';
   const twenty = Array.from({ length: 20 }, (_, index) => ({ x: index, y: index * 2.5, width: 8.25, height: 0.01 }));
@@ -58,8 +58,8 @@ test("a written picture target reads back, whatever its address holds", async ()
   assert.deepEqual((await only(around("![A](a.png)", threadBlock(svg)))).target, svg);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-245#S2
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-225#S5
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-065#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-045#S5
 test("a thread block whose picture target cannot be read for certain is not valid", async () => {
   const frame = '<frame x="1" y="2" width="3" height="4"/>';
   const good = `<target kind="image" image="1" src="a.png">\n${frame}\n</target>`;
@@ -99,7 +99,7 @@ test("a thread block whose picture target cannot be read for certain is not vali
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-245#S3
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-065#S3
 test("reply, resolve, delete, the marker repair and a move keep the target element byte for byte", async () => {
   const aim = target("images/my pic é.png", 1, [FRAME, { x: 0, y: 0.5, width: 8, height: 9.75 }]);
   const element = threadBlock(aim).split("\n").slice(1, 5).join("\n");
@@ -128,7 +128,7 @@ test("reply, resolve, delete, the marker repair and a move keep the target eleme
   assert.ok(applyTextEdits(source, moved.edits).includes(element));
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-248#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-068#S1
 test("the picture is found by its rank and its address between the markers", async () => {
   assert.equal(await found("![A](a.png)", target()), true);
   assert.equal(await found("![A](a%20b.png)", target("a b.png")), true, "one address, two forms");
@@ -138,7 +138,7 @@ test("the picture is found by its rank and its address between the markers", asy
   assert.equal(await found('![A](a.png)\n\n```svg\n<svg viewBox="0 0 9 9"><rect width="9" height="9"/></svg>\n```', svg), true);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-248#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-068#S2
 test("the picture is not found once it is removed, replaced or points elsewhere", async () => {
   assert.equal(await found("Nothing is left.", target()), false, "removed");
   assert.equal(await found("A diagram of the same.", target()), false, "replaced by text");
@@ -151,7 +151,7 @@ test("the picture is not found once it is removed, replaced or points elsewhere"
   assert.equal((await only(outside)).pictureFound, false);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-246#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-066#S1
 test("a diagram file and an svg inside a sentence take no rank", async () => {
   const svg = '<svg viewBox="0 0 9 9"><rect width="9" height="9"/></svg>';
   assert.equal(await found("![D](d.drawio) ![A](a.png)", target()), true, "the diagram is not counted");
@@ -166,8 +166,8 @@ const shownHtml = async (source: string): Promise<string> => (await renderMyst(s
   .replace(/ data-(?:end-|okf-marker-)?line="\d+"/gu, "")
   .trim();
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-249#S5
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S9
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-069#S5
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S9
 test("a thread on a picture leaves the rendered document as it was", async () => {
   const svg = '<svg viewBox="0 0 9 9"><rect width="9" height="9"/></svg>';
   const forms: Record<string, string> = {
@@ -188,7 +188,7 @@ test("a thread on a picture leaves the rendered document as it was", async () =>
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-249#S5
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-069#S5
 test("copy as Markdown gives the same text around a picture with frames", async () => {
   const documents: Record<string, [plain: string, threaded: string]> = {
     inline: ["Look at ![A](a.png) here.\n\nAfter.\n",

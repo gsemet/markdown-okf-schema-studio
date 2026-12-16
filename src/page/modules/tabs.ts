@@ -21,7 +21,7 @@ export interface TabsControl {
   reveal(panel: Element): boolean;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-MYST-099
+// @implements_req SwRS-MDOKFSTUDIO-MYST-023
 /** `onChange` runs after any change of a tab shown by a set: a click, a key, a sync follow, `reveal`. */
 export function installTabs(document: TabsDocument, onChange?: () => void): TabsControl {
   // Which tab (by position) each tab set shows, by the position of the set in the document; and the
@@ -57,7 +57,7 @@ export function installTabs(document: TabsDocument, onChange?: () => void): Tabs
   const syncKey = (tab: Element): string | null => tab.getAttribute("data-myst-tab-sync");
   const groupOf = (set: Element): string => set.getAttribute("data-myst-tab-group") ?? "tab";
 
-  // @implements_req SwRS-MDOKFSTUDIO-MYST-099
+  // @implements_req SwRS-MDOKFSTUDIO-MYST-023
   // Selects `tab` and records the choice; true when the shown tab of any set changed.
   const choose = (tab: HTMLElement, focus: boolean): boolean => {
     const set = tab.closest(".myst-tab-set");
@@ -102,7 +102,7 @@ export function installTabs(document: TabsDocument, onChange?: () => void): Tabs
     if (tab) select(tab, false);
   });
 
-  // @implements_req SwRS-MDOKFSTUDIO-MYST-099
+  // @implements_req SwRS-MDOKFSTUDIO-MYST-023
   document.addEventListener("keydown", (event) => {
     if (!ARROWS.has(event.key) || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.isComposing) return;
     const tab = tabOf(event.target);
@@ -120,7 +120,7 @@ export function installTabs(document: TabsDocument, onChange?: () => void): Tabs
   });
 
   return {
-    // @implements_req SwRS-MDOKFSTUDIO-MYST-099
+    // @implements_req SwRS-MDOKFSTUDIO-MYST-023
     apply() {
       const sets = tabSets();
       sets.forEach((set, position) => {
@@ -137,8 +137,8 @@ export function installTabs(document: TabsDocument, onChange?: () => void): Tabs
         if (position >= sets.length) chosenIndex.delete(position);
       }
     },
-    // @implements_req SwRS-MDOKFSTUDIO-MYST-099
-    // @implements_req SwRS-MDOKFSTUDIO-LIFE-193
+    // @implements_req SwRS-MDOKFSTUDIO-MYST-023
+    // @implements_req SwRS-MDOKFSTUDIO-WORK-044
     reveal(panel) {
       const set = panel.closest(".myst-tab-set");
       const tab = set ? tabsOf(set).find((candidate) => candidate.getAttribute("aria-controls") === panel.getAttribute("id")) : undefined;

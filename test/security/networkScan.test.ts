@@ -11,7 +11,7 @@ import {
 
 // The check of builtPackage.test.ts is not empty: each network use below fails it, with a message that
 // names the file and the module or call.
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-103#S2
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-021#S2
 test("a host bundle that requires a network module or calls a network API fails the check", () => {
   for (const name of NETWORK_MODULES) {
     for (const specifier of [name, `node:${name}`]) {
@@ -31,7 +31,7 @@ test("a host bundle that requires a network module or calls a network API fails 
   assert.match(networkFindings("renderWorker.js", `fetch(u)`).join("\n"), /renderWorker\.js calls the network API fetch/u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-103#S2
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-021#S2
 test("a shipped Python file that imports a network module fails the check", () => {
   for (const text of [
     "import urllib.request\n",
@@ -47,7 +47,7 @@ test("a shipped Python file that imports a network module fails the check", () =
     /sphinx\/conf\.py imports the network module urllib\.request/u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-103#S1
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-021#S1
 test("the check accepts what the shipped code does: local modules and methods named fetch", () => {
   assert.deepEqual(disallowedModules(`require("node:fs");require("vscode");require("./lazy/mermaid.js")`), []);
   assert.deepEqual(networkGlobalCalls(`class P{consume(){this.t=null}fetch(){return 1}}parser.fetch();this.fetch(a)`), []);

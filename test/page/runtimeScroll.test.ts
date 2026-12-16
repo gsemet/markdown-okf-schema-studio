@@ -20,8 +20,8 @@ test("latest saved Description visibility wins over an older enrichment snapshot
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-014#S2
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-014#S4
+// @tests_req SwRS-MDOKFSTUDIO-FM-005#S2
+// @tests_req SwRS-MDOKFSTUDIO-FM-005#S4
 test("Description column toggles persist and restore both states", () => {
   const harness = createRuntimeHarness({ viewportWidth: 900 });
   assert.equal(harness.descriptionButton.getAttribute("aria-expanded"), "true");
@@ -40,8 +40,8 @@ test("Description column toggles persist and restore both states", () => {
   assert.equal(harness.getWebviewState().descriptionsCollapsed, false);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-092#S1
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-014#S4
+// @tests_req SwRS-MDOKFSTUDIO-FM-021#S1
+// @tests_req SwRS-MDOKFSTUDIO-FM-005#S4
 test("a carried Description state wins over the saved state, the initial state and the width", () => {
   const carriedCollapsed = createRuntimeHarness({ viewportWidth: 900, carriedView: { descriptionsCollapsed: true },
     initialState: { descriptionsCollapsed: false }, savedDescriptionsCollapsed: false });
@@ -54,8 +54,8 @@ test("a carried Description state wins over the saved state, the initial state a
   assert.equal(onlyFrontmatter.descriptionButton.getAttribute("aria-expanded"), "false", "no carried value: the width default");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-092#S1
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-014#S3
+// @tests_req SwRS-MDOKFSTUDIO-FM-021#S1
+// @tests_req SwRS-MDOKFSTUDIO-FM-005#S3
 test("a press of the Description toggle reports viewToggle and both states; the other control is unchanged", () => {
   const harness = createRuntimeHarness({ viewportWidth: 900, carriedView: { frontmatterCollapsed: true } });
   harness.dispatchDocument("click", { target: harness.descriptionButton });
@@ -67,7 +67,7 @@ test("a press of the Description toggle reports viewToggle and both states; the 
   assert.equal(harness.frontmatterToggleButton.getAttribute("aria-expanded"), "false");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-092#S3
+// @tests_req SwRS-MDOKFSTUDIO-FM-021#S3
 test("a page without a properties table reports the carried states unchanged and never a press", () => {
   const harness = createRuntimeHarness({ viewportWidth: 900, carriedView: { descriptionsCollapsed: true, frontmatterCollapsed: true } });
   const ready = harness.messages.find((message) => message.type === "previewReady");
@@ -88,8 +88,8 @@ test("narrow previews default to collapsed descriptions without overriding an ex
   assert.equal(expanded.descriptionButton.getAttribute("aria-expanded"), "true");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-025#S1
-// @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-025#S5
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-045#S1
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-045#S5
 test("does not shift sticky headings down when the floating toolbar grows", () => {
   const harness = createRuntimeHarness({ toolbarBottom: 50 });
   harness.toolbar.rectProvider = () => ({ top: 12, height: 38, bottom: 50, width: 130 });
@@ -128,8 +128,8 @@ test("anchors source scrolling below a top-aligned sticky band without a toolbar
   assert.equal(harness.mappings[1].getBoundingClientRect().top, 65);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-018#S3
-// @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-018#S5
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-044#S3
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-044#S5
 test("the top-aligned sticky band grows and shrinks with the active heading hierarchy", () => {
   for (const depth of [1, 2, 3]) {
     const harness = createRuntimeHarness({ stickyHeadingDepth: depth });
@@ -150,7 +150,7 @@ test("the top-aligned sticky band grows and shrinks with the active heading hier
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-025#S9
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-045#S9
 test("the sticky band is marked as having content scrolled under it only below the top", () => {
   const harness = createRuntimeHarness();
   harness.stickyHeadings.height = 50;
@@ -204,7 +204,7 @@ test("the sticky band label leaves out comment chips and their hidden bodies", (
   assert.equal(harness.stickyHeadings.textContent, "# Chapter\n## Section\n### Topic");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-030#S4
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-046#S4
 test("caps sticky heading convergence at three passes", () => {
   const harness = createRuntimeHarness();
   let layoutPass = 0;
@@ -289,7 +289,7 @@ test("maps the frontmatter table for stable top and mid-table scroll round-trips
   assert.equal(harness.windowState.scrollY, 0);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-119#S4
+// @tests_req SwRS-MDOKFSTUDIO-WORK-020#S4
 test("preserves preview scroll when layout changes during sticky heading activation", () => {
   const harness = createRuntimeHarness({ viewportHeight: 800 });
   harness.stickyHeadings.height = 50;
@@ -304,7 +304,7 @@ test("preserves preview scroll when layout changes during sticky heading activat
   assert.equal(harness.windowState.scrollY, 50);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-018#S9
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-044#S9
 test("uses the configured sticky heading depth", () => {
   const headings = [
     { depth: 1, expected: "### Topic" },
@@ -360,7 +360,7 @@ test("source anchoring does not reserve a row for floating controls", () => {
   assert.equal(harness.mappings[1].getBoundingClientRect().top, 65);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-022#S3
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-007#S3
 test("the boot context cannot terminate its containing script element", () => {
   const script = serializeRuntimeContext({
     documentId: "file:///active.md</script><script>alert(1)</script>",
@@ -400,12 +400,12 @@ test("observes preview content instead of the document body", () => {
   assert.notEqual(harness.observedResizeTarget, harness.body);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-THEME-001#S1
-// @tests_req SwRS-MDOKFSTUDIO-THEME-001#S3
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-170#S2
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-170#S3
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-169#S2
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-169#S12
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-026#S1
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-026#S3
+// @tests_req SwRS-MDOKFSTUDIO-WORK-028#S2
+// @tests_req SwRS-MDOKFSTUDIO-WORK-028#S3
+// @tests_req SwRS-MDOKFSTUDIO-WORK-027#S2
+// @tests_req SwRS-MDOKFSTUDIO-WORK-027#S12
 test("cycles preview theme modes and restores the saved selection", () => {
   // A workspace that stored the "current" mode (the fresh default is cream).
   const harness = createRuntimeHarness({}, undefined, "current");
@@ -441,8 +441,8 @@ test("cycles preview theme modes and restores the saved selection", () => {
   assert.equal(shared.documentElement.getAttribute("data-sphinx-preview-theme-mode"), "dark");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-067#S1
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-067#S8
+// @tests_req SwRS-MDOKFSTUDIO-FM-016#S1
+// @tests_req SwRS-MDOKFSTUDIO-FM-016#S8
 test("frontmatter tooltips preserve exact safe text and restore accessible metadata on dismissal", () => {
   for (const dismissal of ["leave", "blur", "scroll", "resize", "outside", "Escape", "refresh", "pagehide", "beforeunload"]) {
     const harness = createRuntimeHarness({ viewportHeight: 600, controlsHeight: 116 });
@@ -478,8 +478,8 @@ test("frontmatter tooltips preserve exact safe text and restore accessible metad
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-063#S3
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-063#S6
+// @tests_req SwRS-MDOKFSTUDIO-FM-015#S3
+// @tests_req SwRS-MDOKFSTUDIO-FM-015#S6
 test("an invalid link span shows its full message in a tooltip on keyboard focus", () => {
   const harness = createRuntimeHarness({ viewportHeight: 600, controlsHeight: 116 });
   const title = "[E10] target 'missing.py' does not resolve to a file";
@@ -506,8 +506,8 @@ test("a pending link never opens a tooltip", () => {
   assert.equal(harness.createdElements.length, before);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-039#S2
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-039#S3
+// @tests_req SwRS-MDOKFSTUDIO-FM-010#S2
+// @tests_req SwRS-MDOKFSTUDIO-FM-010#S3
 test("the badge click scrolls to and focuses the first issue row and highlights it briefly", () => {
   const harness = createRuntimeHarness({ viewportHeight: 600 });
   harness.frontmatterRow.setAttribute("class", "okf-error okf-known");
@@ -522,8 +522,8 @@ test("the badge click scrolls to and focuses the first issue row and highlights 
   assert.equal(harness.frontmatterValueCell.getAttribute("data-okf-issue-highlight"), null);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-092#S3
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-090#S3
+// @tests_req SwRS-MDOKFSTUDIO-FM-021#S3
+// @tests_req SwRS-MDOKFSTUDIO-FM-019#S3
 test("the badge click expands a table that started collapsed from the carried state and reports it", () => {
   const harness = createRuntimeHarness({ viewportHeight: 600, carriedView: { frontmatterCollapsed: true } });
   harness.frontmatterRow.setAttribute("class", "okf-error okf-known");
@@ -557,7 +557,7 @@ test("switching frontmatter tooltip links removes the old tooltip and absent ARI
   assert.ok(!harness.body.contains(secondTooltip));
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-032#S8
+// @tests_req SwRS-MDOKFSTUDIO-WORK-008#S8
 test("refresh preserves viewport state while reverse synchronization stays disabled", () => {
   const harness = createRuntimeHarness({ scrollEditorWithPreview: false });
   harness.windowState.scrollY = 320;
@@ -610,7 +610,7 @@ test("refresh preserves viewport state while reverse synchronization stays disab
   );
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-108#S9
+// @tests_req SwRS-MDOKFSTUDIO-WORK-019#S9
 test("disabling editor anchoring stops preview-to-editor scrolling", () => {
   const harness = createRuntimeHarness({ scrollEditorWithPreview: true });
 
@@ -709,8 +709,8 @@ test("refreshes source anchor geometry after a block editor changes document flo
   assert.equal(harness.windowState.scrollY, 1_000 + 60 - 65);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-120#S3
-// @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-120#S4
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-061#S3
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-061#S4
 test("restores saved editor anchoring when the configured preference changed", () => {
   const harness = createRuntimeHarness({ scrollPreviewWithEditor: false }, undefined, undefined, true);
 
@@ -753,8 +753,8 @@ test("activating a centered block editor preserves scroll before and after layou
   assert.equal(blockEditorOf(harness.mappings[1]).getBoundingClientRect().top, blockTop);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-119#S1
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-119#S4
+// @tests_req SwRS-MDOKFSTUDIO-WORK-020#S1
+// @tests_req SwRS-MDOKFSTUDIO-WORK-020#S4
 test("a pending layout-induced scroll does not replace the reading anchor", () => {
   const harness = createRuntimeHarness();
   harness.stickyHeadings.height = 65;
@@ -810,7 +810,7 @@ function changeThenScroll(input: ((harness: RuntimeHarness) => void) | undefined
   return { harness, reported, anchorBefore, blockTop };
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-119#S4
+// @tests_req SwRS-MDOKFSTUDIO-WORK-020#S4
 test("a wheel before the pass that settles a height change keeps the reader's scroll and reports it", () => {
   // 100 ms after the wheel: a smooth scroll is still running, the mark is alive.
   const { harness, reported, anchorBefore } = changeThenScroll((page) => page.dispatchWindow("wheel"), 100, 100);
@@ -827,7 +827,7 @@ test("a wheel before the pass that settles a height change keeps the reader's sc
   assert.equal(harness.windowState.scrollY, 535, "and the anchor is the reader's: nothing pulls the page back");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-119#S4
+// @tests_req SwRS-MDOKFSTUDIO-WORK-020#S4
 test("a reader input that ended before the height change leaves the anchor to be re-applied", () => {
   // The same change and scroll, a second after the wheel: the mark has ended, the scroll is the layout's.
   const { harness, reported, blockTop } = changeThenScroll((page) => page.dispatchWindow("wheel"), -10, 1_000);
@@ -835,7 +835,7 @@ test("a reader input that ended before the height change leaves the anchor to be
   assert.deepEqual(scrollMessages(harness, reported), [], "no new line is reported");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-119#S4
+// @tests_req SwRS-MDOKFSTUDIO-WORK-020#S4
 test("each input that scrolls the page marks the reader, and the keys used where they are pressed do not", () => {
   const key = (name: string, target: object, extra: object = {}) => (page: RuntimeHarness): void =>
     page.dispatchWindow("keydown", { key: name, target, defaultPrevented: false, ...extra });
@@ -883,7 +883,7 @@ test("each input that scrolls the page marks the reader, and the keys used where
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-119#S4
+// @tests_req SwRS-MDOKFSTUDIO-WORK-020#S4
 test("a key on a summary then a height change and a clamp is the layout's: the anchor stays", () => {
   // Space on a summary opens it: the document changes height and the browser clamps the scroll. The key
   // did not scroll the page, so it sets no mark, and the clamp is not taken for the reader's scroll.
@@ -894,7 +894,7 @@ test("a key on a summary then a height change and a clamp is the layout's: the a
   assert.deepEqual(scrollMessages(harness, reported), [], "the clamp is not reported");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-119#S4
+// @tests_req SwRS-MDOKFSTUDIO-WORK-020#S4
 test("a wheel while a block editor is open: the edited element follows the reader's scroll", () => {
   const harness = createRuntimeHarness({ virtualClock: true });
   harness.windowState.scrollY = 200;
@@ -925,7 +925,7 @@ test("a wheel while a block editor is open: the edited element follows the reade
   assert.equal(blockEditorOf(harness.mappings[1]).getBoundingClientRect().top, editedTop, "the edited element stays where the reader put it");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-119#S4
+// @tests_req SwRS-MDOKFSTUDIO-WORK-020#S4
 test("a viewport resize fired before the scroll it accompanies does not pull the page back", () => {
   // The same scroll and layout pass, handled in the usual order (scroll first) and in the order
   // of webviews that report a visual viewport resize, with no size change, ahead of each scroll.
@@ -946,10 +946,10 @@ test("a viewport resize fired before the scroll it accompanies does not pull the
   assert.equal(scrollThenLayout(true), expected);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-108#S3
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-108#S9
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-100#S2
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-100#S7
+// @tests_req SwRS-MDOKFSTUDIO-WORK-019#S3
+// @tests_req SwRS-MDOKFSTUDIO-WORK-019#S9
+// @tests_req SwRS-MDOKFSTUDIO-WORK-018#S2
+// @tests_req SwRS-MDOKFSTUDIO-WORK-018#S7
 test("executes source and preview synchronization across layout changes", () => {
   const harness = createRuntimeHarness({ scrollEditorWithPreview: false });
   harness.stickyHeadings.rectProvider = () => ({
@@ -1055,8 +1055,8 @@ test("executes source and preview synchronization across layout changes", () => 
   assert.equal(harness.messages.length, messageCount);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-128#S3
-// @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-128#S4
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-062#S3
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-062#S4
 test("marks editor selection without moving the preview when following is disabled", () => {
   const sourceOnlyHarness = createRuntimeHarness({
     scrollPreviewWithEditor: false,
@@ -1076,8 +1076,8 @@ test("marks editor selection without moving the preview when following is disabl
 
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-128#S2
-// @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-128#S4
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-062#S2
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-062#S4
 test("marks the block that contains the cursor line, not the one that starts nearest", () => {
   const harness = createRuntimeHarness({
     scrollPreviewWithEditor: false,
@@ -1097,7 +1097,7 @@ test("marks the block that contains the cursor line, not the one that starts nea
   assert.equal(harness.mappings[2].getAttribute("data-sphinx-preview-current"), null);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-128#S4
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-062#S4
 test("a selection line between two blocks marks the block with the nearest edge", () => {
   const mark = (selectionLine: number) => {
     const harness = createRuntimeHarness({
@@ -1116,7 +1116,7 @@ test("a selection line between two blocks marks the block with the nearest edge"
   assert.deepEqual(mark(97), [null, null, "true"], "line 100 is nearer than the end of block 50-90");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-128#S4
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-062#S4
 test("a selection line inside two nested blocks marks the innermost one", () => {
   const harness = createRuntimeHarness({
     scrollPreviewWithEditor: false,
@@ -1132,8 +1132,8 @@ test("a selection line inside two nested blocks marks the innermost one", () => 
   assert.equal(harness.mappings[1].getAttribute("data-sphinx-preview-current"), null);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-059#S2
-// @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-059#S9
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-052#S2
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-052#S9
 test("a history move scrolls the preview even when following the editor is disabled", () => {
   const send = (extra: Record<string, unknown>) => {
     const harness = createRuntimeHarness({ scrollPreviewWithEditor: false });
@@ -1178,7 +1178,7 @@ test("source scrolling rejects stale identities and invalid line numbers", async
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-117#S4
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-060#S4
 test("scrolls to host-approved anchors and ignores invalid or stale requests", () => {
   const harness = createRuntimeHarness();
 
@@ -1240,7 +1240,7 @@ test("scrolls to host-approved anchors and ignores invalid or stale requests", (
   assert.equal(harness.windowState.scrollY, 935);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-117#S4
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-060#S4
 test("an escape left after four decoding rounds is refused, whatever its digits", () => {
   const harness = createRuntimeHarness();
   // Five rounds of encoding: after four rounds the text is still the escape %41 (an element has that id).
@@ -1254,7 +1254,7 @@ test("an escape left after four decoding rounds is refused, whatever its digits"
   assert.equal(harness.windowState.scrollY, 0);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LAYOUT-032#S5
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-023#S5
 test("markWideTables marks short cells and the overflow of a wide table, never the properties table", () => {
   const harness = createRuntimeHarness();
   const table = new RuntimeElement({}, harness.windowState, 0, 100, "table");
@@ -1313,7 +1313,7 @@ test("markWideTables sets the overflow attribute only past a one pixel tolerance
   assert.equal(table.getAttribute("data-sphinx-table-overflow"), null, "the cue goes away when the table fits");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-228#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-035#S1
 test("a final block save carries the edited element's pin; an autosave does not", () => {
   const harness = createRuntimeHarness();
   harness.windowState.scrollY = 200;
@@ -1390,7 +1390,7 @@ test("previewReady reports the pinned anchor only when the load restored a pin",
   assert.equal("anchorLine" in plainReady, false, "a load without a pin sends no anchorLine");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LAYOUT-023#S6
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-022#S6
 test("P-08: layout triggers within one frame measure the page once", () => {
   const harness = createRuntimeHarness();
   const reads = (): number => harness.mappings.reduce((count, mapping) => count + mapping.rectReadCount, 0);

@@ -46,7 +46,7 @@ async function wholeRender(source: string): Promise<string> {
   return (await renderSinglePass(source, undefined, engine)).html;
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-069#S11
+// @tests_req SwRS-MDOKFSTUDIO-WORK-015#S11
 for (const block of BLOCKS) {
   test(`chunked render equals whole render: ${block.name}`, async () => {
     for (const position of CHUNK_POSITIONS satisfies readonly ChunkPosition[]) {

@@ -162,9 +162,9 @@ export async function isBroadRestrictedRoot(
   return isWithin(foldCase(real), foldCase(await realOrResolved(files, home)));
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-MYST-031
+// @implements_req SwRS-MDOKFSTUDIO-MYST-009
 // @implements_req SwRS-MDOKFSTUDIO-TRUST-002
-// @implements_req SwRS-MDOKFSTUDIO-TRUST-091
+// @implements_req SwRS-MDOKFSTUDIO-TRUST-017
 /**
  * The policy of one preview. `restrictedReads` (no workspace folder, or Restricted Mode) narrows it: an
  * include or other resource comes from the document folder only and never from a broad one (see
@@ -314,8 +314,8 @@ export class ResourcePolicy {
     return "path" in resolution ? resolution.path : undefined;
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-CORE-013
-  // @implements_req SwRS-MDOKFSTUDIO-TRUST-025
+  // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-006
+  // @implements_req SwRS-MDOKFSTUDIO-TRUST-008
   /**
    * `resolveResource` with the reason of a refusal (the diagnostic code it records), and for a
    * missing file inside the roots the absolute path it would have, so a caller can watch for it.
@@ -439,7 +439,7 @@ export class ResourcePolicy {
     return { path: realCandidate };
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-090
+  // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-056
   public async resolveNavigation(request: string, baseDirectory: string): Promise<NavigationResult> {
     const trimmed = request.trim();
     if (trimmed.startsWith("#")) {

@@ -86,7 +86,7 @@ by step, each step backed by the SwRS that moves the user to the next state.
 - Every in-force StRS has at least one path, with no exception, so it has the section and its
   `scenarios:`. A StRS whose SwRS do not follow one another still names a short path to the result
   the user wants. Keep the paths few: usually one or two, more only when the use case has more main
-  ways through (StRS-MDOKFSTUDIO-LIFE-023 has four).
+  ways through (StRS-MDOKFSTUDIO-WORK-009 has four).
 - Every cited SwRS exists, is active (`req_lifecycle` is `draft`, `proposed` or `approved`, not
   `deprecated` nor `superseded`; a `draft` SwRS may be cited) and has that StRS in its
   `derives_from`, or is listed in that StRS's `depends_on` (a shared rule the use case relies on).
@@ -178,6 +178,195 @@ scenarios:
 - Only an in-force SwRS that is not exempt declares `scenarios:`. A retired SwRS (`deprecated`,
   `superseded`) or an exempt one declares none, and a marker on it has no fragment.
 
+## Scopes
+
+The bundle has 13 scopes, one folder each under `requirements/tiers/strs/` and `requirements/tiers/swrs/`;
+the scope id is the folder name and its token is the one in the identifier. They are not the e2e
+groups of `test/shared/e2eGroups.ts` (the groups name the visual scenarios, their captures and the
+acceptance shards).
+
+| Scope | Token | Holds | Does not hold |
+| --- | --- | --- | --- |
+| `gfm` | GFM | How the constructs of the GFM spec 0.29 (CommonMark included) and the extras GitHub documents (alerts, footnotes) render, fenced code blocks included | Any syntax GitHub does not render; editing behaviour; display settings of the Studio |
+| `markdown-extensions` | MDEXT | The Studio's own Markdown syntax inventions (radio lists, colour spans, legacy bold alert markers, checkboxes outside list items, ...) and their rendering and interaction | GFM and MyST constructs |
+| `myst` | MYST | MyST directives and roles, admonitions, figures, maths, list-table and `{table}` rendering, the code directive (caption, file name, line numbers, emphasis) | GFM constructs |
+| `diagrams` | DIAG | Mermaid, PlantUML, charts, Excalidraw, draw.io | - |
+| `frontmatter` | FM | The properties table, schema discovery and validation, field editors | - |
+| `preview` | PREVIEW | The preview around the content: layout and width, theme and zoom, toolbar, outline, navigation, find, links, export, and the display settings of the content (for example the line numbers of code blocks by the Studio's setting) | Syntax rendering; editing |
+| `editing` | EDIT | Edit mode, block editors, write-back, edit bar, slash menu, palette modes and forms, ticking a checkbox from the preview (the use case) and ticking a task-list item | Table editing |
+| `tables` | TABLE | Editing a table, each SwRS naming the form it covers (pipe table, list-table, any form) | Table rendering |
+| `review` | REVIEW | Comment threads, TODO notes, change bars, diffs, picture frames | - |
+| `workspace` | WORK | Opening, the source/Studio pair, settings, sync, coexistence in VS Code | The embedded web Studio |
+| `trust` | TRUST | Sanitizer, CSP, Restricted Mode, resource policy | Packaging of the VSIX |
+| `embed` | EMBED | The Studio embedded in a web application: the host contract and what it shows | - |
+| `delivery` | DELIV | The project around the product: requirements site, CI, release, writing skill, packaging | Any product behaviour |
+
+- A syntax scope (`gfm`, `markdown-extensions`, `myst`, `diagrams`) holds how a construct renders; a
+  product-area scope holds what the Studio does with it. Standard CommonMark rendering and fenced
+  code blocks are `gfm`, the code directive is `myst`, and a display setting of the Studio that
+  changes how any content shows (for example the line numbers of code blocks) is `preview`.
+- A table renders in the syntax scope of its form (a pipe table in `gfm`, a list-table or a `{table}`
+  in `myst`); editing a table is `tables`, each requirement naming the form it covers.
+- Ticking a checkbox from the preview (the use case) and ticking a task-list item are `editing`;
+  ticking any other checkbox (a table cell, a paragraph, a directive body) is `markdown-extensions`.
+- A process or project requirement (site, CI, release, writing skill, packaging) goes to
+  `delivery`, never to a product scope; it follows the same forms. `delivery` is not a product area:
+  the requirements site shows it apart from the area cards.
+
+## GFM conformance note
+
+The `gfm` scope holds only the GFM specification 0.29 (CommonMark included) and the extras GitHub
+documents. The parser is presumed conformant, so the requirements specify only what the project
+adds or changes. The deviations known today (this is not a complete list until the spec examples
+run as evidence in the change request `gfm-spec-examples-as-evidence-for-the-gf`):
+
+- bare e-mail addresses are not linked (`SwRS-MDOKFSTUDIO-GFM-013`, bare URLs);
+- a single `~x~` pair stays literal, where GFM 0.29 strikes text between one or two tildes
+  (`SwRS-MDOKFSTUDIO-GFM-014`, scenario S2);
+- the tagfilter extension is replaced by the allow-list of the sanitizer
+  (`SwRS-MDOKFSTUDIO-GFM-017`).
+
+## Identifiers
+
+An identifier is `<tier>-MDOKFSTUDIO-<TOKEN>-NNN`, the token being that of the scope (see
+"Scopes"). It is created with `okfreq new`. A requirement that changes scope later gets a new id by
+`okfreq supersede`, never by a hand rename.
+
+In December 2026 the bundle had a clean start, a one-time exception to "never delete a file without
+`okfreq retire`" and to "ids are never reused or hand-allocated": the retired files were deleted
+and every in-force id was renumbered from 001 per tier and scope by
+`scripts/requirements_renumber.py`, the old tokens being reused. The rule holds again after it. An
+old id in the history, the changelog or the release notes is read through the mapping
+[id-mapping-2026-12.md](../id-mapping-2026-12.md).
+
+## StRS or SwRS
+
+A StRS is a use case an actor runs and sees; a scope usually has 3 to 8. A SwRS is one observable
+behaviour with its scenarios. A project requirement (the site, CI, the release) is in `delivery` and
+follows the same forms.
+
+## Structure
+
+A StRS has, in order: Normative behavior (the statement), Preserved stakeholder intent (the user
+need in the user's words), Rationale and constraints (why the use case exists, what bounds it and
+the rationale of the SwRS derived from it), Use case diagram, Main paths, then the generated Links.
+
+A SwRS has, in order: Normative behavior (the statement), the scenarios
+(`### Scenario S<n> (<kind>): <title>`, each with a kind: nominal, boundary, refusal or failure,
+written as GIVEN / WHEN / THEN or an Input / Outcome table), Verification notes (method and
+criteria; where implementation details go), the optional Known issues and Related requirements,
+then the generated Links. A SwRS has no Rationale section (its rationale goes to its StRS, or to
+its Verification notes when it is about how the behaviour is checked) and no use case diagram.
+
+The existing texts are aligned with this structure by the rewrite change request; until then only
+the examples below follow every rule.
+
+## Actors
+
+A StRS names one actor of the closed list in the [glossary](../../.agents/glossary/common.md):
+writer, reader, reviewer, agent, host application developer, and maintainer (only in `delivery`).
+
+## Statement
+
+- The subject is "Markdown OKF Studio" (see the glossary), or "the page" or "the host" in a SwRS
+  whose actor is the page or the host.
+- One EARS sentence (When, While, Where or If ... then) with one SHALL and at most 60 words.
+- Refusals, boundaries and failures are scenarios with their kind, not extra SHALLs; two distinct
+  behaviours make two SwRS.
+- No message name, attribute, pixel or millisecond value, and no code in a title or description:
+  they go in the verification notes.
+
+`scripts/check_requirement_wording.py` (run by `just requirements-lint`) warns on the rules it can
+check; the warnings are advisory for now.
+
+## User need
+
+Nothing in the first person: "A <actor> needs <need> so that <benefit>."
+
+## Title
+
+Third person, present tense, subject first, no final period, at most 70 characters, no imperative
+and no bare noun phrase.
+
+## Examples to follow
+
+These two requirements follow every rule above. The other existing texts are reworded by the
+rewrite change request and are not examples until then; the parts of the six splits written by the
+restructure follow the rules and sit in the bundle under their new ids (see the mapping).
+
+A StRS (`StRS-MDOKFSTUDIO-MYST-001`, scope `myst`):
+
+````markdown
+---
+title: A reader reads a MyST code directive with its file name and caption
+description: When a writer previews a document with a MyST code directive, Markdown OKF Studio SHALL show the code literally, with the start line, emphasized lines, file name and caption that the directive sets.
+user_need: A writer needs a code directive to point readers at specific lines and name its source, so that a listing reads in the preview as it does in published documentation.
+---
+
+## A reader reads a MyST code directive with its file name and caption
+
+### Normative behavior
+
+When a writer previews a document with a MyST code directive, Markdown OKF Studio SHALL show the
+code literally, with the start line, emphasized lines, file name and caption that the directive
+sets.
+
+### Preserved stakeholder intent
+
+A writer needs a code directive to point readers at specific lines and name its source, so that a
+listing reads in the preview as it does in published documentation.
+
+### Rationale and constraints
+
+- A MyST code directive sets its start line, emphasized lines, file name and caption.
+- Invalid option values fall back to the plain listing.
+
+### Use case diagram
+
+```mermaid
+sequenceDiagram
+    actor W as Writer
+    participant S as Markdown OKF Studio
+    W->>S: opens a document with a MyST code directive
+    S-->>W: the code with its start line and emphasized lines
+```
+
+### Main paths
+````
+
+A SwRS (`SwRS-MDOKFSTUDIO-MYST-002`, scope `myst`):
+
+````markdown
+---
+title: A MyST code block is numbered from its start value
+description: When a MyST code block has the linenos or lineno-start option, Markdown OKF Studio SHALL number its lines from the start value whatever the setting says.
+---
+
+## A MyST code block is numbered from its start value
+
+### Normative behavior
+
+When a MyST code block has the linenos or lineno-start option, Markdown OKF Studio SHALL number its
+lines from the start value whatever the setting says.
+
+### Scenario S1 (nominal): The options win over the setting
+
+- GIVEN a code directive with lineno-start 5 and the line numbers setting off
+- WHEN the preview is rendered
+- THEN the first line is numbered 5
+
+### Scenario S2 (failure): An invalid value falls back
+
+- GIVEN a code directive with a lineno-start that is not a number
+- WHEN the preview is rendered
+- THEN the code is shown without the start offset
+
+### Verification notes
+
+- Method: unit tests on the render pipeline output.
+- Criteria: the numbers come from generated content, never from the copied text.
+````
+
 ## Benches
 
 Which marker a test of a StRS path carries depends on where the test runs. This is a convention of
@@ -188,13 +377,13 @@ this project: okfreq counts markers by their verb and knows no bench.
 | `@tests_req <StRS-ID>#S<n>` | on the simulated VS Code host | outside `test/integration/` | on every pull request |
 | `@accepts_req <StRS-ID>#S<n>` | end to end in real VS Code | `test/integration/` | on every push to `main` |
 
-- The only exceptions are the StRS whose product is not the editor. StRS-MDOKFSTUDIO-CORE-007 (the
-  release), StRS-MDOKFSTUDIO-CORE-008 (the site) and StRS-MDOKFSTUDIO-TRUST-014 (the built VSIX)
+- The only exceptions are the StRS whose product is not the editor. StRS-MDOKFSTUDIO-DELIV-002 (the
+  release), StRS-MDOKFSTUDIO-DELIV-003 (the site) and StRS-MDOKFSTUDIO-TRUST-006 (the built VSIX)
   take `@accepts_req` on the test closest to that product, under `test/build`, `test/security`,
-  `test/site` or `test/core`. StRS-MDOKFSTUDIO-LIFE-025 (the Studio embedded in a web application)
+  `test/site` or `test/core`. StRS-MDOKFSTUDIO-EMBED-001 (the Studio embedded in a web application)
   takes `@accepts_req` on the Chromium tests of `test/host-web` and of `test/embed` (the packed package in the sample application): its product is the browser host, and
-  a web application is not a VS Code window. Every other StRS, StRS-MDOKFSTUDIO-CORE-006 (the writing
-  skill) and StRS-MDOKFSTUDIO-TRUST-012 included, is accepted in real VS Code.
+  a web application is not a VS Code window. Every other StRS, StRS-MDOKFSTUDIO-DELIV-001 (the writing
+  skill) and StRS-MDOKFSTUDIO-TRUST-005 included, is accepted in real VS Code.
 - `@accepts_req` never targets a SwRS, and no `@tests_req StRS-...` sits under `test/integration/`:
   a walk in real VS Code is an acceptance.
 - `just check-markers` holds these placement rules. Its list of exceptions is
@@ -279,8 +468,8 @@ checks. `just check-markers` holds these rules (`fragment-undeclared`, `fragment
 - A `@tests_req` or `@accepts_req` marker on a requirement that declares `scenarios:` has a
   fragment, and the fragment names a declared id.
 - A StRS path walked end to end in real VS Code, under `test/integration/`, is
-  `@accepts_req <StRS-ID>#S<n>`. Only CORE-007, CORE-008 and TRUST-014 may sit under `test/build`,
-  `test/security`, `test/site` or `test/core`, and LIFE-025 under `test/host-web` or `test/embed`. `@accepts_req`
+  `@accepts_req <StRS-ID>#S<n>`. Only DELIV-002, DELIV-003 and TRUST-006 may sit under `test/build`,
+  `test/security`, `test/site` or `test/core`, and EMBED-001 under `test/host-web` or `test/embed`. `@accepts_req`
   never targets a SwRS, and no `@tests_req StRS-...` sits under `test/integration/` (see "Benches").
 - `@implements_req <SwRS-ID>` has no fragment: the code implements the requirement as a whole.
 - A marker on a requirement that declares no `scenarios:` has no fragment either.

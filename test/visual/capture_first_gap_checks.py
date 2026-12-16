@@ -21,10 +21,10 @@ START_BUTTON_GAP_BELOW_BLOCK = FIRST_ELEMENT_GAP
 FIRST_GAP_REPORT_DIR = VISUAL_REPORT_DIR / "first-gap"
 
 
-# @tests_req SwRS-MDOKFSTUDIO-LAYOUT-007#S2
-# @tests_req SwRS-MDOKFSTUDIO-LAYOUT-007#S4
-# @tests_req SwRS-MDOKFSTUDIO-LAYOUT-011#S2
-# @tests_req SwRS-MDOKFSTUDIO-LAYOUT-011#S4
+# @tests_req SwRS-MDOKFSTUDIO-PREVIEW-018#S2
+# @tests_req SwRS-MDOKFSTUDIO-PREVIEW-018#S4
+# @tests_req SwRS-MDOKFSTUDIO-PREVIEW-019#S2
+# @tests_req SwRS-MDOKFSTUDIO-PREVIEW-019#S4
 def check_first_element_gap(page: Page, scenario: dict, failures: list[Failure]) -> None:
   """P3: one uniform 40px gap above the first element, in every case, state and width mode.
 

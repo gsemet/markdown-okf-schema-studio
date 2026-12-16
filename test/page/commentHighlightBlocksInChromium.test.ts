@@ -93,28 +93,28 @@ async function assertHighlighted(
   }
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-227#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-047#S1
 test("the words between two markers inside a heading are highlighted and open their thread", { timeout: 120_000 }, async (t) => {
   await assertHighlighted(t,
     `## Decisions\n\n### Daemon ${around("t_1", "per user")} design\n\n${thread("t_1", "About the heading.")}\nText.\n`,
     [{ id: "t_1", text: "per user", parent: "H3", body: "About the heading" }]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-227#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-047#S1
 test("the words of a heading that starts with a number are highlighted and open their thread", { timeout: 120_000 }, async (t) => {
   await assertHighlighted(t,
     `## Decisions\n\n### D01. ${around("t_1", "One daemon per user, thin clients around it")}\n\n${thread("t_1", "About D01.")}\nText.\n`,
     [{ id: "t_1", text: "One daemon per user, thin clients around it", parent: "H3", body: "About D01" }]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-227#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-047#S1
 test("the words of a paragraph that opens with bold text are highlighted and open their thread", { timeout: 120_000 }, async (t) => {
   await assertHighlighted(t,
     `**Why.** Sign-in.\n\n**Rejected.** A ${around("t_1", "self-contained CLI")} per call.\n\n${thread("t_1", "About the CLI.")}\nText.\n`,
     [{ id: "t_1", text: "self-contained CLI", parent: "P", body: "About the CLI" }]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-227#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-047#S1
 test("the words of a list item are highlighted and open their thread, also after a bold lead", { timeout: 120_000 }, async (t) => {
   await assertHighlighted(t,
     `- First\n- Second ${around("t_1", "item words")} here\n- **Rejected.** A ${around("t_2", "plain CLI")} per call\n\n`
@@ -125,7 +125,7 @@ test("the words of a list item are highlighted and open their thread, also after
     ]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-227#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-047#S1
 test("the words of a table cell are highlighted and open their thread, also after a bold lead", { timeout: 120_000 }, async (t) => {
   await assertHighlighted(t,
     `| Step | Time |\n| --- | --- |\n| Back ${around("t_1", "end")} done | 120 ms |\n`
@@ -136,7 +136,7 @@ test("the words of a table cell are highlighted and open their thread, also afte
     ]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-227#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-047#S1
 test("the words of a quote are highlighted and open their thread, also after a bold lead", { timeout: 120_000 }, async (t) => {
   await assertHighlighted(t,
     `> Quoted ${around("t_1", "some words")} here\n>\n> **Rejected.** A ${around("t_2", "quoted CLI")} per call\n\n`
@@ -147,7 +147,7 @@ test("the words of a quote are highlighted and open their thread, also after a b
     ]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-227#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-047#S1
 test("a definition term, a note line, a link text and a heading link are highlighted and open their thread",
   { timeout: 240_000 }, async (t) => {
     const rows: Array<[source: string, parent: string]> = [
@@ -162,7 +162,7 @@ test("a definition term, a note line, a link text and a heading link are highlig
     }
   });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-227#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-047#S1
 test("the two reported sources, with their thread blocks as written, are highlighted on the words between the markers",
   { timeout: 120_000 }, async (t) => {
     // A heading that starts with a number, and a paragraph that opens with bold text, of one document.
@@ -213,7 +213,7 @@ Serves \`AGT-01\`, \`AUT-10\`, \`CON-02\`, \`UI-06\`.
     }
   });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-227#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-047#S1
 test("the highlight of a thread is painted on every preview theme", { timeout: 240_000 }, async (t) => {
   const source = `### D01. ${around("t_1", "One daemon")}\n\n${thread("t_1", "About D01.")}\nText.\n`;
   const browser = await launch(t);

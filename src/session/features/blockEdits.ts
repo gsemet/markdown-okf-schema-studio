@@ -36,7 +36,7 @@ function sameBlankRun(run: RunFields | undefined, held: RunFields | undefined): 
     && run?.containerLine === held?.containerLine;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-268
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-051
 /** True when a blank line without an item or container line, or with one of the shape its container has above the line, can be written in. */
 function containerLineHolds(text: string, run: RunFields): boolean {
   return (run.itemLine === undefined && run.containerLine === undefined)
@@ -94,14 +94,14 @@ export class BlockEditController {
     message: BlockEditMessage,
     error: string,
   ): void {
-    // @implements_req SwRS-MDOKFSTUDIO-BLOCK-205
+    // @implements_req SwRS-MDOKFSTUDIO-EDIT-033
     if (message.flush === true) {
       const where = message.line !== undefined && message.endLine !== undefined
         ? `the block at lines ${message.line}-${message.endLine}`
         : "a block";
       fireAndForget(this.manager.host.logger, this.manager.host.ui.showWarning(flushRefusalMessage(where, error)), "showWarning");
     }
-    // @implements_req SwRS-MDOKFSTUDIO-BLOCK-216
+    // @implements_req SwRS-MDOKFSTUDIO-EDIT-034
     // An error answer to a final save gives the writer's text back, so the page can show it again.
     const unsavedText = message.final === true && typeof message.editedText === "string" ? message.editedText : undefined;
     if (unsavedText !== undefined) this.detached.keepUnsaved(preview, message.editId, unsavedText, error);
@@ -128,13 +128,13 @@ export class BlockEditController {
     if (!offsets) {
       return undefined;
     }
-    // @implements_req SwRS-MDOKFSTUDIO-BLOCK-256
+    // @implements_req SwRS-MDOKFSTUDIO-EDIT-040
     const refusal = checkBlockLines(document.getText(), message.line, message.endLine);
     return refusal ?? { document, start: offsets.start, end: offsets.end };
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-041
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-216
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-009
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-034
   public handleEditOpen(preview: PreviewSession, message: PageMessageOf<"previewEditOpen">): void {
     if (preview.edits.active?.detached) {
       this.detached.holdOpen(preview, message);
@@ -282,7 +282,7 @@ export class BlockEditController {
     }
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-LIFE-039
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-010
   public completeActiveBlockEdit(preview: PreviewSession, edit: ActiveBlockEdit): void {
     if (preview.edits.active !== edit) {
       return;
@@ -297,7 +297,7 @@ export class BlockEditController {
       pin.minVersion = Math.max(pin.minVersion, preview.document.revision);
     }
     if (preview.edits.unsaved?.editId === edit.editId) preview.edits.unsaved = undefined;
-    // @implements_req SwRS-MDOKFSTUDIO-BLOCK-263
+    // @implements_req SwRS-MDOKFSTUDIO-EDIT-046
     // A detached save has no editor to close: its answer comes first, so the page knows a render follows.
     if (edit.detached) {
       fireAndForget(this.manager.host.logger, preview.postToPage({
@@ -311,7 +311,7 @@ export class BlockEditController {
       }), "postToPage");
     }
     this.releaseActiveBlockEdit(preview, refreshes);
-    // @implements_req SwRS-MDOKFSTUDIO-BLOCK-263
+    // @implements_req SwRS-MDOKFSTUDIO-EDIT-046
     // A final save always gets an answer: with no render to follow (nothing written, the revision already rendered, or the source unavailable), the page's editor is told it is done. A cancel needs none: the page
     // closed that editor when it posted it.
     if (!refreshes && !edit.cancelRequested && !edit.detached) {
@@ -330,8 +330,8 @@ export class BlockEditController {
     }
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-042
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-058
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-010
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-013
   private drainActiveBlockEdit(preview: PreviewSession, edit: ActiveBlockEdit): void {
     if (preview.edits.active !== edit || edit.applying) {
       return;
@@ -339,11 +339,11 @@ export class BlockEditController {
     const typed = edit.pendingText === undefined
       ? undefined
       : matchLineEndings(edit.pendingText, edit.lastSavedText, preview.document?.getText(), true);
-    // @implements_req SwRS-MDOKFSTUDIO-BLOCK-264
+    // @implements_req SwRS-MDOKFSTUDIO-EDIT-047
     // An emptied top-level block or list item, committed: it is deleted with its separator, in one edit.
     const deleting = typed !== undefined && edit.finalRequested && edit.deleteWhenEmpty === true
       && !edit.insertion && !edit.cancelRequested && typed.trim() === "";
-    // @implements_req SwRS-MDOKFSTUDIO-BLOCK-264
+    // @implements_req SwRS-MDOKFSTUDIO-EDIT-047
     // Any other emptied block of an alert body is written as the alert's prefix line.
     const placeholder = typed?.trim() === "" && !deleting && !edit.insertion && !edit.cancelRequested && preview.document
       ? planAlertPlaceholder(preview.document.getText(), edit.sourceStartOffset, edit.lastSavedText, edit.originalText)
@@ -378,8 +378,8 @@ export class BlockEditController {
       return;
     }
     edit.applying = true;
-    // @implements_req SwRS-MDOKFSTUDIO-PALETTE-021
-    // @implements_req SwRS-MDOKFSTUDIO-PALETTE-279
+    // @implements_req SwRS-MDOKFSTUDIO-EDIT-077
+    // @implements_req SwRS-MDOKFSTUDIO-EDIT-132
     // CR 134: the text editor scrolls to the edit; the page must not follow that echo.
     preview.scroll.ownEditUntil = Infinity;
     const write = (): PromiseLike<boolean> => applyWrittenEdits(this.manager.host.documents, source.document, [textEdit]);
@@ -424,13 +424,13 @@ export class BlockEditController {
     }
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-191
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-031
   private handleEditSave(preview: PreviewSession, message: PageMessageOf<"previewEditSave">): void {
     let edit = preview.edits.active;
     if (!edit && message.insertAfterLine !== undefined) {
       const document = currentPreviewDocument(preview, message);
       const run = message.replaceBlankRun;
-      // @implements_req SwRS-MDOKFSTUDIO-BLOCK-268
+      // @implements_req SwRS-MDOKFSTUDIO-EDIT-051
       // A save that re-creates the edit of a blank run checks the run again against the document.
       const plan = !document ? undefined
         : run
@@ -539,7 +539,7 @@ export class BlockEditController {
     this.drainActiveBlockEdit(preview, edit);
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-053
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-012
   private handleEditCancel(preview: PreviewSession, message: PageMessageOf<"previewEditCancel">): void {
     const edit = preview.edits.active;
     if (!edit
@@ -599,8 +599,8 @@ export class BlockEditController {
     return true;
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-TABLE-119
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-191
+  // @implements_req SwRS-MDOKFSTUDIO-TABLE-019
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-031
   /**
    * Follows the table of the page's open cell editor through a change of the document. A change
    * that overlaps the table and comes from outside the preview (an undo, a redo, a revert, another

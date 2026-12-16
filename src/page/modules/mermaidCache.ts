@@ -27,7 +27,7 @@ export function diagramKey(theme: Readonly<Record<string, unknown>>, source: str
   return JSON.stringify([theme, source]);
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-009
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-003
 export function createMermaidCache(limit = 64, maxChars = 8_000_000): MermaidCache {
   const images = new Map<string, string>();
   let totalChars = 0;

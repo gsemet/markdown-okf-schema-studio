@@ -1,4 +1,4 @@
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-257
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-041
 /**
  * A block editor open in a `{grid-item-card}` or a `{card}` (body, title, header or footer).
  *

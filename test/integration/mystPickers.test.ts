@@ -5,8 +5,8 @@ import * as vscode from "vscode";
 
 import { listCitationKeysForTests, listDocumentTargetsForTests } from "./extensionApi";
 
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-178#S4
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-183#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-107#S4
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-108#S3
 /** The citation and reference lists: bounded workspace scan of `.bib` files, labels of the document. */
 export async function run(): Promise<void> {
   assert.equal(vscode.workspace.isTrusted, true);

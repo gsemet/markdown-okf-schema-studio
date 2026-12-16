@@ -25,7 +25,7 @@ async function openEditor(started: StartedStudio): Promise<void> {
 const edit = (started: StartedStudio, start: number, end: number, text: string): Promise<boolean> =>
   Promise.resolve(started.internals.store.applyEdits(started.internals.document, [{ start, end, text }]));
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-204#S2
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-009#S2
 test("the Studio shows the document it was given, with the identity of its render, and calls nothing", async () => {
   const started = await startStudio({ text: MARKDOWN });
   assert.ok(started.frame.loads.length >= 1);
@@ -37,7 +37,7 @@ test("the Studio shows the document it was given, with the identity of its rende
   await started.studio.dispose();
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-204#S3
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-009#S3
 test("onChange is given the whole text after each change the Studio makes, undo and redo included, once each", async () => {
   const started = await startStudio({ text: "one\n" });
   await edit(started, 0, 3, "two");
@@ -66,7 +66,7 @@ test("an onChange that throws is logged and does not break the Studio", async ()
   await started.studio.dispose();
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-205#S1
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-010#S1
 test("setText with the text the document already has changes nothing and renders nothing", async () => {
   const started = await startStudio({ text: MARKDOWN });
   const posted = started.frame.posted.length;
@@ -79,7 +79,7 @@ test("setText with the text the document already has changes nothing and renders
   await started.studio.dispose();
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-205#S2
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-010#S2
 test("setText with a new text replaces the document silently, clears the undo history and shows the new text", async () => {
   const started = await startStudio({ text: MARKDOWN });
   await edit(started, 0, 1, "!");
@@ -98,7 +98,7 @@ test("setText with a new text replaces the document silently, clears the undo hi
   await started.studio.dispose();
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-205#S3
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-010#S3
 test("setText that reaches the block being edited is held, the reader is told, and the document keeps its text", async () => {
   const started = await startStudio({ text: MARKDOWN });
   await openEditor(started);
@@ -117,7 +117,7 @@ test("setText that reaches the block being edited is held, the reader is told, a
   await started.studio.dispose();
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-205#S4
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-010#S4
 test("answering Reload applies the held text and closes the edit; a later setText replaces what was held", async () => {
   const started = await startStudio({ text: MARKDOWN });
   await openEditor(started);
@@ -143,7 +143,7 @@ test("answering Reload applies the held text and closes the edit; a later setTex
   await second.studio.dispose();
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-205#S3
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-010#S3
 test("a conflict notice no page could show is offered again when a page is ready: the held text can still be reloaded", async () => {
   const started = await startStudio({ text: MARKDOWN });
   await openEditor(started);
@@ -176,7 +176,7 @@ test("a conflict notice no page could show is offered again when a page is ready
   await second.studio.dispose();
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-206#S1
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-011#S1
 test("refresh reads the application's files again and renders again", async () => {
   const app = fakeApp({ "doc.md": MARKDOWN, "pics/x.png": "" });
   const started = await startStudio({ text: MARKDOWN, app });
@@ -195,7 +195,7 @@ test("refresh reads the application's files again and renders again", async () =
   await started.studio.dispose();
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-206#S2
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-011#S2
 test("setTheme tells the page the new theme kind, and an unknown theme is ignored", async () => {
   const started = await startStudio({ text: MARKDOWN, theme: "light" });
   started.frame.posted.length = 0;
@@ -214,7 +214,7 @@ test("setTheme tells the page the new theme kind, and an unknown theme is ignore
   await started.studio.dispose();
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-206#S3
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-011#S3
 test("setMode reaches the page as previewMode, and what is being typed is written first when editing is taken away", async () => {
   const started = await startStudio({ text: MARKDOWN });
   const mark = started.frame.posted.length;
@@ -229,7 +229,7 @@ test("setMode reaches the page as previewMode, and what is being typed is writte
   await started.studio.dispose();
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-206#S4
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-011#S4
 test("an unknown mode is refused with a TypeError and the mode stays", async () => {
   const started = await startStudio({ text: MARKDOWN, mode: "limited" });
   await assert.rejects(async () => started.studio.setMode("admin" as never), TypeError);
@@ -238,7 +238,7 @@ test("an unknown mode is refused with a TypeError and the mode stays", async () 
   await started.studio.dispose();
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-207#S1
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-012#S1
 test("dispose writes what was typed, emits it once, removes the frame and the listeners and leaves nothing behind", async () => {
   const started = await startStudio({ text: MARKDOWN });
   let flushed = 0;
@@ -259,7 +259,7 @@ test("dispose writes what was typed, emits it once, removes the frame and the li
   assert.equal(started.changes.length, 1, "nothing is emitted after dispose");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-207#S2
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-012#S2
 test("a flush that fails rejects dispose, keeps the instance usable and lets dispose be asked again", async () => {
   const started = await startStudio({ text: MARKDOWN });
   const real = started.internals.manager.edits.flushSession.bind(started.internals.manager.edits);
@@ -284,7 +284,7 @@ test("a page that never answers the flush makes dispose reject after the bound, 
   await started.studio.dispose();
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-207#S3
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-012#S3
 test("dispose asked twice at once is one disposal, and every call after it does nothing", async () => {
   const started = await startStudio({ text: MARKDOWN });
   const first = started.studio.dispose();
@@ -303,7 +303,7 @@ test("dispose asked twice at once is one disposal, and every call after it does 
   assert.deepEqual(started.changes, []);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-207#S4
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-012#S4
 test("a new Studio follows a disposed one in the same container and shows its document", async () => {
   const one = await startStudio({ text: MARKDOWN });
   await one.studio.dispose();
@@ -328,7 +328,7 @@ test("two Studios on one page do not hear each other: a flush reaches the page o
   await two.studio.dispose();
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-210#S1
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-015#S1
 test("a key the Studio does not take is handed back to the container as a new keydown, never prevented", async () => {
   const started = await startStudio({ text: MARKDOWN });
   started.frame.send("previewKeyDown", { ...KEY, ctrlKey: true, shiftKey: true });
@@ -341,7 +341,7 @@ test("a key the Studio does not take is handed back to the container as a new ke
   await started.studio.dispose();
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-210#S2
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-015#S2
 test("the save key writes what is being typed first, emits it, and then is handed back", async () => {
   const started = await startStudio({ text: MARKDOWN });
   const flush = started.internals.manager.edits.flushSession.bind(started.internals.manager.edits);
@@ -368,7 +368,7 @@ test("the save key writes what is being typed first, emits it, and then is hande
   await started.studio.dispose();
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-210#S3
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-015#S3
 test("a key of another document is ignored", async () => {
   const started = await startStudio({ text: MARKDOWN });
   started.frame.send("previewKeyDown", { ...KEY, documentId: "file:///project/elsewhere.md", ctrlKey: true });
@@ -378,7 +378,7 @@ test("a key of another document is ignored", async () => {
   await started.studio.dispose();
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-289#S6
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-007#S6
 test("Ctrl+Z, Ctrl+Y, Ctrl+Shift+Z and Cmd+Shift+Z undo and redo the Studio's own history and are not handed back", async () => {
   const started = await startStudio({ text: "one\n" });
   const id = started.internals.document.id;
@@ -404,7 +404,7 @@ test("Ctrl+Z, Ctrl+Y, Ctrl+Shift+Z and Cmd+Shift+Z undo and redo the Studio's ow
   await started.studio.dispose();
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-289#S6
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-007#S6
 test("in read-only mode the undo keys do nothing, and are not handed back either", async () => {
   const started = await startStudio({ text: "one\n", mode: "readonly" });
   await edit(started, 0, 3, "two");
@@ -416,7 +416,7 @@ test("in read-only mode the undo keys do nothing, and are not handed back either
   await started.studio.dispose();
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-098#S2
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-021#S2
 test("a limited Studio refuses an edit message of its page and keeps the document, and the reading writes stay", async () => {
   const started = await startStudio({ text: MARKDOWN, mode: "limited" });
   started.frame.send("previewEditSave", EDIT_SAVE);
@@ -431,7 +431,7 @@ test("a limited Studio refuses an edit message of its page and keeps the documen
   await started.studio.dispose();
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-287#S3
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-005#S3
 test("a read-write Studio applies an edit message of its page, and changing the mode first flushes the page", async () => {
   const started = await startStudio({ text: MARKDOWN });
   started.frame.send("previewEditSave", EDIT_SAVE);
@@ -445,7 +445,7 @@ test("a read-write Studio applies an edit message of its page, and changing the 
   await started.studio.dispose();
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-071#S6
+// @tests_req SwRS-MDOKFSTUDIO-WORK-016#S6
 test("CR-600: a page that acknowledges a patch and reports ready after more than 2 s keeps its document", async () => {
   const started = await startStudio({ text: MARKDOWN });
   const loads = started.frame.loads.length;
@@ -463,8 +463,8 @@ test("CR-600: a page that acknowledges a patch and reports ready after more than
   await started.studio.dispose();
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-257#S1
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-098#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-076#S1
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-021#S1
 test("CR-602: a reply in read-write mode adds no render and no load: the page is told what moved and answers", async () => {
   const block = serializeThreadBlock("t_1", false, [{ id: "c_1", author: "Ada", createdAt: "2026-12-03T13:00:00.000Z", body: "first" }], "\n");
   const text = `# Title\n\nA ${markerText("t_1", "start")}passage${markerText("t_1", "end")} here.\n\n${block}\n\nAfter the thread.\n`;

@@ -169,7 +169,7 @@ export class PreviewSession {
    */
   public settingsDiagnostics: PreviewStatusDiagnostic[];
   public disposed = false;
-  // @implements_req SwRS-MDOKFSTUDIO-TRUST-098
+  // @implements_req SwRS-MDOKFSTUDIO-EMBED-021
   /**
    * The edit policy of the session (see `studioMode.ts`), set by the host: the page-message gate
    * refuses what the mode does not allow, whatever the page sends. The VS Code host leaves it

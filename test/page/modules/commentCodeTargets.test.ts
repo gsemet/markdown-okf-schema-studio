@@ -52,7 +52,7 @@ const thread = (target: Record<string, unknown>, overrides: Record<string, unkno
   ...overrides,
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-239#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-059#S1
 test("the passage is highlighted across token spans and lines, and the code reads as before", () => {
   const { document, comments, marker, codeBlock, marks, badges, popover, open } = setup();
   marker(document.content, "start");
@@ -76,7 +76,7 @@ test("the passage is highlighted across token spans and lines, and the code read
   assert.equal(code.textContent, before);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-239#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-059#S2
 test("in a container only the passage of the code block of its rank is highlighted", () => {
   const { document, comments, marker, codeBlock, marks, badges } = setup();
   marker(document.content, "start");
@@ -94,7 +94,7 @@ test("in a container only the passage of the code block of its rank is highlight
   assert.equal(badges().length, 0);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-240#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-060#S2
 test("a passage that is not found shows a badge on its code block that says so, and no orphan", () => {
   const { document, comments, marker, codeBlock, marks, badges, popover, open } = setup();
   marker(document.content, "start");
@@ -113,7 +113,7 @@ test("a passage that is not found shows a badge on its code block that says so, 
   assert.equal(popover()!.querySelector("[data-okf-comment-target]")!.textContent, NOT_FOUND);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-240#S3
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-060#S3
 test("a thread whose code block is gone badges the whole block between its markers", () => {
   const { document, comments, marker, badges, popover, open } = setup();
   const p = document.add("p", { "data-line": "1" });
@@ -129,7 +129,7 @@ test("a thread whose code block is gone badges the whole block between its marke
   assert.ok(popover()!.textContent.includes(NOT_FOUND));
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-239#S3
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-059#S3
 test("a passage an earlier thread highlights entirely gets a plain badge on the code block", () => {
   const { document, comments, marker, codeBlock, marks, badges, popover, open } = setup();
   marker(document.content, "start", "t_1");

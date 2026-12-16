@@ -14,7 +14,7 @@ import { redirectDocument, viewerPages, writeViewerPages } from "./write";
 const EXTENSION_ROOT = path.resolve(__dirname, "..", "..", "..", "..");
 
 test("the site navigation links requirements/ from the root and from nested pages", () => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-086#S1
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-013#S1
   // The link pointed to requirements.html before the viewer; it points to the folder of the viewer now.
   for (const [currentPage, prefix] of [["index.html", ""], ["docs/guide.html", "../"], ["a/b/c.html", "../../"]]) {
     const html = pageDocument("Studio", currentPage, "");
@@ -29,7 +29,7 @@ function tags(html: string): string[] {
 }
 
 test("requirements.html redirects to requirements/ and carries the tags of the index", () => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-085#S6
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-012#S6
   const model = parseRequirementsReport(fixtureReport(), "abc123");
   assert.ok(model);
   const index = viewerPages(model, "/nonexistent-root")[0];
@@ -47,8 +47,8 @@ test("requirements.html redirects to requirements/ and carries the tags of the i
 });
 
 test("the viewer is written under requirements/ with its assets, index and redirect", () => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-084#S1
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-086#S2
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-011#S1
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-013#S2
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "studio-requirements-"));
   try {
     const reportPath = path.join(root, "report.json");
@@ -76,9 +76,9 @@ test("the viewer is written under requirements/ with its assets, index and redir
 });
 
 test("a missing report writes the home and the redirect only", () => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-069#S3
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-084#S2
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-085#S6
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-001#S3
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-011#S2
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-012#S6
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "studio-requirements-"));
   try {
     fs.writeFileSync(path.join(root, "broken.json"), "{");
@@ -105,8 +105,8 @@ test("the History checkbox sits inside the header landmark", () => {
 });
 
 test("the trace file next to the report feeds the path and scenario counts; without it the build still passes", () => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-069#S5
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-069#S6
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-001#S5
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-001#S6
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "studio-requirements-"));
   try {
     const reportPath = path.join(root, "requirements-report.json");

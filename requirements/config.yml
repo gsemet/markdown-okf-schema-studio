@@ -16,9 +16,9 @@ markers:
 generated_fields: [derived_by, supersedes, implemented_in_files, tested_in_files,
   accepted_in_files, default_owner_email, status, verified]
 scopes:
-  rendering-core:
-    id_token: CORE
-    folder: rendering-core
+  gfm:
+    id_token: GFM
+    folder: gfm
     source_dirs:
       - src
       - sphinx
@@ -29,18 +29,9 @@ scopes:
     test_dirs:
       - test
       - sphinx/tests
-  code-blocks:
-    id_token: CODE
-    folder: code-blocks
-    source_dirs:
-      - src
-      - sphinx
-    test_dirs:
-      - test
-      - sphinx/tests
-  gfm:
-    id_token: GFM
-    folder: gfm
+  markdown-extensions:
+    id_token: MDEXT
+    folder: markdown-extensions
     source_dirs:
       - src
       - sphinx
@@ -65,102 +56,96 @@ scopes:
     test_dirs:
       - test
       - sphinx/tests
-  frontmatter-schema:
-    id_token: FMSCHEMA
-    folder: frontmatter-schema
+  frontmatter:
+    id_token: FM
+    folder: frontmatter
     source_dirs:
       - src
       - sphinx
     test_dirs:
       - test
       - sphinx/tests
-  frontmatter-editing:
-    id_token: FMEDIT
-    folder: frontmatter-editing
+  preview:
+    id_token: PREVIEW
+    folder: preview
+    source_dirs:
+      - src
+      - sphinx
+      - skills
+      - scripts
+      - test/site
+      - test/visual
+    test_dirs:
+      - test
+      - sphinx/tests
+  editing:
+    id_token: EDIT
+    folder: editing
     source_dirs:
       - src
       - sphinx
     test_dirs:
       - test
       - sphinx/tests
-  layout-width:
-    id_token: LAYOUT
-    folder: layout-width
-    source_dirs:
-      - src
-      - sphinx
-    test_dirs:
-      - test
-      - sphinx/tests
-  theme-zoom:
-    id_token: THEME
-    folder: theme-zoom
-    source_dirs:
-      - src
-      - sphinx
-    test_dirs:
-      - test
-      - sphinx/tests
-  toolbar-navigation:
-    id_token: TOOLBAR
-    folder: toolbar-navigation
-    source_dirs:
-      - src
-      - sphinx
-    test_dirs:
-      - test
-      - sphinx/tests
-  block-editing:
-    id_token: BLOCK
-    folder: block-editing
-    source_dirs:
-      - src
-      - sphinx
-    test_dirs:
-      - test
-      - sphinx/tests
-  palette-slash:
-    id_token: PALETTE
-    folder: palette-slash
-    source_dirs:
-      - src
-      - sphinx
-    test_dirs:
-      - test
-      - sphinx/tests
-  table-editing:
+  tables:
     id_token: TABLE
-    folder: table-editing
+    folder: tables
     source_dirs:
       - src
       - sphinx
     test_dirs:
       - test
       - sphinx/tests
-  review-annotations:
+  review:
     id_token: REVIEW
-    folder: review-annotations
+    folder: review
     source_dirs:
       - src
       - sphinx
     test_dirs:
       - test
       - sphinx/tests
-  lifecycle-sync:
-    id_token: LIFE
-    folder: lifecycle-sync
+  workspace:
+    id_token: WORK
+    folder: workspace
     source_dirs:
       - src
       - sphinx
     test_dirs:
       - test
       - sphinx/tests
-  trust-security:
+  trust:
     id_token: TRUST
-    folder: trust-security
+    folder: trust
     source_dirs:
       - src
       - sphinx
+    test_dirs:
+      - test
+      - sphinx/tests
+  embed:
+    id_token: EMBED
+    folder: embed
+    source_dirs:
+      - src
+      - sphinx
+      - skills
+      - scripts
+      - test/site
+      - test/visual
+    test_dirs:
+      - test
+      - sphinx/tests
+  delivery:
+    id_token: DELIV
+    folder: delivery
+    source_dirs:
+      - src
+      - sphinx
+      - skills
+      - scripts
+      - test/site
+      - test/visual
     test_dirs:
       - test
       - sphinx/tests

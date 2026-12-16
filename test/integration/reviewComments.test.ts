@@ -86,9 +86,9 @@ async function withDocument(
 
 const blockOf = (line: number, body: string) => ({ selection: { kind: "block", line, endLine: line }, body });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-230#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-012#S5
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-228#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-050#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-008#S5
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-048#S1
 /**
  * With no user setting a comment is written into the document. A rewrite of the file that keeps the
  * markers keeps the thread on its passage. A comment left unsaved never overwrites what another
@@ -161,8 +161,8 @@ const MARKED = [
 ].join("\n");
 const OFF = "Review comments are turned off (preview.showComments).";
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-230#S3
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-230#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-050#S3
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-050#S4
 /** Turned off, no thread is shown and every comment and thread message leaves both files as they were. */
 async function runSettingOff(): Promise<void> {
   await withDocument(MARKED, async ({ document, filePath }) => {
@@ -203,8 +203,8 @@ async function runSettingOff(): Promise<void> {
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-001#S2
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-004#S4
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-012#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-012#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-008#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-008#S4
 /**
  * T42: a sidecar next to the document is posted to the page (and again when it changes); a
  * document without a sidecar gets no message; an invalid sidecar posts no threads. Then the

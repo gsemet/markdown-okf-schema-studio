@@ -1,5 +1,5 @@
 /**
- * The four paths of the use case "Embed the Studio in a web application" (StRS-MDOKFSTUDIO-LIFE-025)
+ * The four paths of the use case "Embed the Studio in a web application" (StRS-MDOKFSTUDIO-EMBED-001)
  * walked in a real Chromium: a test page over `http://127.0.0.1` creates a Studio with `createStudio`
  * from the web host bundle (`out/embed/host/`), over in-memory files that answer after a delay, and the
  * test acts in the sandboxed frame the way a reader does (real key presses and clicks) and reads what
@@ -50,7 +50,7 @@ async function leaveTextBox(frame: Frame): Promise<void> {
   await frame.waitForSelector(TEXTBOX, { state: "detached" });
 }
 
-// @accepts_req StRS-MDOKFSTUDIO-LIFE-025#S1
+// @accepts_req StRS-MDOKFSTUDIO-EMBED-001#S1
 test("the application opens a document, the reader edits a block, and undo and redo are reported", { timeout: 6 * TIMEOUT_MS }, async (t) => {
   const browser = await launchHost(t);
   if (!browser) return;
@@ -84,7 +84,7 @@ test("the application opens a document, the reader edits a block, and undo and r
   }
 });
 
-// @accepts_req StRS-MDOKFSTUDIO-LIFE-025#S2
+// @accepts_req StRS-MDOKFSTUDIO-EMBED-001#S2
 test("a text the application sets while a block is open never overwrites what is typed", { timeout: 6 * TIMEOUT_MS }, async (t) => {
   const browser = await launchHost(t);
   if (!browser) return;
@@ -138,7 +138,7 @@ test("a text the application sets while a block is open never overwrites what is
   }
 });
 
-// @accepts_req StRS-MDOKFSTUDIO-LIFE-025#S3
+// @accepts_req StRS-MDOKFSTUDIO-EMBED-001#S3
 test("the application changes the mode at run time and the page follows it", { timeout: 6 * TIMEOUT_MS }, async (t) => {
   const browser = await launchHost(t);
   if (!browser) return;
@@ -196,7 +196,7 @@ test("the application changes the mode at run time and the page follows it", { t
   }
 });
 
-// @accepts_req StRS-MDOKFSTUDIO-LIFE-025#S4
+// @accepts_req StRS-MDOKFSTUDIO-EMBED-001#S4
 test("dispose writes the typed text last, and a new Studio works in the same container", { timeout: 6 * TIMEOUT_MS }, async (t) => {
   const browser = await launchHost(t);
   if (!browser) return;

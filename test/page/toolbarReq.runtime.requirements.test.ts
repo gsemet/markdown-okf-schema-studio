@@ -18,7 +18,7 @@ const OTHER_RENDERS = [
   { name: "another request", ids: { ...OWN, requestId: 12 } },
 ] as const;
 
-// @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-054#S7
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-051#S7
 test("Back and Next ignore a history state of another document, revision or request, and follow the current render's", () => {
   const harness = createRuntimeHarness();
   for (const { name, ids } of OTHER_RENDERS) {
@@ -36,7 +36,7 @@ test("Back and Next ignore a history state of another document, revision or requ
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-120#S9
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-061#S9
 test("the Anchor button ignores a pairing of another document, revision or request, and follows its own document's", () => {
   const harness = createRuntimeHarness();
   assert.equal(harness.anchorButton.disabled, false);
@@ -57,8 +57,8 @@ test("the Anchor button ignores a pairing of another document, revision or reque
   assert.equal(harness.anchorButton.getAttribute("aria-label"), "Anchor preview to text editor");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-120#S12
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-201#S1
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-061#S12
+// @tests_req SwRS-MDOKFSTUDIO-WORK-052#S1
 test("in the Studio pane of a source/Studio pair the Anchor button stays enabled and speaks of the pair", () => {
   const harness = createRuntimeHarness();
   harness.dispatchMessage({ type: "previewPairing", ...OWN, pairedTextEditor: false, sourceStudioPair: true });

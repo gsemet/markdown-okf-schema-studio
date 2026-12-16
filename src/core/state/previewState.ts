@@ -21,7 +21,7 @@ function optionalNonNegativeNumber(value: unknown): number | undefined {
     : undefined;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-LIFE-127
+// @implements_req SwRS-MDOKFSTUDIO-WORK-022
 export function parsePreviewPanelState(value: unknown): PreviewPanelState | undefined {
   if (!value || typeof value !== "object") {
     return undefined;

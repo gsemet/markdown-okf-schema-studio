@@ -1,5 +1,5 @@
 /**
- * The e2e feature groups of the P9 campaign (the future okfreq scopes), tracked in git, not left
+ * The e2e feature groups of the P9 campaign (not the okfreq scopes: those are the 13 of `requirements/config.yml`), tracked in git, not left
  * in a change request's working folder. Imported by `test/visual/scenarios.ts` and
  * `renderFixtures.ts`
  * (which hands the list to `capture.py` through the render manifest).
@@ -11,7 +11,7 @@ export interface E2eGroup {
   /** Stable identifier, used in scenario ids (`<group>/vNN-...`) and folder names. */
   readonly id: string;
   readonly title: string;
-  /** What the requirements of this group will cover. */
+  /** What the visual scenarios and captures of this group cover (not an okfreq scope). */
   readonly scope: string;
   /** Source directories and files the group maps to. */
   readonly srcAnchors: string;

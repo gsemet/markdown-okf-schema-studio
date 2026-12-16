@@ -37,7 +37,7 @@ test("text that is not an opening tag has no title", () => {
   assert.equal(openingTagTitle("<!-- note -->"), undefined);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-CORE-072#S1
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-013#S1
 test("a table-of-contents block is titled with its marker", () => {
   assert.equal(tocTagTitle("[TOC]"), "[TOC]");
   assert.equal(tocTagTitle(" [[_toc_]] "), "[[_toc_]]");

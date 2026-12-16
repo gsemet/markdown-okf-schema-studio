@@ -8,7 +8,7 @@ import { CALLOUT_ICONS } from "../preview/calloutIcons";
 import { findNode, type MystNode, takeAdmonitionTitle } from "../render/mystNode";
 import type { MystDirectiveDescriptor } from "./directive";
 
-// @implements_req SwRS-MDOKFSTUDIO-MYST-001
+// @implements_req SwRS-MDOKFSTUDIO-MYST-003
 /** The default title of each admonition kind (also the kinds of `callout-*` divs). */
 export const ADMONITION_TITLES: Record<string, string> = {
   attention: "Attention",
@@ -23,7 +23,7 @@ export const ADMONITION_TITLES: Record<string, string> = {
   warning: "Warning",
 };
 
-// @implements_req SwRS-MDOKFSTUDIO-MYST-006
+// @implements_req SwRS-MDOKFSTUDIO-MYST-004
 /**
  * The admonition directive gives its position to the admonition the parser built beneath it, and
  * an admonition without arguments or title, except a rewritten GitHub alert, takes its title from
@@ -41,7 +41,8 @@ function renderAdmonition(node: MystNode): void {
   if (
     admonition
     && !node.args?.trim()
-    // @implements_req SwRS-MDOKFSTUDIO-GFM-009
+    // @implements_req SwRS-MDOKFSTUDIO-GFM-015
+    // @implements_req SwRS-MDOKFSTUDIO-MDEXT-001
     && admonition.data?.githubAlert !== true
     && !admonition.children?.some((child) => child.type === "admonitionTitle")
   ) {

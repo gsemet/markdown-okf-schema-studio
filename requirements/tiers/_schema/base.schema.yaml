@@ -13,7 +13,7 @@ properties:
     type: string
     pattern: '^[A-Za-z][A-Za-z0-9_-]*$'
     description: Stable requirement identifier, for example
-      StRS-MDOKFSTUDIO-CORE-001.
+      StRS-MDOKFSTUDIO-PREVIEW-001.
   uuid:
     type: string
     format: uuid
@@ -245,7 +245,7 @@ required: [type, id, uuid, title, description, project, scope, req_lifecycle, or
   tier]
 examples:
 - type: StRS
-  id: StRS-MDOKFSTUDIO-CORE-001
+  id: StRS-MDOKFSTUDIO-PREVIEW-001
   uuid: 00000000-0000-4000-8000-000000000001
   title: Validate requirements
   description: The tool SHALL validate requirement frontmatter.

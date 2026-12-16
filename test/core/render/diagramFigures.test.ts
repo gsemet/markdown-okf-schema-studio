@@ -43,7 +43,7 @@ test("a code block of a registered language is a figure with the common markup a
   assert.equal(findElement(source, (element) => element.tagName === "code" && hasClass(element, "language-json")) !== undefined, true);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-135#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-034#S1
 test("a diagram directive with a body gives a figure with the shared options", async () => {
   const { html } = await renderWithKinds([
     "```{sketch}",
@@ -78,7 +78,7 @@ test("a diagram directive with a body gives a figure with the shared options", a
   assert.equal(textContent(reference!), "Figure 1");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-134#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-033#S1
 test("a diagram directive with a path reads the file and links the diagram to it", async () => {
   const { html, result, workspace } = await renderWithKinds("```{sketch} dir/b.sketch\n```\n", { files: FILES });
   const [figure] = figures(html);
@@ -94,8 +94,8 @@ test("a diagram directive with a path reads the file and links the diagram to it
   assert.deepEqual([...result.stage.dependencies], [path.join(workspace.docs, "dir", "b.sketch")]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-134#S1
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-134#S2
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-033#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-033#S2
 test("a diagram image link that is alone in its paragraph is drawn, its text is the alternative", async () => {
   const { html } = await renderWithKinds("![the sketch](a.sketch)\n", { files: FILES });
   const [figure] = figures(html);
@@ -107,7 +107,7 @@ test("a diagram image link that is alone in its paragraph is drawn, its text is 
   assert.equal(attribute(findElement(figure, (element) => hasClass(element, "myst-diagram-file"))!, "href"), "a.sketch");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-134#S2
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-033#S2
 test("a diagram image link inside a sentence, a plain image suffix and a remote URL stay as they are", async () => {
   const { html, result } = await renderWithKinds(
     "A sentence with ![inline](a.sketch) inside.\n\n![plain](a.plain.sketch)\n\n![remote](https://example.com/a.sketch)\n\n"
@@ -124,7 +124,7 @@ test("a diagram image link inside a sentence, a plain image suffix and a remote 
   assert.equal(messages(result).filter((message) => /image link is drawn only when it is alone in its paragraph/u.test(message)).length, 2);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-134#S2
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-033#S2
 test("a {figure} of a diagram file is one figure with its number, caption, identifier and alignment", async () => {
   const { html } = await renderWithKinds("```{figure} dir/b.sketch\n:align: right\n:name: fig-b\n\nCaption of b\n```\n", { files: FILES });
   const all = figures(html);
@@ -137,7 +137,7 @@ test("a {figure} of a diagram file is one figure with its number, caption, ident
   assert.equal(textContent(diagrams(html)[0]!), "B");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-134#S2
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-033#S2
 test("an {image} of a diagram file is a figure with its identifier and alignment, without a number", async () => {
   const { html } = await renderWithKinds("```{image} a.sketch\n:name: img-1\n:align: center\n```\n", { files: FILES });
   const [figure] = figures(html);
@@ -182,7 +182,7 @@ test("a diagram file named in a version admonition says it could not be read", a
   assert.deepEqual(fileErrors(html), ["Sketch file a.sketch could not be read."]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-135#S2
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-034#S2
 test("a directive option it does not know, or a value it does not allow, warns and is ignored", async () => {
   const { html, result } = await renderWithKinds([
     "```{sketch}",
@@ -208,7 +208,7 @@ test("a directive option it does not know, or a value it does not allow, warns a
   ]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-135#S2
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-034#S2
 test("a kind's own option with no `values`, written with no value, warns and is dropped; one with `values` is checked against them", async () => {
   const { html, result } = await renderWithKinds("```{sketch} a.sketch\n:page:\n:style:\n```\n", { files: FILES });
   assert.equal(attribute(diagrams(html)[0]!, "data-diagram-options"), undefined);
@@ -218,14 +218,14 @@ test("a kind's own option with no `values`, written with no value, warns and is 
   ]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-135#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-034#S1
 test("a kind's own option with free values is kept, as the shared :name: alias is the figure's identifier", async () => {
   const { html } = await renderWithKinds("```{sketch} a.sketch\n:page: 2\n:name: via-name\n```\n", { files: FILES });
   assert.deepEqual(JSON.parse(attribute(diagrams(html)[0]!, "data-diagram-options") ?? "null"), { page: "2" });
   assert.equal(attribute(figures(html)[0]!, "id"), "via-name");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-136#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-035#S1
 test("a diagram file that is missing, refused or unreadable is replaced by the message, with one warning", async () => {
   const { html, result, workspace } = await renderWithKinds([
     "```{sketch} missing.sketch",
@@ -255,7 +255,7 @@ test("a diagram file that is missing, refused or unreadable is replaced by the m
   assert.equal(hasClass(messageParagraph!, "myst-sketch-file-error"), true);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-136#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-035#S1
 test("an absolute path and an image link to a missing file are refused with the same texts", async () => {
   const workspace = workspaceWith(FILES);
   const absolute = path.join(workspace.docs, "a.sketch");
@@ -266,7 +266,7 @@ test("an absolute path and an image link to a missing file are refused with the 
   ]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-136#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-035#S1
 test("a file larger than 5 MiB is refused; a file of exactly 5 MiB is read", async () => {
   const limit = 5 * 1024 * 1024;
   const workspace = workspaceWith({});
@@ -277,7 +277,7 @@ test("a file larger than 5 MiB is refused; a file of exactly 5 MiB is read", asy
   assert.equal(diagrams(html).length, 1);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-136#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-035#S1
 test("in Restricted Mode only the document's folder is read", async () => {
   const workspace = workspaceWith({ "a.sketch": "A" });
   fs.mkdirSync(path.join(workspace.workspaceRoot, "shared"));
@@ -290,7 +290,7 @@ test("in Restricted Mode only the document's folder is read", async () => {
   assert.match(fileErrors(restricted.html)[0] ?? "", /outside the folders the preview reads/u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-136#S2
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-035#S2
 test("a file created after a failed render is drawn by the next one, a changed file shows its new text", async () => {
   const workspace = workspaceWith({});
   const first = await renderWithKinds("```{sketch} late.sketch\n```\n", { workspace });
@@ -310,7 +310,7 @@ test("a diagram file of an included document is read next to that document", asy
   assert.ok([...result.stage.dependencies].includes(path.join(workspace.docs, "sub", "inner.sketch")));
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-134#S3
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-033#S3
 test("the link of a diagram file of an included document leads, from the previewed document, to the file its text was read from", async () => {
   const files = {
     ...FILES,
@@ -423,7 +423,7 @@ test("a diagram file named in a one-block raw details block says it could not be
   assert.equal(messages(result).filter((message) => /could not be read/u.test(message)).length, 1);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-134#S2
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-033#S2
 test("the plain image suffixes of a kind render exactly as they do without the kind", async () => {
   const kind = { ...SKETCH_KIND, plainImageSuffixes: [".plain.sketch", ".sketch.svg"] };
   const text = "![a](a.plain.sketch)\n\n![b](a.sketch.svg)\n\n![c](dir/b.sketch.svg){width=50%}\n";
@@ -435,7 +435,7 @@ test("the plain image suffixes of a kind render exactly as they do without the k
   assert.deepEqual([...withKind.result.stage.dependencies], [...base.result.stage.dependencies]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-136#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-035#S1
 test("the include budget spent before or by the read of a diagram file leaves the text, with one budget warning", async () => {
   const limit = 5 * 1024 * 1024;
   const workspace = workspaceWith({ "after.sketch": "after", "before.sketch": "before" });
@@ -452,7 +452,7 @@ test("the include budget spent before or by the read of a diagram file leaves th
   assert.equal(messages(result).filter((message) => /after\.sketch|before\.sketch/u.test(message)).length, 0, "no diagnostic of its own");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-136#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-035#S1
 test("a diagram file that is a symbolic link out of the folders is refused", needsSymlinks, async () => {
   const workspace = workspaceWith({});
   const outside = path.join(path.dirname(workspace.workspaceRoot), "secret.sketch");

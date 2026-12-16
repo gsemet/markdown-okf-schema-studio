@@ -286,8 +286,8 @@ export function evalHits(metafiles, sourceRoot = root) {
   return hits;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-LIFE-214
-// @implements_req SwRS-MDOKFSTUDIO-LIFE-215
+// @implements_req SwRS-MDOKFSTUDIO-EMBED-019
+// @implements_req SwRS-MDOKFSTUDIO-EMBED-020
 /**
  * The failures of the build checks on the built folder, one line each.
  *
@@ -346,9 +346,9 @@ function spawnNpm(args) {
   return spawnSync(process.execPath, [script, ...args], { cwd: root, encoding: "utf8" });
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-LIFE-213
-// @implements_req SwRS-MDOKFSTUDIO-LIFE-215
-// @implements_req SwRS-MDOKFSTUDIO-LIFE-216
+// @implements_req SwRS-MDOKFSTUDIO-EMBED-018
+// @implements_req SwRS-MDOKFSTUDIO-EMBED-020
+// @implements_req SwRS-MDOKFSTUDIO-DELIV-027
 /** Builds, checks and packs; returns the path of the `.tgz`. */
 export async function buildPackage() {
   if (!existsSync(path.join(root, PAGE_ASSETS_INDEX))) {

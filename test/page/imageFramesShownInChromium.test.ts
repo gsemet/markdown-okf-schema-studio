@@ -100,10 +100,10 @@ async function drag(page: Page, alt: string, from: [number, number], to: [number
 }
 
 test("saved frames: overlap, keyboard, resolved, cut, outline and not found", async (t) => {
-  // @tests_req SwRS-MDOKFSTUDIO-REVIEW-250#S3
-  // @tests_req SwRS-MDOKFSTUDIO-REVIEW-251#S3
-  // @tests_req SwRS-MDOKFSTUDIO-REVIEW-021#S1
-  // @tests_req SwRS-MDOKFSTUDIO-REVIEW-021#S2
+  // @tests_req SwRS-MDOKFSTUDIO-REVIEW-070#S3
+  // @tests_req SwRS-MDOKFSTUDIO-REVIEW-071#S3
+  // @tests_req SwRS-MDOKFSTUDIO-REVIEW-010#S1
+  // @tests_req SwRS-MDOKFSTUDIO-REVIEW-010#S2
   const browser = await launch(t);
   if (!browser) return;
   try {
@@ -161,8 +161,8 @@ test("saved frames: overlap, keyboard, resolved, cut, outline and not found", as
 });
 
 test("a drag on a saved frame draws a new one, not on another picture, with comments hidden or for the open thread", async (t) => {
-  // @tests_req SwRS-MDOKFSTUDIO-REVIEW-249#S7
-  // @tests_req SwRS-MDOKFSTUDIO-REVIEW-230#S2
+  // @tests_req SwRS-MDOKFSTUDIO-REVIEW-069#S7
+  // @tests_req SwRS-MDOKFSTUDIO-REVIEW-050#S2
   const browser = await launch(t);
   if (!browser) return;
   try {
@@ -213,7 +213,7 @@ test("a drag on a saved frame draws a new one, not on another picture, with comm
 });
 
 test("in edit mode a drag draws frames and a click still opens the block editor", async (t) => {
-  // @tests_req SwRS-MDOKFSTUDIO-REVIEW-249#S8
+  // @tests_req SwRS-MDOKFSTUDIO-REVIEW-069#S8
   const browser = await launch(t);
   if (!browser) return;
   try {
@@ -247,7 +247,7 @@ async function exported(page: Page): Promise<string> {
 }
 
 test("Export to HTML gives the same content with and without a thread with frames", async (t) => {
-  // @tests_req SwRS-MDOKFSTUDIO-REVIEW-249#S5
+  // @tests_req SwRS-MDOKFSTUDIO-REVIEW-069#S5
   const browser = await launch(t);
   if (!browser) return;
   try {
@@ -285,7 +285,7 @@ async function dragsNothing(page: Page, picture: Locator, name: string): Promise
 }
 
 test("no frame on a broken image or on included content", async (t) => {
-  // @tests_req SwRS-MDOKFSTUDIO-REVIEW-246#S2
+  // @tests_req SwRS-MDOKFSTUDIO-REVIEW-066#S2
   const browser = await launch(t);
   if (!browser) return;
   try {
@@ -303,7 +303,7 @@ test("no frame on a broken image or on included content", async (t) => {
 });
 
 test("no frame on a diagram file", async (t) => {
-  // @tests_req SwRS-MDOKFSTUDIO-REVIEW-246#S2
+  // @tests_req SwRS-MDOKFSTUDIO-REVIEW-066#S2
   const opened = await openPreviewPage("![Plan](plan.drawio)\n\n![Big](big.svg)\n",
     { "plan.drawio": drawioFile(drawioPage("Page", TWO_BOXES)), "big.svg": svgFile(1600, 900) },
     "light", "cream", "drawio", { pageRuntime: true, comments: true });
@@ -325,8 +325,8 @@ test("no frame on a diagram file", async (t) => {
 });
 
 test("no frame while the block editor of a picture is open", async (t) => {
-  // @tests_req SwRS-MDOKFSTUDIO-REVIEW-246#S2
-  // @tests_req SwRS-MDOKFSTUDIO-BLOCK-014#S3
+  // @tests_req SwRS-MDOKFSTUDIO-REVIEW-066#S2
+  // @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S3
   const browser = await launch(t);
   if (!browser) return;
   try {
@@ -353,9 +353,9 @@ test("no frame while the block editor of a picture is open", async (t) => {
 });
 
 test("Cancel and a press outside drop the drawn frames; a thread with frames marks nothing else", async (t) => {
-  // @tests_req SwRS-MDOKFSTUDIO-REVIEW-249#S9
-  // @tests_req SwRS-MDOKFSTUDIO-REVIEW-218#S5
-  // @tests_req SwRS-MDOKFSTUDIO-REVIEW-250#S1
+  // @tests_req SwRS-MDOKFSTUDIO-REVIEW-069#S9
+  // @tests_req SwRS-MDOKFSTUDIO-REVIEW-038#S5
+  // @tests_req SwRS-MDOKFSTUDIO-REVIEW-070#S1
   const browser = await launch(t);
   if (!browser) return;
   try {

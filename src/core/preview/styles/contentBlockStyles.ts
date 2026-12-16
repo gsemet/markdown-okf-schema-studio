@@ -391,7 +391,7 @@ html[data-sphinx-preview-theme-mode="white"] #sphinx-myst-preview-content :not(p
   margin-inline: auto;
 }
 
-/* @implements_req SwRS-MDOKFSTUDIO-DIAG-121: the source is the document itself; it shows only when the chart fails. */
+/* @implements_req SwRS-MDOKFSTUDIO-DIAG-020: the source is the document itself; it shows only when the chart fails. */
 #sphinx-myst-preview-content details.myst-vega-source {
   display: none;
   margin-top: 0.75em;
@@ -502,7 +502,7 @@ ${TABLE_CSS}
 ${directiveStyle("tables")}
 `;
 
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-014
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-005
 /** The hit area of a horizontal rule: a click near the line opens its editor. */
 const HR_HIT_AREA_CSS = `/* The line is 1px, but the box is 25px tall (12px of padding on each side, painted transparent), so a
    click near the line lands on the rule and opens its editor. The margin gives the padding back. */

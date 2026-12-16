@@ -3,14 +3,14 @@
  * that they all agree on where a code fence or the front matter starts and ends.
  */
 
-// @implements_req SwRS-MDOKFSTUDIO-MYST-097
+// @implements_req SwRS-MDOKFSTUDIO-MYST-021
 /** An opening (or closing) code fence: up to three spaces of indent, then three or more of one mark. */
  const FENCE_OPEN = /^ {0,3}(`{3,}|~{3,})/u;
 
 /** {@link FENCE_OPEN} that also takes the `:::` fences of MyST directives. */
 const FENCE_OPEN_OR_COLONS = /^ {0,3}(`{3,}|~{3,}|:{3,})/u;
 
-// @implements_req SwRS-MDOKFSTUDIO-MYST-097
+// @implements_req SwRS-MDOKFSTUDIO-MYST-021
 /**
  * The fence state after `line`: `fence` is the opening marker while inside a fence, `undefined`
  * outside. A closing fence repeats the mark of the opening one, at least as long, with nothing but
@@ -33,7 +33,7 @@ export function advanceFence(
 const FRONTMATTER_OPEN = /^---[ \t]*$/u;
 const FRONTMATTER_CLOSE = /^(?:---|\.\.\.)[ \t]*$/u;
 
-// @implements_req SwRS-MDOKFSTUDIO-MYST-097
+// @implements_req SwRS-MDOKFSTUDIO-MYST-021
 /**
  * The number of leading lines the front matter takes, markers included; 0 when there is none.
  * It opens with `---` on the first line (no indent) and ends at the next `---` or `...` line; an

@@ -113,7 +113,7 @@ export function installTableRowMove(rt: PageRuntime): TableRowMove {
     return mappedTable(table) && table.rows.length >= headerCount(table) + 2;
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-TABLE-007
+  // @implements_req SwRS-MDOKFSTUDIO-TABLE-004
   // With at least two columns.
   function movableColumns(table: HTMLTableElement): boolean {
     return mappedTable(table) && (table.rows[0]?.cells?.length ?? 0) >= 2;
@@ -187,7 +187,7 @@ export function installTableRowMove(rt: PageRuntime): TableRowMove {
   }
 
   // @implements_req SwRS-MDOKFSTUDIO-TABLE-002
-  // @implements_req SwRS-MDOKFSTUDIO-TABLE-007
+  // @implements_req SwRS-MDOKFSTUDIO-TABLE-004
   // The move inside the open cell editor: its model is moved and the whole editor is saved (final).
   function moveInCellEditor(edit: BlockEdit, axis: Axis, from: number, to: number): boolean {
     const tools = rt.tools.tableTools;
@@ -248,7 +248,7 @@ export function installTableRowMove(rt: PageRuntime): TableRowMove {
         ? tools.moveListTableRow(original, move.from, move.to)
         : tools.moveListTableColumn(original, move.from, move.to);
     }
-    // @implements_req SwRS-MDOKFSTUDIO-TABLE-121
+    // @implements_req SwRS-MDOKFSTUDIO-TABLE-021
     // A table inside a quote or an admonition: its lines carry the container prefix, kept on the way back.
     const located = tools.parse(original) ? undefined : containedTable(original, 0, 1);
     const model = tools.parse(located ? located.tableText : original);
@@ -261,7 +261,7 @@ export function installTableRowMove(rt: PageRuntime): TableRowMove {
   }
 
   // @implements_req SwRS-MDOKFSTUDIO-TABLE-002
-  // @implements_req SwRS-MDOKFSTUDIO-TABLE-007
+  // @implements_req SwRS-MDOKFSTUDIO-TABLE-004
   function receiveSource(message: PreviewEditSourceMessage): boolean {
     const move = pending;
     if (!move || message.editId !== move.editId) return false;
@@ -275,7 +275,7 @@ export function installTableRowMove(rt: PageRuntime): TableRowMove {
       postEditClosed(move.editId);
       return true;
     }
-    // @implements_req SwRS-MDOKFSTUDIO-BLOCK-291
+    // @implements_req SwRS-MDOKFSTUDIO-EDIT-071
     // A table over the message cap is not moved: the host would refuse the save.
     if (!blockEditFitsMessage(message.originalText, editedText)) {
       postEditClosed(move.editId);
@@ -338,7 +338,7 @@ export function installTableRowMove(rt: PageRuntime): TableRowMove {
   }
 
   // @implements_req SwRS-MDOKFSTUDIO-TABLE-002
-  // @implements_req SwRS-MDOKFSTUDIO-TABLE-007
+  // @implements_req SwRS-MDOKFSTUDIO-TABLE-004
   // The row or column of the dragged table that the pointer is nearest, anywhere over the table or
   // its handle strip (left of the table for a row, above it for a column): the drop zone of a
   // handle. A row is read on the vertical axis, a column on the horizontal one; the half of the
@@ -515,7 +515,7 @@ export function installTableRowMove(rt: PageRuntime): TableRowMove {
     return [box.left, box.width, parent?.left, parent?.width].join("|");
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-TABLE-127
+  // @implements_req SwRS-MDOKFSTUDIO-TABLE-027
   // Writes a handle's style only when it differs from what the handle holds.
   function show(entry: HandleEntry, name: "display" | "left" | "top", value: string): void {
     if (entry.shown[name] === value) return;
@@ -530,7 +530,7 @@ export function installTableRowMove(rt: PageRuntime): TableRowMove {
   // the layer sits at the page origin.
   // Every box is read before any handle is written, so a page of many tables lays out twice (once
   // for the push, once for the handles) instead of once per handle (issue 420).
-  // @implements_req SwRS-MDOKFSTUDIO-TABLE-127
+  // @implements_req SwRS-MDOKFSTUDIO-TABLE-027
   // The push is decided on the table laid out without it (its left edge less than the handle space
   // from the left of the pane). A table that is not pushed is measured as it is; a table that is
   // pushed and has the geometry it had when it was found pushed stays pushed with no write; a pushed
@@ -610,7 +610,7 @@ export function installTableRowMove(rt: PageRuntime): TableRowMove {
     record.entries.forEach((entry) => entry.handle.remove());
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-TABLE-127
+  // @implements_req SwRS-MDOKFSTUDIO-TABLE-027
   // Brings the handles of the page up to date: none when edit mode is off. A table that has the
   // same rows and header cells as when its handles were made keeps them (the same elements, in the
   // same layer): only what changed is written.
@@ -726,7 +726,7 @@ export function installTableRowMove(rt: PageRuntime): TableRowMove {
   }
 
   // @implements_req SwRS-MDOKFSTUDIO-TABLE-002
-  // @implements_req SwRS-MDOKFSTUDIO-TABLE-007
+  // @implements_req SwRS-MDOKFSTUDIO-TABLE-004
   // The width mode lets a table break out of the column, or takes it back, after the handles were
   // placed: they follow the table's real box again, at once.
   function reposition(): void {

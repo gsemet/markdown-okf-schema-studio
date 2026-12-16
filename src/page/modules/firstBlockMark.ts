@@ -1,7 +1,7 @@
 /**
  * Marks the first block of a page that opens with the hidden markers of a review thread, so that it
  * keeps the gap of a first element. A style rule that looked for it by its place among the blocks
- * restyled them all at each insertion (SwRS-MDOKFSTUDIO-REVIEW-223).
+ * restyled them all at each insertion (SwRS-MDOKFSTUDIO-REVIEW-043).
  */
 
 /** Set on the first element of the content that is not a marker, when markers come before it. */
@@ -12,7 +12,7 @@ const isMarker = (element: Element): boolean => element.getAttribute("data-okf-c
 
 const lastMarkedByContainer = new WeakMap<Element, Element | null>();
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-226
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-046
 export function markFirstBlock(content: Element): void {
   const first = content.firstElementChild;
   let block = first;

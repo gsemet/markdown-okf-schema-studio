@@ -71,7 +71,7 @@ export function installCheckboxes(document: Document, router: HostMessageRouter,
   const pendingToggles = new Map<string, PendingToggle>();
   const refusals = new WeakMap<Element, { note: Element; timer: number }>();
 
-  // @implements_req SwRS-MDOKFSTUDIO-GFM-021
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-001
   /** Shows the reason of a refused toggle next to its box for a short time (and as its tooltip). */
   function showRefusal(control: Element, reason: string): void {
     control.setAttribute("title", reason);
@@ -88,8 +88,8 @@ export function installCheckboxes(document: Document, router: HostMessageRouter,
     refusals.set(control, { note, timer: window.setTimeout(() => note.remove(), REFUSAL_VISIBLE_MS) });
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-041
-  // @implements_req SwRS-MDOKFSTUDIO-GFM-041
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-009
+  // @implements_req SwRS-MDOKFSTUDIO-MDEXT-006
   /**
    * The page guards of every toggle: a valid source position, no toggle of the
    * control still waiting, no open editor. A refused click is prevented (the browser undoes it).
@@ -117,8 +117,8 @@ export function installCheckboxes(document: Document, router: HostMessageRouter,
     return true;
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-041
-  // @implements_req SwRS-MDOKFSTUDIO-GFM-041
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-009
+  // @implements_req SwRS-MDOKFSTUDIO-MDEXT-006
   /**
    * The press on a radio option, before the browser moves the focus: with an editor open, the
    * focus stays in it (no blur, so no commit, and the caret is kept). The click that follows is
@@ -154,7 +154,8 @@ export function installCheckboxes(document: Document, router: HostMessageRouter,
     });
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-GFM-021
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-001
+  // @implements_req SwRS-MDOKFSTUDIO-MDEXT-003
   function toggleCheckbox(checkbox: HTMLInputElement, event: Event): void {
     const position = sourcePosition(checkbox, "checkbox");
     const available = checkbox.getAttribute("aria-disabled") !== "true";
@@ -189,7 +190,7 @@ export function installCheckboxes(document: Document, router: HostMessageRouter,
     }
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-GFM-041
+  // @implements_req SwRS-MDOKFSTUDIO-MDEXT-006
   /**
    * Selects a radio option: the page shows it at once and asks the host to move the `x` of the group.
    * The only selected option is left alone (nothing to write); with two selected options in the
@@ -232,7 +233,7 @@ export function installCheckboxes(document: Document, router: HostMessageRouter,
     return step === 0 ? undefined : options[(index + step + options.length) % options.length];
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-GFM-041
+  // @implements_req SwRS-MDOKFSTUDIO-MDEXT-006
   /** The keys of a focused radio option: the arrows only move the focus, Space and Enter select. */
   function handleRadioKey(event: KeyboardEvent): void {
     const radio = event.target instanceof Element ? event.target.closest(RADIO_SELECTOR) : undefined;
@@ -253,7 +254,7 @@ export function installCheckboxes(document: Document, router: HostMessageRouter,
     (next as HTMLElement).focus?.();
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-GFM-041
+  // @implements_req SwRS-MDOKFSTUDIO-MDEXT-006
   function keepRadioFocus(): (() => void) | undefined {
     const active = document.activeElement;
     const radio = active instanceof Element ? active.closest(RADIO_SELECTOR) : null;

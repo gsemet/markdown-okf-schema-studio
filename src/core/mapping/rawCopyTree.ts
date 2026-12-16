@@ -32,7 +32,7 @@ export interface RawCopyPoint<N> {
 
 type Side = "start" | "end";
 
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-276
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-059
 /** Reads a tree for one selection: the content container and what counts as chrome inside it. */
 export class RawCopyTree<N> {
   private readonly order = new Map<N, number>();

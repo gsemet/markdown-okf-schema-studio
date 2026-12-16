@@ -388,7 +388,7 @@ function transformTree(tree: MystNode, state: MystHtmlState): void {
   }
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-CORE-003
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-002
 /**
  * Builds the fast `mystToHtml` function from `myst-to-html`'s `mystToHast` and `State`.
  */

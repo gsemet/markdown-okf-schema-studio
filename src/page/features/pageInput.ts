@@ -44,8 +44,8 @@ export function bindEditModeCaptureClicks(rt: PageRuntime): void {
 export function installPageInput(rt: PageRuntime): PageInput {
   const { document, window, context, host, state, settings } = rt;
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-041
-  // @implements_req SwRS-MDOKFSTUDIO-LIFE-032
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-009
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-008
   function refreshPreview(): void {
     rt.parts.linkTooltip.close();
     if (state.activeBlockEdit?.openRefused) rt.blockEditor.closeBlockEdit(false);
@@ -71,7 +71,7 @@ export function installPageInput(rt: PageRuntime): PageInput {
     });
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-092
+  // @implements_req SwRS-MDOKFSTUDIO-FM-021
   /**
    * Reports the page state after a display choice changed, so the host carries it to the next page
    * of the panel. `viewToggle` is set only for a reader's press of that control's toggle.
@@ -91,7 +91,7 @@ export function installPageInput(rt: PageRuntime): PageInput {
     });
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-LIFE-108
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-019
   function postReveal(target: Element, activation: string): void {
     const line = target.getAttribute("data-sphinx-source-line");
     const sourceFile = target.getAttribute("data-sphinx-source-file");
@@ -108,7 +108,7 @@ export function installPageInput(rt: PageRuntime): PageInput {
     });
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-014
+  // @implements_req SwRS-MDOKFSTUDIO-FM-005
   function applyDescriptionVisibility(): void {
     const collapsed = state.descriptionsCollapsed;
     document.documentElement?.setAttribute("data-okf-descriptions-collapsed", String(collapsed));
@@ -124,7 +124,7 @@ export function installPageInput(rt: PageRuntime): PageInput {
     });
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-090
+  // @implements_req SwRS-MDOKFSTUDIO-FM-019
   function applyFrontmatterVisibility(): void {
     const collapsed = state.frontmatterCollapsed;
     // A freshly rendered table is expanded already: nothing to write until a press collapsed it.
@@ -165,7 +165,7 @@ export function installPageInput(rt: PageRuntime): PageInput {
     applyDescriptionVisibility,
     applyFrontmatterVisibility,
     postViewState,
-    // @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-039
+    // @implements_req SwRS-MDOKFSTUDIO-FM-010
     bindClicks() {
       // Registered first so a checkbox click never opens a block editor or reveals the source.
       rt.parts.checkboxes.bindClicks();
@@ -205,7 +205,7 @@ export function installPageInput(rt: PageRuntime): PageInput {
         rt.scroll.measure();
         postViewState("descriptions");
       });
-      // @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-090
+      // @implements_req SwRS-MDOKFSTUDIO-FM-019
       document.addEventListener("click", (event) => {
         const button = event.target instanceof Element
           ? event.target.closest("[data-okf-frontmatter-toggle]") : undefined;
@@ -217,7 +217,7 @@ export function installPageInput(rt: PageRuntime): PageInput {
         rt.scroll.measure();
         postViewState("frontmatter");
       });
-      // @implements_req SwRS-MDOKFSTUDIO-FMEDIT-019
+      // @implements_req SwRS-MDOKFSTUDIO-FM-028
       // The press decides the field: it never prevents a default, so focus and selection behave as
       // before; the click below completes it when the layout moved between press and release.
       document.addEventListener("mousedown", (event) => {
@@ -234,9 +234,9 @@ export function installPageInput(rt: PageRuntime): PageInput {
           || edit.valueCell === cell) return;
         pressedField = { cell, field, kind };
       }, true);
-      // @implements_req SwRS-MDOKFSTUDIO-BLOCK-041
-      // @implements_req SwRS-MDOKFSTUDIO-FMEDIT-001
-      // @implements_req SwRS-MDOKFSTUDIO-FMEDIT-019
+      // @implements_req SwRS-MDOKFSTUDIO-EDIT-009
+      // @implements_req SwRS-MDOKFSTUDIO-FM-023
+      // @implements_req SwRS-MDOKFSTUDIO-FM-028
       document.addEventListener("click", (event) => {
         const press = pressedField;
         pressedField = undefined;
@@ -266,20 +266,20 @@ export function installPageInput(rt: PageRuntime): PageInput {
           rt.frontmatter.openFrontmatterEditor(row);
         }
       });
-      // @implements_req SwRS-MDOKFSTUDIO-BLOCK-014
-      // @implements_req SwRS-MDOKFSTUDIO-TABLE-018
+      // @implements_req SwRS-MDOKFSTUDIO-EDIT-005
+      // @implements_req SwRS-MDOKFSTUDIO-TABLE-006
       document.addEventListener("click", (event) => {
         const extendsSelection = state.editMode && event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey;
         if (state.editMode && !extendsSelection) rt.selection.clearBlockSelection();
         if (event.target instanceof Element && event.target.closest(".sphinx-preview-insert-point")) return;
         // A row, column or list item handle only moves what it is for: a click on it opens no editor.
-        // @implements_req SwRS-MDOKFSTUDIO-BLOCK-262
+        // @implements_req SwRS-MDOKFSTUDIO-EDIT-045
         if (event.target instanceof Element
           && (event.target.closest("[data-okf-row-handle]") || event.target.closest("[data-okf-col-handle]")
             || event.target.closest("[data-okf-list-item-handle]"))) return;
         // A chip is reserved for expanding its comment; the rest of the block edits.
         if (event.target instanceof Element && event.target.closest(".okf-chip")) return;
-        // @implements_req SwRS-MDOKFSTUDIO-MYST-098
+        // @implements_req SwRS-MDOKFSTUDIO-MYST-022
         // The tab bar of a tab set only selects a tab; the panels below it edit.
         if (event.target instanceof Element && event.target.closest(".myst-tab-list")) return;
         // The open thread is a small form of its own: clicking in it never opens the block editor.
@@ -303,7 +303,7 @@ export function installPageInput(rt: PageRuntime): PageInput {
           rt.selection.selectBlocksTo(target);
           return;
         }
-        // @implements_req SwRS-MDOKFSTUDIO-DIAG-127
+        // @implements_req SwRS-MDOKFSTUDIO-DIAG-026
         if (state.editMode) {
           event.preventDefault?.();
           const eventTarget = elementOf(event)!;

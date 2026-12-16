@@ -23,8 +23,8 @@ function resolved(dir: string, html: string): string[] {
 }
 
 test("one page per active area, use case and behaviour and none for a retired one", () => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-080#S2
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-083#S1
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-007#S2
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-010#S1
   const pages = viewerPages(load(), "/nonexistent-root").map((page) => page.dir);
   assert.deepEqual(pages.slice(0, 3), ["requirements", "requirements/gfm", "requirements/myst"]);
   assert.equal(pages.length, 1 + 2 + 2 + 6);
@@ -52,8 +52,8 @@ test("every relative link resolves from every depth", () => {
 });
 
 test("a use case with paths draws the map, the phone list and the walk count", () => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-081#S1
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-081#S3
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-008#S1
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-008#S3
   const model = load();
   const page = useCasePage(model, model.byId.get("StRS-X-001")!);
   assert.ok(page.body.includes('<svg class="metro"') || page.body.includes("<svg"));
@@ -71,8 +71,8 @@ test("a use case with paths draws the map, the phone list and the walk count", (
 });
 
 test("an unknown cited id is drawn without a link and a use case without paths says so", () => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-081#S1
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-081#S3
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-008#S1
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-008#S3
   const raw = JSON.parse(fixtureReport()) as { requirements: unknown[] };
   raw.requirements.push(requirement("StRS-X-004", "StRS", "gfm", { text: "### Main paths\n\n#### Path 1: x\n\n1. A\n   - SwRS-UNKNOWN-999: moves\n2. B\n" }));
   const model = load(JSON.stringify(raw));
@@ -84,9 +84,9 @@ test("an unknown cited id is drawn without a link and a use case without paths s
 });
 
 test("an area page lists its active use cases and keeps retired ones for History", () => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-080#S1
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-080#S2
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-083#S1
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-007#S1
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-007#S2
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-010#S1
   const model = load();
   const gfm = areaPage(model, model.areas[0]!);
   assert.ok(gfm.body.includes('href="StRS-X-001/"') && gfm.body.includes('href="StRS-X-003/"'));
@@ -97,9 +97,9 @@ test("an area page lists its active use cases and keeps retired ones for History
 });
 
 test("behaviour page: files at the commit, test kinds, retired rows and the where section", () => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-082#S1
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-093#S2
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-083#S1
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-009#S1
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-018#S2
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-010#S1
   const model = load();
   const page = behaviourPage(model, model.byId.get("SwRS-X-011")!).body;
   assert.ok(page.includes("https://github.com/gsemet/markdown-okf-schema-studio/blob/abc123/src/a.ts"));
@@ -121,7 +121,7 @@ test("behaviour page: files at the commit, test kinds, retired rows and the wher
 });
 
 test("without JavaScript the search and Play controls are hidden", () => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-081#S3
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-008#S3
   for (const page of viewerPages(load(), "/nonexistent-root")) {
     assert.ok(!viewerDocument(page, FOOTER).includes('id="theme"'), "no page has a Theme button");
     const rule = /<noscript><style>([^<]*)<\/style><\/noscript>/u.exec(viewerDocument(page, FOOTER))?.[1] ?? "";
@@ -133,7 +133,7 @@ test("without JavaScript the search and Play controls are hidden", () => {
 });
 
 test("the use case diagram sits under the user need and before the map, and without one the page is unchanged", () => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-087#S1
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-014#S1
   const model = load();
   const useCase = model.byId.get("StRS-X-001")!;
   const before = useCasePage(model, useCase).body;
@@ -149,8 +149,8 @@ test("the use case diagram sits under the user need and before the map, and with
 });
 
 test("a table scenario shows its table and a mixed scenario shows steps, note and table in order", () => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-082#S3
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-082#S4
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-009#S3
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-009#S4
   const model = load();
   const page = behaviourPage(model, model.byId.get("SwRS-X-014")!).body;
   const [tableCard = "", mixedCard = ""] = page.split('<details class="scn">').slice(1);
@@ -171,7 +171,7 @@ test("a table scenario shows its table and a mixed scenario shows steps, note an
 });
 
 test("the line above the map names the paths and what they share", () => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-081#S2
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-008#S2
   const single = load();
   const one = useCasePage(single, single.byId.get("StRS-X-001")!).body;
   assert.ok(one.includes('<p class="mapread">') && one.includes("one <b>path</b>") && one.includes("<b>situation</b>") && one.includes("<b>step</b>"));
@@ -184,8 +184,8 @@ test("the line above the map names the paths and what they share", () => {
 });
 
 test("a full ID is the text of every link to a requirement", () => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-080#S2
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-082#S1
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-007#S2
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-009#S1
   const model = load(fullIdReport());
   const useCase = useCasePage(model, model.byId.get(FULL_USE_CASE)!).body;
   assert.ok(useCase.includes(`<span class="id">${FULL_BEHAVIOUR(102)}</span>`), "the list of behaviours");
@@ -201,8 +201,8 @@ test("a full ID is the text of every link to a requirement", () => {
 });
 
 test("a full ID names a requirement on its page", () => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-093#S1
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-093#S2
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-018#S1
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-018#S2
   const model = load(fullIdReport());
   const useCase = model.byId.get(FULL_USE_CASE)!;
   const meta = (html: string, property: string): string[] => [...html.matchAll(new RegExp(`<meta (?:property|name)="${property}" content="([^"]*)"`, "gu"))].map((match) => match[1] ?? "");
@@ -247,7 +247,7 @@ function loadTraced(raw = fixtureReport()): ViewerModel {
 }
 
 test("a use case page lists each path with its tested and accepted files", () => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-080#S3
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-007#S3
   const model = loadTraced();
   const { body } = useCasePage(model, model.byId.get("StRS-X-001")!);
   const rows = body.split('<div class="path-row">').slice(1);
@@ -273,7 +273,7 @@ function waivedReport(): string {
 }
 
 test("a waived StRS shows the waiver and its reason on each path", () => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-080#S4
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-007#S4
   const model = loadTraced(waivedReport());
   const { body } = useCasePage(model, model.byId.get("StRS-X-001")!);
   assert.equal(body.match(/<span class="tag waived">waived<\/span>/gu)?.length, 4, "a badge on each of the two paths and in each accepted block");
@@ -282,7 +282,7 @@ test("a waived StRS shows the waiver and its reason on each path", () => {
 });
 
 test("a waived StRS shows the waiver and its reason on each path without a trace file", () => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-080#S4
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-007#S4
   const model = load(waivedReport());
   const { body } = useCasePage(model, model.byId.get("StRS-X-001")!);
   const rows = body.split('<div class="path-row">').slice(1);
@@ -292,7 +292,7 @@ test("a waived StRS shows the waiver and its reason on each path without a trace
 });
 
 test("a behaviour page lists the tests of each scenario and marks the untested one missing", () => {
-  // @tests_req SwRS-MDOKFSTUDIO-CORE-082#S5
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-009#S5
   const model = loadTraced();
   const { body } = behaviourPage(model, model.byId.get("SwRS-X-011")!);
   const [first, second] = body.split('<details class="scn">').slice(1);

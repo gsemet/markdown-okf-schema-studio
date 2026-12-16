@@ -84,9 +84,9 @@ const drawnAssertions = (dark: boolean): ContentAssertion[] => [
 
 export const DRAWIO_SCENARIOS: ScenarioDefinition[] = [
   ...THEMES.map(([version, mode, theme, label]) => ({
-    // @tests_req SwRS-MDOKFSTUDIO-DIAG-138#S1
-    // @tests_req SwRS-MDOKFSTUDIO-DIAG-140#S1
-    // @tests_req SwRS-MDOKFSTUDIO-DIAG-141#S1
+    // @tests_req SwRS-MDOKFSTUDIO-DIAG-037#S1
+    // @tests_req SwRS-MDOKFSTUDIO-DIAG-039#S1
+    // @tests_req SwRS-MDOKFSTUDIO-DIAG-040#S1
     id: `diagrams/${version}-drawio-${mode}-900`,
     fixture: "102-drawio",
     theme,
@@ -99,7 +99,7 @@ export const DRAWIO_SCENARIOS: ScenarioDefinition[] = [
       + "a fence and a file saved without adaptive colours are drawn natively as five pictures.",
   })),
   ...BROKEN_THEMES.map(([version, mode, theme, label]) => ({
-    // @tests_req SwRS-MDOKFSTUDIO-DIAG-142#S1
+    // @tests_req SwRS-MDOKFSTUDIO-DIAG-041#S1
     id: `diagrams/${version}-drawio-broken-${mode}-900`,
     fixture: "103-drawio-broken",
     theme,

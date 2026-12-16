@@ -25,7 +25,7 @@ export interface StickyHeadings {
   updateStickyHeadings(fromScroll?: boolean): void;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-018
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-044
 /** The sticky heading band of a page; `depth` is the number of heading levels it shows. */
 export function installStickyHeadings(
   document: Document,
@@ -51,7 +51,7 @@ export function installStickyHeadings(
     return rectangle && Number.isFinite(rectangle.bottom) ? Math.max(0, rectangle.bottom) : 0;
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-025
+  // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-045
   function refreshStickyHeadingPosition(): void {
     if (!stickyHeadings) return;
     const toolbar = document.querySelector?.("[data-sphinx-preview-toolbar]");
@@ -65,7 +65,7 @@ export function installStickyHeadings(
     }
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-030
+  // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-046
   function refreshReadingOffset(): void {
     if (!stickyHeadings) {
       readingOffsetValue = 0;
@@ -153,8 +153,8 @@ export function installStickyHeadings(
     return headingTops[found]!.index;
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-018
-  // @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-025
+  // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-044
+  // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-045
   function updateStickyHeadings(fromScroll = false): void {
     if (!stickyHeadings) return;
     refreshStickyHeadingPosition();

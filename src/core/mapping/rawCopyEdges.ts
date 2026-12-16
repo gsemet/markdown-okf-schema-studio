@@ -43,13 +43,13 @@ export interface RawCut {
 /** The source offset of an edge: its placed offset, else the whole element that holds it (start of its first line, end of its last). */
 function snapEdge(cut: RawCut, edge: ResolvedRawEdge, side: "start" | "end"): number {
   if (edge.kind === "placed") return edge.offset;
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-286
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-069
   const frame = [...edge.frames].reverse().find((candidate) => !candidate.atomic);
   if (frame) return side === "start" ? frame.start : frame.end;
   return side === "start" ? 0 : cut.source.length;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-273
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-056
 /**
  * The Markdown copied for a resolved cut; `undefined` leaves the copy native when the start lies
  * after the end. An edge the alignment could not place is snapped to the element that holds it

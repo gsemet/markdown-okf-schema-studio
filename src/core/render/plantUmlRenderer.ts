@@ -102,7 +102,7 @@ async function jarIdentityOf(files: PlantUmlFiles, jarPath: string | undefined):
   }
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-009
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-003
 function cacheKey(
   source: string,
   command: string,
@@ -132,7 +132,7 @@ function cacheStore(key: string, svg: string): void {
 let activeRenders = 0;
 const renderWaiters: Array<() => void> = [];
 
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-084
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-016
 // Returns undefined when a slot was taken at once, so the process starts in the same tick.
 function acquireRenderSlot(signal: AbortSignal | undefined): Promise<void> | undefined {
   if (activeRenders < PLANTUML_MAX_CONCURRENT_RENDERS) {
@@ -247,7 +247,7 @@ export function relativeJarPathMessage(jarPath: string): string {
   return `The PlantUML JAR path "${jarPath}" is relative; markdownOkfSchemaStudio.plantuml.jarPath must be an absolute path.`;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-089
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-017
 async function validateJarPath(files: PlantUmlFiles, jarPath: string): Promise<string | undefined> {
   try {
     if ((await files.stat(jarPath)).kind !== "file") {
@@ -288,7 +288,7 @@ function resolveExecutablePath(executablePath: string, workspaceRoot: string, pl
 
 const hasPathSeparator = (command: string): boolean => command.includes("/") || command.includes("\\");
 
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-084
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-016
 /**
  * The absolute path a shell-less spawn would start for the bare name `command` from the `PATH`
  * alone, or undefined. Each absolute entry of the `PATH` is tried in order (surrounding quotes
@@ -352,7 +352,7 @@ function svgOutput(stdout: string): string {
   return stdout.slice(start, end + "</svg>".length);
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-097
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-018
 async function renderSource(
   source: string,
   processes: PlantUmlProcesses,
@@ -397,8 +397,8 @@ async function renderSource(
   return svgOutput(result.stdout);
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-084
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-105
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-016
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-019
 export async function renderPlantUmlDiagrams(
   html: string,
   options: PlantUmlRenderOptions,
@@ -557,7 +557,7 @@ function dataImageUri(svg: string): string {
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-105
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-019
 /**
  * Puts the host's drawings into the diagram elements: the picture takes the element's
  * `data-diagram-alt` as its alt text and its `data-okf-width`, as the page modules do for the

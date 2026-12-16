@@ -19,9 +19,9 @@ import {
 import { fuzzCases } from "./schemaParityFuzz";
 import { difference, runInterpreter, runPrevious } from "./schemaParityHarness";
 
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-084#S2
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-093#S1
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-093#S2
+// @tests_req SwRS-MDOKFSTUDIO-FM-018#S2
+// @tests_req SwRS-MDOKFSTUDIO-FM-022#S1
+// @tests_req SwRS-MDOKFSTUDIO-FM-022#S2
 test("the interpreter agrees with the previous validator on every case of the corpus", async () => {
   const found: string[] = [];
   for (const entry of allCases()) {
@@ -94,7 +94,7 @@ function validities(schema: unknown, values: unknown[]): { previous: unknown[]; 
   };
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-084#S2
+// @tests_req SwRS-MDOKFSTUDIO-FM-018#S2
 test("every format of the table has a passing and a failing value of its own type, or is named as accepting all", () => {
   const names = Object.keys(fullFormats).sort();
   assert.deepEqual(Object.keys(FORMAT_PAIRS).sort(), names, "a format was added or removed: update FORMAT_PAIRS");
@@ -123,7 +123,7 @@ test("every format of the table has a passing and a failing value of its own typ
   assert.deepEqual(acceptsAll, ["binary", "double", "float", "password"], `${FORMAT_ACCEPTS_ALL}: named here`);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-084#S2
+// @tests_req SwRS-MDOKFSTUDIO-FM-018#S2
 test("every format limit has a passing and a failing value, under, at and over its limit", () => {
   assert.deepEqual(Object.keys(LIMIT_VALUES).sort(), ["date", "date-time", "iso-date-time", "iso-time", "time"]);
   for (const [format, v] of Object.entries(LIMIT_VALUES)) {
@@ -136,7 +136,7 @@ test("every format limit has a passing and a failing value, under, at and over i
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-084#S2
+// @tests_req SwRS-MDOKFSTUDIO-FM-018#S2
 test("an asynchronous schema answers with a promise that is not true, as the previous validator", async () => {
   for (const schema of [{ $async: true, type: "string" }, { $async: "x", type: "string" }, { $async: true }]) {
     const previous = runPrevious(schema, ["a", 1]);

@@ -58,7 +58,7 @@ export interface SourceLines {
   end(index: number): number;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-234
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-036
 /** Splits `text` into {@link SourceLines}. */
 export function sourceLines(text: string): SourceLines {
   const starts = [0];

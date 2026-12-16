@@ -5,7 +5,7 @@
  * none (CR-601). A parse of a small fragment (one formula) or of a few lines of markup is not counted.
  */
 
-// @implements_req SwRS-MDOKFSTUDIO-LIFE-069
+// @implements_req SwRS-MDOKFSTUDIO-WORK-015
 
 let parsedPages = 0;
 

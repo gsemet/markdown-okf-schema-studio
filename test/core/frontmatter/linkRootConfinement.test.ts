@@ -43,7 +43,7 @@ for (const [setting, sourceKey] of [["bundleRoot", "bundleRootSource"], ["projec
   const roots = (l: Layout, value: string, source: LinkRootSource | undefined): FileLinkInspectionOptions =>
     options(l, { [setting]: value, ...(source === undefined ? {} : { [sourceKey]: source }) } as Partial<FileLinkInspectionOptions>);
 
-  // @tests_req SwRS-MDOKFSTUDIO-TRUST-102#S4
+  // @tests_req SwRS-MDOKFSTUDIO-TRUST-020#S4
   test(`a workspace or folder ${setting} outside every workspace folder is ignored and reported`, async () => {
     const l = layout();
     try {
@@ -56,7 +56,7 @@ for (const [setting, sourceKey] of [["bundleRoot", "bundleRootSource"], ["projec
     }
   });
 
-  // @tests_req SwRS-MDOKFSTUDIO-TRUST-102#S4
+  // @tests_req SwRS-MDOKFSTUDIO-TRUST-020#S4
   test(`a workspace or folder ${setting} written relative that climbs out of the workspace is ignored`, async () => {
     const l = layout();
     try {
@@ -68,7 +68,7 @@ for (const [setting, sourceKey] of [["bundleRoot", "bundleRootSource"], ["projec
     }
   });
 
-  // @tests_req SwRS-MDOKFSTUDIO-TRUST-102#S5
+  // @tests_req SwRS-MDOKFSTUDIO-TRUST-020#S5
   test(`a workspace or folder ${setting} inside a workspace folder is used`, async () => {
     const l = layout();
     try {
@@ -83,7 +83,7 @@ for (const [setting, sourceKey] of [["bundleRoot", "bundleRootSource"], ["projec
     }
   });
 
-  // @tests_req SwRS-MDOKFSTUDIO-TRUST-102#S5
+  // @tests_req SwRS-MDOKFSTUDIO-TRUST-020#S5
   test(`a user ${setting} outside every workspace folder is used`, async () => {
     const l = layout();
     try {
@@ -99,7 +99,7 @@ for (const [setting, sourceKey] of [["bundleRoot", "bundleRootSource"], ["projec
   });
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-102#S4
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-020#S4
 test("a workspace root that is a symbolic link out of the workspace is ignored", async (t) => {
   const l = layout();
   try {
@@ -118,7 +118,7 @@ test("a workspace root that is a symbolic link out of the workspace is ignored",
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-102#S5
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-020#S5
 test("no root set means nothing is ignored and no file is read", async () => {
   const l = layout();
   try {

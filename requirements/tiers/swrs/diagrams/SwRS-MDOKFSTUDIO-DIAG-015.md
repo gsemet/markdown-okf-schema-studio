@@ -1,13 +1,13 @@
 ---
 type: SwRS
 id: SwRS-MDOKFSTUDIO-DIAG-015
-uuid: f7a7bc8b-6e81-4210-8900-db6ff35df630
-title: "Invalid Mermaid shows one message with the parser reason"
-description: "When Mermaid cannot draw a diagram, the page SHALL show at the top of
-  the diagram element exactly one message \"Unable to render Mermaid diagram. Its
-  source remains available below.\" followed by one collapsed \"Show the parser error\"\
-  \ section holding the parser's reason as plain text, and set data-render-state to
-  error."
+uuid: c243155e-1061-4502-b5b2-cc12b3494d49
+title: "A {uml} directive renders a PUML file as a render dependency"
+description: "When a {uml} directive or a {plantuml} directive without a body names
+  a file, the extension SHALL render the diagram stored in that file, using the file
+  text as the diagram and as the expandable source shown when the diagram fails to
+  render and recording the file name on the diagram element, record the file as a
+  dependency of the render, or show the reason it cannot be read in place of the diagram."
 project: markdown-okf-schema-studio
 scope: diagrams
 req_lifecycle: proposed
@@ -15,73 +15,128 @@ status: stable
 origin: native
 tier: SwRS
 derives_from:
-- StRS-MDOKFSTUDIO-DIAG-001
+- StRS-MDOKFSTUDIO-DIAG-004
+depends_on:
+- SwRS-MDOKFSTUDIO-DIAG-013
 scenarios:
 - id: S1
-  title: Syntax error
+  title: File diagram
 - id: S2
-  title: Reason with markup
+  title: Options only
 - id: S3
-  title: Theme switches redraw the error
+  title: Dependency
 - id: S4
-  title: Changing reason
+  title: Files that are not read
+- id: S5
+  title: Missing file
+- id: S6
+  title: Budget exhausted
+- id: S7
+  title: Directives without file or body
+- id: S8
+  title: Include base of nested diagrams
 annotation_exemption: false
 exemption_reason:
 derived_by: []
 implemented_in_files:
-- src/page/modules/mermaidError.ts
+- src/core/render/diagramFiles.ts
+- src/core/render/diagramKindSteps.ts
+- src/core/render/diagramRefusal.ts
 tested_in_files:
-- test/page/diagramFileErrors.test.ts
-- test/page/modules/mermaidError.test.ts
-- test/visual/diagramFileScenarios.ts
+- test/core/render/diagReq.pipeline.requirements.test.ts
+- test/core/render/diagramFiles.test.ts
+- test/core/render/diagramKindsShipped.test.ts
+- test/core/render/plantUmlFile.test.ts
+- test/page/modules/plantumlDiagram.test.ts
+- test/session/diagReq.plantuml.requirements.test.ts
+- test/visual/scenarioAssertions.ts
 - test/visual/scenarioDefinitions2.ts
 default_owner_email: gaetan@xeberon.net
-supersedes:
-- SwRS-MDOKFSTUDIO-DIAG-016
+supersedes: []
 ---
 
-## Invalid Mermaid shows one message with the parser reason
+## A {uml} directive renders a PUML file as a render dependency
 
 ### Normative behavior
 
-When Mermaid cannot draw a diagram, the page SHALL show at the top of the diagram element exactly one message "Unable to render Mermaid diagram. Its source remains available below." followed by one collapsed "Show the parser error" section holding the parser's reason as plain text, and set data-render-state to error.
+When a {uml} directive or a {plantuml} directive without a body names a file, the extension SHALL render the diagram stored in that file, using the file text as the diagram and as the expandable source shown when the diagram fails to render and recording the file name on the diagram element, record the file as a dependency of the render, or show the reason it cannot be read in place of the diagram.
 
-### Scenario S1 (nominal): Syntax error
+### Scenario S1 (nominal): File diagram
+- GIVEN a {uml} directive and a {plantuml} directive without a body, both naming diagrams/flow.puml
+- WHEN the preview is rendered
+- THEN both figures hold the file text as diagram and source, with data-plantuml-file equal to diagrams/flow.puml and data-plantuml-base equal to the file's real path
 
-- GIVEN a Mermaid diagram with invalid syntax
-- WHEN the page draws it
-- THEN the diagram element starts with the message "Unable to render Mermaid diagram. Its source remains available below." (a paragraph of the classes myst-mermaid-error and myst-diagram-error, the layout every diagram kind shares), then a closed details element titled "Show the parser error" holding the reason, and data-render-state is error; the "Diagram source" disclosure still holds the source
+### Scenario S2 (boundary): Options only
+- GIVEN a {plantuml} directive whose body holds only a :caption: option
+- WHEN the preview is rendered
+- THEN it is treated as body-less, the file is rendered and the caption is shown under the figure, as for every diagram kind (SwRS-MDOKFSTUDIO-DIAG-034)
 
-### Scenario S2 (boundary): Reason with markup
+### Scenario S3 (nominal): Dependency
+- GIVEN a {uml} directive naming an existing file
+- WHEN the preview is rendered
+- THEN the file's real path is in the render dependencies
 
-- GIVEN a parser reason that contains HTML text such as an image tag with an onerror handler
-- WHEN the page shows the error
-- THEN the reason is displayed as text, no element is created from it and the details element stays closed
+- GIVEN a {plantuml} directive with a body
+- WHEN the preview is rendered
+- THEN no file dependency is recorded for it
 
-### Scenario S3 (boundary): Theme switches redraw the error
+### Scenario S4 (refusal): Files that are not read
+The refusal message replaces the diagram, no diagram figure is produced and one warning is reported for the line.
 
-- GIVEN an invalid Mermaid diagram
-- WHEN the theme changes through dark, white, cream and the original mode
-- THEN after each change the diagram holds one error message and one details section
+| Input | Outcome |
+| --- | --- |
+| Path outside the allowed folders (outside the workspace; Restricted Mode keeps to the document's folder) | a message says the file is outside the folders the preview reads |
+| Absolute path (a Windows drive path such as C:\diagrams\a.puml included) or URL | the message says the path must be a relative path to a local file |
+| File larger than 5 MiB | the message says the file is larger than the 5 MiB preview limit |
 
-### Scenario S4 (boundary): Changing reason
+### Scenario S5 (refusal): Missing file
+- GIVEN a {uml} directive naming diagrams/later.puml that does not exist
+- WHEN the preview is rendered
+- THEN the message PlantUML file not found: diagrams/later.puml. appears with a warning on line 1 and the missing path is a dependency
 
-- GIVEN an error shown for line 2 and a new error for line 3
-- WHEN the page shows the second error
-- THEN the earlier error is replaced and the details section holds only the line 3 reason
+- GIVEN the file is created afterwards
+- WHEN the preview renders again
+- THEN the diagram appears
 
-### Known issues
+### Scenario S6 (refusal): Budget exhausted
+- GIVEN a render whose include budget is used up and a {uml} directive after it, or two such directives
+- WHEN the preview is rendered
+- THEN each diagram is replaced by the message that the file was not read because the include budget of this render is exhausted, and only one budget warning is reported for the render
 
-- Known issue: The diagram text also stays inside the diagram element under the message, so the source shows once there and once in the disclosure.
-- Known issue: A failed Mermaid diagram posts no diagnostic to the status line or the Problems list because the drawing happens in the page.
-- Known issue: The message uses the theme error colour --studio-errorForeground with the fallback #f14c4c.
-- Known issue: The visual check sets the render state to pending before each theme change to force a redraw.
+### Scenario S7 (boundary): Directives without file or body
+| Input | Outcome |
+| --- | --- |
+| {uml} with no argument and no body | the message The {uml} directive needs a diagram file path or a diagram body. appears in place of the diagram and a warning is reported |
+| {plantuml} with no argument and no body | no such message; the diagram is an empty figure |
+
+### Scenario S8 (nominal): Include base of nested diagrams
+A diagram that comes from an included document or from a {uml} file resolves its !include lines next to that file. The host serves the top-level `!include` lines of such a diagram from that base (SwRS-MDOKFSTUDIO-DIAG-012 S3).
+
+| Input | Outcome |
+| --- | --- |
+| plantuml fence in a document included by {include} | data-plantuml-base equal to the included document |
+| {uml} diagram in an included document | data-plantuml-base equal to its own file |
+| image link to a .puml file, alone in its paragraph (SwRS-MDOKFSTUDIO-DIAG-033) | data-plantuml-base equal to its own file |
+| plantuml fence in the previewed document itself | no data-plantuml-base; includes resolve next to the document |
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-DIAG-013: the include rules that a diagram file follows
+- SwRS-MDOKFSTUDIO-DIAG-010: how the page asks for the include files of a diagram
+- SwRS-MDOKFSTUDIO-DIAG-012: the host watch of include files
+- SwRS-MDOKFSTUDIO-DIAG-035: the same refusal texts for the other diagram kinds, from one shared module (the texts of this requirement are unchanged)
 
 ### Verification notes
 
-- Method: test/page/modules/mermaidError.test.ts (syntax error, reason with markup, changing reason: error element, closed details, plain-text reason, one error element and one details section)
-- Method: test/visual/scenarioDefinitions2.ts (visual scenarios diagrams v08 and v09: error assertions and the theme switch check)
-- Criteria: Message, closed details and plain-text reason are present; no markup is created from the reason; never more than one error element and one details section per diagram.
+- Method: test/core/render/plantUmlFile.test.ts (`{uml} path.puml and a body-less {plantuml} path.puml render the file, name it and depend on it`: file diagram, options only, dependency; a missing diagram file shows a clear message, is reported and is watched for its creation: missing file; a diagram file outside the bounds is refused like an {include}: outside folders and absolute path; a {uml} directive with neither a file nor a body says so: empty directives; in an included document, {uml} resolves next to it and inline diagrams take it as their include base: include base; with useJar the JAR receives the text of the {uml} file).
+- Method: test/core/render/plantUmlFile.test.ts `a diagram file larger than 5 MiB is refused with a message and one warning; a file of exactly 5 MiB is read` (files that are not read: the too-large row, with its boundary).
+- Method: test/core/render/diagReq.pipeline.requirements.test.ts (`after the include budget is exhausted every remaining diagram file shows the budget message, with one warning`: budget scenario).
+- Method: test/page/modules/plantumlDiagram.test.ts (the top-level includes of a {uml} diagram file resolve next to that file: include base scenario).
+- Method: test/session/diagReq.plantuml.requirements.test.ts (`the includes of a {uml} file and of an included document's fence are served from the bases of the render`: include base scenario, the host serves the includes from the base).
+- Method: test/core/render/plantUmlFile.test.ts (`a render lists the include bases it wrote: a {uml} file and the diagrams of an included document`: include base scenario, with the document's own fence).
+- Method: test/core/render/diagramFiles.test.ts (the file is read by the shared read of the diagram kinds, then the PlantUML step names it and its base); test/core/render/diagramKindsShipped.test.ts (the bases of a directive, an image link and an included document; the PlantUML refusals in the shared layout)
+- Method: test/visual/scenarioDefinitions2.ts (visual scenarios diagrams v13 and v14: two pictures, no network, file diagram scenario).
+- Criteria: File text appears as diagram and source (with useJar the JAR receives the file text); an inline body keeps its own text; dependencies list exactly the files read; message, warning and no diagram figure for a refusal; the message uses the PlantUML error style (the classes myst-plantuml-error and myst-diagram-error) and the missing path is watched; only {uml} gets the empty-directive message; the base attribute names the right file.
 
 <!-- okf:links:start -->
 ### Links
@@ -89,7 +144,7 @@ When Mermaid cannot draw a diagram, the page SHALL show at the top of the diagra
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-DIAG-001](../../strs/diagrams/StRS-MDOKFSTUDIO-DIAG-001.md): A writer reads and inserts Mermaid diagrams that follow the theme
-- Supersedes:
-  - [SwRS-MDOKFSTUDIO-DIAG-016](SwRS-MDOKFSTUDIO-DIAG-016.md): An invalid Mermaid diagram keeps exactly one error
+  - [StRS-MDOKFSTUDIO-DIAG-004](../../strs/diagrams/StRS-MDOKFSTUDIO-DIAG-004.md): PlantUML diagrams use local include files and PUML files
+- Depends on:
+  - [SwRS-MDOKFSTUDIO-DIAG-013](SwRS-MDOKFSTUDIO-DIAG-013.md): The host reads an include only next to the including file in allowed folders
 <!-- okf:links:end -->

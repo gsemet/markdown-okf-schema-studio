@@ -44,7 +44,7 @@ export function createMappedBlocks(document: Document, context: PreviewRuntimeCo
       .sort(byLine);
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-254
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-038
   // The mapped blocks one level inside `block`: those whose nearest mapped ancestor is `block`.
   function mappedChildren(block: Element): HTMLElement[] {
     const mapped = validMappedBlocks();
@@ -59,8 +59,8 @@ export function createMappedBlocks(document: Document, context: PreviewRuntimeCo
       .sort(byLine);
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-148
-  // @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-008
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-026
+  // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-040
   function selectableBlocks(): HTMLElement[] {
     return topLevelMappedBlocks().filter((block) => block.getAttribute("data-okf-properties") === null
       && block.getAttribute("data-okf-folded") === null);
@@ -89,7 +89,7 @@ export function createMappedBlocks(document: Document, context: PreviewRuntimeCo
       ?? document.querySelector?.<HTMLElement>("[data-okf-properties]");
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-014
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-005
   function sourceRangeForList(list: Element, reference: Element): { line: number; endLine: number } | undefined {
     const mappedElements: Element[] = [];
     if (list.getAttribute("data-sphinx-source-line") !== null) mappedElements.push(list);
@@ -123,7 +123,7 @@ export function createMappedBlocks(document: Document, context: PreviewRuntimeCo
     return Number.isFinite(firstLine) ? { line: firstLine, endLine: lastLine } : undefined;
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-014
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-005
   // The lines of a mapped GitHub alert of the same file and document as `reference`: from its
   // marker line to its last quoted line.
   function sourceRangeForAlert(alert: Element, reference: Element): { line: number; endLine: number } | undefined {
@@ -137,7 +137,7 @@ export function createMappedBlocks(document: Document, context: PreviewRuntimeCo
     return { line, endLine };
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-014
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-005
   // The lines of a list item: the range the renderer gives the item (from its first line to the
   // line before the next item, so a blank line that separates two items belongs to the first,
   // as it belongs to the list), widened to the mapped blocks inside it.
@@ -145,7 +145,7 @@ export function createMappedBlocks(document: Document, context: PreviewRuntimeCo
     return spanOf([item, ...item.querySelectorAll(MAPPINGS_SELECTOR)], reference);
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-254
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-038
   // The lines of a block inside a list item, edited on its own from the keyboard. The paragraph of
   // a tight item is mapped to its first line only: a block mapped to one line reaches the line
   // before the next mapped block of the item, or the end of the item. Inside an admonition or an
@@ -165,9 +165,9 @@ export function createMappedBlocks(document: Document, context: PreviewRuntimeCo
     return Boolean(element.getAttribute("class")?.split(/\s+/u).includes(name));
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-014
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-005
   // The nearest GitHub alert or admonition around `element`, `element` included. A context-tag
-  // panel (SwRS-MDOKFSTUDIO-MYST-013) is not one.
+  // panel (SwRS-MDOKFSTUDIO-MYST-005) is not one.
   function admonitionAround(element: Element): HTMLElement | undefined {
     const selector = "[data-okf-github-alert], aside.admonition, details.admonition";
     let found = element.closest?.<HTMLElement>(selector) ?? null;
@@ -216,7 +216,7 @@ export function createMappedBlocks(document: Document, context: PreviewRuntimeCo
     return { element: target, sourceRange: undefined };
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-262
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-045
   // The lines of a list on its own, even inside an alert or an admonition: the list is mapped to
   // its source file, so it is its own reference.
   function listRange(list: Element): { line: number; endLine: number } | undefined {

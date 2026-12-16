@@ -114,8 +114,8 @@ async function ensureCampaignWindowFocused(page: Page, pid: number | undefined):
  * `onSpawn` hands the window process, its user-data directory and CDP port to the hang watchdog;
  * `onStep` tells it where the campaign is, so a failure line names the step (the campaign writes no heartbeat).
  */
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-170#S3
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-170#S4
+// @tests_req SwRS-MDOKFSTUDIO-WORK-028#S3
+// @tests_req SwRS-MDOKFSTUDIO-WORK-028#S4
 export async function runReloadCampaign(executable: string, extensionRoot: string, workspaceRoot: string,
   onSpawn?: (child: ChildProcess, userDataDirectory: string, port: number) => void,
   onStep?: (step: string) => void): Promise<void> {

@@ -31,7 +31,7 @@ function linkEditTarget(element: Element): HTMLElement | undefined {
   return element.closest<HTMLElement>(MAPPINGS_SELECTOR) ?? undefined;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-017
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-006
 /**
  * True when `element` is inside a link that keeps its own behaviour in edit mode: a link outside a
  * mapped block, in a comment thread, in the properties table, in an open editor. Such a link gets
@@ -41,8 +41,8 @@ export function inLinkThatKeepsItsBehaviour(element: Element): boolean {
   return Boolean(element.closest("a")) && !linkEditTarget(element);
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-014
-// @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-077
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-005
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-053
 /**
  * True when this click, Enter or Space on a link edits the block that holds it instead of following
  * the link: edit mode on, no Cmd or Ctrl key, not a middle click, a link inside a mapped block.
@@ -60,8 +60,8 @@ function linkFollowHintText(): string {
   return `${isApplePlatform() ? "Cmd" : "Ctrl"}+click to follow`;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-014
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-017
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-005
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-006
 /**
  * Adds the "Cmd/Ctrl+click to follow" line to the tooltip and the text cursor marker of every link
  * a plain click edits (edit mode on), or takes both away (edit mode off). Runs again after each

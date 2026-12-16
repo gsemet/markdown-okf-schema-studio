@@ -58,7 +58,7 @@ export function installInsertPoints(rt: PageRuntime): InsertPoints {
     );
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-109
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-020
   function createInsertPoint(afterLine: number, label: string, standalone: boolean, move?: InsertMove): HTMLElement {
     const point = document.createElement("div");
     point.className = "sphinx-preview-insert-point"
@@ -94,16 +94,16 @@ export function installInsertPoints(rt: PageRuntime): InsertPoints {
     return point;
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-290
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-070
   function refreshInsertPoints(): void {
     rebuildInsertPoints();
     // The bar of the block under a pointer that did not move shows again, as its `:hover` did.
     rt.insertHover.refresh();
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-087
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-102
-  // @implements_req SwRS-MDOKFSTUDIO-LIFE-069
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-017
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-019
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-015
   function rebuildInsertPoints(): void {
     if (!state.editMode) {
       removeInsertPoints();
@@ -204,8 +204,8 @@ export function installInsertPoints(rt: PageRuntime): InsertPoints {
     moves: insertMoves,
     refreshInsertPoints,
     blockOfTarget,
-    // @implements_req SwRS-MDOKFSTUDIO-BLOCK-041
-    // @implements_req SwRS-MDOKFSTUDIO-BLOCK-253
+    // @implements_req SwRS-MDOKFSTUDIO-EDIT-009
+    // @implements_req SwRS-MDOKFSTUDIO-EDIT-037
     bindKeys() {
       // Enter and Arrow Down on an empty document open the "Start writing" editor, like clicking the
       // button. The button is the keyboard selection, so they also work while it (or the edit-mode

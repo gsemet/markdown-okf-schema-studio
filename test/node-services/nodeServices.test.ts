@@ -67,8 +67,8 @@ test("the Node process runner stops a program on abort", async () => {
   assert.equal(result.stopped, true);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-054#S3
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-054#S6
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-015#S3
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-015#S6
 test("the Node file system reports a link itself, a dangling one included, and not a missing path", needsSymlinks, async (t) => {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "okf-node-link-")));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
@@ -80,7 +80,7 @@ test("the Node file system reports a link itself, a dangling one included, and n
   assert.equal(await files.isSymbolicLink(path.join(root, "missing.txt")), false);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-067#S9
+// @tests_req SwRS-MDOKFSTUDIO-FM-016#S9
 test("the Node file system reads a prefix of a file, and all of a shorter one", async (t) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "okf-node-prefix-"));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));

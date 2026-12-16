@@ -27,15 +27,15 @@ const sidecarText = (document: string, threads: unknown[]) =>
 const liveLines = (): Record<string, number> =>
   Object.fromEntries((getActivePreviewForTests()?.comments.last ?? []).map((t) => [t.id, t.anchor.line]));
 
-// @accepts_req StRS-MDOKFSTUDIO-REVIEW-008#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-012#S3
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-012#S4
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-094#S4
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-094#S6
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-119#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-119#S3
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-125#S3
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-125#S4
+// @accepts_req StRS-MDOKFSTUDIO-REVIEW-003#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-008#S3
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-008#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-019#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-019#S6
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-022#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-022#S3
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-023#S3
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-023#S4
 /**
  * T45: threads of a comments file follow the text. Edits shift them in memory; neither typing nor a
  * save writes the file; no sidecar is created; an invalid or dirty sidecar is left alone; a renamed

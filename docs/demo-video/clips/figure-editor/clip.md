@@ -99,17 +99,17 @@ And, read from the preview after the save chord:
 - What the form writes comes from `applyValues` and `serializeFigure` in
   `src/page/modules/figureDirective.ts`: the opening line and the `:alt:` line are kept as read, the
   new options are appended in the order width, align, name, one blank line stays before the caption,
-  and the edited caption replaces the body (SwRS-MDOKFSTUDIO-PALETTE-160). The expected text above
+  and the edited caption replaces the body (SwRS-MDOKFSTUDIO-EDIT-106). The expected text above
   is derived from that code; the take checks it in the text box and on disk.
 - The button, the fields, their order and the keys come from `src/page/modules/figurePanel.ts` and
-  `openFigurePanel` in `src/page/features/editorChrome.ts` (SwRS-MDOKFSTUDIO-PALETTE-153): the
+  `openFigurePanel` in `src/page/features/editorChrome.ts` (SwRS-MDOKFSTUDIO-EDIT-105): the
   "Edit figure" button over a hovered figure in edit mode, the form named "Edit figure" inserted
   above the text box, Source focused first, Enter in a one-line field (Name) applies, Tab goes
   through Source, Browse..., Alt text, Caption, Legend, Width, Align, Name.
 - Apply only rewrites the text box: the editor stays open and auto-save (400 ms) writes the file.
   The save chord closes the box so the page shows the figure in its new place
   (`docs/user/editing.md`, "Inline editing"). The rendering of width, alignment, caption and id is
-  SwRS-MDOKFSTUDIO-MYST-031 (`src/core/directives/figure.ts`, `src/page/modules/figureSizes.ts`).
+  SwRS-MDOKFSTUDIO-MYST-009 (`src/core/directives/figure.ts`, `src/page/modules/figureSizes.ts`).
 - Browse... is not filmed: it opens the system file dialog, outside the filmed page. The Source
   field is left as it is.
 - Align is a `<select>`. Its open list may be drawn outside the screencast, so the clip sets it from

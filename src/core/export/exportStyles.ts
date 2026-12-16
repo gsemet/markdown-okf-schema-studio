@@ -13,8 +13,8 @@ export function styleText(css: string): string {
 }
 
 // @implements_req SwRS-MDOKFSTUDIO-DIAG-001
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-023
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-121
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-006
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-020
 /**
  * The preview sheet without its dependence on the host. The mapping of the tokens to `--vscode-*`
  * variables goes (the export writes the resolved values instead), and the `body` classes VS Code

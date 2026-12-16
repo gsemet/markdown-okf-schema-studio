@@ -23,7 +23,7 @@ const marked = (children: Child[]): string[] => children
   .filter((child) => child.attributes.has(FIRST_BLOCK_ATTRIBUTE))
   .map((child) => child.name);
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S4
 test("only a first block behind markers is marked, and the mark leaves when the block is no longer there", () => {
   const title = new Child("title");
   const text = new Child("text");

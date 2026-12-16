@@ -502,7 +502,7 @@ html[data-okf-frame-dragging] [data-okf-comment-popover] {
 
 `;
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-028
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-011
 /** The Orphaned comments box. */
 export const COMMENT_ORPHAN_BOX_CSS = `/* The "Orphaned comments" box (T44) follows the content element, outside the patched HTML. Its top
    margin cancels the content's bottom padding, so it sits in that empty space: the scrollable

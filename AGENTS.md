@@ -150,8 +150,9 @@ this repository.
 ## Requirements (okfreq)
 
 - `requirements/` holds the product contract: StRS = user use cases, SwRS = directly testable
-  behaviour, IDs `StRS-MDOKFSTUDIO-<TOKEN>-NNN` / `SwRS-MDOKFSTUDIO-<TOKEN>-NNN`, scopes = the 16
-  e2e groups of `test/shared/e2eGroups.ts`. They are anchored to the code (constitution, section
+  behaviour, IDs `StRS-MDOKFSTUDIO-<TOKEN>-NNN` / `SwRS-MDOKFSTUDIO-<TOKEN>-NNN`, scopes = the 13
+  product scopes of `requirements/config.yml` (see "Scopes" in `requirements/guidelines/project.guidelines.md`),
+  not the e2e groups of `test/shared/e2eGroups.ts`. They are anchored to the code (constitution, section
   1).
 - Run okfreq as `uv run --no-sync --group requirements okfreq` (installed by `just dev`), never a
   global install. Skills: `.agents/skills/okfreq` (authoring, traceability) and

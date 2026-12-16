@@ -21,7 +21,7 @@ const LIGHT_COMMENT_TINT = "#fff1b8";
 
 // The code blocks that keep the right margin: not the front matter YAML, the source or error text of
 // a diagram, or the placeholder of an unknown directive.
-// @implements_req SwRS-MDOKFSTUDIO-CODE-007
+// @implements_req SwRS-MDOKFSTUDIO-GFM-008
 const CODE_PRE = `${CONTENT} pre:has(> code):not(.okf-value-yaml, .myst-diagram-source > pre, [class*="-error-details"] > pre, .myst-directive pre)`;
 // What the block shows behind its text, so that a cover painted with it cannot be told from the block:
 // its own colour, over the translucent tint around it (`--okf-code-overlay`: a quote, a card, a table
@@ -34,12 +34,14 @@ const COVER_BACKGROUND = [
   layer("var(--okf-code-container, transparent)"),
   "var(--studio-editor-background, Canvas)",
 ].join(", ");
+// @implements_req SwRS-MDOKFSTUDIO-MYST-002
+// The styles of the options a code directive sets: the file name and the emphasized lines.
 const DIFF_PRE = `${CODE_PRE}.myst-code-block-diff`;
 const TINTED_DIFF_LINE = `${DIFF_PRE} .myst-code-line:is(.myst-diff-line-addition, .myst-diff-line-deletion, .myst-code-line-emphasized)`;
 
-// @implements_req SwRS-MDOKFSTUDIO-CODE-039
-// @implements_req SwRS-MDOKFSTUDIO-CODE-040
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-239
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-015
+// @implements_req SwRS-MDOKFSTUDIO-GFM-012
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-059
 /**
  * Code blocks: the VS Code Dark+ token colours, the dark background and the line numbers.
  *

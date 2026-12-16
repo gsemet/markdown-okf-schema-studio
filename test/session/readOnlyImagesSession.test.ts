@@ -111,7 +111,7 @@ async function show(options: { renderedHtml?: string } = {}): Promise<{
   return { html, roots, toolbar, diagnostics: preview.webview.diagnostics };
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-042#S5
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-010#S5
 test("the record of the page holds the removal of an iframe and of an image that leaves the roots", async () => {
   // The page HTML is given as rendered: the MyST pass drops raw HTML of this kind before it.
   const renderedHtml = '<iframe src="https://example.test/"></iframe><p><img src="../../../../outside.png" alt="x"></p>';
@@ -123,7 +123,7 @@ test("the record of the page holds the removal of an iframe and of an image that
   assert.equal(image?.value, "../../../../outside.png");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-091#S1
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-017#S1
 test("Restricted Mode: an image of the workspace folder outside the document folder is shown and its folder is a webview root", async () => {
   const { html, roots } = await show();
   assert.ok(html.includes(`src="webview://${path.join(sandbox, "ws", "images", "x.png")}"`), html);

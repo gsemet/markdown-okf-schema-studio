@@ -113,8 +113,8 @@ async function reload(page: Page, label: string): Promise<void> {
   await page.locator(".monaco-workbench").waitFor();
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-202#S1
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-202#S2
+// @tests_req SwRS-MDOKFSTUDIO-WORK-053#S1
+// @tests_req SwRS-MDOKFSTUDIO-WORK-053#S2
 /**
  * Split a Studio tab by a real click (the pair), reload the window: the same groups, the same tabs,
  * the pair linked (a following works); anchor off stays off over a reload; the Studio group closed and

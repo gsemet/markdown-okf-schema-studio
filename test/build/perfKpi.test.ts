@@ -12,7 +12,7 @@ import { calibrateKpi, PERF_KPIS, scoreKpi, type PerfKpi } from "../shared/perfK
 const kpi = (maximumMs: number | null): PerfKpi =>
   ({ id: "comment-selection", title: "Selection", series: "selectionRelease", requirement: "SwRS-X#S1", maximumMs });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-231#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-051#S1
 test("a median at the maximum is met with a ratio of 1, one millisecond over is not", () => {
   const met = scoreKpi(kpi(100), [90, 100, 110]);
   assert.deepEqual({ medianMs: met.medianMs, maximumMs: met.maximumMs, ratio: met.ratio, met: met.met }, { medianMs: 100, maximumMs: 100, ratio: 1, met: true });
@@ -22,7 +22,7 @@ test("a median at the maximum is met with a ratio of 1, one millisecond over is 
   assert.equal(scoreKpi(kpi(100), [10, 20]).ratio, 0.15, "the median of two is their mean; the ratio has two decimals");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-231#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-051#S2
 test("a KPI with no maximum has no ratio and is not met; no sample is an error naming the KPI", () => {
   const score = scoreKpi(kpi(null), [5, 6, 7]);
   assert.deepEqual({ medianMs: score.medianMs, maximumMs: score.maximumMs, ratio: score.ratio, met: score.met }, { medianMs: 6, maximumMs: null, ratio: null, met: false });
@@ -46,14 +46,14 @@ test("calibration gives the run medians, the pooled median, the maximum rounded 
 test("the shipped KPIs are in order and their maximums are the numbers of the requirement", () => {
   assert.deepEqual(PERF_KPIS.map((entry) => entry.id), ["comment-selection", "comment-create"]);
   assert.deepEqual(PERF_KPIS.map((entry) => entry.series), ["selectionRelease", "commentCreate"]);
-  const swrs = fs.readFileSync(path.join(process.cwd(), "requirements/tiers/swrs/review-annotations/SwRS-MDOKFSTUDIO-REVIEW-231.md"), "utf8");
+  const swrs = fs.readFileSync(path.join(process.cwd(), "requirements/tiers/swrs/review/SwRS-MDOKFSTUDIO-REVIEW-051.md"), "utf8");
   const stated = ["S1", "S2"].map((scenario) => {
     const section = swrs.split(`### Scenario ${scenario} `)[1]!.split("\n### ")[0]!;
     return /at most (\d+) ms/u.exec(section)?.[1];
   });
   assert.ok(stated.every((value) => value !== undefined), `S1 and S2 state a number of ms: ${stated.join(", ")}`);
   assert.deepEqual(PERF_KPIS.map((entry) => entry.maximumMs), stated.map(Number));
-  assert.deepEqual(PERF_KPIS.map((entry) => entry.requirement), ["SwRS-MDOKFSTUDIO-REVIEW-231#S1", "SwRS-MDOKFSTUDIO-REVIEW-231#S2"]);
+  assert.deepEqual(PERF_KPIS.map((entry) => entry.requirement), ["SwRS-MDOKFSTUDIO-REVIEW-051#S1", "SwRS-MDOKFSTUDIO-REVIEW-051#S2"]);
 });
 
 const KPIS: readonly PerfKpi[] = [
@@ -78,8 +78,8 @@ function campaign(runs: ({ selection: number[]; create: number[] } | null)[], kp
 const LF = String.fromCharCode(10);
 const HEALTHY ={ selection: [50, 60, 70], create: [100, 110, 120] };
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-231#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-231#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-051#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-051#S2
 test("the campaign pools the samples of the three launches and passes when every median holds", () => {
   const { root, lines, io, cleanup } = campaign([HEALTHY, { selection: [20, 30, 40], create: [90, 95, 99] }, { selection: [55, 65, 75], create: [105, 115, 125] }]);
   try {
@@ -101,8 +101,8 @@ test("the campaign pools the samples of the three launches and passes when every
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-231#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-231#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-051#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-051#S2
 test("--enforce fails on each KPI over its maximum and names it, after writing kpi.json and kpi.md", () => {
   const slow = { selection: [150, 150, 150], create: [250, 250, 250] };
   const { root, lines, io, cleanup } = campaign([slow, slow, slow]);
@@ -119,7 +119,7 @@ test("--enforce fails on each KPI over its maximum and names it, after writing k
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-231#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-051#S1
 test("--enforce fails a KPI with no maximum; compare mode exits 0 and says the maximum is the CI runner's", () => {
   const none = KPIS.map((entry) => ({ ...entry, maximumMs: null }));
   const first = campaign([HEALTHY, HEALTHY, HEALTHY], none);
@@ -141,7 +141,7 @@ test("--enforce fails a KPI with no maximum; compare mode exits 0 and says the m
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-231#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-051#S2
 test("a missing run report fails both modes, and an unknown argument is refused", () => {
   for (const args of [["--enforce"], []]) {
     const { lines, io, cleanup } = campaign([HEALTHY, HEALTHY, null]);
@@ -161,7 +161,7 @@ test("a missing run report fails both modes, and an unknown argument is refused"
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-231#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-051#S1
 test("calibrate prints the proposed maximums of three kpi.json files and writes nothing", () => {
   const files = [[HEALTHY], [HEALTHY], [HEALTHY]].map(([report]) => {
     const { root, io, cleanup } = campaign([report!, report!, report!]);

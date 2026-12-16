@@ -16,7 +16,7 @@ function modelRowOf(renderedRow: number): number {
  * break is removed, a grid paste holds at least one tab. Values are trimmed of surrounding spaces;
  * there is no quote handling.
  */
-// @implements_req SwRS-MDOKFSTUDIO-TABLE-120
+// @implements_req SwRS-MDOKFSTUDIO-TABLE-020
 export function spreadsheetGrid(text: string): string[][] | undefined {
   const body = text.replace(/(?:\r\n|\r|\n)$/u, "");
   if (!body.includes("\t")) return undefined;
@@ -28,7 +28,7 @@ export function spreadsheetGrid(text: string): string[][] | undefined {
  * `startColumn`. Missing columns are added at the right end and missing rows at the end of the
  * table; the delimiter row is never written; cells outside the grid keep their text.
  */
-// @implements_req SwRS-MDOKFSTUDIO-TABLE-120
+// @implements_req SwRS-MDOKFSTUDIO-TABLE-020
 export function fillGrid(model: MarkdownTableModel, tools: Pick<MarkdownTableTools, "insertRowAfter" | "insertColumnAfter">,
   startRenderedRow: number, startColumn: number, grid: string[][]): void {
   const width = Math.max(0, ...grid.map((line) => line.length));

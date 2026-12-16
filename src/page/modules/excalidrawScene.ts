@@ -30,7 +30,7 @@ const IMAGE_DATA_URL = /^data:image\/(?:png|jpeg|gif|webp|svg\+xml)[;,]/iu;
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
 
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-133
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-032
 /** Reads the scene text. Throws "Not an Excalidraw scene: ..." when it is not a scene. */
 export function parseExcalidrawScene(source: string): ExcalidrawSceneFile {
   let parsed: unknown;
@@ -52,7 +52,7 @@ export function parseExcalidrawScene(source: string): ExcalidrawSceneFile {
   };
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-131
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-030
 /** The pictures of a scene whose `dataURL` is a `data:image/` PNG, JPEG, GIF, WebP or SVG URL; the others are dropped. */
 export function acceptedSceneFiles(files: Record<string, unknown> | undefined): Record<string, unknown> {
   const kept: Record<string, unknown> = {};

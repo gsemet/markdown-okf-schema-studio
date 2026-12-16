@@ -1,7 +1,7 @@
 import { PALETTE_PANEL_CSS } from "./palettePanelStyles";
 import { PALETTE_PICKER_CSS } from "./palettePickerStyles";
 
-// @implements_req SwRS-MDOKFSTUDIO-PALETTE-021
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-077
 /** The pill bar, its placement and sticking, and its popover menus. */
 const PALETTE_BAR_CSS = `
 /* Edition palette: the pill bar of an open block editor (placed on top of the frame, see below). */
@@ -259,7 +259,7 @@ const PALETTE_CELL_BAR_CSS = `/* Table cell bar: the inline buttons of the palet
 
 `;
 
-// @implements_req SwRS-MDOKFSTUDIO-PALETTE-252
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-119
 /** The `/` command menu, a floating list at the caret. */
 const PALETTE_SLASH_MENU_CSS = `/* The / command menu: a floating list at the caret, above the toolbar (1100) and the palette
    popovers (1300). Positioned by the runtime (top/left/max-height from the caret rectangle). */

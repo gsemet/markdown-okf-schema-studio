@@ -31,7 +31,7 @@ function copyOfVendor(): string {
   return directory;
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-139#S2
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-038#S2
 test("vendor/drawio/ holds the files SOURCE.json records, and the bundle holds the two scripts verbatim in their order", async () => {
   const { source, files } = drawio.readDrawioVendor();
   assert.match(source.tag, /^v\d+\.\d+\.\d+$/u, "SOURCE.json names the upstream tag");
@@ -53,7 +53,7 @@ test("vendor/drawio/ holds the files SOURCE.json records, and the bundle holds t
   assert.ok(own.includes("studioDiagramDrawers"), "the drawer registers itself after the vendored code");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-139#S2
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-038#S2
 test("a vendored file that differs from SOURCE.json stops the build, whichever file and whatever the change", async () => {
   for (const name of ["viewer-static.min.js", "stencils.min.js", "LICENSE"]) {
     const directory = copyOfVendor();
@@ -74,7 +74,7 @@ test("a vendored file that differs from SOURCE.json stops the build, whichever f
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-139#S2
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-038#S2
 test("the build reads the vendored files from the repository, not from the working directory", async () => {
   const elsewhere = fs.mkdtempSync(path.join(os.tmpdir(), "studio-drawio-cwd-"));
   const previous = process.cwd();
@@ -90,7 +90,7 @@ test("the build reads the vendored files from the repository, not from the worki
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-139#S2
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-038#S2
 test("the common page bundle holds nothing of the viewer: it loads only on a page with a draw.io figure", () => {
   const page = fs.readFileSync(path.join(root, "src", "page", "main.ts"), "utf8");
   assert.doesNotMatch(page, /drawioPreview|viewer-static|mxStencilRegistry/u);

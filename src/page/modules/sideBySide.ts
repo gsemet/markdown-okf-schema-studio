@@ -126,7 +126,7 @@ interface Change {
   inHunk: boolean;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-009
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-007
 /**
  * The last-commit block each changed block keeps on its left: the candidate most similar to it by
  * shared words, each last-commit block kept by one changed block at most. The most similar pairs are
@@ -204,7 +204,7 @@ export function installSideBySide(
   on(): boolean;
 } {
   const button = document.querySelector("[data-sphinx-preview-sbs-toggle]");
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-008
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-006
   // The panel's choice: a page loaded for another document of the panel starts in the mode the reader left.
   let on = context.initialSideBySide === true;
   let baseline: Baseline | undefined;
@@ -217,7 +217,7 @@ export function installSideBySide(
   let cards: Element[] = [];
   let replaced: Element[] = [];
 
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-236
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-056
   // The message of a document with no comparison: one element at the top of the content, never copied.
   let message: Element | undefined;
 
@@ -281,7 +281,7 @@ export function installSideBySide(
     return element;
   };
 
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-222
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-042
   // The card of one block or removal, opened by a click on its bar or marker while the global diff is off.
   let single: ChangeTarget | undefined;
 
@@ -377,7 +377,7 @@ export function installSideBySide(
     ? "element" in second && first.element === second.element
     : "removed" in second && first.removed.start === second.removed.start && first.removed.baseStart === second.removed.baseStart;
 
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-222
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-042
   document.addEventListener("keydown", (event) => {
     if (event.key !== "Escape" || !single) return;
     single = undefined;
@@ -388,7 +388,7 @@ export function installSideBySide(
     ? "Side-by-side changes (not available in edit mode)"
     : on ? "Hide side-by-side changes since last commit" : "Show side-by-side changes since last commit";
 
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-008
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-006
   const paint = (): void => {
     document.documentElement.setAttribute("data-sphinx-preview-sbs", on ? "on" : "off");
     if (button) {
@@ -416,7 +416,7 @@ export function installSideBySide(
   });
 
   paint();
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-008
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-006
   button?.addEventListener("click", () => {
     if (editing()) return;
     on = !on;
@@ -425,7 +425,7 @@ export function installSideBySide(
   });
 
   return {
-    // @implements_req SwRS-MDOKFSTUDIO-REVIEW-009
+    // @implements_req SwRS-MDOKFSTUDIO-REVIEW-007
     setBaseline(message) {
       if (!on && !single) {
         // A page the reader turned off while the host still sends it: tell the host.
@@ -444,7 +444,7 @@ export function installSideBySide(
       // Nothing differs any more (or the card cannot be made): the click leaves nothing open.
       if (single && cards.length === 0) single = undefined;
     },
-    // @implements_req SwRS-MDOKFSTUDIO-REVIEW-222
+    // @implements_req SwRS-MDOKFSTUDIO-REVIEW-042
     toggleSingle(target) {
       if (editing() || on) return;
       // A bar whose card is not showing (cleared by a content change, or never answered) opens again.

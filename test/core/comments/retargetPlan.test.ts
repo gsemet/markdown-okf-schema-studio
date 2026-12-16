@@ -26,7 +26,7 @@ const retargeted = async (text: string): Promise<string> => {
   return applyTextEdits(text, planRetarget(text, thread!.block, AIM));
 };
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-244#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-064#S1
 test("a new target replaces the target element and nothing else, with LF, CRLF and CR lines", async () => {
   for (const eol of ["\n", "\r\n", "\r"]) {
     const lines = (text: string): string => text.replace(/\n/gu, eol);
@@ -36,7 +36,7 @@ test("a new target replaces the target element and nothing else, with LF, CRLF a
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-244#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-064#S2
 test("a thread block with no target takes one after its header line, before the first message", async () => {
   for (const eol of ["\n", "\r\n"]) {
     const lines = (text: string): string => text.replace(/\n/gu, eol);
@@ -44,7 +44,7 @@ test("a thread block with no target takes one after its header line, before the 
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-244#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-064#S1
 test("empty lines between the header and the target stay", async () => {
   assert.equal(await retargeted(source(`\n${OLD}`)), source(`\n${NEW}`));
 });

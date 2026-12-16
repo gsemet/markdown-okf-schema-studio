@@ -1,55 +1,74 @@
 ---
 type: SwRS
 id: SwRS-MDOKFSTUDIO-DIAG-011
-uuid: 6687c3d6-6998-46f5-a5f1-8d4a8901c70b
-title: "A content patch draws only Mermaid diagrams not yet drawn"
-description: "When the preview content is patched in place, the page SHALL draw the
-  Mermaid diagrams that have no render state and leave the diagrams that have one
-  untouched."
+uuid: f81ead29-a3bf-4060-9fe8-9ec9acf6ec03
+title: The host accepts only well-formed include requests
+description: When the host receives a previewPlantUmlInclude message, it SHALL
+  accept it only with a file name that is not blank and at most 4096 characters,
+  a from that is null or a non-empty string of at most 4096 characters, and a
+  non-empty bounded edit id.
 project: markdown-okf-schema-studio
 scope: diagrams
-req_lifecycle: superseded
-status: deprecated
+req_lifecycle: proposed
+status: stable
 origin: native
 tier: SwRS
 derives_from:
-- StRS-MDOKFSTUDIO-DIAG-001
-annotation_exemption: true
-exemption_reason: "Superseded by SwRS-MDOKFSTUDIO-DIAG-009; no marker expected."
+- StRS-MDOKFSTUDIO-DIAG-004
+depends_on:
+- SwRS-MDOKFSTUDIO-TRUST-011
+- SwRS-MDOKFSTUDIO-TRUST-016
+scenarios:
+- id: S1
+  title: A well-formed include request
+- id: S2
+  title: A malformed include request
+- id: S3
+  title: Bounds of the fields
+annotation_exemption: false
+exemption_reason:
 derived_by: []
-implemented_in_files: []
-tested_in_files: []
-superseded_by:
-- SwRS-MDOKFSTUDIO-DIAG-009
+implemented_in_files:
+- src/core/protocol/pageToHost.ts
+tested_in_files:
+- test/core/protocol/pageToHost.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
 
-## A content patch draws only Mermaid diagrams not yet drawn
+## The host accepts only well-formed include requests
 
 ### Normative behavior
 
-When the preview content is patched in place, the page SHALL draw the Mermaid diagrams that have no render state and leave the diagrams that have one untouched.
+When the host receives a previewPlantUmlInclude message, it SHALL accept it only with a file name that is not blank and at most 4096 characters, a from that is null or a non-empty string of at most 4096 characters, and a non-empty bounded edit id.
 
-### Scenario: New diagram
+### Scenario S1 (nominal): A well-formed include request
+- GIVEN a previewPlantUmlInclude message with a 4096-character name, from null and an edit id (see SwRS-MDOKFSTUDIO-TRUST-011 for the envelope)
+- WHEN the host validates it
+- THEN it is accepted
+- AND the same message with from set to a non-empty file id is accepted
 
-- GIVEN a patch that adds a Mermaid diagram while another is already drawn
-- WHEN the page applies the patch and signals the replaced content
-- THEN the new diagram is drawn and the earlier one is not rebuilt
+### Scenario S2 (refusal): A malformed include request
+- GIVEN a previewPlantUmlInclude message with a blank name, a 4097-character name, a name that is not a string, an empty from, a from that is missing or not a string, or a missing or empty edit id
+- WHEN the host validates it
+- THEN it is refused, ignored like any value that is not a registered page message, and nothing changes on screen
 
-### Scenario: Kept node
-
-- GIVEN a drawn diagram that the keyed morph keeps through the patch
-- WHEN the page applies the patch
-- THEN the diagram keeps its render state and its picture
-
-### Known issues
-
-- Known issue: The listener in mermaidPreview.ts is covered only by the real VS Code scenario.
+### Scenario S3 (boundary): Bounds of the fields
+| Input | Outcome |
+| --- | --- |
+| name of 4096 characters | accepted |
+| name of 4097 characters | refused |
+| name of two spaces | refused (blank) |
+| name that is the number 3 | refused |
+| from null | accepted (the including file is the document itself) |
+| from a non-empty string of at most 4096 characters | accepted |
+| from an empty string, undefined or the number 1 | refused |
+| editId an empty string or missing | refused |
+| editId a non-empty string of at most 100 characters | accepted; the host answers with previewPlantUmlIncludeResult carrying the same editId (see SwRS-MDOKFSTUDIO-TRUST-016) |
 
 ### Verification notes
-
-- Method: Unit tests that page events reach the diagram renderers; real VS Code scenario RI-T34 in test/integration/realInput/renderPatching.ts (a Mermaid diagram is drawn again in the same frame).
-- Criteria: Only diagrams without a render state are drawn after a patch.
+- Method: test/core/protocol/pageToHost.test.ts `previewPlantUmlInclude carries a bounded file name, the including file id or null, and an edit id` (all scenarios).
+- Method: test/core/protocol/pageToHost.test.ts `previewPlantUmlInclude accepts an edit id of 100 characters and a from of 4096; one character more is refused` (bounds of the fields: the edit id of 100 and 101 characters, a from of 4096 and 4097 characters).
+- Criteria: Boundaries 4096 and 4097 (name and from) and 100 and 101 (edit id) behave as stated.
 
 <!-- okf:links:start -->
 ### Links
@@ -57,7 +76,8 @@ When the preview content is patched in place, the page SHALL draw the Mermaid di
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-DIAG-001](../../strs/diagrams/StRS-MDOKFSTUDIO-DIAG-001.md): A writer reads and inserts Mermaid diagrams that follow the theme
-- Superseded by:
-  - [SwRS-MDOKFSTUDIO-DIAG-009](SwRS-MDOKFSTUDIO-DIAG-009.md): Diagrams are drawn once per source and theme and late results are dropped
+  - [StRS-MDOKFSTUDIO-DIAG-004](../../strs/diagrams/StRS-MDOKFSTUDIO-DIAG-004.md): PlantUML diagrams use local include files and PUML files
+- Depends on:
+  - [SwRS-MDOKFSTUDIO-TRUST-011](../trust/SwRS-MDOKFSTUDIO-TRUST-011.md): Every page message has a registered type and a valid envelope before any handler runs
+  - [SwRS-MDOKFSTUDIO-TRUST-016](../trust/SwRS-MDOKFSTUDIO-TRUST-016.md): Every page request is answered once by its id and result type, or ends with a readable error
 <!-- okf:links:end -->

@@ -35,7 +35,7 @@ const THROWING = `
   }
 `;
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-144#S4
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-043#S4
 test("where reading the storage throws, the viewer finds one in memory, and the real lookups come back", async () => {
   const context = await runPrologue(THROWING);
 
@@ -52,7 +52,7 @@ test("where reading the storage throws, the viewer finds one in memory, and the 
   assert.throws(() => run(context, "indexedDB"), /SecurityError indexedDB/u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-144#S4
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-043#S4
 test("where the storage can be read, the page keeps it and the prologue adds no name for it", async () => {
   const context = await runPrologue("globalThis.localStorage = { real: true }; globalThis.indexedDB = { real: true };");
 

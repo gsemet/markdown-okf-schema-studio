@@ -8,7 +8,7 @@ import { mock, test } from "node:test";
 import { nodeSchemaFiles } from "../../src/node-services/schemaFiles";
 import { needsSymlinks } from "../shared/symlinks";
 
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-019#S7
+// @tests_req SwRS-MDOKFSTUDIO-FM-006#S7
 test("the schema directory listing is read once while the directory is unchanged and again after a change", (t) => {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "okf-schema-list-")));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
@@ -31,8 +31,8 @@ test("the schema directory listing is read once while the directory is unchanged
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-019#S3
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-019#S7
+// @tests_req SwRS-MDOKFSTUDIO-FM-006#S3
+// @tests_req SwRS-MDOKFSTUDIO-FM-006#S7
 test("a listing read right after the folder changed is not reused: a file added in the same clock step is found", (t) => {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "okf-schema-recent-")));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
@@ -54,7 +54,7 @@ test("a listing read right after the folder changed is not reused: a file added 
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-023#S11
+// @tests_req SwRS-MDOKFSTUDIO-FM-007#S11
 test("realpath gives the real path of a file and of a link, and undefined for a missing path", needsSymlinks, (t) => {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "okf-schema-real-")));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));

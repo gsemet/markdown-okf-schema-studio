@@ -50,8 +50,8 @@ const auto = async (page: Page): Promise<void> => {
   await rest(page);
 };
 
-// @tests_req SwRS-MDOKFSTUDIO-LAYOUT-023#S6
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-223#S1
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-022#S6
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-043#S1
 test("Auto measures again only what a content update changed, and everything when its surroundings change",
   { timeout: 120_000 }, async (t) => {
     const oldPath = await buildPage(body("second"));
@@ -152,8 +152,8 @@ test("Auto measures again only what a content update changed, and everything whe
     }
   });
 
-// @tests_req SwRS-MDOKFSTUDIO-LAYOUT-023#S6
-// @tests_req SwRS-MDOKFSTUDIO-LAYOUT-023#S10
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-022#S6
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-022#S10
 test("Auto measures an image paragraph again when its second image changes to a wider one",
   { timeout: 120_000 }, async (t) => {
     // The renderer keeps an image only when its file exists: the folder is made first, then the page.

@@ -70,18 +70,18 @@ async function replyAndRead(eol: string): Promise<void> {
   }
 }
 
-// @tests_req StRS-MDOKFSTUDIO-REVIEW-019#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-233#S1
+// @tests_req StRS-MDOKFSTUDIO-REVIEW-008#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-053#S1
 test("a reply of the review skill is the last message of an open anchored thread (LF)", async () => {
   await replyAndRead("\n");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-233#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-053#S1
 test("a reply of the review skill keeps a CRLF document in CRLF and is read the same", async () => {
   await replyAndRead("\r\n");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-233#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-053#S4
 test("a reply into a thread with a code target keeps it, and Studio finds the passage", async () => {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), "review-skill-reply-"));
   try {
@@ -116,7 +116,7 @@ test("a reply into a thread with a code target keeps it, and Studio finds the pa
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-233#S5
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-053#S5
 test("a reply into a thread with a picture target keeps it, and Studio finds the picture", async () => {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), "review-skill-reply-"));
   try {

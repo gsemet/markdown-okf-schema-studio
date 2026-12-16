@@ -1,12 +1,13 @@
 ---
 type: StRS
 id: StRS-MDOKFSTUDIO-MYST-007
-uuid: 6dc4b21c-8a19-42ee-b55b-d508ae4d265e
-title: Sphinx configuration gaps are reported before building
-description: When a Sphinx project's configuration does not enable MyST syntax
-  used in a document, the Studio SHALL tell the author which syntax is missing
-  and where, through a non-intrusive closable banner that opens the Problems
-  view, without running the configuration file.
+uuid: b19f2744-504c-472b-9795-6527bdf0fc0a
+title: Admonitions and context tags read as distinct callouts
+description: When a document uses a MyST admonition of any kind, including
+  version admonitions and Quarto callouts, or a pasted context tag, the Studio
+  SHALL show it in the preview, without a Sphinx build, as a titled callout
+  whose body stays Markdown, nested and collapsible as written, and SHALL keep a
+  tag it does not group visible as text.
 project: markdown-okf-schema-studio
 scope: myst
 req_lifecycle: proposed
@@ -16,101 +17,73 @@ tier: StRS
 derives_from: []
 scenarios:
 - id: S1
-  title: Missing extensions are reported
+  title: An admonition
 - id: S2
-  title: The banner
-user_need: As a Sphinx author, I want to learn about unsupported syntax before
-  building, through a quiet warning with a path to details, so that I avoid
-  failed builds and can act without being interrupted.
+  title: A pasted context tag
+user_need: As a writer, I want admonitions and pasted context tags to look like
+  the callouts readers will see, without building, so that I can review notes,
+  warnings and prompts in VS Code.
 derived_by:
-- SwRS-MDOKFSTUDIO-CORE-064
-- SwRS-MDOKFSTUDIO-MYST-030
-- SwRS-MDOKFSTUDIO-MYST-066
-- SwRS-MDOKFSTUDIO-MYST-067
-- SwRS-MDOKFSTUDIO-MYST-068
-- SwRS-MDOKFSTUDIO-MYST-069
-- SwRS-MDOKFSTUDIO-MYST-070
-- SwRS-MDOKFSTUDIO-MYST-071
-- SwRS-MDOKFSTUDIO-MYST-072
-- SwRS-MDOKFSTUDIO-MYST-073
-- SwRS-MDOKFSTUDIO-MYST-074
-- SwRS-MDOKFSTUDIO-MYST-075
-- SwRS-MDOKFSTUDIO-MYST-076
-- SwRS-MDOKFSTUDIO-MYST-077
-- SwRS-MDOKFSTUDIO-MYST-078
-- SwRS-MDOKFSTUDIO-MYST-079
-- SwRS-MDOKFSTUDIO-MYST-080
-- SwRS-MDOKFSTUDIO-MYST-081
-- SwRS-MDOKFSTUDIO-MYST-082
-- SwRS-MDOKFSTUDIO-MYST-083
-- SwRS-MDOKFSTUDIO-MYST-084
-- SwRS-MDOKFSTUDIO-MYST-085
-- SwRS-MDOKFSTUDIO-MYST-086
-- SwRS-MDOKFSTUDIO-MYST-089
+- SwRS-MDOKFSTUDIO-MYST-003
+- SwRS-MDOKFSTUDIO-MYST-004
+- SwRS-MDOKFSTUDIO-MYST-005
+supersedes: []
 default_owner_email: gaetan@xeberon.net
-supersedes:
-- StRS-MDOKFSTUDIO-MYST-014
 ---
 
-## Sphinx configuration gaps are reported before building
+## Admonitions and context tags read as distinct callouts
 
 ### Normative behavior
 
-When a Sphinx project's configuration does not enable MyST syntax used in a document, the Studio SHALL tell the author which syntax is missing and where, through a non-intrusive closable banner that opens the Problems view, without running the configuration file.
+When a document uses a MyST admonition of any kind, including version admonitions and Quarto callouts, or a pasted context tag, the Studio SHALL show it in the preview, without a Sphinx build, as a titled callout whose body stays Markdown, nested and collapsible as written, and SHALL keep a tag it does not group visible as text.
 
 ### Preserved stakeholder intent
 
-As a Sphinx author, I want to learn about unsupported syntax before building so that I avoid failed builds, and I want a quiet warning with a path to details so that I can act without being interrupted.
+Writers want every admonition kind, custom title, dropdown and nesting to look like a distinct callout, and pasted context tags to stay readable and inert, so that they can review the document without building.
 
 ### Rationale and constraints
 
-- The configuration file is read as text and never executed.
-- The banner can be closed and does not block editing; it also appears in Restricted Mode.
+- Admonitions: all ten named kinds, custom titles, version admonitions (versionadded, versionchanged, deprecated) and Quarto callouts, shown as a coloured callout with title and body; the same look holds in dark and light themes.
+- Nesting and dropdowns: an inner admonition shows inside its parent, and a dropdown collapses under its title.
+- Context tags: pasted prompt-style tags are shown as a readable panel, never executed as HTML and never losing content; unknown or unpaired tags stay visible as text.
+- Taken from StRS-MDOKFSTUDIO-MYST-007 (admonitions and context tags), which this StRS and three others replace.
 
 ### Use case diagram
 
 ```mermaid
 sequenceDiagram
-    actor A as Sphinx author
+    actor W as Writer
     participant P as Preview page
-    participant H as Extension host
-    A->>P: opens a document that uses MyST syntax
-    H->>H: reads the nearest conf.py as text, never running it
-    alt conf.py does not enable an extension the document uses
-        H-->>P: one warning per missing extension, at its first use
-        P-->>A: a one-line banner with the count, Open Problems and Close
-        opt a trusted workspace
-            H-->>A: the warnings in the Problems view
-        end
-        A->>P: clicks Open Problems
-        P->>H: asks to open the Problems view
-        H-->>A: the Problems view opens
-    else the enabled extensions are not certain
-        P-->>A: no warning
+    W->>P: writes an admonition or a pair of context tags
+    alt an admonition of a named kind, a version admonition or a Quarto callout
+        P-->>W: a panel with the title, accent colour, badge and Markdown body of its kind
+    else an admonition inside another, or a dropdown
+        P-->>W: the inner panel inside its parent, the dropdown collapsed under its title
+    else a context tag alone on its line with its closing tag
+        P-->>W: a panel titled with the tag around the Markdown between the tags
+    else an unpaired or non-context tag
+        P-->>W: the tag stays visible as text
     end
 ```
 
 ### Main paths
 
-#### Path S1: Missing extensions are reported
+#### Path S1: An admonition
 
-1. A document uses syntax of a MyST extension
-   - SwRS-MDOKFSTUDIO-MYST-066: the extension reads the enabled MyST extensions from the nearest `conf.py`, as text, never running it
-   - Option SwRS-MDOKFSTUDIO-MYST-066 (refusal): without a certain list nothing is reported
-2. The enabled MyST extensions are known
-   - SwRS-MDOKFSTUDIO-MYST-072: one `myst-extension` warning per extension is listed, at the first use of the syntax, with its line
-   - Option SwRS-MDOKFSTUDIO-MYST-072 (boundary): the same syntax twice gives one warning
-3. The warnings are listed
-   - SwRS-MDOKFSTUDIO-MYST-078: a live preview in a trusted workspace publishes them to the Problems view as whole-line warnings
-   - Option SwRS-MDOKFSTUDIO-MYST-078 (refusal): an untrusted workspace publishes nothing
-4. The warnings are in the Problems view
+1. A document holds an admonition directive
+   - SwRS-MDOKFSTUDIO-MYST-003: the page renders a panel with the title, accent colour, badge and Markdown body of its kind
+   - Option SwRS-MDOKFSTUDIO-MYST-003 (boundary): a kind outside the named list
+2. The admonition is drawn as a panel
+   - SwRS-MDOKFSTUDIO-MYST-004: an admonition that contains another directive shows the inner panel inside its parent
+   - Option SwRS-MDOKFSTUDIO-MYST-004 (boundary): a dropdown admonition collapses under its title
+3. Nested directives are drawn as panels inside their parent
 
-#### Path S2: The banner
+#### Path S2: A pasted context tag
 
-1. The warnings are listed
-   - SwRS-MDOKFSTUDIO-MYST-081: a successful render shows a one-line banner with the count, an Open Problems button and a Close button
-   - Option SwRS-MDOKFSTUDIO-MYST-081 (refusal): other statuses show the full list instead
-2. The banner shows the number of MyST syntax warnings from conf.py
+1. A document holds a lower-case context tag alone on its line, with its closing tag
+   - SwRS-MDOKFSTUDIO-MYST-005: the page renders a panel titled with the literal tag around the Markdown between the tags
+   - Option SwRS-MDOKFSTUDIO-MYST-005 (refusal): an unpaired or non-context tag stays visible as text
+2. The context is drawn as a titled panel
 
 <!-- okf:links:start -->
 ### Links
@@ -118,30 +91,7 @@ sequenceDiagram
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derived by:
-  - [SwRS-MDOKFSTUDIO-CORE-064](../../swrs/rendering-core/SwRS-MDOKFSTUDIO-CORE-064.md): Warn about MyST syntax of a disabled extension
-  - [SwRS-MDOKFSTUDIO-MYST-030](../../swrs/myst/SwRS-MDOKFSTUDIO-MYST-030.md): Prices are not reported as missing dollarmath
-  - [SwRS-MDOKFSTUDIO-MYST-066](../../swrs/myst/SwRS-MDOKFSTUDIO-MYST-066.md): The governing conf.py is found and read as text
-  - [SwRS-MDOKFSTUDIO-MYST-067](../../swrs/myst/SwRS-MDOKFSTUDIO-MYST-067.md): A single conf-folder candidate governs when no ancestor conf exists
-  - [SwRS-MDOKFSTUDIO-MYST-068](../../swrs/myst/SwRS-MDOKFSTUDIO-MYST-068.md): conf.py is read as text and the check needs a MyST parser
-  - [SwRS-MDOKFSTUDIO-MYST-069](../../swrs/myst/SwRS-MDOKFSTUDIO-MYST-069.md): The conf.py reader understands list literal forms
-  - [SwRS-MDOKFSTUDIO-MYST-070](../../swrs/myst/SwRS-MDOKFSTUDIO-MYST-070.md): Uncertain conf.py lists suppress all warnings
-  - [SwRS-MDOKFSTUDIO-MYST-071](../../swrs/myst/SwRS-MDOKFSTUDIO-MYST-071.md): conf.py lookups are cached and invalidated
-  - [SwRS-MDOKFSTUDIO-MYST-072](../../swrs/myst/SwRS-MDOKFSTUDIO-MYST-072.md): MyST syntax of a disabled extension is reported with its line
-  - [SwRS-MDOKFSTUDIO-MYST-073](../../swrs/myst/SwRS-MDOKFSTUDIO-MYST-073.md): At most 10 extension warnings are kept
-  - [SwRS-MDOKFSTUDIO-MYST-074](../../swrs/myst/SwRS-MDOKFSTUDIO-MYST-074.md): Detection ignores code, comments, roles and look-alikes
-  - [SwRS-MDOKFSTUDIO-MYST-075](../../swrs/myst/SwRS-MDOKFSTUDIO-MYST-075.md): Warnings carry the line of the syntax
-  - [SwRS-MDOKFSTUDIO-MYST-076](../../swrs/myst/SwRS-MDOKFSTUDIO-MYST-076.md): Included files are not checked against conf.py
-  - [SwRS-MDOKFSTUDIO-MYST-077](../../swrs/myst/SwRS-MDOKFSTUDIO-MYST-077.md): Extension warnings use the fixed wording and status list
-  - [SwRS-MDOKFSTUDIO-MYST-078](../../swrs/myst/SwRS-MDOKFSTUDIO-MYST-078.md): Extension warnings appear in the Problems view and follow conf.py
-  - [SwRS-MDOKFSTUDIO-MYST-079](../../swrs/myst/SwRS-MDOKFSTUDIO-MYST-079.md): Problems entries are replaced and removed
-  - [SwRS-MDOKFSTUDIO-MYST-080](../../swrs/myst/SwRS-MDOKFSTUDIO-MYST-080.md): conf.py changes update the previews they govern
-  - [SwRS-MDOKFSTUDIO-MYST-081](../../swrs/myst/SwRS-MDOKFSTUDIO-MYST-081.md): A closable banner announces conf.py warnings
-  - [SwRS-MDOKFSTUDIO-MYST-082](../../swrs/myst/SwRS-MDOKFSTUDIO-MYST-082.md): The banner takes no layout room
-  - [SwRS-MDOKFSTUDIO-MYST-083](../../swrs/myst/SwRS-MDOKFSTUDIO-MYST-083.md): Open Problems opens the Problems view
-  - [SwRS-MDOKFSTUDIO-MYST-084](../../swrs/myst/SwRS-MDOKFSTUDIO-MYST-084.md): Closing the banner dismisses it for that document
-  - [SwRS-MDOKFSTUDIO-MYST-085](../../swrs/myst/SwRS-MDOKFSTUDIO-MYST-085.md): The banner returns when the warning set changes
-  - [SwRS-MDOKFSTUDIO-MYST-086](../../swrs/myst/SwRS-MDOKFSTUDIO-MYST-086.md): In Restricted Mode the banner lists warnings in its tooltip
-  - [SwRS-MDOKFSTUDIO-MYST-089](../../swrs/myst/SwRS-MDOKFSTUDIO-MYST-089.md): The conf.py reader applies list mutations in order
-- Supersedes:
-  - [StRS-MDOKFSTUDIO-MYST-014](StRS-MDOKFSTUDIO-MYST-014.md): A closable banner warns about configuration syntax warnings
+  - [SwRS-MDOKFSTUDIO-MYST-003](../../swrs/myst/SwRS-MDOKFSTUDIO-MYST-003.md): Admonitions render as coloured callouts with a title
+  - [SwRS-MDOKFSTUDIO-MYST-004](../../swrs/myst/SwRS-MDOKFSTUDIO-MYST-004.md): Admonitions nest, collapse and map as one block
+  - [SwRS-MDOKFSTUDIO-MYST-005](../../swrs/myst/SwRS-MDOKFSTUDIO-MYST-005.md): Context tags render as titled panels
 <!-- okf:links:end -->

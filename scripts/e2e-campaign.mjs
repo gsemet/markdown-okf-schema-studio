@@ -99,7 +99,7 @@ function begin(stage) {
   console.log(`export STUDIO_E2E_COMMAND=${quote(campaign.command)}`);
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-CORE-076
+// @implements_req SwRS-MDOKFSTUDIO-DELIV-005
 function failureText(failure) {
   if (typeof failure === "string") return failure;
   if (failure && typeof failure === "object" && "page" in failure) return `${failure.page}: ${failure.detail}`;
@@ -144,7 +144,7 @@ function groupProblem(manifest, visualCampaign, integrationCampaign) {
   return `it belongs to another campaign (run id ${manifest.runId}, started ${manifest.campaignStartedAt}); rerun the stages after \`just clean\``;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-CORE-076
+// @implements_req SwRS-MDOKFSTUDIO-DELIV-005
 /** The acceptance stage of the report, and the merged manifest of its groups. */
 function acceptanceStage(visualCampaign, integrationCampaign, campaign) {
   const groups = expectedGroups().map((group) => {

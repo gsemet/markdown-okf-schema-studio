@@ -1,4 +1,4 @@
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-123
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-022
 /** Shows the one error of a chart that could not be drawn, replacing any earlier one. */
 export function showChartError(chart: HTMLElement, reason: string): void {
   chart.querySelector(".myst-vega-error")?.remove();

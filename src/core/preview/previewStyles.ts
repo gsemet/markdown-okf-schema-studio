@@ -33,7 +33,7 @@ import { HOST_DIALOG_CSS } from "./styles/hostDialogStyles";
  * under `styles/`, one module per part, joined here in cascade order.
  */
 
-// @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-128
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-062
 /**
  * The accessibility sheet: the theme token mapping, base colours, focus rings, status banners,
  * forced colours and reduced motion.
@@ -136,7 +136,7 @@ export const PREVIEW_THEME_CSS =
   + LINE_MARKER_CSS
   + HOST_DIALOG_CSS;
 
-// @implements_req SwRS-MDOKFSTUDIO-LAYOUT-002
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-017
 /** The per-render rule that sets the content column width (0 lifts the limit). */
 export function previewContentWidthCss(maxContentWidth = DEFAULT_PREVIEW_CONTENT_WIDTH): string {
   const width = normalizePreviewContentWidth(maxContentWidth);

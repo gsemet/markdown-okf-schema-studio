@@ -136,10 +136,10 @@ async function shippedFilesList(directory: string, packaged: readonly string[]):
 // The checkout runs the pinned Node.js on the locked dependencies, the bundle step writes every file
 // the preview loads, with the engine's licence, and the packaging tool keeps all of out/bundle but its
 // source maps.
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-092#S1
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-092#S2
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-131#S3
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-139#S2
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-031#S1
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-031#S2
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-030#S3
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-038#S2
 test("the bundle step writes the files the preview loads and the package keeps them", async () => {
   assertPinnedInstall();
   assertExactEngine();
@@ -197,7 +197,7 @@ test("the bundle step writes the files the preview loads and the package keeps t
 
     // The files the package ships, built from this head, hold no secret: the scan the package step
     // runs on the written VSIX (scripts/package_secret_scan.py), run here before a release is tagged.
-    // @tests_req SwRS-MDOKFSTUDIO-TRUST-093#S4
+    // @tests_req SwRS-MDOKFSTUDIO-DELIV-032#S4
     const list = path.join(directory, "shipped-files.txt");
     fs.writeFileSync(list, await shippedFilesList(directory, packaged), "utf8");
     const scan = spawnSync("uv", ["run", "--no-sync", "python", "scripts/package_secret_scan.py", "--files", list], {
@@ -218,7 +218,7 @@ const HOST_BUNDLES = ["extension.js", "renderWorker.js", "lazy/highlight.js", "l
 // The code the extension runs outside the preview page, and the Python files the package ships, make no
 // network call of their own. It reads a rebuild of this head (the bundle step and the packaging tool's
 // file list), not the VSIX file the package step writes.
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-103#S1
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-021#S1
 test("the host bundles and the shipped Python files load no network module and call no network API", async () => {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), "studio-network-free-"));
   try {

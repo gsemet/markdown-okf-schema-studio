@@ -35,8 +35,8 @@ async function exported(page: Page, stem: string): Promise<string> {
   return buildHtmlExport(snapshot, { stem, maxContentWidth: 0, imageData: () => undefined }).html;
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-135#S4
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-128#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-034#S4
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-027#S1
 test("a chart read from a file has its hover box in the preview and none in the HTML export, which keeps the inline SVG", async (t) => {
   const markdown = "# Chart from a file\n\n```{vega-lite} one.vl.json\n:alt: Bars of b by a\n```\n";
   const opened = await openPreviewPage(markdown, { "one.vl.json": CHART }, "light", "cream", "vega");
@@ -77,7 +77,7 @@ test("a chart read from a file has its hover box in the preview and none in the 
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-135#S4
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-034#S4
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-001#S3
 test("a Mermaid figure read from a file is in the HTML export as its drawing", async (t) => {
   const markdown = "# Diagram from a file\n\n```{mermaid} flow.mmd\n:alt: Start to finish\n```\n";

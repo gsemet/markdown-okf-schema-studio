@@ -235,9 +235,9 @@ def check_mermaid(page: Page, scratch: Page, where: str, background: tuple[float
     fail(f"{where}: the Sankey still holds Tableau10 colours {found}")
 
 
-# @tests_req SwRS-MDOKFSTUDIO-DIAG-123#S1
-# @tests_req SwRS-MDOKFSTUDIO-DIAG-005#S6
-# @tests_req SwRS-MDOKFSTUDIO-DIAG-005#S7
+# @tests_req SwRS-MDOKFSTUDIO-DIAG-022#S1
+# @tests_req SwRS-MDOKFSTUDIO-DIAG-002#S6
+# @tests_req SwRS-MDOKFSTUDIO-DIAG-002#S7
 def check_chart_theme(page: Page, scenario: dict, failures: list[Failure]) -> None:
   """The heatmap between the ends of its ramp, the treemap not near-black, the Sankey with no Tableau10
   colour and the Vega tree's links in the muted colour, read from the drawn SVG of the page; the exported file of an `exportHtml` scenario is read the same
@@ -251,7 +251,7 @@ def check_chart_theme(page: Page, scenario: dict, failures: list[Failure]) -> No
   check_figures(page, "preview", page.evaluate(READ_THEME), fail, local_gradient=False)
 
 
-# @tests_req SwRS-MDOKFSTUDIO-DIAG-128#S1
+# @tests_req SwRS-MDOKFSTUDIO-DIAG-027#S1
 def check_chart_theme_export(page: Page, export: Page, fail) -> None:
   """The same four checks on the file exported from `page`, opened with JavaScript off: the legend
   gradient refers to a gradient of the file, and the colours are the preview's."""

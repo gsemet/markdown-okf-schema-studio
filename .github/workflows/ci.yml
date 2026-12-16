@@ -799,7 +799,7 @@ jobs:
 
   # Heavy, like integration, acceptance and stress (every push to main, a dispatch with heavy=true,
   # never a pull request): the performance KPIs, real-window medians on the issue 547 document against
-  # their maximums (SwRS-MDOKFSTUDIO-REVIEW-231). `just ci-perf` makes three window launches, then
+  # their maximums (SwRS-MDOKFSTUDIO-REVIEW-051). `just ci-perf` makes three window launches, then
   # fails the job when a median is over its maximum (test/shared/perfKpi.ts). One job, no matrix, and
   # no read of the integration job. Not part of `checks`: a red perf shows on the push that causes it,
   # and on a version change it blocks the tag (tag-release). continue-on-error is off, so the run turns

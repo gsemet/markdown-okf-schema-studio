@@ -118,7 +118,7 @@ function fixture(options: { diagnostics?: unknown[]; dependencies?: string[]; si
   return { manager, preview, store, document, posted, renders, sourceTexts, request, changes, results, answer, show, sidecar };
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-257#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-076#S1
 test("a reply to a thread renders nothing: one message to the shown render, and the records are true", async () => {
   const f = fixture();
   const before = f.document.revision;
@@ -143,7 +143,7 @@ test("a reply to a thread renders nothing: one message to the shown render, and 
   assert.ok(f.document.getText().includes("second"));
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-257#S7
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-076#S7
 test("the page's confirmation marks the record outdated and the page's next request is not stale", async () => {
   const f = fixture();
   await f.request("previewCommentReply", { threadId: "t_1", body: "second" });
@@ -162,7 +162,7 @@ test("the page's confirmation marks the record outdated and the page's next requ
   assert.deepEqual(f.results().map((result) => result.ok), [true, true], "the second action is not refused as stale");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-257#S6
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-076#S6
 test("a refusal of the page renders the current text, and the stage is put back first", async () => {
   const f = fixture();
   await f.request("previewCommentResolve", { threadId: "t_1", resolved: true });
@@ -178,7 +178,7 @@ test("a refusal of the page renders the current text, and the stage is put back 
   assert.equal(f.preview.webview.outdated, undefined);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-257#S6
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-076#S6
 test("no confirmation in two seconds renders the current text", async (t) => {
   t.after(() => mock.timers.reset());
   const f = fixture();
@@ -201,7 +201,7 @@ test("no confirmation in two seconds renders the current text", async (t) => {
   assert.equal(f.preview.webview.outdated, undefined);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-257#S5
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-076#S5
 test("a change that arrives while the update waits renders as before, and the late answer does nothing", async () => {
   const f = fixture();
   await f.request("previewCommentReply", { threadId: "t_1", body: "second" });
@@ -219,7 +219,7 @@ test("a change that arrives while the update waits renders as before, and the la
   assert.equal(f.preview.webview.outdated, undefined);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-257#S5
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-076#S5
 test("a change that is not thread-only, and a preview that cannot take the update, render as before", async () => {
   // A diagnostic below the first changed line: its line moves, and its text with it (an entry of the status region).
   const diagnosed = fixture({ diagnostics: [{ message: "a diagnostic", line: TEXT.split("\n").indexOf("After the thread.") + 1 }] });
@@ -245,7 +245,7 @@ test("a change that is not thread-only, and a preview that cannot take the updat
   assert.equal(full.renders.length, 1);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-257#S6
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-076#S6
 test("a record the page took a change away from is rendered before it is loaded again", async () => {
   const f = fixture();
   await f.request("previewCommentReply", { threadId: "t_1", body: "second" });
@@ -264,7 +264,7 @@ test("a record the page took a change away from is rendered before it is loaded 
   assert.equal(f.preview.webview.outdated?.asked, true);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-257#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-076#S1
 test("two previews of the document are both updated, and a typed edit afterwards renders", async () => {
   const f = fixture();
   const other = f.show();
@@ -283,7 +283,7 @@ test("two previews of the document are both updated, and a typed edit afterwards
   assert.equal(f.renders.length, 2, "the typed change renders in each preview");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-257#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-076#S2
 test("a new thread on a paragraph renders nothing: the markers go to the shown render as an addition", async () => {
   const f = fixture();
   const line = TEXT.split("\n").indexOf("After the thread.") + 1;
@@ -304,7 +304,7 @@ test("a new thread on a paragraph renders nothing: the markers go to the shown r
   assert.equal(f.preview.stage!.sourceText, f.document.getText(), "the stage holds the new text");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-257#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-076#S2
 test("a new thread on a list block is not thread-only: the current text renders as before", async () => {
   const f = fixture();
   // The list's end line moves in a way no line map says: the check of the placement cannot prove the page.
@@ -323,7 +323,7 @@ test("a new thread on a list block is not thread-only: the current text renders 
   assert.ok(line > 0);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-257#S6
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-076#S6
 test("the page refusing the markers of a new thread renders the current text", async () => {
   const f = fixture();
   const line = TEXT.split("\n").indexOf("After the thread.") + 1;
@@ -338,7 +338,7 @@ test("the page refusing the markers of a new thread renders the current text", a
   assert.equal(f.preview.stage!.sourceText, TEXT, "the stage holds what the page shows until the render replaces it");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-257#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-076#S2
 test("the first reply to a thread of the comments file moves it into the document without a render", async () => {
   const line = TEXT.split("\n").indexOf("After the thread.") + 1;
   const stored = {
@@ -358,7 +358,7 @@ test("the first reply to a thread of the comments file moves it into the documen
   assert.equal(f.preview.stage!.sourceText, f.document.getText());
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-257#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-076#S1
 test("a stage with included files takes the update, and so does one whose diagnostics stay where they are", async () => {
   const included = fixture({ dependencies: [path.join(root, "included.md")] });
   await included.request("previewCommentReply", { threadId: "t_1", body: "second" });
@@ -376,7 +376,7 @@ test("a stage with included files takes the update, and so does one whose diagno
   assert.equal(diagnosed.preview.stage!.diagnostics.length, 2);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-257#S5
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-076#S5
 test("a hidden panel renders the current text", async () => {
   const f = fixture();
   (f.preview.panel as { visible: boolean }).visible = false;
@@ -386,7 +386,7 @@ test("a hidden panel renders the current text", async () => {
   assert.equal(f.renders.length, 1);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-257#S5
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-076#S5
 test("an undo and a redo of a comment action render: no comment action claims them", async () => {
   const f = fixture();
   await f.request("previewCommentReply", { threadId: "t_1", body: "second" });
@@ -405,7 +405,7 @@ test("an undo and a redo of a comment action render: no comment action claims th
   assert.equal(f.changes().length, 1, "and none is told to the page as a thread change");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-257#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-076#S1
 test("a page that took content patches and reported the stage ready takes the update; one still patching renders", async () => {
   const settled = fixture();
   settled.preview.page.patchedRequestId = settled.preview.page.readyRequestId;
@@ -422,7 +422,7 @@ test("a page that took content patches and reported the stage ready takes the up
   assert.equal(patching.renders.length, 1, "renders as before");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-257#S5
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-076#S5
 test("a diagnostic stays where it is when it names no line or a line above the first changed one", () => {
   const claim = { before: "one\ntwo\nthree\n", after: "one\ntwo\nthree\nfour\n" };
   const at = (line?: number) => ({ diagnostics: [{ message: "m", ...(line === undefined ? {} : { line }) }] } as never);

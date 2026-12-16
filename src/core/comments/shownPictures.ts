@@ -65,7 +65,7 @@ function htmlImages(html: string): Written[] {
   return found;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-246
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-066
 /** The counted pictures the node writes itself (its children excluded). */
 export function nodePictures(node: MystNode): Written[] {
   if (node.type === "image") return node.url === undefined || diagramKindOfImageUrl(node.url) ? [] : [{ url: node.url }];
@@ -83,7 +83,7 @@ const allPictures = (node: MystNode): Written[] => [...nodePictures(node), ...(n
 
 const htmlPicture = (html: string): Written | undefined => PICTURE_ONLY_HTML.test(html) ? only(htmlImages(html)) : undefined;
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-254
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-074
 /**
  * The one picture the node shows and nothing else: a picture alone in its paragraph or its link, an
  * image or a figure directive, a drawn SVG block, HTML that holds one `<img>` and no text.
@@ -112,7 +112,7 @@ const percentDecoded = (value: string): string => value.replace(/(?:%[0-9a-f]{2}
   }
 });
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-248
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-068
 /** The form two addresses are compared in: `<my pic é.png>` and `my%20pic%20%C3%A9.png` give one. */
 export function canonicalAddress(written: string): string {
   entities ??= new MarkdownIt();
@@ -147,7 +147,7 @@ function writtenAddresses(source: string): Array<{ at: number; address: string }
   return found.sort((left, right) => left.at - right.at);
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-245
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-065
 /**
  * The address `url`, as the parser reads it, in the form `source` writes it: from the lines of its
  * block (`from` to `to`, offsets) when written there, else from the rest of the file (a reference

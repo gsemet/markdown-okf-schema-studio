@@ -54,8 +54,8 @@ const CHAPTER = [
   "",
 ].join("\n");
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-014#S3
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-014#S10
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S10
 test("a click on the first line, a paragraph or the code block of a list item opens that item only", async () => {
   const page = await renderMappedPage(CHAPTER, SOURCE_FILE, DOCUMENT_ID);
   const codeBlocks = page.document.querySelectorAll("code");
@@ -90,7 +90,7 @@ const TIGHT_LIST = [
   "",
 ].join("\n");
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-014#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S3
 test("a wrapped item of a tight list opens on all its lines", async () => {
   const page = await renderMappedPage(TIGHT_LIST, SOURCE_FILE, DOCUMENT_ID);
   const items = page.document.querySelectorAll("li");
@@ -113,7 +113,7 @@ const NESTED_LIST = [
   "",
 ].join("\n");
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-014#S10
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S10
 test("a click in a nested list opens the nested item; the rest of the outer item opens the outer item", async () => {
   const page = await renderMappedPage(NESTED_LIST, SOURCE_FILE, DOCUMENT_ID);
   const nested = editRangeOf(page, page.elementWithText("the pedal channel"));
@@ -122,7 +122,7 @@ test("a click in a nested list opens the nested item; the rest of the outer item
   assert.deepEqual([outer.tagName, outer.line, outer.endLine], ["LI", 1, 7], "the outer item holds its nested list");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-014#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S3
 test("the list itself, outside its items, opens the whole list", async () => {
   const page = await renderMappedPage(CHAPTER, SOURCE_FILE, DOCUMENT_ID);
   const list = page.document.querySelectorAll("ul")[0]!;
@@ -161,8 +161,8 @@ const ITEM_SHAPES = [
   "",
 ].join("\n");
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-014#S3
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-014#S4
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S4
 test("an item opens on all its lines whatever its content: an inline code span, an HTML block, a comment, an empty first line", async () => {
   const page = await renderMappedPage(ITEM_SHAPES, SOURCE_FILE, DOCUMENT_ID);
   const items = page.document.querySelectorAll("li");

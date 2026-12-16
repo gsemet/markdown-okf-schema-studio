@@ -87,7 +87,7 @@ export function clearIncrementalSanitizeCache(): void {
 // Document-level tags that require full-document `parse5.parse` (head/body/main/style/script/link/meta/title).
 const DOCUMENT_LEVEL_TAG = /<(?:!doctype|html|head|body|main|style|script|link|meta|title)\b/iu;
 
-// @implements_req SwRS-MDOKFSTUDIO-TRUST-104
+// @implements_req SwRS-MDOKFSTUDIO-TRUST-022
 /** Shifts line attributes, line-based tab/radio IDs, and `source-block-N` IDs in the start tags of sanitized chunk HTML. */
 export function shiftSanitizedChunkHtml(html: string, lineDelta: number, blockOffset: number): string {
   return shiftAttributes(html, { lines: lineDelta, blocks: blockOffset });
@@ -114,7 +114,7 @@ function remapMathStyles(
   return shiftAttributes(html, { mathClasses: remap });
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-TRUST-104
+// @implements_req SwRS-MDOKFSTUDIO-TRUST-022
 /**
  * Sanitizes a chunked body using the per-chunk cache, returning `undefined` when any chunk
  * contains document-level HTML or table styles that require a full-document `rewriteSphinxHtml` pass.

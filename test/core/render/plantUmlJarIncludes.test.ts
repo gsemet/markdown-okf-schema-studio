@@ -29,7 +29,7 @@ function createFixture(): Fixture {
   return { parent, root, sibling };
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-084#S7
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-016#S7
 test("includes inside the workspace folder are accepted", async () => {
   const { parent, root } = createFixture();
   try {
@@ -50,7 +50,7 @@ test("includes inside the workspace folder are accepted", async () => {
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-084#S7
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-016#S7
 test("an include that leaves the workspace through parent segments is refused", async () => {
   const { parent, root } = createFixture();
   try {
@@ -68,7 +68,7 @@ test("an include that leaves the workspace through parent segments is refused", 
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-084#S7
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-016#S7
 test("an absolute path into a sibling folder sharing the workspace name prefix is refused", async () => {
   const { parent, root, sibling } = createFixture();
   try {
@@ -86,7 +86,7 @@ test("an absolute path into a sibling folder sharing the workspace name prefix i
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-084#S7
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-016#S7
 test("a symlink inside the workspace that points out of it is refused", needsSymlinks, async () => {
   const { parent, root, sibling } = createFixture();
   try {
@@ -100,8 +100,8 @@ test("a symlink inside the workspace that points out of it is refused", needsSym
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-084#S2
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-084#S7
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-016#S2
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-016#S7
 test("a nested include and a computed include path are checked too", async () => {
   const { parent, root } = createFixture();
   try {
@@ -117,7 +117,7 @@ test("a nested include and a computed include path are checked too", async () =>
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-084#S7
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-016#S7
 test("a diagram whose include leaves the workspace shows a message and starts no process", async () => {
   const { parent, root, sibling } = createFixture();
   const runner = fakeRunner();
@@ -173,7 +173,7 @@ async function withFixture(run: (fixture: Fixture) => Promise<void>): Promise<vo
   }
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-084#S9
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-016#S9
 test("an include behind a block comment, a line continuation or a lone CR is checked, inside or outside", async () => {
   await withFixture(async ({ root }) => {
     assert.match(await refusalOf("@startuml\n/' note '/ !include ../outside.puml\n@enduml", root) ?? "", OUTSIDE, "block comment, one line");
@@ -186,7 +186,7 @@ test("an include behind a block comment, a line continuation or a lone CR is che
   });
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-084#S9
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-016#S9
 test("an include name with a # is checked cut at the last ! only", async () => {
   await withFixture(async ({ root }) => {
     assert.match(await refusalOf("!include dummy#1/../../outside.puml", root) ?? "", OUTSIDE);
@@ -198,7 +198,7 @@ test("an include name with a # is checked cut at the last ! only", async () => {
   });
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-084#S9
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-016#S9
 test("an object-like !define path is replaced in an include, in the same file and in an included file read earlier", async () => {
   await withFixture(async ({ root }) => {
     assert.match(await refusalOf("!define UP ..\n!include UP/outside.puml", root) ?? "", OUTSIDE);
@@ -217,7 +217,7 @@ test("an object-like !define path is replaced in an include, in the same file an
   });
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-084#S9
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-016#S9
 test("an include that uses a !define with parameters, a !definelong or a redefined word is refused as computed, even inside", async () => {
   await withFixture(async ({ root }) => {
     assert.match(await refusalOf("!define LIB(x) sub/x\n!include LIB(lib.puml)", root) ?? "", COMPUTED, "parameters");
@@ -230,7 +230,7 @@ test("an include that uses a !define with parameters, a !definelong or a redefin
   });
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-084#S9
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-016#S9
 test("%load_json, !theme from and <img:> read files that are checked like an include", async () => {
   await withFixture(async ({ root }) => {
     for (const line of [
@@ -270,7 +270,7 @@ test("%load_json, !theme from and <img:> read files that are checked like an inc
   });
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-084#S9
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-016#S9
 test("an included file is checked again when a definition changed since it was read", async () => {
   await withFixture(async ({ root }) => {
     fs.writeFileSync(path.join(root, "a.puml"), "!include P/outside.puml\n");
@@ -299,7 +299,7 @@ test("an included file is checked again when a definition changed since it was r
   });
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-084#S9
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-016#S9
 test("a definition inside a block comment is not a definition, and an include inside one is still checked", async () => {
   await withFixture(async ({ root }) => {
     assert.equal(
@@ -326,7 +326,7 @@ test("a definition inside a block comment is not a definition, and an include in
   });
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-084#S9
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-016#S9
 test("a URL is passed through, data: included, and a file: URL is refused as computed", async () => {
   await withFixture(async ({ root }) => {
     for (const line of [
@@ -346,7 +346,7 @@ test("a URL is passed through, data: included, and a file: URL is refused as com
   });
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-084#S9
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-016#S9
 test("a long hostile line is checked in linear time", async () => {
   await withFixture(async ({ root }) => {
     const size = 100_000;
@@ -392,7 +392,7 @@ function writeChain(root: string, count: number): void {
   }
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-084#S10
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-016#S10
 test("an include tree 9 files deep is refused, one 8 deep is checked whole", async () => {
   await withFixture(async ({ root }) => {
     writeChain(root, 8);
@@ -404,7 +404,7 @@ test("an include tree 9 files deep is refused, one 8 deep is checked whole", asy
   });
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-084#S10
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-016#S10
 test("65 distinct included files are refused, 64 are checked, and a file read twice counts once", async () => {
   await withFixture(async ({ root }) => {
     const names = Array.from({ length: 65 }, (_, index) => `f${index + 1}.puml`);
@@ -418,7 +418,7 @@ test("65 distinct included files are refused, 64 are checked, and a file read tw
   });
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-084#S10
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-016#S10
 test("a file read again after a changed definition counts once against the 64 files, and the scans are bounded", async () => {
   await withFixture(async ({ root }) => {
     fs.writeFileSync(path.join(root, "a.puml"), "!include sub/lib.puml\n");
@@ -435,7 +435,7 @@ test("a file read again after a changed definition counts once against the 64 fi
   });
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-084#S10
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-016#S10
 test("a file that uses a word before defining it is scanned again on the next include", async () => {
   await withFixture(async ({ root, sibling }) => {
     fs.writeFileSync(path.join(root, "A.puml"), `!include P/secret.puml\n!define P ../${path.basename(sibling)}\n`);
@@ -445,7 +445,7 @@ test("a file that uses a word before defining it is scanned again on the next in
   });
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-084#S10
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-016#S10
 test("the characters scanned in one diagram are capped, and the worst case stays fast", async () => {
   await withFixture(async ({ root }) => {
     fs.writeFileSync(path.join(root, "big.puml"), Buffer.alloc(5 * 1024 * 1024, 0x41));
@@ -458,7 +458,7 @@ test("the characters scanned in one diagram are capped, and the worst case stays
   });
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-084#S10
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-016#S10
 test("an included file over 5 MiB or one that cannot be read is refused, and a missing one is left to the JAR", async () => {
   await withFixture(async ({ root }) => {
     fs.writeFileSync(path.join(root, "big.puml"), Buffer.alloc(5 * 1024 * 1024 + 1, 0x41));
@@ -481,7 +481,7 @@ test("an included file over 5 MiB or one that cannot be read is refused, and a m
   });
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-084#S10
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-016#S10
 test("a diagram whose includes cannot all be checked shows the message, reports a warning and starts no process", async () => {
   await withFixture(async ({ root }) => {
     writeChain(root, 9);
@@ -516,7 +516,7 @@ async function withHome(home: string, run: () => Promise<void>): Promise<void> {
   }
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-084#S11
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-016#S11
 test("with restricted reads an include in a dot-folder is refused, and the same include is read without them", async () => {
   await withFixture(async ({ parent, root }) => {
     fs.mkdirSync(path.join(root, ".aws"));
@@ -532,7 +532,7 @@ test("with restricted reads an include in a dot-folder is refused, and the same 
   });
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-084#S11
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-016#S11
 test("with restricted reads any include is refused when the document's folder is the home folder", async () => {
   await withFixture(async ({ root }) => {
     await withHome(root, async () => {

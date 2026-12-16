@@ -74,13 +74,13 @@ const BLOCK_BODY = new RegExp(`^[ \\t]*COMMENT:(${ID}):thread(?![A-Za-z0-9_-])`,
 const HEADER_LINE = new RegExp(`^<!--[ \\t]*COMMENT:(${ID}):thread([ \\t]+resolved)?[ \\t]*$`, "u");
 const MARKERS = new RegExp(`<!--[ \\t]*COMMENT:${ID}:(?:start|end)[ \\t]*-->`, "gu");
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-225
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-045
 /** Whether `value` can be the ID of a thread or of a message. */
 export function isThreadId(value: unknown): value is string {
   return typeof value === "string" && ID_FORM.test(value);
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-225
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-045
 /** The marker or thread block the comment body (between `<!--` and `-->`) is, else `undefined`. */
 export function threadTag(body: string): ThreadTag | undefined {
   const marker = MARKER_BODY.exec(body);
@@ -110,7 +110,7 @@ export function stripThreadMarkers(line: string): string {
   return line.includes("COMMENT:") ? line.replace(MARKERS, "") : line;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-225
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-045
 /** A body as written: it can then hold neither `-->` nor `</comment>`, and never becomes HTML. */
 function escapeThreadText(value: string): string {
   return value.replace(/&/gu, "&amp;").replace(/</gu, "&lt;").replace(/>/gu, "&gt;");
@@ -130,7 +130,7 @@ export function unescapeThreadAttribute(value: string): string {
 
 const escapeAttribute = (value: string): string => escapeThreadText(value).replace(/"/gu, "&quot;");
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-225
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-045
 /** One `<comment>` element, with `eol` between its lines and none after the last. */
 export function serializeComment(comment: ThreadComment, eol: string): string {
   const name = cleanThreadAuthor(comment.author);
@@ -141,7 +141,7 @@ export function serializeComment(comment: ThreadComment, eol: string): string {
   ].join(eol);
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-245
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-065
 /** The `<target>` element of a picture target: its address escaped as an attribute, one line per frame. */
 function serializeImageTarget(target: ImageTarget, eol: string): string {
   const picture = target.picture === "svg" ? `picture="svg"` : `src="${escapeAttribute(target.src ?? "")}"`;
@@ -152,7 +152,7 @@ function serializeImageTarget(target: ImageTarget, eol: string): string {
   ].join(eol);
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-237
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-057
 /** The `<target>` element of a target: the text of a code target escaped as a message is. */
 function serializeTarget(target: CodeTarget | ImageTarget, eol: string): string {
   if (target.kind === "image") return serializeImageTarget(target, eol);
@@ -164,7 +164,7 @@ function serializeTarget(target: CodeTarget | ImageTarget, eol: string): string 
   ].join(eol);
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-244
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-064
 /**
  * The one change that gives the thread block at `block` of `source`, a valid one, the code target
  * `target`: its `<target>` element is replaced, else the element goes after the header line, before
@@ -196,7 +196,7 @@ function replaceTarget(
   return [{ start, end: start, text: element(undefined, eol) + eol }];
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-245
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-065
 /**
  * The picture element `written` with the frames of `target`: a frame whose values it already holds
  * keeps its own text, and so does the opening line when the picture is the same.
@@ -276,7 +276,7 @@ function draftEnd(value: string, bodyStart: number): number | undefined {
   return end;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-225
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-045
 /**
  * Escapes the messages a writer types in the source of thread blocks just inserted, so that they
  * can neither close the block nor end the message early. `drafts` maps the ID of each such message

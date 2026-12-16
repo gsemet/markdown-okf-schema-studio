@@ -21,8 +21,8 @@ function fixture() {
   return files;
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-CORE-013#S5
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-025#S3
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-006#S5
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-008#S3
 test("a link to a file outside the root is refused with symlink-escape, a link inside the root is served", async () => {
   const policy = new ResourcePolicy(fixture(), [{ label: "output", directory: root }]);
   assert.equal(await policy.resolveResource("escape.png", root), undefined);
@@ -37,8 +37,8 @@ test("a file below a linked folder that leads outside the root is refused", asyn
   assert.ok(policy.diagnostics.some((entry) => entry.code === "symlink-escape"));
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-CORE-013#S4
-// @tests_req SwRS-MDOKFSTUDIO-CORE-013#S5
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-006#S4
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-006#S5
 test("the sync path decides from the primed answers only, and a request never primed is refused and listed", async () => {
   const policy = new ResourcePolicy(fixture(), [{ label: "output", directory: root }]);
   const primed = { request: "image.png", baseDirectory: root, options: { image: true } };
@@ -80,7 +80,7 @@ test("the home folder and the case rule of broad roots are those the file system
   assert.equal(await isBroad({ homeFolder: home, caseInsensitivePaths: true }, otherCase), true);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-CORE-013#S5
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-006#S5
 test("a policy never primed lists the request instead of refusing it as outside every root", () => {
   const policy = new ResourcePolicy(fixture(), [{ label: "output", directory: root }]);
   assert.equal(policy.resolvePrimed("image.png", root, { image: true }), undefined);

@@ -34,7 +34,7 @@ export function installFileDrop(rt: PageRuntime): FileDrop {
   }
 
   return {
-    // @implements_req SwRS-MDOKFSTUDIO-PALETTE-004
+    // @implements_req SwRS-MDOKFSTUDIO-EDIT-075
     bindEvents() {
       const over = (event: DragEvent): void => {
         if (!accepts(event)) return;

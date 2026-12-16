@@ -95,7 +95,7 @@ export function createBlockLayout(
   let zone: { from: number; to: number } | undefined;
   let contentHeight: number | undefined;
 
-  // @implements_req SwRS-MDOKFSTUDIO-LIFE-119
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-020
   // The mapped blocks change with the content: the observer says when (a block added, removed, or a
   // mapping attribute rewritten), not each layout change.
   const watch: ShownContentWatch | undefined = watchShownContent(document, options.onContentChange, {
@@ -322,7 +322,7 @@ export function createBlockLayout(
     return content?.getBoundingClientRect?.().height ?? document.documentElement.scrollHeight;
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-LIFE-119
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-020
   // Measures the zone around a scroll position: the viewport plus a margin on each side, and the
   // nearest visible blocks beyond. The geometry reads keep to the bound on geometry reads: the zone's
   // blocks and a few reads (a bisection) to find where it starts.
@@ -450,7 +450,7 @@ export function createBlockLayout(
     return changed || (contentHeight !== undefined && Math.abs(readContentHeight() - contentHeight) > 0.5);
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-257
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-076
   // The caller changed only the line attributes: the mutations that wrote them do not make the list stale.
   function remapLines(map: (line: number) => number): void {
     if (started) {

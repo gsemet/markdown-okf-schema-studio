@@ -1,57 +1,58 @@
 ---
 type: SwRS
 id: SwRS-MDOKFSTUDIO-DIAG-037
-uuid: 3d34d61f-90af-4c1e-bbe6-2b134c18a5ff
-title: A built-in engine failure shows its reason
-description: 'When the built-in engine reports an error or throws, the page SHALL
-  show "The built-in PlantUML engine could not render this diagram: " followed by
-  the reason as plain text without a leading Java-style class name and the useJar
-  hint, show no picture, and set data-render-state to error.'
+uuid: 9001278e-2a54-4f09-aaf0-6433bb809948
+title: A drawio fence or a body directive is drawn as a figure
+description: When a document holds a drawio code block or a drawio directive
+  with the diagram in its body, the extension SHALL render a diagram figure that
+  holds the draw.io source, to be drawn in the page.
 project: markdown-okf-schema-studio
 scope: diagrams
-req_lifecycle: superseded
-status: deprecated
+req_lifecycle: proposed
+status: stable
 origin: native
 tier: SwRS
 derives_from:
-- StRS-MDOKFSTUDIO-DIAG-006
-annotation_exemption: true
-exemption_reason: "Superseded by SwRS-MDOKFSTUDIO-DIAG-032; no marker expected."
+- StRS-MDOKFSTUDIO-DIAG-008
+scenarios:
+- id: S1
+  title: A fence or a body is a figure that holds the XML
+annotation_exemption: false
+exemption_reason:
 derived_by: []
-implemented_in_files: []
-tested_in_files: []
-superseded_by:
-- SwRS-MDOKFSTUDIO-DIAG-032
 default_owner_email: gaetan@xeberon.net
+implemented_in_files:
+- src/core/render/diagramFigures.ts
+tested_in_files:
+- test/core/render/drawioForms.test.ts
+- test/visual/drawioScenarios.ts
 ---
 
-## A built-in engine failure shows its reason
+## A drawio fence or a body directive is drawn as a figure
 
 ### Normative behavior
 
-When the built-in engine reports an error or throws, the page SHALL show "The built-in PlantUML engine could not render this diagram: " followed by the reason as plain text without a leading Java-style class name and the useJar hint, show no picture, and set data-render-state to error.
+When a document holds a drawio code block or a drawio directive with the diagram in its body, the extension SHALL render a diagram figure that holds the draw.io source, to be drawn in the page.
 
-### Scenario: Syntax error
+### Scenario S1 (nominal): A fence or a body is a figure that holds the XML
 
-- GIVEN a diagram the engine rejects with a reason
-- WHEN the page draws it
-- THEN the message reads The built-in PlantUML engine could not render this diagram, the reason as text and the useJar hint, state error, and the source is kept
+| Written as | Outcome |
+| --- | --- |
+| a `drawio` code block | the figure of SwRS-MDOKFSTUDIO-DIAG-029 with the class `myst-drawio-figure`, a diagram element `myst-drawio-diagram` (`data-diagram-kind="drawio"`, `aria-label` "draw.io diagram") that holds the XML as text, and a source panel with the language `xml`; no option, so the first page shows |
+| a `{drawio}` directive with a body | the same figure |
+| a `{drawio}` directive with a path | the figure of SwRS-MDOKFSTUDIO-DIAG-033 |
 
-### Scenario: Class prefix and empty reason
+The figure carries the lines of the block (`data-line`, `data-end-line`), and the host never writes its render state.
 
-- GIVEN a reason beginning with java.lang.IllegalStateException followed by a colon, and an empty reason
-- WHEN the page builds the message
-- THEN the class prefix is removed from the first and the text unknown error is used for the empty one
+### Related requirements
 
-### Known issues
-
-- Known issue: No diagnostic reaches the status line; only the picture area shows the message.
-- Known issue: A plain engine error without a refused include is kept by the result cache and shown again from memory (see the cache requirement).
+- SwRS-MDOKFSTUDIO-DIAG-033: the forms that name a file
+- SwRS-MDOKFSTUDIO-DIAG-028: the script of the engine follows the figure
 
 ### Verification notes
 
-- Method: Unit test of an engine failure.
-- Criteria: The reason is text, the prefix is stripped.
+- Method: test/core/render/drawioForms.test.ts (a fence and a directive with a body or a path, rendered by the real render pipeline)
+- Criteria: the markup of the table; no warning for a well-formed block.
 
 <!-- okf:links:start -->
 ### Links
@@ -59,7 +60,5 @@ When the built-in engine reports an error or throws, the page SHALL show "The bu
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-DIAG-006](../../strs/diagrams/StRS-MDOKFSTUDIO-DIAG-006.md): A writer reads PlantUML diagrams without any setup
-- Superseded by:
-  - [SwRS-MDOKFSTUDIO-DIAG-032](SwRS-MDOKFSTUDIO-DIAG-032.md): The built-in engine refuses what needs a URL, a library or more than 1 MiB
+  - [StRS-MDOKFSTUDIO-DIAG-008](../../strs/diagrams/StRS-MDOKFSTUDIO-DIAG-008.md): A writer reads a draw.io diagram in the page
 <!-- okf:links:end -->

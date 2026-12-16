@@ -14,7 +14,7 @@
  * The swap is counted, so drawings that overlap restore the page's own functions once the last ends.
  */
 
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-131
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-030
 
 /** What the package reads from a `FontFace` it never loads. */
 class InertFontFace {

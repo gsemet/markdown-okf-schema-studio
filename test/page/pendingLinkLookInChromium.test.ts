@@ -156,7 +156,7 @@ async function assertStates(page: Page, where: string): Promise<void> {
   assert.equal(keyboard.outline, "solid", `${where}, keyboard focus: the focus ring is shown`);
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-063#S5
+// @tests_req SwRS-MDOKFSTUDIO-FM-015#S5
 test("a pending frontmatter link keeps the colour of its cell in every theme and state, with a focus ring only from the keyboard", async (t) => {
   const browser = await launch(t);
   if (!browser) return;
@@ -188,7 +188,7 @@ test("a pending frontmatter link keeps the colour of its cell in every theme and
 });
 
 // A visited link's colour is never reported by the browser, so this state is read from the rules.
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-063#S5
+// @tests_req SwRS-MDOKFSTUDIO-FM-015#S5
 test("a visited pending frontmatter link keeps the colour of its cell", () => {
   const css = PROPERTIES_CSS.replace(/\/\*[\s\S]*?\*\//gu, "");
   const rule = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/gu)]

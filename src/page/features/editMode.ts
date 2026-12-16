@@ -28,12 +28,12 @@ export function installEditMode(rt: PageRuntime): EditMode {
     rt.parts.figureEditButton.sync(element);
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-017
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-006
   // @implements_req SwRS-MDOKFSTUDIO-TRUST-001
   // The element whose outline shows what a click at this node would edit, or undefined.
   function editHoverTarget(node: EventTarget | null): Element | undefined {
     if (!state.editMode || !(node instanceof Element)) return undefined;
-    // @implements_req SwRS-MDOKFSTUDIO-BLOCK-262
+    // @implements_req SwRS-MDOKFSTUDIO-EDIT-045
     // A list item handle outlines the item it moves.
     const handledItem = rt.listItemMove?.itemOf(node);
     if (handledItem) return handledItem;
@@ -54,7 +54,7 @@ export function installEditMode(rt: PageRuntime): EditMode {
     return element.getAttribute("data-sphinx-preview-editing") === "true" ? undefined : element;
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-017
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-006
   // The pointer crosses many elements between two frames: the outline (and the hover actions with
   // it) follows the latest of them, once per frame.
   function hoverAtFrame(target: EventTarget | null): void {
@@ -70,9 +70,9 @@ export function installEditMode(rt: PageRuntime): EditMode {
     });
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-001
-  // @implements_req SwRS-MDOKFSTUDIO-FMEDIT-019
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-205
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-002
+  // @implements_req SwRS-MDOKFSTUDIO-FM-028
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-033
   function applyEditMode(enabled: boolean): void {
     if (!enabled) {
       rt.selection.clearBlockSelection();
@@ -104,12 +104,12 @@ export function installEditMode(rt: PageRuntime): EditMode {
     rt.listItemMove.refresh();
     rt.insertPoints.refreshInsertPoints();
     rt.blankLines.refresh();
-    // @implements_req SwRS-MDOKFSTUDIO-REVIEW-008
+    // @implements_req SwRS-MDOKFSTUDIO-REVIEW-006
     // The side-by-side diff is a read-mode view: its button is disabled and its cards go in edit mode.
     rt.parts?.sideBySide?.sync();
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-026
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-007
   function clickCaretContext(target: HTMLElement, eventTarget: Element, x: number, y: number): CaretPoint | undefined {
     try {
       if (!Number.isFinite(x) || !Number.isFinite(y)) return undefined;
@@ -163,7 +163,7 @@ export function installEditMode(rt: PageRuntime): EditMode {
     if (state.activeBlockEdit?.openRefused) rt.blockEditor.closeBlockEdit(false);
     const edit = state.activeBlockEdit;
     if (edit?.selectedCell) {
-      // @implements_req SwRS-MDOKFSTUDIO-TABLE-018
+      // @implements_req SwRS-MDOKFSTUDIO-TABLE-006
       if (table === edit.selectedCell.closest("table")) {
         rt.tableCellEditor.switchTableCell(edit, selectedCell!, initialCaretPosition);
         return;
@@ -176,7 +176,7 @@ export function installEditMode(rt: PageRuntime): EditMode {
       }
       return;
     }
-    // @implements_req SwRS-MDOKFSTUDIO-BLOCK-041
+    // @implements_req SwRS-MDOKFSTUDIO-EDIT-009
     if (edit) {
       if (target === edit.target) return;
       // A block editor is open: its text is saved first and this block opens once the save is
@@ -194,7 +194,7 @@ export function installEditMode(rt: PageRuntime): EditMode {
       rt.blockEditor.openBlockEditor(target, selectedCell, undefined, initialCaretPosition);
       return;
     }
-    // @implements_req SwRS-MDOKFSTUDIO-BLOCK-014
+    // @implements_req SwRS-MDOKFSTUDIO-EDIT-005
     const editing = rt.blocks.editingElementFor(target, { exact });
     rt.blockEditor.openBlockEditor(editing.element, undefined, editing.sourceRange, initialCaretPosition);
   }
@@ -203,13 +203,13 @@ export function installEditMode(rt: PageRuntime): EditMode {
     const pending = state.pendingBlockNavigation;
     if (!pending || !state.editMode) return;
     const sourceLine = Number(pending.sourceLine);
-    // @implements_req SwRS-MDOKFSTUDIO-TABLE-121
+    // @implements_req SwRS-MDOKFSTUDIO-TABLE-021
     // The top-level blocks first, then the blocks inside them: a table inside a quote or an
     // admonition is a mapped block of its own.
     // A list item and its list (or its first paragraph) start on the same line: the block of the
     // pending tag wins, and the first block of the line is the fallback (the edit may have changed
     // the tag, a paragraph turned into a heading).
-    // @implements_req SwRS-MDOKFSTUDIO-BLOCK-014
+    // @implements_req SwRS-MDOKFSTUDIO-EDIT-005
     const isPending = (element: HTMLElement, sameTag: boolean): boolean =>
       Boolean(pending.blockId && element.getAttribute("data-sphinx-preview-block") === pending.blockId)
       || (!pending.blockId && Number(element.getAttribute("data-sphinx-source-line")) === sourceLine
@@ -238,7 +238,7 @@ export function installEditMode(rt: PageRuntime): EditMode {
     const cell = (table as HTMLTableElement | undefined)?.rows?.[pending.tableRowIndex!]
       ?.cells?.[pending.tableColumnIndex!];
     openMappedEditor(target, cell || target, caretPosition, true);
-    // @implements_req SwRS-MDOKFSTUDIO-TABLE-025
+    // @implements_req SwRS-MDOKFSTUDIO-TABLE-007
     // The row Tab added is remembered by the editor that opens in it, for that session only.
     const opened = state.activeBlockEdit;
     if (pending.addedRow && cell && opened && opened.target === target && opened.selectedCell === cell) {
@@ -252,7 +252,7 @@ export function installEditMode(rt: PageRuntime): EditMode {
     openMappedEditor,
     clickCaretContext,
     resumePendingBlockNavigation,
-    // @implements_req SwRS-MDOKFSTUDIO-LIFE-169
+    // @implements_req SwRS-MDOKFSTUDIO-WORK-027
     bindButton() {
       const setMode = (nextEditMode: boolean): void => {
         // Posted before the toggle applies: leaving edit mode may post a block save, which stays last.
@@ -270,12 +270,12 @@ export function installEditMode(rt: PageRuntime): EditMode {
           editMode: state.editMode,
         });
       };
-      // @implements_req SwRS-MDOKFSTUDIO-BLOCK-287
+      // @implements_req SwRS-MDOKFSTUDIO-EMBED-005
       // A mode without editing offers no Edit button and no shortcut; a stray click does nothing.
       rt.editModeButton?.addEventListener?.("click", () => {
         if (rt.studio.canEdit() || state.editMode) setMode(!state.editMode);
       });
-      // @implements_req SwRS-MDOKFSTUDIO-LIFE-172
+      // @implements_req SwRS-MDOKFSTUDIO-WORK-029
       // E alone, in the preview and outside any text field, switches to edit mode.
       document.addEventListener("keydown", (event) => {
         if (event.key?.toLowerCase() !== "e" || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
@@ -288,7 +288,7 @@ export function installEditMode(rt: PageRuntime): EditMode {
       });
     },
     bindHover() {
-      // @implements_req SwRS-MDOKFSTUDIO-BLOCK-109
+      // @implements_req SwRS-MDOKFSTUDIO-EDIT-020
       // A real pointer move (not the synthetic one after a scroll, which keeps its coordinates)
       // gives the block actions back to the hovered block; the selection ring goes away.
       let pointerAt = "";
@@ -302,7 +302,7 @@ export function installEditMode(rt: PageRuntime): EditMode {
           root.setAttribute("data-sphinx-preview-actions-owner", "pointer");
         }
       });
-      // @implements_req SwRS-MDOKFSTUDIO-BLOCK-290
+      // @implements_req SwRS-MDOKFSTUDIO-EDIT-070
       // The bar of the block under the pointer carries the hover mark the stylesheet shows it by.
       document.addEventListener("mouseover", (event) => {
         rt.insertHover.pointerAt(event.clientX, event.clientY);

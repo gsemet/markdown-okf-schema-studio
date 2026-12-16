@@ -277,7 +277,7 @@ async function runBlockNavigation(
   console.log("PASS block keyboard navigation E2E");
 }
 
-// @accepts_req StRS-MDOKFSTUDIO-LIFE-010#S1
+// @accepts_req StRS-MDOKFSTUDIO-WORK-005#S1
 export async function run(): Promise<void> {
   // Heartbeat and timeout dumps of the hang watchdog (stepWatchdog.ts).
   await withSuiteWatchdog("scroll-sync-suite", runScrollSyncSuite);

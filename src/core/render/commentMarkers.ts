@@ -124,7 +124,7 @@ function threadChipLabel(messages: ThreadMessage[]): string {
   return messages.length > 1 ? `${messages[0].author} (${messages.length})` : messages[0].author;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-167
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-029
 /** A `<!-- THREAD` comment: a green chip with the first author, a body with one entry per message. */
 function threadNode(
   node: CommentMarkerNode,
@@ -156,7 +156,7 @@ function threadNode(
   node.children = [];
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-133
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-024
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-003
 function commentNode(
   node: CommentMarkerNode,
@@ -211,7 +211,7 @@ function todoChipNode(): CommentMarkerNode {
   };
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-139
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-025
 function splitTodo(value: string): CommentMarkerNode[] | undefined {
   const parts: CommentMarkerNode[] = [];
   let offset = 0;
@@ -309,7 +309,7 @@ function imagePart(node: CommentMarkerNode, image: string, line: number): Commen
   return { type: "html", value: image, ...(start ? { position: { start, end: { ...start } } } : {}) };
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-226
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-046
 /**
  * Review threads stored in the file: each marker becomes an empty hidden element that carries the
  * thread ID, and a thread block renders nothing. Other comments stay as they are. This runs before

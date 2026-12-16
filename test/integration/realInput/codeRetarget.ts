@@ -35,9 +35,9 @@ const END_GRIP = '[data-okf-comment-grip="end"]';
  * The grip at the end of a code target dragged with the mouse, then, once the passage is gone from
  * the code, "Set target" on a word selected with the mouse: each writes the thread block alone, in
  * one step of the editor's undo.
- * @tests_req SwRS-MDOKFSTUDIO-REVIEW-241#S8
- * @tests_req SwRS-MDOKFSTUDIO-REVIEW-242#S7
- * @tests_req SwRS-MDOKFSTUDIO-REVIEW-244#S8
+ * @tests_req SwRS-MDOKFSTUDIO-REVIEW-061#S8
+ * @tests_req SwRS-MDOKFSTUDIO-REVIEW-062#S7
+ * @tests_req SwRS-MDOKFSTUDIO-REVIEW-064#S8
  */
 export async function scenarioCommentRetarget(page: Page): Promise<void> {
   await withDocument("realinput-comment-retarget", DOCUMENT, async (document) => {

@@ -12,7 +12,7 @@ import { fakeApp } from "./harness";
 const decode = (bytes: Uint8Array): string => new TextDecoder().decode(bytes);
 const asked = (app: ReturnType<typeof fakeApp>): number => app.calls.read.length + app.calls.list.length + app.calls.url.length + app.calls.find.length;
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-100#S1
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-023#S1
 test("the application's path of an internal path is relative to the root, and a path that leaves the root has none", () => {
   assert.equal(appPathOf("/project"), "");
   assert.equal(appPathOf("/project/a/b.md"), "a/b.md");
@@ -28,7 +28,7 @@ test("the application's path of an internal path is relative to the root, and a 
   for (const bad of ["/a.md", "a/../b", "./a", "a//b", "a\\b", "a/", "..", "a\0b"]) assert.equal(isAppPath(bad), false, bad);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-100#S1
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-023#S1
 test("a read, a listing, an address, a stat and a search outside the root never reach the application", async () => {
   const app = fakeApp({ "a.md": "text" }, { find: () => ["../secret.md", "/abs.md", "a\\b.md", "ok.md", "x/../y.md", ""] });
   const files = createWebFiles(app.files);
@@ -44,8 +44,8 @@ test("a read, a listing, an address, a stat and a search outside the root never 
   assert.deepEqual(await files.findFiles({ pattern: "*.md", base: "/etc", maxResults: 10 }, "/project"), []);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-100#S2
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-256#S1
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-023#S2
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-008#S1
 test("a comment file is never asked, and is left out of every listing and search", async () => {
   const app = fakeApp({ "a.md": "text", "a.md.comments.json": "{}", "dir/b.md.comments.json": "{}" }, {
     find: () => ["a.md", "a.md.comments.json", "dir/b.md.comments.json"],
@@ -62,7 +62,7 @@ test("a comment file is never asked, and is left out of every listing and search
   assert.equal(files.seen("/project/a.md.comments.json"), false);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-100#S3
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-023#S3
 test("a file that is not there is not found; one that cannot be read fails with the application's error, which is asked again", async () => {
   const app = fakeApp({ "ok.md": "fine", "bad.md": "x" });
   app.unreadable.add("bad.md");
@@ -80,7 +80,7 @@ test("a file that is not there is not found; one that cannot be read fails with 
   await assert.rejects(() => files.stat("/project/missing.md"), { code: "ENOENT" });
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-100#S3
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-023#S3
 test("a folder the application cannot read as text, but lists, has the stat of a folder", async () => {
   const app = fakeApp({ "docs/a.md": "x" });
   app.unreadable.add("docs");
@@ -89,7 +89,7 @@ test("a folder the application cannot read as text, but lists, has the stat of a
   assert.deepEqual(await files.readDirectory("/project/docs"), [["a.md", "file"]]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-100#S4
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-023#S4
 test("a write, a rename and a delete are refused as read-only, and the application is not asked", async () => {
   const app = fakeApp({ "a.md": "text" });
   const files = createWebFiles(app.files);
@@ -101,7 +101,7 @@ test("a write, a rename and a delete are refused as read-only, and the applicati
   assert.equal(await files.isSymbolicLink("/project/a.md"), false);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-100#S5
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-023#S5
 test("a file is known to exist once pinned, read or listed, and never by its name alone", async () => {
   const app = fakeApp({ "a.md": "text", "dir/b.md": "x" });
   const files = createWebFiles(app.files);
@@ -120,7 +120,7 @@ test("a file is known to exist once pinned, read or listed, and never by its nam
   assert.equal(files.seen("/project/doc.md"), true, "the pinned document stays");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-206#S1
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-011#S1
 test("a refresh asks the application again for files, folders and addresses, and moves the generation on", async () => {
   const app = fakeApp({ "a.md": "one" });
   app.urls.set("img.png", (count) => `https://cdn.test/img.png?v=${count}`);
@@ -142,8 +142,8 @@ test("a refresh asks the application again for files, folders and addresses, and
   assert.equal(app.calls.list.length, 2);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-CORE-102#S1
-// @tests_req SwRS-MDOKFSTUDIO-CORE-102#S2
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-001#S1
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-001#S2
 test("an image address is the application's http, https or data address, asked once; any other answer is no address", async () => {
   const app = fakeApp();
   app.urls.set("a.png", () => "https://cdn.test/a.png");
@@ -163,7 +163,7 @@ test("an image address is the application's http, https or data address, asked o
   assert.equal(app.calls.url.filter((path) => path === "a.png").length, 2, "a fresh ask goes to the application");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-CORE-103#S1
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-002#S1
 test("with a find, the pattern goes to the application with the limit, below the base, and what leaves the root is dropped", async () => {
   const app = fakeApp({}, { find: () => ["docs/a.md", "docs/sub/b.md", "other/c.md", "../d.md", "docs/x.log"] });
   const files = createWebFiles(app.files);
@@ -175,7 +175,7 @@ test("with a find, the pattern goes to the application with the limit, below the
   assert.equal(files.seen("/project/docs/a.md"), true, "a found file exists");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-CORE-103#S2
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-002#S2
 test("without a find, one listing of the document's folder is filtered by the pattern, and no other folder is listed", async () => {
   const app = fakeApp({ "docs/a.md": "", "docs/b.txt": "", "docs/sub/c.md": "", "top.md": "" });
   const files = createWebFiles(app.files);

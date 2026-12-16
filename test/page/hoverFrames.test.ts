@@ -26,7 +26,7 @@ function editing(): { harness: RuntimeHarness; outlined: () => RuntimeElement[];
   return { harness, outlined, everOutlined };
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-017#S8
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-006#S8
 test("the hover outline follows the latest element the pointer went to, once per frame", () => {
   const { harness, outlined, everOutlined } = editing();
   const [first, second, third] = harness.mappings as [RuntimeElement, RuntimeElement, RuntimeElement];
@@ -45,7 +45,7 @@ test("the hover outline follows the latest element the pointer went to, once per
   assert.deepEqual(outlined(), [first]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-017#S8
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-006#S8
 test("a pointer that leaves the window removes the outline at once, a waiting move included", () => {
   const { harness, outlined } = editing();
   const [first, second] = harness.mappings as [RuntimeElement, RuntimeElement];
@@ -58,7 +58,7 @@ test("a pointer that leaves the window removes the outline at once, a waiting mo
   assert.deepEqual(outlined(), [], "the waiting move is dropped");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-017#S8
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-006#S8
 test("a focus change after a pointer move wins over it, and an element that left the page gets no outline", () => {
   const { harness, outlined } = editing();
   const [first, second, third] = harness.mappings as [RuntimeElement, RuntimeElement, RuntimeElement];

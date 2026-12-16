@@ -116,9 +116,9 @@ async function assertEquivalent(browser: Browser, before: string, kind: ThreadAc
 
 for (const kind of ["reply", "resolve", "delete"] as const) {
   for (const editMode of [false, true]) {
-    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-257#S1
-    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-257#S3
-    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-257#S4
+    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-076#S1
+    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-076#S3
+    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-076#S4
     test(`a ${kind} applied in place gives the page a full load of the new text gives (edit mode ${editMode})`,
       { timeout: 120_000 }, async (t) => {
         const browser = await launch(t);
@@ -134,8 +134,8 @@ for (const kind of ["reply", "resolve", "delete"] as const) {
   }
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-257#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-257#S3
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-076#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-076#S3
 test("a thread change of a document with included files gives the page a full load gives", { timeout: 120_000 }, async (t) => {
   const browser = await launch(t);
   if (!browser) return;
@@ -163,8 +163,8 @@ const LINE_MARKER_DOCUMENTS: Record<string, string> = {
 
 for (const [name, document] of Object.entries(LINE_MARKER_DOCUMENTS)) {
   for (const editMode of [false, true]) {
-    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-257#S3
-    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-257#S4
+    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-076#S3
+    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-076#S4
     test(`a delete of ${name} applied in place gives the page a full load of the new text gives (edit mode ${editMode})`,
       { timeout: 120_000 }, async (t) => {
         const browser = await launch(t);
@@ -178,7 +178,7 @@ for (const [name, document] of Object.entries(LINE_MARKER_DOCUMENTS)) {
   }
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-257#S6
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-076#S6
 test("a page with an open editor refuses the update and changes nothing", { timeout: 120_000 }, async (t) => {
   const browser = await launch(t);
   if (!browser) return;
@@ -202,7 +202,7 @@ test("a page with an open editor refuses the update and changes nothing", { time
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-257#S6
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-076#S6
 test("a page that does not find a marker to remove refuses the update and changes nothing", { timeout: 120_000 }, async (t) => {
   const browser = await launch(t);
   if (!browser) return;
@@ -222,7 +222,7 @@ test("a page that does not find a marker to remove refuses the update and change
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-257#S6
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-076#S6
 test("a page whose block marker lacks the line break the update names refuses it and changes nothing", { timeout: 120_000 }, async (t) => {
   const browser = await launch(t);
   if (!browser) return;

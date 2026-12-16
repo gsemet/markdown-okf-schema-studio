@@ -43,7 +43,7 @@ export class PlantUmlController {
     router.on("previewPlantUmlInclude", (message, preview) => this.handleInclude(preview, message));
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-DIAG-024
+  // @implements_req SwRS-MDOKFSTUDIO-DIAG-007
   /**
    * The engine for this preview's next render: the bundled one unless `useJar` is on. With `useJar`
    * in an untrusted workspace the JAR pipeline is still asked, and it refuses without a process.
@@ -56,7 +56,7 @@ export class PlantUmlController {
       : "jar";
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-DIAG-053
+  // @implements_req SwRS-MDOKFSTUDIO-DIAG-012
   /**
    * Accepts the include bases of a render the preview applies (a `{uml}` file, an included
    * document) as the `from` of an include request, with the bound and the clear of the issued ids.
@@ -67,7 +67,7 @@ export class PlantUmlController {
     }
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-DIAG-105
+  // @implements_req SwRS-MDOKFSTUDIO-DIAG-019
   /** Starts the work that follows a render: link enrichment, then the host's diagrams. */
   public scheduleDeferredWork(preview: PreviewSession, result: RenderResult): void {
     const { manager } = this;
@@ -89,7 +89,7 @@ export class PlantUmlController {
     }, 0);
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-DIAG-089
+  // @implements_req SwRS-MDOKFSTUDIO-DIAG-017
   private apply(
     preview: PreviewSession,
     result: RenderResult,
@@ -100,7 +100,7 @@ export class PlantUmlController {
     if (!rendering.isCurrentRender(preview, result, generation)) {
       return;
     }
-    // @implements_req SwRS-MDOKFSTUDIO-REVIEW-257
+    // @implements_req SwRS-MDOKFSTUDIO-REVIEW-076
     // The record predates a thread-only change of the page: diagrams injected into it would patch the
     // page back. The render of the current text brings them.
     if (preview.webview.outdated) {
@@ -149,8 +149,8 @@ export class PlantUmlController {
     rendering.setPanelHtml(preview, page.html, nextDiagnostics, page.description);
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-TRUST-090
-  // @implements_req SwRS-MDOKFSTUDIO-DIAG-053
+  // @implements_req SwRS-MDOKFSTUDIO-TRUST-016
+  // @implements_req SwRS-MDOKFSTUDIO-DIAG-012
   /**
    * A local `!include` file for the built-in PlantUML engine: read under the rules of `{include}`
    * (only the document's folder and below in Restricted Mode) and watched, so a change draws the

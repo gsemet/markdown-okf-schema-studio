@@ -55,8 +55,8 @@ const FAILED_RENDER_STATES = new Set(["error", "unavailable"]);
 const isSpace = (character: string): boolean => /\s/u.test(character);
 
 // @implements_req SwRS-MDOKFSTUDIO-DIAG-001
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-023
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-121
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-006
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-020
 /**
  * True for a source panel the preview sheet hides: no diagram before it in its figure failed to
  * render (the figure rendered, or is still drawing).

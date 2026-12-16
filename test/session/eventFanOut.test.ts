@@ -82,8 +82,8 @@ function fixture(sessionCount: number) {
   };
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-039#S7
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-039#S8
+// @tests_req SwRS-MDOKFSTUDIO-WORK-010#S7
+// @tests_req SwRS-MDOKFSTUDIO-WORK-010#S8
 test("a change of a document no preview depends on costs no realpath call per preview", () => {
   const f = fixture(20);
   try {
@@ -98,8 +98,8 @@ test("a change of a document no preview depends on costs no realpath call per pr
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-044#S1
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-044#S4
+// @tests_req SwRS-MDOKFSTUDIO-WORK-011#S1
+// @tests_req SwRS-MDOKFSTUDIO-WORK-011#S4
 test("a change of a document that a preview depends on still refreshes that preview, the others stay", () => {
   const f = fixture(5);
   try {
@@ -116,8 +116,8 @@ test("a change of a document that a preview depends on still refreshes that prev
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-143#S1
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-143#S2
+// @tests_req SwRS-MDOKFSTUDIO-WORK-023#S1
+// @tests_req SwRS-MDOKFSTUDIO-WORK-023#S2
 test("previews of one root share one dependency watcher until the last one closes", () => {
   const f = fixture(3);
   try {
@@ -139,7 +139,7 @@ test("previews of one root share one dependency watcher until the last one close
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-143#S3
+// @tests_req SwRS-MDOKFSTUDIO-WORK-023#S3
 test("a file event on the shared watcher reaches every preview of the root", () => {
   const f = fixture(3);
   try {
@@ -160,8 +160,8 @@ test("a file event on the shared watcher reaches every preview of the root", () 
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-055#S1
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-055#S5
+// @tests_req SwRS-MDOKFSTUDIO-FM-014#S1
+// @tests_req SwRS-MDOKFSTUDIO-FM-014#S5
 test("saving a Markdown file keeps the stem index, creating or deleting one rebuilds it", async () => {
   const f = fixture(0);
   try {
@@ -182,7 +182,7 @@ test("saving a Markdown file keeps the stem index, creating or deleting one rebu
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-067#S6
+// @tests_req SwRS-MDOKFSTUDIO-FM-016#S6
 test("previews linking one target share its watches, which end with the last preview", () => {
   const ports = fakeWatcherPort();
   const shared = new SharedLinkedTargetWatches(new SharedWatchers(ports.port as never));
@@ -202,7 +202,7 @@ test("previews linking one target share its watches, which end with the last pre
   assert.equal(b.direct.state().status, "closed");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-FMSCHEMA-067#S6
+// @tests_req SwRS-MDOKFSTUDIO-FM-016#S6
 test("linked-target watches are capped: a target past the limit gets none, a released slot is reusable", () => {
   const ports = fakeWatcherPort();
   const shared = new SharedLinkedTargetWatches(new SharedWatchers(ports.port as never), 2);
@@ -219,8 +219,8 @@ test("linked-target watches are capped: a target past the limit gets none, a rel
   assert.equal(ports.live().length, 0);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-079#S5
-// @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-079#S12
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-054#S5
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-054#S12
 test("the link target search skips dependency and VCS folders and stops after a bounded number of files", async () => {
   const searches: Array<{ exclude?: string; maxResults?: number }> = [];
   const root = path.join(os.tmpdir(), "okf-fanout-links");

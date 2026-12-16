@@ -93,7 +93,7 @@ export function installListItemMove(rt: PageRuntime): ListItemMove {
   // keyboard move can be repeated.
   let focusAfterRender: { line: number; index: number } | undefined;
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-262
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-045
   // The column of the handles of `list` and the block pushed for them: inside alerts, quotes and
   // admonitions, the outermost container; the block is the outermost list or container around it.
   function frameOf(list: HTMLElement): { column: Element; block: Element } {
@@ -111,7 +111,7 @@ export function installListItemMove(rt: PageRuntime): ListItemMove {
     return { column: column ?? list, block };
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-262
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-045
   // A mapped list of two items or more, outside an include and the properties table.
   function movableList(list: HTMLElement): { line: number; endLine: number } | undefined {
     if (itemsOf(list).length < 2) return undefined;
@@ -139,7 +139,7 @@ export function installListItemMove(rt: PageRuntime): ListItemMove {
     }, MOVE_TIMEOUT_MS);
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-262
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-045
   // Asks the host for the lines of the list; the move happens when they arrive.
   function requestMove(list: HTMLElement, from: number, to: number): boolean {
     const count = itemsOf(list).length;
@@ -169,7 +169,7 @@ export function installListItemMove(rt: PageRuntime): ListItemMove {
     return true;
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-262
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-045
   function receiveSource(message: PreviewEditSourceMessage): boolean {
     const move = pending;
     if (!move || message.editId !== move.editId) return false;
@@ -183,7 +183,7 @@ export function installListItemMove(rt: PageRuntime): ListItemMove {
       rt.blockEditor.postEditClosed(move.editId);
       return true;
     }
-    // @implements_req SwRS-MDOKFSTUDIO-BLOCK-291
+    // @implements_req SwRS-MDOKFSTUDIO-EDIT-071
     // A list over the message cap is not moved: the host would refuse the save.
     if (!blockEditFitsMessage(message.originalText, editedText)) {
       rt.blockEditor.postEditClosed(move.editId);
@@ -233,7 +233,7 @@ export function installListItemMove(rt: PageRuntime): ListItemMove {
     target.setAttribute("data-okf-list-item-drop", before ? "before" : "after");
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-262
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-045
   // The sibling of the dragged item that the pointer is over, anywhere over its list or the handle
   // strip at the list's height (from the handle column to the list): the drop zone of a handle.
   // Over a nested item, the sibling that holds it. The half of the sibling decides before or after.
@@ -347,7 +347,7 @@ export function installListItemMove(rt: PageRuntime): ListItemMove {
     return box.top + Math.min(box.height, lineHeight) / 2;
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-262
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-045
   // Puts every handle just left of its column (its list, or the outermost container), on its item's
   // first line. A block that leaves less room than a handle needs is pushed right (an attribute the
   // stylesheet reads), so the handle never leaves the pane. A hidden item (its list or container is
@@ -393,7 +393,7 @@ export function installListItemMove(rt: PageRuntime): ListItemMove {
     window.requestAnimationFrame(position);
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-262
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-045
   // Rebuilds the handles of the page: none when edit mode is off.
   function refresh(): void {
     if (settleTimer !== undefined) {
@@ -441,7 +441,7 @@ export function installListItemMove(rt: PageRuntime): ListItemMove {
     }
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-262
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-045
   // The width mode moves the lists after the handles were placed: they follow them again, at once.
   function reposition(): void {
     if (entries.length > 0) position();

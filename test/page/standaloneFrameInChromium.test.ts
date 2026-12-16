@@ -22,8 +22,8 @@ import {
 
 const NAMES = ["runtime", "styles", "katex", "mermaid", "plantuml", "vega", "excalidraw", "drawio"];
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-097#S1
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-097#S2
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-019#S1
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-019#S2
 test("the frame reports to its host page in envelopes, hears its parent only, and takes its saved state back", { timeout: 6 * TIMEOUT_MS }, async (t) => {
   const browser = await launch(t);
   if (!browser) return;
@@ -74,8 +74,8 @@ test("the frame reports to its host page in envelopes, hears its parent only, an
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-096#S3
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-144#S3
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-018#S3
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-043#S3
 test("a standalone status page is drawn, and an engine the host lacks leaves its figure with the source", { timeout: 6 * TIMEOUT_MS }, async (t) => {
   const browser = await launch(t);
   if (!browser) return;

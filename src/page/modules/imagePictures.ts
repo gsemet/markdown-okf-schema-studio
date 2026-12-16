@@ -29,7 +29,7 @@ export interface Area extends Size {
   top: number;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-246
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-066
 export const isSvgPicture = (element: Element): boolean => element.tagName.toLowerCase() === "svg"
   && element.matches(SVG_PICTURE);
 
@@ -56,7 +56,7 @@ export function onePerPicture(elements: Iterable<Element>): Element[] {
   });
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-246
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-066
 export const countedPictures = (root: Element): Element[] =>
   onePerPicture(root.querySelectorAll(PICTURES));
 
@@ -78,7 +78,7 @@ const lengthOf = (value: string | null): number => {
   return match ? Number(match[1]) : 0;
 };
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-247
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-067
 /** The size of the picture in its own pixels as the page measures it, else `undefined`. */
 export function nativeSize(element: Element): Size | undefined {
   let size: Size;
@@ -94,7 +94,7 @@ export function nativeSize(element: Element): Size | undefined {
   return size.width > 0 && size.height > 0 ? size : undefined;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-247
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-067
 /**
  * Where the native size is drawn in the window: the content box of an image; for an inline SVG
  * picture the box its `viewBox` is fitted into, as the browser maps its units.
@@ -186,7 +186,7 @@ export function drawnRectangle(
   return { drawn, area };
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-247
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-067
 /** That rectangle in the picture's native pixels; none when nothing of it is left. */
 export function nativeFrame({ drawn, area }: { drawn: Area; area: Area }, native: Size): ImageFrame | undefined {
   const clamp = (value: number, most: number): number => Math.max(0, Math.min(round(value), most));
@@ -217,7 +217,7 @@ export function placeIn(layer: Element, box: HTMLElement, area: Area): void {
   box.style.setProperty("height", `${area.height}px`);
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-250
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-070
 /**
  * Calls `changed`, at most once a frame, after anything that can move or resize a picture: the window,
  * the content's size and attributes (zoom, width, folding), an image that loaded, an inner scroll.

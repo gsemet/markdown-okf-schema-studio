@@ -91,7 +91,7 @@ const dragEvent = (clientY: number, dataTransfer: Record<string, unknown>) => ({
   clientY, dataTransfer, preventDefault: () => undefined, stopPropagation: () => undefined,
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-127#S1
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-027#S1
 test("a patch that keeps a table and changes a row of another keeps the handles and the layer of the first", () => {
   const { harness, first, second } = twoTables();
   const before = handlesOf(harness, 20);
@@ -111,7 +111,7 @@ test("a patch that keeps a table and changes a row of another keeps the handles 
   assert.ok(now.every((handle) => handle.parentElement === layer), "every handle sits in the one layer");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-127#S2
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-027#S2
 test("a patch that removes a table takes its handles off, and the last table takes the layer off", () => {
   const { harness, first, second } = twoTables();
   const before = handlesOf(harness, 20);
@@ -129,7 +129,7 @@ test("a patch that removes a table takes its handles off, and the last table tak
   assert.ok(layer.removed);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-127#S3
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-027#S3
 test("lines added above a kept table give its handles the new line, and a drag saves the row at the new lines", () => {
   const { harness, first } = twoTables();
   const before = handlesOf(harness, 20);
@@ -158,7 +158,7 @@ test("lines added above a kept table give its handles the new line, and a drag s
   assert.equal(save?.editedText, "| H1 | H2 |\n| --- | --- |\n| b | 2 |\n| c | 3 |\n| a | 1 |\n");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-127#S4
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-027#S4
 test("a second placement of the handles writes no position and no push attribute when nothing moved", () => {
   const { harness, first, second } = twoTables();
   // The first table has no room on its left (pushed right); the second one has.
@@ -199,7 +199,7 @@ test("a second placement of the handles writes no position and no push attribute
   assert.ok(written().some((write) => write.includes("20 removeAttribute")) && written().some((write) => write.includes("40 setAttribute")));
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-127#S5
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-027#S5
 test("a kept handle that holds the focus lets it go on a patch, and the handle of a moved row gets it back", () => {
   const { harness, first } = twoTables();
   const handle = handlesOf(harness, 20).find((candidate) => candidate.getAttribute("data-okf-row") === "1")!;

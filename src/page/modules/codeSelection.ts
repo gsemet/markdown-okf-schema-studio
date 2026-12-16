@@ -53,7 +53,7 @@ function offsetIn(code: Element, container: Node, offset: number): number {
 export const caretOffset = (code: Element, node: Node, offset: number): number | undefined =>
   codeAt(node) === code ? Math.min(offsetIn(code, node, offset), codeText(code).length) : undefined;
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-242
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-062
 /**
  * The code blocks of the document between the two markers of thread `id`, in page order: the
  * `block` rank of a code target counts these.
@@ -82,8 +82,8 @@ export interface CodePassage {
   target: CodeTarget;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-038
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-049
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-012
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-014
 /**
  * The passage a selection names when both its ends are in the text of one code block, without the
  * line breaks at its two ends; none when it is empty or longer than a thread can hold.

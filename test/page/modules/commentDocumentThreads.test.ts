@@ -48,7 +48,7 @@ const marks = (document: FakeDocument) => document.querySelectorAll("[data-okf-c
 const badges = (document: FakeDocument) => document.querySelectorAll("[data-okf-comment-badge]");
 const orphans = (document: FakeDocument) => document.querySelectorAll("[data-okf-comment-orphan]");
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-227#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-047#S1
 test("of the same sentence written twice only the one between the markers is highlighted", () => {
   const { document, comments } = setup();
   const first = document.add("p", { "data-line": "1" }, document.content, SENTENCE);
@@ -64,8 +64,8 @@ test("of the same sentence written twice only the one between the markers is hig
   assert.equal(badges(document).length + orphans(document).length, 0);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-227#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-047#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S1
 test("a thread of the document over two blocks is highlighted in both, from marker to marker", () => {
   const { document, comments } = setup();
   const first = document.add("p", { "data-line": "1" }, document.content, "Before ");
@@ -77,12 +77,12 @@ test("a thread of the document over two blocks is highlighted in both, from mark
 
   comments.setThreads([thread({ anchor: { line: 1, endLine: 3, quote: "", prefix: "", suffix: "" } })]);
 
-  // The white space at either end of the passage is never highlighted (SwRS-MDOKFSTUDIO-REVIEW-226#S1).
+  // The white space at either end of the passage is never highlighted (SwRS-MDOKFSTUDIO-REVIEW-046#S1).
   assert.deepEqual(marks(document).map((mark) => mark.textContent), ["one end.", "Second"]);
   assert.equal(first.textContent + second.textContent, "Before one end.Second after.");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-227#S3
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-047#S3
 test("markers around only a code block put the badge on it, the thread not orphaned", () => {
   const { document, comments } = setup();
   marker(document, document.content, "start");
@@ -96,8 +96,8 @@ test("markers around only a code block put the badge on it, the thread not orpha
   assert.deepEqual(badges(document).map((badge) => badge.previousSibling), [code]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-227#S4
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-028#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-047#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-011#S2
 test("an orphaned thread of the document shows its reason and offers the same actions", () => {
   const { document, comments, sent } = setup();
   const paragraph = document.add("p", { "data-line": "1" }, document.content);
@@ -152,8 +152,8 @@ test("a marker element does not turn the quote of a comments file thread into a 
 const MARKED = ["data-okf-comment-thread", "data-okf-comment-resolved", "tabindex", "role", "aria-haspopup"];
 const markedWith = (element: FakeElement): Array<string | null> => MARKED.map((name) => element.getAttribute(name));
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S2
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-227#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-047#S1
 test("an image between the markers takes the highlight itself, opens the thread, and loses it with the thread", () => {
   const { document, comments } = setup();
   const paragraph = document.add("p", { "data-line": "1" }, document.content);
@@ -181,7 +181,7 @@ test("an image between the markers takes the highlight itself, opens the thread,
   assert.equal(image.parentNode, paragraph);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S2
 test("text and a linked image of one passage are highlighted together; two threads on one image take one", () => {
   const { document, comments } = setup();
   const paragraph = document.add("p", { "data-line": "1" }, document.content);

@@ -10,7 +10,7 @@ export interface EditCommandKeyEvent {
   isComposing?: boolean;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-003
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-003
 /**
  * The editing command whose VS Code default key `event` is: undo (Cmd/Ctrl+Z), redo (Cmd+Shift+Z
  * on macOS, Ctrl+Shift+Z or Ctrl+Y elsewhere), select all (Cmd/Ctrl+A) and delete line

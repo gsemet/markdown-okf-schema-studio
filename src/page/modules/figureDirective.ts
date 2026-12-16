@@ -103,7 +103,7 @@ export function createFigureTools(): FigureTools {
     return -1;
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-PALETTE-153
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-105
   function validWidth(value: string): boolean {
     return widthPattern.test(value);
   }
@@ -151,7 +151,7 @@ export function createFigureTools(): FigureTools {
     };
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-PALETTE-160
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-106
   function serializeFigure(model: FigureModel): string {
     const edited = model.caption !== model.originalCaption || model.legend !== model.originalLegend;
     const body = !edited

@@ -13,7 +13,7 @@ export function previewStylesheet(): string {
   return `${PREVIEW_ACCESSIBILITY_CSS}${PREVIEW_THEME_CSS}`;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-MYST-103
+// @implements_req SwRS-MDOKFSTUDIO-MYST-026
 /**
  * The KaTeX stylesheet of a standalone page: each font it names as the `data:` URL `font` returns
  * for it (woff2 only), as the exported page holds them.

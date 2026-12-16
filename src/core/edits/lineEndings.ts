@@ -5,8 +5,8 @@
 
 const LINE_BREAK = /\r\n|\n|\r/gu;
 
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-263
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-234
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-046
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-036
 /**
  * `editedText` with every line break in the line ending of `reference` (the block text as it is in
  * the document), so a text unchanged but for the LF a text box returns is `reference` again, byte

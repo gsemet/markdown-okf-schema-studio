@@ -86,8 +86,8 @@ async function assertUnchanged(before: string, after: string): Promise<void> {
   assert.deepEqual(made.map((thread) => thread.reason), made.map(() => undefined), after);
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S4
 test("inline markers surround a passage and the rendered page does not change", async () => {
   const rows: Array<[string, CommentSelection, string]> = [
     ["Alpha beta gamma delta.\n", words(1, "Alpha beta gamma delta.", "beta", "gamma"), `Alpha ${S}beta gamma${E} delta.`],
@@ -118,8 +118,8 @@ const LIST_TABLE = "Intro.\n\n:::{list-table}\n:header-rows: 1\n\n* - Step\n  - 
 const NOTE = "Intro.\n\n:::{note}\nFirst line of note.\nSecond line.\n\nNext paragraph.\n:::\n";
 const ALERT = "Intro.\n\n> [!NOTE]\n> Alert body text.\n> More text.\n";
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S4
 test("a table cell, a list item and an admonition line take inline markers, their first character too", async () => {
   const rows: Array<[string, SourceRange, string]> = [
     [PIPE, around(PIPE, "120"), `| Backend | ${S}120${E} ms |`],
@@ -197,7 +197,7 @@ test("a table cell, a list item and an admonition line take inline markers, thei
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S2
 test("inside a backtick-fenced directive the markers stay inline, which a plain reader shows in its code block", async () => {
   const source = "Intro.\n\n```{warning}\nBody text here.\n```\n";
   const after = await place(source, around(source, "text"));
@@ -208,8 +208,8 @@ test("inside a backtick-fenced directive the markers stay inline, which a plain 
 });
 
 // A plain reader shows an inline marker there, and `main` widens such an end.
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S2
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S4
 test("in a backtick-fenced directive an end inside an image or a URL widens around the directive", async () => {
   for (const line of ["see ![alt text](a.png) now", "see https://example.com/x now"]) {
     const source = `Intro.\n\n\`\`\`{note}\n${line}\n\`\`\`\n`;
@@ -227,8 +227,8 @@ test("in a backtick-fenced directive an end inside an image or a URL widens arou
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S2
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S4
 test("an end that takes no inline marker widens to its whole block", async () => {
   const csv = "```{csv-table}\n:header: Step, Time\n\nBackend, 120 ms\n```";
   const figure = ":::{figure} https://example.com/a.png\nThe caption text.\n:::";
@@ -252,8 +252,8 @@ test("an end that takes no inline marker widens to its whole block", async () =>
   await assertUnchanged(withFrontmatter, after);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S2
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S4
 test("an end inside a code span, a role or inline math goes just outside the whole construct, in any container", async () => {
   const cell = "Intro.\n\n| A | B |\n| --- | --- |\n| x `foobar` y | z |\n";
   const item = "Intro.\n\n- see {sub}`abc` y\n- other\n";
@@ -277,8 +277,8 @@ test("an end inside a code span, a role or inline math goes just outside the who
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S2
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S4
 test("a code span, a role or inline math wrapped over two lines also takes its markers just outside", async () => {
   const para = "Intro.\n\nRun the `make\nall` target and {sub}`a\nb` here and $a +\nb$ too.\n";
   const item = "Intro.\n\n- Run the `make\n  all` target now\n- other\n";
@@ -316,8 +316,8 @@ test("a code span, a role or inline math wrapped over two lines also takes its m
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S2
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S4
 test("an end inside an image, an autolink or a bare URL goes just outside all of it, in any container", async () => {
   const forms = [
     "![alt text](a.png)", "![alt [two] text](a_(1).png \"T (x)\")", "![alt text][pic]", "![alt\ntext](a.png)",
@@ -346,8 +346,8 @@ test("an end inside an image, an autolink or a bare URL goes just outside all of
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S2
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S4
 test("a reference image is one only where its label is defined: other bracketed words stay words", async () => {
   const rows: Array<[string, string, string, string]> = [
     ["Really![citation needed] ok.\n", "Really", "needed", "[citation needed" + E + "] ok."],
@@ -362,8 +362,8 @@ test("a reference image is one only where its label is defined: other bracketed 
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S2
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S4
 test("an image or a link that opens a line, a cell or a link, or fills its block, still takes inline markers", async () => {
   const cell = (body: string) => `Intro.\n\n| A | B |\n| --- | --- |\n| ${body} | z |\n`;
   const rows: Array<[string, string, string]> = [
@@ -388,9 +388,9 @@ const posted = (line: number, endLine: number, text: string, start: number, end:
   ({ kind: "range", start: edge(line, text, start, endLine), end: edge(line, text, end, endLine) });
 
 // The texts and offsets are those the preview posts; U+E000 stands for an image or another atomic inline.
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S2
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S4
 test("a page selection beside an image, a URL or a table takes inline markers", async () => {
   const para = (written: string) => `Intro.\n\nSee ${written} now.\n`;
   const seeing = (written: string, text: string, end: number, expected = `${written}${E}`, endLine = 3): [string, CommentSelection, string] =>
@@ -427,7 +427,7 @@ test("a page selection beside an image, a URL or a table takes inline markers", 
 });
 
 // A block of raw HTML drops the marker elements inside it: such a marker would leave no highlight.
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S2
 test("words under a tag line that opens a block of raw HTML widen around it, never markers inside it", async () => {
   const under = "\ncaption words";
   const rows: Array<[string, CommentSelection, string]> = [
@@ -453,7 +453,7 @@ test("words under a tag line that opens a block of raw HTML widen around it, nev
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S2
 test("a footnote definition of one token, or of one token and a title, widens around the block (known limit)", async () => {
   // A plain CommonMark reader takes such a definition for a link reference definition: no marker
   // fits beside it without changing what that reader shows.
@@ -490,8 +490,8 @@ function selected(line: number, text: string, words: string): CommentSelection {
 }
 
 // An image is one character of the page's text: U+E000.
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S2
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S4
 test("an img tag that is a block of raw HTML of its own takes markers around exactly the selection", async () => {
   const IMG = "<img src=\"a.png\" alt=\"alt\">";
   const image = "\ue000";
@@ -532,8 +532,8 @@ test("an img tag that is a block of raw HTML of its own takes markers around exa
 
 // The end marker goes inside the paragraph the page makes around the image, so it adds no space
 // under an image that ends a container (the page test measures the height).
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S2
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S4
 test("an end on an img block that closes a directive or an alert stays right after the image", async () => {
   const IMG = "<img src=\"a.png\" alt=\"alt\">";
   const written = async (block: string): Promise<string> => {
@@ -581,8 +581,8 @@ test("an end on an img block that closes a directive or an alert stays right aft
 
 // A footnote definition, or a block of raw HTML, above an <img> tag with no blank line holds the
 // tag's line: an end marker there would be a last element of the container, or be dropped.
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S2
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S4
 test("an end on an img tag that a footnote or raw HTML holds widens out of the directive or the alert", async () => {
   const IMG = "<img src=\"a.png\" alt=\"alt\">";
   // [the container, written after the image, the first selected text]
@@ -601,8 +601,8 @@ test("an end on an img tag that a footnote or raw HTML holds widens out of the d
 });
 
 // Moving a comment into the source selects by source offsets.
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S2
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S4
 test("a footnote definition right under body text takes a comment on its first words", async () => {
   const rows: Array<[string, string, string]> = [
     ["x[^1] body\n[^1]: The note.", "The note", `x[^1] body${S}\n[^1]: The note${E}.`],
@@ -618,9 +618,9 @@ test("a footnote definition right under body text takes a comment on its first w
 });
 
 // The texts and offsets are those the preview posts.
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S2
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S4
 test("footnote words, tight items, tables, math, headings, backslashes and shortcut links take inline markers", async () => {
   const body = (text: string): string => `Intro.\n\n${text}\n\nAfter.\n`;
   const item = "first words here\nand second line";
@@ -695,8 +695,8 @@ test("footnote words, tight items, tables, math, headings, backslashes and short
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S3
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S3
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S4
 test("a passage over several blocks puts its thread block below the last one and the thread blocks there", async () => {
   const older = "<!-- COMMENT:t_0:thread\n-->";
   const source = `First paragraph here.\n\n- item one\n- item two\n\n${older}\n\nAfter.\n`;
@@ -712,7 +712,7 @@ test("a passage over several blocks puts its thread block below the last one and
   await assertUnchanged(source, after);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S3
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S3
 test("a new thread block stays outside the passage of an earlier thread of the same block", async () => {
   const older = "<!-- COMMENT:t_0:thread\n-->";
   const source = `<!-- COMMENT:t_0:start -->\nOnly paragraph.\n<!-- COMMENT:t_0:end -->\n\n${older}\n\nAfter.\n`;
@@ -722,7 +722,7 @@ test("a new thread block stays outside the passage of an earlier thread of the s
   await assertUnchanged(source, after);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S5
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S5
 test("a passage with no placement is refused and a block selection ignores its blank lines", async () => {
   const refused = { refused: CANNOT_PLACE_COMMENT };
   const outcome = async (source: string, line: number, endLine: number) => {
@@ -747,8 +747,8 @@ const jsonThread = (quote: string, line = 3, extra: Partial<CommentThread> = {})
   ...extra,
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S2
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S4
 test("an img tag alone in a list-table cell takes its markers just outside it, not around the table", async () => {
   const restores = async (written: string, original: string): Promise<void> => {
     const { threads } = await readThreadSource(written);
@@ -771,8 +771,8 @@ test("an img tag alone in a list-table cell takes its markers just outside it, n
 });
 
 // A tag written over two lines is part of a paragraph, which keeps its place with a marker after it.
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S2
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S4
 test("an end after an img tag written over two lines in a note stays right after it", async () => {
   const tag = "<img src=\"a.png\"\nalt=\"alt\">";
   const source = `Intro.\n\n\`\`\`{note}\nFirst words here.\n\n${tag}\n\`\`\`\n\nAfter.\n`;
@@ -782,14 +782,14 @@ test("an end after an img tag written over two lines in a note stays right after
 });
 
 // The list items of an alert keep the lines of their own paragraphs, an `<img>` one included.
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S2
 test("an img tag in a list item of an alert keeps its source line", async () => {
   const { html } = await renderMyst('Intro.\n\n> [!NOTE]\n> - lead\n> - <img src="a.png">\n');
   assert.match(html, /<p data-line="5" data-end-line="5"><img src="a\.png"><\/p>/u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S2
 test("a start on a web address glued to the text before it takes in only what holds it to that text", async () => {
   const url = "https://e.org/x";
   const rows: Array<[string, string, string]> = [
@@ -815,7 +815,7 @@ async function move(source: string, thread: CommentThread): Promise<string> {
   return applyTextEdits(source, (plan as { edits: TextEdit[] }).edits);
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-229#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-049#S4
 test("a moved thread goes around its quote, to the end when not found, with usable IDs and UTC dates", async () => {
   const source = "# Title\n\nThe *quick* brown fox.\n";
   const placed = await move(source, jsonThread("quick brown"));
@@ -845,14 +845,14 @@ test("a moved thread goes around its quote, to the end when not found, with usab
   assert.match((await readThreadSource(odd)).threads[0]!.id, /^t_[A-Za-z0-9]+$/u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-229#S6
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-049#S6
 test("a move into a document that would swallow the thread is refused", async () => {
   assert.deepEqual(await planJsonMove("Text.\n\n```\nunclosed\n", jsonThread("not found anywhere", 1)), {
     refused: CANNOT_PLACE_COMMENT,
   });
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S4
 test("a tab set or a radio group below the passage does not refuse the comment", async () => {
   // Their ids hold their source line, which the thread moves down.
   for (const below of ["::::{tab-set}\n:::{tab-item} One\nBody.\n:::\n::::\n", "- ( ) a\n- (x) b\n"]) {
@@ -863,7 +863,7 @@ test("a tab set or a radio group below the passage does not refuse the comment",
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S1
 test("words after a hard-break backslash whose next line shows a backslash take inline markers", async () => {
   // The source, the line of its block, the block's rendered text and the commented word.
   const rows: Array<[string, number, string, string]> = [
@@ -881,8 +881,8 @@ test("words after a hard-break backslash whose next line shows a backslash take 
 });
 
 // A plain reader shows an inline marker there, and `main` did not read these images.
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S2
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S4
 test("in a backtick-fenced directive a passage beside an image only the further reading finds widens around it", async () => {
   const image = "\ue000";
   const forms: Array<[string, string]> = [
@@ -907,7 +907,7 @@ test("in a backtick-fenced directive a passage beside an image only the further 
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S1
 test("a web address in the text of a link is words: part of it takes markers inside it", async () => {
   const url = "https://e.org/path/page";
   const rows: Array<[string, string]> = [
@@ -922,7 +922,7 @@ test("a web address in the text of a link is words: part of it takes markers ins
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S2
 test("in a backtick-fenced note, words through an image on the next line of their paragraph stay inline", async () => {
   const source = "Intro.\n\n```{note}\none words\n![x](a.png)\n```\n";
   const text = "one words\n\ue000";
@@ -931,8 +931,8 @@ test("in a backtick-fenced note, words through an image on the next line of thei
   assert.equal(await studio(after), await studio(source));
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-226#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S4
 test("a start at the first character of a heading's text stays after its # marks", async () => {
   const title = "References for implementation and review";
   const issue = `...scanner output.\n\n## ${title}\n\nText.\n`;
@@ -965,7 +965,7 @@ test("a start at the first character of a heading's text stays after its # marks
 });
 
 // Found at its lines, so a comment from an older render of the page is not refused.
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-054#S5
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-015#S5
 test("an indented code block that starts with # is not read as a heading", () => {
   assert.equal(onlyPassage("Intro.\n\n    # a comment\n", words(3, "# a comment\n", "comment")), true);
 });

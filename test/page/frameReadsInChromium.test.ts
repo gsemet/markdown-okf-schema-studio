@@ -32,7 +32,7 @@ const PROPERTIES: FrontmatterResult = {
 
 const buildPage = (): Promise<string> => buildPageOf(MARKDOWN, PROPERTIES);
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-108#S11
+// @tests_req SwRS-MDOKFSTUDIO-WORK-019#S11
 test("a scroll report carries the new text after the content under an unmoved selection changes", { timeout: 180_000 }, async (t) => {
   const pagePath = await buildPage();
   const browser = await launch(t);
@@ -204,7 +204,7 @@ const CHANGES: Change[] = [
   },
 ];
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-038#S9
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-012#S9
 test("a scroll after the page took away or hid the selected text removes the Comment button", { timeout: 180_000 }, async (t) => {
   const pagePath = await buildPage();
   const browser = await launch(t);
@@ -236,8 +236,8 @@ test("a scroll after the page took away or hid the selected text removes the Com
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-038#S8
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-038#S9
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-012#S8
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-012#S9
 test("a change of the page has the selection read again, once, and a scroll never does", { timeout: 180_000 }, async (t) => {
   const pagePath = await buildPage();
   const browser = await launch(t);

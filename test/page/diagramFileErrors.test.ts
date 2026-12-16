@@ -49,8 +49,8 @@ async function open(t: TestContext, markdown: string, files: Record<string, stri
   return opened;
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-015#S1
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-134#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-004#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-033#S1
 test("a broken .mmd file is an error figure with the shared error box, its reason closed and its source panel shown, closed", async (t) => {
   const opened = await open(t, "# Broken\n\n```{mermaid} bad.mmd\n```\n", { "bad.mmd": "graph TD; A-->" }, "mermaid");
   if (!opened) return;
@@ -72,8 +72,8 @@ test("a broken .mmd file is an error figure with the shared error box, its reaso
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-032#S1
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-134#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-008#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-033#S1
 test("a broken .puml file shows the engine's error picture as its image, with no error box, and its source panel shown, closed", async (t) => {
   const source = "@startuml\nAlice -> Bob: hello\nthis is not plantuml ((( ###\n@enduml\n";
   const opened = await open(t, "# Broken\n\n```{uml} bad.puml\n```\n", { "bad.puml": source }, "plantuml");
@@ -94,8 +94,8 @@ test("a broken .puml file shows the engine's error picture as its image, with no
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-123#S3
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-134#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-022#S3
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-033#S1
 test("a broken .vl.json file is an error figure with the shared error box, its reason closed and its source panel shown, closed", async (t) => {
   const opened = await open(t, "# Broken\n\n```{vega-lite} bad.vl.json\n```\n", { "bad.vl.json": '{ "mark": "bar", "data": { "values": [ }' }, "vega");
   if (!opened) return;

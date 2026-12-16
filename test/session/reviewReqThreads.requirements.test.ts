@@ -78,7 +78,7 @@ const request = (extra: Record<string, unknown> = {}) => ({
   documentId: "file:///w/a.md", revision: 3, requestId: 1, editId: "e1", line: 3, endLine: 6, ...extra,
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-005#S1
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-003#S1
 test("a reply or a delete from a restricted-reads preview is applied like any other", async () => {
   const restricted = setup({ restrictedReads: true });
   const afterReply = setup({ restrictedReads: true });
@@ -96,8 +96,8 @@ test("a reply or a delete from a restricted-reads preview is applied like any ot
   assert.deepEqual(writable.results.map((result) => [result.type, result.ok]), [["previewThreadReplyResult", true]]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-041#S2
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-041#S4
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-009#S2
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-009#S4
 test("an open Markdown edit on the host side refuses a thread change before the document is read", async () => {
   const open = setup({ editOpen: true });
   await open.handlers.get("previewThreadDelete")!(request(), open.preview);
@@ -116,7 +116,7 @@ test("an open Markdown edit on the host side refuses a thread change before the 
 const findItem = (extra: Record<string, unknown> = {}) =>
   ({ line: 1, endLine: 1, find: "Title", occurrence: 0, occurrences: 1, replacement: "Heading", ...extra });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-065#S5
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-013#S5
 test("a thread request that names another revision gets the out-of-date answer", async () => {
   const old = setup();
   await old.handlers.get("previewThreadReply")!(request({ revision: 2, text: "hi" }), old.preview);
@@ -132,7 +132,7 @@ test("a thread request that names another revision gets the out-of-date answer",
   assert.equal(current.applied.length, 1, "the current revision is handled");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-186#S6
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-031#S6
 test("a document that changes while the author is resolved gets the changed-meanwhile answer", async () => {
   const slow = setup();
   const release = slow.holdAuthor();

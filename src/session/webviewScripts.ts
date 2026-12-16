@@ -8,7 +8,7 @@ import { assetPlaceholder, DIAGRAM_BUNDLE_ASSETS } from "../core/preview/standal
 import { type DiagramScriptSettings, diagramScripts } from "../core/render/diagramKinds";
 import { escapeHtml } from "../core/syntax/markdownSyntax";
 
-// @implements_req SwRS-MDOKFSTUDIO-TRUST-011
+// @implements_req SwRS-MDOKFSTUDIO-TRUST-005
 export function injectRuntimeTags(html: string, tag: string): string {
   if (/<\/body>/iu.test(html)) {
     return html.replace(/<\/body>/iu, () => `${tag}</body>`);
@@ -22,8 +22,8 @@ export function injectRuntimeTags(html: string, tag: string): string {
 /**
  * The scripts of the registered diagram kinds that `content` asks for.
  *
- * @implements_req SwRS-MDOKFSTUDIO-DIAG-129
- * @implements_req SwRS-MDOKFSTUDIO-DIAG-144
+ * @implements_req SwRS-MDOKFSTUDIO-DIAG-028
+ * @implements_req SwRS-MDOKFSTUDIO-DIAG-043
  */
 export function injectDiagramRenderers(
   html: string,

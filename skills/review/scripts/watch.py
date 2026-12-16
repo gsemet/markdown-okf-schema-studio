@@ -26,7 +26,7 @@ The script keeps the content it last reported for each file in the state folder,
 wait reports a change saved while no watcher ran.
 """
 
-# @implements_req SwRS-MDOKFSTUDIO-REVIEW-232
+# @implements_req SwRS-MDOKFSTUDIO-REVIEW-052
 
 from __future__ import annotations
 

@@ -33,7 +33,7 @@ function configured(): Record<string, { global: unknown; workspace: unknown }> {
 }
 
 /**
- * The end state of SwRS-MDOKFSTUDIO-LIFE-195 S1 as VS Code holds it: in both scopes `*.md` goes to
+ * The end state of SwRS-MDOKFSTUDIO-WORK-046 S1 as VS Code holds it: in both scopes `*.md` goes to
  * Studio and neither retired setting has a value. The suite's readiness wait is on it.
  */
 export function configurationAtEndState(): boolean {

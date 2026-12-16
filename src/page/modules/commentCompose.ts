@@ -147,7 +147,7 @@ export function installCommentCompose(
     return block && spanOf(block) ? block : undefined;
   };
 
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-049
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-014
   // A selection that ends at offset 0 (a triple click ends at the start of the next block) belongs
   // to the block that comes before: the last mapped block that is not around the end point.
   // The walk goes back from the end block, so it costs what lies between the two blocks, never the
@@ -177,10 +177,10 @@ export function installCommentCompose(
     return undefined;
   };
 
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-230
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-050
   const turnedOff = (): boolean => document.documentElement?.getAttribute("data-okf-show-comments") === "false";
 
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-049
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-014
   const readSelection = (): typeof current => {
     const selection = window.getSelection?.();
     if (!selection || selection.rangeCount === 0 || selection.isCollapsed || turnedOff()) return undefined;
@@ -236,7 +236,7 @@ export function installCommentCompose(
     };
   };
 
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-049
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-014
   // Read when the box opens, not at every selection change: it numbers the nodes of the content.
   const selectionOf = (picked: Picked): CommentSelection => {
     const blocks: CommentSelection = { kind: "block", line: picked.line, endLine: picked.endLine };
@@ -262,7 +262,7 @@ export function installCommentCompose(
     return { left, top };
   };
 
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-217
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-037
   // The box sits next to the selected text, entirely inside the window while the text is in view.
   const placeBox = (): void => {
     if (!box || !anchorRect) return;
@@ -282,7 +282,7 @@ export function installCommentCompose(
     hooks.selection?.();
   };
 
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-038
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-012
   const showButton = (): void => {
     if (!button) {
       const created = document.createElement("button");
@@ -329,7 +329,7 @@ export function installCommentCompose(
     (box.querySelector(`[${INPUT}]`) as HTMLElement | null)?.focus?.();
   };
 
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-218
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-038
   // Escape and a press outside: a blank box closes; a changed draft asks before it is dropped.
   const dismiss = (): void => {
     if (!box || question) return;
@@ -369,7 +369,7 @@ export function installCommentCompose(
     else hideButton();
   };
 
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-038
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-012
   // The selection changes many times between two frames (a drag): it is read once, at the frame.
   let framed = false;
   const refreshAtFrame = (): void => {
@@ -382,7 +382,7 @@ export function installCommentCompose(
     });
   };
 
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-038
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-012
   // A scroll moves the button with its text and does not read the selection.
   const follow = (): void => {
     if (box || !current) return;
@@ -408,7 +408,7 @@ export function installCommentCompose(
     showButton();
   };
 
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-038
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-012
   // The page can remove or hide the selected text without a selection change. The change, never the
   // scroll, has the selection read again, once at the next frame; the button changes at a scroll.
   watchShownContent(document, () => {
@@ -500,8 +500,8 @@ export function installCommentCompose(
   // The frames the open box comments, in place of a selection.
   let picture: PictureDraft | undefined;
 
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-044
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-038
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-013
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-012
   const open = (): boolean => {
     if (box) return true;
     // Before the frame, the earlier selection would be the fallback below.
@@ -511,7 +511,7 @@ export function installCommentCompose(
     return showBox(current.quote, selectionOf(current), current.live, current.revision, current.target);
   };
 
-  // @implements_req SwRS-MDOKFSTUDIO-PALETTE-114
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-092
   const openBlock = (block: Element, line: number, endLine: number): boolean => {
     if (box || hooks.busy() || turnedOff()) return false;
     const quote = (block.textContent ?? "").replace(/\s+/gu, " ").trim().slice(0, MAX_QUOTE);
@@ -521,7 +521,7 @@ export function installCommentCompose(
     }, hooks.revision?.());
   };
 
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-249
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-069
   const openPicture = (draft: PictureDraft): boolean => {
     if (box || hooks.busy() || turnedOff()) return false;
     showBox(draft.quote(), draft.selection, draft.live, hooks.revision?.());
@@ -598,7 +598,7 @@ export function installCommentCompose(
     dismiss();
   }, true);
   // The mouse release the selection KPI times (the Comment button shown after it):
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-231
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-051
   const released = (): void => {
     if (!pointerDown) return;
     pointerDown = false;

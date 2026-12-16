@@ -53,7 +53,7 @@ The unit test `test/core/render/writingSkill.test.ts` (run by `just unit` and `j
 - checks the shape: front matter, length, no link out of the folder, no repository path.
 
 A new syntax family goes into the `FAMILIES` list of that test together with its example. The
-requirement is SwRS-MDOKFSTUDIO-CORE-073.
+requirement is SwRS-MDOKFSTUDIO-DELIV-002.
 
 Mermaid is drawn in the page, so the check proves only that the fence reaches the page; check the
 diagram syntax of a new Mermaid example by hand.

@@ -32,7 +32,7 @@ export class FeatureIntroductions<List extends IntroductionList = IntroductionLi
     private readonly logger: Logger,
   ) {}
 
-  // @implements_req SwRS-MDOKFSTUDIO-LIFE-176
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-031
   /**
    * Shows an introduction the first time: the key is stored first, then the message is shown, so a
    * notice that closes or disappears is never shown again. A failed store write is logged and the

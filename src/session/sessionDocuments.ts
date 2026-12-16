@@ -61,7 +61,7 @@ export function currentPreviewDocument(
   return document;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-TRUST-065
+// @implements_req SwRS-MDOKFSTUDIO-TRUST-013
 /**
  * The document of a palette request (labels, citations, document and image pickers). Like
  * {@link currentPreviewDocument}, but while the page's block editor is open on the render the

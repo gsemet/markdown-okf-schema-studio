@@ -1,0 +1,114 @@
+---
+type: SwRS
+id: SwRS-MDOKFSTUDIO-REVIEW-050
+uuid: adab1fc6-4ece-41ba-803d-09042673d8df
+title: With review comments turned off no review comment is created or changed
+description: While the setting preview.showComments is off, the extension SHALL
+  offer no Comment button, comment shortcut, Thread action, grip or Set target
+  button, post no review thread, and refuse every create, reply, resolve, delete
+  and retarget message with the reason that review comments are turned off,
+  changing neither the document nor the comments file.
+project: markdown-okf-schema-studio
+scope: review
+req_lifecycle: proposed
+status: stable
+origin: native
+tier: SwRS
+derives_from:
+- StRS-MDOKFSTUDIO-REVIEW-004
+- StRS-MDOKFSTUDIO-REVIEW-002
+- StRS-MDOKFSTUDIO-REVIEW-005
+scenarios:
+- id: S1
+  title: The shipped default offers review comments
+- id: S2
+  title: The page offers no way to comment
+- id: S3
+  title: The host refuses every comment and thread message
+- id: S4
+  title: No thread is shown and ordinary chips stay hidden
+annotation_exemption: false
+exemption_reason:
+derived_by: []
+implemented_in_files:
+- src/core/configuration/settingsRegistry.ts
+- src/page/features/hostHandlers.ts
+- src/page/modules/commentCompose.ts
+- src/page/modules/editActions.ts
+- src/page/modules/imageDrawing.ts
+- src/page/modules/imageRetarget.ts
+- src/session/features/comments.ts
+- src/session/features/sourceEdits.ts
+tested_in_files:
+- test/integration/reviewComments.test.ts
+- test/page/imageFramesShownInChromium.test.ts
+- test/page/modules/codeRetarget.test.ts
+- test/page/modules/commentCompose.test.ts
+- test/page/modules/editActions.test.ts
+- test/page/modules/imageRetarget.test.ts
+- test/session/codeTargetComments.test.ts
+- test/session/documentComments.requirements.test.ts
+- test/session/imageRetarget.test.ts
+- test/session/retargetComments.test.ts
+default_owner_email: gaetan@xeberon.net
+---
+
+## With review comments turned off no review comment is created or changed
+
+### Normative behavior
+
+While the setting preview.showComments is off, the extension SHALL offer no Comment button, comment shortcut, Thread action, grip or Set target button, post no review thread, and refuse every create, reply, resolve, delete and retarget message with the reason that review comments are turned off, changing neither the document nor the comments file.
+
+### Scenario S1 (nominal): The shipped default offers review comments
+
+- GIVEN no user setting
+- WHEN a preview of a saved document is shown and text is selected
+- THEN threads are highlighted, the Comment button and its shortcut work, the Thread action is offered and a comment is written into the document
+
+### Scenario S2 (refusal): The page offers no way to comment
+
+| With preview.showComments off | Outcome |
+| --- | --- |
+| Text is selected | No Comment button |
+| A picture is dragged | No frame and no comment box |
+| A thread with frames was open | No frame, grip or remove control |
+| Cmd+Alt+M or Ctrl+Alt+M is pressed | No comment box |
+| An editor palette or the slash menu is opened | No Thread action |
+| A passage of a code block is selected, or a thread was open on one | No grip and no Set target |
+
+### Scenario S3 (refusal): The host refuses every comment and thread message
+
+- GIVEN preview.showComments off
+- WHEN the host receives previewCommentCreate, previewCommentReply, previewCommentResolve, previewCommentDelete, previewCommentRetarget, previewThreadReply or previewThreadDelete
+- THEN it refuses with "Review comments are turned off (preview.showComments)."
+- AND the document and the comments file are unchanged byte for byte
+
+### Scenario S4 (nominal): No thread is shown and ordinary chips stay hidden
+
+- GIVEN a document with thread blocks, a comments file and an ordinary HTML comment, with preview.showComments off
+- WHEN the preview is shown
+- THEN no thread, highlight, popover or Orphaned comments box is shown, and the comments file is not read
+- AND the chip of the ordinary HTML comment is hidden as before
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-REVIEW-008: when the threads are posted.
+- SwRS-MDOKFSTUDIO-REVIEW-012: the comment chips the setting hides.
+
+### Verification notes
+
+- Method: test/session/documentComments.requirements.test.ts, test/page/modules/commentCompose.test.ts, test/page/modules/editActions.test.ts and test/integration/reviewComments.test.ts.
+- Method: test/page/imageFramesShownInChromium.test.ts (no frame drawing) and test/page/modules/imageRetarget.test.ts (no grip).
+- Method: test/page/modules/codeRetarget.test.ts (no grip and no Set target) and test/session/retargetComments.test.ts (the retarget refused).
+- Criteria: Nothing is offered or posted, each message is refused with the text, and both files are byte for byte as before.
+
+<!-- okf:links:start -->
+### Links
+
+<!-- Generated from the frontmatter relations; edit them instead. -->
+
+- Derives from:
+  - [StRS-MDOKFSTUDIO-REVIEW-004](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-004.md): A writer sees HTML comments and TODO notes as chips and toggles them
+  - [StRS-MDOKFSTUDIO-REVIEW-002](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-002.md): A reviewer comments, replies, resolves and deletes, and no comment is lost
+  - [StRS-MDOKFSTUDIO-REVIEW-005](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-005.md): A writer keeps a discussion in the Markdown source and answers it from the preview
+<!-- okf:links:end -->

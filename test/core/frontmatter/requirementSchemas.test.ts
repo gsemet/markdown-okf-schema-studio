@@ -37,8 +37,8 @@ function frontmatter(file: string): Record<string, unknown> {
 }
 
 const samples = [
-  ["strs", "strs/block-editing/StRS-MDOKFSTUDIO-BLOCK-001.md"],
-  ["swrs", "swrs/block-editing/SwRS-MDOKFSTUDIO-BLOCK-001.md"],
+  ["strs", "strs/editing/StRS-MDOKFSTUDIO-EDIT-002.md"],
+  ["swrs", "swrs/editing/SwRS-MDOKFSTUDIO-EDIT-002.md"],
 ] as const;
 
 for (const [tier, file] of samples) {
@@ -47,12 +47,12 @@ for (const [tier, file] of samples) {
     const valid = frontmatter(file);
     assert.equal(validate(valid), true, JSON.stringify(validate.errors));
 
-    assert.equal(validate({ ...valid, relates_to: ["SwRS-MDOKFSTUDIO-BLOCK-012"] }), true);
+    assert.equal(validate({ ...valid, relates_to: ["SwRS-MDOKFSTUDIO-EDIT-043"] }), true);
     assert.equal(validate({ ...valid, bogus_key: 1 }), false);
     assert.ok(
       validate.errors?.some((e) => e.keyword === "unevaluatedProperties"),
       JSON.stringify(validate.errors),
     );
-    assert.equal(validate({ ...valid, superseded_by: "SwRS-MDOKFSTUDIO-BLOCK-012" }), false);
+    assert.equal(validate({ ...valid, superseded_by: "SwRS-MDOKFSTUDIO-EDIT-043" }), false);
   });
 }

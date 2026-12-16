@@ -308,7 +308,7 @@ export function startPreviewRuntime(context: PreviewRuntimeContext, transport: H
   // MyST tab sets: a click or an arrow key on a tab shows its panel.
   // A tab shown by the keyboard or its sync group re-measures the layout: the line marker places again.
   const tabs = installTabs(document, () => rt.scroll.stabilizeLayout());
-  // @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-134
+  // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-065
   // Export to HTML: the button of the toolbar and the command of the palette.
   const exportHtml = installExportSnapshot(document, window, {
     ask: (type, payload, settings, done) => hostRequests.ask(type, payload, settings, done),
@@ -333,7 +333,7 @@ export function startPreviewRuntime(context: PreviewRuntimeContext, transport: H
   const historyControls = installHistoryControls(document, vscode, context,
     (navigate) => rt.blockEditor.flushOpenEditorsThen(navigate));
   const viewControls = installViewControls(document, vscode, context, keepReadingLine);
-  // @implements_req SwRS-MDOKFSTUDIO-LAYOUT-011
+  // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-019
   // The toolbar changes size when rows 2 to 4 are collapsed: re-measure everything placed around it.
   installToolbarCollapse(document, vscode, context, () => {
     firstClearance.update();
@@ -341,7 +341,7 @@ export function startPreviewRuntime(context: PreviewRuntimeContext, transport: H
     tocColumn.layout();
     widthMode.update();
   }, window);
-  // @implements_req SwRS-MDOKFSTUDIO-LAYOUT-020
+  // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-020
   // The width mode changes layout only as well; Auto re-measures wide elements on every layout pass.
   const widthMode = installWidthMode(document, window, vscode, context, () => {
     firstClearance.update();
@@ -393,7 +393,7 @@ export function startPreviewRuntime(context: PreviewRuntimeContext, transport: H
     paint: (ranges, current) => paintMatches(window, ranges, current),
     createRange: (match) => matchRange(document, match),
     selectedText: () => window.getSelection?.()?.toString() ?? "",
-    // @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-009
+    // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-041
     // Cmd/Ctrl+F from a block or table cell editor: the blur to the find field committed it, and
     // while that final save is on its way the editor field takes no more keys (they would be lost).
     canRestoreFocus: (target) => {
@@ -406,8 +406,8 @@ export function startPreviewRuntime(context: PreviewRuntimeContext, transport: H
   rt.editModeButton = document.querySelector?.<HTMLElement>("[data-sphinx-preview-edit-toggle]");
   const savedState = vscode.getState?.();
   const saved = savedState as RuntimeSavedState | undefined;
-  // @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-014
-  // @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-092
+  // @implements_req SwRS-MDOKFSTUDIO-FM-005
+  // @implements_req SwRS-MDOKFSTUDIO-FM-021
   // The panel's carried choices win: the reader's latest state holds across the documents of a panel.
   state.descriptionsCollapsed = context.carriedView?.descriptionsCollapsed
     ?? (saved?.documentId === context.documentId ? saved.descriptionsCollapsed : undefined)
@@ -423,12 +423,12 @@ export function startPreviewRuntime(context: PreviewRuntimeContext, transport: H
   });
   // Whether the page and the text editor scroll together (features/anchorMode.ts).
   const anchorMode = installAnchorMode(document, hostMessages, { host: vscode, context, settings, savedState });
-  // @implements_req SwRS-MDOKFSTUDIO-LIFE-170
-  // @implements_req SwRS-MDOKFSTUDIO-LIFE-172
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-028
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-029
   // A document opens in preview mode. Only the page of the same document that reloads keeps the
   // edit mode its saved state holds; neither another document's state nor the workspace choice does.
   const savedOfOtherDocument = saved?.documentId !== undefined && saved.documentId !== context.documentId;
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-287
+  // @implements_req SwRS-MDOKFSTUDIO-EMBED-005
   // A mode without editing restores no edit mode, whatever the saved state holds.
   state.editMode = rt.editModeButton && !savedOfOtherDocument && modeAllowsEditing(state.studioMode)
     ? saved?.editMode === true

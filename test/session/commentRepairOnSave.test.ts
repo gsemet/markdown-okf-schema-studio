@@ -48,7 +48,7 @@ function memorySession(options: { showComments?: boolean; trusted?: boolean } = 
   return { store, written, messages };
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-235#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-055#S1
 test("a save applies the repair before the file is written, as one change", async () => {
   const { store, written } = memorySession();
   const document = store.add("file:///ws/a.md", OLD, "/ws/a.md");
@@ -62,7 +62,7 @@ test("a save applies the repair before the file is written, as one change", asyn
   assert.equal(store.applied.length, 1);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-235#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-055#S2
 test("a save of a document with no comment, or no misplaced marker, applies no edit", async () => {
   const { store, written } = memorySession();
   for (const text of ["# Title\n\nText.\n", REPAIRED]) {
@@ -74,7 +74,7 @@ test("a save of a document with no comment, or no misplaced marker, applies no e
   assert.deepEqual(store.applied, []);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-235#S3
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-055#S3
 test("with preview.showComments off the save goes on unchanged and no message is shown", async () => {
   const { store, written, messages } = memorySession({ showComments: false });
   const document = store.add("file:///ws/a.md", OLD, "/ws/a.md");
@@ -85,7 +85,7 @@ test("with preview.showComments off the save goes on unchanged and no message is
   assert.deepEqual(store.applied, []);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-235#S3
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-055#S3
 test("the repair runs with the workspace untrusted", async () => {
   const { store, messages } = memorySession({ trusted: false });
   const document = store.add("file:///ws/a.md", OLD, "/ws/a.md");

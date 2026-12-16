@@ -34,8 +34,8 @@ function clickEvent(target: RuntimeElement): ClickEvent {
   };
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-GFM-021#S4
-// @tests_req SwRS-MDOKFSTUDIO-GFM-021#S7
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-001#S4
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-001#S7
 test("clicking a checkbox posts a source toggle instead of revealing the block", () => {
   const harness = createRuntimeHarness();
   const messageCount = harness.messages.length;
@@ -66,8 +66,8 @@ test("clicking a checkbox posts a source toggle instead of revealing the block",
   assert.equal(harness.checkbox.checked, true);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-GFM-021#S5
-// @tests_req SwRS-MDOKFSTUDIO-GFM-021#S7
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-001#S5
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-001#S7
 test("a rejected checkbox toggle reverts the box and explains why", () => {
   const harness = createRuntimeHarness();
   harness.checkbox.checked = true;
@@ -105,8 +105,8 @@ test("in edit mode a checkbox click toggles the box without opening a block edit
   );
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-041#S3
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-041#S6
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-009#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-009#S6
 test("a checkbox click is refused while a block editor is open", () => {
   const harness = createRuntimeHarness();
   harness.editModeButton.dispatch("click");
@@ -124,7 +124,7 @@ test("a checkbox click is refused while a block editor is open", () => {
 
 const NO_EDITOR_TOOLTIP = "No text editor shows this file";
 
-// @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-120#S5
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-061#S5
 test("T38: an unpaired preview disables the anchor button and a previewPairing message re-enables it", () => {
   const harness = createRuntimeHarness({ pairedTextEditor: false });
   assert.equal(harness.anchorButton.disabled, true);
@@ -151,7 +151,7 @@ test("T38: an unpaired preview disables the anchor button and a previewPairing m
   assert.equal(harness.anchorButton.getAttribute("title"), NO_EDITOR_TOOLTIP);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-THEME-016#S8
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-027#S8
 test("a page whose pairing and theme messages were lost while it loaded gets both from the host's answer to its ready report", () => {
   // The page loaded with the context of a render made before a text editor showed the file. The
   // host's previewPairing and themeChanged reached the document before its runtime listened (VS
@@ -170,8 +170,8 @@ test("a page whose pairing and theme messages were lost while it loaded gets bot
   assert.equal(harness.documentElement.getAttribute("data-sphinx-preview-theme"), "2");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-120#S5
-// @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-120#S8
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-061#S5
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-061#S8
 test("T38: a paired preview keeps the anchor button enabled, and a foreign previewPairing is ignored", () => {
   const harness = createRuntimeHarness();
   assert.equal(harness.anchorButton.disabled, false);
@@ -185,8 +185,8 @@ test("T38: a paired preview keeps the anchor button enabled, and a foreign previ
   assert.equal(harness.anchorButton.disabled, false);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-170#S2
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-170#S7
+// @tests_req SwRS-MDOKFSTUDIO-WORK-028#S2
+// @tests_req SwRS-MDOKFSTUDIO-WORK-028#S7
 test("T38: edit mode starts off unless the webview holds the saved state of this document", () => {
   const remembered = createRuntimeHarness({ savedState: { editMode: true } });
   assert.equal(remembered.documentElement.getAttribute("data-sphinx-preview-edit-mode"), "on");
@@ -199,8 +199,8 @@ test("T38: edit mode starts off unless the webview holds the saved state of this
   assert.equal(plain.documentElement.getAttribute("data-sphinx-preview-edit-mode"), "off");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-001#S1
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-001#S2
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-002#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-002#S2
 test("T38: toggling edit mode posts previewEditModeChanged", () => {
   const harness = createRuntimeHarness();
   harness.editModeButton.dispatch("click");
@@ -264,9 +264,9 @@ test("T43: invalid or foreign pending overlay messages are ignored", () => {
   assert.equal(pendingOverlays(harness).length, 1, "invalid hides do not remove the overlay");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-THEME-038#S3
-// @tests_req SwRS-MDOKFSTUDIO-THEME-038#S4
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-169#S5
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-031#S3
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-031#S4
+// @tests_req SwRS-MDOKFSTUDIO-WORK-027#S5
 test("T08: zoom buttons set the zoom variable, post the preference and keep the state", () => {
   const harness = createRuntimeHarness();
   const root = harness.documentElement;
@@ -337,7 +337,7 @@ function widthModeFixture(initial?: string) {
   return { harness, wide: make("table", 900), small: make("table", 400), huge: make("pre", 1600) };
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-LAYOUT-020#S2
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-020#S2
 test("T10: the width button cycles margin, auto, full width and posts widthMode", () => {
   const { harness } = widthModeFixture();
   const root = harness.documentElement;
@@ -362,7 +362,7 @@ test("T10: the width button cycles margin, auto, full width and posts widthMode"
   assert.equal(harness.getWebviewState().viewWidthMode, "full");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LAYOUT-023#S4
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-022#S4
 test("T10: only elements wider than the column are flagged, and only in Auto", () => {
   const { harness, wide, small, huge } = widthModeFixture();
   assert.equal(wide.getAttribute("data-sphinx-preview-wide"), null, "margin: nothing flagged");
@@ -420,7 +420,7 @@ test("T10b: a narrow element is not flagged and the shift is cleared outside Aut
   assert.equal(wide.style.getPropertyValue("--sphinx-preview-breakout-shift"), "");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LAYOUT-022#S5
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-021#S5
 test("T10b: a paragraph holding only an image is marked as a figure in every width mode", () => {
   const { harness } = widthModeFixture();
   const paragraph = new RuntimeElement({}, harness.windowState, 0, 40, "p");
@@ -442,8 +442,8 @@ test("T10b: a wide table gets its fractional max-content width rounded up, so no
   assert.equal(wide.style.getPropertyValue("--sphinx-preview-breakout"), "201px");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LAYOUT-023#S1
-// @tests_req SwRS-MDOKFSTUDIO-LAYOUT-023#S7
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-022#S1
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-022#S7
 test("T10b: a table with row handles keeps their room left of it when it breaks out", () => {
   const { harness, wide } = widthModeFixture();
   wide.scrollWidth = 1600;
@@ -499,7 +499,7 @@ class ScrollingTable extends RuntimeElement {
   }
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-LAYOUT-023#S7
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-022#S7
 test("T10b: a layout pass in Auto keeps the sideways scroll of a wide table", () => {
   const { harness } = widthModeFixture("auto");
   const table = new ScrollingTable({}, harness.windowState, 0, 40, "table");
@@ -541,7 +541,7 @@ function codeColumn() {
 
 const breakoutOf = (element: RuntimeElement): string => element.style.getPropertyValue("--sphinx-preview-breakout");
 
-// @tests_req SwRS-MDOKFSTUDIO-LAYOUT-023#S8
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-022#S8
 test("T10b: a code block that breaks out is widened by its border too", () => {
   const { harness, code } = codeColumn();
   const block = code(700, 760);
@@ -551,7 +551,7 @@ test("T10b: a code block that breaks out is widened by its border too", () => {
   assert.equal(breakoutOf(block), "62px");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LAYOUT-023#S8
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-022#S8
 test("T10b: a captioned code block breaks out through its inner code", () => {
   const { harness, make, code } = codeColumn();
   const figure = make("figure", 700, 700);
@@ -562,8 +562,8 @@ test("T10b: a captioned code block breaks out through its inner code", () => {
   assert.equal(breakoutOf(figure), "102px");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LAYOUT-023#S5
-// @tests_req SwRS-MDOKFSTUDIO-LAYOUT-023#S8
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-022#S5
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-022#S8
 test("T10b: a code block that overflows by 1 px still breaks out, a table that gains 1 px does not", () => {
   const { harness, make, code } = codeColumn();
   const block = code(700, 699);
@@ -574,7 +574,7 @@ test("T10b: a code block that overflows by 1 px still breaks out, a table that g
   assert.equal(table.getAttribute("data-sphinx-preview-wide"), null);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LAYOUT-023#S8
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-022#S8
 test("T10b: a code block that fits is not marked at a fractional width", () => {
   const { harness, code } = codeColumn();
   const block = code(700.4, 698);
@@ -585,7 +585,7 @@ test("T10b: a code block that fits is not marked at a fractional width", () => {
   assert.equal(block.style.getPropertyValue("--sphinx-preview-breakout-shift"), "");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LAYOUT-023#S8
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-022#S8
 test("T10b: a code block wider than the available area is capped", () => {
   const { harness, code } = codeColumn();
   const block = code(700, 1600);
@@ -593,7 +593,7 @@ test("T10b: a code block wider than the available area is capped", () => {
   assert.equal(breakoutOf(block), "268px");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LAYOUT-023#S9
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-022#S9
 test("T10b: a code block inside a list item is not measured", () => {
   const { harness, make, code } = codeColumn();
   const list = make("ol", 700, 700);
@@ -605,7 +605,7 @@ test("T10b: a code block inside a list item is not measured", () => {
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LAYOUT-023#S9
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-022#S9
 test("T10b: a wide block nested in a container is not measured", () => {
   const { harness, make, code } = codeColumn();
   // The harness renders no directive: a `div` stands for an admonition and for a card.
@@ -641,8 +641,8 @@ test("T10b: a Mermaid figure is not a code block", () => {
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-054#S2
-// @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-054#S7
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-051#S2
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-051#S7
 test("T11: Back and Next post previewHistoryGo and follow previewHistoryState", () => {
   const harness = createRuntimeHarness();
   const ids = { documentId: "file:///active.md", revision: 7, requestId: 11 };
@@ -662,7 +662,7 @@ test("T11: Back and Next post previewHistoryGo and follow previewHistoryState", 
   assert.equal(harness.messages.at(-1)?.direction, "forward");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-152#S11
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-027#S11
 test("T15: previewShowComments sets the show-comments attribute of the page, stale ids are ignored", () => {
   const harness = createRuntimeHarness();
   const ids = { documentId: "file:///active.md", revision: 7, requestId: 11 };
@@ -675,8 +675,8 @@ test("T15: previewShowComments sets the show-comments attribute of the page, sta
   assert.equal(harness.documentElement.getAttribute("data-okf-show-comments"), "true");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-207#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-207#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-034#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-034#S2
 test("T16: previewIncomingChanges marks blocks and reports enabled, stale ids are ignored", () => {
   const harness = createRuntimeHarness();
   const ids = { documentId: "file:///active.md", revision: 7, requestId: 11 };
@@ -712,7 +712,7 @@ test("T17: the Diff button flips the marks, posts the preference and keeps the s
   assert.equal(harness.messages.at(-1)?.value, true);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-008#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-006#S2
 test("CR147: the Side-by-side button toggles the diff, posts the state and is disabled in edit mode", () => {
   const harness = createRuntimeHarness();
   const root = harness.documentElement;
@@ -743,7 +743,7 @@ test("CR147: the Side-by-side button toggles the diff, posts the state and is di
   assert.equal(posted().at(-1)?.on, false);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-009#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-007#S4
 test("CR147: a baseline sent while the diff is off is answered by telling the host it is off", () => {
   const harness = createRuntimeHarness();
   const ids = { documentId: "file:///active.md", revision: 7, requestId: 11 };
@@ -755,8 +755,8 @@ test("CR147: a baseline sent while the diff is off is answered by telling the ho
   assert.equal(harness.messages.filter((message) => message.type === "previewSideBySideChanged").length, 1, "a stale one is dropped");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-008#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-009#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-006#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-007#S4
 test("CR579: a page booted with the panel's choice on starts pressed and never tells the host it is off", () => {
   const harness = createRuntimeHarness({ initialSideBySide: true });
   const root = harness.documentElement;
@@ -779,7 +779,7 @@ test("CR579: a page booted with the panel's choice on starts pressed and never t
   assert.equal(posted().at(-1)?.on, false);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-008#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-006#S1
 test("CR579: a page booted with the choice off or absent starts as before and answers a baseline with off", () => {
   const ids = { documentId: "file:///active.md", revision: 7, requestId: 11 };
   for (const configuration of [{ initialSideBySide: false }, {}]) {
@@ -793,7 +793,7 @@ test("CR579: a page booted with the choice off or absent starts as before and an
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-236#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-056#S1
 test("CR579: an unavailable baseline of a page that is on shows one status message at the top of the content", () => {
   const harness = createRuntimeHarness({ initialSideBySide: true });
   const ids = { documentId: "file:///active.md", revision: 7, requestId: 11 };
@@ -820,7 +820,7 @@ test("CR579: an unavailable baseline of a page that is on shows one status messa
   assert.equal(messages().length, 0);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-236#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-056#S2
 test("CR579: the message goes when preview.showIncomingChanges goes off while the page is on, and comes back with it", () => {
   const harness = createRuntimeHarness({ initialSideBySide: true });
   const ids = { documentId: "file:///active.md", revision: 7, requestId: 11 };
@@ -835,7 +835,7 @@ test("CR579: the message goes when preview.showIncomingChanges goes off while th
   assert.equal(messages().length, 1, "and applies again when the setting comes back");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-214#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-035#S2
 test("T17: the initial preference and the saved webview state decide the pressed state", () => {
   const off = createRuntimeHarness({
     initialViewPreferences: { zoom: 100, widthMode: "margin", toc: false, incomingChanges: false, comments: true, toolbarCollapsed: false },
@@ -874,8 +874,8 @@ test("T17: the Diff button is hidden through the document attribute when the set
     /html\[data-sphinx-preview-incoming="off"\] \[data-sphinx-preview-change-layer\] \{\s*display: none;/u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-007#S1
-// @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-007#S3
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-039#S1
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-039#S3
 test("P8: the collapse button hides rows 2 to 4, posts the preference and keeps the state", () => {
   // A workspace that stored the expanded toolbar (the fresh default is collapsed).
   const harness = createRuntimeHarness({
@@ -920,7 +920,7 @@ test("P8: the stored preference and the saved webview state decide the collapsed
   assert.equal(saved.moreRows.hidden, false);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-THEME-001#S2
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-026#S2
 test("fresh workspace: the toolbar starts collapsed and the preview theme starts in cream", () => {
   const fresh = createRuntimeHarness();
   assert.equal(fresh.moreRows.hidden, true, "rows 2 to 4 are hidden without a stored choice");
@@ -951,7 +951,7 @@ test("stored choice wins: a stored expanded toolbar and a stored theme mode are 
   assert.equal(restored.documentElement.getAttribute("data-sphinx-preview-theme-mode"), "white");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-054#S7
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-051#S7
 test("T11: a previewHistoryState of another document version is ignored", () => {
   const harness = createRuntimeHarness();
   harness.dispatchMessage({
@@ -962,7 +962,7 @@ test("T11: a previewHistoryState of another document version is ignored", () => 
   assert.equal(harness.nextButton.disabled, true);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TOOLBAR-040#S7
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-049#S7
 test("T13: a state snapshot keeps the TOC visibility and the folded sections", () => {
   const harness = createRuntimeHarness({
     viewportWidth: 900,
@@ -975,7 +975,7 @@ test("T13: a state snapshot keeps the TOC visibility and the folded sections", (
   assert.equal(state.viewZoom, 100);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-THEME-016#S3
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-027#S3
 test("the page root records the theme kind: 2, 1, 3 then 4, and default without one", () => {
   const harness = createRuntimeHarness();
   const ready = harness.messages.find((message) => message.type === "previewReady") as PageIdentity | undefined;

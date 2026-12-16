@@ -16,7 +16,7 @@
 
 import type { ContentPatchDelta } from "../../core/protocol/hostToPage";
 
-// @implements_req SwRS-MDOKFSTUDIO-LIFE-069
+// @implements_req SwRS-MDOKFSTUDIO-WORK-015
 /**
  * For each incoming key, the index of the current node to keep in its place, or -1 for the
  * incoming node itself. Equal keys pair in document order; a node is kept at most once.
@@ -163,7 +163,7 @@ const signatureOf = (elements: readonly Element[]): string => elements.map((elem
     return value === null ? [] : [` ${name}="${value}"`];
   }).sort().join("")).join("\n");
 
-// @implements_req SwRS-MDOKFSTUDIO-LIFE-069
+// @implements_req SwRS-MDOKFSTUDIO-WORK-015
 /**
  * Writes the source positions of `fresh` onto `kept` (their keys are equal: the host sent the same
  * elements). `sent` is what the host last wrote into `kept`. The page may add elements anywhere in a
@@ -184,7 +184,7 @@ function copyPositions(kept: Element, fresh: Element, sent: string): boolean {
   return true;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-223
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-043
 /**
  * Makes `nodes` the children of the container. Only a node that goes, comes or changes place is
  * touched: one that stays where it is keeps its computed styles, its focus and its scroll.
@@ -318,7 +318,7 @@ export function installContentMorph(
   };
   return {
     record,
-    // @implements_req SwRS-MDOKFSTUDIO-LIFE-069
+    // @implements_req SwRS-MDOKFSTUDIO-WORK-015
     invalidate(node) {
       // Only the top-level blocks are recorded: the first ancestor with a record is the block.
       for (let current: Node | null = node; current; current = current.parentNode) {

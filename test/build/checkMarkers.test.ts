@@ -239,7 +239,7 @@ const strsFiles = (id: string, extra = ""): Files => ({
   [`requirements/tiers/strs/core/${id}.md`]: `---\ntype: StRS\nid: ${id}\nreq_lifecycle: proposed\n${extra}---\n\n# ${id}\n`,
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-CORE-097#S2
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-022#S2
 test("rule 4: a marker names a scenario declared in the target's scenarios:", () => {
   const [id] = ids(1);
   const declared = requirementFiles(id, scenarios("S1", "S2"));
@@ -253,7 +253,7 @@ test("rule 4: a marker names a scenario declared in the target's scenarios:", ()
   assert.equal(check(marked(`// @tests_req ${id}#S2`)).status, 0);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-CORE-097#S3
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-022#S3
 test("rule 4: a marker on a target with scenarios: has a fragment, on a target without has none", () => {
   const [id, bare] = ids(2);
   const files: Files = { ...requirementFiles(id, scenarios("S1")), ...requirementFiles(bare) };
@@ -269,7 +269,7 @@ test("rule 4: a marker on a target with scenarios: has a fragment, on a target w
   assert.equal(check({ ...files, "test/a.test.ts": `// @tests_req ${id}#S1\n// @tests_req ${bare}\n` }).status, 0);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-CORE-097#S7
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-022#S7
 test("rule 4: an @implements_req never has a fragment", () => {
   const [id] = ids(1);
   const files: Files = requirementFiles(id, scenarios("S1"));
@@ -280,7 +280,7 @@ test("rule 4: an @implements_req never has a fragment", () => {
   assert.equal(check({ ...files, "src/a.ts": `// @implements_req ${id}\n` }).status, 0);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-CORE-097#S1
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-022#S1
 test("rule 2 and rule 4: two fragments of one ID count as one ID in a marker block", () => {
   const [one, two, three] = ids(3);
   const files: Files = { ...requirementFiles(one, scenarios("S1", "S2")), ...requirementFiles(two), ...requirementFiles(three) };
@@ -294,11 +294,11 @@ test("rule 2 and rule 4: two fragments of one ID count as one ID in a marker blo
   assert.match(withAccepts.out, /a marker block names 4 requirement IDs \(at most 3\)/u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-CORE-097#S4
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-022#S4
 test("rule 5: @accepts_req sits under test/integration/, except for the StRS of products other than the editor", () => {
   const strs = "StRS-T-CORE-001";
-  const outside = "StRS-T-CORE-007";
-  const embedded = "StRS-T-LIFE-025";
+  const outside = "StRS-T-DELIV-002";
+  const embedded = "StRS-T-EMBED-001";
   const files: Files = { ...strsFiles(strs), ...strsFiles(outside), ...strsFiles(embedded) };
 
   const refused = check({ ...files, "test/visual/a.test.ts": `// @accepts_req ${strs}\n` });
@@ -307,16 +307,16 @@ test("rule 5: @accepts_req sits under test/integration/, except for the StRS of 
   assert.equal(check({ ...files, "src/a.ts": `// @accepts_req ${strs}\n` }).status, 1, "never in src");
 
   assert.equal(check({ ...files, "test/integration/a.test.ts": `// @accepts_req ${strs}\n` }).status, 0);
-  assert.equal(check({ ...files, "test/build/a.test.ts": `// @accepts_req ${outside}\n` }).status, 0, "CORE-007 is accepted on its bench");
+  assert.equal(check({ ...files, "test/build/a.test.ts": `// @accepts_req ${outside}\n` }).status, 0, "DELIV-002 is accepted on its bench");
   assert.equal(check({ ...files, "test/visual/a.test.ts": `// @accepts_req ${outside}\n` }).status, 1, "only under build, security, site, core, host-web or embed");
-  assert.equal(check({ ...files, "test/host-web/a.test.ts": `// @accepts_req ${embedded}\n` }).status, 0, "LIFE-025 (the Studio in a web application) is accepted in Chromium, under test/host-web");
+  assert.equal(check({ ...files, "test/host-web/a.test.ts": `// @accepts_req ${embedded}\n` }).status, 0, "EMBED-001 (the Studio in a web application) is accepted in Chromium, under test/host-web");
   assert.equal(check({ ...files, "test/host-web/a.test.ts": `// @accepts_req ${strs}\n` }).status, 1, "no other StRS is accepted under test/host-web");
-  assert.equal(check({ ...files, "test/embed/a.test.ts": `// @accepts_req ${embedded}\n` }).status, 0, "LIFE-025 is also accepted on the packed package in the sample application, under test/embed");
+  assert.equal(check({ ...files, "test/embed/a.test.ts": `// @accepts_req ${embedded}\n` }).status, 0, "EMBED-001 is also accepted on the packed package in the sample application, under test/embed");
   assert.equal(check({ ...files, "test/embed/a.test.ts": `// @accepts_req ${strs}\n` }).status, 1, "no other StRS is accepted under test/embed");
   assert.equal(check({ ...files, "test/build/a.test.ts": `// @accepts_req ${embedded}\n` }).status, 0);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-CORE-097#S5
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-022#S5
 test("rule 5: @accepts_req never targets a SwRS", () => {
   const [id] = ids(1);
   const result = check({ ...requirementFiles(id), "test/integration/a.test.ts": `// @accepts_req ${id}\n` });
@@ -324,7 +324,7 @@ test("rule 5: @accepts_req never targets a SwRS", () => {
   assert.match(result.out, new RegExp(`test/integration/a\.test\.ts:1: accepts-on-swrs: @accepts_req ${id} `, "u"));
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-CORE-097#S6
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-022#S6
 test("rule 5: no @tests_req StRS under test/integration/, and the baseline holds the existing ones", () => {
   const strs = "StRS-T-CORE-001";
   const files: Files = { ...strsFiles(strs), "test/integration/a.test.ts": `// @tests_req ${strs}\n` };
@@ -355,8 +355,8 @@ test("rule 5: no @tests_req StRS under test/integration/, and the baseline holds
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-CORE-097#S2
-// @tests_req SwRS-MDOKFSTUDIO-CORE-097#S3
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-022#S2
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-022#S3
 test("rules 4 and 5 read companion marker lines too, and print one line per failure", () => {
   const [id] = ids(1);
   const result = check({

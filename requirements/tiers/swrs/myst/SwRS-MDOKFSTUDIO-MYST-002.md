@@ -1,51 +1,85 @@
 ---
 type: SwRS
 id: SwRS-MDOKFSTUDIO-MYST-002
-uuid: fc1c6420-973b-480e-b13f-50386a376e22
-title: Admonitions take an accent colour and badge by kind
-description: When an admonition panel renders, the extension SHALL colour it and
-  give it a badge according to its kind, with the badge taking the accent
-  colour.
+uuid: 6db2b740-a463-51e0-b128-c54a5b05be52
+title: Code directive lines are numbered and emphasized
+description: When a MyST code block has the linenos or lineno-start option, the
+  extension SHALL number its lines from the start value whatever the setting
+  says, and emphasize the lines listed in its emphasize-lines option.
 project: markdown-okf-schema-studio
 scope: myst
-req_lifecycle: superseded
-status: deprecated
+req_lifecycle: proposed
+status: stable
 origin: native
 tier: SwRS
 derives_from:
 - StRS-MDOKFSTUDIO-MYST-001
-annotation_exemption: true
-exemption_reason: "Superseded by SwRS-MDOKFSTUDIO-MYST-001; no marker expected."
+relates_to:
+- SwRS-MDOKFSTUDIO-PREVIEW-015
+scenarios:
+- id: S1
+  title: The MyST options win over the setting
+- id: S2
+  title: A MyST code directive numbers and emphasizes lines
+- id: S3
+  title: Invalid directive values fall back
+annotation_exemption: false
+exemption_reason:
 derived_by: []
-implemented_in_files: []
-tested_in_files: []
-superseded_by:
-- SwRS-MDOKFSTUDIO-MYST-001
+implemented_in_files:
+- src/core/preview/styles/codeBlockStyles.ts
+- src/core/render/highlight.ts
+- src/core/render/mystNormalize.ts
+tested_in_files:
+- test/core/preview/codeBlockStyles.test.ts
+- test/core/preview/previewStyles.test.ts
+- test/core/render/codeBlockComfort.requirements.test.ts
+- test/core/render/highlight.test.ts
+- test/core/render/mystFeatures.test.ts
+- test/core/render/renderReq.codeBlocks.requirements.test.ts
+- test/page/pageSettings.test.ts
+- test/visual/codeBlockComfortScenarios.ts
 default_owner_email: gaetan@xeberon.net
+supersedes: []
 ---
 
-## Admonitions take an accent colour and badge by kind
+## Code directive lines are numbered and emphasized
 
 ### Normative behavior
 
-When an admonition panel renders, the extension SHALL colour it and give it a badge according to its kind, with the badge taking the accent colour.
+When a MyST code block has the linenos or lineno-start option, the extension SHALL number its lines from the start value whatever the setting says, and emphasize the lines listed in its emphasize-lines option.
 
-### Scenario: Nominal
+### Scenario S1 (nominal): The MyST options win over the setting
 
-- GIVEN a note, a tip, an important, a warning, a caution and a danger admonition
-- WHEN the preview renders
-- THEN each panel has the accent of its kind (blue, green, purple, yellow, red with an octagon, red with a cross) and a badge in that accent
+- GIVEN a `{code-block}` with `:linenos:`, `:lineno-start: 10` and `:emphasize-lines: 11`
+- WHEN the preview renders it with the setting off
+- THEN its lines are numbered from 10 whatever the setting says and the second line is emphasized
 
-### Scenario: Boundary or refusal
+### Scenario S2 (nominal): A MyST code directive numbers and emphasizes lines
 
-- GIVEN a version admonition (versionadded, versionchanged, deprecated)
-- WHEN the preview renders
-- THEN the panels use the green, yellow and red accents respectively
+- GIVEN a `{code}`, `{code-block}` or `{code-cell}` with `:linenos:`, `:lineno-start: 10` and `:emphasize-lines: 2`
+- WHEN the preview renders it
+- THEN lines are numbered from 10 and the second line is emphasized
+
+### Scenario S3 (refusal): Invalid directive values fall back
+
+- GIVEN a directive with `:lineno-start: abc` and `:emphasize-lines: 2,x`
+- WHEN the preview renders it
+- THEN numbering starts at 1 and the invalid emphasis entry is ignored
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-GFM-007: highlights fenced code and shows its text literally
+- SwRS-MDOKFSTUDIO-GFM-011: copies the raw code of a block
+- SwRS-MDOKFSTUDIO-GFM-012: draws code blocks on the dark background
 
 ### Verification notes
 
-- Method: Unit test "every admonition flavour gets an accent colour" in test/core/preview/previewStyles.test.ts; Visual scenario admonitions-dark-full in test/visual/scenarioDefinitions1.ts
-- Criteria: Every admonition kind has an accent colour and a badge; caution is red with an octagon, not the warning yellow.
+- Internal: each line of a numbered or emphasized code directive is wrapped in its own line element that ends with its own newline, so the text of the block is the source text (test/core/render/renderReq.codeBlocks.requirements.test.ts, test/core/render/highlight.test.ts: numbered and emphasized lines without broken multiline spans).
+- Method: test/core/render/mystFeatures.test.ts (MyST directive numbering, start value, emphasis and invalid values)
+- Method: test/core/render/codeBlockComfort.requirements.test.ts (MyST options in the markup)
+- Method: test/core/preview/codeBlockStyles.test.ts (MyST option rules not gated by the setting attribute)
+- Criteria: the markup carries one line element per line; the MyST options win over the setting; the emphasized lines carry the emphasis class; an invalid value falls back to the default
 
 <!-- okf:links:start -->
 ### Links
@@ -53,7 +87,7 @@ When an admonition panel renders, the extension SHALL colour it and give it a ba
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-MYST-001](../../strs/myst/StRS-MDOKFSTUDIO-MYST-001.md): MyST directives and roles render as readable blocks
-- Superseded by:
-  - [SwRS-MDOKFSTUDIO-MYST-001](SwRS-MDOKFSTUDIO-MYST-001.md): Admonitions render as coloured callouts with a title
+  - [StRS-MDOKFSTUDIO-MYST-001](../../strs/myst/StRS-MDOKFSTUDIO-MYST-001.md): A reader reads a MyST code directive with its file name and caption
+- Relates to:
+  - [SwRS-MDOKFSTUDIO-PREVIEW-015](../preview/SwRS-MDOKFSTUDIO-PREVIEW-015.md): Code lines are numbered
 <!-- okf:links:end -->

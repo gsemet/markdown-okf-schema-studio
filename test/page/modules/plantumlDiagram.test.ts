@@ -39,8 +39,8 @@ function fakeEngine(answer: (call: EngineCall) => { svg: string } | { error: str
   return { engine, calls };
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-032#S2
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-032#S3
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-008#S2
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-008#S3
 test("finds the PlantUML directives the built-in engine cannot serve, with their line", () => {
   const cases: Array<[string, string]> = [
     ["@startuml\n  !include <C4/C4_Context>\n@enduml", "!include <C4/C4_Context>"],
@@ -86,8 +86,8 @@ test("a diagram with a standard-library include shows the useJar hint, keeps its
   assert.match(message.textContent, /markdownOkfSchemaStudio\.plantuml\.useJar/u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-023#S4
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-023#S6
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-006#S4
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-006#S6
 test("a rendered diagram becomes an inert data-URI image, in the theme asked for", async () => {
   const doc = new FakeDocument();
   const element = diagram(doc, SEQUENCE);
@@ -106,8 +106,8 @@ test("a rendered diagram becomes an inert data-URI image, in the theme asked for
   assert.equal(element.querySelectorAll(".myst-plantuml-error").length, 0);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-039#S2
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-039#S3
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-009#S2
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-009#S3
 test("the same source in the same theme renders once; a theme change renders again from the kept source", async () => {
   const doc = new FakeDocument();
   const first = diagram(doc, SEQUENCE);
@@ -126,7 +126,7 @@ test("the same source in the same theme renders once; a theme change renders aga
   assert.equal(first.getAttribute("data-plantuml-dark"), "true");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-039#S5
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-009#S5
 test("ten patches of one block run the engine at most twice: queued runs are superseded, the latest wins", async () => {
   const doc = new FakeDocument();
   const element = diagram(doc, SEQUENCE);
@@ -252,8 +252,8 @@ function messageOf(element: FakeElement): string {
   return element.querySelector(".myst-plantuml-error")?.textContent ?? "";
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-046#S1
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-046#S3
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-010#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-010#S3
 test("a local include is asked of the host and drawn; a nested include resolves next to the including file", async () => {
   const doc = new FakeDocument();
   const element = diagram(doc, "@startuml\n!include styles/common.puml\nAlice -> Carol\n@enduml");
@@ -272,8 +272,8 @@ test("a local include is asked of the host and drawn; a nested include resolves 
   assert.match(svgOf(element), /participant "Included Carol" as Carol/u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-068#S1
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-068#S8
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-015#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-015#S8
 test("the top-level includes of a {uml} diagram file resolve next to that file", async () => {
   const doc = new FakeDocument();
   const element = diagram(doc, "@startuml\n!include common.puml\nA -> B\n@enduml");
@@ -305,7 +305,7 @@ test("an include cycle is stopped with a message, also back to the diagram's own
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-061#S3
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-014#S3
 test("includes nested deeper than 8 files are refused", async () => {
   const files: Record<string, string> = {};
   for (let level = 1; level <= 10; level += 1) {
@@ -393,7 +393,7 @@ test("a local theme folder is refused by the loader even past the pre-scan", asy
   assert.match(messageOf(element), /!theme \.\.\. from themes\/puml-theme-corp\.puml is not available/u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-053#S7
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-012#S7
 test("after an included file changed, the diagrams that read files are drawn again from the host", async () => {
   const doc = new FakeDocument();
   const including = diagram(doc, "@startuml\n!include part.puml\n@enduml");
@@ -416,7 +416,7 @@ test("after an included file changed, the diagrams that read files are drawn aga
   assert.equal(runs.length, 3, "the diagram without includes stays cached");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-032#S8
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-008#S8
 test("an error picture keeps the error state from memory too, until a changed include draws the diagram", async () => {
   // The engine's answer to a source it cannot draw: a success, with this banner at the root.
   const errorPicture = "<svg xmlns=\"http://www.w3.org/2000/svg\"><defs/><g><rect x=\"5\" fill=\"#33FF02\"/>"
@@ -448,7 +448,7 @@ test("an error picture keeps the error state from memory too, until a changed in
   assert.equal(first.getAttribute("data-render-state"), "rendered");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-032#S8
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-008#S8
 test("an engine error picture is a failed render, whatever it draws around its message; a drawn picture with those words is not", async () => {
   // Pictures of the real engine (@plantuml/core 1.2026.10), light and dark, kept as it drew them: each
   // source passed, split in lines, to its renderToString with { dark: false } and { dark: true }.
@@ -522,7 +522,7 @@ test("the engine's file loader refuses files outside a render or without a host"
   assert.equal(typeof target.PLANTUML_STDLIB_LOADER, "function");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-135#S4
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-034#S4
 test("a drawn PlantUML image takes the writer's alternative and width, and says \"PlantUML diagram\" otherwise", async () => {
   const doc = new FakeDocument();
   const asked = diagram(doc, SEQUENCE);
@@ -543,7 +543,7 @@ test("a drawn PlantUML image takes the writer's alternative and width, and says 
   assert.equal(asked.querySelector("img")!.getAttribute("data-okf-width"), "55%");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-032#S7
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-008#S7
 test("the message of the engine carries the shared error class beside its own", async () => {
   const doc = new FakeDocument();
   const element = diagram(doc, "@startuml\n!include <C4/C4_Context>\n@enduml");
@@ -553,9 +553,9 @@ test("the message of the engine carries the shared error class beside its own", 
   assert.deepEqual(message.getAttribute("class")!.split(" "), ["myst-plantuml-error", "myst-diagram-error"]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-061#S1
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-061#S2
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-068#S8
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-014#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-014#S2
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-015#S8
 test("a diagram read from a .puml file meets the limits of the includes and of the source with the messages a fence gets", async () => {
   const run = async (source: string, directory: string, files: (directory: string) => Record<string, string>, fromFile: boolean) => {
     const doc = new FakeDocument();

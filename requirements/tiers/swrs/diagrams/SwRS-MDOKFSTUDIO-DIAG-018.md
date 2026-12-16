@@ -1,56 +1,120 @@
 ---
 type: SwRS
 id: SwRS-MDOKFSTUDIO-DIAG-018
-uuid: 9168279f-e1a8-4d0b-80fe-b687bc184c4e
-title: Mermaid is offered in the GFM palette mode only
-description: "When the edition palette or the slash menu is in GFM mode, the extension
-  SHALL offer a Mermaid action in the GitHub group with the tooltip \"Mermaid diagram\"\
-  \ and the slash aliases diagram, chart, graph and flowchart, and does not offer
-  it in the other palette modes."
+uuid: bf193063-df1c-402e-99f8-b437900dcd45
+title: 'A JAR render is bounded in input, output, time and process lifetime'
+description: 'When a JAR render meets a bound on the diagram text, the output, the
+  error text or the run time, or is cancelled, the extension SHALL end it with a message
+  on the diagram, kill the whole PlantUML process group where it started one, keep
+  at most the first 64 KiB of error text followed by the note [stderr truncated at
+  64 KiB], and settle the render exactly once without raising an uncaught exception
+  in the extension host.'
 project: markdown-okf-schema-studio
 scope: diagrams
-req_lifecycle: superseded
-status: deprecated
+req_lifecycle: proposed
+status: stable
 origin: native
 tier: SwRS
 derives_from:
-- StRS-MDOKFSTUDIO-DIAG-001
-annotation_exemption: true
-exemption_reason: "Superseded by SwRS-MDOKFSTUDIO-DIAG-017; no marker expected."
+- StRS-MDOKFSTUDIO-DIAG-003
+depends_on: []
+scenarios:
+- id: S1
+  title: Error text is capped at 64 KiB
+- id: S2
+  title: The diagram text is limited to 1 MiB
+- id: S3
+  title: The output is limited to 8 MiB
+- id: S4
+  title: A render stops after 30 seconds
+- id: S5
+  title: Cancelling a render stops the process group
+- id: S6
+  title: A render already cancelled starts no process
+- id: S7
+  title: A process that ignores its input becomes a message
+- id: S8
+  title: A render settles exactly once
+annotation_exemption: false
+exemption_reason:
 derived_by: []
-implemented_in_files: []
-tested_in_files: []
-superseded_by:
-- SwRS-MDOKFSTUDIO-DIAG-017
+implemented_in_files:
+- src/core/render/plantUmlRenderer.ts
+tested_in_files:
+- test/core/render/diagReq.jar.requirements.test.ts
+- test/core/render/plantUmlCache.test.ts
+- test/core/render/plantUmlRenderer.test.ts
+- test/node-services/processRunner.test.ts
 default_owner_email: gaetan@xeberon.net
+supersedes: []
 ---
 
-## Mermaid is offered in the GFM palette mode only
+## A JAR render is bounded in input, output, time and process lifetime
 
 ### Normative behavior
 
-When the edition palette or the slash menu is in GFM mode, the extension SHALL offer a Mermaid action in the GitHub group with the tooltip "Mermaid diagram" and the slash aliases diagram, chart, graph and flowchart, and does not offer it in the other palette modes.
+When a JAR render meets a bound on the diagram text, the output, the error text or the run time, or is cancelled, the extension SHALL end it with a message on the diagram, kill the whole PlantUML process group where it started one, keep at most the first 64 KiB of error text followed by the note [stderr truncated at 64 KiB], and settle the render exactly once without raising an uncaught exception in the extension host.
 
-### Scenario: GFM mode
+### Scenario S1 (boundary): Error text is capped at 64 KiB
+| Input | Outcome |
+| --- | --- |
+| a failing process that writes more than 64 KiB to its error output | the message holds at most the first 64 KiB of error text followed by [stderr truncated at 64 KiB] |
+| a failing process with a short error output | the whole text is shown with no note |
 
-- GIVEN the edition palette in GFM mode on a block selection
-- WHEN the palette is shown and the writer types /diagram in the slash menu
-- THEN a one-click Mermaid button with the tooltip "Mermaid diagram" is in the GitHub group and the slash menu finds Mermaid first
+### Scenario S2 (boundary): The diagram text is limited to 1 MiB
+| Input | Outcome |
+| --- | --- |
+| a diagram text of 1,048,577 characters with useJar on | the diagram shows PlantUML source exceeds the 1 MiB preview limit. with state error and no process starts |
+| a diagram text of exactly 1,048,576 characters | the process is started |
 
-### Scenario: Other modes
+### Scenario S3 (boundary): The output is limited to 8 MiB
+| Input | Outcome |
+| --- | --- |
+| a process that writes more than 8 MiB to its standard output | the process is killed and the diagram shows PlantUML SVG output exceeds the 8 MiB preview limit. with state error |
+| a process whose output is exactly 8 MiB | the output is accepted |
 
-- GIVEN the palette in Strict or MyST mode
-- WHEN the palette is shown
-- THEN no Mermaid action is offered and no button inserts a {mermaid} directive
+### Scenario S4 (refusal): A render stops after 30 seconds
+- GIVEN a process that never answers
+- WHEN 30 seconds pass
+- THEN the whole process group is killed and the diagram shows PlantUML did not finish within 30 s. with state error
+- AND a process that answers in time ends with its timer cleared and no timeout message
+
+### Scenario S5 (nominal): Cancelling a render stops the process group
+- GIVEN a running PlantUML process on POSIX and a render cancelled by a newer render stage or the closing of the preview
+- WHEN the render is cancelled
+- THEN SIGTERM goes to the whole process group, falling back to the direct child, and the diagram reports PlantUML rendering was canceled.
+- AND a process that has already exited receives no signal
+
+### Scenario S6 (refusal): A render already cancelled starts no process
+- GIVEN a render whose abort signal is already set
+- WHEN the render starts
+- THEN no process is started and PlantUML rendering was canceled. is reported
+- AND an abort signal that fires after the render has settled changes nothing
+
+### Scenario S7 (refusal): A process that ignores its input becomes a message
+- GIVEN a process that exits before reading its input, or a standard input that emits an error
+- WHEN the diagram is rendered
+- THEN the diagram shows a failure message, the render ends with a diagnostic and the host raises no uncaught exception
+
+### Scenario S8 (boundary): A render settles exactly once
+- GIVEN the close, error and timeout events of one process firing in the same tick
+- WHEN the events are handled
+- THEN the render has one result and the later events are ignored
 
 ### Known issues
+- Known issue: The test of the time limit uses a shortened timeout; the 30 s constant itself is asserted separately.
+- Known issue: Windows, which has no process group, is untested.
 
-- Known issue: No button exists for the {mermaid} directive in the MyST palette mode.
+### Related requirements
+- SwRS-MDOKFSTUDIO-DIAG-016: how the JAR pipeline runs one process per diagram, at most 2 at once.
+- SwRS-MDOKFSTUDIO-DIAG-003: an earlier successful render of the same diagram is reused.
+- SwRS-MDOKFSTUDIO-DIAG-017: the other failures a JAR diagram reports.
+- SwRS-MDOKFSTUDIO-DIAG-044: the process gets only an allowlist of the host's environment.
 
 ### Verification notes
-
-- Method: Unit tests of the palette registry, the palette and the slash menu aliases.
-- Criteria: The registry entry lists mode gfm only and the aliases resolve to it.
+- Method: test/core/render/plantUmlRenderer.test.ts (caps stderr at 64 KiB and notes the truncation; kills a hung child at the timeout with a clear diagnostic with a shortened timeout; cancels an active PlantUML process; spawns detached and kills the process group on POSIX; abort falls back to child.kill; does not group-kill a child that already exited; a child that exits before reading stdin does not raise an uncaught exception; a stdin error settles the render with a diagnostic; settles exactly once when close, error and timeout race; the already cancelled render).
+- Method: test/core/render/diagReq.jar.requirements.test.ts `a diagram text over 1 MiB is refused without a process, a text of exactly 1 MiB is rendered` and `an output over 8 MiB stops the process; an output of exactly 8 MiB is accepted` (1 MiB and 8 MiB boundaries).
+- Criteria: The limits are strictly greater than 1 MiB and 8 MiB, the timeout constant is 30000 ms, the group is killed with a fallback, exited children are untouched, and a render has one result.
 
 <!-- okf:links:start -->
 ### Links
@@ -58,7 +122,5 @@ When the edition palette or the slash menu is in GFM mode, the extension SHALL o
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-DIAG-001](../../strs/diagrams/StRS-MDOKFSTUDIO-DIAG-001.md): A writer reads and inserts Mermaid diagrams that follow the theme
-- Superseded by:
-  - [SwRS-MDOKFSTUDIO-DIAG-017](SwRS-MDOKFSTUDIO-DIAG-017.md): The Mermaid action inserts a starter flowchart in GFM mode
+  - [StRS-MDOKFSTUDIO-DIAG-003](../../strs/diagrams/StRS-MDOKFSTUDIO-DIAG-003.md): A writer renders PlantUML with an own JAR or command, safely bounded
 <!-- okf:links:end -->

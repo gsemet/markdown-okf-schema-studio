@@ -135,7 +135,7 @@ def front_matter() -> dict[str, str]:
     return fields
 
 
-# @tests_req SwRS-MDOKFSTUDIO-REVIEW-234#S1
+# @tests_req SwRS-MDOKFSTUDIO-REVIEW-054#S1
 def test_skill_front_matter_and_size() -> None:
     """The skill is named review, offers `inline` and files, and stays short."""
     fields = front_matter()
@@ -153,7 +153,7 @@ def skill_step(number: int) -> str:
     return " ".join(match.group(0).split())
 
 
-# @tests_req SwRS-MDOKFSTUDIO-REVIEW-234#S1
+# @tests_req SwRS-MDOKFSTUDIO-REVIEW-054#S1
 def test_skill_chooses_a_wait_by_the_agents_tools() -> None:
     """The per-line tool gives the stream wait, otherwise a blocking one-shot wait; both are left."""
     wait = skill_step(2)
@@ -165,7 +165,7 @@ def test_skill_chooses_a_wait_by_the_agents_tools() -> None:
         assert "stop a running stream" in skill_step(step).lower()
 
 
-# @tests_req SwRS-MDOKFSTUDIO-REVIEW-234#S1
+# @tests_req SwRS-MDOKFSTUDIO-REVIEW-054#S1
 def test_skill_is_self_contained() -> None:
     """No link leaves the folder and no repository path appears."""
     text = SKILL.read_text(encoding="utf-8")
@@ -179,7 +179,7 @@ def test_skill_is_self_contained() -> None:
 @pytest.mark.parametrize("script", [WATCH, COMMENT], ids=lambda p: p.name)
 def test_scripts_declare_metadata_and_import_the_standard_library(script: Path) -> None:
     """Each script has a PEP 723 block with no dependency and imports only the standard library."""
-    # @tests_req SwRS-MDOKFSTUDIO-REVIEW-234#S1
+    # @tests_req SwRS-MDOKFSTUDIO-REVIEW-054#S1
     source = script.read_text(encoding="utf-8")
     block = re.search(r"^# /// script\n((?:#.*\n)+?)# ///$", source, re.M)
     assert block, "no PEP 723 block"
@@ -198,7 +198,7 @@ def test_scripts_declare_metadata_and_import_the_standard_library(script: Path) 
 # --- the watcher ---
 
 
-# @tests_req SwRS-MDOKFSTUDIO-REVIEW-232#S1
+# @tests_req SwRS-MDOKFSTUDIO-REVIEW-052#S1
 def test_watch_reports_a_change_with_its_diff(doc: Path, tmp_path: Path) -> None:
     process = start_watch([doc], tmp_path / "state")
     settle(process, tmp_path / "state", [doc])
@@ -209,7 +209,7 @@ def test_watch_reports_a_change_with_its_diff(doc: Path, tmp_path: Path) -> None
     assert "-First." in out and "+Second." in out
 
 
-# @tests_req SwRS-MDOKFSTUDIO-REVIEW-232#S1
+# @tests_req SwRS-MDOKFSTUDIO-REVIEW-052#S1
 def test_watch_reports_a_burst_of_saves_once_after_the_delay(doc: Path, tmp_path: Path) -> None:
     process = start_watch([doc], tmp_path / "state", *SLOW)
     settle(process, tmp_path / "state", [doc])
@@ -224,7 +224,7 @@ def test_watch_reports_a_burst_of_saves_once_after_the_delay(doc: Path, tmp_path
     assert ended - saved >= 1.9, "reported before the delay after the last save"
 
 
-# @tests_req SwRS-MDOKFSTUDIO-REVIEW-232#S2
+# @tests_req SwRS-MDOKFSTUDIO-REVIEW-052#S2
 def test_watch_ignores_a_touch(doc: Path, tmp_path: Path) -> None:
     process = start_watch([doc], tmp_path / "state")
     settle(process, tmp_path / "state", [doc])
@@ -234,7 +234,7 @@ def test_watch_ignores_a_touch(doc: Path, tmp_path: Path) -> None:
     assert code == 3 and out.strip() == "no change in 5 s"
 
 
-# @tests_req SwRS-MDOKFSTUDIO-REVIEW-232#S2
+# @tests_req SwRS-MDOKFSTUDIO-REVIEW-052#S2
 def test_watch_ignores_a_change_reverted_to_the_baseline(doc: Path, tmp_path: Path) -> None:
     original = doc.read_text(encoding="utf-8")
     process = start_watch([doc], tmp_path / "state", *SLOW)
@@ -246,7 +246,7 @@ def test_watch_ignores_a_change_reverted_to_the_baseline(doc: Path, tmp_path: Pa
     assert code == 3 and out.strip() == "no change in 8 s"
 
 
-# @tests_req SwRS-MDOKFSTUDIO-REVIEW-232#S1
+# @tests_req SwRS-MDOKFSTUDIO-REVIEW-052#S1
 def test_watch_reports_a_deleted_file(doc: Path, tmp_path: Path) -> None:
     process = start_watch([doc], tmp_path / "state")
     settle(process, tmp_path / "state", [doc])
@@ -255,7 +255,7 @@ def test_watch_reports_a_deleted_file(doc: Path, tmp_path: Path) -> None:
     assert code == 0 and f"deleted: {doc}" in out
 
 
-# @tests_req SwRS-MDOKFSTUDIO-REVIEW-232#S1
+# @tests_req SwRS-MDOKFSTUDIO-REVIEW-052#S1
 def test_watch_prints_only_the_changed_file(doc: Path, tmp_path: Path) -> None:
     other = tmp_path / "other.md"
     write(other, "Other.\n")
@@ -267,7 +267,7 @@ def test_watch_prints_only_the_changed_file(doc: Path, tmp_path: Path) -> None:
     assert f"changed: {other}" in out and str(doc) not in out
 
 
-# @tests_req SwRS-MDOKFSTUDIO-REVIEW-232#S7
+# @tests_req SwRS-MDOKFSTUDIO-REVIEW-052#S7
 def test_watch_reports_a_save_made_while_it_starts(doc: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     module = runpy.run_path(str(WATCH))
     run_watch, parse, read_text = module["run"], module["parse"], module["read_text"]
@@ -289,7 +289,7 @@ def test_watch_reports_a_save_made_while_it_starts(doc: Path, tmp_path: Path, ca
     assert f"changed: {doc}" in out and "-First." in out and "+Saved while the watcher starts." in out
 
 
-# @tests_req SwRS-MDOKFSTUDIO-REVIEW-232#S4
+# @tests_req SwRS-MDOKFSTUDIO-REVIEW-052#S4
 def test_watch_refuses_a_missing_file_before_any_wait(doc: Path, tmp_path: Path) -> None:
     state = tmp_path / "state"
     missing = tmp_path / "missing.md"
@@ -301,7 +301,7 @@ def test_watch_refuses_a_missing_file_before_any_wait(doc: Path, tmp_path: Path)
     assert not state.exists()
 
 
-# @tests_req SwRS-MDOKFSTUDIO-REVIEW-232#S3
+# @tests_req SwRS-MDOKFSTUDIO-REVIEW-052#S3
 def test_watch_keeps_the_last_report_between_waits(doc: Path, tmp_path: Path) -> None:
     state = tmp_path / "state"
     process = start_watch([doc], state)
@@ -312,7 +312,7 @@ def test_watch_keeps_the_last_report_between_waits(doc: Path, tmp_path: Path) ->
     assert code == 3 and out.strip() == "no change in 1 s"
 
 
-# @tests_req SwRS-MDOKFSTUDIO-REVIEW-232#S3
+# @tests_req SwRS-MDOKFSTUDIO-REVIEW-052#S3
 def test_watch_reports_a_change_saved_between_two_runs(doc: Path, tmp_path: Path) -> None:
     state = tmp_path / "state"
     process = start_watch([doc], state)
@@ -325,7 +325,7 @@ def test_watch_reports_a_change_saved_between_two_runs(doc: Path, tmp_path: Path
     assert "-Second." in out and "+Third." in out and "First." not in out
 
 
-# @tests_req SwRS-MDOKFSTUDIO-REVIEW-232#S3
+# @tests_req SwRS-MDOKFSTUDIO-REVIEW-052#S3
 def test_watch_fresh_takes_the_current_content_as_the_baseline(doc: Path, tmp_path: Path) -> None:
     state = tmp_path / "state"
     assert watch([doc], state, "--timeout", "1", "--interval", "0.1", "--delay", "0.5")[0] == 3
@@ -336,7 +336,7 @@ def test_watch_fresh_takes_the_current_content_as_the_baseline(doc: Path, tmp_pa
     assert code == 3
 
 
-# @tests_req SwRS-MDOKFSTUDIO-REVIEW-232#S3
+# @tests_req SwRS-MDOKFSTUDIO-REVIEW-052#S3
 def test_watch_timeout_leaves_the_state_as_it_was(doc: Path, tmp_path: Path) -> None:
     state = tmp_path / "state"
     options = ("--timeout", "1", "--interval", "0.1", "--delay", "0.5")
@@ -347,7 +347,7 @@ def test_watch_timeout_leaves_the_state_as_it_was(doc: Path, tmp_path: Path) -> 
     assert entry.read_bytes() == before == doc.read_bytes()
 
 
-# @tests_req SwRS-MDOKFSTUDIO-REVIEW-232#S3
+# @tests_req SwRS-MDOKFSTUDIO-REVIEW-052#S3
 def test_watch_state_file_is_named_by_the_hash_and_leaves_no_temporary_file(doc: Path, tmp_path: Path) -> None:
     state = tmp_path / "state"
     process = start_watch([doc], state)
@@ -439,7 +439,7 @@ def wait_for_state(state: Path, path: Path) -> None:
     raise AssertionError(f"the state entry does not hold {expected!r}")
 
 
-# @tests_req SwRS-MDOKFSTUDIO-REVIEW-232#S5
+# @tests_req SwRS-MDOKFSTUDIO-REVIEW-052#S5
 def test_watch_stream_reports_each_change_against_the_last_report(doc: Path, tmp_path: Path, stream: type[Stream]) -> None:
     state = tmp_path / "state"
     watcher = stream([doc], state)
@@ -456,7 +456,7 @@ def test_watch_stream_reports_each_change_against_the_last_report(doc: Path, tmp
     assert watcher.stop() == ""
 
 
-# @tests_req SwRS-MDOKFSTUDIO-REVIEW-232#S5
+# @tests_req SwRS-MDOKFSTUDIO-REVIEW-052#S5
 def test_watch_stream_reports_a_deleted_file_then_its_new_content(doc: Path, tmp_path: Path, stream: type[Stream]) -> None:
     state = tmp_path / "state"
     watcher = stream([doc], state)
@@ -472,7 +472,7 @@ def test_watch_stream_reports_a_deleted_file_then_its_new_content(doc: Path, tmp
     assert again.startswith(f"changed: {doc}\n") and "+# Title" in again and "First." not in again
 
 
-# @tests_req SwRS-MDOKFSTUDIO-REVIEW-232#S5
+# @tests_req SwRS-MDOKFSTUDIO-REVIEW-052#S5
 def test_watch_stream_prints_nothing_for_a_touch_or_a_reverted_change(doc: Path, tmp_path: Path, stream: type[Stream]) -> None:
     other = tmp_path / "other.md"
     write(other, "Other.\n")
@@ -492,7 +492,7 @@ def test_watch_stream_prints_nothing_for_a_touch_or_a_reverted_change(doc: Path,
     assert watcher.stop() == ""
 
 
-# @tests_req SwRS-MDOKFSTUDIO-REVIEW-232#S5
+# @tests_req SwRS-MDOKFSTUDIO-REVIEW-052#S5
 def test_watch_stream_killed_after_a_report_loses_nothing(doc: Path, tmp_path: Path, stream: type[Stream]) -> None:
     state = tmp_path / "state"
     watcher = stream([doc], state)
@@ -507,7 +507,7 @@ def test_watch_stream_killed_after_a_report_loses_nothing(doc: Path, tmp_path: P
     assert "-Second." in out and "+Third." in out and "First." not in out
 
 
-# @tests_req SwRS-MDOKFSTUDIO-REVIEW-232#S5
+# @tests_req SwRS-MDOKFSTUDIO-REVIEW-052#S5
 def test_watch_stream_has_no_timeout_by_default(doc: Path, tmp_path: Path, stream: type[Stream]) -> None:
     state = tmp_path / "state"
     watcher = stream([doc], state)
@@ -521,7 +521,7 @@ def test_watch_stream_has_no_timeout_by_default(doc: Path, tmp_path: Path, strea
     assert parse([str(doc)]).timeout == 540
 
 
-# @tests_req SwRS-MDOKFSTUDIO-REVIEW-232#S5
+# @tests_req SwRS-MDOKFSTUDIO-REVIEW-052#S5
 def test_watch_stream_ends_after_a_passed_timeout(doc: Path, tmp_path: Path, stream: type[Stream]) -> None:
     state = tmp_path / "state"
     watcher = stream([doc], state, *STREAM, "--timeout", "1")
@@ -530,7 +530,7 @@ def test_watch_stream_ends_after_a_passed_timeout(doc: Path, tmp_path: Path, str
     assert state_of(state, doc).read_bytes() == doc.read_bytes()
 
 
-# @tests_req SwRS-MDOKFSTUDIO-REVIEW-232#S5
+# @tests_req SwRS-MDOKFSTUDIO-REVIEW-052#S5
 def test_watch_stream_counts_a_passed_timeout_again_from_each_report(doc: Path, tmp_path: Path, stream: type[Stream]) -> None:
     state = tmp_path / "state"
     watcher = stream([doc], state, "--stream", "--delay", "1.5", "--interval", "0.1", "--timeout", "4")
@@ -545,7 +545,7 @@ def test_watch_stream_counts_a_passed_timeout_again_from_each_report(doc: Path, 
     assert state_of(state, doc).read_bytes() == doc.read_bytes()
 
 
-# @tests_req SwRS-MDOKFSTUDIO-REVIEW-232#S4
+# @tests_req SwRS-MDOKFSTUDIO-REVIEW-052#S4
 def test_watch_stream_says_a_refusal_on_both_outputs(doc: Path, tmp_path: Path) -> None:
     state = tmp_path / "state"
     missing = tmp_path / "missing.md"
@@ -555,7 +555,7 @@ def test_watch_stream_says_a_refusal_on_both_outputs(doc: Path, tmp_path: Path) 
     assert not state.exists()
 
 
-# @tests_req SwRS-MDOKFSTUDIO-REVIEW-232#S6
+# @tests_req SwRS-MDOKFSTUDIO-REVIEW-052#S6
 def test_watch_waits_three_quiet_seconds_by_default(doc: Path, tmp_path: Path) -> None:
     state = tmp_path / "state"
     process = start_watch([doc], state, "--interval", "0.1", "--timeout", "20")
@@ -584,7 +584,7 @@ def thread_doc(request: pytest.FixtureRequest, tmp_path: Path) -> tuple[Path, st
     return path, request.param
 
 
-# @tests_req SwRS-MDOKFSTUDIO-REVIEW-233#S1
+# @tests_req SwRS-MDOKFSTUDIO-REVIEW-053#S1
 @pytest.mark.parametrize("thread", ["t_1a2b3c4d", "t_9f8e7d6c"])
 def test_reply_inserts_one_element_before_the_closing_marker(thread: str, thread_doc: tuple[Path, str]) -> None:
     path, eol = thread_doc
@@ -611,7 +611,7 @@ def test_reply_inserts_one_element_before_the_closing_marker(thread: str, thread
     assert not [p for p in path.parent.iterdir() if p.name != path.name]
 
 
-# @tests_req SwRS-MDOKFSTUDIO-REVIEW-233#S1
+# @tests_req SwRS-MDOKFSTUDIO-REVIEW-053#S1
 def test_reply_reads_the_body_from_standard_input(thread_doc: tuple[Path, str]) -> None:
     path, _ = thread_doc
     result = run(COMMENT, "reply", path, "t_1a2b3c4d", "--name", "Codex", "--body-file", "-", stdin="From stdin.\n")
@@ -619,7 +619,7 @@ def test_reply_reads_the_body_from_standard_input(thread_doc: tuple[Path, str]) 
     assert "From stdin.\n" in path.read_bytes().decode("utf-8").replace("\r\n", "\n")
 
 
-# @tests_req SwRS-MDOKFSTUDIO-REVIEW-233#S1
+# @tests_req SwRS-MDOKFSTUDIO-REVIEW-053#S1
 def test_reply_ids_stay_unique_over_many_replies(thread_doc: tuple[Path, str]) -> None:
     path, _ = thread_doc
     for _ in range(5):
@@ -636,33 +636,33 @@ def refused(path: Path, message: str, *args: str, original: bytes | None = None)
     assert path.read_bytes() == before
 
 
-# @tests_req SwRS-MDOKFSTUDIO-REVIEW-233#S2
+# @tests_req SwRS-MDOKFSTUDIO-REVIEW-053#S2
 def test_reply_refuses_an_unknown_thread(thread_doc: tuple[Path, str]) -> None:
     path, _ = thread_doc
     refused(path, "comment: no thread t_00000000 in <path>", "reply", path, "t_00000000", "--name", "A", "--body", "x")
 
 
-# @tests_req SwRS-MDOKFSTUDIO-REVIEW-233#S2
+# @tests_req SwRS-MDOKFSTUDIO-REVIEW-053#S2
 def test_reply_does_not_answer_a_thread_inside_a_fence(thread_doc: tuple[Path, str]) -> None:
     path, _ = thread_doc
     refused(path, "comment: no thread t_aaaaaaaa in <path>", "reply", path, "t_aaaaaaaa", "--name", "A", "--body", "x")
 
 
-# @tests_req SwRS-MDOKFSTUDIO-REVIEW-233#S2
+# @tests_req SwRS-MDOKFSTUDIO-REVIEW-053#S2
 def test_reply_refuses_two_blocks_with_the_same_id(tmp_path: Path) -> None:
     path = tmp_path / "dup.md"
     write(path, f"{OPEN_THREAD}\n\n{OPEN_THREAD}\n")
     refused(path, "comment: another thread block uses this ID: t_1a2b3c4d", "reply", path, "t_1a2b3c4d", "--name", "A", "--body", "x")
 
 
-# @tests_req SwRS-MDOKFSTUDIO-REVIEW-233#S2
+# @tests_req SwRS-MDOKFSTUDIO-REVIEW-053#S2
 def test_reply_refuses_a_block_that_is_not_closed(tmp_path: Path) -> None:
     path = tmp_path / "open.md"
     write(path, "Text\n\n<!-- COMMENT:t_1a2b3c4d:thread\n<comment id=\"c_5e6f7a8b\" name=\"Ada\" date=\"2026-12-03T13:00:00.000Z\">\nHi\n</comment>\n")
     refused(path, "comment: the thread block t_1a2b3c4d is not closed", "reply", path, "t_1a2b3c4d", "--name", "A", "--body", "x")
 
 
-# @tests_req SwRS-MDOKFSTUDIO-REVIEW-233#S2
+# @tests_req SwRS-MDOKFSTUDIO-REVIEW-053#S2
 def test_reply_refuses_the_two_hundred_and_first_comment(tmp_path: Path) -> None:
     path = tmp_path / "full.md"
     comment = '<comment id="c_{:08x}" name="Ada" date="2026-12-03T13:00:00.000Z">\nHi\n</comment>\n'
@@ -670,21 +670,21 @@ def test_reply_refuses_the_two_hundred_and_first_comment(tmp_path: Path) -> None
     refused(path, "comment: A thread holds at most 200 comments.", "reply", path, "t_1a2b3c4d", "--name", "A", "--body", "x")
 
 
-# @tests_req SwRS-MDOKFSTUDIO-REVIEW-233#S2
+# @tests_req SwRS-MDOKFSTUDIO-REVIEW-053#S2
 @pytest.mark.parametrize("body", ["", "  \n\n"])
 def test_reply_refuses_an_empty_body(body: str, thread_doc: tuple[Path, str]) -> None:
     path, _ = thread_doc
     refused(path, "comment: the reply is empty", "reply", path, "t_1a2b3c4d", "--name", "A", "--body", body)
 
 
-# @tests_req SwRS-MDOKFSTUDIO-REVIEW-233#S2
+# @tests_req SwRS-MDOKFSTUDIO-REVIEW-053#S2
 def test_reply_refuses_a_body_over_the_limit_and_accepts_the_limit(thread_doc: tuple[Path, str]) -> None:
     path, _ = thread_doc
     refused(path, "comment: a reply holds at most 10000 characters", "reply", path, "t_1a2b3c4d", "--name", "A", "--body", "x" * 10001)
     assert reply(path, "t_1a2b3c4d", "x" * 10000).returncode == 0
 
 
-# @tests_req SwRS-MDOKFSTUDIO-REVIEW-233#S2
+# @tests_req SwRS-MDOKFSTUDIO-REVIEW-053#S2
 def test_reply_refuses_an_unreadable_file_and_an_unreadable_body_file(thread_doc: tuple[Path, str], tmp_path: Path) -> None:
     path, _ = thread_doc
     missing = tmp_path / "missing.md"
@@ -696,7 +696,7 @@ def test_reply_refuses_an_unreadable_file_and_an_unreadable_body_file(thread_doc
     assert path.read_bytes() == before
 
 
-# @tests_req SwRS-MDOKFSTUDIO-REVIEW-233#S3
+# @tests_req SwRS-MDOKFSTUDIO-REVIEW-053#S3
 def test_list_shows_open_and_resolved_threads_in_file_order(tmp_path: Path) -> None:
     path = tmp_path / "list.md"
     write(path, DOCUMENT)
@@ -708,7 +708,7 @@ def test_list_shows_open_and_resolved_threads_in_file_order(tmp_path: Path) -> N
     assert "t_aaaaaaaa" not in out
 
 
-# @tests_req SwRS-MDOKFSTUDIO-REVIEW-233#S3
+# @tests_req SwRS-MDOKFSTUDIO-REVIEW-053#S3
 def test_list_json_holds_the_same_threads(thread_doc: tuple[Path, str]) -> None:
     path, _ = thread_doc
     reply(path, "t_1a2b3c4d", "Answer & more.")
@@ -754,7 +754,7 @@ def targeted_doc(request: pytest.FixtureRequest, tmp_path: Path) -> Path:
     return path
 
 
-# @tests_req SwRS-MDOKFSTUDIO-REVIEW-233#S4
+# @tests_req SwRS-MDOKFSTUDIO-REVIEW-053#S4
 def test_list_shows_the_code_target_of_a_thread(targeted_doc: Path) -> None:
     out = run(COMMENT, "list", targeted_doc).stdout
     assert out.index("  passage:") < out.index("  target: block 1, 2:12 to 2:25\n    width * height\n")
@@ -764,7 +764,7 @@ def test_list_shows_the_code_target_of_a_thread(targeted_doc: Path) -> None:
     assert [m["body"] for m in threads[0]["messages"]] == ["Should this round the result?"]
 
 
-# @tests_req SwRS-MDOKFSTUDIO-REVIEW-233#S4
+# @tests_req SwRS-MDOKFSTUDIO-REVIEW-053#S4
 def test_list_unescapes_and_cuts_the_target_text(tmp_path: Path) -> None:
     path = tmp_path / "long.md"
     text = "a &lt; b &amp;&amp; c --&gt; d\n&lt;comment id=&quot;c_00000000&quot;&gt;\n" + "x" * 300
@@ -775,7 +775,7 @@ def test_list_unescapes_and_cuts_the_target_text(tmp_path: Path) -> None:
     assert [m["id"] for m in threads[0]["messages"]] == ["c_5e6f7a8b"]
 
 
-# @tests_req SwRS-MDOKFSTUDIO-REVIEW-233#S4
+# @tests_req SwRS-MDOKFSTUDIO-REVIEW-053#S4
 def test_reply_keeps_the_code_target_byte_for_byte(targeted_doc: Path) -> None:
     before = targeted_doc.read_bytes()
     closing = before.index(b"-->", before.index(b":thread"))
@@ -785,7 +785,7 @@ def test_reply_keeps_the_code_target_byte_for_byte(targeted_doc: Path) -> None:
     assert after.startswith(before[:closing]) and after.endswith(before[closing:])
 
 
-# @tests_req SwRS-MDOKFSTUDIO-REVIEW-233#S4
+# @tests_req SwRS-MDOKFSTUDIO-REVIEW-053#S4
 def test_list_of_a_thread_without_a_target_holds_none(tmp_path: Path) -> None:
     path = tmp_path / "plain.md"
     write(path, DOCUMENT)
@@ -793,7 +793,7 @@ def test_list_of_a_thread_without_a_target_holds_none(tmp_path: Path) -> None:
     assert "target:" not in run(COMMENT, "list", path).stdout
 
 
-# @tests_req SwRS-MDOKFSTUDIO-REVIEW-233#S4
+# @tests_req SwRS-MDOKFSTUDIO-REVIEW-053#S4
 def test_skill_describes_the_target_element() -> None:
     text = SKILL.read_text(encoding="utf-8")
     assert '<target kind="code" block="1" start="2:12" end="2:25">' in text
@@ -833,7 +833,7 @@ Wrong colour.
 """
 
 
-# @tests_req SwRS-MDOKFSTUDIO-REVIEW-233#S5
+# @tests_req SwRS-MDOKFSTUDIO-REVIEW-053#S5
 def test_list_shows_the_picture_target_of_a_thread(tmp_path: Path) -> None:
     path = tmp_path / "screens.md"
     write(path, IMAGE_TARGETED)
@@ -859,7 +859,7 @@ def test_list_shows_the_picture_target_of_a_thread(tmp_path: Path) -> None:
     assert [message["body"] for message in threads[0]["messages"]] == ["Align these."]
 
 
-# @tests_req SwRS-MDOKFSTUDIO-REVIEW-233#S5
+# @tests_req SwRS-MDOKFSTUDIO-REVIEW-053#S5
 @pytest.mark.parametrize("eol", ["\n", "\r\n"])
 def test_reply_keeps_the_picture_target_byte_for_byte(eol: str, tmp_path: Path) -> None:
     path = tmp_path / "screens.md"

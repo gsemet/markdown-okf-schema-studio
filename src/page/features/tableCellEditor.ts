@@ -22,7 +22,7 @@ function modelRowOf(renderedRow: number): number {
   return renderedRow === 0 ? 0 : renderedRow + 1;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-TABLE-126
+// @implements_req SwRS-MDOKFSTUDIO-TABLE-026
 // A table wider than the pane scrolls sideways in its own box. The selected cell and its editor
 // (the editor can be wider than the cell) are brought fully inside that box by moving only the
 // box's scrollLeft, instantly and by the smallest amount, with a margin on the side they enter
@@ -72,13 +72,13 @@ export function installTableCellEditor(rt: PageRuntime): TableCellEditor {
     edit.tableModel.rows[previousRowIndex]![edit.tableColumnIndex!] = edit.tableInput!.value;
     if (edit.tableInput!.value !== edit.cellTextAtOpen) edit.keptCellChange = true;
     rt.blockEditor.postBlockEditSave(false);
-    // @implements_req SwRS-MDOKFSTUDIO-TABLE-125
+    // @implements_req SwRS-MDOKFSTUDIO-TABLE-025
     // The cell left shows the text just typed, not the content captured when the editor opened in
     // it (empty for a new row), rendered as inline Markdown until the next render of the page. A
     // cell whose text did not change keeps its full rendering.
     if (edit.renderedCellContent && edit.tableInput!.value !== edit.cellTextAtOpen) {
       setCellInline(document, edit.renderedCellContent, edit.tableInput!.value);
-      // @implements_req SwRS-MDOKFSTUDIO-LIFE-069
+      // @implements_req SwRS-MDOKFSTUDIO-WORK-015
       // The table now shows text the host never rendered: the next patch has to rebuild it, even
       // when the buffer is back to the text its host HTML came from (an undo, a revert).
       rt.parts.contentMorph.invalidate(edit.renderedCellContent);
@@ -99,14 +99,14 @@ export function installTableCellEditor(rt: PageRuntime): TableCellEditor {
     renderTableCellEditor(edit);
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-TABLE-025
+  // @implements_req SwRS-MDOKFSTUDIO-TABLE-007
   // Escape cancels only the cell it is pressed in. When a cell left earlier in the session holds
   // typed text, the open cell goes back to its opening text and the table is saved and closed, so
   // the buffer and the page keep the cells left; otherwise the whole edit is cancelled as before.
   // A row that Tab added in the session that opened in it goes away when it is still empty once the
   // open cell is back to its opening text: the table is saved once without it.
   function cancelTableCellEdit(edit: BlockEdit): void {
-    // @implements_req SwRS-MDOKFSTUDIO-TABLE-025
+    // @implements_req SwRS-MDOKFSTUDIO-TABLE-007
     // A final save in flight goes on in the background: Cancel and Escape close the editor.
     if (edit.finishing) {
       rt.blockEditor.cancelBlockEdit();
@@ -134,8 +134,8 @@ export function installTableCellEditor(rt: PageRuntime): TableCellEditor {
     rt.blockEditor.cancelBlockEdit();
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-TABLE-123
-  // @implements_req SwRS-MDOKFSTUDIO-TABLE-124
+  // @implements_req SwRS-MDOKFSTUDIO-TABLE-023
+  // @implements_req SwRS-MDOKFSTUDIO-TABLE-024
   // Tab / Shift+Tab: next or previous rendered cell, wrapping across rows; Tab on the last cell
   // adds a row and resumes in its first cell after the re-render.
   function tabThroughTableCells(edit: BlockEdit, backwards: boolean): void {
@@ -217,7 +217,7 @@ export function installTableCellEditor(rt: PageRuntime): TableCellEditor {
     }, 0);
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-TABLE-064
+  // @implements_req SwRS-MDOKFSTUDIO-TABLE-011
   // CR 034: the table toolbar stays in view while a tall table scrolls. It keeps its place above the
   // table (the table's text never moves) and is translated down to just under the sticky band or
   // the preview controls, never past the table's bottom. A bar over 40% of the viewport stays put.
@@ -242,7 +242,7 @@ export function installTableCellEditor(rt: PageRuntime): TableCellEditor {
     menu.style?.setProperty?.("--sphinx-preview-table-menu-shift", shift + "px");
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-TABLE-064
+  // @implements_req SwRS-MDOKFSTUDIO-TABLE-011
   // A bar that opens under the floating preview controls where the page cannot scroll up enough to
   // bring it below them (a table right under the first heading, at the top of the page) gives up the
   // width the controls cover: its buttons wrap left of them and stay clickable. Measured when the bar
@@ -286,13 +286,13 @@ export function installTableCellEditor(rt: PageRuntime): TableCellEditor {
     input.setAttribute("aria-label", "Markdown table cell");
     input.value = row[edit.tableColumnIndex]!;
     edit.cellTextAtOpen = input.value;
-    // @implements_req SwRS-MDOKFSTUDIO-TABLE-006
+    // @implements_req SwRS-MDOKFSTUDIO-TABLE-003
     // The cell grows with its text: the field has no scrollbar and the buttons sit beneath it.
     const resizeInput = (): void => {
       input.style.height = "auto";
       input.style.height = input.scrollHeight + "px";
     };
-    // @implements_req SwRS-MDOKFSTUDIO-TABLE-013
+    // @implements_req SwRS-MDOKFSTUDIO-TABLE-005
     const rememberCellValue = (): void => {
       // Any later change wins over a conversion that was not saved.
       edit.convertedText = undefined;
@@ -313,7 +313,7 @@ export function installTableCellEditor(rt: PageRuntime): TableCellEditor {
       blockEditor.autosaveBlockEdit();
     });
 
-    // @implements_req SwRS-MDOKFSTUDIO-TABLE-120
+    // @implements_req SwRS-MDOKFSTUDIO-TABLE-020
     // Spreadsheet cells (text with a tab) fill the cells from this one; any other paste is native.
     input.addEventListener("paste", (event) => {
       const grid = spreadsheetGrid(event.clipboardData?.getData("text/plain") ?? "");
@@ -324,7 +324,7 @@ export function installTableCellEditor(rt: PageRuntime): TableCellEditor {
 
     const menu = edit.tableMenu || document.createElement("div");
     menu.textContent = "";
-    // @implements_req SwRS-MDOKFSTUDIO-TABLE-048
+    // @implements_req SwRS-MDOKFSTUDIO-TABLE-009
     if (!edit.tableMenu) {
       menu.className = "sphinx-preview-table-menu";
       menu.setAttribute("role", "toolbar");
@@ -406,29 +406,29 @@ export function installTableCellEditor(rt: PageRuntime): TableCellEditor {
       });
       if (!blockEditor.postBlockEditSave(true)) blockEditor.clearPendingBlockNavigation();
     };
-    // @implements_req SwRS-MDOKFSTUDIO-TABLE-055
+    // @implements_req SwRS-MDOKFSTUDIO-TABLE-010
     addAction("Insert row before selected row", tableActionIcons.addRowAbove, "Row above", () => structural(() => {
       const row = tableTools.insertRowBefore(edit.tableModel!, edit.tableRowIndex!);
       if (row !== undefined) edit.tableRowIndex = row;
     }), edit.tableRowIndex === 0, "row");
-    // @implements_req SwRS-MDOKFSTUDIO-TABLE-055
+    // @implements_req SwRS-MDOKFSTUDIO-TABLE-010
     addAction("Insert row after selected row", tableActionIcons.addRow, "Row below", () => structural(() => {
       edit.tableRowIndex = tableTools.insertRowAfter(edit.tableModel!, edit.tableRowIndex!);
     }), false, "row");
-    // @implements_req SwRS-MDOKFSTUDIO-TABLE-055
+    // @implements_req SwRS-MDOKFSTUDIO-TABLE-010
     addAction("Delete selected row", tableActionIcons.deleteRow, "Row −", () => structural(() => {
       const nextRow = tableTools.deleteRow(edit.tableModel!, edit.tableRowIndex!);
       if (nextRow !== undefined) edit.tableRowIndex = nextRow;
     }), edit.tableRowIndex === 0 || edit.tableModel!.rows.length <= 3, "row");
-    // @implements_req SwRS-MDOKFSTUDIO-TABLE-055
+    // @implements_req SwRS-MDOKFSTUDIO-TABLE-010
     addAction("Insert column before selected column", tableActionIcons.addColumnBefore, "Col left", () => structural(() => {
       edit.tableColumnIndex = tableTools.insertColumnBefore(edit.tableModel!, edit.tableColumnIndex!);
     }), false, "column");
-    // @implements_req SwRS-MDOKFSTUDIO-TABLE-055
+    // @implements_req SwRS-MDOKFSTUDIO-TABLE-010
     addAction("Insert column after selected column", tableActionIcons.addColumn, "Col right", () => structural(() => {
       edit.tableColumnIndex = tableTools.insertColumnAfter(edit.tableModel!, edit.tableColumnIndex!);
     }), false, "column");
-    // @implements_req SwRS-MDOKFSTUDIO-TABLE-055
+    // @implements_req SwRS-MDOKFSTUDIO-TABLE-010
     addAction("Delete selected column", tableActionIcons.deleteColumn, "Col −", () => structural(() => {
       const nextColumn = tableTools.deleteColumn(edit.tableModel!, edit.tableColumnIndex!);
       if (nextColumn !== undefined) edit.tableColumnIndex = nextColumn;
@@ -437,7 +437,7 @@ export function installTableCellEditor(rt: PageRuntime): TableCellEditor {
     // A table captioned by a {table} directive sits in a figure; wrapping a list-table in it is not
     // offered.
     const tableFigure = selectedCell.closest?.("table")?.parentElement?.tagName === "FIGURE";
-    // @implements_req SwRS-MDOKFSTUDIO-TABLE-122
+    // @implements_req SwRS-MDOKFSTUDIO-TABLE-022
     addAction("Convert to list-table", tableActionIcons.listTable, "List table", () => {
       const converted = tableTools.convertTable(tableTools.serialize(edit.tableModel!), "list-table");
       if (converted && converted.ok) {
@@ -446,7 +446,7 @@ export function installTableCellEditor(rt: PageRuntime): TableCellEditor {
       }
     }, tableFigure || Boolean(edit.tableModel!.listTable) || Boolean(edit.tableModel!.container)
       || Boolean(edit.tableModel!.sourceTails?.some((tail) => tail !== "")), "table",
-    // @implements_req SwRS-MDOKFSTUDIO-TABLE-121
+    // @implements_req SwRS-MDOKFSTUDIO-TABLE-021
     edit.tableModel!.container ? "Not available for a table inside a quote or an admonition" : undefined);
     // A list-table opened in the cell editor goes back to a pipe table from the same bar.
     if (edit.tableModel!.listTable) {
@@ -467,7 +467,7 @@ export function installTableCellEditor(rt: PageRuntime): TableCellEditor {
       blockEditor.autosaveBlockEdit();
     };
     edit.tableInput = input;
-    // @implements_req SwRS-MDOKFSTUDIO-TABLE-085
+    // @implements_req SwRS-MDOKFSTUDIO-TABLE-012
     if (!edit.cellPalette) {
       edit.cellPalette = createEditPalette(document, {
         actions: editActions,
@@ -502,7 +502,7 @@ export function installTableCellEditor(rt: PageRuntime): TableCellEditor {
       });
     }
     const cellPalette = edit.cellPalette;
-    // @implements_req SwRS-MDOKFSTUDIO-PALETTE-001
+    // @implements_req SwRS-MDOKFSTUDIO-EDIT-072
     cellPalette.setMode(state.paletteMode);
     if (!edit.cellSlash) {
       edit.cellSlash = createSlashMenu(document, window, {
@@ -539,7 +539,7 @@ export function installTableCellEditor(rt: PageRuntime): TableCellEditor {
     // Done and Cancel under the field, without the status hint (the toolbar carries the position).
     const cellActions = document.createElement("div");
     cellActions.className = "sphinx-preview-block-editor-actions";
-    // @implements_req SwRS-MDOKFSTUDIO-TABLE-124
+    // @implements_req SwRS-MDOKFSTUDIO-TABLE-024
     // The last cell of the table says what Tab does there; the text box is described by it.
     if (isTabNewRowCell(selectedCell)) {
       const hintId = "sphinx-preview-table-cell-hint-" + edit.editId;
@@ -575,8 +575,8 @@ export function installTableCellEditor(rt: PageRuntime): TableCellEditor {
         edit.cellSlash?.sync();
       });
     }
-    // @implements_req SwRS-MDOKFSTUDIO-TABLE-018
-    // @implements_req SwRS-MDOKFSTUDIO-TABLE-025
+    // @implements_req SwRS-MDOKFSTUDIO-TABLE-006
+    // @implements_req SwRS-MDOKFSTUDIO-TABLE-007
     input.addEventListener("keydown", (event) => {
       if (edit.cellSlash?.handleKey(event)) return;
       if (edit.cellPalette?.handleKey(event)) return;
@@ -604,7 +604,7 @@ export function installTableCellEditor(rt: PageRuntime): TableCellEditor {
         blockEditor.saveBlockEdit();
       }
     });
-    // @implements_req SwRS-MDOKFSTUDIO-BLOCK-255
+    // @implements_req SwRS-MDOKFSTUDIO-EDIT-039
     // Same guard as the block source editor (BLOCK-255): a text field outside the editor that took
     // the focus since the editor opened (the find field) keeps it.
     if (textControls.focusMovedToAnotherField(edit)) {
@@ -614,7 +614,7 @@ export function installTableCellEditor(rt: PageRuntime): TableCellEditor {
       editorTrace.record("cell editor focused", "line=" + edit.line + " row=" + edit.tableRowIndex
         + " column=" + edit.tableColumnIndex + " " + traceFocus());
     }
-    // @implements_req SwRS-MDOKFSTUDIO-TABLE-126
+    // @implements_req SwRS-MDOKFSTUDIO-TABLE-026
     // The editor is now in its cell, so both rects are current: every open, switch and reopen
     // brings the cell and its editor inside the table's sideways scroll box.
     fitCellToRoom(window, selectedCell);
@@ -625,7 +625,7 @@ export function installTableCellEditor(rt: PageRuntime): TableCellEditor {
     switchTableCell,
     renderTableCellEditor,
     cancelTableCellEdit,
-    // @implements_req SwRS-MDOKFSTUDIO-TABLE-126
+    // @implements_req SwRS-MDOKFSTUDIO-TABLE-026
     // A layout pass (for example a pane resize or a toolbar change) can resize the box under an
     // open editor: the table keeps its Auto breakout and the open cell is scrolled back into view.
     revealOpenCell() {

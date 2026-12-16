@@ -47,7 +47,7 @@ export function newId(prefix: "t_" | "c_"): string {
 }
 
 /** Writes a temporary file next to `path`, then renames it onto `path`: readers never see a partial file. */
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-054
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-015
 async function writeAtomically(io: CommentFileIo, path: string, text: string): Promise<void> {
   const temporary = `${path}.${Array.from(randomBytes(6), (byte) => byte.toString(16).padStart(2, "0")).join("")}.tmp`;
   try {
@@ -59,7 +59,7 @@ async function writeAtomically(io: CommentFileIo, path: string, text: string): P
   }
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-054
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-015
 export function createCommentStore(io: CommentFileIo): {
   /** `renameDocument` stores `documentName` in the file even when the file already names another. */
   update(

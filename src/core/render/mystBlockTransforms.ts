@@ -19,7 +19,7 @@ const VERSION_ADMONITION_TITLES: Record<string, string> = {
   deprecated: "Deprecated since version",
 };
 
-// @implements_req SwRS-MDOKFSTUDIO-MYST-031
+// @implements_req SwRS-MDOKFSTUDIO-MYST-009
 /** Turns the trailing paragraph the MyST writer leaves in a figure into its caption. */
 export function normalizeFigureCaptions(node: MystNode): void {
   if (node.type === "container" && node.kind === "figure" && node.children) {
@@ -39,7 +39,7 @@ export function normalizeFigureCaptions(node: MystNode): void {
   }
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-266
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-049
 /**
  * The quote that `{epigraph}`, `{pull-quote}` and `{blockquote}` render has no position of its own:
  * it takes the one of its directive, so it is mapped from the opening to the closing fence and holds
@@ -48,7 +48,7 @@ export function normalizeFigureCaptions(node: MystNode): void {
 export function mapQuoteDirectives(node: MystNode): void {
   if (node.type === "mystDirective" && node.position?.start?.line !== undefined && node.position.end?.line !== undefined) {
     for (const container of node.children ?? []) {
-      // @implements_req SwRS-MDOKFSTUDIO-MYST-006
+      // @implements_req SwRS-MDOKFSTUDIO-MYST-004
       // A `{dropdown}` yields a bare `details` node: it takes the range of its directive.
       if (container.type === "details" && container.position === undefined) container.position = node.position;
       if (container.type !== "container" || container.kind !== "quote") continue;
@@ -91,7 +91,7 @@ function preserveCaptionlessReferences(node: MystNode, targets: ReadonlySet<stri
   }
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-MYST-019
+// @implements_req SwRS-MDOKFSTUDIO-MYST-007
 /** A reference to a caption-less figure or table shows its label instead of nothing. */
 export function normalizeCaptionlessReferences(root: MystNode): void {
   const targets = new Set<string>();
@@ -99,7 +99,7 @@ export function normalizeCaptionlessReferences(root: MystNode): void {
   preserveCaptionlessReferences(root, targets);
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-MYST-017
+// @implements_req SwRS-MDOKFSTUDIO-MYST-006
 /**
  * A `{doc}` or `{download}` role written without a label shows its target as the link text: the
  * written path for `{doc}`, the file name for `{download}`. A role with a label is unchanged.
@@ -127,7 +127,7 @@ export function rawDetailsBody(value: string): string | undefined {
   return body === undefined || /<details/iu.test(body) ? undefined : body.trim();
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-CORE-071
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-012
 /**
  * The index of the `</details>` block that closes the `<details>` head block at `at` among
  * `siblings`, or -1 when that block is no head or is never closed.
@@ -163,7 +163,7 @@ function rawDetailsNode(
   return node;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-CORE-071
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-012
 /**
  * Renders the raw HTML a Markdown author writes for a collapsible section and a keyboard key.
  * `<details>` (optionally `open`, with a plain `<summary>`) becomes a details element: either a
@@ -295,7 +295,7 @@ function bodyLineOffset(node: MystNode, sourceLines: readonly string[]): number 
   return undefined;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-MYST-001
+// @implements_req SwRS-MDOKFSTUDIO-MYST-003
 /**
  * Renders `{versionadded}`, `{versionchanged}` and `{deprecated}` as admonitions titled with the
  * version, their body parsed. A body whose source lines cannot be found maps no block.
@@ -346,9 +346,9 @@ function rawImageNode(value: string): MystNode | undefined {
   return { type: "image", url: src, alt: attr("alt") ?? "", ...(title ? { title } : {}) } as MystNode;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-CORE-003
-// @implements_req SwRS-MDOKFSTUDIO-CORE-008
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-014
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-002
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-003
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-005
 /**
  * MyST lifts a paragraph that holds only an image to a bare block-level image (as does an `{image}`
  * directive), which would render as an unmapped `<img>`; wrapping it back keeps its source lines for editing and insertion.
@@ -395,7 +395,7 @@ function wrapsLine(node: MystNode, line: number): boolean {
   return only !== undefined && (writtenLine(only) === undefined ? wrapsLine(only, line) : writtenLine(only) === line);
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-246
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-066
 /**
  * Gives each picture of a block that is no mapped block of the page the lines of that block, in
  * page-only attributes (never `data-line`): a frame comment on that picture is sent with them, as the

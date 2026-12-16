@@ -39,7 +39,7 @@ function fakePage() {
   return { controls, document, observers, observer: FakeObserver as unknown as typeof MutationObserver };
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-098#S5
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-021#S5
 test("every write control selector marks its control, and a control built later is marked when the page changes", () => {
   const page = fakePage();
   let readonly = true;
@@ -66,7 +66,7 @@ test("every write control selector marks its control, and a control built later 
   assert.equal(page.observers[0].connected, false);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-098#S5
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-021#S5
 test("a page that is not read-only does no work and connects no observer", () => {
   const page = fakePage();
   const marks = installReadonlyControls({ document: page.document, observer: page.observer, readonly: () => false });
@@ -77,7 +77,7 @@ test("a page that is not read-only does no work and connects no observer", () =>
   assert.deepEqual(page.observers, []);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-098#S5
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-021#S5
 test("a div is marked aria-disabled only, and a window without an observer still marks the controls", () => {
   const page = fakePage();
   const marks = installReadonlyControls({ document: page.document, readonly: () => true });

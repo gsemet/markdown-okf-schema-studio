@@ -340,7 +340,7 @@ export function fieldsFromYaml(
         message: `Unknown field; it is not declared in the "${String(frontmatter.type ?? "schema")}" schema.`,
       });
     }
-    // @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-084
+    // @implements_req SwRS-MDOKFSTUDIO-FM-018
     const fieldLinks = linkResults.filter((link) =>
       link.fieldPath === name
       || link.fieldPath.startsWith(`${name}[`)
@@ -366,7 +366,7 @@ export function fieldsFromYaml(
       linkResults: fieldLinks,
     });
   };
-  // @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-029
+  // @implements_req SwRS-MDOKFSTUDIO-FM-009
   if (effective) {
     for (const name of effective.order) {
       if (Object.hasOwn(frontmatter, name)) {

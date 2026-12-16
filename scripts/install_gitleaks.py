@@ -117,7 +117,7 @@ def refuse_escapes(archive: str, names: list[str]) -> None:
             raise InstallError(f"{archive}: the member {name!r} would leave the destination folder")
 
 
-# @implements_req SwRS-MDOKFSTUDIO-TRUST-094
+# @implements_req SwRS-MDOKFSTUDIO-DELIV-033
 def install(source: Path, destination: Path, key: str) -> str:
     """Make `destination` hold the pinned gitleaks of the system `key`; says what it did."""
     version, url, pin = pinned(source, key)

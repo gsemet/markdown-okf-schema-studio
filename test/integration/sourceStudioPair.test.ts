@@ -168,12 +168,12 @@ export async function run(): Promise<void> {
   });
   const [a, b, c, n, h] = ["a.md", "b.md", "c.md", "n.txt", "h.md"].map((name) => vscode.Uri.file(fixture.path(name)));
   await withAssociation(true, async () => {
-    // @tests_req SwRS-MDOKFSTUDIO-LIFE-199#S1
+    // @tests_req SwRS-MDOKFSTUDIO-WORK-050#S1
     // Split Editor right: the text of the file on the left, Studio on the right, linked.
     await makePair(a!);
     assert.equal(view(a!)?.scrollPreviewWithEditor, true, "the pair is linked, so the Studio pane anchors to the source");
 
-    // @tests_req SwRS-MDOKFSTUDIO-LIFE-200#S1
+    // @tests_req SwRS-MDOKFSTUDIO-WORK-051#S1
     // A document opened in the source pane is followed by the Studio pane, as a Studio tab.
     await openText(b!, vscode.ViewColumn.One);
     await waitForLayout("b in the source pane", ["text:b.md", "studio:b.md"]);
@@ -184,14 +184,14 @@ export async function run(): Promise<void> {
     assert.ok(sourceTabs!.every((tab) => tab.startsWith("text:")), `the source pane holds text tabs only: ${JSON.stringify(sourceTabs)}`);
     assert.ok(studioPaneTabs!.every((tab) => tab.startsWith("studio:")), `the Studio pane holds Studio tabs only: ${JSON.stringify(studioPaneTabs)}`);
 
-    // @tests_req SwRS-MDOKFSTUDIO-LIFE-200#S2
+    // @tests_req SwRS-MDOKFSTUDIO-WORK-051#S2
     // A file that is not Markdown opens in the source pane and the Studio pane stays where it is.
     await vscode.commands.executeCommand("vscode.openWith", n, "default", { viewColumn: vscode.ViewColumn.One, preview: false });
     await waitFor("n.txt in the source pane", () => layout()[0] === "text:n.txt");
     await assertLayoutStays("a .txt file is no document to follow", ["text:n.txt", "studio:c.md"]);
     assert.equal(getSourceStudioPairForTests().exists, true, "the pair stays on its last Markdown document");
 
-    // @tests_req SwRS-MDOKFSTUDIO-LIFE-201#S1
+    // @tests_req SwRS-MDOKFSTUDIO-WORK-052#S1
     // Unlink: the panes navigate independently. Link again: the source pane shows the Studio pane's document.
     await pressAnchor(c!, false);
     await waitForPair("unlink", false);
@@ -202,13 +202,13 @@ export async function run(): Promise<void> {
     await waitForPair("relink", true);
     await waitForLayout("relinked: the source pane shows c again", ["text:c.md", "studio:c.md"]);
 
-    // @tests_req SwRS-MDOKFSTUDIO-LIFE-203#S2
+    // @tests_req SwRS-MDOKFSTUDIO-WORK-054#S2
     // Open as Text in the Studio pane changes the tab's kind only: the pair stays.
     await vscode.commands.executeCommand(OPEN_AS_TEXT);
     await settle(1500);
     assert.equal(getSourceStudioPairForTests().exists, true, "Open as Text ends no pair when the other pane keeps its role");
 
-    // @tests_req SwRS-MDOKFSTUDIO-LIFE-203#S1
+    // @tests_req SwRS-MDOKFSTUDIO-WORK-054#S1
     // Closing the Studio pane's group ends the pair: a document opened in the source pane opens nothing else.
     await vscode.commands.executeCommand("workbench.action.closeAllEditors");
     await waitFor("every editor closed", () => vscode.window.tabGroups.all.every((group) => group.tabs.length === 0));
@@ -216,7 +216,7 @@ export async function run(): Promise<void> {
   });
 
   await withAssociation(true, async () => {
-    // @tests_req SwRS-MDOKFSTUDIO-LIFE-199#S1
+    // @tests_req SwRS-MDOKFSTUDIO-WORK-050#S1
     // Split Editor down: the text on top, Studio below.
     await makePair(a!, "workbench.action.splitEditorDown");
     await vscode.commands.executeCommand("workbench.action.closeAllEditors");
@@ -234,7 +234,7 @@ export async function run(): Promise<void> {
     await waitForLayout("vscode.open beside", ["text:a.md", "studio:a.md"]);
     await waitForPair("vscode.open beside", true);
 
-    // @tests_req SwRS-MDOKFSTUDIO-LIFE-199#S2
+    // @tests_req SwRS-MDOKFSTUDIO-WORK-050#S2
     // One pair per window: a split while the pair exists is VS Code's own split.
     await vscode.commands.executeCommand("workbench.action.splitEditorRight");
     await waitFor("a third group", () => vscode.window.tabGroups.all.length === 3);
@@ -265,7 +265,7 @@ async function runMoreCases(files: { a: vscode.Uri; b: vscode.Uri; c: vscode.Uri
   const { browser, page } = await connectWorkbench();
   try {
     await withAssociation(true, async () => {
-      // @tests_req SwRS-MDOKFSTUDIO-LIFE-200#S1
+      // @tests_req SwRS-MDOKFSTUDIO-WORK-051#S1
       // Tab kind: an opening as a preview tab gives a preview tab in both panes and the next one replaces it in each.
       await makePair(a);
       await vscode.commands.executeCommand("vscode.openWith", b, "default", { viewColumn: vscode.ViewColumn.One, preview: true });
@@ -286,7 +286,7 @@ async function runMoreCases(files: { a: vscode.Uri; b: vscode.Uri; c: vscode.Uri
     });
 
     await withAssociation(true, async () => {
-      // @tests_req SwRS-MDOKFSTUDIO-LIFE-200#S1
+      // @tests_req SwRS-MDOKFSTUDIO-WORK-051#S1
       // A link of the Studio pane to a file whose Studio tab is open in a third group: it opens in the Studio pane, at its heading.
       await makePair(a);
       await openStudio(h, vscode.ViewColumn.Three);
@@ -303,7 +303,7 @@ async function runMoreCases(files: { a: vscode.Uri; b: vscode.Uri; c: vscode.Uri
     });
 
     await withAssociation(true, async () => {
-      // @tests_req SwRS-MDOKFSTUDIO-LIFE-200#S1
+      // @tests_req SwRS-MDOKFSTUDIO-WORK-051#S1
       // Studio Back and Next in the Studio pane, then VS Code's Go Back: both panes return to the previous document.
       await makePair(a);
       await vscode.commands.executeCommand("workbench.action.focusSecondEditorGroup");
@@ -320,7 +320,7 @@ async function runMoreCases(files: { a: vscode.Uri; b: vscode.Uri; c: vscode.Uri
     });
 
     await withAssociation(true, async () => {
-      // @tests_req SwRS-MDOKFSTUDIO-LIFE-201#S2
+      // @tests_req SwRS-MDOKFSTUDIO-WORK-052#S2
       // A dirty document in each pane keeps its changes across a following and a relink.
       await makePair(a);
       await pressAnchor(a, false);
@@ -341,7 +341,7 @@ async function runMoreCases(files: { a: vscode.Uri; b: vscode.Uri; c: vscode.Uri
     });
 
     await withAssociation(true, async () => {
-      // @tests_req SwRS-MDOKFSTUDIO-LIFE-201#S1
+      // @tests_req SwRS-MDOKFSTUDIO-WORK-052#S1
       // Anchor off: the button stays enabled, the user setting stays, another preview keeps its anchor; on: the source shows the Studio document.
       const configuration = vscode.workspace.getConfiguration(SETTINGS);
       const settingBefore = configuration.get<boolean>("scrollPreviewWithEditor");
@@ -366,7 +366,7 @@ async function runMoreCases(files: { a: vscode.Uri; b: vscode.Uri; c: vscode.Uri
     });
 
     await withAssociation(true, async () => {
-      // @tests_req SwRS-MDOKFSTUDIO-LIFE-201#S2
+      // @tests_req SwRS-MDOKFSTUDIO-WORK-052#S2
       // Q19: a change of scrollPreviewWithEditor while the pair exists does not flip it.
       const configuration = vscode.workspace.getConfiguration(SETTINGS);
       await makePair(a);
@@ -382,7 +382,7 @@ async function runMoreCases(files: { a: vscode.Uri; b: vscode.Uri; c: vscode.Uri
     });
 
     await withAssociation(true, async () => {
-      // @tests_req SwRS-MDOKFSTUDIO-LIFE-203#S2
+      // @tests_req SwRS-MDOKFSTUDIO-WORK-054#S2
       // Open as Text in the Studio pane: the pair ends when no other Studio tab stays there, and stays when one does.
       await makePair(a);
       await vscode.commands.executeCommand(OPEN_AS_TEXT);
@@ -417,7 +417,7 @@ async function runMoreCases(files: { a: vscode.Uri; b: vscode.Uri; c: vscode.Uri
     });
 
     await withAssociation(true, async () => {
-      // @tests_req SwRS-MDOKFSTUDIO-LIFE-203#S1
+      // @tests_req SwRS-MDOKFSTUDIO-WORK-054#S1
       // Closing the Studio pane's group ends the pair and removes its record: a file opened next changes only the active group.
       await makePair(a);
       assert.notEqual(getSourceStudioPairForTests().record, undefined, "the pair is recorded in the workspace state");

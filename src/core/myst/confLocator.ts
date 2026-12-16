@@ -80,7 +80,7 @@ export function createConfLocator(options: ConfLocatorOptions): ConfLocator {
     return found.length === 1 ? found[0] : null;
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-MYST-066
+  // @implements_req SwRS-MDOKFSTUDIO-MYST-016
   async function findConf(directory: string, root: string): Promise<string | null> {
     const cached = directories.get(directory);
     if (cached && now() - cached.checkedAt < CONF_RECHECK_MS) {

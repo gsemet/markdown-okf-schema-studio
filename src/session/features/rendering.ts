@@ -66,7 +66,7 @@ function sameResourceRoots(previous: readonly string[], next: readonly string[])
 }
 
 // @implements_req SwRS-MDOKFSTUDIO-TRUST-002
-// @implements_req SwRS-MDOKFSTUDIO-TRUST-007
+// @implements_req SwRS-MDOKFSTUDIO-TRUST-004
 /**
  * The webview's local resource roots (before the extension bundle). A preview with restricted reads loads the
  * images of the document folder (`resourceRoot`, even a broad one) and of the workspace folder
@@ -96,7 +96,7 @@ export function pagePolicyRoot(
 }
 
 /** The message of a failure, or `fallback` when it carries none (an empty message counts as none). */
-// @implements_req SwRS-MDOKFSTUDIO-CORE-025
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-008
 export function failureMessage(error: unknown, fallback: string): string {
   return error instanceof Error && error.message !== "" ? error.message : fallback;
 }
@@ -112,8 +112,8 @@ export class RenderingController extends PageDocumentController {
     router.on("previewContentPatchFailed", () => undefined);
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-LIFE-170
-  // @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-092
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-028
+  // @implements_req SwRS-MDOKFSTUDIO-FM-021
   /** The runtime context of a page that shows `stage` (read by the page at startup). */
   public runtimeContext(
     stage: RenderStage,
@@ -162,9 +162,9 @@ export class RenderingController extends PageDocumentController {
   }
 
 
-  // @implements_req SwRS-MDOKFSTUDIO-LIFE-069
-  // @implements_req SwRS-MDOKFSTUDIO-TRUST-011
-  // @implements_req SwRS-MDOKFSTUDIO-TRUST-042
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-015
+  // @implements_req SwRS-MDOKFSTUDIO-TRUST-005
+  // @implements_req SwRS-MDOKFSTUDIO-TRUST-010
   /** Shows a finished render: a content patch when the loaded page allows it, else a new document. */
   public updatePreview(preview: PreviewSession, result: RenderResult): Promise<void> {
     // The file lookups of the page are asynchronous: the shows of one session run one after the
@@ -248,7 +248,7 @@ export class RenderingController extends PageDocumentController {
     if (manager.schemaPreload && !preview.restrictedReads) {
       await manager.schemaPreload.prepare(result.stage.activeDocumentPath, preview.workspaceRoot);
     }
-    // @implements_req SwRS-MDOKFSTUDIO-TRUST-102
+    // @implements_req SwRS-MDOKFSTUDIO-TRUST-020
     // The restricted settings a repository set, and the link roots it set outside every workspace folder.
     const ignoredRoots = await ignoredLinkRoots({
       files: manager.host.files,
@@ -306,7 +306,7 @@ export class RenderingController extends PageDocumentController {
       result.stage.dispose();
       return;
     }
-    // @implements_req SwRS-MDOKFSTUDIO-DIAG-053
+    // @implements_req SwRS-MDOKFSTUDIO-DIAG-012
     // After the last wait (a document switch clears the bases) and before the page gets the content:
     // its first include request already names a base of this render.
     manager.plantUml.rememberRenderBases(preview, result.stage);
@@ -352,7 +352,7 @@ export class RenderingController extends PageDocumentController {
     preview.status = status;
     preview.shownStatus = undefined;
     preview.hadFailure = false;
-    // @implements_req SwRS-MDOKFSTUDIO-LIFE-024
+    // @implements_req SwRS-MDOKFSTUDIO-WORK-006
     preview.panel.title = manager.previewTitle(preview, result.stage.activeDocumentPath);
     if (contentPatch && previousStage) {
       // The page removes its pending overlay itself when it applies the patch.
@@ -490,7 +490,7 @@ export class RenderingController extends PageDocumentController {
     this.showRenderFailure(preview, state.error);
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-CORE-025
+  // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-008
   private showRenderFailure(preview: PreviewSession, error: unknown): void {
     if (preview.disposed || !this.manager.has(preview)) {
       return;
@@ -504,7 +504,7 @@ export class RenderingController extends PageDocumentController {
         failureMessage(error, "The latest render failed."),
         diagnostics,
       );
-      // @implements_req SwRS-MDOKFSTUDIO-REVIEW-012
+      // @implements_req SwRS-MDOKFSTUDIO-REVIEW-008
       // The threads that waited for this render are told on the page that stays.
       this.manager.comments.schedule(preview);
       return;
@@ -517,7 +517,7 @@ export class RenderingController extends PageDocumentController {
     );
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-LIFE-062
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-014
   /** Replaces the page with the missing-source status and stops rendering. */
   public setMissingSource(
     preview: PreviewSession,
@@ -560,7 +560,7 @@ export class RenderingController extends PageDocumentController {
     return preview.queue.refresh(document, options);
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-LIFE-039
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-010
   /**
    * A hidden panel renders nothing: the session is marked dirty and the render runs when the panel
    * is shown (see {@link renderIfDirty}). True when the render was deferred.
@@ -574,7 +574,7 @@ export class RenderingController extends PageDocumentController {
     return true;
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-LIFE-039
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-010
   /** The panel was shown: renders the document now when a render was skipped while it was hidden. */
   public renderIfDirty(preview: PreviewSession): void {
     if (!preview.renderDirty || preview.disposed || !preview.document) {

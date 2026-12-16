@@ -142,7 +142,7 @@ const SHIPPED_DIAGRAM_KINDS: readonly DiagramKindDescriptor[] = [
  * The directive names of shipped kinds that mystmd defines too (as a name or an alias). They are
  * removed from mystmd's own directives, so the parser leaves them to the common renderer.
  */
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-134
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-033
 export const MYSTMD_DIAGRAM_DIRECTIVES: readonly string[] = ["mermaid"];
 
 /** A directive as `myst-parser` lists it. */

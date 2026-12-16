@@ -120,7 +120,7 @@ export function installCommentThreads(
   let discarding: string | undefined;
   let openTarget: Element | undefined;
 
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-152
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-027
   // Read at event time from the attributes the stylesheet hides the marks with.
   const hidden = (): boolean => {
     const root = document.documentElement;
@@ -250,7 +250,7 @@ export function installCommentThreads(
     if (openTarget) position(openTarget);
   };
 
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-086
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-018
   const startAction = (kind: "resolve" | "delete", send: (threadId: string) => void): void => {
     const threadId = openId;
     if (threadId === undefined || pendingFor(threadId)) return;
@@ -290,7 +290,7 @@ export function installCommentThreads(
     image.paint();
   };
 
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-218
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-038
   // The question under the reply box; only the user's trigger, not a repaint, focuses Keep editing.
   const paintDiscard = (focusKeep: boolean): void => {
     if (!popover) return;
@@ -377,8 +377,8 @@ export function installCommentThreads(
     }
   };
 
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-217
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-252
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-037
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-072
   const position = (target: Element): void => {
     if (!popover) return;
     openTarget = target;
@@ -408,7 +408,7 @@ export function installCommentThreads(
     style.setProperty("top", `${top}px`);
   };
 
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-044
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-013
   // @implements_req SwRS-MDOKFSTUDIO-TRUST-001
   const open = (thread: PageCommentThread, target: Element): void => {
     close();
@@ -423,8 +423,8 @@ export function installCommentThreads(
       state.textContent = "Resolved";
       root.appendChild(state);
     }
-    // @implements_req SwRS-MDOKFSTUDIO-REVIEW-240
-    // @implements_req SwRS-MDOKFSTUDIO-REVIEW-251
+    // @implements_req SwRS-MDOKFSTUDIO-REVIEW-060
+    // @implements_req SwRS-MDOKFSTUDIO-REVIEW-071
     if (thread.targetNotFound) {
       const line = document.createElement("div");
       line.setAttribute("data-okf-comment-target", "not-found");
@@ -487,7 +487,7 @@ export function installCommentThreads(
   const idOf = (holder: Element): string | null =>
     holder.getAttribute(MARK) ?? holder.getAttribute(BADGE) ?? holder.getAttribute(ORPHAN);
 
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-021
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-010
   const toggle = (holder: Element): boolean => {
     const id = idOf(holder);
     const thread = threads.find((candidate) => candidate.id === id);
@@ -611,7 +611,7 @@ export function installCommentThreads(
   const pressOutside = (event: Event): void => {
     const target = event.target;
     if (!popover || discarding !== undefined) return;
-    // @implements_req SwRS-MDOKFSTUDIO-REVIEW-218
+    // @implements_req SwRS-MDOKFSTUDIO-REVIEW-038
     if (target instanceof Element) {
       if (target.closest(`[${POPOVER}], [${GRIP}], [${RETARGET}]`) || image.owns(target)) return;
       const holder = holderOf(target);
@@ -676,7 +676,7 @@ export function installCommentThreads(
     apply: () => { place(true); },
     close: () => close("closed by the page"),
     isOpen: () => popover !== undefined,
-    // @implements_req SwRS-MDOKFSTUDIO-REVIEW-152
+    // @implements_req SwRS-MDOKFSTUDIO-REVIEW-027
     visibilityChanged() {
       if (hidden()) close("comments hidden");
       placements.marks().forEach(paintFocus);

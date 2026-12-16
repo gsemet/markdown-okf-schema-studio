@@ -12,7 +12,7 @@ import {
 
 const scene = (extra: Record<string, unknown> = {}): string => JSON.stringify({ type: "excalidraw", version: 2, elements: [], ...extra });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-133#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-032#S1
 test("a scene text that is not a scene is refused with the reason, whatever the text", () => {
   const refused: ReadonlyArray<readonly [text: string, reason: RegExp]> = [
     ["", /^Not an Excalidraw scene: the text is not valid JSON \(/u],
@@ -28,7 +28,7 @@ test("a scene text that is not a scene is refused with the reason, whatever the 
   for (const [text, reason] of refused) assert.throws(() => parseExcalidrawScene(text), { message: reason }, JSON.stringify(text));
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-131#S2
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-030#S2
 test("a scene is read as data: its text is never evaluated, and a scene without a type is read", () => {
   const parsed = parseExcalidrawScene(JSON.stringify({ elements: [{ id: "a" }], appState: { viewBackgroundColor: "#fff" }, files: { f: {} }, extra: "(() => { throw 1 })()" }));
   assert.deepEqual(parsed.elements, [{ id: "a" }]);
@@ -38,7 +38,7 @@ test("a scene is read as data: its text is never evaluated, and a scene without 
   assert.equal(parseExcalidrawScene(scene({ appState: [1], files: "x" })).files, undefined, "files that are not an object are ignored");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-131#S2
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-030#S2
 test("only the pictures of a scene that are data: PNG, JPEG, GIF, WebP or SVG images are kept", () => {
   const kept = acceptedSceneFiles({
     png: { dataURL: "data:image/png;base64,AAAA" },
@@ -68,7 +68,7 @@ test("an element is visible unless it is marked deleted, and a value that is not
   for (const value of [null, undefined, 3, "x", [1]]) assert.equal(isVisibleElement(value), false);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-131#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-030#S1
 test("the families a scene uses are those of its visible text, in first-use order, with Excalifont for a text with none", () => {
   const text = (fontFamily: unknown, extra: Record<string, unknown> = {}): Record<string, unknown> => ({ type: "text", fontFamily, ...extra });
   assert.deepEqual(usedFontFamilies([text(3), { type: "rectangle", fontFamily: 8 }, text(1), text(3), text(undefined)]), ["Cascadia", "Virgil", "Excalifont"]);
@@ -78,7 +78,7 @@ test("the families a scene uses are those of its visible text, in first-use orde
   assert.deepEqual(Object.values(EXCALIDRAW_FONT_FAMILIES).sort(), ["Cascadia", "Comic Shanns", "Excalifont", "Liberation Sans", "Lilita One", "Nunito", "Virgil"]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-131#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-030#S1
 test("the font rules hold one data: rule per file of each used family and nothing for the others", () => {
   const files = [
     { family: "Excalifont", data: "AAA1" },

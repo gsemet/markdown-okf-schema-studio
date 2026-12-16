@@ -62,7 +62,7 @@ function place(element: HTMLElement, event: MouseEvent): void {
   element.style.setProperty("top", `${Math.max(0, top)}px`);
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-123
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-022
 /** The Vega tooltip handler: shows `value` at the pointer, hides the box when there is none. */
 export function chartTooltip(_handler: unknown, event: MouseEvent, _item: unknown, value: unknown): void {
   if (value === null || value === undefined) {

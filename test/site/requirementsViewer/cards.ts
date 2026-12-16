@@ -41,9 +41,9 @@ export function categoryCardBody(area: Area): string {
 }
 
 /** The index card, then one card per area; named like the pictures `requirements/og/<name>.png`. */
-// @implements_req SwRS-MDOKFSTUDIO-CORE-085
+// @implements_req SwRS-MDOKFSTUDIO-DELIV-012
 export function viewerCards(model: ViewerModel | undefined): { name: string; html: string }[] {
   const cards = [{ name: "areas-card", html: cardDocument(levelCardBody("areas")) }];
-  for (const area of model?.areas ?? []) cards.push({ name: `area-${area.id}`, html: cardDocument(categoryCardBody(area)) });
+  for (const area of (model?.areas ?? []).filter((candidate) => candidate.apart !== true)) cards.push({ name: `area-${area.id}`, html: cardDocument(categoryCardBody(area)) });
   return cards;
 }

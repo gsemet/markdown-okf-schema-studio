@@ -1,56 +1,59 @@
 ---
 type: SwRS
 id: SwRS-MDOKFSTUDIO-DIAG-026
-uuid: 03655758-7d6f-4584-bdc8-152c70cd699c
-title: The built-in engine starts no process
-description: When PlantUML diagrams are drawn by the built-in engine, the
-  extension SHALL start no process and read no PlantUML executable or JAR,
-  whether the workspace is trusted or not.
-project: markdown-okf-schema-studio
+uuid: 3914cf21-3f34-4fe6-a529-8b138a558d04
+title: A click on a picture opens its source editor
+description: When the writer clicks an svg picture in edit mode, the preview
+  SHALL open the source editor of the block that holds it, as it does for a
+  Mermaid diagram.
+project: MDOKFSTUDIO
 scope: diagrams
-req_lifecycle: superseded
-status: deprecated
+req_lifecycle: proposed
+status: stable
 origin: native
 tier: SwRS
 derives_from:
-- StRS-MDOKFSTUDIO-DIAG-006
-- StRS-MDOKFSTUDIO-DIAG-007
-annotation_exemption: true
-exemption_reason: "Superseded by SwRS-MDOKFSTUDIO-DIAG-024; no marker expected."
+- StRS-MDOKFSTUDIO-DIAG-005
+scenarios:
+- id: S1
+  title: A click opens the editor
+- id: S2
+  title: The picture is a mapped block
+annotation_exemption: false
+exemption_reason:
 derived_by: []
-implemented_in_files: []
-tested_in_files: []
-superseded_by:
-- SwRS-MDOKFSTUDIO-DIAG-024
+implemented_in_files:
+- src/page/features/pageInput.ts
+tested_in_files:
+- test/page/diagReq.svgClick.requirements.test.ts
+- test/visual/svgPictureScenarios.ts
 default_owner_email: gaetan@xeberon.net
 ---
 
-## The built-in engine starts no process
+## A click on a picture opens its source editor
 
 ### Normative behavior
 
-When PlantUML diagrams are drawn by the built-in engine, the extension SHALL start no process and read no PlantUML executable or JAR, whether the workspace is trusted or not.
+When the writer clicks an svg picture in edit mode, the preview SHALL open the source editor of the block that holds it, as it does for a Mermaid diagram.
 
-### Scenario: Trusted workspace
+### Scenario S1 (nominal): A click opens the editor
 
-- GIVEN a trusted workspace, useJar off and a jarPath set
-- WHEN a preview with PlantUML diagrams is rendered
-- THEN no process is spawned and the host reports no PlantUML diagram result
+- GIVEN edit mode on and a page with an svg picture
+- WHEN the writer clicks the picture
+- THEN the source editor of the block that holds it opens over the figure, with the lines of the fence or of the raw svg
 
-### Scenario: Restricted Mode
+### Scenario S2 (boundary): The picture is a mapped block
 
-- GIVEN an untrusted workspace and useJar off
-- WHEN the same preview is rendered
-- THEN no process is spawned and the diagrams are left to the page
-
-### Known issues
-
-- Known issue: When the renderer is called without an engine option it defaults to the JAR pipeline; only the VS Code session passes the built-in engine.
+- GIVEN an svg fence or a raw svg block
+- WHEN the preview renders it
+- THEN its figure carries data-line and data-end-line, which is what the click uses
 
 ### Verification notes
 
-- Method: Unit tests of the render pipeline; visual scenarios diagrams v10 and v11 (no network request, no Java).
-- Criteria: No spawn call and an empty host result in both trust states.
+- Method: test/core/render/svgRendering.test.ts (the lines of the figure)
+- Method: the visual scenario diagrams/v22 (a click opens the source editor)
+- Method: test/page/diagReq.svgClick.requirements.test.ts (in edit mode a click on an svg picture asks the host for the source of the block that holds it; in reading mode a click on an svg picture opens no editor) runs the click handler of src/page/features/pageInput.ts in the runtime harness: a click on the svg inside a mapped figure posts previewEditOpen with the first and last line of the figure, and in reading mode only previewReveal.
+- Criteria: A picture is edited like any other mapped block.
 
 <!-- okf:links:start -->
 ### Links
@@ -58,8 +61,5 @@ When PlantUML diagrams are drawn by the built-in engine, the extension SHALL sta
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-DIAG-006](../../strs/diagrams/StRS-MDOKFSTUDIO-DIAG-006.md): A writer reads PlantUML diagrams without any setup
-  - [StRS-MDOKFSTUDIO-DIAG-007](../../strs/diagrams/StRS-MDOKFSTUDIO-DIAG-007.md): A writer renders PlantUML with an own JAR or command, safely bounded
-- Superseded by:
-  - [SwRS-MDOKFSTUDIO-DIAG-024](SwRS-MDOKFSTUDIO-DIAG-024.md): The useJar and jarPath settings choose the PlantUML engine
+  - [StRS-MDOKFSTUDIO-DIAG-005](../../strs/diagrams/StRS-MDOKFSTUDIO-DIAG-005.md): A writer reads charts and drawings in the page
 <!-- okf:links:end -->

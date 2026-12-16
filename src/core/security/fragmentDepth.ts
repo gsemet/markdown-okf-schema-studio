@@ -15,7 +15,7 @@ interface TreeNode {
   readonly childNodes?: readonly TreeNode[];
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-TRUST-104
+// @implements_req SwRS-MDOKFSTUDIO-TRUST-022
 /** The nesting depth of a parsed fragment, counted up to {@link MAX_FRAGMENT_DEPTH} + 1 (no recursion). */
 export function fragmentDepth(root: TreeNode): number {
   let deepest = 0;

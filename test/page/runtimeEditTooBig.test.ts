@@ -29,7 +29,7 @@ function openWithSource(harness: RuntimeHarness, originalText: string): RuntimeE
 const saves = (harness: RuntimeHarness): Array<Record<string, unknown>> =>
   harness.messages.filter((message) => message.type === "previewEditSave");
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-291#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-071#S1
 test("a block edit over the cap posts no save, shows the too-big message and keeps the editor open with its text", () => {
   const harness = createRuntimeHarness();
   const textarea = openWithSource(harness, "short\n");
@@ -47,7 +47,7 @@ test("a block edit over the cap posts no save, shows the too-big message and kee
   );
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-291#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-071#S1
 test("a block edit at the cap is still posted", () => {
   const harness = createRuntimeHarness();
   const textarea = openWithSource(harness, "short\n");
@@ -64,7 +64,7 @@ const frontmatterSaves = (harness: RuntimeHarness): Array<Record<string, unknown
 const tooBigShown = (harness: RuntimeHarness): boolean =>
   harness.createdElements.some((element) => element.textContent === EDIT_TOO_BIG_MESSAGE);
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-291#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-071#S1
 test("a frontmatter field value edit on a field name over the cap posts nothing and keeps the editor open with its text", () => {
   const harness = createRuntimeHarness();
   harness.frontmatterRow.setAttribute("data-okf-field", "k".repeat(MAX_FIELD_NAME_LENGTH + 1));
@@ -89,7 +89,7 @@ test("a frontmatter field value edit on a field name over the cap posts nothing 
   assert.equal(tooBigShown(harness), true, "the message is shown");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-BLOCK-291#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-071#S1
 test("a frontmatter key rename over the cap posts nothing and keeps the key editor open with its text", () => {
   const harness = createRuntimeHarness({ mapFrontmatter: true });
   harness.editModeButton.dispatch("click");

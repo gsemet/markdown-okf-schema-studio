@@ -22,7 +22,7 @@ const box = (): FakeElement => doc.body.querySelector(".myst-vega-tooltip")!;
 const rowsOf = (): string[][] => box().querySelectorAll(".myst-vega-tooltip-row")
   .map((row) => [row.querySelector(".myst-vega-tooltip-key")?.textContent ?? "", row.querySelector(".myst-vega-tooltip-value")!.textContent]);
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-123#S4
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-022#S4
 test("an object value gives a key and a value row per field, as text and never as HTML", () => {
   show({ Quarter: "Q1", Revenue: 12, note: "<b>x</b>" });
   assert.deepEqual(rowsOf(), [["Quarter", "Q1"], ["Revenue", "12"], ["note", "<b>x</b>"]]);
@@ -38,7 +38,7 @@ test("a plain value gives one row with the value only, a nested value is written
   assert.deepEqual(rowsOf(), [["list", "[1,2]"], ["nested", '{"a":1}']]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-123#S4
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-022#S4
 test("a null or undefined value hides the box", () => {
   show({ a: 1 });
   show(null);
@@ -70,7 +70,7 @@ test("one shared element serves every call, a child of body and not of the conte
   assert.equal(doc.content.querySelectorAll(".myst-vega-tooltip").length, 0);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-123#S4
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-022#S4
 test("a scroll (capture, on the window), a content patch and hideChartTooltip hide the box", () => {
   for (const hide of [
     () => (windowListeners.get("window:scroll:true")![0] as () => void)(),

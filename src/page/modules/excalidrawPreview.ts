@@ -15,8 +15,8 @@ import { EXCALIDRAW_FONT_FILES } from "./excalidrawFonts";
 import { underPagePolicy } from "./excalidrawPlatform";
 import { acceptedSceneFiles, fontFaceRules, isVisibleElement, parseExcalidrawScene, usedFontFamilies } from "./excalidrawScene";
 
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-131
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-132
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-030
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-031
 /** A complete SVG document of the scene `source`, in the light or the dark look. */
 async function drawExcalidraw(source: string, dark: boolean): Promise<string> {
   const scene = parseExcalidrawScene(source);

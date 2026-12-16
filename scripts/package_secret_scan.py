@@ -476,7 +476,7 @@ def entries_of_list(path: Path) -> Iterator[tuple[str, bytes]]:
         yield name, data
 
 
-# @implements_req SwRS-MDOKFSTUDIO-TRUST-093
+# @implements_req SwRS-MDOKFSTUDIO-DELIV-032
 def scan(rules: RuleSet, entries: Iterator[tuple[str, bytes]]) -> tuple[list[Finding], int]:
     """Scan every entry; the findings and the number of entries read."""
     findings: list[Finding] = []

@@ -35,9 +35,9 @@ const previewReady = (): boolean => {
  * file itself, keeps the defaults, and names each ignored setting in the status region of every
  * preview of the folder, with or without a diagram. The status lines leave when the file is fixed.
  */
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-102#S1
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-102#S2
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-102#S4
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-020#S1
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-020#S2
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-020#S4
 export async function run(): Promise<void> {
   assert.equal(vscode.workspace.isTrusted, true);
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "studio-restricted-")));

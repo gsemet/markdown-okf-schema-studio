@@ -30,7 +30,7 @@ const KEPT_PREVIEW_ATTRIBUTES = new Set([
   "data-sphinx-preview-navigation",
 ]);
 
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-266
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-049
 const REMOVED_ATTRIBUTES = new Set([
   "contenteditable", "tabindex", "draggable", "spellcheck", "data-line", "data-okf-line", "data-okf-end-line",
   "data-okf-fold", "data-okf-folded", "data-okf-value", "data-okf-value-yaml", "data-okf-enums",
@@ -77,7 +77,7 @@ function readFrontmatterTitle(root: HtmlParent): string | undefined {
   return title;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-137
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-068
 /** Shows the whole document: a folded section comes back (the file has no fold toggle). */
 function unfold(root: HtmlParent): void {
   walkElements(root, (element) => {
@@ -85,7 +85,7 @@ function unfold(root: HtmlParent): void {
   });
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-091
+// @implements_req SwRS-MDOKFSTUDIO-FM-020
 /**
  * The properties section becomes `<details data-okf-properties>`, closed. Its summary is the title
  * (the issue badge becomes text). The Description column stays: the page's toggle state is not copied.
@@ -143,7 +143,7 @@ function showEditedFrontmatter(root: HtmlParent): void {
   });
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-137
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-068
 /**
  * Leaves out the review comments and the editing chrome: controls, chips, threads, find marks
  * (their text stays), handles, source-mapping attributes and edit-mode attributes. A task-list
@@ -197,7 +197,7 @@ function stripAttributes(element: HtmlElement): void {
   });
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-135
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-066
 /**
  * The links: an external link gets its URL back, an in-page anchor is kept, every other link (a
  * relative path, a wikilink, a blocked target) is unwrapped and its target is reported.
@@ -240,8 +240,8 @@ export function imageSourcesOf(root: HtmlParent): string[] {
   return [...sources];
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-136
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-128
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-067
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-027
 /**
  * Every local image becomes a data URI through `imageData`. An image that cannot be embedded loses
  * its `src` and `srcset`, keeps its `alt`, and is counted. A `data:` image (a diagram) is kept as it is.

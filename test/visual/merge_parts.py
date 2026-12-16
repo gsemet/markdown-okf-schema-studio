@@ -62,7 +62,7 @@ def _align_campaign(path: pathlib.Path, parts: list[dict], started_at: str | Non
         path.write_text(json.dumps(campaign, indent=2) + "\n", encoding="utf-8")
 
 
-# @implements_req SwRS-MDOKFSTUDIO-CORE-076
+# @implements_req SwRS-MDOKFSTUDIO-DELIV-005
 def merge_parts(render_manifest_path: pathlib.Path, screenshot_dir: pathlib.Path) -> int:
     """Write ``run-manifest.json``, ``INDEX.md`` and ``MACHINE-CHECKS.md`` from the part manifests
     in ``screenshot_dir``. Returns 1, naming the cause, when the parts do not make one passing full

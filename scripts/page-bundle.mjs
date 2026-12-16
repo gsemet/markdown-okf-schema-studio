@@ -30,8 +30,8 @@ export function pageBundleOptions({ highlightLanguages, minify }) {
 /** `js-yaml` aliased to the shim on `yaml` (`scripts/js-yaml-shim.mjs`). */
 export const jsYamlAlias = { "js-yaml": fileURLToPath(new URL("./js-yaml-shim.mjs", import.meta.url)) };
 
-// @implements_req SwRS-MDOKFSTUDIO-CODE-001
-// @implements_req SwRS-MDOKFSTUDIO-MYST-024
+// @implements_req SwRS-MDOKFSTUDIO-GFM-007
+// @implements_req SwRS-MDOKFSTUDIO-MYST-008
 /**
  * The extension host bundle (`out/bundle/extension.js`). Shiki and KaTeX load on first use from
  * `out/bundle/lazy/` (see {@link lazyModuleOptions}): the renderer reaches them through a `require`
@@ -114,7 +114,7 @@ export function mermaidBundleOptions({ minify = true } = {}) {
   };
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-131
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-030
 /**
  * The Excalidraw drawer of the page (`out/bundle/excalidrawPreview.js`): a classic script with the
  * Excalidraw package and React (only `restore` and `exportToSvg` run; no editor is mounted) and the

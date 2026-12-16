@@ -80,8 +80,8 @@ function browserClipboard(): ClipboardLike {
   return clipboard;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-TRUST-099
-// @implements_req SwRS-MDOKFSTUDIO-CORE-104
+// @implements_req SwRS-MDOKFSTUDIO-EMBED-022
+// @implements_req SwRS-MDOKFSTUDIO-EMBED-003
 /** Creates the UI port of the web host. */
 export function createWebUi(options: WebUiOptions): WebUi {
   const { files } = options;

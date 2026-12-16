@@ -44,7 +44,7 @@ async function built(assets: AssetResolver, themeKind: number | undefined): Prom
 
 const bodyClass = (html: string): string | undefined => /<body[^>]*\sclass="([^"]*)"/u.exec(html)?.[1];
 
-// @tests_req SwRS-MDOKFSTUDIO-THEME-057#S2
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-033#S2
 test("the page of an inline resolver carries the theme of the host's theme kind", async () => {
   for (const [kind, themeClass] of [[1, "vscode-light"], [2, "vscode-dark"], [3, "vscode-dark"], [4, "vscode-light"], [undefined, "vscode-light"]] as const) {
     const html = await built(inline, kind);
@@ -56,14 +56,14 @@ test("the page of an inline resolver carries the theme of the host's theme kind"
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-THEME-057#S4
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-033#S4
 test("the page of a resolver that serves bundles by URL has no standalone theme", async () => {
   const html = await built(urls, 2);
   assert.doesNotMatch(html, /data-studio-theme-tokens/u);
   assert.doesNotMatch(bodyClass(html) ?? "", /vscode-(light|dark)/u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-THEME-058#S2
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-034#S2
 test("a page built for another theme kind has the shell of the loaded page, so the render is patched in place", async () => {
   const light = await built(inline, 1);
   const dark = await built(inline, 2);

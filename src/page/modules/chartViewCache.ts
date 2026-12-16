@@ -34,7 +34,7 @@ function release(entry: ChartViewEntry): void {
   if (entry.isDetached()) entry.finalize();
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-009
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-003
 export function createChartViewCache<T extends ChartViewEntry>(limit = 16): ChartViewCache<T> {
   const entries = new Map<string, T>();
   return {

@@ -14,7 +14,7 @@ body {
 
 `;
 
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-014
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-005
 /** The text cursor over what a click opens for editing. */
 const LINK_CLICK_CURSOR_CSS = `/* A plain click on a link edits its block too (CR 217): the link shows the text cursor of the block.
    The page marks only those links (linkEditing.ts); every other link keeps its pointer. */
@@ -25,7 +25,7 @@ html[data-sphinx-preview-edit-mode="on"] a[data-sphinx-preview-link-edits="true"
 
 `;
 
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-260
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-043
 /** A linked card's overlay lets the part under the pointer decide what opens. */
 const CARD_PART_OPENS_CSS = `/* Edit mode: the stretched overlay of a linked card no longer catches the pointer, so the part of
    the card under it (title, header, body, footer) decides what opens (CR 217). */
@@ -35,8 +35,8 @@ html[data-sphinx-preview-edit-mode="on"] #sphinx-myst-preview-content .myst-grid
 
 `;
 
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-017
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-014
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-006
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-005
 /**
  * The dashed hover outline of what a click would edit, and the hidden block under an editor. An
  * edited item of an ordered list is collapsed, not removed from the layout: an element with
@@ -66,8 +66,8 @@ html[data-sphinx-preview-edit-mode="on"] [data-sphinx-preview-edit-hover="true"]
 
 `;
 
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-140
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-254
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-025
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-038
 /** The ring of the keyboard block selection and its screen-reader status. */
 const BLOCK_SELECTION_RING_CSS = `html[data-sphinx-preview-edit-mode="on"] [data-sphinx-preview-block-selected="true"] {
   outline: 2px solid var(--studio-focusBorder, Highlight);
@@ -98,8 +98,8 @@ html[data-sphinx-preview-edit-mode="on"][data-sphinx-preview-actions-owner="poin
 
 `;
 
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-087
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-290
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-017
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-070
 /** The insert point and its plus button after every body. */
 const INSERT_POINT_CSS = `.sphinx-preview-insert-point {
   position: relative;
@@ -163,8 +163,8 @@ html:not([data-sphinx-preview-edit-mode="on"]) .sphinx-preview-insert-point {
 
 `;
 
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-109
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-290
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-020
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-070
 /** The up and down move buttons of an insert point. */
 const MOVE_BUTTONS_CSS = `/* The block actions follow what moved last: while the keyboard selection owns them, the hovered
    block does not show them and the bar of the selection does. */
@@ -221,7 +221,7 @@ html[data-sphinx-preview-block-editing="true"] .sphinx-preview-insert-point .sph
 
 `;
 
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-265
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-048
 /**
  * The Delete block button of an insert point (`createDeleteBlockButton`), right of the down arrow
  * and touching it. The move status sits right of it (`left` above), so the two never overlap.
@@ -237,8 +237,8 @@ html[data-sphinx-preview-block-editing="true"] .sphinx-preview-insert-point .sph
 
 `;
 
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-266
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-269
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-049
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-052
 /**
  * The blank-line block of edit mode (`features/blankLines.ts`), one per shown blank line: a dashed bar with its label
  * and the Delete block button at its left edge. Hidden while its editor is open; the host's list never shows.
@@ -324,7 +324,7 @@ html[data-sphinx-preview-block-editing="true"] .sphinx-preview-blank-lines .sphi
 
 `;
 
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-087
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-017
 /** The insert point of an empty document. */
 const START_POINT_CSS = `.sphinx-preview-insert-point--start {
   height: auto;
@@ -355,7 +355,7 @@ html[data-sphinx-preview-edit-mode="on"] .sphinx-preview-insert-point--start but
 
 `;
 
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-033
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-008
 /** The block editor with its status line, Done and Cancel. */
 const BLOCK_EDITOR_CSS = `.sphinx-preview-block-editor {
   position: relative;
@@ -447,7 +447,7 @@ const BLOCK_EDITOR_CSS = `.sphinx-preview-block-editor {
 `;
 
 /** Handles of list items. */
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-262
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-045
 const LIST_ITEM_HANDLES_CSS = `/* The handles of list items: the mark of the list editor just left of the list, or of the outermost
    alert, quote or admonition around it, on the item's first line. They live in a layer of their own
    at the page origin; the runtime sets each handle's left and top. A list or container with no room

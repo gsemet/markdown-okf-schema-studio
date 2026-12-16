@@ -48,7 +48,7 @@ export type TableConversion = { ok: true; text: string } | { ok: false; reason: 
 const BLOCK_ID_END = /^(?:(.*?)\s+)?(\^[A-Za-z0-9-]+)$/u;
 
 export function createMarkdownTableTools() {
-  // @implements_req SwRS-MDOKFSTUDIO-TABLE-094
+  // @implements_req SwRS-MDOKFSTUDIO-TABLE-014
   // A backslash keeps the next character in the cell. A code span does not shelter a pipe: the
   // preview follows the GFM table rule, so an unescaped pipe splits the row inside backticks too.
   function splitRow(line: string): string[] {
@@ -111,7 +111,7 @@ export function createMarkdownTableTools() {
     return segments;
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-TABLE-091
+  // @implements_req SwRS-MDOKFSTUDIO-TABLE-013
   /** Every pipe not already escaped becomes `\\|`, also inside a code span (the preview unescapes it). */
   function escapeCellPipes(value: string): string {
     let result = "";
@@ -264,8 +264,8 @@ export function createMarkdownTableTools() {
     };
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-TABLE-094
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-234
+  // @implements_req SwRS-MDOKFSTUDIO-TABLE-014
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-036
   function serialize(model: MarkdownTableModel): string {
     const pipe = serializePipe(model);
     const text = model.listTable ? model.listTable.write(pipe) : pipe;
@@ -350,7 +350,7 @@ export function createMarkdownTableTools() {
     return lines.join(model.lineEnding) + (model.trailingLineEnding ? model.lineEnding : "");
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-TABLE-055
+  // @implements_req SwRS-MDOKFSTUDIO-TABLE-010
   function insertRowAfter(model: MarkdownTableModel, renderedRowIndex: number): number {
     const rowIndex = renderedRowIndex === 0 ? 2 : renderedRowIndex + 2;
     model.rows.splice(rowIndex, 0, Array(model.rows[0].length).fill(""));
@@ -386,7 +386,7 @@ export function createMarkdownTableTools() {
     return to;
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-TABLE-007
+  // @implements_req SwRS-MDOKFSTUDIO-TABLE-004
   /**
    * Moves the column at index `from` to index `to` in every row, the delimiter row included, so
    * the alignment colons travel with their column. Each cell keeps its own padding in the
@@ -422,7 +422,7 @@ export function createMarkdownTableTools() {
     return Math.min(deleteAt, model.rows[0].length - 1);
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-TABLE-117
+  // @implements_req SwRS-MDOKFSTUDIO-TABLE-018
   /**
    * The model as an HTML `<table>`: the first row in `<thead>`, the rows after the delimiter row
    * in `<tbody>`, the delimiter's colons as `align` attributes. Cell text is kept as text: only

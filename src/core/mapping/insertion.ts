@@ -25,7 +25,7 @@ export interface InsertionPlan {
 const lineEndingOf = (text: string): string =>
   text.includes("\r\n") ? "\r\n" : text.includes("\n") ? "\n" : text.includes("\r") ? "\r" : "\n";
 
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-268
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-051
 /**
  * The plan of a block written in place of the one blank line `line` (already checked by
  * `checkBlankLine`). The region is that line without its line break, which stays as it is, so the
@@ -67,7 +67,7 @@ export function planBlankRunInsertion(
   };
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-094
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-018
 /** Where and how to insert a new block after `afterLine` (0 = start of the body). */
 export function planInsertion(text: string, afterLine: number): InsertionPlan | undefined {
   if (!Number.isSafeInteger(afterLine) || afterLine < 0) {
@@ -124,7 +124,7 @@ function isSiblingEntry(kind: NonNullable<RunIndent["sibling"]>["kind"], block: 
   return startsDefinitionEntry(block.split(lineEnding));
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-268
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-051
 /**
  * A block written in a run inside a container takes the container's indent after its quote part:
  * the content indent, or the entry's own indent (a sibling) when the run is between two entries and

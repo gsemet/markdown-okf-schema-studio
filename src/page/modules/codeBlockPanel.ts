@@ -33,7 +33,7 @@ type KeyEventLike = {
   stopPropagation?: () => void;
 };
 
-// @implements_req SwRS-MDOKFSTUDIO-PALETTE-272
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-127
 /**
  * The code-block form: Language, Line numbers, Emphasized lines, Caption and Name, shown under the
  * edition palette with the look of the figure form. It only collects the values; the caller writes

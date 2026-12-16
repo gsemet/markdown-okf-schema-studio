@@ -116,7 +116,7 @@ export class HostRequestController {
   /** Registers the handlers of the host requests. */
   public register(router: PageMessageRouter): void {
     const { host } = this.manager;
-    // @implements_req SwRS-MDOKFSTUDIO-TRUST-005
+    // @implements_req SwRS-MDOKFSTUDIO-TRUST-003
     // Copies the raw code of a code block. It does not edit anything.
     router.on("previewCopyText", (message, preview) => this.handleCopyText(preview, message));
     router.on("previewListTargets", (message, preview) => this.handleListTargets(preview, message));
@@ -127,7 +127,7 @@ export class HostRequestController {
     router.on("previewPasteHtml", (message, preview) => this.handlePasteHtml(preview, message));
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-TRUST-090
+  // @implements_req SwRS-MDOKFSTUDIO-TRUST-016
   /** Answers a host request: `<type>Result` with the request's identity. */
   public postHostResult(
     preview: PreviewSession,
@@ -152,7 +152,7 @@ export class HostRequestController {
     return scanBibKeys(documentPath, this.manager.host);
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-CODE-019
+  // @implements_req SwRS-MDOKFSTUDIO-GFM-011
   /** Writes the code to the clipboard, then answers whether it was copied (always answers). */
   private handleCopyText(preview: PreviewSession, message: PageMessageOf<"previewCopyText">): PromiseLike<void> | undefined {
     // The flag only blocks clicks dispatched by a script; a script cannot post the message itself
@@ -171,7 +171,7 @@ export class HostRequestController {
     );
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-TRUST-065
+  // @implements_req SwRS-MDOKFSTUDIO-TRUST-013
   private handleListTargets(preview: PreviewSession, message: PageMessageOf<"previewListTargets">): void {
     const document = currentPaletteDocument(preview, message);
     if (!document) {
@@ -181,8 +181,8 @@ export class HostRequestController {
     this.postHostResult(preview, message, targetChoices(document.getText()));
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-TRUST-005
-  // @implements_req SwRS-MDOKFSTUDIO-PALETTE-183
+  // @implements_req SwRS-MDOKFSTUDIO-TRUST-003
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-108
   private handleListCitations(
     preview: PreviewSession,
     message: PageMessageOf<"previewListCitations">,
@@ -207,7 +207,7 @@ export class HostRequestController {
     });
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-PALETTE-148
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-102
   /** Native open dialog for a `{doc}` link: answers with the path relative to the document. */
   private handlePickDocument(
     preview: PreviewSession,
@@ -237,7 +237,7 @@ export class HostRequestController {
     });
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-PALETTE-192
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-109
   /**
    * Native open dialog for the Image and Figure buttons: answers with the picked image as a path
    * relative to the document. Nothing is read or written. A file outside the workspace folders, on
@@ -283,7 +283,7 @@ export class HostRequestController {
     });
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-PALETTE-196
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-110
   /**
    * An image pasted into the open block editor: saved next to the document under a name chosen
    * here (`image.png`, `image-1.png`, …; chosen again when another program takes it meanwhile), never a name from the page. Restricted Mode and a
@@ -356,7 +356,7 @@ export class HostRequestController {
     }
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-PALETTE-213
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-112
   /** Rich text pasted into the open block editor: the clipboard's HTML as Markdown. No file is touched. */
   private handlePasteHtml(preview: PreviewSession, message: PageMessageOf<"previewPasteHtml">): void {
     try {

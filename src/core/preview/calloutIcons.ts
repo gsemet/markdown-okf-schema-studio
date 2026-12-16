@@ -43,7 +43,7 @@ const ICON_OF_TYPE: Record<string, keyof typeof CALLOUT_ICONS> = {
   danger: "cross", error: "cross", deprecated: "cross",
 };
 
-// @implements_req SwRS-MDOKFSTUDIO-PALETTE-269
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-124
 /** The badge of an admonition or alert type (any case); the information badge when unknown. */
 export function calloutIconFor(type: string): string {
   return CALLOUT_ICONS[ICON_OF_TYPE[type.toLowerCase()] ?? "info"];

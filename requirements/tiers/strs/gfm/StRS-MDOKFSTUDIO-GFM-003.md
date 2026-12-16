@@ -1,58 +1,57 @@
 ---
 type: StRS
 id: StRS-MDOKFSTUDIO-GFM-003
-uuid: f7c2af3c-c6f3-4fd8-bd4f-f42a097d548d
-title: A writer toggles task checkboxes from the preview
-description: When a writer clicks a checkbox in the preview, the Studio SHALL
-  change only that checkbox in the source as one undoable step, or refuse with a
-  reason when the preview is stale or the file is read-only in VS Code, each
-  refusal returning the box to its previous state.
+uuid: d654f329-2a60-4bd7-b7dd-9206a014e8b8
+title: GitHub Flavored Markdown renders as on GitHub, safely
+description: When a document uses bare http(s) or www URLs, strikethrough or
+  pipe tables, the Studio SHALL show them as GitHub would, in both LF and CRLF
+  files, and drop unsafe HTML and unsafe link schemes.
 project: markdown-okf-schema-studio
 scope: gfm
-req_lifecycle: proposed
+req_lifecycle: approved
 status: stable
+approved_by: gaetan@xeberon.net
+approved_at: '2026-12-16T12:00:00+01:00'
+verified:
+  by: human:gaetan@xeberon.net
+  at: '2026-12-16T12:00:00+01:00'
 origin: native
 tier: StRS
 derives_from: []
-depends_on:
-- SwRS-MDOKFSTUDIO-BLOCK-041
-- SwRS-MDOKFSTUDIO-BLOCK-058
 scenarios:
 - id: S1
-  title: Tick a task
-user_need: As a writer or reviewer, I tick task checkboxes directly in the
-  preview and the source changes by exactly that character.
+  title: Paste a link and a table
+- id: S2
+  title: Unsafe content never renders
+user_need: A writer needs pasted addresses, struck text and pipe tables to look
+  in the preview as they do on GitHub, whatever the line endings, so that no
+  unsafe content ever reaches the page.
 derived_by:
+- SwRS-MDOKFSTUDIO-GFM-013
+- SwRS-MDOKFSTUDIO-GFM-014
+- SwRS-MDOKFSTUDIO-GFM-015
 - SwRS-MDOKFSTUDIO-GFM-016
 - SwRS-MDOKFSTUDIO-GFM-017
-- SwRS-MDOKFSTUDIO-GFM-018
-- SwRS-MDOKFSTUDIO-GFM-019
-- SwRS-MDOKFSTUDIO-GFM-020
-- SwRS-MDOKFSTUDIO-GFM-021
-- SwRS-MDOKFSTUDIO-GFM-022
-- SwRS-MDOKFSTUDIO-GFM-023
-- SwRS-MDOKFSTUDIO-GFM-024
-- SwRS-MDOKFSTUDIO-GFM-025
-- SwRS-MDOKFSTUDIO-GFM-026
-- SwRS-MDOKFSTUDIO-GFM-027
-- SwRS-MDOKFSTUDIO-GFM-028
-- SwRS-MDOKFSTUDIO-GFM-039
+- SwRS-MDOKFSTUDIO-PREVIEW-012
 default_owner_email: gaetan@xeberon.net
+supersedes: []
 ---
 
-## A writer toggles task checkboxes from the preview
+## GitHub Flavored Markdown renders as on GitHub, safely
 
 ### Normative behavior
 
-When a writer clicks a checkbox in the preview, the Studio SHALL change only that checkbox in the source as one undoable step, or refuse with a reason when the preview is stale or the file is read-only in VS Code, each refusal returning the box to its previous state.
+When a document uses bare http(s) or www URLs, strikethrough or pipe tables, the Studio SHALL show them as GitHub would, in both LF and CRLF files, and drop unsafe HTML and unsafe link schemes.
 
 ### Preserved stakeholder intent
 
-Writers and reviewers expect to tick a task checkbox without opening an editor, and expect the source to stay otherwise untouched.
+Writers expect a pasted address to be clickable as on GitHub, without code samples or existing links being altered. They expect strikethrough and pipe tables to look in the preview as they do on GitHub, whatever the line endings of the file, and expect unsafe content never to reach the preview.
 
 ### Rationale and constraints
 
-- A toggle is refused while an edit is open, when the preview is out of date, and for a file that VS Code holds read-only; the box then returns to its previous state.
+- Applies to documents using LF or CRLF line endings.
+- Only http(s) and www addresses become links; code, existing links and unsafe schemes stay plain text, trailing sentence punctuation stays outside the link, and editing a paragraph still shows the raw URL text.
+- Scripts, styles, frames and other active content are removed.
 
 ### Use case diagram
 
@@ -60,33 +59,41 @@ Writers and reviewers expect to tick a task checkbox without opening an editor, 
 sequenceDiagram
     actor W as Writer
     participant P as Preview page
-    participant H as Extension host
-    W->>P: clicks a task checkbox
-    P->>H: asks to toggle that checkbox
-    alt the preview is current, no edit is open and the file is writable
-        H->>H: changes only the character between the brackets, as one undo step
-        H-->>P: saved
-        P-->>W: the box keeps its new state and the preview refreshes once
-    else an edit is open, the preview is stale or the file is read-only
-        H-->>P: refused, with its reason
-        P-->>W: the box returns to its previous state and the reason shows next to it
+    W->>P: writes GitHub Flavored Markdown, in an LF or a CRLF file
+    alt a bare http(s) or www address in prose
+        P-->>W: a link, trailing punctuation kept outside
+    else an address in code, in a link or with another scheme
+        P-->>W: plain text
+    end
+    opt strikethrough or a pipe table
+        P-->>W: struck text and the table with its column alignment, as on GitHub
+    end
+    opt unsafe HTML or an unsafe link scheme
+        P-->>W: dropped, never rendered
     end
 ```
 
 ### Main paths
 
-#### Path S1: Tick a task
+#### Path S1: Paste a link and a table
 
-1. A task-list item holds [ ]
-   - SwRS-MDOKFSTUDIO-GFM-016: the page renders a checkbox in place of the bullet
-   - Option SwRS-MDOKFSTUDIO-GFM-016 (refusal): a marker with another meaning stays literal
-2. The task shows a checkbox
-   - SwRS-MDOKFSTUDIO-GFM-021: a click edits only the character between the brackets
-   - Option SwRS-MDOKFSTUDIO-GFM-021 (refusal): the host refuses the toggle, the checkbox reverts and the reason shows next to it
-   - Option SwRS-MDOKFSTUDIO-BLOCK-041 (nominal): an open block editor makes the toggle refused with its reason
-3. The source holds [x] for the task
-   - SwRS-MDOKFSTUDIO-BLOCK-058: the edit is one undo step and the preview refreshes once
-4. The checkbox is shown ticked
+1. Prose holds a bare URL
+   - SwRS-MDOKFSTUDIO-GFM-013: the page renders it as a link that follows the Markdown link policy
+   - Option SwRS-MDOKFSTUDIO-GFM-013 (refusal): text with another meaning or another scheme is left unlinked
+2. The URL is a link, and the prose holds struck text, a footnote or a pipe table
+   - SwRS-MDOKFSTUDIO-GFM-014: the page renders the struck text, the footnote and the table with its column alignment
+   - Option SwRS-MDOKFSTUDIO-GFM-014 (boundary): a single tilde pair and tildes in code stay literal
+3. The struck text, the footnote and the aligned table are drawn
+
+#### Path S2: Alerts and raw HTML tables
+
+1. A block quote starts with [!NOTE], [!TIP], [!IMPORTANT], [!WARNING] or [!CAUTION]
+   - SwRS-MDOKFSTUDIO-GFM-015: the page renders it as an admonition of that type
+   - Option SwRS-MDOKFSTUDIO-GFM-015 (refusal): an unknown alert type is not an admonition
+2. The alert is drawn as an admonition, and the document holds a raw HTML table
+   - SwRS-MDOKFSTUDIO-GFM-017: the page rebuilds the table from the allow-list of tags and attributes
+   - Option SwRS-MDOKFSTUDIO-GFM-017 (refusal): unsafe style and active content are removed
+3. The raw HTML table is drawn with its spans and safe colours
 
 <!-- okf:links:start -->
 ### Links
@@ -94,21 +101,10 @@ sequenceDiagram
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derived by:
-  - [SwRS-MDOKFSTUDIO-GFM-016](../../swrs/gfm/SwRS-MDOKFSTUDIO-GFM-016.md): Task list markers render as checkboxes with their source position
-  - [SwRS-MDOKFSTUDIO-GFM-017](../../swrs/gfm/SwRS-MDOKFSTUDIO-GFM-017.md): Task-list checkboxes sit in the bullet gutter
-  - [SwRS-MDOKFSTUDIO-GFM-018](../../swrs/gfm/SwRS-MDOKFSTUDIO-GFM-018.md): Checkbox markers stay literal where they have another meaning
-  - [SwRS-MDOKFSTUDIO-GFM-019](../../swrs/gfm/SwRS-MDOKFSTUDIO-GFM-019.md): CRLF documents keep exact checkbox columns
-  - [SwRS-MDOKFSTUDIO-GFM-020](../../swrs/gfm/SwRS-MDOKFSTUDIO-GFM-020.md): The webview keeps checkbox inputs
-  - [SwRS-MDOKFSTUDIO-GFM-021](../../swrs/gfm/SwRS-MDOKFSTUDIO-GFM-021.md): Clicking a checkbox toggles one source character
-  - [SwRS-MDOKFSTUDIO-GFM-022](../../swrs/gfm/SwRS-MDOKFSTUDIO-GFM-022.md): A checkbox toggle is one undo step
-  - [SwRS-MDOKFSTUDIO-GFM-023](../../swrs/gfm/SwRS-MDOKFSTUDIO-GFM-023.md): A pending toggle blocks further clicks
-  - [SwRS-MDOKFSTUDIO-GFM-024](../../swrs/gfm/SwRS-MDOKFSTUDIO-GFM-024.md): A refused toggle reverts the checkbox with a reason
-  - [SwRS-MDOKFSTUDIO-GFM-025](../../swrs/gfm/SwRS-MDOKFSTUDIO-GFM-025.md): Checkbox clicks are refused during an open edit
-  - [SwRS-MDOKFSTUDIO-GFM-026](../../swrs/gfm/SwRS-MDOKFSTUDIO-GFM-026.md): Read-only previews disable checkboxes
-  - [SwRS-MDOKFSTUDIO-GFM-027](../../swrs/gfm/SwRS-MDOKFSTUDIO-GFM-027.md): The host validates checkbox toggle messages
-  - [SwRS-MDOKFSTUDIO-GFM-028](../../swrs/gfm/SwRS-MDOKFSTUDIO-GFM-028.md): Content patches clear pending toggles
-  - [SwRS-MDOKFSTUDIO-GFM-039](../../swrs/gfm/SwRS-MDOKFSTUDIO-GFM-039.md): Radio choice lists render as a radio group and a click moves the selection in the source
-- Depends on:
-  - [SwRS-MDOKFSTUDIO-BLOCK-041](../../swrs/block-editing/SwRS-MDOKFSTUDIO-BLOCK-041.md): One edit at a time: an open editor blocks other edits, opens and refreshes
-  - [SwRS-MDOKFSTUDIO-BLOCK-058](../../swrs/block-editing/SwRS-MDOKFSTUDIO-BLOCK-058.md): Every host source edit is one undo step, renders once and reports a failed apply
+  - [SwRS-MDOKFSTUDIO-GFM-013](../../swrs/gfm/SwRS-MDOKFSTUDIO-GFM-013.md): Bare URLs become safe links
+  - [SwRS-MDOKFSTUDIO-GFM-014](../../swrs/gfm/SwRS-MDOKFSTUDIO-GFM-014.md): Strikethrough, footnotes and pipe tables render as on GitHub
+  - [SwRS-MDOKFSTUDIO-GFM-015](../../swrs/gfm/SwRS-MDOKFSTUDIO-GFM-015.md): A GitHub alert ends where its block quote ends
+  - [SwRS-MDOKFSTUDIO-GFM-016](../../swrs/gfm/SwRS-MDOKFSTUDIO-GFM-016.md): A task list item renders as a checkbox with its source position
+  - [SwRS-MDOKFSTUDIO-GFM-017](../../swrs/gfm/SwRS-MDOKFSTUDIO-GFM-017.md): Raw HTML tables are rebuilt from an allow-list
+  - [SwRS-MDOKFSTUDIO-PREVIEW-012](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-012.md): README-style HTML renders like GitHub and shows its tag in edit mode
 <!-- okf:links:end -->

@@ -50,7 +50,7 @@ async function applyPatch(page: Page, patch: Record<string, unknown>): Promise<v
   }, patch);
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-069#S11
+// @tests_req SwRS-MDOKFSTUDIO-WORK-015#S11
 for (const edit of EDITS) {
   test(`a delta gives the page a full patch gives: ${edit.name}`, { timeout: 180_000 }, async (t) => {
     const before = baseParts();
@@ -79,7 +79,7 @@ for (const edit of EDITS) {
   });
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-069#S11
+// @tests_req SwRS-MDOKFSTUDIO-WORK-015#S11
 test("a delta rebuilds only the changed blocks of its chunk and keeps the other ones in place", { timeout: 180_000 }, async (t) => {
   const before = baseParts();
   const oldPath = await buildPage(documentOf(before));
@@ -117,7 +117,7 @@ test("a delta rebuilds only the changed blocks of its chunk and keeps the other 
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-069#S12
+// @tests_req SwRS-MDOKFSTUDIO-WORK-015#S12
 test("a delta the page cannot apply is refused: the page reports a failure and keeps its content", { timeout: 120_000 }, async (t) => {
   const before = baseParts();
   const oldPath = await buildPage(documentOf(before));

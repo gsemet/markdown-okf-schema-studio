@@ -42,9 +42,9 @@ async function jarImages(directive: string): Promise<{ images: string[]; html: s
   return { images: [...html.matchAll(/<img [^>]*>/gu)].map((match) => match[0]), html };
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-105#S1
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-135#S4
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-134#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-019#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-034#S4
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-033#S1
 test("the JAR picture of a .puml file takes the directive's alternative and width", async () => {
   const { images, html } = await jarImages("```{uml} a.puml\n:alt: Alice greets Bob\n:width: 40%\n```\n");
   assert.equal(images.length, 1);
@@ -54,8 +54,8 @@ test("the JAR picture of a .puml file takes the directive's alternative and widt
   assert.match(html, /<a class="myst-diagram-file"[^>]*><div class="myst-diagram myst-plantuml-diagram"[^>]*data-render-state="rendered"/u, "the picture is inside the link to its file");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-105#S1
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-135#S4
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-019#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-034#S4
 test("the JAR picture of a .puml file with no alternative says \"PlantUML diagram\" and takes no width", async () => {
   const { images } = await jarImages("```{uml} a.puml\n```\n");
   assert.equal(images.length, 1);

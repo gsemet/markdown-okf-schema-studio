@@ -70,7 +70,7 @@ async function editors(source: string): Promise<string[]> {
   return out;
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-114#S7
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-092#S7
 test("thread writes into the text only where the editor holds a whole block of the document", async () => {
   const rows: Array<[string, string[]]> = [
     ["Intro.\n\n(lab)=\n# Title\n\nText.\n", ["p 1-1: text", "h1 4-4: box", "p 6-6: text"]],

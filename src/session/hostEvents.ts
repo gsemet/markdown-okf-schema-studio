@@ -90,7 +90,7 @@ export class HostEvents {
   // Files and dependencies
   // ---------------------------------------------------------------------------------------------
 
-  // @implements_req SwRS-MDOKFSTUDIO-LIFE-044
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-011
   /** A file below the session's root changed: re-render when the page shows or depends on it. */
   public refreshReferencedPath(session: PreviewSession, filePath: string, canonical?: string): void {
     if (session.disposed || isIgnoredWatchPath(filePath, session.workspaceRoot)) {
@@ -131,7 +131,7 @@ export class HostEvents {
       this.manager.frontmatter.invalidateLinks(session);
       this.manager.frontmatter.scheduleLinkEnrichment(session, session.documentUri, session.document.revision);
     }
-    // @implements_req SwRS-MDOKFSTUDIO-DIAG-053
+    // @implements_req SwRS-MDOKFSTUDIO-DIAG-012
     if (session.plantUml.includeWatch.has(candidate)) {
       // The page draws its built-in PlantUML diagrams itself: tell it to read their files again.
       this.manager.edits.deferWhileEditing(session, "plantuml-includes", () => this.manager.plantUml.notifyIncludesChanged(session));
@@ -166,7 +166,7 @@ export class HostEvents {
     return canonical;
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-LIFE-062
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-014
   /** The missing source came back: render it again. */
   public recoverMissingSource(session: PreviewSession): void {
     if (!this.manager.sourceAvailable(session)) {
@@ -179,7 +179,7 @@ export class HostEvents {
     }
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-MYST-078
+  // @implements_req SwRS-MDOKFSTUDIO-MYST-018
   /**
    * A conf.py event refreshes only the previews whose governing conf.py is that file, before or
    * after the event (a created or deleted file can change which one governs). Other previews and
@@ -216,7 +216,7 @@ export class HostEvents {
     }
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-055
+  // @implements_req SwRS-MDOKFSTUDIO-FM-014
   /** Watches the Markdown files of a workspace root for the filename-stem index of links. */
   public watchStemRoot(root: string): void {
     const canonicalRoot = this.manager.canonicalPath(root);
@@ -258,7 +258,7 @@ export class HostEvents {
   // Host events
   // ---------------------------------------------------------------------------------------------
 
-  // @implements_req SwRS-MDOKFSTUDIO-LIFE-039
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-010
   /** The text of a document changed (any document, any change: the store's own edits included). */
   public onDocumentChanged(event: DocumentChange): void {
     if (event.changes.length === 0) {
@@ -275,7 +275,7 @@ export class HostEvents {
     })), outside);
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-LIFE-189
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-040
   /**
    * An edit of the document the side preview marks removes the marker: from the text editor the page
    * is told to clear it; an edit the page itself applied already removed it there (the page clears
@@ -290,7 +290,7 @@ export class HostEvents {
     }
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-LIFE-094
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-017
   /**
    * Records a change made outside the preview (or an undo / redo) on the previews of its document.
    * The writer typing does not glow; every other change does (see `isTypingChange`). VS Code
@@ -319,8 +319,8 @@ export class HostEvents {
     return !undecided;
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-TABLE-119
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-193
+  // @implements_req SwRS-MDOKFSTUDIO-TABLE-019
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-032
   private refreshPreview(document: HostDocument, changes?: readonly BlockRangeChange[], outside = false): void {
     // The path of a document no preview shows is resolved once for all the sessions, on demand.
     let foreign: { path: string; canonical: string } | undefined;
@@ -340,7 +340,7 @@ export class HostEvents {
             this.manager.edits.deferWhileEditing(session, "render", () => this.manager.rendering.refreshOpenDocument(session));
             continue;
           }
-          // @implements_req SwRS-MDOKFSTUDIO-BLOCK-216
+          // @implements_req SwRS-MDOKFSTUDIO-EDIT-034
           // A final save met a change from outside: the text is not written, the writer gets it back.
           if (edit.finalRequested && this.manager.edits.keepTextOnOutsideChange(session, edit)) {
             this.manager.frontmatter.refresh(session, document);
@@ -382,7 +382,7 @@ export class HostEvents {
     }
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-235
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-055
   /**
    * A Markdown document is about to be saved: the edits that move its old misplaced thread start
    * markers (see `planMarkerRepair`), which the host applies before it writes the file. None when the
@@ -432,7 +432,7 @@ export class HostEvents {
     }
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-LIFE-143
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-023
   // @implements_req SwRS-MDOKFSTUDIO-TRUST-001
   /**
    * Workspace folders were added or removed (the Agents window mounts the folder of the active
@@ -461,9 +461,9 @@ export class HostEvents {
     for (const session of this.manager.sessions()) this.manager.incoming.schedule(session, 0);
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-DIAG-024
-  // @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-004
-  // @implements_req SwRS-MDOKFSTUDIO-LAYOUT-002
+  // @implements_req SwRS-MDOKFSTUDIO-DIAG-007
+  // @implements_req SwRS-MDOKFSTUDIO-FM-002
+  // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-017
   /** Settings changed: the previews read theirs again and update the page. */
   public onSettingsChanged(event: SettingsChange): void {
     const { host } = this.manager;
@@ -511,7 +511,7 @@ export class HostEvents {
       } else {
         const lastGood = session.queue.getState().lastGood;
         if (lastGood && session.webview.outdated && document && document.id === session.documentUri) {
-          // @implements_req SwRS-MDOKFSTUDIO-REVIEW-257
+          // @implements_req SwRS-MDOKFSTUDIO-REVIEW-076
           // The last render predates a thread-only change of the page: render the current text.
           fireAndForget(this.manager.host.logger, this.manager.rendering.refreshPreviewDocument(session, document), "refreshPreviewDocument");
         } else if (lastGood) {
@@ -521,13 +521,13 @@ export class HostEvents {
     }
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-LIFE-026
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-007
   /** The active editor changed: the side preview follows a Markdown document. */
   public onActiveEditorChanged(editor: PairedEditor | undefined): void {
     this.onActiveDocumentChanged(editor?.document);
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-LIFE-026
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-007
   /**
    * The document to follow changed: the real file of the active text diff, or the active editor's
    * document. The side preview switches to an eligible Markdown document (the same document is a no-op).
@@ -545,8 +545,8 @@ export class HostEvents {
     this.manager.switchAfterFlush(session, document);
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-LIFE-187
-  // @implements_req SwRS-MDOKFSTUDIO-LIFE-188
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-038
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-039
   /**
    * A text editor jumped to a 1-based line of a Markdown document. Only the side preview that
    * follows the editor marks it; the line waits on the session for the page that shows that
@@ -562,7 +562,7 @@ export class HostEvents {
     this.manager.scroll.requestJumpMarker(session, documentId, line);
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-LIFE-100
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-018
   /** The visible editors changed: each page learns whether its document has an editor beside it. */
   public onVisibleEditorsChanged(): void {
     for (const session of this.manager.sessions()) {
@@ -575,7 +575,7 @@ export class HostEvents {
     this.manager.scroll.syncEditorToPreview(editor);
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-THEME-016
+  // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-027
   /** The color theme changed: each page learns its kind. */
   public onThemeChanged(): void {
     for (const session of this.manager.sessions()) {

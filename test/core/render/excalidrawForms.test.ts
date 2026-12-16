@@ -31,7 +31,7 @@ const fileErrors = (html: HtmlDocument): string[] =>
   findElements(html, (element) => hasClass(element, "myst-diagram-file-message")).map((element) => textContent(element));
 const messages = (result: { diagnostics: readonly { message: string }[] }): string[] => result.diagnostics.map((diagnostic) => diagnostic.message);
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-130#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-029#S1
 test("an excalidraw fence is a figure with the common markup, its scene as text and a JSON source panel", async () => {
   const { html, result } = await render(`# Page\n\n\`\`\`excalidraw\n${SCENE}\n\`\`\`\n`);
   const [figure] = figures(html);
@@ -52,8 +52,8 @@ test("an excalidraw fence is a figure with the common markup, its scene as text 
   assert.deepEqual(messages(result), []);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-130#S1
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-134#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-029#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-033#S1
 test("an {excalidraw} directive takes its scene from its body or from a file, and the file is a dependency", async () => {
   const { html, result, workspace } = await render(`\`\`\`{excalidraw}\n${SCENE}\n\`\`\`\n\n\`\`\`{excalidraw} dir/b.excalidraw\n\`\`\`\n`);
   assert.equal(figures(html).length, 2);
@@ -67,7 +67,7 @@ test("an {excalidraw} directive takes its scene from its body or from a file, an
   assert.deepEqual([...result.stage.dependencies], [path.join(workspace.docs, "dir", "b.excalidraw")]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-134#S2
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-033#S2
 test("an image link to a .excalidraw file alone in its paragraph is drawn, with the link text as its alternative", async () => {
   const { html, result } = await render("![The architecture](a.excalidraw)\n");
   const [figure] = figures(html);
@@ -78,7 +78,7 @@ test("an image link to a .excalidraw file alone in its paragraph is drawn, with 
   assert.deepEqual(messages(result), []);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-134#S2
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-033#S2
 test("an image link to a .excalidraw file inside a sentence stays a link and warns once, whatever the number of links", async () => {
   const { html, result } = await render("A sentence with ![inline](a.excalidraw) inside, and ![again](dir/b.excalidraw) too.\n");
   assert.equal(figures(html).length, 0);
@@ -89,7 +89,7 @@ test("an image link to a .excalidraw file inside a sentence stays a link and war
   ]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-134#S2
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-033#S2
 test(".excalidraw.svg and .excalidraw.png are plain images, exactly as they render without the kind", async () => {
   const text = "![svg](a.excalidraw.svg)\n\n![png](dir/b.excalidraw.png)\n\n![sized](a.excalidraw.svg){width=50%}\n";
   const base = await renderWithKinds(text, { kinds: [], files: FILES });
@@ -102,7 +102,7 @@ test(".excalidraw.svg and .excalidraw.png are plain images, exactly as they rend
   ]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-135#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-034#S1
 test("a {figure} of an Excalidraw file is one figure with its number, caption, identifier, alignment and width", async () => {
   const { html } = await render("```{figure} dir/b.excalidraw\n:align: right\n:name: fig-b\n:width: 40%\n:alt: The alternative\n\nCaption of b\n```\n\nSee {numref}`fig-b`.\n");
   const all = figures(html);
@@ -119,7 +119,7 @@ test("a {figure} of an Excalidraw file is one figure with its number, caption, i
   assert.ok(reference, "the reference resolves to the label");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-135#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-034#S1
 test("an {image} of an Excalidraw file gives its figure its identifier and alignment, without a number", async () => {
   const { html } = await render("```{image} a.excalidraw\n:name: img-1\n:align: center\n```\n");
   const [figure] = figures(html);
@@ -128,7 +128,7 @@ test("an {image} of an Excalidraw file gives its figure its identifier and align
   assert.equal(findElement(figure!, (element) => element.tagName === "figcaption"), undefined);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-135#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-034#S1
 test("the shared options of an {excalidraw} directive reach its figure: alt, width, align, caption, label and name", async () => {
   const { html, result } = await render([
     "```{excalidraw} a.excalidraw",
@@ -158,7 +158,7 @@ test("the shared options of an {excalidraw} directive reach its figure: alt, wid
   assert.deepEqual(messages(result), []);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-135#S2
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-034#S2
 test("an option the {excalidraw} directive does not have warns and is ignored, and :label: wins over :name:", async () => {
   const { html, result } = await render("```{excalidraw} a.excalidraw\n:unknown: x\n:style: bold\n:align: middle\n:label: l1\n:name: n1\n```\n");
   const [figure] = figures(html);
@@ -172,7 +172,7 @@ test("an option the {excalidraw} directive does not have warns and is ignored, a
   ]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-130#S2
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-029#S2
 test("a drawing written in an admonition or in a raw details block is drawn, and its file there says it could not be read", async () => {
   const { html } = await render([
     ":::{note}",
@@ -194,7 +194,7 @@ test("a drawing written in an admonition or in a raw details block is drawn, and
   assert.deepEqual(fileErrors(html), []);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-136#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-035#S1
 test("a file that is missing or refused, an absolute path and an empty directive give the Excalidraw texts", async () => {
   const workspace = workspaceWith({});
   const absolute = path.join(workspace.docs, "a.excalidraw");
@@ -229,7 +229,7 @@ test("a file that is missing or refused, an absolute path and an empty directive
   assert.equal(messages(result).filter((message) => /^Excalidraw file not found/u.test(message)).length, 2);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-136#S2
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-035#S2
 test("an Excalidraw file created after a failed render is drawn by the next render, and a changed file shows its new text", async () => {
   const workspace = workspaceWith({});
   const text = ["```{excalidraw} late.excalidraw", "```", ""].join("\n");
@@ -246,7 +246,7 @@ test("an Excalidraw file created after a failed render is drawn by the next rend
   assert.match(textContent(diagrams(third.html)[0]!), /"marker":"two"/u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-134#S3
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-033#S3
 test("the file of a drawing in an included document is read next to that document, and its link names that same file", async () => {
   const { html, result, workspace } = await render("# Main\n\n```{include} sub/part.md\n```\n");
   assert.deepEqual(diagrams(html).map((element) => /"marker":"(\w+)"/u.exec(textContent(element))?.[1]), ["inner", "inner"]);

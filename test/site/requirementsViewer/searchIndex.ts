@@ -10,7 +10,7 @@ export interface SearchItem {
   /** Extra text that is searched and shown small. A use case or behaviour entry starts with its full ID. */
   readonly s: string;
   /**
-   * The full ID of a use case or behaviour entry, for example `StRS-MDOKFSTUDIO-BLOCK-014`; absent on an
+   * The full ID of a use case or behaviour entry, for example `StRS-MDOKFSTUDIO-EDIT-007`; absent on an
    * Area or File entry. The page matches an ID typed in the search against it, without parsing `s`.
    */
   readonly i?: string;
@@ -27,7 +27,7 @@ function fromViewer(folder: string): string {
 }
 
 /** The entries of the search sheet: areas, use cases, behaviours, then the files that carry them. */
-// @implements_req SwRS-MDOKFSTUDIO-CORE-084
+// @implements_req SwRS-MDOKFSTUDIO-DELIV-011
 export function searchIndex(model: ViewerModel): SearchItem[] {
   const items: SearchItem[] = [];
   for (const area of model.areas) items.push({ k: "Area", t: area.title, s: `${area.id} ${area.description}`, h: fromViewer(areaDir(area.id)) });

@@ -20,7 +20,7 @@ const DEFINITION_PATTERN =
 
 const URL_SELECTION = /^(?:https?:\/\/|mailto:|www\.)\S+$/iu;
 
-// @implements_req SwRS-MDOKFSTUDIO-PALETTE-089
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-089
 /**
  * Starting values of the link panel. A selection inside an existing `[text](url)` (or a caret
  * within it) reads that link back and replaces all of it; a selected URL becomes the target
@@ -90,7 +90,7 @@ function referenceDraft(ctx: EditActionContext): LinkDraft | undefined {
   return undefined;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-PALETTE-109
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-091
 /** The image around the selection or caret (`![alt](path)`), or `undefined` outside any image. */
 export function imageDraft(ctx: EditActionContext): ImageDraft | undefined {
   const { value, selectionStart, selectionEnd } = ctx;
@@ -110,7 +110,7 @@ export function imageDraft(ctx: EditActionContext): ImageDraft | undefined {
   return undefined;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-069
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-015
 /**
  * Where the caret goes when Enter validates the alt text of an image: just after its closing
  * parenthesis. `undefined` when the selection is not inside the alt text (brackets included
@@ -127,7 +127,7 @@ export function imageAltExit(ctx: EditActionContext): number | undefined {
   return undefined;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-PALETTE-092
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-090
 /** The edit that writes `[text](url)` over the range of the selection's link draft. */
 export function linkEdit(ctx: EditActionContext, text: string, url: string): TextEdit {
   const draft = linkDraft(ctx);

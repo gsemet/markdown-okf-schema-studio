@@ -8,7 +8,7 @@ import * as vscode from "vscode";
 
 let lastKeystroke: number | undefined;
 
-// @implements_req SwRS-MDOKFSTUDIO-LIFE-094
+// @implements_req SwRS-MDOKFSTUDIO-WORK-017
 /**
  * Starts noting keystrokes: a selection change made by the keyboard (typing, cursor keys) is one.
  * Backspace, Delete and a paste report no kind, so they count only after another key. It posts

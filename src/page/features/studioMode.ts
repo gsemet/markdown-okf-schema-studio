@@ -37,9 +37,9 @@ export function bootStudioMode(context: PageRuntime["context"]): StudioMode {
   return isStudioMode(context.studioMode) ? context.studioMode : DEFAULT_STUDIO_MODE;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-BLOCK-287
-// @implements_req SwRS-MDOKFSTUDIO-TOOLBAR-139
-// @implements_req SwRS-MDOKFSTUDIO-TRUST-098
+// @implements_req SwRS-MDOKFSTUDIO-EMBED-005
+// @implements_req SwRS-MDOKFSTUDIO-EMBED-004
+// @implements_req SwRS-MDOKFSTUDIO-EMBED-021
 /** Installs the mode of the page; its host message handler and the hidden controls. */
 export function installStudioMode(rt: PageRuntime): StudioModeControl {
   const { document, context, state, hostMessages } = rt;

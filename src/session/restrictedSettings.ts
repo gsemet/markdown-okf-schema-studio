@@ -98,7 +98,7 @@ function guardedSource(
   };
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-TRUST-102
+// @implements_req SwRS-MDOKFSTUDIO-TRUST-020
 /** The status line of a restricted setting a workspace or folder settings file sets. */
 function restrictedSettingDiagnostic(setting: string): PreviewStatusDiagnostic {
   return {
@@ -108,7 +108,7 @@ function restrictedSettingDiagnostic(setting: string): PreviewStatusDiagnostic {
   };
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-084
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-016
 /**
  * The status line of a relative `plantuml.jarPath` while the JAR engine is on: the JAR is never
  * started from it, with or without a diagram on the page. Its text is the diagrams' error.
@@ -117,7 +117,7 @@ function relativeJarPathDiagnostic(jarPath: string): PreviewStatusDiagnostic {
   return { message: relativeJarPathMessage(jarPath), severity: "error", code: INVALID_JAR_PATH_CODE };
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-TRUST-102
+// @implements_req SwRS-MDOKFSTUDIO-TRUST-020
 /** The status lines of the link roots a repository set outside every workspace folder. */
 export function ignoredLinkRootDiagnostics(ignored: readonly IgnoredLinkRoot[]): PreviewStatusDiagnostic[] {
   return ignored.map(({ setting, value }) => ({
@@ -128,7 +128,7 @@ export function ignoredLinkRootDiagnostics(ignored: readonly IgnoredLinkRoot[]):
   }));
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-TRUST-102
+// @implements_req SwRS-MDOKFSTUDIO-TRUST-020
 /**
  * The PlantUML and frontmatter settings of the document `resource` (its id; empty when the preview
  * has none), with the restricted ones read as above, the level of each link root, and the status

@@ -41,8 +41,8 @@ const lineNumbers = (page: Page): Promise<string[]> => page.evaluate(() =>
     return lines.length > 0 ? [`${element.tagName.toLowerCase()} ${lines.join(" ")}`] : [];
   }));
 
-// @tests_req SwRS-MDOKFSTUDIO-LIFE-069#S9
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-223#S1
+// @tests_req SwRS-MDOKFSTUDIO-WORK-015#S9
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-043#S1
 for (const editMode of [false, true]) {
   test(`a patch with lines added above keeps the blocks and gives them the new line numbers (edit mode ${editMode})`,
     { timeout: 120_000 }, async (t) => {

@@ -7,7 +7,7 @@
 
 import type { MystNode } from "./mystNode";
 
-// @implements_req SwRS-MDOKFSTUDIO-MYST-096
+// @implements_req SwRS-MDOKFSTUDIO-MYST-020
 /**
  * Replaces every directive error under `root` (except `{include}`, which has its own placeholder)
  * with a code block of the raw source. `sourceLines` are the lines of the document the tree was

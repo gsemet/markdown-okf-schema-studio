@@ -30,7 +30,7 @@ export function installInlineThreads(
       : undefined;
   };
 
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-171
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-030
   const build = (comment: Element, body: Element): void => {
     const box = document.createElement("div");
     box.className = "okf-thread-actions";
@@ -58,7 +58,7 @@ export function installInlineThreads(
     body.appendChild(box);
 
     let busy = false;
-    // @implements_req SwRS-MDOKFSTUDIO-BLOCK-041
+    // @implements_req SwRS-MDOKFSTUDIO-EDIT-009
     const send = (
       type: "previewThreadReply" | "previewThreadDelete",
       text: string | undefined,

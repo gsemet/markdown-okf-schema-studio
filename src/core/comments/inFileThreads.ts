@@ -88,7 +88,7 @@ export interface DocumentThread {
   ends: SourceComment[];
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-225
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-045
 /**
  * Every comment of `source` that may be a marker or a thread block: `<!--` followed by `COMMENT:`,
  * up to the first `-->`. Whether the Markdown parser sees it as HTML is not decided here.
@@ -135,7 +135,7 @@ function openingTag(line: string): Omit<ThreadComment, "body"> | undefined {
 const TARGET_OPENING = /^<target((?:[ \t]+[a-z]+="[^"<>]*")*)[ \t]*>$/u;
 const TARGET_POSITION = /^([1-9]\d*):([1-9]\d*)$/u;
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-237
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-057
 /** The target of an opening `<target>` line and its body lines, else `undefined`. */
 function readTarget(line: string, body: readonly string[]): CodeTarget | ImageTarget | undefined {
   const attributes = new Map<string, string>();
@@ -166,7 +166,7 @@ interface ThreadBlock {
   valid: boolean;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-225
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-045
 /** The target and messages of a thread block (`<!--` to `-->`), and whether every part of it could be read. */
 function readThreadBlock(text: string): ThreadBlock {
   // The bodies are the file's own lines, trailing spaces included; the tags may be followed by spaces.
@@ -219,7 +219,7 @@ function reasonOf(
   return starts[0]!.end > ends[0]!.start ? "the end marker comes before the start marker" : undefined;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-227
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-047
 /** The threads of `source`, in the order of their blocks. `seen` are the comments the parser reads as HTML. */
 export function readThreads(source: string, seen: readonly SeenComment[]): DocumentThread[] {
   const markers = new Map<string, { starts: SourceComment[]; ends: SourceComment[] }>();
@@ -273,7 +273,7 @@ export function lineEnding(source: string): string {
   return /\r\n|\n|\r/u.exec(source)?.[0] ?? "\n";
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-228
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-048
 /** One `<comment>` element before the closing `-->` of the block. */
 export function planReply(source: string, thread: DocumentThread, comment: ThreadComment): TextEdit[] | { refused: string } {
   if (thread.comments.length >= MAX_COMMENTS_PER_THREAD) {
@@ -286,7 +286,7 @@ export function planReply(source: string, thread: DocumentThread, comment: Threa
   return [{ start: lineStart, end: lineStart, text: serializeComment(comment, eol) + eol }];
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-228
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-048
 /** The header line of the block, with or without the word `resolved`. */
 export function planResolve(source: string, thread: DocumentThread, resolved: boolean): TextEdit[] {
   const found = /\r|\n/u.exec(source.slice(thread.block.start, thread.block.end));
@@ -305,7 +305,7 @@ const lineIndexAt = (lines: SourceLines, offset: number): number => {
   return low;
 };
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-228
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-048
 /**
  * Removes the thread block (whole lines, with one surrounding blank line when both neighbours are
  * blank or missing) and every marker of the thread: the marker text, or its line when it stands
@@ -402,7 +402,7 @@ function blockEdit(source: string, line: number, seen: readonly SeenComment[], b
   return { start: offset, end: offset, text: eol + eol + block + trailing };
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-226
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-046
 /**
  * The two markers and the thread block of a new thread, in one edit list. `after` is the 0-based
  * last line of the top-level block that holds the end marker.

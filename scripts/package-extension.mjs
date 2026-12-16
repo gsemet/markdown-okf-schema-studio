@@ -26,10 +26,10 @@ if (result.status !== 0) {
     return run.status ?? 1;
   };
   // Registries refuse a package that holds a secret; the scan runs before anything is published.
-  // @implements_req SwRS-MDOKFSTUDIO-TRUST-093
+  // @implements_req SwRS-MDOKFSTUDIO-DELIV-032
   const scan = check("scripts/package_secret_scan.py");
   // Each check runs whatever the other's result, so one run reports both.
-  // @implements_req SwRS-MDOKFSTUDIO-TRUST-095
+  // @implements_req SwRS-MDOKFSTUDIO-DELIV-034
   const content = check("scripts/package_content_check.py");
   process.exitCode = scan || content;
 }

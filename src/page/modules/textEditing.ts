@@ -10,7 +10,7 @@ export interface TextEdit {
  * Pure text-editing helpers for the raw-Markdown block editor.
  */
 export function createTextEditingTools() {
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-061
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-014
   /**
    * Returns the edit that Enter should apply at the caret to continue the construct of the current
    * line (list item, quote, indentation), or `undefined` to leave Enter to the native textarea.
@@ -81,7 +81,7 @@ export function createTextEditingTools() {
     return undefined;
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-061
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-014
   /**
    * Returns the edit that Tab (or Shift+Tab when `outdent`) should apply to the lines touched by
    * the selection. List lines move by their marker width, other lines by 4 spaces; a collapsed
@@ -168,7 +168,7 @@ export function createTextEditingTools() {
     };
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-069
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-015
   /**
    * Returns the edit that typing a Markdown emphasis marker (`*`, `_`, backtick or `~`) applies
    * to a non-empty selection: the marker goes on both sides and the text stays selected, so
@@ -194,7 +194,7 @@ export function createTextEditingTools() {
     };
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-026
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-007
   /**
    * Maps a click in the rendered text to a caret offset in the Markdown `source`. `before` and
    * `after` are the rendered characters on each side of the click. Returns `undefined` when no
@@ -275,7 +275,7 @@ export function createTextEditingTools() {
     return undefined;
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-TABLE-091
+  // @implements_req SwRS-MDOKFSTUDIO-TABLE-013
   /**
    * Makes an edit safe for a Markdown table cell: an unescaped `|` in the inserted text gets a
    * backslash (one already escaped, or preceded by an escaping backslash in the cell, stays as it
@@ -319,7 +319,7 @@ export function createTextEditingTools() {
     };
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-BLOCK-003
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-003
   /**
    * The edit of VS Code's "Delete Line": removes every line the selection touches, with one line
    * break, and puts the caret on the same column of the line that follows (of the previous line

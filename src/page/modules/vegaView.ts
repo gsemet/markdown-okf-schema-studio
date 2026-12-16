@@ -32,7 +32,7 @@ export function chartRuntime(kind: ChartKind, source: string, theme: ChartTheme,
   const vegaSpec = kind === "vega-lite"
     ? vegaLite.compile(spec as unknown as vegaLite.TopLevelSpec, { config: vegaLiteConfig(theme) as vegaLite.Config }).spec
     : spec;
-  // @implements_req SwRS-MDOKFSTUDIO-DIAG-124
+  // @implements_req SwRS-MDOKFSTUDIO-DIAG-023
   return vega.parse(vegaSpec as vega.Spec, kind === "vega" ? vegaConfig(theme) : undefined, { ast: true });
 }
 
@@ -57,7 +57,7 @@ export async function drawChart(
   }
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-DIAG-123
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-022
 /**
  * Draws the chart as a live SVG view in a new, detached `div.myst-vega-view`; rejects with the
  * reason when it cannot (the view is finalized first). The caller puts `host` in the page.

@@ -33,8 +33,8 @@ function measure(harness: Harness): void {
   harness.flushFrames();
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-LAYOUT-023#S3
-// @tests_req SwRS-MDOKFSTUDIO-LAYOUT-023#S4
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-022#S3
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-022#S4
 test("an image sized in %, em or rem asks for a size relative to the column and never breaks out", () => {
   for (const width of ["50%", "20em", "3rem"]) {
     const harness = autoFixture();
@@ -48,8 +48,8 @@ test("an image sized in %, em or rem asks for a size relative to the column and 
   assert.equal(plain.getAttribute("data-sphinx-preview-wide"), "", "an image without a declared width breaks out");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LAYOUT-023#S3
-// @tests_req SwRS-MDOKFSTUDIO-LAYOUT-023#S4
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-022#S3
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-022#S4
 test("a Mermaid diagram wrapper wider than the column breaks out in Auto", () => {
   const harness = autoFixture();
   const diagram = new RuntimeElement({}, harness.windowState, 0, 40, "div");
@@ -61,7 +61,7 @@ test("a Mermaid diagram wrapper wider than the column breaks out in Auto", () =>
   assert.equal(diagram.style.getPropertyValue("--sphinx-preview-breakout"), "200px");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LAYOUT-023#S6
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-022#S6
 test("a layout trigger (a pane resize, the toolbar collapse) measures the wide elements again", () => {
   const harness = autoFixture();
   const table = new RuntimeElement({}, harness.windowState, 0, 40, "table");
@@ -85,7 +85,7 @@ function paragraphOf(harness: Harness, children: RuntimeElement[], text = ""): R
   return paragraph;
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-LAYOUT-022#S5
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-021#S5
 test("a paragraph with an image and a sentence, or with two images, is not a figure, and a stale mark is removed", () => {
   const harness = createRuntimeHarness();
   const lone = paragraphOf(harness, [new RuntimeElement({}, harness.windowState, 0, 40, "img")]);
@@ -137,27 +137,27 @@ function assertParagraph(images: ParagraphImage[], breakout: string | null): voi
   assert.equal(breakoutOf(paragraph), breakout ?? "");
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-LAYOUT-023#S10
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-022#S10
 test("S10: a paragraph holding only a linked image of 900 px is marked wide", () => {
   assertParagraph([{ naturalWidth: 900, inside: "link" }], "200px");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LAYOUT-023#S10
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-022#S10
 test("S10: a paragraph of a 400 px image then a 900 px image widens to the widest, not the first", () => {
   assertParagraph([{ naturalWidth: 400 }, { naturalWidth: 900 }], "200px");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LAYOUT-023#S10
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-022#S10
 test("S10: a paragraph of two linked images, 400 px and 900 px, is marked wide", () => {
   assertParagraph([{ naturalWidth: 400, inside: "link" }, { naturalWidth: 900, inside: "link" }], "200px");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LAYOUT-023#S10
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-022#S10
 test("S10: an image sized in a percentage adds nothing to the paragraph", () => {
   assertParagraph([{ naturalWidth: 3000, attributes: { "data-okf-width": "50%" } }, { naturalWidth: 900 }], "200px");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LAYOUT-023#S10
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-022#S10
 test("S10: a paragraph whose images are all sized relative to the column is not marked wide", () => {
   assertParagraph([
     { naturalWidth: 3000, attributes: { "data-okf-width": "50%" } },
@@ -165,27 +165,27 @@ test("S10: a paragraph whose images are all sized relative to the column is not 
   ], null);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LAYOUT-023#S10
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-022#S10
 test("S10: the author's pixel width of an image replaces its intrinsic width in a paragraph", () => {
   assertParagraph([{ naturalWidth: 600 }, { naturalWidth: 3000, attributes: { "data-okf-width": "800" } }], "100px");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LAYOUT-023#S10
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-022#S10
 test("S10: a paragraph holding a 3000 px image is capped at the available area", () => {
   assertParagraph([{ naturalWidth: 400 }, { naturalWidth: 3000 }], "268px");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LAYOUT-023#S10
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-022#S10
 test("S10: a gain of 1 px in a paragraph of images is not marked", () => {
   assertParagraph([{ naturalWidth: 400 }, { naturalWidth: 701 }], null);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LAYOUT-023#S10
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-022#S10
 test("S10: an image that is not displayed adds nothing to the paragraph", () => {
   assertParagraph([{ naturalWidth: 400 }, { naturalWidth: 3000, display: "none" }], null);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-LAYOUT-023#S10
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-022#S10
 test("S10: an image inside a span is not an image of the paragraph", () => {
   assertParagraph([{ naturalWidth: 900, inside: "span" }], null);
 });

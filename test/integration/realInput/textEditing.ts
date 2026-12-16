@@ -444,7 +444,7 @@ export async function scenarioUndoStaysInEditor(
 
 /**
  * RI-T20: Cmd/Ctrl+B and Ctrl+/ edit the text box, and one Cmd/Ctrl+Z undoes each of them.
- * @tests_req SwRS-MDOKFSTUDIO-BLOCK-069#S1
+ * @tests_req SwRS-MDOKFSTUDIO-EDIT-015#S1
  */
 export async function scenarioShortcuts(page: Page, evidence: Evidence): Promise<void> {
   await withSmokeDocument("realinput-t20", async (source) => {
@@ -494,9 +494,9 @@ export async function scenarioShortcuts(page: Page, evidence: Evidence): Promise
   });
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-232#S5
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-232#S6
-// @tests_req SwRS-MDOKFSTUDIO-PALETTE-238#S5
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-115#S5
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-115#S6
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-116#S5
 /** RI-P11: the / command menu: /h2 Enter, /tab Enter (size grid) and an Escape that keeps the text. */
 export async function scenarioSlashMenu(page: Page, evidence: Evidence): Promise<void> {
   await withSmokeDocument("realinput-p11", async (source) => {
@@ -561,8 +561,8 @@ export async function scenarioSlashMenu(page: Page, evidence: Evidence): Promise
     });
     await press(page, "Enter");
     await waitMenu(false, "the menu to close after Enter");
-    // @tests_req SwRS-MDOKFSTUDIO-PALETTE-242#S4
-    // @tests_req SwRS-MDOKFSTUDIO-PALETTE-242#S5
+    // @tests_req SwRS-MDOKFSTUDIO-EDIT-118#S4
+    // @tests_req SwRS-MDOKFSTUDIO-EDIT-118#S5
     await expectValue("/h2 Enter to write the heading prefix", original + "\n## ");
     assert.equal((await readEditor()).tag, "TEXTAREA", "the focus stays in the text box");
     await typeText(page, "Title");

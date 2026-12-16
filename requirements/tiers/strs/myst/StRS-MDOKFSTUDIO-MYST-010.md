@@ -1,44 +1,80 @@
 ---
 type: StRS
 id: StRS-MDOKFSTUDIO-MYST-010
-uuid: 80d1d1f1-7f09-4e46-bf36-b0d0a35a7f84
-title: A label can be renamed safely from its anchor
-description: When a writer renames a label from its anchor icon, the Studio
-  SHALL apply it as one undoable edit, or explain why it refuses.
+uuid: 677fd5dd-ea2f-44ef-ac81-8815decd7bc1
+title: Definition lists and inline roles are typeset in the preview
+description: When a document uses MyST definition lists or the inline roles for
+  subscript, superscript, abbreviations, keys, documents and downloads, the
+  Studio SHALL typeset them in the preview without a Sphinx build, and SHALL
+  keep a numbered reference it cannot number as inert text.
 project: markdown-okf-schema-studio
 scope: myst
-req_lifecycle: superseded
-status: deprecated
+req_lifecycle: proposed
+status: stable
 origin: native
 tier: StRS
 derives_from: []
-user_need: As a writer, I want safe label renaming so that references do not
-  silently break.
-derived_by: []
-superseded_by:
-- StRS-MDOKFSTUDIO-MYST-009
+scenarios:
+- id: S1
+  title: Text constructs
+user_need: As a writer, I want definition lists and inline roles typeset as
+  readers will see them, without building, so that I can check my text in VS
+  Code.
+derived_by:
+- SwRS-MDOKFSTUDIO-MYST-006
+supersedes: []
 default_owner_email: gaetan@xeberon.net
 ---
 
-## A label can be renamed safely from its anchor
+## Definition lists and inline roles are typeset in the preview
 
 ### Normative behavior
 
-When a writer renames a label from its anchor icon, the Studio SHALL apply it as one undoable edit, or explain why it refuses.
+When a document uses MyST definition lists or the inline roles for subscript, superscript, abbreviations, keys, documents and downloads, the Studio SHALL typeset them in the preview without a Sphinx build, and SHALL keep a numbered reference it cannot number as inert text.
 
 ### Preserved stakeholder intent
 
-As a writer, I want safe label renaming so that references do not silently break.
+Writers want definition lists, subscript, superscript, abbreviations and keys typeset in the preview, so that they can check the text without building.
 
 ### Rationale and constraints
 
-- A refused rename tells the writer why and leaves the document unchanged.
+- Definition lists, subscript, superscript, abbreviations and keys are typeset in the preview without a Sphinx build.
+- Document and download roles are plain links to the written target.
+- A numbered reference needs a build to get its number; it stays an inert placeholder.
+- Taken from StRS-MDOKFSTUDIO-MYST-007 (definition lists and text roles), which this StRS and three others replace.
+
+### Use case diagram
+
+```mermaid
+sequenceDiagram
+    actor W as Writer
+    participant P as Preview page
+    W->>P: writes a definition list or an inline role
+    alt a term followed by definition lines
+        P-->>W: a definition list
+    else a sub, sup, abbr or kbd role
+        P-->>W: subscript, superscript, an abbreviation with its expansion as title, or a key
+    else a doc or download role
+        P-->>W: a plain link to the written target
+    else a numref role
+        P-->>W: an inert placeholder, never a numbered link
+    end
+```
+
+### Main paths
+
+#### Path S1: Text constructs
+
+1. A document holds a definition list or an inline role
+   - SwRS-MDOKFSTUDIO-MYST-006: the page renders a definition list, subscript, superscript, an abbreviation or a key
+   - Option SwRS-MDOKFSTUDIO-MYST-006 (refusal): a numbered reference stays an inert placeholder
+2. The text is typeset
 
 <!-- okf:links:start -->
 ### Links
 
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
-- Superseded by:
-  - [StRS-MDOKFSTUDIO-MYST-009](StRS-MDOKFSTUDIO-MYST-009.md): A writer sees, links and renames labels safely
+- Derived by:
+  - [SwRS-MDOKFSTUDIO-MYST-006](../../swrs/myst/SwRS-MDOKFSTUDIO-MYST-006.md): Definition lists and inline roles are typeset
 <!-- okf:links:end -->

@@ -28,8 +28,8 @@ test("each directive name has one plug-in, found by its exact name", () => {
   assert.deepEqual(directiveNamed("warning")?.names, ["admonition", ...Object.keys(ADMONITION_TITLES)]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-MYST-031#S1
-// @tests_req SwRS-MDOKFSTUDIO-MYST-063#S8
+// @tests_req SwRS-MDOKFSTUDIO-MYST-009#S1
+// @tests_req SwRS-MDOKFSTUDIO-MYST-015#S8
 test("every plug-in renders, styles the preview and names MyST palette actions that exist", () => {
   for (const directive of MYST_DIRECTIVES) {
     assert.equal(typeof directive.render, "function", directive.id);

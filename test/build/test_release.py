@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-075#S1
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-004#S1
 
 ROOT = Path(__file__).resolve().parents[2]
 PLUGIN_MANIFESTS = ("plugin.json", ".claude-plugin/plugin.json", ".codex-plugin/plugin.json")
@@ -52,8 +52,8 @@ def run_notes(cwd: Path, *arguments: str) -> subprocess.CompletedProcess[str]:
     )
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-078#S1
-# @tests_req SwRS-MDOKFSTUDIO-CORE-078#S3
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-006#S1
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-006#S3
 def test_check_accepts_the_notes_of_the_package_version(tmp_path: Path) -> None:
     (tmp_path / "package.json").write_text(json.dumps({"version": "0.2.0"}))
     write_notes(tmp_path)
@@ -61,8 +61,8 @@ def test_check_accepts_the_notes_of_the_package_version(tmp_path: Path) -> None:
     assert result.returncode == 0, result.stderr
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-078#S1
-# @tests_req SwRS-MDOKFSTUDIO-CORE-078#S3
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-006#S1
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-006#S3
 def test_check_refuses_a_version_without_notes(tmp_path: Path) -> None:
     (tmp_path / "package.json").write_text(json.dumps({"version": "0.3.0"}))
     write_notes(tmp_path)
@@ -71,8 +71,8 @@ def test_check_refuses_a_version_without_notes(tmp_path: Path) -> None:
     assert "2026" not in result.stderr and "v0.3.0" in result.stderr
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-078#S1
-# @tests_req SwRS-MDOKFSTUDIO-CORE-078#S3
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-006#S1
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-006#S3
 def test_check_refuses_two_folders_for_a_version(tmp_path: Path) -> None:
     (tmp_path / "package.json").write_text(json.dumps({"version": "0.2.0"}))
     folder = write_notes(tmp_path)
@@ -80,8 +80,8 @@ def test_check_refuses_two_folders_for_a_version(tmp_path: Path) -> None:
     assert run_notes(tmp_path, "--check").returncode == 1
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-078#S1
-# @tests_req SwRS-MDOKFSTUDIO-CORE-078#S3
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-006#S1
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-006#S3
 @pytest.mark.parametrize(
     "markdown",
     [
@@ -101,8 +101,8 @@ def test_check_refuses_invalid_notes(tmp_path: Path, markdown: str) -> None:
     assert run_notes(tmp_path, "--check").returncode == 1
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-078#S2
-# @tests_req SwRS-MDOKFSTUDIO-CORE-078#S3
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-006#S2
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-006#S3
 def test_prepare_points_the_images_to_the_release_assets(tmp_path: Path) -> None:
     write_notes(tmp_path)
     assets = tmp_path / "assets"
@@ -115,8 +115,8 @@ def test_prepare_points_the_images_to_the_release_assets(tmp_path: Path) -> None
     assert sorted(path.name for path in assets.iterdir()) == ["dark.png", "table.png"]
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-078#S2
-# @tests_req SwRS-MDOKFSTUDIO-CORE-078#S3
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-006#S2
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-006#S3
 @pytest.mark.parametrize("tag", ["0.2.0", "v0.2", "v0.2.0-rc1", "v0.3.0"])
 def test_prepare_refuses_a_tag_without_notes(tmp_path: Path, tag: str) -> None:
     write_notes(tmp_path)
@@ -149,7 +149,7 @@ def embed_repository(root: Path, version: str = "0.3.0") -> Path:
     return root
 
 
-# @tests_req SwRS-MDOKFSTUDIO-LIFE-217#S1
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-028#S1
 def test_check_refuses_a_changed_api_snapshot_without_the_embedding_api_section(tmp_path: Path) -> None:
     embed_repository(tmp_path)
     (tmp_path / SNAPSHOT).write_text("export declare const a: 2;\n", encoding="utf-8")
@@ -159,7 +159,7 @@ def test_check_refuses_a_changed_api_snapshot_without_the_embedding_api_section(
     assert "Embedding API" in result.stderr and "v0.2.0" in result.stderr
 
 
-# @tests_req SwRS-MDOKFSTUDIO-LIFE-217#S2
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-028#S2
 @pytest.mark.parametrize("heading", ["## Embedding API", "### Embedding API", "<h2>Embedding API</h2>"])
 def test_check_accepts_a_changed_api_snapshot_with_the_embedding_api_section(tmp_path: Path, heading: str) -> None:
     embed_repository(tmp_path)
@@ -170,7 +170,7 @@ def test_check_accepts_a_changed_api_snapshot_with_the_embedding_api_section(tmp
     assert result.returncode == 0, result.stderr
 
 
-# @tests_req SwRS-MDOKFSTUDIO-LIFE-217#S3
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-028#S3
 def test_check_needs_no_embedding_api_section_for_an_unchanged_api_snapshot(tmp_path: Path) -> None:
     embed_repository(tmp_path)
     write_notes(tmp_path, "0.3.0", NOTES.replace("0.2", "0.3"))
@@ -178,7 +178,7 @@ def test_check_needs_no_embedding_api_section_for_an_unchanged_api_snapshot(tmp_
     assert result.returncode == 0, result.stderr
 
 
-# @tests_req SwRS-MDOKFSTUDIO-LIFE-217#S1
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-028#S1
 def test_check_refuses_a_first_api_snapshot_without_the_embedding_api_section(tmp_path: Path) -> None:
     embed_repository(tmp_path)
     git(tmp_path, "rm", "--quiet", SNAPSHOT)
@@ -190,7 +190,7 @@ def test_check_refuses_a_first_api_snapshot_without_the_embedding_api_section(tm
     assert run_notes(tmp_path, "--check").returncode == 1
 
 
-# @tests_req SwRS-MDOKFSTUDIO-LIFE-217#S3
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-028#S3
 def test_check_does_not_look_at_the_api_snapshot_once_the_version_is_tagged(tmp_path: Path) -> None:
     embed_repository(tmp_path, "0.2.0")
     (tmp_path / SNAPSHOT).write_text("export declare const a: 2;\n", encoding="utf-8")
@@ -460,8 +460,8 @@ def test_tag_rejects_inconsistent_versions(repository: Path) -> None:
 
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S2
-# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S4
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S2
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S4
 def test_bump_since_reports_whether_the_push_changed_the_version(repository: Path, tmp_path: Path) -> None:
     """CI runs the heavy jobs on the push that tag-release would tag, and only on it."""
     before = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=repository, text=True).strip()

@@ -121,7 +121,7 @@ def _without(*numbers: int) -> list[dict]:
     return [part for part in _four_parts() if part["part"] not in numbers]
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S12
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
 def test_four_parts_merge_into_the_files_of_a_full_run(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     render_path, screenshots = _write_parts(tmp_path, _four_parts())
     assert merge_parts.merge_parts(render_path, screenshots) == 0
@@ -153,7 +153,7 @@ def test_four_parts_merge_into_the_files_of_a_full_run(tmp_path: Path, capsys: p
     assert "(run-manifest.json)" in index and "(MACHINE-CHECKS.md)" in index and ".part-" not in index
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S12
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
 @pytest.mark.parametrize(
     ("parts", "render", "cause"),
     [
@@ -186,7 +186,7 @@ def test_parts_that_do_not_make_one_run_are_refused_and_write_nothing(
     assert not (screenshots / "INDEX.md").exists()
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S12
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
 def test_a_failed_part_fails_the_merge_and_its_failures_reach_the_full_manifest(
     tmp_path: Path, capsys: pytest.CaptureFixture[str],
 ) -> None:
@@ -203,7 +203,7 @@ def test_a_failed_part_fails_the_merge_and_its_failures_reach_the_full_manifest(
     assert "Failure: the panel is missing" in (screenshots / "INDEX.md").read_text(encoding="utf-8")
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S12
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
 def test_identical_pngs_across_the_parts_fail_the_merge(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     files = [f"visual/{FIRST}.png", f"visual/{SECOND}.png"]
     render_path, screenshots = _write_parts(tmp_path, _four_parts(), pictures={name: b"same" for name in files})
@@ -216,7 +216,7 @@ def test_identical_pngs_across_the_parts_fail_the_merge(tmp_path: Path, capsys: 
     assert [result["status"] for result in merged["results"]] == ["failed", "failed", "passed", "passed"]
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S12
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
 @pytest.mark.parametrize("failures", [(), ("the picture is blank",)], ids=["passed", "failed"])
 def test_a_canonical_scenario_captured_in_two_parts_counts_once(tmp_path: Path, failures: tuple[str, ...]) -> None:
     parts = [
@@ -235,7 +235,7 @@ def test_a_canonical_scenario_captured_in_two_parts_counts_once(tmp_path: Path, 
     assert merged["duplicateImages"] == []
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S12
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
 def test_without_part_manifests_the_full_run_manifest_stands(
     tmp_path: Path, capsys: pytest.CaptureFixture[str],
 ) -> None:
@@ -250,7 +250,7 @@ def test_without_part_manifests_the_full_run_manifest_stands(
     assert sorted(path.name for path in screenshots.iterdir()) == ["run-manifest.json"]
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S12
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
 def test_a_merge_without_the_render_manifest_is_refused_and_writes_nothing(
     tmp_path: Path, capsys: pytest.CaptureFixture[str],
 ) -> None:
@@ -262,7 +262,7 @@ def test_a_merge_without_the_render_manifest_is_refused_and_writes_nothing(
     assert not (screenshots / "INDEX.md").exists()
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S12
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
 def test_a_merge_with_a_missing_capture_file_is_refused_and_writes_nothing(
     tmp_path: Path, capsys: pytest.CaptureFixture[str],
 ) -> None:
@@ -275,7 +275,7 @@ def test_a_merge_with_a_missing_capture_file_is_refused_and_writes_nothing(
     assert not (screenshots / "INDEX.md").exists()
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S12
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
 @pytest.mark.parametrize(
     ("run_id", "started_at", "pinned", "expected"),
     [
@@ -348,7 +348,7 @@ def _review_failures(screenshots: Path) -> list[str]:
     return json.loads(completed.stdout)
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S12
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
 @pytest.mark.parametrize("pinned", [None, "4242"], ids=["local", "ci"])
 def test_parts_of_two_campaign_starts_pass_the_review_only_under_a_pinned_run_id(
     tmp_path: Path, pinned: str | None,
@@ -371,7 +371,7 @@ def test_parts_of_two_campaign_starts_pass_the_review_only_under_a_pinned_run_id
     ])
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S12
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
 def test_a_local_run_of_all_four_parts_passes_the_review_with_its_campaign_file_untouched(tmp_path: Path) -> None:
     """`just ci-visual` with no part begins one campaign for the four parts (test_workflows.py)."""
     campaign = _begin_visual(tmp_path, None)
@@ -397,7 +397,7 @@ def _shipped_groups() -> list[str]:
     return re.findall(r'\{ id: "([a-z0-9-]+)"', declared)
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S12
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
 def test_the_shipped_parts_hold_every_e2e_group_exactly_once_in_group_order() -> None:
     parts = _shipped_parts()
     groups = _shipped_groups()
@@ -406,13 +406,13 @@ def test_the_shipped_parts_hold_every_e2e_group_exactly_once_in_group_order() ->
     assert [group for number in sorted(parts) for group in parts[number]] == groups
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S12
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
 def test_the_merge_reads_every_part_the_capture_writes() -> None:
     """``merge_parts`` does not import ``capture`` (which loads the browser stack): its list is checked here."""
     assert merge_parts.PARTS == tuple(sorted(_shipped_parts()))
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S12
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
 def test_a_part_the_campaign_does_not_have_is_a_usage_error() -> None:
     completed = subprocess.run(
         [sys.executable, str(ROOT / "test" / "visual" / "capture.py"), "--part", "5"],
@@ -423,7 +423,7 @@ def test_a_part_the_campaign_does_not_have_is_a_usage_error() -> None:
     assert "invalid choice: '5'" in completed.stderr
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S12
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
 @pytest.mark.parametrize(
     ("parts", "groups", "named"),
     [
@@ -447,7 +447,7 @@ def test_a_group_outside_exactly_one_part_stops_the_capture_and_is_named(
     assert named in capsys.readouterr().err
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S12
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
 @pytest.mark.parametrize("selection", [("--scenario", "x"), ("--group", "gfm")], ids=["scenario", "group"])
 def test_a_part_cannot_be_combined_with_a_selection(selection: tuple[str, str]) -> None:
     completed = subprocess.run(
@@ -459,7 +459,7 @@ def test_a_part_cannot_be_combined_with_a_selection(selection: tuple[str, str]) 
     assert "--part cannot be combined with --scenario or --group" in completed.stderr
 
 
-# @tests_req SwRS-MDOKFSTUDIO-CORE-076#S12
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
 def test_four_part_runs_in_one_folder_keep_each_other_s_files_and_merge(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
