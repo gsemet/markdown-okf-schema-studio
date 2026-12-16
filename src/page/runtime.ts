@@ -39,6 +39,7 @@ import { installInsertHover } from "./features/insertHover";
 import { installInsertPoints } from "./features/insertPoints";
 import { linkActivationEdits } from "./features/linkEditing";
 import { installLinkTooltip } from "./features/linkTooltip";
+import { installHandleZone } from "./features/handleZone";
 import { installListItemMove } from "./features/listItemMove";
 import { createMappedBlocks } from "./features/mappedBlocks";
 import { bindEditModeCaptureClicks, installPageInput } from "./features/pageInput";
@@ -481,6 +482,7 @@ export function startPreviewRuntime(context: PreviewRuntimeContext, transport: H
   rt.blockMoves = installBlockMoves(rt);
   rt.tableRowMove = installTableRowMove(rt);
   rt.listItemMove = installListItemMove(rt);
+  rt.handleZone = installHandleZone(rt);
   rt.editMode = installEditMode(rt);
   rt.studio = installStudioMode(rt);
   installHostDialogs(rt);

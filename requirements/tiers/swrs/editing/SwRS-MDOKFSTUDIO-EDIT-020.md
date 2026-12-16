@@ -4,9 +4,10 @@ id: SwRS-MDOKFSTUDIO-EDIT-020
 uuid: b37c2b28-2c0c-498a-9746-1d0b6134d150
 title: The up and down arrows of an insert point move its block
 description: While edit mode is on, Markdown OKF Studio SHALL give the insert
-  point of every body block an up arrow and a down arrow that ask the host to
-  swap the block with its neighbour, and apply a move result only for the render
-  the page shows.
+  point of every body block near the viewport, and of every block once the first
+  Tab has built them, an up arrow and a down arrow that ask the host to swap the
+  block with its neighbour, and apply a move result only for the render the page
+  shows.
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -69,9 +70,10 @@ supersedes: []
 
 ### Normative behavior
 
-While edit mode is on, Markdown OKF Studio SHALL give the insert point of every body block an up
-arrow and a down arrow that ask the host to swap the block with its neighbour, and apply a move
-result only for the render the page shows.
+While edit mode is on, Markdown OKF Studio SHALL give the insert point of every body block near the
+viewport, and of every block once the first Tab has built them, an up arrow and a down arrow that
+ask the host to swap the block with its neighbour, and apply a move result only for the render the
+page shows.
 
 ### Scenario S1 (nominal): Every body bar holds the two arrows
 
@@ -184,6 +186,7 @@ result only for the render the page shows.
 - SwRS-MDOKFSTUDIO-EDIT-022: the host refuses ranges that do not match the document.
 - SwRS-MDOKFSTUDIO-EDIT-023: an included block is never moved.
 - SwRS-MDOKFSTUDIO-EDIT-027: a block selection moves as a whole.
+- SwRS-MDOKFSTUDIO-EDIT-138: which blocks have their bar built, and when.
 
 <!-- okf:links:start -->
 ### Links

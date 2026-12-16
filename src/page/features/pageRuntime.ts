@@ -85,6 +85,7 @@ import type {
   ScrollCore,
   TableCellEditor,
   TableRowMove,
+  HandleZone,
   TextControls,
 } from "./pageRuntimeFeatures";
 
@@ -126,6 +127,7 @@ export type {
   ScrollCore,
   TableCellEditor,
   TableRowMove,
+  HandleZone,
   TextControls,
 } from "./pageRuntimeFeatures";
 
@@ -270,6 +272,7 @@ export interface PageRuntime {
   blockMoves: BlockMoves;
   tableRowMove: TableRowMove;
   listItemMove: ListItemMove;
+  handleZone: HandleZone;
   editMode: EditMode;
   studio: StudioModeControl;
   contentPatch: ContentPatch;

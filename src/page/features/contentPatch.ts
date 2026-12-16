@@ -50,6 +50,7 @@ export function installContentPatch(rt: PageRuntime): ContentPatch {
     if (!main) return;
     const parts = rt.parts;
     const next = message.next;
+    rt.selection.settleSelectionAnchor();
     // Carried over because the new content starts with everything closed: the open disclosures.
     const openDisclosures = Array.from(document.querySelectorAll("details"))
       .map((element, index) => element.open ? index : undefined)
@@ -159,7 +160,7 @@ export function installContentPatch(rt: PageRuntime): ContentPatch {
     const parts = rt.parts;
     // Phase 1: DOM writes that do not read layout geometry, grouped together so the browser performs
     // one style/layout pass instead of recalculating 60k+ nodes between each feature.
-    rt.editMode.applyEditMode(state.editMode);
+    rt.editMode.applyEditMode(state.editMode, false);
     parts.warningBanner.update();
     parts.stickyBand.updateStickyHeadings();
     rt.input.applyDescriptionVisibility();
@@ -193,6 +194,7 @@ export function installContentPatch(rt: PageRuntime): ContentPatch {
     parts.widthMode.update();
     parts.tocColumn.refresh();
     rt.scroll.measure();
+    rt.handleZone.contentChanged();
     if (options.restore) {
       rt.scroll.restoreState();
     } else {

@@ -14,17 +14,19 @@ export function normalizeSourcePath(value: string): string {
 
 /** The mapped-block helpers of a page. */
 export function createMappedBlocks(document: Document, context: PreviewRuntimeContext): MappedBlocks {
+  function isValid(element: Element): boolean {
+    const sourceFile = element.getAttribute("data-sphinx-source-file");
+    const documentId = element.getAttribute("data-sphinx-preview-document");
+    const sourceLine = Number(element.getAttribute("data-sphinx-source-line"));
+    return documentId === context.documentId
+      && Boolean(sourceFile)
+      && normalizeSourcePath(sourceFile!) === normalizeSourcePath(context.activeSourceFile)
+      && Number.isSafeInteger(sourceLine)
+      && sourceLine >= 1;
+  }
+
   function validMappedBlocks(): HTMLElement[] {
-    return Array.from(document.querySelectorAll<HTMLElement>(MAPPINGS_SELECTOR)).filter((element) => {
-      const sourceFile = element.getAttribute("data-sphinx-source-file");
-      const documentId = element.getAttribute("data-sphinx-preview-document");
-      const sourceLine = Number(element.getAttribute("data-sphinx-source-line"));
-      return documentId === context.documentId
-        && sourceFile
-        && normalizeSourcePath(sourceFile) === normalizeSourcePath(context.activeSourceFile)
-        && Number.isSafeInteger(sourceLine)
-        && sourceLine >= 1;
-    });
+    return Array.from(document.querySelectorAll<HTMLElement>(MAPPINGS_SELECTOR)).filter(isValid);
   }
 
   function byLine(left: Element, right: Element): number {
@@ -84,9 +86,76 @@ export function createMappedBlocks(document: Document, context: PreviewRuntimeCo
       && Number(block.getAttribute("data-sphinx-source-line")) === line);
   }
 
+  // The properties section is the first top-level block of the page: the query finds it, else the first block says.
   function propertiesSection(): HTMLElement | null | undefined {
-    return topLevelMappedBlocks().find((block) => block.getAttribute("data-okf-properties") !== null)
-      ?? document.querySelector?.<HTMLElement>("[data-okf-properties]");
+    const found = document.querySelector?.<HTMLElement>("[data-okf-properties]");
+    if (found) return found;
+    const first = firstTopLevelMappedBlock();
+    return first && first.getAttribute("data-okf-properties") !== null ? first : found;
+  }
+
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-135
+  // The reads below look at one block and what is next to it. `topLevelMappedBlocks` reads the whole
+  // page (every mapped element, four attributes each, then the ancestors of each): a block open that
+  // called it was a page-wide scan for each call.
+  function topLevelOf(element: Element): HTMLElement | undefined {
+    let found: HTMLElement | undefined;
+    for (let node: Element | null = element; node; node = node.parentElement) {
+      if ((node.getAttribute("data-sphinx-source-line") !== null) && isValid(node)) found = node as HTMLElement;
+    }
+    return found;
+  }
+
+  function firstTopLevelMappedBlock(): HTMLElement | undefined {
+    const near = document.querySelector<HTMLElement>(MAPPINGS_SELECTOR);
+    // The first mapped element is nearly always valid: the full read is for a page that starts with a foreign one.
+    const first = near && isValid(near) ? near : Array.from(document.querySelectorAll<HTMLElement>(MAPPINGS_SELECTOR)).find(isValid);
+    return first && topLevelOf(first);
+  }
+
+  function lastTopLevelIn(root: Element): HTMLElement | undefined {
+    const mapped = Array.from(root.querySelectorAll<HTMLElement>(MAPPINGS_SELECTOR));
+    for (let index = mapped.length - 1; index >= 0; index -= 1) {
+      if (!isValid(mapped[index]!)) continue;
+      let top = mapped[index]!;
+      for (let parent = top.parentElement; parent && parent !== root; parent = parent.parentElement) {
+        if (isValid(parent) && (parent.getAttribute("data-sphinx-source-line") !== null)) top = parent;
+      }
+      return top;
+    }
+    return undefined;
+  }
+
+  function topLevelNeighbours(block: Element): { previous?: HTMLElement; next?: HTMLElement } {
+    const own = (candidate: Element | undefined): HTMLElement | undefined =>
+      candidate && candidate.getAttribute("data-okf-properties") === null ? candidate as HTMLElement : undefined;
+    let previous: HTMLElement | undefined;
+    let next: HTMLElement | undefined;
+    for (let node: Element | null = block; node && !previous; node = node.parentElement) {
+      for (let at = node.previousElementSibling; at && !previous; at = at.previousElementSibling) {
+        previous = ((at.getAttribute("data-sphinx-source-line") !== null) && isValid(at) ? at as HTMLElement : undefined) ?? lastTopLevelIn(at);
+      }
+    }
+    for (let node: Element | null = block; node && !next; node = node.parentElement) {
+      for (let at = node.nextElementSibling; at && !next; at = at.nextElementSibling) {
+        const first = (at.getAttribute("data-sphinx-source-line") !== null) && isValid(at) ? at
+          : Array.from(at.querySelectorAll<HTMLElement>(MAPPINGS_SELECTOR)).find(isValid);
+        next = first && topLevelOf(first);
+      }
+    }
+    const lineOf = (candidate: Element): number => Number(candidate.getAttribute("data-sphinx-source-line"));
+    // A document with footnotes has a block the render puts out of the order of the source (the section at
+    // the end, whatever the line of the definitions): the block before it in the source has another neighbour
+    // than the one beside it in the page. Then, and for any block beside an out-of-order one, the neighbours
+    // are those by line, as the page-wide read gives them.
+    const outOfOrder = document.querySelector("[data-okf-footnote-line]") !== null
+      || (previous && lineOf(previous) > lineOf(block)) || (next && lineOf(next) < lineOf(block));
+    if (outOfOrder) {
+      const all = topLevelMappedBlocks();
+      const at = all.indexOf(block as HTMLElement);
+      if (at >= 0) return { previous: own(all[at - 1]), next: own(all[at + 1]) };
+    }
+    return { previous: own(previous), next: own(next) };
   }
 
   // @implements_req SwRS-MDOKFSTUDIO-EDIT-005
@@ -237,6 +306,9 @@ export function createMappedBlocks(document: Document, context: PreviewRuntimeCo
     isIncludedBlock,
     bodyBlockAtLine,
     propertiesSection,
+    topLevelOf,
+    firstTopLevelMappedBlock,
+    topLevelNeighbours,
     admonitionAround,
     editingElementFor,
     listRange,

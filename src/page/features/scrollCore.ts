@@ -54,6 +54,8 @@ export function installScrollCore(rt: PageRuntime): ScrollCore {
   // The mapped blocks and the geometry of the measured zone. It also watches the content: a change of
   // it, or of what it shows, can change the text of an unmoved selection.
   const blocks = createBlockLayout(rt, { onContentChange: forgetSelectionText });
+  // Who is told when the measured zone changes (see `ScrollCore.onZoneChange`).
+  const zoneListeners: Array<() => void> = [];
 
   // @implements_req SwRS-MDOKFSTUDIO-WORK-019
   // `reuse`: a scroll reports many times over the same selection, which is turned into text once.
@@ -143,7 +145,10 @@ export function installScrollCore(rt: PageRuntime): ScrollCore {
 
   // The page measures the zone around a position before it reads the map there (docs/scroll-anchoring.md, R3).
   function ensureZone(scrollTop: number, y?: number): void {
-    if (blocks.ensure(scrollTop, y)) anchorMap = buildAnchorMap();
+    if (blocks.ensure(scrollTop, y)) {
+      anchorMap = buildAnchorMap();
+      zoneListeners.forEach((listener) => listener());
+    }
   }
 
   function lineAtScroll(scrollTop: number): number | undefined {
@@ -312,6 +317,7 @@ export function installScrollCore(rt: PageRuntime): ScrollCore {
     blocks.measure(window.scrollY);
     anchorMap = buildAnchorMap();
     rt.parts.stickyBand.refreshReadingOffset();
+    zoneListeners.forEach((listener) => listener());
   }
 
   // @implements_req SwRS-MDOKFSTUDIO-REVIEW-076
@@ -537,6 +543,8 @@ export function installScrollCore(rt: PageRuntime): ScrollCore {
     blockPinFields,
     restoreState,
     measure,
+    nearElements: () => blocks.entries().map((entry) => entry.element),
+    onZoneChange: (listener) => { zoneListeners.push(listener); },
     remapLines,
     stabilizeLayout,
     markWideTables,

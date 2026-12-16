@@ -95,8 +95,10 @@ export function installInsertPoints(rt: PageRuntime): InsertPoints {
   }
 
   // @implements_req SwRS-MDOKFSTUDIO-EDIT-070
-  function refreshInsertPoints(): void {
-    rebuildInsertPoints();
+  // With a `scope` (top-level blocks) the bars are those of these blocks only, their neighbours read
+  // from the DOM beside each block; without one, those of every block of the page.
+  function refreshInsertPoints(scope?: readonly Element[]): void {
+    rebuildInsertPoints(scope);
     // The bar of the block under a pointer that did not move shows again, as its `:hover` did.
     rt.insertHover.refresh();
   }
@@ -104,15 +106,18 @@ export function installInsertPoints(rt: PageRuntime): InsertPoints {
   // @implements_req SwRS-MDOKFSTUDIO-EDIT-017
   // @implements_req SwRS-MDOKFSTUDIO-EDIT-019
   // @implements_req SwRS-MDOKFSTUDIO-WORK-015
-  function rebuildInsertPoints(): void {
+  function rebuildInsertPoints(scope?: readonly Element[]): void {
     if (!state.editMode) {
       removeInsertPoints();
       rt.insertHover.clear();
       return;
     }
     const isProperties = (block: Element): boolean => block.getAttribute("data-okf-properties") !== null;
-    const blocks = rt.blocks.topLevelMappedBlocks();
-    const properties = blocks.find(isProperties) ?? document.querySelector?.("[data-okf-properties]");
+    // A scope with no body block (an empty document) is the page-wide case: it holds the "Start writing" entry.
+    const scoped = scope !== undefined && scope.some((block) => !isProperties(block));
+    const blocks = scoped ? [...scope!] as HTMLElement[] : rt.blocks.topLevelMappedBlocks();
+    const properties = scoped ? document.querySelector?.("[data-okf-properties]")
+      : blocks.find(isProperties) ?? document.querySelector?.("[data-okf-properties]");
     const body = blocks.filter((block) => !isProperties(block));
     const previousPoints = new Set<HTMLElement>(insertPoints);
     const nextPoints: HTMLElement[] = [];
@@ -177,11 +182,8 @@ export function installInsertPoints(rt: PageRuntime): InsertPoints {
       const line = Number(block.getAttribute("data-sphinx-source-line"));
       const endLine = Number(block.getAttribute("data-sphinx-source-end-line") || line);
       if (!Number.isSafeInteger(endLine) || endLine < line) return;
-      place(block.closest?.("pre") || block, endLine, "+", false, {
-        block,
-        previous: body[index - 1],
-        next: body[index + 1],
-      });
+      const around = scoped ? rt.blocks.topLevelNeighbours(block) : { previous: body[index - 1], next: body[index + 1] };
+      place(block.closest?.("pre") || block, endLine, "+", false, { block, previous: around.previous, next: around.next });
     });
     finish();
   }
@@ -192,11 +194,8 @@ export function installInsertPoints(rt: PageRuntime): InsertPoints {
     const bar = target.closest(".sphinx-preview-insert-point");
     const fromBar = bar ? insertMoves.get(bar)?.block : undefined;
     if (fromBar) return fromBar;
-    const blocks = rt.blocks.topLevelMappedBlocks();
-    for (let element = target.closest<HTMLElement>(MAPPINGS_SELECTOR); element; element = element.parentElement) {
-      if (blocks.includes(element)) return element;
-    }
-    return undefined;
+    const mapped = target.closest<HTMLElement>(MAPPINGS_SELECTOR);
+    return mapped ? rt.blocks.topLevelOf(mapped) : undefined;
   }
 
   return {

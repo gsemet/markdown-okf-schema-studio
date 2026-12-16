@@ -16,6 +16,7 @@
 import { blockEditFitsMessage } from "../../core/protocol/editLimits";
 import type { PreviewEditSourceMessage } from "../../core/protocol/hostToPage";
 import { containedTable } from "../modules/tableInContainer";
+import { elementsWithin } from "../modules/elementsWithin";
 import type { BlockEdit, PageRuntime, TableRowMove } from "./pageRuntime";
 
 /** How long a move waits for the host source before the handle is usable again. */
@@ -538,6 +539,8 @@ export function installTableRowMove(rt: PageRuntime): TableRowMove {
   // again if it is still pushed, as before.
   function position(): void {
     positionFrame = false;
+    // The handles are hidden by CSS with edit mode off: nothing to place until it is on again.
+    if (!state.editMode) return;
     const scrollX = window.scrollX || 0;
     const scrollY = window.scrollY || 0;
     const rowTables = Array.from(kept.values()).filter((record) => record.rows.length > 0);
@@ -614,7 +617,7 @@ export function installTableRowMove(rt: PageRuntime): TableRowMove {
   // Brings the handles of the page up to date: none when edit mode is off. A table that has the
   // same rows and header cells as when its handles were made keeps them (the same elements, in the
   // same layer): only what changed is written.
-  function refresh(): void {
+  function refresh(scope?: readonly Element[], blurFocused = true): void {
     if (settleTimer !== undefined) {
       window.clearTimeout(settleTimer);
       settleTimer = undefined;
@@ -622,7 +625,10 @@ export function installTableRowMove(rt: PageRuntime): TableRowMove {
     const content = document.getElementById?.("sphinx-myst-preview-content");
     const wanted: TableHandles[] = [];
     const dropped: TableHandles[] = [];
-    document.querySelectorAll<HTMLTableElement>("#sphinx-myst-preview-content table").forEach((table) => {
+    // With a scope, the handles are those of the tables of these blocks (the ones built near the view).
+    const tables = scope ? elementsWithin<HTMLTableElement>(scope, "table")
+      : Array.from(document.querySelectorAll<HTMLTableElement>("#sphinx-myst-preview-content table"));
+    tables.forEach((table) => {
       const rowHandles = state.editMode && movableRows(table);
       const columnHandles = state.editMode && movableColumns(table);
       if (rowHandles || columnHandles) {
@@ -671,6 +677,12 @@ export function installTableRowMove(rt: PageRuntime): TableRowMove {
       if (wanted.includes(record)) return;
       dropped.push(record);
       kept.delete(table);
+      // A table out of the scope (or whose block left) has no handle, so it has none of the marks either.
+      if (scope && table.isConnected !== false) {
+        ["data-okf-row-handles", "data-okf-col-handles", SHIFT].forEach((name) => {
+          if (table.getAttribute(name) !== null) table.removeAttribute(name);
+        });
+      }
     });
     entries.length = 0;
     wanted.forEach((record) => record.entries.forEach((entry) => entries.push(entry)));
@@ -701,7 +713,7 @@ export function installTableRowMove(rt: PageRuntime): TableRowMove {
     // A handle that held the focus lost it when the handles were built again: a kept one that still
     // holds it lets it go, unless the move that came back names it.
     const active = document.activeElement;
-    if (active) entries.find((entry) => entry.handle === active && entry !== target)?.handle.blur?.();
+    if (active && blurFocused) entries.find((entry) => entry.handle === active && entry !== target)?.handle.blur?.();
     target?.handle.focus?.({ preventScroll: true });
   }
 

@@ -333,7 +333,8 @@ export function applyThreadChange(rt: PageRuntime, message: PreviewThreadChangeM
   // What the page holds as a line follows the renumbering, without measuring the layout again.
   rt.scroll.remapLines((line) => mapLine(update.lineMap, line));
   if (state.editMode) {
-    rt.insertPoints.refreshInsertPoints();
+    // The bars are made again the way the zone makes them, so a patched page equals a full load.
+    rt.handleZone.build(true);
     rt.blankLines.refresh();
   }
   // Measured again only when a block can have moved (commentPlacements.ts).

@@ -15,6 +15,7 @@
 import { blockEditFitsMessage } from "../../core/protocol/editLimits";
 import type { PreviewEditSourceMessage } from "../../core/protocol/hostToPage";
 import { moveListItem } from "../modules/listItemMove";
+import { elementsWithin } from "../modules/elementsWithin";
 import type { ListItemMove, PageRuntime } from "./pageRuntime";
 import { editInFlight } from "./detachedSaveState";
 
@@ -55,6 +56,13 @@ interface Entry {
   block: Element;
 }
 
+/** The handles of one list. */
+interface ListHandles {
+  listLine: number;
+  items: HTMLElement[];
+  entries: Entry[];
+}
+
 /** The items of a list, in order: its `li` children. */
 function itemsOf(list: Element | null | undefined): HTMLElement[] {
   return Array.from(list?.children ?? []).filter((child): child is HTMLElement => child.tagName === "LI");
@@ -77,6 +85,8 @@ function firstText(element: Node): Node | undefined {
 export function installListItemMove(rt: PageRuntime): ListItemMove {
   const { document, window, context, host, state } = rt;
   const entries: Entry[] = [];
+  /** The handles of each list that has them, with the items they were made for. */
+  const built = new Map<HTMLElement, ListHandles>();
   // The blocks the last placement pushed right: the push goes when they have room again or edit
   // mode goes off.
   const shifted = new Set<Element>();
@@ -300,7 +310,7 @@ export function installListItemMove(rt: PageRuntime): ListItemMove {
     if (event.dataTransfer) event.dataTransfer.effectAllowed = "move";
   }
 
-  function addHandle(entry: Omit<Entry, "handle">, parent: HTMLElement): void {
+  function makeHandle(entry: Omit<Entry, "handle">): Entry {
     const handle = document.createElement("button");
     handle.type = "button";
     handle.className = "okf-list-editor-handle okf-list-item-handle";
@@ -324,8 +334,7 @@ export function installListItemMove(rt: PageRuntime): ListItemMove {
     });
     handle.addEventListener("dragstart", (event) => startDrag(event, full));
     handle.addEventListener("dragend", finishDrag);
-    parent.appendChild(handle);
-    entries.push(full);
+    return full;
   }
 
   // The middle of the item's first line, in viewport coordinates: the first line box of its first
@@ -355,6 +364,8 @@ export function installListItemMove(rt: PageRuntime): ListItemMove {
   // origin. Every box is read before any handle is written (issue 420).
   function position(): void {
     positionFrame = false;
+    // The handles are hidden by CSS with edit mode off: nothing to place until it is on again.
+    if (!state.editMode) return;
     const scrollX = window.scrollX || 0;
     const scrollY = window.scrollY || 0;
     const blocks = new Set(entries.map((entry) => entry.block));
@@ -395,29 +406,56 @@ export function installListItemMove(rt: PageRuntime): ListItemMove {
 
   // @implements_req SwRS-MDOKFSTUDIO-EDIT-136
   // Rebuilds the handles of the page: none when edit mode is off.
-  function refresh(): void {
+  function refresh(scope?: readonly Element[]): void {
     if (settleTimer !== undefined) {
       window.clearTimeout(settleTimer);
       settleTimer = undefined;
     }
-    layer?.remove();
-    layer = undefined;
-    entries.length = 0;
-    shifted.forEach((block) => block.removeAttribute("data-okf-list-shift"));
-    shifted.clear();
-    if (state.editMode) {
-      document.querySelectorAll<HTMLElement>(LIST_SELECTOR).forEach((list) => {
-        const range = movableList(list);
-        if (!range) return;
-        if (!layer) {
-          layer = document.createElement("div");
-          layer.setAttribute("data-okf-list-handle-layer", "true");
-          document.body.appendChild(layer);
-        }
-        const { column, block } = frameOf(list);
-        itemsOf(list).forEach((item, index) =>
-          addHandle({ item, list, index, listLine: range.line, column, block }, layer!));
+    // A list whose items are the same as when its handles were made keeps them (the same elements).
+    const lists = !state.editMode ? [] : scope ? elementsWithin<HTMLElement>(scope, "ul, ol")
+      : Array.from(document.querySelectorAll<HTMLElement>(LIST_SELECTOR));
+    const wanted = new Map<HTMLElement, ListHandles>();
+    lists.forEach((list) => {
+      const range = movableList(list);
+      if (!range) return;
+      const items = itemsOf(list);
+      const old = built.get(list);
+      if (old && old.listLine === range.line && old.items.length === items.length
+        && old.items.every((item, at) => item === items[at])) {
+        wanted.set(list, old);
+        return;
+      }
+      const { column, block } = frameOf(list);
+      wanted.set(list, {
+        listLine: range.line, items,
+        entries: items.map((item, index) => makeHandle({ item, list, index, listLine: range.line, column, block })),
       });
+    });
+    // With no list left the layer goes with its handles; otherwise the handles of a changed list go one by one.
+    if (wanted.size > 0) {
+      built.forEach((record, list) => {
+        if (wanted.get(list) !== record) record.entries.forEach((entry) => entry.handle.remove());
+      });
+    }
+    built.clear();
+    wanted.forEach((record, list) => built.set(list, record));
+    entries.length = 0;
+    built.forEach((record) => entries.push(...record.entries));
+    if (entries.length === 0) {
+      layer?.remove();
+      layer = undefined;
+      shifted.forEach((block) => block.removeAttribute("data-okf-list-shift"));
+      shifted.clear();
+    } else {
+      if (!layer) {
+        layer = document.createElement("div");
+        layer.setAttribute("data-okf-list-handle-layer", "true");
+      }
+      // The handles in the order of `entries`; one already in place is not moved (moving it would blur it).
+      entries.forEach(({ handle }, at) => {
+        if (layer!.children[at] !== handle) layer!.insertBefore(handle, layer!.children[at] ?? null);
+      });
+      if (!layer.parentNode) document.body.appendChild(layer);
     }
     if (entries.length > 0) {
       if (!zoneBound) {

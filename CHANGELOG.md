@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- perf: the handles of edit mode that take no room (table row and column handles, list item handles, insertion bars) are built for the blocks near the viewport, and the first Tab in edit mode builds the rest, so the Tab order is unchanged; turning edit mode on and opening a block no longer read the whole page (CR-619)
 - perf: a comment action (create, reply, resolve, reopen, delete, move, retarget) under a `conf.py` that enables MyST
   extensions, and a diagnostic on or below the changed line, no longer render the whole document: the page is
   updated in place (#716)

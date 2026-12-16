@@ -33,6 +33,9 @@ derived_by:
 - SwRS-MDOKFSTUDIO-EDIT-027
 - SwRS-MDOKFSTUDIO-EDIT-045
 - SwRS-MDOKFSTUDIO-EDIT-136
+- SwRS-MDOKFSTUDIO-EDIT-138
+- SwRS-MDOKFSTUDIO-EDIT-139
+- SwRS-MDOKFSTUDIO-EDIT-140
 - SwRS-MDOKFSTUDIO-TRUST-003
 - SwRS-MDOKFSTUDIO-TRUST-013
 depends_on:
@@ -145,6 +148,9 @@ sequenceDiagram
   - [SwRS-MDOKFSTUDIO-EDIT-027](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-027.md): A block selection moves as a whole
   - [SwRS-MDOKFSTUDIO-EDIT-045](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-045.md): List item handle reorders an item among its siblings in edit mode
   - [SwRS-MDOKFSTUDIO-EDIT-136](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-136.md): Edit mode shows a move handle beside each list item
+  - [SwRS-MDOKFSTUDIO-EDIT-138](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-138.md): Edit handles that take no room are built near the viewport
+  - [SwRS-MDOKFSTUDIO-EDIT-139](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-139.md): Turning edit mode on or off and opening a block read no more than what is near
+  - [SwRS-MDOKFSTUDIO-EDIT-140](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-140.md): Edit handles are gone, unreachable and left out of the export with edit mode off
   - [SwRS-MDOKFSTUDIO-TRUST-003](../../swrs/trust/SwRS-MDOKFSTUDIO-TRUST-003.md): The host handles page messages the same whatever the trust
   - [SwRS-MDOKFSTUDIO-TRUST-013](../../swrs/trust/SwRS-MDOKFSTUDIO-TRUST-013.md): A page message reaches its handler only if the gate of its type passes
 - Depends on:
