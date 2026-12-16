@@ -233,6 +233,8 @@ const THREAD = serializeThreadBlock("t_edit", false, [{ id: "c_1", author: "Ada"
 const threadOf = (id: string, resolved: boolean): string =>
   serializeThreadBlock(id, resolved, [{ id: `${id}_c`, author: "Ada", createdAt: "2026-12-03T13:00:00.000Z", body: `the ${id} thread` }], "\n");
 const around = (id: string, text: string): string => `${markerText(id, "start")}${text}${markerText(id, "end")}`;
+/** A quote that occurs twice in the COMMENTS document, with one thread on each occurrence. */
+const TWICE_QUOTED = "the same quoted sentence";
 const COMMENTS = [
   `A paragraph with ${around("t_edit", `a ${CONSTRUCT_WORD} passage`)} under discussion.`, "",
   THREAD, "",
@@ -243,6 +245,10 @@ const COMMENTS = [
   `A resolved ${around("t_done", "passage")}.`, "",
   threadOf("t_done", true), "",
   threadOf("t_orphan", false), "",
+  `First place: ${around("t_twice_a", TWICE_QUOTED)} in the first paragraph.`, "",
+  threadOf("t_twice_a", false), "",
+  `Second place: ${around("t_twice_b", TWICE_QUOTED)} in the second paragraph.`, "",
+  threadOf("t_twice_b", false), "",
   "A paragraph after the threads.", "",
 ].join("\n");
 
