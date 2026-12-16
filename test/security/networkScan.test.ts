@@ -49,7 +49,7 @@ test("a shipped Python file that imports a network module fails the check", () =
 
 // @tests_req SwRS-MDOKFSTUDIO-TRUST-103#S1
 test("the check accepts what the shipped code does: local modules and methods named fetch", () => {
-  assert.deepEqual(disallowedModules(`require("node:fs");require("vscode");require("ajv/dist/runtime/equal")`), []);
+  assert.deepEqual(disallowedModules(`require("node:fs");require("vscode");require("./lazy/mermaid.js")`), []);
   assert.deepEqual(networkGlobalCalls(`class P{consume(){this.t=null}fetch(){return 1}}parser.fetch();this.fetch(a)`), []);
   assert.deepEqual(networkGlobalCalls(`"row|federated|fetch|field"`), []);
   assert.deepEqual(pythonNetworkImports("import argparse\nimport urllib.parse\nfrom pathlib import Path\nfrom docutils import nodes\n"), []);

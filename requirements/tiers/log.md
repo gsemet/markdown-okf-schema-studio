@@ -1,5 +1,16 @@
 # Update Log
 
+## 2026-12-16
+
+### CR-612: the frontmatter schemas are validated by an interpreter that evaluates no string, so the embed validates under a strict content policy (SwRS-MDOKFSTUDIO-LIFE-215, SwRS-MDOKFSTUDIO-FMSCHEMA-084, SwRS-MDOKFSTUDIO-FMSCHEMA-023, SwRS-MDOKFSTUDIO-FMSCHEMA-024)
+
+Reason: Ajv compiles a schema with `new Function`, which a page policy without `unsafe-eval` refuses, so the embed showed "Schema validation failed to run" under the desktop application's policy (a known issue kept as a `todo` test). The project now validates with its own interpreter of JSON Schema draft 2020-12 (`src/core/frontmatter/jsonSchema/`, closures, no generated code), proved equal to Ajv 8.20.0 on a corpus of schemas and values (validity, ordered errors, throw timing) and on seeded random schemas; Ajv leaves the shipped bundles and becomes a development dependency. The embed build scans the inputs of the host bundle and of the render worker for `eval(`, `new Function` and `Function(`, against an allowlist.
+
+- Changed (proposed): SwRS-MDOKFSTUDIO-LIFE-215 (S3 turned from a known issue into the validation under the policy, new S4: the build refuses an unlisted evaluation of a string as code), SwRS-MDOKFSTUDIO-FMSCHEMA-023 and SwRS-MDOKFSTUDIO-FMSCHEMA-024 (the validator, not Ajv, refuses the schema).
+- Markers: SwRS-MDOKFSTUDIO-FMSCHEMA-084 on the interpreter, SwRS-MDOKFSTUDIO-LIFE-215 on `buildChecks`.
+- Sources: src/core/frontmatter/jsonSchema/, src/core/frontmatter/schemaValidator.ts, scripts/embed-package.mjs, scripts/embed-page-assets.mjs, scripts/embed-eval-allowlist.json, THIRD-PARTY-NOTICES.md, package.json.
+- Tests: test/core/frontmatter/schemaValidatorParity.test.ts, test/core/frontmatter/schemaInterpreterEvalFree.test.ts, test/build/embedPackageChecks.test.ts, test/build/noAjvInBundles.test.ts, test/embed/rendering.test.ts.
+
 ## 2026-12-15
 
 ### CR-616: the watcher reports a save made while it starts (SwRS-MDOKFSTUDIO-REVIEW-232)

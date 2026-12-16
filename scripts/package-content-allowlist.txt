@@ -9,6 +9,7 @@ extension.vsixmanifest
 # Root of the extension
 extension/LICENSE.txt
 extension/SECURITY.md
+extension/THIRD-PARTY-NOTICES.md
 extension/changelog.md
 extension/package.json
 extension/readme.md

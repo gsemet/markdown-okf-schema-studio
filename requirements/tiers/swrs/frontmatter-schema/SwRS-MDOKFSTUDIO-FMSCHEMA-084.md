@@ -43,6 +43,16 @@ exemption_reason:
 derived_by: []
 implemented_in_files:
 - src/core/frontmatter/frontmatterValidate.ts
+- src/core/frontmatter/jsonSchema/build.ts
+- src/core/frontmatter/jsonSchema/formats.ts
+- src/core/frontmatter/jsonSchema/index.ts
+- src/core/frontmatter/jsonSchema/keywords.ts
+- src/core/frontmatter/jsonSchema/kwApplicator.ts
+- src/core/frontmatter/jsonSchema/kwItems.ts
+- src/core/frontmatter/jsonSchema/kwProps.ts
+- src/core/frontmatter/jsonSchema/kwRefs.ts
+- src/core/frontmatter/jsonSchema/kwValue.ts
+- src/core/frontmatter/jsonSchema/resolve.ts
 - src/core/frontmatter/okfFrontmatter.ts
 - src/core/frontmatter/propertiesTable.ts
 - src/core/frontmatter/schemaValidator.ts
@@ -51,7 +61,9 @@ implemented_in_files:
 tested_in_files:
 - test/core/frontmatter/okfFrontmatter.test.ts
 - test/core/frontmatter/propertiesTable.test.ts
+- test/core/frontmatter/schemaInterpreterEvalFree.test.ts
 - test/core/frontmatter/schemaValidator.holes.test.ts
+- test/core/frontmatter/schemaValidatorParity.test.ts
 - test/core/preview/fieldIssueStyles.test.ts
 - test/visual/scenarioDefinitions2.ts
 default_owner_email: gaetan@xeberon.net

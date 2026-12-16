@@ -23,10 +23,11 @@ annotation_exemption: false
 exemption_reason:
 derived_by: []
 implemented_in_files:
+- src/core/frontmatter/jsonSchema/kwValue.ts
 - src/core/frontmatter/patternGuard.ts
-- src/core/frontmatter/schemaValidator.ts
 tested_in_files:
 - test/core/frontmatter/patternGuard.test.ts
+- test/core/frontmatter/schemaValidatorParity.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
 

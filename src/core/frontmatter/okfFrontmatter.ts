@@ -656,7 +656,7 @@ function completeAnalysis(
     });
 
   // @implements_req SwRS-MDOKFSTUDIO-FMSCHEMA-084
-  // Map ajv instance paths to field names for per-row underlines.
+  // Map the validator's instance paths to field names for per-row underlines.
   const fieldIssues = new Map<string, FieldIssue[]>();
   try {
     const validate = getCachedValidator(schema);
@@ -665,12 +665,12 @@ function completeAnalysis(
     addUncheckedPatternWarnings(takeUncheckedPatterns(), effective.properties, fieldIssues, info);
     if (!valid) {
       for (const error of [...validate.errors ?? []]) {
-        const ajvError = error as { instancePath: string; message?: string; keyword?: string; params?: { missingProperty?: string } };
-        const name = ajvError.instancePath.replace(/^\//u, "").split("/", 1)[0];
-        const message = ajvError.keyword === "required" && ajvError.params?.missingProperty
-          ? `Required field "${ajvError.params.missingProperty}" is missing.`
-          : ajvError.message ?? "The value does not satisfy the schema.";
-        const target = name || ajvError.params?.missingProperty;
+        const validationError = error as { instancePath: string; message?: string; keyword?: string; params?: { missingProperty?: string } };
+        const name = validationError.instancePath.replace(/^\//u, "").split("/", 1)[0];
+        const message = validationError.keyword === "required" && validationError.params?.missingProperty
+          ? `Required field "${validationError.params.missingProperty}" is missing.`
+          : validationError.message ?? "The value does not satisfy the schema.";
+        const target = name || validationError.params?.missingProperty;
         if (target) {
           const issues = fieldIssues.get(target) ?? [];
           issues.push({ severity: "error", message, origin: "schema" });

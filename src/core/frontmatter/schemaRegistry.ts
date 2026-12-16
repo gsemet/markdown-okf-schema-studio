@@ -20,7 +20,7 @@ const MAX_ENTRIES = 64;
  * Returns the same resolved schema object while every input it was built from is unchanged, so the
  * compiled-validator caches keyed by that object keep hitting. Inputs are compared by content, not
  * mtime, so an edit is never missed on coarse-mtime filesystems. A changed entry is released from
- * the shared Ajv instance before being rebuilt.
+ * the schema validator caches before being rebuilt.
  */
 export function getResolvedSchema(
   key: string,
