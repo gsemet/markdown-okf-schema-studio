@@ -2,12 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-FM-025
 uuid: b37a820d-e7e7-4737-83a2-46291d188e59
-title: "Text values are edited as one or several lines"
-description: "When a writer edits the value of a text field, the extension SHALL show
-  a text box in which Enter saves a one-line value, Enter adds a line in a multi-line
-  value, Cmd or Ctrl+Enter saves, and the saved value keeps no trailing line break
-  unless the original had one and is written as a YAML literal block when it holds
-  line breaks."
+title: A writer edits a text value as one or several lines
+description: "When a writer edits the value of a text field, Markdown OKF Studio SHALL
+  show a text box in which Enter saves a one-line value, Enter adds a line in a multi-line
+  value and Cmd or Ctrl+Enter saves, writing a value with line breaks as a YAML literal
+  block."
 project: markdown-okf-schema-studio
 scope: frontmatter
 req_lifecycle: proposed
@@ -46,11 +45,11 @@ default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
 
-## Text values are edited as one or several lines
+## A writer edits a text value as one or several lines
 
 ### Normative behavior
 
-When a writer edits the value of a text field, the extension SHALL show a text box in which Enter saves a one-line value, Enter adds a line in a multi-line value, Cmd or Ctrl+Enter saves, and the saved value keeps no trailing line break unless the original had one and is written as a YAML literal block when it holds line breaks.
+When a writer edits the value of a text field, Markdown OKF Studio SHALL show a text box in which Enter saves a one-line value, Enter adds a line in a multi-line value and Cmd or Ctrl+Enter saves, writing a value with line breaks as a YAML literal block.
 
 ### Scenario S1 (nominal): Enter saves a one-line text value
 
@@ -97,6 +96,13 @@ When a writer edits the value of a text field, the extension SHALL show a text b
 - WHEN its editor opens
 - THEN the text box starts empty instead of showing the two quote characters
 
+### Verification notes
+
+- Method: test/page/runtimeFrontmatterEditor.test.ts (Enter saves a one-line frontmatter text field, IME Enter, Shift+Enter and Alt+Enter post nothing; Enter in a multi-line value inserts a line and Cmd or Ctrl+Enter saves; trailing line breaks dropped and kept; schema-free values use a generic YAML editor with Enter inserting a line; empty string starts empty).
+- Method: test/core/frontmatter/okfFrontmatter.test.ts (a multi-line value on a plain field is written as a literal block; marker file test/core/frontmatter/okfFrontmatter.test.ts).
+- Criteria: Posted fieldValue compared in each case; the YAML text box has 1 to 20 rows.
+- Detail: the saved value keeps no trailing line break unless the original had one (scenario S4).
+
 ### Known issues
 
 - Known issue: objects are edited as de-indented YAML and a YAML parser error is shown as raw, possibly multi-line text.
@@ -105,12 +111,6 @@ When a writer edits the value of a text field, the extension SHALL show a text b
 
 - SwRS-MDOKFSTUDIO-FM-028: the commit rules of every field editor (leaving the editor, Escape).
 - SwRS-MDOKFSTUDIO-FM-027: the shape of the save message these editors post.
-
-### Verification notes
-
-- Method: test/page/runtimeFrontmatterEditor.test.ts (Enter saves a one-line frontmatter text field, IME Enter, Shift+Enter and Alt+Enter post nothing; Enter in a multi-line value inserts a line and Cmd or Ctrl+Enter saves; trailing line breaks dropped and kept; schema-free values use a generic YAML editor with Enter inserting a line; empty string starts empty).
-- Method: test/core/frontmatter/okfFrontmatter.test.ts (a multi-line value on a plain field is written as a literal block; marker file test/core/frontmatter/okfFrontmatter.test.ts).
-- Criteria: Posted fieldValue compared in each case; the YAML text box has 1 to 20 rows.
 
 <!-- okf:links:start -->
 ### Links

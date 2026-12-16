@@ -3,13 +3,9 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-FM-006
 uuid: 4aac77a2-f6f4-4c83-ab15-d3f0d8a8412c
 title: A typed document finds its schema in the nearest schema folder
-description: When a document's frontmatter has a string `type`, the extension
-  SHALL look for the schema folder by walking up from the document's folder to
-  the workspace folder root and use the first `_schema` folder, or `_schemas`
-  when a level has no `_schema`, pick in it the file `{type}.schema.yaml`,
-  `.yml`, `.json` or `.json5` whose stem equals the type ignoring case, and look
-  up no schema when the workspace is not trusted or the document is not inside a
-  workspace folder.
+description: "When a document's frontmatter has a string type, Markdown OKF Studio
+  SHALL use the schema file named after that type in the nearest schema folder between
+  the document's folder and the workspace folder root."
 project: markdown-okf-schema-studio
 scope: frontmatter
 req_lifecycle: proposed
@@ -54,7 +50,7 @@ supersedes: []
 
 ### Normative behavior
 
-When a document's frontmatter has a string `type`, the extension SHALL look for the schema folder by walking up from the document's folder to the workspace folder root and use the first `_schema` folder, or `_schemas` when a level has no `_schema`, pick in it the file `{type}.schema.yaml`, `.yml`, `.json` or `.json5` whose stem equals the type ignoring case, and look up no schema when the workspace is not trusted or the document is not inside a workspace folder.
+When a document's frontmatter has a string type, Markdown OKF Studio SHALL use the schema file named after that type in the nearest schema folder between the document's folder and the workspace folder root.
 
 ### Scenario S1 (nominal): Nearest folder wins
 
@@ -111,6 +107,15 @@ When a document's frontmatter has a string `type`, the extension SHALL look for 
 - WHEN a schema file is added within the same clock step (the folder's times do not move) and the document is rendered again
 - THEN the folder is listed again and the added file is found
 
+### Verification notes
+
+- Method: `test/core/frontmatter/okfFrontmatter.test.ts`, markers of the tests in `okfFrontmatter.test.ts` (schema folder search, schema file matcher, missing schema info row, analysis with schema resolution off; all scenarios).
+- Method: integration test of the untrusted workspace (generic table only; the info row in Restricted Mode is untested there).
+- Method: test/node-services/schemaFiles.test.ts (the folder is read once while unchanged, again after a file is added, and lists nothing once removed; a listing read right after the folder changed is not reused, with the folder's times frozen as in one clock step)
+- Criteria: The folder name in the message is the base name of the schema folder; the summary counts one info, also for a typed document in Restricted Mode.
+- Criteria: Schema resolution is off when the preview has restricted reads (no workspace folder, or an untrusted workspace).
+- Detail: the schema folder is the first `_schema` folder found walking up from the document's folder, or `_schemas` when a level has no `_schema`; the file is `{type}.schema.yaml`, `.yml`, `.json` or `.json5` whose stem equals the type ignoring case; no schema is looked up when the workspace is not trusted or the document is not inside a workspace folder (scenario S6).
+
 ### Known issues
 
 - Known issue: a file outside every workspace folder in a trusted workspace is also told that schema validation requires a trusted workspace, which is misleading.
@@ -120,19 +125,11 @@ When a document's frontmatter has a string `type`, the extension SHALL look for 
 
 - SwRS-MDOKFSTUDIO-FM-003: the generic table shown when no schema is looked up.
 
-### Verification notes
-
-- Method: `test/core/frontmatter/okfFrontmatter.test.ts`, markers of the tests in `okfFrontmatter.test.ts` (schema folder search, schema file matcher, missing schema info row, analysis with schema resolution off; all scenarios).
-- Method: integration test of the untrusted workspace (generic table only; the info row in Restricted Mode is untested there).
-- Method: test/node-services/schemaFiles.test.ts (the folder is read once while unchanged, again after a file is added, and lists nothing once removed; a listing read right after the folder changed is not reused, with the folder's times frozen as in one clock step)
-- Criteria: The folder name in the message is the base name of the schema folder; the summary counts one info, also for a typed document in Restricted Mode.
-- Criteria: Schema resolution is off when the preview has restricted reads (no workspace folder, or an untrusted workspace).
-
 <!-- okf:links:start -->
 ### Links
 
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-FM-002](../../strs/frontmatter/StRS-MDOKFSTUDIO-FM-002.md): A document finds its schema and schema problems are reported
+  - [StRS-MDOKFSTUDIO-FM-002](../../strs/frontmatter/StRS-MDOKFSTUDIO-FM-002.md): A writer sees a document's schema found and its problems reported
 <!-- okf:links:end -->

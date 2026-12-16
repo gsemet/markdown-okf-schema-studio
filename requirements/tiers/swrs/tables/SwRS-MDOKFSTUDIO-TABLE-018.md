@@ -2,12 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-TABLE-018
 uuid: af94e509-3c3c-445d-885a-6189b6ab1833
-title: HTML table converts or inserts an HTML table
-description: When the writer runs HTML table, the extension SHALL replace the
-  pipe table at the caret with an HTML table whose first row is in thead and
-  whose other rows are in tbody, and, with the caret outside a pipe table,
-  insert a new HTML table of two columns and one empty body row after the
-  selection, set apart by blank lines, with Column 1 selected.
+title: "HTML table converts a pipe table or inserts an HTML table"
+description: "When a writer runs HTML table, Markdown OKF Studio SHALL replace the
+  pipe table at the caret with an HTML table, or insert a new HTML table after the
+  selection when the caret is outside a pipe table."
 project: markdown-okf-schema-studio
 scope: tables
 req_lifecycle: proposed
@@ -48,11 +46,11 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## HTML table converts or inserts an HTML table
+## HTML table converts a pipe table or inserts an HTML table
 
 ### Normative behavior
 
-When the writer runs HTML table, the extension SHALL replace the pipe table at the caret with an HTML table whose first row is in thead and whose other rows are in tbody, and, with the caret outside a pipe table, insert a new HTML table of two columns and one empty body row after the selection, set apart by blank lines, with Column 1 selected.
+When a writer runs HTML table, Markdown OKF Studio SHALL replace the pipe table at the caret with an HTML table, or insert a new HTML table after the selection when the caret is outside a pipe table.
 
 ### Scenario S1 (nominal): Caret on header, delimiter or last row
 - GIVEN the caret in the header, in the delimiter row and in the last row of a pipe table, in turn, or in a table that follows text
@@ -94,14 +92,14 @@ When the writer runs HTML table, the extension SHALL replace the pipe table at t
 - WHEN HTML table is run
 - THEN the same new table is inserted
 
-### Related requirements
-- SwRS-MDOKFSTUDIO-TABLE-015: the palette modes in which HTML table is offered (GFM and MyST modes).
-
 ### Verification notes
 - Method: test/page/modules/editActions.test.ts (T25: htmlTable converts the pipe table under the caret, text escaped, alignment kept; T25: htmlTable finds the table from its header, delimiter or last row, and from a table after text; T25: htmlTable outside a pipe table inserts a new 2 x 2 table set apart by blank lines; the list-table and HTML table rows are in test/page/modules/tableInsertAfterTable.test.ts; the no table tools row is read from htmlTable in src/page/modules/tableEditActions.ts and is untested).
 - Method: test/page/modules/markdownTable.test.ts (T25: toHtmlTable writes thead and tbody with escaped text and alignment attributes; T25: toHtmlTable omits tbody without rows and alignment attributes without colons; T25: toHtmlTable keeps a model's unicode and empty cells).
 - Method: test/page/modules/tableRowTailActions.test.ts (HTML table gives no edit on a pipe table whose row has a tail).
 - Criteria: The replaced range, the exact HTML text for each case, and the inserted text with the selection of Column 1. The button itself belongs to the palette-slash scope.
+
+### Related requirements
+- SwRS-MDOKFSTUDIO-TABLE-015: the palette modes in which HTML table is offered (GFM and MyST modes).
 
 <!-- okf:links:start -->
 ### Links

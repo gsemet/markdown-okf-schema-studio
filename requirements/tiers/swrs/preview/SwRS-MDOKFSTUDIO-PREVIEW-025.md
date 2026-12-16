@@ -3,12 +3,9 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-PREVIEW-025
 uuid: 729a2d64-8e8c-4730-a97f-0cd0b84a8dbb
 title: Auto keeps a table in the column when its minimum widths fit
-description: When the width mode is Auto, the extension SHALL keep a table
-  inside the text column when the sum of its column minimums fits the column,
-  with a token column never wrapping at the width of its widest cell and a prose
-  column keeping about 24 characters of the body font, and SHALL break the table
-  out to its natural width, capped by the available area, when the minimums do
-  not fit or a cell holds content that cannot shrink.
+description: When the width mode is Auto, Markdown OKF Studio SHALL keep a table
+  in the text column when its column minimums fit it, and break it out to its
+  natural width, capped by the available area, when they do not.
 project: markdown-okf-schema-studio
 scope: preview
 req_lifecycle: proposed
@@ -46,7 +43,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the width mode is Auto, the extension SHALL keep a table inside the text column when the sum of its column minimums fits the column, with a token column never wrapping at the width of its widest cell and a prose column keeping about 24 characters of the body font, and SHALL break the table out to its natural width, capped by the available area, when the minimums do not fit or a cell holds content that cannot shrink.
+When the width mode is Auto, Markdown OKF Studio SHALL keep a table in the text column when its
+column minimums fit it, and break it out to its natural width, capped by the available area, when
+they do not.
 
 ### Scenario S1 (nominal): Tables that fit stay in the column
 - GIVEN Auto mode and a column of 688 px
@@ -104,6 +103,7 @@ When the width mode is Auto, the extension SHALL keep a table inside the text co
 - Method: test/page/runtimePageControls.test.ts (the table cases of the breakout): T10b a wide table gets its fractional max-content width rounded up, so no cell wraps; T10b a table with row handles keeps their room left of it when it breaks out; visual scenario v84 (table uncapped and rounded up)
 - Known issue: A table first measured while its cell editor is already open (the page renders again with the editor restored) has no earlier verdict to keep, so it is measured with the minimum width of the edited cell (SwRS-MDOKFSTUDIO-TABLE-003). After a real resize, or when the width mode comes back to Auto while a cell editor is open, the table is measured again with the editor in place the same way, so it can then break out wider, or leave the column, because of that minimum.
 - Criteria: the verdicts above hold at a column of 688 px; the prose minimum is a constant of the runtime calibrated on the studio font.
+- A token column never wraps at the width of its widest cell and a prose column keeps about 24 characters of the body font; the table also breaks out when a cell holds content that cannot shrink.
 
 <!-- okf:links:start -->
 ### Links

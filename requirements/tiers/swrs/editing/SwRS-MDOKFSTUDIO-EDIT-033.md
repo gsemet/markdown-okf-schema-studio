@@ -149,5 +149,5 @@ When the page hides, closes or leaves the document (a followed link, Back, anoth
 - Derives from:
   - [StRS-MDOKFSTUDIO-EDIT-004](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-004.md): Typed text is saved, survives updates and is never lost on leaving
   - [StRS-MDOKFSTUDIO-TABLE-001](../../strs/tables/StRS-MDOKFSTUDIO-TABLE-001.md): A writer edits a table cell in place and never loses the text
-  - [StRS-MDOKFSTUDIO-PREVIEW-015](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-015.md): The reader goes Back and Next through followed links without losing typed text
+  - [StRS-MDOKFSTUDIO-PREVIEW-015](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-015.md): A reader goes Back and Next through links without losing typed text
 <!-- okf:links:end -->

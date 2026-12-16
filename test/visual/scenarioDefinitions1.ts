@@ -209,7 +209,7 @@ export const SCENARIO_DEFINITIONS_1: ScenarioDefinition[] = [
   {
     // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-016#S1
     // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-023#S1
-    // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-023#S3
+    // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-073#S1
     id: "handbook-narrow-table",
     horizontalOverflow: true,
     fixture: "01-handbook-overview",

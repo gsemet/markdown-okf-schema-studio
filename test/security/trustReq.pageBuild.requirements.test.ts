@@ -358,14 +358,14 @@ const SPLICE_VECTORS: ReadonlyArray<readonly [string, string]> = [
 ];
 
 for (const [name, markdown] of SPLICE_VECTORS) {
-  // @tests_req SwRS-MDOKFSTUDIO-TRUST-005#S3
+  // @tests_req SwRS-MDOKFSTUDIO-TRUST-023#S1
   test(`${name} cannot move the host's insertions or carry markup out of its element`, async () => {
     const { html, withStatus } = await builtFromMarkdown(markdown);
     assertInsertionsInPlace(html, withStatus);
   });
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-005#S3
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-023#S1
 test("the text of a document that holds an end tag stays where it was, once", async () => {
   const { html } = await builtFromMarkdown("`</head>` `</body>` `</html>` and `<body>`\n");
   const text = findElement(parseHtml(html), (element) => element.tagName === "main");
@@ -376,7 +376,7 @@ test("the text of a document that holds an end tag stays where it was, once", as
   assert.equal(html.match(/data-sphinx-preview-toolbar /gu)?.length, 1);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-005#S3
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-023#S1
 test("a diagnostic whose text holds a dollar sign is shown as written, once, at the start of the body", async () => {
   const markdown = "![x](#tbl:$')\n\n![y](#tbl:$&)\n\n![z](#tbl:$`)\n";
   const { html, withStatus, diagnostics } = await builtFromMarkdown(markdown);
@@ -393,7 +393,7 @@ test("a diagnostic whose text holds a dollar sign is shown as written, once, at 
   assert.equal(withStatus.length, html.length + statusMarkup("success", undefined, diagnostics).length, "the page grows by the status markup only");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-005#S3
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-023#S1
 test("a normal page keeps each insertion where it always was: the style before the head end, the toolbar after the body start, the scripts before the body end", async () => {
   const { html, withStatus } = await builtFromMarkdown("# Title\n\nA paragraph with a [link](https://example.com).\n");
   assert.match(html, /<style nonce="[^"]+" data-sphinx-preview-accessibility>[^<]*<\/style><\/head><body><div data-sphinx-preview-toolbar /u);

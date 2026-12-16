@@ -4,13 +4,10 @@ id: SwRS-MDOKFSTUDIO-PREVIEW-007
 uuid: 725d038d-c6c0-4ea4-8cc5-c9b1ea831414
 title: Build-dependent constructs show an inert placeholder with a warning
 description: When a document holds a construct that only a full project build
-  can resolve (an unknown directive, `toc`, an unexpanded `{include}`,
-  `{embed}`, `{glossary}`, a known directive that renders nothing, a `{cite}`
-  role, a `{bibliography}` directive, a `#tbl:` notebook output reference or an
-  unexecuted `{code-cell}` output), the extension SHALL render an inert, muted
-  placeholder that shows the name, arguments and body as text and list a warning
-  for a directive, a notebook output or a code cell output while the render
-  stays successful.
+  can resolve, Markdown OKF Studio SHALL render an inert, muted placeholder that
+  shows its name, arguments and body as text, and list a warning for a
+  directive, a notebook output or a code cell output while the render stays
+  successful.
 project: markdown-okf-schema-studio
 scope: preview
 req_lifecycle: proposed
@@ -53,7 +50,9 @@ supersedes: []
 
 ### Normative behavior
 
-When a document holds a construct that only a full project build can resolve (an unknown directive, `toc`, an unexpanded `{include}`, `{embed}`, `{glossary}`, a known directive that renders nothing, a `{cite}` role, a `{bibliography}` directive, a `#tbl:` notebook output reference or an unexecuted `{code-cell}` output), the extension SHALL render an inert, muted placeholder that shows the name, arguments and body as text and list a warning for a directive, a notebook output or a code cell output while the render stays successful.
+When a document holds a construct that only a full project build can resolve, Markdown OKF Studio
+SHALL render an inert, muted placeholder that shows its name, arguments and body as text, and list a
+warning for a directive, a notebook output or a code cell output while the render stays successful.
 
 ### Scenario S1 (nominal): Unknown directive
 - GIVEN an unknown directive `{foo} bar` with a body, or `{animation}` with a body, on line 4
@@ -107,6 +106,7 @@ When a document holds a construct that only a full project build can resolve (an
 - Method: visual scenario unresolved-dark-full in test/visual/scenarioDefinitions1.ts (bibliography directive note, exact text)
 - Method: test/core/preview/previewStyles.test.ts, test "MyST table alignment and notebook output placeholders are styled" (inert styling)
 - Criteria: One warning per placeholder with its line and a ready status; a citation yields a placeholder and no added section or warning; the placeholder classes carry the muted, dashed and dotted styles.
+- Constructs: an unknown directive, toc, an unexpanded include, embed, glossary, a known directive that renders nothing, a cite role, a bibliography directive, a #tbl: notebook output reference and an unexecuted code-cell output.
 
 <!-- okf:links:start -->
 ### Links

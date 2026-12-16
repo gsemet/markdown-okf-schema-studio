@@ -2,12 +2,11 @@
 type: StRS
 id: StRS-MDOKFSTUDIO-TRUST-001
 uuid: ac15f392-751d-459b-bc19-b98f630f2348
-title: A document opens editable whatever the trust, with narrow reads outside a
-  trusted folder
-description: When a reader previews a document in an untrusted workspace or a
-  file outside every workspace folder, the Studio SHALL keep the document
-  editable exactly as in a trusted workspace, and narrow only what the preview
-  reads, while features that need trust stay off with their reason.
+title: A writer edits a document in any workspace, trusted or not
+description: When a writer opens a document in an untrusted workspace or from
+  outside every workspace folder, Markdown OKF Studio SHALL keep the document
+  editable as in a trusted workspace, narrow only what the preview reads, and
+  give the reason where a feature that needs trust is off.
 project: markdown-okf-schema-studio
 scope: trust
 req_lifecycle: proposed
@@ -18,25 +17,29 @@ derives_from: []
 scenarios:
 - id: S1
   title: Edit in an untrusted workspace
-user_need: As a writer, I open a document in Restricted Mode, or a file from
-  outside my workspace, and edit it as I do anywhere else; the preview reads no
-  more than the folder of the document, and I am told why a feature that needs
-  trust is off.
+user_need: A writer needs to open a document in Restricted Mode, or a file from
+  outside the workspace, and edit it as anywhere else, so that the preview reads
+  no more than the folder of the document and a feature that needs trust says
+  why it is off.
 derived_by:
 - SwRS-MDOKFSTUDIO-TRUST-001
 - SwRS-MDOKFSTUDIO-TRUST-003
 default_owner_email: gaetan@xeberon.net
 ---
 
-## A document opens editable whatever the trust, with narrow reads outside a trusted folder
+## A writer edits a document in any workspace, trusted or not
 
 ### Normative behavior
 
-When a reader previews a document in an untrusted workspace or a file outside every workspace folder, the Studio SHALL keep the document editable exactly as in a trusted workspace (edit mode, block, table and frontmatter edits, checkboxes, comments, image paste), and SHALL narrow only what the preview reads, while features that need trust stay off and give their reason where they are used.
+When a writer opens a document in an untrusted workspace or from outside every workspace folder,
+Markdown OKF Studio SHALL keep the document editable as in a trusted workspace, narrow only what the
+preview reads, and give the reason where a feature that needs trust is off.
 
 ### Preserved stakeholder intent
 
-As a writer, I open a document in Restricted Mode, or a file from outside my workspace, and edit it as I do anywhere else; the preview reads no more than the folder of the document, and I am told why a feature that needs trust is off.
+A writer needs to open a document in Restricted Mode, or a file from outside the workspace, and edit
+it as anywhere else, so that the preview reads no more than the folder of the document and a feature
+that needs trust says why it is off.
 
 ### Rationale and constraints
 
@@ -46,6 +49,7 @@ As a writer, I open a document in Restricted Mode, or a file from outside my wor
 - This record holds the rule that applies to every kind of change. The wording of each refusal that remains is specified with the feature that owns the action (block editing, table editing, frontmatter editing, labels, checkboxes, images, comments).
 - A feature that needs trust, such as PlantUML with Java or the citation list, is disabled with its reason; there is no banner.
 - The viewing actions (zoom, theme, links, code copy) are specified in the theme and zoom, toolbar and navigation, and code block scopes.
+- The edits kept on in an untrusted workspace are edit mode, block, table and frontmatter edits, checkboxes, comments and image paste.
 
 ### Use case diagram
 
@@ -75,6 +79,6 @@ flowchart LR
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derived by:
-  - [SwRS-MDOKFSTUDIO-TRUST-001](../../swrs/trust/SwRS-MDOKFSTUDIO-TRUST-001.md): A document is editable whatever the trust; only its reads are restricted
-  - [SwRS-MDOKFSTUDIO-TRUST-003](../../swrs/trust/SwRS-MDOKFSTUDIO-TRUST-003.md): The host handles the page messages of every preview, whatever the trust
+  - [SwRS-MDOKFSTUDIO-TRUST-001](../../swrs/trust/SwRS-MDOKFSTUDIO-TRUST-001.md): A document stays editable in any workspace; only its reads narrow
+  - [SwRS-MDOKFSTUDIO-TRUST-003](../../swrs/trust/SwRS-MDOKFSTUDIO-TRUST-003.md): The host handles page messages the same whatever the trust
 <!-- okf:links:end -->

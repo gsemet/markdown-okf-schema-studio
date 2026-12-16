@@ -3,8 +3,8 @@ type: StRS
 id: StRS-MDOKFSTUDIO-PREVIEW-005
 uuid: 9806c49c-5f3c-41ac-a8af-165b5cae728f
 title: A reader chooses how wide the text column is
-description: When a writer or team sets the maximum width of the text column or
-  a reader presses the Width button, the Studio SHALL limit and centre the
+description: When a writer sets the maximum width of the text column or a reader
+  presses the Width button, Markdown OKF Studio SHALL limit and centre the
   column of every preview to that width, cycle between Margin, Auto and Full
   width modes, remember the mode for the workspace, and follow later changes of
   the setting.
@@ -13,10 +13,10 @@ scope: preview
 req_lifecycle: approved
 status: stable
 approved_by: gaetan@xeberon.net
-approved_at: '2026-12-16T12:00:00+01:00'
+approved_at: '2026-12-16T15:07:40+01:00'
 verified:
   by: human:gaetan@xeberon.net
-  at: '2026-12-16T12:00:00+01:00'
+  at: '2026-12-16T15:07:40+01:00'
 origin: native
 tier: StRS
 derives_from: []
@@ -28,13 +28,13 @@ scenarios:
   title: Change the width mode
 - id: S2
   title: Set the width in the settings
-user_need: As a writer or team, I choose how wide the text column is, from a
-  narrow measure to the whole pane, and every open preview follows; as a reader,
-  I switch between a narrow reading column, a column that lets wide content out,
-  and the full pane with one button, the choice is still there when I come back,
-  I see wide tables, pictures and diagrams in full in Auto when the pane has
-  room, and I can rely on Margin to keep everything in a readable column and on
-  Full width to use the whole pane.
+user_need: A reader needs to switch with one button between a narrow reading
+  column, a column that lets wide content out and the full pane, to find the
+  choice again on coming back, to see wide tables, pictures and diagrams in full
+  in Auto when the pane has room, and to rely on Margin for a readable column
+  and on Full width for the whole pane, and a writer needs to choose how wide
+  the text column is, from a narrow measure to the whole pane, so that every
+  open preview follows.
 derived_by:
 - SwRS-MDOKFSTUDIO-PREVIEW-017
 - SwRS-MDOKFSTUDIO-PREVIEW-020
@@ -49,11 +49,18 @@ supersedes: []
 
 ### Normative behavior
 
-When a writer or team sets the maximum width of the text column or a reader presses the Width button, the Studio SHALL limit and centre the column of every preview to that width, cycle between Margin, Auto and Full width modes, remember the mode for the workspace, and follow later changes of the setting.
+When a writer sets the maximum width of the text column or a reader presses the Width
+button, Markdown OKF Studio SHALL limit and centre the column of every preview to that width, cycle
+between Margin, Auto and Full width modes, remember the mode for the workspace, and follow later
+changes of the setting.
 
 ### Preserved stakeholder intent
 
-As a writer or team, I choose how wide the text column is, from a narrow measure to the whole pane, and every open preview follows; as a reader, I switch between a narrow reading column, a column that lets wide content out, and the full pane with one button, the choice is still there when I come back, I see wide tables, pictures and diagrams in full in Auto when the pane has room, and I can rely on Margin to keep everything in a readable column and on Full width to use the whole pane.
+A reader needs to switch with one button between a narrow reading column, a column that lets wide
+content out and the full pane, to find the choice again on coming back, to see wide tables, pictures
+and diagrams in full in Auto when the pane has room, and to rely on Margin for a readable column and
+on Full width for the whole pane, and a writer needs to choose how wide the text column is,
+from a narrow measure to the whole pane, so that every open preview follows.
 
 ### Rationale and constraints
 
@@ -113,8 +120,8 @@ The Width button cycles the three modes, and the setting applies in each of them
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derived by:
-  - [SwRS-MDOKFSTUDIO-PREVIEW-017](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-017.md): The text column width follows the maxContentWidth setting
-  - [SwRS-MDOKFSTUDIO-PREVIEW-020](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-020.md): The Width button cycles Margin, Auto and Full and keeps the reading line
+  - [SwRS-MDOKFSTUDIO-PREVIEW-017](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-017.md): The text column width follows the maximum content width setting
+  - [SwRS-MDOKFSTUDIO-PREVIEW-020](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-020.md): The Width button cycles Margin, Auto and Full width, keeping the line
   - [SwRS-MDOKFSTUDIO-PREVIEW-021](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-021.md): Margin keeps blocks in the column and Full removes the limit
   - [SwRS-MDOKFSTUDIO-PREVIEW-022](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-022.md): Auto width lets wide blocks break out of the column
   - [SwRS-MDOKFSTUDIO-PREVIEW-025](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-025.md): Auto keeps a table in the column when its minimum widths fit

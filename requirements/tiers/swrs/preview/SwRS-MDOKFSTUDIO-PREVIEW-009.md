@@ -3,8 +3,8 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-PREVIEW-009
 uuid: 96ccce36-42ae-4604-bd4e-24629871802f
 title: Find works in the preview
-description: When the preview panel is created, the extension SHALL enable the
-  find widget so that Cmd/Ctrl+F searches the rendered page.
+description: When a preview panel is created, Markdown OKF Studio SHALL enable
+  the find widget so that Cmd/Ctrl+F searches the rendered page.
 project: markdown-okf-schema-studio
 scope: preview
 req_lifecycle: proposed
@@ -33,7 +33,8 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the preview panel is created, the extension SHALL enable the find widget so that Cmd/Ctrl+F searches the rendered page.
+When a preview panel is created, Markdown OKF Studio SHALL enable the find widget so that Cmd/Ctrl+F
+searches the rendered page.
 
 ### Scenario S1 (nominal): Preview panel
 - GIVEN a preview panel

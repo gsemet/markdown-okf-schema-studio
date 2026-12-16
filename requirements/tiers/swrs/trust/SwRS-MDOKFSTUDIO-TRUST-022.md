@@ -2,12 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-TRUST-022
 uuid: a933f928-e0c2-4113-8320-a510980b0321
-title: A document sanitized in chunks gives the same page as the same document
-  sanitized whole
-description: The sanitized page built from cached chunks SHALL be the same text
-  as the page the whole-document sanitizer builds from the same rendered HTML,
-  and any chunk that cannot be proven independent SHALL be sanitized with the
-  whole page.
+title: A document sanitized in chunks gives the same page as whole
+description: When Markdown OKF Studio sanitizes a document from cached chunks,
+  Markdown OKF Studio SHALL give the same page text as the whole-document
+  sanitizer, sanitizing with the whole page any chunk that cannot be proven
+  independent.
 project: markdown-okf-schema-studio
 scope: trust
 req_lifecycle: proposed
@@ -37,11 +36,13 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## A document sanitized in chunks gives the same page as the same document sanitized whole
+## A document sanitized in chunks gives the same page as whole
 
 ### Normative behavior
 
-The sanitized page built from cached chunks SHALL be the same text as the page the whole-document sanitizer builds from the same rendered HTML. The cache SHALL NOT answer for a chunk when the resource or navigation policy answers differ from the ones it recorded, and any chunk that cannot be proven independent (unbalanced, nested past the depth bound, document-level tags, table styles) SHALL be sanitized with the whole page.
+When Markdown OKF Studio sanitizes a document from cached chunks, Markdown OKF Studio SHALL give the same page text
+as the whole-document sanitizer, sanitizing with the whole page any chunk that cannot be proven
+independent.
 
 ### Scenario S1 (nominal): Chunked and whole sanitization give the same page
 
@@ -71,6 +72,7 @@ The sanitized page built from cached chunks SHALL be the same text as the page t
 
 - Method: test/core/security/incrementalSanitizeCorpus.test.ts (a corpus of documents at three positions, cold, edited and undone), test/core/security/incrementalSanitizeAttacks.test.ts (script-injection families in a chunk), test/core/security/incrementalSanitizeKey.test.ts (the cache key, policy re-check, depth and unbalanced chunks).
 - Criteria: byte equality of the chunked page and the whole page.
+- Criteria: The cache does not answer for a chunk when the resource or navigation policy answers differ from the ones it recorded. A chunk is not independent when it is unbalanced, nested past the depth bound, holds document-level tags or table styles.
 
 <!-- okf:links:start -->
 ### Links
@@ -78,5 +80,5 @@ The sanitized page built from cached chunks SHALL be the same text as the page t
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-TRUST-003](../../strs/trust/StRS-MDOKFSTUDIO-TRUST-003.md): The preview runs no foreign code and unsafe HTML is made inert
+  - [StRS-MDOKFSTUDIO-TRUST-003](../../strs/trust/StRS-MDOKFSTUDIO-TRUST-003.md): A reader or reviewer previews any document without running its code
 <!-- okf:links:end -->

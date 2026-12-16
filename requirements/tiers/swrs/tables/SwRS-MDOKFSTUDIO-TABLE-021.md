@@ -2,13 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-TABLE-021
 uuid: 2907a1ce-d7fc-43af-897d-cc52c5ffe1ed
-title: A pipe table inside a quote or an admonition is edited cell by cell, its
-  container prefix kept
-description: When the writer clicks a cell of a pipe table inside a blockquote,
-  a GFM alert or a MyST admonition in edit mode, the extension SHALL open the
-  cell editor and the table bar, write every table line back with its container
-  prefix, leave the other lines of the container unchanged, and fall back to the
-  raw block editor when the table cannot be located safely.
+title: "A pipe table in a quote or an admonition is edited cell by cell"
+description: "When a writer clicks a cell of a pipe table inside a blockquote, a GFM
+  alert or a MyST admonition in edit mode, Markdown OKF Studio SHALL open the cell
+  editor and write every table line back with its container prefix, or open the raw
+  block editor when the table cannot be located safely."
 project: markdown-okf-schema-studio
 scope: tables
 req_lifecycle: proposed
@@ -44,11 +42,11 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## A pipe table inside a quote or an admonition is edited cell by cell, its container prefix kept
+## A pipe table in a quote or an admonition is edited cell by cell
 
 ### Normative behavior
 
-When the writer clicks a cell of a pipe table inside a blockquote, a GFM alert or a MyST admonition in edit mode, the extension SHALL open the cell editor and the table bar, write every table line back with its container prefix, leave the other lines of the container unchanged, and fall back to the raw block editor when the table cannot be located safely.
+When a writer clicks a cell of a pipe table inside a blockquote, a GFM alert or a MyST admonition in edit mode, Markdown OKF Studio SHALL open the cell editor and write every table line back with its container prefix, or open the raw block editor when the table cannot be located safely.
 
 ### Scenario S1 (nominal): A cell of a quoted table, a GitHub alert table or a MyST admonition table
 
@@ -77,17 +75,17 @@ When the writer clicks a cell of a pipe table inside a blockquote, a GFM alert o
 | Convert to list-table | Disabled, its title says "Not available for a table inside a quote or an admonition" |
 | Row and column drag handles | Offered and working as on a top-level table, the source holding exactly one pipe table (otherwise a move is refused and nothing is saved); a move saves the table lines with the container prefix on every line (test/page/runtimeTableRowMove.test.ts "a row of a table inside a quote moves with the quote prefix kept on every line", "a column of a table inside a quote moves with the quote prefix kept on every line") |
 
+### Verification notes
+
+- Method: test/page/modules/tableInContainer.test.ts (the pure location and write-back of the table lines), test/page/runtimeTableInContainer.test.ts (the page: open, save, Tab, the reopen by rank, the refusals, the disabled conversion), test/page/runtimeTableRowMove.test.ts (the move of a row of a quoted table), the table-editing visual scenarios `table-editing/v33-cell-editor-in-quote-light-900` and `table-editing/v34-cell-editor-in-note-dark-900` (a real browser), test/integration/realInput/tableInContainer.ts (real mouse and keys, run by CI only).
+- Criteria: a quoted, alert or admonition table opens the cell editor and the bar; a save changes only the table lines of the container and keeps their prefix; a table that cannot be located safely opens the raw block editor.
+
 ### Related requirements
 
 - SwRS-MDOKFSTUDIO-TABLE-001: the cell editor of a top-level table
 - SwRS-MDOKFSTUDIO-TABLE-023: Tab from cell to cell and the reopen after a save
 - SwRS-MDOKFSTUDIO-TABLE-022: the conversion to a list-table
 - SwRS-MDOKFSTUDIO-TABLE-002: the move of a body row with its handle
-
-### Verification notes
-
-- Method: test/page/modules/tableInContainer.test.ts (the pure location and write-back of the table lines), test/page/runtimeTableInContainer.test.ts (the page: open, save, Tab, the reopen by rank, the refusals, the disabled conversion), test/page/runtimeTableRowMove.test.ts (the move of a row of a quoted table), the table-editing visual scenarios `table-editing/v33-cell-editor-in-quote-light-900` and `table-editing/v34-cell-editor-in-note-dark-900` (a real browser), test/integration/realInput/tableInContainer.ts (real mouse and keys, run by CI only).
-- Criteria: a quoted, alert or admonition table opens the cell editor and the bar; a save changes only the table lines of the container and keeps their prefix; a table that cannot be located safely opens the raw block editor.
 
 <!-- okf:links:start -->
 ### Links

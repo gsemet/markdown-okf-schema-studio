@@ -192,7 +192,7 @@ test("a table in another style comes back from the round trip as the canonical t
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-TABLE-014#S9
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-014#S11
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-029#S2
 test("a closing pipe after an odd number of backslashes belongs to the last cell", () => {
   const head = "| A | B |\n| --- | --- |\n";
   const odd = tools.parse(head + "| a | b\\|")!;

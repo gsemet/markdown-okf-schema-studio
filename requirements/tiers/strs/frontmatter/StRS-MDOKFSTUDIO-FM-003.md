@@ -2,12 +2,11 @@
 type: StRS
 id: StRS-MDOKFSTUDIO-FM-003
 uuid: 60fdf0e4-1e1c-4639-8d9e-18bec4cfa145
-title: Fields follow the schema and problems show on the field concerned
-description: When a document's type has a schema, the Studio SHALL list its
-  fields in schema order with their type, description and allowed values, mark
-  each field that violates the schema, summarise the issues in a badge, list the
-  missing required fields and warn on undeclared fields when the strict setting
-  is on.
+title: A writer sees fields follow the schema and problems on their field
+description: "When a document's type has a schema, Markdown OKF Studio SHALL list
+  its fields in schema order with their type, description and allowed values, mark
+  each field that violates the schema, summarise the issues in a badge, list the missing
+  required fields and warn on undeclared fields in strict mode."
 project: markdown-okf-schema-studio
 scope: frontmatter
 req_lifecycle: proposed
@@ -18,27 +17,29 @@ derives_from: []
 scenarios:
 - id: S1
   title: Fields and their problems
-user_need: As a writer, I see which fields the schema expects, in a stable
-  order, with their meaning, see exactly which metadata is wrong and jump to it,
-  and as a team lead I have misspelled or stray metadata fields flagged.
+user_need: "A writer needs to see which fields the schema expects, in a stable order
+  and with their meaning, and exactly which metadata is wrong, so that the metadata
+  follows the schema, and a reviewer needs misspelled or stray metadata fields flagged
+  so that a review catches them."
 derived_by:
 - SwRS-MDOKFSTUDIO-FM-009
 - SwRS-MDOKFSTUDIO-FM-010
 - SwRS-MDOKFSTUDIO-FM-018
 - SwRS-MDOKFSTUDIO-FM-022
+- SwRS-MDOKFSTUDIO-FM-035
 default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
 
-## Fields follow the schema and problems show on the field concerned
+## A writer sees fields follow the schema and problems on their field
 
 ### Normative behavior
 
-When a document's type has a schema, the Studio SHALL list its fields in schema order with their type, description and allowed values, mark each field that violates the schema, summarise the issues in a badge, list the missing required fields and warn on undeclared fields when the strict setting is on.
+When a document's type has a schema, Markdown OKF Studio SHALL list its fields in schema order with their type, description and allowed values, mark each field that violates the schema, summarise the issues in a badge, list the missing required fields and warn on undeclared fields in strict mode.
 
 ### Preserved stakeholder intent
 
-As a writer, I see which fields the schema expects, in a stable order, with their meaning, see exactly which metadata is wrong and jump to it, and as a team lead I have misspelled or stray metadata fields flagged.
+A writer needs to see which fields the schema expects, in a stable order and with their meaning, and exactly which metadata is wrong, so that the metadata follows the schema, and a reviewer needs misspelled or stray metadata fields flagged so that a review catches them.
 
 ### Rationale and constraints
 
@@ -86,7 +87,7 @@ sequenceDiagram
    - Option SwRS-MDOKFSTUDIO-FM-018 (nominal): a whole-document error gets a row of its own
 3. Violations are marked on their field rows
    - SwRS-MDOKFSTUDIO-FM-010: the badge in the table title counts the errors then the warnings and scrolls to the first issue when pressed
-   - Option SwRS-MDOKFSTUDIO-FM-010 (nominal): a red line under the table names the missing required fields
+   - Option SwRS-MDOKFSTUDIO-FM-035 (nominal): a red line under the table names the missing required fields
 4. The reader is at the first row with an issue
 
 <!-- okf:links:start -->
@@ -95,8 +96,9 @@ sequenceDiagram
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derived by:
-  - [SwRS-MDOKFSTUDIO-FM-009](../../swrs/frontmatter/SwRS-MDOKFSTUDIO-FM-009.md): A schema table lists the declared fields with their type
-  - [SwRS-MDOKFSTUDIO-FM-010](../../swrs/frontmatter/SwRS-MDOKFSTUDIO-FM-010.md): The title badge counts the issues and jumps to the first one
-  - [SwRS-MDOKFSTUDIO-FM-018](../../swrs/frontmatter/SwRS-MDOKFSTUDIO-FM-018.md): Every schema violation is reported on its field or in a row of its own
-  - [SwRS-MDOKFSTUDIO-FM-022](../../swrs/frontmatter/SwRS-MDOKFSTUDIO-FM-022.md): A schema pattern that could stall the host is not run
+  - [SwRS-MDOKFSTUDIO-FM-009](../../swrs/frontmatter/SwRS-MDOKFSTUDIO-FM-009.md): A reader sees the declared fields of a schema with their type
+  - [SwRS-MDOKFSTUDIO-FM-010](../../swrs/frontmatter/SwRS-MDOKFSTUDIO-FM-010.md): A reader sees a badge counting issues that jumps to the first one
+  - [SwRS-MDOKFSTUDIO-FM-018](../../swrs/frontmatter/SwRS-MDOKFSTUDIO-FM-018.md): A reviewer sees every schema violation on its field or in a row
+  - [SwRS-MDOKFSTUDIO-FM-022](../../swrs/frontmatter/SwRS-MDOKFSTUDIO-FM-022.md): A reader sees a risky schema pattern skipped and flagged
+  - [SwRS-MDOKFSTUDIO-FM-035](../../swrs/frontmatter/SwRS-MDOKFSTUDIO-FM-035.md): A writer sees the missing required fields named under the table
 <!-- okf:links:end -->

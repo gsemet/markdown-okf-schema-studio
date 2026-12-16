@@ -4,10 +4,9 @@ id: SwRS-MDOKFSTUDIO-PREVIEW-065
 uuid: 31f1bec4-2ebf-4ddf-92cd-98281651fe07
 title: Export to HTML is a command and a toolbar button that save one file
 description: When the writer runs Export to HTML from the command palette or
-  presses the Export button of the preview toolbar, the extension SHALL ask
-  where to save the file, offering the folder and name of the page with an html
-  extension, and write the page there, writing nothing when the dialog is
-  cancelled and telling the writer when the file is written or cannot be.
+  presses the Export button, Markdown OKF Studio SHALL ask where to save the
+  file, offering the folder and name of the page with an html extension, and
+  write the page there.
 project: markdown-okf-schema-studio
 scope: preview
 req_lifecycle: proposed
@@ -51,7 +50,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the writer runs Export to HTML from the command palette or presses the Export button of the preview toolbar, the extension SHALL ask where to save the file, offering the folder and name of the page with an html extension, and write the page there, writing nothing when the dialog is cancelled and telling the writer when the file is written or cannot be.
+When the writer runs Export to HTML from the command palette or presses the Export button, Markdown
+OKF Studio SHALL ask where to save the file, offering the folder and name of the page with an html
+extension, and write the page there.
 
 ### Scenario S1 (nominal): The Export button saves the page
 
@@ -81,6 +82,7 @@ When the writer runs Export to HTML from the command palette or presses the Expo
 
 - Method: test/session/htmlExport.test.ts (the dialog default, the filter, Cancel, the write error, the refused request), test/page/modules/exportSnapshot.test.ts (the button click is the user gesture, the command sends none), test/core/protocol/pageToHost.test.ts and hostToPage.test.ts (the validators), test/core/preview/previewStyles.test.ts (the button in the main row), test/integration/exportHtml.test.ts (the command in the real host).
 - Criteria: one file is written only after a save dialog is accepted; Cancel writes nothing; the toolbar has 16 buttons with Export in the main row.
+- Nothing is written when the dialog is cancelled, and the writer is told when the file is written or cannot be.
 
 <!-- okf:links:start -->
 ### Links

@@ -2,12 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-FM-009
 uuid: 423c6808-b33c-44e8-b237-20ebe65f2ded
-title: A schema table lists the declared fields with their type
-description: When a document's type has a schema, the extension SHALL show a
-  table with the columns Name, Value and Description that lists the declared
-  fields present in the document in schema order, then the other keys in source
-  order, each with a type icon and label before its name, a tooltip on its row,
-  and the properties of composed schemas merged into one field list.
+title: A reader sees the declared fields of a schema with their type
+description: "When a document's type has a schema, Markdown OKF Studio SHALL show
+  a table with the columns Name, Value and Description that lists the declared fields
+  present in the document in schema order, then the other keys in source order, each
+  with a type icon and label before its name."
 project: markdown-okf-schema-studio
 scope: frontmatter
 req_lifecycle: proposed
@@ -46,11 +45,11 @@ default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
 
-## A schema table lists the declared fields with their type
+## A reader sees the declared fields of a schema with their type
 
 ### Normative behavior
 
-When a document's type has a schema, the extension SHALL show a table with the columns Name, Value and Description that lists the declared fields present in the document in schema order, then the other keys in source order, each with a type icon and label before its name, a tooltip on its row, and the properties of composed schemas merged into one field list.
+When a document's type has a schema, Markdown OKF Studio SHALL show a table with the columns Name, Value and Description that lists the declared fields present in the document in schema order, then the other keys in source order, each with a type icon and label before its name.
 
 ### Scenario S1 (nominal): Schema order
 
@@ -101,17 +100,18 @@ When a document's type has a schema, the extension SHALL show a table with the c
 | a schema declaring and requiring toString and a document with a key constructor | constructor is an undeclared key and toString is reported as a missing required field |
 | a schema that really declares constructor and a document that sets it | constructor is a declared present field |
 
-### Known issues
-
-- Known issue: anyOf and oneOf branches are merged even when they do not match the values (display only; validation is the validator's).
-- Known issue: fields declared with type object are labelled (unknown).
-
 ### Verification notes
 
 - Method: test/core/frontmatter/okfFrontmatter.test.ts (schema order, required but absent field, displayed field type, composed schemas, names equal to object members).
 - Method: test/core/frontmatter/propertiesTable.test.ts (type icon and label, row tooltip, rendering of the displayed type).
 - Method: test/visual/scenarioDefinitions1.ts, visual scenario (schema order, required but absent field, icon size check of at most 1.5 em).
 - Criteria: Declared present fields come in effective-schema order; undeclared keys in YAML order; absent required fields last. Icon titles: Text, Number, List, Checkbox, Options (enum), Date, Time, Date and time, Unknown type. Without a schema the type follows the value: boolean, number or list, else unknown. The tooltip is empty when the row has no title, description, enum or issue. Later branches extend earlier declarations of the same name; nullable is recorded per field. Properties live in a null-prototype map and are tested with Object.hasOwn.
+- Detail: each row has a tooltip, and the properties of composed schemas are merged into one field list (scenarios S5 and S6).
+
+### Known issues
+
+- Known issue: anyOf and oneOf branches are merged even when they do not match the values (display only; validation is the validator's).
+- Known issue: fields declared with type object are labelled (unknown).
 
 <!-- okf:links:start -->
 ### Links
@@ -119,5 +119,5 @@ When a document's type has a schema, the extension SHALL show a table with the c
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-FM-003](../../strs/frontmatter/StRS-MDOKFSTUDIO-FM-003.md): Fields follow the schema and problems show on the field concerned
+  - [StRS-MDOKFSTUDIO-FM-003](../../strs/frontmatter/StRS-MDOKFSTUDIO-FM-003.md): A writer sees fields follow the schema and problems on their field
 <!-- okf:links:end -->

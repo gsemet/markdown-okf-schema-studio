@@ -3,10 +3,10 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-PREVIEW-003
 uuid: 8c1fdb2b-3e5d-415e-9146-d9b1af764c4d
 title: Images fit the column, sit on the line and survive a missing file
-description: When a document shows an image, the extension SHALL size it to at
-  most the content column width and keep its aspect ratio, place it on the text
-  line when it is written inside a line of text, and keep its element and alt
-  text in document order when its local file is missing.
+description: When a document shows an image, Markdown OKF Studio SHALL size it
+  to at most the content column width and keep its aspect ratio, place it on the
+  text line when it is written inside a line of text, and keep its element and
+  alt text in document order when its local file is missing.
 project: markdown-okf-schema-studio
 scope: preview
 req_lifecycle: proposed
@@ -48,7 +48,9 @@ supersedes: []
 
 ### Normative behavior
 
-When a document shows an image, the extension SHALL size it to at most the content column width and keep its aspect ratio, place it on the text line when it is written inside a line of text, and keep its element and alt text in document order when its local file is missing.
+When a document shows an image, Markdown OKF Studio SHALL size it to at most the content column
+width and keep its aspect ratio, place it on the text line when it is written inside a line of text,
+and keep its element and alt text in document order when its local file is missing.
 
 ### Scenario S1 (nominal): Fit images in the content column
 

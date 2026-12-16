@@ -2,13 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-TRUST-011
 uuid: 65be582c-0c28-40fb-a931-aa195d8a8421
-title: Every page message has a registered type and a valid envelope before any
-  handler runs
-description: When the host receives a value from the page, it SHALL hand it to a
-  handler only if it is an object whose type is an own key of the table of
-  registered message types and whose envelope fields (documentId, revision,
-  requestId and the shared optional fields) are of their kind and within their
-  bounds, ignoring any other value without a visible change.
+title: A page message needs a registered type and a valid envelope
+description: When the host receives a value from the page, the host SHALL hand
+  it to a handler only if its type is registered and its envelope fields are of
+  their kind and within their bounds, ignoring any other value without a visible
+  change.
 project: markdown-okf-schema-studio
 scope: trust
 req_lifecycle: proposed
@@ -45,11 +43,13 @@ default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
 
-## Every page message has a registered type and a valid envelope before any handler runs
+## A page message needs a registered type and a valid envelope
 
 ### Normative behavior
 
-When the host receives a value from the page, it SHALL hand it to a handler only if it is an object whose type is an own key of the table of registered message types and whose envelope fields (documentId, revision, requestId and the shared optional fields) are of their kind and within their bounds, ignoring any other value without a visible change.
+When the host receives a value from the page, the host SHALL hand it to a handler only if its type is
+registered and its envelope fields are of their kind and within their bounds, ignoring any other
+value without a visible change.
 
 ### Scenario S1 (nominal): Registered type with a valid envelope
 
@@ -111,10 +111,6 @@ When the host receives a value from the page, it SHALL hand it to a handler only
 | the same message without editId | refused (editId is non-empty) |
 | previewEditSave, previewEditCancel or previewCheckboxToggle with the same shape | the same outcome (see SwRS-MDOKFSTUDIO-EDIT-001 for the extra checkbox fields) |
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-EDIT-001: the host validates checkbox toggle messages (line equal to endLine, a non-negative integer column and a boolean state)
-
 ### Verification notes
 
 - Method: test/core/protocol/pageToHost.test.ts (nominal; refusal; identity fields and size bound: accepts a valid registered message, rejects non-objects, unregistered and prototype-key types, rejects missing or non-integer ids and oversize documentId, the shipped registry rejects an unregistered type)
@@ -123,6 +119,11 @@ When the host receives a value from the page, it SHALL hand it to a handler only
 - Method: test/session/trustReq.requirements.test.ts (a value that is not a registered message reaches no handler and nothing is sent to the page) gives null, a string, arrays, an unregistered type and the prototype keys to PageMessageDispatcher.handle in src/session/pageMessages.ts.
 - Method: test/session/renderReq.codeCopy.requirements.test.ts (a copy request only needs the document) dispatches a previewCopyText with a valid envelope and reads the clipboard write and the answer.
 - Criteria: isPageToHostMessage returns false for every inherited key of the table. Revisions are opaque to the page: only equality with the revision the host holds is ever tested. The page-state family keeps the unbounded identifier for compatibility; every other type is bounded. Source lines are safe integers of at least 1; the pin pair is complete or absent; no other type carries flush, final or blockEditOpen. Only validated messages reach handlers.
+- Criteria: The envelope fields are documentId, revision, requestId and the shared optional fields. The type is an own key of the table of registered message types.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-EDIT-001: the host validates checkbox toggle messages (line equal to endLine, a non-negative integer column and a boolean state)
 
 <!-- okf:links:start -->
 ### Links
@@ -130,5 +131,5 @@ When the host receives a value from the page, it SHALL hand it to a handler only
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-TRUST-004](../../strs/trust/StRS-MDOKFSTUDIO-TRUST-004.md): What the page and the host exchange is checked and never applied to another version
+  - [StRS-MDOKFSTUDIO-TRUST-004](../../strs/trust/StRS-MDOKFSTUDIO-TRUST-004.md): A writer sees only checked, current page and host messages applied
 <!-- okf:links:end -->

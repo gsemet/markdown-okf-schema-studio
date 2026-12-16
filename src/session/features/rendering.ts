@@ -164,7 +164,7 @@ export class RenderingController extends PageDocumentController {
 
   // @implements_req SwRS-MDOKFSTUDIO-WORK-015
   // @implements_req SwRS-MDOKFSTUDIO-TRUST-005
-  // @implements_req SwRS-MDOKFSTUDIO-TRUST-010
+  // @implements_req SwRS-MDOKFSTUDIO-TRUST-024
   /** Shows a finished render: a content patch when the loaded page allows it, else a new document. */
   public updatePreview(preview: PreviewSession, result: RenderResult): Promise<void> {
     // The file lookups of the page are asynchronous: the shows of one session run one after the

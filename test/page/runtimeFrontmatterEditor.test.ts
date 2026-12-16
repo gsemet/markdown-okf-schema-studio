@@ -1068,7 +1068,7 @@ test("T41: a new custom key opens a one-line text editor, not the YAML editor", 
   assert.equal(textarea.value, "");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-FM-032#S7
+// @tests_req SwRS-MDOKFSTUDIO-FM-037#S4
 test("T41: Enter saves a new custom key as plain text and Shift+Enter adds a line", () => {
   const { harness, textarea } = newCustomKeyHarness();
   textarea.value = "Ann";

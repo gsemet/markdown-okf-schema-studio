@@ -2,18 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-PREVIEW-048
 uuid: 284e833b-219b-440d-8e45-b90b1d55e431
-title: "The column sits below the toolbar on the right and never covers the text"
-description: "When the column is open, the extension SHALL place it eight pixels below
-  the toolbar and, on a pane of at least 760 pixels, show it as a fixed 240 pixel
-  column 16 pixels from the right edge with 256 pixels reserved from the content so
-  that the text and the tables stay clear of it, and on a narrower pane show a rail
-  on the right with one tick per heading instead, open the column as an overlay above
-  the text while the pointer or the focus is on the rail, close it 300 ms after both
-  left or on Escape, go to a heading when its tick is clicked, reserve 16 pixels at
-  the end of the content for the rail, place the overlay 40 pixels lower than the
-  column top so that it stays clear of the open toolbar tooltip, and close the overlay
-  on Escape only when the key comes from the overlay, the rail or no focused element
-  and no other handler consumed it."
+title: The column sits below the toolbar and never covers the text
+description: When the table of contents column is open, Markdown OKF Studio
+  SHALL place it below the toolbar on the right, reserving its room from the
+  content so that the text and the tables stay clear of it.
 project: markdown-okf-schema-studio
 scope: preview
 req_lifecycle: proposed
@@ -57,11 +49,12 @@ default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
 
-## The column sits below the toolbar on the right and never covers the text
+## The column sits below the toolbar and never covers the text
 
 ### Normative behavior
 
-When the column is open, the extension SHALL place it eight pixels below the toolbar and, on a pane of at least 760 pixels, show it as a fixed 240 pixel column 16 pixels from the right edge with 256 pixels reserved from the content so that the text and the tables stay clear of it, and on a narrower pane show a rail on the right with one tick per heading instead, the tick of the section at the reading line being highlighted. While the pointer or the keyboard focus is on the rail or on the overlay, the extension SHALL show the column as an overlay above the text without reserving width; it SHALL close the overlay 300 ms after both have left, or at once on Escape (the focus returns to the rail; the key is taken only when it comes from the overlay, the rail or no focused element), or when an entry of the overlay is clicked or the TOC is turned off. The rail is focusable, the overlay stays the navigation landmark Table of contents, a click on a tick goes to its heading, and the overlay appears without animation. On a pane narrower than 760 pixels the content reserves 16 pixels at its end for the rail, and the overlay sits 40 pixels lower than the column top so that it stays clear of the open toolbar tooltip.
+When the table of contents column is open, Markdown OKF Studio SHALL place it below the toolbar on
+the right, reserving its room from the content so that the text and the tables stay clear of it.
 
 ### Scenario S1 (nominal): Top edge follows the toolbar
 | Input | Outcome |
@@ -124,9 +117,6 @@ When the column is open, the extension SHALL place it eight pixels below the too
 | Overlay open, Escape already consumed by another handler | The overlay stays open |
 | Overlay open, Escape typed in the overlay, on the rail, or with no focused element (body) | The overlay closes at once and the key is prevented |
 
-### Related requirements
-- SwRS-MDOKFSTUDIO-PREVIEW-022: Auto width is specified there, not here.
-
 ### Verification notes
 - Method: test/page/modules/tocColumn.test.ts (Top edge follows the toolbar: the column starts 8 px below the toolbar).
 - Method: test/page/modules/toolbarCollapse.test.ts (the layout is measured after the animation in both directions, once for quick clicks).
@@ -140,6 +130,12 @@ When the column is open, the extension SHALL place it eight pixels below the too
 - Method: test/core/preview/previewStyles.test.ts (a narrow pane pads the content for the 16px rail: the reserve variable, the body padding, the overlay 40 px offset).
 - Method: test/visual/capture_toc_rail.py (check_toc_rail: content padding of 16 px and the overlay below the tooltip of the TOC button, scenarios toolbar-navigation/v28 and v29).
 - Criteria: --sphinx-preview-toc-reserve is 16px under 760 px with the TOC on and body padding-inline-end equals it; overlay inset-block-start is the top variable plus 40px; Escape closes only for a target inside the overlay or rail, or the body, and not when defaultPrevented.
+- The column sits 8 px below the toolbar; on a pane of at least 760 px it is a fixed 240 px column 16 px from the right edge with 256 px reserved from the content.
+- On a narrower pane a rail on the right shows one tick per heading instead; the column opens as an overlay above the text while the pointer or the focus is on the rail, and closes 300 ms after both left or on Escape; a click on a tick goes to its heading; 16 px are reserved at the end of the content for the rail.
+- The overlay is placed 40 px lower than the column top so that it stays clear of the open toolbar tooltip; Escape closes it only when the key comes from the overlay, the rail or no focused element and no other handler consumed it.
+
+### Related requirements
+- SwRS-MDOKFSTUDIO-PREVIEW-022: Auto width is specified there, not here.
 
 <!-- okf:links:start -->
 ### Links
@@ -147,5 +143,5 @@ When the column is open, the extension SHALL place it eight pixels below the too
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-PREVIEW-014](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-014.md): The reader uses a table of contents beside the document
+  - [StRS-MDOKFSTUDIO-PREVIEW-014](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-014.md): A reader uses a table of contents beside the document
 <!-- okf:links:end -->

@@ -2,16 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-PREVIEW-036
 uuid: 2c6fc602-53b5-4aee-93d8-11f009c21871
-title: A chevron folds the section under a heading, and Fold all folds every
-  section
-description: "When the reader presses the chevron of a heading of the content, or
-  the section shortcut with that heading current, the extension SHALL hide every block
-  after the heading up to the next heading of the same or a higher level, keep the
-  heading shown with its chevron marked folded, and show the blocks again when the
-  chevron is pressed again; and when the reader presses the Fold button of the toolbar,
-  or runs the command Fold All Sections in Preview or Unfold All Sections in Preview,
-  fold every section that has content, or unfold every section, in the preview that
-  has the focus."
+title: A chevron folds the section under a heading and unfolds it again
+description: When the reader presses the chevron of a heading, or the section
+  shortcut with that heading current, Markdown OKF Studio SHALL hide every block
+  after the heading up to the next heading of the same or a higher level, and
+  show them again on the next press.
 project: markdown-okf-schema-studio
 scope: preview
 req_lifecycle: proposed
@@ -21,6 +16,8 @@ tier: SwRS
 derives_from:
 - StRS-MDOKFSTUDIO-PREVIEW-011
 depends_on: []
+relates_to:
+- SwRS-MDOKFSTUDIO-PREVIEW-074
 scenarios:
 - id: S1
   title: Fold a section
@@ -30,40 +27,29 @@ scenarios:
   title: The chevron is shown when it is useful
 - id: S4
   title: Folded blocks take no room
-- id: S5
-  title: Fold all and unfold all from the toolbar
-- id: S6
-  title: Fold all and unfold all from the command palette
-- id: S7
-  title: No preview, wrong command, open editor
 annotation_exemption: false
 exemption_reason:
 derived_by: []
 implemented_in_files:
-- src/core/preview/previewToolbar.ts
 - src/core/preview/styles/contentLayoutStyles.ts
-- src/core/protocol/hostToPage.ts
 - src/core/state/headingFold.ts
-- src/host-vscode/activation.ts
-- src/page/features/hostHandlers.ts
 - src/page/modules/headingFold.ts
-- src/session/previewManager.ts
 tested_in_files:
 - test/core/preview/previewStyles.test.ts
 - test/core/state/headingFold.test.ts
 - test/page/modules/headingFold.test.ts
-- test/security/package-contract.test.ts
-- test/session/editCommands.test.ts
 - test/visual/capture_layout_checks.py
 default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
 
-## A chevron folds the section under a heading, and Fold all folds every section
+## A chevron folds the section under a heading and unfolds it again
 
 ### Normative behavior
 
-When the reader presses the chevron of a heading of the content, or the section shortcut with that heading current, the extension SHALL hide every block after the heading up to the next heading of the same or a higher level, keep the heading shown with its chevron marked folded, and show the blocks again when the chevron is pressed again; and when the reader presses the Fold button of the toolbar, or runs the command Fold All Sections in Preview or Unfold All Sections in Preview, fold every section that has content, or unfold every section, in the preview that has the focus.
+When the reader presses the chevron of a heading, or the section shortcut with that heading current,
+Markdown OKF Studio SHALL hide every block after the heading up to the next heading of the same or a
+higher level, and show them again on the next press.
 
 ### Scenario S1 (nominal): Fold a section
 - GIVEN content with an h2 B followed by two paragraphs, an h3 C with a paragraph, and then an h2 D
@@ -91,24 +77,6 @@ When the reader presses the chevron of a heading of the content, or the section 
 - WHEN the page is laid out
 - THEN the hidden blocks have no margin, padding or border, so the folded heading is followed by the next heading at the spacing of two headings
 
-### Scenario S5 (nominal): Fold all and unfold all from the toolbar
-- GIVEN a document with several sections and none folded
-- WHEN the reader presses the Fold button in row 3 of the toolbar
-- THEN every heading that has a section is folded, the button reads Unfold all sections with aria-pressed true; pressing it again unfolds every section and the button reads Fold all sections again
-
-### Scenario S6 (nominal): Fold all and unfold all from the command palette
-- GIVEN a preview or the custom editor has the focus
-- WHEN the reader runs Markdown OKF-Schema Studio: Fold All Sections in Preview or Unfold All Sections in Preview
-- THEN the host posts previewFoldCommand with foldAll or unfoldAll to that preview and the page folds or unfolds every section
-
-### Scenario S7 (refusal): No preview, wrong command, open editor
-| Input | Outcome |
-| --- | --- |
-| No preview has the focus | The command does nothing and returns false |
-| A previewFoldCommand with a command other than foldAll or unfoldAll | The page refuses it |
-| A block editor or the frontmatter editor is open | The page does not fold or unfold |
-| The command palette while a text editor has the focus | The two entries are not offered (when: activeWebviewPanelId or activeCustomEditorId is the Studio's) |
-
 ### Verification notes
 
 - Method: test/core/state/headingFold.test.ts (planHeadingFold: the hidden range of a folded heading, the nesting and an empty section; sectionEnd and hasSection).
@@ -124,6 +92,11 @@ When the reader presses the chevron of a heading of the content, or the section 
 - Method: test/core/preview/previewStyles.test.ts (the Fold button of the toolbar).
 - Method: test/visual/capture_layout_checks.py (check_heading_fold: the Fold button folds every section with content in Chromium, shows aria-pressed true, and a second press unfolds them).
 - Criteria: after fold all each heading with a section carries data-okf-fold="closed"; after unfold all no block carries data-okf-folded.
+- The heading stays shown with its chevron marked folded.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-PREVIEW-074: the chevron fold of one section, split from this requirement.
 
 <!-- okf:links:start -->
 ### Links
@@ -131,5 +104,7 @@ When the reader presses the chevron of a heading of the content, or the section 
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-PREVIEW-011](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-011.md): The reader folds and unfolds the sections of the document
+  - [StRS-MDOKFSTUDIO-PREVIEW-011](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-011.md): A reader folds and unfolds the sections of a document
+- Relates to:
+  - [SwRS-MDOKFSTUDIO-PREVIEW-074](SwRS-MDOKFSTUDIO-PREVIEW-074.md): Fold all and Unfold all fold every section of the preview
 <!-- okf:links:end -->

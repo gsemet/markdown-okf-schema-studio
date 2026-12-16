@@ -2,10 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-TRUST-021
 uuid: 2130a00a-0e02-4a5f-a117-b3e72d18817f
-title: The code the extension ships outside the preview page loads no network
-  module and calls no network API
-description: The code the extension ships outside the preview page SHALL load no
-  network module and call no network API.
+title: The shipped code outside the preview page uses no network
+description: Where code the extension ships runs outside the preview page,
+  Markdown OKF Studio SHALL load no network module and call no network API in
+  it.
 project: markdown-okf-schema-studio
 scope: trust
 req_lifecycle: proposed
@@ -30,11 +30,12 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## The code the extension ships outside the preview page loads no network module and calls no network API
+## The shipped code outside the preview page uses no network
 
 ### Normative behavior
 
-The code the extension ships outside the preview page SHALL load no network module and call no network API.
+Where code the extension ships runs outside the preview page, Markdown OKF Studio SHALL load no
+network module and call no network API in it.
 
 ### Scenario S1 (nominal): The shipped code names no network module or call
 
@@ -61,5 +62,5 @@ The code the extension ships outside the preview page SHALL load no network modu
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-TRUST-007](../../strs/trust/StRS-MDOKFSTUDIO-TRUST-007.md): The extension collects no data and makes no network call of its own
+  - [StRS-MDOKFSTUDIO-TRUST-007](../../strs/trust/StRS-MDOKFSTUDIO-TRUST-007.md): A writer's text stays local, with no data collected or sent
 <!-- okf:links:end -->

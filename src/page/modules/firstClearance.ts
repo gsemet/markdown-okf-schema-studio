@@ -50,6 +50,7 @@ export function installFirstClearance(
   let current = -1;
   let currentInset = -1;
 
+  // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-072
   const bottomProperty = "--sphinx-preview-toolbar-bottom";
   let currentBottom = -1;
   // The same edge for the palette of a first-block editor: 0 when the frame gave up the toolbar's

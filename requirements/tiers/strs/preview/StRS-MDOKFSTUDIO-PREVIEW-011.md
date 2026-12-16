@@ -2,10 +2,11 @@
 type: StRS
 id: StRS-MDOKFSTUDIO-PREVIEW-011
 uuid: 40ef4790-5b7d-44de-aaa6-7c511ad22096
-title: The reader folds and unfolds the sections of the document
-description: The preview SHALL let the reader fold a section of the document
-  under its heading and unfold it again, one section at a time or all at once,
-  without changing the document.
+title: A reader folds and unfolds the sections of a document
+description: When a reader folds a section under its heading, Markdown OKF
+  Studio SHALL hide the content of that section and show it again when the
+  reader unfolds it, one section at a time or all at once, without changing the
+  document.
 project: markdown-okf-schema-studio
 scope: preview
 req_lifecycle: proposed
@@ -16,26 +17,30 @@ derives_from: []
 scenarios:
 - id: S1
   title: Fold sections and keep them folded
-user_need: Readers of a long document want to hide the sections they are not
-  reading and see the outline of the document, and to come back to the same
-  folded view later, without the document being modified.
+user_need: A reader needs to hide the sections of a long document that they are
+  not reading, to see its outline and to come back to the same folded view
+  later, so that the document is never modified.
 derived_by:
 - SwRS-MDOKFSTUDIO-PREVIEW-036
 - SwRS-MDOKFSTUDIO-PREVIEW-037
 - SwRS-MDOKFSTUDIO-PREVIEW-038
 - SwRS-MDOKFSTUDIO-PREVIEW-040
+- SwRS-MDOKFSTUDIO-PREVIEW-074
 default_owner_email: gaetan@xeberon.net
 ---
 
-## The reader folds and unfolds the sections of the document
+## A reader folds and unfolds the sections of a document
 
 ### Normative behavior
 
-The preview SHALL let the reader fold a section of the document under its heading and unfold it again, one section at a time or all at once, without changing the document.
+When a reader folds a section under its heading, Markdown OKF Studio SHALL hide the content of that
+section and show it again when the reader unfolds it, one section at a time or all at once, without
+changing the document.
 
 ### Preserved stakeholder intent
 
-Readers of a long document want to hide the sections they are not reading and see the outline of the document, and to come back to the same folded view later, without the document being modified.
+A reader needs to hide the sections of a long document that they are not reading, to see its outline
+and to come back to the same folded view later, so that the document is never modified.
 
 ### Rationale and constraints
 
@@ -61,7 +66,7 @@ stateDiagram-v2
 
 1. The document is shown with its sections open
    - SwRS-MDOKFSTUDIO-PREVIEW-036: the reader presses the chevron of a heading, which hides the blocks up to the next heading of the same or a higher level
-   - Option SwRS-MDOKFSTUDIO-PREVIEW-036 (nominal): the Fold button or the command folds every section that has content
+   - Option SwRS-MDOKFSTUDIO-PREVIEW-074 (nominal): Fold all and Unfold all fold or open every section of the preview
 2. A section is folded
    - SwRS-MDOKFSTUDIO-PREVIEW-037: the folded headings are kept in the webview state and applied again after every content update and reload
    - Option SwRS-MDOKFSTUDIO-PREVIEW-040 (boundary): a block inside the folded section stays mapped
@@ -76,8 +81,9 @@ stateDiagram-v2
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derived by:
-  - [SwRS-MDOKFSTUDIO-PREVIEW-036](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-036.md): A chevron folds the section under a heading, and Fold all folds every section
+  - [SwRS-MDOKFSTUDIO-PREVIEW-036](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-036.md): A chevron folds the section under a heading and unfolds it again
   - [SwRS-MDOKFSTUDIO-PREVIEW-037](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-037.md): The folded sections are a view state kept per document
   - [SwRS-MDOKFSTUDIO-PREVIEW-038](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-038.md): Search and navigation unfold the folded section of their target
   - [SwRS-MDOKFSTUDIO-PREVIEW-040](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-040.md): Blocks in a folded section cannot be edited
+  - [SwRS-MDOKFSTUDIO-PREVIEW-074](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-074.md): Fold all and Unfold all fold every section of the preview
 <!-- okf:links:end -->

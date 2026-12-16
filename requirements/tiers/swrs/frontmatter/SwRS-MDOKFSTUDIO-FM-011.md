@@ -2,13 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-FM-011
 uuid: 438c6922-af45-483e-927a-599d9d430b9a
-title: The table is refreshed in place after edits, after the field editor
-  closes
-description: When the frontmatter of the shown document changes, the extension
-  SHALL re-analyse it 300 ms after the last change and replace the properties
-  section on the open page without reloading it, holding the new markup back
-  while a frontmatter field editor is open and applying it after the editor
-  closes.
+title: A writer sees the table refreshed in place after an edit
+description: "When the frontmatter of the shown document changes, Markdown OKF Studio
+  SHALL re-analyse it shortly after the last change and replace the properties section
+  on the open page without reloading it, holding the new markup back while a field
+  editor is open."
 project: markdown-okf-schema-studio
 scope: frontmatter
 req_lifecycle: proposed
@@ -42,11 +40,11 @@ default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
 
-## The table is refreshed in place after edits, after the field editor closes
+## A writer sees the table refreshed in place after an edit
 
 ### Normative behavior
 
-When the frontmatter of the shown document changes, the extension SHALL re-analyse it 300 ms after the last change and replace the properties section on the open page without reloading it, holding the new markup back while a frontmatter field editor is open and applying it after the editor closes.
+When the frontmatter of the shown document changes, Markdown OKF Studio SHALL re-analyse it shortly after the last change and replace the properties section on the open page without reloading it, holding the new markup back while a field editor is open.
 
 ### Scenario S1 (nominal): Typing in the frontmatter
 
@@ -84,6 +82,7 @@ When the frontmatter of the shown document changes, the extension SHALL re-analy
 - Method: test/integration/realInput/markers.ts (typing in the frontmatter, page not ready; unit test of the frontmatter controller and real-input test).
 - Method: test/page/runtimeFrontmatterFields.test.ts (new table while a field editor is open, editor closed).
 - Criteria: Each new change restarts the 300 ms timer; unchanged markup posts nothing. Only the latest deferred markup is kept.
+- Detail: the re-analysis runs 300 ms after the last change, and the held markup is applied after the editor closes.
 
 <!-- okf:links:start -->
 ### Links
@@ -91,5 +90,5 @@ When the frontmatter of the shown document changes, the extension SHALL re-analy
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-FM-001](../../strs/frontmatter/StRS-MDOKFSTUDIO-FM-001.md): Frontmatter appears as a readable, configurable properties table
+  - [StRS-MDOKFSTUDIO-FM-001](../../strs/frontmatter/StRS-MDOKFSTUDIO-FM-001.md): A writer reads document metadata as a table above the text
 <!-- okf:links:end -->

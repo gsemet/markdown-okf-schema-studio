@@ -2,13 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-PREVIEW-028
 uuid: cf52969f-7d45-4b48-b509-5b22ec13cb6f
-title: "Dark, White and Cream paint the whole page the same on any VS Code theme"
-description: "When a forced theme mode (Dark, White or Cream) is shown, the extension
-  SHALL paint the page, the floating toolbar and its pressed button, the sticky heading
-  band and the note panels from the palette of that mode alone, so that the White
-  mode paints a white page with the dark foreground text, light panels and a light
-  colour scheme, and every forced mode looks the same on a dark and on a light VS
-  Code theme."
+title: Forced themes paint the page the same on any VS Code theme
+description: When a forced theme mode (Dark, White or Cream) is shown, Markdown
+  OKF Studio SHALL paint the page, the floating toolbar, the sticky heading band
+  and the note panels from the palette of that mode alone, on a dark and on a
+  light VS Code theme alike.
 project: markdown-okf-schema-studio
 scope: preview
 req_lifecycle: proposed
@@ -52,11 +50,13 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## Dark, White and Cream paint the whole page the same on any VS Code theme
+## Forced themes paint the page the same on any VS Code theme
 
 ### Normative behavior
 
-When a forced theme mode (Dark, White or Cream) is shown, the extension SHALL paint the page, the floating toolbar and its pressed button, the sticky heading band and the note panels from the palette of that mode alone, so that the White mode paints a white page with the dark foreground text, light panels and a light colour scheme, and every forced mode looks the same on a dark and on a light VS Code theme.
+When a forced theme mode (Dark, White or Cream) is shown, Markdown OKF Studio SHALL paint the page,
+the floating toolbar, the sticky heading band and the note panels from the palette of that mode
+alone, on a dark and on a light VS Code theme alike.
 
 ### Scenario S1 (nominal): White on a dark host
 
@@ -125,12 +125,6 @@ the same rule with their own palette; Current mode continues to follow the host.
 - WHEN the variable names and the values of each block are read
 - THEN the lists of Dark and White equal the list of Cream, so no mode leaves a host colour in place, the toolbar variables included; every variable White overrides has a Cream value and Cream is light; each block declares --studio-editor-background as a six digit hex colour and contains no --vscode-
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-PREVIEW-029: the contrast of the Cream text.
-- SwRS-MDOKFSTUDIO-PREVIEW-030: the token map, which the forced modes bypass with literal hex values.
-- SwRS-MDOKFSTUDIO-PREVIEW-027: Current mode, which follows the VS Code theme.
-
 ### Verification notes
 
 - Method: test/core/preview/previewStyles.test.ts, `forced preview themes supply dropdown colors independently of the host` checks the dropdown background and foreground overrides in all three forced palettes.
@@ -141,6 +135,13 @@ the same rule with their own palette; Current mode continues to follow the host.
 - Method: test/integration/realInput/markers.ts, real-input check `38-toolbar-{host}-{mode}` of test/integration/realInput/previewWindow.ts (captures theme-zoom/r01 to r08): runs the four modes on both hosts and compares the toolbar, text and pressed button colours and the borders with a fixed map for Dark, White and Cream; capture r03 is asserted but not captured.
 - Method: test/core/preview/diagReq.styles.requirements.test.ts, unit test `the sticky heading band takes the page colours of the forced mode` (the two band rows).
 - Criteria: Computed page colours equal the listed values and the note panel is light. Computed body colours, colour scheme, admonition panel and heading brightness equal the listed values. The toolbar computed colours equal the palette of the mode. Every border colour equals the map value of the mode. The page and toolbar colours of each forced mode are identical on the two hosts. The sorted variable lists of the three blocks are equal and each block holds the background token as a hex value and no VS Code variable.
+- The pressed button of the toolbar is painted from the palette too. The White mode paints a white page with the dark foreground text, light panels and a light colour scheme.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-PREVIEW-029: the contrast of the Cream text.
+- SwRS-MDOKFSTUDIO-PREVIEW-030: the token map, which the forced modes bypass with literal hex values.
+- SwRS-MDOKFSTUDIO-PREVIEW-027: Current mode, which follows the VS Code theme.
 
 <!-- okf:links:start -->
 ### Links

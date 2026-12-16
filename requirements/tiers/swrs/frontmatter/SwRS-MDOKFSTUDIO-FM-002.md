@@ -2,10 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-FM-002
 uuid: fedff6f5-b384-4dc1-962c-a74ebc4237a9
-title: The propertiesTable setting hides the table while the body renders
-description: When `markdownOkfSchemaStudio.frontmatter.propertiesTable` is
-  false, the extension SHALL show neither the properties table nor the raw
-  frontmatter text and still render the body of the document.
+title: A writer hides the properties table while the body still renders
+description: "When the properties table setting is off, Markdown OKF Studio SHALL
+  show neither the properties table nor the raw frontmatter text and still render
+  the body of the document."
 project: markdown-okf-schema-studio
 scope: frontmatter
 req_lifecycle: proposed
@@ -43,11 +43,11 @@ default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
 
-## The propertiesTable setting hides the table while the body renders
+## A writer hides the properties table while the body still renders
 
 ### Normative behavior
 
-When `markdownOkfSchemaStudio.frontmatter.propertiesTable` is false, the extension SHALL show neither the properties table nor the raw frontmatter text and still render the body of the document.
+When the properties table setting is off, Markdown OKF Studio SHALL show neither the properties table nor the raw frontmatter text and still render the body of the document.
 
 ### Scenario S1 (nominal): Setting off
 
@@ -81,6 +81,14 @@ When `markdownOkfSchemaStudio.frontmatter.propertiesTable` is false, the extensi
 | A change to a setting outside the preview, plantuml and frontmatter sections | The open previews are not re-analysed |
 | A change in the preview or plantuml section | The same refresh runs; other previews are re-rendered from their last good render with the new settings, not re-analysed |
 
+### Verification notes
+
+- Method: `test/core/frontmatter/propertiesTable.test.ts` (setting off and on: the renderer returns no markup when the setting is off and does not touch the body; document without frontmatter).
+- Method: `test/visual/scenarioDefinitions2.ts` (setting off: no table and no frontmatter text, heading at the top).
+- Method: `test/session/diagReq.settings.requirements.test.ts`, unit test `a frontmatter setting change reads the settings again and analyses the table of the active document only` (setting change re-analyses; section filter).
+- Criteria: Default true; the value is a boolean taken as stored; the change event is filtered by section.
+- Detail: the setting is `markdownOkfSchemaStudio.frontmatter.propertiesTable`.
+
 ### Known issues
 
 - Known issue: the frontmatter is still parsed and validated while the table is off; nothing is shown, so a schema problem cannot be seen.
@@ -90,18 +98,11 @@ When `markdownOkfSchemaStudio.frontmatter.propertiesTable` is false, the extensi
 
 - SwRS-MDOKFSTUDIO-FM-001: the invalid-YAML error row that the setting also hides.
 
-### Verification notes
-
-- Method: `test/core/frontmatter/propertiesTable.test.ts` (setting off and on: the renderer returns no markup when the setting is off and does not touch the body; document without frontmatter).
-- Method: `test/visual/scenarioDefinitions2.ts` (setting off: no table and no frontmatter text, heading at the top).
-- Method: `test/session/diagReq.settings.requirements.test.ts`, unit test `a frontmatter setting change reads the settings again and analyses the table of the active document only` (setting change re-analyses; section filter).
-- Criteria: Default true; the value is a boolean taken as stored; the change event is filtered by section.
-
 <!-- okf:links:start -->
 ### Links
 
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-FM-001](../../strs/frontmatter/StRS-MDOKFSTUDIO-FM-001.md): Frontmatter appears as a readable, configurable properties table
+  - [StRS-MDOKFSTUDIO-FM-001](../../strs/frontmatter/StRS-MDOKFSTUDIO-FM-001.md): A writer reads document metadata as a table above the text
 <!-- okf:links:end -->

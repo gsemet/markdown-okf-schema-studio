@@ -3,12 +3,9 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-PREVIEW-042
 uuid: e79bb467-7fe5-4ea0-8e9b-4f8ab092850a
 title: The find bar paints the matches of the rendered text and walks them
-description: "While the find bar holds a query, the extension SHALL paint every match
-  in the rendered text of the page, show the match count, move the current match with
-  Enter, Shift+Enter and F3, unfold the folded sections that hold it and bring it
-  into view, vertically and inside any box that scrolls sideways; the find bar SHALL
-  offer the options match case, whole word and regular expression, and report an invalid
-  regular expression in place of the count instead of searching."
+description: While the find bar holds a query, Markdown OKF Studio SHALL paint
+  every match in the rendered text of the page, show the match count, and move
+  the current match with Enter, Shift+Enter and F3, bringing it into view.
 project: markdown-okf-schema-studio
 scope: preview
 req_lifecycle: proposed
@@ -59,7 +56,9 @@ supersedes: []
 
 ### Normative behavior
 
-While the find bar holds a query, the extension SHALL paint every match in the rendered text of the page, show the match count, move the current match with Enter, Shift+Enter and F3, unfold the folded sections that hold it and bring it into view, vertically and inside any box that scrolls sideways; the find bar SHALL offer the options match case, whole word and regular expression, and report an invalid regular expression in place of the count instead of searching.
+While the find bar holds a query, Markdown OKF Studio SHALL paint every match in the rendered text
+of the page, show the match count, and move the current match with Enter, Shift+Enter and F3,
+bringing it into view.
 
 ### Scenario S1 (nominal): Matches are painted and walked
 - GIVEN a page whose rendered text holds a word four times, in a heading, a paragraph (once inside bold markup), an admonition and a table cell
@@ -118,6 +117,8 @@ While the find bar holds a query, the extension SHALL paint every match in the r
 - Method: test/core/find/findMatches.test.ts (literal escaping, case, whole word with accents and digits, expression, invalid expression, empty matches, the limit).
 - Method: test/page/modules/findBar.test.ts (the toggles narrow the count, aria-pressed, an invalid expression shows its reason and aria-invalid, Alt+R).
 - Criteria: the matches of each option combination equal the expected spans.
+- The current match unfolds the folded sections that hold it and is brought into view vertically and inside any box that scrolls sideways.
+- The find bar offers the options match case, whole word and regular expression, and reports an invalid regular expression in place of the count instead of searching.
 
 <!-- okf:links:start -->
 ### Links
@@ -125,5 +126,5 @@ While the find bar holds a query, the extension SHALL paint every match in the r
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-PREVIEW-012](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-012.md): The reader finds and replaces text in the preview
+  - [StRS-MDOKFSTUDIO-PREVIEW-012](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-012.md): A reader finds and replaces text in the preview
 <!-- okf:links:end -->

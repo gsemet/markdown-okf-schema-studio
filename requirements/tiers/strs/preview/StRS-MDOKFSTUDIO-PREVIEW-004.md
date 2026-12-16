@@ -2,20 +2,20 @@
 type: StRS
 id: StRS-MDOKFSTUDIO-PREVIEW-004
 uuid: 456ca960-d029-4fd4-a54b-0e064757c01d
-title: The preview never scrolls sideways and wide content scrolls in its box
-description: When a document holds wide content, long words or long URLs, the
-  Studio SHALL keep the preview page free of sideways scrolling in every width
-  mode, theme and pane width, letting a table wider than the pane scroll
-  sideways inside its own box.
+title: A reader never scrolls the preview page sideways
+description: When a document holds wide content, long words or long URLs,
+  Markdown OKF Studio SHALL keep the preview page free of sideways scrolling in
+  every width mode, theme and pane width, and let a table wider than the pane
+  scroll sideways inside its own box.
 project: markdown-okf-schema-studio
 scope: preview
 req_lifecycle: approved
 status: stable
 approved_by: gaetan@xeberon.net
-approved_at: '2026-12-16T12:00:00+01:00'
+approved_at: '2026-12-16T15:07:40+01:00'
 verified:
   by: human:gaetan@xeberon.net
-  at: '2026-12-16T12:00:00+01:00'
+  at: '2026-12-16T15:07:40+01:00'
 origin: native
 tier: StRS
 derives_from: []
@@ -24,26 +24,33 @@ scenarios:
   title: A wide table
 - id: S2
   title: Long words and URLs
-user_need: As a reader, I never have to scroll the whole page sideways to read a
-  document, whatever its content, theme or the size of the pane; I reach every
-  column of a wide table without the page moving, I can tell there is more to
-  scroll to, and short identifiers stay readable.
+user_need: A reader needs to read a document, whatever its content, theme or
+  pane size, without scrolling the whole page sideways, to reach every column of
+  a wide table without the page moving, to tell that there is more to scroll to
+  and to find short identifiers readable, so that the page stays still while
+  they read.
 derived_by:
 - SwRS-MDOKFSTUDIO-PREVIEW-016
 - SwRS-MDOKFSTUDIO-PREVIEW-023
+- SwRS-MDOKFSTUDIO-PREVIEW-073
 default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
 
-## The preview never scrolls sideways and wide content scrolls in its box
+## A reader never scrolls the preview page sideways
 
 ### Normative behavior
 
-When a document holds wide content, long words or long URLs, the Studio SHALL keep the preview page free of sideways scrolling in every width mode, theme and pane width, letting a table wider than the pane scroll sideways inside its own box.
+When a document holds wide content, long words or long URLs, Markdown OKF Studio SHALL keep the
+preview page free of sideways scrolling in every width mode, theme and pane width, and let a table
+wider than the pane scroll sideways inside its own box.
 
 ### Preserved stakeholder intent
 
-As a reader, I never have to scroll the whole page sideways to read a document, whatever its content, theme or the size of the pane; I reach every column of a wide table without the page moving, I can tell there is more to scroll to, and short identifiers stay readable.
+A reader needs to read a document, whatever its content, theme or pane size, without scrolling the
+whole page sideways, to reach every column of a wide table without the page moving, to tell that
+there is more to scroll to and to find short identifiers readable, so that the page stays still
+while they read.
 
 ### Rationale and constraints
 
@@ -82,6 +89,7 @@ Every branch ends with a page that does not scroll sideways.
 1. A document holds a table wider than the pane
    - SwRS-MDOKFSTUDIO-PREVIEW-023: the table scrolls sideways inside its own box, limited to the column width
    - Option SwRS-MDOKFSTUDIO-PREVIEW-023 (refusal): a table that fits is left as it is
+   - Option SwRS-MDOKFSTUDIO-PREVIEW-073 (nominal): a content table cell keeps a minimum width of a few letters
 2. The table scrolls in its own box and the page does not widen
 
 #### Path S2: Long words and URLs
@@ -99,4 +107,5 @@ Every branch ends with a page that does not scroll sideways.
 - Derived by:
   - [SwRS-MDOKFSTUDIO-PREVIEW-016](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-016.md): The preview page never scrolls sideways
   - [SwRS-MDOKFSTUDIO-PREVIEW-023](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-023.md): A wide table scrolls inside its own box with shaded edges
+  - [SwRS-MDOKFSTUDIO-PREVIEW-073](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-073.md): A content table cell keeps a minimum width of a few letters
 <!-- okf:links:end -->

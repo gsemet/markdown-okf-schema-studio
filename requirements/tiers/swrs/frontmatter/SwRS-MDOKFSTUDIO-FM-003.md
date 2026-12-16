@@ -2,13 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-FM-003
 uuid: a8534621-9619-427c-844e-8ad5320d95b9
-title: Without a schema the table lists the keys in source order, escaped
-description: When the frontmatter has no string `type`, or no schema lookup is
-  made for the document, the extension SHALL show a two-column table headed
-  Names and Values that lists the keys in source order, without type icons or a
-  Description column, with every name, value, tooltip and data attribute escaped
-  as text and its section marked as source line 1, and SHALL keep each key on
-  one line in a key column as wide as its longest key, up to 40% of the table.
+title: A document without a schema gets a plain two-column table
+description: "When the frontmatter has no string type, or no schema lookup is made
+  for the document, Markdown OKF Studio SHALL show a two-column table headed Names
+  and Values that lists the keys in source order, with every name and value escaped
+  as text."
 project: markdown-okf-schema-studio
 scope: frontmatter
 req_lifecycle: proposed
@@ -47,11 +45,11 @@ default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
 
-## Without a schema the table lists the keys in source order, escaped
+## A document without a schema gets a plain two-column table
 
 ### Normative behavior
 
-When the frontmatter has no string `type`, or no schema lookup is made for the document, the extension SHALL show a two-column table headed Names and Values that lists the keys in source order, without type icons or a Description column, with every name, value, tooltip and data attribute escaped as text and its section marked as source line 1, and SHALL keep each key on one line in a key column as wide as its longest key, up to 40% of the table.
+When the frontmatter has no string type, or no schema lookup is made for the document, Markdown OKF Studio SHALL show a two-column table headed Names and Values that lists the keys in source order, with every name and value escaped as text.
 
 ### Scenario S1 (nominal): No type
 
@@ -91,15 +89,6 @@ When the frontmatter has no string `type`, or no schema lookup is made for the d
 | A long description and a nested metadata block of code next to short keys (a skill file), or keys shorter than the Names label | The key column keeps the width of its longest key (never a few pixels), no key breaks inside a word, the Names label stays whole and the value cell wraps its text and keeps its code block inside the cell |
 | A key wider than 40% of the table | The key ends with an ellipsis, the key column stays within 40% of the table, and the full key is the tooltip of the key (shown for keys of more than 24 characters) |
 
-### Known issues
-
-- Known issue: the generic header reads Names / Values while a schema table reads Name / Value.
-- Known issue: a file outside every workspace folder in a trusted workspace is also told that schema validation requires a trusted workspace, which is misleading.
-
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-FM-006: the schema lookup, which decides when the table is generic and when an info or warning row is added to it.
-
 ### Verification notes
 
 - Method: `test/core/frontmatter/propertiesTable.test.ts` (no type, plain yaml tables stay two-column, escaped values, source mapping with data-line 1).
@@ -111,6 +100,16 @@ When the frontmatter has no string `type`, or no schema lookup is made for the d
 - Criteria: The generic table lists the fields without schema, error or enum information.
 - Method: `test/core/preview/previewStyles.test.ts` (key column rules: no wrap, ellipsis, 40% cap), `test/core/frontmatter/propertiesTable.test.ts` (full key as tooltip of a long key) and the scenarios `frontmatter-schema/v24-frontmatter-long-keys-cream-900` and `v25-frontmatter-long-keys-dark-900` of `test/visual/scenarioDefinitions1.ts` (every key on one line, key column within 40%, longest key ellipsized with its tooltip), plus `v26-frontmatter-skill-metadata-cream-900` and `v27-frontmatter-short-keys-dark-900` (a long description and a code block in the value, short keys: key cells as wide as their text, the Names label on one line) and the header rule test in `previewStyles.test.ts`.
 - Criteria: The key column never breaks a key inside a word, takes the width of the longest key up to 40% of the table (the section is the size container, `40cqw`), and the value column takes the rest.
+- Detail: the generic table has no type icon and no Description column; its tooltips and data attributes are escaped as text too, its section is marked as source line 1 (scenario S4), and each key stays on one line in a key column as wide as its longest key, up to 40% of the table (scenario S5).
+
+### Known issues
+
+- Known issue: the generic header reads Names / Values while a schema table reads Name / Value.
+- Known issue: a file outside every workspace folder in a trusted workspace is also told that schema validation requires a trusted workspace, which is misleading.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-FM-006: the schema lookup, which decides when the table is generic and when an info or warning row is added to it.
 
 <!-- okf:links:start -->
 ### Links
@@ -118,6 +117,6 @@ When the frontmatter has no string `type`, or no schema lookup is made for the d
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-FM-001](../../strs/frontmatter/StRS-MDOKFSTUDIO-FM-001.md): Frontmatter appears as a readable, configurable properties table
-  - [StRS-MDOKFSTUDIO-FM-002](../../strs/frontmatter/StRS-MDOKFSTUDIO-FM-002.md): A document finds its schema and schema problems are reported
+  - [StRS-MDOKFSTUDIO-FM-001](../../strs/frontmatter/StRS-MDOKFSTUDIO-FM-001.md): A writer reads document metadata as a table above the text
+  - [StRS-MDOKFSTUDIO-FM-002](../../strs/frontmatter/StRS-MDOKFSTUDIO-FM-002.md): A writer sees a document's schema found and its problems reported
 <!-- okf:links:end -->

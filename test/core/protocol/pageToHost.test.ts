@@ -386,8 +386,8 @@ test("CR 591: previewCommentRetarget validates a picture target", () => {
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-042#S4
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-042#S5
-// @tests_req SwRS-MDOKFSTUDIO-FM-027#S9
-// @tests_req SwRS-MDOKFSTUDIO-FM-027#S11
+// @tests_req SwRS-MDOKFSTUDIO-FM-036#S2
+// @tests_req SwRS-MDOKFSTUDIO-FM-036#S4
 test("previewFrontmatterSave is refused without a field name, an edit id, or a value or a removal", () => {
   const save = {
     type: "previewFrontmatterSave", documentId: "doc", revision: 1, requestId: 1,

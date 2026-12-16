@@ -2,13 +2,10 @@
 type: StRS
 id: StRS-MDOKFSTUDIO-PREVIEW-008
 uuid: 44699f81-f877-4ace-8afa-6d681aafc289
-title: The theme choice holds for the workspace and survives slow loads and bad
-  values
-description: When the reader picks a theme mode, the Studio SHALL remember it
-  for the workspace and use it the next time the preview opens, show Cream in a
-  workspace where no theme was ever chosen, give a page that finishes loading
-  late the colours of the current VS Code theme, and ignore a stored or received
-  value that is not a known theme mode.
+title: A reader keeps the chosen theme for the whole workspace
+description: When a reader picks a theme mode, Markdown OKF Studio SHALL
+  remember it for the workspace and use it the next time the preview opens, and
+  show Cream in a workspace where no theme was chosen.
 project: markdown-okf-schema-studio
 scope: preview
 req_lifecycle: proposed
@@ -22,28 +19,30 @@ depends_on:
 scenarios:
 - id: S1
   title: Pick a theme and find it again
-user_need: As a reader, I pick a theme once and every preview of this workspace
-  opens in it afterwards, also after a window reload; when I open the preview
-  for the first time in a workspace, I see a calm warm paper page without having
-  to find the Theme button, whatever my VS Code theme is; I open or restore a
-  preview on a slow machine and still see it in the colours of my current VS
-  Code theme, not in stale ones; and I never get a broken or unreadable preview
-  because a stored theme setting is damaged.
+user_need: A reader needs to pick a theme once and find every preview of the
+  workspace in it, also after a window reload, to see a calm warm paper page on
+  the first opening whatever the VS Code theme is, and to see a preview opened
+  or restored on a slow machine in the colours of the current VS Code theme, so
+  that a damaged stored theme setting never breaks the preview.
 derived_by:
 - SwRS-MDOKFSTUDIO-PREVIEW-026
 - SwRS-MDOKFSTUDIO-PREVIEW-027
 default_owner_email: gaetan@xeberon.net
 ---
 
-## The theme choice holds for the workspace and survives slow loads and bad values
+## A reader keeps the chosen theme for the whole workspace
 
 ### Normative behavior
 
-When the reader picks a theme mode, the Studio SHALL remember it for the workspace and use it the next time the preview opens, show Cream in a workspace where no theme was ever chosen, give a page that finishes loading late the colours of the current VS Code theme, and ignore a stored or received value that is not a known theme mode.
+When a reader picks a theme mode, Markdown OKF Studio SHALL remember it for the workspace and use it
+the next time the preview opens, and show Cream in a workspace where no theme was chosen.
 
 ### Preserved stakeholder intent
 
-As a reader, I pick a theme once and every preview of this workspace opens in it afterwards, also after a window reload; when I open the preview for the first time in a workspace, I see a calm warm paper page without having to find the Theme button, whatever my VS Code theme is; I open or restore a preview on a slow machine and still see it in the colours of my current VS Code theme, not in stale ones; and I never get a broken or unreadable preview because a stored theme setting is damaged.
+A reader needs to pick a theme once and find every preview of the workspace in it, also after a
+window reload, to see a calm warm paper page on the first opening whatever the VS Code theme is, and
+to see a preview opened or restored on a slow machine in the colours of the current VS Code theme,
+so that a damaged stored theme setting never breaks the preview.
 
 ### Rationale and constraints
 
@@ -97,7 +96,7 @@ An unknown mode is dropped and the stored mode stays.
 
 - Derived by:
   - [SwRS-MDOKFSTUDIO-PREVIEW-026](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-026.md): The Theme button cycles Current, Dark, White and Cream
-  - [SwRS-MDOKFSTUDIO-PREVIEW-027](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-027.md): Current mode follows the VS Code theme and redraws on change
+  - [SwRS-MDOKFSTUDIO-PREVIEW-027](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-027.md): The Current mode follows the VS Code theme and redraws on change
 - Depends on:
   - [SwRS-MDOKFSTUDIO-WORK-027](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-027.md): A view choice made on the page is stored for the workspace
   - [SwRS-MDOKFSTUDIO-WORK-028](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-028.md): A new page starts each view choice from the panel, stored or default value

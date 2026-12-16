@@ -3,14 +3,10 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-TRUST-009
 uuid: fdd1ee87-2d3a-4cc3-b3cf-9142710a7fb6
 title: The sanitizer removes active content and keeps the rest
-description: When the sanitizer processes a page, it SHALL remove every embed,
-  foreignObject, form, iframe, object and style element, every meta element
-  whose http-equiv is refresh, and every attribute whose name starts with on or
-  is srcdoc or style (except the style of a span and the table style attribute
-  that other rules handle), give an img without an alt attribute an empty alt,
-  and remove every element and attribute that is not on its list of supported
-  ones, in time linear in the size of the page, and cut content nested deeper
-  than 256 levels with a visible marker.
+description: When Markdown OKF Studio sanitizes a page, Markdown OKF Studio
+  SHALL remove every active element and attribute and everything outside the
+  allow-list, give an image without alternative text an empty one, and cut
+  over-deep nesting with a visible marker, in time linear in the page size.
 project: markdown-okf-schema-studio
 scope: trust
 req_lifecycle: proposed
@@ -52,7 +48,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the sanitizer processes a page, it SHALL remove every embed, foreignObject, form, iframe, object and style element, every meta element whose http-equiv is refresh, and every attribute whose name starts with on or is srcdoc or style (except the style of a span and the table style attribute that other rules handle), give an img without an alt attribute an empty alt, and remove every element and attribute that is not on its list of supported ones, in time linear in the size of the page, and cut content nested deeper than 256 levels with a visible marker (an allow-list: the elements and attributes of the supported rendering, the aria-* attributes and the data attributes of the preview).
+When Markdown OKF Studio sanitizes a page, Markdown OKF Studio SHALL remove every active element and attribute and
+everything outside the allow-list, give an image without alternative text an empty one, and cut
+over-deep nesting with a visible marker, in time linear in the page size.
 
 ### Scenario S1 (nominal): Active elements are removed with their content
 
@@ -117,13 +115,6 @@ The list holds the elements and attributes the supported rendering needs: the HT
 | 50 000 sibling elements of an unknown name | all removed, each with the diagnostic blocked-element, in well under a second |
 | Nesting of 10 000 levels | no error; content deeper than 256 levels is replaced by a visible marker and the diagnostic truncated-depth is recorded |
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-PREVIEW-012: raw HTML outside the subset is dropped
-- SwRS-MDOKFSTUDIO-GFM-017: raw HTML tables are rebuilt from an allow-list and keep a sanitised subset of styles
-- SwRS-MDOKFSTUDIO-MDEXT-004: colour spans keep safe colours only, and a removed span style records a diagnostic
-- SwRS-MDOKFSTUDIO-PREVIEW-022: the auto width rules also rewrite attributes
-
 ### Verification notes
 
 - Method: Unit test test/security/html-policy.test.ts (rewrites local resources and removes active HTML content; removes refresh metadata with surrounding whitespace; rewrites sanitized table styles into a nonce-bearing stylesheet; keeps deferred relative navigation inert and host-routable; reduced previews remove external scripts while retaining contained media) covers the iframe and foreignObject with their neighbours, the refresh with spaces, the event handlers, the style of a paragraph, the empty alt and the kept alt. The removal test asserts blocked-inline-script for the SVG script and blocked-active-element with its message for the foreignObject and the iframe.
@@ -131,6 +122,15 @@ The list holds the elements and attributes the supported rendering needs: the HT
 - Method: Unit test test/security/trustReq.requirements.test.ts (an automatic refresh is removed in any letter case and the viewport meta stays; event, srcdoc and style attributes are removed and each removal is recorded; an image without an alternative text gets an empty one, an existing one is kept) checks the Automatic refresh, Event, srcdoc and style attributes and Alternative text of an image scenarios.
 - Method: Unit test test/security/trustReq.pageBuild.requirements.test.ts (an embed, an object and a form are removed with their content and each records blocked-active-element) covers embed, object and form, with their content and the message of each removal.
 - Criteria: No element of the removed names remains in the sanitized page, no meta refresh remains, and no element keeps an on* attribute, srcdoc or a style attribute, except the data-okf values of SwRS-MDOKFSTUDIO-MDEXT-004. No style element written by the document remains; the stylesheet the extension appends has the page nonce. Every img of the sanitized page has an alt attribute. The code blocked-event-attribute is also recorded when a plain style attribute is removed; a colour span style that is cleaned records removed-unsafe-style instead (visible to the test hook only). An element or attribute is removed or rewritten only by a rule of SwRS-MDOKFSTUDIO-TRUST-005, SwRS-MDOKFSTUDIO-TRUST-008 or SwRS-MDOKFSTUDIO-TRUST-010, or by SwRS-MDOKFSTUDIO-GFM-017, SwRS-MDOKFSTUDIO-MDEXT-004 or SwRS-MDOKFSTUDIO-PREVIEW-022.
+- Criteria: The active elements are embed, foreignObject, form, iframe, object and style, and a meta element whose http-equiv is refresh. The active attributes are every attribute whose name starts with on, srcdoc and style, except the style of a span and the table style attribute that other rules handle.
+- Criteria: Content nested deeper than 256 levels is cut with a visible marker.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-PREVIEW-012: raw HTML outside the subset is dropped
+- SwRS-MDOKFSTUDIO-GFM-017: raw HTML tables are rebuilt from an allow-list and keep a sanitised subset of styles
+- SwRS-MDOKFSTUDIO-MDEXT-004: colour spans keep safe colours only, and a removed span style records a diagnostic
+- SwRS-MDOKFSTUDIO-PREVIEW-022: the auto width rules also rewrite attributes
 
 <!-- okf:links:start -->
 ### Links
@@ -138,5 +138,5 @@ The list holds the elements and attributes the supported rendering needs: the HT
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-TRUST-003](../../strs/trust/StRS-MDOKFSTUDIO-TRUST-003.md): The preview runs no foreign code and unsafe HTML is made inert
+  - [StRS-MDOKFSTUDIO-TRUST-003](../../strs/trust/StRS-MDOKFSTUDIO-TRUST-003.md): A reader or reviewer previews any document without running its code
 <!-- okf:links:end -->

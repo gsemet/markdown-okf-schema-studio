@@ -474,7 +474,7 @@ test("T25: an invalid custom key shows an error and posts nothing", () => {
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-FM-032#S4
+// @tests_req SwRS-MDOKFSTUDIO-FM-037#S1
 test("T25: a pending frontmatter edit opens the editor of the new field and clears the state once it closes", () => {
   const harness = createRuntimeHarness({
     mapFrontmatter: true,

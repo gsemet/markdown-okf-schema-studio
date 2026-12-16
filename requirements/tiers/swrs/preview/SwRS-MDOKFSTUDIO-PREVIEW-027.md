@@ -2,13 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-PREVIEW-027
 uuid: 807e6e0c-2ade-456b-8e1f-1275a37bac74
-title: "Current mode follows the VS Code theme and redraws on change"
-description: "When the Current theme mode is shown or the active VS Code colour theme
-  changes, the extension SHALL keep the preview in the colours of the VS Code theme:
-  it colours the page, the toolbar and its pressed button with the VS Code theme variables
-  for every host theme kind, high contrast included, tells every open preview that
-  has a render the new theme kind, and draws a Markdown document again once no block
-  editor is open."
+title: The Current mode follows the VS Code theme and redraws on change
+description: When the Current theme mode is shown or the VS Code colour theme
+  changes, Markdown OKF Studio SHALL keep the preview in the colours of the VS
+  Code theme for every theme kind, and draw a Markdown document again once no
+  block editor is open.
 project: markdown-okf-schema-studio
 scope: preview
 req_lifecycle: proposed
@@ -59,11 +57,13 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## Current mode follows the VS Code theme and redraws on change
+## The Current mode follows the VS Code theme and redraws on change
 
 ### Normative behavior
 
-When the Current theme mode is shown or the active VS Code colour theme changes, the extension SHALL keep the preview in the colours of the VS Code theme: it colours the page, the toolbar and its pressed button with the VS Code theme variables for every host theme kind, high contrast included, tells every open preview that has a render the new theme kind, and draws a Markdown document again once no block editor is open.
+When the Current theme mode is shown or the VS Code colour theme changes, Markdown OKF Studio SHALL
+keep the preview in the colours of the VS Code theme for every theme kind, and draw a Markdown
+document again once no block editor is open.
 
 ### Scenario S1 (nominal): Current mode on a dark and a light VS Code theme
 
@@ -132,6 +132,16 @@ When the Current theme mode is shown or the active VS Code colour theme changes,
 - WHEN the page reports the new mode
 - THEN it posts a previewThemeModeChanged message, whose accepted shape and the dropping of a malformed one are stated in SwRS-MDOKFSTUDIO-WORK-027
 
+### Verification notes
+
+- Method: test/integration/realInput/markers.ts, check `38-toolbar-{host}-current` of test/integration/realInput/previewWindow.ts (captures theme-zoom/r02 and r06, which compare the four colours with the VS Code variables); the sticky heading band reads the same tokens (src/core/preview/styles/pageChromeStyles.ts) and is not asserted separately. The high-contrast case is untested: no test or visual scenario uses such a host, and the forced-colors media rules of the stylesheet cover the warning banner border, the diff lines, the focus outline and the slash menu only.
+- Method: test/page/runtimePageControls.test.ts, unit test `a page whose pairing and theme messages were lost while it loaded gets both from the host's answer to its ready report` (the value 2 of the theme kind and the ready answer built with pageLiveStateMessages and dispatched); the values default, 1, 3 and 4 are untested. ScrollSyncController.postPageLiveState and the ready handler in src/session/features/rendering.ts are not covered by a session test. The pairing message of the same answer belongs to lifecycle-sync.
+- Method: test/integration/lifecycle.test.ts switches the VS Code colour theme and waits for the render that follows (step `the theme-triggered bounded render`: the request number rises once and stays stable afterwards); the themeChanged message itself, the preview without a render and the non-Markdown case (read from isDocumentEligible in src/session/sessionDocuments.ts) are not asserted.
+- Method: test/core/state/editLock.test.ts, unit tests of EditLock.shouldDeferReload, the condition deferWhileEditing uses (editor open and no editor); the CHANGELOG records the guarantee. Not asserted: the theme-render key and the order in ViewStateController.notifyTheme (src/session/features/viewState.ts). A test would hold the edit lock and count renders before and after it is released.
+- Method: test/page/runtimePageControls.test.ts (theme kinds): the root records default at boot, then 2, 1, 3 and 4 for the themeChanged messages; test/core/preview/layoutThemeStyles.test.ts: no rule of the page style is keyed to a theme kind, so the host variables rule in high contrast.
+- Criteria: The four computed colours equal the probe colours of the four variables on both hosts. The attribute equals the String of the reported kind, or default. One message per rendered preview, none for a preview without a stage. The request number rises once after the change and stays stable afterwards. The answer to a ready report holds a themeChanged message with the live kind and the report's identity.
+- The page, the toolbar and its pressed button are coloured with the VS Code theme variables, high contrast included; every open preview that has a render is told the new theme kind.
+
 ### Known issues
 
 - Known issue: no style rule reads data-sphinx-preview-theme; its only consumer is the Mermaid theme observer (see SwRS-MDOKFSTUDIO-DIAG-002), which redraws a diagram only when its drawn colours differ.
@@ -142,15 +152,6 @@ When the Current theme mode is shown or the active VS Code colour theme changes,
 - SwRS-MDOKFSTUDIO-PREVIEW-028: the forced modes, which do not follow the VS Code theme.
 - SwRS-MDOKFSTUDIO-PREVIEW-030: the token map through which the page reads the VS Code variables.
 
-### Verification notes
-
-- Method: test/integration/realInput/markers.ts, check `38-toolbar-{host}-current` of test/integration/realInput/previewWindow.ts (captures theme-zoom/r02 and r06, which compare the four colours with the VS Code variables); the sticky heading band reads the same tokens (src/core/preview/styles/pageChromeStyles.ts) and is not asserted separately. The high-contrast case is untested: no test or visual scenario uses such a host, and the forced-colors media rules of the stylesheet cover the warning banner border, the diff lines, the focus outline and the slash menu only.
-- Method: test/page/runtimePageControls.test.ts, unit test `a page whose pairing and theme messages were lost while it loaded gets both from the host's answer to its ready report` (the value 2 of the theme kind and the ready answer built with pageLiveStateMessages and dispatched); the values default, 1, 3 and 4 are untested. ScrollSyncController.postPageLiveState and the ready handler in src/session/features/rendering.ts are not covered by a session test. The pairing message of the same answer belongs to lifecycle-sync.
-- Method: test/integration/lifecycle.test.ts switches the VS Code colour theme and waits for the render that follows (step `the theme-triggered bounded render`: the request number rises once and stays stable afterwards); the themeChanged message itself, the preview without a render and the non-Markdown case (read from isDocumentEligible in src/session/sessionDocuments.ts) are not asserted.
-- Method: test/core/state/editLock.test.ts, unit tests of EditLock.shouldDeferReload, the condition deferWhileEditing uses (editor open and no editor); the CHANGELOG records the guarantee. Not asserted: the theme-render key and the order in ViewStateController.notifyTheme (src/session/features/viewState.ts). A test would hold the edit lock and count renders before and after it is released.
-- Method: test/page/runtimePageControls.test.ts (theme kinds): the root records default at boot, then 2, 1, 3 and 4 for the themeChanged messages; test/core/preview/layoutThemeStyles.test.ts: no rule of the page style is keyed to a theme kind, so the host variables rule in high contrast.
-- Criteria: The four computed colours equal the probe colours of the four variables on both hosts. The attribute equals the String of the reported kind, or default. One message per rendered preview, none for a preview without a stage. The request number rises once after the change and stays stable afterwards. The answer to a ready report holds a themeChanged message with the live kind and the report's identity.
-
 <!-- okf:links:start -->
 ### Links
 
@@ -158,9 +159,9 @@ When the Current theme mode is shown or the active VS Code colour theme changes,
 
 - Derives from:
   - [StRS-MDOKFSTUDIO-PREVIEW-007](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-007.md): A reader chooses a preview theme that paints the whole page readably
-  - [StRS-MDOKFSTUDIO-PREVIEW-008](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-008.md): The theme choice holds for the workspace and survives slow loads and bad values
+  - [StRS-MDOKFSTUDIO-PREVIEW-008](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-008.md): A reader keeps the chosen theme for the whole workspace
 - Depends on:
   - [SwRS-MDOKFSTUDIO-EDIT-009](../editing/SwRS-MDOKFSTUDIO-EDIT-009.md): One edit at a time: an open editor blocks other edits, opens and refreshes
-  - [SwRS-MDOKFSTUDIO-TRUST-012](../trust/SwRS-MDOKFSTUDIO-TRUST-012.md): The page accepts only registered host messages addressed to its render
+  - [SwRS-MDOKFSTUDIO-TRUST-012](../trust/SwRS-MDOKFSTUDIO-TRUST-012.md): The page accepts only registered host messages for its render
   - [SwRS-MDOKFSTUDIO-WORK-027](../workspace/SwRS-MDOKFSTUDIO-WORK-027.md): A view choice made on the page is stored for the workspace
 <!-- okf:links:end -->

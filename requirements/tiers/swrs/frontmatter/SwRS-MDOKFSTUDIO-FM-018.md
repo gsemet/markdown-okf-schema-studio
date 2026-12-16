@@ -2,11 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-FM-018
 uuid: 2ffda814-d16a-4a67-ac30-5c20aa41ffbb
-title: Every schema violation is reported on its field or in a row of its own
-description: When the frontmatter is validated against its schema, the extension
-  SHALL apply the keywords of JSON Schema 2020-12 with formats and report every
-  violation, on the row of the field concerned when it names one and in a row of
-  its own otherwise.
+title: A reviewer sees every schema violation on its field or in a row
+description: "When the frontmatter is validated against its schema, Markdown OKF Studio
+  SHALL apply the keywords of JSON Schema 2020-12 with formats and report every violation,
+  on the row of the field concerned when it names one and in a row of its own otherwise."
 project: markdown-okf-schema-studio
 scope: frontmatter
 req_lifecycle: proposed
@@ -70,11 +69,11 @@ default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
 
-## Every schema violation is reported on its field or in a row of its own
+## A reviewer sees every schema violation on its field or in a row
 
 ### Normative behavior
 
-When the frontmatter is validated against its schema, the extension SHALL apply the keywords of JSON Schema 2020-12 with formats and report every violation, on the row of the field concerned when it names one and in a row of its own otherwise; a field whose schema pattern is not run (SwRS-MDOKFSTUDIO-FM-022) shows a warning that the pattern was not checked.
+When the frontmatter is validated against its schema, Markdown OKF Studio SHALL apply the keywords of JSON Schema 2020-12 with formats and report every violation, on the row of the field concerned when it names one and in a row of its own otherwise.
 
 ### Scenario S1 (nominal): Violations mark their field rows
 
@@ -144,17 +143,6 @@ When the frontmatter is validated against its schema, the extension SHALL apply 
 - WHEN the preview is rendered
 - THEN the name, its background and the underline of the value take their colours from the palette of the mode, whatever the VS Code theme: the background is as light or as dark as the page, the name has a contrast of at least 3:1 against what is painted behind it, and the row looks the same on both VS Code themes
 
-### Known issues
-
-- Known issue: messages are not translated and unknown schema keywords are ignored without notice.
-- Known issue: the "must NOT have additional properties" error is not attached to the field row (the validator reports it at the document root), so the undeclared row itself carries no underline.
-- Known issue: in the Dark, White or Cream mode the whole-document error row takes its text colour from the palette of the mode but its background from the VS Code theme, so on a VS Code theme of the opposite lightness its text is hard to read.
-
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-FM-030: the field action menu reads the data-okf-additional-properties flag and then lists no "Custom key..." entry.
-- SwRS-MDOKFSTUDIO-PREVIEW-028: a forced mode looks the same on a dark and on a light VS Code theme.
-
 ### Verification notes
 
 - Method: test/core/frontmatter/okfFrontmatter.test.ts (violations mark their field rows; 2020-12 keywords and formats, probed against the analysis; missing required field; closed schema; strict setting; cases without an issue).
@@ -169,13 +157,25 @@ When the frontmatter is validated against its schema, the extension SHALL apply 
 - Method: test/visual/scenarioDefinitions2.ts, visual scenarios `v32-field-issue-rows-light-900` and `v33-field-issue-rows-dark-900` (how the rows are marked: violations mark their field rows; strict setting; in a browser, in the Current mode, with the status colours a light and a dark VS Code theme set).
 - Criteria: Messages are the English texts of the validator; unknown schema keywords are ignored silently. The validator collects all errors, so each violation gets its own row or underline. An error or warning field row is marked like the whole-document error row: its name cell takes the severity colour on a tinted background of that colour and its value a wavy underline in that colour; the value text keeps its colour, and an info-severity field row keeps the plain look. In the Current mode those colours are the VS Code theme's, with a fallback where the page sets none; in the Dark, White and Cream modes they come from the palette of the mode, and the whole-document error row keeps the VS Code theme's error background. While a value is being edited its cell has no underline, so the editor and its field menu are not underlined. In edit mode, while the pointer is over the name cell of an error or warning row whose name can be edited, the hover background of the other editable cells replaces the severity background and the name keeps its severity colour. The empty required row has value null and is flagged required. The whole-document row is an info-style row with the error severity and spans every visible column. The strict setting has no effect on the closed-schema error; one row is reported per undeclared key, including type when the schema does not declare it. The strict warning applies only when a schema matched, is independent of the schema's own additionalProperties, and a generic table never warns. The whole-document scenario (minProperties) has no test (probed against the analysis).
 
+### Known issues
+
+- Known issue: messages are not translated and unknown schema keywords are ignored without notice.
+- Known issue: the "must NOT have additional properties" error is not attached to the field row (the validator reports it at the document root), so the undeclared row itself carries no underline.
+- Known issue: in the Dark, White or Cream mode the whole-document error row takes its text colour from the palette of the mode but its background from the VS Code theme, so on a VS Code theme of the opposite lightness its text is hard to read.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-FM-030: the field action menu reads the data-okf-additional-properties flag and then lists no "Custom key..." entry.
+- SwRS-MDOKFSTUDIO-PREVIEW-028: a forced mode looks the same on a dark and on a light VS Code theme.
+- SwRS-MDOKFSTUDIO-FM-022: a field whose schema pattern is not run shows a warning that the pattern was not checked.
+
 <!-- okf:links:start -->
 ### Links
 
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-FM-003](../../strs/frontmatter/StRS-MDOKFSTUDIO-FM-003.md): Fields follow the schema and problems show on the field concerned
+  - [StRS-MDOKFSTUDIO-FM-003](../../strs/frontmatter/StRS-MDOKFSTUDIO-FM-003.md): A writer sees fields follow the schema and problems on their field
 - Relates to:
   - [StRS-MDOKFSTUDIO-FM-006](../../strs/frontmatter/StRS-MDOKFSTUDIO-FM-006.md): A writer adds, renames and removes metadata fields
 <!-- okf:links:end -->

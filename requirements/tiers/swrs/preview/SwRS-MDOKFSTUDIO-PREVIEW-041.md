@@ -2,15 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-PREVIEW-041
 uuid: 63ea9113-6573-4237-b5db-f19daabb339b
-title: Cmd/Ctrl+F opens a find bar over the preview
-description: "When the reader presses Cmd+F (macOS) or Ctrl+F (other systems) with
-  the focus in the preview page, including a field of an open block, table cell or
-  frontmatter editor, the extension SHALL open a find bar over the preview at once
-  with its field focused, so the keys typed next go to the query, close it on Escape,
-  and leave the key to VS Code when the focus is in the text editor; and the find
-  and replace fields keep their native text-editing shortcuts (select all, copy, cut,
-  paste, undo, redo, caret and word moves, delete a word), applied to the field alone
-  without handing the key to the page or to VS Code."
+title: Cmd+F or Ctrl+F opens a find bar over the preview
+description: When the reader presses Cmd+F (macOS) or Ctrl+F (other systems)
+  with the focus in the preview page, Markdown OKF Studio SHALL open a find bar
+  over the preview at once with its field focused, and close it on Escape.
 project: markdown-okf-schema-studio
 scope: preview
 req_lifecycle: proposed
@@ -50,11 +45,13 @@ default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
 
-## Cmd/Ctrl+F opens a find bar over the preview
+## Cmd+F or Ctrl+F opens a find bar over the preview
 
 ### Normative behavior
 
-When the reader presses Cmd+F (macOS) or Ctrl+F (other systems) with the focus in the preview page, including a field of an open block, table cell or frontmatter editor, the extension SHALL open a find bar over the preview at once with its field focused, so the keys typed next go to the query, close it on Escape, and leave the key to VS Code when the focus is in the text editor; and the find and replace fields keep their native text-editing shortcuts (select all, copy, cut, paste, undo, redo, caret and word moves, delete a word), applied to the field alone without handing the key to the page or to VS Code.
+When the reader presses Cmd+F (macOS) or Ctrl+F (other systems) with the focus in the preview page,
+Markdown OKF Studio SHALL open a find bar over the preview at once with its field focused, and close
+it on Escape.
 
 ### Scenario S1 (nominal): Open and close
 - GIVEN a preview page with the focus in its content
@@ -96,6 +93,8 @@ When the reader presses Cmd+F (macOS) or Ctrl+F (other systems) with the focus i
 - Criteria: the bar is visible and its field has the focus; no webview find widget is shown.
 - Method: test/page/modules/findBar.test.ts (the key stops at the bar and is not prevented, from the find and the replace field; the bar's own keys keep their action; the same key outside the bar is not taken).
 - Criteria: the event is stopped and not prevented for each native editing key in a field of the bar.
+- The key opens the bar also with the focus in a field of an open block, table cell or frontmatter editor; the keys typed next go to the query; the key is left to VS Code when the focus is in the text editor.
+- The find and replace fields keep their native text-editing shortcuts (select all, copy, cut, paste, undo, redo, caret and word moves, delete a word), applied to the field alone without handing the key to the page or to VS Code.
 
 <!-- okf:links:start -->
 ### Links
@@ -103,5 +102,5 @@ When the reader presses Cmd+F (macOS) or Ctrl+F (other systems) with the focus i
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-PREVIEW-012](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-012.md): The reader finds and replaces text in the preview
+  - [StRS-MDOKFSTUDIO-PREVIEW-012](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-012.md): A reader finds and replaces text in the preview
 <!-- okf:links:end -->

@@ -2,10 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-FM-023
 uuid: fcdc4b22-d5c6-4889-9d41-2f67b6817b41
-title: "A click on a field in edit mode opens its editor in place"
+title: A writer opens a field editor in place with a click
 description: "When a writer clicks, or presses Enter or Space on, a name or value
-  cell of the properties table in edit mode, the extension SHALL open a field editor
-  inside that cell."
+  cell of the properties table in edit mode, Markdown OKF Studio SHALL open a field
+  editor inside that cell."
 project: markdown-okf-schema-studio
 scope: frontmatter
 req_lifecycle: proposed
@@ -50,11 +50,11 @@ default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
 
-## A click on a field in edit mode opens its editor in place
+## A writer opens a field editor in place with a click
 
 ### Normative behavior
 
-When a writer clicks, or presses Enter or Space on, a name or value cell of the properties table in edit mode, the extension SHALL open a field editor inside that cell.
+When a writer clicks, or presses Enter or Space on, a name or value cell of the properties table in edit mode, Markdown OKF Studio SHALL open a field editor inside that cell.
 
 ### Scenario S1 (nominal): A click or a key opens the editor
 
@@ -100,11 +100,6 @@ When a writer clicks, or presses Enter or Space on, a name or value cell of the 
 - WHEN the writer scrolls the preview to the bottom and back to the top, then the source editor syncs to line 1 while the preview is scrolled down
 - THEN both ends of the table are reached, the page has no horizontal scroll, and the preview returns to the top with line 1 visible
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-EDIT-009: an open field editor blocks the other edits, opens and refreshes.
-- SwRS-MDOKFSTUDIO-FM-028: saving and cancelling the editor this tile opens.
-
 ### Verification notes
 
 - Method: test/page/runtimeFrontmatterEditor.test.ts (click, Enter and Space open the editor; reading mode opens none; tabindex 0 in edit mode only).
@@ -112,6 +107,11 @@ When a writer clicks, or presses Enter or Space on, a name or value cell of the 
 - Method: test/page/fmtableReqFrontmatter.requirements.test.ts (typing in a field or key editor opens neither the slash menu nor the edition palette).
 - Method: visual scenario frontmatter-editing/v06-okf-schema-narrow-scroll-stress-edit-dark-460 in test/visual/scenarioDefinitions2.ts and test/visual/capture_page_checks.py (editor opens and Escape closes at 460 px without horizontal scroll; scroll positions at the bottom, at the top and after the source sync to line 1).
 - Criteria: The editor exists in edit mode only; real browser at 460 px width for the two visual scenarios.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-EDIT-009: an open field editor blocks the other edits, opens and refreshes.
+- SwRS-MDOKFSTUDIO-FM-028: saving and cancelling the editor this tile opens.
 
 <!-- okf:links:start -->
 ### Links
@@ -121,6 +121,6 @@ When a writer clicks, or presses Enter or Space on, a name or value cell of the 
 - Derives from:
   - [StRS-MDOKFSTUDIO-FM-005](../../strs/frontmatter/StRS-MDOKFSTUDIO-FM-005.md): A writer edits metadata values in place with fitting controls
 - Depends on:
-  - [SwRS-MDOKFSTUDIO-TRUST-001](../trust/SwRS-MDOKFSTUDIO-TRUST-001.md): A document is editable whatever the trust; only its reads are restricted
+  - [SwRS-MDOKFSTUDIO-TRUST-001](../trust/SwRS-MDOKFSTUDIO-TRUST-001.md): A document stays editable in any workspace; only its reads narrow
   - [SwRS-MDOKFSTUDIO-EDIT-009](../editing/SwRS-MDOKFSTUDIO-EDIT-009.md): One edit at a time: an open editor blocks other edits, opens and refreshes
 <!-- okf:links:end -->

@@ -4,9 +4,9 @@ id: SwRS-MDOKFSTUDIO-PREVIEW-033
 uuid: 538b43d2-ab39-4b0b-9c3c-7023ddf4964b
 title: A standalone page has the light and dark look of VS Code
 description: When a host that sets no VS Code theme variable shows the preview
-  page, the page SHALL carry a light or a dark theme with a value for every
-  theme token, chosen by the host's theme kind, so that it looks as the page
-  does in VS Code's default light or dark theme.
+  page, Markdown OKF Studio SHALL give the page a light or a dark theme chosen
+  by the host theme kind, so that it looks as in VS Code default light or dark
+  theme.
 project: markdown-okf-schema-studio
 scope: preview
 req_lifecycle: proposed
@@ -42,7 +42,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When a host that sets no VS Code theme variable shows the preview page, the page SHALL carry a light or a dark theme with a value for every theme token, chosen by the host's theme kind, so that it looks as the page does in VS Code's default light or dark theme.
+When a host that sets no VS Code theme variable shows the preview page, Markdown OKF Studio SHALL
+give the page a light or a dark theme chosen by the host theme kind, so that it looks as in VS Code
+default light or dark theme.
 
 ### Scenario S1 (nominal): Every token has a value in the light and in the dark theme
 
@@ -72,6 +74,7 @@ When a host that sets no VS Code theme variable shows the preview page, the page
 
 - Method: test/core/preview/standaloneTheme.test.ts (the token sets against the reference of test/visual/themes.ts, and the page text), test/session/standaloneTheme.test.ts (the builder, inline or by URL), test/page/standaloneThemeInChromium.test.ts (the colours read in pixels in a sandboxed frame)
 - Criteria: no token of the page is without a value in either theme; the pixels of the page are those of the theme the host's kind names.
+- The built-in theme has a value for every theme token.
 
 <!-- okf:links:start -->
 ### Links

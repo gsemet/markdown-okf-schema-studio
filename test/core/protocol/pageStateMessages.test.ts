@@ -256,7 +256,7 @@ test("the page-state validators accept exactly what the frozen validator accepte
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-042#S4
-// @tests_req SwRS-MDOKFSTUDIO-FM-027#S10
+// @tests_req SwRS-MDOKFSTUDIO-FM-036#S3
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-071#S2
 // Changed for CR-606: the oracle above holds the caps (1 MiB of text, 1024 characters of field name);
 // the values at the cap and one over it are not in the cross-product, they would make it huge.

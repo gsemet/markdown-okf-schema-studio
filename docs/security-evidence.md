@@ -31,7 +31,8 @@ network (SwRS-MDOKFSTUDIO-DIAG-023, `test/page/chartCsp.test.ts`).
 
 ## What a document can put in the page
 
-- No script of a document reaches the preview (SwRS-MDOKFSTUDIO-TRUST-005).
+- No script of a document reaches the preview (SwRS-MDOKFSTUDIO-TRUST-005), and the insertions of
+  the host keep their place in the page (SwRS-MDOKFSTUDIO-TRUST-023).
 - The sanitizer is an allow-list: it removes every element and every attribute that is not on its
   list of supported ones, active content among them (frames, forms, embedded objects, `style`
   elements, refresh metadata, event attributes), and cuts content nested deeper than 256 levels
@@ -39,8 +40,8 @@ network (SwRS-MDOKFSTUDIO-DIAG-023, `test/page/chartCsp.test.ts`).
   `test/security/trustReq.pageBuild.requirements.test.ts`, `test/security/html-policy.test.ts`).
 - A link keeps its address only as an anchor, `http`, `https` or `mailto`; a relative or wiki link is
   routed by the extension host, and every removal is recorded (SwRS-MDOKFSTUDIO-TRUST-010,
-  SwRS-MDOKFSTUDIO-PREVIEW-056). Only `http`, `https` and `mailto` addresses are handed to the system
-  (`test/host-vscode/openExternal.test.ts`).
+  SwRS-MDOKFSTUDIO-TRUST-024, SwRS-MDOKFSTUDIO-PREVIEW-056). Only `http`, `https` and `mailto`
+  addresses are handed to the system (`test/host-vscode/openExternal.test.ts`).
 
 ## Which files a page reads
 

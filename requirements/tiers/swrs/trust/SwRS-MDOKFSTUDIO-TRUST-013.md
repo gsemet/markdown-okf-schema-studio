@@ -2,14 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-TRUST-013
 uuid: cb895a14-b414-4332-b219-b2d6aac319d3
-title: A page message is matched to the shown render or document by the gate of
-  its type
-description: When a page message reaches the host, the extension SHALL pass it
-  only to the handler of its type after it matches the render or document the
-  host holds by the gate of that type (render, comment, document, own-id or
-  page-state), drop a message that fails the gate without an answer, and answer
-  a write whose document is newer than the render with "The preview is out of
-  date. Try again once it has refreshed." or a reopen hint.
+title: A page message reaches its handler only if the gate of its type passes
+description: When a page message reaches the host, the host SHALL pass it to the
+  handler of its type only after the render or document it names matches the one
+  the host holds, dropping a failed message without an answer and answering a
+  stale write as out of date.
 project: markdown-okf-schema-studio
 scope: trust
 req_lifecycle: proposed
@@ -62,11 +59,13 @@ default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
 
-## A page message is matched to the shown render or document by the gate of its type
+## A page message reaches its handler only if the gate of its type passes
 
 ### Normative behavior
 
-When a page message reaches the host, the extension SHALL pass it only to the handler of its type after it matches the render or document the host holds by the gate of that type (render, comment, document, own-id or page-state), drop a message that fails the gate without an answer (except a request that waits for an answer, which it answers with "The preview is out of date. Try again once it has refreshed." when it names an older render), and answer a write whose document is newer than the render with "The preview is out of date. Try again once it has refreshed." or a reopen hint.
+When a page message reaches the host, the host SHALL pass it to the handler of its type only after the
+render or document it names matches the one the host holds, dropping a failed message without an
+answer and answering a stale write as out of date.
 
 ### Scenario S1 (nominal): Current render passes the render gate
 
@@ -145,17 +144,6 @@ A message that passes its gate but writes for a document newer than the render i
 | stale save of a disposed preview | no stale answer is sent |
 | stale previewScroll or any other page-state message that is not a save, cancel or frontmatter save | dropped without an answer |
 
-### Known issues
-
-- Known issue: the include request (previewPlantUmlInclude) is not an edit: it is allowed in Restricted Mode and for a standalone file.
-
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-TRUST-011: a message needs a registered type and a valid envelope before any gate
-- SwRS-MDOKFSTUDIO-TRUST-003: an edit request that passes the gate is handled whatever the trust
-- SwRS-MDOKFSTUDIO-WORK-016: the ready reports that the page-state gate lets through
-- SwRS-MDOKFSTUDIO-EDIT-013: the outcome of a host source edit that passes the gate
-
 ### Verification notes
 
 - Method: test/session/trustReq.requirements.test.ts (every listed type has its gate, and one message of each gate is passed or dropped by the identifiers that gate compares; render gate current, older and foreign identity, disposed and stage-less preview; document gate; own-id gate; page-state gate with previewScroll and the open editor save; stale save and stale render-gated requests answered). It runs PageMessageDispatcher.handle in src/session/pageMessages.ts with the real matchesCurrent of the preview manager.
@@ -170,6 +158,18 @@ A message that passes its gate but writes for a document newer than the render i
 - Method: test/session/reviewReqThreads.requirements.test.ts (thread request that names another revision gets the out-of-date answer).
 - Method: test/session/toolbarReq.requirements.test.ts (link request of a stale page or a disposed preview is ignored).
 - Criteria: the reason texts equal those of the tables. currentPreviewDocument returns nothing when the revision differs, the stage differs, or the document is not a .md file (eligibility needs a file path ending in .md in any case). The ready reports and the stale-save cases beyond the open-editor save are covered by the tests of SwRS-MDOKFSTUDIO-WORK-016.
+- Criteria: The gates are render, comment, document, own-id and page-state. A request that waits for an answer, and a write whose document is newer than the render, get "The preview is out of date. Try again once it has refreshed." or a reopen hint; any other failed message is dropped without an answer.
+
+### Known issues
+
+- Known issue: the include request (previewPlantUmlInclude) is not an edit: it is allowed in Restricted Mode and for a standalone file.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-TRUST-011: a message needs a registered type and a valid envelope before any gate
+- SwRS-MDOKFSTUDIO-TRUST-003: an edit request that passes the gate is handled whatever the trust
+- SwRS-MDOKFSTUDIO-WORK-016: the ready reports that the page-state gate lets through
+- SwRS-MDOKFSTUDIO-EDIT-013: the outcome of a host source edit that passes the gate
 
 <!-- okf:links:start -->
 ### Links
@@ -181,8 +181,8 @@ A message that passes its gate but writes for a document newer than the render i
   - [StRS-MDOKFSTUDIO-EDIT-007](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-007.md): A writer reorders blocks with arrows, keys and selections
   - [StRS-MDOKFSTUDIO-EDIT-008](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-008.md): A writer selects blocks and copies, cuts and pastes them as Markdown
   - [StRS-MDOKFSTUDIO-EDIT-009](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-009.md): Preview edits land exactly, in one undo step, keep line endings, or are refused with a reason
-  - [StRS-MDOKFSTUDIO-PREVIEW-016](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-016.md): Links open the right target, show where they lead, or are refused with a reason
-  - [StRS-MDOKFSTUDIO-TRUST-004](../../strs/trust/StRS-MDOKFSTUDIO-TRUST-004.md): What the page and the host exchange is checked and never applied to another version
+  - [StRS-MDOKFSTUDIO-PREVIEW-016](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-016.md): A reader follows links to the right target or learns why not
+  - [StRS-MDOKFSTUDIO-TRUST-004](../../strs/trust/StRS-MDOKFSTUDIO-TRUST-004.md): A writer sees only checked, current page and host messages applied
 - Depends on:
-  - [SwRS-MDOKFSTUDIO-TRUST-011](SwRS-MDOKFSTUDIO-TRUST-011.md): Every page message has a registered type and a valid envelope before any handler runs
+  - [SwRS-MDOKFSTUDIO-TRUST-011](SwRS-MDOKFSTUDIO-TRUST-011.md): A page message needs a registered type and a valid envelope
 <!-- okf:links:end -->

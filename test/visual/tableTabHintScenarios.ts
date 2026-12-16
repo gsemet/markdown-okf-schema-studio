@@ -19,7 +19,7 @@ const BAR_ROOM = 300;
 export const TABLE_TAB_HINT_SCENARIOS: ScenarioDefinition[] = [
   {
     // @tests_req SwRS-MDOKFSTUDIO-TABLE-024#S1
-    // @tests_req SwRS-MDOKFSTUDIO-TABLE-024#S2
+    // @tests_req SwRS-MDOKFSTUDIO-TABLE-030#S1
     id: "table-editing/v30-cell-tab-hint-light-900",
     fixture: "08-okf-schema",
     theme: "light",
@@ -34,7 +34,7 @@ export const TABLE_TAB_HINT_SCENARIOS: ScenarioDefinition[] = [
   },
   {
     // @tests_req SwRS-MDOKFSTUDIO-TABLE-024#S1
-    // @tests_req SwRS-MDOKFSTUDIO-TABLE-024#S2
+    // @tests_req SwRS-MDOKFSTUDIO-TABLE-030#S1
     id: "table-editing/v31-cell-tab-hint-dark-360",
     fixture: "08-okf-schema",
     theme: "dark",

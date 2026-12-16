@@ -2,12 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-PREVIEW-018
 uuid: 5ae08f04-3c6c-4cc7-b00c-5a51867f151a
-title: The first element starts 40 px below the top
-description: When a document opens in read mode or in edit mode, the extension
-  SHALL start its first element, whatever the element is, 40 px below the top of
-  the pane as a top margin of that element, including the frame of an open
-  first-block editor with its edition palette on top and the Start writing
-  button of an empty document.
+title: The first element starts at a uniform distance below the top
+description: When a document opens in read mode or in edit mode, Markdown OKF
+  Studio SHALL start its first element, whatever it is, at the same distance
+  below the top of the pane as a top margin of that element, the frame of an
+  open first-block editor and the Start writing button included.
 project: markdown-okf-schema-studio
 scope: preview
 req_lifecycle: proposed
@@ -40,11 +39,13 @@ default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
 
-## The first element starts 40 px below the top
+## The first element starts at a uniform distance below the top
 
 ### Normative behavior
 
-When a document opens in read mode or in edit mode, the extension SHALL start its first element, whatever the element is, 40 px below the top of the pane as a top margin of that element, including the frame of an open first-block editor with its edition palette on top and the Start writing button of an empty document.
+When a document opens in read mode or in edit mode, Markdown OKF Studio SHALL start its first
+element, whatever it is, at the same distance below the top of the pane as a top margin of that
+element, the frame of an open first-block editor and the Start writing button included.
 
 ### Scenario S1 (nominal): Paragraph first in read mode
 - GIVEN a document whose first element is a paragraph, read mode, 900 px pane
@@ -74,16 +75,17 @@ When a document opens in read mode or in edit mode, the extension SHALL start it
 | An empty document, edit mode on, Margin width mode, light and dark themes | The Start writing button starts 40 px (within 4 px) below the top |
 | The same empty document in Auto and in Full width | The button still starts 40 px (within 4 px) below the top |
 
-### Known issues
-- Known issue: CHANGELOG entry 0.2.1 still quotes superseded margins (56 px for the first-block editor, 24 px for Start writing, a 24 px margin for the button); the uniform 40 px of the Unreleased entry replaces them.
-- Known issue: Only visual scenarios check the edit-mode half; no unit test differs between the modes.
-- Known issue: Palette sticking and mode belong to the palette requirements; only the position of the frame is specified here.
-
 ### Verification notes
 - Method: test/core/preview/previewStyles.test.ts (paragraph first, elements with their own margin, open first-block editor): the unit test of the first-child rule (and the absence of 40 px column padding) and of the first-block editor margin rule.
 - Method: test/page/firstBlockInChromium.test.ts (an element behind the marker of a thread, on load and after a content patch).
 - Method: test/visual/capture_comment_checks.py (all scenarios): the first-element gap visual checks of the family v10 to v65 in read mode, the edit-mode half, the frame (v10 to v20, v24 to v29, v50) and the empty state (v39 to v41, v54, v59 and v62).
 - Criteria: The first child of the content column has margin-top 40 px and measures 40 px (within 4 px) from the top; the frame record measures 40 px within 4 px from the top in the visual checks; the measured top of the Start writing button is 40 px within 4 px in every case.
+- The distance is 40 px, checked within 4 px by the visual scenarios; the frame of an open first-block editor carries its edition palette on top.
+
+### Known issues
+- Known issue: CHANGELOG entry 0.2.1 still quotes superseded margins (56 px for the first-block editor, 24 px for Start writing, a 24 px margin for the button); the uniform 40 px of the Unreleased entry replaces them.
+- Known issue: Only visual scenarios check the edit-mode half; no unit test differs between the modes.
+- Known issue: Palette sticking and mode belong to the palette requirements; only the position of the frame is specified here.
 
 <!-- okf:links:start -->
 ### Links
@@ -91,5 +93,5 @@ When a document opens in read mode or in edit mode, the extension SHALL start it
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-PREVIEW-006](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-006.md): The first element starts clear of the top and of the floating toolbar
+  - [StRS-MDOKFSTUDIO-PREVIEW-006](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-006.md): A reader sees every document start clear of the top and the toolbar
 <!-- okf:links:end -->

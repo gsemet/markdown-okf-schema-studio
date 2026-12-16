@@ -2,15 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-PREVIEW-044
 uuid: d9dfdef0-c8c0-4d11-8292-32a0d2b93ac8
-title: "The sticky band shows the current heading path"
-description: "When a heading of level h1 to h6 of the running text lies at or above
-  the reading line, the extension SHALL show in the sticky band that heading and its
-  nearest parent headings, one line each, up to the depth setting (markdownOkfSchemaStudio.preview.stickyHeadingDepth,
-  rounded, kept between 1 and 6 and 3 when it is not a number; a change of the setting
-  while a preview is open loads the full page again with the new depth rather than
-  patching the content in place), each line written with its # markers and without
-  comment chips, and hide the band and empty its text when no heading lies at or above
-  the reading line."
+title: The sticky band shows the current heading path
+description: When a heading of the running text lies at or above the reading
+  line, Markdown OKF Studio SHALL show that heading and its nearest parent
+  headings in the sticky band, one line each, up to the depth setting, and hide
+  the band when no heading qualifies.
 project: markdown-okf-schema-studio
 scope: preview
 req_lifecycle: proposed
@@ -68,7 +64,9 @@ supersedes: []
 
 ### Normative behavior
 
-When a heading of level h1 to h6 of the running text lies at or above the reading line, the extension SHALL show in the sticky band that heading and its nearest parent headings, one line each, up to the depth setting (markdownOkfSchemaStudio.preview.stickyHeadingDepth, rounded, kept between 1 and 6 and 3 when it is not a number; a change of the setting while a preview is open loads the full page again with the new depth rather than patching the content in place), each line written with its # markers and without comment chips, and hide the band and empty its text when no heading lies at or above the reading line.
+When a heading of the running text lies at or above the reading line, Markdown OKF Studio SHALL show
+that heading and its nearest parent headings in the sticky band, one line each, up to the depth
+setting, and hide the band when no heading qualifies.
 
 ### Scenario S1 (nominal): Depth 3
 - GIVEN a document with h1, h2 and h3 headings, depth 3 and the reading line inside the h3 section
@@ -143,6 +141,8 @@ When a heading of level h1 to h6 of the running text lies at or above the readin
 - Method: test/page/runtimeScroll.test.ts (Page uses the configured depth: uses the configured sticky heading depth) and visual scenarios toolbar-navigation/v01 to v03 in test/visual/scenarioDefinitions2.ts.
 - Method: test/core/preview/contentPatch.test.ts (Setting changed and Setting unchanged: stickyHeadingDepth is a startup setting, so it is part of runtimeContextKey, which the render compares before it plans a content patch; unit test T34, the runtime context key covers the startup settings, asserts that the key changes with stickyHeadingDepth; the full-page assignment itself is untested).
 - Criteria: Rounded integer in 1..6, else 3; package.json declares default 3, minimum 1, maximum 6; line count <= depth; a different runtimeContextKey implies a full page assignment.
+- Headings are h1 to h6; the depth setting is markdownOkfSchemaStudio.preview.stickyHeadingDepth, rounded, kept between 1 and 6, and 3 when it is not a number; a change of the setting while a preview is open loads the full page again with the new depth rather than patching the content in place.
+- Each line is written with its # markers and without comment chips, and the text of the band is emptied when it is hidden.
 
 <!-- okf:links:start -->
 ### Links
@@ -150,5 +150,5 @@ When a heading of level h1 to h6 of the running text lies at or above the readin
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-PREVIEW-013](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-013.md): The reader always sees the section being read
+  - [StRS-MDOKFSTUDIO-PREVIEW-013](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-013.md): A reader always sees the section being read
 <!-- okf:links:end -->

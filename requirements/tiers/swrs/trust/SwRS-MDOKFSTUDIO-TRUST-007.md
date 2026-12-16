@@ -2,14 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-TRUST-007
 uuid: ff0e9c2b-6539-4922-a183-47f7bbc15743
-title: Each page gets a fresh nonce that every extension script and style
-  carries
-description: When the extension builds a page, it SHALL draw a nonce of 18
-  random bytes encoded as base64url for every page it builds, give it to every
-  script and style element it writes except the inert JSON element of the boot
-  context, keep the nonce of the loaded page when it applies a render as a
-  content patch, and replace the nonce of a patched record by a fresh one before
-  it loads the record as a new document.
+title: Each page gets a fresh nonce on every script and style it writes
+description: When Markdown OKF Studio builds a page, Markdown OKF Studio SHALL
+  draw a fresh nonce for it, give it to every script and style element it writes
+  except the inert boot context, keep it on a content patch, and replace it
+  before a patched record loads as a new document.
 project: markdown-okf-schema-studio
 scope: trust
 req_lifecycle: proposed
@@ -49,11 +46,13 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## Each page gets a fresh nonce that every extension script and style carries
+## Each page gets a fresh nonce on every script and style it writes
 
 ### Normative behavior
 
-When the extension builds a page, it SHALL draw a nonce of 18 random bytes encoded as base64url for every page it builds, give it to every script and style element it writes except the inert JSON element of the boot context, keep the nonce of the loaded page when it applies a render as a content patch, and replace the nonce of a patched record by a fresh one before it loads the record as a new document.
+When Markdown OKF Studio builds a page, Markdown OKF Studio SHALL draw a fresh nonce for it, give it to every script
+and style element it writes except the inert boot context, keep it on a content patch, and replace
+it before a patched record loads as a new document.
 
 ### Scenario S1 (nominal): Fresh nonce of 18 bytes
 | Input | Outcome |
@@ -85,11 +84,6 @@ When the extension builds a page, it SHALL draw a nonce of 18 random bytes encod
 | A page that received content patches and is created again by VS Code, or whose patch is not acknowledged; the host loads its record as a new document | The nonce of the record differs from every earlier nonce of the preview |
 | A record that never kept the nonce of a loaded page, loaded by the host | Its nonce is kept |
 
-### Related requirements
-- SwRS-MDOKFSTUDIO-WORK-016: content with a script or a nonce loads a new page
-- SwRS-MDOKFSTUDIO-MYST-008: maths load the KaTeX stylesheet from the extension bundle; the link needs no nonce because the webview source is allowed
-- SwRS-MDOKFSTUDIO-TRUST-006: the policy that names the nonce
-
 ### Verification notes
 - Method: test/security/trustReq.requirements.test.ts (each nonce is 18 random bytes as 24 base64url characters, fresh for every page) checks the Fresh nonce of 18 bytes scenario with createNonce in src/core/security/csp.ts and that two status pages carry different nonces.
 - Method: test/session/previewRuntimeFile.test.ts (PERF-11: a rendered page loads the runtime as a bundle file and carries its context as inert JSON; PERF-11: the static stylesheet is a bundle file) and test/security/html-policy.test.ts (rewrites sanitized table styles into a nonce-bearing stylesheet) check parts of the Elements that carry the nonce scenario; test/integration/trusted-suite.ts (nonce present) checks it on the rendered page.
@@ -98,6 +92,12 @@ When the extension builds a page, it SHALL draw a nonce of 18 random bytes encod
 - Method: test/core/preview/contentPatch.test.ts (T34: the record of a patched page carries the nonce of the loaded page and keeps its shell; T34: two renders of one document type have equal shell keys despite other text, nonces and identifiers; T34: reuseNonce swaps every occurrence, in the policy tokens and in the attributes) checks the Content patch keeps the nonce scenario.
 - Method: test/host/lifeReq.requirements.test.ts (a patched page that is loaded as a new document gets a nonce that no earlier document had) runs the activation against the fake vscode module and checks the first row of the Patched record scenario twice, for a patch the page does not acknowledge and for a webview that VS Code creates again. The row of a record that never kept the nonce of a loaded page is deduced from the code, not run.
 - Criteria: createNonce returns the base64url text of randomBytes(18). Every executable script and every style element of a rendered page has a nonce attribute equal to the page nonce. serializeRuntimeContext output holds no raw less-than sign. reuseNonce replaces the nonce of the new render by the loaded one in the record. A document loaded from a patched record never reuses the nonce of an earlier document.
+- Criteria: The nonce is 18 random bytes encoded as base64url. The boot context is an inert JSON element and carries no nonce.
+
+### Related requirements
+- SwRS-MDOKFSTUDIO-WORK-016: content with a script or a nonce loads a new page
+- SwRS-MDOKFSTUDIO-MYST-008: maths load the KaTeX stylesheet from the extension bundle; the link needs no nonce because the webview source is allowed
+- SwRS-MDOKFSTUDIO-TRUST-006: the policy that names the nonce
 
 <!-- okf:links:start -->
 ### Links
@@ -105,5 +105,5 @@ When the extension builds a page, it SHALL draw a nonce of 18 random bytes encod
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-TRUST-003](../../strs/trust/StRS-MDOKFSTUDIO-TRUST-003.md): The preview runs no foreign code and unsafe HTML is made inert
+  - [StRS-MDOKFSTUDIO-TRUST-003](../../strs/trust/StRS-MDOKFSTUDIO-TRUST-003.md): A reader or reviewer previews any document without running its code
 <!-- okf:links:end -->

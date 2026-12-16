@@ -116,6 +116,7 @@ function scannedFiles(): string[] {
   return files;
 }
 
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-014#S2
 test("the literal scanner skips comments and finds strings in templates", () => {
   const found = literals([
     "// Sphinx in a comment",
@@ -128,7 +129,7 @@ test("the literal scanner skips comments and finds strings in templates", () => 
   assert.deepEqual(hits.map((entry) => entry.line), [4, 5]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-014
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-014#S1
 test("no user-facing string literal mentions Sphinx", () => {
   const offenders: string[] = [];
   for (const file of scannedFiles()) {

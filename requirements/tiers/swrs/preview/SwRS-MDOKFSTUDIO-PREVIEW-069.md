@@ -3,11 +3,10 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-PREVIEW-069
 uuid: da165d72-cc0d-4f45-a1c7-316d5a7fb778
 title: The column lists the items of top-level lists when a setting asks
-description: While the preview.listItemsInToc setting is on, when the column is
-  built, the extension SHALL list each item of a top-level list of the content
-  container whose first line holds a letter or a digit, by that first line cut
-  to 80 characters, in document order, one level below the heading that precedes
-  it, without a rail tick.
+description: While the list items setting is on, when the table of contents
+  column is built, Markdown OKF Studio SHALL list each item of a top-level list
+  that starts with a letter or a digit, one level below the heading that
+  precedes it.
 project: markdown-okf-schema-studio
 scope: preview
 req_lifecycle: proposed
@@ -46,20 +45,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-While the preview.listItemsInToc setting is on, when the column is built, the extension SHALL list each item of a top-level list of the content container whose first line holds a letter or a digit, by that first line cut to 80 characters, in document order, one level below the heading that precedes it, without a rail tick.
-
-Some documents write each requirement, rule or record as a list item, with no heading of its own: their table of contents shows the headings only, sometimes the document title alone. This option lists the list items too.
-
-- An item of a top-level list is an item of a list that is not inside another list item; the items of a nested list are not listed.
-- The entry reads as the first line of the item (its first paragraph, or its own text in a tight list), runs of white space collapsed; a line longer than 80 characters is cut to its first 79 characters, then `…`.
-- An item whose first line holds no letter and no digit (`-`, `—`) is not listed.
-- Its level is the level of the nearest heading before it plus one, or 1 before any heading; the indent of its row follows the rules of the headings (SwRS-MDOKFSTUDIO-PREVIEW-049).
-- An item inside a properties table, an admonition, a block editor or the sticky band is left out, like a heading there; so is an item of the list that a `[TOC]` marker generates, of the footnotes, of a table cell or of a hidden element (a tab panel not shown).
-- An item is always a leaf: it gets no twisty, and a heading after it, even a deeper one, belongs to the heading before the item.
-- The item has no tick on the rail; at the reading line, the item is marked current in the column and the rail marks the tick of its section.
-- A click on the item scrolls to it, as a click on a heading does.
-
-`markdownOkfSchemaStudio.preview.listItemsInToc` is a boolean of resource scope, off by default. The page reads it once at startup from its boot context: a missing or non-boolean value reads as off, and a change of the setting reloads the page content.
+While the list items setting is on, when the table of contents column is built, Markdown OKF Studio
+SHALL list each item of a top-level list that starts with a letter or a digit, one level below the
+heading that precedes it.
 
 ### Scenario S1 (nominal): Items under their heading
 
@@ -100,6 +88,7 @@ Some documents write each requirement, rule or record as a list item, with no he
 - Method: test/core/configuration/settingsRegistry.test.ts and test/core/configuration/previewConfiguration.test.ts: the default (off), the boot read of a missing or odd value, and the startup setting list.
 - Method: no visual or real-window scenario covers the list items in the column.
 - Criteria: `collect` (src/page/modules/tocColumn.ts) reads `h1, h2, h3, h4, li` only when the setting is on, skips a list item whose parent is inside another list item or that is inside `LIST_ITEM_EXCLUDED` (`nav.okf-toc, section.footnotes, table, [hidden]`), and keeps it only when `listItemText` gives a first line with a letter or a digit, cut to `LIST_ITEM_TEXT_LIMIT` (80) characters; the item level is the level of the heading before it plus one (1 when no heading came before); the parent of a row skips the list items before it, a list item never gets a twisty or a tick, and `tickFor` gives the nearest tick before it.
+- The setting is markdownOkfSchemaStudio.preview.listItemsInToc. The entry is the first line of the item cut to 80 characters, in document order, of a list of the content container, without a rail tick.
 
 <!-- okf:links:start -->
 ### Links
@@ -107,7 +96,7 @@ Some documents write each requirement, rule or record as a list item, with no he
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-PREVIEW-014](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-014.md): The reader uses a table of contents beside the document
+  - [StRS-MDOKFSTUDIO-PREVIEW-014](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-014.md): A reader uses a table of contents beside the document
 - Depends on:
   - [SwRS-MDOKFSTUDIO-PREVIEW-049](SwRS-MDOKFSTUDIO-PREVIEW-049.md): The column lists the h1 to h4 headings with folding
 <!-- okf:links:end -->

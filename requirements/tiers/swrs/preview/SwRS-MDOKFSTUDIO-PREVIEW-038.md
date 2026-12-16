@@ -4,9 +4,8 @@ id: SwRS-MDOKFSTUDIO-PREVIEW-038
 uuid: c161871d-6b7b-41e7-a922-94144f866b87
 title: Search and navigation unfold the folded section of their target
 description: When the browser find reaches text inside a folded section, or the
-  page navigates to an anchor, a table-of-contents entry or a link target inside
-  one, the extension SHALL unfold the folded sections that contain the target
-  before it is shown.
+  page navigates to a target inside one, Markdown OKF Studio SHALL unfold the
+  folded sections that contain the target before it is shown.
 project: markdown-okf-schema-studio
 scope: preview
 req_lifecycle: proposed
@@ -38,7 +37,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the browser find reaches text inside a folded section, or the page navigates to an anchor, a table-of-contents entry or a link target inside one, the extension SHALL unfold the folded sections that contain the target before it is shown.
+When the browser find reaches text inside a folded section, or the page navigates to a target inside
+one, Markdown OKF Studio SHALL unfold the folded sections that contain the target before it is
+shown.
 
 ### Scenario S1 (nominal): The browser find opens the section
 - GIVEN a folded section whose blocks are hidden="until-found"
@@ -63,6 +64,7 @@ When the browser find reaches text inside a folded section, or the page navigate
 - Criteria: after the reveal no block between the opened heading and the target carries data-okf-folded.
 - Method: test/visual/capture_toolbar_checks.py, check_find_opens_folded_section on toolbar-navigation/v06 to v21 (The browser find opens the section: with every section folded, a text fragment #:~:text= on a phrase of a hidden block runs Chromium's own find-in-page, which fires beforematch; the block loses data-okf-folded and hidden, its heading is open and the block is in view).
 - Boundary: Playwright cannot type into the browser's find bar (Cmd/Ctrl+F) and window.find() fires no beforematch, so the text fragment stands for it; the fixture has one section, so which sections stay folded is the unit test's; the real-window run of CR 143 covers a table-of-contents jump.
+- The target is an anchor, a table-of-contents entry or a link target.
 
 <!-- okf:links:start -->
 ### Links
@@ -70,5 +72,5 @@ When the browser find reaches text inside a folded section, or the page navigate
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-PREVIEW-011](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-011.md): The reader folds and unfolds the sections of the document
+  - [StRS-MDOKFSTUDIO-PREVIEW-011](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-011.md): A reader folds and unfolds the sections of a document
 <!-- okf:links:end -->

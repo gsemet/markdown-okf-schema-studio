@@ -159,5 +159,5 @@ When the preview shows a render state, the extension SHALL label the status Prev
   - [StRS-MDOKFSTUDIO-WORK-003](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-003.md): The preview updates in place as the text and its dependencies change
   - [StRS-MDOKFSTUDIO-WORK-004](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-004.md): The reader knows the render state and why a preview has no source
 - Depends on:
-  - [SwRS-MDOKFSTUDIO-TRUST-012](../trust/SwRS-MDOKFSTUDIO-TRUST-012.md): The page accepts only registered host messages addressed to its render
+  - [SwRS-MDOKFSTUDIO-TRUST-012](../trust/SwRS-MDOKFSTUDIO-TRUST-012.md): The page accepts only registered host messages for its render
 <!-- okf:links:end -->

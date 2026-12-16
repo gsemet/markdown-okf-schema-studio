@@ -3,11 +3,10 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-PREVIEW-002
 uuid: 0cedfdb5-fd8e-4ff9-a6c2-fbcd688d2a55
 title: Every rendered block maps to its absolute source lines
-description: When a document is rendered, the extension SHALL give every
-  paragraph, heading, block quote, list, list item, code block, table, math
-  block, thematic break and definition list a one-based source line, with an end
-  line for a multi-line block, counted in the whole file after a leading
-  frontmatter block is left out of the body.
+description: When a document is rendered, Markdown OKF Studio SHALL give every
+  block a one-based source line, with an end line for a multi-line block,
+  counted in the whole file after a leading frontmatter block is left out of the
+  body.
 project: markdown-okf-schema-studio
 scope: preview
 req_lifecycle: proposed
@@ -56,7 +55,9 @@ supersedes: []
 
 ### Normative behavior
 
-When a document is rendered, the extension SHALL give every paragraph, heading, block quote, list, list item, code block, table, math block, thematic break and definition list a one-based source line, with an end line for a multi-line block, counted in the whole file after a leading frontmatter block is left out of the body.
+When a document is rendered, Markdown OKF Studio SHALL give every block a one-based source line,
+with an end line for a multi-line block, counted in the whole file after a leading frontmatter block
+is left out of the body.
 
 ### Scenario S1 (nominal): Map each block to its source line
 
@@ -118,6 +119,7 @@ When a document is rendered, the extension SHALL give every paragraph, heading, 
 - Method: Unit test "a lone raw <img> block is a mapped block with a source line" in test/core/render/mystFeatures.test.ts (nominal image-only blocks, refusal raw image without source)
 - Method: Unit tests in test/core/render/alertSourceLines.test.ts (nominal source and end lines of the blocks of a document with GitHub alerts, which are rewritten into longer admonitions before parsing, with and without frontmatter)
 - Criteria: Every mapped block element carries a one-based source line attribute; multi-line blocks expose their full source range and single-line blocks do not exceed it. No frontmatter code block appears in the body and later `---` lines are unchanged. Body source lines equal the absolute file line for every line-break style. Image-only blocks carry source lines; a raw `<img>` without `src` is not rendered.
+- Blocks that carry a source line: paragraph, heading, block quote, list, list item, code block, table, math block, thematic break and definition list.
 
 <!-- okf:links:start -->
 ### Links

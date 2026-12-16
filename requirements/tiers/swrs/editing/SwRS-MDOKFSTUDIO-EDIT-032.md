@@ -143,7 +143,7 @@ While the page has an inline editor open, the extension SHALL hold back the rend
 
 - Derives from:
   - [StRS-MDOKFSTUDIO-EDIT-004](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-004.md): Typed text is saved, survives updates and is never lost on leaving
-  - [StRS-MDOKFSTUDIO-FM-007](../../strs/frontmatter/StRS-MDOKFSTUDIO-FM-007.md): Metadata edits keep the source intact, follow the schema and never lose text
+  - [StRS-MDOKFSTUDIO-FM-007](../../strs/frontmatter/StRS-MDOKFSTUDIO-FM-007.md): A writer keeps the source intact when editing a metadata field
 - Depends on:
-  - [SwRS-MDOKFSTUDIO-TABLE-019](../tables/SwRS-MDOKFSTUDIO-TABLE-019.md): An outside change of the table under an open cell editor closes the editor and shows the buffer
+  - [SwRS-MDOKFSTUDIO-TABLE-019](../tables/SwRS-MDOKFSTUDIO-TABLE-019.md): A change outside the preview closes the cell editor of its table
 <!-- okf:links:end -->

@@ -539,7 +539,7 @@ export function installTableCellEditor(rt: PageRuntime): TableCellEditor {
     // Done and Cancel under the field, without the status hint (the toolbar carries the position).
     const cellActions = document.createElement("div");
     cellActions.className = "sphinx-preview-block-editor-actions";
-    // @implements_req SwRS-MDOKFSTUDIO-TABLE-024
+    // @implements_req SwRS-MDOKFSTUDIO-TABLE-030
     // The last cell of the table says what Tab does there; the text box is described by it.
     if (isTabNewRowCell(selectedCell)) {
       const hintId = "sphinx-preview-table-cell-hint-" + edit.editId;

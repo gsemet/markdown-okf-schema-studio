@@ -757,7 +757,7 @@ export function createHostMessageFilter(): HostMessageFilter {
       addressing: "render",
       isValid: (message) => (PREVIEW_EDIT_COMMANDS as readonly unknown[]).includes(message.command),
     },
-    // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-036
+    // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-074
     previewFoldCommand: {
       addressing: "render",
       isValid: (message) => (PREVIEW_FOLD_COMMANDS as readonly unknown[]).includes(message.command),

@@ -334,8 +334,8 @@ export const SCENARIO_DEFINITIONS_2: ScenarioDefinition[] = [
       + "title badge with readable contrast.",
   },
   {
-    // @tests_req SwRS-MDOKFSTUDIO-FM-010#S5
-    // @tests_req SwRS-MDOKFSTUDIO-FM-010#S6
+    // @tests_req SwRS-MDOKFSTUDIO-FM-035#S1
+    // @tests_req SwRS-MDOKFSTUDIO-FM-035#S2
     id: "okf-schema-missing-required-dark",
     fixture: "09-okf-schema-missing-required",
     theme: "dark",

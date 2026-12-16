@@ -2,13 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-TABLE-001
 uuid: b5c9a484-7ed7-4aa6-83d5-80215338d6d6
-title: A click on a pipe table cell opens a cell editor in place
-description: When edit mode is on and the writer clicks a cell of a rendered
-  pipe table, the extension SHALL open a region named "Markdown table cell
-  editor" inside that cell, ask the host for the line range of the table block,
-  and fill the cell text box with the raw Markdown of the cell or, when the
-  block is not an editable pipe table, open the whole block in the raw Markdown
-  editor.
+title: "A click on a pipe table cell opens a cell editor in place"
+description: "When edit mode is on and a writer clicks a cell of a pipe table, Markdown
+  OKF Studio SHALL open an editor for the raw Markdown of that cell in place, or open
+  the whole block in the raw Markdown editor when the block is not an editable pipe
+  table."
 project: markdown-okf-schema-studio
 scope: tables
 req_lifecycle: proposed
@@ -65,7 +63,7 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When edit mode is on and the writer clicks a cell of a rendered pipe table, the extension SHALL open a region named "Markdown table cell editor" inside that cell, ask the host for the line range of the table block, and fill the cell text box with the raw Markdown of the cell or, when the block is not an editable pipe table, open the whole block in the raw Markdown editor.
+When edit mode is on and a writer clicks a cell of a pipe table, Markdown OKF Studio SHALL open an editor for the raw Markdown of that cell in place, or open the whole block in the raw Markdown editor when the block is not an editable pipe table.
 
 ### Scenario S1 (nominal): Click on a body cell
 - GIVEN edit mode on and a rendered pipe table with a header row and two body rows
@@ -137,10 +135,6 @@ A table is editable when it has a header row, a delimiter row whose cells are at
 | a cell of a rendered MyST list-table that is not plain (see SwRS-MDOKFSTUDIO-TABLE-010), a raw HTML table or a table inside a {table} directive, in edit mode, after the host sends the block source | the cell shows its rendered content again, the region is renamed "Raw Markdown editor" and a text box labelled "Raw Markdown block" holds the whole block source and the region leaves the cell and sits after the table, which is hidden while its source is edited, so the editor stays in view |
 | a pipe table whose rendered row has more cells than the parsed header, a cell beyond the parsed width clicked | the same fallback applies |
 
-### Related requirements
-- SwRS-MDOKFSTUDIO-EDIT-005: a click in the frontmatter properties table never opens a block editor.
-- SwRS-MDOKFSTUDIO-TABLE-021: a table inside a quote, a GitHub alert or a MyST admonition opens the same cell editor, its container prefix kept.
-
 ### Verification notes
 - Method: test/page/runtimeTableCellEditor.test.ts (click and one previewEditOpen, selected mark and hidden-content wrapper, raw Markdown of the header and body cells via "table editing switches cells without losing changes and finalizes before leaving the table" and "table cell editing exposes row and column operations and saves the edited table", opening caret via "arrow keys move the table cell editor cell to cell in every direction", no status hint via "the table cell editor has Done and Cancel but no status hint").
 - Method: test/page/fmtableReqTable.requirements.test.ts (loading status and its replacement; fallback to the raw Markdown editor for a source that is no pipe table or has no cell at the clicked position).
@@ -152,6 +146,10 @@ A table is editable when it has a header row, a delimiter row whose cells are at
 - Method: test/page/runtimeTableRowTail.test.ts (a click on a cell of a table whose row has a token after its closing pipe opens the cell editor, not the raw Markdown editor) and test/page/modules/markdownTable.test.ts (the row tail: parse, byte-identical serialization, CRLF, a cell edit that keeps it, a header with an extra cell refused).
 - Criteria: The region exists in the cell with the label "Markdown table cell editor" and exactly one previewEditOpen is posted for the click. The wrapper element carries data-sphinx-table-cell-content and aria-hidden, and the style makes it display block, height 0 and visibility hidden. The text box value equals the model cell, with rendered row 0 mapped to model row 0 and rendered row n to model row n+1. document.activeElement is the text box and selectionStart equals selectionEnd equals the text length. No element with the status attribute is a descendant of the cell editor region once the text box is rendered. parse returns a model for the well-formed inputs and undefined for the malformed ones. After the fallback answer the cell has no selected mark and the region holds a text box with the label "Raw Markdown block". The edit-mode-off refusal is read from the click handler in src/page/features/pageInput.ts and has no dedicated test; the empty-cell caret boundary has no dedicated test.
 
+### Related requirements
+- SwRS-MDOKFSTUDIO-EDIT-005: a click in the frontmatter properties table never opens a block editor.
+- SwRS-MDOKFSTUDIO-TABLE-021: a table inside a quote, a GitHub alert or a MyST admonition opens the same cell editor, its container prefix kept.
+
 <!-- okf:links:start -->
 ### Links
 
@@ -159,7 +157,7 @@ A table is editable when it has a header row, a delimiter row whose cells are at
 
 - Derives from:
   - [StRS-MDOKFSTUDIO-TABLE-001](../../strs/tables/StRS-MDOKFSTUDIO-TABLE-001.md): A writer edits a table cell in place and never loses the text
-  - [StRS-MDOKFSTUDIO-TABLE-004](../../strs/tables/StRS-MDOKFSTUDIO-TABLE-004.md): A table bar locates the writer and edits rows and columns
+  - [StRS-MDOKFSTUDIO-TABLE-004](../../strs/tables/StRS-MDOKFSTUDIO-TABLE-004.md): A writer sees and edits table rows and columns from a table bar
 - Depends on:
   - [SwRS-MDOKFSTUDIO-EDIT-005](../editing/SwRS-MDOKFSTUDIO-EDIT-005.md): A click or Enter on a mapped block opens its editor
 <!-- okf:links:end -->

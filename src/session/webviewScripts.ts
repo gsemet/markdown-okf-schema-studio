@@ -8,7 +8,7 @@ import { assetPlaceholder, DIAGRAM_BUNDLE_ASSETS } from "../core/preview/standal
 import { type DiagramScriptSettings, diagramScripts } from "../core/render/diagramKinds";
 import { escapeHtml } from "../core/syntax/markdownSyntax";
 
-// @implements_req SwRS-MDOKFSTUDIO-TRUST-005
+// @implements_req SwRS-MDOKFSTUDIO-TRUST-023
 export function injectRuntimeTags(html: string, tag: string): string {
   if (/<\/body>/iu.test(html)) {
     return html.replace(/<\/body>/iu, () => `${tag}</body>`);

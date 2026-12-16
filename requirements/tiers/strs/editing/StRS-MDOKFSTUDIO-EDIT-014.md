@@ -121,6 +121,6 @@ The list is bounded and says when it was cut.
   - [SwRS-MDOKFSTUDIO-EDIT-103](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-103.md): A chosen bibliography key is written as a cite role
   - [SwRS-MDOKFSTUDIO-EDIT-107](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-107.md): The host lists the label targets of the document
   - [SwRS-MDOKFSTUDIO-EDIT-108](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-108.md): The host scans nearby bibliography files for citation keys within bounds
-  - [SwRS-MDOKFSTUDIO-TRUST-003](../../swrs/trust/SwRS-MDOKFSTUDIO-TRUST-003.md): The host handles the page messages of every preview, whatever the trust
-  - [SwRS-MDOKFSTUDIO-TRUST-016](../../swrs/trust/SwRS-MDOKFSTUDIO-TRUST-016.md): Every page request is answered once by its id and result type, or ends with a readable error
+  - [SwRS-MDOKFSTUDIO-TRUST-003](../../swrs/trust/SwRS-MDOKFSTUDIO-TRUST-003.md): The host handles page messages the same whatever the trust
+  - [SwRS-MDOKFSTUDIO-TRUST-016](../../swrs/trust/SwRS-MDOKFSTUDIO-TRUST-016.md): Every page request is answered once or ends with a readable error
 <!-- okf:links:end -->

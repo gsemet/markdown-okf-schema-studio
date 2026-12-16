@@ -3,14 +3,10 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-TRUST-006
 uuid: 53737f49-42b2-488c-a353-a480a43b3973
 title: Every page carries a deny-by-default content security policy
-description: When the extension builds the policy of a page, it SHALL set its
-  default source to none and open only the named kinds of source of the policy
-  table (scripts with the page nonce alone, styles from the webview source or
-  with the page nonce, images from the webview source and data URIs, fonts and
-  media from the webview source), set connect, frame, object and worker sources,
-  the base address and form action to none, put no bare wildcard source,
-  unsafe-inline or unsafe-eval in it, and place it as the first meta of the head
-  in place of any policy of the document.
+description: When Markdown OKF Studio builds a page, Markdown OKF Studio SHALL
+  give it a deny-by-default content security policy that opens only the named
+  kinds of source, allows no wildcard, unsafe-inline or unsafe-eval source, and
+  replaces any policy of the document.
 project: markdown-okf-schema-studio
 scope: trust
 req_lifecycle: proposed
@@ -53,7 +49,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the extension builds the policy of a page, it SHALL set its default source to none and open only the named kinds of source of the policy table (scripts and styles from the webview source or with the page nonce, images from the webview source and data URIs, fonts and media from the webview source), set connect, frame, object and worker sources, the base address and form action to none, put no bare wildcard source, unsafe-inline or unsafe-eval in it, and place it as the first meta of the head in place of any policy of the document.
+When Markdown OKF Studio builds a page, Markdown OKF Studio SHALL give it a deny-by-default content security policy
+that opens only the named kinds of source, allows no wildcard, unsafe-inline or unsafe-eval source,
+and replaces any policy of the document.
 
 ### Scenario S1 (nominal): Rendered page starts from none
 - GIVEN a rendered preview page, or a policy built for any webview source and nonce
@@ -95,15 +93,6 @@ When the extension builds the policy of a page, it SHALL set its default source 
 | A meta in the head whose attributes hold the text `http-equiv=content-security-policy` and a `>` followed by a script tag | One policy meta, the extension's, is the first element child of the head; no script element of the page lacks the page nonce, except the application/json runtime context |
 | A page whose text mentions `http-equiv` | One policy meta, the extension's, is the first element child of the head, and the page parses to the same document as one that does not mention it |
 
-### Known issues
-- Known issue: the webview source VS Code supplies is 'self' https://*.vscode-cdn.net, a subdomain wildcard of the webview origin, so the policy text of a real page does contain an asterisk (deduced from the VS Code 1.143.1 extension host, not run).
-
-### Related requirements
-- SwRS-MDOKFSTUDIO-TRUST-005: a kept script with a source gets the nonce
-- SwRS-MDOKFSTUDIO-DIAG-007: the built-in PlantUML engine needs no network
-- SwRS-MDOKFSTUDIO-TRUST-009: the sanitizer leaves a form that would escape it; the policy is the second wall
-- SwRS-MDOKFSTUDIO-TRUST-007: the nonce of the page
-
 ### Verification notes
 - Method: test/security/html-policy.test.ts (generates a restrictive nonce-bearing CSP; adds the CSP as a head meta without retaining a weaker policy) checks default-src 'none', the script, image and no-wildcard rows and the replacement of the policy of the head.
 - Method: test/security/cspInjection.test.ts (the policy is spliced into the head and the rest of the page is left as written; a weaker policy meta in the head is dropped, in any case and quoting, while the one in the body stays; a document without a head element still gets the policy) checks the scenario The policy of the document is replaced (head meta replaced, body meta kept); a head-like text in an attribute of the root element falls back to the tree. The splice is a string operation on the head of the page the sanitizer wrote, with the tree only for a document without a head.
@@ -113,6 +102,17 @@ When the extension builds the policy of a page, it SHALL set its default source 
 - Method: test/security/trustReq.pageBuild.requirements.test.ts (a policy meta element in the body is kept as an inert element; only the policy of the head applies) checks the page built by buildPreviewWebviewHtml: the head holds one policy meta, the meta of the body stays without its http-equiv attribute, so it sets no policy.
 - Method: test/security/trustReq.pageBuild.requirements.test.ts (a head or a meta with a > in an attribute cannot move or remove the policy, from a document or from a page; a page whose text mentions http-equiv parses to the same document as one that does not) checks the scenario An attribute value cannot move or remove the policy as a guard rail on the shipped pipeline (renderer, sanitizer, injectors, policy): the renderer drops a raw head or meta from a document and the serializer escapes a > in an attribute value, so the policy stays first and single; the tests replay each vector from a document and from a page and assert one policy meta, first element child of the head, starting with default-src 'none', and no script element without the page nonce except the application/json runtime context.
 - Criteria: The first directive of the policy is default-src 'none'. script-src has exactly one source, the page nonce, and style-src has exactly two sources. img-src is the webview source followed by data:. font-src and media-src each hold the webview source and nothing else. connect-src, frame-src, object-src, worker-src, base-uri and form-action are each 'none'. No source of any directive is a bare *, and the keywords unsafe-inline and unsafe-eval do not appear. Exactly one Content-Security-Policy meta element remains in the head and no earlier policy text survives. The status markup contains a Content-Security-Policy meta and no script element. The base-uri and form-action rows are the second wall for the base element, which the sanitizer leaves in place (SwRS-MDOKFSTUDIO-TRUST-009), and for a form that would escape the sanitizer.
+- Criteria: The default source is none. Scripts come with the page nonce alone, styles from the webview source or with the page nonce, images from the webview source and data URIs, fonts and media from the webview source.
+- Criteria: The connect, frame, object and worker sources, the base address and the form action are none. The policy is the first meta of the head.
+
+### Known issues
+- Known issue: the webview source VS Code supplies is 'self' https://*.vscode-cdn.net, a subdomain wildcard of the webview origin, so the policy text of a real page does contain an asterisk (deduced from the VS Code 1.143.1 extension host, not run).
+
+### Related requirements
+- SwRS-MDOKFSTUDIO-TRUST-005: a kept script with a source gets the nonce
+- SwRS-MDOKFSTUDIO-DIAG-007: the built-in PlantUML engine needs no network
+- SwRS-MDOKFSTUDIO-TRUST-009: the sanitizer leaves a form that would escape it; the policy is the second wall
+- SwRS-MDOKFSTUDIO-TRUST-007: the nonce of the page
 
 <!-- okf:links:start -->
 ### Links
@@ -120,5 +120,5 @@ When the extension builds the policy of a page, it SHALL set its default source 
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-TRUST-003](../../strs/trust/StRS-MDOKFSTUDIO-TRUST-003.md): The preview runs no foreign code and unsafe HTML is made inert
+  - [StRS-MDOKFSTUDIO-TRUST-003](../../strs/trust/StRS-MDOKFSTUDIO-TRUST-003.md): A reader or reviewer previews any document without running its code
 <!-- okf:links:end -->

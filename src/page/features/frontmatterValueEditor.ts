@@ -43,7 +43,7 @@ export function openFrontmatterValueEditor(rt: PageRuntime, row: Element,
   const useListEditor = Array.isArray(value);
   const structuredValue = useListEditor
     || (value !== null && typeof value === "object");
-  // @implements_req SwRS-MDOKFSTUDIO-FM-032
+  // @implements_req SwRS-MDOKFSTUDIO-FM-037
   // A key that was just added as a custom key holds an empty string: it is edited as one line
   // of text, like a text field, and saved as a plain YAML scalar when that is safe.
   const newCustomKey = Boolean(options && options.newField) && value === ""

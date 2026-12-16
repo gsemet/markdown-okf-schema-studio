@@ -2,13 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-PREVIEW-055
 uuid: c28f35cf-83ed-432c-8327-66aa68795d89
-title: "A link shows its target kind in a tooltip without changing its target"
-description: "When the page receives previewLinkTargets, the extension SHALL set on
-  every link with a matching request the attribute data-sphinx-preview-link-state
-  to the kind and the title to the path (relative to the root that holds the target,
-  never an absolute path), else the reason, else the request, follow a link to a blocked
-  target with a warning icon that carries the reason, and keep the original navigation
-  request and the look of the link unchanged."
+title: A link shows its target kind in a tooltip without changing its target
+description: When the page receives the kinds and paths of its link targets,
+  Markdown OKF Studio SHALL show each link with its target kind and a tooltip of
+  the path or the reason, and keep its navigation request and look unchanged.
 project: markdown-okf-schema-studio
 scope: preview
 req_lifecycle: proposed
@@ -46,7 +43,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the page receives previewLinkTargets, the extension SHALL set on every link with a matching request the attribute data-sphinx-preview-link-state to the kind and the title to the path, else the reason, else the request, follow a link to a blocked target with a warning icon that carries the reason, and keep the original navigation request and the look of the link unchanged.
+When the page receives the kinds and paths of its link targets, Markdown OKF Studio SHALL show each
+link with its target kind and a tooltip of the path or the reason, and keep its navigation request
+and look unchanged.
 
 ### Scenario S1 (nominal): Kind and tooltip
 
@@ -84,11 +83,6 @@ When the page receives previewLinkTargets, the extension SHALL set on every link
 | a link with a hint and a content update that keeps the link | the update is applied | the new link element has the same state and title again, without a new request |
 | a content update that adds a link | the update is applied | the new link is observed and looked up when it comes into view |
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-PREVIEW-054: the lookup that produces previewLinkTargets.
-- SwRS-MDOKFSTUDIO-PREVIEW-053: the click that follows the original request.
-
 ### Verification notes
 
 - Method: test/page/modules/linkNavigation.test.ts (kind and tooltip; discovery hints never replace the original target; after a rescan, discovery and target hints apply to the new links; rescan observes only the links that are not observed yet).
@@ -97,6 +91,12 @@ When the page receives previewLinkTargets, the extension SHALL set on every link
 - Method: visual scenarios toolbar-navigation/v35-link-warning-light-900 and toolbar-navigation/v36-link-warning-dark-900.
 - Method: test/page/runtimeContentPatch.test.ts (links of the new content keep known target hints and discover new targets).
 - Criteria: state = kind, title = path ?? reason ?? request; data-sphinx-preview-navigation is unchanged by applyTargets; no CSS selector uses data-sphinx-preview-link-state; no second discovery for a known request, new requests are discovered.
+- The message is previewLinkTargets; the attribute data-sphinx-preview-link-state is set to the kind and the title to the path (relative to the root that holds the target, never an absolute path), else the reason, else the request; a link to a blocked target is followed by a warning icon that carries the reason.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-PREVIEW-054: the lookup that produces previewLinkTargets.
+- SwRS-MDOKFSTUDIO-PREVIEW-053: the click that follows the original request.
 
 <!-- okf:links:start -->
 ### Links
@@ -104,7 +104,7 @@ When the page receives previewLinkTargets, the extension SHALL set on every link
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-PREVIEW-016](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-016.md): Links open the right target, show where they lead, or are refused with a reason
+  - [StRS-MDOKFSTUDIO-PREVIEW-016](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-016.md): A reader follows links to the right target or learns why not
 - Depends on:
-  - [SwRS-MDOKFSTUDIO-TRUST-012](../trust/SwRS-MDOKFSTUDIO-TRUST-012.md): The page accepts only registered host messages addressed to its render
+  - [SwRS-MDOKFSTUDIO-TRUST-012](../trust/SwRS-MDOKFSTUDIO-TRUST-012.md): The page accepts only registered host messages for its render
 <!-- okf:links:end -->

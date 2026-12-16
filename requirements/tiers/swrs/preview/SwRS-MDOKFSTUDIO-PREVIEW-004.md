@@ -3,11 +3,10 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-PREVIEW-004
 uuid: ae60e227-e117-4230-8302-2d63c436cacc
 title: Wikilinks render as links where they are text
-description: When a document holds `[[Note]]`, `[[Folder/Note#Heading|Label]]`
-  or `[[#Section]]` in plain text, the extension SHALL render a link, with a
-  `wiki:` URL for a note target and an in-page slug anchor for a heading-only
-  target, and leave `[[...]]` unconverted where it appears in code, an existing
-  link, an image, math, raw HTML or an `![[...]]` embed.
+description: "When a document holds a wikilink in plain text, Markdown OKF Studio
+  SHALL render a link, to a note or to a heading of the same page, and leave the wikilink
+  syntax unconverted where it is not text: in code, an existing link, an image, math,
+  raw HTML or an embed."
 project: markdown-okf-schema-studio
 scope: preview
 req_lifecycle: proposed
@@ -40,7 +39,9 @@ supersedes: []
 
 ### Normative behavior
 
-When a document holds `[[Note]]`, `[[Folder/Note#Heading|Label]]` or `[[#Section]]` in plain text, the extension SHALL render a link, with a `wiki:` URL for a note target and an in-page slug anchor for a heading-only target, and leave `[[...]]` unconverted where it appears in code, an existing link, an image, math, raw HTML or an `![[...]]` embed.
+When a document holds a wikilink in plain text, Markdown OKF Studio SHALL render a link, to a note
+or to a heading of the same page, and leave the wikilink syntax unconverted where it is not text: in
+code, an existing link, an image, math, raw HTML or an embed.
 
 ### Scenario S1 (nominal): Render wikilinks as links
 
@@ -68,6 +69,7 @@ When a document holds `[[Note]]`, `[[Folder/Note#Heading|Label]]` or `[[#Section
 - Method: Unit test "wikilinks render as lazy note targets without changing code or existing links" in test/core/render/mystFeatures.test.ts (nominal, boundary label, refusal inline code and embed)
 - Method: Unit test "wikilink syntax inside a link, an image, math, raw HTML or an embed is not converted" in test/core/render/renderReq.coreRows.requirements.test.ts (refusal: existing link, image, math, an HTML block and an embed; the text between two inline HTML tags is converted)
 - Criteria: Each wikilink form yields the expected link target and text. Wikilinks are converted only in plain text.
+- Forms: [[Note]], [[Folder/Note#Heading|Label]] and [[#Section]]; a note target is a wiki: URL and a heading-only target is an in-page slug anchor; an embed is written ![[...]].
 
 <!-- okf:links:start -->
 ### Links

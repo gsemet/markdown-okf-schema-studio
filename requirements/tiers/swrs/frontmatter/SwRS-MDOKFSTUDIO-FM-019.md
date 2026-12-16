@@ -2,13 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-FM-019
 uuid: 98c5c8e9-1476-4e47-8778-90ca952de5c8
-title: The frontmatter properties table collapses under its header and keeps its
-  state across the page loads of a panel
-description: When a writer presses the toggle next to the Frontmatter properties
-  title, the extension SHALL hide the table below the header, show it again on
-  the next press, keep the state across content patches and edits of the open
-  document, start every page loaded in the same panel in the state the panel
-  last showed, and show the table expanded in a new preview.
+title: A writer collapses the properties table and its state is kept
+description: "When a writer presses the toggle next to the Frontmatter properties
+  title, Markdown OKF Studio SHALL hide the table below the header, show it again
+  on the next press, and keep that state across content patches, edits and page loads
+  of the same panel."
 project: markdown-okf-schema-studio
 scope: frontmatter
 req_lifecycle: proposed
@@ -42,11 +40,11 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## The frontmatter properties table collapses under its header and keeps its state across the page loads of a panel
+## A writer collapses the properties table and its state is kept
 
 ### Normative behavior
 
-When a writer presses the toggle next to the Frontmatter properties title, the extension SHALL hide the table below the header, show it again on the next press, keep the state across content patches and edits of the open document, start every page loaded in the same panel in the state the panel last showed, and show the table expanded in a new preview.
+When a writer presses the toggle next to the Frontmatter properties title, Markdown OKF Studio SHALL hide the table below the header, show it again on the next press, and keep that state across content patches, edits and page loads of the same panel.
 
 ### Scenario S1 (nominal): Collapse and expand
 
@@ -91,5 +89,5 @@ When a writer presses the toggle next to the Frontmatter properties title, the e
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-FM-001](../../strs/frontmatter/StRS-MDOKFSTUDIO-FM-001.md): Frontmatter appears as a readable, configurable properties table
+  - [StRS-MDOKFSTUDIO-FM-001](../../strs/frontmatter/StRS-MDOKFSTUDIO-FM-001.md): A writer reads document metadata as a table above the text
 <!-- okf:links:end -->

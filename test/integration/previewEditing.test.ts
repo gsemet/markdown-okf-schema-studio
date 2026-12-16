@@ -577,7 +577,7 @@ async function stepFrontmatterSaves(ctx: EditingContext, initial: ReturnType<typ
 
 /** The host refuses a value that breaks the enum, the stale revision, the array item or the object property, and writes the valid ones. */
 // @tests_req SwRS-MDOKFSTUDIO-FM-027#S1
-// @tests_req SwRS-MDOKFSTUDIO-FM-027#S11
+// @tests_req SwRS-MDOKFSTUDIO-FM-036#S4
 async function stepFrontmatterRefusals(ctx: EditingContext, initial: ReturnType<typeof currentContext>): Promise<void> {
   const { document } = ctx;
   const current = currentContext(document);

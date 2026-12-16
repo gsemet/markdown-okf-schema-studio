@@ -105,7 +105,7 @@ test("a marker inside code, inline code or a longer paragraph is not a table of 
   assert.equal(navs(doc).length, 0);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-013#S3
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-071#S1
 test("a document without headings renders an empty marker that read mode hides", async () => {
   const doc = await render("[TOC]\n\ntext only\n");
   const [nav] = navs(doc);
@@ -114,7 +114,7 @@ test("a document without headings renders an empty marker that read mode hides",
   assert.match(PREVIEW_THEME_CSS, /nav\.okf-toc\.okf-toc--empty \{ display: none; \}/u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-013#S3
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-071#S1
 test("edit mode titles the block with the marker and hides the list, read mode paints no frame", () => {
   const css = PREVIEW_THEME_CSS;
   assert.match(css, /html\[data-sphinx-preview-edit-mode="on"\] #sphinx-myst-preview-content nav\.okf-toc\[data-okf-tag\]::before \{\s*content: attr\(data-okf-tag\);/u);

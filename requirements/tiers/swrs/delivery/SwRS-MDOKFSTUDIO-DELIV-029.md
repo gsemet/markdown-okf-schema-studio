@@ -69,5 +69,5 @@ The package SHALL declare images/logo.png, a PNG of 256 by 256 pixels, as its ex
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-TRUST-005](../../strs/trust/StRS-MDOKFSTUDIO-TRUST-005.md): Visible text and the icon speak of the product
+  - [StRS-MDOKFSTUDIO-TRUST-005](../../strs/trust/StRS-MDOKFSTUDIO-TRUST-005.md): A reader sees text and an icon that speak of the product
 <!-- okf:links:end -->

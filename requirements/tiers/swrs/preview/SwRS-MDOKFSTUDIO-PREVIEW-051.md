@@ -2,15 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-PREVIEW-051
 uuid: 2eb5b113-1760-4a75-8557-372f5e31324d
-title: "Back and Next follow the host's history state"
-description: "When the page starts, the page receives a history state for its render
-  or the reader presses Back or Next, the extension SHALL keep both buttons disabled
-  until the host reports a place to go to, enable each only when its flag in a state
-  for the page's own render is true (a state of another render is ignored), and post
-  one history move per press, which the host accepts only when its direction is back
-  or forward and it names the current render, and answers by moving, by posting the
-  state again when there is nowhere to go, or by a warning when the document cannot
-  be opened."
+title: Back and Next follow the history state of the host
+description: When the page starts, receives a history state for its render or
+  the reader presses Back or Next, Markdown OKF Studio SHALL enable each button
+  only when the host reports a place to go to, and post one history move per
+  press.
 project: markdown-okf-schema-studio
 scope: preview
 req_lifecycle: proposed
@@ -61,11 +57,13 @@ default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
 
-## Back and Next follow the host's history state
+## Back and Next follow the history state of the host
 
 ### Normative behavior
 
-When the page starts, the page receives a history state for its render or the reader presses Back or Next, the extension SHALL keep both buttons disabled until the host reports a place to go to, enable each only when its flag in a state for the page's own render is true (a state of another render is ignored), and post one history move per press, which the host accepts only when its direction is back or forward and it names the current render, and answers by moving, by posting the state again when there is nowhere to go, or by a warning when the document cannot be opened.
+When the page starts, receives a history state for its render or the reader presses Back or Next,
+Markdown OKF Studio SHALL enable each button only when the host reports a place to go to, and post
+one history move per press.
 
 ### Scenario S1 (boundary): Start disabled
 - GIVEN a new preview page
@@ -117,9 +115,6 @@ When the page starts, the page receives a history state for its render or the re
 | the direction up, an empty string or a missing direction | refused |
 | a previewHistoryGo that names a render other than the shown one | refused by the render gate (see SwRS-MDOKFSTUDIO-TRUST-013) |
 
-### Related requirements
-- SwRS-MDOKFSTUDIO-PREVIEW-052: the places that Back and Next move between are recorded there.
-
 ### Verification notes
 - Method: test/core/preview/previewStyles.test.ts (Start disabled: toolbar markup test, disabled attribute).
 - Method: test/page/runtimePageControls.test.ts (Start disabled, State enables, Only true enables and Press posts a move: T11, Back and Next post previewHistoryGo and follow previewHistoryState).
@@ -128,6 +123,11 @@ When the page starts, the page receives a history state for its render or the re
 - Method: test/session/toolbarReq.requirements.test.ts (Nowhere to go: Back with nowhere to go only posts the history state again; Document cannot be opened: a Back or Next that cannot open its document shows a warning).
 - Method: test/page/runtimePageControls.test.ts (a previewHistoryState of another document version is ignored) and test/core/protocol/pageToHost.test.ts (previewHistoryGo accepts only back or forward); test/session/toolbarReq.requirements.test.ts (A history state of another render: a previewHistoryGo that names another document, revision or request is refused by the render gate, posts nothing and leaves the history where it is; the current render's move goes back).
 - Criteria: both buttons are disabled before the first previewHistoryState; disabled = (value !== true); exactly one message per press with the right direction; postHistoryState is called and no document is opened; host.ui.showWarning is called with the text and the error message.
+- Both buttons stay disabled until the host reports a place; each is enabled only when its flag in a state for the own render of the page is true, and a state of another render is ignored.
+- The host accepts a history move only when its direction is back or forward and it names the current render, and answers by moving, by posting the state again when there is nowhere to go, or by a warning when the document cannot be opened.
+
+### Related requirements
+- SwRS-MDOKFSTUDIO-PREVIEW-052: the places that Back and Next move between are recorded there.
 
 <!-- okf:links:start -->
 ### Links
@@ -135,10 +135,10 @@ When the page starts, the page receives a history state for its render or the re
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-PREVIEW-015](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-015.md): The reader goes Back and Next through followed links without losing typed text
+  - [StRS-MDOKFSTUDIO-PREVIEW-015](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-015.md): A reader goes Back and Next through links without losing typed text
 - Depends on:
-  - [SwRS-MDOKFSTUDIO-TRUST-011](../trust/SwRS-MDOKFSTUDIO-TRUST-011.md): Every page message has a registered type and a valid envelope before any handler runs
-  - [SwRS-MDOKFSTUDIO-TRUST-012](../trust/SwRS-MDOKFSTUDIO-TRUST-012.md): The page accepts only registered host messages addressed to its render
-  - [SwRS-MDOKFSTUDIO-TRUST-013](../trust/SwRS-MDOKFSTUDIO-TRUST-013.md): A page message is matched to the shown render or document by the gate of its type
-  - [SwRS-MDOKFSTUDIO-TRUST-003](../trust/SwRS-MDOKFSTUDIO-TRUST-003.md): The host handles the page messages of every preview, whatever the trust
+  - [SwRS-MDOKFSTUDIO-TRUST-011](../trust/SwRS-MDOKFSTUDIO-TRUST-011.md): A page message needs a registered type and a valid envelope
+  - [SwRS-MDOKFSTUDIO-TRUST-012](../trust/SwRS-MDOKFSTUDIO-TRUST-012.md): The page accepts only registered host messages for its render
+  - [SwRS-MDOKFSTUDIO-TRUST-013](../trust/SwRS-MDOKFSTUDIO-TRUST-013.md): A page message reaches its handler only if the gate of its type passes
+  - [SwRS-MDOKFSTUDIO-TRUST-003](../trust/SwRS-MDOKFSTUDIO-TRUST-003.md): The host handles page messages the same whatever the trust
 <!-- okf:links:end -->

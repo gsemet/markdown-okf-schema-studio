@@ -77,5 +77,5 @@ The package SHALL keep the folder out/bundle, which holds the built-in engine bu
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-TRUST-006](../../strs/trust/StRS-MDOKFSTUDIO-TRUST-006.md): The extension is built from pinned dependencies and ships what it loads
+  - [StRS-MDOKFSTUDIO-TRUST-006](../../strs/trust/StRS-MDOKFSTUDIO-TRUST-006.md): A maintainer builds the extension from pinned dependencies
 <!-- okf:links:end -->

@@ -2,11 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-TABLE-016
 uuid: f5c54cc5-7adc-4777-9af4-178b6520027e
-title: Column alignment sets the colons of the caret's column
-description: When the writer runs Column alignment with left, center or right,
-  the extension SHALL rewrite only the cell of the delimiter row that belongs to
-  the caret's column, with a colon on the left (left), on both sides (center) or
-  on the right (right) of its dashes, keeping at least three dashes.
+title: "Column alignment sets the colons of a pipe table column"
+description: "When a writer runs Column alignment with left, center or right in a
+  pipe table, Markdown OKF Studio SHALL rewrite only the delimiter cell of the caret
+  column with a colon on the matching side, keeping at least three dashes."
 project: markdown-okf-schema-studio
 scope: tables
 req_lifecycle: proposed
@@ -48,11 +47,11 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## Column alignment sets the colons of the caret's column
+## Column alignment sets the colons of a pipe table column
 
 ### Normative behavior
 
-When the writer runs Column alignment with left, center or right, the extension SHALL rewrite only the cell of the delimiter row that belongs to the caret's column, with a colon on the left (left), on both sides (center) or on the right (right) of its dashes, keeping at least three dashes.
+When a writer runs Column alignment with left, center or right in a pipe table, Markdown OKF Studio SHALL rewrite only the delimiter cell of the caret column with a colon on the matching side, keeping at least three dashes.
 
 ### Scenario S1 (nominal): Centre a column
 - GIVEN the caret in the second column of a pipe table whose delimiter cell is ---
@@ -102,15 +101,15 @@ When the writer runs Column alignment with left, center or right, the extension 
 - WHEN the buttons are listed
 - THEN there is no Column alignment button
 
-### Related requirements
-- SwRS-MDOKFSTUDIO-TABLE-015: the palette modes in which Column alignment is offered.
-
 ### Verification notes
 - Method: test/page/modules/tableRowTailActions.test.ts (no edit with the caret in a tail, an edit in a cell of the same table).
 - Method: test/page/modules/editActions.test.ts (T26: columnAlign rewrites only the delimiter cell of the caret's column; keeps the width of a padded column and replaces an existing alignment; works from a body row, outside pipes and in tables without edge pipes; its last assertions cover the unknown choice "justify" and the missing choice; the caret in a paragraph gives an undefined edit).
 - Method: test/page/modules/editPalette.test.ts (T26: Column alignment lists left, center and right; a choice rewrites the delimiter cell; strict mode has no button).
 - Method: test/page/modules/markdownTable.test.ts ("Column alignment on a short delimiter cell grows it to three dashes and changes only that line"; this file, not editActions.test.ts, which is at the 1 500-line limit).
 - Criteria: The edit range is the delimiter cell and the text is the new marker; a longer delimiter cell keeps its dashes, minus the room taken by the colons, with at least three left; the delimiter line length is unchanged when a dash or a trailing space can give way; the changed delimiter cell index; an undefined edit for every refusal.
+
+### Related requirements
+- SwRS-MDOKFSTUDIO-TABLE-015: the palette modes in which Column alignment is offered.
 
 <!-- okf:links:start -->
 ### Links

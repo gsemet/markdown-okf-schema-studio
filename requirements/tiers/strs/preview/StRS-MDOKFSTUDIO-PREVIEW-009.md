@@ -3,10 +3,10 @@ type: StRS
 id: StRS-MDOKFSTUDIO-PREVIEW-009
 uuid: 83e5bfc4-095c-4274-97a5-8fab82acec17
 title: A reader zooms the text and the column and keeps the zoom
-description: When the reader presses Zoom in or Zoom out, the Studio SHALL scale
-  the text and the content column together between 70 % and 200 % in steps of 10
-  points, keep the reading position, and remember the zoom for the workspace and
-  for the panel.
+description: When the reader presses Zoom in or Zoom out, Markdown OKF Studio
+  SHALL scale the text and the content column together between 70 % and 200 % in
+  steps of 10 points, keep the reading position, and remember the zoom for the
+  workspace and for the panel.
 project: markdown-okf-schema-studio
 scope: preview
 req_lifecycle: proposed
@@ -20,11 +20,11 @@ depends_on:
 scenarios:
 - id: S1
   title: Zoom in and keep the zoom
-user_need: As a reader, I enlarge or shrink the text with two buttons, the
-  column grows or shrinks with it, I always see the zoom the next click gives,
-  and I stay on the text I was reading; I set the text size once and the
-  previews of this workspace open at that size, also after reloading the window
-  or closing and reopening the preview.
+user_need: A reader needs to enlarge or shrink the text with two buttons, the
+  column growing or shrinking with it, to see the zoom the next click gives, to
+  stay on the text being read and to find the text size again in every preview
+  of the workspace, also after reloading the window or reopening the preview, so
+  that reading stays comfortable.
 derived_by:
 - SwRS-MDOKFSTUDIO-PREVIEW-031
 - SwRS-MDOKFSTUDIO-PREVIEW-032
@@ -35,11 +35,16 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the reader presses Zoom in or Zoom out, the Studio SHALL scale the text and the content column together between 70 % and 200 % in steps of 10 points, keep the reading position, and remember the zoom for the workspace and for the panel.
+When the reader presses Zoom in or Zoom out, Markdown OKF Studio SHALL scale the text and the
+content column together between 70 % and 200 % in steps of 10 points, keep the reading position, and
+remember the zoom for the workspace and for the panel.
 
 ### Preserved stakeholder intent
 
-As a reader, I enlarge or shrink the text with two buttons, the column grows or shrinks with it, I always see the zoom the next click gives, and I stay on the text I was reading; I set the text size once and the previews of this workspace open at that size, also after reloading the window or closing and reopening the preview.
+A reader needs to enlarge or shrink the text with two buttons, the column growing or shrinking with
+it, to see the zoom the next click gives, to stay on the text being read and to find the text size
+again in every preview of the workspace, also after reloading the window or reopening the preview,
+so that reading stays comfortable.
 
 ### Rationale and constraints
 
@@ -91,7 +96,7 @@ Zoom moves in steps of 10 points between the two limits.
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derived by:
-  - [SwRS-MDOKFSTUDIO-PREVIEW-031](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-031.md): Zoom in and out change the zoom by 10 points within limits
+  - [SwRS-MDOKFSTUDIO-PREVIEW-031](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-031.md): Zoom in and Zoom out change the zoom by 10 points within limits
   - [SwRS-MDOKFSTUDIO-PREVIEW-032](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-032.md): Zoom scales the text and the column without a redraw
 - Depends on:
   - [SwRS-MDOKFSTUDIO-WORK-027](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-027.md): A view choice made on the page is stored for the workspace

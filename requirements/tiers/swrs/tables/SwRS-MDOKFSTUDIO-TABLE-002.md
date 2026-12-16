@@ -2,11 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-TABLE-002
 uuid: 9ed73eee-c570-425c-a9de-10fa7124a37a
-title: Table row handle reorders body rows in edit mode
-description: When the writer drags the handle of a body row of a pipe table or a
-  list-table in edit mode onto another row, or presses Alt+Up or Alt+Down on
-  that handle, the extension SHALL move that row to the new position as one
-  source edit and keep the header rows in place.
+title: "A row handle reorders the body rows of a pipe table or a list-table"
+description: "When a writer drags the handle of a body row of a pipe table or a list-table
+  in edit mode onto another row, or presses Alt+Up or Alt+Down on it, Markdown OKF
+  Studio SHALL move that row as one source edit and keep the header rows in place."
 project: markdown-okf-schema-studio
 scope: tables
 req_lifecycle: proposed
@@ -54,11 +53,11 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## Table row handle reorders body rows in edit mode
+## A row handle reorders the body rows of a pipe table or a list-table
 
 ### Normative behavior
 
-When the writer drags the handle of a body row of a pipe table or a list-table in edit mode onto another row, or presses Alt+Up or Alt+Down on that handle, the extension SHALL move that row to the new position as one source edit and keep the header rows in place.
+When a writer drags the handle of a body row of a pipe table or a list-table in edit mode onto another row, or presses Alt+Up or Alt+Down on it, Markdown OKF Studio SHALL move that row as one source edit and keep the header rows in place.
 
 ### Scenario S1 (nominal): Dragging the handle of a body row
 
@@ -147,16 +146,6 @@ The chord is not also read as the move of the whole table block.
 | --- | --- |
 | The handle of a body row of a pipe table inside a blockquote, a GFM alert or a MyST admonition, dragged or moved with Alt+Up or Alt+Down | The row moves as for a top-level table and every line of the table keeps its container prefix; a source holding no pipe table or more than one is refused and nothing is saved (see SwRS-MDOKFSTUDIO-TABLE-021) |
 
-### Known issues
-
-- Known issue: A row handle only appears for a pipe table or a `{list-table}` written directly in the document. Rows of a captioned `{table}` and of an HTML table cannot be reordered with a handle.
-- Known issue: A table that is pushed right in a narrow pane is a handle's width narrower in edit mode, so it may wrap its text earlier than in reading mode. The handles are placed for a left-to-right page.
-
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-TABLE-010: the row and column buttons of the table bar, which work on the open cell editor.
-- SwRS-MDOKFSTUDIO-TABLE-014: the serialization that keeps the unchanged lines of a table as written.
-
 ### Verification notes
 
 - Method: test/page/modules/markdownTable.test.ts (moving a body row reorders the source lines and keeps each line as written; the table model refuses a move of the header, past the ends or onto the same place) for the row move on the source.
@@ -168,11 +157,21 @@ The chord is not also read as the move of the whole table block.
 - Method: test/page/modules/markdownTable.test.ts (a row move takes the tail along, a new row has none, a deleted row takes its tail).
 - Criteria: the saved text equals the source with the lines reordered; the number of `previewEditSave` messages is one; the handle rectangle lies left of its table, inside the pane and centred on its row within 2 px; no cell breaks a word. The drop in the browser harness is not exercised (the visual harness has no host that answers a save); the real window suite drags with the mouse.
 
+### Known issues
+
+- Known issue: A row handle only appears for a pipe table or a `{list-table}` written directly in the document. Rows of a captioned `{table}` and of an HTML table cannot be reordered with a handle.
+- Known issue: A table that is pushed right in a narrow pane is a handle's width narrower in edit mode, so it may wrap its text earlier than in reading mode. The handles are placed for a left-to-right page.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-TABLE-010: the row and column buttons of the table bar, which work on the open cell editor.
+- SwRS-MDOKFSTUDIO-TABLE-014: the serialization that keeps the unchanged lines of a table as written.
+
 <!-- okf:links:start -->
 ### Links
 
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-TABLE-002](../../strs/tables/StRS-MDOKFSTUDIO-TABLE-002.md): A table row or column moves by its handle in edit mode
+  - [StRS-MDOKFSTUDIO-TABLE-002](../../strs/tables/StRS-MDOKFSTUDIO-TABLE-002.md): A writer moves a table row or column by its handle in edit mode
 <!-- okf:links:end -->

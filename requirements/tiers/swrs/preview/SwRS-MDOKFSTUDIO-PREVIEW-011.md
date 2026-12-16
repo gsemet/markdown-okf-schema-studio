@@ -2,11 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-PREVIEW-011
 uuid: 286ca83a-9254-4659-83d8-a75f973da50b
-title: Parsing a document with many directives stays fast and keeps the blank
-  lines around each directive
-description: 'When a document is parsed, the MyST parser SHALL take a time that does
-  not grow with the number of directives times the size of the document, and the blank
-  lines before and after each directive (its tightness) SHALL stay unchanged.'
+title: Parsing many directives stays fast and keeps their blank lines
+description: When a document is parsed, Markdown OKF Studio SHALL take a time
+  that does not grow with the number of directives times the size of the
+  document, with the blank lines before and after each directive (its tightness)
+  unchanged.
 project: markdown-okf-schema-studio
 scope: preview
 req_lifecycle: proposed
@@ -32,11 +32,13 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## Parsing a document with many directives stays fast and keeps the blank lines around each directive
+## Parsing many directives stays fast and keeps their blank lines
 
 ### Normative behavior
 
-When a document is parsed, the MyST parser SHALL take a time that does not grow with the number of directives times the size of the document, and the blank lines before and after each directive (its tightness) SHALL stay unchanged.
+When a document is parsed, Markdown OKF Studio SHALL take a time that does not grow with the number
+of directives times the size of the document, with the blank lines before and after each directive
+(its tightness) unchanged.
 
 ### Scenario S1 (nominal): The parse time does not grow with the directives
 
@@ -57,14 +59,14 @@ When a document is parsed, the MyST parser SHALL take a time that does not grow 
 - WHEN the bundle is built or the package is loaded
 - THEN it fails with a message asking for a review of the patch, instead of patching blindly
 
-### Known issues
-
-- Known issue: the in-memory patch (scripts/myst-patches.mjs) is needed until the upstream package splits the source once per parse; the pull request text is prepared and not yet sent.
-
 ### Verification notes
 
 - Method: Unit tests in test/build/mystSourcePatches.test.ts build a scratch install under os.tmpdir() with pristine copies of the three patched packages, bundle a probe with the esbuild plugin and run it with the Node load hook, then count the line splits of a parse; a changed version or content must fail the build.
 - Criteria: Without the plugin the package splits the source once per directive fence (5) and cannot resolve markdown-it/lib/common/utils.js; with it the source is split once, the tightness values are identical, the imports resolve to utils.mjs, and neither the scratch copy nor the real node_modules is written. The parse time at 55k lines (bench-render.mjs) fell from 2.5 s to 0.46 s.
+
+### Known issues
+
+- Known issue: the in-memory patch (scripts/myst-patches.mjs) is needed until the upstream package splits the source once per parse; the pull request text is prepared and not yet sent.
 
 <!-- okf:links:start -->
 ### Links

@@ -2,11 +2,10 @@
 type: StRS
 id: StRS-MDOKFSTUDIO-TRUST-002
 uuid: 115057e8-6c8e-4249-9731-0e8986fbdc10
-title: Local files load only from the allowed folders
-description: When a reader previews a document and it refers to a local image,
-  media file or script, the Studio SHALL load it only from the folders the
-  preview may read, whatever the spelling of the path, which for a file outside
-  every workspace folder is its own folder and nothing else.
+title: A reader sees local images and media only from allowed folders
+description: When a reader previews a document that refers to a local image,
+  media file or script, Markdown OKF Studio SHALL load it only from the folders
+  the preview may read, whatever the spelling of its path.
 project: markdown-okf-schema-studio
 scope: trust
 req_lifecycle: proposed
@@ -17,9 +16,9 @@ derives_from: []
 scenarios:
 - id: S1
   title: Load a local image
-user_need: As a reader, I preview a Markdown file from anywhere on my disk and
-  see the images and media beside it, without the preview reading the rest of my
-  disk, whether the path uses parent paths, encoding or links.
+user_need: A reader needs to preview a Markdown file from anywhere on the disk
+  and see the images and media beside it, so that the preview does not read the
+  rest of the disk, whether the path uses parent paths, encoding or links.
 derived_by:
 - SwRS-MDOKFSTUDIO-TRUST-002
 - SwRS-MDOKFSTUDIO-TRUST-004
@@ -28,15 +27,18 @@ derived_by:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## Local files load only from the allowed folders
+## A reader sees local images and media only from allowed folders
 
 ### Normative behavior
 
-When a reader previews a document and it refers to a local image, media file or script, the Studio SHALL load it only from the folders the preview may read, whatever the spelling of the path, which for a file outside every workspace folder is its own folder and nothing else.
+When a reader previews a document that refers to a local image, media file or script, Markdown OKF
+Studio SHALL load it only from the folders the preview may read, whatever the spelling of its path.
 
 ### Preserved stakeholder intent
 
-As a reader, I preview a Markdown file from anywhere on my disk and see the images and media beside it, without the preview reading the rest of my disk, whether the path uses parent paths, encoding or links.
+A reader needs to preview a Markdown file from anywhere on the disk and see the images and media
+beside it, so that the preview does not read the rest of the disk, whether the path uses parent
+paths, encoding or links.
 
 ### Rationale and constraints
 
@@ -44,6 +46,7 @@ As a reader, I preview a Markdown file from anywhere on my disk and see the imag
 - A document of an untrusted workspace follows the same rule: the folder of the document, plus the images of the workspace folder, and nothing wider.
 - The frontmatter schema is not searched for such a file (frontmatter-schema scope).
 - A missing file is a different outcome from a refused one: it is shown as a missing image or a warning by the rendering scopes.
+- For a file outside every workspace folder, the allowed folder is its own folder and nothing else.
 
 ### Use case diagram
 
@@ -83,7 +86,7 @@ sequenceDiagram
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derived by:
-  - [SwRS-MDOKFSTUDIO-TRUST-002](../../swrs/trust/SwRS-MDOKFSTUDIO-TRUST-002.md): A preview with restricted reads reads includes and resources from the folder of its document only, and no home folder or dot-directory
+  - [SwRS-MDOKFSTUDIO-TRUST-002](../../swrs/trust/SwRS-MDOKFSTUDIO-TRUST-002.md): A restricted-reads preview reads includes from its own folder only
   - [SwRS-MDOKFSTUDIO-TRUST-004](../../swrs/trust/SwRS-MDOKFSTUDIO-TRUST-004.md): A page loads local files only from its resource roots
   - [SwRS-MDOKFSTUDIO-TRUST-008](../../swrs/trust/SwRS-MDOKFSTUDIO-TRUST-008.md): A resource reference resolves only to an existing file inside a root
   - [SwRS-MDOKFSTUDIO-TRUST-017](../../swrs/trust/SwRS-MDOKFSTUDIO-TRUST-017.md): A restricted-reads preview shows the images of its folders

@@ -2,11 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-PREVIEW-049
 uuid: f61fe369-bc81-4504-b837-edd395df49c0
-title: "The column lists the h1 to h4 headings with folding"
-description: "When the column is built, the extension SHALL list the headings h1 to
-  h4 of the content container that have text, in document order, indented by their
-  level below the shallowest listed heading, with the heading text only, a Table of
-  contents landmark and a twisty on each entry that has deeper entries."
+title: The column lists the h1 to h4 headings with folding
+description: When the table of contents column is built, Markdown OKF Studio
+  SHALL list the headings h1 to h4 of the content that have text, in document
+  order, indented by level, with a twisty on each entry that has deeper entries.
 project: markdown-okf-schema-studio
 scope: preview
 req_lifecycle: proposed
@@ -49,7 +48,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the column is built, the extension SHALL list the headings h1 to h4 of the content container that have text, in document order, indented by their level below the shallowest listed heading, with the heading text only, a Table of contents landmark and a twisty on each entry that has deeper entries.
+When the table of contents column is built, Markdown OKF Studio SHALL list the headings h1 to h4 of
+the content that have text, in document order, indented by level, with a twisty on each entry that
+has deeper entries.
 
 ### Scenario S1 (nominal): Four levels
 - GIVEN headings h1 to h5 in the content
@@ -98,15 +99,16 @@ When the column is built, the extension SHALL list the headings h1 to h4 of the 
 - WHEN the first is folded
 - THEN only the first is folded, because the key holds the occurrence number
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-PREVIEW-069: with `preview.listItemsInToc` on (off by default), the column also lists the items of top-level lists, one level below their heading.
-
 ### Verification notes
 - Method: test/page/modules/tocColumn.test.ts (Four levels and Indent, text and excluded headings: the entries list h1 to h4 with their level and without the permalink glyph, headings in properties, admonitions, block editors and the sticky band are left out, a comment chip and its hidden body stay out of the entry label and a TODO word chip stays in; No headings: an empty document shows No headings; Landmark: the TOC is off by default and the page is marked closed, asserting the aria-label; Fold and Twisty by entry: only parent entries get a twisty with aria-expanded, collapsing a parent hides its descendants, collapsing a middle parent hides only its own subtree; the twisty name switches between Fold and Unfold; Folded sections are remembered and Same text twice: a rebuild keeps it collapsed and a repeated heading text is told apart by its occurrence). The shallowest-level indent, the empty-text skip and the case of only excluded headings are untested.
 - Method: test/page/runtimePageControls.test.ts (Folded sections are remembered: T13, a state snapshot keeps the TOC visibility and the folded sections).
 - Method: test/visual/capture_toc_checks.py (check_toc_column: levels 1 to 4 and no h5; a twisty hides and shows sub-entries).
 - Criteria: levels listed are 1..4; entries equal the headings that match no excluded selector; the empty paragraph carries the text No headings; nav[data-sphinx-preview-toc] has aria-label Table of contents; hidden entries are those below a folded parent; tocCollapsed in the webview state lists the keys.
+- The indentation is by level below the shallowest listed heading; the entries show the heading text only, and the column is a Table of contents landmark.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-PREVIEW-069: with `preview.listItemsInToc` on (off by default), the column also lists the items of top-level lists, one level below their heading.
 
 <!-- okf:links:start -->
 ### Links
@@ -114,5 +116,5 @@ When the column is built, the extension SHALL list the headings h1 to h4 of the 
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-PREVIEW-014](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-014.md): The reader uses a table of contents beside the document
+  - [StRS-MDOKFSTUDIO-PREVIEW-014](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-014.md): A reader uses a table of contents beside the document
 <!-- okf:links:end -->

@@ -2,12 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-FM-005
 uuid: 80935d1d-8b0e-4b9a-950e-ff8bfabc5bc4
-title: The Description column collapses and the choice is kept per document
-description: When a writer presses the toggle in a column header of a schema
-  table, the extension SHALL collapse or restore the Description column while
-  keeping Name and Value readable, and store the choice for that document in the
-  workspace state so that a refresh or a new preview of the document restores
-  it.
+title: A writer collapses the Description column and the choice is kept
+description: "When a writer presses the toggle in a column header of a schema table,
+  Markdown OKF Studio SHALL collapse or restore the Description column, keep Name
+  and Value readable, and restore the choice for that document after a refresh or
+  a new preview."
 project: markdown-okf-schema-studio
 scope: frontmatter
 req_lifecycle: proposed
@@ -53,11 +52,11 @@ default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
 
-## The Description column collapses and the choice is kept per document
+## A writer collapses the Description column and the choice is kept
 
 ### Normative behavior
 
-When a writer presses the toggle in a column header of a schema table, the extension SHALL collapse or restore the Description column while keeping Name and Value readable, and store the choice for that document in the workspace state so that a refresh or a new preview of the document restores it.
+When a writer presses the toggle in a column header of a schema table, Markdown OKF Studio SHALL collapse or restore the Description column, keep Name and Value readable, and restore the choice for that document after a refresh or a new preview.
 
 ### Scenario S1 (nominal): Collapse
 
@@ -111,6 +110,16 @@ When a writer presses the toggle in a column header of a schema table, the exten
 | A stored value that is a string | The map is empty |
 | A stored list with a pair that holds a number instead of a boolean | The valid pairs are kept and that pair is dropped |
 
+### Verification notes
+
+- Method: `test/core/frontmatter/propertiesTable.test.ts` (collapse and restore markup: aria-expanded, aria-label and title follow the state; colspan of alert rows).
+- Method: `test/page/runtimeScroll.test.ts` (toggle persists and restores both states; narrow start; explicit choice not overridden; the width is measured once, at page start, window.innerWidth <= 640).
+- Method: `test/integration/previewEditing.test.ts` (collapse state recorded by the host and restored after a refresh) and `test/visual/scenarioDefinitions1.ts` (visual scenario v02 and the 460 px scenarios).
+- Method: `test/host/lifeReq.requirements.test.ts`, unit test `the Description column choice of a document is stored for the workspace and read at creation` (stored choice; saved panel state wins).
+- Method: `test/core/state/boundedState.test.ts` (200-entry cap and recency: `migration respects the cap`, `reading an entry protects it from eviction, peek does not`; legacy keys: `migration folds legacy keys into the map, preserves values and deletes the old keys`, `migration is a no-op without legacy keys and keeps newer map entries over legacy ones`; malformed value: `loading ignores a malformed stored value`).
+- Criteria: The colspan of info rows is 3 with docs and 2 otherwise. The map holds 200 entries (MAX_DOCUMENT_STATES), most recently used last, persisted under one workspace key; loadCollapsedMap and saveCollapsedMap hold at most 200 entries and return only valid pairs; no legacy key remains and the map values of existing entries are unchanged.
+- Detail: the choice is stored per document in the workspace state (scenario S3).
+
 ### Known issues
 
 - Known issue: resizing the preview after page start does not change the choice.
@@ -121,21 +130,12 @@ When a writer presses the toggle in a column header of a schema table, the exten
 - SwRS-MDOKFSTUDIO-FM-021: the state carried across the documents of a panel.
 - SwRS-MDOKFSTUDIO-WORK-021: the reading state of recent documents, saved within bounds.
 
-### Verification notes
-
-- Method: `test/core/frontmatter/propertiesTable.test.ts` (collapse and restore markup: aria-expanded, aria-label and title follow the state; colspan of alert rows).
-- Method: `test/page/runtimeScroll.test.ts` (toggle persists and restores both states; narrow start; explicit choice not overridden; the width is measured once, at page start, window.innerWidth <= 640).
-- Method: `test/integration/previewEditing.test.ts` (collapse state recorded by the host and restored after a refresh) and `test/visual/scenarioDefinitions1.ts` (visual scenario v02 and the 460 px scenarios).
-- Method: `test/host/lifeReq.requirements.test.ts`, unit test `the Description column choice of a document is stored for the workspace and read at creation` (stored choice; saved panel state wins).
-- Method: `test/core/state/boundedState.test.ts` (200-entry cap and recency: `migration respects the cap`, `reading an entry protects it from eviction, peek does not`; legacy keys: `migration folds legacy keys into the map, preserves values and deletes the old keys`, `migration is a no-op without legacy keys and keeps newer map entries over legacy ones`; malformed value: `loading ignores a malformed stored value`).
-- Criteria: The colspan of info rows is 3 with docs and 2 otherwise. The map holds 200 entries (MAX_DOCUMENT_STATES), most recently used last, persisted under one workspace key; loadCollapsedMap and saveCollapsedMap hold at most 200 entries and return only valid pairs; no legacy key remains and the map values of existing entries are unchanged.
-
 <!-- okf:links:start -->
 ### Links
 
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-FM-001](../../strs/frontmatter/StRS-MDOKFSTUDIO-FM-001.md): Frontmatter appears as a readable, configurable properties table
+  - [StRS-MDOKFSTUDIO-FM-001](../../strs/frontmatter/StRS-MDOKFSTUDIO-FM-001.md): A writer reads document metadata as a table above the text
   - [StRS-MDOKFSTUDIO-WORK-006](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-006.md): Previews come back after a reload, and each document keeps its reading place and view choices
 <!-- okf:links:end -->

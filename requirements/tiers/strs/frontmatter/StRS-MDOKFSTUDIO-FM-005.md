@@ -3,10 +3,10 @@ type: StRS
 id: StRS-MDOKFSTUDIO-FM-005
 uuid: 73bd36ca-d387-4cac-96ca-fb4f85e6705a
 title: A writer edits metadata values in place with fitting controls
-description: When a writer clicks, or presses Enter or Space on, a field name or
-  value of the properties table in edit mode, the Studio SHALL open an editor
-  inside that cell, one at a time, with a control that fits the field type, and
-  leave the table inert in reading mode.
+description: "When a writer clicks, or presses Enter or Space on, a field name or
+  value of the properties table in edit mode, Markdown OKF Studio SHALL open an editor
+  inside that cell, one at a time, with a control that fits the field type, and leave
+  the table inert in reading mode."
 project: markdown-okf-schema-studio
 scope: frontmatter
 req_lifecycle: proposed
@@ -17,11 +17,10 @@ derives_from: []
 scenarios:
 - id: S1
   title: Edit a field in place
-user_need: As a writer, I edit a document's metadata directly in the properties
-  table, where I read it, one field at a time, without leaving the preview or
-  fighting other editors; I enter valid values with a control suited to the
-  field type, without knowing YAML, including list items one by one, and I know
-  whether my edit was saved, refused or cancelled and can undo it.
+user_need: "A writer needs to edit the metadata of a document directly in the properties
+  table, one field at a time, with a control that fits the field type, and to know
+  whether an edit was saved, refused or cancelled, so that valid values are entered
+  without knowing YAML or leaving the preview."
 derived_by:
 - SwRS-MDOKFSTUDIO-EDIT-035
 - SwRS-MDOKFSTUDIO-FM-023
@@ -30,6 +29,7 @@ derived_by:
 - SwRS-MDOKFSTUDIO-FM-026
 - SwRS-MDOKFSTUDIO-FM-027
 - SwRS-MDOKFSTUDIO-FM-028
+- SwRS-MDOKFSTUDIO-FM-036
 depends_on:
 - SwRS-MDOKFSTUDIO-EDIT-009
 - SwRS-MDOKFSTUDIO-EDIT-013
@@ -41,11 +41,11 @@ supersedes: []
 
 ### Normative behavior
 
-When a writer clicks, or presses Enter or Space on, a field name or value of the properties table in edit mode, the Studio SHALL open an editor inside that cell, one at a time, with a control that fits the field type, and leave the table inert in reading mode.
+When a writer clicks, or presses Enter or Space on, a field name or value of the properties table in edit mode, Markdown OKF Studio SHALL open an editor inside that cell, one at a time, with a control that fits the field type, and leave the table inert in reading mode.
 
 ### Preserved stakeholder intent
 
-As a writer, I edit a document's metadata directly in the properties table, where I read it, one field at a time, without leaving the preview or fighting other editors; I enter valid values with a control suited to the field type, without knowing YAML, including list items one by one, and I know whether my edit was saved, refused or cancelled and can undo it.
+A writer needs to edit the metadata of a document directly in the properties table, one field at a time, with a control that fits the field type, and to know whether an edit was saved, refused or cancelled, so that valid values are entered without knowing YAML or leaving the preview.
 
 ### Rationale and constraints
 
@@ -102,12 +102,13 @@ sequenceDiagram
 
 - Derived by:
   - [SwRS-MDOKFSTUDIO-EDIT-035](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-035.md): Opening, saving and closing an editor keep the reading position
-  - [SwRS-MDOKFSTUDIO-FM-023](../../swrs/frontmatter/SwRS-MDOKFSTUDIO-FM-023.md): A click on a field in edit mode opens its editor in place
-  - [SwRS-MDOKFSTUDIO-FM-024](../../swrs/frontmatter/SwRS-MDOKFSTUDIO-FM-024.md): Enum, number, date, boolean and nullable fields use fitting controls
-  - [SwRS-MDOKFSTUDIO-FM-025](../../swrs/frontmatter/SwRS-MDOKFSTUDIO-FM-025.md): Text values are edited as one or several lines
-  - [SwRS-MDOKFSTUDIO-FM-026](../../swrs/frontmatter/SwRS-MDOKFSTUDIO-FM-026.md): List fields and link lists are edited item by item
-  - [SwRS-MDOKFSTUDIO-FM-027](../../swrs/frontmatter/SwRS-MDOKFSTUDIO-FM-027.md): The host refuses a value that breaks YAML, the field type or the schema, and ignores a malformed save message
-  - [SwRS-MDOKFSTUDIO-FM-028](../../swrs/frontmatter/SwRS-MDOKFSTUDIO-FM-028.md): A field editor saves a changed value and Escape cancels it
+  - [SwRS-MDOKFSTUDIO-FM-023](../../swrs/frontmatter/SwRS-MDOKFSTUDIO-FM-023.md): A writer opens a field editor in place with a click
+  - [SwRS-MDOKFSTUDIO-FM-024](../../swrs/frontmatter/SwRS-MDOKFSTUDIO-FM-024.md): A writer edits typed fields with a fitting control
+  - [SwRS-MDOKFSTUDIO-FM-025](../../swrs/frontmatter/SwRS-MDOKFSTUDIO-FM-025.md): A writer edits a text value as one or several lines
+  - [SwRS-MDOKFSTUDIO-FM-026](../../swrs/frontmatter/SwRS-MDOKFSTUDIO-FM-026.md): A writer edits a list field item by item
+  - [SwRS-MDOKFSTUDIO-FM-027](../../swrs/frontmatter/SwRS-MDOKFSTUDIO-FM-027.md): A writer sees an invalid value refused and nothing changed
+  - [SwRS-MDOKFSTUDIO-FM-028](../../swrs/frontmatter/SwRS-MDOKFSTUDIO-FM-028.md): A writer saves a changed value and cancels with Escape
+  - [SwRS-MDOKFSTUDIO-FM-036](../../swrs/frontmatter/SwRS-MDOKFSTUDIO-FM-036.md): The host ignores a malformed frontmatter save message
 - Depends on:
   - [SwRS-MDOKFSTUDIO-EDIT-009](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-009.md): One edit at a time: an open editor blocks other edits, opens and refreshes
   - [SwRS-MDOKFSTUDIO-EDIT-013](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-013.md): Every host source edit is one undo step, renders once and reports a failed apply

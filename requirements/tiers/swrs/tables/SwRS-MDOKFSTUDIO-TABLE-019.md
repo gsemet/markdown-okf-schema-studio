@@ -2,14 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-TABLE-019
 uuid: 769db60a-e46f-485b-a100-9995353ded20
-title: An outside change of the table under an open cell editor closes the
-  editor and shows the buffer
-description: When the document changes outside the preview (an undo, a redo, a
-  revert of the file or a write by another tool) over the source lines of the
-  table whose cell editor the page has open, the extension SHALL let the render
-  of the new buffer reach the page at once, release the host's edit of that
-  table without writing, and have the page close the cell editor without saving
-  it, so the table shows what the buffer holds.
+title: "A change outside the preview closes the cell editor of its table"
+description: "When the document changes outside the preview over the source lines
+  of a table, in any table form, whose cell editor is open, Markdown OKF Studio SHALL
+  close that cell editor without saving it, so that the table shows what the buffer
+  holds."
 project: markdown-okf-schema-studio
 scope: tables
 req_lifecycle: proposed
@@ -43,11 +40,11 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## An outside change of the table under an open cell editor closes the editor and shows the buffer
+## A change outside the preview closes the cell editor of its table
 
 ### Normative behavior
 
-When the document changes outside the preview (an undo, a redo, a revert of the file or a write by another tool) over the source lines of the table whose cell editor the page has open, the extension SHALL let the render of the new buffer reach the page at once, release the host's edit of that table without writing, and have the page close the cell editor without saving it, so the table shows what the buffer holds.
+When the document changes outside the preview over the source lines of a table, in any table form, whose cell editor is open, Markdown OKF Studio SHALL close that cell editor without saving it, so that the table shows what the buffer holds.
 
 ### Scenario S1 (nominal): An undo, a redo or a revert under an open cell editor
 
@@ -70,16 +67,16 @@ When the document changes outside the preview (an undo, a redo, a revert of the 
 - WHEN the next content patch carries the same table HTML as the render the page started from (the buffer went back to that text)
 - THEN the table is rebuilt from the patch and shows the buffer text, not the text typed in the cell (SwRS-MDOKFSTUDIO-WORK-015)
 
+### Verification notes
+
+- Method: test/host/previewTiming.test.ts (the rows of the boundary table, with the fake VS Code module and a scripted page), test/core/state/editLock.test.ts (the recorded range, rebased by a change before the table and reported overlapping by a change inside it), test/page/runtimeTableCellStale.test.ts and test/page/modules/contentMorph.test.ts (the rebuild), test/integration/realInput/tableStaleRender.ts (real mouse and keys, run by CI only).
+- Criteria: the page posts cellEditor true on the open of a cell editor; the host records the table range at open and follows it through each change; an outside change that overlaps it releases the lock and the render is posted without a previewEditorWatch; ContentMorph.invalidate forgets the key of a block the page wrote into.
+
 ### Related requirements
 
 - SwRS-MDOKFSTUDIO-EDIT-032: the render that waits while an inline editor is open, and its exception
 - SwRS-MDOKFSTUDIO-EDIT-031: the host edit that a conflicting change releases
 - SwRS-MDOKFSTUDIO-TABLE-023: the cell left shows the text just typed
-
-### Verification notes
-
-- Method: test/host/previewTiming.test.ts (the rows of the boundary table, with the fake VS Code module and a scripted page), test/core/state/editLock.test.ts (the recorded range, rebased by a change before the table and reported overlapping by a change inside it), test/page/runtimeTableCellStale.test.ts and test/page/modules/contentMorph.test.ts (the rebuild), test/integration/realInput/tableStaleRender.ts (real mouse and keys, run by CI only).
-- Criteria: the page posts cellEditor true on the open of a cell editor; the host records the table range at open and follows it through each change; an outside change that overlaps it releases the lock and the render is posted without a previewEditorWatch; ContentMorph.invalidate forgets the key of a block the page wrote into.
 
 <!-- okf:links:start -->
 ### Links

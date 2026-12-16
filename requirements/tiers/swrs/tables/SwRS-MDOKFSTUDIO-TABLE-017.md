@@ -2,11 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-TABLE-017
 uuid: 10d24a86-cfdc-4d8f-a0e7-d92489a80673
-title: Table with caption wraps the table at the caret in a table directive
-description: When the writer runs Table with caption, the extension SHALL wrap
-  the pipe table at the caret in a :::{table} Caption directive, or insert a new
-  captioned 2 x 2 table when the caret is outside a pipe table, and select the
-  word Caption.
+title: "Table with caption wraps a pipe table in a table directive"
+description: "When a writer runs Table with caption, Markdown OKF Studio SHALL wrap
+  the pipe table at the caret in a table directive with a caption, or insert a new
+  captioned pipe table when the caret is outside a pipe table, and select the word
+  Caption."
 project: markdown-okf-schema-studio
 scope: tables
 req_lifecycle: proposed
@@ -36,11 +36,11 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## Table with caption wraps the table at the caret in a table directive
+## Table with caption wraps a pipe table in a table directive
 
 ### Normative behavior
 
-When the writer runs Table with caption, the extension SHALL wrap the pipe table at the caret in a :::{table} Caption directive, or insert a new captioned 2 x 2 table when the caret is outside a pipe table, and select the word Caption.
+When a writer runs Table with caption, Markdown OKF Studio SHALL wrap the pipe table at the caret in a table directive with a caption, or insert a new captioned pipe table when the caret is outside a pipe table, and select the word Caption.
 
 ### Scenario S1 (nominal): Wrap the pipe table at the caret
 - GIVEN the caret in a pipe table
@@ -62,12 +62,12 @@ When the writer runs Table with caption, the extension SHALL wrap the pipe table
 - WHEN the action is run
 - THEN a new captioned table is inserted on its own lines after the last line of that table, which stays whole
 
-### Related requirements
-- SwRS-MDOKFSTUDIO-TABLE-015: the palette modes in which Table with caption is offered (MyST mode).
-
 ### Verification notes
 - Method: test/page/modules/editActions.test.ts (T30: tableCaption wraps the pipe table at the caret, or inserts a new one; wrap and paragraph scenarios; the list-table and HTML table rows are in test/page/modules/tableInsertAfterTable.test.ts; the "Already captioned" refusal is read from tableCaption in src/page/modules/tableEditActions.ts and is untested; the mode rule is checked by the test that ref, doc, cite, dropdown, tableCaption and roleKbd are myst-only without shortcut).
 - Criteria: The wrapped or inserted text and the selection of the word Caption.
+
+### Related requirements
+- SwRS-MDOKFSTUDIO-TABLE-015: the palette modes in which Table with caption is offered (MyST mode).
 
 <!-- okf:links:start -->
 ### Links

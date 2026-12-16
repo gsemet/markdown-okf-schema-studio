@@ -6,8 +6,8 @@ import { lineDelta } from "../../shared/lineDelta";
 import { createEditActions } from "../../../src/page/modules/editActions";
 import { createMarkdownTableTools } from "../../../src/page/modules/markdownTable";
 
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-014#S12
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-014#S13
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-029#S3
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-029#S4
 test("pipe tables round-trip escaped cells and CRLF line endings", () => {
   const tools = createMarkdownTableTools();
   const source = "| Name | Detail |\r\n| :--- | ---: |\r\n| Brake | `a\\|b` and x\\|y |\r\n";
@@ -184,7 +184,7 @@ test("a row inserted into a CRLF table keeps CRLF line endings", () => {
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-TABLE-014#S8
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-014#S10
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-029#S1
 test("rows without outer pipes stay parseable when an edge cell is emptied", () => {
   const tools = createMarkdownTableTools();
   const source = "a | b\n--- | ---\nc | d";
@@ -408,7 +408,7 @@ test("a column operation keeps the padding, indentation and outer pipes of every
   assert.equal(tools.parse(tools.serialize(bare))?.rows[0]?.length, 3);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-014#S14
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-029#S5
 test("an unescaped pipe inside a code span splits the cell as the preview does", () => {
   const tools = createMarkdownTableTools();
   assert.deepEqual(tools.parse("| a | b |\n| --- | --- |\n| x | `y` |")?.rows[2], ["x", "`y`"]);

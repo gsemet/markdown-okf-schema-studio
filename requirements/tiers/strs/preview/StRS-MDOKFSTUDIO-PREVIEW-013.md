@@ -2,10 +2,10 @@
 type: StRS
 id: StRS-MDOKFSTUDIO-PREVIEW-013
 uuid: 1ab8c705-1190-475c-bc2c-77bdfffb3964
-title: The reader always sees the section being read
-description: When a reader scrolls a document, the Studio SHALL keep the current
-  heading and its parent headings pinned at the top of the preview without
-  moving the text, as many levels as the reader set, between one and six.
+title: A reader always sees the section being read
+description: When a reader scrolls a document, Markdown OKF Studio SHALL keep
+  the current heading and its parent headings pinned at the top of the preview
+  without moving the text, as many levels as the reader set, from one to six.
 project: markdown-okf-schema-studio
 scope: preview
 req_lifecycle: proposed
@@ -18,10 +18,10 @@ scenarios:
   title: Scroll and keep the section in view
 - id: S2
   title: Change the depth of the band
-user_need: As a reader, I always know which section I am in while I scroll a
-  long document, without the pinned headings shifting the text or hiding it, and
-  I choose how much of the heading path stays visible, from the current heading
-  alone up to six levels.
+user_need: A reader needs to know which section they are in while they scroll a
+  long document, with the pinned headings never shifting or hiding the text, and
+  to choose how much of the heading path stays visible, from the current heading
+  alone up to six levels, so that they never lose their place.
 derived_by:
 - SwRS-MDOKFSTUDIO-PREVIEW-044
 - SwRS-MDOKFSTUDIO-PREVIEW-045
@@ -29,15 +29,19 @@ derived_by:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## The reader always sees the section being read
+## A reader always sees the section being read
 
 ### Normative behavior
 
-When a reader scrolls a document, the Studio SHALL keep the current heading and its parent headings pinned at the top of the preview without moving the text, as many levels as the reader set, between one and six.
+When a reader scrolls a document, Markdown OKF Studio SHALL keep the current heading and its parent
+headings pinned at the top of the preview without moving the text, as many levels as the reader set,
+from one to six.
 
 ### Preserved stakeholder intent
 
-As a reader, I always know which section I am in while I scroll a long document, without the pinned headings shifting the text or hiding it, and I choose how much of the heading path stays visible, from the current heading alone up to six levels.
+A reader needs to know which section they are in while they scroll a long document, with the pinned
+headings never shifting or hiding the text, and to choose how much of the heading path stays
+visible, from the current heading alone up to six levels, so that they never lose their place.
 
 ### Rationale and constraints
 
@@ -86,6 +90,6 @@ sequenceDiagram
 
 - Derived by:
   - [SwRS-MDOKFSTUDIO-PREVIEW-044](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-044.md): The sticky band shows the current heading path
-  - [SwRS-MDOKFSTUDIO-PREVIEW-045](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-045.md): The sticky band is fixed, aligned with the column and clear of the toolbar
+  - [SwRS-MDOKFSTUDIO-PREVIEW-045](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-045.md): The sticky band stays at the top, aligned with the column
   - [SwRS-MDOKFSTUDIO-PREVIEW-046](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-046.md): The reading offset below the band settles without oscillation
 <!-- okf:links:end -->

@@ -2,11 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-TRUST-016
 uuid: 07b96fc2-5a78-43bd-95c8-b71161d48dc7
-title: Every page request is answered once by its id and result type, or ends
-  with a readable error
-description: When the page sends a request to the host, the extension SHALL
-  answer it once with the matching result or end it with a readable error after
-  its timeout.
+title: Every page request is answered once or ends with a readable error
+description: When the page sends a request to the host, Markdown OKF Studio
+  SHALL answer it once with the matching result or end it with a readable error
+  after its timeout.
 project: markdown-okf-schema-studio
 scope: trust
 req_lifecycle: proposed
@@ -75,11 +74,12 @@ default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
 
-## Every page request is answered once by its id and result type, or ends with a readable error
+## Every page request is answered once or ends with a readable error
 
 ### Normative behavior
 
-When the page sends a request to the host, the extension SHALL answer it once with the matching result or end it with a readable error after its timeout.
+When the page sends a request to the host, Markdown OKF Studio SHALL answer it once with the
+matching result or end it with a readable error after its timeout.
 
 ### Scenario S1 (nominal): The answer is matched by edit id and result type
 
@@ -175,13 +175,6 @@ When the page sends a request to the host, the extension SHALL answer it once wi
 - THEN it answers with ok false and "The preview is out of date. Try again once it has refreshed."
 - AND the page clears the pending request at once and shows the reason, without waiting for its own timeout
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-TRUST-011: the envelope and the accepted fields of the request messages
-- SwRS-MDOKFSTUDIO-TRUST-012: the acceptance of the result messages by the page
-- SwRS-MDOKFSTUDIO-TRUST-013: the gates, and the out-of-date answer to a request of an older render
-- SwRS-MDOKFSTUDIO-TRUST-003: the handling of the write requests of every preview
-
 ### Verification notes
 
 - Method: test/page/modules/hostRequests.test.ts (matching by edit id and result type, answered once, timeout with the readable error with an explicit 6000, dialog requests keep the blur suspended, the pending table is emptied, the default timeouts of 6 seconds for a list and 10 minutes for a dialog, an answer after the timeout is not taken and calls nothing, and no callback runs after cancelAll, all with fake timers)
@@ -200,17 +193,24 @@ When the page sends a request to the host, the extension SHALL answer it once wi
 - Method: test/page/modules/commentCompose.test.ts and test/page/modules/commentThreads.test.ts (the comment save, the thread reply and the resolve each start a 15 second answer timer, with fake timers)
 - Criteria: the protocol validator rejects an edit id that is empty, longer than 100 characters or not a string (isHostRequest in src/core/protocol/pageToHost.ts); each request gets one answer that repeats its edit id with the request type followed by Result, or a failure result after its timeout; the 30 second and 10 second values are passed by the block editor and are not asserted by a test.
 
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-TRUST-011: the envelope and the accepted fields of the request messages
+- SwRS-MDOKFSTUDIO-TRUST-012: the acceptance of the result messages by the page
+- SwRS-MDOKFSTUDIO-TRUST-013: the gates, and the out-of-date answer to a request of an older render
+- SwRS-MDOKFSTUDIO-TRUST-003: the handling of the write requests of every preview
+
 <!-- okf:links:start -->
 ### Links
 
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-TRUST-004](../../strs/trust/StRS-MDOKFSTUDIO-TRUST-004.md): What the page and the host exchange is checked and never applied to another version
+  - [StRS-MDOKFSTUDIO-TRUST-004](../../strs/trust/StRS-MDOKFSTUDIO-TRUST-004.md): A writer sees only checked, current page and host messages applied
   - [StRS-MDOKFSTUDIO-EDIT-014](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-014.md): A writer picks labels, documents, citations and code languages from host lists, with feedback
 - Depends on:
-  - [SwRS-MDOKFSTUDIO-TRUST-003](SwRS-MDOKFSTUDIO-TRUST-003.md): The host handles the page messages of every preview, whatever the trust
-  - [SwRS-MDOKFSTUDIO-TRUST-011](SwRS-MDOKFSTUDIO-TRUST-011.md): Every page message has a registered type and a valid envelope before any handler runs
-  - [SwRS-MDOKFSTUDIO-TRUST-012](SwRS-MDOKFSTUDIO-TRUST-012.md): The page accepts only registered host messages addressed to its render
-  - [SwRS-MDOKFSTUDIO-TRUST-013](SwRS-MDOKFSTUDIO-TRUST-013.md): A page message is matched to the shown render or document by the gate of its type
+  - [SwRS-MDOKFSTUDIO-TRUST-003](SwRS-MDOKFSTUDIO-TRUST-003.md): The host handles page messages the same whatever the trust
+  - [SwRS-MDOKFSTUDIO-TRUST-011](SwRS-MDOKFSTUDIO-TRUST-011.md): A page message needs a registered type and a valid envelope
+  - [SwRS-MDOKFSTUDIO-TRUST-012](SwRS-MDOKFSTUDIO-TRUST-012.md): The page accepts only registered host messages for its render
+  - [SwRS-MDOKFSTUDIO-TRUST-013](SwRS-MDOKFSTUDIO-TRUST-013.md): A page message reaches its handler only if the gate of its type passes
 <!-- okf:links:end -->

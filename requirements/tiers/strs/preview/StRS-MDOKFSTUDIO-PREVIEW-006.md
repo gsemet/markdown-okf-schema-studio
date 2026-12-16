@@ -2,11 +2,11 @@
 type: StRS
 id: StRS-MDOKFSTUDIO-PREVIEW-006
 uuid: 013beb81-67c8-4cb7-a324-7b57ff9a1459
-title: The first element starts clear of the top and of the floating toolbar
-description: When a document opens, in read or edit mode, the Studio SHALL start
-  its first element, whatever it is, at a uniform distance below the top of the
-  pane, and keep that element's controls reachable when the floating toolbar
-  would cover it, by giving up width or moving it down only as far as needed.
+title: A reader sees every document start clear of the top and the toolbar
+description: When a document opens in read or edit mode, Markdown OKF Studio
+  SHALL start its first element at a uniform distance below the top of the pane
+  and keep that element's controls reachable when the floating toolbar would
+  cover it.
 project: markdown-okf-schema-studio
 scope: preview
 req_lifecycle: proposed
@@ -19,28 +19,34 @@ scenarios:
   title: The first element starts below the top
 - id: S2
   title: The toolbar covers the first control
-user_need: As a reader or writer, I see every document start at the same
+user_need: A reader or a writer needs to see every document start at the same
   comfortable distance below the top, whether it opens with text, a heading, a
-  table, a picture, an admonition, properties or an empty page, and I can click
-  the first block editor, the Start writing button and the properties controls
-  at any pane width without the floating toolbar covering them.
+  table, a picture, an admonition, properties or an empty page, and to click the
+  first block editor, the Start writing button and the properties controls at
+  any pane width, so that the floating toolbar never covers them.
 derived_by:
 - SwRS-MDOKFSTUDIO-PREVIEW-018
 - SwRS-MDOKFSTUDIO-PREVIEW-019
 - SwRS-MDOKFSTUDIO-PREVIEW-024
+- SwRS-MDOKFSTUDIO-PREVIEW-072
 default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
 
-## The first element starts clear of the top and of the floating toolbar
+## A reader sees every document start clear of the top and the toolbar
 
 ### Normative behavior
 
-When a document opens, in read or edit mode, the Studio SHALL start its first element, whatever it is, at a uniform distance below the top of the pane, and keep that element's controls reachable when the floating toolbar would cover it, by giving up width or moving it down only as far as needed.
+When a document opens in read or edit mode, Markdown OKF Studio SHALL start its first element at a
+uniform distance below the top of the pane and keep that element's controls reachable when the
+floating toolbar would cover it.
 
 ### Preserved stakeholder intent
 
-As a reader or writer, I see every document start at the same comfortable distance below the top, whether it opens with text, a heading, a table, a picture, an admonition, properties or an empty page, and I can click the first block editor, the Start writing button and the properties controls at any pane width without the floating toolbar covering them.
+A reader or a writer needs to see every document start at the same comfortable distance below the
+top, whether it opens with text, a heading, a table, a picture, an admonition, properties or an
+empty page, and to click the first block editor, the Start writing button and the properties
+controls at any pane width, so that the floating toolbar never covers them.
 
 ### Rationale and constraints
 
@@ -91,6 +97,7 @@ The clearance is measured again until the layout is quiet.
    - Option SwRS-MDOKFSTUDIO-PREVIEW-019 (nominal): a toolbar beside the column gives a clearance of 0
 2. The first control is clear of the toolbar
    - SwRS-MDOKFSTUDIO-PREVIEW-019: the page measures the clearance again when the window, the toolbar or the width mode changes
+   - Option SwRS-MDOKFSTUDIO-PREVIEW-072 (nominal): the toolbar publishes its bottom edge for the sticky palette
    - Option SwRS-MDOKFSTUDIO-PREVIEW-019 (boundary): a burst of updates is measured in one trailing update
 3. The clearance follows the layout
 
@@ -100,7 +107,8 @@ The clearance is measured again until the layout is quiet.
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derived by:
-  - [SwRS-MDOKFSTUDIO-PREVIEW-018](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-018.md): The first element starts 40 px below the top
-  - [SwRS-MDOKFSTUDIO-PREVIEW-019](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-019.md): A control under the floating toolbar is moved or narrowed out of its way
+  - [SwRS-MDOKFSTUDIO-PREVIEW-018](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-018.md): The first element starts at a uniform distance below the top
+  - [SwRS-MDOKFSTUDIO-PREVIEW-019](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-019.md): A control under the floating toolbar moves or narrows out of its way
   - [SwRS-MDOKFSTUDIO-PREVIEW-024](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-024.md): Body text keeps clear of the floating toolbar
+  - [SwRS-MDOKFSTUDIO-PREVIEW-072](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-072.md): The toolbar bottom edge is published for the sticky palette
 <!-- okf:links:end -->

@@ -2,12 +2,11 @@
 type: StRS
 id: StRS-MDOKFSTUDIO-PREVIEW-015
 uuid: ef48de44-6610-4287-a7f7-92e86642971e
-title: The reader goes Back and Next through followed links without losing typed
-  text
-description: When a reader follows links and anchors in the preview, the Studio
-  SHALL let the reader return with Back and Next to the document and line they
-  left, saving what was typed in an open block or properties editor before it
-  navigates.
+title: A reader goes Back and Next through links without losing typed text
+description: When a reader follows links and anchors in the preview, Markdown
+  OKF Studio SHALL let the reader return with Back and Next to the document and
+  line they left, saving what was typed in an open block or properties editor
+  before it navigates.
 project: markdown-okf-schema-studio
 scope: preview
 req_lifecycle: proposed
@@ -18,10 +17,10 @@ derives_from: []
 scenarios:
 - id: S1
   title: Follow a link and go Back
-user_need: As a reader, I follow a link to another document or a heading, and
-  come back to the exact place with Back, then move forward again with Next; as
-  a writer, I follow a link or press Back right after typing, and the text I
-  typed is saved, not lost.
+user_need: A reader needs to follow a link to another document or a heading and
+  come back to the exact place with Back, then move forward again with Next, and
+  a writer needs the text typed right before following a link or pressing Back
+  to be saved, so that nothing typed is lost.
 derived_by:
 - SwRS-MDOKFSTUDIO-EDIT-033
 - SwRS-MDOKFSTUDIO-PREVIEW-051
@@ -30,15 +29,19 @@ derived_by:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## The reader goes Back and Next through followed links without losing typed text
+## A reader goes Back and Next through links without losing typed text
 
 ### Normative behavior
 
-When a reader follows links and anchors in the preview, the Studio SHALL let the reader return with Back and Next to the document and line they left, saving what was typed in an open block or properties editor before it navigates.
+When a reader follows links and anchors in the preview, Markdown OKF Studio SHALL let the reader
+return with Back and Next to the document and line they left, saving what was typed in an open block
+or properties editor before it navigates.
 
 ### Preserved stakeholder intent
 
-As a reader, I follow a link to another document or a heading, and come back to the exact place with Back, then move forward again with Next; as a writer, I follow a link or press Back right after typing, and the text I typed is saved, not lost.
+A reader needs to follow a link to another document or a heading and come back to the exact place
+with Back, then move forward again with Next, and a writer needs the text typed right before
+following a link or pressing Back to be saved, so that nothing typed is lost.
 
 ### Rationale and constraints
 
@@ -92,7 +95,7 @@ sequenceDiagram
 
 - Derived by:
   - [SwRS-MDOKFSTUDIO-EDIT-033](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-033.md): Open editors are saved before the page hides or leaves the document
-  - [SwRS-MDOKFSTUDIO-PREVIEW-051](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-051.md): Back and Next follow the host's history state
-  - [SwRS-MDOKFSTUDIO-PREVIEW-052](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-052.md): Followed links and anchor jumps are recorded per panel and replayed at their line
-  - [SwRS-MDOKFSTUDIO-TRUST-003](../../swrs/trust/SwRS-MDOKFSTUDIO-TRUST-003.md): The host handles the page messages of every preview, whatever the trust
+  - [SwRS-MDOKFSTUDIO-PREVIEW-051](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-051.md): Back and Next follow the history state of the host
+  - [SwRS-MDOKFSTUDIO-PREVIEW-052](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-052.md): Followed links and anchor jumps are recorded per panel and replayed
+  - [SwRS-MDOKFSTUDIO-TRUST-003](../../swrs/trust/SwRS-MDOKFSTUDIO-TRUST-003.md): The host handles page messages the same whatever the trust
 <!-- okf:links:end -->

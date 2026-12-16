@@ -2,14 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-PREVIEW-052
 uuid: 0765edc5-d3ae-4fc7-8b47-2d313e432e3c
-title: "Followed links and anchor jumps are recorded per panel and replayed at their
-  line"
-description: "When the reader follows a link to another Markdown document in a preview
-  that follows the active editor, or an anchor of the shown document that resolves
-  to a source line, the extension SHALL record the place in the history of that panel
-  (at most the 50 newest places, no duplicate of the current place, the places after
-  the current one dropped), and when Back or Next leads to a recorded place, open
-  its document with the stored line selected or scroll the preview to the stored line."
+title: Followed links and anchor jumps are recorded per panel and replayed
+description: When the reader follows a link to another Markdown document or an
+  anchor that resolves to a source line, Markdown OKF Studio SHALL record the
+  place in the history of that panel, and open or scroll to it when Back or Next
+  leads to it.
 project: markdown-okf-schema-studio
 scope: preview
 req_lifecycle: proposed
@@ -64,11 +61,13 @@ default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
 
-## Followed links and anchor jumps are recorded per panel and replayed at their line
+## Followed links and anchor jumps are recorded per panel and replayed
 
 ### Normative behavior
 
-When the reader follows a link to another Markdown document in a preview that follows the active editor (a Studio tab follows SwRS-MDOKFSTUDIO-WORK-048 instead: it records the link only when the target opens in a Studio tab), or an anchor of the shown document that resolves to a source line, the extension SHALL record the place in the history of that panel (at most the 50 newest places, no duplicate of the current place, the places after the current one dropped), and when Back or Next leads to a recorded place, open its document with the stored line selected or scroll the preview to the stored line.
+When the reader follows a link to another Markdown document or an anchor that resolves to a source
+line, Markdown OKF Studio SHALL record the place in the history of that panel, and open or scroll to
+it when Back or Next leads to it.
 
 ### Scenario S1 (nominal): Link to another Markdown document
 - GIVEN a preview of first.md at line 3 and a link to second.md#target
@@ -149,9 +148,6 @@ When the reader follows a link to another Markdown document in a preview that fo
 | a current entry of the same document and no known line | a jump starts | the entry keeps its line and no entry is added |
 | a current entry of another document and a place of first.md with no line | a jump starts | first.md is pushed at line 1 |
 
-### Related requirements
-- SwRS-MDOKFSTUDIO-PREVIEW-051: Back and Next, their state and their warnings.
-
 ### Verification notes
 - Method: test/integration/previewHistory.test.ts (Link to another Markdown document: link to second.md#target, entries and posted state; In-page anchor jump: #target and #note-label; Back or Next to another document: Back to line 3, Next to the second document with its line restored; Back or Next within the same document: lastSourceScrollLine 1 and the history entry of the same document). The clamp of Line past the end, the no-source-line anchor and the stale anchor replacement (by code only) are not tested there.
 - Method: test/page/runtimeScroll.test.ts (Anchor mode off: a sourceScroll with reveal true scrolls the page, one without it is ignored).
@@ -160,6 +156,11 @@ When the reader follows a link to another Markdown document in a preview that fo
 - Criteria: entries = [place left, target] and the current index is the target; preview.scroll.lastSourceScrollLine and the anchor equal the stored line; recordNavigation is not called for a file link when followsActiveEditor is false and requires path.extname(...).toLowerCase() === .md; historyOf returns one NavigationHistory per panel.
 - Method: test/core/state/navigationHistory.test.ts (51st distinct place keeps the newest 50; a push after going back drops the forward entries; a duplicate of the current entry is ignored; depart updates the line of the same document, keeps the line when none is known and pushes another document at line 1).
 - Criteria: entries.length <= 50 after any push; canForward is false after a push; no change when uri and line are equal; for an equal uri the line is updated if known, else a push with line ?? 1.
+- The link case applies to a preview that follows the active editor. The history keeps at most the 50 newest places, no duplicate of the current place, and drops the places after the current one.
+- A replayed place opens its document with the stored line selected, or scrolls the preview to the stored line.
+
+### Related requirements
+- SwRS-MDOKFSTUDIO-PREVIEW-051: Back and Next, their state and their warnings.
 
 <!-- okf:links:start -->
 ### Links
@@ -167,5 +168,5 @@ When the reader follows a link to another Markdown document in a preview that fo
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-PREVIEW-015](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-015.md): The reader goes Back and Next through followed links without losing typed text
+  - [StRS-MDOKFSTUDIO-PREVIEW-015](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-015.md): A reader goes Back and Next through links without losing typed text
 <!-- okf:links:end -->

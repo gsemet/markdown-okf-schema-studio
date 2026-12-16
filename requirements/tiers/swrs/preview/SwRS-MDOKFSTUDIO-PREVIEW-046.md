@@ -2,13 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-PREVIEW-046
 uuid: 34d66184-a111-4b67-b11a-7e1f3daf1bf8
-title: "The reading offset below the band settles without oscillation"
-description: "When the band changes its height or the page updates it after a layout
-  change, the extension SHALL keep the reading offset at least as large as the allowance
-  for the configured depth and the largest band height seen at the current pane width,
-  start the remembered height again when the width changes, measure and update at
-  most three times, and cause at most two corrective scrolls after the end of scrolling
-  input."
+title: The reading offset below the band settles without oscillation
+description: When the sticky band changes its height or the page updates it
+  after a layout change, Markdown OKF Studio SHALL keep the reading offset at
+  least as large as the allowance for the depth and the largest band height seen
+  at the pane width, without oscillation.
 project: markdown-okf-schema-studio
 scope: preview
 req_lifecycle: proposed
@@ -48,7 +46,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the band changes its height or the page updates it after a layout change, the extension SHALL keep the reading offset at least as large as the allowance for the configured depth and the largest band height seen at the current pane width, start the remembered height again when the width changes, measure and update at most three times, and cause at most two corrective scrolls after the end of scrolling input.
+When the sticky band changes its height or the page updates it after a layout change, Markdown OKF
+Studio SHALL keep the reading offset at least as large as the allowance for the depth and the
+largest band height seen at the pane width, without oscillation.
 
 ### Scenario S1 (nominal): Deep allowance
 - GIVEN depth 6 and a band that shows one line
@@ -85,6 +85,7 @@ When the band changes its height or the page updates it after a layout change, t
 - Method: test/page/runtimeScroll.test.ts (Layout changes with the band and Same heading: caps sticky heading convergence at three passes).
 - Method: test/visual/capture_page_checks.py (Random scrolling stress run through stress_sticky_heading_scroll on scenario toolbar-navigation/v03-sticky-depth-3-oscillation-dark-900; Scroll to the end through check_scroll_at_end in test/visual/capture_toolbar_checks.py on the same scenario: at the end, 20 wheel steps down leave the page at the end and the band makes no scrollTo call).
 - Criteria: readingOffset = max(policy offset for the depth, largest band height at this width, visible band bottom); no more than three measure passes per update; lateCorrections <= 2 and |after - before| <= 2.
+- The remembered height starts again when the width changes; the page measures and updates at most three times and causes at most two corrective scrolls after the end of scrolling input.
 
 <!-- okf:links:start -->
 ### Links
@@ -92,5 +93,5 @@ When the band changes its height or the page updates it after a layout change, t
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-PREVIEW-013](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-013.md): The reader always sees the section being read
+  - [StRS-MDOKFSTUDIO-PREVIEW-013](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-013.md): A reader always sees the section being read
 <!-- okf:links:end -->

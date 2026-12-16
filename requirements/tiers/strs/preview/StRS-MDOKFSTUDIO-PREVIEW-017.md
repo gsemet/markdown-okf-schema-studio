@@ -2,13 +2,12 @@
 type: StRS
 id: StRS-MDOKFSTUDIO-PREVIEW-017
 uuid: 0fc6a6e5-1fd4-490c-ab82-fd7e9571abb1
-title: The reader decides how the panes scroll together and sees the cursor
-  block
-description: When a reader presses the Anchor button, the Studio SHALL switch,
-  for that preview panel, whether the preview and the text editor scroll
-  together, and when the reader turns on the setting that marks the editor
-  selection, outline in the preview the block that matches the text editor's
-  cursor line.
+title: A reader sets how the panes scroll together and sees the cursor block
+description: When a reader presses the Anchor button, Markdown OKF Studio SHALL
+  switch, for that preview panel, whether the preview and the text editor scroll
+  together, and, when the reader turns on the setting that marks the editor
+  selection, outline in the preview the block that matches the cursor line of
+  the text editor.
 project: markdown-okf-schema-studio
 scope: preview
 req_lifecycle: proposed
@@ -21,25 +20,32 @@ scenarios:
   title: Scroll the two panes together
 - id: S2
   title: See the cursor in the preview
-user_need: As a reader, I choose per preview panel whether scrolling the text
-  editor scrolls the preview, the button tells me when there is no text editor
-  to follow, and I see in the preview which block I am working on in the text
-  editor, even when the preview does not follow the editor's scroll.
+user_need: A reader needs to choose per preview panel whether scrolling the text
+  editor scrolls the preview, to be told by the button when there is no text
+  editor to follow, and to see in the preview which block they work on in the
+  text editor, so that the cursor block stays visible even when the preview does
+  not follow the editor's scroll.
 derived_by:
 - SwRS-MDOKFSTUDIO-PREVIEW-061
 - SwRS-MDOKFSTUDIO-PREVIEW-062
 default_owner_email: gaetan@xeberon.net
 ---
 
-## The reader decides how the panes scroll together and sees the cursor block
+## A reader sets how the panes scroll together and sees the cursor block
 
 ### Normative behavior
 
-When a reader presses the Anchor button, the Studio SHALL switch, for that preview panel, whether the preview and the text editor scroll together, and when the reader turns on the setting that marks the editor selection, outline in the preview the block that matches the text editor's cursor line.
+When a reader presses the Anchor button, Markdown OKF Studio SHALL switch, for that preview panel,
+whether the preview and the text editor scroll together, and, when the reader turns on the setting
+that marks the editor selection, outline in the preview the block that matches the cursor line of
+the text editor.
 
 ### Preserved stakeholder intent
 
-As a reader, I choose per preview panel whether scrolling the text editor scrolls the preview, the button tells me when there is no text editor to follow, and I see in the preview which block I am working on in the text editor, even when the preview does not follow the editor's scroll.
+A reader needs to choose per preview panel whether scrolling the text editor scrolls the preview, to
+be told by the button when there is no text editor to follow, and to see in the preview which block
+they work on in the text editor, so that the cursor block stays visible even when the preview does
+not follow the editor's scroll.
 
 ### Rationale and constraints
 

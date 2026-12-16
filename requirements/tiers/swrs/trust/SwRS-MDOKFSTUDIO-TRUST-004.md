@@ -3,13 +3,10 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-TRUST-004
 uuid: 8d5311bd-1111-40d3-bc26-c0258df4dc66
 title: A page loads local files only from its resource roots
-description: When the extension shows a document, it SHALL allow the webview to
-  load local files only from the resource root of the preview (the folder of the
-  document for a preview with restricted reads, which also loads the images of
-  the workspace folder that holds it, unless that folder is broad; the workspace
-  folder for a preview with full reads) and from the bundle folder of the
-  extension, and no local file for the pending page that clears the content and
-  for the missing-source page.
+description: When Markdown OKF Studio shows a document, Markdown OKF Studio
+  SHALL allow the webview to load local files only from the resource root of the
+  preview and from the bundle folder of the extension, and none for the pending
+  page and the missing-source page.
 project: markdown-okf-schema-studio
 scope: trust
 req_lifecycle: proposed
@@ -62,7 +59,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the extension shows a document, it SHALL allow the webview to load local files only from the resource root of the preview (the folder of the document for a preview with restricted reads, which also loads the images of the workspace folder that holds it unless that folder is broad; the workspace folder for a preview with full reads) and from the bundle folder of the extension, and no local file for the pending page that clears the content and for the missing-source page.
+When Markdown OKF Studio shows a document, Markdown OKF Studio SHALL allow the webview to load local files only from
+the resource root of the preview and from the bundle folder of the extension, and none for the
+pending page and the missing-source page.
 
 ### Scenario S1 (nominal): Preview with restricted reads of a file outside the workspace
 - GIVEN a Markdown file outside every workspace folder, with an image beside it
@@ -106,14 +105,6 @@ When the extension shows a document, it SHALL allow the webview to load local fi
 | A preview with restricted reads and an include of sub/part.md next to the document | The file is included |
 | The same preview and an include of ../other.md | The file is refused as outside the roots |
 
-### Known issues
-- Known issue: the text of SwRS-MDOKFSTUDIO-PREVIEW-005 says an include is expanded for a trusted document, and docs/known-limitations.md says that file includes are supported only when the workspace is trusted; the code reads includes in Restricted Mode and for a file outside the workspace too, from the folder of the document.
-
-### Related requirements
-- SwRS-MDOKFSTUDIO-FM-006: the schema is not searched in a preview with restricted reads
-- SwRS-MDOKFSTUDIO-PREVIEW-005: an include is expanded in place
-- SwRS-MDOKFSTUDIO-PREVIEW-006: includes outside the allowed roots are refused
-
 ### Verification notes
 - Method: test/session/trustReq.roots.requirements.test.ts (a preview of a file outside every workspace folder has its folder as resource root and loads the image beside it) checks the Preview with restricted reads of a file outside the workspace scenario: createSession builds the session of a file outside both folders of a trusted window and the session's own render queue shows the page; the test reads the restricted reads and the resource root of the session, the roots set on the panel and the address of the image in the page.
 - Method: test/integration/standalone-suite.ts checks parts of the same scenario and of the Roots the webview may load from scenario in a real window (the render output directory equals the folder of the file; the local resource roots contain the workspace folder when it has full reads, the folder of the file when it has restricted reads; the bundle folder entry is asserted by test/session/trustReq.roots.requirements.test.ts). It walks neither scenario completely.
@@ -124,6 +115,15 @@ When the extension shows a document, it SHALL allow the webview to load local fi
 - Method: test/session/toolbarReq.requirements.test.ts (in a preview with restricted reads only the document's folder is allowed) checks the link rows; the same roots apply to a preview in an untrusted workspace.
 - Method: test/security/trustReq.requirements.test.ts (a preview with restricted reads reads includes from the folder of its document) checks the include rows by rendering with renderPreviewDocument in src/core/render/renderPipeline.ts with the folder of the document as resource root, an include below the folder and one of ../other.md.
 - Criteria: The resource root of a session with restricted reads equals dirname of the document path; that of a session with full reads equals the folder returned for the document by the workspace. The roots set on the panel are exactly the resource root, then, in a preview with restricted reads of a workspace document, the workspace folder that holds it when that folder is not the resource root and is not broad, then the bundle folder when a bundle exists; they are empty for the pending page that clears the content and for the missing-source page. navigationRoots is [document folder] when the reads are restricted. The html of a page holds the bundle URLs and no inline copy of the runtime. The roots of the include policy are the folder of the document and the resource root.
+- Criteria: The resource root is the folder of the document for a preview with restricted reads, which also loads the images of the workspace folder that holds it unless that folder is broad, and the workspace folder for a preview with full reads.
+
+### Known issues
+- Known issue: the text of SwRS-MDOKFSTUDIO-PREVIEW-005 says an include is expanded for a trusted document, and docs/known-limitations.md says that file includes are supported only when the workspace is trusted; the code reads includes in Restricted Mode and for a file outside the workspace too, from the folder of the document.
+
+### Related requirements
+- SwRS-MDOKFSTUDIO-FM-006: the schema is not searched in a preview with restricted reads
+- SwRS-MDOKFSTUDIO-PREVIEW-005: an include is expanded in place
+- SwRS-MDOKFSTUDIO-PREVIEW-006: includes outside the allowed roots are refused
 
 <!-- okf:links:start -->
 ### Links
@@ -131,7 +131,7 @@ When the extension shows a document, it SHALL allow the webview to load local fi
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-TRUST-002](../../strs/trust/StRS-MDOKFSTUDIO-TRUST-002.md): Local files load only from the allowed folders
-  - [StRS-MDOKFSTUDIO-TRUST-003](../../strs/trust/StRS-MDOKFSTUDIO-TRUST-003.md): The preview runs no foreign code and unsafe HTML is made inert
-  - [StRS-MDOKFSTUDIO-PREVIEW-016](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-016.md): Links open the right target, show where they lead, or are refused with a reason
+  - [StRS-MDOKFSTUDIO-TRUST-002](../../strs/trust/StRS-MDOKFSTUDIO-TRUST-002.md): A reader sees local images and media only from allowed folders
+  - [StRS-MDOKFSTUDIO-TRUST-003](../../strs/trust/StRS-MDOKFSTUDIO-TRUST-003.md): A reader or reviewer previews any document without running its code
+  - [StRS-MDOKFSTUDIO-PREVIEW-016](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-016.md): A reader follows links to the right target or learns why not
 <!-- okf:links:end -->

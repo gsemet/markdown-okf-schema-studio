@@ -3,10 +3,9 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-PREVIEW-066
 uuid: 197b8040-2c21-43bb-a297-aa64f361e7b5
 title: Export removes links to other files after a warning
-description: When the exported page has relative, wiki or blocked links, the
-  extension SHALL list them in a modal warning before the save dialog, keep the
-  external and anchor links, write the other links as plain text, and stop the
-  export when the writer cancels the warning.
+description: When the exported page has relative, wiki or blocked links,
+  Markdown OKF Studio SHALL list them in a modal warning before the save dialog
+  and write them as plain text, stopping the export when the writer cancels.
 project: markdown-okf-schema-studio
 scope: preview
 req_lifecycle: proposed
@@ -42,7 +41,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the exported page has relative, wiki or blocked links, the extension SHALL list them in a modal warning before the save dialog, keep the external and anchor links, write the other links as plain text, and stop the export when the writer cancels the warning.
+When the exported page has relative, wiki or blocked links, Markdown OKF Studio SHALL list them in a
+modal warning before the save dialog and write them as plain text, stopping the export when the
+writer cancels.
 
 ### Scenario S1 (nominal): External and anchor links stay
 
@@ -68,6 +69,7 @@ When the exported page has relative, wiki or blocked links, the extension SHALL 
 
 - Method: test/core/export/htmlExport.test.ts (the link rules), test/session/htmlExport.test.ts (the warning, its list and Cancel), test/visual/capture_export_html.py (the external link keeps its address and the link to another file is text, scenarios toolbar-navigation/v41 and v42).
 - Criteria: the removed targets are unique and in document order; `removedLinks` is empty when every link is external or an anchor.
+- External and anchor links are kept.
 
 <!-- okf:links:start -->
 ### Links

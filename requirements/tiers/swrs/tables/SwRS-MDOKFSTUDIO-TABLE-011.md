@@ -2,14 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-TABLE-011
 uuid: a03b917d-5031-4519-9a51-cc90c2029dad
-title: The table bar rides down with a tall table and stays visible
-description: When a cell editor is open and the table bar would lie under the
-  sticky band or the preview controls, the extension SHALL keep the bar visible,
-  by translating it down with a tall table to 4 px below the usable top and
-  never past the end of the table, and by scrolling the page up by exactly the
-  missing distance when the bar appears above the reading offset. The bar SHALL
-  paint above the row and column handles, so that no handle takes a press meant
-  for a button of the bar.
+title: "The table bar stays visible while a cell editor is open"
+description: "While a cell editor is open in a pipe table or a list-table and the
+  table bar would lie under the sticky band or the preview controls, Markdown OKF
+  Studio SHALL keep the table bar visible."
 project: markdown-okf-schema-studio
 scope: tables
 req_lifecycle: proposed
@@ -19,6 +15,8 @@ tier: SwRS
 derives_from:
 - StRS-MDOKFSTUDIO-TABLE-004
 depends_on: []
+relates_to:
+- SwRS-MDOKFSTUDIO-TABLE-028
 scenarios:
 - id: S1
   title: Scrolled into a tall table
@@ -36,8 +34,6 @@ scenarios:
   title: Bar opening under the preview controls at the top of the page
 - id: S8
   title: A later layout change hides the bar again
-- id: S9
-  title: A handle on a button of the bar
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -57,11 +53,11 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## The table bar rides down with a tall table and stays visible
+## The table bar stays visible while a cell editor is open
 
 ### Normative behavior
 
-When a cell editor is open and the table bar would lie under the sticky band or the preview controls, the extension SHALL keep the bar visible, by translating it down with a tall table to 4 px below the usable top and never past the end of the table, and by scrolling the page up by exactly the missing distance when the bar appears above the reading offset. The bar SHALL paint above the row and column handles, so that no handle takes a press meant for a button of the bar.
+While a cell editor is open in a pipe table or a list-table and the table bar would lie under the sticky band or the preview controls, Markdown OKF Studio SHALL keep the table bar visible.
 
 ### Scenario S1 (nominal): Scrolled into a tall table
 - GIVEN a table taller than the pane scrolled so that its top is under the sticky band
@@ -115,25 +111,19 @@ The inset is measured when the bar is filled, never on a scroll, so a scroll nev
 | The bar is shown and its status wraps onto a new line, which moves the bar above the usable top, then the edit anchor is restored | The bar is revealed again by the missing distance |
 | The bar size is unchanged and the writer has scrolled, then the edit anchor is restored | The writer's scroll is not undone |
 
-### Scenario S9 (boundary): A handle on a button of the bar
-| Input | Outcome |
-| --- | --- |
-| A row or column handle whose box lies on a button of the bar | The press on the button reaches the button: the bar is positioned in the flow (no offset) with a z-index above the handle layer, so the handle does not take it |
-
-### Related requirements
-- SwRS-MDOKFSTUDIO-TABLE-009: the table bar that this behaviour keeps visible.
-
 ### Verification notes
 - Method: test/page/runtimeTableCellEditor.test.ts, unit tests CR 034: the table toolbar rides down with a tall table and leaves with the table (scenarios "Scrolled into a tall table", small bar of "Size of the bar against the viewport"), a toolbar that appears above the reading offset is scrolled into view by the exact delta ("Bar appearing above the reading offset"), a toolbar that is already visible causes no extra scroll, P8: a toolbar box is not revealed when only its empty part is under the preview controls and the toolbar is not revealed when that would push the selected cell out of the viewport ("No scroll into view"), and a later layout change that pushes the toolbar above the reading offset is revealed again ("A later layout change hides the bar again", the unchanged-size case is covered by the already-visible test).
 - Method: test/page/runtimeTableCellEditor.test.ts, unit test a table bar that opens under the preview controls at the top of the page wraps left of them ("Bar opening under the preview controls at the top of the page": the inset value, and none when the page can scroll, the bar opens below the controls or the pane is narrow).
 - Method: test/page/runtimeTableCellEditor.test.ts, unit test a bar that wraps left of the controls does not also scroll the page (five-row controls): the inset is set and the page keeps its offset (it fails when the reveal runs before the inset is decided).
 - Method: test/integration/tableStructureReal.ts (real VS Code window: every structural button of the bar of a pipe table right under the first heading is clicked, Delete selected column included, which the four-row toolbar would otherwise cover).
 - Method: test/page/fmtableReqTable.requirements.test.ts, unit tests a table bar taller than 40 percent of the viewport keeps its place above the table (tall bar and small bar of "Size of the bar against the viewport") and the table bar position follows a window resize and stops once the editor is closed ("Window resize while the editor is open").
-- Method: test/core/preview/previewStyles.test.ts, unit test CR 168: the table toolbar paints above the row and column handle layer ("A handle on a button of the bar": the bar rule is positioned and its z-index is above the layer's; it fails when the bar is static).
-- Method: test/visual/capture_table_menu.py (every table-editing cell-editor scenario of the visual campaign: a row handle is moved onto each button of the bar and the point is hit-tested; the buttons must answer, not the handle).
 - Method: visual scenarios palette-slash/v19 and v20 (cited by the palette-slash scope) check the bar riding down with a tall table.
 - Method: "Near the end of the table" is checked by the assertion of a bar not below the table end in the CR 034 test above; the exact translation value (usable top plus 4 minus the natural top, limited by the room to the table bottom) is the stickyBarShift formula and is not asserted.
 - Criteria: A positive shift, the stuck mark, a bar inside the viewport and a bar not below the table end; the shift value (0 px) for the tall bar; the shift changing with the resize and the listeners removed at close; the scroll target equal to the previous offset minus the delta; no programmatic scroll in the three no-scroll cases; a new programmatic scroll when the status wraps and none when the size is unchanged.
+
+### Related requirements
+- SwRS-MDOKFSTUDIO-TABLE-009: the table bar that this behaviour keeps visible.
+- SwRS-MDOKFSTUDIO-TABLE-028: the paint order of the bar and the handles
 
 <!-- okf:links:start -->
 ### Links
@@ -141,5 +131,7 @@ The inset is measured when the bar is filled, never on a scroll, so a scroll nev
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-TABLE-004](../../strs/tables/StRS-MDOKFSTUDIO-TABLE-004.md): A table bar locates the writer and edits rows and columns
+  - [StRS-MDOKFSTUDIO-TABLE-004](../../strs/tables/StRS-MDOKFSTUDIO-TABLE-004.md): A writer sees and edits table rows and columns from a table bar
+- Relates to:
+  - [SwRS-MDOKFSTUDIO-TABLE-028](SwRS-MDOKFSTUDIO-TABLE-028.md): The table bar paints above the row and column handles
 <!-- okf:links:end -->

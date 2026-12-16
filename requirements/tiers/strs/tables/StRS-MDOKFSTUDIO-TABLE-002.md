@@ -2,11 +2,10 @@
 type: StRS
 id: StRS-MDOKFSTUDIO-TABLE-002
 uuid: 5cb21c3e-3400-4504-af28-31691e903327
-title: A table row or column moves by its handle in edit mode
-description: While a writer edits a document, the Studio SHALL show a handle
-  beside each body row and above each column of a table, and moving a row or a
-  column by dragging its handle or with the keyboard SHALL reorder the rows or
-  the columns as one undoable edit.
+title: "A writer moves a table row or column by its handle in edit mode"
+description: "While a writer edits a document, Markdown OKF Studio SHALL show a handle
+  beside each body row and above each column of a table, so that dragging a handle
+  or using the keyboard reorders the rows or columns as one undoable edit."
 project: markdown-okf-schema-studio
 scope: tables
 req_lifecycle: proposed
@@ -19,9 +18,9 @@ scenarios:
   title: Move a row
 - id: S2
   title: Move a column
-user_need: As a writer, I reorder the rows and the columns of a table by
-  dragging a handle, or with the keyboard, without cutting and pasting lines or
-  cells, and one undo puts them back.
+user_need: "A writer needs to reorder the rows and columns of a table with a handle
+  or the keyboard so that no cutting and pasting of lines or cells is needed and one
+  undo puts them back."
 derived_by:
 - SwRS-MDOKFSTUDIO-TABLE-002
 - SwRS-MDOKFSTUDIO-TABLE-004
@@ -29,20 +28,19 @@ derived_by:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## A table row or column moves by its handle in edit mode
+## A writer moves a table row or column by its handle in edit mode
 
 ### Normative behavior
 
-While a writer edits a document, the Studio SHALL show a handle beside each body row and above each column of a table, and moving a row or a column by dragging its handle or with the keyboard SHALL reorder the rows or the columns as one undoable edit.
+While a writer edits a document, Markdown OKF Studio SHALL show a handle beside each body row and above each column of a table, so that dragging a handle or using the keyboard reorders the rows or columns as one undoable edit.
 
 ### Preserved stakeholder intent
 
-Writers expect to reorder the rows and the columns of a table the way they reorder the items of a list: grab a handle and drop the row or the column where it belongs.
-
-As a writer, I reorder the rows and the columns of a table by dragging a handle, or with the keyboard, without cutting and pasting lines or cells, and one undo puts them back.
+A writer needs to reorder the rows and columns of a table with a handle or the keyboard so that no cutting and pasting of lines or cells is needed and one undo puts them back.
 
 ### Rationale and constraints
 
+- Writers expect to reorder the rows and the columns of a table the way they reorder the items of a list: grab a handle and drop the row or the column where it belongs.
 - Only the body rows of a pipe table or a `{list-table}` move; the header rows stay in place. An HTML table and a captioned `{table}` show no handle.
 - The handle is the same mark as the one of the frontmatter list editor; it sits just left of the table, outside it, centred on its row, and shows in edit mode only.
 - The handle of a column is the same mark, turned; it sits just above the table, outside its cells, centred on its column. Only a pipe table and a `{list-table}` show them.
@@ -90,7 +88,7 @@ sequenceDiagram
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derived by:
-  - [SwRS-MDOKFSTUDIO-TABLE-002](../../swrs/tables/SwRS-MDOKFSTUDIO-TABLE-002.md): Table row handle reorders body rows in edit mode
-  - [SwRS-MDOKFSTUDIO-TABLE-004](../../swrs/tables/SwRS-MDOKFSTUDIO-TABLE-004.md): Table column handle reorders columns in edit mode
+  - [SwRS-MDOKFSTUDIO-TABLE-002](../../swrs/tables/SwRS-MDOKFSTUDIO-TABLE-002.md): A row handle reorders the body rows of a pipe table or a list-table
+  - [SwRS-MDOKFSTUDIO-TABLE-004](../../swrs/tables/SwRS-MDOKFSTUDIO-TABLE-004.md): A column handle reorders the columns of a pipe table or a list-table
   - [SwRS-MDOKFSTUDIO-TABLE-027](../../swrs/tables/SwRS-MDOKFSTUDIO-TABLE-027.md): A content patch keeps the move handles of the tables it kept
 <!-- okf:links:end -->

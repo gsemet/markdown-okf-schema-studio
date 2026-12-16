@@ -3,10 +3,9 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-PREVIEW-037
 uuid: 54f9127c-c800-4bfa-89e6-d9560d2be284
 title: The folded sections are a view state kept per document
-description: When a section is folded or unfolded, the extension SHALL keep the
-  folded headings of the document in the webview state by level, text and
-  occurrence, apply them again after every content update and reload, and never
-  change the document text.
+description: When a section is folded or unfolded, Markdown OKF Studio SHALL
+  keep the folded headings of the document as a view state, apply them again
+  after every content update and reload, and never change the document text.
 project: markdown-okf-schema-studio
 scope: preview
 req_lifecycle: proposed
@@ -37,7 +36,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When a section is folded or unfolded, the extension SHALL keep the folded headings of the document in the webview state by level, text and occurrence, apply them again after every content update and reload, and never change the document text.
+When a section is folded or unfolded, Markdown OKF Studio SHALL keep the folded headings of the
+document as a view state, apply them again after every content update and reload, and never change
+the document text.
 
 ### Scenario S1 (nominal): The folds survive a reload and a content update
 - GIVEN a document with its h2 B folded
@@ -58,6 +59,7 @@ When a section is folded or unfolded, the extension SHALL keep the folded headin
 - Method: test/core/state/headingFold.test.ts (key shape and occurrence, normalisation of a malformed state, replacement and bound of the per-document keys).
 - Method: test/page/modules/headingFold.test.ts (the state written after a fold, other documents' keys kept, folds applied from the saved state and again on replaced content, the text of the blocks unchanged).
 - Criteria: headingFolds in the webview state lists the folded keys of each document; nothing is posted to the host and no document edit is made.
+- The state is kept in the webview state, by level, text and occurrence.
 
 <!-- okf:links:start -->
 ### Links
@@ -65,5 +67,5 @@ When a section is folded or unfolded, the extension SHALL keep the folded headin
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-PREVIEW-011](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-011.md): The reader folds and unfolds the sections of the document
+  - [StRS-MDOKFSTUDIO-PREVIEW-011](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-011.md): A reader folds and unfolds the sections of a document
 <!-- okf:links:end -->

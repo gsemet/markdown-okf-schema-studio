@@ -2,15 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-FM-015
 uuid: 1c0855da-c0b6-4e22-8248-40eb8db55ff9
-title: Each link value shows whether it resolves
-description: "When a properties table with annotated link values is rendered, the
-  extension SHALL show each link on the first paint as a pending, keyboard-focusable
-  link that can already be followed, in the colour of the surrounding text, unless
-  its resolution is already known for the revision (shown resolved at once), and,
-  about 150 ms later, replace the table in place so that a resolving link is a keyboard-focusable
-  link whose tooltip starts with the workspace-relative path of the target, and an
-  unresolved link shows its text followed by an error or warning mark and a plain
-  label, with the full \"[E10]\" or \"[W15]\" message in a keyboard-focusable tooltip."
+title: A reader sees whether each link value resolves
+description: "When a properties table with link values is rendered, Markdown OKF Studio
+  SHALL show each link as pending on the first paint and then replace the table in
+  place, so that a resolving link shows its target in a tooltip and an unresolved
+  link shows an error or warning mark with its message."
 project: markdown-okf-schema-studio
 scope: frontmatter
 req_lifecycle: proposed
@@ -70,11 +66,12 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
-## Each link value shows whether it resolves
+
+## A reader sees whether each link value resolves
 
 ### Normative behavior
 
-When a properties table with annotated link values is rendered, the extension SHALL show each link on the first paint as a pending, keyboard-focusable link that can already be followed, in the colour of the surrounding text, unless its resolution is already known for the revision (shown resolved at once, scenario S12), and, about 150 ms later, replace the table in place so that a resolving link is a keyboard-focusable link whose tooltip starts with the workspace-relative path of the target, and an unresolved link shows its text followed by an error or warning mark and a plain label, with the full "[E10]" or "[W15]" message in a keyboard-focusable tooltip.
+When a properties table with link values is rendered, Markdown OKF Studio SHALL show each link as pending on the first paint and then replace the table in place, so that a resolving link shows its target in a tooltip and an unresolved link shows an error or warning mark with its message.
 
 ### Scenario S1 (nominal): Valid link
 
@@ -160,6 +157,13 @@ When a properties table with annotated link values is rendered, the extension SH
 | A linked target changed on disk (reported by its own watch or by the watch of its folder), or saved in an editor | the links are resolved once more, after the 150 ms delay |
 | A Markdown file appears or disappears in a workspace root (the filename-stem index changes), a schema file changes (the explicit refresh), or a link is clicked and re-resolved | the next analysis resolves every link again |
 
+### Verification notes
+
+- Method: test/session/frontmatterOnce.test.ts (links resolved once per revision: the resolutions after an edit, an edit that changes no link-bearing value, one that changes one, a changed or saved linked target, a changed filename-stem index, a changed setting).
+- Method: test/core/frontmatter/propertiesTable.test.ts (valid link, list of links, not found, root unavailable, labels, first paint), test/integration/previewEditing.test.ts (valid link, problem tooltip), test/integration/realInput/markers.ts (keyboard focus and tooltip of a problem), test/page/runtimeScroll.test.ts (tooltip of a problem), test/session/linkEnrichment.test.ts (the pending anchor, a failed resolution, the table posted again to a reloaded page), test/page/runtimeFrontmatterFields.test.ts (click, Enter and edit mode on a pending link, no tooltip), test/page/pendingLinkLookInChromium.test.ts (the pending link keeps the colour of its cell in every theme and state, and shows a focus ring only from the keyboard), test/integration/realInput/pendingLink.ts (a real click, hide and show), test/visual/scenarioDefinitions1.ts (first paint, pending link, resolved after render, document changed meanwhile; the timer is also covered by a unit test of the frontmatter controller).
+- Criteria: The link carries the navigation request okf-link and the status valid; on the first paint, the status pending. A pending link looks like the text around it, as it did before it could be followed. The tooltip of a problem is shown by the Studio link tooltip on hover and focus. The first render and the 300 ms table refresh do not touch the file system for links. A new request restarts the 150 ms timer.
+- Detail: the pending link is keyboard-focusable, can already be followed and keeps the colour of the surrounding text, unless its resolution is already known for the revision (scenario S12); the table is replaced about 150 ms later; a resolving link's tooltip starts with the workspace-relative path of the target, and an unresolved link shows its text followed by a mark and a plain label, with the full `[E10]` or `[W15]` message in a keyboard-focusable tooltip.
+
 ### Known issues
 
 - Known issue: a target created or deleted without any watched event (the host reports nothing for its folder) is shown as it was until a link-bearing edit, a save, an explicit refresh or a change of the filename-stem index.
@@ -170,20 +174,14 @@ When a properties table with annotated link values is rendered, the extension SH
 - SwRS-MDOKFSTUDIO-FM-013: the resolution that gives the status.
 - SwRS-MDOKFSTUDIO-FM-016: the details and the tooltip of a resolved link.
 
-### Verification notes
-
-- Method: test/session/frontmatterOnce.test.ts (links resolved once per revision: the resolutions after an edit, an edit that changes no link-bearing value, one that changes one, a changed or saved linked target, a changed filename-stem index, a changed setting).
-- Method: test/core/frontmatter/propertiesTable.test.ts (valid link, list of links, not found, root unavailable, labels, first paint), test/integration/previewEditing.test.ts (valid link, problem tooltip), test/integration/realInput/markers.ts (keyboard focus and tooltip of a problem), test/page/runtimeScroll.test.ts (tooltip of a problem), test/session/linkEnrichment.test.ts (the pending anchor, a failed resolution, the table posted again to a reloaded page), test/page/runtimeFrontmatterFields.test.ts (click, Enter and edit mode on a pending link, no tooltip), test/page/pendingLinkLookInChromium.test.ts (the pending link keeps the colour of its cell in every theme and state, and shows a focus ring only from the keyboard), test/integration/realInput/pendingLink.ts (a real click, hide and show), test/visual/scenarioDefinitions1.ts (first paint, pending link, resolved after render, document changed meanwhile; the timer is also covered by a unit test of the frontmatter controller).
-- Criteria: The link carries the navigation request okf-link and the status valid; on the first paint, the status pending. A pending link looks like the text around it, as it did before it could be followed. The tooltip of a problem is shown by the Studio link tooltip on hover and focus. The first render and the 300 ms table refresh do not touch the file system for links. A new request restarts the 150 ms timer.
-
 <!-- okf:links:start -->
 ### Links
 
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-FM-004](../../strs/frontmatter/StRS-MDOKFSTUDIO-FM-004.md): Frontmatter link fields resolve, show their status and can be followed
+  - [StRS-MDOKFSTUDIO-FM-004](../../strs/frontmatter/StRS-MDOKFSTUDIO-FM-004.md): A writer sees link fields resolve, show their status and be followed
 - Depends on:
-  - [SwRS-MDOKFSTUDIO-FM-013](SwRS-MDOKFSTUDIO-FM-013.md): Links resolve from the configured or default root and stay inside it
-  - [SwRS-MDOKFSTUDIO-FM-014](SwRS-MDOKFSTUDIO-FM-014.md): A filename stem resolves when exactly one file matches
+  - [SwRS-MDOKFSTUDIO-FM-013](SwRS-MDOKFSTUDIO-FM-013.md): A writer sees links resolve from their root and stay inside it
+  - [SwRS-MDOKFSTUDIO-FM-014](SwRS-MDOKFSTUDIO-FM-014.md): A writer sees a filename stem resolve when one file matches
 <!-- okf:links:end -->

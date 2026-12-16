@@ -2,11 +2,11 @@
 type: StRS
 id: StRS-MDOKFSTUDIO-FM-002
 uuid: 6431bb3a-8a6d-410b-8416-630e14f0882f
-title: A document finds its schema and schema problems are reported
-description: When a document's frontmatter has a string type, the Studio SHALL
-  look for the matching schema file in the nearest schema folder, load it in
-  YAML, JSON or JSON5 with its references inlined, and tell the writer when none
-  applies or when the schema cannot be used, without hiding the metadata.
+title: A writer sees a document's schema found and its problems reported
+description: "When a document's frontmatter has a string type, Markdown OKF Studio
+  SHALL look for the matching schema file in the nearest schema folder, load it in
+  YAML, JSON or JSON5 with its references inlined, and tell the writer when none applies
+  or when the schema cannot be used."
 project: markdown-okf-schema-studio
 scope: frontmatter
 req_lifecycle: proposed
@@ -19,11 +19,10 @@ scenarios:
   title: A schema is found and loaded
 - id: S2
   title: No schema is looked up
-user_need: As a writer of Open Knowledge Format documents, I get schema-aware
-  metadata simply by setting the type and learn when no schema is found; as a
-  schema author, I write schemas in the format I prefer, reuse shared
-  definitions, see at once that my schema is broken and why, and see my edits
-  applied to my documents.
+user_need: "A writer needs schema-aware metadata from the type alone, and a clear
+  sign when no schema is found or a schema is broken, so that metadata is checked
+  against a schema the writer can write in the preferred format, reuse and see applied
+  at once."
 derived_by:
 - SwRS-MDOKFSTUDIO-FM-003
 - SwRS-MDOKFSTUDIO-FM-006
@@ -33,15 +32,15 @@ default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
 
-## A document finds its schema and schema problems are reported
+## A writer sees a document's schema found and its problems reported
 
 ### Normative behavior
 
-When a document's frontmatter has a string type, the Studio SHALL look for the matching schema file in the nearest schema folder, load it in YAML, JSON or JSON5 with its references inlined, and tell the writer when none applies or when the schema cannot be used, without hiding the metadata.
+When a document's frontmatter has a string type, Markdown OKF Studio SHALL look for the matching schema file in the nearest schema folder, load it in YAML, JSON or JSON5 with its references inlined, and tell the writer when none applies or when the schema cannot be used.
 
 ### Preserved stakeholder intent
 
-As a writer of Open Knowledge Format documents, I get schema-aware metadata simply by setting the type and learn when no schema is found; as a schema author, I write schemas in the format I prefer, reuse shared definitions, see at once that my schema is broken and why, and see my edits applied to my documents.
+A writer needs schema-aware metadata from the type alone, and a clear sign when no schema is found or a schema is broken, so that metadata is checked against a schema the writer can write in the preferred format, reuse and see applied at once.
 
 ### Rationale and constraints
 
@@ -101,8 +100,8 @@ stateDiagram-v2
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derived by:
-  - [SwRS-MDOKFSTUDIO-FM-003](../../swrs/frontmatter/SwRS-MDOKFSTUDIO-FM-003.md): Without a schema the table lists the keys in source order, escaped
+  - [SwRS-MDOKFSTUDIO-FM-003](../../swrs/frontmatter/SwRS-MDOKFSTUDIO-FM-003.md): A document without a schema gets a plain two-column table
   - [SwRS-MDOKFSTUDIO-FM-006](../../swrs/frontmatter/SwRS-MDOKFSTUDIO-FM-006.md): A typed document finds its schema in the nearest schema folder
-  - [SwRS-MDOKFSTUDIO-FM-007](../../swrs/frontmatter/SwRS-MDOKFSTUDIO-FM-007.md): Schemas in YAML, JSON or JSON5 with relative references compile or report a row
-  - [SwRS-MDOKFSTUDIO-FM-008](../../swrs/frontmatter/SwRS-MDOKFSTUDIO-FM-008.md): Schema edits are picked up on the next analysis
+  - [SwRS-MDOKFSTUDIO-FM-007](../../swrs/frontmatter/SwRS-MDOKFSTUDIO-FM-007.md): A writer sees a schema in YAML, JSON or JSON5 load or fail in a row
+  - [SwRS-MDOKFSTUDIO-FM-008](../../swrs/frontmatter/SwRS-MDOKFSTUDIO-FM-008.md): A writer sees schema edits picked up at the next analysis
 <!-- okf:links:end -->

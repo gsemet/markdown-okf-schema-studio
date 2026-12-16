@@ -2,11 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-PREVIEW-030
 uuid: 257662c7-ec3e-46eb-b159-757fb3e22a20
-title: "A host colour that is set is used, an unset one keeps the fallback"
-description: "When the host sets a colour the page uses, the extension SHALL paint
-  the page with that colour, and when the host does not set it, the page SHALL keep
-  the fallback colour written in its rule; the --vscode- variables are read through
-  one token map and every token the page reads is in it."
+title: A host colour that is set is used, an unset one keeps the fallback
+description: When the host sets a colour the page uses, Markdown OKF Studio
+  SHALL paint the page with it, and keep the fallback colour written in the rule
+  of the page when the host does not set it.
 project: markdown-okf-schema-studio
 scope: preview
 req_lifecycle: proposed
@@ -41,7 +40,8 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the host sets a colour the page uses, the extension SHALL paint the page with that colour, and when the host does not set it, the page SHALL keep the fallback colour written in its rule. The page reads the host variables through one token map: each neutral --studio- token is declared on the root and on body as the VS Code variable of the same name, the --vscode- prefix appears only inside that map, and every --studio- token the stylesheet or the Mermaid theme reads is in it.
+When the host sets a colour the page uses, Markdown OKF Studio SHALL paint the page with it, and
+keep the fallback colour written in the rule of the page when the host does not set it.
 
 ### Scenario S1 (nominal): Token map
 
@@ -78,15 +78,16 @@ When the host sets a colour the page uses, the extension SHALL paint the page wi
 | Every --studio-{name} used by the accessibility and theme stylesheets | Each name is in the token list |
 | The four tokens read by the Mermaid theme (textCodeBlock-background, editor-foreground, textBlockQuote-background, editor-background) | Each name is in the token list |
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-PREVIEW-028: the forced modes set the --studio- tokens directly with literal hex values and never read the map.
-- SwRS-MDOKFSTUDIO-PREVIEW-027: Current mode, which reads the VS Code variables through this map.
-
 ### Verification notes
 
 - Method: test/core/preview/themeTokens.test.ts, unit tests `every theme token maps to the VS Code variable of the same name, on the root and on body` (token map; the fallback behaviour follows from CSS and is not asserted), `the page stylesheet reads VS Code variables only through the token map` (stylesheet without the map, map first) and `every token the stylesheet or the Mermaid theme reads is in the token map` (both rows of the table; the list of Mermaid tokens is written in the test, not derived from src/page/modules/mermaidPreview.ts).
 - Criteria: Each token has its declaration on the root and on body and the names are unique. No occurrence of --vscode- outside the map. The set of used names is a subset of the token list.
+- The --vscode- variables are read through one token map and every token the page reads is in it.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-PREVIEW-028: the forced modes set the --studio- tokens directly with literal hex values and never read the map.
+- SwRS-MDOKFSTUDIO-PREVIEW-027: Current mode, which reads the VS Code variables through this map.
 
 <!-- okf:links:start -->
 ### Links

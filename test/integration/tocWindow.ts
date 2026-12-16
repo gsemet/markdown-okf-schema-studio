@@ -142,7 +142,7 @@ async function editTitles(page: Page): Promise<string[]> {
 }
 
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-013#S1
-// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-013#S3
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-071#S1
 /** rendering-core: [TOC], [[_TOC_]] and {contents} list the headings with links in read mode and is titled in edit mode. */
 export async function scenarioToc(page: Page): Promise<void> {
   await logSideBarState(page, "toc");

@@ -68,5 +68,5 @@ When a maintainer runs the requirements lint, it SHALL parse the Mermaid fence o
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-TRUST-006](../../strs/trust/StRS-MDOKFSTUDIO-TRUST-006.md): The extension is built from pinned dependencies and ships what it loads
+  - [StRS-MDOKFSTUDIO-TRUST-006](../../strs/trust/StRS-MDOKFSTUDIO-TRUST-006.md): A maintainer builds the extension from pinned dependencies
 <!-- okf:links:end -->

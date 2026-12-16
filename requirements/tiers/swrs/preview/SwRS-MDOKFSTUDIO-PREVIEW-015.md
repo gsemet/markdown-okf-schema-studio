@@ -3,9 +3,9 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-PREVIEW-015
 uuid: aec194c7-4660-4df1-a161-b71c787d1eef
 title: Code lines are numbered
-description: When a code block of two lines or more is shown and the setting
-  preview.codeBlocks.lineNumbers is on, the extension SHALL number its lines
-  with generated content that neither the copy button nor a selection picks up.
+description: When a code block of two lines or more is shown and the line
+  numbers setting is on, Markdown OKF Studio SHALL number its lines with
+  generated content that neither the copy button nor a selection picks up.
 project: markdown-okf-schema-studio
 scope: preview
 req_lifecycle: proposed
@@ -48,7 +48,9 @@ supersedes: []
 
 ### Normative behavior
 
-When a code block of two lines or more is shown and the setting preview.codeBlocks.lineNumbers is on, the extension SHALL number its lines with generated content that neither the copy button nor a selection picks up.
+When a code block of two lines or more is shown and the line numbers setting is on, Markdown OKF
+Studio SHALL number its lines with generated content that neither the copy button nor a selection
+picks up.
 
 ### Scenario S1 (nominal): A block of two lines or more is numbered
 
@@ -70,12 +72,6 @@ When a code block of two lines or more is shown and the setting preview.codeBloc
 - WHEN the reader presses the copy button or selects the block with the mouse
 - THEN the copied text equals the source text, empty line included, and holds no line number
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-GFM-007: highlights fenced code and shows its text literally
-- SwRS-MDOKFSTUDIO-GFM-011: copies the raw code of a block
-- SwRS-MDOKFSTUDIO-GFM-012: draws code blocks on the dark background
-
 ### Verification notes
 
 - Internal: each line of a block of two lines or more, a diff block included, is wrapped in its own line element that ends with its own newline, so the text of the block is the source text; a block in an unknown language is wrapped too and keeps no `shiki` class (test/core/render/renderReq.codeBlocks.requirements.test.ts, test/core/render/highlight.test.ts: numbered lines without broken multiline spans).
@@ -83,6 +79,13 @@ When a code block of two lines or more is shown and the setting preview.codeBloc
 - Method: test/core/preview/codeBlockStyles.test.ts (numbers as generated, unselectable content, gated by the setting attribute)
 - Method: test/page/modules/codeCopy.test.ts (copied text of automatically numbered blocks), test/page/pageSettings.test.ts (setting attribute) and test/security/package-contract.test.ts (setting schema)
 - Criteria: the markup carries one line element per line; the number is a CSS pseudo-element, shown only when the setting is on; the copied and the DOM text equal the source text
+- The setting is markdownOkfSchemaStudio.preview.codeBlocks.lineNumbers.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-GFM-007: highlights fenced code and shows its text literally
+- SwRS-MDOKFSTUDIO-GFM-011: copies the raw code of a block
+- SwRS-MDOKFSTUDIO-GFM-012: draws code blocks on the dark background
 
 <!-- okf:links:start -->
 ### Links
