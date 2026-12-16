@@ -8,6 +8,7 @@ import { applyTextEdits, sourceLines, type TextEdit } from "../edits/textEdit";
 import { reanchorThreads } from "./anchoring";
 import type { CommentAnchor, CommentThread } from "./commentModel";
 import { isThreadId, type ThreadComment } from "./inFileFormat";
+import type { MystRenderContext } from "../render/mystRenderer";
 import { CANNOT_PLACE_COMMENT, planNewThread, type NewThread, type PlacedRender } from "./inFilePlacement";
 import { readThreadSource } from "./inFileSource";
 import { findThreadComments, planAppend } from "./inFileThreads";
@@ -86,6 +87,7 @@ function movedId(source: string, id: string): string {
 export async function planJsonMove(
   source: string,
   thread: CommentThread,
+  context?: MystRenderContext,
 ): Promise<{ edits: TextEdit[]; rendered?: PlacedRender } | { refused: string }> {
   const moved: NewThread = { id: movedId(source, thread.id), resolved: thread.resolved, comments: blockComments(thread) };
   const outcome = reanchorThreads(source, [thread]);
@@ -99,6 +101,6 @@ export async function planJsonMove(
   const range = quoteRange(source, anchor);
   const placed = await planNewThread(source, range
     ? { kind: "offsets", ...range }
-    : { kind: "block", line: anchor.line, endLine: anchor.endLine }, moved);
+    : { kind: "block", line: anchor.line, endLine: anchor.endLine }, moved, context);
   return "refused" in placed ? { refused: placed.refused } : { edits: placed.edits, rendered: placed.rendered };
 }

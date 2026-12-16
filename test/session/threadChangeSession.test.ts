@@ -11,10 +11,14 @@ import * as assert from "node:assert/strict";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { after, mock, test } from "node:test";
+import { after, mock, test, type TestContext } from "node:test";
 
+import { codeTargetAt } from "../../src/core/comments/codeTarget";
 import { serializeSidecar } from "../../src/core/comments/commentModel";
 import { markerText, serializeThreadBlock } from "../../src/core/comments/inFileFormat";
+import { planNewThread } from "../../src/core/comments/inFilePlacement";
+import { applyTextEdits } from "../../src/core/edits/textEdit";
+import * as renderer from "../../src/core/render/mystRenderer";
 import type { HostServices } from "../../src/host-api/index";
 import type { PanelGroups } from "../../src/host-api/previewPanel";
 import { createMemoryDocumentStore } from "../../src/host-memory/memoryDocumentStore";
@@ -40,15 +44,22 @@ const settle = async (): Promise<void> => {
 
 const notFound = (): Error => Object.assign(new Error("not found"), { code: "ENOENT" });
 
-function fixture(options: { diagnostics?: unknown[]; dependencies?: string[]; sidecar?: string } = {}) {
+/** A `conf.py` that enables some MyST extensions: the shown page is rendered with them. */
+let CONF = 'extensions = ["myst_parser"]\nmyst_enable_extensions = ["colon_fence"]\n';
+
+function fixture(options: { diagnostics?: unknown[]; dependencies?: string[]; sidecar?: string; conf?: boolean; text?: string } = {}) {
+  const text = options.text ?? TEXT;
+  const confPath = path.join(root, "conf.py");
   /** The comments file the controller reads and writes: one text, in memory. */
   const sidecar: { path: string; text: string | undefined } = { path: FILE.replace(/\.md$/u, ".comments.json"), text: options.sidecar };
   const files = {
     stat: async (file: string) => {
+      if (options.conf && file === confPath) return { kind: "file", size: CONF.length, mtimeMs: 1 };
       if (file !== sidecar.path || sidecar.text === undefined) throw notFound();
       return { kind: "file", size: Buffer.byteLength(sidecar.text) };
     },
     readFile: async (file: string) => {
+      if (options.conf && file === confPath) return new TextEncoder().encode(CONF);
       if (file !== sidecar.path || sidecar.text === undefined) throw notFound();
       return new TextEncoder().encode(sidecar.text);
     },
@@ -59,7 +70,7 @@ function fixture(options: { diagnostics?: unknown[]; dependencies?: string[]; si
     realpath: async (file: string) => file,
   };
   const store = createMemoryDocumentStore();
-  const document = store.add(store.idOf(FILE), TEXT, FILE);
+  const document = store.add(store.idOf(FILE), text, FILE);
   const host = {
     ...nodeHostPorts,
     files,
@@ -96,7 +107,9 @@ function fixture(options: { diagnostics?: unknown[]; dependencies?: string[]; si
     } as never);
     preview.stage = {
       activeDocumentIdentity: document.id, activeDocumentPath: FILE, activeDocumentRevision: document.revision, requestId: 1,
-      sourceText: TEXT, dependencies: options.dependencies ?? [], diagnostics: options.diagnostics ?? [],
+      sourceText: text, dependencies: options.dependencies ?? [],
+      // What the shown render used (the pipeline keeps it on the stage), not what the conf.py says now.
+      ...(options.conf ? { enabledMystExtensions: ["colon_fence"] } : {}), diagnostics: options.diagnostics ?? [],
     } as never;
     preview.page.readyRequestId = 1;
     preview.queue = { getState: () => ({ phase: "idle" }), cancel: () => undefined, clearLastGood: () => undefined, dispose: () => undefined } as never;
@@ -431,4 +444,110 @@ test("a diagnostic stays where it is when it names no line or a line above the f
   assert.equal(diagnosticsStay(at(3), claim), true, "above the first changed line (4)");
   assert.equal(diagnosticsStay(at(4), claim), false, "on it");
   assert.equal(diagnosticsStay(at(9), claim), false, "below it");
+});
+
+/** The text of a document with one thread on its code block, whose passage a retarget can change. */
+async function codeThreadText(): Promise<string> {
+  const source = "# Title\n\n```js\nx();\n```\n\nAfter the code.\n";
+  const thread = { id: "t_code", resolved: false, comments: [{ id: "c_code", author: "Ada", createdAt: DATE, body: "why?" }], target: codeTargetAt("x();", 1, 0, 1) };
+  const placed = await planNewThread(source, { kind: "block", line: 3, endLine: 5 }, thread);
+  assert.ok("edits" in placed, "refused" in placed ? placed.refused : "");
+  return applyTextEdits(source, placed.edits);
+}
+
+/**
+ * The placement check of a new comment renders the page before and the page after (two calls of the
+ * renderer at most, and the chunk cache of the shown render serves the unchanged chunks); no other
+ * action renders anything. None of the five actions renders the document again (`refreshPreviewDocument`).
+ */
+type Action = "create" | "reply" | "resolve" | "reopen" | "delete" | "move" | "retarget";
+
+async function perform(action: Action, extensions: boolean, t: TestContext) {
+  const spy = t.mock.method(renderer, "renderMyst");
+  const line = TEXT.split("\n").indexOf("After the thread.") + 1;
+  const stored = {
+    id: "t_side", resolved: false, createdAt: DATE,
+    anchor: { line, endLine: line, quote: "After the thread", prefix: "", suffix: "." },
+    comments: [{ id: "c_side", author: "Ada", createdAt: DATE, body: "from the file" }],
+  };
+  const f = fixture({
+    conf: extensions,
+    ...(action === "move" ? { sidecar: serializeSidecar({ document: "a.md", threads: [stored] }) } : {}),
+    ...(action === "retarget" ? { text: await codeThreadText() } : {}),
+  });
+  // The text of the retarget case was built with a render of its own.
+  spy.mock.resetCalls();
+  switch (action) {
+    case "create": await f.request("previewCommentCreate", { selection: { kind: "block", line, endLine: line }, body: "A new thread" }); break;
+    case "reply": await f.request("previewCommentReply", { threadId: "t_1", body: "second" }); break;
+    case "resolve": await f.request("previewCommentResolve", { threadId: "t_1", resolved: true }); break;
+    case "reopen":
+      await f.request("previewCommentResolve", { threadId: "t_1", resolved: true });
+      await settle();
+      await f.answer("previewThreadChangeApplied", f.changes()[0]!.newRevision);
+      await settle();
+      await f.request("previewCommentResolve", { threadId: "t_1", resolved: false });
+      break;
+    case "delete": await f.request("previewCommentDelete", { threadId: "t_1" }); break;
+    case "move": await f.request("previewCommentReply", { threadId: "t_side", body: "now in the document" }); break;
+    case "retarget": await f.request("previewCommentRetarget", { threadId: "t_code", target: codeTargetAt("x();", 1, 1, 3) }); break;
+  }
+  await settle();
+  return { f, spy };
+}
+
+for (const extensions of [false, true]) {
+  for (const action of ["create", "reply", "resolve", "reopen", "delete", "move", "retarget"] as const) {
+    // The create and the move of a document under a `conf.py` with extensions render the document
+    // before this change (the red case); the others are applied in place with and without it.
+    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-076#S1
+    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-076#S2
+    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-076#S8
+    test(`CR 617: ${action} ${extensions ? "under a conf.py with extensions" : "without a conf.py"} renders the document 0 times and applies in place`, async (t) => {
+      const { f, spy } = await perform(action, extensions, t);
+      assert.deepEqual(f.results().map((result) => result.ok), action === "reopen" ? [true, true] : [true], JSON.stringify(f.results()));
+      assert.equal(f.renders.length, 0, "in place: no render of the document");
+      assert.equal(f.preview.probe.threadChangeFallbacks, 0);
+      const sent = f.changes();
+      assert.equal(sent.length, action === "reopen" ? 2 : 1, "the page is told of the change");
+      const [calls, limit] = [spy.mock.callCount(), action === "create" || action === "move" ? 2 : 0];
+      assert.ok(calls <= limit, `${calls} renders inside the placement check, at most ${limit}`);
+      assert.equal(f.preview.stage!.sourceText, f.document.getText(), "the stage holds the new text");
+    });
+  }
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-076#S8
+test("CR 617: the placement check renders with the context of the shown page: a conf.py with extensions and the source path", async (t) => {
+  const f = fixture({ conf: true });
+  const spy = t.mock.method(renderer, "renderMyst");
+  const line = TEXT.split("\n").indexOf("After the thread.") + 1;
+  await f.request("previewCommentCreate", { selection: { kind: "block", line, endLine: line }, body: "A new thread" });
+  await settle();
+  assert.ok(spy.mock.callCount() >= 1);
+  for (const call of spy.mock.calls) {
+    const context = call.arguments[1];
+    assert.equal(context?.sourcePath, FILE, "the source path of the shown render");
+    assert.deepEqual([...context?.enabledMystExtensions ?? []], ["colon_fence"], "the extensions of the conf.py");
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-076#S8
+test("CR 617: a conf.py changed after the render does not change what the placement check renders with", async (t) => {
+  const original = CONF;
+  try {
+    const f = fixture({ conf: true });
+    assert.deepEqual([...f.preview.stage!.enabledMystExtensions ?? []], ["colon_fence"], "the stage keeps the extensions of the shown render");
+    const spy = t.mock.method(renderer, "renderMyst");
+    CONF = 'extensions = ["myst_parser"]\nmyst_enable_extensions = ["dollarmath"]\n';
+    const line = TEXT.split("\n").indexOf("After the thread.") + 1;
+    await f.request("previewCommentCreate", { selection: { kind: "block", line, endLine: line }, body: "A new thread" });
+    await settle();
+    assert.ok(spy.mock.callCount() >= 1);
+    for (const call of spy.mock.calls) {
+      assert.deepEqual([...call.arguments[1]?.enabledMystExtensions ?? []], ["colon_fence"], "the extensions the shown page was rendered with");
+    }
+  } finally {
+    CONF = original;
+  }
 });

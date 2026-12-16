@@ -52,6 +52,13 @@ Reason: the four syntax scopes now read as the guidelines say: one short third-p
 - Evidence: `scripts/check_requirement_wording.py` lists 85 warnings in the four scopes at the base (29 `description-length`, 20 `implementation-detail`, 15 `one-shall`, 21 `title-length`) and none at the head; the 598 warnings of the other scopes are unchanged (683 at the base, 598 at the head, 671 requirements checked then 682). `okfreq trace`: 565 implemented and 567 tested SwRS at the base, 576 and 576 at the head; for every SwRS not split the files and the fragment marker counts are equal; `okfreq validate --check-links` 0 errors; `just check-markers`, `just requirements-lint` and `just requirements-ids-check` pass.
 - Sources: requirements/tiers/strs and requirements/tiers/swrs of `gfm`, `markdown-extensions`, `myst` and `diagrams`, scripts/check_requirement_wording.py, requirements/guidelines/project.guidelines.md.
 - Tests: none added; the markers of the test files followed the splits (comment lines only).
+### CR-617: the placement check of a comment renders with the shown page's context, so a `conf.py` with extensions no longer sends a comment action to a full render (SwRS-MDOKFSTUDIO-REVIEW-076, SwRS-MDOKFSTUDIO-MYST-018, SwRS-MDOKFSTUDIO-MYST-019, SwRS-MDOKFSTUDIO-REVIEW-046)
+
+Reason: the check that places a new comment rendered the "before" and "after" pages with no source path and no enabled extensions, so a document under a `conf.py` with MyST extensions was sent to a full render by `send()` (a known issue of SwRS-MDOKFSTUDIO-REVIEW-076). The check now gets the render context of the shown page, built from the shown render's inputs.
+
+- Changed (proposed): SwRS-MDOKFSTUDIO-REVIEW-076 (new scenario S8: the five comment actions render the document 0 times under a `conf.py` with extensions; the conf.py known issue is removed, the 500 ms known issue is reworded), SwRS-MDOKFSTUDIO-REVIEW-046, SwRS-MDOKFSTUDIO-MYST-018 and SwRS-MDOKFSTUDIO-MYST-019 (related lines).
+- Sources: src/core/render/mystRenderContext.ts, src/core/render/renderPipeline.ts, src/core/comments/inFilePlacement.ts, src/core/comments/inFileMove.ts, src/session/features/placementContext.ts, src/session/features/threadChanges.ts, src/session/features/comments.ts.
+- Tests: test/session/threadChangeSession.test.ts, test/page/threadCreateInChromium.test.ts, test/core/comments/placementCheckCost.test.ts.
 
 ### CR-620: the requirements are restructured into 13 scopes, renumbered from 001, with one wording (all StRS and SwRS ids)
 

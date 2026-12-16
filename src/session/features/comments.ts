@@ -35,6 +35,7 @@ import type { PostedCommentThread } from "../../core/protocol/hostToPage";
 import type { Revision } from "../../core/protocol/revision";
 import { isFileNotFound } from "../../host-api/fileSystem";
 import type { PageMessageOf } from "../../core/protocol/pageToHost";
+import type { MystRenderContext } from "../../core/render/mystRenderer";
 import type { RenderStage } from "../../core/render/renderPipeline";
 import type { PageMessageRouter } from "../pageMessages";
 import type { RenamedFile } from "../hostEvents";
@@ -53,6 +54,7 @@ import {
   type CommentOutcome,
   type PlannedComment,
 } from "./documentComments";
+import { placementContextOf } from "./placementContext";
 import { planImageRetarget, planImageThread, type ShownAddresses } from "./imageComments";
 
 /** A thread of the comments file as the page gets it. */
@@ -602,7 +604,7 @@ export class CommentsController {
     const hint = preview.comments.view?.threads.find((thread) => thread.id === threadId)?.anchor;
     const changed = change([hint ? { ...stored, anchor: { ...stored.anchor, line: hint.line, endLine: hint.endLine } } : stored]);
     if (!changed) return this.refuse("the thread has too many comments.");
-    const moved = await this.changeDocument(preview, (source) => planJsonMove(source, changed[0]!));
+    const moved = await this.changeDocument(preview, async (source) => planJsonMove(source, changed[0]!, await this.placementContext(preview)));
     if (!moved.ok) return moved;
     const removed = await this.removeFromFile(preview, threadId);
     if (!removed.ok) {
@@ -664,16 +666,17 @@ export class CommentsController {
       const comment = await this.newComment(preview, body);
       if (typeof comment === "string") return this.refuse(comment);
       return this.changeDocument(preview, async (source, revision) => {
+        const context = await this.placementContext(preview);
         if ((await readThreadSource(source)).threads.length >= MAX_THREADS) {
           return { refused: "the document holds too many threads." };
         }
         const { target } = message;
         const unplaced = { id: newId("t_"), resolved: false, comments: [comment] };
         if (target?.kind === "image") {
-          return planImageThread(this.shownAddresses(preview), source, target, unplaced, message.revision !== revision);
+          return planImageThread(this.shownAddresses(preview), source, target, unplaced, message.revision !== revision, context);
         }
         const thread = { ...unplaced, target };
-        let placed = await planNewThread(source, message.selection, thread);
+        let placed = await planNewThread(source, message.selection, thread, context);
         // A selection of an older render is only trusted where its exact text is still found at its
         // lines and nowhere else: it never moves to another passage.
         if (message.revision !== revision && !(placed.exact && onlyPassage(source, message.selection))) {
@@ -681,10 +684,10 @@ export class CommentsController {
         }
         // The text of a code target must be at its positions in that block of the document today.
         if (thread.target && "edits" in placed) {
-          const block = await placedTargetBlock(source, placed.edits, thread.id);
+          const block = await placedTargetBlock(source, placed.edits, thread.id, context);
           if (block === undefined) return { refused: DOCUMENT_CHANGED };
           if (block !== thread.target.block) {
-            placed = await planNewThread(source, message.selection, { ...thread, target: { ...thread.target, block } });
+            placed = await planNewThread(source, message.selection, { ...thread, target: { ...thread.target, block } }, context);
           }
         }
         return placed;
@@ -733,6 +736,11 @@ export class CommentsController {
       const removed = await this.removeFromFile(preview, threadId);
       return removed.ok ? removed : this.refuse(removed.reason);
     });
+  }
+
+  /** What the shown page was rendered with, for the placement check of a new comment. */
+  private placementContext(preview: PreviewSession): Promise<MystRenderContext | undefined> {
+    return Promise.resolve(placementContextOf(this.manager.host.files, preview));
   }
 
   /** What the preview knows about the addresses its page shows. */

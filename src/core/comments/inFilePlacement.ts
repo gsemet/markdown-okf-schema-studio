@@ -20,7 +20,7 @@ import { definedReferences, imageOrAutolinkEnd, parseInline } from "../mapping/r
 import { RAW_COPY_PLACEHOLDER } from "../mapping/rawCopyKinds";
 import { enclosingNodes, RAW_DIRECTIVES, scanSource, type RawNode, type RawScan } from "../mapping/rawCopyScan";
 import { diagramKindOfDirective } from "../render/diagramKinds";
-import { renderMyst } from "../render/mystRenderer";
+import { renderMyst, type MystRenderContext } from "../render/mystRenderer";
 import type { CodeTarget } from "./codeTarget";
 import type { ImageTarget } from "./imageTarget";
 import type { CommentSelection, SelectionEdge, ThreadComment } from "./inFileFormat";
@@ -432,26 +432,47 @@ function comparable(html: string): string {
 let plainReader: MarkdownIt | undefined;
 
 /**
- * The last pages the check rendered, by their exact text: the page of the text a check wrote is the
- * page it renders as "before" when the next comment is saved on that text, so a save after a save
- * renders the document once. The render is a function of the text alone (no options), so a held page is
- * the page a new render would give; nothing of the check is skipped.
+ * The last pages the check rendered, by their exact text and the context they were rendered with (the
+ * source path and the MyST extensions): the page of the text a check wrote is the page it renders as
+ * "before" when the next comment is saved on that text, so a save after a save renders the document
+ * once. The render is a function of that text and context, so a held page is the page a new render
+ * would give; nothing of the check is skipped.
  */
 const HELD_PAGES = 2;
 const heldPages = new Map<string, string>();
 
-function holdPage(text: string, html: string): void {
-  heldPages.delete(text);
-  heldPages.set(text, html);
+/** The key of a held page: the context's source path and sorted extensions, then the text. */
+function pageKey(text: string, context: MystRenderContext | undefined): string {
+  if (!context) return `:${text}`;
+  const extensions = context.enabledMystExtensions ? [...context.enabledMystExtensions].sort().join(",") : "";
+  return `${context.sourcePath ?? ""}\u0000${extensions}\u0000${text}`;
+}
+
+function holdPage(text: string, html: string, context: MystRenderContext | undefined): void {
+  const key = pageKey(text, context);
+  heldPages.delete(key);
+  heldPages.set(key, html);
   while (heldPages.size > HELD_PAGES) heldPages.delete(heldPages.keys().next().value!);
 }
 
+/** Directives that read other files or the folder (include, code file, toctree glob, diagram file). */
+const READS_FILES = /\{(?:include|literalinclude|toctree|uml|plantuml)\}|\.puml\b/iu;
+
+/**
+ * A render of `text`, and whether its page may be held: not when it read a file (or may have: the text
+ * has such a directive), since the key does not see a file that changes on disk.
+ */
+async function renderPage(text: string, context: MystRenderContext | undefined): Promise<{ html: string; holdable: boolean }> {
+  const { html, dependencies } = await renderMyst(text, context);
+  return { html, holdable: dependencies.length === 0 && !READS_FILES.test(text) };
+}
+
 /** The raw page of `text`: the held one, or a render. */
-async function renderedPage(text: string): Promise<string> {
-  const held = heldPages.get(text);
+async function renderedPage(text: string, context: MystRenderContext | undefined): Promise<string> {
+  const held = heldPages.get(pageKey(text, context));
   if (held !== undefined) return held;
-  const { html } = await renderMyst(text);
-  holdPage(text, html);
+  const { html, holdable } = await renderPage(text, context);
+  if (holdable) holdPage(text, html, context);
   return html;
 }
 
@@ -478,11 +499,14 @@ function inBacktickDirective(scan: RawScan, offset: number): boolean {
 /**
  * The edits that write the new thread on the selected passage of `source`. The planner refuses
  * when no placement keeps the rendered page, or when the lines of the selection hold no block.
+ * `context` is what the shown page was rendered with (see `createMystRenderContext`): the check
+ * renders both pages with it, so that it compares the pages the preview shows.
  */
 export async function planNewThread(
   source: string,
   selection: CommentSelection | SourceRange,
   thread: NewThread,
+  context?: MystRenderContext,
 ): Promise<PlacedThread> {
   const scan = scanSource(source);
   const table = buildLineTable(source);
@@ -585,10 +609,12 @@ export async function planNewThread(
     const made = read.threads.find((found) => found.id === thread.id);
     if (!made || made.reason || read.threads.length !== threads.length + 1) continue;
     if (before === undefined) {
-      rawBefore = await renderedPage(source);
+      rawBefore = await renderedPage(source, context);
       before = comparable(rawBefore);
     }
-    const html = heldPages.get(after) ?? (await renderMyst(after)).html;
+    const heldAfter = heldPages.get(pageKey(after, context));
+    const rendered = heldAfter === undefined ? await renderPage(after, context) : { html: heldAfter, holdable: true };
+    const { html } = rendered;
     const missing = (side: "start" | "end"): boolean => !html.includes(`data-okf-comment-${side}="${thread.id}"`);
     // A picture target is drawn between the two marker elements of the page: both must be there,
     // also those on lines of their own.
@@ -602,7 +628,7 @@ export async function planNewThread(
       && new RegExp(`<div[^>]*\\sdata-okf-comment-start="${thread.id}"`, "u").test(html);
     const strayed = endsImg && attempt.end.kind === "inline" && (!html.includes(endMarker) || lastChild.test(html));
     if (!dropped && !framed && !strayed && comparable(html) === before) {
-      holdPage(after, html);
+      if (rendered.holdable) holdPage(after, html, context);
       return { edits, exact, rendered: { id: thread.id, before: rawBefore, after: html } };
     }
   }

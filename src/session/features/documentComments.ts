@@ -16,7 +16,7 @@ import { codesBeforeMarker } from "../../core/comments/shownCode";
 import { applyTextEdits, sourceLines, type TextEdit } from "../../core/edits/textEdit";
 import type { PostedCommentThread } from "../../core/protocol/hostToPage";
 import { STALE_REQUEST } from "../../core/protocol/staleRequest";
-import { renderMyst } from "../../core/render/mystRenderer";
+import { renderMyst, type MystRenderContext } from "../../core/render/mystRenderer";
 import type { DocumentStore, HostDocument } from "../../host-api/documentStore";
 import type { PreviewSession } from "../previewSession";
 import { applyWrittenEdits, isDocumentEligible } from "../sessionDocuments";
@@ -117,13 +117,18 @@ export async function postedDocumentThreads(source: string): Promise<PostedComme
  * the rank in one of its elements: the code that element holds ahead of the start marker comes off.
  * No other block is looked at, so a passage never moves to another block with the same text.
  */
-export async function placedTargetBlock(source: string, edits: readonly TextEdit[], threadId: string): Promise<number | undefined> {
+export async function placedTargetBlock(
+  source: string,
+  edits: readonly TextEdit[],
+  threadId: string,
+  context?: MystRenderContext,
+): Promise<number | undefined> {
   const written = applyTextEdits(source, edits);
   const { threads } = await readThreadSource(written);
   const thread = threads.find((candidate) => candidate.id === threadId);
   if (thread?.target?.kind !== "code") return undefined;
   const target = thread.target;
-  const block = target.block - codesBeforeMarker((await renderMyst(written)).html, threadId);
+  const block = target.block - codesBeforeMarker((await renderMyst(written, context)).html, threadId);
   const code = thread.codes?.[block - 1];
   return code !== undefined && findCodeTarget(code, target)?.exact ? block : undefined;
 }

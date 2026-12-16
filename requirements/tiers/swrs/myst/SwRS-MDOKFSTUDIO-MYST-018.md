@@ -75,6 +75,9 @@ When a live preview shows a document with extension warnings in a trusted worksp
 - Internal: each entry carries the code myst-extension and the source Markdown OKF-Schema Studio.
 - Criteria: Entries are tied to a live preview. The controller has no unit test of its own (integration only).
 
+### Related requirements
+- SwRS-MDOKFSTUDIO-REVIEW-076: a comment action under a conf.py with extensions updates the shown page in place; the entries of the Problems view stay as they are while no diagnostic sits on or below the first changed line.
+
 <!-- okf:links:start -->
 ### Links
 
