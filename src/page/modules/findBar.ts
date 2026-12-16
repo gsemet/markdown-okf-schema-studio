@@ -7,6 +7,7 @@ import {
 } from "../../core/find/findMatches";
 import { collectTextBlocks, findInBlocks, type PageMatch, type TextBlock } from "./findIndex";
 import { revealRangeInline } from "./revealInline";
+import { undoKeyInField } from "./fieldUndoKey";
 
 /** The source block a rendered text block belongs to, when its text can be edited from the preview. */
 export interface FindSourceBlock {
@@ -596,6 +597,7 @@ export function installFindBar(
     // The native editing keys of a field act on the field alone. VS Code's webview forwards every
     // key it sees to the workbench (select all would select the text editor, undo and redo run its
     // own history), so the key stops here and its default action, which is not prevented, runs.
+    if (inField && undoKeyInField(event, mac, document)) return;
     if (inField && isNativeTextKey(event, command)) event.stopPropagation();
   };
 

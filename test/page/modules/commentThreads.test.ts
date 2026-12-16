@@ -828,3 +828,20 @@ test("a thread reply and a resolve (the path of delete too) each wait 15 seconds
   const answerDelays = delays.filter((delay) => delay > 0);
   assert.deepEqual(answerDelays, [15000, 15000], "one 15 s answer timer per sent action");
 });
+
+// @tests_req SwRS-MDOKFSTUDIO-FM-028#S10
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-013#S17
+test("CR 618: undo and redo keys in the reply box run one native command and stay in the box", () => {
+  const { document, comments, replies } = setupWithReply();
+  document.add("p", { "data-line": "1" }, document.content, "a needle b");
+  comments.setThreads([thread()]);
+  marks(document)[0].fire("click");
+  const input = popoverOf(document).querySelector("textarea")!;
+  const commands: string[] = [];
+  (document as any).execCommand = (command: string) => { commands.push(command); return true; };
+  const undo = document.fire("keydown", { key: "z", ctrlKey: true, target: input });
+  const redo = document.fire("keydown", { key: "y", ctrlKey: true, target: input });
+  assert.deepEqual(commands, ["undo", "redo"]);
+  assert.deepEqual([undo.prevented, undo.stopped, redo.prevented, redo.stopped], [1, 1, 1, 1]);
+  assert.deepEqual(replies, []);
+});

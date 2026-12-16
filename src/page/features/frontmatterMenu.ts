@@ -201,6 +201,7 @@ export function createFrontmatterMenu(rt: PageRuntime, edit: FrontmatterEdit, an
     confirm.style.display = "none";
   } else {
     fieldControl.addEventListener("keydown", (event) => {
+      if (rt.textControls.keepUndoInControl(event as KeyboardEvent)) return;
       if ((event as KeyboardEvent).key !== "Enter") return;
       event.preventDefault?.();
       addChosenField();

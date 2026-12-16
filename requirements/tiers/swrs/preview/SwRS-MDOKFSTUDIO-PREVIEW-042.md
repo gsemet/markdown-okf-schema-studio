@@ -30,6 +30,8 @@ scenarios:
   title: An invalid expression
 - id: S7
   title: Literal queries
+- id: S8
+  title: Undo and redo keys act on the find and replace fields
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -106,6 +108,12 @@ bringing it into view.
 | A pattern that can match the empty string ("a*") | Empty matches are skipped |
 | An empty query | No search, no count |
 
+### Scenario S8 (nominal): Undo and redo keys act on the find and replace fields
+
+- GIVEN the find bar with text typed in the find or the replace field
+- WHEN the reader presses Cmd+Z (macOS) or Ctrl+Z, or Cmd+Shift+Z, Ctrl+Shift+Z or Ctrl+Y
+- THEN the bar cancels the key, stops it at the bar and applies one native undo or redo to the field text; the document is not undone, and a key pressed during an IME composition runs no command; the shared rule is SwRS-MDOKFSTUDIO-FM-028 scenario S10
+
 ### Verification notes
 
 - Method: test/page/modules/findIndex.test.ts (text blocks, white space, mapping a match back to its text nodes, no match across blocks, the limit).
@@ -119,6 +127,7 @@ bringing it into view.
 - Criteria: the matches of each option combination equal the expected spans.
 - The current match unfolds the folded sections that hold it and is brought into view vertically and inside any box that scrolls sideways.
 - The find bar offers the options match case, whole word and regular expression, and reports an invalid regular expression in place of the count instead of searching.
+- Method: test/page/modules/findBar.test.ts (CR 618: undo and redo keys in the find and replace fields run one native command and stop at the bar).
 
 <!-- okf:links:start -->
 ### Links

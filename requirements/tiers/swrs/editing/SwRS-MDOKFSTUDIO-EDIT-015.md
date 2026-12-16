@@ -106,8 +106,8 @@ When a writer presses a key in the text box of an open editor, the page SHALL gi
 ### Scenario S6 (nominal): Undo and redo stay in the text box
 | Input | Outcome |
 | --- | --- |
-| An editor with typed text, the writer presses Cmd+Z or Ctrl+Z | The typing is undone in the text box only and the editor stays open and focused; in a block or table-cell text box the undo runs through VS Code's key binding (SwRS-MDOKFSTUDIO-EDIT-003), in a frontmatter field the key stops at the page and the text box undoes natively |
-| The same keys with Shift+Z or Y | The same for redo: through the key binding in a block or table-cell text box, natively in a frontmatter field |
+| An editor with typed text, the writer presses Cmd+Z or Ctrl+Z | The typing is undone in the text box only and the editor stays open and focused; in a block or table-cell text box the undo runs through VS Code's key binding (SwRS-MDOKFSTUDIO-EDIT-003), in a frontmatter field the page cancels the key, stops it and applies one native undo itself (document.execCommand) |
+| The same keys with Shift+Z or Y | The same for redo: through the key binding in a block or table-cell text box, by the page itself in a frontmatter field |
 | The preview opened through Open With, and then side by side, the same keys | The result is the same in both |
 
 ### Scenario S7 (boundary): Repeated spaces and Enter are typed as they are
@@ -152,7 +152,7 @@ When a writer presses a key in the text box of an open editor, the page SHALL gi
 - Method: test/integration/realInput/markers.ts (real-input scenario scenarioUndoStaysInEditor, screenshots block-editing/r07 in Open With and r08 side by side; scenarioEnterContinuesList); Chromium undoes by word, so a trailing space may remain after one undo
 - Method: test/page/modules/editorKeys.test.ts (handled keys stop at the document, keys no editor handled keep reaching VS Code); the same containment serves the table cell and the field editors
 - Method: test/page/modules/selectAllKey.test.ts (select-all in a text control stops at the document, other shortcuts do not); the same rule serves the table cell editor and the field editors
-- Criteria: wrapSelection returns no edit for a caret, other keys and invalid ranges; applyTextEdit calls the native insertText or delete command first; the selection range is set to 0 or to the length without trailing line breaks; setSelectionRange is called with the anchor kept and the direction set; stopPropagation is called for the undo and redo keys and no default is prevented; the autosave text equals the typed text plus the trailing newline; isHandledEditorKey is true only for Tab, Enter, Escape and the arrow keys inside an editor frame with defaultPrevented true; isTextSelectAll is true for textarea, text-like input and editable elements only
+- Criteria: wrapSelection returns no edit for a caret, other keys and invalid ranges; applyTextEdit calls the native insertText or delete command first; the selection range is set to 0 or to the length without trailing line breaks; setSelectionRange is called with the anchor kept and the direction set; for the undo and redo keys in a frontmatter field stopPropagation and preventDefault are called and execCommand runs undo or redo; the autosave text equals the typed text plus the trailing newline; isHandledEditorKey is true only for Tab, Enter, Escape and the arrow keys inside an editor frame with defaultPrevented true; isTextSelectAll is true for textarea, text-like input and editable elements only
 
 <!-- okf:links:start -->
 ### Links

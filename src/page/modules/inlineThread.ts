@@ -1,3 +1,6 @@
+import { isApplePlatform } from "../pageSettings";
+import { undoKeyInField } from "./fieldUndoKey";
+
 export interface InlineThreadDeps {
   /** True when the thread controls are offered; otherwise threads are shown without controls. */
   enabled: boolean;
@@ -108,6 +111,7 @@ export function installInlineThreads(
     });
     field.addEventListener("keydown", (event) => {
       event.stopPropagation();
+      undoKeyInField(event, isApplePlatform(), document);
       if (event.key === "Enter" && (event.metaKey || event.ctrlKey) && !event.isComposing) {
         event.preventDefault();
         reply.click();

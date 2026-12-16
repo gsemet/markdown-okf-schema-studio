@@ -54,6 +54,8 @@ scenarios:
   title: "Reply box: a reply accepted by the host empties the box"
 - id: S16
   title: "Reply box: a reply the host does not accept keeps its text"
+- id: S17
+  title: Undo and redo keys act on the text of the box
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -198,6 +200,12 @@ When a create or reply message passes the protocol with a body that is blank or 
 | the host gives no answer within 15 seconds | the text stays, the message reads "No answer from the editor. Your text is kept: try Reply again." and Reply works again |
 | the host answers ok true after that timeout | the box is emptied |
 
+### Scenario S17 (nominal): Undo and redo keys act on the text of the box
+
+- GIVEN the new comment box, or the reply box of a comment popover, with typed text
+- WHEN the reader presses Cmd+Z (macOS) or Ctrl+Z, or Cmd+Shift+Z, Ctrl+Shift+Z or Ctrl+Y
+- THEN the page cancels the key, stops it at the box and applies one native undo or redo to the text of the box; the box stays open, nothing is sent, the document is not undone, and a key pressed during an IME composition runs no command; the shared rule is SwRS-MDOKFSTUDIO-FM-028 scenario S10
+
 ### Related requirements
 
 - SwRS-MDOKFSTUDIO-REVIEW-012: the Comment button and the keyboard shortcut open the box.
@@ -216,6 +224,7 @@ When a create or reply message passes the protocol with a body that is blank or 
 - Method: real window review-annotations/r05-thread-reply (reply sent, immediate ok true empties the box).
 - The text typed since the reply was sent is untested.
 - Criteria: The reply box exists only when the reply hook is installed; one reply message is posted with the trimmed body; the textarea value is unchanged after a refusal and empty after ok true; the message appears after 15000 ms.
+- Method: test/page/modules/commentCompose.test.ts and test/page/modules/commentThreads.test.ts (CR 618: undo and redo keys in the new comment box and in the reply box run one native command and stay in the box).
 
 <!-- okf:links:start -->
 ### Links

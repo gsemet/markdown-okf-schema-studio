@@ -106,6 +106,9 @@ environments),
   Box", "Select All in the Edited Text Box" and "Delete Line in the Edited Text Box" (key
   bindings only, none in the Command Palette) while a text box is open in the focused preview, so
   rebinding them in Keyboard Shortcuts changes the keys.
+  In the fields of the properties table (the raw YAML box, a value, a key, a list item), in the comment
+  and reply boxes, the label rename field, the picker search and the find and replace fields, the same
+  undo and redo keys act on the text of the field only, never on the document.
   Cmd/Ctrl+S in the preview saves the document, wherever the focus is: the text typed so far in a
   block or table-cell text box is written first and the text box stays open with its caret, while an
   open frontmatter field of the properties table writes its value and closes. It is the command

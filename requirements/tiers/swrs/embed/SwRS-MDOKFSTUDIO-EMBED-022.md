@@ -39,6 +39,8 @@ scenarios:
 - id: S8
   title: The web host turns its notices, confirmations and pickers into messages
     and settles on the answers
+- id: S9
+  title: Undo and redo keys act on the search field of a picker
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -118,10 +120,17 @@ When a host offers a notice, a confirmation, a file picker, a key hand-back or a
 - WHEN the host shows a notice with actions, asks a question or opens a picker
 - THEN it posts previewNotice, previewConfirm or previewPickerListing with a fresh id, resolves with the action, the choice or the file of the answer that carries that id, lists only below the project root, and resolves with nothing when the page is gone or the host is disposed
 
+### Scenario S9 (nominal): Undo and redo keys act on the search field of a picker
+
+- GIVEN a picker with a search field holding typed text
+- WHEN the reader presses Cmd+Z (macOS) or Ctrl+Z, or Cmd+Shift+Z, Ctrl+Shift+Z or Ctrl+Y
+- THEN the page cancels the key, stops it at the field and applies one native undo or redo to the field text; no search is sent and the document is not undone; the shared rule is SwRS-MDOKFSTUDIO-FM-028 scenario S10
+
 ### Verification notes
 
 - Method: automated tests of both validator tables (`test/core/protocol/studioMessages.test.ts`), of the page's handlers (`test/page/`) and of the web host's UI (`test/host-web/webUi.test.ts`).
 - Criteria: every message of each direction has a validator; the bounds above hold at the limit and over it.
+- Method: test/page/hostDialogs.test.ts (CR 618: undo and redo keys in the picker search field run one native command and stay in the field).
 
 <!-- okf:links:start -->
 ### Links

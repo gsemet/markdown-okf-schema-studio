@@ -7,6 +7,8 @@ import { domTree, isPageChrome } from "../features/rawCopy";
 import { codePassage } from "./codeSelection";
 import { DISCARD_KEEP, DISCARD_YES, discardQuestion, floatingTop, isGone } from "./commentEditorBehaviour";
 import { watchShownContent } from "./shownContent";
+import { isApplePlatform } from "../pageSettings";
+import { undoKeyInField } from "./fieldUndoKey";
 
 /**
  * Writing a review comment in the page (T43).
@@ -652,6 +654,7 @@ export function installCommentCompose(
       return;
     }
     if (target instanceof Element && target.closest(`[${BOX}]`)) {
+      undoKeyInField(event, isApplePlatform(), document);
       if (event.key === "Enter" && (event.metaKey || event.ctrlKey) && !event.isComposing) {
         event.preventDefault();
         submit();

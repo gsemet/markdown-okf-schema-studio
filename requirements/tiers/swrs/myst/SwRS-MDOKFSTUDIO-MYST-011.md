@@ -38,6 +38,8 @@ scenarios:
   title: A successful rename reports the remaining uses
 - id: S10
   title: Progress, refusal and silence of the host
+- id: S11
+  title: Undo and redo keys act on the text of the rename field
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -137,6 +139,12 @@ Only `{ref}` forms are counted. The field closes itself 5 s after the success me
 | No host answer within 6 s | The field is editable again with The editor did not answer. Try again. |
 | An answer arriving before 6 s | The answer is matched by edit id, the timer is cleared and no timeout message is shown |
 
+### Scenario S11 (nominal): Undo and redo keys act on the text of the rename field
+
+- GIVEN the rename field with typed text
+- WHEN the writer presses Cmd+Z (macOS) or Ctrl+Z, or Cmd+Shift+Z, Ctrl+Shift+Z or Ctrl+Y
+- THEN the page cancels the key, stops it at the field and applies one native undo or redo to the field text; the field stays open, nothing is posted and the document is not undone; the shared rule is SwRS-MDOKFSTUDIO-FM-028 scenario S10
+
 ### Verification notes
 - Method: test/page/modules/labelRename.test.ts ("a click on the anchor in edit mode opens a prefilled, selected field before the block handlers": click opens and edit mode off; "Enter posts one rename with the label line; Escape cancels": Enter and Escape; "an invalid or unchanged name is not sent": invalid names and unchanged name; "the result shows how many {ref} uses of the old name remain": remaining uses, progress and refusal)
 - Method: test/page/modules/renderReq.labelRename.requirements.test.ts ("without an answer after 6 s the field is editable again with a message; an answer clears the timer": silence of the host; "a successful rename closes the field 5 s later and a new action cancels the stale close": 5 s close; "a label starting with an underscore, dot or hyphen opens the rename field like any other": symbol label)
@@ -147,6 +155,7 @@ Only `{ref}` forms are counted. The field closes itself 5 s after the success me
 - Method: test/integration/realInput/labelRenameAboveTable.ts (the field of a table label covers no cell; a click on a cell closes it and opens the cell editor)
 - Method: test/visual/capture_label_rename.py, scenario myst/v46-label-rename-above-table-light-290 (a 290 px pane: the field is above the icon, inside the pane, and covers no cell)
 - Criteria: The icon shows a pointer cursor in edit mode only; the field opens above the icon of a label held by no paragraph, never covers a cell of the table below it unless the page cannot scroll up; no message is posted on a closed field, an invalid name or an unchanged name; page and host both reject invalid names; matching of the answer is by edit id; `{ref}`-only counting and the message texts match.
+- Method: test/page/modules/labelRename.test.ts (CR 618: undo and redo keys in the rename field run one native command and stay in the field).
 
 ### Related requirements
 - SwRS-MDOKFSTUDIO-EDIT-009: an open editor blocks a rename; see it for the refusal reason.

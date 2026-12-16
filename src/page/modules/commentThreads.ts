@@ -7,6 +7,8 @@ import { createCommentPlacements } from "./commentPlacements";
 import { BADGE, MARK, ORPHAN, POPOVER } from "./commentPlan";
 import { FRAME, OUTLINE } from "./imageOverlay";
 import { installImageRetarget } from "./imageRetarget";
+import { isApplePlatform } from "../pageSettings";
+import { undoKeyInField } from "./fieldUndoKey";
 
 /**
  * Review comments in the page (T42).
@@ -595,6 +597,7 @@ export function installCommentThreads(
     // Typing in the reply box stays in the box: no other key handler of the page sees it.
     const field = target instanceof Element ? target.closest(`[${REPLY_INPUT}]`) : null;
     if (field) {
+      undoKeyInField(event, isApplePlatform(), document);
       if (event.key === "Enter" && (event.metaKey || event.ctrlKey) && !event.isComposing) {
         event.preventDefault();
         sendReply(field);

@@ -6,6 +6,7 @@
 
 import type { PreviewEditCommandName } from "../../core/protocol/hostToPage";
 import { editCommandOfKey } from "../modules/editCommandKey";
+import { undoKeyInField } from "../modules/fieldUndoKey";
 import { isApplePlatform } from "../pageSettings";
 import type { CaretPosition, PageRuntime, TextControl, TextControls } from "./pageRuntime";
 
@@ -188,15 +189,11 @@ export function installTextControls(rt: PageRuntime): TextControls {
   }
 
   // @implements_req SwRS-MDOKFSTUDIO-FM-028
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-015
+  // The undo and redo keys of a field no VS Code binding serves (a front matter field): the page
+  // applies the command to the field itself. A block or cell box takes hostEditKey first.
   function keepUndoInControl(event: KeyboardEvent): boolean {
-    const mod = event.metaKey || event.ctrlKey;
-    const code = event.keyCode;
-    const letter = typeof event.key === "string" ? event.key.toLowerCase() : "";
-    if (mod && !event.altKey && (code === 90 || code === 89 || letter === "z" || letter === "y")) {
-      event.stopPropagation?.();
-      return true;
-    }
-    return false;
+    return undoKeyInField(event, isApplePlatform(), document);
   }
 
   // @implements_req SwRS-MDOKFSTUDIO-EDIT-015

@@ -13,6 +13,8 @@ import type {
   PreviewPickerListingMessage,
 } from "../../core/protocol/hostToPage";
 import type { PageRuntime } from "./pageRuntime";
+import { undoKeyInField } from "../modules/fieldUndoKey";
+import { isApplePlatform } from "../pageSettings";
 
 /** The page's view of the host's messages. */
 export interface HostDialogs {
@@ -184,6 +186,7 @@ export function installHostDialogs(rt: PageRuntime): HostDialogs {
       search.setAttribute("aria-label", "Search files");
       search.value = message.query ?? "";
       search.addEventListener("keydown", (event) => {
+        if (undoKeyInField(event as KeyboardEvent, isApplePlatform(), document)) return;
         if ((event as KeyboardEvent).key === "Enter") { event.preventDefault?.(); browse(message.folder, search.value.trim()); }
       });
       parts.push(search);
