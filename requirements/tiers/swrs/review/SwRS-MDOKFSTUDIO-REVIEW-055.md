@@ -2,13 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-REVIEW-055
 uuid: bf743220-c326-46ea-9cb0-aed35a1fd05d
-title: 'A start marker written before a heading is moved after its # marks when the
-  document is saved'
-description: When a Markdown document is saved with preview.showComments on, the
-  extension SHALL move each review thread start marker that ends a text line
-  just before an ATX heading, with only blank lines and container opening lines
-  between, whose end marker is inside that heading, to the first character of
-  the heading text, changing nothing else in the document.
+title: A start marker before a heading moves after its marks on save
+description: When a Markdown document is saved while review comments are on,
+  Markdown OKF Studio SHALL move each thread start marker that ends a text line
+  just before an ATX heading, whose end marker is inside that heading, to the
+  first character of the heading text, changing nothing else.
 project: markdown-okf-schema-studio
 scope: review
 req_lifecycle: proposed
@@ -38,11 +36,13 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## A start marker written before a heading is moved after its # marks when the document is saved
+## A start marker before a heading moves after its marks on save
 
 ### Normative behavior
 
-When a Markdown document is saved with preview.showComments on, the extension SHALL move each review thread start marker that ends a text line just before an ATX heading, with only blank lines and container opening lines between, whose end marker is inside that heading, to the first character of the heading text, changing nothing else in the document.
+When a Markdown document is saved while review comments are on, Markdown OKF Studio SHALL move each
+thread start marker that ends a text line just before an ATX heading, whose end marker is inside
+that heading, to the first character of the heading text, changing nothing else.
 
 ### Scenario S1 (nominal): A misplaced start marker moves after the heading marks
 
@@ -76,15 +76,17 @@ A start marker is misplaced when all of these hold (the old planner wrote it so 
 - THEN nothing is written by the repair, the save goes on unchanged, the marker stays and no message is shown
 - AND with the workspace untrusted (Restricted Mode) and `preview.showComments` on, the repair runs, as thread writes do (SwRS-MDOKFSTUDIO-TRUST-016)
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-REVIEW-045: the written form of the markers and the thread block.
-- SwRS-MDOKFSTUDIO-REVIEW-046: where a new thread's markers go (the placement that no longer writes this form).
-
 ### Verification notes
 
 - Method: test/core/comments/inFileRepair.test.ts (sources written as the old planner wrote them, repaired and compared with the fixed planner's output, the cases that get no edit), test/session/commentRepairOnSave.test.ts (a save through the memory host, the setting off, the workspace untrusted) and test/integration/commentWrite.test.ts (a save in a real VS Code window: the file on disk, the editor not dirty, one undo).
 - Criteria: A misplaced start marker is moved to the first character of its heading's text and nothing else in the file changes; a document with none gets no edit.
+- Detail: Only blank lines and container opening lines may lie between the marker and the heading.
+- Detail: Review comments are on while the setting preview.showComments is on.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-REVIEW-045: the written form of the markers and the thread block.
+- SwRS-MDOKFSTUDIO-REVIEW-046: where a new thread's markers go (the placement that no longer writes this form).
 
 <!-- okf:links:start -->
 ### Links
@@ -92,5 +94,5 @@ A start marker is misplaced when all of these hold (the old planner wrote it so 
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-REVIEW-005](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-005.md): A writer keeps a discussion in the Markdown source and answers it from the preview
+  - [StRS-MDOKFSTUDIO-REVIEW-005](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-005.md): A writer keeps a discussion in the source and answers it on the page
 <!-- okf:links:end -->

@@ -3,8 +3,8 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-REVIEW-011
 uuid: b5d64190-0602-45d7-be7d-a753c19f3a1d
 title: Threads that cannot be placed are listed in the Orphaned comments box
-description: When the page cannot place a review thread, the extension SHALL
-  list it as an entry of an Orphaned comments region placed after the content.
+description: When the page cannot place a review thread, the page SHALL list the
+  thread as an entry of an Orphaned comments region placed after the content.
 project: markdown-okf-schema-studio
 scope: review
 req_lifecycle: proposed
@@ -48,7 +48,8 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the page cannot place a review thread, the extension SHALL list it as an entry of an Orphaned comments region placed after the content.
+When the page cannot place a review thread, the page SHALL list the thread as an entry of an Orphaned
+comments region placed after the content.
 
 ### Scenario S1 (nominal): A thread outside any placeable block is listed
 
@@ -101,10 +102,6 @@ When the page cannot place a review thread, the extension SHALL list it as an en
 | quote that occurs twice | listed as orphaned |
 | quote under 12 characters that occurs once | listed as orphaned |
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-REVIEW-047: the states and reasons of the threads of the document.
-
 ### Verification notes
 
 - Method: test/page/modules/commentThreads.test.ts (`T44: a thread with no block at its line and no quote anywhere goes to the Orphaned comments box`, `T44: the box lives outside the content, after it, and is re-created after content is replaced` and `T44: the box goes away when the orphan is resolved away, and its entries open the popover` check the listing, the empty case and the popover; `T44: orphans are never reported to the host as changes (the page only displays them)` checks the refusal; `T45: orphaned true goes to the box even when the quote is on the page`, `T45: orphaned false trusts the host lines and does not search the quote elsewhere` and `T45: orphaned false with a block at the line places the thread as before` check the verdict table; `T44 r2: a long quote that occurs once elsewhere is placed, not orphaned`, `T44 r2: a quote repeated elsewhere is orphaned, not marked on the first copy` and `T44 r2: a short quote is orphaned even when it occurs once elsewhere` check the quote search); visual scenario review-annotations/v19-orphaned-list-light-900 (the box and its entries).
@@ -113,13 +110,17 @@ When the page cannot place a review thread, the extension SHALL list it as an en
 - Untested: the exact meta text and the 120-character cut of an entry are not asserted.
 - Criteria: The region has role region and the label Orphaned comments, is a sibling after the content element and exists only while an orphan exists. The entry text follows the template in updateOrphans. The post hook is never called while orphans are applied and opened. The stylesheet gives the box a negative top margin equal to the padding and the measured heights match. No mark is created for orphaned true; for orphaned false without a block no search happens; with a block the mark is created in the block of the posted line only. MIN_MOVED_QUOTE = 12 and a total count of exactly one occurrence decide the placement.
 
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-REVIEW-047: the states and reasons of the threads of the document.
+
 <!-- okf:links:start -->
 ### Links
 
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-REVIEW-001](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-001.md): A reviewer reads review threads on the text, and unplaceable ones are kept
+  - [StRS-MDOKFSTUDIO-REVIEW-001](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-001.md): A reviewer reads review threads on their text and keeps orphaned ones
 - Depends on:
   - [SwRS-MDOKFSTUDIO-TRUST-012](../trust/SwRS-MDOKFSTUDIO-TRUST-012.md): The page accepts only registered host messages for its render
 <!-- okf:links:end -->

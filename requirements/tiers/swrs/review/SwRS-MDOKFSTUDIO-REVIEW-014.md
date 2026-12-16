@@ -2,13 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-REVIEW-014
 uuid: ebd65f08-7c4e-42d2-8060-bb62d2be711d
-title: "A new comment carries the selected passage as the page reads it"
-description: "When a reader saves a comment on a selection, the page SHALL send for
-  each end the source lines of the rendered element that holds it, that element's
-  rendered text and the offset of the end in it, a selection inside one table included,
-  and SHALL send the lines of the blocks instead where it cannot read an end this
-  way, a selection inside one code block sending the lines of that block and the exact
-  passage."
+title: A new comment carries the selected passage as the page reads it
+description: When a reader saves a comment on a selection, the page SHALL send,
+  for each end of the selection, the source lines of the rendered element that
+  holds it, that element's rendered text and the offset of the end in it, and
+  the lines of the blocks where it cannot read an end this way.
 project: markdown-okf-schema-studio
 scope: review
 req_lifecycle: proposed
@@ -50,7 +48,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When a reader saves a comment on a selection, the page SHALL send for each end the source lines of the rendered element that holds it, that element's rendered text and the offset of the end in it, a selection inside one table included, and SHALL send the lines of the blocks instead where it cannot read an end this way, a selection inside one code block sending the lines of that block and the exact passage, and a comment on frames of a picture sending the lines of the picture's element, the picture and the frames.
+When a reader saves a comment on a selection, the page SHALL send, for each end of the selection,
+the source lines of the rendered element that holds it, that element's rendered text and the offset
+of the end in it, and the lines of the blocks where it cannot read an end this way.
 
 ### Scenario S1 (nominal): Selection across blocks
 
@@ -99,13 +99,6 @@ When a reader saves a comment on a selection, the page SHALL send for each end t
 - WHEN the comment is saved
 - THEN the page sends the lines of the element that holds the picture and a target: the rank of the picture among those of that element, the address the page shows or that it is an inline SVG picture, its native width and height and the frames in native pixels
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-REVIEW-013: the comment box that sends the selection.
-- SwRS-MDOKFSTUDIO-REVIEW-015: the accepted shape of the create message.
-- SwRS-MDOKFSTUDIO-REVIEW-046: where the host writes the markers for this selection.
-- SwRS-MDOKFSTUDIO-REVIEW-067: the native pixels of the frames.
-
 ### Verification notes
 
 - Method: test/page/modules/commentCompose.test.ts, unit tests `T43: a selection across blocks names the block and the offset of each end` (Selection across blocks), `T43: a selection inside one block shows the Comment button near the range and posts its two ends` (Selection inside one block), `T43: a triple-click selection that ends at offset 0 of the next block stays in its own block` and `a selection that ends at offset 0 of a block finds the block before it among nested blocks, without a search of the document` (Triple click), `T43: the box shows the quote whitespace-collapsed and capped at 500` (the long quote row) and `a selection inside one table posts its two ends like any block, and a block without source lines its line range` (table and unreadable rows), and `the create names the render the box opened on, whatever the page shows at Save` (The document changes while the box is open).
@@ -113,6 +106,16 @@ When a reader saves a comment on a selection, the page SHALL send for each end t
 - Method: test/page/imageFramesInChromium.test.ts (Frames on a picture).
 - Untested: the 200 000 characters row.
 - Criteria: The posted selection holds the data-line and data-end-line of each end's element, its rendered text and the offset in that text; the box quote is at most 500 characters.
+- Detail: A selection inside one table is read this way too.
+- Detail: A selection inside one code block sends the lines of that block and the exact passage.
+- Detail: A comment on frames of a picture sends the lines of the picture's element, the picture and the frames.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-REVIEW-013: the comment box that sends the selection.
+- SwRS-MDOKFSTUDIO-REVIEW-015: the accepted shape of the create message.
+- SwRS-MDOKFSTUDIO-REVIEW-046: where the host writes the markers for this selection.
+- SwRS-MDOKFSTUDIO-REVIEW-067: the native pixels of the frames.
 
 <!-- okf:links:start -->
 ### Links
@@ -120,5 +123,5 @@ When a reader saves a comment on a selection, the page SHALL send for each end t
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-REVIEW-002](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-002.md): A reviewer comments, replies, resolves and deletes, and no comment is lost
+  - [StRS-MDOKFSTUDIO-REVIEW-002](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-002.md): A reviewer comments, replies, resolves and deletes, losing no comment
 <!-- okf:links:end -->

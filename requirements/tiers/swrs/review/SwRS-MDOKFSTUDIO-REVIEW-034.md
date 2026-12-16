@@ -2,14 +2,12 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-REVIEW-034
 uuid: 5f50da33-a834-4a77-ab88-cfc1442cf99f
-title: "Changed blocks get a thin change bar that moves nothing, and malformed ranges
-  are ignored"
-description: "When the page receives line ranges, the extension SHALL mark the innermost
-  mapped element whose lines meet a range with data-sphinx-preview-changed and draw,
-  for each marked block, a green bar 3 px wide with square ends, as high as the box
-  of the block, in one column at the left margin of the page, without moving any block
-  or text edge; a range that is not a pair of integers with 1 <= start <= end is ignored,
-  as is a range list that is not a list."
+title: Changed blocks get a thin change bar that moves nothing
+description: When the page receives line ranges, the page SHALL mark the
+  innermost mapped element whose lines meet a range and draw a green bar for
+  each marked block in one column at the left margin, as high as the block,
+  without moving any block or text edge, and ignore a malformed range or range
+  list.
 project: markdown-okf-schema-studio
 scope: review
 req_lifecycle: proposed
@@ -51,11 +49,13 @@ default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
 
-## Changed blocks get a thin change bar that moves nothing, and malformed ranges are ignored
+## Changed blocks get a thin change bar that moves nothing
 
 ### Normative behavior
 
-When the page receives line ranges, the extension SHALL mark the innermost mapped element whose lines meet a range with data-sphinx-preview-changed and draw, for each marked block, a green bar 3 px wide with square ends, as high as the box of the block, in one column at the left margin of the page, without moving any block or text edge; a range that is not a pair of integers with 1 <= start <= end is ignored, as is a range list that is not a list.
+When the page receives line ranges, the page SHALL mark the innermost mapped element whose lines meet a
+range and draw a green bar for each marked block in one column at the left margin, as high as the
+block, without moving any block or text edge, and ignore a malformed range or range list.
 
 ### Scenario S1 (nominal): Marking the innermost blocks
 
@@ -113,11 +113,6 @@ When the page receives line ranges, the extension SHALL mark the innermost mappe
 - WHEN it is received
 - THEN all marks are cleared
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-REVIEW-033: the host that posts the ranges.
-- SwRS-MDOKFSTUDIO-REVIEW-035: the Diff button that hides the bar layer.
-
 ### Verification notes
 
 - Method: test/page/modules/incomingChanges.test.ts (unit tests `T16: the innermost mapped elements that meet a changed range are marked`, `T16: new ranges clear the old marks, empty ranges clear all`, `T16: apply puts the last ranges on replaced content`: scenario marking the innermost blocks; `T16: elements in or under an open editor are skipped`, `T16: included blocks are never marked, a distinct wrapper of the directive can be`: scenario blocks that are never marked; `T16: one bar per marked block in a layer, at the block's top and height, nested or not`: scenarios size of one bar, one column and no layout shift).
@@ -128,6 +123,13 @@ When the page receives line ranges, the extension SHALL mark the innermost mappe
 - Criteria: Only innermost elements carry the attribute and it follows the last ranges; no mark appears under an editor or under an included element; the bar style has width 3px and no radius, and the layout sets its top and height from the block box; the layer is absolutely positioned with pointer events off and no block geometry changes; layout() runs on window resize, after apply and in stabilizeLayout of the scroll core (window, visual viewport and content resize, image load).
 - Method: test/page/modules/incomingChanges.test.ts (unit test `T16: malformed ranges are ignored and enabled is reported`: scenarios valid ranges, bad ranges, not a list).
 - Criteria: Only valid ranges produce marks.
+- Detail: The mark is the attribute data-sphinx-preview-changed; the bar is 3 px wide with square ends.
+- Detail: A range that is not a pair of integers with 1 <= start <= end is ignored, as is a range list that is not a list.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-REVIEW-033: the host that posts the ranges.
+- SwRS-MDOKFSTUDIO-REVIEW-035: the Diff button that hides the bar layer.
 
 <!-- okf:links:start -->
 ### Links

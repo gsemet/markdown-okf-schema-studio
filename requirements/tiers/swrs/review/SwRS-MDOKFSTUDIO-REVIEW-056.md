@@ -2,12 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-REVIEW-056
 uuid: 433b9f15-38b7-4272-bea6-184f9672bcf8
-title: A document with no comparison with its last commit says so while the
-  side-by-side diff is on
+title: A document with no last-commit comparison says so in the diff
 description: While the side-by-side diff is on, in read mode, for a document of
   which the host posts a baseline marked unavailable, the page SHALL show one
   status message at the top of the content that says that no comparison with the
-  last commit is available for this document, and no card.
+  last commit is available, and no card.
 project: markdown-okf-schema-studio
 scope: review
 req_lifecycle: proposed
@@ -39,11 +38,13 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## A document with no comparison with its last commit says so while the side-by-side diff is on
+## A document with no last-commit comparison says so in the diff
 
 ### Normative behavior
 
-While the side-by-side diff is on, in read mode, for a document of which the host posts a baseline marked unavailable, the page SHALL show one status message at the top of the content that says that no comparison with the last commit is available for this document, and no card.
+While the side-by-side diff is on, in read mode, for a document of which the host posts a baseline
+marked unavailable, the page SHALL show one status message at the top of the content that says that
+no comparison with the last commit is available, and no card.
 
 ### Scenario S1 (nominal): The message shows
 
@@ -70,16 +71,16 @@ While the side-by-side diff is on, in read mode, for a document of which the hos
 | --- | --- |
 | A raw copy of the content, or the HTML export | neither carries the message: it is page chrome, removed by the same rule as the cards' labels |
 
+### Verification notes
+
+- Method: test/page/sideBySideCards.test.ts (`CR579: an unavailable baseline while on shows one status message at the top of the content and no card`, `CR579: the message goes when an available baseline arrives, the mode goes off, edit mode starts or the content is replaced`, `CR579: replaced content takes the message back until the baseline of its render arrives`, `CR579: a page that is off shows no message, and a message of another render draws nothing`, `CR579: with preview.showIncomingChanges off, no message and no card show, and both come back with the setting`, `CR579: the message is page chrome: no copy and no export carries it`) and test/page/runtimePageControls.test.ts (`CR579: an unavailable baseline of a page that is on shows one status message at the top of the content`, `CR579: the message goes when preview.showIncomingChanges goes off while the page is on, and comes back with it`); a visual capture, light and dark, in test/visual/capture_sbs_checks.py (`check_unavailable_message`) and the scenarios v38 and v39 of test/visual/changeBarCardScenarios.ts, run for CR 579.
+- Criteria: The message exists once, first in the content, with role status and the exact text, and only while the diff is on, in read mode and for an unavailable baseline of the current render; it is absent from the copy and the export.
+
 ### Related requirements
 
 - SwRS-MDOKFSTUDIO-REVIEW-005: the host that marks a baseline unavailable.
 - SwRS-MDOKFSTUDIO-REVIEW-006: the diff choice the message depends on.
 - SwRS-MDOKFSTUDIO-REVIEW-007: the cards it replaces when no comparison exists.
-
-### Verification notes
-
-- Method: test/page/sideBySideCards.test.ts (`CR579: an unavailable baseline while on shows one status message at the top of the content and no card`, `CR579: the message goes when an available baseline arrives, the mode goes off, edit mode starts or the content is replaced`, `CR579: replaced content takes the message back until the baseline of its render arrives`, `CR579: a page that is off shows no message, and a message of another render draws nothing`, `CR579: with preview.showIncomingChanges off, no message and no card show, and both come back with the setting`, `CR579: the message is page chrome: no copy and no export carries it`) and test/page/runtimePageControls.test.ts (`CR579: an unavailable baseline of a page that is on shows one status message at the top of the content`, `CR579: the message goes when preview.showIncomingChanges goes off while the page is on, and comes back with it`); a visual capture, light and dark, in test/visual/capture_sbs_checks.py (`check_unavailable_message`) and the scenarios v38 and v39 of test/visual/changeBarCardScenarios.ts, run for CR 579.
-- Criteria: The message exists once, first in the content, with role status and the exact text, and only while the diff is on, in read mode and for an unavailable baseline of the current render; it is absent from the copy and the export.
 
 <!-- okf:links:start -->
 ### Links
@@ -87,5 +88,5 @@ While the side-by-side diff is on, in read mode, for a document of which the hos
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-REVIEW-007](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-007.md): A writer compares each changed block with its last-commit version side by side
+  - [StRS-MDOKFSTUDIO-REVIEW-007](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-007.md): A writer compares each changed block with its last commit side by side
 <!-- okf:links:end -->

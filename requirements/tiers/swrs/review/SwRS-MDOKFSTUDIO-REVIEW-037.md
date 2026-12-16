@@ -5,8 +5,8 @@ uuid: b91f0f44-06fe-41bf-add1-c931d7348dd0
 title: The comment editors stay inside the window and follow their text
 description: When a reader opens the new comment box or the thread popover with
   its reply box, the page SHALL place it entirely inside the window, below its
-  anchored text or above it when there is no room below, and SHALL move it with
-  that text on every scroll, even when the text is out of view.
+  anchored text or above it when there is no room below, and move it with that
+  text on every scroll, even when the text is out of view.
 project: markdown-okf-schema-studio
 scope: review
 req_lifecycle: proposed
@@ -42,7 +42,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When a reader opens the new comment box or the thread popover with its reply box, the page SHALL place it entirely inside the window, below its anchored text or above it when there is no room below, and SHALL move it with that text on every scroll, even when the text is out of view.
+When a reader opens the new comment box or the thread popover with its reply box, the page SHALL
+place it entirely inside the window, below its anchored text or above it when there is no room
+below, and move it with that text on every scroll, even when the text is out of view.
 
 ### Scenario S1 (nominal): The editor opens next to its text, inside the window
 
@@ -72,12 +74,6 @@ When an error line or the Discard question is added to the new comment box, or a
 - THEN it stands beside, below or above the pictures that take frames, shorter when need be and never under 96 px, so that it covers none of them; only when no side has that room is it placed as another popover
 - AND beside a picture low in the window it goes up as far as it takes to stay inside the window; out of view with the picture, it leaves with it
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-REVIEW-013: the new comment box.
-- SwRS-MDOKFSTUDIO-REVIEW-010: the thread popover, its width and its left edge.
-- SwRS-MDOKFSTUDIO-REVIEW-038: closing the editors.
-
 ### Verification notes
 
 - Method: test/page/modules/imageRetarget.test.ts (S4, the popover covers no part of the picture and stays inside the window beside a low one, in real Chromium).
@@ -85,11 +81,17 @@ When an error line or the Discard question is added to the new comment box, or a
 - Untested: the no-room-above case and the narrow window, the placement after an error line or the Discard question, and the real pixel layout (no window test ran).
 - Criteria: `floatingTop` returns the bottom of the text plus 6 when the editor fits below with an 8 px edge, else the top of the text minus 6 minus the editor height when that is at least 8, else the window height minus the editor height minus 8, at least 8; when the text is entirely out of view it returns the bottom of the text plus 6 unclamped. A capture listener on scroll of the document places the open editor again. The editor is never closed by a scroll.
 
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-REVIEW-013: the new comment box.
+- SwRS-MDOKFSTUDIO-REVIEW-010: the thread popover, its width and its left edge.
+- SwRS-MDOKFSTUDIO-REVIEW-038: closing the editors.
+
 <!-- okf:links:start -->
 ### Links
 
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-REVIEW-002](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-002.md): A reviewer comments, replies, resolves and deletes, and no comment is lost
+  - [StRS-MDOKFSTUDIO-REVIEW-002](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-002.md): A reviewer comments, replies, resolves and deletes, losing no comment
 <!-- okf:links:end -->

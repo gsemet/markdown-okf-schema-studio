@@ -107,7 +107,7 @@ test("a new comment goes into the document and leaves a comments file as it was,
   s.controller.clear(preview);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-015#S3
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-079#S1
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-015#S5
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-048#S5
 test("a comment the document cannot take is refused with its reason and changes nothing", async () => {

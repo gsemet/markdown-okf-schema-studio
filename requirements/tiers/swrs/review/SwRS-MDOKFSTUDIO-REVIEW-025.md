@@ -3,12 +3,10 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-REVIEW-025
 uuid: a3974cfb-3f30-4d82-b571-cd71ef3dd38c
 title: TODO words and TODO comments show as green chips
-description: When a paragraph holds the word TODO not glued to letters, digits
-  or an underscore, or an HTML comment starts with that word in any case (with
-  or without a colon, on one or several lines), the renderer SHALL replace the
-  word by a green TODO chip titled TODO and leave the rest of the sentence
-  unchanged, and leave the word TODO plain in inline code, a fenced code block,
-  link text, a URL and math.
+description: When a paragraph holds the word TODO, or an HTML comment starts
+  with it in any case, Markdown OKF Studio SHALL replace the word by a green
+  TODO chip and leave the rest of the sentence unchanged, and leave the word
+  plain in inline code, fenced code, link text, a URL and math.
 project: markdown-okf-schema-studio
 scope: review
 req_lifecycle: proposed
@@ -43,7 +41,8 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When a paragraph holds the word TODO not glued to letters, digits or an underscore, or an HTML comment starts with that word in any case (with or without a colon, on one or several lines), the renderer SHALL replace the word by a green TODO chip titled TODO and leave the rest of the sentence unchanged, and leave the word TODO plain in inline code, a fenced code block, link text, a URL and math.
+When a paragraph holds the word TODO, or an HTML comment starts with it in any case, Markdown OKF Studio SHALL replace the word by a green TODO chip and leave the rest of the sentence unchanged, and leave
+the word plain in inline code, fenced code, link text, a URL and math.
 
 ### Scenario S1 (nominal): Word in a sentence
 
@@ -84,6 +83,9 @@ When a paragraph holds the word TODO not glued to letters, digits or an undersco
 - Method: test/core/render/commentMarkers.test.ts: `the word TODO in prose becomes a green chip and the rest of the sentence is unchanged` (word in a sentence; glued or lower case); `TODO in code, inline code, link text and URLs is left alone` (TODO in code, links, URLs and math); `a TODO comment is a green expandable chip` (TODO comment; the glued comment case is untested).
 - Method: test/integration/realInput/frontmatterFields.ts (one TODO chip is counted in a paragraph).
 - Criteria: One chip with the class okf-chip--todo exists and the paragraph text is unchanged; the document holds no chip for TODO in code, links and URLs; the wrapper has data-okf-comment-kind todo and the chip has the class okf-chip--todo.
+- Detail: The word TODO counts when it is not glued to letters, digits or an underscore.
+- Detail: A TODO comment may carry a colon and may span several lines.
+- Detail: The chip is titled TODO.
 
 <!-- okf:links:start -->
 ### Links

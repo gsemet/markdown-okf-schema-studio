@@ -4,9 +4,9 @@ id: SwRS-MDOKFSTUDIO-REVIEW-064
 uuid: f0c366ee-3dbb-47aa-a072-32e37068cd8b
 title: The host writes a new code target into the thread block alone
 description: When the host handles a valid retarget of a thread whose block
-  between its markers holds the passage at the sent positions, it SHALL write
-  the target element of that thread block alone, as one edit list and one undo
-  step, and SHALL otherwise refuse and write nothing.
+  between its markers holds the passage at the sent positions, Markdown OKF
+  Studio SHALL write the target element of that thread block alone, as one edit
+  list and one undo step, and otherwise refuse and write nothing.
 project: markdown-okf-schema-studio
 scope: review
 req_lifecycle: proposed
@@ -52,7 +52,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the host handles a valid retarget of a thread whose block between its markers holds the passage at the sent positions, it SHALL write the target element of that thread block alone, as one edit list and one undo step, and SHALL otherwise refuse and write nothing.
+When the host handles a valid retarget of a thread whose block between its markers holds the passage
+at the sent positions, Markdown OKF Studio SHALL write the target element of that thread block
+alone, as one edit list and one undo step, and otherwise refuse and write nothing.
 
 ### Scenario S1 (nominal): The target element is replaced
 
@@ -111,16 +113,16 @@ Each refusal answers the page ok false with the reason and changes nothing.
 - WHEN the reader changes the target of a thread
 - THEN the open document holds the new target element and its code is unchanged
 
+### Verification notes
+
+- Method: test. `test/core/comments/retargetPlan.test.ts` (S1, S2), `test/session/retargetComments.test.ts` (S3 to S7), `test/session/imageComments.test.ts` (the picture target row) and `test/integration/realInput/codeRetarget.ts` (S8).
+- Criteria: The document differs from the one before only in the target element of the thread block; each refusal leaves it byte for byte.
+
 ### Related requirements
 
 - SwRS-MDOKFSTUDIO-REVIEW-048: a change of the document is one undo step and writes no file.
 - SwRS-MDOKFSTUDIO-REVIEW-061 and SwRS-MDOKFSTUDIO-REVIEW-062: what sends a retarget.
 - SwRS-MDOKFSTUDIO-REVIEW-063: the message.
-
-### Verification notes
-
-- Method: test. `test/core/comments/retargetPlan.test.ts` (S1, S2), `test/session/retargetComments.test.ts` (S3 to S7), `test/session/imageComments.test.ts` (the picture target row) and `test/integration/realInput/codeRetarget.ts` (S8).
-- Criteria: The document differs from the one before only in the target element of the thread block; each refusal leaves it byte for byte.
 
 <!-- okf:links:start -->
 ### Links
@@ -128,5 +130,5 @@ Each refusal answers the page ok false with the reason and changes nothing.
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-REVIEW-002](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-002.md): A reviewer comments, replies, resolves and deletes, and no comment is lost
+  - [StRS-MDOKFSTUDIO-REVIEW-002](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-002.md): A reviewer comments, replies, resolves and deletes, losing no comment
 <!-- okf:links:end -->

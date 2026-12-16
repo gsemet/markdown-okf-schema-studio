@@ -2,13 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-REVIEW-032
 uuid: 471a5f82-0279-4bb3-8b6e-9dcd93f7d8b6
-title: "Deleting an inline thread removes whole lines, and a malformed delete message
-  changes nothing"
-description: "When the host applies a delete of an inline thread, the extension SHALL
-  remove the lines of the thread and one surrounding blank line when both neighbours
-  are blank or missing, remove the line break before a thread that ends the file,
-  and change nothing else; a previewThreadDelete message is dropped unless it has
-  an edit id and integer lines with 1 <= line <= endLine."
+title: Deleting an inline thread removes whole lines
+description: When the host applies a delete of an inline thread, Markdown OKF
+  Studio SHALL remove the lines of the thread and one surrounding blank line
+  when both neighbours are blank or missing, remove the line break before a
+  thread that ends the file, and change nothing else.
 project: markdown-okf-schema-studio
 scope: review
 req_lifecycle: proposed
@@ -50,11 +48,13 @@ default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
 
-## Deleting an inline thread removes whole lines, and a malformed delete message changes nothing
+## Deleting an inline thread removes whole lines
 
 ### Normative behavior
 
-When the host applies a delete of an inline thread, the extension SHALL remove the lines of the thread and one surrounding blank line when both neighbours are blank or missing, remove the line break before a thread that ends the file, and change nothing else; a previewThreadDelete message is dropped unless it has an edit id and integer lines with 1 <= line <= endLine.
+When the host applies a delete of an inline thread, Markdown OKF Studio SHALL remove the lines of
+the thread and one surrounding blank line when both neighbours are blank or missing, remove the line
+break before a thread that ends the file, and change nothing else.
 
 ### Scenario S1 (nominal): Blank neighbours
 
@@ -91,10 +91,6 @@ When the host applies a delete of an inline thread, the extension SHALL remove t
 | Line 0 | dropped |
 | An end line before the line | dropped |
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-REVIEW-031: the reply to an inline thread and the refusal of lines that are not one thread.
-
 ### Verification notes
 
 - Method: test/core/comments/inlineThread.test.ts (unit test `deleting takes one surrounding blank line when both neighbours are blank` and the threadDeleteRange unit test for the first-in-file case: scenarios blank neighbours, position of the thread in the file).
@@ -103,6 +99,11 @@ When the host applies a delete of an inline thread, the extension SHALL remove t
 - Criteria: The result text equals the document without the thread and one blank line; the document text is identical after a refused request.
 - Method: test/core/protocol/pageToHost.test.ts (unit test `previewThreadReply and previewThreadDelete validate the lines, the edit id and the text`: scenarios valid, invalid).
 - Criteria: The validators accept the boundary values and refuse one more.
+- Detail: The message previewThreadDelete is dropped, changing nothing, unless it has an edit id and integer lines with 1 <= line <= endLine.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-REVIEW-031: the reply to an inline thread and the refusal of lines that are not one thread.
 
 <!-- okf:links:start -->
 ### Links
@@ -110,7 +111,7 @@ When the host applies a delete of an inline thread, the extension SHALL remove t
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-REVIEW-005](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-005.md): A writer keeps a discussion in the Markdown source and answers it from the preview
+  - [StRS-MDOKFSTUDIO-REVIEW-005](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-005.md): A writer keeps a discussion in the source and answers it on the page
 - Depends on:
   - [SwRS-MDOKFSTUDIO-TRUST-011](../trust/SwRS-MDOKFSTUDIO-TRUST-011.md): A page message needs a registered type and a valid envelope
   - [SwRS-MDOKFSTUDIO-TRUST-003](../trust/SwRS-MDOKFSTUDIO-TRUST-003.md): The host handles page messages the same whatever the trust

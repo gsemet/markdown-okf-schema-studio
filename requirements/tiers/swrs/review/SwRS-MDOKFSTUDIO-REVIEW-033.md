@@ -2,21 +2,12 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-REVIEW-033
 uuid: bd06bae2-5d2a-4711-b9ea-b41dc7347736
-title: "The host posts the lines that differ from the last commit, read from Git for
-  small files"
-description: "When the shown document is a file tracked by Git, in a trusted workspace,
-  with preview.showIncomingChanges on and the Diff choice on, the extension SHALL
-  post to the page the line ranges of the shown text, unsaved edits included, that
-  differ from the file at HEAD, and in every other case post an empty list of ranges
-  only to take back marks the page shows; it reports the added and modified lines
-  of the shown text as 1-based ranges, merging adjacent lines and keeping separate
-  edits as separate ranges, reports no range for a difference of line endings, of
-  a missing final newline or of deleted lines only, and reports the whole differing
-  middle as one range when more than 20 000 lines differ or more than 2000 edits are
-  needed; it reads the text at HEAD through the built-in Git extension without starting
-  a process, returns nothing when Git cannot give it or when the shown text, the document
-  or the HEAD text is not a file under 1 MiB, and announces a change of the Git state
-  only when the HEAD commit id has changed."
+title: The host posts the lines that differ from the last commit
+description: When the shown document is a Git-tracked file in a trusted
+  workspace and the Diff choice is on, the host SHALL post to the page the line
+  ranges of the shown text, unsaved edits included, that differ from the file at
+  HEAD, and otherwise post an empty list only to take back the marks the page
+  shows.
 project: markdown-okf-schema-studio
 scope: review
 req_lifecycle: proposed
@@ -66,11 +57,13 @@ default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
 
-## The host posts the lines that differ from the last commit, read from Git for small files
+## The host posts the lines that differ from the last commit
 
 ### Normative behavior
 
-When the shown document is a file tracked by Git, in a trusted workspace, with preview.showIncomingChanges on and the Diff choice on, the extension SHALL post to the page the line ranges of the shown text, unsaved edits included, that differ from the file at HEAD, and in every other case post an empty list of ranges only to take back marks the page shows; it reports the added and modified lines of the shown text as 1-based ranges, merging adjacent lines and keeping separate edits as separate ranges, reports no range for a difference of line endings, of a missing final newline or of deleted lines only, and reports the whole differing middle as one range when more than 20 000 lines differ or more than 2000 edits are needed; it reads the text at HEAD through the built-in Git extension without starting a process, returns nothing when Git cannot give it or when the shown text, the document or the HEAD text is not a file under 1 MiB, and announces a change of the Git state only when the HEAD commit id has changed.
+When the shown document is a Git-tracked file in a trusted workspace and the Diff choice is on, the
+host SHALL post to the page the line ranges of the shown text, unsaved edits included, that differ
+from the file at HEAD, and otherwise post an empty list only to take back the marks the page shows.
 
 ### Scenario S1 (nominal): Changed lines and unsaved edits
 
@@ -158,10 +151,6 @@ When the shown document is a file tracked by Git, in a trusted workspace, with p
 | A state change with the same commit id | no listener call is made |
 | No repository, no Git extension or no active API | no listener call is made |
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-REVIEW-034: how the page marks blocks from the ranges.
-
 ### Verification notes
 
 - Method: test/session/reviewReqIncoming.requirements.test.ts (unit tests: a render schedules the marks after 300 ms and a second render replaces the pending one; a new HEAD commit, trust and a settings change post the marks again without delay; nothing is posted for a page without marks and an unchanged enabled value, marks are taken back: scenarios when the marks are posted, nothing to say and marks to take back). The page-load trigger is untested (it needs the Git extension, which the host harness does not provide); the change of the Diff choice is covered by SwRS-MDOKFSTUDIO-REVIEW-035.
@@ -172,6 +161,14 @@ When the shown document is a file tracked by Git, in a trusted workspace, with p
 - Criteria: The ranges equal the expected start and end lines; the result is an empty list in each no-range case; MAX_DIFF_LINES = 20000 and MAX_DIFF_EDITS = 2000 switch to one range.
 - Method: test/host-vscode/headBaseline.test.ts (unit tests `T16: no Git extension, no repository or a failing show give undefined`: scenario Git missing or failing; `T16: only file documents under 1 MB are compared, big blobs are skipped`: scenario only file documents under 1 MiB; `T16: a state change with the same commit id does not notify, a new commit does`, `T16: watch gives nothing without the extension, a repository or an active API`: scenario a new HEAD commit is announced). The scenario Git available is checked with the same test file (the commit id and the text are returned) and by the real window review-annotations/r03-incoming-change-bars.
 - Criteria: read() returns undefined in the failing cases; MAX_BASELINE_BYTES = 1048576 gates the read; the listener runs once per commit change.
+- Detail: The setting preview.showIncomingChanges must be on.
+- Detail: The added and modified lines are 1-based ranges, adjacent lines merged and separate edits kept apart; a difference of line endings, of a missing final newline or of deleted lines only gives no range; more than 20 000 differing lines or 2000 edits give the whole differing middle as one range.
+- Detail: The text at HEAD is read through the built-in Git extension without starting a process; nothing is returned when Git cannot give it or when the shown text, the document or the HEAD text is not a file under 1 MiB.
+- Detail: A change of the Git state is announced only when the HEAD commit id has changed.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-REVIEW-034: how the page marks blocks from the ranges.
 
 <!-- okf:links:start -->
 ### Links

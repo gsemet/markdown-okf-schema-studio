@@ -81,7 +81,7 @@ test("a reply of the review skill keeps a CRLF document in CRLF and is read the 
   await replyAndRead("\r\n");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-053#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-080#S2
 test("a reply into a thread with a code target keeps it, and Studio finds the passage", async () => {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), "review-skill-reply-"));
   try {
@@ -116,7 +116,7 @@ test("a reply into a thread with a code target keeps it, and Studio finds the pa
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-053#S5
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-080#S3
 test("a reply into a thread with a picture target keeps it, and Studio finds the picture", async () => {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), "review-skill-reply-"));
   try {

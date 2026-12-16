@@ -2,12 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-REVIEW-051
 uuid: bf48d7e5-3a69-44c5-a65e-9eaa128225a1
-title: Selection and comment creation on a large document stay under their
-  maximums
-description: While the generated issue 547 document is shown in the preview of a
-  real VS Code window on the CI runner, the extension SHALL show the Comment
-  button after a selection and draw the highlight of a new comment, each within
-  a maximum median time, measured over three window launches.
+title: Selection and comment creation on a large document stay in budget
+description: While a large generated document is shown in the preview of a real
+  VS Code window on the CI runner, the page SHALL show the Comment button after
+  a selection and draw the highlight of a new comment, each within a maximum
+  median time over three window launches.
 project: markdown-okf-schema-studio
 scope: review
 req_lifecycle: proposed
@@ -33,11 +32,13 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## Selection and comment creation on a large document stay under their maximums
+## Selection and comment creation on a large document stay in budget
 
 ### Normative behavior
 
-While the generated issue 547 document is shown in the preview of a real VS Code window on the CI runner, the extension SHALL show the Comment button after a selection and draw the highlight of a new comment, each within a maximum median time, measured over three window launches.
+While a large generated document is shown in the preview of a real VS Code window on the CI runner,
+the page SHALL show the Comment button after a selection and draw the highlight of a new comment,
+each within a maximum median time over three window launches.
 
 ### Scenario S1 (nominal): Text selection
 
@@ -51,7 +52,10 @@ While the generated issue 547 document is shown in the preview of a real VS Code
 - WHEN new comments are saved, over three window launches
 - THEN the median time from the click on Save to the new highlight drawn is at most 1170 ms
 
-### Rationale
+### Verification notes
+
+- Method: test. The `perf` job of CI runs `just ci-perf`: three launches of the scenario perf-547 (test/integration/perf547.ts), then `test/integration/perfKpiCampaign.ts --enforce` scores the pooled samples of each path with `test/shared/perfKpi.ts`.
+- Criteria: `just ci-perf` in the `perf` job; each median is at most its maximum, and the two numbers of this requirement equal the `maximumMs` of `PERF_KPIS`.
 
 Each maximum is twice the pooled median of three calibration runs of the `perf` job on the CI runner, rounded up to 10 ms: a wide margin that keeps a noisy hosted runner from turning the job red. The three runs are 47680158592 (AMD EPYC 9V74 80-Core), 47680166332 (AMD EPYC 7763 64-Core) and 47680174332 (AMD EPYC 9V45 96-Core), each with three window launches. The margin is the maximum over the pooled median; the headroom is the maximum over the slowest run median.
 
@@ -59,11 +63,7 @@ Each maximum is twice the pooled median of three calibration runs of the `perf` 
 - S2, comment creation: run medians 549.6, 868.7 and 448.1 ms; pooled median 584.5 ms; maximum 1170 ms; margin 2; headroom 1.35. The runs differ by a factor of 1.9 (the 7763 runner is the slowest), so the headroom is the narrowest of the two; a red on this path is first read against the CPU model of the run.
 
 The same figures are in the comment of `PERF_KPIS` (test/shared/perfKpi.ts). A machine other than the CI runner compares, it does not judge.
-
-### Verification notes
-
-- Method: test. The `perf` job of CI runs `just ci-perf`: three launches of the scenario perf-547 (test/integration/perf547.ts), then `test/integration/perfKpiCampaign.ts --enforce` scores the pooled samples of each path with `test/shared/perfKpi.ts`.
-- Criteria: `just ci-perf` in the `perf` job; each median is at most its maximum, and the two numbers of this requirement equal the `maximumMs` of `PERF_KPIS`.
+- Detail: The document is the generated issue 547 document.
 
 <!-- okf:links:start -->
 ### Links
@@ -71,5 +71,5 @@ The same figures are in the comment of `PERF_KPIS` (test/shared/perfKpi.ts). A m
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-REVIEW-002](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-002.md): A reviewer comments, replies, resolves and deletes, and no comment is lost
+  - [StRS-MDOKFSTUDIO-REVIEW-002](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-002.md): A reviewer comments, replies, resolves and deletes, losing no comment
 <!-- okf:links:end -->

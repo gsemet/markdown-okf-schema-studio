@@ -3,10 +3,10 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-REVIEW-002
 uuid: 43142db6-5641-47ef-9c24-fb414bac828d
 title: Comment thread text stays readable on every theme
-description: When a review comment thread is shown in the preview in the Dark,
-  White or Cream theme mode, the extension SHALL draw its author, date, text,
-  placeholder and button text with a contrast of at least 4.5 to 1 on their
-  surface, without dimming text through opacity.
+description: When a review comment thread is shown in the Dark, White or Cream
+  theme mode, the page SHALL draw its author, date, text, placeholder and button
+  text with a contrast of at least 4.5 to 1 on their surface, without dimming
+  text through opacity.
 project: markdown-okf-schema-studio
 scope: review
 req_lifecycle: proposed
@@ -39,7 +39,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When a review comment thread is shown in the preview in the Dark, White or Cream theme mode, the extension SHALL draw its author, date, text, placeholder and button text with a contrast of at least 4.5 to 1 on their surface, without dimming text through opacity.
+When a review comment thread is shown in the Dark, White or Cream theme mode, the page SHALL draw
+its author, date, text, placeholder and button text with a contrast of at least 4.5 to 1 on their
+surface, without dimming text through opacity.
 
 ### Scenario S1 (nominal): Palette pairs
 
@@ -70,5 +72,5 @@ When a review comment thread is shown in the preview in the Dark, White or Cream
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-REVIEW-002](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-002.md): A reviewer comments, replies, resolves and deletes, and no comment is lost
+  - [StRS-MDOKFSTUDIO-REVIEW-002](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-002.md): A reviewer comments, replies, resolves and deletes, losing no comment
 <!-- okf:links:end -->

@@ -2,13 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-REVIEW-038
 uuid: 2199e4b6-f51f-42c3-b03c-940375d6fe1a
-title: Escape or a press outside closes a comment editor and asks before
-  dropping a draft
-description: When a reader presses Escape, wherever the focus is, or presses
-  outside while the new comment box or the reply box of the thread popover is
-  open, the page SHALL close it at once when its text is blank, and SHALL
-  otherwise ask Discard or Keep editing inside the editor, without
-  window.confirm, and drop the text only on Discard.
+title: Escape or a press outside closes an editor and guards a draft
+description: When a reader presses Escape or presses outside while the new
+  comment box or a reply box is open, the page SHALL close it at once when its
+  text is blank, and otherwise ask Discard or Keep editing inside the editor,
+  dropping the text only on Discard.
 project: markdown-okf-schema-studio
 scope: review
 req_lifecycle: proposed
@@ -48,11 +46,13 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## Escape or a press outside closes a comment editor and asks before dropping a draft
+## Escape or a press outside closes an editor and guards a draft
 
 ### Normative behavior
 
-When a reader presses Escape, wherever the focus is, or presses outside while the new comment box or the reply box of the thread popover is open, the page SHALL close it at once when its text is blank, and SHALL otherwise ask Discard or Keep editing inside the editor, without window.confirm, and drop the text only on Discard.
+When a reader presses Escape or presses outside while the new comment box or a reply box is open,
+the page SHALL close it at once when its text is blank, and otherwise ask Discard or Keep editing
+inside the editor, dropping the text only on Discard.
 
 ### Scenario S1 (nominal): Escape and a press outside close a blank editor
 
@@ -105,14 +105,6 @@ When a reader presses Escape, wherever the focus is, or presses outside while th
 
 - AND a change of the frames keeps a typed reply
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-REVIEW-013: Save, Cancel and the answer of the host.
-- SwRS-MDOKFSTUDIO-REVIEW-010: opening the thread popover.
-- SwRS-MDOKFSTUDIO-REVIEW-037: the place of the editors.
-- SwRS-MDOKFSTUDIO-REVIEW-062: Set target.
-- SwRS-MDOKFSTUDIO-REVIEW-069: drawing frames on a picture.
-
 ### Verification notes
 
 - Method: test/page/modules/commentEditorBehaviour.test.ts, unit tests `CR 265: Escape closes an empty or unchanged comment box wherever the focus is`, `CR 265: Escape on a changed comment draft asks Discard or Keep editing, then acts on the answer`, `CR 265: a press outside closes an unchanged comment box and asks about a changed one`, `CR 265: Escape on a changed reply draft asks Discard or Keep editing` and `CR 265: a press outside the popover asks about a changed reply draft and closes an empty one`; test/page/modules/commentCompose.test.ts, `T43: Escape cancels the box, Cmd/Ctrl+Enter saves, an empty body posts nothing` (a blank box and Escape).
@@ -121,6 +113,16 @@ When a reader presses Escape, wherever the focus is, or presses outside while th
 - Method: test/page/modules/imageRetarget.test.ts (Presses on the pictures of a thread that takes frames).
 - Untested: Escape while the question shows, the question surviving a re-apply, the highlight pressed with a changed draft, and Cancel with a changed draft; no window test ran.
 - Criteria: a draft is changed when its trimmed text is not empty. The question is built with textContent; its buttons carry data-okf-comment-discard-yes and data-okf-comment-discard-keep. The keydown handler for Escape runs for any target while a box or popover is open and stops the event. pointerdown and mousedown outside act once: a second press finds the question or no editor.
+- Detail: Escape counts wherever the focus is.
+- Detail: The question is asked inside the editor, without window.confirm.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-REVIEW-013: Save, Cancel and the answer of the host.
+- SwRS-MDOKFSTUDIO-REVIEW-010: opening the thread popover.
+- SwRS-MDOKFSTUDIO-REVIEW-037: the place of the editors.
+- SwRS-MDOKFSTUDIO-REVIEW-062: Set target.
+- SwRS-MDOKFSTUDIO-REVIEW-069: drawing frames on a picture.
 
 <!-- okf:links:start -->
 ### Links
@@ -128,5 +130,5 @@ When a reader presses Escape, wherever the focus is, or presses outside while th
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-REVIEW-002](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-002.md): A reviewer comments, replies, resolves and deletes, and no comment is lost
+  - [StRS-MDOKFSTUDIO-REVIEW-002](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-002.md): A reviewer comments, replies, resolves and deletes, losing no comment
 <!-- okf:links:end -->

@@ -153,7 +153,7 @@ def skill_step(number: int) -> str:
     return " ".join(match.group(0).split())
 
 
-# @tests_req SwRS-MDOKFSTUDIO-REVIEW-054#S1
+# @tests_req SwRS-MDOKFSTUDIO-REVIEW-081#S1
 def test_skill_chooses_a_wait_by_the_agents_tools() -> None:
     """The per-line tool gives the stream wait, otherwise a blocking one-shot wait; both are left."""
     wait = skill_step(2)
@@ -696,7 +696,7 @@ def test_reply_refuses_an_unreadable_file_and_an_unreadable_body_file(thread_doc
     assert path.read_bytes() == before
 
 
-# @tests_req SwRS-MDOKFSTUDIO-REVIEW-053#S3
+# @tests_req SwRS-MDOKFSTUDIO-REVIEW-080#S1
 def test_list_shows_open_and_resolved_threads_in_file_order(tmp_path: Path) -> None:
     path = tmp_path / "list.md"
     write(path, DOCUMENT)
@@ -708,7 +708,7 @@ def test_list_shows_open_and_resolved_threads_in_file_order(tmp_path: Path) -> N
     assert "t_aaaaaaaa" not in out
 
 
-# @tests_req SwRS-MDOKFSTUDIO-REVIEW-053#S3
+# @tests_req SwRS-MDOKFSTUDIO-REVIEW-080#S1
 def test_list_json_holds_the_same_threads(thread_doc: tuple[Path, str]) -> None:
     path, _ = thread_doc
     reply(path, "t_1a2b3c4d", "Answer & more.")
@@ -754,7 +754,7 @@ def targeted_doc(request: pytest.FixtureRequest, tmp_path: Path) -> Path:
     return path
 
 
-# @tests_req SwRS-MDOKFSTUDIO-REVIEW-053#S4
+# @tests_req SwRS-MDOKFSTUDIO-REVIEW-080#S2
 def test_list_shows_the_code_target_of_a_thread(targeted_doc: Path) -> None:
     out = run(COMMENT, "list", targeted_doc).stdout
     assert out.index("  passage:") < out.index("  target: block 1, 2:12 to 2:25\n    width * height\n")
@@ -764,7 +764,7 @@ def test_list_shows_the_code_target_of_a_thread(targeted_doc: Path) -> None:
     assert [m["body"] for m in threads[0]["messages"]] == ["Should this round the result?"]
 
 
-# @tests_req SwRS-MDOKFSTUDIO-REVIEW-053#S4
+# @tests_req SwRS-MDOKFSTUDIO-REVIEW-080#S2
 def test_list_unescapes_and_cuts_the_target_text(tmp_path: Path) -> None:
     path = tmp_path / "long.md"
     text = "a &lt; b &amp;&amp; c --&gt; d\n&lt;comment id=&quot;c_00000000&quot;&gt;\n" + "x" * 300
@@ -775,7 +775,7 @@ def test_list_unescapes_and_cuts_the_target_text(tmp_path: Path) -> None:
     assert [m["id"] for m in threads[0]["messages"]] == ["c_5e6f7a8b"]
 
 
-# @tests_req SwRS-MDOKFSTUDIO-REVIEW-053#S4
+# @tests_req SwRS-MDOKFSTUDIO-REVIEW-080#S2
 def test_reply_keeps_the_code_target_byte_for_byte(targeted_doc: Path) -> None:
     before = targeted_doc.read_bytes()
     closing = before.index(b"-->", before.index(b":thread"))
@@ -785,7 +785,7 @@ def test_reply_keeps_the_code_target_byte_for_byte(targeted_doc: Path) -> None:
     assert after.startswith(before[:closing]) and after.endswith(before[closing:])
 
 
-# @tests_req SwRS-MDOKFSTUDIO-REVIEW-053#S4
+# @tests_req SwRS-MDOKFSTUDIO-REVIEW-080#S2
 def test_list_of_a_thread_without_a_target_holds_none(tmp_path: Path) -> None:
     path = tmp_path / "plain.md"
     write(path, DOCUMENT)
@@ -793,7 +793,7 @@ def test_list_of_a_thread_without_a_target_holds_none(tmp_path: Path) -> None:
     assert "target:" not in run(COMMENT, "list", path).stdout
 
 
-# @tests_req SwRS-MDOKFSTUDIO-REVIEW-053#S4
+# @tests_req SwRS-MDOKFSTUDIO-REVIEW-080#S2
 def test_skill_describes_the_target_element() -> None:
     text = SKILL.read_text(encoding="utf-8")
     assert '<target kind="code" block="1" start="2:12" end="2:25">' in text
@@ -833,7 +833,7 @@ Wrong colour.
 """
 
 
-# @tests_req SwRS-MDOKFSTUDIO-REVIEW-053#S5
+# @tests_req SwRS-MDOKFSTUDIO-REVIEW-080#S3
 def test_list_shows_the_picture_target_of_a_thread(tmp_path: Path) -> None:
     path = tmp_path / "screens.md"
     write(path, IMAGE_TARGETED)
@@ -859,7 +859,7 @@ def test_list_shows_the_picture_target_of_a_thread(tmp_path: Path) -> None:
     assert [message["body"] for message in threads[0]["messages"]] == ["Align these."]
 
 
-# @tests_req SwRS-MDOKFSTUDIO-REVIEW-053#S5
+# @tests_req SwRS-MDOKFSTUDIO-REVIEW-080#S3
 @pytest.mark.parametrize("eol", ["\n", "\r\n"])
 def test_reply_keeps_the_picture_target_byte_for_byte(eol: str, tmp_path: Path) -> None:
     path = tmp_path / "screens.md"

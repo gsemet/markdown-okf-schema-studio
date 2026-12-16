@@ -3,10 +3,10 @@ type: StRS
 id: StRS-MDOKFSTUDIO-REVIEW-003
 uuid: a6b5f604-90b3-45a7-b1a7-fe6a936a0f05
 title: Review threads follow edits and renames of the document
-description: "When the text of a document changes or the document is renamed or moved,
-  the Studio SHALL keep each review thread on its passage, a thread of the document
-  through its markers and a thread of a comments file by following its quoted text,
-  and move the comments file along with the document."
+description: When the text of a document changes or the document is renamed or
+  moved, Markdown OKF Studio SHALL keep each review thread on its passage, a
+  thread of the document through its markers and a thread of a comments file
+  through its quoted text, and move the comments file along with the document.
 project: markdown-okf-schema-studio
 scope: review
 req_lifecycle: proposed
@@ -19,9 +19,9 @@ scenarios:
   title: Keep a thread on its text while the document changes
 - id: S2
   title: Rename a document
-user_need: As a reviewer, I find a discussion on its text after the author
-  edited the document around it, and I keep my comments when the author renames
-  the document.
+user_need: A reviewer needs to find a discussion on its text after the author
+  edited the document around it, and to keep the comments when the author
+  renames the document, so that ordinary edits never detach a discussion.
 derived_by:
 - SwRS-MDOKFSTUDIO-REVIEW-019
 - SwRS-MDOKFSTUDIO-REVIEW-020
@@ -39,11 +39,15 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the text of a document changes or the document is renamed or moved, the Studio SHALL keep each review thread on its passage, a thread of the document through its markers and a thread of a comments file by following its quoted text, and move the comments file along with the document.
+When the text of a document changes or the document is renamed or moved, Markdown OKF Studio SHALL
+keep each review thread on its passage, a thread of the document through its markers and a thread of
+a comments file through its quoted text, and move the comments file along with the document.
 
 ### Preserved stakeholder intent
 
-As a reviewer, I find a discussion on its text after the author edited the document around it, and I keep my comments when the author renames the document.
+A reviewer needs to find a discussion on its text after the author edited the document around it,
+and to keep the comments when the author renames the document, so that ordinary edits never detach a
+discussion.
 
 ### Rationale and constraints
 
@@ -93,13 +97,13 @@ stateDiagram-v2
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derived by:
-  - [SwRS-MDOKFSTUDIO-REVIEW-019](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-019.md): Edits move the stored lines of a thread in memory and write nothing to its file
-  - [SwRS-MDOKFSTUDIO-REVIEW-020](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-020.md): A thread follows its quote in the plain text, narrowed by its context, or is orphaned and keeps its lines
+  - [SwRS-MDOKFSTUDIO-REVIEW-019](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-019.md): Edits move the stored lines of a thread in memory only
+  - [SwRS-MDOKFSTUDIO-REVIEW-020](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-020.md): A thread follows its quote in the plain text or is orphaned
   - [SwRS-MDOKFSTUDIO-REVIEW-021](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-021.md): A slightly changed quote is followed by a bounded fuzzy search
   - [SwRS-MDOKFSTUDIO-REVIEW-022](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-022.md): A comments file is never written when the document is saved
-  - [SwRS-MDOKFSTUDIO-REVIEW-023](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-023.md): A renamed document takes its review comments file along
+  - [SwRS-MDOKFSTUDIO-REVIEW-023](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-023.md): A renamed document takes its comments file along
   - [SwRS-MDOKFSTUDIO-REVIEW-039](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-039.md): An orphaned thread whose quote returns is placed again
-  - [SwRS-MDOKFSTUDIO-REVIEW-047](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-047.md): A thread of the document is posted anchored or orphaned with its reason
+  - [SwRS-MDOKFSTUDIO-REVIEW-047](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-047.md): A document thread is posted anchored or orphaned with its reason
 - Depends on:
   - [SwRS-MDOKFSTUDIO-EDIT-009](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-009.md): One edit at a time: an open editor blocks competing actions
 <!-- okf:links:end -->

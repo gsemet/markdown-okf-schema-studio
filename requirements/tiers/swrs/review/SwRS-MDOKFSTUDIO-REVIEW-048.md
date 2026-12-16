@@ -2,13 +2,12 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-REVIEW-048
 uuid: cf1ccad1-b9f0-40eb-acf0-ada6b83f43b5
-title: A comment action edits the open document as one undo step and writes no
-  file
+title: A comment action edits the open document as one undo step
 description: When the host handles a create, reply, resolve, reopen, delete or
-  retarget for a thread of the document, the extension SHALL apply only the
-  ranges of that action to the open document as one undo step, leave the
-  document unsaved and write no file, and refuse with its reason an action it
-  cannot apply, changing nothing.
+  retarget for a thread of the document, Markdown OKF Studio SHALL apply only
+  the ranges of that action to the open document as one undo step, leave it
+  unsaved and write no file, and refuse with its reason an action it cannot
+  apply.
 project: markdown-okf-schema-studio
 scope: review
 req_lifecycle: proposed
@@ -46,11 +45,13 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## A comment action edits the open document as one undo step and writes no file
+## A comment action edits the open document as one undo step
 
 ### Normative behavior
 
-When the host handles a create, reply, resolve, reopen, delete or retarget for a thread of the document, the extension SHALL apply only the ranges of that action to the open document as one undo step, leave the document unsaved and write no file, and refuse with its reason an action it cannot apply, changing nothing.
+When the host handles a create, reply, resolve, reopen, delete or retarget for a thread of the
+document, Markdown OKF Studio SHALL apply only the ranges of that action to the open document as one
+undo step, leave it unsaved and write no file, and refuse with its reason an action it cannot apply.
 
 ### Scenario S1 (nominal): A create leaves the document unsaved and creates no file
 
@@ -102,14 +103,6 @@ Each refusal answers the page ok false with the reason, shows the warning "The c
 | A reply to a thread of 200 comments | "A thread holds at most 200 comments." |
 | The thread no longer exists | "the thread no longer exists." |
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-REVIEW-013: the comment box that keeps the typed text until the answer.
-- SwRS-MDOKFSTUDIO-REVIEW-015: the create message and the limits of a new thread.
-- SwRS-MDOKFSTUDIO-REVIEW-049: the same actions on a thread of a comments file.
-- SwRS-MDOKFSTUDIO-REVIEW-064: the code target a retarget writes, and its refusals.
-- SwRS-MDOKFSTUDIO-REVIEW-075: the image target a retarget writes, and its refusals.
-
 ### Verification notes
 
 - Method: test/session/codeTargetComments.test.ts (a comment on a passage of a code block).
@@ -119,11 +112,19 @@ Each refusal answers the page ok false with the reason, shows the warning "The c
 - Method: test/session/documentComments.requirements.test.ts, test/core/comments/inFileThreads.test.ts and test/integration/commentWrite.test.ts.
 - Criteria: The buffer differs from the text before only in the ranges of the action, the file on disk is unchanged, and a refused action leaves both as they were.
 
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-REVIEW-013: the comment box that keeps the typed text until the answer.
+- SwRS-MDOKFSTUDIO-REVIEW-015: the create message and the limits of a new thread.
+- SwRS-MDOKFSTUDIO-REVIEW-049: the same actions on a thread of a comments file.
+- SwRS-MDOKFSTUDIO-REVIEW-064: the code target a retarget writes, and its refusals.
+- SwRS-MDOKFSTUDIO-REVIEW-075: the image target a retarget writes, and its refusals.
+
 <!-- okf:links:start -->
 ### Links
 
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-REVIEW-002](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-002.md): A reviewer comments, replies, resolves and deletes, and no comment is lost
+  - [StRS-MDOKFSTUDIO-REVIEW-002](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-002.md): A reviewer comments, replies, resolves and deletes, losing no comment
 <!-- okf:links:end -->

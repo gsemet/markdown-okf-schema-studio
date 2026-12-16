@@ -3,8 +3,8 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-REVIEW-016
 uuid: c0557b2b-47de-454e-ae85-e004c967822c
 title: A comment carries the configured, Git or system author name
-description: When the host stores a comment or a reply, the extension SHALL use
-  as author the comments.authorName setting, else the Git user.name of the
+description: When the host stores a comment or a reply, Markdown OKF Studio
+  SHALL use as author the configured name, else the Git user name of the
   document repository, else the operating system user name, else Anonymous, with
   control characters replaced by spaces and the name trimmed and cut at 100
   characters.
@@ -51,7 +51,10 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the host stores a comment or a reply, the extension SHALL use as author the comments.authorName setting, else the Git user.name of the document repository, else the operating system user name, else Anonymous, with control characters replaced by spaces and the name trimmed and cut at 100 characters.
+When the host stores a comment or a reply, Markdown OKF Studio SHALL use as author the configured
+name, else the Git user name of the document repository, else the operating system user name, else
+Anonymous, with control characters replaced by spaces and the name trimmed and cut at 100
+characters.
 
 ### Scenario S1 (nominal): Setting wins
 
@@ -96,11 +99,6 @@ When the host stores a comment or a reply, the extension SHALL use as author the
 | The setting as declared by the extension | It is in the Comments category with type string, default empty and resource scope |
 | The setting is set in a workspace folder | The folder value is read for the documents of that folder, over the user value |
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-REVIEW-015: the host stores the new thread with this author.
-- SwRS-MDOKFSTUDIO-REVIEW-017: the host stores the reply with this author.
-
 ### Verification notes
 
 - Method: test/core/comments/commentEditing.test.ts, unit test `T43: resolveAuthor uses the setting, then Git, then the OS user, then Anonymous` (Setting wins, Order of the sources, The name is cleaned and cut).
@@ -108,6 +106,12 @@ When the host stores a comment or a reply, the extension SHALL use as author the
 - Method: test/host-vscode/headBaselineUserName.test.ts, unit tests `T43: userName reads user.name through the Git API and trims it` (The Git user name is read through the built-in Git extension), `T43: userName is undefined without Git, a repository, getConfig or a value` (No Git user name).
 - Method: test/core/configuration/commentsConfiguration.test.ts, unit tests `T43: reads the author name of the comments section` and `T43: a non-string author name falls back to the empty default` (The comments.authorName setting), and test/security/package-contract.test.ts (the setting is listed).
 - Criteria: The author follows the four-step order. The stored name has no control character and at most 100 characters. userName returns the trimmed value or undefined. The setting exists in the Comments category with type string, default empty and resource scope; the host reads it for the resource of the document.
+- Detail: The configured name is the setting comments.authorName; the Git name is user.name.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-REVIEW-015: the host stores the new thread with this author.
+- SwRS-MDOKFSTUDIO-REVIEW-017: the host stores the reply with this author.
 
 <!-- okf:links:start -->
 ### Links
@@ -115,5 +119,5 @@ When the host stores a comment or a reply, the extension SHALL use as author the
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-REVIEW-002](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-002.md): A reviewer comments, replies, resolves and deletes, and no comment is lost
+  - [StRS-MDOKFSTUDIO-REVIEW-002](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-002.md): A reviewer comments, replies, resolves and deletes, losing no comment
 <!-- okf:links:end -->

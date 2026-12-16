@@ -4,9 +4,9 @@ id: SwRS-MDOKFSTUDIO-REVIEW-062
 uuid: 3fa091b5-c657-475d-a402-2a5bf863d4a0
 title: Set target gives a thread the selected code passage
 description: When the reader selects a passage of one code block while a thread
-  popover is open or was last open, the preview SHALL offer a Set target button
-  beside the Comment button where the thread can take that passage, and pressing
-  it SHALL send the thread id and the target.
+  popover is open or was last open, the page SHALL offer a Set target button
+  beside the Comment button where the thread can take that passage, and send the
+  thread id and the target when it is pressed.
 project: markdown-okf-schema-studio
 scope: review
 req_lifecycle: proposed
@@ -50,9 +50,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the reader selects a passage of one code block while a thread popover is open or was last open, the preview SHALL offer a Set target button beside the Comment button where the thread can take that passage, and pressing it SHALL send the thread id and the target.
-
-A thread can take a passage when its markers stand on lines of their own, the code block of the selection is between them, and the thread has a code target (found or not) or its markers wrap that code block itself. The passage holds 1 to 10 000 UTF-16 code units, both its ends in one code block. A preview that cannot write offers nothing.
+When the reader selects a passage of one code block while a thread popover is open or was last open,
+the page SHALL offer a Set target button beside the Comment button where the thread can take that
+passage, and send the thread id and the target when it is pressed.
 
 ### Scenario S1 (nominal): Code inside another block
 
@@ -110,15 +110,18 @@ A thread can take a passage when its markers stand on lines of their own, the co
 - THEN the alert shows the reason beside the disabled button, also when the threads are posted again
 - AND it goes at the next press elsewhere or when the popover closes
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-REVIEW-061: the grips move a found target.
-- SwRS-MDOKFSTUDIO-REVIEW-064: what the host writes and refuses.
-
 ### Verification notes
 
 - Method: test. `test/page/modules/codeRetarget.test.ts` (S1 to S6 and S8), `test/session/retargetComments.test.ts` (S3, what the host posts), `test/integration/realInput/codeRetarget.ts` (S7) and the visual scenario `review-annotations/v44-set-target-light-900` (the button beside Comment).
 - Criteria: The button exists exactly in the offered cases, and one message per accepted press names the thread and the selected passage.
+- Detail: A thread can take a passage when its markers stand on lines of their own, the code block of the selection is between them, and the thread has a code target, found or not, or its markers wrap that code block itself.
+- Detail: The passage holds 1 to 10 000 UTF-16 code units, both its ends in one code block.
+- Detail: A preview that cannot write offers nothing.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-REVIEW-061: the grips move a found target.
+- SwRS-MDOKFSTUDIO-REVIEW-064: what the host writes and refuses.
 
 <!-- okf:links:start -->
 ### Links
@@ -126,5 +129,5 @@ A thread can take a passage when its markers stand on lines of their own, the co
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-REVIEW-002](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-002.md): A reviewer comments, replies, resolves and deletes, and no comment is lost
+  - [StRS-MDOKFSTUDIO-REVIEW-002](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-002.md): A reviewer comments, replies, resolves and deletes, losing no comment
 <!-- okf:links:end -->

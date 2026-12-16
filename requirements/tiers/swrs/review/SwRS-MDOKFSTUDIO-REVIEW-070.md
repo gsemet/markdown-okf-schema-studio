@@ -3,11 +3,10 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-REVIEW-070
 uuid: 55966db2-471a-4ed0-aeb1-ec6e69b10ba8
 title: The frames of a thread are drawn over its picture
-description: >-
-  When the target of a picture thread is found, the page SHALL draw its frames over
-  the same parts of the picture in place of the outline of the whole picture, whatever
-  the zoom and shown size, changing neither the layout, the copy nor the export, and
-  SHALL open the thread's popover from a frame.
+description: When the target of a picture thread is found, the page SHALL draw
+  its frames over the same parts of the picture in place of the outline of the
+  whole picture, whatever the zoom and shown size, changing neither the layout,
+  the copy nor the export, and open the popover of the thread from a frame.
 project: markdown-okf-schema-studio
 scope: review
 req_lifecycle: proposed
@@ -41,7 +40,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the target of a picture thread is found, the page SHALL draw its frames over the same parts of the picture in place of the outline of the whole picture, whatever the zoom and shown size, changing neither the layout, the copy nor the export, and SHALL open the thread's popover from a frame.
+When the target of a picture thread is found, the page SHALL draw its frames over the same parts of
+the picture in place of the outline of the whole picture, whatever the zoom and shown size, changing
+neither the layout, the copy nor the export, and open the popover of the thread from a frame.
 
 ### Scenario S1 (nominal): Frames in place of the outline
 
@@ -72,5 +73,5 @@ When the target of a picture thread is found, the page SHALL draw its frames ove
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-REVIEW-002](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-002.md): A reviewer comments, replies, resolves and deletes, and no comment is lost
+  - [StRS-MDOKFSTUDIO-REVIEW-002](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-002.md): A reviewer comments, replies, resolves and deletes, losing no comment
 <!-- okf:links:end -->

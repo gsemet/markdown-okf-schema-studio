@@ -2,11 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-REVIEW-073
 uuid: bd91441f-dd6e-4b39-b372-846d9140d292
-title: Remove a frame of an image comment
+title: A reviewer removes a frame of an image comment
 description: While the popover of a thread with a found image target of two
   frames or more is open on a preview that offers Reply and shows comments, the
-  preview SHALL offer on each drawn frame a control that removes it and sends
-  the remaining target to the host at once.
+  page SHALL offer on each drawn frame a control that removes it and sends the
+  remaining target to the host at once.
 project: markdown-okf-schema-studio
 scope: review
 req_lifecycle: proposed
@@ -33,11 +33,13 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## Remove a frame of an image comment
+## A reviewer removes a frame of an image comment
 
 ### Normative behavior
 
-While the popover of a thread with a found image target of two frames or more is open on a preview that offers Reply and shows comments, the preview SHALL offer on each drawn frame a control that removes it and sends the remaining target to the host at once.
+While the popover of a thread with a found image target of two frames or more is open on a preview
+that offers Reply and shows comments, the page SHALL offer on each drawn frame a control that
+removes it and sends the remaining target to the host at once.
 
 ### Scenario S1 (nominal): Remove a frame
 
@@ -57,15 +59,15 @@ While the popover of a thread with a found image target of two frames or more is
 - WHEN the reader moves the focus with Tab or Shift+Tab, or a keyboard activation reaches a remove control
 - THEN no remove control takes the focus on the way and no frame is removed
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-REVIEW-072: the frames being edited.
-- SwRS-MDOKFSTUDIO-REVIEW-075: what the host writes.
-
 ### Verification notes
 
 - Method: test. `test/page/modules/imageRetarget.test.ts` and `test/integration/realInput/imageFrames.ts`.
 - Criteria: every scenario above passes.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-REVIEW-072: the frames being edited.
+- SwRS-MDOKFSTUDIO-REVIEW-075: what the host writes.
 
 <!-- okf:links:start -->
 ### Links
@@ -73,5 +75,5 @@ While the popover of a thread with a found image target of two frames or more is
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-REVIEW-002](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-002.md): A reviewer comments, replies, resolves and deletes, and no comment is lost
+  - [StRS-MDOKFSTUDIO-REVIEW-002](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-002.md): A reviewer comments, replies, resolves and deletes, losing no comment
 <!-- okf:links:end -->

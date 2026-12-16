@@ -3,24 +3,24 @@ import { test } from "node:test";
 
 import { baseSpanOf, lineHunks, spanChanged } from "../../../src/core/mapping/lineDiff";
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-007#S8
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-078#S2
 test("CR147: identical texts have no hunk, line endings do not count", () => {
   assert.deepEqual(lineHunks("a\nb\n", "a\nb\n"), []);
   assert.deepEqual(lineHunks("a\r\nb\r\n", "a\nb\n"), []);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-007#S8
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-078#S2
 test("CR147: a hunk gives the base lines and the current lines", () => {
   assert.deepEqual(lineHunks("a\nb\nc\n", "a\nB\nc\n"), [{ baseStart: 2, baseEnd: 2, start: 2, end: 2 }]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-007#S7
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-078#S1
 test("CR147: added lines have an empty base side and removed lines an empty current side", () => {
   assert.deepEqual(lineHunks("a\nc\n", "a\nb\nc\n"), [{ baseStart: 2, baseEnd: 1, start: 2, end: 2 }]);
   assert.deepEqual(lineHunks("a\nb\nc\n", "a\nc\n"), [{ baseStart: 2, baseEnd: 2, start: 2, end: 1 }]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-007#S7
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-078#S1
 test("CR147: separate edits are separate hunks", () => {
   assert.deepEqual(lineHunks("a\nb\nc\nd\ne\n", "A\nb\nc\nd\nE\n"), [
     { baseStart: 1, baseEnd: 1, start: 1, end: 1 },
@@ -28,12 +28,12 @@ test("CR147: separate edits are separate hunks", () => {
   ]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-007#S8
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-078#S2
 test("CR147: lines removed and added before the next common line form one hunk", () => {
   assert.deepEqual(lineHunks("a\nx\ny\nz\nb\n", "a\nP\nQ\nb\n"), [{ baseStart: 2, baseEnd: 4, start: 2, end: 3 }]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-007#S8
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-078#S2
 test("CR147: above the size caps the whole differing middle is one hunk", () => {
   const base = Array.from({ length: 3000 }, (_, index) => `a${index}`);
   const current = Array.from({ length: 3000 }, (_, index) => `b${index}`);
@@ -58,7 +58,7 @@ test("CR147: a block is changed when it meets added lines or holds a removal", (
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-007#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-007#S7
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-078#S1
 test("CR147: the base lines of a block follow the hunks", () => {
   const hunks = lineHunks("h\nold\nkeep\ngone\nend\n", "h\nnew\nnew2\nkeep\nend\n");
   assert.deepEqual(hunks, [
@@ -74,7 +74,7 @@ test("CR147: the base lines of a block follow the hunks", () => {
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-007#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-007#S5
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-077#S1
 test("CR234: a removal next to a changed line across a blank line is one hunk", () => {
   // Myers matches the blank line: "gone" alone is removed, then "old" became "new".
   assert.deepEqual(lineHunks("a\ngone\n\nold\nz\n", "a\n\nnew\nz\n"), [{ baseStart: 2, baseEnd: 4, start: 2, end: 3 }]);
@@ -82,7 +82,7 @@ test("CR234: a removal next to a changed line across a blank line is one hunk", 
   assert.deepEqual(lineHunks("a\nold\n\nz\n", "a\nnew\n\nadded\nz\n"), [{ baseStart: 2, baseEnd: 3, start: 2, end: 4 }]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-007#S7
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-078#S1
 test("CR234: a removal is never merged across a heading or a text line", () => {
   assert.deepEqual(lineHunks("a\ngone\n\n# H\n\nold\nz\n", "a\n\n# H\n\nnew\nz\n"), [
     { baseStart: 2, baseEnd: 2, start: 2, end: 1 },

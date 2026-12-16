@@ -2,14 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-REVIEW-006
 uuid: 511de4c1-902d-4f50-b6af-c9d088e587f6
-title: The Side-by-side button switches the diff and is disabled in edit mode
-description: When the reader presses the Side-by-side button of toolbar row 4,
-  the page SHALL toggle the side-by-side diff, set the button pressed state and
-  label to match, post the new state to the host, and, while edit mode is on,
-  disable the button, show no diff and leave the green change bars as they are;
-  the choice belongs to the preview panel, so a page the panel loads starts with
-  it (off in a new panel) and the diff stays on or off while the reader moves
-  between documents.
+title: The Side-by-side button switches the diff and is off in edit mode
+description: When the reader presses the Side-by-side button, the page SHALL
+  toggle the side-by-side diff, match the button state and label, post the new
+  state to the host and, while edit mode is on, disable the button, show no diff
+  and leave the green change bars as they are.
 project: markdown-okf-schema-studio
 scope: review
 req_lifecycle: proposed
@@ -45,11 +42,13 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## The Side-by-side button switches the diff and is disabled in edit mode
+## The Side-by-side button switches the diff and is off in edit mode
 
 ### Normative behavior
 
-When the reader presses the Side-by-side button of toolbar row 4, the page SHALL toggle the side-by-side diff, set the button pressed state and label to match, post the new state to the host, and, while edit mode is on, disable the button, show no diff and leave the green change bars as they are; the choice belongs to the preview panel, so a page the panel loads starts with it (off in a new panel) and the diff stays on or off while the reader moves between documents.
+When the reader presses the Side-by-side button, the page SHALL toggle the side-by-side diff, match
+the button state and label, post the new state to the host and, while edit mode is on, disable the
+button, show no diff and leave the green change bars as they are.
 
 ### Scenario S1 (nominal): The button
 
@@ -85,16 +84,18 @@ When the reader presses the Side-by-side button of toolbar row 4, the page SHALL
 | The diff off, the same moves | the diff stays off and no baseline is posted |
 | The reader turns the diff off in the second document | the documents after it start off |
 
+### Verification notes
+
+- Method: test/page/sideBySideCards.test.ts and test/page/runtimePageControls.test.ts (`CR147: the Side-by-side button toggles the diff, posts the state and is disabled in edit mode`; `CR579: a page booted with the panel's choice on starts pressed and never tells the host it is off`, `CR579: a page booted with the choice off or absent starts as before and answers a baseline with off`), test/core/preview/previewStyles.test.ts (`CR147: the toolbar offers a Side-by-side button after the Diff button, not pressed at first`, `CR147: the side-by-side cards are two columns, switch off with the page attribute and never show in edit mode`), test/session/reviewReqIncoming.requirements.test.ts (`CR579: the side-by-side choice belongs to the panel and a new session of it starts with it`, `CR579: with the mode on, a link to another document and Back each post the baseline of that document`, `CR579: with the mode off, a link and Back leave it off and post no baseline`), test/session/sideBySideBootContext.requirements.test.ts (`CR579: showPreview hands the panel's side-by-side choice to the page, on and off, and a move to another document keeps it`, `CR579: a new session of the same panel boots on, another panel boots off`) and test/core/preview/contentPatch.test.ts (the runtime context key leaves the choice out); real window: the scenario incoming-changes of test/integration/realInput covers the button and, in `sideBySideNavigationSteps` of test/integration/realWindowGaps.ts, the move between documents (written for CR 579, not run: see the notes of the change).
+- Criteria: The attributes, labels and posted messages equal the expected values in both states; the disabled attribute follows edit mode; the CSS shows no card in edit mode. A page booted on is pressed and never posts off; the choice of a panel is read by each of its sessions and by showPreview for each document; each move posts the baseline of the document it shows; the runtime context key does not change with the choice.
+- Detail: The button is in toolbar row 4.
+- Detail: The choice belongs to the preview panel: a page the panel loads starts with it, off in a new panel, and the diff stays on or off while the reader moves between documents.
+
 ### Related requirements
 
 - SwRS-MDOKFSTUDIO-REVIEW-035: the Diff button next to it.
 - SwRS-MDOKFSTUDIO-PREVIEW-035: the toolbar rows.
 - SwRS-MDOKFSTUDIO-REVIEW-005: the message it posts.
-
-### Verification notes
-
-- Method: test/page/sideBySideCards.test.ts and test/page/runtimePageControls.test.ts (`CR147: the Side-by-side button toggles the diff, posts the state and is disabled in edit mode`; `CR579: a page booted with the panel's choice on starts pressed and never tells the host it is off`, `CR579: a page booted with the choice off or absent starts as before and answers a baseline with off`), test/core/preview/previewStyles.test.ts (`CR147: the toolbar offers a Side-by-side button after the Diff button, not pressed at first`, `CR147: the side-by-side cards are two columns, switch off with the page attribute and never show in edit mode`), test/session/reviewReqIncoming.requirements.test.ts (`CR579: the side-by-side choice belongs to the panel and a new session of it starts with it`, `CR579: with the mode on, a link to another document and Back each post the baseline of that document`, `CR579: with the mode off, a link and Back leave it off and post no baseline`), test/session/sideBySideBootContext.requirements.test.ts (`CR579: showPreview hands the panel's side-by-side choice to the page, on and off, and a move to another document keeps it`, `CR579: a new session of the same panel boots on, another panel boots off`) and test/core/preview/contentPatch.test.ts (the runtime context key leaves the choice out); real window: the scenario incoming-changes of test/integration/realInput covers the button and, in `sideBySideNavigationSteps` of test/integration/realWindowGaps.ts, the move between documents (written for CR 579, not run: see the notes of the change).
-- Criteria: The attributes, labels and posted messages equal the expected values in both states; the disabled attribute follows edit mode; the CSS shows no card in edit mode. A page booted on is pressed and never posts off; the choice of a panel is read by each of its sessions and by showPreview for each document; each move posts the baseline of the document it shows; the runtime context key does not change with the choice.
 
 <!-- okf:links:start -->
 ### Links
@@ -102,5 +103,5 @@ When the reader presses the Side-by-side button of toolbar row 4, the page SHALL
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-REVIEW-007](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-007.md): A writer compares each changed block with its last-commit version side by side
+  - [StRS-MDOKFSTUDIO-REVIEW-007](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-007.md): A writer compares each changed block with its last commit side by side
 <!-- okf:links:end -->

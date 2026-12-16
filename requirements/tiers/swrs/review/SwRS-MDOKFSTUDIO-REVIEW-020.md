@@ -2,13 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-REVIEW-020
 uuid: 803b29e3-f910-4903-a7a8-df05b2f245d4
-title: "A thread follows its quote in the plain text, narrowed by its context, or
-  is orphaned and keeps its lines"
-description: "When the quote of a thread of a review comments file is no longer in
-  its old lines but occurs in the document at one place, the extension SHALL move
-  the thread to the lines of that place, and, when the quote cannot be found and its
-  old lines do not resemble it, mark the thread as orphaned and keep its stored lines
-  and comments."
+title: A thread follows its quote in the plain text or is orphaned
+description: When the quote of a thread of a comments file is no longer in its
+  old lines but occurs in the document at one place, Markdown OKF Studio SHALL
+  move the thread to the lines of that place, and otherwise mark it orphaned,
+  keeping its stored lines and comments.
 project: markdown-okf-schema-studio
 scope: review
 req_lifecycle: proposed
@@ -57,11 +55,13 @@ default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
 
-## A thread follows its quote in the plain text, narrowed by its context, or is orphaned and keeps its lines
+## A thread follows its quote in the plain text or is orphaned
 
 ### Normative behavior
 
-When the quote of a thread of a review comments file is no longer in its old lines but occurs in the document at one place, the extension SHALL move the thread to the lines of that place, and, when the quote cannot be found and its old lines do not resemble it, mark the thread as orphaned and keep its stored lines and comments.
+When the quote of a thread of a comments file is no longer in its old lines but occurs in the
+document at one place, Markdown OKF Studio SHALL move the thread to the lines of that place, and
+otherwise mark it orphaned, keeping its stored lines and comments.
 
 ### Scenario S1 (nominal): A thread follows its quote to the line where it moved
 
@@ -161,16 +161,18 @@ When the quote has no acceptable place but at least 60 percent of its words occu
 | the quote "The scheduler stops after the first problem" and the old line "The scheduler stops after a first problem happens." | the thread stays anchored |
 | a quote with no word in common with the old lines | the thread is orphaned |
 
-### Related requirements
-
-- Threads of the document follow their markers instead (SwRS-MDOKFSTUDIO-REVIEW-047).
-
 ### Verification notes
 
 - Method: test/core/comments/anchoring.test.ts, `T45: lines inserted above move the thread to the new line` (moved line), `T45: reanchorThreads updates moved threads, keeps orphans untouched and loses nothing` (unchanged threads), `T45: duplicate quotes are decided by prefix and suffix` (context), `T45: duplicate quotes without usable context use proximity only inside the window` (nearest copy; also the several-copies case of the long quote), `T45: a short quote is only found inside the +-50 line window` and `T45: a long unique quote that moved far away is found` (short and long quote), `T45: markdown markup does not hide the quote` and `T45r2: text that renders differently from its source stays anchored at the original line` (plain text and roles), `T45: text inside code fences and front matter is never a match` (fences; an unclosed front matter is treated as ordinary text and is untested), `T45: a quote that spans lines is found, and CRLF documents work` (multi-line, CRLF).
 - Criteria: The moved thread has the new lines and the others keep their identity; each thread lands on the line of the copy that matches its context; WINDOW_LINES = 50, MIN_FAR_QUOTE = 12 and a strict distance gap decide the move; the rendered quote matches the plain text of the source line; matches inside fences and a closed front matter are not candidates; the moved lines are 3 to 5 and a thread already on them is anchored.
 - Method: test/core/comments/anchoring.test.ts, `T45: a deleted quote orphans the thread and keeps its old line` (deleted quote), `T45: reanchorThreads updates moved threads, keeps orphans untouched and loses nothing` (orphan among several threads), `T45r2: the old lines are checked before the candidate cap` (old lines first; the cap itself is untested), `T45r2: a short quote never re-attaches when the surroundings disagree` and `T45r2: several copies and no context match is no move` (surroundings disagree), `T45r2: a quote that resembles the old lines (60 % of its words, in order) is not orphaned` (resemblance; the role case is covered by `T45r2: text that renders differently from its source stays anchored at the original line`).
 - Criteria: The orphan set holds the thread id and the thread object is unchanged; MAX_CANDIDATES = 200 limits the search and the old lines are searched directly before it; the state is orphaned in both disagreeing cases; RESEMBLANCE = 0.6 of the words in order.
+- Detail: A thread is orphaned when the quote cannot be found and its old lines do not resemble it.
+- Detail: The quote is narrowed by its context when it occurs at several places.
+
+### Related requirements
+
+- Threads of the document follow their markers instead (SwRS-MDOKFSTUDIO-REVIEW-047).
 
 <!-- okf:links:start -->
 ### Links
@@ -179,5 +181,5 @@ When the quote has no acceptable place but at least 60 percent of its words occu
 
 - Derives from:
   - [StRS-MDOKFSTUDIO-REVIEW-003](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-003.md): Review threads follow edits and renames of the document
-  - [StRS-MDOKFSTUDIO-REVIEW-001](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-001.md): A reviewer reads review threads on the text, and unplaceable ones are kept
+  - [StRS-MDOKFSTUDIO-REVIEW-001](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-001.md): A reviewer reads review threads on their text and keeps orphaned ones
 <!-- okf:links:end -->

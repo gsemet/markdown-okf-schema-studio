@@ -2,14 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-REVIEW-035
 uuid: 9d14a358-5347-4cb0-8170-25961a6342cb
-title: The Diff button and the showIncomingChanges setting hide the change bars
+title: The Diff button and its setting hide and show the change bars
 description: When the page applies the Diff state, the page SHALL set the Diff
-  button to pressed with the label Hide changes since last commit while the
-  marks are shown, and to not pressed with the label Show changes since last
-  commit while they are hidden, hide or show the change bars at once and post
-  the incomingChanges view preference when the reader presses it, and show no
-  change marks and no Diff button when
-  markdownOkfSchemaStudio.preview.showIncomingChanges is false.
+  button pressed with the hide label while the marks are shown and not pressed
+  with the show label while they are hidden, hide or show the change bars at
+  once, and show no marks and no button while the setting is false.
 project: markdown-okf-schema-studio
 scope: review
 req_lifecycle: proposed
@@ -45,11 +42,13 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## The Diff button and the showIncomingChanges setting hide the change bars
+## The Diff button and its setting hide and show the change bars
 
 ### Normative behavior
 
-When the page applies the Diff state, the page SHALL set the Diff button to pressed with the label Hide changes since last commit while the marks are shown, and to not pressed with the label Show changes since last commit while they are hidden, hide or show the change bars at once and post the incomingChanges view preference when the reader presses it, and show no change marks and no Diff button when markdownOkfSchemaStudio.preview.showIncomingChanges is false.
+When the page applies the Diff state, the page SHALL set the Diff button pressed with the hide label while
+the marks are shown and not pressed with the show label while they are hidden, hide or show the
+change bars at once, and show no marks and no button while the setting is false.
 
 ### Scenario S1 (nominal): The label follows the state
 
@@ -83,12 +82,6 @@ When the page applies the Diff state, the page SHALL set the Diff button to pres
 | markdownOkfSchemaStudio.preview.showIncomingChanges false | the host posts enabled false with no ranges and the Diff button is hidden |
 | The setting at its default true and a tracked file that differs from HEAD | the blocks are marked and the Diff button is visible |
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-REVIEW-033: the host that posts the ranges and the enabled value.
-- SwRS-MDOKFSTUDIO-REVIEW-034: the change bars the button hides.
-- SwRS-MDOKFSTUDIO-PREVIEW-035: the position of the button in the toolbar rows.
-
 ### Verification notes
 
 - Method: test/page/runtimePageControls.test.ts (unit tests `T17: the initial preference and the saved webview state decide the pressed state`: scenario the label follows the state; `T17: the Diff button flips the marks, posts the preference and keeps the state`: scenarios the label follows the state, pressing the button; `T17: the Diff button is hidden through the document attribute when the setting is off`, `T16: previewIncomingChanges marks blocks and reports enabled, stale ids are ignored`: scenario the setting).
@@ -96,6 +89,15 @@ When the page applies the Diff state, the page SHALL set the Diff button to pres
 - Method: test/security/package-contract.test.ts (the setting is listed: scenario the setting). The default value is not asserted by a test.
 - Method: visual scenarios review-annotations/v16-incoming-diff-off-light-900 and v05-change-bar-light-900 (scenario pressing the button).
 - Criteria: The pressed state and the three texts match the state; data-sphinx-preview-incoming is off and the stylesheet hides the bar layer; schedule(preview, 0) runs only for the incomingChanges preference; package.json declares a boolean with default true and data-okf-incoming-changes false hides the button.
+- Detail: The labels are Hide changes since last commit and Show changes since last commit.
+- Detail: The page posts the incomingChanges view preference when the reader presses the button.
+- Detail: The setting is preview.showIncomingChanges.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-REVIEW-033: the host that posts the ranges and the enabled value.
+- SwRS-MDOKFSTUDIO-REVIEW-034: the change bars the button hides.
+- SwRS-MDOKFSTUDIO-PREVIEW-035: the position of the button in the toolbar rows.
 
 <!-- okf:links:start -->
 ### Links

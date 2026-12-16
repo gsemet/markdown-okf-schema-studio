@@ -2,14 +2,12 @@
 type: StRS
 id: StRS-MDOKFSTUDIO-REVIEW-007
 uuid: 5675a743-4dac-4494-a1e5-7b2153065f78
-title: A writer compares each changed block with its last-commit version side by
-  side
-description: When a writer turns on the Side-by-side diff for a file tracked by
-  Git that differs from its last commit, the Studio SHALL show each changed
-  block as a card with the block at the last commit on the left and the current
-  block on the right, mark the removed and the added words, and show the
-  original blocks again when the writer turns the diff off, while the
-  Side-by-side button stays disabled in edit mode.
+title: A writer compares each changed block with its last commit side by side
+description: When a writer turns on the side-by-side diff for a Git-tracked file
+  that differs from its last commit, Markdown OKF Studio SHALL show each changed
+  block as a card with the last-commit block on the left and the current block
+  on the right, mark the removed and added words, and show the original blocks
+  again when the diff goes off.
 project: markdown-okf-schema-studio
 scope: review
 req_lifecycle: proposed
@@ -22,26 +20,34 @@ scenarios:
   title: Compare a changed block with its last-commit version
 - id: S2
   title: Keep the comparison while moving between documents
-user_need: As a writer, I read what I changed in a block next to what the block
-  said at the last commit, word by word, unsaved edits included, and I go back
-  to the plain document when I do not need the comparison.
+user_need: A writer needs to read what changed in a block next to what the block
+  said at the last commit, word by word, unsaved edits included, and to go back
+  to the plain document when the comparison is not needed, so that a change is
+  judged against what it replaced.
 derived_by:
 - SwRS-MDOKFSTUDIO-REVIEW-005
 - SwRS-MDOKFSTUDIO-REVIEW-006
 - SwRS-MDOKFSTUDIO-REVIEW-007
 - SwRS-MDOKFSTUDIO-REVIEW-056
+- SwRS-MDOKFSTUDIO-REVIEW-077
+- SwRS-MDOKFSTUDIO-REVIEW-078
 default_owner_email: gaetan@xeberon.net
 ---
 
-## A writer compares each changed block with its last-commit version side by side
+## A writer compares each changed block with its last commit side by side
 
 ### Normative behavior
 
-When a writer turns on the Side-by-side diff for a file tracked by Git that differs from its last commit, the Studio SHALL show each changed block as a card with the block at the last commit on the left and the current block on the right, mark the removed and the added words, and show the original blocks again when the writer turns the diff off, while the Side-by-side button stays disabled in edit mode.
+When a writer turns on the side-by-side diff for a Git-tracked file that differs from its last
+commit, Markdown OKF Studio SHALL show each changed block as a card with the last-commit block on
+the left and the current block on the right, mark the removed and added words, and show the original
+blocks again when the diff goes off.
 
 ### Preserved stakeholder intent
 
-As a writer, I read what I changed in a block next to what the block said at the last commit, word by word, unsaved edits included, and I go back to the plain document when I do not need the comparison.
+A writer needs to read what changed in a block next to what the block said at the last commit, word
+by word, unsaved edits included, and to go back to the plain document when the comparison is not
+needed, so that a change is judged against what it replaced.
 
 ### Rationale and constraints
 
@@ -79,9 +85,11 @@ sequenceDiagram
    - Option SwRS-MDOKFSTUDIO-REVIEW-006 (refusal): the button is disabled in edit mode
 2. The host is told the diff is on
    - SwRS-MDOKFSTUDIO-REVIEW-005: the host renders the last-commit text and posts it with the hunks
+   - SwRS-MDOKFSTUDIO-REVIEW-078: the hunks are the line ranges that differ between the two texts
    - Option SwRS-MDOKFSTUDIO-REVIEW-005 (refusal): an untracked file has an empty baseline
 3. The page holds the baseline
-   - SwRS-MDOKFSTUDIO-REVIEW-007: each changed block becomes a card, last commit left and current right, with word marks
+   - SwRS-MDOKFSTUDIO-REVIEW-007: each changed block becomes a card, last commit left and current right
+   - SwRS-MDOKFSTUDIO-REVIEW-077: the removed and added words of each card are marked
 4. Changed blocks show as cards
    - SwRS-MDOKFSTUDIO-REVIEW-006: pressing the button again turns the diff off
 5. The original blocks are back
@@ -104,8 +112,10 @@ sequenceDiagram
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derived by:
-  - [SwRS-MDOKFSTUDIO-REVIEW-005](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-005.md): The host posts the baseline rendering while the side-by-side diff is on and takes only a well-formed switch message
-  - [SwRS-MDOKFSTUDIO-REVIEW-006](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-006.md): The Side-by-side button switches the diff and is disabled in edit mode
-  - [SwRS-MDOKFSTUDIO-REVIEW-007](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-007.md): A changed block shows as a side-by-side diff with its word marks, cut by line hunks, and a malformed baseline message is dropped
-  - [SwRS-MDOKFSTUDIO-REVIEW-056](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-056.md): A document with no comparison with its last commit says so while the side-by-side diff is on
+  - [SwRS-MDOKFSTUDIO-REVIEW-005](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-005.md): The host posts the baseline rendering while the diff is on
+  - [SwRS-MDOKFSTUDIO-REVIEW-006](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-006.md): The Side-by-side button switches the diff and is off in edit mode
+  - [SwRS-MDOKFSTUDIO-REVIEW-007](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-007.md): A changed block shows as a card against its last-commit block
+  - [SwRS-MDOKFSTUDIO-REVIEW-056](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-056.md): A document with no last-commit comparison says so in the diff
+  - [SwRS-MDOKFSTUDIO-REVIEW-077](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-077.md): A changed card marks its removed and added words
+  - [SwRS-MDOKFSTUDIO-REVIEW-078](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-078.md): The changed blocks are found from line hunks between two texts
 <!-- okf:links:end -->

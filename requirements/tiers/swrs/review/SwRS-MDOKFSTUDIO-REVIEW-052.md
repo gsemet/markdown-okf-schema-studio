@@ -2,20 +2,12 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-REVIEW-052
 uuid: 43479d52-6cf3-42f6-bf7a-941bc3a91d68
-title: The watcher reports a quiet change with its diff against what it last
-  reported
-description: >-
-  When the writer saves a watched Markdown file and no watched file changes for
-  the delay (3 s by default), the watcher SHALL print the unified diff of the
-  file against the content it last reported, keep that content between waits,
-  report nothing for a touch, a reverted change or an untouched file, report a
-  save made after it read the file at its start like any later one, and exit
-  with code 0; with `--stream` it SHALL instead flush each report, write the
-  state after it, take the reported content as the new baseline and keep
-  watching, each file's part of a report starting at a `changed:` or `deleted:`
-  line with possibly several per report and no end-of-report line, with no
-  timeout unless `--timeout` is passed (counted from the start and again from
-  each report), and print the refusal of an unreadable file on stdout too.
+title: The watcher reports a quiet change with its diff
+description: When the writer saves a watched Markdown file and no watched file
+  changes for the delay, Markdown OKF Studio SHALL print, through its watcher,
+  the unified diff of the file against the content last reported, keep that
+  content between waits, and report nothing for a touch, a reverted change or an
+  untouched file.
 project: markdown-okf-schema-studio
 scope: review
 req_lifecycle: proposed
@@ -49,15 +41,14 @@ tested_in_files:
 - test/build/test_review_skill.py
 ---
 
-## The watcher reports a quiet change with its diff against what it last reported
+## The watcher reports a quiet change with its diff
 
 ### Normative behavior
 
-When the writer saves a watched Markdown file and no watched file changes for the delay (3 s by default), the watcher SHALL print the unified diff of the file against the content it last reported, keep that content between waits, and report nothing for a touch, a reverted change or an untouched file. A save made after the watcher has read a file at its start, whether during the start or later, SHALL be reported like any later save; a save made before that first read belongs to the starting content.
-
-In the one-shot wait (without `--stream`) the watcher SHALL then exit with code 0.
-
-In the stream wait (`--stream`) the watcher SHALL print and flush each report and keep watching: it writes the state after each report and takes the reported content as the new baseline. Each file's part of a report starts at a `changed:` or `deleted:` line, one report may hold several, and no end-of-report line is added. It has no timeout unless `--timeout` is passed, counted from the start and again from each report. The refusal of a file that cannot be read is also printed on stdout.
+When the writer saves a watched Markdown file and no watched file changes for the delay, Markdown
+OKF Studio SHALL print, through its watcher, the unified diff of the file against the content last
+reported, keep that content between waits, and report nothing for a touch, a reverted change or an
+untouched file.
 
 ### Scenario S1 (nominal): A quiet change is reported with its diff
 
@@ -105,6 +96,10 @@ In the stream wait (`--stream`) the watcher SHALL print and flush each report an
 
 - Method: test. `test/build/test_review_skill.py` runs the shipped script with short timings and a state folder of the test.
 - Criteria: every scenario above passes against `skills/review/scripts/watch.py`.
+- Detail: The delay is 3 s by default.
+- Detail: A save made after the watcher has read a file at its start, during the start or later, is reported like any later save; a save made before that first read belongs to the starting content.
+- Detail: In the one-shot wait, without --stream, the watcher then exits with code 0.
+- Detail: In the stream wait, --stream, it prints and flushes each report and keeps watching: it writes the state after each report and takes the reported content as the new baseline. Each file's part of a report starts at a changed: or deleted: line, one report may hold several, and no end-of-report line is added. It has no timeout unless --timeout is passed, counted from the start and again from each report. The refusal of a file that cannot be read is also printed on stdout.
 
 <!-- okf:links:start -->
 ### Links
@@ -112,5 +107,5 @@ In the stream wait (`--stream`) the watcher SHALL print and flush each report an
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-REVIEW-008](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-008.md): A writer reviews a Markdown document with an agent through its comments
+  - [StRS-MDOKFSTUDIO-REVIEW-008](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-008.md): A writer reviews a Markdown document with an agent via its comments
 <!-- okf:links:end -->

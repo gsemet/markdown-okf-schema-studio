@@ -2,10 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-REVIEW-047
 uuid: e456b15e-6de8-4876-83df-eae12bcc4475
-title: A thread of the document is posted anchored or orphaned with its reason
-description: When a shown document holds thread blocks, the extension SHALL post
-  each thread as anchored, to be highlighted between its two markers, or as
-  orphaned with one reason, to be listed in the Orphaned comments box, and SHALL
+title: A document thread is posted anchored or orphaned with its reason
+description: When a shown document holds thread blocks, Markdown OKF Studio
+  SHALL post each thread as anchored, to be highlighted between its two markers,
+  or as orphaned with one reason, to be listed in the Orphaned comments box, and
   keep it in the document in both cases.
 project: markdown-okf-schema-studio
 scope: review
@@ -49,11 +49,13 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## A thread of the document is posted anchored or orphaned with its reason
+## A document thread is posted anchored or orphaned with its reason
 
 ### Normative behavior
 
-When a shown document holds thread blocks, the extension SHALL post each thread as anchored, to be highlighted between its two markers, or as orphaned with one reason, to be listed in the Orphaned comments box, and SHALL keep it in the document in both cases.
+When a shown document holds thread blocks, Markdown OKF Studio SHALL post each thread as anchored,
+to be highlighted between its two markers, or as orphaned with one reason, to be listed in the
+Orphaned comments box, and keep it in the document in both cases.
 
 ### Scenario S1 (nominal): An anchored thread is highlighted between its markers
 
@@ -117,6 +119,13 @@ Markers whose thread block is missing are ignored and stay hidden. An orphaned t
 - THEN it is anchored and posted with its target, and with `targetNotFound` when the picture is not found between its markers (SwRS-MDOKFSTUDIO-REVIEW-068)
 - AND a picture that is not found never makes the thread orphaned
 
+### Verification notes
+
+- Method: test/session/imageComments.test.ts (A thread on a picture).
+- Method: test/core/comments/inFileThreads.test.ts, test/session/documentComments.requirements.test.ts, test/page/modules/commentDocumentThreads.test.ts and test/integration/realInput/tableCommentUndo.ts (a deleted row takes the markers, the thread is orphaned with its reason, undo brings it back).
+- Method (S1, block types): test/page/commentHighlightBlocksInChromium.test.ts renders each block of the table with its thread block in Chromium, reads the highlighted words, the badges and orphan entries, presses each highlight and reads the popover, and reads the screen colour of the highlight on each theme; its test of the two sources an owner reported (a heading `### D01. <start>…<end>` and `**Rejected.** A <start>…<end> per call`) also reads them with CRLF line ends. test/core/render/commentMarkers.test.ts checks that those two sources render, without the hidden marker elements, as the same text without markers, heading ID included.
+- Criteria: Each document gives the state and reason of its row, and the highlight covers the marked passage only.
+
 ### Related requirements
 
 - SwRS-MDOKFSTUDIO-REVIEW-008: when the threads are posted.
@@ -125,19 +134,12 @@ Markers whose thread block is missing are ignored and stay hidden. An orphaned t
 - SwRS-MDOKFSTUDIO-REVIEW-060: a passage that is not found.
 - SwRS-MDOKFSTUDIO-REVIEW-071: a picture that is not found.
 
-### Verification notes
-
-- Method: test/session/imageComments.test.ts (A thread on a picture).
-- Method: test/core/comments/inFileThreads.test.ts, test/session/documentComments.requirements.test.ts, test/page/modules/commentDocumentThreads.test.ts and test/integration/realInput/tableCommentUndo.ts (a deleted row takes the markers, the thread is orphaned with its reason, undo brings it back).
-- Method (S1, block types): test/page/commentHighlightBlocksInChromium.test.ts renders each block of the table with its thread block in Chromium, reads the highlighted words, the badges and orphan entries, presses each highlight and reads the popover, and reads the screen colour of the highlight on each theme; its test of the two sources an owner reported (a heading `### D01. <start>…<end>` and `**Rejected.** A <start>…<end> per call`) also reads them with CRLF line ends. test/core/render/commentMarkers.test.ts checks that those two sources render, without the hidden marker elements, as the same text without markers, heading ID included.
-- Criteria: Each document gives the state and reason of its row, and the highlight covers the marked passage only.
-
 <!-- okf:links:start -->
 ### Links
 
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-REVIEW-001](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-001.md): A reviewer reads review threads on the text, and unplaceable ones are kept
+  - [StRS-MDOKFSTUDIO-REVIEW-001](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-001.md): A reviewer reads review threads on their text and keeps orphaned ones
   - [StRS-MDOKFSTUDIO-REVIEW-003](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-003.md): Review threads follow edits and renames of the document
 <!-- okf:links:end -->

@@ -2,12 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-REVIEW-068
 uuid: 028f56ce-9c16-435d-a1bd-2629c5f172c8
-title: A picture target is found by its rank and its address between the markers
-description: >-
-  When the document is read, the review model SHALL take the target of a picture thread
-  as found when the picture of its rank between its markers exists and has the address
-  it names, SHALL otherwise take it as not found, and SHALL look nowhere else and
-  rewrite nothing.
+title: A picture target is found by its rank and address between the markers
+description: When the document is read, Markdown OKF Studio SHALL take the
+  target of a picture thread as found when the picture of its rank between its
+  markers exists and has the address it names, and otherwise as not found,
+  looking nowhere else and rewriting nothing.
 project: markdown-okf-schema-studio
 scope: review
 req_lifecycle: proposed
@@ -35,11 +34,13 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## A picture target is found by its rank and its address between the markers
+## A picture target is found by its rank and address between the markers
 
 ### Normative behavior
 
-When the document is read, the review model SHALL take the target of a picture thread as found when the picture of its rank between its markers exists and has the address it names, SHALL otherwise take it as not found, and SHALL look nowhere else and rewrite nothing.
+When the document is read, Markdown OKF Studio SHALL take the target of a picture thread as found
+when the picture of its rank between its markers exists and has the address it names, and otherwise
+as not found, looking nowhere else and rewriting nothing.
 
 ### Scenario S1 (nominal): The picture is found
 
@@ -70,5 +71,5 @@ When the document is read, the review model SHALL take the target of a picture t
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-REVIEW-002](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-002.md): A reviewer comments, replies, resolves and deletes, and no comment is lost
+  - [StRS-MDOKFSTUDIO-REVIEW-002](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-002.md): A reviewer comments, replies, resolves and deletes, losing no comment
 <!-- okf:links:end -->

@@ -3,9 +3,9 @@ type: StRS
 id: StRS-MDOKFSTUDIO-REVIEW-006
 uuid: 2ee9ae44-902d-43ee-9a80-996823108b14
 title: A writer sees which blocks changed since the last commit
-description: When a file tracked by Git differs from its last commit, the Studio
-  SHALL mark each changed block of the preview with a green bar, and stop
-  showing the bars when the writer hides the changes.
+description: When a file tracked by Git differs from its last commit, Markdown
+  OKF Studio SHALL mark each changed block of the preview with a green bar, and
+  stop showing the bars when the writer hides the changes.
 project: markdown-okf-schema-studio
 scope: review
 req_lifecycle: proposed
@@ -16,9 +16,9 @@ derives_from: []
 scenarios:
 - id: S1
   title: See what changed since the last commit
-user_need: As a writer, I see at a glance what I changed since the last commit,
-  unsaved edits included, and I read the document without the bars when I do not
-  need them.
+user_need: A writer needs to see at a glance what changed since the last commit,
+  unsaved edits included, and to read the document without the bars when they
+  are not needed, so that a change can be reviewed block by block.
 derived_by:
 - SwRS-MDOKFSTUDIO-REVIEW-033
 - SwRS-MDOKFSTUDIO-REVIEW-034
@@ -34,11 +34,14 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When a file tracked by Git differs from its last commit, the Studio SHALL mark each changed block of the preview with a green bar, and stop showing the bars when the writer hides the changes.
+When a file tracked by Git differs from its last commit, Markdown OKF Studio SHALL mark each changed
+block of the preview with a green bar, and stop showing the bars when the writer hides the changes.
 
 ### Preserved stakeholder intent
 
-As a writer, I see at a glance what I changed since the last commit, unsaved edits included, and I read the document without the bars when I do not need them.
+A writer needs to see at a glance what changed since the last commit, unsaved edits included, and to
+read the document without the bars when they are not needed, so that a change can be reviewed block
+by block.
 
 ### Rationale and constraints
 
@@ -89,11 +92,11 @@ sequenceDiagram
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derived by:
-  - [SwRS-MDOKFSTUDIO-REVIEW-033](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-033.md): The host posts the lines that differ from the last commit, read from Git for small files
-  - [SwRS-MDOKFSTUDIO-REVIEW-034](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-034.md): Changed blocks get a thin change bar that moves nothing, and malformed ranges are ignored
-  - [SwRS-MDOKFSTUDIO-REVIEW-035](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-035.md): The Diff button and the showIncomingChanges setting hide the change bars
+  - [SwRS-MDOKFSTUDIO-REVIEW-033](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-033.md): The host posts the lines that differ from the last commit
+  - [SwRS-MDOKFSTUDIO-REVIEW-034](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-034.md): Changed blocks get a thin change bar that moves nothing
+  - [SwRS-MDOKFSTUDIO-REVIEW-035](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-035.md): The Diff button and its setting hide and show the change bars
   - [SwRS-MDOKFSTUDIO-REVIEW-036](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-036.md): Changed or added front matter fields get their own change bar
-  - [SwRS-MDOKFSTUDIO-REVIEW-040](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-040.md): A change bar shows the changed lines in a tooltip while the pointer is over it
-  - [SwRS-MDOKFSTUDIO-REVIEW-041](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-041.md): A span of removed lines gets a red marker with a tooltip between the blocks around it
-  - [SwRS-MDOKFSTUDIO-REVIEW-042](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-042.md): A click on a change bar or removed-lines marker opens the side-by-side diff of that block only
+  - [SwRS-MDOKFSTUDIO-REVIEW-040](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-040.md): A change bar shows its changed lines in a tooltip
+  - [SwRS-MDOKFSTUDIO-REVIEW-041](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-041.md): A span of removed lines gets a red marker with a tooltip
+  - [SwRS-MDOKFSTUDIO-REVIEW-042](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-042.md): A click on a change bar or marker opens the diff of that block only
 <!-- okf:links:end -->

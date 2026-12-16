@@ -2,10 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-REVIEW-075
 uuid: 6b0daa59-eb44-41d7-86af-9fddcf804bdb
-title: Write the new image target of a thread
-description: When the page sends a new image target for a thread, the extension
-  SHALL either write it into the target element of that thread alone as one undo
-  step, keeping every untouched frame as stored, or refuse it and write nothing.
+title: The host writes the new image target of a thread alone
+description: When the page sends a new image target for a thread, Markdown OKF
+  Studio SHALL either write it into the target element of that thread alone as
+  one undo step, keeping every untouched frame as stored, or refuse it and write
+  nothing.
 project: markdown-okf-schema-studio
 scope: review
 req_lifecycle: proposed
@@ -38,11 +39,13 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## Write the new image target of a thread
+## The host writes the new image target of a thread alone
 
 ### Normative behavior
 
-When the page sends a new image target for a thread, the extension SHALL either write it into the target element of that thread alone as one undo step, keeping every untouched frame as stored, or refuse it and write nothing.
+When the page sends a new image target for a thread, Markdown OKF Studio SHALL either write it into
+the target element of that thread alone as one undo step, keeping every untouched frame as stored,
+or refuse it and write nothing.
 
 ### Scenario S1 (nominal): The frames of a found target
 
@@ -83,6 +86,11 @@ Each refusal answers the page ok false with the reason and changes nothing.
 - WHEN the reader drags one frame and removes the other
 - THEN the open document holds the one frame left, the image line is unchanged and each change is one undo step
 
+### Verification notes
+
+- Method: test. `test/core/comments/imageRetargetPlan.test.ts` (S1 to S3), `test/session/imageRetarget.test.ts` (S1 to S4) and `test/integration/realInput/imageFrames.ts` (S5).
+- Criteria: the document differs from the one before only in the target element of the thread block; each refusal leaves it byte for byte.
+
 ### Related requirements
 
 - SwRS-MDOKFSTUDIO-REVIEW-048: a change of the document is one undo step and writes no file.
@@ -90,16 +98,11 @@ Each refusal answers the page ok false with the reason and changes nothing.
 - SwRS-MDOKFSTUDIO-REVIEW-065: the target element.
 - SwRS-MDOKFSTUDIO-REVIEW-064: the code target of a thread.
 
-### Verification notes
-
-- Method: test. `test/core/comments/imageRetargetPlan.test.ts` (S1 to S3), `test/session/imageRetarget.test.ts` (S1 to S4) and `test/integration/realInput/imageFrames.ts` (S5).
-- Criteria: the document differs from the one before only in the target element of the thread block; each refusal leaves it byte for byte.
-
 <!-- okf:links:start -->
 ### Links
 
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-REVIEW-002](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-002.md): A reviewer comments, replies, resolves and deletes, and no comment is lost
+  - [StRS-MDOKFSTUDIO-REVIEW-002](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-002.md): A reviewer comments, replies, resolves and deletes, losing no comment
 <!-- okf:links:end -->

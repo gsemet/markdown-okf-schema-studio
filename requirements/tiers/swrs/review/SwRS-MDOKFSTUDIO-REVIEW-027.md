@@ -2,16 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-REVIEW-027
 uuid: 6561d8e8-67f9-4613-92c9-cca85bb539e7
-title: "The showComments setting and the Comments button hide and show every review
-  mark, and a message of another render changes nothing"
-description: "When the setting markdownOkfSchemaStudio.preview.showComments is read,
-  the extension SHALL treat the value false as off and every other value, including
-  no value, as on, and while the setting is off or the Comments button is off it SHALL
-  hide the gray and the thread chips and every review mark of the preview (highlight
-  colour and underline, badges, the Orphaned comments box), keeping the quoted text
-  as plain text that opens no thread popover and is not in the Tab order; a previewShowComments
-  message that names another document, revision or request than the page's does not
-  change the show-comments state."
+title: The Comments button and its setting hide and show every review mark
+description: While the setting for review comments or the Comments button is
+  off, the page SHALL hide the gray and thread chips and every review mark, keep
+  the quoted text as plain text that opens no popover and is not in the Tab
+  order, and ignore a message that names another document, revision or request.
 project: markdown-okf-schema-studio
 scope: review
 req_lifecycle: proposed
@@ -74,15 +69,16 @@ default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
 
-## The showComments setting and the Comments button hide and show every review mark, and a message of another render changes nothing
+## The Comments button and its setting hide and show every review mark
 
 ### Normative behavior
 
-When the setting markdownOkfSchemaStudio.preview.showComments is read, the extension SHALL treat the value false as off and every other value, including no value, as on, and while the setting is off or the Comments button is off it SHALL hide the gray and the thread chips and every review mark of the preview (highlight colour and underline, badges, the Orphaned comments box), keeping the quoted text as plain text that opens no thread popover and is not in the Tab order; a previewShowComments message that names another document, revision or request than the page's does not change the show-comments state.
-
-Comments are hidden while either trigger is off: the setting (master switch, which also removes the button) or the Comments button (a view choice stored for the workspace). The TODO chips stay under both triggers. The text-selection Comment button (SwRS-MDOKFSTUDIO-REVIEW-012) stays while only the Comments button is off; the setting off turns review threads off entirely (SwRS-MDOKFSTUDIO-REVIEW-050).
+While the setting for review comments or the Comments button is off, the page SHALL hide the gray
+and thread chips and every review mark, keep the quoted text as plain text that opens no popover and
+is not in the Tab order, and ignore a message that names another document, revision or request.
 
 ### Scenario S1 (boundary): Setting value at start
+
 | Input | Outcome |
 | --- | --- |
 | The setting not set | The gray comment chips show |
@@ -90,29 +86,34 @@ Comments are hidden while either trigger is off: the setting (master switch, whi
 | The setting set to false | The gray and the thread chips and every review mark are hidden |
 
 ### Scenario S2 (nominal): The setting changes in an open preview
+
 - GIVEN an open preview with a gray chip, a thread chip, a TODO chip, a thread highlight and an open thread popover
 - WHEN the setting is set to false, and then to true
 - THEN the gray and the thread chips and the review marks are hidden at once and the popover closes, the TODO chip stays, without a new render; with true the chips and the marks show again
 
 ### Scenario S3 (nominal): The Comments button follows the setting
+
 | Setting | Toolbar |
 | --- | --- |
 | false | No Comments button is visible |
 | true | The Comments button is visible |
 
 ### Scenario S4 (nominal): The host tells the page the value
+
 | Trigger | Outcome |
 | --- | --- |
 | The settings change (true to false, for example) | The page receives showComments false, without a new render |
 | A page has just loaded | The page receives the current value |
 
 ### Scenario S5 (nominal): The Comments button shows its state
+
 | Comments | aria-pressed | aria-label, title and tooltip |
 | --- | --- | --- |
 | Shown | true | Hide comments |
 | Hidden | false | Show comments |
 
 ### Scenario S6 (nominal): The Comments button hides the gray and the thread chips
+
 - GIVEN gray chips shown, a TODO chip and an inline thread chip on the page, in preview or in edit mode
 - WHEN the reader presses the Comments button
 - THEN the gray chips and the thread chip are hidden at once, the preference false is posted to the host and the state is saved in the webview (the preference is stored for the workspace and decides the start state, see SwRS-MDOKFSTUDIO-WORK-027 and SwRS-MDOKFSTUDIO-WORK-028), while the TODO chip stays visible
@@ -158,10 +159,8 @@ Comments are hidden while either trigger is off: the setting (master switch, whi
 - WHEN it reaches the page
 - THEN the attribute is unchanged
 
-### Related requirements
-- SwRS-MDOKFSTUDIO-REVIEW-010: a highlight, badge or orphaned comments entry opens the thread popover only while comments are shown.
-
 ### Verification notes
+
 - Method: test/page/modules/chipToggle.test.ts (`the show-comments attribute follows the setting, live`: default, off, live change).
 - Method: test/core/configuration/settingsRegistry.test.ts (boot flag showComments) and test/security/package-contract.test.ts (setting listed, boolean, default true).
 - Method: test/core/preview/previewStyles.test.ts (`T15: an open comment is an admonition-like box and showComments off hides the gray chips only`; `the Comments toolbar button hides the gray chips at once and goes away with the setting`: button hidden with the setting off, the button hides the comment and the thread kinds, not the TODO kind). The hiding of the thread chips by the setting is deduced from the stylesheet rule, not asserted.
@@ -177,6 +176,15 @@ Comments are hidden while either trigger is off: the setting (master switch, whi
 - Criteria: package.json declares the setting as boolean with default true and the boot flag is on for every value but false; the page attribute data-okf-show-comments is false and the stylesheet hides the two kinds and the button; postShowComments runs in onSettingsChanged and after a page load; the pressed state and the three texts match the state; the page attribute data-sphinx-preview-comments is off after the button, the post carries preference comments with value false, the layout callback runs so that the reading position is kept, and the stylesheet hides the comment and the thread kinds (not the TODO kind). Under either attribute (data-sphinx-preview-comments off or data-okf-show-comments false) the stylesheet gives mark[data-okf-comment-thread] a transparent background, no text decoration, no radius and an inherited cursor, and display none to button[data-okf-comment-badge] and [data-okf-orphans]; the thread interceptor and the Enter and Space handler neither prevent nor stop an event on a holder and open no popover; the marks carry no tabindex, role or aria-haspopup; a popover open when comments become hidden, by the button or by the previewShowComments message of the setting, is removed and not reopened by a re-apply.
 - Method: test/page/runtimePageControls.test.ts (unit test `T15: previewShowComments sets the show-comments attribute of the page, stale ids are ignored`: scenarios current show-comments message, stale show-comments message).
 - Criteria: The attribute changes only for the current render.
+- Detail: The setting is preview.showComments: its value false is off and every other value, including no value, is on.
+- Detail: The marks hidden are the highlight colour and underline, the badges and the Orphaned comments box.
+- Detail: The message ignored is previewShowComments.
+- Detail: The setting is the master switch, which also removes the button; the button is a view choice stored for the workspace. The TODO chips stay under both triggers.
+- Detail: The text-selection Comment button (SwRS-MDOKFSTUDIO-REVIEW-012) stays while only the button is off; the setting off turns review threads off entirely (SwRS-MDOKFSTUDIO-REVIEW-050).
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-REVIEW-010: a highlight, badge or orphaned comments entry opens the thread popover only while comments are shown.
 
 <!-- okf:links:start -->
 ### Links

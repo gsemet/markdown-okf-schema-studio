@@ -98,9 +98,8 @@ async function waitForGitRepository(uri: vscode.Uri): Promise<void> {
 }
 
 // @accepts_req StRS-MDOKFSTUDIO-REVIEW-007#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-006#S1
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-007#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-007#S5
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-077#S1
 /**
  * CR 147: the Side-by-side button turns each changed block into a card with the block at HEAD on the
  * left and the current block on the right. Runs on the buffer of {@link scenarioIncomingChanges}
@@ -116,6 +115,8 @@ async function sideBySideSteps(
   await withCurrentFrame(page, async (frame) => {
     assert.equal(await frame.locator("html").getAttribute("data-sphinx-preview-sbs"), "off", "the diff is off by default");
     assert.equal(await cards(frame).count(), 0, "the default shows the green bars only");
+    // The Side-by-side button turns the diff on.
+    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-006#S1
     await frame.locator("[data-sphinx-preview-sbs-toggle]").click();
   });
   await waitFor("the side-by-side cards of the two changed blocks", () => withCurrentFrame(page, async (frame) =>

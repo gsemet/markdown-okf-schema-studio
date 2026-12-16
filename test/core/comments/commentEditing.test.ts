@@ -240,7 +240,7 @@ test("S-04: a comments file that is a symbolic link is refused and its target is
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-015#S2
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-015#S6
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-079#S3
 test("S-04: a write goes to a temporary file and is renamed onto the comments file; a failed rename leaves no temporary file", async () => {
   const files = new Map<string, string>();
   const calls: string[] = [];

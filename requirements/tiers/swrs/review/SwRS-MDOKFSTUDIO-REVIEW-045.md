@@ -2,13 +2,12 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-REVIEW-045
 uuid: e6a42904-be7e-4b17-a3b5-0de8e8cf6ec1
-title: Review threads in a Markdown source are read from markers and a thread
-  block
-description: When the extension reads or writes a review thread of a Markdown
-  source, it SHALL take as the thread each COMMENT:<id>:thread comment that the
-  Markdown parser sees as HTML, with its resolved word, its comment elements and
-  the start and end markers of the same ID, and SHALL write message text and
-  author names so that they can end neither the comment nor the message.
+title: Review threads of a Markdown source are markers and a thread block
+description: When Markdown OKF Studio reads or writes a review thread of a
+  Markdown source, Markdown OKF Studio SHALL take as the thread each thread
+  comment the parser sees as HTML, with its resolved word, its comment elements
+  and its start and end markers, and write texts that can end neither the
+  comment nor the message.
 project: markdown-okf-schema-studio
 scope: review
 req_lifecycle: proposed
@@ -45,11 +44,13 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## Review threads in a Markdown source are read from markers and a thread block
+## Review threads of a Markdown source are markers and a thread block
 
 ### Normative behavior
 
-When the extension reads or writes a review thread of a Markdown source, it SHALL take as the thread each COMMENT:<id>:thread comment that the Markdown parser sees as HTML, with its resolved word, its comment elements and the start and end markers of the same ID, and SHALL write message text and author names so that they can end neither the comment nor the message.
+When Markdown OKF Studio reads or writes a review thread of a Markdown source, Markdown OKF Studio SHALL take as the
+thread each thread comment the parser sees as HTML, with its resolved word, its comment elements and
+its start and end markers, and write texts that can end neither the comment nor the message.
 
 ### Scenario S1 (nominal): A written thread reads back
 
@@ -104,6 +105,13 @@ When the extension reads or writes a review thread of a Markdown source, it SHAL
 - AND escaping the same text again changes nothing, and no other text of the editor changes
 - AND a later message of the block, and a later marker or thread block of the editor, stay as they are
 
+### Verification notes
+
+- Method: test/core/comments/inFileThreads.test.ts and test/core/comments/imageTarget.test.ts (the picture target that cannot be read).
+- Criteria: Reading what was written gives the same thread, and each broken or foreign input gives the result of its row.
+- Detail: The comment form is COMMENT:<id>:thread.
+- Detail: The texts written are the message text and the author names.
+
 ### Related requirements
 
 - SwRS-MDOKFSTUDIO-REVIEW-046: where a new thread is written.
@@ -112,17 +120,12 @@ When the extension reads or writes a review thread of a Markdown source, it SHAL
 - SwRS-MDOKFSTUDIO-REVIEW-065: the target element of a thread on frames of a picture.
 - SwRS-MDOKFSTUDIO-EDIT-092: the Thread action that inserts a block to type in.
 
-### Verification notes
-
-- Method: test/core/comments/inFileThreads.test.ts and test/core/comments/imageTarget.test.ts (the picture target that cannot be read).
-- Criteria: Reading what was written gives the same thread, and each broken or foreign input gives the result of its row.
-
 <!-- okf:links:start -->
 ### Links
 
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-REVIEW-002](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-002.md): A reviewer comments, replies, resolves and deletes, and no comment is lost
-  - [StRS-MDOKFSTUDIO-REVIEW-005](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-005.md): A writer keeps a discussion in the Markdown source and answers it from the preview
+  - [StRS-MDOKFSTUDIO-REVIEW-002](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-002.md): A reviewer comments, replies, resolves and deletes, losing no comment
+  - [StRS-MDOKFSTUDIO-REVIEW-005](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-005.md): A writer keeps a discussion in the source and answers it on the page
 <!-- okf:links:end -->

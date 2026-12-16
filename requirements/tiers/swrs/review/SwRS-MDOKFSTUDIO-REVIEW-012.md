@@ -3,10 +3,10 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-REVIEW-012
 uuid: 4a80fb13-0b4b-4162-a6e0-82cab820bc35
 title: Selected body text offers a Comment button and a keyboard shortcut
-description: "While preview.showComments is on, when a reader selects text inside
-  mapped body blocks of a preview, or inside one code block, the page SHALL show a
-  Comment button near the selection, and open the comment box for that selection on
-  Cmd+Alt+M (macOS) or Ctrl+Alt+M (elsewhere)."
+description: While review comments are on, when a reader selects text inside
+  mapped body blocks or inside one code block, the page SHALL show a Comment
+  button near the selection and open the comment box for that selection on the
+  comment shortcut.
 project: markdown-okf-schema-studio
 scope: review
 req_lifecycle: proposed
@@ -62,9 +62,9 @@ supersedes: []
 
 ### Normative behavior
 
-While preview.showComments is on, when a reader selects text inside mapped body blocks of a preview, or inside one code block, the page SHALL show a Comment button near the selection, and open the comment box for that selection on Cmd+Alt+M (macOS) or Ctrl+Alt+M (elsewhere).
-
-A comment on a picture needs no selection and no button: a drag on a picture that takes frames opens the comment box (SwRS-MDOKFSTUDIO-REVIEW-069).
+While review comments are on, when a reader selects text inside mapped body blocks or inside one
+code block, the page SHALL show a Comment button near the selection and open the comment box for
+that selection on the comment shortcut.
 
 ### Scenario S1 (nominal): A selection in body blocks shows the button
 
@@ -163,10 +163,6 @@ A change of the page is a change of the content, or a switch of the page that sh
 | more than 10 000 characters of the passage | no button is shown |
 | in a diagram figure, math, included content, a footnote, an open editor or a code block written as raw HTML | no passage is offered: as before this requirement |
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-REVIEW-050: the setting off turns review threads off.
-
 ### Verification notes
 
 - Method: test/page/modules/commentCompose.test.ts (`T43: a selection inside one block shows the Comment button near the range and posts its two ends` and `T43: a selection across blocks names the block and the offset of each end` check the first scenario; `T43: no button for a collapsed selection, half in code, properties, editors, chips, included content or unmapped text` checks the refusal table; `T43: the button is hidden while busy (block editor, block selection) and while the mouse drags` checks the busy scenario; `T43: the button never cancels the selection: mousedown is prevented, other mouse events are left alone` checks the press scenario; `T43: Cmd/Ctrl+C and Shift+click are not intercepted` checks the copy scenario; `T43: the keyboard shortcut opens the box for the current selection` checks the shortcut row with a selection); real window review-annotations/r04-thread-created (button and creation).
@@ -178,6 +174,13 @@ A change of the page is a change of the content, or a switch of the page that sh
 - Method: test/page/modules/commentCompose.test.ts (`no code passage in a diagram, included content, footnotes, an editor or raw HTML code` and `a code passage longer than 10 000 offers nothing; a shorter one of a longer block does`: the passage inside one code block).
 - Untested: the shortcut with no selection and with Shift held; a scroll with no button.
 - Criteria: A button with attribute data-okf-comment-create and the aria-label exists after a valid selection and no such element exists in each refusal case. The button disappears while the busy predicate is true or the pointer is down. Only the mousedown on the button is default-prevented. Neither Cmd/Ctrl+C nor Shift+click is default-prevented nor stopped. open() returns true only with a selection; only then the event is prevented. The compose skip list contains both figure classes. A scroll calls no getRangeAt of the selection; the changes of one task cause one call. open() before the frame of a selection change reads the selection first, and that frame then reads nothing.
+- Detail: Comments are on while the setting preview.showComments is on.
+- Detail: The shortcut is Cmd+Alt+M on macOS and Ctrl+Alt+M elsewhere.
+- Detail: A comment on a picture needs no selection and no button: a drag on a picture that takes frames opens the comment box (SwRS-MDOKFSTUDIO-REVIEW-069).
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-REVIEW-050: the setting off turns review threads off.
 
 <!-- okf:links:start -->
 ### Links
@@ -185,7 +188,7 @@ A change of the page is a change of the content, or a switch of the page that sh
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-REVIEW-002](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-002.md): A reviewer comments, replies, resolves and deletes, and no comment is lost
+  - [StRS-MDOKFSTUDIO-REVIEW-002](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-002.md): A reviewer comments, replies, resolves and deletes, losing no comment
 - Depends on:
   - [SwRS-MDOKFSTUDIO-TRUST-001](../trust/SwRS-MDOKFSTUDIO-TRUST-001.md): A document stays editable in any workspace; only its reads narrow
   - [SwRS-MDOKFSTUDIO-EDIT-009](../editing/SwRS-MDOKFSTUDIO-EDIT-009.md): One edit at a time: an open editor blocks competing actions

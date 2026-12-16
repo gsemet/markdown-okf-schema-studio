@@ -3,10 +3,10 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-REVIEW-059
 uuid: 8cf806ae-ee9c-441a-ae53-e763e43f301c
 title: The passage of a code target is highlighted and opens its thread
-description: When the preview shows a thread whose code target is found, it
-  SHALL highlight exactly the characters of that passage in the code block,
-  without changing the text of the block, and a click on the highlight SHALL
-  open the thread.
+description: When the preview shows a thread whose code target is found, the
+  page SHALL highlight exactly the characters of that passage in the code block
+  without changing the text of the block, and open the thread when the reader
+  clicks the highlight.
 project: markdown-okf-schema-studio
 scope: review
 req_lifecycle: proposed
@@ -39,7 +39,9 @@ tested_in_files:
 
 ### Normative behavior
 
-When the preview shows a thread whose code target is found, it SHALL highlight exactly the characters of that passage in the code block, without changing the text of the block, and a click on the highlight SHALL open the thread.
+When the preview shows a thread whose code target is found, the page SHALL highlight exactly the
+characters of that passage in the code block without changing the text of the block, and open the
+thread when the reader clicks the highlight.
 
 ### Scenario S1 (nominal): The exact characters are highlighted
 
@@ -73,5 +75,5 @@ When the preview shows a thread whose code target is found, it SHALL highlight e
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-REVIEW-002](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-002.md): A reviewer comments, replies, resolves and deletes, and no comment is lost
+  - [StRS-MDOKFSTUDIO-REVIEW-002](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-002.md): A reviewer comments, replies, resolves and deletes, losing no comment
 <!-- okf:links:end -->

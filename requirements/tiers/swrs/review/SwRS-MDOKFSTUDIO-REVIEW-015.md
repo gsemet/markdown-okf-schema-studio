@@ -2,20 +2,12 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-REVIEW-015
 uuid: 55130de2-cc11-47c6-8ac0-30305b4c0217
-title: "The host writes a new comment into the document, runs changes of the comments
-  file one after another and drops a malformed create message"
-description: "When the host receives a create message from a preview of a saved document,
-  the extension SHALL write into the document a thread that is not resolved and holds
-  one comment, with thread and comment ids and the time chosen by the host, where
-  the sent selection is, refusing with a reason and a warning, and changing nothing,
-  what the document or its limits do not allow; it SHALL run the changes of one review
-  comments file one after another on its latest content, writing through a temporary
-  file renamed onto it and never into a comments file that is a symbolic link; and
-  a create message is dropped without an answer unless its selection is either two
-  ends, each with valid source lines, a rendered text of at most 200 000 characters
-  and an offset inside that text, or a range of valid source lines, and its body has
-  1 to 10 000 characters, and any code target it carries is one a thread block can
-  hold."
+title: The host writes a new comment into the document
+description: When the host receives a create message from a preview of a saved
+  document, Markdown OKF Studio SHALL write into the document an unresolved
+  thread holding one comment, with ids and time chosen by the host, where the
+  selection is, refusing with a reason and a warning, and changing nothing, what
+  the document or its limits do not allow.
 project: markdown-okf-schema-studio
 scope: review
 req_lifecycle: proposed
@@ -29,19 +21,15 @@ depends_on:
 - SwRS-MDOKFSTUDIO-TRUST-013
 - SwRS-MDOKFSTUDIO-TRUST-016
 - SwRS-MDOKFSTUDIO-TRUST-011
+relates_to:
+- SwRS-MDOKFSTUDIO-REVIEW-079
 scenarios:
 - id: S1
   title: First comment on a text
 - id: S2
   title: A new comment creates no review comments file
-- id: S3
-  title: Changes of one file run one after another
-- id: S4
-  title: A refused change does not stop the queue
 - id: S5
   title: Refusal reasons
-- id: S6
-  title: A write replaces the file in one step
 - id: S7
   title: A refusal also shows a warning
 - id: S8
@@ -74,7 +62,6 @@ tested_in_files:
 - test/core/protocol/pageToHost.test.ts
 - test/host-vscode/fileRename.test.ts
 - test/integration/commentWrite.test.ts
-- test/node-services/nodeServices.test.ts
 - test/session/codeTargetComments.test.ts
 - test/session/documentComments.requirements.test.ts
 - test/session/imageComments.test.ts
@@ -83,11 +70,14 @@ default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
 
-## The host writes a new comment into the document, runs changes of the comments file one after another and drops a malformed create message
+## The host writes a new comment into the document
 
 ### Normative behavior
 
-When the host receives a create message from a preview of a saved document, the extension SHALL write into the document a thread that is not resolved and holds one comment, with thread and comment ids and the time chosen by the host, where the sent selection is, refusing with a reason and a warning, and changing nothing, what the document or its limits do not allow; it SHALL run the changes of one review comments file one after another on its latest content, writing through a temporary file renamed onto it and never into a comments file that is a symbolic link; and a create message is dropped without an answer unless its selection is either two ends, each with valid source lines, a rendered text of at most 200 000 characters and an offset inside that text, or a range of valid source lines, and its body has 1 to 10 000 characters, and any code target it carries is one a thread block can hold (SwRS-MDOKFSTUDIO-REVIEW-057), and any picture target it carries is complete and within its limits (SwRS-MDOKFSTUDIO-REVIEW-069).
+When the host receives a create message from a preview of a saved document, Markdown OKF Studio
+SHALL write into the document an unresolved thread holding one comment, with ids and time chosen by
+the host, where the selection is, refusing with a reason and a warning, and changing nothing, what
+the document or its limits do not allow.
 
 ### Scenario S1 (nominal): First comment on a text
 
@@ -103,20 +93,6 @@ When the host receives a create message from a preview of a saved document, the 
 | --- | --- |
 | notes.md with no comments file and a comment is saved | no comments file is created |
 | A comments file next to notes.md and a comment is saved | the file is unchanged |
-
-### Scenario S3 (nominal): Changes of one file run one after another
-
-| Input | Outcome |
-| --- | --- |
-| Two changes of one comments file queued at the same moment | The file holds the result of both |
-| A removal and a rename of the file queued together | The same per-file queue runs them, each on the latest file |
-| A document that changes between the plan of a new comment and its edit | The comment is refused with "The document changed meanwhile. Try again." |
-
-### Scenario S4 (refusal): A refused change does not stop the queue
-
-- GIVEN a refused change followed by a valid one for the same comments file
-- WHEN both are handled
-- THEN the valid change is written
 
 ### Scenario S5 (refusal): Refusal reasons
 
@@ -135,13 +111,6 @@ When the host refuses a comment change, it answers the page ok false with the re
 | A change that makes the serialized comments file larger than 2 MiB (the UTF-8 length above MAX_SIDECAR_BYTES) | "the comments file would become too large." |
 | A change of a comments file that is not valid | "the comments file is not valid ({first problem}) and is left untouched." |
 | A change of a comments file path that is itself a symbolic link (a dangling one included) | "the comments file is a symbolic link and is left untouched." |
-
-### Scenario S6 (nominal): A write replaces the file in one step
-
-- GIVEN a valid change to a comments file that is not a symbolic link
-- WHEN the host writes it
-- THEN the text is written to a temporary file in the same folder and renamed onto the comments file
-- AND a failed write or rename removes the temporary file and leaves the comments file as it was
 
 ### Scenario S7 (refusal): A refusal also shows a warning
 
@@ -199,6 +168,23 @@ When the host refuses a comment change, it answers the page ok false with the re
 - WHEN it is validated
 - THEN a code target is held to the rules of the target of a create message and a picture target to those of SwRS-MDOKFSTUDIO-REVIEW-063, and a target that a thread block cannot hold drops the message without an answer
 
+### Verification notes
+
+- Method: test/integration/commentWrite.test.ts (First comment on a text in a real window).
+- Method: test/session/documentComments.requirements.test.ts (First comment on a text, A new comment creates no review comments file, the document refusal rows, the document that changes meanwhile, the older selection whose text is also somewhere else).
+- Method: test/core/comments/commentEditing.test.ts, unit tests `T43: ids are a prefix and 8 hex characters` (First comment on a text), `T43: an invalid existing file is never overwritten, and a refusal does not stop the queue` (the invalid file row), `S-04: a comments file that is a symbolic link is refused and its target is never written` (the symbolic link row).
+- Method: test/core/comments/reviewReq.requirements.test.ts, a change that makes the serialized file larger than 2 MiB is refused before the write (the 2 MiB row).
+- Method: test/session/reviewReqComments.requirements.test.ts, a comment for a document that is not a file is refused with 'save the document first.' (the not-a-file row).
+- Method: test/session/imageComments.test.ts (the malformed picture target of the invalid messages).
+- Method: test/session/codeTargetComments.test.ts (a comment on a passage of a code block, its refusals and the rank counted over several blocks).
+- Method: test/core/protocol/pageToHost.test.ts (unit test `T43: previewCommentCreate and previewCommentReply validate selection, id and body limits`: valid create message, invalid create messages, accepted limits).
+- Method: test/core/protocol/pageToHost.test.ts (`CR 589: previewCommentRetarget validates the thread id and the code target`: the retarget message).
+- Method: real window review-annotations/r04-thread-created (First comment on a text).
+- Criteria: The ids match the stated forms; the text outside the markers and the thread block is unchanged; a refused change leaves the document text and the comments file byte for byte; the validator accepts the boundary values and refuses one more.
+- Detail: The create message is dropped without an answer unless its selection is two ends, each with valid source lines, a rendered text of at most 200 000 characters and an offset inside that text, or a range of valid source lines, and its body has 1 to 10 000 characters.
+- Detail: Any code target it carries must be one a thread block can hold (SwRS-MDOKFSTUDIO-REVIEW-057) and any picture target must be complete and within its limits (SwRS-MDOKFSTUDIO-REVIEW-069).
+- Detail: The queue and the atomic write of the comments file are SwRS-MDOKFSTUDIO-REVIEW-079.
+
 ### Related requirements
 
 - SwRS-MDOKFSTUDIO-REVIEW-013: the comment box that shows the answer of the host.
@@ -209,31 +195,18 @@ When the host refuses a comment change, it answers the page ok false with the re
 - SwRS-MDOKFSTUDIO-REVIEW-050: the setting off refuses every change.
 - SwRS-MDOKFSTUDIO-REVIEW-063: the validation of a retarget message.
 
-### Verification notes
-
-- Method: test/session/documentComments.requirements.test.ts (First comment on a text, A new comment creates no review comments file, the document refusal rows, the document that changes meanwhile, the older selection whose text is also somewhere else).
-- Method: test/core/comments/commentEditing.test.ts, unit tests `T43: ids are a prefix and 8 hex characters` (First comment on a text), `T43: two quick creates never lose one (per-file queue: read latest, apply, write)`, `T43: a create and a reply queued together both land` and `T44: resolve and delete go through the same per-file queue as create` (Changes of one file run one after another), `T43: an invalid existing file is never overwritten, and a refusal does not stop the queue` (A refused change does not stop the queue, the invalid file row), `S-04: a comments file that is a symbolic link is refused and its target is never written` and `S-04: a write goes to a temporary file and is renamed onto the comments file; a failed rename leaves no temporary file` (the symbolic link row, A write replaces the file in one step).
-- Method: test/core/comments/reviewReq.requirements.test.ts, a change that makes the serialized file larger than 2 MiB is refused before the write (the 2 MiB row).
-- Method: test/session/reviewReqComments.requirements.test.ts, a comment for a document that is not a file is refused with 'save the document first.' (the not-a-file row).
-- Method: test/node-services/nodeServices.test.ts, `the Node file system reports a link itself, a dangling one included, and not a missing path`.
-- Method: test/integration/commentWrite.test.ts (First comment on a text in a real window).
-- Method: test/session/imageComments.test.ts (the malformed picture target of the invalid messages).
-- Method: test/session/codeTargetComments.test.ts (a comment on a passage of a code block, its refusals and the rank counted over several blocks).
-- Method: test/core/protocol/pageToHost.test.ts (unit test `T43: previewCommentCreate and previewCommentReply validate selection, id and body limits`: valid create message, invalid create messages, accepted limits).
-- Method: test/core/protocol/pageToHost.test.ts (`CR 589: previewCommentRetarget validates the thread id and the code target`: the retarget message).
-- Method: real window review-annotations/r04-thread-created (First comment on a text).
-- Criteria: The ids match the stated forms; the text outside the markers and the thread block is unchanged; a refused change leaves the document text and the comments file byte for byte; the validator accepts the boundary values and refuses one more.
-
 <!-- okf:links:start -->
 ### Links
 
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-REVIEW-002](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-002.md): A reviewer comments, replies, resolves and deletes, and no comment is lost
+  - [StRS-MDOKFSTUDIO-REVIEW-002](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-002.md): A reviewer comments, replies, resolves and deletes, losing no comment
 - Depends on:
   - [SwRS-MDOKFSTUDIO-TRUST-003](../trust/SwRS-MDOKFSTUDIO-TRUST-003.md): The host handles page messages the same whatever the trust
   - [SwRS-MDOKFSTUDIO-TRUST-013](../trust/SwRS-MDOKFSTUDIO-TRUST-013.md): A page message reaches its handler only if the gate of its type passes
   - [SwRS-MDOKFSTUDIO-TRUST-016](../trust/SwRS-MDOKFSTUDIO-TRUST-016.md): Every page request is answered once or ends with a readable error
   - [SwRS-MDOKFSTUDIO-TRUST-011](../trust/SwRS-MDOKFSTUDIO-TRUST-011.md): A page message needs a registered type and a valid envelope
+- Relates to:
+  - [SwRS-MDOKFSTUDIO-REVIEW-079](SwRS-MDOKFSTUDIO-REVIEW-079.md): Changes of one comments file run in turn and are written in one step
 <!-- okf:links:end -->
