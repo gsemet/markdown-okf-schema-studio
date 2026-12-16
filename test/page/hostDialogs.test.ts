@@ -185,3 +185,27 @@ test("the text of a message is set as text, never as markup", () => {
   assert.equal(text.textContent, "<img src=x onerror=alert(1)>");
   assert.equal(text.children.length, 0);
 });
+
+// @tests_req SwRS-MDOKFSTUDIO-FM-028#S10
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-022#S9
+test("undo and redo keys in the picker search field run one native command and stay in the field", () => {
+  const page = dialogsPage();
+  const commands: string[] = [];
+  (page.document as unknown as { execCommand: (command: string) => boolean }).execCommand = (command) => {
+    commands.push(command);
+    return true;
+  };
+  page.send("previewPickerListing", { pickerId: "p1", folder: "", entries: [], canSearch: true });
+  const search = dialog(page.document)!.withAttribute("data-studio-picker-search")[0]!;
+  const calls = { prevented: 0, stopped: 0 };
+  const press = (init: Record<string, unknown>): void => {
+    search.fire("keydown", {
+      ...init, preventDefault: () => { calls.prevented += 1; }, stopPropagation: () => { calls.stopped += 1; },
+    });
+  };
+  press({ key: "z", ctrlKey: true });
+  press({ key: "Z", ctrlKey: true, shiftKey: true });
+  assert.deepEqual(commands, ["undo", "redo"]);
+  assert.deepEqual(calls, { prevented: 2, stopped: 2 });
+  assert.equal(page.posted.length, 0, "no search is sent");
+});

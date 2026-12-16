@@ -184,6 +184,160 @@ test("undo and redo keys in a field editor stop at the control, in the value and
   assert.equal(harness.messages.some((message) => message.type === "previewFrontmatterSave"), false);
 });
 
+/** Opens the raw YAML box of a field the properties table shows as YAML (nested block, no schema). */
+function openRawYamlField(options: { platform?: string } = {}): {
+  harness: ReturnType<typeof createRuntimeHarness>;
+  textarea: RuntimeElement;
+} {
+  const harness = createRuntimeHarness(options.platform === undefined ? {} : { platform: options.platform });
+  harness.frontmatterRow.setAttribute("data-okf-schema-found", "false");
+  harness.frontmatterRow.setAttribute("data-okf-type", "unknown");
+  harness.frontmatterRow.setAttribute("data-okf-value", '{"owner":"platform","labels":["alpha"]}');
+  harness.frontmatterRow.setAttribute("data-okf-value-yaml", "owner: platform\nlabels:\n  - alpha\n");
+  harness.editModeButton.dispatch("click");
+  harness.dispatchDocument("click", click(harness.frontmatterValueCell));
+  const textarea = harness.createdElements.find((element) => element.tagName === "TEXTAREA");
+  assert.ok(textarea);
+  assert.equal(textarea.value, "owner: platform\nlabels:\n  - alpha\n", "the raw YAML box");
+  return { harness, textarea };
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-FM-028#S10
+test("Ctrl+Z in the raw YAML box is cancelled, stopped, and applied as one native undo", () => {
+  const { harness, textarea } = openRawYamlField();
+  const calls: string[] = [];
+  harness.document.execCommand = (command: string): boolean => { calls.push("exec:" + command); return true; };
+  textarea.dispatch("keydown", {
+    key: "z",
+    keyCode: 90,
+    ctrlKey: true,
+    target: textarea,
+    preventDefault: () => calls.push("preventDefault"),
+    stopPropagation: () => calls.push("stopPropagation"),
+  });
+  assert.deepEqual(calls.filter((call) => call !== "stopPropagation" && call !== "preventDefault"), ["exec:undo"]);
+  assert.equal(calls.includes("preventDefault"), true);
+  assert.equal(calls.includes("stopPropagation"), true);
+  assert.equal(frontmatterSaves(harness).length, 0, "no save, no document undo");
+});
+
+/** Presses a key on `control`; the page's own record of what it cancelled, stopped and ran. */
+function pressUndoKey(
+  harness: ReturnType<typeof createRuntimeHarness>,
+  control: RuntimeElement,
+  init: Record<string, unknown>,
+): { prevented: number; stopped: number; commands: string[] } {
+  const record = { prevented: 0, stopped: 0, commands: [] as string[] };
+  harness.document.execCommand = (command: string): boolean => { record.commands.push(command); return true; };
+  control.dispatch("keydown", {
+    target: control,
+    ...init,
+    preventDefault: () => { record.prevented += 1; },
+    stopPropagation: () => { record.stopped += 1; },
+  });
+  return record;
+}
+
+const ctrlZ = { key: "z", keyCode: 90, ctrlKey: true };
+
+// @tests_req SwRS-MDOKFSTUDIO-FM-028#S10
+test("redo keys, Cmd+Y on macOS and an IME composition in the raw YAML box", () => {
+  const linux = openRawYamlField();
+  const press = (init: Record<string, unknown>) => pressUndoKey(linux.harness, linux.textarea, init);
+  assert.deepEqual(press({ key: "Z", keyCode: 90, ctrlKey: true, shiftKey: true }).commands, ["redo"]);
+  assert.deepEqual(press({ key: "y", keyCode: 89, ctrlKey: true }).commands, ["redo"]);
+  assert.deepEqual(press({ ...ctrlZ, isComposing: true }).commands, [], "no command during a composition");
+  assert.equal(press({ ...ctrlZ, isComposing: true }).stopped, 1, "the key still stays in the field");
+  assert.deepEqual(press({ key: "z", keyCode: 90, metaKey: true }).commands, [], "Cmd is not the primary key here");
+
+  const mac = openRawYamlField({ platform: "MacIntel" });
+  const macPress = (init: Record<string, unknown>) => pressUndoKey(mac.harness, mac.textarea, init);
+  const undo = macPress({ key: "z", keyCode: 90, metaKey: true });
+  assert.deepEqual([undo.commands, undo.prevented, undo.stopped], [["undo"], 1, 1]);
+  assert.deepEqual(macPress({ key: "Z", keyCode: 90, metaKey: true, shiftKey: true }).commands, ["redo"]);
+  const cmdY = macPress({ key: "y", keyCode: 89, metaKey: true });
+  assert.deepEqual([cmdY.commands, cmdY.prevented, cmdY.stopped], [[], 0, 1], "Cmd+Y: stopped, no command");
+  assert.deepEqual(macPress({ key: "z", keyCode: 90, ctrlKey: true }).commands, [], "Ctrl is not the primary key on macOS");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-FM-028#S10
+test("with nothing to undo the key changes nothing and still stays in the field", () => {
+  const { harness, textarea } = openRawYamlField();
+  harness.document.execCommand = (): boolean => false;
+  let stopped = 0;
+  textarea.dispatch("keydown", {
+    target: textarea, ...ctrlZ, preventDefault: () => undefined, stopPropagation: () => { stopped += 1; },
+  });
+  assert.equal(stopped, 1);
+  assert.equal(textarea.value, "owner: platform\nlabels:\n  - alpha\n");
+  assert.equal(frontmatterSaves(harness).length, 0);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-FM-028#S10
+test("undo applies in the text, number and date inputs of a value, and a select only stops the key", () => {
+  for (const [fieldType, raw, shown] of [["number", "3", "3"], ["date", '"2026-01-02"', "2026-01-02"], ["date-time", '"2026-01-02T10:30:00Z"', "2026-01-02T10:30:00Z"]]) {
+    const harness = createRuntimeHarness({
+      mapFrontmatter: true,
+      frontmatterRowAttributes: { "data-okf-type": fieldType!, "data-okf-value": raw!, "data-okf-value-yaml": shown + "\n" },
+    });
+    openFrontmatterValueEditor(harness);
+    const input = harness.createdElements.find((element) => element.tagName === "INPUT");
+    assert.ok(input, fieldType);
+    const record = pressUndoKey(harness, input, ctrlZ);
+    assert.deepEqual([record.commands, record.prevented, record.stopped], [["undo"], 1, 1], fieldType);
+  }
+  const harness = createRuntimeHarness({ mapFrontmatter: true });
+  openFrontmatterValueEditor(harness);
+  const select = harness.createdElements.find((element) => element.tagName === "SELECT");
+  assert.ok(select);
+  const record = pressUndoKey(harness, select, ctrlZ);
+  assert.deepEqual([record.commands, record.stopped], [[], 1]);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-FM-028#S10
+test("undo applies in the key editor input, a list item input and both add-field inputs", () => {
+  const keyHarness = createRuntimeHarness({ mapFrontmatter: true });
+  keyHarness.editModeButton.dispatch("click");
+  const keyInput = openKeyEditor(keyHarness);
+  assert.deepEqual(pressUndoKey(keyHarness, keyInput, ctrlZ).commands, ["undo"], "key editor");
+
+  const listHarness = createRuntimeHarness();
+  listHarness.frontmatterRow.setAttribute("data-okf-type", "list");
+  listHarness.frontmatterRow.setAttribute("data-okf-value", '["one","two"]');
+  listHarness.frontmatterRow.setAttribute("data-okf-value-yaml", "- one\n- two\n");
+  listHarness.editModeButton.dispatch("click");
+  listHarness.dispatchDocument("click", click(listHarness.frontmatterValueCell));
+  const itemList = listHarness.createdElements.find((element) => element.className === "okf-list-editor-items");
+  const item = itemList?.childElements[0]?.querySelector("[data-okf-list-item-input]");
+  assert.ok(item);
+  const listRecord = pressUndoKey(listHarness, item, ctrlZ);
+  assert.deepEqual([listRecord.commands, listRecord.prevented, listRecord.stopped], [["undo"], 1, 1], "list item");
+
+  const freeHarness = createRuntimeHarness();
+  freeHarness.frontmatterRow.closest("[data-okf-properties]")?.setAttribute("data-okf-available-fields", "[]");
+  freeHarness.editModeButton.dispatch("click");
+  freeHarness.dispatchDocument("click", click(freeHarness.frontmatterValueCell));
+  const nameInput = freeHarness.createdElements.find((element) =>
+    element.getAttribute("aria-label") === "Frontmatter field to add");
+  assert.ok(nameInput);
+  assert.equal(nameInput.tagName, "INPUT");
+  const nameRecord = pressUndoKey(freeHarness, nameInput, ctrlZ);
+  assert.deepEqual([nameRecord.commands, nameRecord.prevented, nameRecord.stopped], [["undo"], 1, 1], "New field name");
+
+  const schemaHarness = createRuntimeHarness({ mapFrontmatter: true });
+  schemaHarness.editModeButton.dispatch("click");
+  schemaHarness.dispatchDocument("click", click(schemaHarness.frontmatterValueCell));
+  const picker = schemaHarness.createdElements.find((element) =>
+    element.getAttribute("aria-label") === "Frontmatter field to add");
+  assert.ok(picker);
+  picker.value = "__custom__";
+  picker.dispatch("change");
+  const custom = schemaHarness.createdElements.find((element) => element.getAttribute("data-okf-custom-key") === "true");
+  assert.ok(custom);
+  const customRecord = pressUndoKey(schemaHarness, custom, ctrlZ);
+  assert.deepEqual([customRecord.commands, customRecord.prevented, customRecord.stopped], [["undo"], 1, 1], "custom key");
+});
+
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-035#S1
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-035#S5
 test("a field save carries the source line and viewport top of the properties section", () => {

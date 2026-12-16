@@ -626,8 +626,8 @@ test("the native editing keys of the find and replace fields stop at the bar and
   const outside = harness.page.node("p", ["text"]);
   const fields = [harness.query("[data-find-input]"), harness.query("[data-find-replace-input]")];
   const native: Array<Record<string, unknown>> = [
-    ...["a", "c", "x", "v", "z", "y", "A"].map((key) => ({ key, ctrlKey: true })),
-    { key: "z", ctrlKey: true, shiftKey: true },
+    // Undo and redo (z, y) are no longer here: the bar applies them itself (CR 618, see below).
+    ...["a", "c", "x", "v", "A"].map((key) => ({ key, ctrlKey: true })),
     { key: "ArrowLeft", ctrlKey: true },
     { key: "ArrowRight", ctrlKey: true, shiftKey: true },
     { key: "ArrowLeft", shiftKey: true },
@@ -650,4 +650,28 @@ test("the native editing keys of the find and replace fields stop at the bar and
   assert.equal(harness.key({ code: "KeyF", ctrlKey: true, key: "f" }, field).prevented, 1, "Ctrl+F keeps its action");
   assert.equal(harness.key({ code: "KeyC", key: "c", altKey: true }, field).prevented, 1, "Alt+C keeps its action");
   assert.equal(harness.key({ key: "Escape" }, field).prevented, 1, "Escape keeps its action");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-FM-028#S10
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-042#S8
+// CR 618: on macOS the browser does not undo on Cmd+Z by itself and the key reached VS Code's undo of
+// the document, so the bar applies undo and redo to the focused field and keeps the key from VS Code.
+test("undo and redo keys in the find and replace fields run one native command and stop at the bar", () => {
+  const harness = setup();
+  render(harness.page);
+  harness.bar.open();
+  const commands: string[] = [];
+  (harness.page as unknown as { execCommand: (command: string) => boolean }).execCommand = (command) => {
+    commands.push(command);
+    return true;
+  };
+  const fields = [harness.query("[data-find-input]"), harness.query("[data-find-replace-input]")];
+  for (const field of fields) {
+    assert.deepEqual(harness.key({ key: "z", ctrlKey: true }, field), { prevented: 1, stopped: 1 });
+    assert.deepEqual(harness.key({ key: "Z", ctrlKey: true, shiftKey: true }, field), { prevented: 1, stopped: 1 });
+    assert.deepEqual(harness.key({ key: "y", ctrlKey: true }, field), { prevented: 1, stopped: 1 });
+  }
+  assert.deepEqual(commands, ["undo", "redo", "redo", "undo", "redo", "redo"]);
+  assert.deepEqual(harness.key({ key: "z", ctrlKey: true, isComposing: true }, fields[0]), { prevented: 0, stopped: 1 });
+  assert.equal(commands.length, 6, "no command during a composition");
 });

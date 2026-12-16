@@ -16,7 +16,7 @@ export const TRUSTED_PART_STEPS = {
     "setup", "preview-smoke", "project-features", "hostile-html", "stock-coexistence", "open-at-line",
     "open-at-line-probe", "open-at-line-studio", "source-studio-pair", "checkbox-toggle", "radio-choice", "table-empty-column",
     "edit-toolbar-cover", "tall-block-scroll", "block-actions", "find-in-preview",
-    "edit-keys", "save-key", "grid-card-editor-blur", "paste-url", "drop-files", "window-switch-keys",
+    "edit-keys", "field-undo-keys", "save-key", "grid-card-editor-blur", "paste-url", "drop-files", "window-switch-keys",
     "preview-history", "export-html", "palette-mode", "label-rename", "inline-thread", "block-move",
     "block-clipboard", "empty-blocks", "blank-lines", "myst-pickers", "image-picker", "image-paste",
     "incoming-changes", "update-glow", "review-comments", "comment-write", "comment-contrast", "comment-title",

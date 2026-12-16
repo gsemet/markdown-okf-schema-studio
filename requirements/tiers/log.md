@@ -85,6 +85,14 @@ Reason: the 16 scopes copied the e2e groups, so a syntax scope mixed CommonMark,
 - Sources: scripts/requirements_renumber.py, scripts/check_requirement_wording.py, requirements/config.yml, .agents/constitution.md, requirements/guidelines/project.guidelines.md, test/site/requirementsViewer/.
 - Tests: test/build/test_requirements_renumber.py, test/build/test_check_requirement_wording.py, test/site/requirementsViewer/scopes.test.ts.
 
+### CR-618: undo and redo work in the raw YAML field of the properties table and in the other typed-text fields (SwRS-MDOKFSTUDIO-FM-028, SwRS-MDOKFSTUDIO-EDIT-015)
+
+Reason: on macOS, Cmd+Z in the raw YAML box did nothing in the box and undid the document, because the page only stopped the key and the browser does not undo on Cmd+Z by itself.
+
+- SwRS-MDOKFSTUDIO-FM-028, scenario S10 is a table: the page cancels the undo and redo keys, stops them and applies one native undo or redo (`document.execCommand`) in every field of the properties table (the raw YAML box, the value, key and list item editors, the "New field name" and custom key inputs) and, by the same rule, in the comment and reply boxes, the label rename field, the picker search and the find and replace fields. Cmd+Y on macOS, an IME composition and a select only stop the key.
+- SwRS-MDOKFSTUDIO-EDIT-015, scenario S6 says the page applies the undo itself in a frontmatter field; the block and table-cell text boxes keep their VS Code key bindings.
+- Code: `src/page/modules/fieldUndoKey.ts`, used by `keepUndoInControl`. No host, protocol or key binding change.
+
 ### CR-612: the frontmatter schemas are validated by an interpreter that evaluates no string, so the embed validates under a strict content policy (SwRS-MDOKFSTUDIO-LIFE-215, SwRS-MDOKFSTUDIO-FMSCHEMA-084, SwRS-MDOKFSTUDIO-FMSCHEMA-023, SwRS-MDOKFSTUDIO-FMSCHEMA-024)
 
 Reason: Ajv compiles a schema with `new Function`, which a page policy without `unsafe-eval` refuses, so the embed showed "Schema validation failed to run" under the desktop application's policy (a known issue kept as a `todo` test). The project now validates with its own interpreter of JSON Schema draft 2020-12 (`src/core/frontmatter/jsonSchema/`, closures, no generated code), proved equal to Ajv 8.20.0 on a corpus of schemas and values (validity, ordered errors, throw timing) and on seeded random schemas; Ajv leaves the shipped bundles and becomes a development dependency. The embed build scans the inputs of the host bundle and of the render worker for `eval(`, `new Function` and `Function(`, against an allowlist.

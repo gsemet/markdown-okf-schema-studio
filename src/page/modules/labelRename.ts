@@ -3,6 +3,8 @@
  * The host re-checks everything it is sent.
  */
 import { LABEL_NAME } from "../../core/mapping/labelRename";
+import { isApplePlatform } from "../pageSettings";
+import { undoKeyInField } from "./fieldUndoKey";
 
 export interface LabelRenameOptions {
   isEditMode(): boolean;
@@ -141,6 +143,7 @@ export function installLabelRename(
     status = message;
     place(anchor);
     field.addEventListener("keydown", (event) => {
+      if (undoKeyInField(event, isApplePlatform(), document)) return;
       if (event.key === "Enter") {
         event.preventDefault();
         submit(line, name);

@@ -51,9 +51,11 @@ function thread(root: FakeElement, attrs: Record<string, string> = { "data-line"
 function setup(options: { enabled?: boolean; blocked?: string } = {}) {
   const root = new FakeElement("main");
   const asked: Array<{ type: string; payload: Record<string, unknown> }> = [];
+  const commands: string[] = [];
   let answer: ((result: { ok?: boolean; reason?: string }) => void) | undefined;
   const document = {
     createElement: (tag: string) => new FakeElement(tag),
+    execCommand: (command: string) => { commands.push(command); return true; },
     querySelectorAll: (selector: string) => {
       assert.equal(selector, '.okf-comment[data-okf-comment-kind="thread"]');
       return root.descendants().filter((element) => element.getAttribute("data-okf-comment-kind") === "thread");
@@ -65,7 +67,7 @@ function setup(options: { enabled?: boolean; blocked?: string } = {}) {
     ask: (type: string, payload: Record<string, unknown>, done: typeof answer) => { asked.push({ type, payload }); answer = done; },
   };
   const threads = installInlineThreads(document as never, deps as never);
-  return { root, threads, asked, answer: (result: { ok?: boolean; reason?: string }) => answer!(result) };
+  return { root, threads, asked, commands, answer: (result: { ok?: boolean; reason?: string }) => answer!(result) };
 }
 
 const part = (body: FakeElement, attribute: string) => body.querySelector(`[${attribute}]`)!;
@@ -162,4 +164,18 @@ test("an open edit blocks the change with its reason, and a thread without lines
   bare.threads.apply();
   (part(second.body, "data-okf-thread-delete") as FakeElement).click();
   assert.equal(bare.asked.length, 0);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-FM-028#S10
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-030#S7
+test("CR 618: undo and redo keys in the inline reply box run one native command and stay in the box", () => {
+  const { root, threads, commands, asked } = setup();
+  const { body } = thread(root);
+  threads.apply();
+  const box = field(body);
+  const calls = box.fire("keydown", { key: "z", ctrlKey: true });
+  const redo = box.fire("keydown", { key: "Z", ctrlKey: true, shiftKey: true });
+  assert.deepEqual(commands, ["undo", "redo"]);
+  assert.deepEqual([calls.prevented, calls.stopped, redo.prevented, redo.stopped], [1, 2, 1, 2]);
+  assert.equal(asked.length, 0);
 });

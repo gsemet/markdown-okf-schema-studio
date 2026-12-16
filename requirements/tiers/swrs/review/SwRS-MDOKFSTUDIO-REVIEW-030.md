@@ -33,6 +33,8 @@ scenarios:
   title: Nothing is sent
 - id: S6
   title: The host refuses the change
+- id: S7
+  title: Undo and redo keys act on the text of the reply box
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -86,6 +88,12 @@ The answer is matched to the request, see SwRS-MDOKFSTUDIO-TRUST-016.
 | The host answers a reply or a delete with ok false and a reason | The typed text stays and the reason is shown in the status line next to the buttons |
 | The host answers with ok false and no reason | The status line reads "The change was not saved." |
 
+### Scenario S7 (nominal): Undo and redo keys act on the text of the reply box
+
+- GIVEN the reply box of an inline thread with typed text
+- WHEN the writer presses Cmd+Z (macOS) or Ctrl+Z, or Cmd+Shift+Z, Ctrl+Shift+Z or Ctrl+Y
+- THEN the page cancels the key, stops it at the box and applies one native undo or redo to the text of the box; no reply is sent and the document is not undone; the shared rule is SwRS-MDOKFSTUDIO-FM-028 scenario S10
+
 ### Related requirements
 - SwRS-MDOKFSTUDIO-REVIEW-031: the host appends the reply inside the thread comment.
 - SwRS-MDOKFSTUDIO-REVIEW-032: the host removes the whole lines of a deleted thread.
@@ -96,6 +104,7 @@ The answer is matched to the request, see SwRS-MDOKFSTUDIO-TRUST-016.
 - Method: test/integration/inlineThread.test.ts (Delete thread, assert "one undo should restore the thread").
 - Method: visual scenario review-annotations/v11-inline-thread-light-900 (controls and reply).
 - Criteria: The body holds exactly one element with data-okf-thread-actions in a page with controls and none in a page without; one request carries the lines and the trimmed text and the controls are re-enabled by the answer; one delete request with the lines and no text is posted; no request is posted and the status line holds the message in the refusal cases; the status line holds the reason and the text area keeps its value.
+- Method: test/page/modules/inlineThread.test.ts (CR 618: undo and redo keys in the inline reply box run one native command and stay in the box).
 
 <!-- okf:links:start -->
 ### Links

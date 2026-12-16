@@ -626,3 +626,18 @@ test("a code passage longer than 10 000 offers nothing; a shorter one of a longe
   assert.ok(button(), "10 000 characters of a longer block");
   assert.equal(save().target.text.length, 10000);
 });
+
+// @tests_req SwRS-MDOKFSTUDIO-FM-028#S10
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-013#S17
+test("CR 618: undo and redo keys in the new comment box run one native command and stay in the box", () => {
+  const { document, input, posted } = openAndType();
+  const commands: string[] = [];
+  (document as any).execCommand = (command: string) => { commands.push(command); return true; };
+  const undo = document.fire("keydown", { target: input, key: "z", ctrlKey: true });
+  const redo = document.fire("keydown", { target: input, key: "Z", ctrlKey: true, shiftKey: true });
+  assert.deepEqual(commands, ["undo", "redo"]);
+  assert.deepEqual([undo.prevented, undo.stopped, redo.prevented, redo.stopped], [1, 1, 1, 1]);
+  document.fire("keydown", { target: input, key: "z", ctrlKey: true, isComposing: true });
+  assert.equal(commands.length, 2, "no command during a composition");
+  assert.equal(posted.length, 0);
+});

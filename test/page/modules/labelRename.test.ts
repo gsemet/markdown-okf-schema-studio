@@ -62,12 +62,14 @@ function harness(options: HarnessOptions = {}) {
   const popoverHeight = options.popoverHeight ?? 80;
   const innerHeight = 800;
   const scrolls: Array<[number, number]> = [];
+  const commands: string[] = [];
   const view = { scrollY: options.scrollY ?? 0 };
   const toolbar = options.toolbarBottom === undefined ? null : new FakeElement("div");
   if (toolbar) toolbar.rect = { top: 0, bottom: options.toolbarBottom!, left: options.toolbarSpan?.[0] ?? 0, right: options.toolbarSpan?.[1] ?? 1000, height: options.toolbarBottom! };
   const documentListeners = new Map<string, Array<{ handler: Handler; capture: boolean }>>();
   const document = {
     body,
+    execCommand: (command: string) => { commands.push(command); return true; },
     createElement: (tag: string) => {
       const element = new FakeElement(tag);
       if (tag === "div") element.rect = { top: 0, bottom: popoverHeight, left: 0, right: 300, height: popoverHeight };
@@ -114,7 +116,7 @@ function harness(options: HarnessOptions = {}) {
   const input = () => popover()?.children[0];
   const status = () => popover()?.children[1];
   return {
-    anchor, body, posted, state, runtime, timers, popover, input, status, documentListeners, scrolls, press,
+    anchor, body, commands, posted, state, runtime, timers, popover, input, status, documentListeners, scrolls, press,
     click(target: FakeElement) {
       const event = { target, defaultPrevented: false, stopped: false, stoppedImmediate: false,
         preventDefault() { this.defaultPrevented = true; },
@@ -290,4 +292,23 @@ test("a press on an element outside the popover (a table cell) closes it; a pres
   t.press(cell);
   assert.equal(t.popover(), undefined);
   assert.equal(t.posted.length, 0, "nothing is sent");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-FM-028#S10
+// @tests_req SwRS-MDOKFSTUDIO-MYST-011#S11
+test("CR 618: undo and redo keys in the rename field run one native command and stay in the field", () => {
+  const t = harness();
+  t.click(t.anchor);
+  const field = t.input()!;
+  let prevented = 0;
+  let stopped = 0;
+  const press = (init: Record<string, unknown>): void => {
+    field.fire("keydown", { ...init, preventDefault: () => { prevented += 1; }, stopPropagation: () => { stopped += 1; } });
+  };
+  press({ key: "z", ctrlKey: true });
+  press({ key: "Z", ctrlKey: true, shiftKey: true });
+  assert.deepEqual(t.commands, ["undo", "redo"]);
+  assert.deepEqual([prevented, stopped], [2, 2]);
+  assert.equal(t.posted.length, 0);
+  assert.ok(t.popover(), "the popover stays open");
 });
