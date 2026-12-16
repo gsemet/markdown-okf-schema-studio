@@ -10,6 +10,7 @@ Reason: Ajv compiles a schema with `new Function`, which a page policy without `
 - Markers: SwRS-MDOKFSTUDIO-FMSCHEMA-084 on the interpreter, SwRS-MDOKFSTUDIO-LIFE-215 on `buildChecks`.
 - Sources: src/core/frontmatter/jsonSchema/, src/core/frontmatter/schemaValidator.ts, scripts/embed-package.mjs, scripts/embed-page-assets.mjs, scripts/embed-eval-allowlist.json, THIRD-PARTY-NOTICES.md, package.json.
 - Tests: test/core/frontmatter/schemaValidatorParity.test.ts, test/core/frontmatter/schemaInterpreterEvalFree.test.ts, test/build/embedPackageChecks.test.ts, test/build/noAjvInBundles.test.ts, test/embed/rendering.test.ts.
+
 ### CR-614 step 1: one reference no longer costs the whole document (SwRS-MDOKFSTUDIO-LIFE-069)
 
 Reason: one link definition, label or `{ref}`, `{numref}` or `{eq}` role anywhere in a long document sent all of it to the full render, so every edit cost the size of the document. A chunk now takes what it needs from the rest of the document, computed once per render: the link definitions of other chunks that it uses and the counts of figures, tables and equations before it; both are part of its cache key, and only of the chunks that use them. A reference to a label of another chunk, a footnote and a table of contents marker still send the document to the full render. The measured saving is not known yet.
