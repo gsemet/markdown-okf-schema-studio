@@ -2,11 +2,10 @@
 type: StRS
 id: StRS-MDOKFSTUDIO-MYST-010
 uuid: 677fd5dd-ea2f-44ef-ac81-8815decd7bc1
-title: Definition lists and inline roles are typeset in the preview
-description: When a document uses MyST definition lists or the inline roles for
-  subscript, superscript, abbreviations, keys, documents and downloads, the
-  Studio SHALL typeset them in the preview without a Sphinx build, and SHALL
-  keep a numbered reference it cannot number as inert text.
+title: A writer reads typeset definition lists and inline roles
+description: When a document uses a definition list or an inline role, Markdown
+  OKF Studio SHALL typeset it in the preview without a Sphinx build and keep a
+  numbered reference it cannot number as inert text.
 project: markdown-okf-schema-studio
 scope: myst
 req_lifecycle: proposed
@@ -17,20 +16,19 @@ derives_from: []
 scenarios:
 - id: S1
   title: Text constructs
-user_need: As a writer, I want definition lists and inline roles typeset as
-  readers will see them, without building, so that I can check my text in VS
-  Code.
+user_need: A writer needs definition lists and inline roles typeset as readers
+  will see them, without building, so that text can be checked in VS Code.
 derived_by:
 - SwRS-MDOKFSTUDIO-MYST-006
 supersedes: []
 default_owner_email: gaetan@xeberon.net
 ---
 
-## Definition lists and inline roles are typeset in the preview
+## A writer reads typeset definition lists and inline roles
 
 ### Normative behavior
 
-When a document uses MyST definition lists or the inline roles for subscript, superscript, abbreviations, keys, documents and downloads, the Studio SHALL typeset them in the preview without a Sphinx build, and SHALL keep a numbered reference it cannot number as inert text.
+When a document uses a definition list or an inline role, Markdown OKF Studio SHALL typeset it in the preview without a Sphinx build and keep a numbered reference it cannot number as inert text.
 
 ### Preserved stakeholder intent
 
@@ -41,7 +39,7 @@ Writers want definition lists, subscript, superscript, abbreviations and keys ty
 - Definition lists, subscript, superscript, abbreviations and keys are typeset in the preview without a Sphinx build.
 - Document and download roles are plain links to the written target.
 - A numbered reference needs a build to get its number; it stays an inert placeholder.
-- Taken from StRS-MDOKFSTUDIO-MYST-007 (definition lists and text roles), which this StRS and three others replace.
+- Taken from an earlier, broader StRS of the MyST scope (retired), which this StRS and three others replace.
 
 ### Use case diagram
 

@@ -267,6 +267,7 @@ function maskBlockComments(text: string): string {
 type Definition = string | null;
 
 // @implements_req SwRS-MDOKFSTUDIO-DIAG-016
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-048
 /**
  * The refusal message when a diagram source for the PlantUML JAR (or a file it includes) reads a
  * file outside `workspaceRoot`, or reads one the check cannot confirm; undefined when every read

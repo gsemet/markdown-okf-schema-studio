@@ -3,13 +3,10 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-GFM-008
 uuid: a9e2c6ed-4d23-4ee1-a77c-663ca28f4e90
 title: Code blocks use one font scale, one box and scroll long lines
-description: When a code block is shown, the extension SHALL style the block
-  with the editor foreground colour, a font size of 0.92em, a 4 px radius, a
-  border and the code-block background, scroll a line wider than the block
-  inside it outside Auto width mode, keep a right margin of 1em between the text
-  and the right border at every horizontal scroll position, the end of the
-  scroll included, in every width mode, and keep the background soft and
-  readable in the forced white and cream themes.
+description: When a code block is shown, Markdown OKF Studio SHALL style it as
+  one box with one font scale and scroll a line wider than the block inside it,
+  keeping a right margin between the text and the border at every scroll
+  position.
 project: markdown-okf-schema-studio
 scope: gfm
 req_lifecycle: proposed
@@ -53,7 +50,7 @@ supersedes: []
 
 ### Normative behavior
 
-When a code block is shown, the extension SHALL style the block with the editor foreground colour, a font size of 0.92em, a 4 px radius, a border and the code-block background, scroll a line wider than the block inside it outside Auto width mode, keep a right margin of 1em between the text and the right border at every horizontal scroll position, the end of the scroll included, in every width mode, and keep the background soft and readable in the forced white and cream themes.
+When a code block is shown, Markdown OKF Studio SHALL style it as one box with one font scale and scroll a line wider than the block inside it, keeping a right margin between the text and the border at every scroll position.
 
 ### Scenario S1 (nominal): Fenced blocks share one style
 
@@ -105,12 +102,6 @@ When a code block is shown, the extension SHALL style the block with the editor 
 | nested in a list | The margin holds at scroll start and at the end |
 | nested in an admonition | The margin holds at scroll start and at the end |
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-GFM-007: highlights fenced code
-- SwRS-MDOKFSTUDIO-GFM-009: colours and shapes diff blocks
-- SwRS-MDOKFSTUDIO-GFM-012: draws code blocks on the dark background and sets the token colours
-
 ### Verification notes
 
 - Method: test/core/preview/previewStyles.test.ts (block style on top-level and nested blocks, white and cream rules; one font scale, one box and the scroll rule: "code blocks use one font scale, one box, and scroll a long line only when it does not fit")
@@ -120,6 +111,12 @@ When a code block is shown, the extension SHALL style the block with the editor 
 - Method: test/page/codeBlockRightMargin.test.ts, a real Chromium page on the rendered page and the shipped stylesheet, 460 px pane, dark background and line numbers on and off, Margin and Auto width: the rows of S6 at scroll start and end (pixels of the right 1em strip, gap of the longest line, no wrap, nothing else moved), and the exact-fit line and the one a character longer; the margin has the block's background inside a table row, a quote in an admonition, side-by-side panes and an HTML frame in edit mode, and a file name does not widen its block
 - Method: test/visual/codeBlockComfortScenarios.ts (`code-blocks/v24-right-margin-end-dark-460`, a dark numbered block scrolled to its end)
 - Criteria: computed values equal the stated style on top-level and nested blocks; block scrollWidth exceeds clientWidth for the long line, equals it for the exact-fit line and the document never overflows; no character is drawn within 1em of the right border and the longest line ends 1em (within 1 px) before it at the end of the scroll; the white and cream rules set a soft background and a readable text colour
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-GFM-007: highlights fenced code
+- SwRS-MDOKFSTUDIO-GFM-009: colours and shapes diff blocks
+- SwRS-MDOKFSTUDIO-GFM-012: draws code blocks on the dark background and sets the token colours
 
 <!-- okf:links:start -->
 ### Links

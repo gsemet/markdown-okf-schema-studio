@@ -3,10 +3,9 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-DIAG-002
 uuid: 8753fd04-8b2e-4a31-82ad-d1e6a64addf5
 title: "Mermaid colours follow the preview theme"
-description: "When the page draws a Mermaid diagram, the extension SHALL take its
-  colours from the preview theme variables, use a built-in fallback for any variable
-  that is missing, empty or a CSS system colour keyword, and draw it again when the
-  theme colours change."
+description: "When the page draws a Mermaid diagram, Markdown OKF Studio SHALL take
+  its colours from the preview theme, use a built-in fallback for a missing or unusable
+  colour, and draw it again when the theme colours change."
 project: markdown-okf-schema-studio
 scope: diagrams
 req_lifecycle: proposed
@@ -59,9 +58,7 @@ supersedes: []
 
 ### Normative behavior
 
-When the page draws a Mermaid diagram, the extension SHALL take its colours from the preview theme variables, use a built-in fallback for any variable that is missing, empty or a CSS system colour keyword, and draw it again when the theme colours change.
-
-The palette diagrams (treemap, mindmap, timeline, kanban and radar) take the chart palette of the theme with a label colour that reads on each palette colour, and a Sankey is repainted with the same palette; an author's own colour wins (scenarios S6 and S7).
+When the page draws a Mermaid diagram, Markdown OKF Studio SHALL take its colours from the preview theme, use a built-in fallback for a missing or unusable colour, and draw it again when the theme colours change.
 
 ### Scenario S1 (nominal): Colours come from the theme variables
 
@@ -142,17 +139,6 @@ The two palettes of eight colours (light and dark) are fixed colours, not fallba
 - WHEN the page draws them
 - THEN each part of the picture is as the table says, and the picture stays readable in high contrast (forced colours)
 
-### Known issues
-
-- Known issue: The redraw evidence covers dark, white and cream; the light mode relies on the same observer.
-- Known issue: The fallback colours are fixed colours of a light palette.
-- Known issue: Edge label readability is checked by the visual campaign only; no unit test.
-- Known issue: The fallback ramp end of a chart (#eef3fa light, #262c35 dark) is used only when the theme's background or accent is unreadable or fully transparent; otherwise the low end is the background mixed with 10 % of the accent, so a white page with the fallback accent gives #eaf0f8 and a #1e1e1e page gives #262c32.
-- Known issue: A Sankey colour set by the author that is exactly one of the ten default colours of Mermaid is repainted like a default colour.
-- Known issue: A Sankey with more than eight nodes repeats palette colours unevenly: node 9 takes the colour of node 1 and node 10 that of node 2, and from node 11 on Mermaid's own cycle repeats, so node 11 again takes the colour of node 1.
-- Known issue: The Sankey link keeps the multiply blend rule in the diagram style sheet; only the link style written in the picture is repainted.
-- Known issue: Under the preview's content security policy the leaf labels of a treemap lose the inline style of their text (including an author's `color`) when Mermaid measures them, so the foreground reaches them through the style sheet rule and the repaint acts on the section labels and the values.
-
 ### Verification notes
 
 - Method: test/core/preview/themeTokens.test.ts (colours come from the theme variables: every token the Mermaid theme reads is in the token map)
@@ -165,6 +151,17 @@ The two palettes of eight colours (light and dark) are fixed colours, not fallba
 - Method: test/page/modules/mermaidTheme.test.ts (the Sankey repaint by index of the ten colours, the author's colours kept, no multiplied link, the treemap labels in the foreground with the author's fill kept, the diagram style sheet with the two tints and no !important)
 - Method: test/page/chartCsp.test.ts (in a real page: the treemap default labels in the foreground and an author's `classDef` fill and colour kept, a Sankey painted with the first five palette colours and no default colour of Mermaid or multiplied link, and no policy violation beyond the measurement baseline)
 - Criteria: Node fills follow --studio-textCodeBlock-background in every checked theme mode; node fills follow the theme after each switch and the label count is unchanged; the picture loads and is readable with no host colour variable; label count equals the source and every ratio is at least 4.5; the border, secondary and tertiary colours given to Mermaid equal their variables or their fallbacks; an attribute change with unchanged colours draws nothing; each palette label reaches 4.5:1 and the treemap labels are in the foreground; a default Sankey carries only palette colours and an author's colour is kept.
+
+### Known issues
+
+- Known issue: The redraw evidence covers dark, white and cream; the light mode relies on the same observer.
+- Known issue: The fallback colours are fixed colours of a light palette.
+- Known issue: Edge label readability is checked by the visual campaign only; no unit test.
+- Known issue: The fallback ramp end of a chart (#eef3fa light, #262c35 dark) is used only when the theme's background or accent is unreadable or fully transparent; otherwise the low end is the background mixed with 10 % of the accent, so a white page with the fallback accent gives #eaf0f8 and a #1e1e1e page gives #262c32.
+- Known issue: A Sankey colour set by the author that is exactly one of the ten default colours of Mermaid is repainted like a default colour.
+- Known issue: A Sankey with more than eight nodes repeats palette colours unevenly: node 9 takes the colour of node 1 and node 10 that of node 2, and from node 11 on Mermaid's own cycle repeats, so node 11 again takes the colour of node 1.
+- Known issue: The Sankey link keeps the multiply blend rule in the diagram style sheet; only the link style written in the picture is repainted.
+- Known issue: Under the preview's content security policy the leaf labels of a treemap lose the inline style of their text (including an author's `color`) when Mermaid measures them, so the foreground reaches them through the style sheet rule and the repaint acts on the section labels and the values.
 
 <!-- okf:links:start -->
 ### Links

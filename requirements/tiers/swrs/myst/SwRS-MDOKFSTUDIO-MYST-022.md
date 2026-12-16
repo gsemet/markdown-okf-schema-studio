@@ -3,11 +3,9 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-MYST-022
 uuid: 76d35011-2066-4e10-90c4-ac81d4c50fbe
 title: Tab sets render a tab bar with one panel shown at a time
-description: 'When a document holds a {tab-set} with {tab-item} children, the extension
-  SHALL render a tab bar with ARIA tab roles and the tab-item titles, show only the
-  panel of the selected tab (the :selected: item, else the first), keep every tab
-  item a block that edit mode edits on its own source lines, and keep :sync: keys
-  on the tabs.'
+description: When a document holds a tab set with tab items, Markdown OKF Studio
+  SHALL render a tab bar with the item titles and show only the panel of the
+  selected tab, the selected item or else the first.
 project: MDOKFSTUDIO
 scope: myst
 req_lifecycle: proposed
@@ -42,7 +40,7 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When a document holds a {tab-set} with {tab-item} children, the extension SHALL render a tab bar with ARIA tab roles and the tab-item titles, show only the panel of the selected tab (the :selected: item, else the first), keep every tab item a block that edit mode edits on its own source lines, and keep :sync: keys on the tabs.
+When a document holds a tab set with tab items, Markdown OKF Studio SHALL render a tab bar with the item titles and show only the panel of the selected tab, the selected item or else the first.
 
 ### Scenario S1 (nominal): A tab set renders a tab bar and the selected panel
 
@@ -67,14 +65,14 @@ When a document holds a {tab-set} with {tab-item} children, the extension SHALL 
 - WHEN a tab is clicked and then its panel
 - THEN the click on the tab bar only selects the tab and opens no editor, and the click on the shown panel opens the raw source of that `{tab-item}` only (its own lines), whose tab-set and panels each carry their `data-line` range
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-MYST-023: how a tab is selected by click and keyboard.
-
 ### Verification notes
 
 - Method: test/core/render/cardsTabs.test.ts (roles, ids, selection, hidden panels, sync attributes, source lines, nesting, sanitized output without script or handler, style rules) the screenshot scenarios myst/v41-cards-tabs-version-cream-900 and myst/v42-cards-tabs-version-dark-900 (the painted bar and one shown panel in both themes) and the real-window scenario test/integration/mystBlocksWindow.ts (the painted bar and panel, the click on a panel in edit mode)
 - Criteria: the sanitized tree matches the table above and the painted page shows one panel at a time; the sanitizer is unchanged, the roles and ids pass its allow-list.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-MYST-023: how a tab is selected by click and keyboard.
 
 <!-- okf:links:start -->
 ### Links
@@ -82,5 +80,5 @@ When a document holds a {tab-set} with {tab-item} children, the extension SHALL 
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-MYST-008](../../strs/myst/StRS-MDOKFSTUDIO-MYST-008.md): Grids, cards and tabs lay out a document in the preview
+  - [StRS-MDOKFSTUDIO-MYST-008](../../strs/myst/StRS-MDOKFSTUDIO-MYST-008.md): A writer lays out grids, cards and tabs in the preview
 <!-- okf:links:end -->

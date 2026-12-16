@@ -103,6 +103,7 @@ async function jarIdentityOf(files: PlantUmlFiles, jarPath: string | undefined):
 }
 
 // @implements_req SwRS-MDOKFSTUDIO-DIAG-003
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-047
 function cacheKey(
   source: string,
   command: string,

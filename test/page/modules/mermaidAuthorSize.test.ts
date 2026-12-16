@@ -3,7 +3,7 @@ import { test } from "node:test";
 
 import { authorFontSize } from "../../../src/page/modules/mermaidAuthorSize";
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-001#S9
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-045#S2
 test("the font size of an init directive is the author's size, as a CSS length", () => {
   assert.equal(authorFontSize("%%{init: {'themeVariables': {'fontSize': '20px'}}}%%\ngraph TD; A-->B"), "20px");
   assert.equal(authorFontSize('%%{init: {"themeVariables": {"fontSize": "18pt"}}}%%\ngraph TD'), "18pt");
@@ -15,13 +15,13 @@ test("the font size of an init directive is the author's size, as a CSS length",
   );
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-001#S9
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-045#S2
 test("the font size of a front matter config is the author's size", () => {
   const source = ["---", "config:", "  themeVariables:", "    fontSize: 20px", "---", "graph TD; A-->B"].join("\n");
   assert.equal(authorFontSize(source), "20px");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-001#S9
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-045#S2
 test("no size, an unreadable directive or an unsafe value gives no size, so the pinned size applies", () => {
   assert.equal(authorFontSize("graph TD; A-->B"), undefined);
   assert.equal(authorFontSize("%%{init: not json}%%\ngraph TD"), undefined);

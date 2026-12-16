@@ -2,21 +2,20 @@
 type: StRS
 id: StRS-MDOKFSTUDIO-DIAG-002
 uuid: 9254b21e-ff7b-4d61-abe6-332c662824f6
-title: A writer reads PlantUML diagrams without any setup
-description: When a writer previews a document with a PlantUML fence or
-  directive, the Studio SHALL draw it with the bundled engine, in the preview
-  colours, without Java or network, and show a message that names the cause and
-  the JAR option and keep the source readable when the bundled engine cannot
-  draw it.
+title: "A writer reads PlantUML diagrams without any setup"
+description: "When a writer previews a document with a PlantUML fence or directive,
+  Markdown OKF Studio SHALL draw it with the bundled engine in the preview colours,
+  without Java or network, and, when the engine cannot draw it, show a message naming
+  the cause and the JAR option and keep the source readable."
 project: markdown-okf-schema-studio
 scope: diagrams
 req_lifecycle: approved
 status: stable
 approved_by: gaetan@xeberon.net
-approved_at: '2026-12-16T12:00:00+01:00'
+approved_at: '2026-12-16T11:16:00+01:00'
 verified:
   by: human:gaetan@xeberon.net
-  at: '2026-12-16T12:00:00+01:00'
+  at: '2026-12-16T11:16:00+01:00'
 origin: native
 tier: StRS
 derives_from: []
@@ -28,9 +27,9 @@ scenarios:
   title: Read a PlantUML diagram
 - id: S2
   title: Learn why a diagram has no picture
-user_need: As a writer, I get PlantUML pictures right after installing the
-  extension, also in Restricted Mode, and learn why a diagram has no picture and
-  what to change instead of seeing a blank block.
+user_need: "A writer needs PlantUML pictures right after installing the extension,
+  also in Restricted Mode, and a cause and a way forward when a diagram has no picture,
+  so that no block stays blank without a reason."
 derived_by:
 - SwRS-MDOKFSTUDIO-DIAG-006
 - SwRS-MDOKFSTUDIO-DIAG-007
@@ -46,7 +45,7 @@ supersedes: []
 
 ### Normative behavior
 
-When a writer previews a document with a PlantUML fence or directive, the Studio SHALL draw it with the bundled engine, in the preview colours, without Java or network, and show a message that names the cause and the JAR option and keep the source readable when the bundled engine cannot draw it.
+When a writer previews a document with a PlantUML fence or directive, Markdown OKF Studio SHALL draw it with the bundled engine in the preview colours, without Java or network, and, when the engine cannot draw it, show a message naming the cause and the JAR option and keep the source readable.
 
 ### Preserved stakeholder intent
 
@@ -103,13 +102,13 @@ sequenceDiagram
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derived by:
-  - [SwRS-MDOKFSTUDIO-DIAG-006](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-006.md): PlantUML fences become centred inert pictures drawn by the built-in engine
-  - [SwRS-MDOKFSTUDIO-DIAG-007](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-007.md): The useJar and jarPath settings choose the PlantUML engine
-  - [SwRS-MDOKFSTUDIO-DIAG-008](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-008.md): The built-in engine refuses what needs a URL, a library or more than 1 MiB
+  - [SwRS-MDOKFSTUDIO-DIAG-006](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-006.md): PlantUML fences become centred inert pictures from the built-in engine
+  - [SwRS-MDOKFSTUDIO-DIAG-007](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-007.md): The JAR setting chooses the PlantUML engine
+  - [SwRS-MDOKFSTUDIO-DIAG-008](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-008.md): The built-in engine refuses a URL, a library or too large a source
   - [SwRS-MDOKFSTUDIO-DIAG-009](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-009.md): Built-in pictures are kept by source and drawn one at a time
   - [SwRS-MDOKFSTUDIO-DIAG-012](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-012.md): Served include files are watched and redraw their diagrams
   - [SwRS-MDOKFSTUDIO-DIAG-043](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-043.md): A standalone page draws each diagram kind from its own inlined engine
 - Depends on:
-  - [SwRS-MDOKFSTUDIO-DIAG-003](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-003.md): Diagrams are drawn once per source and theme and late results are dropped
-  - [SwRS-MDOKFSTUDIO-DIAG-028](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-028.md): A diagram renderer script loads only when the page holds a figure of its engine
+  - [SwRS-MDOKFSTUDIO-DIAG-003](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-003.md): Diagrams are drawn once per source and theme, late results dropped
+  - [SwRS-MDOKFSTUDIO-DIAG-028](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-028.md): A diagram engine script loads only when the page holds its figure
 <!-- okf:links:end -->

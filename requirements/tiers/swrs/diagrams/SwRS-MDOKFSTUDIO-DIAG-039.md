@@ -2,12 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-DIAG-039
 uuid: 79983085-f403-44b1-8a90-57b9ce47784a
-title: A draw.io drawing follows the preview theme by its adaptiveColors and
-  redraws on a change
-description: When the preview theme is dark, the page SHALL draw a draw.io
-  diagram with the dark variant its adaptiveColors mode gives, or on a white
-  panel when the mode is none, and SHALL draw it again when the theme or the
-  source changes.
+title: "A draw.io drawing follows the preview theme and redraws on change"
+description: "When the preview theme is dark, Markdown OKF Studio SHALL draw a draw.io
+  diagram in the dark variant that its adaptive colours mode gives, or on a white
+  panel when the mode is none, and draw it again when the theme or the source changes."
 project: markdown-okf-schema-studio
 scope: diagrams
 req_lifecycle: proposed
@@ -36,11 +34,11 @@ tested_in_files:
 - test/visual/drawioScenarios.ts
 ---
 
-## A draw.io drawing follows the preview theme by its adaptiveColors and redraws on a change
+## A draw.io drawing follows the preview theme and redraws on change
 
 ### Normative behavior
 
-When the preview theme is dark, the page SHALL draw a draw.io diagram with the dark variant its adaptiveColors mode gives, or on a white panel when the mode is none, and SHALL draw it again when the theme or the source changes.
+When the preview theme is dark, Markdown OKF Studio SHALL draw a draw.io diagram in the dark variant that its adaptive colours mode gives, or on a white panel when the mode is none, and draw it again when the theme or the source changes.
 
 ### Scenario S1 (nominal): The dark preview draws the dark variant, or a white panel for none
 
@@ -64,15 +62,16 @@ The preview's theme is read from the page; no setting is added.
 - WHEN it is drawn in any theme
 - THEN that colour is not in the picture: the page of the preview shows through
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-DIAG-031: the redraw and the cache of the common runtime
-- SwRS-MDOKFSTUDIO-DIAG-027: an exported drawing is the picture the preview shows
-
 ### Verification notes
 
 - Method: test/page/drawioCsp.test.ts (the colours in pixels, dark and light, for auto and none), test/page/drawioPage.test.ts (the theme change and the return; the declared background is not drawn), test/page/drawioExport.test.ts (the picture in an exported page, light and dark)
 - Criteria: the scheme of the picture follows the table; the colour of a declared background is not in the picture.
+- Detail: the dark variant comes from the adaptiveColors mode of the file; a white panel is used when the mode is none.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-DIAG-031: the redraw and the cache of the common runtime
+- SwRS-MDOKFSTUDIO-DIAG-027: an exported drawing is the picture the preview shows
 
 <!-- okf:links:start -->
 ### Links

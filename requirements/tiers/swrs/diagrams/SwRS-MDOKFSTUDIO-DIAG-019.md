@@ -2,14 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-DIAG-019
 uuid: e1a45a25-7904-44bd-9d76-e7de85bbf489
-title: JAR results replace the diagrams of the current render in order
-description: When the JAR pipeline finishes the diagrams of the current render,
-  the extension SHALL match each result to its diagram in document order with
-  the diagram's source line and replace the content of its diagram element with
-  an image of the diagram's alt text (default "PlantUML diagram") and width and
-  a data URI of the SVG and state rendered, or with a paragraph of the classes
-  myst-plantuml-error and myst-diagram-error holding the message and the state
-  error or unavailable.
+title: "JAR results replace the diagrams of the current render in order"
+description: "When the JAR pipeline finishes the diagrams of the current render, Markdown
+  OKF Studio SHALL match each result to its diagram in document order and replace
+  the content of the diagram with its picture, or with an error message and state."
 project: markdown-okf-schema-studio
 scope: diagrams
 req_lifecycle: proposed
@@ -57,7 +53,7 @@ supersedes: []
 
 ### Normative behavior
 
-When the JAR pipeline finishes the diagrams of the current render, the extension SHALL match each result to its diagram in document order with the diagram's source line and replace the content of its diagram element with an image of the diagram's alt text (default "PlantUML diagram") and width and a data URI of the SVG and state rendered, or with a paragraph of the classes myst-plantuml-error and myst-diagram-error holding the message and the state error or unavailable.
+When the JAR pipeline finishes the diagrams of the current render, Markdown OKF Studio SHALL match each result to its diagram in document order and replace the content of the diagram with its picture, or with an error message and state.
 
 ### Scenario S1 (nominal): Results follow the document order
 - GIVEN three diagrams that finish in another order
@@ -107,6 +103,16 @@ When the JAR pipeline finishes the diagrams of the current render, the extension
 - THEN they are held and the editor stays open
 - AND when the edit ends the held results are applied, the latest one winning
 
+### Verification notes
+- Method: test/core/render/diagReq.jar.requirements.test.ts `JAR results come back in document order with the source line of their diagram` and `one failing JAR diagram leaves the pictures of the other diagrams intact` (order, single failure, all fail).
+- Method: test/core/render/plantUmlRenderer.test.ts (renders PlantUML through the configured external JAR and injects an image; image or message plus state).
+- Method: test/core/preview/contentPatch.test.ts (injecting PlantUML diagrams into a page keeps its shell key, so the diagrams can be patched in; patch or full HTML according to readiness).
+- Method: test/session/diagReq.plantuml.requirements.test.ts `JAR results of a render that is no longer the current one are dropped` (older render stage).
+- Method: test/core/state/editLock.test.ts (deferred plantuml work, latest wins; open editor and editor closed).
+- Method: test/visual/scenarioDefinitions1.ts, visual scenarios diagrams v04 and v05 (light and dark loaded picture).
+- Criteria: Document order is preserved, failures are isolated, only the current stage is updated, an image or a message plus state is shown, and work is deferred while editing.
+- Detail: the image takes the alt text of the diagram (default "PlantUML diagram"), its width and a data URI of the SVG, with the state rendered; an error is a paragraph of the classes myst-plantuml-error and myst-diagram-error with the state error or unavailable.
+
 ### Known issues
 - Known issue: When the injected page equals the current one and there are no warnings, nothing is done.
 - Known issue: Environment dependent: the visual scenarios of the working installation fail when plantuml is not on the PATH and are not routed through useJar.
@@ -116,15 +122,6 @@ When the JAR pipeline finishes the diagrams of the current render, the extension
 - SwRS-MDOKFSTUDIO-DIAG-016: how the JAR pipeline runs one process per diagram.
 - SwRS-MDOKFSTUDIO-DIAG-017: the messages a failed diagram shows and the warning each failure adds.
 - SwRS-MDOKFSTUDIO-DIAG-018: the bounds of a JAR render.
-
-### Verification notes
-- Method: test/core/render/diagReq.jar.requirements.test.ts `JAR results come back in document order with the source line of their diagram` and `one failing JAR diagram leaves the pictures of the other diagrams intact` (order, single failure, all fail).
-- Method: test/core/render/plantUmlRenderer.test.ts (renders PlantUML through the configured external JAR and injects an image; image or message plus state).
-- Method: test/core/preview/contentPatch.test.ts (injecting PlantUML diagrams into a page keeps its shell key, so the diagrams can be patched in; patch or full HTML according to readiness).
-- Method: test/session/diagReq.plantuml.requirements.test.ts `JAR results of a render that is no longer the current one are dropped` (older render stage).
-- Method: test/core/state/editLock.test.ts (deferred plantuml work, latest wins; open editor and editor closed).
-- Method: test/visual/scenarioDefinitions1.ts, visual scenarios diagrams v04 and v05 (light and dark loaded picture).
-- Criteria: Document order is preserved, failures are isolated, only the current stage is updated, an image or a message plus state is shown, and work is deferred while editing.
 
 <!-- okf:links:start -->
 ### Links

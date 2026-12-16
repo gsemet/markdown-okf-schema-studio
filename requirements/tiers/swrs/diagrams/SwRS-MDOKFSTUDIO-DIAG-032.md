@@ -2,9 +2,9 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-DIAG-032
 uuid: 99bdb5fe-8f43-4b4f-9205-3ff6dee397a1
-title: A broken Excalidraw scene shows the message and its source
-description: When an Excalidraw scene cannot be drawn, the page SHALL show the
-  reason in the place of the drawing and show the source of the scene.
+title: "A broken Excalidraw scene shows the message and its source"
+description: "When an Excalidraw scene cannot be drawn, Markdown OKF Studio SHALL
+  show the reason in place of the drawing and show the source of the scene."
 project: markdown-okf-schema-studio
 scope: diagrams
 req_lifecycle: proposed
@@ -37,7 +37,7 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When an Excalidraw scene cannot be drawn, the page SHALL show the reason in the place of the drawing and show the source of the scene.
+When an Excalidraw scene cannot be drawn, Markdown OKF Studio SHALL show the reason in place of the drawing and show the source of the scene.
 
 ### Scenario S1 (nominal): A scene that cannot be drawn shows its reason and source
 
@@ -52,22 +52,22 @@ When an Excalidraw scene cannot be drawn, the page SHALL show the reason in the 
 
 In each case the figure shows `div.myst-diagram-error` with the message and the source panel is shown.
 
-### Scenario S2 (boundary): The engine is unavailable
+### Scenario S2 (failure): The engine is unavailable
 
 | Event | Outcome |
 | --- | --- |
 | the engine script fires its `error` event | each Excalidraw figure shows the unavailable display at once, with its source |
 | the page has loaded and no Excalidraw drawer registered | the same, at once |
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-DIAG-031: the redraw after a change
-
 ### Verification notes
 
 - Method: test/page/modules/excalidrawScene.test.ts (the reading errors), test/page/excalidrawPage.test.ts (the display of each case in a real page, the unavailable drawer), test/page/modules/diagramRuntime.test.ts (the unavailable events)
 - Method: test/visual (the diagrams scenario v25: a broken scene, cream)
 - Criteria: the message and the source are visible; no timer is waited for.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-DIAG-031: the redraw after a change
 
 <!-- okf:links:start -->
 ### Links

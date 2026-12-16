@@ -2,11 +2,11 @@
 type: StRS
 id: StRS-MDOKFSTUDIO-DIAG-006
 uuid: 66eb51a5-33ed-4959-80d8-3626f3a4095a
-title: A writer reads an Excalidraw drawing in the page
-description: When a document holds an Excalidraw drawing, as a fence, a
-  directive or an image link to a file, the Studio SHALL draw it in the page in
-  the colours of the preview theme, with nothing fetched or executed, and show
-  the message and the source when the scene cannot be drawn.
+title: "A writer reads an Excalidraw drawing in the page"
+description: "When a document holds an Excalidraw drawing, as a fence, directive or
+  image link, Markdown OKF Studio SHALL draw it in the page in the preview theme colours
+  with nothing fetched or executed, and show the message and the source when the scene
+  cannot be drawn."
 project: markdown-okf-schema-studio
 scope: diagrams
 req_lifecycle: proposed
@@ -25,9 +25,9 @@ scenarios:
   title: Read a drawing kept in its own file
 - id: S3
   title: See why a drawing cannot be drawn
-user_need: A writer keeps an Excalidraw drawing in the document or next to it
-  and reads it in the page, in the theme of the preview, without opening an
-  editor.
+user_need: "A writer needs to keep an Excalidraw drawing in the document or next to
+  it, so that it reads in the page in the theme of the preview without opening an
+  editor."
 derived_by:
 - SwRS-MDOKFSTUDIO-DIAG-029
 - SwRS-MDOKFSTUDIO-DIAG-030
@@ -41,7 +41,7 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When a document holds an Excalidraw drawing, as a fence, a directive or an image link to a file, the Studio SHALL draw it in the page in the colours of the preview theme, with nothing fetched or executed, and show the message and the source when the scene cannot be drawn.
+When a document holds an Excalidraw drawing, as a fence, directive or image link, Markdown OKF Studio SHALL draw it in the page in the preview theme colours with nothing fetched or executed, and show the message and the source when the scene cannot be drawn.
 
 ### Preserved stakeholder intent
 
@@ -105,12 +105,12 @@ sequenceDiagram
 
 - Derived by:
   - [SwRS-MDOKFSTUDIO-DIAG-029](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-029.md): An excalidraw fence or a body directive is drawn as a figure
-  - [SwRS-MDOKFSTUDIO-DIAG-030](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-030.md): The Excalidraw engine draws with bundled fonts and no request, worker or WebAssembly
-  - [SwRS-MDOKFSTUDIO-DIAG-031](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-031.md): An Excalidraw drawing follows the preview theme and redraws on a change
+  - [SwRS-MDOKFSTUDIO-DIAG-030](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-030.md): The Excalidraw engine draws with bundled fonts and no outside request
+  - [SwRS-MDOKFSTUDIO-DIAG-031](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-031.md): An Excalidraw drawing follows the preview theme and redraws on change
   - [SwRS-MDOKFSTUDIO-DIAG-032](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-032.md): A broken Excalidraw scene shows the message and its source
   - [SwRS-MDOKFSTUDIO-DIAG-043](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-043.md): A standalone page draws each diagram kind from its own inlined engine
 - Depends on:
-  - [SwRS-MDOKFSTUDIO-DIAG-028](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-028.md): A diagram renderer script loads only when the page holds a figure of its engine
-  - [SwRS-MDOKFSTUDIO-DIAG-033](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-033.md): A diagram directive with a path and an image link draw a diagram file
-  - [SwRS-MDOKFSTUDIO-DIAG-035](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-035.md): A diagram file is read under the include rules and a changed file redraws
+  - [SwRS-MDOKFSTUDIO-DIAG-028](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-028.md): A diagram engine script loads only when the page holds its figure
+  - [SwRS-MDOKFSTUDIO-DIAG-033](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-033.md): A diagram directive with a path or an image link draws the file
+  - [SwRS-MDOKFSTUDIO-DIAG-035](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-035.md): A diagram file is read under the include rules and redrawn on change
 <!-- okf:links:end -->

@@ -382,7 +382,7 @@ function filesHolding(...paths: string[]): { stat: (target: string) => Promise<{
   };
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-016#S11
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-048#S4
 test("a bare program name is looked up on the PATH only, in order, as the spawn does", async () => {
   const win = (...names: string[]): ReturnType<typeof filesHolding> => filesHolding(...names);
   const environment = { Path: 'C:\\Tools;"C:\\Quoted Tools";;relative\\bin;.;C:\\Last' };
@@ -401,7 +401,7 @@ test("a bare program name is looked up on the PATH only, in order, as the spawn 
   assert.equal(await resolveCommandOnPath(filesHolding("/opt/bin/java.exe", "rel/java"), "java", { PATH: "/opt/bin:rel:." }, "linux"), undefined);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-016#S11
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-048#S4
 test("a bare java or plantuml is the one found on the PATH, or none is started, on every platform and read", async () => {
   await withWorkspace(async (workspace) => {
     const windows = { Path: "C:\\Tools" };
@@ -450,7 +450,7 @@ test("a bare java or plantuml is the one found on the PATH, or none is started, 
   });
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-016#S11
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-048#S4
 test("the program is looked up in the environment and platform of the machine that runs it", async () => {
   await withWorkspace(async (workspace) => {
     // A machine unlike the one this code runs on: its PATH and platform come with its processes.
@@ -491,7 +491,7 @@ test("a relative JAR path is always refused and no process is started", async ()
   });
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-016#S11
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-048#S4
 test("with restricted reads a relative executable path is refused and no process is started", async () => {
   await withWorkspace(async (workspace) => {
     for (const [options, expected] of [
@@ -510,7 +510,7 @@ test("with restricted reads a relative executable path is refused and no process
   });
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-016#S11
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-048#S4
 test("with restricted reads the JAR is given the include rules of the built-in engine", async () => {
   await withWorkspace(async (workspace) => {
     fs.mkdirSync(path.join(workspace.root, ".private"));

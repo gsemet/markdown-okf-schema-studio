@@ -3,13 +3,9 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-MYST-012
 uuid: 75936e60-1469-4f21-b56e-846e2cec51bb
 title: "The host renames only the label text in one undo step"
-description: "When the host receives a label rename, the extension SHALL change only
-  the `(old)=` text of the stated line as one undo step of the source editor, keeping
-  surrounding whitespace and CRLF endings, and when that line is no longer exactly
-  `(old)=` change nothing and answer The label is no longer on that line. Refresh
-  the preview, without searching other lines; it SHALL accept a previewLabelRename
-  message only with a source line, two valid label names and the current render, and
-  answer previewLabelRenameResult with the same edit id."
+description: When the host receives a valid label rename message, the host SHALL
+  change only the label text of the stated line as one undo step and answer with
+  the same edit id.
 project: markdown-okf-schema-studio
 scope: myst
 req_lifecycle: proposed
@@ -62,7 +58,7 @@ supersedes: []
 
 ### Normative behavior
 
-When the host receives a label rename, the extension SHALL change only the `(old)=` text of the stated line as one undo step of the source editor, keeping surrounding whitespace and CRLF endings, and when that line is no longer exactly `(old)=` change nothing and answer The label is no longer on that line. Refresh the preview, without searching other lines; it SHALL accept a previewLabelRename message only with a source line, two valid label names and the current render, and answer previewLabelRenameResult with the same edit id.
+When the host receives a valid label rename message, the host SHALL change only the label text of the stated line as one undo step and answer with the same edit id.
 
 ### Scenario S1 (nominal): A valid rename edits only the label text
 - GIVEN the line `  (old)=` with CRLF
@@ -105,19 +101,19 @@ A message rejected by the validator changes nothing in the document.
 - WHEN the host receives it
 - THEN the host answers with ok false and the reason The label is no longer on that line. Refresh the preview., and nothing in the document changes
 
-### Related requirements
-- SwRS-MDOKFSTUDIO-MYST-011: the field that posts the message and shows the answer.
-- SwRS-MDOKFSTUDIO-EDIT-013: the edit is one undo step, renders once and a failed apply is reported.
-- SwRS-MDOKFSTUDIO-EDIT-009: an open editor blocks a rename.
-- SwRS-MDOKFSTUDIO-TRUST-003: the host handles a rename whatever the trust.
-- SwRS-MDOKFSTUDIO-TRUST-013: a rename from a stale render is refused.
-
 ### Verification notes
 - Method: test/core/mapping/labelRename.test.ts ("renames only the label line and keeps everything else": nominal edit, uses not rewritten; "refuses a line that is not exactly the old label, never guessing another line": label line changed, other line)
 - Method: test/core/edits/sourceEdits.test.ts ("a label rename changes the label line only and counts the remaining references": nominal edit, remaining uses)
 - Method: test/core/protocol/pageToHost.test.ts ("previewLabelRename validates the line and both label names": accepted shape, malformed messages)
 - Method: test/integration/labelRename.test.ts (run(): one undo step in the source editor; a valid message is answered with its edit id; stale render)
 - Criteria: Only the stated line is checked; the edit is a single editor operation. Result fields are ok, remainingRefs, reason.
+
+### Related requirements
+- SwRS-MDOKFSTUDIO-MYST-011: the field that posts the message and shows the answer.
+- SwRS-MDOKFSTUDIO-EDIT-013: the edit is one undo step, renders once and a failed apply is reported.
+- SwRS-MDOKFSTUDIO-EDIT-009: an open editor blocks a rename.
+- SwRS-MDOKFSTUDIO-TRUST-003: the host handles a rename whatever the trust.
+- SwRS-MDOKFSTUDIO-TRUST-013: a rename from a stale render is refused.
 
 <!-- okf:links:start -->
 ### Links

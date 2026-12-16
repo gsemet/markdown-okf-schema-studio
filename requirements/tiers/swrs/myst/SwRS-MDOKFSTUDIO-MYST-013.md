@@ -3,9 +3,9 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-MYST-013
 uuid: a73b4d1a-8be6-40e2-90e5-977f0e4535d8
 title: "Grids lay out cards in responsive columns"
-description: "When a document holds a `{grid}` with `{grid-item-card}` items, the
-  extension SHALL lay out its items in the columns of its argument, such as `1 1 2
-  2`, for the extra-small, small, medium and large panes, chosen by the pane width."
+description: When a document holds a grid with card items, Markdown OKF Studio
+  SHALL lay the cards out in the columns the grid argument gives for the
+  extra-small, small, medium and large pane widths.
 project: markdown-okf-schema-studio
 scope: myst
 req_lifecycle: proposed
@@ -41,7 +41,7 @@ supersedes: []
 
 ### Normative behavior
 
-When a document holds a `{grid}` with `{grid-item-card}` items, the extension SHALL lay out its items in the columns of its argument, such as `1 1 2 2`, for the extra-small, small, medium and large panes, chosen by the pane width.
+When a document holds a grid with card items, Markdown OKF Studio SHALL lay the cards out in the columns the grid argument gives for the extra-small, small, medium and large pane widths.
 
 ### Scenario S1 (nominal): Columns per pane size
 - GIVEN `{grid} 1 1 2 2`
@@ -74,13 +74,13 @@ The columns are picked by the container width (480, 640 and 800 px), not by the 
 - WHEN the preview renders
 - THEN it stays an unexpanded directive placeholder
 
-### Related requirements
-- SwRS-MDOKFSTUDIO-MYST-024: the cards of a grid show their header, title, body and footer
-
 ### Verification notes
 - Method: test/core/render/gridToctree.test.ts ("a grid renders its items in a column container with one class per breakpoint": columns and arguments; "the grid stylesheet collapses to one column in a narrow pane": pane width; "a grid also works with backtick fences, and grids nest inside items with colon fences": nesting; "grids nest up to 8 levels; a ninth level stays an unexpanded directive placeholder": the placeholder beyond 8 levels)
 - Method: test/visual/scenarioDefinitions2.ts (`myst/v${22 + index}-grid-cards-full-${theme}-${width}`: pane width, one visual family across themes and widths)
 - Criteria: Column values are bounded; one visual family across themes and widths; the cards stay inside the pane.
+
+### Related requirements
+- SwRS-MDOKFSTUDIO-MYST-024: the cards of a grid show their header, title, body and footer
 
 <!-- okf:links:start -->
 ### Links
@@ -88,5 +88,5 @@ The columns are picked by the container width (480, 640 and 800 px), not by the 
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-MYST-008](../../strs/myst/StRS-MDOKFSTUDIO-MYST-008.md): Grids, cards and tabs lay out a document in the preview
+  - [StRS-MDOKFSTUDIO-MYST-008](../../strs/myst/StRS-MDOKFSTUDIO-MYST-008.md): A writer lays out grids, cards and tabs in the preview
 <!-- okf:links:end -->

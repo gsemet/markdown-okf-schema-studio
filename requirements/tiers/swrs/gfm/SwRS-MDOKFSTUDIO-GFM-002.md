@@ -4,9 +4,9 @@ id: SwRS-MDOKFSTUDIO-GFM-002
 uuid: 1fe02d1c-773a-4ec9-9067-767cfdd7228b
 title: Long words, URLs, identifiers and CJK text wrap in the column
 description: When a word, a URL, an inline code identifier or a Japanese,
-  Chinese or Korean paragraph is longer than the available width, the extension
-  SHALL wrap it inside the column or pane at 900 px and 460 px, without
-  horizontal overflow of the page.
+  Chinese or Korean paragraph is longer than the available width, Markdown OKF
+  Studio SHALL wrap it inside the column or pane, without horizontal overflow of
+  the page.
 project: markdown-okf-schema-studio
 scope: gfm
 req_lifecycle: proposed
@@ -41,7 +41,7 @@ supersedes: []
 
 ### Normative behavior
 
-When a word, a URL, an inline code identifier or a Japanese, Chinese or Korean paragraph is longer than the available width, the extension SHALL wrap it inside the column or pane at 900 px and 460 px, without horizontal overflow of the page.
+When a word, a URL, an inline code identifier or a Japanese, Chinese or Korean paragraph is longer than the available width, Markdown OKF Studio SHALL wrap it inside the column or pane, without horizontal overflow of the page.
 
 ### Scenario S1 (nominal): Words, URLs and identifiers
 | Input | Outcome |

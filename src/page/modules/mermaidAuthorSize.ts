@@ -1,6 +1,6 @@
 /**
  * The label size an author gives a Mermaid diagram in its own configuration, read from the source
- * so the page can measure the labels at that size (SwRS DIAG-001 S4, S9). The drawing uses the size
+ * so the page can measure the labels at that size (SwRS DIAG-001 S4, DIAG-045 S2). The drawing uses the size
  * the author sets (Mermaid merges the directive and the front matter over the page's theme), but
  * Mermaid measures the labels in the page, in an element sized by the pinned default: a label
  * measured at 14px and drawn at 20px would be cut. Pure: no Mermaid, no DOM.
@@ -59,6 +59,7 @@ function frontMatterSize(source: string): string | undefined {
 }
 
 // @implements_req SwRS-MDOKFSTUDIO-DIAG-001
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-045
 /**
  * The label size the diagram sets in its own configuration, as a CSS length (`"20px"`), or
  * undefined when it sets none (or one the measure cannot take). A `%%{init}%%` directive wins over

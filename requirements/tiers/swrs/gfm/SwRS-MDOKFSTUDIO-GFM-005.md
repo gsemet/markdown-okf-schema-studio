@@ -2,11 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-GFM-005
 uuid: 7466d4aa-2c36-4bf1-ac03-91d1a261ea8d
-title: CommonMark constructs render the same in every palette mode and in a long
-  document
-description: When a document holds CommonMark constructs, the extension SHALL
-  render each as its matching HTML element, identically in every palette mode,
-  and render a document of about 6000 lines completely.
+title: CommonMark constructs render as their HTML elements in every mode
+description: When a document holds CommonMark constructs, Markdown OKF Studio
+  SHALL render each as its matching HTML element, identically in every palette
+  mode, whatever the length of the document.
 project: markdown-okf-schema-studio
 scope: gfm
 req_lifecycle: proposed
@@ -33,11 +32,11 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## CommonMark constructs render the same in every palette mode and in a long document
+## CommonMark constructs render as their HTML elements in every mode
 
 ### Normative behavior
 
-When a document holds CommonMark constructs, the extension SHALL render each as its matching HTML element, identically in every palette mode, and render a document of about 6000 lines completely.
+When a document holds CommonMark constructs, Markdown OKF Studio SHALL render each as its matching HTML element, identically in every palette mode, whatever the length of the document.
 
 ### Scenario S1 (nominal): Render the CommonMark constructs
 

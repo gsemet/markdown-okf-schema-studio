@@ -2,12 +2,11 @@
 type: StRS
 id: StRS-MDOKFSTUDIO-MYST-007
 uuid: b19f2744-504c-472b-9795-6527bdf0fc0a
-title: Admonitions and context tags read as distinct callouts
-description: When a document uses a MyST admonition of any kind, including
-  version admonitions and Quarto callouts, or a pasted context tag, the Studio
-  SHALL show it in the preview, without a Sphinx build, as a titled callout
-  whose body stays Markdown, nested and collapsible as written, and SHALL keep a
-  tag it does not group visible as text.
+title: A writer reads admonitions and context tags as distinct callouts
+description: When a document uses a MyST admonition of any kind or a pasted
+  context tag, Markdown OKF Studio SHALL show it in the preview, without a
+  Sphinx build, as a titled callout whose body stays Markdown, and keep a tag it
+  does not group visible as text.
 project: markdown-okf-schema-studio
 scope: myst
 req_lifecycle: proposed
@@ -20,22 +19,23 @@ scenarios:
   title: An admonition
 - id: S2
   title: A pasted context tag
-user_need: As a writer, I want admonitions and pasted context tags to look like
-  the callouts readers will see, without building, so that I can review notes,
-  warnings and prompts in VS Code.
+user_need: A writer needs admonitions and pasted context tags to look like the
+  callouts readers will see, without building, so that notes, warnings and
+  prompts can be reviewed in VS Code.
 derived_by:
 - SwRS-MDOKFSTUDIO-MYST-003
 - SwRS-MDOKFSTUDIO-MYST-004
 - SwRS-MDOKFSTUDIO-MYST-005
+- SwRS-MDOKFSTUDIO-MYST-027
 supersedes: []
 default_owner_email: gaetan@xeberon.net
 ---
 
-## Admonitions and context tags read as distinct callouts
+## A writer reads admonitions and context tags as distinct callouts
 
 ### Normative behavior
 
-When a document uses a MyST admonition of any kind, including version admonitions and Quarto callouts, or a pasted context tag, the Studio SHALL show it in the preview, without a Sphinx build, as a titled callout whose body stays Markdown, nested and collapsible as written, and SHALL keep a tag it does not group visible as text.
+When a document uses a MyST admonition of any kind or a pasted context tag, Markdown OKF Studio SHALL show it in the preview, without a Sphinx build, as a titled callout whose body stays Markdown, and keep a tag it does not group visible as text.
 
 ### Preserved stakeholder intent
 
@@ -46,7 +46,7 @@ Writers want every admonition kind, custom title, dropdown and nesting to look l
 - Admonitions: all ten named kinds, custom titles, version admonitions (versionadded, versionchanged, deprecated) and Quarto callouts, shown as a coloured callout with title and body; the same look holds in dark and light themes.
 - Nesting and dropdowns: an inner admonition shows inside its parent, and a dropdown collapses under its title.
 - Context tags: pasted prompt-style tags are shown as a readable panel, never executed as HTML and never losing content; unknown or unpaired tags stay visible as text.
-- Taken from StRS-MDOKFSTUDIO-MYST-007 (admonitions and context tags), which this StRS and three others replace.
+- Taken from an earlier, broader StRS of the MyST scope (retired), which this StRS and three others replace.
 
 ### Use case diagram
 
@@ -75,7 +75,7 @@ sequenceDiagram
    - Option SwRS-MDOKFSTUDIO-MYST-003 (boundary): a kind outside the named list
 2. The admonition is drawn as a panel
    - SwRS-MDOKFSTUDIO-MYST-004: an admonition that contains another directive shows the inner panel inside its parent
-   - Option SwRS-MDOKFSTUDIO-MYST-004 (boundary): a dropdown admonition collapses under its title
+   - Option SwRS-MDOKFSTUDIO-MYST-027 (boundary): a dropdown admonition collapses under its title
 3. Nested directives are drawn as panels inside their parent
 
 #### Path S2: A pasted context tag
@@ -92,6 +92,7 @@ sequenceDiagram
 
 - Derived by:
   - [SwRS-MDOKFSTUDIO-MYST-003](../../swrs/myst/SwRS-MDOKFSTUDIO-MYST-003.md): Admonitions render as coloured callouts with a title
-  - [SwRS-MDOKFSTUDIO-MYST-004](../../swrs/myst/SwRS-MDOKFSTUDIO-MYST-004.md): Admonitions nest, collapse and map as one block
+  - [SwRS-MDOKFSTUDIO-MYST-004](../../swrs/myst/SwRS-MDOKFSTUDIO-MYST-004.md): Admonitions nest and map as one block
   - [SwRS-MDOKFSTUDIO-MYST-005](../../swrs/myst/SwRS-MDOKFSTUDIO-MYST-005.md): Context tags render as titled panels
+  - [SwRS-MDOKFSTUDIO-MYST-027](../../swrs/myst/SwRS-MDOKFSTUDIO-MYST-027.md): Dropdown admonitions collapse under their title
 <!-- okf:links:end -->

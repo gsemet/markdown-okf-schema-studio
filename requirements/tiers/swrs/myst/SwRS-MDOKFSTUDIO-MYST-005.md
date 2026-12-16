@@ -4,10 +4,9 @@ id: SwRS-MDOKFSTUDIO-MYST-005
 uuid: cded7006-5260-4b08-b9bd-c5ae8b434973
 title: Context tags render as titled panels
 description: When a document holds a lower-case context tag alone on its line
-  with a matching closing tag, the extension SHALL render a no-icon admonition
-  panel titled with the literal tag around the Markdown between the tags, mapped
-  from opening to closing line, nested pairs as nested panels, and keep an
-  unpaired or non-context tag visible as literal text.
+  with a matching closing tag, Markdown OKF Studio SHALL render a no-icon
+  admonition panel titled with the tag around the Markdown between the tags,
+  mapped from opening to closing line.
 project: markdown-okf-schema-studio
 scope: myst
 req_lifecycle: proposed
@@ -54,7 +53,7 @@ supersedes: []
 
 ### Normative behavior
 
-When a document holds a lower-case context tag alone on its line with a matching closing tag, the extension SHALL render a no-icon admonition panel titled with the literal tag around the Markdown between the tags, mapped from opening to closing line, nested pairs as nested panels, and keep an unpaired or non-context tag visible as literal text.
+When a document holds a lower-case context tag alone on its line with a matching closing tag, Markdown OKF Studio SHALL render a no-icon admonition panel titled with the tag around the Markdown between the tags, mapped from opening to closing line.
 
 ### Scenario S1 (nominal): Standalone context tags render as titled panels
 
@@ -123,5 +122,5 @@ When a document holds a lower-case context tag alone on its line with a matching
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-MYST-007](../../strs/myst/StRS-MDOKFSTUDIO-MYST-007.md): Admonitions and context tags read as distinct callouts
+  - [StRS-MDOKFSTUDIO-MYST-007](../../strs/myst/StRS-MDOKFSTUDIO-MYST-007.md): A writer reads admonitions and context tags as distinct callouts
 <!-- okf:links:end -->

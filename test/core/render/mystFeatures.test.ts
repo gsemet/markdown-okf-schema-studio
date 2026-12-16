@@ -372,7 +372,7 @@ test("custom admonition titles preserve inline Markdown and their class", async 
   assert.match(textContent(admonition), /This is a custom title for a tip admonition\./u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-MYST-004#S4
+// @tests_req SwRS-MDOKFSTUDIO-MYST-004#S2
 test("nested backtick and colon delimiters preserve their enclosing Markdown", async () => {
   for (const outerLength of [4, 5]) {
     const outerFence = "`".repeat(outerLength);
@@ -642,8 +642,8 @@ test("Quarto callout classes render as semantic MyST admonitions", async () => {
 
 // @tests_req SwRS-MDOKFSTUDIO-MYST-003#S5
 // @tests_req SwRS-MDOKFSTUDIO-MYST-003#S8
-// @tests_req SwRS-MDOKFSTUDIO-MYST-004#S4
-// @tests_req SwRS-MDOKFSTUDIO-MYST-004#S5
+// @tests_req SwRS-MDOKFSTUDIO-MYST-027#S1
+// @tests_req SwRS-MDOKFSTUDIO-MYST-027#S2
 test("dropdown admonitions render as openable details with a summary", async () => {
   const result = await renderPreviewDocument({
     files: createNodeFileSystem(),
@@ -675,7 +675,7 @@ test("dropdown admonitions render as openable details with a summary", async () 
   assert.notEqual(attribute(openOnly, "open"), undefined);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-MYST-004#S5
+// @tests_req SwRS-MDOKFSTUDIO-MYST-027#S2
 test("the dropdown directive keeps its body in both fence styles", async () => {
   const result = await renderPreviewDocument({
     files: createNodeFileSystem(),
@@ -1473,8 +1473,8 @@ test("a table inserted by the edition palette renders as a table with its header
   assert.equal(findElements(rows[2], isTag("td")).length, 4);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-GFM-014#S3
-// @tests_req SwRS-MDOKFSTUDIO-GFM-014#S4
+// @tests_req SwRS-MDOKFSTUDIO-GFM-019#S1
+// @tests_req SwRS-MDOKFSTUDIO-GFM-019#S2
 test("a footnote reference with no definition invents no footnote text and the render succeeds", async () => {
   const result = await renderPreviewDocument({
     files: createNodeFileSystem(),

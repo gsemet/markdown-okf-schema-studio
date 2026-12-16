@@ -2,11 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-DIAG-013
 uuid: d9f64b34-93fb-4976-a89a-6e4b75dc01db
-title: The host reads an include only next to the including file in allowed
-  folders
-description: When the built-in engine asks the host for an include file, the
-  host SHALL read it only next to the including file inside the allowed folders
-  and refuse every other request with a reason.
+title: "The host reads an include only next to the including file"
+description: "When the built-in engine asks the host for an include file, the host
+  SHALL read it only next to the including file inside the allowed folders and refuse
+  every other request with a reason."
 project: markdown-okf-schema-studio
 scope: diagrams
 req_lifecycle: proposed
@@ -43,7 +42,7 @@ default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
 
-## The host reads an include only next to the including file in allowed folders
+## The host reads an include only next to the including file
 
 ### Normative behavior
 
@@ -92,6 +91,11 @@ The folders an include may read follow the trust of the workspace.
 | Path outside the allowed folders (the rule of SwRS-MDOKFSTUDIO-TRUST-008), including a symbolic link in the document's folder that points outside the workspace, judged by its real path | refused with the outside-folders reason and no path is reported for watching |
 | Include file larger than 5 MiB | refused with the reason that the file is larger than the 5 MiB preview limit |
 
+### Verification notes
+
+- Method: test/core/render/plantUmlIncludes.test.ts (a top-level include resolves next to the document, a nested one next to the including file: nominal; a trusted workspace serves the workspace and Restricted Mode serves only the document's folder and below: trust boundary; blank names, URLs, library names, absolute paths and a relative from are refused: both name and from refusals; a missing file is refused and watched, a too large file and a symlink escape are refused: missing and rejected-file refusals). The served small file and the symlink that stays inside the folders are checked only through these tests, with no test of their own.
+- Criteria: No disk access for blank, URL and library names; only a null or absolute from proceeds; the base folder follows from; folder scope follows trust; links are judged by their real path; the size limit applies to every include.
+
 ### Related requirements
 
 - SwRS-MDOKFSTUDIO-TRUST-008: the allowed-roots rule, which the served include files follow
@@ -99,18 +103,13 @@ The folders an include may read follow the trust of the workspace.
 - SwRS-MDOKFSTUDIO-DIAG-010: how a refusal reaches the diagram
 - SwRS-MDOKFSTUDIO-DIAG-012: the paths this resolver reports are watched there
 
-### Verification notes
-
-- Method: test/core/render/plantUmlIncludes.test.ts (a top-level include resolves next to the document, a nested one next to the including file: nominal; a trusted workspace serves the workspace and Restricted Mode serves only the document's folder and below: trust boundary; blank names, URLs, library names, absolute paths and a relative from are refused: both name and from refusals; a missing file is refused and watched, a too large file and a symlink escape are refused: missing and rejected-file refusals). The served small file and the symlink that stays inside the folders are checked only through these tests, with no test of their own.
-- Criteria: No disk access for blank, URL and library names; only a null or absolute from proceeds; the base folder follows from; folder scope follows trust; links are judged by their real path; the size limit applies to every include.
-
 <!-- okf:links:start -->
 ### Links
 
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-DIAG-004](../../strs/diagrams/StRS-MDOKFSTUDIO-DIAG-004.md): PlantUML diagrams use local include files and PUML files
+  - [StRS-MDOKFSTUDIO-DIAG-004](../../strs/diagrams/StRS-MDOKFSTUDIO-DIAG-004.md): A writer includes local files and PUML files in PlantUML diagrams
   - [StRS-MDOKFSTUDIO-DIAG-003](../../strs/diagrams/StRS-MDOKFSTUDIO-DIAG-003.md): A writer renders PlantUML with an own JAR or command, safely bounded
 - Depends on:
   - [SwRS-MDOKFSTUDIO-DIAG-011](SwRS-MDOKFSTUDIO-DIAG-011.md): The host accepts only well-formed include requests

@@ -2,11 +2,10 @@
 type: StRS
 id: StRS-MDOKFSTUDIO-MYST-004
 uuid: 6dc4b21c-8a19-42ee-b55b-d508ae4d265e
-title: Sphinx configuration gaps are reported before building
+title: A writer learns of Sphinx configuration gaps before building
 description: When a Sphinx project's configuration does not enable MyST syntax
-  used in a document, the Studio SHALL tell the author which syntax is missing
-  and where, through a non-intrusive closable banner that opens the Problems
-  view, without running the configuration file.
+  used in a document, Markdown OKF Studio SHALL tell the writer which syntax is
+  missing and where, without running the configuration file.
 project: markdown-okf-schema-studio
 scope: myst
 req_lifecycle: proposed
@@ -19,27 +18,28 @@ scenarios:
   title: Missing extensions are reported
 - id: S2
   title: The banner
-user_need: As a Sphinx author, I want to learn about unsupported syntax before
-  building, through a quiet warning with a path to details, so that I avoid
-  failed builds and can act without being interrupted.
+user_need: A writer needs to learn about unsupported syntax before building,
+  through a quiet warning with a path to details, so that failed builds are
+  avoided and the writer is not interrupted.
 derived_by:
 - SwRS-MDOKFSTUDIO-MYST-016
 - SwRS-MDOKFSTUDIO-MYST-017
 - SwRS-MDOKFSTUDIO-MYST-018
 - SwRS-MDOKFSTUDIO-MYST-019
+- SwRS-MDOKFSTUDIO-MYST-028
 default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
 
-## Sphinx configuration gaps are reported before building
+## A writer learns of Sphinx configuration gaps before building
 
 ### Normative behavior
 
-When a Sphinx project's configuration does not enable MyST syntax used in a document, the Studio SHALL tell the author which syntax is missing and where, through a non-intrusive closable banner that opens the Problems view, without running the configuration file.
+When a Sphinx project's configuration does not enable MyST syntax used in a document, Markdown OKF Studio SHALL tell the writer which syntax is missing and where, without running the configuration file.
 
 ### Preserved stakeholder intent
 
-As a Sphinx author, I want to learn about unsupported syntax before building so that I avoid failed builds, and I want a quiet warning with a path to details so that I can act without being interrupted.
+Writers need to learn about unsupported syntax before building so that they avoid failed builds, and need a quiet warning with a path to details so that they can act without being interrupted.
 
 ### Rationale and constraints
 
@@ -74,7 +74,7 @@ sequenceDiagram
 #### Path S1: Missing extensions are reported
 
 1. A document uses syntax of a MyST extension
-   - SwRS-MDOKFSTUDIO-MYST-016: the extension reads the enabled MyST extensions from the nearest `conf.py`, as text, never running it
+   - SwRS-MDOKFSTUDIO-MYST-016: Markdown OKF Studio reads the enabled MyST extensions from the nearest `conf.py`, as text, never running it
    - Option SwRS-MDOKFSTUDIO-MYST-016 (refusal): without a certain list nothing is reported
 2. The enabled MyST extensions are known
    - SwRS-MDOKFSTUDIO-MYST-017: one `myst-extension` warning per extension is listed, at the first use of the syntax, with its line
@@ -82,7 +82,10 @@ sequenceDiagram
 3. The warnings are listed
    - SwRS-MDOKFSTUDIO-MYST-018: a live preview in a trusted workspace publishes them to the Problems view as whole-line warnings
    - Option SwRS-MDOKFSTUDIO-MYST-018 (refusal): an untrusted workspace publishes nothing
-4. The warnings are in the Problems view
+4. A conf.py is created, edited or deleted
+   - SwRS-MDOKFSTUDIO-MYST-028: the open previews that file governs re-render
+   - Option SwRS-MDOKFSTUDIO-MYST-028 (refusal): a conf.py that governs nothing re-renders nothing
+5. The warnings are in the Problems view
 
 #### Path S2: The banner
 
@@ -99,6 +102,7 @@ sequenceDiagram
 - Derived by:
   - [SwRS-MDOKFSTUDIO-MYST-016](../../swrs/myst/SwRS-MDOKFSTUDIO-MYST-016.md): The governing conf.py is found and read as text
   - [SwRS-MDOKFSTUDIO-MYST-017](../../swrs/myst/SwRS-MDOKFSTUDIO-MYST-017.md): MyST syntax of a disabled extension is reported with its line
-  - [SwRS-MDOKFSTUDIO-MYST-018](../../swrs/myst/SwRS-MDOKFSTUDIO-MYST-018.md): Extension warnings appear in the Problems view and follow conf.py
+  - [SwRS-MDOKFSTUDIO-MYST-018](../../swrs/myst/SwRS-MDOKFSTUDIO-MYST-018.md): Extension warnings appear in the Problems view
   - [SwRS-MDOKFSTUDIO-MYST-019](../../swrs/myst/SwRS-MDOKFSTUDIO-MYST-019.md): A closable banner announces conf.py warnings
+  - [SwRS-MDOKFSTUDIO-MYST-028](../../swrs/myst/SwRS-MDOKFSTUDIO-MYST-028.md): A conf.py change re-renders the previews it governs
 <!-- okf:links:end -->

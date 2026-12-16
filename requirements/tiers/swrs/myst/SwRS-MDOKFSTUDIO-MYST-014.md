@@ -2,11 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-MYST-014
 uuid: 8c928aff-674c-40e5-8dae-bc3955eb162e
-title: "Toctree lists linked documents and marks missing ones"
-description: "When a document holds a `{toctree}`, the extension SHALL list its documents
-  as links that open in the preview, labelled by the given title, else the first level-1
-  heading, else the file name, expand glob entries in sorted order and show a document
-  that cannot be found as warned text without a link."
+title: A toctree lists its documents as labelled preview links
+description: When a document holds a toctree, Markdown OKF Studio SHALL list its
+  documents as links that open in the preview, labelled by the given title, the
+  first heading or the file name, and show a missing document as warned text
+  without a link.
 project: markdown-okf-schema-studio
 scope: myst
 req_lifecycle: proposed
@@ -43,11 +43,11 @@ default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
 
-## Toctree lists linked documents and marks missing ones
+## A toctree lists its documents as labelled preview links
 
 ### Normative behavior
 
-When a document holds a `{toctree}`, the extension SHALL list its documents as links that open in the preview, labelled by the given title, else the first level-1 heading, else the file name, expand glob entries in sorted order and show a document that cannot be found as warned text without a link.
+When a document holds a toctree, Markdown OKF Studio SHALL list its documents as links that open in the preview, labelled by the given title, the first heading or the file name, and show a missing document as warned text without a link.
 
 ### Scenario S1 (nominal): Entries render as labelled preview links
 - GIVEN entries a Title followed by the target in angle brackets and a bare target
@@ -109,5 +109,5 @@ No warning is added to the status region or the Problems view either way, and no
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-MYST-006](../../strs/myst/StRS-MDOKFSTUDIO-MYST-006.md): A toctree shows the linked documents and marks missing ones
+  - [StRS-MDOKFSTUDIO-MYST-006](../../strs/myst/StRS-MDOKFSTUDIO-MYST-006.md): A writer sees a toctree list its documents and mark missing ones
 <!-- okf:links:end -->

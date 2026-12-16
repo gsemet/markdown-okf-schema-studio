@@ -3,9 +3,9 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-MDEXT-003
 uuid: 2bf8047d-d69b-523f-930a-c2f381e6eee1
 title: Clicking a checkbox in a table cell toggles one source character
-description: When a writer clicks a checkbox in a table cell in edit mode, the
-  extension SHALL edit only the character between its brackets, without opening
-  a block editor.
+description: When a writer clicks a checkbox in a table cell in edit mode,
+  Markdown OKF Studio SHALL change only the character between its brackets in
+  the source, without opening a block editor.
 project: markdown-okf-schema-studio
 scope: markdown-extensions
 req_lifecycle: proposed
@@ -45,7 +45,7 @@ supersedes: []
 
 ### Normative behavior
 
-When a writer clicks a checkbox in a table cell in edit mode, the extension SHALL edit only the character between its brackets, without opening a block editor.
+When a writer clicks a checkbox in a table cell in edit mode, Markdown OKF Studio SHALL change only the character between its brackets in the source, without opening a block editor.
 
 ### Scenario S1 (nominal): Toggle in a table cell in edit mode
 

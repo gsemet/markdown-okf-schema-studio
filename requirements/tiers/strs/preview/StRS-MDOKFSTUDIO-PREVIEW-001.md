@@ -108,10 +108,10 @@ sequenceDiagram
 - Derived by:
   - [SwRS-MDOKFSTUDIO-GFM-001](../../swrs/gfm/SwRS-MDOKFSTUDIO-GFM-001.md): Body text, headings, lists and block quotes are typeset readably
   - [SwRS-MDOKFSTUDIO-GFM-002](../../swrs/gfm/SwRS-MDOKFSTUDIO-GFM-002.md): Long words, URLs, identifiers and CJK text wrap in the column
-  - [SwRS-MDOKFSTUDIO-GFM-003](../../swrs/gfm/SwRS-MDOKFSTUDIO-GFM-003.md): Right-to-left text aligns to the right and blocks get an automatic direction
+  - [SwRS-MDOKFSTUDIO-GFM-003](../../swrs/gfm/SwRS-MDOKFSTUDIO-GFM-003.md): Right-to-left text aligns to the right edge of the column
   - [SwRS-MDOKFSTUDIO-GFM-004](../../swrs/gfm/SwRS-MDOKFSTUDIO-GFM-004.md): A table tints its heading, its even rows and the hovered row
-  - [SwRS-MDOKFSTUDIO-GFM-005](../../swrs/gfm/SwRS-MDOKFSTUDIO-GFM-005.md): CommonMark constructs render the same in every palette mode and in a long document
-  - [SwRS-MDOKFSTUDIO-GFM-006](../../swrs/gfm/SwRS-MDOKFSTUDIO-GFM-006.md): Inline code is a readable tinted pill in text, links, tables and forced themes
+  - [SwRS-MDOKFSTUDIO-GFM-005](../../swrs/gfm/SwRS-MDOKFSTUDIO-GFM-005.md): CommonMark constructs render as their HTML elements in every mode
+  - [SwRS-MDOKFSTUDIO-GFM-006](../../swrs/gfm/SwRS-MDOKFSTUDIO-GFM-006.md): Inline code is a readable tinted pill in every context
   - [SwRS-MDOKFSTUDIO-MYST-021](../../swrs/myst/SwRS-MDOKFSTUDIO-MYST-021.md): Code fences and front matter are read the same way everywhere
   - [SwRS-MDOKFSTUDIO-PREVIEW-001](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-001.md): The preview renders the unsaved buffer in process and keeps the newest edit
   - [SwRS-MDOKFSTUDIO-PREVIEW-002](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-002.md): Every rendered block maps to its absolute source lines

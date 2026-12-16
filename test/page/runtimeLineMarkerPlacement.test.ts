@@ -160,7 +160,7 @@ test("a tab set in a closed dropdown is opened, then its tab is selected", () =>
   assert.equal(top(overlays(harness)[0]), "2450px");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-MYST-004#S5
+// @tests_req SwRS-MDOKFSTUDIO-MYST-027#S2
 // @tests_req SwRS-MDOKFSTUDIO-WORK-033#S1
 test("a line in the body of a closed dropdown directive opens it and is marked, from the real render", async () => {
   const rendered = await renderPreviewDocument({

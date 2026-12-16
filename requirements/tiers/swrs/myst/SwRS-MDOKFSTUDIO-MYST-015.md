@@ -3,10 +3,9 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-MYST-015
 uuid: d7e15e43-358b-4dc0-aa3c-59066557b982
 title: "Table directives render as ordinary tables"
-description: "When a document holds a `{list-table}`, `{csv-table}` or `{table}` directive,
-  the extension SHALL render it as an ordinary table with the table styles, with its
-  caption, header rows, widths and alignment as the directive options give them, and
-  offer the table palette action."
+description: When a document holds a list-table, csv-table or table directive,
+  Markdown OKF Studio SHALL render an ordinary table with the table styles and
+  the caption, header rows, widths and alignment its options give.
 project: markdown-okf-schema-studio
 scope: myst
 req_lifecycle: proposed
@@ -50,7 +49,7 @@ supersedes: []
 
 ### Normative behavior
 
-When a document holds a `{list-table}`, `{csv-table}` or `{table}` directive, the extension SHALL render it as an ordinary table with the table styles, with its caption, header rows, widths and alignment as the directive options give them, and offer the table palette action.
+When a document holds a list-table, csv-table or table directive, Markdown OKF Studio SHALL render an ordinary table with the table styles and the caption, header rows, widths and alignment its options give.
 
 ### Scenario S1 (nominal): A list-table renders like a pipe table
 - GIVEN a `{list-table}` with title, two header rows and widths `30 70`
@@ -112,5 +111,5 @@ When a document holds a `{list-table}`, `{csv-table}` or `{table}` directive, th
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-MYST-009](../../strs/myst/StRS-MDOKFSTUDIO-MYST-009.md): Figures and tables show as the source sizes and shapes them
+  - [StRS-MDOKFSTUDIO-MYST-009](../../strs/myst/StRS-MDOKFSTUDIO-MYST-009.md): A writer sees figures and tables as the source sizes and shapes them
 <!-- okf:links:end -->

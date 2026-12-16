@@ -2,19 +2,19 @@
 type: StRS
 id: StRS-MDOKFSTUDIO-GFM-003
 uuid: d654f329-2a60-4bd7-b7dd-9206a014e8b8
-title: GitHub Flavored Markdown renders as on GitHub, safely
+title: A reader reads GitHub Flavored Markdown as on GitHub, safely
 description: When a document uses bare http(s) or www URLs, strikethrough or
-  pipe tables, the Studio SHALL show them as GitHub would, in both LF and CRLF
-  files, and drop unsafe HTML and unsafe link schemes.
+  pipe tables, Markdown OKF Studio SHALL show them as GitHub would, in both LF
+  and CRLF files, and drop unsafe HTML and unsafe link schemes.
 project: markdown-okf-schema-studio
 scope: gfm
 req_lifecycle: approved
 status: stable
 approved_by: gaetan@xeberon.net
-approved_at: '2026-12-16T12:00:00+01:00'
+approved_at: '2026-12-16T11:13:18+01:00'
 verified:
   by: human:gaetan@xeberon.net
-  at: '2026-12-16T12:00:00+01:00'
+  at: '2026-12-16T11:13:18+01:00'
 origin: native
 tier: StRS
 derives_from: []
@@ -22,7 +22,7 @@ scenarios:
 - id: S1
   title: Paste a link and a table
 - id: S2
-  title: Unsafe content never renders
+  title: Alerts and raw HTML tables
 user_need: A writer needs pasted addresses, struck text and pipe tables to look
   in the preview as they do on GitHub, whatever the line endings, so that no
   unsafe content ever reaches the page.
@@ -32,16 +32,18 @@ derived_by:
 - SwRS-MDOKFSTUDIO-GFM-015
 - SwRS-MDOKFSTUDIO-GFM-016
 - SwRS-MDOKFSTUDIO-GFM-017
+- SwRS-MDOKFSTUDIO-GFM-019
+- SwRS-MDOKFSTUDIO-GFM-020
 - SwRS-MDOKFSTUDIO-PREVIEW-012
 default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
 
-## GitHub Flavored Markdown renders as on GitHub, safely
+## A reader reads GitHub Flavored Markdown as on GitHub, safely
 
 ### Normative behavior
 
-When a document uses bare http(s) or www URLs, strikethrough or pipe tables, the Studio SHALL show them as GitHub would, in both LF and CRLF files, and drop unsafe HTML and unsafe link schemes.
+When a document uses bare http(s) or www URLs, strikethrough or pipe tables, Markdown OKF Studio SHALL show them as GitHub would, in both LF and CRLF files, and drop unsafe HTML and unsafe link schemes.
 
 ### Preserved stakeholder intent
 
@@ -80,10 +82,16 @@ sequenceDiagram
 1. Prose holds a bare URL
    - SwRS-MDOKFSTUDIO-GFM-013: the page renders it as a link that follows the Markdown link policy
    - Option SwRS-MDOKFSTUDIO-GFM-013 (refusal): text with another meaning or another scheme is left unlinked
-2. The URL is a link, and the prose holds struck text, a footnote or a pipe table
-   - SwRS-MDOKFSTUDIO-GFM-014: the page renders the struck text, the footnote and the table with its column alignment
+2. The URL is a link, and the prose holds struck text
+   - SwRS-MDOKFSTUDIO-GFM-014: the page renders the struck text
    - Option SwRS-MDOKFSTUDIO-GFM-014 (boundary): a single tilde pair and tildes in code stay literal
-3. The struck text, the footnote and the aligned table are drawn
+3. The struck text is drawn, and the prose holds a footnote
+   - SwRS-MDOKFSTUDIO-GFM-019: the page renders the footnote reference and the footnote text
+   - Option SwRS-MDOKFSTUDIO-GFM-019 (boundary): a reference without a definition stays literal
+4. The footnote is drawn, and the prose holds a pipe table
+   - SwRS-MDOKFSTUDIO-GFM-020: the page aligns each column as the delimiter row says
+   - Option SwRS-MDOKFSTUDIO-GFM-020 (boundary): columns without alignment follow the default
+5. The aligned table is drawn
 
 #### Path S2: Alerts and raw HTML tables
 
@@ -102,9 +110,11 @@ sequenceDiagram
 
 - Derived by:
   - [SwRS-MDOKFSTUDIO-GFM-013](../../swrs/gfm/SwRS-MDOKFSTUDIO-GFM-013.md): Bare URLs become safe links
-  - [SwRS-MDOKFSTUDIO-GFM-014](../../swrs/gfm/SwRS-MDOKFSTUDIO-GFM-014.md): Strikethrough, footnotes and pipe tables render as on GitHub
+  - [SwRS-MDOKFSTUDIO-GFM-014](../../swrs/gfm/SwRS-MDOKFSTUDIO-GFM-014.md): Double tilde pairs render as struck-through text
   - [SwRS-MDOKFSTUDIO-GFM-015](../../swrs/gfm/SwRS-MDOKFSTUDIO-GFM-015.md): A GitHub alert ends where its block quote ends
   - [SwRS-MDOKFSTUDIO-GFM-016](../../swrs/gfm/SwRS-MDOKFSTUDIO-GFM-016.md): A task list item renders as a checkbox with its source position
   - [SwRS-MDOKFSTUDIO-GFM-017](../../swrs/gfm/SwRS-MDOKFSTUDIO-GFM-017.md): Raw HTML tables are rebuilt from an allow-list
+  - [SwRS-MDOKFSTUDIO-GFM-019](../../swrs/gfm/SwRS-MDOKFSTUDIO-GFM-019.md): A footnote renders as a reference and a footnote text
+  - [SwRS-MDOKFSTUDIO-GFM-020](../../swrs/gfm/SwRS-MDOKFSTUDIO-GFM-020.md): A pipe table aligns its columns as the delimiter row says
   - [SwRS-MDOKFSTUDIO-PREVIEW-012](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-012.md): README-style HTML renders like GitHub and shows its tag in edit mode
 <!-- okf:links:end -->

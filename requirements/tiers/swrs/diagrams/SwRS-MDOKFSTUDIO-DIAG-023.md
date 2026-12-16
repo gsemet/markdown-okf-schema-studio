@@ -2,10 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-DIAG-023
 uuid: 17299267-0a7c-4c3b-924c-02b78d3ade83
-title: Chart expressions are evaluated without eval under an unchanged policy
-description: 'When a page holds a chart figure, the chart runtime SHALL evaluate chart
-  expressions with the Vega interpreter so that the page content security policy keeps
-  no unsafe-eval and no network access.'
+title: "Chart expressions are evaluated without eval under an unchanged policy"
+description: "When a page holds a chart figure, Markdown OKF Studio SHALL evaluate
+  chart expressions with the Vega interpreter, so that the content security policy
+  of the page allows neither dynamic code nor network access."
 project: MDOKFSTUDIO
 scope: diagrams
 req_lifecycle: proposed
@@ -38,7 +38,7 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When a page holds a chart figure, the chart runtime SHALL evaluate chart expressions with the Vega interpreter so that the page content security policy keeps no unsafe-eval and no network access.
+When a page holds a chart figure, Markdown OKF Studio SHALL evaluate chart expressions with the Vega interpreter, so that the content security policy of the page allows neither dynamic code nor network access.
 
 ### Scenario S1 (nominal): No eval and no network
 
@@ -52,16 +52,17 @@ When a page holds a chart figure, the chart runtime SHALL evaluate chart express
 - WHEN it is compared with a page without charts
 - THEN the directives are the same
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-DIAG-028: the chart runtime script loads only when the page holds a chart
-
 ### Verification notes
 
 - Method: test/session/diagReq.chart.requirements.test.ts (the policy of a chart page)
 - Method: test/page/chartCsp.test.ts (headless Chromium, the real page builder and policy: two charts drawn, no violation, the control that the policy refuses code from strings)
 - Method: test/page/modules/vegaChart.test.ts (charts with expressions draw with eval and new Function refused)
 - Criteria: Charts draw under a policy without eval and without network.
+- Detail: the Vega interpreter replaces the code generation that needs unsafe-eval.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-DIAG-028: the chart runtime script loads only when the page holds a chart
 
 <!-- okf:links:start -->
 ### Links
@@ -71,5 +72,5 @@ When a page holds a chart figure, the chart runtime SHALL evaluate chart express
 - Derives from:
   - [StRS-MDOKFSTUDIO-DIAG-005](../../strs/diagrams/StRS-MDOKFSTUDIO-DIAG-005.md): A writer reads charts and drawings in the page
 - Depends on:
-  - [SwRS-MDOKFSTUDIO-DIAG-028](SwRS-MDOKFSTUDIO-DIAG-028.md): A diagram renderer script loads only when the page holds a figure of its engine
+  - [SwRS-MDOKFSTUDIO-DIAG-028](SwRS-MDOKFSTUDIO-DIAG-028.md): A diagram engine script loads only when the page holds its figure
 <!-- okf:links:end -->

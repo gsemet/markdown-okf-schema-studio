@@ -2,10 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-DIAG-037
 uuid: 9001278e-2a54-4f09-aaf0-6433bb809948
-title: A drawio fence or a body directive is drawn as a figure
-description: When a document holds a drawio code block or a drawio directive
-  with the diagram in its body, the extension SHALL render a diagram figure that
-  holds the draw.io source, to be drawn in the page.
+title: "A drawio fence or a body directive is drawn as a figure"
+description: "When a document holds a drawio code block or a drawio directive with
+  the diagram in its body, Markdown OKF Studio SHALL render a diagram figure that
+  holds the draw.io source, to be drawn in the page."
 project: markdown-okf-schema-studio
 scope: diagrams
 req_lifecycle: proposed
@@ -32,7 +32,7 @@ tested_in_files:
 
 ### Normative behavior
 
-When a document holds a drawio code block or a drawio directive with the diagram in its body, the extension SHALL render a diagram figure that holds the draw.io source, to be drawn in the page.
+When a document holds a drawio code block or a drawio directive with the diagram in its body, Markdown OKF Studio SHALL render a diagram figure that holds the draw.io source, to be drawn in the page.
 
 ### Scenario S1 (nominal): A fence or a body is a figure that holds the XML
 
@@ -44,15 +44,15 @@ When a document holds a drawio code block or a drawio directive with the diagram
 
 The figure carries the lines of the block (`data-line`, `data-end-line`), and the host never writes its render state.
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-DIAG-033: the forms that name a file
-- SwRS-MDOKFSTUDIO-DIAG-028: the script of the engine follows the figure
-
 ### Verification notes
 
 - Method: test/core/render/drawioForms.test.ts (a fence and a directive with a body or a path, rendered by the real render pipeline)
 - Criteria: the markup of the table; no warning for a well-formed block.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-DIAG-033: the forms that name a file
+- SwRS-MDOKFSTUDIO-DIAG-028: the script of the engine follows the figure
 
 <!-- okf:links:start -->
 ### Links

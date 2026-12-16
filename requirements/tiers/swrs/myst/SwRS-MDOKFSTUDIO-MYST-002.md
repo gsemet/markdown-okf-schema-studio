@@ -3,9 +3,9 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-MYST-002
 uuid: 6db2b740-a463-51e0-b128-c54a5b05be52
 title: Code directive lines are numbered and emphasized
-description: When a MyST code block has the linenos or lineno-start option, the
-  extension SHALL number its lines from the start value whatever the setting
-  says, and emphasize the lines listed in its emphasize-lines option.
+description: When a MyST code block has a line-number or line-start option,
+  Markdown OKF Studio SHALL number its lines from the start value whatever the
+  setting says, and emphasize the lines its emphasis option lists.
 project: markdown-okf-schema-studio
 scope: myst
 req_lifecycle: proposed
@@ -47,7 +47,7 @@ supersedes: []
 
 ### Normative behavior
 
-When a MyST code block has the linenos or lineno-start option, the extension SHALL number its lines from the start value whatever the setting says, and emphasize the lines listed in its emphasize-lines option.
+When a MyST code block has a line-number or line-start option, Markdown OKF Studio SHALL number its lines from the start value whatever the setting says, and emphasize the lines its emphasis option lists.
 
 ### Scenario S1 (nominal): The MyST options win over the setting
 
@@ -67,12 +67,6 @@ When a MyST code block has the linenos or lineno-start option, the extension SHA
 - WHEN the preview renders it
 - THEN numbering starts at 1 and the invalid emphasis entry is ignored
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-GFM-007: highlights fenced code and shows its text literally
-- SwRS-MDOKFSTUDIO-GFM-011: copies the raw code of a block
-- SwRS-MDOKFSTUDIO-GFM-012: draws code blocks on the dark background
-
 ### Verification notes
 
 - Internal: each line of a numbered or emphasized code directive is wrapped in its own line element that ends with its own newline, so the text of the block is the source text (test/core/render/renderReq.codeBlocks.requirements.test.ts, test/core/render/highlight.test.ts: numbered and emphasized lines without broken multiline spans).
@@ -80,6 +74,12 @@ When a MyST code block has the linenos or lineno-start option, the extension SHA
 - Method: test/core/render/codeBlockComfort.requirements.test.ts (MyST options in the markup)
 - Method: test/core/preview/codeBlockStyles.test.ts (MyST option rules not gated by the setting attribute)
 - Criteria: the markup carries one line element per line; the MyST options win over the setting; the emphasized lines carry the emphasis class; an invalid value falls back to the default
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-GFM-007: highlights fenced code and shows its text literally
+- SwRS-MDOKFSTUDIO-GFM-011: copies the raw code of a block
+- SwRS-MDOKFSTUDIO-GFM-012: draws code blocks on the dark background
 
 <!-- okf:links:start -->
 ### Links

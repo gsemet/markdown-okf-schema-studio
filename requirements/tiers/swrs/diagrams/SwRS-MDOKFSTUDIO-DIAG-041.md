@@ -2,11 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-DIAG-041
 uuid: 58ef8fee-5ff6-452f-9302-613d1b8fcefe
-title: A broken draw.io source shows the message and its source
-description: When a draw.io source is not XML, is not a draw.io file, has no
-  page, names an unknown page, holds an unreadable or empty page, or the engine
-  fails or is unavailable, the page SHALL show the reason in place of the
-  drawing and show the source panel.
+title: "A broken draw.io source shows the message and its source"
+description: "When a draw.io source cannot be drawn, because it is not a draw.io file,
+  has no usable page or names an unknown page, or the engine fails or is unavailable,
+  Markdown OKF Studio SHALL show the reason in place of the drawing and show the source
+  panel."
 project: markdown-okf-schema-studio
 scope: diagrams
 req_lifecycle: proposed
@@ -39,7 +39,7 @@ tested_in_files:
 
 ### Normative behavior
 
-When a draw.io source is not XML, is not a draw.io file, has no page, names an unknown page, holds an unreadable or empty page, or the engine fails or is unavailable, the page SHALL show the reason in place of the drawing and show the source panel.
+When a draw.io source cannot be drawn, because it is not a draw.io file, has no usable page or names an unknown page, or the engine fails or is unavailable, Markdown OKF Studio SHALL show the reason in place of the drawing and show the source panel.
 
 ### Scenario S1 (nominal): A source that cannot be drawn shows its reason and source
 
@@ -56,23 +56,23 @@ When a draw.io source is not XML, is not a draw.io file, has no page, names an u
 
 In each case the figure shows `div.myst-diagram-error` with the message, the source panel is shown, and the other diagrams of the page are drawn. A failed diagram is exported with its source (SwRS-MDOKFSTUDIO-DIAG-027). The structure check runs before the engine reads the text, so a text that is not well-formed never reaches the engine's own error document.
 
-### Scenario S2 (boundary): The engine is unavailable
+### Scenario S2 (failure): The engine is unavailable
 
 | Event | Outcome |
 | --- | --- |
 | the drawer script is missing, empty or not served | each draw.io figure shows "The draw.io renderer is not available. Its source remains available below." at once, with its source |
 | the page has loaded and no draw.io drawer registered | the same, at once |
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-DIAG-032: the same rules for an Excalidraw scene
-- SwRS-MDOKFSTUDIO-DIAG-040: the pages of a file
-
 ### Verification notes
 
 - Method: test/page/drawioPage.test.ts (each row of the first table in a real page, beside a diagram that is drawn; the three ways the script is not there), test/page/modules/drawioStructure.test.ts (the structure check), test/page/drawioCsp.test.ts (the reasons in the page's own policy), test/page/drawioExport.test.ts (a failed figure exported with its source)
 - Method: test/visual (the diagrams scenario: a broken file and an unknown page, cream and dark)
 - Criteria: the message and the source are visible; no timer is waited for.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-DIAG-032: the same rules for an Excalidraw scene
+- SwRS-MDOKFSTUDIO-DIAG-040: the pages of a file
 
 <!-- okf:links:start -->
 ### Links

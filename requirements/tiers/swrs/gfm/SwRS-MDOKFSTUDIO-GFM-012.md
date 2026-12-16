@@ -2,13 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-GFM-012
 uuid: 5e3aa324-babc-45f5-9c47-9fe6cbc859e0
-title: Code blocks sit on a dark Dark+ background in every preview theme by a
-  setting
-description: When a code block is shown and the setting
-  preview.codeBlocks.darkBackground is on, the extension SHALL draw it on the
-  Dark+ dark background with the Dark+ token colours in every preview theme, and
-  when the setting is off, SHALL keep the preview theme background and draw the
-  tokens in the Light+ colours.
+title: A setting puts code blocks on a Dark+ background in any theme
+description: When a code block is shown, Markdown OKF Studio SHALL draw it on
+  the Dark+ background with the Dark+ token colours in every preview theme while
+  the dark background setting is on, and keep the theme background with the
+  Light+ colours while it is off.
 project: markdown-okf-schema-studio
 scope: gfm
 req_lifecycle: proposed
@@ -46,11 +44,11 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## Code blocks sit on a dark Dark+ background in every preview theme by a setting
+## A setting puts code blocks on a Dark+ background in any theme
 
 ### Normative behavior
 
-When a code block is shown and the setting preview.codeBlocks.darkBackground is on, the extension SHALL draw it on the Dark+ dark background with the Dark+ token colours in every preview theme, and when the setting is off, SHALL keep the preview theme background and draw the tokens in the Light+ colours.
+When a code block is shown, Markdown OKF Studio SHALL draw it on the Dark+ background with the Dark+ token colours in every preview theme while the dark background setting is on, and keep the theme background with the Light+ colours while it is off.
 
 ### Scenario S1 (nominal): The dark background is on by default
 
@@ -91,19 +89,20 @@ When a code block is shown and the setting preview.codeBlocks.darkBackground is 
 - WHEN a block is highlighted
 - THEN the highlighter runs on the JavaScript regular expression engine and writes colour classes, never a `style` attribute
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-GFM-007: highlights fenced code with the grammar of its language
-- SwRS-MDOKFSTUDIO-GFM-008: styles the block box, font scale and the forced themes
-- SwRS-MDOKFSTUDIO-PREVIEW-015: numbers the lines of a block
-
 ### Verification notes
 
+- Setting: preview.codeBlocks.darkBackground (on by default); the Dark+ tokens and background apply while it is on, the Light+ tokens and the theme background while it is off.
 - Method: test/core/render/highlight.test.ts (tokens of each bundled language written as colour classes, no inline style)
 - Method: test/core/preview/codeBlockStyles.test.ts (background rules gated by the setting attribute, Light+ scopes, contrast of every palette colour, a colour rule for every class written)
 - Method: test/core/render/codeBlockComfort.requirements.test.ts (no WebAssembly, no inline style, strict policy), test/page/pageSettings.test.ts (setting attribute) and test/security/package-contract.test.ts (setting schema)
 - Method: visual capture of the code blocks in the cream, white and dark themes (reports of CR 131)
 - Criteria: the rules use the Dark+ surface colours; every colour class has a rule; each contrast ratio is at least 4.5:1
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-GFM-007: highlights fenced code with the grammar of its language
+- SwRS-MDOKFSTUDIO-GFM-008: styles the block box, font scale and the forced themes
+- SwRS-MDOKFSTUDIO-PREVIEW-015: numbers the lines of a block
 
 <!-- okf:links:start -->
 ### Links

@@ -3,13 +3,10 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-MYST-021
 uuid: ee78ae4d-4030-4892-91d5-75bc9a6cc958
 title: Code fences and front matter are read the same way everywhere
-description: When the extension reads a Markdown source to render it, to anchor
-  a review comment, to resolve a link fragment or to list label targets, it
-  SHALL find a code fence only at up to three spaces of indent, close it only
-  with a fence of the same mark, at least as long, followed by nothing but white
-  space, and find the front matter only as a first-line "---" marker closed by a
-  "---" or "..." line, so that every one of them sees the same lines as code or
-  front matter.
+description: When reading a Markdown source for rendering, comment anchoring,
+  link resolution or label listing, Markdown OKF Studio SHALL find code fences
+  and front matter by the same rules, so that every reader sees the same lines
+  as code or front matter.
 project: markdown-okf-schema-studio
 scope: myst
 req_lifecycle: proposed
@@ -39,7 +36,7 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the extension reads a Markdown source to render it, to anchor a review comment, to resolve a link fragment or to list label targets, it SHALL find a code fence only at up to three spaces of indent, close it only with a fence of the same mark, at least as long, followed by nothing but white space, and find the front matter only as a first-line "---" marker closed by a "---" or "..." line, so that every one of them sees the same lines as code or front matter.
+When reading a Markdown source for rendering, comment anchoring, link resolution or label listing, Markdown OKF Studio SHALL find code fences and front matter by the same rules, so that every reader sees the same lines as code or front matter.
 
 ### Scenario S1 (nominal): A fence ends only at a matching closing fence
 - GIVEN a source with a ```` ``` ```` fence closed by a line of three backticks and a label, a comment target or an alert after it

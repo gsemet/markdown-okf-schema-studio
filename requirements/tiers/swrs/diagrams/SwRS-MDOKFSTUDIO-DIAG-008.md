@@ -2,13 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-DIAG-008
 uuid: 6d1d3b08-6778-4104-9ed6-52868a07cc41
-title: The built-in engine refuses what needs a URL, a library or more than 1
-  MiB
-description: When a built-in diagram needs a URL, a library, a theme read from a
-  folder or more than 1 MiB of source, or the built-in engine fails, the page
-  SHALL say why, with the render state unavailable or error, in one message
-  instead of a picture, with the useJar hint where it applies, or in the
-  engine's own error picture, and fetch or load nothing.
+title: "The built-in engine refuses a URL, a library or too large a source"
+description: "When a built-in diagram needs a URL, a library, a theme read from a
+  folder or too large a source, or the built-in engine fails, Markdown OKF Studio
+  SHALL show one message that says why instead of a picture, fetch or load nothing,
+  and keep the source."
 project: markdown-okf-schema-studio
 scope: diagrams
 req_lifecycle: proposed
@@ -53,11 +51,11 @@ default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
 
-## The built-in engine refuses what needs a URL, a library or more than 1 MiB
+## The built-in engine refuses a URL, a library or too large a source
 
 ### Normative behavior
 
-When a built-in diagram needs a URL, a library, a theme read from a folder or more than 1 MiB of source, or the built-in engine fails, the page SHALL say why, with the render state unavailable or error, in one message instead of a picture, with the useJar hint where it applies, or in the engine's own error picture, and fetch or load nothing.
+When a built-in diagram needs a URL, a library, a theme read from a folder or too large a source, or the built-in engine fails, Markdown OKF Studio SHALL show one message that says why instead of a picture, fetch or load nothing, and keep the source.
 
 ### Scenario S1 (nominal): Library include
 - GIVEN a diagram with an include of the C4 library name in angle brackets on line 3
@@ -91,7 +89,7 @@ When a built-in diagram needs a URL, a library, a theme read from a folder or mo
 - THEN the diagram shows the unavailable message naming the directive, line 2, the file name and the useJar hint, and the state is unavailable
 - AND the refusal is not kept: the diagram drawn again after the file was fixed runs the engine again with the new file text
 
-### Scenario S5 (refusal): Engine failure shows its reason
+### Scenario S5 (failure): Engine failure shows its reason
 | Input | Outcome |
 | --- | --- |
 | the engine answers a diagram with a reason instead of a picture | the message reads "The built-in PlantUML engine could not render this diagram: " followed by the reason as plain text and the useJar hint, no picture, state error, and the source is kept |
@@ -128,6 +126,16 @@ When a built-in diagram needs a URL, a library, a theme read from a folder or mo
 | a drawn diagram under a suffixed start word (@startjson5, @startyamlx, @startebnf2, @startuml5, @startsalt5) that writes its message once, as its source does | drawn: state rendered |
 | a diagram with an include answered with an error picture, drawn again from memory, then drawn after the included file changed | state error both times without a second engine run, then state rendered |
 
+### Verification notes
+- Method: test/page/modules/plantumlDiagram.test.ts (library include, directives table, loaders, included file directive, engine failure, 1 MiB boundary)
+- Method: test/visual/scenarioDefinitions2.ts, visual scenario diagrams v12 (library include: message, useJar hint, source kept)
+- Method: test/core/preview/diagReq.styles.requirements.test.ts (messages use the error style: theme colour with a red fallback, in italics)
+- Method: test/page/plantumlErrorPicture.test.ts (headless Chromium, the real engine: the error pictures, with a title, a background, a theme and lines before the @start line, JSON, YAML, EBNF, banner and unsupported kinds, with the words written by the source, a banner under sketchy-outline, and the drawn diagrams that write their words (JSON value and title, salt, creole, mind map and WBS root, handwritten, sketchy and mainframe included), suffixed and other start words (@startjson5, @startjsonc, @startJSON5 with no end line, @startjsonyaml, @startjson_x, a tab or a no-break space before @startjson, @startyaml5, @startyamlc, @startyaml_x, @startebnf2, @startebnfx, @startEBNF123, a start line inside a /' '/ comment of several lines) and drawn diagrams under suffixed start words, light and dark, in the preview and the HTML export; skipped where no Chromium starts)
+- Method: test/page/modules/plantumlDiagram.test.ts (an error picture kept in memory and drawn again after a changed include)
+- Method: test/page/modules/plantumlDiagram.test.ts with test/page/modules/plantuml-fixtures/syntax-error-pictures.json (the real engine's error pictures of every kind, with titles, backgrounds and themes, and the drawn pictures that write their messages, light and dark, answered by a fake engine: error and rendered states; it runs where no Chromium starts)
+- Criteria: The engine is not run and the host is not asked for an unsupported directive; every library request ends in an error and nothing is loaded; no file text reaches the engine without a render or a host; no theme file is read; the refusing file is named and the result is not cached; the reason is text and the prefix is stripped; the comparison with the limit is strictly greater than; error colour and italic style hold; an error picture stays shown with the state error and its source disclosure shown and closed; a picture that writes an engine message (the banner, the unsupported kind, or the JSON, YAML or EBNF message of its kind) more often than its source, comments aside, ends with the state error, whatever it draws around the message and whatever comes before the @start line; the kind is the start of the word after the first @start line, as the engine reads it, so a suffixed start word keeps its kind; a drawn diagram that writes the same words ends rendered.
+- Detail: the render state is unavailable or error; the message carries the useJar hint where it applies; the source limit is 1 MiB.
+
 ### Known issues
 - Known issue: The directive is matched at the start of a line only; one placed after other text on the line is not detected and falls under the generic engine failure message.
 - Known issue: A refused emoji script surfaces as the generic engine failure message.
@@ -147,15 +155,6 @@ When a built-in diagram needs a URL, a library, a theme read from a folder or mo
 - SwRS-MDOKFSTUDIO-DIAG-010: local includes are asked of the host and refusals reach the diagram
 - SwRS-MDOKFSTUDIO-DIAG-009: the result cache that keeps or drops a failed render
 - SwRS-MDOKFSTUDIO-DIAG-014: the include nesting, file count and size limits
-
-### Verification notes
-- Method: test/page/modules/plantumlDiagram.test.ts (library include, directives table, loaders, included file directive, engine failure, 1 MiB boundary)
-- Method: test/visual/scenarioDefinitions2.ts, visual scenario diagrams v12 (library include: message, useJar hint, source kept)
-- Method: test/core/preview/diagReq.styles.requirements.test.ts (messages use the error style: theme colour with a red fallback, in italics)
-- Method: test/page/plantumlErrorPicture.test.ts (headless Chromium, the real engine: the error pictures, with a title, a background, a theme and lines before the @start line, JSON, YAML, EBNF, banner and unsupported kinds, with the words written by the source, a banner under sketchy-outline, and the drawn diagrams that write their words (JSON value and title, salt, creole, mind map and WBS root, handwritten, sketchy and mainframe included), suffixed and other start words (@startjson5, @startjsonc, @startJSON5 with no end line, @startjsonyaml, @startjson_x, a tab or a no-break space before @startjson, @startyaml5, @startyamlc, @startyaml_x, @startebnf2, @startebnfx, @startEBNF123, a start line inside a /' '/ comment of several lines) and drawn diagrams under suffixed start words, light and dark, in the preview and the HTML export; skipped where no Chromium starts)
-- Method: test/page/modules/plantumlDiagram.test.ts (an error picture kept in memory and drawn again after a changed include)
-- Method: test/page/modules/plantumlDiagram.test.ts with test/page/modules/plantuml-fixtures/syntax-error-pictures.json (the real engine's error pictures of every kind, with titles, backgrounds and themes, and the drawn pictures that write their messages, light and dark, answered by a fake engine: error and rendered states; it runs where no Chromium starts)
-- Criteria: The engine is not run and the host is not asked for an unsupported directive; every library request ends in an error and nothing is loaded; no file text reaches the engine without a render or a host; no theme file is read; the refusing file is named and the result is not cached; the reason is text and the prefix is stripped; the comparison with the limit is strictly greater than; error colour and italic style hold; an error picture stays shown with the state error and its source disclosure shown and closed; a picture that writes an engine message (the banner, the unsupported kind, or the JSON, YAML or EBNF message of its kind) more often than its source, comments aside, ends with the state error, whatever it draws around the message and whatever comes before the @start line; the kind is the start of the word after the first @start line, as the engine reads it, so a suffixed start word keeps its kind; a drawn diagram that writes the same words ends rendered.
 
 <!-- okf:links:start -->
 ### Links

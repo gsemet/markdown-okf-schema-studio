@@ -2,12 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-DIAG-021
 uuid: c6976dc3-0663-4a3b-89b8-e1067fe4283a
-title: Chart data files are read through the resource policy
-description: When a Vega-Lite or Vega chart names a relative data url, the
-  extension SHALL read that file under the rules of the include directive
-  (inside the document folder or workspace, no symlink escape, at most 5 MiB),
-  hand its text to the page with the chart, and refuse every remote url with a
-  message.
+title: "Chart data files are read through the resource policy"
+description: "When a Vega-Lite or Vega chart names a relative data url, Markdown OKF
+  Studio SHALL read that file under the include rules, hand its text to the page with
+  the chart, and refuse every remote url with a message."
 project: MDOKFSTUDIO
 scope: diagrams
 req_lifecycle: proposed
@@ -51,7 +49,7 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When a Vega-Lite or Vega chart names a relative data url, the extension SHALL read that file under the rules of the include directive (inside the document folder or workspace, no symlink escape, at most 5 MiB), hand its text to the page with the chart, and refuse every remote url with a message.
+When a Vega-Lite or Vega chart names a relative data url, Markdown OKF Studio SHALL read that file under the include rules, hand its text to the page with the chart, and refuse every remote url with a message.
 
 ### Scenario S1 (nominal): A relative data file
 
@@ -83,10 +81,6 @@ When a Vega-Lite or Vega chart names a relative data url, the extension SHALL re
 - WHEN the preview renders
 - THEN the data file is read next to the chart file (under the same rules as S1 to S3), its text reaches the page in `data-myst-chart-files` with the chart, a data file that is missing is reported with the chart as for a fence, and both files are dependencies of the render
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-TRUST-008: the allowed-roots rule, which the chart data files follow
-
 ### Scenario S5 (boundary): The contents of a data file are data
 
 - GIVEN a JSON data file whose rows hold a `data` field with a `url`, the file's own name included
@@ -105,6 +99,11 @@ When a Vega-Lite or Vega chart names a relative data url, the extension SHALL re
 - Method: test/page/modules/vegaChart.test.ts (a chart draws the rows of a CSV file with new Function refused, the loader serves only what it was given)
 - Method: test/page/chartCsp.test.ts (the Vega chart of a real page draws data/series.csv)
 - Criteria: A relative data file inside the roots is drawn; every remote url and every refused file shows a message and loads nothing.
+- Detail: the data file is limited to 5 MiB and a symbolic link out of the allowed folders is not followed.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-TRUST-008: the allowed-roots rule, which the chart data files follow
 
 <!-- okf:links:start -->
 ### Links

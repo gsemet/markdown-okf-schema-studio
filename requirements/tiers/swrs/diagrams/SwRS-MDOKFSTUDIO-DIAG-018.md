@@ -2,13 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-DIAG-018
 uuid: bf193063-df1c-402e-99f8-b437900dcd45
-title: 'A JAR render is bounded in input, output, time and process lifetime'
-description: 'When a JAR render meets a bound on the diagram text, the output, the
-  error text or the run time, or is cancelled, the extension SHALL end it with a message
-  on the diagram, kill the whole PlantUML process group where it started one, keep
-  at most the first 64 KiB of error text followed by the note [stderr truncated at
-  64 KiB], and settle the render exactly once without raising an uncaught exception
-  in the extension host.'
+title: "A JAR render is bounded in input, output, time and process lifetime"
+description: "When a JAR render meets a bound on its input, output, error text or
+  run time, or is cancelled, Markdown OKF Studio SHALL end it with a message on the
+  diagram, kill the whole process group it started and settle the render exactly once."
 project: markdown-okf-schema-studio
 scope: diagrams
 req_lifecycle: proposed
@@ -53,7 +50,7 @@ supersedes: []
 
 ### Normative behavior
 
-When a JAR render meets a bound on the diagram text, the output, the error text or the run time, or is cancelled, the extension SHALL end it with a message on the diagram, kill the whole PlantUML process group where it started one, keep at most the first 64 KiB of error text followed by the note [stderr truncated at 64 KiB], and settle the render exactly once without raising an uncaught exception in the extension host.
+When a JAR render meets a bound on its input, output, error text or run time, or is cancelled, Markdown OKF Studio SHALL end it with a message on the diagram, kill the whole process group it started and settle the render exactly once.
 
 ### Scenario S1 (boundary): Error text is capped at 64 KiB
 | Input | Outcome |
@@ -91,7 +88,7 @@ When a JAR render meets a bound on the diagram text, the output, the error text 
 - THEN no process is started and PlantUML rendering was canceled. is reported
 - AND an abort signal that fires after the render has settled changes nothing
 
-### Scenario S7 (refusal): A process that ignores its input becomes a message
+### Scenario S7 (failure): A process that ignores its input becomes a message
 - GIVEN a process that exits before reading its input, or a standard input that emits an error
 - WHEN the diagram is rendered
 - THEN the diagram shows a failure message, the render ends with a diagnostic and the host raises no uncaught exception
@@ -100,6 +97,12 @@ When a JAR render meets a bound on the diagram text, the output, the error text 
 - GIVEN the close, error and timeout events of one process firing in the same tick
 - WHEN the events are handled
 - THEN the render has one result and the later events are ignored
+
+### Verification notes
+- Method: test/core/render/plantUmlRenderer.test.ts (caps stderr at 64 KiB and notes the truncation; kills a hung child at the timeout with a clear diagnostic with a shortened timeout; cancels an active PlantUML process; spawns detached and kills the process group on POSIX; abort falls back to child.kill; does not group-kill a child that already exited; a child that exits before reading stdin does not raise an uncaught exception; a stdin error settles the render with a diagnostic; settles exactly once when close, error and timeout race; the already cancelled render).
+- Method: test/core/render/diagReq.jar.requirements.test.ts `a diagram text over 1 MiB is refused without a process, a text of exactly 1 MiB is rendered` and `an output over 8 MiB stops the process; an output of exactly 8 MiB is accepted` (1 MiB and 8 MiB boundaries).
+- Criteria: The limits are strictly greater than 1 MiB and 8 MiB, the timeout constant is 30000 ms, the group is killed with a fallback, exited children are untouched, and a render has one result.
+- Detail: the error text is kept to its first 64 KiB followed by the note [stderr truncated at 64 KiB]; no uncaught exception reaches the extension host.
 
 ### Known issues
 - Known issue: The test of the time limit uses a shortened timeout; the 30 s constant itself is asserted separately.
@@ -110,11 +113,6 @@ When a JAR render meets a bound on the diagram text, the output, the error text 
 - SwRS-MDOKFSTUDIO-DIAG-003: an earlier successful render of the same diagram is reused.
 - SwRS-MDOKFSTUDIO-DIAG-017: the other failures a JAR diagram reports.
 - SwRS-MDOKFSTUDIO-DIAG-044: the process gets only an allowlist of the host's environment.
-
-### Verification notes
-- Method: test/core/render/plantUmlRenderer.test.ts (caps stderr at 64 KiB and notes the truncation; kills a hung child at the timeout with a clear diagnostic with a shortened timeout; cancels an active PlantUML process; spawns detached and kills the process group on POSIX; abort falls back to child.kill; does not group-kill a child that already exited; a child that exits before reading stdin does not raise an uncaught exception; a stdin error settles the render with a diagnostic; settles exactly once when close, error and timeout race; the already cancelled render).
-- Method: test/core/render/diagReq.jar.requirements.test.ts `a diagram text over 1 MiB is refused without a process, a text of exactly 1 MiB is rendered` and `an output over 8 MiB stops the process; an output of exactly 8 MiB is accepted` (1 MiB and 8 MiB boundaries).
-- Criteria: The limits are strictly greater than 1 MiB and 8 MiB, the timeout constant is 30000 ms, the group is killed with a fallback, exited children are untouched, and a render has one result.
 
 <!-- okf:links:start -->
 ### Links

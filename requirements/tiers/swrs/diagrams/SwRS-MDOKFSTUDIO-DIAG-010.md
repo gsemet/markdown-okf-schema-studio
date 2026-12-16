@@ -2,14 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-DIAG-010
 uuid: 3a74fa1f-49b0-4383-b2f8-a131ab38faa9
-title: PlantUML includes are read through the extension and refusals reach the
-  diagram
-description: When a built-in diagram contains !include, !include_many,
-  !include_once or !includesub of a local file, the page SHALL ask the extension
-  host for the file with a previewPlantUmlInclude message, draw the diagram with
-  the text returned, make no network request, and give the engine the reason
-  exactly once when the host refuses, does not answer within 10 seconds or sends
-  an answer that is not well formed.
+title: "A PlantUML include is read through the host and refusals are shown"
+description: "When a built-in diagram includes a local file, Markdown OKF Studio SHALL
+  ask the host for the file, draw the diagram with the text returned, make no network
+  request, and give the engine the reason once when the host refuses, stays silent
+  or answers badly."
 project: markdown-okf-schema-studio
 scope: diagrams
 req_lifecycle: proposed
@@ -47,11 +44,11 @@ default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
 
-## PlantUML includes are read through the extension and refusals reach the diagram
+## A PlantUML include is read through the host and refusals are shown
 
 ### Normative behavior
 
-When a built-in diagram contains !include, !include_many, !include_once or !includesub of a local file, the page SHALL ask the extension host for the file with a previewPlantUmlInclude message, draw the diagram with the text returned, make no network request, and give the engine the reason exactly once when the host refuses, does not answer within 10 seconds or sends an answer that is not well formed.
+When a built-in diagram includes a local file, Markdown OKF Studio SHALL ask the host for the file, draw the diagram with the text returned, make no network request, and give the engine the reason once when the host refuses, stays silent or answers badly.
 
 ### Scenario S1 (nominal): Nested include and diagram file include
 - GIVEN a diagram that includes a file which includes another file, and a {uml} diagram whose file includes a style file
@@ -86,6 +83,13 @@ When a built-in diagram contains !include, !include_many, !include_once or !incl
 | a file request dispatched without a respond function | it is ignored |
 | a file request dispatched without a request object | it is ignored |
 
+### Verification notes
+- Method: test/page/modules/plantumlDiagram.test.ts (nested include and diagram file include)
+- Method: test/visual/scenarioDefinitions2.ts, visual scenarios diagrams v15 and v16 (nested participant drawn)
+- Method: test/page/modules/plantumlFileRequests.test.ts (from field, host refusal, repeated answer, silence and malformed answers, malformed requests)
+- Criteria: Each file is requested once per render and drawn; each request ends in one reason or one file; from is a string or null; nothing malformed reaches the host.
+- Detail: the page asks with a previewPlantUmlInclude message and waits 10 seconds for the answer; the directives are !include, !include_many, !include_once and !includesub.
+
 ### Known issues
 - Known issue: The page without a connection to the editor answers with its own reason (see SwRS-MDOKFSTUDIO-DIAG-008).
 
@@ -95,19 +99,13 @@ When a built-in diagram contains !include, !include_many, !include_once or !incl
 - SwRS-MDOKFSTUDIO-DIAG-013: where the host reads an include
 - SwRS-MDOKFSTUDIO-DIAG-014: the include nesting, file count and size limits
 
-### Verification notes
-- Method: test/page/modules/plantumlDiagram.test.ts (nested include and diagram file include)
-- Method: test/visual/scenarioDefinitions2.ts, visual scenarios diagrams v15 and v16 (nested participant drawn)
-- Method: test/page/modules/plantumlFileRequests.test.ts (from field, host refusal, repeated answer, silence and malformed answers, malformed requests)
-- Criteria: Each file is requested once per render and drawn; each request ends in one reason or one file; from is a string or null; nothing malformed reaches the host.
-
 <!-- okf:links:start -->
 ### Links
 
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-DIAG-004](../../strs/diagrams/StRS-MDOKFSTUDIO-DIAG-004.md): PlantUML diagrams use local include files and PUML files
+  - [StRS-MDOKFSTUDIO-DIAG-004](../../strs/diagrams/StRS-MDOKFSTUDIO-DIAG-004.md): A writer includes local files and PUML files in PlantUML diagrams
 - Depends on:
   - [SwRS-MDOKFSTUDIO-TRUST-016](../trust/SwRS-MDOKFSTUDIO-TRUST-016.md): Every page request is answered once by its id and result type, or ends with a readable error
 <!-- okf:links:end -->

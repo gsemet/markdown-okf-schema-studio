@@ -2,11 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-GFM-006
 uuid: 106a957a-98bf-43a0-9ddc-1b4f0fecf381
-title: Inline code is a readable tinted pill in text, links, tables and forced
-  themes
-description: When the preview shows inline code, the extension SHALL typeset it
-  as a tinted pill derived from the text colour, compact in table cells and
-  readable with a contrast of at least 4.5:1 in links and in the forced themes.
+title: Inline code is a readable tinted pill in every context
+description: When the preview shows inline code, Markdown OKF Studio SHALL
+  typeset it as a tinted pill derived from the text colour, compact in table
+  cells and readable in links and in the forced themes.
 project: markdown-okf-schema-studio
 scope: gfm
 req_lifecycle: proposed
@@ -33,11 +32,11 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## Inline code is a readable tinted pill in text, links, tables and forced themes
+## Inline code is a readable tinted pill in every context
 
 ### Normative behavior
 
-When the preview shows inline code, the extension SHALL typeset it as a tinted pill derived from the text colour, compact in table cells and readable with a contrast of at least 4.5:1 in links and in the forced themes.
+When the preview shows inline code, Markdown OKF Studio SHALL typeset it as a tinted pill derived from the text colour, compact in table cells and readable in links and in the forced themes.
 
 ### Scenario S1 (nominal): Inline code pill
 - GIVEN inline code in a paragraph

@@ -64,6 +64,7 @@ const drawings = createMermaidCache();
 let initializedTheme: string | undefined;
 
 // @implements_req SwRS-MDOKFSTUDIO-DIAG-001
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-045
 /**
  * The spacings of a diagram drawn with no size of its own: about 60 % of Mermaid 12.4's defaults
  * (rounded up), per diagram type, so a diagram is compact by default (its label size is

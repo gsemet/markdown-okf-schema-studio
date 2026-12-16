@@ -2,11 +2,11 @@
 type: StRS
 id: StRS-MDOKFSTUDIO-DIAG-007
 uuid: ff6466dd-77f9-401a-93e9-2f68d23c0ebd
-title: A writer shows a diagram kept in its own file
-description: When a document names a diagram file in a directive or an image
-  link, the Studio SHALL draw the file in the page with the shared options, tell
-  the writer why a file is not read, redraw it when the file changes, and open
-  the file from a click.
+title: "A writer shows a diagram kept in its own file"
+description: "When a document names a diagram file in a directive or an image link,
+  Markdown OKF Studio SHALL draw the file in the page with the shared options, say
+  why a file is not read, redraw it when the file changes, and open the file from
+  a click."
 project: markdown-okf-schema-studio
 scope: diagrams
 req_lifecycle: proposed
@@ -23,9 +23,9 @@ scenarios:
   title: Change what the figure looks like
 - id: S3
   title: Find the file again
-user_need: A writer keeps a diagram in its own file and shows it in the document
-  like a picture, with the options of a figure, and finds the file again from
-  the page.
+user_need: "A writer needs to keep a diagram in its own file and show it in the document
+  like a picture with the options of a figure, so that the file can be found again
+  from the page."
 derived_by:
 - SwRS-MDOKFSTUDIO-DIAG-033
 - SwRS-MDOKFSTUDIO-DIAG-034
@@ -39,7 +39,7 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When a document names a diagram file in a directive or an image link, the Studio SHALL draw the file in the page with the shared options, tell the writer why a file is not read, redraw it when the file changes, and open the file from a click.
+When a document names a diagram file in a directive or an image link, Markdown OKF Studio SHALL draw the file in the page with the shared options, say why a file is not read, redraw it when the file changes, and open the file from a click.
 
 ### Preserved stakeholder intent
 
@@ -99,11 +99,11 @@ sequenceDiagram
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derived by:
-  - [SwRS-MDOKFSTUDIO-DIAG-033](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-033.md): A diagram directive with a path and an image link draw a diagram file
+  - [SwRS-MDOKFSTUDIO-DIAG-033](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-033.md): A diagram directive with a path or an image link draws the file
   - [SwRS-MDOKFSTUDIO-DIAG-034](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-034.md): A diagram has the shared options and the options of its kind
-  - [SwRS-MDOKFSTUDIO-DIAG-035](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-035.md): A diagram file is read under the include rules and a changed file redraws
+  - [SwRS-MDOKFSTUDIO-DIAG-035](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-035.md): A diagram file is read under the include rules and redrawn on change
   - [SwRS-MDOKFSTUDIO-DIAG-036](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-036.md): A click on a diagram read from a file opens the file
   - [SwRS-MDOKFSTUDIO-DIAG-042](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-042.md): Mermaid, PlantUML and chart diagrams share one figure markup
 - Depends on:
-  - [SwRS-MDOKFSTUDIO-DIAG-028](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-028.md): A diagram renderer script loads only when the page holds a figure of its engine
+  - [SwRS-MDOKFSTUDIO-DIAG-028](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-028.md): A diagram engine script loads only when the page holds its figure
 <!-- okf:links:end -->

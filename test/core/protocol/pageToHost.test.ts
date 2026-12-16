@@ -43,8 +43,8 @@ test("the shipped registry rejects an unregistered type", () => {
   assert.equal(isRegisteredPreviewMessage(valid), false);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-GFM-011#S8
-// @tests_req SwRS-MDOKFSTUDIO-GFM-011#S10
+// @tests_req SwRS-MDOKFSTUDIO-GFM-018#S1
+// @tests_req SwRS-MDOKFSTUDIO-GFM-018#S3
 test("previewCopyText needs an edit id and a string; the 1 MB limit is the host's to answer", () => {
   const copy = { type: "previewCopyText", documentId: "doc", revision: 1, requestId: 1, editId: "e", text: "code", userGesture: true };
   assert.equal(isRegisteredPreviewMessage(copy), true);

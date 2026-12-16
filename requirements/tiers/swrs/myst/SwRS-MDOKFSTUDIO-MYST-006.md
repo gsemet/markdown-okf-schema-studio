@@ -3,11 +3,10 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-MYST-006
 uuid: e0fc7db4-405d-40d9-b36e-18b77c088728
 title: Definition lists and inline roles are typeset
-description: "When a document holds a term followed by `: Definition` lines or an
-  inline `{sub}`, `{sup}`, `{abbr}`, `{kbd}`, `{doc}`, `{download}` or `{numref}`
-  role, the extension SHALL render a definition list, subscript, superscript, an abbreviation
-  with its expansion as title, a keyboard key, a plain link to the written target,
-  or an inert placeholder for the numbered reference."
+description: When a document holds a definition list or an inline role for
+  subscript, superscript, abbreviation, keyboard key, document link, download
+  link or numbered reference, Markdown OKF Studio SHALL render each as its own
+  element, the numbered reference as an inert placeholder.
 project: markdown-okf-schema-studio
 scope: myst
 req_lifecycle: proposed
@@ -43,7 +42,7 @@ supersedes: []
 
 ### Normative behavior
 
-When a document holds a term followed by `: Definition` lines or an inline `{sub}`, `{sup}`, `{abbr}`, `{kbd}`, `{doc}`, `{download}` or `{numref}` role, the extension SHALL render a definition list, subscript, superscript, an abbreviation with its expansion as title, a keyboard key, a plain link to the written target, or an inert placeholder for the numbered reference.
+When a document holds a definition list or an inline role for subscript, superscript, abbreviation, keyboard key, document link, download link or numbered reference, Markdown OKF Studio SHALL render each as its own element, the numbered reference as an inert placeholder.
 
 ### Scenario S1 (nominal): Definition lists render
 
@@ -69,10 +68,6 @@ When a document holds a term followed by `: Definition` lines or an inline `{sub
 - WHEN the preview renders
 - THEN an inert placeholder (`reference role unhandled`) holding the role name and the written key is shown, not a numbered link, and the same holds with the explicit title
 
-### Known issues
-
-- Known issue: the preview adds no resolution of its own. `{doc}` and `{download}` targets are not checked against the workspace and `{numref}` to a heading label is never resolved to a number (it stays an inert placeholder span).
-
 ### Verification notes
 
 - Method: test/core/render/mystFeatures.test.ts (definition lists and sub, sup, abbr, kbd: "MyST typography renders definitions, abbreviations, scripts, and footnotes")
@@ -80,11 +75,15 @@ When a document holds a term followed by `: Definition` lines or an inline `{sub
 - Method: test/core/render/renderReq.myst.requirements.test.ts (doc and download links, numref placeholder: "doc and download roles render as plain links and numref as an inert placeholder")
 - Criteria: Term and definition become dt and dd; each role maps to its element; doc and download are plain links with the written target; the doc and download text is the label, or the written target (file name for a download) without a label; the numref placeholder holds the role name and the written key.
 
+### Known issues
+
+- Known issue: the preview adds no resolution of its own. `{doc}` and `{download}` targets are not checked against the workspace and `{numref}` to a heading label is never resolved to a number (it stays an inert placeholder span).
+
 <!-- okf:links:start -->
 ### Links
 
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-MYST-010](../../strs/myst/StRS-MDOKFSTUDIO-MYST-010.md): Definition lists and inline roles are typeset in the preview
+  - [StRS-MDOKFSTUDIO-MYST-010](../../strs/myst/StRS-MDOKFSTUDIO-MYST-010.md): A writer reads typeset definition lists and inline roles
 <!-- okf:links:end -->

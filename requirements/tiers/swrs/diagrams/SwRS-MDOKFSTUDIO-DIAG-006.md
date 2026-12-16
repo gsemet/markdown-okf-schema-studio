@@ -2,14 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-DIAG-006
 uuid: bdfc584b-8f53-4c21-8332-d4f0f4ec58cf
-title: "PlantUML fences become centred inert pictures drawn by the built-in engine"
-description: "When a document contains a plantuml fence, or a {plantuml} or {uml}
-  directive with a body, the extension SHALL render a figure whose diagram element
-  is labelled \"PlantUML diagram\" and holds the diagram text for the engine, with
-  the same text in a collapsed \"Diagram source\" disclosure shown, in the preview
-  and the HTML export, only when the render state is `error` or `unavailable`, and
-  have the built-in engine draw it as one inert centred picture in the light or dark
-  variant of the preview."
+title: "PlantUML fences become centred inert pictures from the built-in engine"
+description: "When a document contains a plantuml fence, or a plantuml or uml directive
+  with a body, Markdown OKF Studio SHALL draw it with the built-in engine as one inert
+  centred picture in the light or dark variant of the preview, with its text in a
+  source disclosure shown only when the diagram fails to render."
 project: markdown-okf-schema-studio
 scope: diagrams
 req_lifecycle: proposed
@@ -59,11 +56,11 @@ default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
 
-## PlantUML fences become centred inert pictures drawn by the built-in engine
+## PlantUML fences become centred inert pictures from the built-in engine
 
 ### Normative behavior
 
-When a document contains a plantuml fence, or a {plantuml} or {uml} directive with a body, the extension SHALL render a figure whose diagram element is labelled "PlantUML diagram" and holds the diagram text for the engine, with the same text in a collapsed "Diagram source" disclosure shown, in the preview and the HTML export, only when the render state is `error` or `unavailable`, and have the built-in engine draw it as one inert centred picture in the light or dark variant of the preview.
+When a document contains a plantuml fence, or a plantuml or uml directive with a body, Markdown OKF Studio SHALL draw it with the built-in engine as one inert centred picture in the light or dark variant of the preview, with its text in a source disclosure shown only when the diagram fails to render.
 
 ### Scenario S1 (nominal): Three forms
 
@@ -90,7 +87,7 @@ When a document contains a plantuml fence, or a {plantuml} or {uml} directive wi
 - WHEN the page draws it with the built-in engine
 - THEN the diagram element holds one image of class myst-plantuml-image with alt text "PlantUML diagram" (the writer's `:alt:` when there is one), a data:image/svg+xml source and data-render-state rendered; the source disclosure is present and not shown
 
-### Scenario S5 (boundary): SVG with a script
+### Scenario S5 (refusal): SVG with a script
 
 - GIVEN engine output that contains a script element and a link
 - WHEN the page shows it
@@ -117,12 +114,6 @@ When a document contains a plantuml fence, or a {plantuml} or {uml} directive wi
 | Shown source disclosure of a Mermaid figure (same states) | Uses the same rules |
 | Shown source disclosure of a diagram read from a file (the diagram sits inside the link `a.myst-diagram-file`, the panel beside the link) | Shown in the same states, with the same rules |
 
-### Known issues
-
-- Known issue: A PlantUML diagram with empty text is skipped by the engine and left blank, with no message (no test covers it).
-- Known issue: The engine runs under the unchanged Content Security Policy (no eval, no worker, no WebAssembly, no network); docs/preview-lifecycle.md notes harmless style-src-attr violations in the console.
-- Known issue: The theme observer in plantumlPreview.ts has no unit test.
-
 ### Verification notes
 
 - Method: test/core/render/mystFeatures.test.ts (three forms, text kept as written: rendered HTML structure)
@@ -134,6 +125,13 @@ When a document contains a plantuml fence, or a {plantuml} or {uml} directive wi
 - Method: test/page/modules/findIndex.test.ts `the source panel of a drawn or drawing figure is hidden and not searched` and `the source panel of a failed figure is searched, and only that one` (the find bar follows the same states)
 - Method: test/visual/scenarioAssertions.ts `PLANTUML_UNSUPPORTED_ASSERTIONS` (visual scenario diagrams v12: the disclosure of a refused diagram is shown, closed)
 - Criteria: Every form gives the same figure structure, the text is unchanged and the disclosure shows only under a figure in the error or unavailable state; a data-URI image with the rendered state replaces the text; luminance below 0.18 selects dark; max-width 100 percent, height auto, centred, and the rules of a shown disclosure equal the Mermaid ones. The dark-to-light theme observer has no unit test.
+- Detail: the diagram element is labelled "PlantUML diagram" and holds the text for the engine; the source disclosure summary reads "Diagram source" and is shown only in the render states error and unavailable.
+
+### Known issues
+
+- Known issue: A PlantUML diagram with empty text is skipped by the engine and left blank, with no message (no test covers it).
+- Known issue: The engine runs under the unchanged Content Security Policy (no eval, no worker, no WebAssembly, no network); docs/preview-lifecycle.md notes harmless style-src-attr violations in the console.
+- Known issue: The theme observer in plantumlPreview.ts has no unit test.
 
 <!-- okf:links:start -->
 ### Links
@@ -143,6 +141,6 @@ When a document contains a plantuml fence, or a {plantuml} or {uml} directive wi
 - Derives from:
   - [StRS-MDOKFSTUDIO-DIAG-002](../../strs/diagrams/StRS-MDOKFSTUDIO-DIAG-002.md): A writer reads PlantUML diagrams without any setup
 - Depends on:
-  - [SwRS-MDOKFSTUDIO-DIAG-028](SwRS-MDOKFSTUDIO-DIAG-028.md): A diagram renderer script loads only when the page holds a figure of its engine
-  - [SwRS-MDOKFSTUDIO-DIAG-003](SwRS-MDOKFSTUDIO-DIAG-003.md): Diagrams are drawn once per source and theme and late results are dropped
+  - [SwRS-MDOKFSTUDIO-DIAG-028](SwRS-MDOKFSTUDIO-DIAG-028.md): A diagram engine script loads only when the page holds its figure
+  - [SwRS-MDOKFSTUDIO-DIAG-003](SwRS-MDOKFSTUDIO-DIAG-003.md): Diagrams are drawn once per source and theme, late results dropped
 <!-- okf:links:end -->

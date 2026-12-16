@@ -2,12 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-DIAG-038
 uuid: 30340cbf-deab-475e-94a7-f05ef8ce4799
-title: The draw.io engine draws with its bundled shapes and stencils, no
-  request, no violation, nothing from the file run
-description: When the page draws a draw.io diagram, the draw.io engine SHALL
-  draw it from the shapes and stencils bundled in the extension, with no
-  request, no content security policy violation and no code or markup of the
-  file run.
+title: "The draw.io engine draws from bundled shapes with nothing fetched"
+description: "When the page draws a draw.io diagram, Markdown OKF Studio SHALL draw
+  it from the shapes and stencils bundled in the extension, with no request, no content
+  security policy violation and no code or markup of the file run."
 project: markdown-okf-schema-studio
 scope: diagrams
 req_lifecycle: proposed
@@ -36,11 +34,11 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## The draw.io engine draws with its bundled shapes and stencils, no request, no violation, nothing from the file run
+## The draw.io engine draws from bundled shapes with nothing fetched
 
 ### Normative behavior
 
-When the page draws a draw.io diagram, the draw.io engine SHALL draw it from the shapes and stencils bundled in the extension, with no request, no content security policy violation and no code or markup of the file run.
+When the page draws a draw.io diagram, Markdown OKF Studio SHALL draw it from the shapes and stencils bundled in the extension, with no request, no content security policy violation and no code or markup of the file run.
 
 ### Scenario S1 (nominal): The page draws under its own policy, requests nothing and runs nothing
 
@@ -67,16 +65,16 @@ When the page draws a draw.io diagram, the draw.io engine SHALL draw it from the
 | the common page bundle | holds nothing of the viewer |
 | the package | carries the bundle and the licences of the viewer and of the libraries inside it (`out/bundle/drawio/LICENSE`), and leaves `vendor/` out |
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-DIAG-028: the script loads only on a page that holds a draw.io figure
-- SwRS-MDOKFSTUDIO-DIAG-030: the same rules for the Excalidraw bundle
-
 ### Verification notes
 
 - Method: test/page/drawioCsp.test.ts (the page's real policy in headless Chromium with the built drawer: requests, violations, page errors, the names added to the window, the dark and light pictures in pixels)
 - Method: test/build/drawioBundle.test.ts, test/build/bundleSplit.test.ts, test/security/builtPackage.test.ts (the vendored files against `SOURCE.json`, the bundle layout and budget, the licences in the package)
 - Criteria: no request and no violation in any run; the bundle holds the vendored bytes exactly.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-DIAG-028: the script loads only on a page that holds a draw.io figure
+- SwRS-MDOKFSTUDIO-DIAG-030: the same rules for the Excalidraw bundle
 
 <!-- okf:links:start -->
 ### Links

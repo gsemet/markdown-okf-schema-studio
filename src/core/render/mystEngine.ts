@@ -8,6 +8,7 @@ import { createFastMystToHtml, type MystHtmlPrimitives, type TargetCounts } from
 import type { MystNode } from "./mystNode";
 
 // @implements_req SwRS-MDOKFSTUDIO-GFM-014
+// @implements_req SwRS-MDOKFSTUDIO-GFM-019
 // @implements_req SwRS-MDOKFSTUDIO-GFM-005
 /** Parser options shared by every `mystParse` call so all parse sites agree. */
 export const MYST_PARSE_OPTIONS = { extensions: { strikethrough: true } };

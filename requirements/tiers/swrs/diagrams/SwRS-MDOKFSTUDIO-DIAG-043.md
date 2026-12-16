@@ -2,11 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-DIAG-043
 uuid: adf4ac97-7907-4222-be04-e59e4ad826c5
-title: A standalone page draws each diagram kind from its own inlined engine
-description: When a standalone page holds a diagram of a kind the Studio draws
-  in the page, the Studio SHALL put the engine of that kind, and of no other,
-  into the page as one inline script, and the engine SHALL draw in a sandboxed
-  frame without an origin.
+title: "A standalone page draws each diagram kind from its own inlined engine"
+description: "When a standalone page holds a diagram of a kind that Markdown OKF Studio
+  draws in the page, Markdown OKF Studio SHALL put the engine of that kind, and of
+  no other, into the page as one inline script that draws in a sandboxed frame without
+  an origin."
 project: markdown-okf-schema-studio
 scope: diagrams
 req_lifecycle: proposed
@@ -48,7 +48,7 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When a standalone page holds a diagram of a kind the Studio draws in the page, the Studio SHALL put the engine of that kind, and of no other, into the page as one inline script, and the engine SHALL draw in a sandboxed frame without an origin.
+When a standalone page holds a diagram of a kind that Markdown OKF Studio draws in the page, Markdown OKF Studio SHALL put the engine of that kind, and of no other, into the page as one inline script that draws in a sandboxed frame without an origin.
 
 ### Scenario S1 (nominal): Each engine draws in the sandboxed frame, in light and dark
 

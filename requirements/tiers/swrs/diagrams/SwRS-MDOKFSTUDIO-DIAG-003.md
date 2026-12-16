@@ -2,18 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-DIAG-003
 uuid: 895ffe95-2339-420d-bd1a-380f4f3740d5
-title: Diagrams are drawn once per source and theme and late results are dropped
-description: 'When the page needs a Mermaid diagram, a PlantUML diagram drawn by the
-  built-in engine or a chart, the extension SHALL draw only the diagrams whose source
-  or theme colours changed or that were never drawn, show an earlier drawing of the
-  same source and theme colours without running the engine again (a chart shows an
-  earlier detached view of the same source and theme, never one that is on the page,
-  keeps at most 16 views and finalizes an evicted or replaced one only when detached),
-  run the Mermaid and PlantUML draw passes one at a time (so a later Mermaid theme
-  is drawn only after the running pass ends), and, for a PlantUML diagram or a chart,
-  drop a result that arrives for a key the node no longer has. When the JAR pipeline
-  renders a diagram text that an earlier successful render already drew, the extension
-  SHALL reuse that SVG without starting a process.'
+title: "Diagrams are drawn once per source and theme, late results dropped"
+description: "When the page needs a Mermaid diagram, a PlantUML diagram or a chart,
+  Markdown OKF Studio SHALL draw only what changed or was never drawn, show an earlier
+  drawing of the same source and theme without running the engine again, and drop
+  a late PlantUML or chart result whose key the node no longer has."
 project: markdown-okf-schema-studio
 scope: diagrams
 req_lifecycle: proposed
@@ -22,6 +15,8 @@ origin: native
 tier: SwRS
 derives_from:
 - StRS-MDOKFSTUDIO-DIAG-001
+relates_to:
+- SwRS-MDOKFSTUDIO-DIAG-047
 scenarios:
 - id: S1
   title: Unchanged diagram after a node replacement
@@ -35,8 +30,6 @@ scenarios:
   title: A late picture for a replaced key is not shown
 - id: S6
   title: A late error for a replaced key is not shown
-- id: S7
-  title: The JAR pipeline reuses an earlier render
 - id: S8
   title: Diagrams near the viewport are drawn first
 annotation_exemption: false
@@ -60,13 +53,11 @@ default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
 
-## Diagrams are drawn once per source and theme and late results are dropped
+## Diagrams are drawn once per source and theme, late results dropped
 
 ### Normative behavior
 
-When the page needs a Mermaid diagram, a PlantUML diagram drawn by the built-in engine or a chart, the extension SHALL draw only the diagrams whose source or theme colours changed or that were never drawn, show an earlier drawing of the same source and theme colours without running the engine again (a chart shows an earlier detached view of the same source and theme, never a view that is on the page, keeps at most 16 views and finalizes an evicted or replaced view only when it is detached), run the Mermaid and PlantUML draw passes one at a time (so a later Mermaid theme is drawn only after the running pass ends), and, for a PlantUML diagram or a chart, drop a result that arrives for a key the node no longer has.
-
-When the JAR pipeline renders a diagram text that an earlier successful render already drew, the extension SHALL reuse that SVG without starting a process.
+When the page needs a Mermaid diagram, a PlantUML diagram or a chart, Markdown OKF Studio SHALL draw only what changed or was never drawn, show an earlier drawing of the same source and theme without running the engine again, and drop a late PlantUML or chart result whose key the node no longer has.
 
 ### Scenario S1 (nominal): Unchanged diagram after a node replacement
 
@@ -114,14 +105,6 @@ The page draws the diagrams that have no render state and leaves the diagrams th
 | A PlantUML drawing fails after a newer render took the element | No error message is shown for the replaced key |
 | A Mermaid drawing fails for the node's current key | The error message is shown and the state is error |
 
-### Scenario S7 (nominal): The JAR pipeline reuses an earlier render
-
-| Input | Outcome |
-| --- | --- |
-| the same diagram text rendered twice under one JAR, with the same command, arguments, workspace root, security profile and JAR size and modification time | one process starts; the second render returns the same SVG |
-| another diagram text, a replaced JAR, or an earlier failure | a process starts (a failed render is never kept) |
-| a diagram text with an include, import, theme, pragma or environment-reading directive | it is never reused: a process starts each time |
-
 ### Scenario S8 (nominal): Diagrams near the viewport are drawn first
 
 | Situation | Outcome |
@@ -129,13 +112,6 @@ The page draws the diagrams that have no render state and leaves the diagrams th
 | A document with many diagrams is opened | The first paint is not held by the diagrams; those inside or near the viewport are drawn first, the others in turn in time slices that leave scrolling and input responsive |
 | The reader scrolls to a diagram still waiting | It moves to the front of the queue |
 | The page is exported or printed | Every waiting diagram is drawn at once before the snapshot |
-
-### Known issues
-
-- Known issue: The plan actions keep, reuse and render are wired in mermaidPreview.ts, which has no unit test.
-- Known issue: The listener in mermaidPreview.ts that draws after a content patch is covered only by the real VS Code scenario.
-- Known issue: Diagrams inside one pass are started together and document order only fixes their element ids.
-- Known issue: The JAR cache holds up to 64 diagrams in memory and is not cleared when a file read by an include directive changes, so such diagrams are simply never cached.
 
 ### Verification notes
 
@@ -145,14 +121,24 @@ The page draws the diagrams that have no render state and leaves the diagrams th
 - Method: test/page/chartCsp.test.ts (two identical charts get two views, the return to a theme shows the same svg element)
 - Method: test/page/rendererBridge.test.ts (page events reach the diagram renderers: a content patch draws only new diagrams)
 - Method: real VS Code scenario RI-T34 in test/integration/realInput/renderPatching.ts (a Mermaid diagram is drawn again in the same frame)
-- Method: test/core/render/plantUmlCache.test.ts `a second render of the same source starts no process` (the JAR pipeline reuses an earlier render)
 - Method: test/page/modules/plantumlDiagram.test.ts (a PlantUML patch draws only new diagrams, a superseded render does not overwrite a newer one)
 - Method: test/page/modules/mermaidPreviewEntry.test.ts `Mermaid draw passes run one at a time, in the order they were requested` (draw passes one at a time)
 - Method: test/page/modules/mermaidPreviewEntry.test.ts `a Mermaid theme change during a drawing is drawn after that drawing ends` (a later theme is drawn only after the running pass ends; the replaced-key rule is tested on PlantUML and charts)
 - Method: test/page/modules/mermaidPreviewEntry.test.ts `a failed Mermaid drawing shows one error for the current key and sets the error state` (a late error, the row of the current key)
 - Method: test/page/modules/diagReq.pageDiagrams.requirements.test.ts `a PlantUML drawing that fails after a newer render took the element shows no error` (a late error, the PlantUML row of the replaced key: no error message and no error state, then the newer picture is shown)
 - Method: test/page/modules/diagReq.pageDiagrams.requirements.test.ts `a theme attribute change that leaves the Mermaid colours as they were draws nothing` (changed source or theme: an attribute change with the same colours draws nothing)
-- Criteria: Same source and theme give no second run; a different source or theme gives a new run; only diagrams without a render state are drawn after a patch; passes never overlap; a later Mermaid theme is drawn only after the running pass ends; for PlantUML and charts only the current key's result reaches the node; the JAR pipeline starts no process for an unchanged diagram text.
+- Criteria: Same source and theme give no second run; a different source or theme gives a new run; only diagrams without a render state are drawn after a patch; passes never overlap; a later Mermaid theme is drawn only after the running pass ends; for PlantUML and charts only the current key's result reaches the node.
+- Detail: a chart keeps at most 16 detached views and finalizes an evicted or replaced view only when it is detached; a chart shows an earlier detached view of the same source and theme, never one that is on the page. The JAR pipeline reuse is SwRS-MDOKFSTUDIO-DIAG-047.
+
+### Known issues
+
+- Known issue: The plan actions keep, reuse and render are wired in mermaidPreview.ts, which has no unit test.
+- Known issue: The listener in mermaidPreview.ts that draws after a content patch is covered only by the real VS Code scenario.
+- Known issue: Diagrams inside one pass are started together and document order only fixes their element ids.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-DIAG-047: the JAR pipeline reuses an earlier render
 
 <!-- okf:links:start -->
 ### Links
@@ -161,4 +147,6 @@ The page draws the diagrams that have no render state and leaves the diagrams th
 
 - Derives from:
   - [StRS-MDOKFSTUDIO-DIAG-001](../../strs/diagrams/StRS-MDOKFSTUDIO-DIAG-001.md): A writer reads and inserts Mermaid diagrams that follow the theme
+- Relates to:
+  - [SwRS-MDOKFSTUDIO-DIAG-047](SwRS-MDOKFSTUDIO-DIAG-047.md): The JAR pipeline reuses the picture of an identical earlier render
 <!-- okf:links:end -->

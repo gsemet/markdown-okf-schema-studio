@@ -108,8 +108,8 @@ test("a collapsible section inserted by the edition palette renders as details w
   assert.match(textContent(details), /Content/u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-GFM-014#S3
-// @tests_req SwRS-MDOKFSTUDIO-GFM-014#S4
+// @tests_req SwRS-MDOKFSTUDIO-GFM-019#S1
+// @tests_req SwRS-MDOKFSTUDIO-GFM-019#S2
 test("a footnote inserted by the edition palette renders a reference and a definition", async () => {
   const written = paletteInsert("footnote", "A claim.", 7) + "The source.";
   assert.equal(written, "A claim[^1].\n\n[^1]: The source.");

@@ -245,7 +245,6 @@ export const SCENARIO_DEFINITIONS_1: ScenarioDefinition[] = [
       + "for a generic admonition carrying an author-supplied class.",
   },
   {
-    // @tests_req SwRS-MDOKFSTUDIO-MYST-004#S4
     id: "admonitions-dark-titled",
     fixture: "02-admonition-gallery",
     theme: "dark",
@@ -1401,7 +1400,7 @@ export const SCENARIO_DEFINITIONS_1: ScenarioDefinition[] = [
     { name: "cream", theme: "dark", mode: "cream" },
     { name: "dark", theme: "dark", mode: undefined },
   ] as const).map((variant, index) => ({
-    // @tests_req SwRS-MDOKFSTUDIO-MYST-020#S2
+    // @tests_req SwRS-MDOKFSTUDIO-MYST-029#S1
     // @tests_req StRS-MDOKFSTUDIO-MYST-002#S2
     id: `myst/v${39 + index}-unclosed-fence-mid-document-${variant.name}-900`,
     fixture: "65-unclosed-fence-mid-document",

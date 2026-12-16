@@ -341,6 +341,7 @@ function mergePropertiesAfterWriterReset(node: MystNode, properties: Record<stri
 }
 
 // @implements_req SwRS-MDOKFSTUDIO-GFM-014
+// @implements_req SwRS-MDOKFSTUDIO-GFM-020
 /** Applies the recorded specs to the tables of the written HTML, in the same order. */
 export function applyTableAlignments(
   html: string,

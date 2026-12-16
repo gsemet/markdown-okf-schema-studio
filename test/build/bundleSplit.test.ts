@@ -67,7 +67,7 @@ test("the extension bundle leaves Shiki, KaTeX and js-yaml out and loads the fir
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-001#S2
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-001#S7
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-046#S1
 test("the Mermaid renderer is an ES module whose entry is small and whose diagram types are chunks", async () => {
   const meta = await metafileOf(bundles.mermaidBundleOptions());
   const entries = Object.entries(meta.outputs).filter(([name]) => name.endsWith("/mermaidPreview.js"));

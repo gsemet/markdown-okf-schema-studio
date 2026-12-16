@@ -2,22 +2,20 @@
 type: StRS
 id: StRS-MDOKFSTUDIO-DIAG-001
 uuid: 8ae298a6-34f0-41a8-ba23-ac30c4ca6f9e
-title: A writer reads and inserts Mermaid diagrams that follow the theme
-description: When a writer previews a document with a Mermaid fence or
-  directive, or picks Mermaid in the edition palette or the slash menu, the
-  Studio SHALL draw the diagram as a picture sized to the content width in the
-  colours of the preview theme, keep its source available when the diagram fails
-  to render, show a message with the parser reason on demand when the syntax is
-  invalid, and insert a starter flowchart fence that renders at once.
+title: "A writer reads and inserts Mermaid diagrams that follow the theme"
+description: "When a writer previews a Mermaid fence or directive, or picks Mermaid
+  in the palette or slash menu, Markdown OKF Studio SHALL draw the diagram in the
+  preview theme colours at the content width, keep its source if it fails, show the
+  parser reason on demand, and insert a starter flowchart."
 project: markdown-okf-schema-studio
 scope: diagrams
 req_lifecycle: approved
 status: stable
 approved_by: gaetan@xeberon.net
-approved_at: '2026-12-16T12:00:00+01:00'
+approved_at: '2026-12-16T11:16:00+01:00'
 verified:
   by: human:gaetan@xeberon.net
-  at: '2026-12-16T12:00:00+01:00'
+  at: '2026-12-16T11:16:00+01:00'
 origin: native
 tier: StRS
 derives_from: []
@@ -26,9 +24,9 @@ scenarios:
   title: Insert a diagram and read it
 - id: S2
   title: Break a diagram
-user_need: As a writer, I put a Mermaid diagram in my document, or insert one in
-  a single step, and see the drawn diagram in the preview in the colours of my
-  theme.
+user_need: "A writer needs to put a Mermaid diagram in a document, or insert one in
+  a single step, so that the drawn diagram shows in the preview in the colours of
+  the theme."
 derived_by:
 - SwRS-MDOKFSTUDIO-DIAG-001
 - SwRS-MDOKFSTUDIO-DIAG-002
@@ -37,6 +35,8 @@ derived_by:
 - SwRS-MDOKFSTUDIO-DIAG-005
 - SwRS-MDOKFSTUDIO-DIAG-028
 - SwRS-MDOKFSTUDIO-DIAG-043
+- SwRS-MDOKFSTUDIO-DIAG-045
+- SwRS-MDOKFSTUDIO-DIAG-046
 default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
@@ -45,7 +45,7 @@ supersedes: []
 
 ### Normative behavior
 
-When a writer previews a document with a Mermaid fence or directive, or picks Mermaid in the edition palette or the slash menu, the Studio SHALL draw the diagram as a picture sized to the content width in the colours of the preview theme, keep its source available when the diagram fails to render, show a message with the parser reason on demand when the syntax is invalid, and insert a starter flowchart fence that renders at once.
+When a writer previews a Mermaid fence or directive, or picks Mermaid in the palette or slash menu, Markdown OKF Studio SHALL draw the diagram in the preview theme colours at the content width, keep its source if it fails, show the parser reason on demand, and insert a starter flowchart.
 
 ### Preserved stakeholder intent
 
@@ -116,9 +116,11 @@ sequenceDiagram
 - Derived by:
   - [SwRS-MDOKFSTUDIO-DIAG-001](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-001.md): Mermaid fences become inert diagram pictures
   - [SwRS-MDOKFSTUDIO-DIAG-002](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-002.md): Mermaid colours follow the preview theme
-  - [SwRS-MDOKFSTUDIO-DIAG-003](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-003.md): Diagrams are drawn once per source and theme and late results are dropped
+  - [SwRS-MDOKFSTUDIO-DIAG-003](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-003.md): Diagrams are drawn once per source and theme, late results dropped
   - [SwRS-MDOKFSTUDIO-DIAG-004](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-004.md): Invalid Mermaid shows one message with the parser reason
   - [SwRS-MDOKFSTUDIO-DIAG-005](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-005.md): The Mermaid action inserts a starter flowchart in GFM mode
-  - [SwRS-MDOKFSTUDIO-DIAG-028](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-028.md): A diagram renderer script loads only when the page holds a figure of its engine
+  - [SwRS-MDOKFSTUDIO-DIAG-028](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-028.md): A diagram engine script loads only when the page holds its figure
   - [SwRS-MDOKFSTUDIO-DIAG-043](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-043.md): A standalone page draws each diagram kind from its own inlined engine
+  - [SwRS-MDOKFSTUDIO-DIAG-045](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-045.md): Mermaid diagrams are shown compact unless the author sets a size
+  - [SwRS-MDOKFSTUDIO-DIAG-046](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-046.md): A Mermaid diagram under edit is hidden until its editor closes
 <!-- okf:links:end -->

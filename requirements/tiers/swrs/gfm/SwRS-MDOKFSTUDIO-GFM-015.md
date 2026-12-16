@@ -3,10 +3,10 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-GFM-015
 uuid: 5e63ff09-6841-4031-8ddb-cda015f5369b
 title: A GitHub alert ends where its block quote ends
-description: When a block quote starts with a GitHub alert marker, the extension
-  SHALL end the alert where its block quote ends under CommonMark, lazy
-  paragraph continuation lines included, keep the source lines of every block
-  and give the same result in LF and CRLF files.
+description: When a block quote starts with a GitHub alert marker, Markdown OKF
+  Studio SHALL render an admonition of that type that ends where the block quote
+  ends under CommonMark, keeping the source lines of every block, in LF and CRLF
+  files.
 project: markdown-okf-schema-studio
 scope: gfm
 req_lifecycle: proposed
@@ -62,7 +62,7 @@ supersedes: []
 
 ### Normative behavior
 
-When a block quote starts with a GitHub alert marker, the extension SHALL end the alert where its block quote ends under CommonMark, lazy paragraph continuation lines included, keep the source lines of every block and give the same result in LF and CRLF files.
+When a block quote starts with a GitHub alert marker, Markdown OKF Studio SHALL render an admonition of that type that ends where the block quote ends under CommonMark, keeping the source lines of every block, in LF and CRLF files.
 
 ### Scenario S1 (nominal): Each alert type renders
 
@@ -181,7 +181,7 @@ its own, and a container nested in another must use a shorter fence than the out
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-GFM-003](../../strs/gfm/StRS-MDOKFSTUDIO-GFM-003.md): GitHub Flavored Markdown renders as on GitHub, safely
+  - [StRS-MDOKFSTUDIO-GFM-003](../../strs/gfm/StRS-MDOKFSTUDIO-GFM-003.md): A reader reads GitHub Flavored Markdown as on GitHub, safely
 - Depends on:
   - [SwRS-MDOKFSTUDIO-PREVIEW-002](../preview/SwRS-MDOKFSTUDIO-PREVIEW-002.md): Every rendered block maps to its absolute source lines
 <!-- okf:links:end -->

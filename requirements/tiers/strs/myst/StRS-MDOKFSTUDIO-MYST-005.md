@@ -3,11 +3,10 @@ type: StRS
 id: StRS-MDOKFSTUDIO-MYST-005
 uuid: e2b9b8ec-f062-4284-84fb-ad697268d82f
 title: A writer sees, links and renames labels safely
-description: When a document defines a label or links to a heading, figure,
-  table, equation or label with a reference role, the Studio SHALL show an
-  anchor icon next to the label target and a link whose target is visible, and
-  apply a rename from the anchor as one undoable edit that tells the writer how
-  many references still use the old name, or explain why it refuses.
+description: When a document defines a label or links to a target with a
+  reference role, Markdown OKF Studio SHALL show an anchor icon at the label and
+  a link whose target is visible, and apply a rename from the anchor as one
+  undoable edit.
 project: markdown-okf-schema-studio
 scope: myst
 req_lifecycle: proposed
@@ -22,9 +21,9 @@ scenarios:
   title: Reference a label
 - id: S2
   title: Rename a label
-user_need: As a writer, I want to see where each cross-reference points, reuse
-  each label and rename it safely, so that cross-references are easy and
-  references do not silently break.
+user_need: A writer needs to see where each cross-reference points, reuse each
+  label and rename it safely, so that cross-references are easy and references
+  do not silently break.
 derived_by:
 - SwRS-MDOKFSTUDIO-MYST-007
 - SwRS-MDOKFSTUDIO-MYST-010
@@ -38,7 +37,7 @@ supersedes: []
 
 ### Normative behavior
 
-When a document defines a label or links to a heading, figure, table, equation or label with a reference role, the Studio SHALL show an anchor icon next to the label target and a link whose target is visible, and apply a rename from the anchor as one undoable edit that tells the writer how many references still use the old name, or explain why it refuses.
+When a document defines a label or links to a target with a reference role, Markdown OKF Studio SHALL show an anchor icon at the label and a link whose target is visible, and apply a rename from the anchor as one undoable edit.
 
 ### Preserved stakeholder intent
 

@@ -230,7 +230,7 @@ test("the button stays while the pointer moves from the block to the button", ()
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-GFM-011#S1
-// @tests_req SwRS-MDOKFSTUDIO-GFM-011#S11
+// @tests_req SwRS-MDOKFSTUDIO-GFM-018#S4
 test("a click posts the raw code only, without filename or line numbers, and shows a check mark", () => {
   const t = harness();
   const { code } = t.makePre("line one\nline two\n", 100);
@@ -486,7 +486,7 @@ test("the button says Copied only after the host answers ok, and shows the refus
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-GFM-011#S11
+// @tests_req SwRS-MDOKFSTUDIO-GFM-018#S4
 test("a click the user made carries the gesture flag, a dispatched click does not", () => {
   const t = harness();
   const { code } = t.makePre("a\n", 100);

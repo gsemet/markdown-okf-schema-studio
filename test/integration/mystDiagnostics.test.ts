@@ -44,8 +44,8 @@ export async function runUntrusted(): Promise<void> {
   assert.deepEqual(mystEntries(document.uri), [], "an untrusted workspace published diagnostics");
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-MYST-018#S5
-// @tests_req SwRS-MDOKFSTUDIO-MYST-018#S6
+// @tests_req SwRS-MDOKFSTUDIO-MYST-028#S1
+// @tests_req SwRS-MDOKFSTUDIO-MYST-028#S2
 export async function run(): Promise<void> {
   assert.equal(vscode.workspace.isTrusted, true);
   const originalConf = fs.readFileSync(confPath, "utf8");

@@ -4,10 +4,9 @@ id: SwRS-MDOKFSTUDIO-GFM-010
 uuid: 840b982c-ce45-4694-8991-d5240d6004c3
 title: A Copy code button appears on a hovered or focused code block
 description: When the pointer is over a code block of the preview content, or
-  the block holds keyboard focus, the extension SHALL show a 26 px Copy code
-  button 6 px inside the block's top-right corner, below the sticky heading band
-  and the floating toolbar when they cover that corner, and hide it whenever the
-  pointer, a click, scrolling, a resize or a content patch makes it unusable.
+  the block holds keyboard focus, Markdown OKF Studio SHALL show a Copy code
+  button in its top-right corner, clear of the sticky heading band and the
+  toolbar, and hide it whenever it is unusable.
 project: markdown-okf-schema-studio
 scope: gfm
 req_lifecycle: proposed
@@ -58,7 +57,7 @@ supersedes: []
 
 ### Normative behavior
 
-When the pointer is over a code block of the preview content, or the block holds keyboard focus, the extension SHALL show a 26 px Copy code button 6 px inside the block's top-right corner, below the sticky heading band and the floating toolbar when they cover that corner, and hide it whenever the pointer, a click, scrolling, a resize or a content patch makes it unusable.
+When the pointer is over a code block of the preview content, or the block holds keyboard focus, Markdown OKF Studio SHALL show a Copy code button in its top-right corner, clear of the sticky heading band and the toolbar, and hide it whenever it is unusable.
 
 ### Scenario S1 (nominal): The button appears on hover
 
@@ -141,11 +140,6 @@ When the pointer is over a code block of the preview content, or the block holds
 | the pointer leaves the window | the button is hidden at once and a waiting move is dropped |
 | Tab, a click or a focus leaving arrives while a pointer move waits for its frame | the move is applied first, then the key, click or focus change |
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-GFM-011: copies the raw code of the block and confirms it
-- SwRS-MDOKFSTUDIO-TRUST-003: a preview with restricted reads keeps copying (see SwRS-MDOKFSTUDIO-TRUST-003)
-
 ### Verification notes
 
 - Method: test/page/modules/codeCopy.test.ts (the button follows the visible part of the block, scroll events within one frame): unit test `P-08: scroll events within one frame place the button once, for the position of that frame`.
@@ -155,6 +149,11 @@ When the pointer is over a code block of the preview content, or the block holds
 - Method: test/page/modules/codeCopy.test.ts (the pointer is answered once per frame: one frame for several moves, hiding at once when the pointer leaves the window, Tab, click and hide after a waiting move)
 - Method: test/visual/scenarioDefinitions1.ts (copy-button visual scenarios: geometry and placement; keyboard focus scenarios in light and dark with the focus rings)
 - Criteria: button geometry matches the statement; the button is created only on first hover; no button for the excluded block kinds or for blocks outside the content element; visibility toggles at the 30 px threshold; hide is called once per applied patch; button position follows the block rect after resize; state reset only when the hovered block changes; button top is not above the bottom of the band or toolbar
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-GFM-011: copies the raw code of the block and confirms it
+- SwRS-MDOKFSTUDIO-TRUST-003: a preview with restricted reads keeps copying (see SwRS-MDOKFSTUDIO-TRUST-003)
 
 <!-- okf:links:start -->
 ### Links

@@ -3,10 +3,10 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-GFM-009
 uuid: 5a915238-f748-40fd-b42b-c4494c91bbbc
 title: Diff blocks show additions and deletions
-description: When a `diff` or `patch` block is shown, the extension SHALL mark
-  each line starting with `+` as an addition and each line starting with `-` as
-  a deletion, keeping the literal markers, and display the block as a full-width
-  panel with square corners and no border.
+description: When a diff or patch block is shown, Markdown OKF Studio SHALL mark
+  each line that starts with a plus as an addition and each line that starts
+  with a minus as a deletion, keeping the literal markers, in a full-width
+  panel.
 project: markdown-okf-schema-studio
 scope: gfm
 req_lifecycle: proposed
@@ -47,7 +47,7 @@ supersedes: []
 
 ### Normative behavior
 
-When a `diff` or `patch` block is shown, the extension SHALL mark each line starting with `+` as an addition and each line starting with `-` as a deletion, keeping the literal markers, and display the block as a full-width panel with square corners and no border.
+When a diff or patch block is shown, Markdown OKF Studio SHALL mark each line that starts with a plus as an addition and each line that starts with a minus as a deletion, keeping the literal markers, in a full-width panel.
 
 ### Scenario S1 (nominal): Additions and deletions are marked
 
@@ -94,17 +94,17 @@ A two-file diff has two deletion and two addition lines; `patch` blocks are mark
 - WHEN the preview renders the same block
 - THEN the theme-aware addition and deletion colours apply instead
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-PREVIEW-015: wraps diff blocks into lines
-- SwRS-MDOKFSTUDIO-GFM-008: colours addition and deletion tokens from the VS Code theme
-
 ### Verification notes
 
 - Method: test/core/render/highlight.test.ts (marks per line, file header lines, literal markers, `diff` and `patch` fences)
 - Method: test/core/preview/previewStyles.test.ts (square borderless panel, forced-colours rules)
 - Method: test/visual/scenarioDefinitions1.ts (diff visual scenarios: marks and panel)
 - Criteria: line classes match the first character and the markers stay in the text; two deletion and two addition lines for a two-file diff; computed radius 0, border none, width equal to the container; the Mark and Highlight rules exist inside the forced-colours media query for both line classes
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-PREVIEW-015: wraps diff blocks into lines
+- SwRS-MDOKFSTUDIO-GFM-008: colours addition and deletion tokens from the VS Code theme
 
 <!-- okf:links:start -->
 ### Links

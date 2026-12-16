@@ -2,28 +2,28 @@
 type: StRS
 id: StRS-MDOKFSTUDIO-MDEXT-001
 uuid: ed534e62-bb6d-5f49-803c-68140249684b
-title: The Studio's own Markdown additions render safely
+title: A reader reads the Studio's own Markdown additions safely
 description: When a document uses a legacy bold alert marker in a block quote or
-  a coloured span, the Studio SHALL render the marker as an admonition and keep
-  only safe colours on the span.
+  a coloured span, Markdown OKF Studio SHALL render the marker as an admonition
+  and keep only safe colours on the span.
 project: markdown-okf-schema-studio
 scope: markdown-extensions
 req_lifecycle: approved
 status: stable
 approved_by: gaetan@xeberon.net
-approved_at: '2026-12-16T12:00:00+01:00'
+approved_at: '2026-12-16T11:13:18+01:00'
 verified:
   by: human:gaetan@xeberon.net
-  at: '2026-12-16T12:00:00+01:00'
+  at: '2026-12-16T11:13:18+01:00'
 origin: native
 tier: StRS
 derives_from: []
 scenarios:
 - id: S1
   title: Legacy bold alert markers and coloured spans
-user_need: A writer who marks a note with a bold word in a block quote, or
-  colours a word, needs the preview to show an admonition and the colour, and
-  never an unsafe colour.
+user_need: A writer needs a bold word in a block quote to show as an admonition
+  and a coloured word to show its colour, so that no unsafe colour ever reaches
+  the preview.
 derived_by:
 - SwRS-MDOKFSTUDIO-MDEXT-001
 - SwRS-MDOKFSTUDIO-MDEXT-004
@@ -31,11 +31,11 @@ default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
 
-## The Studio's own Markdown additions render safely
+## A reader reads the Studio's own Markdown additions safely
 
 ### Normative behavior
 
-When a document uses a legacy bold alert marker in a block quote or a coloured span, the Studio SHALL render the marker as an admonition and keep only safe colours on the span.
+When a document uses a legacy bold alert marker in a block quote or a coloured span, Markdown OKF Studio SHALL render the marker as an admonition and keep only safe colours on the span.
 
 ### Preserved stakeholder intent
 

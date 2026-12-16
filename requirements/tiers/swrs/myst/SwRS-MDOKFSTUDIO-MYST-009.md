@@ -3,10 +3,10 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-MYST-009
 uuid: 6fab5721-e6ce-402c-b04b-7e09350e2136
 title: Figures render with image, caption, label, width and alignment
-description: When a document holds a `{figure}` directive with colon or backtick
-  fences, the extension SHALL render a figure with its image, `:alt:`, caption,
-  `:name:` as id, a validated width and a validated alignment, mapped as one
-  block from opening line to closing fence.
+description: When a document holds a figure directive, Markdown OKF Studio SHALL
+  render a figure with its image, alt text, caption, name as id, a validated
+  width and a validated alignment, mapped as one block from opening line to
+  closing fence.
 project: markdown-okf-schema-studio
 scope: myst
 req_lifecycle: proposed
@@ -54,7 +54,7 @@ supersedes: []
 
 ### Normative behavior
 
-When a document holds a `{figure}` directive with colon or backtick fences, the extension SHALL render a figure with its image, `:alt:`, caption, `:name:` as id, a validated width and a validated alignment, mapped as one block from opening line to closing fence.
+When a document holds a figure directive, Markdown OKF Studio SHALL render a figure with its image, alt text, caption, name as id, a validated width and a validated alignment, mapped as one block from opening line to closing fence.
 
 ### Scenario S1 (nominal): A figure renders with image, alt, caption and id
 - GIVEN a `{figure}` with alt, name and a caption body
@@ -121,7 +121,7 @@ The figure still renders when its width is dropped.
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-MYST-009](../../strs/myst/StRS-MDOKFSTUDIO-MYST-009.md): Figures and tables show as the source sizes and shapes them
+  - [StRS-MDOKFSTUDIO-MYST-009](../../strs/myst/StRS-MDOKFSTUDIO-MYST-009.md): A writer sees figures and tables as the source sizes and shapes them
 - Depends on:
   - [SwRS-MDOKFSTUDIO-TRUST-008](../trust/SwRS-MDOKFSTUDIO-TRUST-008.md): A resource reference resolves only to an existing file inside a root
 <!-- okf:links:end -->

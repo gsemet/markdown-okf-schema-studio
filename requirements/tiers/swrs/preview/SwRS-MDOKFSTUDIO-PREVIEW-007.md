@@ -115,5 +115,5 @@ When a document holds a construct that only a full project build can resolve (an
 
 - Derives from:
   - [StRS-MDOKFSTUDIO-PREVIEW-003](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-003.md): A reader sees what cannot be rendered and keeps a usable preview
-  - [StRS-MDOKFSTUDIO-MYST-002](../../strs/myst/StRS-MDOKFSTUDIO-MYST-002.md): Constructs the preview cannot build stay visible and labelled
+  - [StRS-MDOKFSTUDIO-MYST-002](../../strs/myst/StRS-MDOKFSTUDIO-MYST-002.md): A writer sees constructs a build resolves as labelled placeholders
 <!-- okf:links:end -->

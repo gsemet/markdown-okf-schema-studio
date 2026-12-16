@@ -2,12 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-DIAG-012
 uuid: 40e3767d-9d10-4d5c-9570-9ed952eee6b9
-title: Served include files are watched and redraw their diagrams
-description: When the host serves an include file, or refuses one that does not
-  exist inside the allowed folders, it SHALL remember the canonical path of that
-  file and, when the file changes on disk, tell the page with
-  previewPlantUmlIncludesChanged so that the diagrams that read files are drawn
-  again.
+title: "Served include files are watched and redraw their diagrams"
+description: "When the host has served an include file, or refused one missing inside
+  the allowed folders, and that file changes on disk, the host SHALL tell the page
+  so that the diagrams that read files are drawn again."
 project: markdown-okf-schema-studio
 scope: diagrams
 req_lifecycle: proposed
@@ -65,7 +63,7 @@ supersedes: []
 
 ### Normative behavior
 
-When the host serves an include file, or refuses one that does not exist inside the allowed folders, it SHALL remember the canonical path of that file and, when the file changes on disk, tell the page with previewPlantUmlIncludesChanged so that the diagrams that read files are drawn again.
+When the host has served an include file, or refused one missing inside the allowed folders, and that file changes on disk, the host SHALL tell the page so that the diagrams that read files are drawn again.
 
 ### Scenario S1 (nominal): Served file and missing file are remembered
 - GIVEN an include request that the host serves, and an include of a file that does not exist inside the allowed folders
@@ -116,17 +114,6 @@ When the host serves an include file, or refuses one that does not exist inside 
 | The preview follows another document | the include watch, the issued file ids and the render bases are empty, so a file remembered for the earlier document that changes afterwards does not tell the page |
 | A render applied again after its base was dropped | the base is remembered again and its includes are served |
 
-### Known issues
-
-- Known issue: the deferral of the message while an editor is open has no session test.
-- Known issue: A render that writes more than 1024 distinct include bases keeps only its last 1024: the first ones are dropped again on every render, and their top-level includes are refused as unissued ids.
-
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-DIAG-013: the resolver that reports the path to watch
-- SwRS-MDOKFSTUDIO-DIAG-010: the include requests that the page redraws
-- SwRS-MDOKFSTUDIO-DIAG-011: the include request that makes the host remember the path
-
 ### Verification notes
 
 - Method: test/core/render/plantUmlIncludes.test.ts (the include watch remembers a bounded set of files: bound scenario; a missing file is refused and watched: remembered and outside-the-folders scenarios).
@@ -142,6 +129,18 @@ When the host serves an include file, or refuses one that does not exist inside 
 - Method: test/session/diagReq.plantuml.requirements.test.ts (`an include request is refused for the Java engine and for a file id the host never issued`: refusal scenario).
 - Method: test/session/diagReq.plantuml.requirements.test.ts `the host remembers the canonical path of a served include and of a missing one, and nothing for a refused one` (served and missing file remembered by the canonical path the manager gives; outside the folders: nothing remembered).
 - Criteria: Only served and allowed-missing paths are watched; watched changes notify the page once the editor is closed; only diagrams that read files are redrawn; size never exceeds 1024; no stale watch survives a switch; a `from` other than null is served only when the host gave it or an applied render wrote it as an include base.
+- Detail: the host remembers the canonical path of the served file and sends the previewPlantUmlIncludesChanged message.
+
+### Known issues
+
+- Known issue: the deferral of the message while an editor is open has no session test.
+- Known issue: A render that writes more than 1024 distinct include bases keeps only its last 1024: the first ones are dropped again on every render, and their top-level includes are refused as unissued ids.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-DIAG-013: the resolver that reports the path to watch
+- SwRS-MDOKFSTUDIO-DIAG-010: the include requests that the page redraws
+- SwRS-MDOKFSTUDIO-DIAG-011: the include request that makes the host remember the path
 
 <!-- okf:links:start -->
 ### Links
@@ -149,7 +148,7 @@ When the host serves an include file, or refuses one that does not exist inside 
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-DIAG-004](../../strs/diagrams/StRS-MDOKFSTUDIO-DIAG-004.md): PlantUML diagrams use local include files and PUML files
+  - [StRS-MDOKFSTUDIO-DIAG-004](../../strs/diagrams/StRS-MDOKFSTUDIO-DIAG-004.md): A writer includes local files and PUML files in PlantUML diagrams
   - [StRS-MDOKFSTUDIO-DIAG-002](../../strs/diagrams/StRS-MDOKFSTUDIO-DIAG-002.md): A writer reads PlantUML diagrams without any setup
 - Depends on:
   - [SwRS-MDOKFSTUDIO-TRUST-012](../trust/SwRS-MDOKFSTUDIO-TRUST-012.md): The page accepts only registered host messages addressed to its render

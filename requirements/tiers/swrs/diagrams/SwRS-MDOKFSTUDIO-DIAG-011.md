@@ -2,11 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-DIAG-011
 uuid: f81ead29-a3bf-4060-9fe8-9ec9acf6ec03
-title: The host accepts only well-formed include requests
-description: When the host receives a previewPlantUmlInclude message, it SHALL
-  accept it only with a file name that is not blank and at most 4096 characters,
-  a from that is null or a non-empty string of at most 4096 characters, and a
-  non-empty bounded edit id.
+title: "The host accepts only well-formed include requests"
+description: "When the host receives an include request from the page, the host SHALL
+  accept it only when its file name, origin and edit id are present, well formed and
+  within their bounds."
 project: markdown-okf-schema-studio
 scope: diagrams
 req_lifecycle: proposed
@@ -39,7 +38,7 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the host receives a previewPlantUmlInclude message, it SHALL accept it only with a file name that is not blank and at most 4096 characters, a from that is null or a non-empty string of at most 4096 characters, and a non-empty bounded edit id.
+When the host receives an include request from the page, the host SHALL accept it only when its file name, origin and edit id are present, well formed and within their bounds.
 
 ### Scenario S1 (nominal): A well-formed include request
 - GIVEN a previewPlantUmlInclude message with a 4096-character name, from null and an edit id (see SwRS-MDOKFSTUDIO-TRUST-011 for the envelope)
@@ -69,6 +68,7 @@ When the host receives a previewPlantUmlInclude message, it SHALL accept it only
 - Method: test/core/protocol/pageToHost.test.ts `previewPlantUmlInclude carries a bounded file name, the including file id or null, and an edit id` (all scenarios).
 - Method: test/core/protocol/pageToHost.test.ts `previewPlantUmlInclude accepts an edit id of 100 characters and a from of 4096; one character more is refused` (bounds of the fields: the edit id of 100 and 101 characters, a from of 4096 and 4097 characters).
 - Criteria: Boundaries 4096 and 4097 (name and from) and 100 and 101 (edit id) behave as stated.
+- Detail: the message is previewPlantUmlInclude; the file name has at most 4096 characters, and from is null or a non-empty string of at most 4096 characters.
 
 <!-- okf:links:start -->
 ### Links
@@ -76,7 +76,7 @@ When the host receives a previewPlantUmlInclude message, it SHALL accept it only
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-DIAG-004](../../strs/diagrams/StRS-MDOKFSTUDIO-DIAG-004.md): PlantUML diagrams use local include files and PUML files
+  - [StRS-MDOKFSTUDIO-DIAG-004](../../strs/diagrams/StRS-MDOKFSTUDIO-DIAG-004.md): A writer includes local files and PUML files in PlantUML diagrams
 - Depends on:
   - [SwRS-MDOKFSTUDIO-TRUST-011](../trust/SwRS-MDOKFSTUDIO-TRUST-011.md): Every page message has a registered type and a valid envelope before any handler runs
   - [SwRS-MDOKFSTUDIO-TRUST-016](../trust/SwRS-MDOKFSTUDIO-TRUST-016.md): Every page request is answered once by its id and result type, or ends with a readable error
