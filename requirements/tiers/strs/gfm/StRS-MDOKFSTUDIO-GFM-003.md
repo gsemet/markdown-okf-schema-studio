@@ -82,16 +82,14 @@ sequenceDiagram
 1. Prose holds a bare URL
    - SwRS-MDOKFSTUDIO-GFM-013: the page renders it as a link that follows the Markdown link policy
    - Option SwRS-MDOKFSTUDIO-GFM-013 (refusal): text with another meaning or another scheme is left unlinked
-2. The URL is a link, and the prose holds struck text
+2. The URL is a link, and the prose holds struck text, a footnote or a pipe table
    - SwRS-MDOKFSTUDIO-GFM-014: the page renders the struck text
    - Option SwRS-MDOKFSTUDIO-GFM-014 (boundary): a single tilde pair and tildes in code stay literal
-3. The struck text is drawn, and the prose holds a footnote
    - SwRS-MDOKFSTUDIO-GFM-019: the page renders the footnote reference and the footnote text
    - Option SwRS-MDOKFSTUDIO-GFM-019 (boundary): a reference without a definition stays literal
-4. The footnote is drawn, and the prose holds a pipe table
    - SwRS-MDOKFSTUDIO-GFM-020: the page aligns each column as the delimiter row says
    - Option SwRS-MDOKFSTUDIO-GFM-020 (boundary): columns without alignment follow the default
-5. The aligned table is drawn
+3. The struck text, the footnote and the aligned table are drawn
 
 #### Path S2: Alerts and raw HTML tables
 
