@@ -2,10 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-101
 uuid: 60a91ea6-8e62-4b22-a68f-05eddceff278
-title: A chosen label is written as a ref role
-description: When the writer chooses a label, the extension SHALL write {ref}
-  with the label in backticks in place of the selection, using the one-line
-  selection as the link text when there is one.
+title: "A chosen label is written as a MyST reference"
+description: "When the writer chooses a label in the Reference list, Markdown OKF
+  Studio SHALL write a reference role to that label in place of the selection, using
+  a one-line selection as the link text."
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -32,11 +32,11 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## A chosen label is written as a ref role
+## A chosen label is written as a MyST reference
 
 ### Normative behavior
 
-When the writer chooses a label, the extension SHALL write {ref} with the label in backticks in place of the selection, using the one-line selection as the link text when there is one.
+When the writer chooses a label in the Reference list, Markdown OKF Studio SHALL write a reference role to that label in place of the selection, using a one-line selection as the link text.
 
 ### Scenario S1 (nominal): No selection
 
@@ -59,14 +59,15 @@ When the writer chooses a label, the extension SHALL write {ref} with the label 
 | A label longer than 200 characters | No edit (the label is at most 200 characters) |
 | A selection with a line break or a backtick | No edit |
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-EDIT-100: the Reference list from which the label is chosen.
-
 ### Verification notes
 
 - Method: test/page/modules/editActions.test.ts, through test/page/modules/editActions.test.ts (unit test "ref inserts {ref} with the chosen label and keeps a selection as the link text": scenarios No selection, Selected text and the refusal rows for a backtick or angle bracket in the label, no label and a selection with a line break; the 200 character limit and the selection with a backtick are untested)
 - Criteria: A label with a backtick or an angle bracket, an empty label, or a selection with a line break or a backtick gives no edit; the label is at most 200 characters.
+- Details: the role is written {ref} with the label in backticks; the link text is the selection.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-EDIT-100: the Reference list from which the label is chosen.
 
 <!-- okf:links:start -->
 ### Links
@@ -74,5 +75,5 @@ When the writer chooses a label, the extension SHALL write {ref} with the label 
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-EDIT-014](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-014.md): A writer picks labels, documents, citations and code languages from host lists, with feedback
+  - [StRS-MDOKFSTUDIO-EDIT-014](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-014.md): A writer picks labels, documents, citations and code languages
 <!-- okf:links:end -->

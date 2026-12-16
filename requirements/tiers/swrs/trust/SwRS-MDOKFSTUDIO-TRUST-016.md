@@ -207,7 +207,7 @@ matching result or end it with a readable error after its timeout.
 
 - Derives from:
   - [StRS-MDOKFSTUDIO-TRUST-004](../../strs/trust/StRS-MDOKFSTUDIO-TRUST-004.md): A writer sees only checked, current page and host messages applied
-  - [StRS-MDOKFSTUDIO-EDIT-014](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-014.md): A writer picks labels, documents, citations and code languages from host lists, with feedback
+  - [StRS-MDOKFSTUDIO-EDIT-014](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-014.md): A writer picks labels, documents, citations and code languages
 - Depends on:
   - [SwRS-MDOKFSTUDIO-TRUST-003](SwRS-MDOKFSTUDIO-TRUST-003.md): The host handles page messages the same whatever the trust
   - [SwRS-MDOKFSTUDIO-TRUST-011](SwRS-MDOKFSTUDIO-TRUST-011.md): A page message needs a registered type and a valid envelope

@@ -2,11 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-104
 uuid: 70130425-9704-45c8-92b9-e57c3bec543e
-title: Figure writes a figure directive for a picked image
-description: "When the host answers a path for the Figure button outside a figure,
-  the extension SHALL write a figure directive with that path, the option :alt: set
-  to the file name without extension and the touched lines, or an empty line, as the
-  caption."
+title: "The Figure button writes a figure for a picked image"
+description: "When the writer presses Figure outside a figure and picks an image,
+  Markdown OKF Studio SHALL write a figure directive with the picked path, the file
+  name as alt text, and the touched lines, or an empty line, as the caption."
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -47,11 +46,11 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## Figure writes a figure directive for a picked image
+## The Figure button writes a figure for a picked image
 
 ### Normative behavior
 
-When the host answers a path for the Figure button outside a figure, the extension SHALL write a figure directive with that path, the option :alt: set to the file name without extension and the touched lines, or an empty line, as the caption.
+When the writer presses Figure outside a figure and picks an image, Markdown OKF Studio SHALL write a figure directive with the picked path, the file name as alt text, and the touched lines, or an empty line, as the caption.
 
 ### Scenario S1 (nominal): Picked image
 
@@ -105,11 +104,6 @@ When the host answers a path for the Figure button outside a figure, the extensi
 - WHEN the answer arrives
 - THEN the Source field is unchanged and the reason is shown in the status line; an answer that arrives after the form closed is ignored
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-EDIT-109: the host image picker that answers the path.
-- SwRS-MDOKFSTUDIO-EDIT-105: the figure form.
-
 ### Verification notes
 
 - Method: test/page/modules/editActions.test.ts, with its markers in test/page/modules/editActions.test.ts (T31: figure inserts the directive with alt text and an empty caption line; figure keeps the touched lines as the caption and uses one more colon than the fences inside; checks the picked image, selection, fence and missing path scenarios)
@@ -117,6 +111,12 @@ When the host answers a path for the Figure button outside a figure, the extensi
 - Method: test/page/runtimePaletteActions.test.ts (CR117: inserting a figure from a picked image opens the figure form on its caption; Escape keeps the inserted figure; checks the form-opens-after-the-pick scenario)
 - Method: test/integration/realWindowGaps.ts (real window, image dialog stubbed: the form opens on the caption after the pick, a caption typed and applied is saved)
 - Criteria: The path is written as picked, with no angle brackets; the outer fence is never shorter than three colons.
+- Details: the host answers a path to the page; the alt text is the option :alt:.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-EDIT-109: the host image picker that answers the path.
+- SwRS-MDOKFSTUDIO-EDIT-105: the figure form.
 
 <!-- okf:links:start -->
 ### Links
@@ -124,7 +124,7 @@ When the host answers a path for the Figure button outside a figure, the extensi
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-EDIT-013](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-013.md): A writer inserts links, images, figures, tables, colours and emoji through pickers
+  - [StRS-MDOKFSTUDIO-EDIT-013](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-013.md): A writer inserts links, images, figures, tables and emoji with pickers
 - Depends on:
-  - [SwRS-MDOKFSTUDIO-EDIT-080](SwRS-MDOKFSTUDIO-EDIT-080.md): A palette action edits in one undo step or leaves the text unchanged and says why
+  - [SwRS-MDOKFSTUDIO-EDIT-080](SwRS-MDOKFSTUDIO-EDIT-080.md): A palette action edits in one undo step or leaves the text as is
 <!-- okf:links:end -->

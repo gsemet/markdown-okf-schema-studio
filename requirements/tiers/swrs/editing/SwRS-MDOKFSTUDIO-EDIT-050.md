@@ -3,12 +3,10 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-050
 uuid: c9aca100-242f-4db3-996f-3b6d96ac404c
 title: A blank-line block takes the arrows, Enter and a click
-description: When the writer reaches a blank-line block with Up or Down, presses
-  Enter on it or clicks it, the extension SHALL select it, or open an insertion
-  editor in its place, stop on each blank-line block in line order, remove it on
-  Delete or Backspace only when it is selected, and keep it out of every block
-  selection range, move and clipboard copy or cut. Inside a list, a quote or
-  another container, the arrows visit the blocks of the container in line order.
+description: When a writer reaches a blank-line block with the arrows, presses
+  Enter on it or clicks it, Markdown OKF Studio SHALL select it or open an
+  insertion editor in its place, stopping on each blank-line block in line
+  order.
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -40,21 +38,23 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the writer reaches a blank-line block with Up or Down, presses Enter on it or clicks it, the extension SHALL select it, or open an insertion editor in its place, stop on each blank-line block in line order, remove it on Delete or Backspace only when it is selected, and keep it out of every block selection range, move and clipboard copy or cut. Inside a list, a quote or another container, the arrows visit the blocks of the container in line order.
+When a writer reaches a blank-line block with the arrows, presses Enter on it or clicks it, Markdown
+OKF Studio SHALL select it or open an insertion editor in its place, stopping on each blank-line
+block in line order.
 
-### Scenario S1: Arrows, Enter and a click
+### Scenario S1 (nominal): Arrows, Enter and a click
 
 - GIVEN edit mode on and two blank-line blocks between two blocks
 - WHEN the writer presses Down from the block above, presses Down again, presses Enter on a blank-line block, or clicks it
 - THEN Down stops on the first blank-line block, then on the second, then on the block below, and Enter or a click opens an insertion editor in the place of that one blank line
 
-### Scenario S2: Arrows, Shift+Arrow and a click inside a list
+### Scenario S2 (nominal): Arrows, Shift+Arrow and a click inside a list
 
 - GIVEN edit mode on and a list that holds blank-line blocks
 - WHEN the writer presses Down from the selected list, Up from the block after it, Shift+Up or Shift+Down from one of its blank-line blocks, or clicks one
 - THEN Down stops on each blank-line block of the list in line order and then on the block after the list, Up walks back, Shift+Up or Shift+Down starts the block selection on the list or on the block after it, and a click opens the insertion editor of the run, not the list item editor
 
-### Scenario S3: Delete needs the selection
+### Scenario S3 (boundary): Delete needs the selection
 
 - GIVEN a blank-line block that is only focused, and one that is selected
 - WHEN the writer presses Delete or Backspace
@@ -74,5 +74,5 @@ When the writer reaches a blank-line block with Up or Down, presses Enter on it 
 
 - Derives from:
   - [StRS-MDOKFSTUDIO-EDIT-006](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-006.md): A writer adds blocks and starts an empty document from the preview
-  - [StRS-MDOKFSTUDIO-EDIT-009](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-009.md): Preview edits land exactly, in one undo step, keep line endings, or are refused with a reason
+  - [StRS-MDOKFSTUDIO-EDIT-009](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-009.md): A writer's preview edits land exactly or are refused with a reason
 <!-- okf:links:end -->

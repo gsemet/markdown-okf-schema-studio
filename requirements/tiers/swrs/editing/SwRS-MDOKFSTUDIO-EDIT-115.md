@@ -2,13 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-115
 uuid: c656a1b0-78e6-4434-9e65-ece8a0c44f98
-title: A slash opens the slash menu only where a command is meant
-description: When the writer types a slash with no selection at the start of a
-  line or after whitespace in the text box of a paragraph editor, an insertion
-  editor, a Start writing editor or a table cell editor, outside inline code and
-  fenced code and not by a paste or an IME composition, the extension SHALL open
-  the slash menu, and close it when a composition starts or when the typed
-  command holds a space or a second slash, leaving the text as typed.
+title: "A slash opens the slash menu only where a command is meant"
+description: "When the writer types a slash at the start of a line or after whitespace
+  in a block text box or a table cell text box, outside code and without a selection,
+  a paste or an IME composition, Markdown OKF Studio SHALL open the slash menu."
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -46,7 +43,7 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the writer types a slash with no selection at the start of a line or after whitespace in the text box of a paragraph editor, an insertion editor, a Start writing editor or a table cell editor, outside inline code and fenced code and not by a paste or an IME composition, the extension SHALL open the slash menu, and close it when a composition starts or when the typed command holds a space or a second slash, leaving the text as typed.
+When the writer types a slash at the start of a line or after whitespace in a block text box or a table cell text box, outside code and without a selection, a paste or an IME composition, Markdown OKF Studio SHALL open the slash menu.
 
 ### Scenario S1 (nominal): Line start or after whitespace
 - GIVEN a block editor with an empty text box
@@ -112,15 +109,16 @@ When the writer types a slash with no selection at the start of a line or after 
 | a second slash | the menu closes and // stays plain text |
 | a space (any whitespace character counts as a space) | the menu closes and the slash and the space stay |
 
-### Related requirements
-- SwRS-MDOKFSTUDIO-EDIT-116: the commands the open menu lists.
-- SwRS-MDOKFSTUDIO-EDIT-117: how the typed query ranks the commands.
-- SwRS-MDOKFSTUDIO-FM-023: the frontmatter field editors, for which the menu is not built.
-
 ### Verification notes
 - Method: test/page/modules/slashMenu.test.ts, unit tests "P11: a slash at a line start or after whitespace may open the menu, other slashes may not" (line start, word or address) and "P11: typing a slash opens the menu; a slash in a word, URL or code does not" (line start, word or address, code), "P11: a slash typed while text is selected does not open the menu" (selection), "P11: no menu inside inline code, a fenced block or a fence info string" (code), "P11: // and / followed by a space close the menu; a paste or composition does not open it" (paste, composition, composition while open, second slash or space).
 - Method: visual scenarios palette-slash/v11-slash-strict-light-900, palette-slash/v12-slash-gfm-light-900, palette-slash/v13-slash-myst-light-900, palette-slash/v14-slash-myst-filtered-dark-900 (an open menu after a typed slash); real-window scenario scenarioSlashMenu in test/integration/realInput/textEditing.ts (line start).
 - Criteria: Only an insert event of the character / opens the menu; the menu is not built for the frontmatter editors (SwRS-MDOKFSTUDIO-FM-023). canOpenAt returns false when the character before the slash is not whitespace. A fence is a line that starts with three backticks or three tildes; a blank line ends the paragraph of a code span; a double-backtick span needs a double-backtick closer. Only the input types insertText, or no type, can open the menu. The input event with isComposing true closes the menu. Any whitespace character counts as a space.
+- Details: the text boxes are those of a paragraph editor, an insertion editor, a Start writing editor and a table cell editor; the menu closes when a composition starts or when the typed command holds a space or a second slash, leaving the text as typed (scenarios A composition that starts while the menu is open closes it, A second slash or a space ends the command).
+
+### Related requirements
+- SwRS-MDOKFSTUDIO-EDIT-116: the commands the open menu lists.
+- SwRS-MDOKFSTUDIO-EDIT-117: how the typed query ranks the commands.
+- SwRS-MDOKFSTUDIO-FM-023: the frontmatter field editors, for which the menu is not built.
 
 <!-- okf:links:start -->
 ### Links

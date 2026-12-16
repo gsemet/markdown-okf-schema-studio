@@ -2,10 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-091
 uuid: 4d43dbac-a3bb-41a5-a08e-e4f044b2c5f5
-title: The Image button inserts or replaces an image reference
-description: When the writer presses Image, the extension SHALL ask the host for
-  a native image file dialog, keep the editor open while the dialog is shown,
-  and insert or replace an image reference only when a valid path comes back.
+title: "The Image button inserts or replaces an image reference"
+description: "When the writer presses Image, Markdown OKF Studio SHALL ask the host
+  for a native image file dialog, keep the editor open while the dialog is shown,
+  and insert or replace an image reference only when a valid path comes back."
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -45,7 +45,7 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the writer presses Image, the extension SHALL ask the host for a native image file dialog, keep the editor open while the dialog is shown, and insert or replace an image reference only when a valid path comes back.
+When the writer presses Image, Markdown OKF Studio SHALL ask the host for a native image file dialog, keep the editor open while the dialog is shown, and insert or replace an image reference only when a valid path comes back.
 
 ### Scenario S1 (nominal): Picked file
 
@@ -83,11 +83,6 @@ When the writer presses Image, the extension SHALL ask the host for a native ima
 | A path with a line break | No edit is produced |
 | A path with a > character, or an angle bracket | No edit is produced; the Figure action shares the check |
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-TRUST-013: the gate that answers a stale pick with the out-of-date reason.
-- SwRS-MDOKFSTUDIO-TRUST-016: the answer of each page request is matched by its id and result type.
-
 ### Verification notes
 
 - Method: test/page/modules/editPalette.test.ts (T31: Image asks the host for an image file and inserts the reference; a failed pick inserts nothing; scenarios picked file, dialog without a path)
@@ -95,13 +90,18 @@ When the writer presses Image, the extension SHALL ask the host for a native ima
 - Method: test/page/modules/editActions.test.ts (T31: image inserts ![name](path) with the name selected; image wraps a path with spaces or parentheses in angle brackets; image refuses a missing or unwritable path and keeps brackets out of the name; CR035: the image action replaces the image around the caret and keeps alt and title; CR035: imageDraft reads alt, path and title of the image around the caret; scenarios picked file, image under the caret, name and path forms, path refused)
 - Criteria: The request is previewPickImage marked dialog; the name is the stem of the last path segment without the characters [, ] and backslash, trimmed; the wrapping test applies to whitespace, opening and closing parentheses; the replaced range is the whole image reference.
 
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-TRUST-013: the gate that answers a stale pick with the out-of-date reason.
+- SwRS-MDOKFSTUDIO-TRUST-016: the answer of each page request is matched by its id and result type.
+
 <!-- okf:links:start -->
 ### Links
 
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-EDIT-013](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-013.md): A writer inserts links, images, figures, tables, colours and emoji through pickers
+  - [StRS-MDOKFSTUDIO-EDIT-013](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-013.md): A writer inserts links, images, figures, tables and emoji with pickers
 - Depends on:
   - [SwRS-MDOKFSTUDIO-TRUST-013](../trust/SwRS-MDOKFSTUDIO-TRUST-013.md): A page message reaches its handler only if the gate of its type passes
   - [SwRS-MDOKFSTUDIO-TRUST-016](../trust/SwRS-MDOKFSTUDIO-TRUST-016.md): Every page request is answered once or ends with a readable error

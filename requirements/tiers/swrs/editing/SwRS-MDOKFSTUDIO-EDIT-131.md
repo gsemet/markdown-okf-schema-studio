@@ -2,11 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-131
 uuid: 11d93c17-d768-484a-aade-916c06f5365e
-title: Starter blocks insert a chart, a diagram or content tabs
-description: When the writer picks Vega-Lite chart, Vega chart, PlantUML diagram
-  or Content tabs in the palette or the slash menu, the extension SHALL insert a
-  fenced starter block that renders, after the selection and set apart from the
-  text around it, with its first placeholder word selected.
+title: "Starter blocks insert a chart, a diagram or content tabs"
+description: "When the writer picks Vega-Lite chart, Vega chart, Content tabs or PlantUML
+  diagram in the palette or the slash menu, Markdown OKF Studio SHALL insert the starter
+  block of that action after the selection, set apart from the text around it, with
+  its first editable words selected."
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -42,7 +42,7 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the writer picks Vega-Lite chart, Vega chart, Content tabs or PlantUML diagram in the edition palette or the slash menu (/chart, /vega, /tab-set, /tabs, /plantuml, /uml), the extension SHALL insert the starter block of that action after the selection, set apart from the text around it by a blank line, with the first editable words selected: a fenced vega-lite or vega block with a three-bar chart, a MyST tab-set of two tab-item tabs, or a fenced plantuml sequence diagram. Which modes list each action is specified in SwRS-MDOKFSTUDIO-EDIT-072.
+When the writer picks Vega-Lite chart, Vega chart, Content tabs or PlantUML diagram in the palette or the slash menu, Markdown OKF Studio SHALL insert the starter block of that action after the selection, set apart from the text around it, with its first editable words selected.
 
 ### Scenario S1 (nominal): The chart commands insert a starter chart
 
@@ -79,6 +79,7 @@ When the writer picks Vega-Lite chart, Vega chart, Content tabs or PlantUML diag
 - Method: test/page/modules/slashSyntaxCoverage.test.ts (the inserted tab set and PlantUML text and selection; the mode filter of the slash entry); test/page/modules/slashMenu.test.ts (/vega and /vega-lite find the commands in Full, none in MyST)
 - Method: test/page/modules/editPalette.test.ts (Full adds the two chart buttons after MyST, no other mode lists them)
 - Criteria: Each action inserts a starter block that renders, set apart from the text, with its first words selected, and is listed only in the modes of its row of SwRS-MDOKFSTUDIO-EDIT-072.
+- Details: the slash queries are /chart, /vega, /tab-set, /tabs, /plantuml and /uml; the starter blocks are a fenced vega-lite or vega block with a three-bar chart, a MyST tab-set of two tab-item tabs, and a fenced plantuml sequence diagram; which modes list each action is specified in SwRS-MDOKFSTUDIO-EDIT-072.
 
 <!-- okf:links:start -->
 ### Links

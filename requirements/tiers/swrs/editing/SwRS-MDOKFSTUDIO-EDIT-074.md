@@ -3,10 +3,10 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-074
 uuid: ecfd6d2d-052b-4363-bb79-fa41c8414b55
 title: The Table of contents action inserts a [TOC] marker
-description: When the user runs the Table of contents action from the edition
-  palette or the /toc entry of the slash menu in a block editor, the editor
-  SHALL insert a [TOC] line set apart by blank lines after the line the
-  selection ends on and place the caret after it, in every palette mode.
+description: When a writer runs the Table of contents action from the edition
+  palette or the slash menu in a block editor, Markdown OKF Studio SHALL insert
+  a [TOC] line set apart by blank lines after the line the selection ends on and
+  place the caret after it.
 project: MDOKFSTUDIO
 scope: editing
 req_lifecycle: proposed
@@ -35,7 +35,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the user runs the Table of contents action from the edition palette or the /toc entry of the slash menu in a block editor, the editor SHALL insert a [TOC] line set apart by blank lines after the line the selection ends on and place the caret after it, in every palette mode.
+When a writer runs the Table of contents action from the edition palette or the slash menu in a
+block editor, Markdown OKF Studio SHALL insert a [TOC] line set apart by blank lines after the line
+the selection ends on and place the caret after it.
 
 ### Scenario S1 (nominal): Insertion
 
@@ -52,15 +54,15 @@ When the user runs the Table of contents action from the edition palette or the 
 
 The `/` menu also finds the action by `toc`, `contents`, `table of contents`, `outline` and `summary`.
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-PREVIEW-013: the rendering of the marker the action inserts.
-- SwRS-MDOKFSTUDIO-EDIT-082: the Horizontal rule action, which sets its block apart the same way.
-
 ### Verification notes
 
 - Method: test/page/modules/tocAction.test.ts (the edit, the listing and the slash aliases), test/core/palette/paletteActions.test.ts (registry order and icon)
 - Criteria: the written text, the caret position and the registry match the scenarios above.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-PREVIEW-013: the rendering of the marker the action inserts.
+- SwRS-MDOKFSTUDIO-EDIT-082: the Horizontal rule action, which sets its block apart the same way.
 
 <!-- okf:links:start -->
 ### Links

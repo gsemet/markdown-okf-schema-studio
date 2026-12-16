@@ -2,12 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-113
 uuid: 4d28ac60-e8a1-48aa-8058-c13424b24b48
-title: Pasted HTML becomes the matching Markdown
-description: When the clipboard HTML of a paste is converted, the extension
-  SHALL write the Markdown of each element it knows (headings, bold, italic,
-  strikethrough, links, images, lists, code, block quotes and tables), escape
-  text that Markdown would read as markup, keep only the text of every other
-  element, and give an empty text when nothing readable is left.
+title: "Pasted HTML becomes the matching Markdown"
+description: "When clipboard HTML is converted for a paste, Markdown OKF Studio SHALL
+  write the Markdown of each element it knows, escape text that Markdown would read
+  as markup, keep only the text of any other element, and give an empty text when
+  nothing readable is left."
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -53,7 +52,7 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the clipboard HTML of a paste is converted, the extension SHALL write the Markdown of each element it knows (headings, bold, italic, strikethrough, links, images, lists, code, block quotes and tables), escape text that Markdown would read as markup, keep only the text of every other element, and give an empty text when nothing readable is left.
+When clipboard HTML is converted for a paste, Markdown OKF Studio SHALL write the Markdown of each element it knows, escape text that Markdown would read as markup, keep only the text of any other element, and give an empty text when nothing readable is left.
 
 ### Scenario S1 (nominal): Headings and emphasis, also from styles
 - GIVEN pasted HTML with headings and with bold, italic or struck-through text, set by an element or by a style
@@ -159,14 +158,15 @@ The refusal of an unsafe address is in SwRS-MDOKFSTUDIO-EDIT-114.
 | nothing readable left | an empty Markdown text; the result is trimmed and runs of three line breaks are reduced to two |
 | empty result reaches the page | the plain text of the clipboard is pasted, as SwRS-MDOKFSTUDIO-EDIT-112 states |
 
-### Related requirements
-- SwRS-MDOKFSTUDIO-EDIT-112: the page pastes the plain text of the clipboard when the conversion is empty.
-- SwRS-MDOKFSTUDIO-EDIT-114: the safety of pasted HTML (dropped elements, read attributes, unsafe addresses).
-
 ### Verification notes
 - Method: test/core/paste/htmlToMarkdown.test.ts, data-driven unit test T1 htmlToMarkdown, rows "Google Docs: wrapper bold at normal weight, styled spans, heading, nested lists in the parent list" (headings and emphasis, nested list), "web page: link, inline code, image as link, blockquote, script and onclick dropped" (links and images, inline code, block quote), "ordered list, task item and horizontal rule" (lists), "Word: comments and o:p dropped, list paragraphs through mso-list" (Word lists), "web page: code block with the language from its class" (fenced code), "VS Code copy: several lines stay raw text, never wrapped in a fence", "VS Code copy of a document with code fences and blank lines is returned as copied" and "VS Code copy: one line stays plain text" (VS Code copy), "web page: simple table becomes a GFM table, a pipe in a cell is escaped" and "web page: a table with a colspan is not a table, only its text stays" (tables), "text that looks like Markdown is escaped" (escaping), "nothing readable" (empty result); no row checks the page fallback of an empty result, the empty heading, the empty link, the empty block quote, the rowspan or nested table, or the language classes other than language-.
 - Method: test/core/paste/paletteReq.requirements.test.ts, unit test "elements that are not converted contribute their text only; converted ones keep their conversion" (other elements)
 - Criteria: A weight of 600 or more, or the words bold and bolder, counts as bold. An unchecked checkbox becomes [ ]. Each level of a Word list indents by three blanks; the marker o is a bullet; every numbered item is written with 1. The language classes recognised are language-, lang-, highlight-source- and highlight-text-. The monospace rule needs a pre white-space and a monospace, consolas, menlo or courier font. The first row of a table is the header even when it uses td cells. Underscores inside words are left alone. The blocks inside a quote are converted with the same rules. Block elements separate paragraphs; inline elements join their text.
+- Details: the elements converted are headings, bold, italic, strikethrough, links, images, lists, code, block quotes and tables (scenarios 1 to 7).
+
+### Related requirements
+- SwRS-MDOKFSTUDIO-EDIT-112: the page pastes the plain text of the clipboard when the conversion is empty.
+- SwRS-MDOKFSTUDIO-EDIT-114: the safety of pasted HTML (dropped elements, read attributes, unsafe addresses).
 
 <!-- okf:links:start -->
 ### Links
@@ -176,5 +176,5 @@ The refusal of an unsafe address is in SwRS-MDOKFSTUDIO-EDIT-114.
 - Derives from:
   - [StRS-MDOKFSTUDIO-EDIT-016](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-016.md): A writer pastes screenshots and rich text safely as Markdown
 - Depends on:
-  - [SwRS-MDOKFSTUDIO-EDIT-112](SwRS-MDOKFSTUDIO-EDIT-112.md): Pasted rich text is converted by the host and replaces the selection in one step
+  - [SwRS-MDOKFSTUDIO-EDIT-112](SwRS-MDOKFSTUDIO-EDIT-112.md): Pasted rich text is converted to Markdown by the host
 <!-- okf:links:end -->

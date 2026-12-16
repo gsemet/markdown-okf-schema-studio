@@ -2,12 +2,12 @@
 type: StRS
 id: StRS-MDOKFSTUDIO-EDIT-011
 uuid: 2c3728e5-9234-40d1-a054-256e10cbf1a7
-title: A writer chooses which palette buttons are offered
-description: When a writer works in a workspace, the Studio SHALL let the writer
-  choose between a strict Markdown, a GitHub Flavored Markdown and a MyST set of
-  palette buttons, keep the choice for the workspace, show only the buttons of
-  the chosen set, start a workspace without a choice in the mode given by the
-  settings, and let the writer reach the choice from the keyboard.
+title: "A writer chooses which palette buttons are offered"
+description: "When a writer works in a workspace, Markdown OKF Studio SHALL let the
+  writer choose a Strict, GFM, MyST or Full set of palette buttons, show only the
+  buttons of the chosen set, keep the choice for the workspace, start a workspace
+  without a choice in the mode of the settings and make the choice reachable from
+  the keyboard."
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -21,10 +21,10 @@ depends_on:
 scenarios:
 - id: S1
   title: Switch the palette mode and find it again
-user_need: As a writer, I pick the set of buttons that matches the Markdown
-  flavour of my project, the next preview remembers it, and I change the mode
-  without taking my hands off the keyboard; as a maintainer of a project, I set
-  the palette mode that all writers of the workspace start with.
+user_need: "A writer needs to pick the set of palette buttons that matches the Markdown
+  flavour of the project, so that the next preview remembers it and the mode changes
+  without taking hands off the keyboard; a maintainer needs to set the palette mode
+  that all writers of the workspace start with, so that they find the same buttons."
 derived_by:
 - SwRS-MDOKFSTUDIO-EDIT-072
 - SwRS-MDOKFSTUDIO-EDIT-076
@@ -36,13 +36,19 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When a writer works in a workspace, the Studio SHALL let the writer choose between four sets of palette buttons, Strict, GFM, MyST and Full, each set containing the one before, keep the choice for the workspace, show only the buttons of the chosen set, start a workspace without a choice in the mode given by the settings, and let the writer reach the choice from the keyboard.
+When a writer works in a workspace, Markdown OKF Studio SHALL let the writer choose a Strict, GFM,
+MyST or Full set of palette buttons, show only the buttons of the chosen set, keep the choice for
+the workspace, start a workspace without a choice in the mode of the settings and make the choice
+reachable from the keyboard.
 
 ### Preserved stakeholder intent
 
 Writers expect the palette to match the flavour of their project and to remember their choice.
 
-As a writer, I pick the set of buttons that matches the Markdown flavour of my project, the next preview remembers it, and I change the mode without taking my hands off the keyboard; as a maintainer of a project, I set the palette mode that all writers of the workspace start with.
+A writer needs to pick the set of palette buttons that matches the Markdown flavour of the project,
+so that the next preview remembers it and the mode changes without taking hands off the keyboard; a
+maintainer needs to set the palette mode that all writers of the workspace start with, so that they
+find the same buttons.
 
 ### Rationale and constraints
 
@@ -101,8 +107,8 @@ The sets are nested, and a writer moves between them with the mode select or fro
 
 - Derived by:
   - [SwRS-MDOKFSTUDIO-EDIT-072](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-072.md): The palette mode decides the button sets, in registry order
-  - [SwRS-MDOKFSTUDIO-EDIT-076](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-076.md): Cmd/Ctrl+Shift+M reaches the mode select and Escape or Enter returns to the text
-  - [SwRS-MDOKFSTUDIO-EDIT-079](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-079.md): Leaving the frame from a palette control saves once and a press keeps the text box focus
+  - [SwRS-MDOKFSTUDIO-EDIT-076](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-076.md): A key chord moves focus to the palette mode select and back
+  - [SwRS-MDOKFSTUDIO-EDIT-079](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-079.md): A palette control press keeps the focus, leaving the frame saves once
 - Depends on:
   - [SwRS-MDOKFSTUDIO-WORK-027](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-027.md): A view choice made on the page is stored for the workspace
   - [SwRS-MDOKFSTUDIO-WORK-028](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-028.md): A new page starts each view choice from the panel, stored or default value

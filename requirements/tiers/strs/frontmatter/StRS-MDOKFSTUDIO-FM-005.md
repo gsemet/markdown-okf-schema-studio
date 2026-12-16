@@ -110,6 +110,6 @@ sequenceDiagram
   - [SwRS-MDOKFSTUDIO-FM-028](../../swrs/frontmatter/SwRS-MDOKFSTUDIO-FM-028.md): A writer saves a changed value and cancels with Escape
   - [SwRS-MDOKFSTUDIO-FM-036](../../swrs/frontmatter/SwRS-MDOKFSTUDIO-FM-036.md): The host ignores a malformed frontmatter save message
 - Depends on:
-  - [SwRS-MDOKFSTUDIO-EDIT-009](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-009.md): One edit at a time: an open editor blocks other edits, opens and refreshes
-  - [SwRS-MDOKFSTUDIO-EDIT-013](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-013.md): Every host source edit is one undo step, renders once and reports a failed apply
+  - [SwRS-MDOKFSTUDIO-EDIT-009](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-009.md): One edit at a time: an open editor blocks competing actions
+  - [SwRS-MDOKFSTUDIO-EDIT-013](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-013.md): A source edit made for the preview is one undo step and renders once
 <!-- okf:links:end -->

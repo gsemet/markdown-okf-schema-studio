@@ -3,13 +3,10 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-086
 uuid: 957e35f0-52c8-4402-93b5-ab254955fb62
 title: The Emoji picker filters and inserts one pictograph
-description: When the writer presses Emoji, the extension SHALL open a picker
-  with a field named Filter emoji and about 150 emoji in six named categories,
-  none of them a flag, each button with its English name as title and accessible
-  name, show only the emoji whose English name contains every typed word,
-  case-insensitively, and insert a chosen emoji at the caret, replacing a
-  selection, only when it is one run of at most 16 UTF-16 code units made of
-  pictographs, joiners and variation selectors.
+description: When a writer presses Emoji, Markdown OKF Studio SHALL open a
+  filterable picker of flag-free emoji grouped in named categories, and insert
+  the chosen emoji at the caret, replacing a selection, only when it is one
+  short run of pictographs.
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -51,7 +48,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the writer presses Emoji, the extension SHALL open a picker with a field named Filter emoji and about 150 emoji in six named categories, none of them a flag, each button with its English name as title and accessible name, show only the emoji whose English name contains every typed word, case-insensitively, and insert a chosen emoji at the caret, replacing a selection, only when it is one run of at most 16 UTF-16 code units made of pictographs, joiners and variation selectors.
+When a writer presses Emoji, Markdown OKF Studio SHALL open a filterable picker of flag-free emoji
+grouped in named categories, and insert the chosen emoji at the caret, replacing a selection, only
+when it is one short run of pictographs.
 
 ### Scenario S1 (nominal): Picker contents and focus
 
@@ -135,11 +134,6 @@ The emoji action is available in the block and cell scopes.
 
 The pattern is Extended_Pictographic plus U+200D and U+FE0F, with a maximum length of 16.
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-EDIT-078: the picker is a palette popover that opens inside the frame, one at a time, and Escape closes it.
-- SwRS-MDOKFSTUDIO-EDIT-079: leaving the frame from the filter saves once.
-
 ### Verification notes
 
 - Method: test/page/modules/editPalette.test.ts (T24: the emoji picker has about 150 emoji in 6 categories, each with a title; the filter matches English names and hides empty categories; clicking an emoji inserts it at the caret, replaces a selection and closes; Shift+click keeps the picker open for the next emoji; Enter in the filter inserts the first match, Escape returns to the text box; arrow keys move through the visible emoji and back to the filter)
@@ -149,14 +143,19 @@ The pattern is Extended_Pictographic plus U+200D and U+FE0F, with a maximum leng
 - Method: visual scenarios palette-slash/v01-palette-popups-light-900 (picker contents; the filter warning leaves one emoji), palette-slash/v17-palette-wraps-narrow-dark-360 (picker contents)
 - Criteria: The insertion uses the live selection; each typed word must be contained in the lower-cased name; every emoji has a unique character and a name; the pattern is Extended_Pictographic plus U+200D and U+FE0F with a maximum of 16 code units.
 
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-EDIT-078: the picker is a palette popover that opens inside the frame, one at a time, and Escape closes it.
+- SwRS-MDOKFSTUDIO-EDIT-079: leaving the frame from the filter saves once.
+
 <!-- okf:links:start -->
 ### Links
 
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-EDIT-013](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-013.md): A writer inserts links, images, figures, tables, colours and emoji through pickers
+  - [StRS-MDOKFSTUDIO-EDIT-013](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-013.md): A writer inserts links, images, figures, tables and emoji with pickers
 - Depends on:
-  - [SwRS-MDOKFSTUDIO-EDIT-078](SwRS-MDOKFSTUDIO-EDIT-078.md): Palette popovers open in the frame, one at a time, and Escape or typing closes them
-  - [SwRS-MDOKFSTUDIO-EDIT-079](SwRS-MDOKFSTUDIO-EDIT-079.md): Leaving the frame from a palette control saves once and a press keeps the text box focus
+  - [SwRS-MDOKFSTUDIO-EDIT-078](SwRS-MDOKFSTUDIO-EDIT-078.md): A palette popover opens in the frame and closes on Escape or typing
+  - [SwRS-MDOKFSTUDIO-EDIT-079](SwRS-MDOKFSTUDIO-EDIT-079.md): A palette control press keeps the focus, leaving the frame saves once
 <!-- okf:links:end -->

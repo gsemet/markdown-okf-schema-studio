@@ -4,9 +4,8 @@ id: SwRS-MDOKFSTUDIO-EDIT-037
 uuid: ab69ace6-7229-48dc-afe4-b6c6e43223b4
 title: Start writing is the keyboard selection of an empty document
 description: While edit mode is on and the body of the document is empty, the
-  page SHALL make the Start writing button the keyboard selection, open the
-  new-block editor on Enter or Arrow Down exactly as a click on it does, and
-  show the hint "Enter to create a new block" under it.
+  page SHALL make the Start writing button the keyboard selection and open the
+  new-block editor on Enter or Arrow Down as a click on it does.
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -39,7 +38,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-While edit mode is on and the body of the document is empty, the page SHALL make the Start writing button the keyboard selection, open the new-block editor on Enter or Arrow Down exactly as a click on it does, and show the hint "Enter to create a new block" under it.
+While edit mode is on and the body of the document is empty, the page SHALL make the Start writing
+button the keyboard selection and open the new-block editor on Enter or Arrow Down as a click on it
+does.
 
 ### Scenario S1 (nominal): The Start writing button is the keyboard selection and Enter opens the editor
 

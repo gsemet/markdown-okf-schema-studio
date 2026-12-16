@@ -2,11 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-023
 uuid: 81487819-c0df-43a3-a8ba-733482274b4a
-title: "An included block is never moved, cut, copied, selected or pasted after"
-description: "When a move, a copy, a cut, a block selection or a paste would involve
-  a block that comes from an {include}, the extension SHALL refuse it, the page by
-  disabling the arrow, ending or emptying the selection or showing a notice and the
-  host by answering with the reason of that case, and change nothing."
+title: An included block is refused by moves, clipboard edits and selection
+description: When a move, copy, cut, delete, block selection or paste would
+  involve a block that comes from an include, Markdown OKF Studio SHALL refuse
+  it with the reason of that case and change nothing.
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -65,11 +64,12 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## An included block is never moved, cut, copied, selected or pasted after
+## An included block is refused by moves, clipboard edits and selection
 
 ### Normative behavior
 
-When a move, a copy, a cut, a block selection or a paste would involve a block that comes from an {include}, the extension SHALL refuse it, the page by disabling the arrow, ending or emptying the selection or showing a notice and the host by answering with the reason of that case, and change nothing.
+When a move, copy, cut, delete, block selection or paste would involve a block that comes from an
+include, Markdown OKF Studio SHALL refuse it with the reason of that case and change nothing.
 
 ### Scenario S1 (nominal): Blocks without an include
 
@@ -132,15 +132,6 @@ When a move, a copy, a cut, a block selection or a paste would involve a block t
 - WHEN the host handles it
 - THEN the answer is ok false with "Text cannot be pasted next to a block that comes from an included file." and the document and the clipboard are untouched; a paste after the blank line that follows the directive is accepted
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-EDIT-021: the move that the host refusal guards
-- SwRS-MDOKFSTUDIO-EDIT-025: the selection gestures that stop before an included block
-- SwRS-MDOKFSTUDIO-EDIT-022: the other refusals of the same requests
-- SwRS-MDOKFSTUDIO-EDIT-028: copy
-- SwRS-MDOKFSTUDIO-EDIT-029: cut
-- SwRS-MDOKFSTUDIO-EDIT-030: paste
-
 ### Verification notes
 
 - Method: test/core/mapping/blockMove.test.ts (`detects the line that opens an include directive`: colon, backtick and tilde fences).
@@ -151,6 +142,15 @@ When a move, a copy, a cut, a block selection or a paste would involve a block t
 - Method: test/page/blockReq.requirements.test.ts (`the paste chord on the insert point of an included block shows a notice and posts nothing`).
 - Criteria: opensIncludeDirective matches colon, backtick and tilde fences; isIncludedBlock of the block or of the neighbour disables the button; the selection model treats included blocks as blocking and extendTo clears the selection when the anchor is blocked; linesOpenInclude finds the directive; checkBlocksPaste returns the refusal only for a line that opens the directive; the page refusal needs no host round trip.
 
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-EDIT-021: the move that the host refusal guards
+- SwRS-MDOKFSTUDIO-EDIT-025: the selection gestures that stop before an included block
+- SwRS-MDOKFSTUDIO-EDIT-022: the other refusals of the same requests
+- SwRS-MDOKFSTUDIO-EDIT-028: copy
+- SwRS-MDOKFSTUDIO-EDIT-029: cut
+- SwRS-MDOKFSTUDIO-EDIT-030: paste
+
 <!-- okf:links:start -->
 ### Links
 
@@ -160,10 +160,10 @@ When a move, a copy, a cut, a block selection or a paste would involve a block t
   - [StRS-MDOKFSTUDIO-EDIT-007](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-007.md): A writer reorders blocks with arrows, keys and selections
   - [StRS-MDOKFSTUDIO-EDIT-003](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-003.md): A writer edits the raw Markdown of a block in a framed editor
   - [StRS-MDOKFSTUDIO-EDIT-008](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-008.md): A writer selects blocks and copies, cuts and pastes them as Markdown
-  - [StRS-MDOKFSTUDIO-EDIT-009](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-009.md): Preview edits land exactly, in one undo step, keep line endings, or are refused with a reason
+  - [StRS-MDOKFSTUDIO-EDIT-009](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-009.md): A writer's preview edits land exactly or are refused with a reason
 - Depends on:
-  - [SwRS-MDOKFSTUDIO-EDIT-009](SwRS-MDOKFSTUDIO-EDIT-009.md): One edit at a time: an open editor blocks other edits, opens and refreshes
-  - [SwRS-MDOKFSTUDIO-EDIT-013](SwRS-MDOKFSTUDIO-EDIT-013.md): Every host source edit is one undo step, renders once and reports a failed apply
+  - [SwRS-MDOKFSTUDIO-EDIT-009](SwRS-MDOKFSTUDIO-EDIT-009.md): One edit at a time: an open editor blocks competing actions
+  - [SwRS-MDOKFSTUDIO-EDIT-013](SwRS-MDOKFSTUDIO-EDIT-013.md): A source edit made for the preview is one undo step and renders once
   - [SwRS-MDOKFSTUDIO-TRUST-003](../trust/SwRS-MDOKFSTUDIO-TRUST-003.md): The host handles page messages the same whatever the trust
   - [SwRS-MDOKFSTUDIO-TRUST-013](../trust/SwRS-MDOKFSTUDIO-TRUST-013.md): A page message reaches its handler only if the gate of its type passes
 <!-- okf:links:end -->

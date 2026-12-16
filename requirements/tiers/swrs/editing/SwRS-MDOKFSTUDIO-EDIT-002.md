@@ -2,12 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-002
 uuid: 0445da8e-ead8-4bcd-9f89-9f7980efa080
-title: "The Edit button turns edit mode on and off and tidies up on exit"
-description: "When a writer clicks the Edit button of a preview, the page SHALL switch
-  edit mode on or off and show the new state on the button as its pressed state and
-  its tooltip, post the new state to the host before it applies it, keep the reading
-  layout unchanged, and on exit save the open block editor, clear the block selection
-  and the hover outline and close the label rename field."
+title: The Edit button turns edit mode on and off and tidies up on exit
+description: When a writer clicks the Edit button of a preview, Markdown OKF
+  Studio SHALL switch edit mode on or off, show the new state on the button,
+  keep the reading layout unchanged, and on exit save the open block editor and
+  clear the block selection, the hover outline and the label rename field.
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -54,7 +53,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When a writer clicks the Edit button of a preview, the page SHALL switch edit mode on or off and show the new state on the button as its pressed state and its tooltip, post the new state to the host before it applies it, keep the reading layout unchanged, and on exit save the open block editor, clear the block selection and the hover outline and close the label rename field.
+When a writer clicks the Edit button of a preview, Markdown OKF Studio SHALL switch edit mode on or
+off, show the new state on the button, keep the reading layout unchanged, and on exit save the open
+block editor and clear the block selection, the hover outline and the label rename field.
 
 ### Scenario S1 (nominal): Edit mode turned on
 
@@ -108,14 +109,6 @@ When a writer clicks the Edit button of a preview, the page SHALL switch edit mo
 - WHEN the pointer hovers a paragraph and the writer clicks it
 - THEN no rendered paragraph shows its source line breaks and only the clicked block is replaced by its editor
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-TRUST-001: the Edit button is enabled whatever the trust
-- SwRS-MDOKFSTUDIO-WORK-027: the edit mode choice is stored for the workspace
-- SwRS-MDOKFSTUDIO-EDIT-042: the accepted shape of previewEditModeChanged
-- SwRS-MDOKFSTUDIO-FM-028: closing of a frontmatter field editor
-- SwRS-MDOKFSTUDIO-MYST-011: the label rename field itself
-
 ### Verification notes
 
 - Method: test/page/runtimePageControls.test.ts (`T38: toggling edit mode posts previewEditModeChanged` clicks the button twice and asserts the two messages; scenarios edit mode turned on and off, the first message only). The tooltip and aria-pressed values are not asserted by a test. The order of previewEditModeChanged against the final save follows from the code order in bindButton (post, then applyEditMode) and is not asserted by a test.
@@ -125,6 +118,14 @@ When a writer clicks the Edit button of a preview, the page SHALL switch edit mo
 - Method: test/page/blockReq.requirements.test.ts (`turning edit mode off closes the label rename field and posts no rename`: rename field row).
 - Method: visual scenarios block-editing/v04 and block-editing/v17 click the Edit button; block-editing/v04 also checks that rendered paragraphs hide their source line breaks.
 - Criteria: The edit mode attributes and the button state follow every click; the tooltip text is the one set in applyEditMode; the message carries documentId, revision, requestId and a boolean editMode and precedes any block save caused by leaving edit mode; a loaded editor produces exactly one final save and an editor without a loaded source produces no message; the selection model is inactive, no element is marked selected, data-sphinx-preview-edit-hover is absent and applyEditMode calls labelRename.close() before it applies the new state; the line count of a rendered paragraph is the same in both modes.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-TRUST-001: the Edit button is enabled whatever the trust
+- SwRS-MDOKFSTUDIO-WORK-027: the edit mode choice is stored for the workspace
+- SwRS-MDOKFSTUDIO-EDIT-042: the accepted shape of previewEditModeChanged
+- SwRS-MDOKFSTUDIO-FM-028: closing of a frontmatter field editor
+- SwRS-MDOKFSTUDIO-MYST-011: the label rename field itself
 
 <!-- okf:links:start -->
 ### Links

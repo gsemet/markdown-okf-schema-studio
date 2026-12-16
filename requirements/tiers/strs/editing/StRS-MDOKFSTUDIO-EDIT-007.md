@@ -2,11 +2,11 @@
 type: StRS
 id: StRS-MDOKFSTUDIO-EDIT-007
 uuid: 9385d428-c83a-45dc-8d0a-62665d75f7c1
-title: A writer reorders blocks with arrows, keys and selections
-description: When a writer clicks an arrow of an insert point or presses Alt+Up
-  or Alt+Down in edit mode, the Studio SHALL move the block, or the selected run
-  of blocks, past its neighbour in one edit, keep it at the same place on the
-  screen and keep the selection.
+title: "A writer reorders blocks with arrows, keys and selections"
+description: "When a writer clicks an arrow of an insert point or presses Alt+Up or
+  Alt+Down in edit mode, Markdown OKF Studio SHALL move the block, or the selected
+  run of blocks, past its neighbour in one edit, keep it at the same place on the
+  screen and keep the selection."
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -21,9 +21,9 @@ scenarios:
   title: Move a block with the keyboard
 - id: S3
   title: Move a list item
-user_need: As a writer, I swap a block or a selected run of blocks with its
-  neighbour with one click on an arrow or one key press, also while I edit the
-  block, keep typing at the same place, and can undo it with one undo.
+user_need: "A writer needs to swap a block or a selected run of blocks with its neighbour
+  by one click on an arrow or one key press, also while editing the block, so that
+  typing continues at the same place and one undo reverts the move."
 derived_by:
 - SwRS-MDOKFSTUDIO-EDIT-020
 - SwRS-MDOKFSTUDIO-EDIT-021
@@ -32,6 +32,7 @@ derived_by:
 - SwRS-MDOKFSTUDIO-EDIT-024
 - SwRS-MDOKFSTUDIO-EDIT-027
 - SwRS-MDOKFSTUDIO-EDIT-045
+- SwRS-MDOKFSTUDIO-EDIT-136
 - SwRS-MDOKFSTUDIO-TRUST-003
 - SwRS-MDOKFSTUDIO-TRUST-013
 depends_on:
@@ -44,7 +45,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When a writer clicks an arrow of an insert point or presses Alt+Up or Alt+Down in edit mode, the Studio SHALL move the block, or the selected run of blocks, past its neighbour in one edit, keep it at the same place on the screen and keep the selection.
+When a writer clicks an arrow of an insert point or presses Alt+Up or Alt+Down in edit mode,
+Markdown OKF Studio SHALL move the block, or the selected run of blocks, past its neighbour in one
+edit, keep it at the same place on the screen and keep the selection.
 
 ### Preserved stakeholder intent
 
@@ -54,9 +57,13 @@ Writers expect keyboard users to reorder blocks as easily as mouse users.
 
 Writers expect to move a group of blocks as easily as one.
 
-Writers expect to reorder the items of a list as they reorder the rows of a table: an item of any list, inside an alert or an admonition too, moves among its sibling items by a handle on its left, shown in edit mode, by a drag or by Alt+Up or Alt+Down, with its sub-items and blocks, in one edit.
+Writers expect to reorder the items of a list as they reorder the rows of a table: an item of any
+list, inside an alert or an admonition too, moves among its sibling items by a handle on its left,
+shown in edit mode, by a drag or by Alt+Up or Alt+Down, with its sub-items and blocks, in one edit.
 
-As a writer, I swap a block or a selected run of blocks with its neighbour with one click on an arrow or one key press, also while I edit the block, keep typing at the same place, and can undo it with one undo.
+A writer needs to swap a block or a selected run of blocks with its neighbour by one click on an
+arrow or one key press, also while editing the block, so that typing continues at the same place and
+one undo reverts the move.
 
 ### Rationale and constraints
 
@@ -119,6 +126,7 @@ sequenceDiagram
 1. Edit mode is on and a list has two items or more
    - SwRS-MDOKFSTUDIO-EDIT-045: the writer drags the handle of an item onto a sibling, or presses Alt+Up or Alt+Down on it, and the page saves the list's lines with the item moved
    - Option SwRS-MDOKFSTUDIO-EDIT-045 (refusal): a drop in place or over another list, an open editor or an unreadable source moves nothing
+   - Option SwRS-MDOKFSTUDIO-EDIT-136 (nominal): edit mode shows a move handle beside each list item
 2. The list's lines are saved with the item at its new place
    - SwRS-MDOKFSTUDIO-EDIT-013: the save is one undo step and the preview renders once
 3. The item is at its new place, the numbers of an ordered list in order, and one undo reverts the move
@@ -131,14 +139,15 @@ sequenceDiagram
 - Derived by:
   - [SwRS-MDOKFSTUDIO-EDIT-020](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-020.md): The up and down arrows of an insert point move its block
   - [SwRS-MDOKFSTUDIO-EDIT-021](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-021.md): The host swaps two blocks in one edit and keeps their separators
-  - [SwRS-MDOKFSTUDIO-EDIT-022](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-022.md): Moves and clipboard edits are refused for ranges that do not match the document
-  - [SwRS-MDOKFSTUDIO-EDIT-023](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-023.md): An included block is never moved, cut, copied, selected or pasted after
+  - [SwRS-MDOKFSTUDIO-EDIT-022](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-022.md): The host refuses moves and clipboard edits for mismatched ranges
+  - [SwRS-MDOKFSTUDIO-EDIT-023](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-023.md): An included block is refused by moves, clipboard edits and selection
   - [SwRS-MDOKFSTUDIO-EDIT-024](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-024.md): Alt+Up and Alt+Down move the focused block, also from the text box
   - [SwRS-MDOKFSTUDIO-EDIT-027](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-027.md): A block selection moves as a whole
   - [SwRS-MDOKFSTUDIO-EDIT-045](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-045.md): List item handle reorders an item among its siblings in edit mode
+  - [SwRS-MDOKFSTUDIO-EDIT-136](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-136.md): Edit mode shows a move handle beside each list item
   - [SwRS-MDOKFSTUDIO-TRUST-003](../../swrs/trust/SwRS-MDOKFSTUDIO-TRUST-003.md): The host handles page messages the same whatever the trust
   - [SwRS-MDOKFSTUDIO-TRUST-013](../../swrs/trust/SwRS-MDOKFSTUDIO-TRUST-013.md): A page message reaches its handler only if the gate of its type passes
 - Depends on:
-  - [SwRS-MDOKFSTUDIO-EDIT-009](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-009.md): One edit at a time: an open editor blocks other edits, opens and refreshes
-  - [SwRS-MDOKFSTUDIO-EDIT-013](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-013.md): Every host source edit is one undo step, renders once and reports a failed apply
+  - [SwRS-MDOKFSTUDIO-EDIT-009](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-009.md): One edit at a time: an open editor blocks competing actions
+  - [SwRS-MDOKFSTUDIO-EDIT-013](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-013.md): A source edit made for the preview is one undo step and renders once
 <!-- okf:links:end -->

@@ -502,7 +502,7 @@ ${TABLE_CSS}
 ${directiveStyle("tables")}
 `;
 
-// @implements_req SwRS-MDOKFSTUDIO-EDIT-005
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-134
 /** The hit area of a horizontal rule: a click near the line opens its editor. */
 const HR_HIT_AREA_CSS = `/* The line is 1px, but the box is 25px tall (12px of padding on each side, painted transparent), so a
    click near the line lands on the rule and opens its editor. The margin gives the padding back. */

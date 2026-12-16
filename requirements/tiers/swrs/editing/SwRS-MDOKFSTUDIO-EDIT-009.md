@@ -2,11 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-009
 uuid: edc026de-3167-46fe-a7b4-4e7ef3defa4b
-title: "One edit at a time: an open editor blocks other edits, opens and refreshes"
-description: "While a block editor or a field editor is open, the extension SHALL
-  refuse every action that would compete with it (a second editor, a block move, a
-  block selection, a copy, a cut or a paste, a label rename, a thread change, a checkbox
-  toggle and a refresh) with the reason of its row in the table below and change nothing."
+title: "One edit at a time: an open editor blocks competing actions"
+description: While a block editor or a field editor is open, Markdown OKF Studio
+  SHALL refuse every action that would compete with it, such as a second editor,
+  a block move, a copy, a rename, a thread change, a checkbox toggle or a
+  refresh, and change nothing.
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -75,13 +75,15 @@ default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
 
-## One edit at a time: an open editor blocks other edits, opens and refreshes
+## One edit at a time: an open editor blocks competing actions
 
 ### Normative behavior
 
-While a block editor or a field editor is open, the extension SHALL refuse every action that would compete with it (a second editor, a block move, a block selection, a copy, a cut or a paste, a label rename, a thread change, a checkbox toggle and a refresh) with the reason of its row in the table below and change nothing.
+While a block editor or a field editor is open, Markdown OKF Studio SHALL refuse every action that
+would compete with it, such as a second editor, a block move, a copy, a rename, a thread change, a
+checkbox toggle or a refresh, and change nothing.
 
-### Scenario S1 (nominal): Every blocked action, with its exact reason
+### Scenario S1 (refusal): Every blocked action, with its exact reason
 
 The page refuses with the open editor's status line unless the row says otherwise. The host holds an open block edit and answers the request with `ok false` and the reason (or the error of the answer).
 
@@ -140,18 +142,15 @@ The page refuses with the open editor's status line unless the row says otherwis
 - THEN the first editor is saved through its blur and stays open until the render of its save arrives, and the second block opens once, when that render arrives, without a second click; the save in flight is not posted again; an editor with unchanged text closes at the blur and the same click opens the second editor
 
 ### Scenario S7 (boundary): No edit gesture runs while an edit is in flight
+
 - GIVEN an open editor, or a detached save (a final save whose editor the writer closed and the host has not answered)
 - WHEN the writer clicks a block, a field, an insert point, a move handle, a list item or a file drop
 - THEN nothing opens or moves: the open editor keeps its reasons, and the gesture of a detached save waits, as a pending navigation, until the save ends and is dropped if it fails
 
 ### Scenario S8 (boundary): A field clicked while a cancelled block save is in flight opens when it ends, and is dropped if it fails
+
 - GIVEN a detached save and a click on a frontmatter field
 - WHEN the save succeeds the field opens; when it fails the click is dropped and the reopened editor shows the text
-
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-EDIT-031: the host holds an open block edit and ends it when the block changes.
-- SwRS-MDOKFSTUDIO-EDIT-032: page updates wait while an inline editor is open.
 
 ### Verification notes
 
@@ -172,6 +171,11 @@ The page refuses with the open editor's status line unless the row says otherwis
 - Method: test/session/reviewReqThreads.requirements.test.ts (an open Markdown edit on the host side refuses a thread change before the document is read; no open edit applies the delete).
 - Method: test/page/runtimeDetachedSave.test.ts (no other edit starts while a detached save is in flight; the click waits and is dropped on a failure).
 - Criteria: openBlockEditor returns at once while an edit is in flight (editInFlight: an open editor or a detached save); openFrontmatterValueEditor and openFrontmatterKeyEditor return when activeBlockEdit or activeFrontmatterEdit is set; a field click or key first calls closeRefusedEditorFor, which closes only an idle editor that still holds its refused text; blockSelectionView and blockMoves return when activeFrontmatterEdit is set; handleThreadChange answers before reading the document when edits.active is true; every reason text equals the one in the table; the Refresh button is disabled on open and enabled on close.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-EDIT-031: the host holds an open block edit and ends it when the block changes.
+- SwRS-MDOKFSTUDIO-EDIT-032: page updates wait while an inline editor is open.
 
 <!-- okf:links:start -->
 ### Links

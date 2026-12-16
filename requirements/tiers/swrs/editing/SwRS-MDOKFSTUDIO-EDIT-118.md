@@ -2,11 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-118
 uuid: c0e63326-8524-457a-9c14-ba1b1a816056
-title: Keys and clicks drive the slash menu and run the lit command
-description: When the slash menu is open, the extension SHALL take ArrowDown,
-  ArrowUp, Enter, Tab, Escape, Backspace, a click and a hover for the menu,
-  running the lit command in one edit and leaving every other key and the text
-  to the text box.
+title: "Keys and clicks drive the slash menu and run the lit command"
+description: "While the slash menu is open, Markdown OKF Studio SHALL take the arrow
+  keys, Enter, Tab, Escape, Backspace, a click and a hover for the menu, running the
+  lit command in one edit and leaving every other key to the text box."
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -51,7 +50,7 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the slash menu is open, the extension SHALL take ArrowDown, ArrowUp, Enter, Tab, Escape, Backspace, a click and a hover for the menu, running the lit command in one edit and leaving every other key and the text to the text box.
+While the slash menu is open, Markdown OKF Studio SHALL take the arrow keys, Enter, Tab, Escape, Backspace, a click and a hover for the menu, running the lit command in one edit and leaving every other key to the text box.
 
 ### Scenario S1 (nominal): The arrows move the highlight and wrap
 | Given | When | Then |
@@ -124,5 +123,5 @@ When the slash menu is open, the extension SHALL take ArrowDown, ArrowUp, Enter,
 - Derives from:
   - [StRS-MDOKFSTUDIO-EDIT-015](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-015.md): A writer runs any palette command from an accessible slash menu
 - Depends on:
-  - [SwRS-MDOKFSTUDIO-EDIT-078](SwRS-MDOKFSTUDIO-EDIT-078.md): Palette popovers open in the frame, one at a time, and Escape or typing closes them
+  - [SwRS-MDOKFSTUDIO-EDIT-078](SwRS-MDOKFSTUDIO-EDIT-078.md): A palette popover opens in the frame and closes on Escape or typing
 <!-- okf:links:end -->

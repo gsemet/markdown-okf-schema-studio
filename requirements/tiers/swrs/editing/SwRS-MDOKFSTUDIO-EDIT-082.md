@@ -3,9 +3,9 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-082
 uuid: 3b956431-9f34-43bf-b66d-93fbb84051db
 title: Horizontal rule puts three dashes between blank lines
-description: When the writer presses Horizontal rule, the extension SHALL insert
-  --- on its own line, set apart by blank lines, after the line the selection
-  ends on, with the caret after it.
+description: When a writer presses Horizontal rule, Markdown OKF Studio SHALL
+  insert --- on its own line, set apart by blank lines, after the line the
+  selection ends on, with the caret after it.
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -36,7 +36,8 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the writer presses Horizontal rule, the extension SHALL insert --- on its own line, set apart by blank lines, after the line the selection ends on, with the caret after it.
+When a writer presses Horizontal rule, Markdown OKF Studio SHALL insert --- on its own line, set
+apart by blank lines, after the line the selection ends on, with the caret after it.
 
 ### Scenario S1 (nominal): After a paragraph
 

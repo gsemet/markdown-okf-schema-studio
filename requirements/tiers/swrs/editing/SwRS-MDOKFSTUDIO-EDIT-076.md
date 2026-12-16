@@ -2,13 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-076
 uuid: 49c16328-78a5-45be-82ba-0555b69ff850
-title: Cmd/Ctrl+Shift+M reaches the mode select and Escape or Enter returns to
-  the text
-description: When the writer presses Cmd+Shift+M on macOS or Ctrl+Shift+M
-  elsewhere in the block text box, the extension SHALL close any open picker and
-  move the focus to the mode select, whose tooltip names that key, and give the
-  focus back to the text box without changing the mode when the writer presses
-  Escape or Enter, or clicks a second time, on the select.
+title: A key chord moves focus to the palette mode select and back
+description: When a writer presses Cmd+Shift+M on macOS or Ctrl+Shift+M
+  elsewhere in the text box of a block editor, Markdown OKF Studio SHALL close
+  any open picker and focus the mode select, and give the focus back to the text
+  box when the writer presses Escape or Enter on it.
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -40,11 +38,13 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## Cmd/Ctrl+Shift+M reaches the mode select and Escape or Enter returns to the text
+## A key chord moves focus to the palette mode select and back
 
 ### Normative behavior
 
-When the writer presses Cmd+Shift+M on macOS or Ctrl+Shift+M elsewhere in the block text box, the extension SHALL close any open picker and move the focus to the mode select, whose tooltip names that key, and give the focus back to the text box without changing the mode when the writer presses Escape or Enter, or clicks a second time, on the select.
+When a writer presses Cmd+Shift+M on macOS or Ctrl+Shift+M elsewhere in the text box of a block
+editor, Markdown OKF Studio SHALL close any open picker and focus the mode select, and give the
+focus back to the text box when the writer presses Escape or Enter on it.
 
 ### Scenario S1 (nominal): Platform key
 

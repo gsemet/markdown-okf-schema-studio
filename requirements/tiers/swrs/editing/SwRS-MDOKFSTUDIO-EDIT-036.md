@@ -2,13 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-036
 uuid: 57887628-21f5-4723-9670-3d2875749c78
-title: "Preview edits keep the line endings of the document"
-description: "When the extension plans or writes back a preview edit, it SHALL treat
-  LF, CR LF and a lone CR as line ends, count one more empty last line after a final
-  line break, and keep the line ending that the edited text ended with, write the
-  line breaks inside an edited multi-line block with the one line ending the block
-  (or, for a block of one line, the document) already uses, including the CR LF endings
-  of a table and the presence or absence of its final line ending."
+title: Preview edits keep the line endings of the document
+description: When a preview edit is planned or written back, Markdown OKF Studio
+  SHALL keep the line endings of the document, whether LF, CR LF or a lone CR,
+  and the presence or absence of a final line ending.
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -56,7 +53,8 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the extension plans or writes back a preview edit, it SHALL treat LF, CR LF and a lone CR as line ends, count one more empty last line after a final line break, and keep the line ending that the edited text ended with, write the line breaks inside an edited multi-line block with the one line ending the block (or, for a block of one line, the document) already uses, including the CR LF endings of a table and the presence or absence of its final line ending.
+When a preview edit is planned or written back, Markdown OKF Studio SHALL keep the line endings of
+the document, whether LF, CR LF or a lone CR, and the presence or absence of a final line ending.
 
 ### Scenario S1 (nominal): A save restores the trailing line ending of the block
 
@@ -68,6 +66,7 @@ When the extension plans or writes back a preview edit, it SHALL treat LF, CR LF
 | no line ending (a block at the end of a file without a final line break) | the text box content with no trailing line break either |
 
 ### Scenario S2 (nominal): A multi-line block keeps its line ending when saved
+
 | Input | Outcome |
 | --- | --- |
 | A block of several lines in a CR LF document, a line added in the text box (which returns LF) | The lines written to the document, the new one included, end with CR LF |
@@ -86,6 +85,7 @@ When the extension plans or writes back a preview edit, it SHALL treat LF, CR LF
 | a CRLF table without a trailing line ending | the absence of the final line ending is kept |
 
 ### Scenario S4 (nominal): A save on a real CRLF, LF or mixed file changes the block only
+
 | Input | Outcome |
 | --- | --- |
 | A paragraph or a list saved in a document read from a file with CR LF line endings (with or without a final line break), LF line endings, or both | Every byte outside the block is the one of the file; the block keeps its own line ending |
@@ -99,10 +99,6 @@ When the extension plans or writes back a preview edit, it SHALL treat LF, CR LF
 | a document `a\r\nb\nc\rd` and an edit that names line 4 | the edit lands on `d`, because the text has four lines a, b, c and d |
 | the text `a\n` and an edit that names line 2 | line 2 exists and is empty |
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-EDIT-018: the insertion planner counts lines and picks the inserted line ending the same way
-
 ### Verification notes
 
 - Method: Unit test `source lines split on LF, CRLF and CR, and a final line break adds an empty last line` in test/core/edits/textEdit.test.ts (Counting lines).
@@ -114,13 +110,17 @@ When the extension plans or writes back a preview edit, it SHALL treat LF, CR LF
 - Method: Unit tests in test/core/edits/matchLineEndings.test.ts (`matchLineEndings`, used by the page before it compares or posts and by the host before each write; mixed blocks keep the endings of the lines left alone) and test/host/editLineEndings.test.ts (a real change in a CR LF or mixed document).
 - Criteria: start, end and text answer the same line for the same index; the appended ending is the one detected on the original text; no bare line feed in the output of a CRLF table.
 
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-EDIT-018: the insertion planner counts lines and picks the inserted line ending the same way
+
 <!-- okf:links:start -->
 ### Links
 
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-EDIT-009](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-009.md): Preview edits land exactly, in one undo step, keep line endings, or are refused with a reason
+  - [StRS-MDOKFSTUDIO-EDIT-009](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-009.md): A writer's preview edits land exactly or are refused with a reason
 - Depends on:
-  - [SwRS-MDOKFSTUDIO-EDIT-013](SwRS-MDOKFSTUDIO-EDIT-013.md): Every host source edit is one undo step, renders once and reports a failed apply
+  - [SwRS-MDOKFSTUDIO-EDIT-013](SwRS-MDOKFSTUDIO-EDIT-013.md): A source edit made for the preview is one undo step and renders once
 <!-- okf:links:end -->

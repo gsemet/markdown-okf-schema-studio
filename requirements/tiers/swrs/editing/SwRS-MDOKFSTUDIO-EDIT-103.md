@@ -2,11 +2,9 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-103
 uuid: f92b06ae-c6c6-48a0-9947-1eef4dff5e5d
-title: A chosen bibliography key is written as a cite role
-description: When the writer chooses a key in the Citation list, the extension
-  SHALL write {cite} with the key in backticks in place of the selection, and
-  produce no edit for a key that is empty or that holds a blank, a comma, a
-  backtick, an angle bracket or a line break.
+title: "A chosen bibliography key is written as a citation"
+description: "When the writer chooses a key in the Citation list, Markdown OKF Studio
+  SHALL write a citation role with that key in place of the selection."
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -34,11 +32,11 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## A chosen bibliography key is written as a cite role
+## A chosen bibliography key is written as a citation
 
 ### Normative behavior
 
-When the writer chooses a key in the Citation list, the extension SHALL write {cite} with the key in backticks in place of the selection, and produce no edit for a key that is empty or that holds a blank, a comma, a backtick, an angle bracket or a line break.
+When the writer chooses a key in the Citation list, Markdown OKF Studio SHALL write a citation role with that key in place of the selection.
 
 ### Scenario S1 (nominal): Key chosen
 
@@ -64,15 +62,16 @@ When the writer chooses a key in the Citation list, the extension SHALL write {c
 | a key with a line break | no edit |
 | the key smith2024 over the selection [text] | the selection is replaced by {cite}`smith2024` with the caret after it |
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-EDIT-108: the host scan that lists the keys of the Citation list.
-- SwRS-MDOKFSTUDIO-EDIT-080: the edit is one undo step (a palette action edits in one undo step).
-
 ### Verification notes
 
 - Method: test/page/modules/editActions.test.ts (T30: cite inserts {cite} with the chosen key; checks the nominal, refusal and boundary scenarios), with its requirement markers in test/page/modules/editActions.test.ts
 - Criteria: An empty key or one with a blank, a comma, a backtick, an angle bracket or a line break gives no edit; a selection is replaced and the caret follows the role.
+- Details: the role is written {cite} with the key in backticks.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-EDIT-108: the host scan that lists the keys of the Citation list.
+- SwRS-MDOKFSTUDIO-EDIT-080: the edit is one undo step (a palette action edits in one undo step).
 
 <!-- okf:links:start -->
 ### Links
@@ -80,7 +79,7 @@ When the writer chooses a key in the Citation list, the extension SHALL write {c
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-EDIT-014](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-014.md): A writer picks labels, documents, citations and code languages from host lists, with feedback
+  - [StRS-MDOKFSTUDIO-EDIT-014](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-014.md): A writer picks labels, documents, citations and code languages
 - Depends on:
-  - [SwRS-MDOKFSTUDIO-EDIT-080](SwRS-MDOKFSTUDIO-EDIT-080.md): A palette action edits in one undo step or leaves the text unchanged and says why
+  - [SwRS-MDOKFSTUDIO-EDIT-080](SwRS-MDOKFSTUDIO-EDIT-080.md): A palette action edits in one undo step or leaves the text as is
 <!-- okf:links:end -->

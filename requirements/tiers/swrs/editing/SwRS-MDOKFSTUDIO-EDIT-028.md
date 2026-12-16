@@ -2,12 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-028
 uuid: 3baac070-75ab-4fa4-9b05-7a34f32c0c9e
-title: "Cmd/Ctrl+C copies the exact Markdown of the selected blocks"
-description: "When a writer presses the platform copy chord with blocks selected in
-  edit mode and no editor open, the page SHALL post previewBlocksCopy with the first
-  and last source line of the selection and take the key from the browser, so that
-  the host puts the exact Markdown of those lines on the clipboard after the range's
-  trailing blank lines (spaces and tabs only) are dropped."
+title: Cmd/Ctrl+C copies the exact Markdown of the selected blocks
+description: When a writer presses the platform copy chord with blocks selected
+  in edit mode and no editor open, the page SHALL ask the host to put the exact
+  Markdown of the selected lines on the clipboard.
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -52,7 +50,8 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When a writer presses the platform copy chord with blocks selected in edit mode and no editor open, the page SHALL post previewBlocksCopy with the first and last source line of the selection and take the key from the browser, so that the host puts the exact Markdown of those lines on the clipboard after the range's trailing blank lines (spaces and tabs only) are dropped.
+When a writer presses the platform copy chord with blocks selected in edit mode and no editor open,
+the page SHALL ask the host to put the exact Markdown of the selected lines on the clipboard.
 
 ### Scenario S1 (nominal): Ctrl+C or Cmd+C posts the source lines of the selection
 
@@ -101,18 +100,18 @@ When a writer presses the platform copy chord with blocks selected in edit mode 
 | A copy, cut or paste request is in flight and the key repeats | No second message is posted |
 | The host never answers and five seconds pass | The page accepts the chord again |
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-EDIT-029: cut removes the selected blocks.
-- SwRS-MDOKFSTUDIO-EDIT-030: paste inserts the clipboard as new blocks.
-- SwRS-MDOKFSTUDIO-EDIT-042: previewBlocksCopy needs a line range.
-
 ### Verification notes
 
 - Method: test/page/runtimeBlockSelection.test.ts, unit tests `T40: Ctrl+C and Ctrl+X on a selection post its source lines; the keys are ours` (copy chord); `T40: on macOS the chord is Cmd, and Ctrl alone is ignored` (Ctrl alone on macOS); `T40: a copy answer says so and a cut answer clears the selection` (announcement); `T40: a held key sends one request until the host answers; a refusal is announced` (refusal shown, held key; the five-second timer is not asserted); `T40: without a selection, in reading mode or with Shift/Alt the keys stay native` and `T40: the keys are ignored inside a text box, a field and the property table` (keys stay with the browser).
 - Method: test/core/mapping/blockRange.test.ts, unit test `spanText returns the exact lines without the final line break` (host clipboard text, CR LF); test/core/edits/sourceEdits.test.ts, unit test `copy gives the exact Markdown of the blocks, cut also removes them with one separator` (host copy leaves the document unchanged); the unit tests `copy and cut of a list in the middle drop the blank lines after it`, `copy and cut of a selection that ends on a list` and `a selection ending on a no-break-space line is refused, not shortened` (trailing blank lines dropped, in LF, CR LF and lone CR; the no-break-space refusal).
 - Method: test/integration/blockClipboard.test.ts (copy), and real-input scenario scenarioBlockSelection (the copy step on a list followed by two blank lines).
 - Criteria: The posted lines are the first line of the first block and the last line of the last block. spanText returns the lines of the span. showSelectionNotice uses a 4000 ms timer. clipboardKey and ownsKeys return nothing for the inputs of the browser scenario. blocksFlight is cleared by the answer or by its timer.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-EDIT-029: cut removes the selected blocks.
+- SwRS-MDOKFSTUDIO-EDIT-030: paste inserts the clipboard as new blocks.
+- SwRS-MDOKFSTUDIO-EDIT-042: previewBlocksCopy needs a line range.
 
 <!-- okf:links:start -->
 ### Links
@@ -122,6 +121,6 @@ When a writer presses the platform copy chord with blocks selected in edit mode 
 - Derives from:
   - [StRS-MDOKFSTUDIO-EDIT-008](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-008.md): A writer selects blocks and copies, cuts and pastes them as Markdown
 - Depends on:
-  - [SwRS-MDOKFSTUDIO-EDIT-009](SwRS-MDOKFSTUDIO-EDIT-009.md): One edit at a time: an open editor blocks other edits, opens and refreshes
+  - [SwRS-MDOKFSTUDIO-EDIT-009](SwRS-MDOKFSTUDIO-EDIT-009.md): One edit at a time: an open editor blocks competing actions
   - [SwRS-MDOKFSTUDIO-TRUST-016](../trust/SwRS-MDOKFSTUDIO-TRUST-016.md): Every page request is answered once or ends with a readable error
 <!-- okf:links:end -->

@@ -2,10 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-099
 uuid: cb4abd71-b4a6-4426-99b0-93d814488d34
-title: Label writes one label line above the block
-description: When the writer presses Label, the extension SHALL write the line
-  `(label-name)=` above the first line of the text with label-name selected, and
-  make no edit when the text already starts with a label line.
+title: "The Label button writes a label line above the block"
+description: "When the writer presses Label on a text that does not start with a label
+  line, Markdown OKF Studio SHALL write a label line above its first line with the
+  label name selected."
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -32,11 +32,11 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## Label writes one label line above the block
+## The Label button writes a label line above the block
 
 ### Normative behavior
 
-When the writer presses Label, the extension SHALL write the line `(label-name)=` above the first line of the text with label-name selected, and make no edit when the text already starts with a label line.
+When the writer presses Label on a text that does not start with a label line, Markdown OKF Studio SHALL write a label line above its first line with the label name selected.
 
 ### Scenario S1 (nominal): New label
 
@@ -56,14 +56,15 @@ When the writer presses Label, the extension SHALL write the line `(label-name)=
 | --- | --- |
 | Blank lines at the start of the text | They are skipped before the label is written |
 
-### Related requirements
-
-- The label anchor icon and the rename of a label are specified in the MyST requirements.
-
 ### Verification notes
 
 - Method: test/page/modules/editActions.test.ts, through test/page/modules/editActions.test.ts (unit test "label inserts (name)= above the block with the name selected": scenarios New label, Already labelled and Leading blank lines)
 - Criteria: Blank lines at the start of the text are skipped before the label is written.
+- Details: the line written is (label-name)=.
+
+### Related requirements
+
+- The label anchor icon and the rename of a label are specified in the MyST requirements.
 
 <!-- okf:links:start -->
 ### Links

@@ -2,11 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-125
 uuid: 1a337252-7ad1-4556-8a92-df4651e8b26e
-title: Card form inserts a MyST card
-description: When the writer chooses Card from the MyST palette or the slash
-  menu, the extension SHALL open a form for the card title, header, footer and
-  link and, on Insert, write a {card} directive with the filled options after
-  the selection.
+title: "The Card form writes a MyST card after the selection"
+description: "When the writer chooses Card in the MyST palette or the slash menu,
+  Markdown OKF Studio SHALL open a form for the card title, header, footer and link
+  and, on Insert, write a card directive with the filled options after the selection."
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -35,11 +34,11 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## Card form inserts a MyST card
+## The Card form writes a MyST card after the selection
 
 ### Normative behavior
 
-When the writer chooses Card from the MyST palette or the slash menu, the extension SHALL open a form for the card title, header, footer and link and, on Insert, write a {card} directive with the filled options after the selection.
+When the writer chooses Card in the MyST palette or the slash menu, Markdown OKF Studio SHALL open a form for the card title, header, footer and link and, on Insert, write a card directive with the filled options after the selection.
 
 ### Scenario S1 (nominal): Open the form and insert
 
@@ -61,6 +60,7 @@ When the writer chooses Card from the MyST palette or the slash menu, the extens
 - Method: test/page/modules/cardGridDirectives.test.ts (generated MyST of the card for each option and for the empty values)
 - Method: test/page/runtimePaletteActions.test.ts (the form opens from the toolbar button and from the slash menu, Insert writes the card, Escape leaves the text unchanged)
 - Criteria: The text written is the {card} directive the renderer draws as a card; the Card button shows in the MyST and Full palette modes only.
+- Details: the directive written is {card}, with a :header:, :footer: and :link: option for each filled field.
 
 <!-- okf:links:start -->
 ### Links

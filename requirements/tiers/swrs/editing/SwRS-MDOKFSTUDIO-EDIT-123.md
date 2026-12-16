@@ -2,12 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-123
 uuid: 2ff30119-54b8-4fc5-9ea5-ba3c9065419e
-title: Cmd or Ctrl with the slash key toggles a plain HTML comment on the
-  touched lines
-description: When the writer presses Cmd+/ or Ctrl+/, with or without Shift, in
-  a block text box, the extension SHALL wrap each non-blank touched line in a
-  plain HTML comment, or unwrap them when every non-blank touched line is
-  already a plain comment, as one undo step.
+title: "Cmd or Ctrl with slash toggles an HTML comment on the touched lines"
+description: "When the writer presses Cmd+/ or Ctrl+/ in a block text box, Markdown
+  OKF Studio SHALL wrap each non-blank touched line in a plain HTML comment, or unwrap
+  them when every non-blank touched line is already one, as one undo step."
 project: MDOKFSTUDIO
 scope: editing
 req_lifecycle: proposed
@@ -38,11 +36,11 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## Cmd or Ctrl with the slash key toggles a plain HTML comment on the touched lines
+## Cmd or Ctrl with slash toggles an HTML comment on the touched lines
 
 ### Normative behavior
 
-When the writer presses Cmd+/ or Ctrl+/, with or without Shift, in a block text box, the extension SHALL wrap each non-blank touched line in a plain HTML comment, or unwrap them when every non-blank touched line is already a plain comment, as one undo step.
+When the writer presses Cmd+/ or Ctrl+/ in a block text box, Markdown OKF Studio SHALL wrap each non-blank touched line in a plain HTML comment, or unwrap them when every non-blank touched line is already one, as one undo step.
 
 ### Scenario S1 (nominal): Caret in a line
 
@@ -76,18 +74,19 @@ When the writer presses Cmd+/ or Ctrl+/, with or without Shift, in a block text 
 
 The TODO palette button and the slash menu entry keep inserting `<!-- TODO: … -->` with no shortcut and no shortcut in the tooltip, see SwRS-MDOKFSTUDIO-REVIEW-028. The shortcut has no palette button and no slash menu entry.
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-REVIEW-028: the TODO action, which has no shortcut.
-- SwRS-MDOKFSTUDIO-EDIT-088: the other shortcuts and the tooltip rule.
-- SwRS-MDOKFSTUDIO-TABLE-012: the shortcut does nothing in a table cell.
-
 ### Verification notes
 
 - Method: test/page/modules/commentToggle.test.ts (the table cases generated as `editActions comment ` plus the input; `the comment toggle is its own inverse and never wraps a line holding -->`)
 - Method: test/page/modules/editActions.test.ts (`shortcutFor accepts Ctrl+/ and Cmd+/ on every platform`; `shortcutFor ignores plain keys, other modifiers, composition and AltGr`; the registry test for the shortcut-only comment action)
 - Method: test/page/runtimeBlockEditor.test.ts (Ctrl+/ in the real block editor text box)
 - Criteria: The produced text equals the expected text for each case, shortcutFor returns the comment action for either modifier with or without Shift and nothing with Alt, and the comment action has no palette button and no slash entry.
+- Details: the shortcut is matched with or without Shift.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-REVIEW-028: the TODO action, which has no shortcut.
+- SwRS-MDOKFSTUDIO-EDIT-088: the other shortcuts and the tooltip rule.
+- SwRS-MDOKFSTUDIO-TABLE-012: the shortcut does nothing in a table cell.
 
 <!-- okf:links:start -->
 ### Links

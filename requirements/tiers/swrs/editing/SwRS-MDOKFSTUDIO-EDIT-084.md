@@ -3,11 +3,10 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-084
 uuid: e2e6e285-d184-4715-8560-44e0f043826e
 title: The Colour picker wraps the selection in a safe colour span
-description: 'When the writer presses Colour, the extension SHALL open a picker with
-  the tabs Text and Background, sixteen colour swatches, a field for a colour code
-  and a Remove button, apply a swatch, a valid colour code or Remove to the property
-  of the open tab as a span whose only attribute is a colour style, and produce no
-  edit for a value the sanitizer would strip.'
+description: When a writer applies a swatch, a valid colour code or Remove in
+  the Colour picker, Markdown OKF Studio SHALL set or drop that colour property
+  of the open tab on a span whose only attribute is a colour style, and produce
+  no edit for a value the sanitizer would strip.
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -51,7 +50,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the writer presses Colour, the extension SHALL open a picker with the tabs Text and Background, sixteen colour swatches, a field for a colour code and a Remove button, apply a swatch, a valid colour code or Remove to the property of the open tab as a span whose only attribute is a colour style, and produce no edit for a value the sanitizer would strip.
+When a writer applies a swatch, a valid colour code or Remove in the Colour picker, Markdown OKF
+Studio SHALL set or drop that colour property of the open tab on a span whose only attribute is a
+colour style, and produce no edit for a value the sanitizer would strip.
 
 ### Scenario S1 (nominal): Picker contents
 
@@ -173,12 +174,6 @@ The action receives text: or background: with an empty colour; when no property 
 
 The action returns undefined. Everything the action writes passes the sanitizer grammar (see SwRS-MDOKFSTUDIO-MDEXT-004).
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-MDEXT-004: the colour grammar of the sanitizer that the picker and the action follow.
-- SwRS-MDOKFSTUDIO-EDIT-078: the picker is a palette popover that opens inside the frame, one at a time.
-- SwRS-MDOKFSTUDIO-EDIT-079: leaving the frame from a palette control saves once.
-
 ### Verification notes
 
 - Method: test/page/modules/editPalette.test.ts (T34: the Colour button opens a picker with two tabs, 16 swatches, a hex field and Remove; a swatch applies the colour of the open tab and closes the picker; the hex field validates live, refuses invalid values on Enter and applies a valid one; Remove unwraps the span of the open tab)
@@ -188,14 +183,20 @@ The action returns undefined. Everything the action writes passes the sanitizer 
 - Method: visual scenarios palette-slash/v01-palette-popups-light-900 (picker contents; a swatch colours the selection)
 - Criteria: The popover holds a tablist with two tabs, sixteen buttons with data-color-swatch, an input with the aria-label Colour code and a button with data-color-remove; the action receives text:{colour} or background:{colour}; the outer span of a partial selection is unchanged and the new span lies between its tags; the unmatched-span-tag slice is refused as well.
 
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-MDEXT-004: the colour grammar of the sanitizer that the picker and the action follow.
+- SwRS-MDOKFSTUDIO-EDIT-078: the picker is a palette popover that opens inside the frame, one at a time.
+- SwRS-MDOKFSTUDIO-EDIT-079: leaving the frame from a palette control saves once.
+
 <!-- okf:links:start -->
 ### Links
 
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-EDIT-013](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-013.md): A writer inserts links, images, figures, tables, colours and emoji through pickers
+  - [StRS-MDOKFSTUDIO-EDIT-013](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-013.md): A writer inserts links, images, figures, tables and emoji with pickers
 - Depends on:
-  - [SwRS-MDOKFSTUDIO-EDIT-078](SwRS-MDOKFSTUDIO-EDIT-078.md): Palette popovers open in the frame, one at a time, and Escape or typing closes them
-  - [SwRS-MDOKFSTUDIO-EDIT-079](SwRS-MDOKFSTUDIO-EDIT-079.md): Leaving the frame from a palette control saves once and a press keeps the text box focus
+  - [SwRS-MDOKFSTUDIO-EDIT-078](SwRS-MDOKFSTUDIO-EDIT-078.md): A palette popover opens in the frame and closes on Escape or typing
+  - [SwRS-MDOKFSTUDIO-EDIT-079](SwRS-MDOKFSTUDIO-EDIT-079.md): A palette control press keeps the focus, leaving the frame saves once
 <!-- okf:links:end -->

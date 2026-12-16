@@ -2,16 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-046
 uuid: b0e87564-37c1-4cdd-9a4b-db250a0c6065
-title: A block editor left without a change, or whose final save writes nothing,
-  always closes
-description: When a writer leaves a block editor by Done, Cmd/Ctrl+Enter, a
-  click on another block or an arrow past the edge of the text box, the page
-  SHALL compare and post the text of the text box with the line endings of the
-  source block, so that text that differs from the source only by the LF the
-  text box returns is the source again and posts no save, and the host SHALL
-  answer every final save that ends with nothing to render by a
-  previewEditSource message with done set, to which the page answers by closing
-  the editor.
+title: A block editor left without a change closes and writes nothing
+description: When a writer leaves a block editor with no change to its text,
+  whatever the line endings of the file, Markdown OKF Studio SHALL write nothing
+  and close the editor.
 project: MDOKFSTUDIO
 scope: editing
 req_lifecycle: proposed
@@ -44,11 +38,12 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## A block editor left without a change, or whose final save writes nothing, always closes
+## A block editor left without a change closes and writes nothing
 
 ### Normative behavior
 
-When a writer leaves a block editor by Done, Cmd/Ctrl+Enter, a click on another block or an arrow past the edge of the text box, the page SHALL compare and post the text of the text box with the line endings of the source block, so that text that differs from the source only by the LF the text box returns is the source again and posts no save, and the host SHALL answer every final save that ends with nothing to render by a previewEditSource message with done set, to which the page answers by closing the editor.
+When a writer leaves a block editor with no change to its text, whatever the line endings of the
+file, Markdown OKF Studio SHALL write nothing and close the editor.
 
 ### Scenario S1 (nominal): A text equal to the source but for its line endings is the source
 
@@ -82,6 +77,7 @@ When a writer leaves a block editor by Done, Cmd/Ctrl+Enter, a click on another 
 - Method: page runtime tests in test/page/runtimeBlockEditorLineEndings.test.ts (the harness text area returns LF for every break, as a browser does); host tests in test/host/editLineEndings.test.ts (a final save with the LF text on a CR LF document, a nested list item, a list's last item, a paragraph, an LF document, a mixed document, a real change); unit tests of `matchLineEndings` in test/core/edits/matchLineEndings.test.ts (every block of the four line-ending fixtures).
 - Method: real window scenario test/integration/realInput/lineEndingLeave.ts: a CR LF and an LF file, three blocks, five ways of leaving, buffer and bytes on disk unchanged; a real change in a CR LF file keeps CR LF.
 - Boundary: `done` is sent whenever a final save ends with no render to follow (nothing written, the revision already rendered, or the source not available), also after an autosave wrote text; an edit followed by a render is answered by the patch. Tests: test/host/editLineEndings.test.ts (an autosave then a final save with the source gone; a final save with nothing to write and the source gone).
+- Detail: the page compares the text of the text box with the line endings of the source block; the host answers a final save that ends with nothing to render by a previewEditSource message with done set, to which the page answers by closing the editor.
 - Criteria: no editor stays on "Saving Markdown…" after a final save; every byte outside an edit is unchanged.
 
 <!-- okf:links:start -->
@@ -90,5 +86,5 @@ When a writer leaves a block editor by Done, Cmd/Ctrl+Enter, a click on another 
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-EDIT-004](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-004.md): Typed text is saved, survives updates and is never lost on leaving
+  - [StRS-MDOKFSTUDIO-EDIT-004](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-004.md): A writer never loses text typed in a block editor
 <!-- okf:links:end -->

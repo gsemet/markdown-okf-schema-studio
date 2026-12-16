@@ -3,12 +3,10 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-020
 uuid: b37c2b28-2c0c-498a-9746-1d0b6134d150
 title: The up and down arrows of an insert point move its block
-description: "While edit mode is on, the page SHALL give the insert point of every
-  body block an up arrow labelled \"Move the block above up\" and a down arrow labelled
-  \"Move the block above down\", and a click on an enabled arrow asks the host to
-  swap the block with its neighbour; the page SHALL apply a previewBlockMoveResult
-  only for the render it shows and ignore one that names another document, revision
-  or request."
+description: While edit mode is on, Markdown OKF Studio SHALL give the insert
+  point of every body block an up arrow and a down arrow that ask the host to
+  swap the block with its neighbour, and apply a move result only for the render
+  the page shows.
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -71,13 +69,15 @@ supersedes: []
 
 ### Normative behavior
 
-While edit mode is on, the page SHALL give the insert point of every body block an up arrow labelled "Move the block above up" and a down arrow labelled "Move the block above down", and a click on an enabled arrow asks the host to swap the block with its neighbour.
+While edit mode is on, Markdown OKF Studio SHALL give the insert point of every body block an up
+arrow and a down arrow that ask the host to swap the block with its neighbour, and apply a move
+result only for the render the page shows.
 
 ### Scenario S1 (nominal): Every body bar holds the two arrows
 
 - GIVEN a document with three body blocks in edit mode
 - WHEN the bars are built
-- THEN each bar holds a plus button, an up button and a down button with the labels above
+- THEN each bar holds a plus button, an up button labelled "Move the block above up" and a down button labelled "Move the block above down"
 - WHEN the bar is the one under the last block of a block selection and the labels are updated
 - THEN they read "Move the selected blocks up" and "Move the selected blocks down" (see SwRS-MDOKFSTUDIO-EDIT-027)
 
@@ -164,14 +164,6 @@ While edit mode is on, the page SHALL give the insert point of every body block 
 | The second answer is the same refusal | The reason is shown next to the bar; the move is not sent a third time |
 | No render arrives within five seconds | The reason is shown next to the bar |
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-EDIT-042: the accepted shape of previewBlockMove.
-- SwRS-MDOKFSTUDIO-EDIT-021: what the host does with the swap.
-- SwRS-MDOKFSTUDIO-EDIT-022: the host refuses ranges that do not match the document.
-- SwRS-MDOKFSTUDIO-EDIT-023: an included block is never moved.
-- SwRS-MDOKFSTUDIO-EDIT-027: a block selection moves as a whole.
-
 ### Verification notes
 
 - Method: test/page/runtimeBlockMoves.test.ts: `T36: every body insertion point has up and down buttons, disabled at the ends` (scenarios 1 and 2), `T36: the properties point and the Start writing point have no move buttons` (scenario 3), `T36: a click posts the ranges of the block above the bar and of its neighbour` (scenario 5), `T36: a disabled button posts nothing, and the buttons stand down while an editor is open` (scenario 6), `T36: a refused move says why next to the bar; a result of another context is ignored` (scenario 7). The labels of a selection (scenario 1, second part) are checked by the tests of SwRS-MDOKFSTUDIO-EDIT-027.
@@ -185,6 +177,14 @@ While edit mode is on, the page SHALL give the insert point of every body block 
 - Criteria: Two buttons with data-sphinx-move up and down per body bar. The disabled attribute is set when the neighbour is missing. addMoveButtons is called only for body bars. The stylesheet hides the buttons under the open-editor attribute. postBlockMove returns false when an editor is open. The status lives 6000 ms.
 - Criteria: createHostMessageFilter accepts the message only for the render the page shows.
 
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-EDIT-042: the accepted shape of previewBlockMove.
+- SwRS-MDOKFSTUDIO-EDIT-021: what the host does with the swap.
+- SwRS-MDOKFSTUDIO-EDIT-022: the host refuses ranges that do not match the document.
+- SwRS-MDOKFSTUDIO-EDIT-023: an included block is never moved.
+- SwRS-MDOKFSTUDIO-EDIT-027: a block selection moves as a whole.
+
 <!-- okf:links:start -->
 ### Links
 
@@ -193,7 +193,7 @@ While edit mode is on, the page SHALL give the insert point of every body block 
 - Derives from:
   - [StRS-MDOKFSTUDIO-EDIT-007](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-007.md): A writer reorders blocks with arrows, keys and selections
 - Depends on:
-  - [SwRS-MDOKFSTUDIO-EDIT-009](SwRS-MDOKFSTUDIO-EDIT-009.md): One edit at a time: an open editor blocks other edits, opens and refreshes
+  - [SwRS-MDOKFSTUDIO-EDIT-009](SwRS-MDOKFSTUDIO-EDIT-009.md): One edit at a time: an open editor blocks competing actions
   - [SwRS-MDOKFSTUDIO-TRUST-013](../trust/SwRS-MDOKFSTUDIO-TRUST-013.md): A page message reaches its handler only if the gate of its type passes
   - [SwRS-MDOKFSTUDIO-TRUST-016](../trust/SwRS-MDOKFSTUDIO-TRUST-016.md): Every page request is answered once or ends with a readable error
 - Relates to:

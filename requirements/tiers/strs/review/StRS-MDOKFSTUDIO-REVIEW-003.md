@@ -101,5 +101,5 @@ stateDiagram-v2
   - [SwRS-MDOKFSTUDIO-REVIEW-039](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-039.md): An orphaned thread whose quote returns is placed again
   - [SwRS-MDOKFSTUDIO-REVIEW-047](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-047.md): A thread of the document is posted anchored or orphaned with its reason
 - Depends on:
-  - [SwRS-MDOKFSTUDIO-EDIT-009](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-009.md): One edit at a time: an open editor blocks other edits, opens and refreshes
+  - [SwRS-MDOKFSTUDIO-EDIT-009](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-009.md): One edit at a time: an open editor blocks competing actions
 <!-- okf:links:end -->

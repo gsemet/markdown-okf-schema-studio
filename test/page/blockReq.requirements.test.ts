@@ -776,7 +776,7 @@ function mappedElement(harness: RuntimeHarness, tagName: string, line: number, e
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-006#S1
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S6
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S10
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S3
 test("a list item is outlined and opened on its own lines, the list itself outlines and opens the whole list", () => {
   const harness = createRuntimeHarness();
   turnEditModeOn(harness);
@@ -815,7 +815,7 @@ test("a list item is outlined and opened on its own lines, the list itself outli
   assert.deepEqual([opens[0]!.line, opens[0]!.endLine], [5, 10], "the item's lines, the blank line before the next item included");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S10
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S3
 test("a click on the list itself, outside its items, opens the whole list", () => {
   const harness = createRuntimeHarness();
   turnEditModeOn(harness);

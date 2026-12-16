@@ -2,13 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-048
 uuid: a91f0617-19a3-4fa8-90fe-27a3d42eaaea
-title: Delete block deletes the blocks of a selection with one separator in one
-  undo step
-description: When the writer clicks the Delete block button of a block, or
-  presses Delete or Backspace on a block selection, the extension SHALL delete
-  the blocks of the selection (or the one block) with their trailing blank lines
-  and one separator in one edit and one undo step, refuse an included block, and
-  select the block that took the place.
+title: A block selection is deleted with one separator in one undo step
+description: When a writer clicks the Delete block button or presses Delete or
+  Backspace on a block selection, Markdown OKF Studio SHALL delete the selected
+  blocks with their trailing blank lines and one separator in one edit and one
+  undo step, and select the block that took their place.
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -51,38 +49,40 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## Delete block deletes the blocks of a selection with one separator in one undo step
+## A block selection is deleted with one separator in one undo step
 
 ### Normative behavior
 
-When the writer clicks the Delete block button of a block, or presses Delete or Backspace on a block selection, the extension SHALL delete the blocks of the selection (or the one block) with their trailing blank lines and one separator in one edit and one undo step, refuse an included block, and select the block that took the place.
+When a writer clicks the Delete block button or presses Delete or Backspace on a block selection,
+Markdown OKF Studio SHALL delete the selected blocks with their trailing blank lines and one
+separator in one edit and one undo step, and select the block that took their place.
 
-### Scenario S1: The button and the keys
+### Scenario S1 (nominal): The button and the keys
 
 - GIVEN edit mode on, three blocks and a block selection on the second
 - WHEN the writer presses Delete or Backspace, or clicks the Delete block button of the bar of the second block
 - THEN the page posts previewBlocksDelete for the selected lines, the host deletes them with one separator in one edit, and the selection goes to the block that took their place
 
-### Scenario S2: The button in the bar
+### Scenario S2 (nominal): The button in the bar
 
 - GIVEN the bar of a body block
 - WHEN it is shown
 - THEN a "Delete block" button sits right after the down arrow and touches it, the move status sits to its right and never overlaps it, the button is hidden while a block editor is open, and an included block, the properties bar and the Start writing entry have none
 
-### Scenario S3: The keys act on a block selection only
+### Scenario S3 (boundary): The keys act on a block selection only
 
 - GIVEN only a focused block, a focused bar button, a text box, an open editor, or the structural cursor on a cell, a list item or an inner block
 - WHEN the writer presses Delete or Backspace
 - THEN nothing is posted
 
-### Scenario S4: Refusals and the selection after the delete
+### Scenario S4 (refusal): Refusals and the selection after the delete
 
 - GIVEN a span that opens an {include} directive, lines out of date or in the frontmatter, or an open block edit on the host
 - WHEN the delete is requested
 - THEN the document does not change and the refusal is shown next to the selection ("A block that comes from an included file cannot be deleted." for an include)
 - AND after a successful delete the following block is selected, else the block above, else the Start writing button has the focus
 
-### Scenario S5: A blank-line block
+### Scenario S5 (boundary): A blank-line block
 
 - GIVEN a selected blank-line block
 - WHEN the writer presses Delete or Backspace or clicks its Delete block button
@@ -103,5 +103,5 @@ When the writer clicks the Delete block button of a block, or presses Delete or 
 
 - Derives from:
   - [StRS-MDOKFSTUDIO-EDIT-006](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-006.md): A writer adds blocks and starts an empty document from the preview
-  - [StRS-MDOKFSTUDIO-EDIT-009](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-009.md): Preview edits land exactly, in one undo step, keep line endings, or are refused with a reason
+  - [StRS-MDOKFSTUDIO-EDIT-009](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-009.md): A writer's preview edits land exactly or are refused with a reason
 <!-- okf:links:end -->

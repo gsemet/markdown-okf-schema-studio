@@ -93,7 +93,7 @@ export function installListItemMove(rt: PageRuntime): ListItemMove {
   // keyboard move can be repeated.
   let focusAfterRender: { line: number; index: number } | undefined;
 
-  // @implements_req SwRS-MDOKFSTUDIO-EDIT-045
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-136
   // The column of the handles of `list` and the block pushed for them: inside alerts, quotes and
   // admonitions, the outermost container; the block is the outermost list or container around it.
   function frameOf(list: HTMLElement): { column: Element; block: Element } {
@@ -347,7 +347,7 @@ export function installListItemMove(rt: PageRuntime): ListItemMove {
     return box.top + Math.min(box.height, lineHeight) / 2;
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-EDIT-045
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-136
   // Puts every handle just left of its column (its list, or the outermost container), on its item's
   // first line. A block that leaves less room than a handle needs is pushed right (an attribute the
   // stylesheet reads), so the handle never leaves the pane. A hidden item (its list or container is
@@ -393,7 +393,7 @@ export function installListItemMove(rt: PageRuntime): ListItemMove {
     window.requestAnimationFrame(position);
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-EDIT-045
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-136
   // Rebuilds the handles of the page: none when edit mode is off.
   function refresh(): void {
     if (settleTimer !== undefined) {
@@ -441,7 +441,7 @@ export function installListItemMove(rt: PageRuntime): ListItemMove {
     }
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-EDIT-045
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-136
   // The width mode moves the lists after the handles were placed: they follow them again, at once.
   function reposition(): void {
     if (entries.length > 0) position();

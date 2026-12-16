@@ -2,12 +2,12 @@
 type: StRS
 id: StRS-MDOKFSTUDIO-EDIT-018
 uuid: c348c55d-e58c-4ea7-8729-42d08abe4184
-title: A writer inserts GitHub Flavored Markdown constructs
-description: When a writer works in the GitHub Flavored Markdown or a larger
-  palette mode, the Studio SHALL offer palette buttons and slash commands that
-  write alerts, task list boxes, collapsible sections, footnotes, keyboard keys
-  and choice lists into the block text at the selection, each in one undoable
-  step, or leave the text unchanged and say why when the action cannot apply.
+title: "A writer inserts GitHub Flavored Markdown constructs"
+description: "When a writer works in the GitHub Flavored Markdown or a larger palette
+  mode, Markdown OKF Studio SHALL offer palette buttons and slash commands that write
+  alerts, task list boxes, collapsible sections, footnotes, keyboard keys and choice
+  lists into the block text at the selection, each in one undoable step, or leave
+  the text unchanged and say why."
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -20,9 +20,9 @@ depends_on:
 scenarios:
 - id: S1
   title: Insert an alert
-user_need: As a writer of GitHub-style documents, I insert an alert, a task
-  list, a collapsible section or a footnote from a button without remembering
-  the syntax, and take the insertion back with a single undo.
+user_need: "A writer of GitHub-style documents needs to insert an alert, a task list,
+  a collapsible section or a footnote from a button without remembering the syntax,
+  so that the insertion can be taken back with a single undo."
 derived_by:
 - SwRS-MDOKFSTUDIO-EDIT-093
 - SwRS-MDOKFSTUDIO-EDIT-094
@@ -38,13 +38,19 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When a writer works in the GitHub Flavored Markdown or a larger palette mode, the Studio SHALL offer palette buttons and slash commands that write alerts, task list boxes, collapsible sections, footnotes, keyboard keys and choice lists into the block text at the selection, each in one undoable step, or leave the text unchanged and say why when the action cannot apply.
+When a writer works in the GitHub Flavored Markdown or a larger palette mode, Markdown OKF Studio
+SHALL offer palette buttons and slash commands that write alerts, task list boxes, collapsible
+sections, footnotes, keyboard keys and choice lists into the block text at the selection, each in
+one undoable step, or leave the text unchanged and say why.
 
 ### Preserved stakeholder intent
 
-Writers of GitHub-style documents expect to insert a construct from a button without remembering its syntax.
+Writers of GitHub-style documents expect to insert a construct from a button without remembering its
+syntax.
 
-As a writer of GitHub-style documents, I insert an alert, a task list, a collapsible section or a footnote from a button without remembering the syntax, and take the insertion back with a single undo.
+A writer of GitHub-style documents needs to insert an alert, a task list, a collapsible section or a
+footnote from a button without remembering the syntax, so that the insertion can be taken back with
+a single undo.
 
 ### Rationale and constraints
 
@@ -91,12 +97,12 @@ An alert is one undoable edit followed by a choice of its type.
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derived by:
-  - [SwRS-MDOKFSTUDIO-EDIT-093](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-093.md): Alert inserts a GitHub alert and offers its type list
-  - [SwRS-MDOKFSTUDIO-EDIT-094](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-094.md): Collapsible wraps the touched lines in a details element with a summary
-  - [SwRS-MDOKFSTUDIO-EDIT-095](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-095.md): Footnote adds a numbered reference and an empty definition at the end
-  - [SwRS-MDOKFSTUDIO-EDIT-124](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-124.md): Caret on an alert or admonition type lists the types
+  - [SwRS-MDOKFSTUDIO-EDIT-093](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-093.md): The Alert button inserts a GitHub alert and offers its types
+  - [SwRS-MDOKFSTUDIO-EDIT-094](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-094.md): The Collapsible button wraps lines in a details element
+  - [SwRS-MDOKFSTUDIO-EDIT-095](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-095.md): The Footnote button adds a numbered reference and an empty definition
+  - [SwRS-MDOKFSTUDIO-EDIT-124](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-124.md): The type list opens when the caret is on an alert or admonition type
   - [SwRS-MDOKFSTUDIO-EDIT-129](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-129.md): Inline marker buttons toggle their markers around the selection
   - [SwRS-MDOKFSTUDIO-EDIT-130](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-130.md): Line-prefix buttons toggle their prefix on the touched lines
 - Depends on:
-  - [SwRS-MDOKFSTUDIO-EDIT-080](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-080.md): A palette action edits in one undo step or leaves the text unchanged and says why
+  - [SwRS-MDOKFSTUDIO-EDIT-080](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-080.md): A palette action edits in one undo step or leaves the text as is
 <!-- okf:links:end -->

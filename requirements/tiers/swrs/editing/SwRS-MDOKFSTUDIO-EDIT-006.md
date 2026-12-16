@@ -2,14 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-006
 uuid: aabfd76c-2a9d-4ae1-83cf-131c3a68620a
-title: "The hover outline shows what a click would edit"
-description: "While edit mode is on, the page SHALL outline with a dashed line the
-  element that a click at the pointer or focus would edit: the item for a list item,
-  the whole list for the list itself, the cell for a table cell, the code block for
-  a fence and else the mapped block, and the preview shows the text cursor over every
-  element that carries a source file and line and over the links whose plain click
-  opens the block editor, while every other link keeps the pointer cursor and gets
-  no outline."
+title: The hover outline shows what a click would edit
+description: While edit mode is on, Markdown OKF Studio SHALL outline with a
+  dashed line the element that a click at the pointer or focus would edit, and
+  show the text cursor over the mapped elements and links whose plain click
+  opens the block editor.
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -58,7 +55,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-While edit mode is on, the page SHALL outline with a dashed line the element that a click at the pointer or focus would edit: the item for a list item, the whole list for the list itself, the cell for a table cell, the code block for a fence and else the mapped block, and the preview shows the text cursor over every element that carries a source file and line and over the links whose plain click opens the block editor, while every other link keeps the pointer cursor and gets no outline.
+While edit mode is on, Markdown OKF Studio SHALL outline with a dashed line the element that a click
+at the pointer or focus would edit, and show the text cursor over the mapped elements and links
+whose plain click opens the block editor.
 
 ### Scenario S1 (nominal): Hovering a list item
 

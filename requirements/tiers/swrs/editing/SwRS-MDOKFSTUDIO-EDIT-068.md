@@ -3,12 +3,10 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-068
 uuid: 87145257-165e-4250-8f0f-c027956184e4
 title: A definition, an HTML block or a footnote cut by an edge is balanced
-description: When the balance-edges setting is on and a selection starts or ends
-  inside a definition, a raw HTML block or a footnote definition it does not
-  entirely contain, the raw copy SHALL add the term line and the definition
-  marker, the opening tag line or the matching closing tag, or the footnote
-  label, and when both edges lie inside one of them it SHALL copy the text
-  between the edges alone.
+description: 'When the edge-balancing setting is on and a selection starts or ends
+  inside a definition, a raw HTML block or a footnote definition it does not entirely
+  contain, Markdown OKF Studio SHALL add to the raw copy the lines that frame it:
+  the term line and marker, the opening or closing tag, or the footnote label.'
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -19,13 +17,13 @@ derives_from:
 - StRS-MDOKFSTUDIO-EDIT-010
 scenarios:
 - id: S1
-  title: setting off
+  title: Setting off
 - id: S2
-  title: both edges inside one element
+  title: Both edges inside one element
 - id: S3
-  title: boundary crossed at the start
+  title: Boundary crossed at the start
 - id: S4
-  title: boundary crossed at the end
+  title: Boundary crossed at the end
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -40,27 +38,30 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the balance-edges setting is on and a selection starts or ends inside a definition, a raw HTML block or a footnote definition it does not entirely contain, the raw copy SHALL add the term line and the definition marker, the opening tag line or the matching closing tag, or the footnote label, and when both edges lie inside one of them it SHALL copy the text between the edges alone.
+When the edge-balancing setting is on and a selection starts or ends inside a definition, a raw HTML
+block or a footnote definition it does not entirely contain, Markdown OKF Studio SHALL add to the
+raw copy the lines that frame it: the term line and marker, the opening or closing tag, or the
+footnote label.
 
-### Scenario S1: setting off
+### Scenario S1 (boundary): Setting off
 
 - GIVEN the setting is off and a definition list
 - WHEN the selection starts inside a definition
 - THEN the copy is the source verbatim
 
-### Scenario S2: both edges inside one element
+### Scenario S2 (boundary): Both edges inside one element
 
 - GIVEN the setting is on and both edges lie inside one definition, HTML block or footnote
 - WHEN the reader copies
 - THEN the clipboard holds the text between the edges
 
-### Scenario S3: boundary crossed at the start
+### Scenario S3 (nominal): Boundary crossed at the start
 
 - GIVEN the setting is on
 - WHEN the selection starts inside a definition, an HTML block or a footnote definition and ends after it
 - THEN the term line and marker, the opening tag line or the footnote label are added
 
-### Scenario S4: boundary crossed at the end
+### Scenario S4 (nominal): Boundary crossed at the end
 
 - GIVEN the setting is on
 - WHEN the selection starts before an HTML block and ends inside it
@@ -68,10 +69,8 @@ When the balance-edges setting is on and a selection starts or ends inside a def
 
 ### Verification notes
 
-<!-- Name the verification method, evidence, and boundaries. Do not claim
-     coverage until implementation and test markers exist. -->
-
-- Method: unit tests of the core on rendered pages and on placed edges
+- Method: unit tests of the core on rendered pages and on placed edges in test/core/mapping/rawCopyBalanceBlocks.test.ts.
+- Detail: the setting is markdownOkfSchemaStudio.preview.rawCopy.balanceEdges (SwRS-MDOKFSTUDIO-EDIT-061).
 - Criteria: the added lines match the source
 
 <!-- okf:links:start -->

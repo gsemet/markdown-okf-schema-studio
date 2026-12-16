@@ -2,15 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-111
 uuid: 23975131-d3a4-4b94-aa1a-18cb64c12f27
-title: A pasted image is sent to the host and its name inserted on its own
-  paragraph
-description: When the writer pastes into the block text box a clipboard that
-  holds no text and a png, jpeg, gif or webp file of at most 10 MB, the
-  extension SHALL take over the paste, remember the selection, read the first
-  such file as base64, send it to the host with its type, and when the host
-  answers a file name replace the remembered selection with ![name](name) as a
-  paragraph of its own, showing any refusal or read failure in the status line
-  and inserting nothing.
+title: "A pasted image is saved by the host and inserted as a paragraph"
+description: "When the writer pastes an image without text into the block text box,
+  Markdown OKF Studio SHALL send the image to the host and, when the host answers
+  a file name, replace the selection of the moment of the paste with an image reference
+  as a paragraph of its own."
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -44,11 +40,11 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## A pasted image is sent to the host and its name inserted on its own paragraph
+## A pasted image is saved by the host and inserted as a paragraph
 
 ### Normative behavior
 
-When the writer pastes into the block text box a clipboard that holds no text and a png, jpeg, gif or webp file of at most 10 MB, the extension SHALL take over the paste, remember the selection, read the first such file as base64, send it to the host with its type, and when the host answers a file name replace the remembered selection with ![name](name) as a paragraph of its own, showing any refusal or read failure in the status line and inserting nothing.
+When the writer pastes an image without text into the block text box, Markdown OKF Studio SHALL send the image to the host and, when the host answers a file name, replace the selection of the moment of the paste with an image reference as a paragraph of its own.
 
 ### Scenario S1 (nominal): A screenshot is saved and inserted
 - GIVEN a clipboard with one png file and no text, and a block editor with a selection
@@ -99,10 +95,6 @@ The alternative text equals the file name; no dialog asks for it.
 | a selection of two words | the selection is replaced by the paragraph and the file name inside the reference is selected |
 | a position beyond the text | the positions are clamped to the length of the text |
 
-### Related requirements
-- SwRS-MDOKFSTUDIO-EDIT-110: the host saves the image and chooses the name.
-- SwRS-MDOKFSTUDIO-EDIT-112: pasted rich text is converted by the host; pasting into a table cell stays native.
-
 ### Verification notes
 - Method: test/page/runtimePaletteActions.test.ts (screenshot, saved insertion with the status line restored, text wins over an image and other items are ignored, an image over 10 MB is refused without a message to the host, a reply for another edit is ignored and a refusal shows its reason)
 - Method: test/page/modules/paletteReq.requirements.test.ts (a pasted image that cannot be read shows The image could not be read. and posts nothing; a closed editor is left alone)
@@ -110,6 +102,11 @@ The alternative text equals the file name; no dialog asks for it.
 - Method: visual scenario palette-slash/v22-pasted-image-paragraph-light-900 (paragraph of its own, trailing spaces dropped, file name selected)
 - Method: untested, deduced from the code (pasteImage.ts, blockSourceEditor.ts): the refusal without a reason, the answer that reaches a closed or finishing editor and the autosave after the insertion
 - Criteria: Items of other types, such as svg, leave the paste native; the insertion uses the selection of the moment of the paste; the status message is shown only while the same editor and text box are open and not finishing.
+- Details: the message is previewPasteImage with the type and the base64 data; the page takes over a png, jpeg, gif or webp file of at most 10 MB; the reference is written ![name](name) where name is the file name; a read failure or a refusal is shown in the status line and nothing is inserted (scenario The image cannot be read or the host refuses it).
+
+### Related requirements
+- SwRS-MDOKFSTUDIO-EDIT-110: the host saves the image and chooses the name.
+- SwRS-MDOKFSTUDIO-EDIT-112: pasted rich text is converted by the host; pasting into a table cell stays native.
 
 <!-- okf:links:start -->
 ### Links

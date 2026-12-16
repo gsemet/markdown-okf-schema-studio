@@ -13,7 +13,7 @@ export interface BlockRangeChange {
   text: string;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-EDIT-031
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-135
 /**
  * The block's new start offset after `changes`, or `"conflict"` when a change overlaps the block.
  * A change that ends at or before the block's start (an insertion at its start included) shifts

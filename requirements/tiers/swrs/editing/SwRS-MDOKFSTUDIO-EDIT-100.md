@@ -2,11 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-100
 uuid: 678fff4f-a720-4524-981f-bb303a9452ba
-title: Reference and Citation open a filterable list filled by the host
-description: When the writer presses Reference or Citation, the extension SHALL
-  open a popover with a filter field, show Loading... until the host answers,
-  and then list one button per entry with its detail text, narrowed by the words
-  typed in the filter.
+title: "The Reference and Citation buttons open a filterable list"
+description: "When the writer presses Reference or Citation, Markdown OKF Studio SHALL
+  open a popover with a filter field, show a loading note until the host answers,
+  then list one button per entry with its detail, narrowed by the words typed in the
+  filter."
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -38,11 +38,11 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## Reference and Citation open a filterable list filled by the host
+## The Reference and Citation buttons open a filterable list
 
 ### Normative behavior
 
-When the writer presses Reference or Citation, the extension SHALL open a popover with a filter field, show Loading... until the host answers, and then list one button per entry with its detail text, narrowed by the words typed in the filter.
+When the writer presses Reference or Citation, Markdown OKF Studio SHALL open a popover with a filter field, show a loading note until the host answers, then list one button per entry with its detail, narrowed by the words typed in the filter.
 
 ### Scenario S1 (nominal): Reference and Citation lists
 
@@ -86,11 +86,6 @@ The words are split on blanks; the label text of an entry that is not its value 
 
 The note is appended after the entries only when result.truncated is true.
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-EDIT-101: a chosen label is written as a ref role.
-- SwRS-MDOKFSTUDIO-EDIT-078: palette popovers open in the frame, one at a time, and Escape or typing closes them.
-
 ### Verification notes
 
 - Method: test/page/modules/editPalette.test.ts (unit tests "Reference opens a filter popover, lists the host's labels and inserts the chosen one": scenario Reference and Citation lists; "Enter in the filter picks the first match; Escape closes": the filter, Enter and Escape rows; "an empty list or a host error is said in the popover; a late answer after closing is ignored": scenario Empty list, host error and truncation)
@@ -99,14 +94,19 @@ The note is appended after the entries only when result.truncated is true.
 - Method: the arrow navigation through the entries is deduced from the code (buildChoices) and not tested
 - Criteria: The popover holds an input with data-choice-filter and a list; an entry button shows the label, an em dash and the detail when there is one; Cmd or Ctrl with Enter closes the list and finishes the edit instead; Escape closes the popover and returns the focus to the text box.
 
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-EDIT-101: a chosen label is written as a ref role.
+- SwRS-MDOKFSTUDIO-EDIT-078: palette popovers open in the frame, one at a time, and Escape or typing closes them.
+
 <!-- okf:links:start -->
 ### Links
 
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-EDIT-014](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-014.md): A writer picks labels, documents, citations and code languages from host lists, with feedback
+  - [StRS-MDOKFSTUDIO-EDIT-014](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-014.md): A writer picks labels, documents, citations and code languages
 - Depends on:
-  - [SwRS-MDOKFSTUDIO-EDIT-078](SwRS-MDOKFSTUDIO-EDIT-078.md): Palette popovers open in the frame, one at a time, and Escape or typing closes them
+  - [SwRS-MDOKFSTUDIO-EDIT-078](SwRS-MDOKFSTUDIO-EDIT-078.md): A palette popover opens in the frame and closes on Escape or typing
   - [SwRS-MDOKFSTUDIO-TRUST-016](../trust/SwRS-MDOKFSTUDIO-TRUST-016.md): Every page request is answered once or ends with a readable error
 <!-- okf:links:end -->

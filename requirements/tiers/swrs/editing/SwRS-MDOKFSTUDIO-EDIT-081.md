@@ -3,11 +3,10 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-081
 uuid: 259e7f99-52a1-42a0-a3a7-9e483e798cf5
 title: The Heading list sets the heading level of the touched lines
-description: "When the writer presses the Heading button, the extension SHALL open
-  a menu named Heading with the entries Paragraph and Heading 1 to Heading 5, and
-  apply the chosen level by putting the matching number of # signs and a space in
-  front of every non-blank line that the selection touches, replacing another level,
-  and removing the prefix for Paragraph."
+description: 'When a writer chooses a level in the Heading menu, Markdown OKF Studio
+  SHALL put the matching number of # signs and a space in front of every non-blank
+  line the selection touches, replacing another level and removing the prefix for
+  Paragraph.'
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -44,7 +43,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the writer presses the Heading button, the extension SHALL open a menu named Heading with the entries Paragraph and Heading 1 to Heading 5, and apply the chosen level by putting the matching number of # signs and a space in front of every non-blank line that the selection touches, replacing another level, and removing the prefix for Paragraph.
+When a writer chooses a level in the Heading menu, Markdown OKF Studio SHALL put the matching number
+of # signs and a space in front of every non-blank line the selection touches, replacing another
+level and removing the prefix for Paragraph.
 
 ### Scenario S1 (nominal): Choosing a level
 

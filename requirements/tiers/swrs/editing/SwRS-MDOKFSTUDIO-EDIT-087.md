@@ -2,13 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-087
 uuid: fb00c5fb-20a2-44ab-9583-2427aa3071f1
-title: The Table button opens a 9 by 9 size grid and inserts a table of the
-  chosen size
-description: When the writer presses Table, the extension SHALL open a popover
-  with a 9 by 9 grid of 81 cells, each named by its row and column, and a label
-  that reads Table size until a cell is lit, and insert the table of the size
-  the writer chooses by pointer or by keyboard as one undoable step, returning
-  the focus to the text box.
+title: The Table button opens a size grid and inserts a table of that size
+description: When a writer presses Table, Markdown OKF Studio SHALL open a
+  popover with a grid of cells and insert a table of the size the writer chooses
+  by pointer or by keyboard, as one undoable step, returning the focus to the
+  text box.
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -43,11 +41,13 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## The Table button opens a 9 by 9 size grid and inserts a table of the chosen size
+## The Table button opens a size grid and inserts a table of that size
 
 ### Normative behavior
 
-When the writer presses Table, the extension SHALL open a popover with a 9 by 9 grid of 81 cells, each named by its row and column, and a label that reads Table size until a cell is lit, and insert the table of the size the writer chooses by pointer or by keyboard as one undoable step, returning the focus to the text box.
+When a writer presses Table, Markdown OKF Studio SHALL open a popover with a grid of cells and
+insert a table of the size the writer chooses by pointer or by keyboard, as one undoable step,
+returning the focus to the text box.
 
 ### Scenario S1 (nominal): Opening
 
@@ -88,11 +88,6 @@ When the writer presses Table, the extension SHALL open a popover with a 9 by 9 
 | The arrow keys press against the edge | The lit rectangle never leaves the range 1 to 9 on either axis |
 | An open table cell editor | The formatting group offers no Table button (see SwRS-MDOKFSTUDIO-TABLE-015) |
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-EDIT-078: the popover opens inside the frame, one at a time, and Escape closes the grid first.
-- SwRS-MDOKFSTUDIO-TABLE-015: the table that the Table action inserts.
-
 ### Verification notes
 
 - Method: test/page/modules/editPalette.test.ts (T24: the Table button opens a 9 x 9 grid of 81 cells; hovering lights the rectangle from the top left and shows rows x columns; one click on a cell inserts the table, closes the grid and returns focus; a click that is not on a cell inserts nothing and keeps the grid; arrows move the highlight from the text box and Enter inserts; scenarios opening, hovering, cell click, arrows and Enter, choice without a cell, pointer and range)
@@ -100,13 +95,18 @@ When the writer presses Table, the extension SHALL open a popover with a 9 by 9 
 - Method: visual scenarios palette-slash/v01-palette-popups-light-900 and palette-slash/v17-palette-wraps-narrow-dark-360 (3 by 4 lights 12 of 81 cells; scenario hovering lights the rectangle)
 - Criteria: Each cell has the role menuitem and the accessible name rows times columns; the label has aria-live polite; a cell is lit when its row and column are both at or below the hovered ones; a hover over a non-cell element leaves the state unchanged; the action receives the argument rows x columns, for example 3x4; a click that is on no cell inserts nothing and leaves the grid open.
 
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-EDIT-078: the popover opens inside the frame, one at a time, and Escape closes the grid first.
+- SwRS-MDOKFSTUDIO-TABLE-015: the table that the Table action inserts.
+
 <!-- okf:links:start -->
 ### Links
 
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-EDIT-013](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-013.md): A writer inserts links, images, figures, tables, colours and emoji through pickers
+  - [StRS-MDOKFSTUDIO-EDIT-013](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-013.md): A writer inserts links, images, figures, tables and emoji with pickers
 - Depends on:
-  - [SwRS-MDOKFSTUDIO-EDIT-078](SwRS-MDOKFSTUDIO-EDIT-078.md): Palette popovers open in the frame, one at a time, and Escape or typing closes them
+  - [SwRS-MDOKFSTUDIO-EDIT-078](SwRS-MDOKFSTUDIO-EDIT-078.md): A palette popover opens in the frame and closes on Escape or typing
 <!-- okf:links:end -->

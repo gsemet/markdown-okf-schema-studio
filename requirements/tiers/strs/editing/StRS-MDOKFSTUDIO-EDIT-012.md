@@ -2,14 +2,11 @@
 type: StRS
 id: StRS-MDOKFSTUDIO-EDIT-012
 uuid: 0bfe6e3d-b330-4b85-b72e-6451154bdaae
-title: While a writer edits a block, the palette stays in reach, appears softly
-  and keeps the editor open
-description: While a writer edits a block, the Studio SHALL keep the edition
-  palette visible next to the text box, also for a very tall text box and in a
-  narrow pane, show it and its menus with a short fade unless the writer prefers
-  reduced motion, and keep the editor open with the focus in the text when a
-  palette button is pressed or a picker is opened, saving only when the writer
-  leaves it.
+title: "A writer edits a block with the palette in reach and the editor open"
+description: "While a writer edits a block, Markdown OKF Studio SHALL keep the edition
+  palette in reach next to the text box, show it and its menus with a short fade unless
+  the writer prefers reduced motion, and keep the editor open with the focus in the
+  text when a palette button is pressed or a picker opens."
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -22,9 +19,9 @@ scenarios:
   title: Press a palette button and keep writing
 - id: S2
   title: See the palette appear softly
-user_need: As a writer of a long block, I always find the palette buttons
-  without scrolling back to the top of the block, see menus appear calmly, and
-  click palette buttons and pickers without losing my place or ending the edit.
+user_need: "A writer needs to find the palette buttons of a long block without scrolling
+  back to its top, to see menus appear calmly, and to click palette buttons and pickers
+  without losing the place, so that the edit never ends by itself."
 derived_by:
 - SwRS-MDOKFSTUDIO-EDIT-011
 - SwRS-MDOKFSTUDIO-EDIT-077
@@ -35,17 +32,21 @@ derived_by:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## While a writer edits a block, the palette stays in reach, appears softly and keeps the editor open
+## A writer edits a block with the palette in reach and the editor open
 
 ### Normative behavior
 
-While a writer edits a block, the Studio SHALL keep the edition palette in reach next to the text box, also for a very tall text box and in a narrow pane, show it and its menus with a short fade unless the writer prefers reduced motion, and keep the editor open with the focus in the text when a palette button is pressed or a picker is opened, saving only when the writer leaves it.
+While a writer edits a block, Markdown OKF Studio SHALL keep the edition palette in reach next to
+the text box, show it and its menus with a short fade unless the writer prefers reduced motion, and
+keep the editor open with the focus in the text when a palette button is pressed or a picker opens.
 
 ### Preserved stakeholder intent
 
 Writers expect the palette to be there when they need it and never to end the edit by itself.
 
-As a writer of a long block, I always find the palette buttons without scrolling back to the top of the block, see menus appear calmly, and click palette buttons and pickers without losing my place or ending the edit.
+A writer needs to find the palette buttons of a long block without scrolling back to its top, to see
+menus appear calmly, and to click palette buttons and pickers without losing the place, so that the
+edit never ends by itself.
 
 ### Rationale and constraints
 
@@ -55,6 +56,8 @@ As a writer of a long block, I always find the palette buttons without scrolling
 - Escape closes an open picker first and only then cancels the editor.
 - A native file dialog opened by a button does not count as leaving the editor.
 - The soft appearance is also given to the pickers and the slash menu; it is switched on by the first pointer or key press of the page and is part of the general preview motion, and none of the motion is shown if the system asks for less.
+- The palette stays in reach also for a very tall text box and in a narrow pane.
+- The editor saves only when the writer leaves it, not when a palette button is pressed or a picker opens.
 
 ### Use case diagram
 
@@ -101,9 +104,9 @@ Pressing a palette button or using the file dialog never commits the edit; only 
 
 - Derived by:
   - [SwRS-MDOKFSTUDIO-EDIT-011](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-011.md): Done, Cmd/Ctrl+Enter or leaving the text box commits the edit
-  - [SwRS-MDOKFSTUDIO-EDIT-077](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-077.md): The palette is a toolbar above the editor that sticks over a tall editor
-  - [SwRS-MDOKFSTUDIO-EDIT-078](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-078.md): Palette popovers open in the frame, one at a time, and Escape or typing closes them
-  - [SwRS-MDOKFSTUDIO-EDIT-079](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-079.md): Leaving the frame from a palette control saves once and a press keeps the text box focus
+  - [SwRS-MDOKFSTUDIO-EDIT-077](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-077.md): The palette sits above the editor and sticks over a tall one
+  - [SwRS-MDOKFSTUDIO-EDIT-078](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-078.md): A palette popover opens in the frame and closes on Escape or typing
+  - [SwRS-MDOKFSTUDIO-EDIT-079](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-079.md): A palette control press keeps the focus, leaving the frame saves once
   - [SwRS-MDOKFSTUDIO-EDIT-132](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-132.md): The page does not follow an editor scroll caused by an edit
   - [SwRS-MDOKFSTUDIO-PREVIEW-010](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-010.md): Soft appearance and colour transitions honour reduced motion
 <!-- okf:links:end -->

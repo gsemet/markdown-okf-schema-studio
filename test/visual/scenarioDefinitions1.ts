@@ -1159,8 +1159,8 @@ export const SCENARIO_DEFINITIONS_1: ScenarioDefinition[] = [
       + "a code block taller than the pane, opened scrolled, keeps its first seen row under the bar.",
   },
   {
-    // @tests_req SwRS-MDOKFSTUDIO-EDIT-105#S1
-    // @tests_req SwRS-MDOKFSTUDIO-EDIT-105#S3
+    // @tests_req SwRS-MDOKFSTUDIO-EDIT-137#S1
+    // @tests_req SwRS-MDOKFSTUDIO-EDIT-137#S3
     id: "palette-slash/v29-edit-figure-button-narrow-cream-420",
     fixture: "68-figure-button-narrow",
     theme: "dark",

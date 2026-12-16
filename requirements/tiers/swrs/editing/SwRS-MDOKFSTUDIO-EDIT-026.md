@@ -2,11 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-026
 uuid: 98f5a485-8829-4bea-b310-ea860b23ab55
-title: "A block selection survives saves and is cleared by patches"
-description: "When the page applies a content patch, it SHALL clear the block selection
-  unless a selection is waiting for the patch of a save, and it applies a waiting
-  selection by position only if the number of body blocks is the one it was read at,
-  while the properties table is never part of a block selection."
+title: A block selection survives saves and is cleared by patches
+description: When a content patch arrives, the page SHALL clear the block
+  selection unless one is waiting for the patch of a save, and apply a waiting
+  selection by position only if the number of body blocks is unchanged.
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -45,7 +44,9 @@ supersedes: []
 
 ### Normative behavior
 
-When the page applies a content patch, it SHALL clear the block selection unless a selection is waiting for the patch of a save, and it applies a waiting selection by position only if the number of body blocks is the one it was read at, while the properties table is never part of a block selection.
+When a content patch arrives, the page SHALL clear the block selection unless one is waiting for the
+patch of a save, and apply a waiting selection by position only if the number of body blocks is
+unchanged.
 
 ### Scenario S1 (nominal): A content patch clears the selection
 
@@ -81,15 +82,15 @@ When the page applies a content patch, it SHALL clear the block selection unless
 | Shift+click on the properties table of a document with frontmatter, in edit mode | Nothing is selected, the table gets no selected mark and the selection stays unchanged |
 | Shift+ArrowUp with the first body block focused (extension from the first body block) | The properties table is not added and the selection stops at the first body block |
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-EDIT-025: Shift+click and Shift+Arrow build the selection.
-- SwRS-MDOKFSTUDIO-EDIT-027: a selection move restores the selection after its patch.
-
 ### Verification notes
 
 - Method: test/page/runtimeBlockSelection.test.ts, unit tests `T39: a content patch and leaving edit mode clear the selection` (patch clears; waiting selection survives the patch); `T39: an open editor with changes is saved first; the blocks are selected once the patch is in` and `T39 r2: Shift+click while the property editor is open selects nothing` (waiting for the save; field editor open); `T39 r2: blocks are named by position, so an edit that adds lines selects the right blocks` and `T39 r2: a save that changes the number of blocks selects nothing instead of another block` (position table); `T39 r2: a pending selection does not survive its editor closing without the patch` (dropped without its patch); `T39: included blocks stop the range and the properties table is never selected` (properties table, both rows).
 - Criteria: clearBlockSelection(true) keeps the pending selection. pendingBlockSelection holds anchor, target index and block count. The block count is compared before selectBlocksNow. closeBlockEdit clears pendingBlockSelection unless a patch is being applied. selectableBlocks excludes elements marked data-okf-properties.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-EDIT-025: Shift+click and Shift+Arrow build the selection.
+- SwRS-MDOKFSTUDIO-EDIT-027: a selection move restores the selection after its patch.
 
 <!-- okf:links:start -->
 ### Links
@@ -99,5 +100,5 @@ When the page applies a content patch, it SHALL clear the block selection unless
 - Derives from:
   - [StRS-MDOKFSTUDIO-EDIT-008](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-008.md): A writer selects blocks and copies, cuts and pastes them as Markdown
 - Depends on:
-  - [SwRS-MDOKFSTUDIO-EDIT-009](SwRS-MDOKFSTUDIO-EDIT-009.md): One edit at a time: an open editor blocks other edits, opens and refreshes
+  - [SwRS-MDOKFSTUDIO-EDIT-009](SwRS-MDOKFSTUDIO-EDIT-009.md): One edit at a time: an open editor blocks competing actions
 <!-- okf:links:end -->

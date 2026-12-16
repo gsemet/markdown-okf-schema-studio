@@ -34,7 +34,7 @@ export const LIST_ITEM_HANDLE_SCENARIOS: ScenarioDefinition[] = [
   })),
   {
     // @tests_req SwRS-MDOKFSTUDIO-EDIT-045#S1
-    // @tests_req SwRS-MDOKFSTUDIO-EDIT-045#S3
+    // @tests_req SwRS-MDOKFSTUDIO-EDIT-136#S1
     id: "block-editing/v39-list-item-handles-pushed-light-360",
     fixture: FIXTURE,
     theme: "light",

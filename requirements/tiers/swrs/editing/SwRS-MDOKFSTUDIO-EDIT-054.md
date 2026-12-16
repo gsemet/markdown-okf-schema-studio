@@ -2,11 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-054
 uuid: 6dd60298-e3f3-4d78-9c84-739d062fd800
-title: The host gives the page the source text of the render it shows
-description: When the page reports ready for the current render, the host SHALL
-  post previewSourceText with the full text of that render's document, and the
-  page SHALL use it only while its shown render has that identity, so that a
-  content patch or a reload drops it until the next previewSourceText.
+title: The page holds the source text of the render it shows
+description: When the page reports ready for the current render, Markdown OKF
+  Studio SHALL give the page the full source text of that render's document, and
+  drop it when a content patch or a reload replaces the render.
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -17,9 +16,9 @@ derives_from:
 - StRS-MDOKFSTUDIO-EDIT-010
 scenarios:
 - id: S1
-  title: nominal
+  title: The source text is posted when the page is ready
 - id: S2
-  title: boundary
+  title: A patch drops the source text
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -33,19 +32,21 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## The host gives the page the source text of the render it shows
+## The page holds the source text of the render it shows
 
 ### Normative behavior
 
-When the page reports ready for the current render, the host SHALL post previewSourceText with the full text of that render's document, and the page SHALL use it only while its shown render has that identity, so that a content patch or a reload drops it until the next previewSourceText.
+When the page reports ready for the current render, Markdown OKF Studio SHALL give the page the full
+source text of that render's document, and drop it when a content patch or a reload replaces the
+render.
 
-### Scenario S1: nominal
+### Scenario S1 (nominal): The source text is posted when the page is ready
 
 - GIVEN a render is shown and the page reports ready
 - WHEN the host receives that ready
 - THEN the host posts previewSourceText with the whole document text and the render's identity
 
-### Scenario S2: boundary
+### Scenario S2 (boundary): A patch drops the source text
 
 - GIVEN a content patch or another render replaces the shown one
 - WHEN the page receives no new previewSourceText yet
@@ -53,7 +54,8 @@ When the page reports ready for the current render, the host SHALL post previewS
 
 ### Verification notes
 
-- Method: unit tests of the protocol, the session and the page
+- Method: unit tests of the protocol (test/core/protocol/hostToPage.test.ts), the session (test/session/previewSourceText.test.ts: a page ready for the current render gets the text addressed to it, one ready for another render gets nothing) and the page (test/page/runtimeRawCopy.test.ts: a copy before the text arrives stays native, the text of another render is not kept, a content patch drops it).
+- Detail: the host posts previewSourceText with the full text and the identity of the render; the page uses the text only while its shown render has that identity.
 - Criteria: the text is posted once per ready and is dropped on a patch
 
 <!-- okf:links:start -->

@@ -84,7 +84,7 @@ sequenceDiagram
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derived by:
-  - [SwRS-MDOKFSTUDIO-EDIT-078](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-078.md): Palette popovers open in the frame, one at a time, and Escape or typing closes them
+  - [SwRS-MDOKFSTUDIO-EDIT-078](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-078.md): A palette popover opens in the frame and closes on Escape or typing
   - [SwRS-MDOKFSTUDIO-TABLE-015](../../swrs/tables/SwRS-MDOKFSTUDIO-TABLE-015.md): The Table action inserts a pipe table of the chosen size
   - [SwRS-MDOKFSTUDIO-TABLE-016](../../swrs/tables/SwRS-MDOKFSTUDIO-TABLE-016.md): Column alignment sets the colons of a pipe table column
   - [SwRS-MDOKFSTUDIO-TABLE-017](../../swrs/tables/SwRS-MDOKFSTUDIO-TABLE-017.md): Table with caption wraps a pipe table in a table directive

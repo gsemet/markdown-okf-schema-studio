@@ -2,14 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-041
 uuid: a26bf824-d3fe-4b5f-ad20-8bc354a30c47
-title: A block editor in a grid card widens the card and keeps the palette above
-  a readable text box
-description: While a block editor is open in the title, header, body or footer
-  of a grid card or a card, the preview SHALL give that card a minimum width
-  that pushes the other cards of its grid row aside, show the edition palette in
-  the flow above the text box, wider than the card if needed, with a maximum
-  height and a vertical scroll, and keep the text box at a readable minimum
-  width.
+title: A block editor in a card keeps the card wide enough for its text box
+description: While a block editor is open in a grid card or a card, Markdown OKF
+  Studio SHALL widen that card, pushing the other cards of its row aside, and
+  keep the edition palette above a readable text box.
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -41,11 +37,12 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## A block editor in a grid card widens the card and keeps the palette above a readable text box
+## A block editor in a card keeps the card wide enough for its text box
 
 ### Normative behavior
 
-While a block editor is open in the title, header, body or footer of a grid card or a card, the preview SHALL give that card a minimum width that pushes the other cards of its grid row aside, show the edition palette in the flow above the text box, wider than the card if needed, with a maximum height and a vertical scroll, and keep the text box at a readable minimum width.
+While a block editor is open in a grid card or a card, Markdown OKF Studio SHALL widen that card,
+pushing the other cards of its row aside, and keep the edition palette above a readable text box.
 
 ### Scenario S1 (nominal): The body of the second card of a three-column grid
 
@@ -65,15 +62,15 @@ While a block editor is open in the title, header, body or footer of a grid card
 - WHEN the editor opens
 - THEN the palette keeps its sticky placement and its width limit, the table cell keeps its own minimum width (see SwRS-MDOKFSTUDIO-TABLE-003), and the grid keeps its column rules; when the editor closes the cards return to their column widths
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-EDIT-077: the palette as a toolbar above the editor, which sticks outside a card
-- SwRS-MDOKFSTUDIO-TABLE-003: the table cell editor widens its cell in the same way
-
 ### Verification notes
 
 - Method: the visual scenarios `block-editing/v23` to `v26` (test/visual/gridCardEditingScenarios.ts) measure the boxes in headless Chromium on the three-card grid, cream and dark, body and title; test/core/preview/gridCardEditStyles.test.ts checks the rules in the preview stylesheet.
 - Criteria: palette bottom not below text box top, text box and card at least their minimum widths, neighbours not overlapped, palette with a maximum height and vertical scroll.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-EDIT-077: the palette as a toolbar above the editor, which sticks outside a card
+- SwRS-MDOKFSTUDIO-TABLE-003: the table cell editor widens its cell in the same way
 
 <!-- okf:links:start -->
 ### Links
@@ -83,6 +80,6 @@ While a block editor is open in the title, header, body or footer of a grid card
 - Derives from:
   - [StRS-MDOKFSTUDIO-EDIT-003](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-003.md): A writer edits the raw Markdown of a block in a framed editor
 - Relates to:
-  - [SwRS-MDOKFSTUDIO-EDIT-077](SwRS-MDOKFSTUDIO-EDIT-077.md): The palette is a toolbar above the editor that sticks over a tall editor
+  - [SwRS-MDOKFSTUDIO-EDIT-077](SwRS-MDOKFSTUDIO-EDIT-077.md): The palette sits above the editor and sticks over a tall one
   - [SwRS-MDOKFSTUDIO-TABLE-003](../tables/SwRS-MDOKFSTUDIO-TABLE-003.md): A pipe table cell editor wraps its text in the block editor font
 <!-- okf:links:end -->

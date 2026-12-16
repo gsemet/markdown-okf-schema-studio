@@ -108,5 +108,5 @@ sequenceDiagram
   - [SwRS-MDOKFSTUDIO-MYST-011](../../swrs/myst/SwRS-MDOKFSTUDIO-MYST-011.md): The anchor icon opens a rename field that sends valid names
   - [SwRS-MDOKFSTUDIO-MYST-012](../../swrs/myst/SwRS-MDOKFSTUDIO-MYST-012.md): The host renames only the label text in one undo step
 - Depends on:
-  - [SwRS-MDOKFSTUDIO-EDIT-009](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-009.md): One edit at a time: an open editor blocks other edits, opens and refreshes
+  - [SwRS-MDOKFSTUDIO-EDIT-009](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-009.md): One edit at a time: an open editor blocks competing actions
 <!-- okf:links:end -->

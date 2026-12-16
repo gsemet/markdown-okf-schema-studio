@@ -2,22 +2,20 @@
 type: StRS
 id: StRS-MDOKFSTUDIO-EDIT-015
 uuid: 81906b3b-6930-49c4-a729-8cb3aa5ae697
-title: A writer runs any palette command from an accessible slash menu
-description: When a writer types a slash at the start of a line or after a space
-  in a block text box, or in a table cell editor, the Studio SHALL open a menu
-  of the commands of the palette for the current mode, narrow them as the writer
-  types, run the chosen command from the keyboard or the mouse, and keep the
-  menu visible next to the caret inside the pane and announced to assistive
-  technology.
+title: "A writer runs any palette command from an accessible slash menu"
+description: "When a writer types a slash at the start of a line or after a space
+  in a block text box or table cell editor, Markdown OKF Studio SHALL open a menu
+  of the current mode's commands, narrow it as the writer types, run the chosen one,
+  and keep it visible next to the caret and announced to assistive technology."
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: approved
 status: stable
 approved_by: gaetan@xeberon.net
-approved_at: '2026-12-16T12:00:00+01:00'
+approved_at: '2026-12-16T19:22:24+01:00'
 verified:
   by: human:gaetan@xeberon.net
-  at: '2026-12-16T12:00:00+01:00'
+  at: '2026-12-16T19:22:24+01:00'
 origin: native
 tier: StRS
 derives_from: []
@@ -26,11 +24,11 @@ scenarios:
   title: Run a command from the slash menu
 - id: S2
   title: Find a command by its alternative name
-user_need: As a writer, I get a command menu from the slash without it getting
-  in the way of ordinary text such as paths, URLs and code, type a few letters
-  after the slash and press Enter to run a command without leaving the keyboard,
-  see the menu where I type with a screen reader telling me what it offers, and
-  in a table cell am offered only commands that can live in a cell.
+user_need: "A writer needs a command menu from the slash that stays out of the way
+  of ordinary text such as paths, URLs and code, to type a few letters after the slash
+  and press Enter to run a command, to see the menu where typing with a screen reader
+  telling what it offers, and in a table cell to be offered only commands that can
+  live in a cell, so that writing never leaves the keyboard."
 derived_by:
 - SwRS-MDOKFSTUDIO-EDIT-080
 - SwRS-MDOKFSTUDIO-EDIT-115
@@ -48,13 +46,20 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When a writer types a slash at the start of a line or after a space in a block text box, or in a table cell editor, the Studio SHALL open a menu of the commands of the palette for the current mode, narrow them as the writer types, run the chosen command from the keyboard or the mouse, and keep the menu visible next to the caret inside the pane and announced to assistive technology.
+When a writer types a slash at the start of a line or after a space in a block text box or table
+cell editor, Markdown OKF Studio SHALL open a menu of the current mode's commands, narrow it as the
+writer types, run the chosen one, and keep it visible next to the caret and announced to assistive
+technology.
 
 ### Preserved stakeholder intent
 
-Writers expect the slash menu to appear only where they mean a command, and not for a slash inside a word, an address, code or a paste.
+Writers expect the slash menu to appear only where they mean a command, and not for a slash inside a
+word, an address, code or a paste.
 
-As a writer, I get a command menu from the slash without it getting in the way of ordinary text such as paths, URLs and code, type a few letters after the slash and press Enter to run a command without leaving the keyboard, see the menu where I type with a screen reader telling me what it offers, and in a table cell am offered only commands that can live in a cell.
+A writer needs a command menu from the slash that stays out of the way of ordinary text such as
+paths, URLs and code, to type a few letters after the slash and press Enter to run a command, to see
+the menu where typing with a screen reader telling what it offers, and in a table cell to be offered
+only commands that can live in a cell, so that writing never leaves the keyboard.
 
 ### Rationale and constraints
 
@@ -65,6 +70,8 @@ As a writer, I get a command menu from the slash without it getting in the way o
 - A command is run as its palette button is, in one undoable step.
 - In forced-colours mode the highlighted command stays readable.
 - The cell menu lists only the commands that make sense in a table cell and follows the palette mode like the block menu does.
+- A command is chosen and run from the keyboard or the mouse.
+- The menu stays inside the pane.
 
 ### Use case diagram
 
@@ -113,7 +120,7 @@ A command is one edit, and Escape leaves the text as it is.
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derived by:
-  - [SwRS-MDOKFSTUDIO-EDIT-080](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-080.md): A palette action edits in one undo step or leaves the text unchanged and says why
+  - [SwRS-MDOKFSTUDIO-EDIT-080](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-080.md): A palette action edits in one undo step or leaves the text as is
   - [SwRS-MDOKFSTUDIO-EDIT-115](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-115.md): A slash opens the slash menu only where a command is meant
   - [SwRS-MDOKFSTUDIO-EDIT-116](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-116.md): The slash menu lists the palette commands of the mode and scope
   - [SwRS-MDOKFSTUDIO-EDIT-117](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-117.md): The slash query ranks matches and leaves loose matches to the text

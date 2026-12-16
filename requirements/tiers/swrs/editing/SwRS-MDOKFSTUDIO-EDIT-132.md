@@ -2,11 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-132
 uuid: 8bec7af4-b568-4ad0-b9c1-fa0a11b4c8be
-title: The page does not follow an editor scroll caused by an edit
-description: While a block editor applies an edit to the document through the
-  autosave, the extension SHALL keep the editor open, the caret where the edit
-  ended and the page where it was, ignoring the scroll of the text editor to the
-  applied edit.
+title: "The page does not follow an editor scroll caused by an edit"
+description: "While a block editor is open and the autosave applies an edit to the
+  document, Markdown OKF Studio SHALL keep the page where it is, ignoring the scroll
+  of the text editor to the applied edit, until the autosave has settled."
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -35,7 +34,7 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-While a block editor is open and the autosave applies the text of an edit to the document, the extension SHALL keep the page where it is: the scroll of the text editor to the applied edit does not move the page, from the start of the autosave until 750 ms after it settled.
+While a block editor is open and the autosave applies an edit to the document, Markdown OKF Studio SHALL keep the page where it is, ignoring the scroll of the text editor to the applied edit, until the autosave has settled.
 
 ### Scenario S1 (nominal): A pasted text is applied by the autosave
 
@@ -53,6 +52,7 @@ While a block editor is open and the autosave applies the text of an edit to the
 
 - Method: test/integration/tallBlockScroll.test.ts (the 90-paragraph paste: the caret at the end of the paste is in view and the page is not moved by the applied edit)
 - Criteria: The page scroll offset is unchanged by the scroll of the text editor during the autosave and the 750 ms after it.
+- Details: the guard lasts from the start of the autosave until 750 ms after it settled; the editor stays open and the caret stays where the edit ended.
 
 <!-- okf:links:start -->
 ### Links
@@ -60,5 +60,5 @@ While a block editor is open and the autosave applies the text of an edit to the
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-EDIT-012](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-012.md): While a writer edits a block, the palette stays in reach, appears softly and keeps the editor open
+  - [StRS-MDOKFSTUDIO-EDIT-012](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-012.md): A writer edits a block with the palette in reach and the editor open
 <!-- okf:links:end -->

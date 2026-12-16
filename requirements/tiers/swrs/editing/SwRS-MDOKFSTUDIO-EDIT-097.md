@@ -2,9 +2,9 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-097
 uuid: 87eb9197-6b57-4a24-841a-4dd09a11d04d
-title: Definition list makes the selection a term with a definition
-description: "When the writer presses Definition list, the extension SHALL add a line
-  `: Definition` below the touched lines and select Definition, or insert a sample
+title: "The Definition list button adds a definition under the selection"
+description: "When the writer presses Definition list, Markdown OKF Studio SHALL add
+  a definition line below the touched lines and select its text, or insert a sample
   term and definition after the text when nothing is selected."
 project: markdown-okf-schema-studio
 scope: editing
@@ -32,11 +32,11 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## Definition list makes the selection a term with a definition
+## The Definition list button adds a definition under the selection
 
 ### Normative behavior
 
-When the writer presses Definition list, the extension SHALL add a line `: Definition` below the touched lines and select Definition, or insert a sample term and definition after the text when nothing is selected.
+When the writer presses Definition list, Markdown OKF Studio SHALL add a definition line below the touched lines and select its text, or insert a sample term and definition after the text when nothing is selected.
 
 ### Scenario S1 (nominal): Selection
 
@@ -60,6 +60,7 @@ When the writer presses Definition list, the extension SHALL add a line `: Defin
 
 - Method: test/page/modules/editActions.test.ts, through test/page/modules/editActions.test.ts (unit test "deflist makes the selection the term and selects the definition": scenarios Selection, Sample and The term text)
 - Criteria: The text of the term is not changed.
+- Details: the definition line is written : Definition.
 
 <!-- okf:links:start -->
 ### Links

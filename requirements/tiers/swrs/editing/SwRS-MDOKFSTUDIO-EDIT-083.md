@@ -3,12 +3,9 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-083
 uuid: 7d878bb5-00de-455d-a4d8-6d5a53e0c2b3
 title: The Code block list wraps lines in a fence of a highlighted language
-description: When the writer presses Code block, the extension SHALL open a menu
-  that lists text first and then each language name and alias that the preview
-  highlights, once and in sorted order, and wrap the touched lines, or an empty
-  fence at the caret, in a fence that names the chosen language, is one backtick
-  longer than the longest backtick run in the code and at least three long, and
-  names no language when none or an invalid name is given.
+description: When a writer chooses a language in the Code block menu, Markdown
+  OKF Studio SHALL wrap the touched lines, or an empty fence at the caret, in a
+  fence naming that language and longer than any backtick run in the code.
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -47,7 +44,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the writer presses Code block, the extension SHALL open a menu that lists text first and then each language name and alias that the preview highlights, once and in sorted order, and wrap the touched lines, or an empty fence at the caret, in a fence that names the chosen language, is one backtick longer than the longest backtick run in the code and at least three long, and names no language when none or an invalid name is given.
+When a writer chooses a language in the Code block menu, Markdown OKF Studio SHALL wrap the touched
+lines, or an empty fence at the caret, in a fence naming that language and longer than any backtick
+run in the code.
 
 ### Scenario S1 (nominal): Real list
 
@@ -102,11 +101,6 @@ The fence width equals the maximum of three and the longest run plus one.
 - WHEN the action runs with that name
 - THEN the fence has no language either
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-EDIT-078: the language menu is a palette popover that opens inside the frame, one at a time.
-- SwRS-MDOKFSTUDIO-EDIT-079: leaving the frame from a palette control saves once.
-
 ### Verification notes
 
 - Method: test/page/runtimeEditPalette.test.ts (T21: the code language list is text plus the highlighter languages and aliases)
@@ -115,14 +109,19 @@ The fence width equals the maximum of three and the longest run plus one.
 - Method: the invalid-name case of the refusal scenario is deduced from the code (the language pattern in insertCodeFence), not tested
 - Criteria: The values equal text then the sorted set of grammar names and aliases that highlightLanguageNames returns, so every listed language is highlighted by the preview; on a blank line the fence replaces the line; a selection starting or ending inside a line extends to the whole lines; the fence width equals the maximum of three and the longest run plus one; the language is written only when it matches [\w+#.-]+ in full.
 
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-EDIT-078: the language menu is a palette popover that opens inside the frame, one at a time.
+- SwRS-MDOKFSTUDIO-EDIT-079: leaving the frame from a palette control saves once.
+
 <!-- okf:links:start -->
 ### Links
 
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-EDIT-014](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-014.md): A writer picks labels, documents, citations and code languages from host lists, with feedback
+  - [StRS-MDOKFSTUDIO-EDIT-014](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-014.md): A writer picks labels, documents, citations and code languages
 - Depends on:
-  - [SwRS-MDOKFSTUDIO-EDIT-078](SwRS-MDOKFSTUDIO-EDIT-078.md): Palette popovers open in the frame, one at a time, and Escape or typing closes them
-  - [SwRS-MDOKFSTUDIO-EDIT-079](SwRS-MDOKFSTUDIO-EDIT-079.md): Leaving the frame from a palette control saves once and a press keeps the text box focus
+  - [SwRS-MDOKFSTUDIO-EDIT-078](SwRS-MDOKFSTUDIO-EDIT-078.md): A palette popover opens in the frame and closes on Escape or typing
+  - [SwRS-MDOKFSTUDIO-EDIT-079](SwRS-MDOKFSTUDIO-EDIT-079.md): A palette control press keeps the focus, leaving the frame saves once
 <!-- okf:links:end -->

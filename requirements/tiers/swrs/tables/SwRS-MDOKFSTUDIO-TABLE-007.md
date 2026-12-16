@@ -188,5 +188,5 @@ When a writer presses Escape in a cell editor of a pipe table outside an input-m
 - Derives from:
   - [StRS-MDOKFSTUDIO-TABLE-001](../../strs/tables/StRS-MDOKFSTUDIO-TABLE-001.md): A writer edits a table cell in place and never loses the text
 - Depends on:
-  - [SwRS-MDOKFSTUDIO-EDIT-012](../editing/SwRS-MDOKFSTUDIO-EDIT-012.md): Cancel and Escape restore the saved text, or close the editor during a final save
+  - [SwRS-MDOKFSTUDIO-EDIT-012](../editing/SwRS-MDOKFSTUDIO-EDIT-012.md): Cancel and Escape close the editor and restore the saved text
 <!-- okf:links:end -->

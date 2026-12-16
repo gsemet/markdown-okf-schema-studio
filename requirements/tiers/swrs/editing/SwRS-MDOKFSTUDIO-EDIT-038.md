@@ -4,13 +4,9 @@ id: SwRS-MDOKFSTUDIO-EDIT-038
 uuid: b68037d3-fe4d-4b5c-93c4-f89c9d6df6ae
 title: Right and Left move the block selection down and up the structure
 description: When edit mode is on and no editor is open, the page SHALL move the
-  keyboard selection one level down with ArrowRight (a table to its first cell,
-  an admonition, card or tab to its first inner block, a list to its first item,
-  a list item to its first inner block, the whole page to its first block) and
-  one level up with ArrowLeft or Escape, move a selected table cell with the
-  four arrow keys without wrapping, and open with Enter the editor of the
-  selected element only (the selected cell, list, list item, block of a list
-  item, or inner block of an admonition, alert, card or tab set).
+  keyboard selection one level down with ArrowRight and one level up with
+  ArrowLeft or Escape, move a selected table cell with the arrow keys, and open
+  with Enter the editor of the selected element only.
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -56,7 +52,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When edit mode is on and no editor is open, the page SHALL move the keyboard selection one level down with ArrowRight (a table to its first cell, an admonition, card or tab to its first inner block, a list to its first item, a list item to its first inner block, the whole page to its first block) and one level up with ArrowLeft or Escape, move a selected table cell with the four arrow keys without wrapping, and open with Enter the editor of the selected element only (the selected cell, list, list item, block of a list item, or inner block of an admonition, alert, card or tab set).
+When edit mode is on and no editor is open, the page SHALL move the keyboard selection one level
+down with ArrowRight and one level up with ArrowLeft or Escape, move a selected table cell with the
+arrow keys, and open with Enter the editor of the selected element only.
 
 ### Scenario S1 (nominal): Right goes down, Left and Escape go up
 
@@ -68,9 +66,9 @@ When edit mode is on and no editor is open, the page SHALL move the keyboard sel
 | --- | --- |
 | ArrowRight on a block with no inner block and no cells | Nothing changes |
 | ArrowLeft on a top-level block, or with nothing selected | Nothing changes |
-| Escape on a top-level block | The selection is cleared, as in BLOCK-004 |
+| Escape on a top-level block | The selection is cleared, as in SwRS-MDOKFSTUDIO-EDIT-004 |
 | ArrowUp or ArrowDown on an inner block | The selection moves to the previous or next inner block of the same parent and stops at the first and the last |
-| ArrowUp or ArrowDown on a top-level block | The block-to-block selection of BLOCK-004 |
+| ArrowUp or ArrowDown on a top-level block | The block-to-block selection of SwRS-MDOKFSTUDIO-EDIT-004 |
 | A block that comes from an include | It is never entered |
 
 ### Scenario S2 (nominal): Walking the cells of a table
@@ -94,7 +92,7 @@ A click on a list item opens the item, not the block under the click (SwRS-MDOKF
 | Input | Outcome |
 | --- | --- |
 | Any of these keys with edit mode off, an editor open, or inside a text box, a field or the properties table | Not handled here |
-| Any of these keys with Shift, Alt, Ctrl or Cmd | Not handled here (Shift extends a run, BLOCK-140; Alt moves, BLOCK-156) |
+| Any of these keys with Shift, Alt, Ctrl or Cmd | Not handled here (Shift extends a run, SwRS-MDOKFSTUDIO-EDIT-025; Alt moves, SwRS-MDOKFSTUDIO-EDIT-027) |
 
 ### Scenario S5 (nominal): Walking an admonition
 

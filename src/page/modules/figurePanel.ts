@@ -280,7 +280,7 @@ export interface FigureEditButton {
   owns(node: unknown): boolean;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-EDIT-105
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-137
 /**
  * Edit mode: the "Edit figure" button over the hovered figure. It lives outside the rendered
  * content (a child of the body, placed through the CSSOM), so content patches never touch it and

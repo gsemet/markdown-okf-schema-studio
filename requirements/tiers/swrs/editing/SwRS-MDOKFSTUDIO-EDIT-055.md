@@ -2,14 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-055
 uuid: df607535-523e-4daf-a0e2-165a9f88629c
-title: The raw copy takes over a native selection except where the browser's
-  copy must stay
-description: When the writer copies a non-empty native selection in read or edit
-  mode, the page SHALL take the copy and leave it to the browser when the
-  selection or the focus is in a text control, a block selection is active in
-  edit mode, the page holds no source text for its render, the selection lies
-  only in interface chrome, or an edge lies in an old-side card; an edge that
-  cannot be placed snaps to its element (SwRS-MDOKFSTUDIO-EDIT-069).
+title: A copied native selection puts the source text on the clipboard
+description: When a reader copies a non-empty native selection in read or edit
+  mode, Markdown OKF Studio SHALL put the source text of that selection on the
+  clipboard and cancel the browser's copy.
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -20,9 +16,9 @@ derives_from:
 - StRS-MDOKFSTUDIO-EDIT-010
 scenarios:
 - id: S1
-  title: nominal
+  title: The raw copy takes over a native selection
 - id: S2
-  title: boundary
+  title: The browser's copy stays where it must
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -35,27 +31,29 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## The raw copy takes over a native selection except where the browser's copy must stay
+## A copied native selection puts the source text on the clipboard
 
 ### Normative behavior
 
-When the writer copies a non-empty native selection in read or edit mode, the page SHALL take the copy and leave it to the browser when the selection or the focus is in a text control, a block selection is active in edit mode, the page holds no source text for its render, the selection lies only in interface chrome, or an edge lies in an old-side card; an edge that cannot be placed snaps to its element (SwRS-MDOKFSTUDIO-EDIT-069).
+When a reader copies a non-empty native selection in read or edit mode, Markdown OKF Studio SHALL
+put the source text of that selection on the clipboard and cancel the browser's copy.
 
-### Scenario S1: nominal
+### Scenario S1 (nominal): The raw copy takes over a native selection
 
 - GIVEN source text of the shown render and a native text selection outside any text control
 - WHEN the reader presses the copy chord
 - THEN the page cancels the native copy and takes it as a raw copy, in read and edit mode
 
-### Scenario S2: boundary
+### Scenario S2 (boundary): The browser's copy stays where it must
 
-- GIVEN no source text, a collapsed selection, a text control, an active block selection, or a selection only in chrome
+- GIVEN no source text, a collapsed selection, a text control, an active block selection in edit mode, a selection only in interface chrome, or an edge in an old-side card
 - WHEN the reader presses the copy chord
 - THEN the browser's native copy runs
 
 ### Verification notes
 
-- Method: unit tests of the page; real VS Code input test
+- Method: unit tests of the page in test/page/runtimeRawCopy.test.ts (a copy with the source text of the shown render puts the Markdown on the clipboard and cancels the browser's copy; a copy before the text arrived, a collapsed selection, a selection outside the content and one in a text control stay native; with a block selection in edit mode the copy is the block copy's, in reading mode a leftover block selection does not block it); real VS Code input test test/integration/realInput/rawCopy.ts; visual capture test/visual/capture_raw_copy.py.
+- Detail: an edge that cannot be placed snaps to its element (SwRS-MDOKFSTUDIO-EDIT-069).
 - Criteria: each native case leaves the clipboard to the browser
 
 <!-- okf:links:start -->

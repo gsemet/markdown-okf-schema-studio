@@ -74,8 +74,8 @@ test("a scroll after the hover keeps the Edit figure button on the hovered figur
   assert.equal(style.get("top"), "146px", "and follows the figure");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-105#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-105#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-137#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-137#S3
 test("the Edit figure button of a figure shorter than the preview controls sits left of them (CR 161)", () => {
   const style = new Map<string, string>();
   const document = {

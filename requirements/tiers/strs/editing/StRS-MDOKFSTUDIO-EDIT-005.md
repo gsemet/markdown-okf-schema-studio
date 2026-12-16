@@ -2,12 +2,12 @@
 type: StRS
 id: StRS-MDOKFSTUDIO-EDIT-005
 uuid: 70a50477-2959-45c5-86f6-e2fcc373c201
-title: A writer types and moves between blocks with text editor keys
-description: While a block editor has the focus, the Studio SHALL give the keys
-  the behaviour of a text editor, with lists that continue, Tab that indents,
-  selections that wrap, Home and End that jump and undo that stays in the
-  editor, and, when an arrow key is pressed at the edge of the text, save the
-  block and open the editor of the neighbour block.
+title: "A writer types and moves between blocks with text editor keys"
+description: "While a block editor has the focus, Markdown OKF Studio SHALL give the
+  keys text editor behaviour, with lists that continue, Tab that indents, selections
+  that wrap, Home and End that jump and undo that stays in the editor, and let an
+  arrow key at the edge of the text save the block and open the neighbour block's
+  editor."
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -20,10 +20,11 @@ scenarios:
   title: Type a list
 - id: S2
   title: Move on to the next block
-user_need: "As a writer, I type Markdown in the block editor and the keys do what
-  I expect: lists continue, Tab indents, selected text gets wrapped, Home and End
-  jump, undo stays in the editor, and I keep writing in the next or previous block
-  by pressing an arrow key at the edge of the text, without the mouse."
+user_need: "A writer needs to type Markdown in the block editor with keys that do
+  what a text editor does, lists continue, Tab indents, selected text gets wrapped,
+  Home and End jump and undo stays in the editor, and to keep writing in the next
+  or previous block by pressing an arrow key at the edge of the text, so that no mouse
+  is needed."
 derived_by:
 - SwRS-MDOKFSTUDIO-EDIT-003
 - SwRS-MDOKFSTUDIO-EDIT-004
@@ -40,15 +41,22 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-While a block editor has the focus, the Studio SHALL give the keys the behaviour of a text editor, with lists that continue, Tab that indents, selections that wrap, Home and End that jump and undo that stays in the editor, and, when an arrow key is pressed at the edge of the text, save the block and open the editor of the neighbour block.
+While a block editor has the focus, Markdown OKF Studio SHALL give the keys text editor behaviour,
+with lists that continue, Tab that indents, selections that wrap, Home and End that jump and undo
+that stays in the editor, and let an arrow key at the edge of the text save the block and open the
+neighbour block's editor.
 
 ### Preserved stakeholder intent
 
-Writers expect the inline editor to be as comfortable as the text editor for the Markdown they write every day.
+Writers expect the inline editor to be as comfortable as the text editor for the Markdown they write
+every day.
 
 Writers expect to walk through a document block by block with the keyboard.
 
-As a writer, I type Markdown in the block editor and the keys do what I expect: lists continue, Tab indents, selected text gets wrapped, Home and End jump, undo stays in the editor, and I keep writing in the next or previous block by pressing an arrow key at the edge of the text, without the mouse.
+A writer needs to type Markdown in the block editor with keys that do what a text editor does, lists
+continue, Tab indents, selected text gets wrapped, Home and End jump and undo stays in the editor,
+and to keep writing in the next or previous block by pressing an arrow key at the edge of the text,
+so that no mouse is needed.
 
 ### Rationale and constraints
 
@@ -95,10 +103,10 @@ stateDiagram-v2
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derived by:
-  - [SwRS-MDOKFSTUDIO-EDIT-003](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-003.md): Edit-mode text box follows VS Code undo, redo, select-all and delete-line key bindings
+  - [SwRS-MDOKFSTUDIO-EDIT-003](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-003.md): Edit-mode text boxes follow the VS Code editing key bindings
   - [SwRS-MDOKFSTUDIO-EDIT-004](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-004.md): Arrow keys, Enter and Escape drive block editing without the mouse
   - [SwRS-MDOKFSTUDIO-EDIT-014](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-014.md): Tab, Shift+Tab and Enter indent and continue lists, quotes and fences
-  - [SwRS-MDOKFSTUDIO-EDIT-015](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-015.md): Marker keys wrap a selection; Home, End, select-all and undo stay in the text box
+  - [SwRS-MDOKFSTUDIO-EDIT-015](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-015.md): Keys in the editor text box wrap, move the caret and undo natively
   - [SwRS-MDOKFSTUDIO-EDIT-016](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-016.md): Arrow keys at the edges open the previous or next block
   - [SwRS-MDOKFSTUDIO-EDIT-038](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-038.md): Right and Left move the block selection down and up the structure
   - [SwRS-MDOKFSTUDIO-EDIT-044](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-044.md): A one-line editor commits on Enter and ignores Tab

@@ -410,8 +410,8 @@ function editFigureButton(harness: RuntimeHarness): RuntimeElement | undefined {
     element.getAttribute("data-sphinx-figure-edit") !== null);
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-105#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-105#S2
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-137#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-137#S2
 test("T32: hovering a figure in edit mode shows Edit figure; outside edit mode it does not", () => {
   const off = createRuntimeHarness();
   hoverFigure(off);

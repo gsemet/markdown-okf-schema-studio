@@ -3,10 +3,10 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-043
 uuid: 1b34c6d4-230d-4430-9f6f-8cb0b6e9e828
 title: A card title or option opens on its own line
-description: 'When the writer clicks the title of a grid card or of a card in edit
-  mode, or the text of its :header: or :footer: option, the preview SHALL open the
-  block editor on the directive line or on the option line that holds it, and show
-  the title and the option text as inline text so that a leading number stays literal.'
+description: When the writer clicks the title of a grid card or card, or its
+  header or footer option, in edit mode, Markdown OKF Studio SHALL open the
+  block editor on the line that holds it and show its text as inline text,
+  keeping a leading number literal.
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -51,9 +51,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the writer clicks the title of a grid card or of a card, with or without a `:link:` option, in edit mode, the preview SHALL open the block editor on the directive line of that card (the `:::{grid-item-card}` or `:::{card}` line that holds the title), and when the writer clicks the text of its `:header:` or `:footer:` option, on that option's own line, rendering the title and the option text as inline text so that a leading "2." stays literal. Inside an admonition or an alert, the title opens the whole card instead (scenario 7).
-
-The renderer SHALL mark the title (a linked title too), the `:header:` text and the `:footer:` text as one-line card parts with `data-single-line`, never the body or a block found one-line by its line range, and the sanitizer SHALL keep that marker next to the source mapping.
+When the writer clicks the title of a grid card or card, or its header or footer option, in edit
+mode, Markdown OKF Studio SHALL open the block editor on the line that holds it and show its text as
+inline text, keeping a leading number literal.
 
 ### Scenario S1 (nominal): The numbered title of a grid card
 
@@ -98,12 +98,6 @@ The renderer SHALL mark the title (a linked title too), the `:header:` text and 
 - WHEN the writer clicks the title, the header text or the footer text in edit mode
 - THEN the title is no block of its own there: its click opens the whole card, opening fence to closing fence (SwRS-MDOKFSTUDIO-EDIT-005); the header and the footer open their own option lines, as outside
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-EDIT-005: in edit mode the stretched link of a card no longer covers the card
-- SwRS-MDOKFSTUDIO-MYST-024: the card and grid directives of the renderer
-- SwRS-MDOKFSTUDIO-EDIT-044: the editor opened on such a line takes Enter as done
-
 ### Verification notes
 
 - Method: test/core/render/gridCardTitleSourceLine.test.ts renders the fixture and small documents, and checks the title text, the absence of list elements, the data-line of the title, of the header and of the footer option, and the linked title mapped to its directive line (`a card title with a link option maps to its directive line like a plain title`, `a linked grid card title maps to its directive line and keeps its link`); test/page/linkEditModeClick.test.ts checks that a click on the title, body and footer of a linked card opens lines 14, 19 and 21 and that a Cmd or Ctrl click on the title follows the link; the visual scenarios `block-editing/v25` and `v26` check that the open title editor holds the directive line, and `block-editing/v31` and `v32` (test/visual/linkEditModeScenarios.ts) that a real click on the footer of a linked card opens its editor inside the card. The reading mode row is not asserted by a dedicated test.
@@ -113,6 +107,12 @@ The renderer SHALL mark the title (a linked title too), the `:header:` text and 
 - Method: test/session/boxBlockSourceLines.test.ts, answered by the real `PreviewManager`: in an admonition and in an alert, the title of a card opens the whole card, and its header and its footer open their own option lines (scenario 7).
 - Method: test/core/render/gridCardTitleSourceLine.test.ts checks that only the header, footer and title lines carry `data-single-line`, and test/security/html-policy.test.ts that the sanitizer keeps it.
 - Criteria: every mapped node of a title or option carries exactly the line of its directive or option line, and a leading number stays in the text.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-EDIT-005: in edit mode the stretched link of a card no longer covers the card
+- SwRS-MDOKFSTUDIO-MYST-024: the card and grid directives of the renderer
+- SwRS-MDOKFSTUDIO-EDIT-044: the editor opened on such a line takes Enter as done
 
 <!-- okf:links:start -->
 ### Links

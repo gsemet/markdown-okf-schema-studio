@@ -2,12 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-079
 uuid: 7c72ffb3-a497-4848-9038-e51d6417e232
-title: Leaving the frame from a palette control saves once and a press keeps the
-  text box focus
-description: When the writer presses the mouse on a palette control or the focus
-  leaves one, the extension SHALL cancel a press that is not on a text field so
-  that the text box keeps the focus, and run the normal final save once only
-  when the focus goes outside the editor frame.
+title: A palette control press keeps the focus, leaving the frame saves once
+description: When a writer presses the mouse on a palette control or the focus
+  leaves one, Markdown OKF Studio SHALL keep the focus in the text box on a
+  press that is not on a text field, and run the final save once only when the
+  focus goes outside the editor frame.
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -50,11 +49,13 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## Leaving the frame from a palette control saves once and a press keeps the text box focus
+## A palette control press keeps the focus, leaving the frame saves once
 
 ### Normative behavior
 
-When the writer presses the mouse on a palette control or the focus leaves one, the extension SHALL cancel a press that is not on a text field so that the text box keeps the focus, and run the normal final save once only when the focus goes outside the editor frame.
+When a writer presses the mouse on a palette control or the focus leaves one, Markdown OKF Studio
+SHALL keep the focus in the text box on a press that is not on a text field, and run the final save
+once only when the focus goes outside the editor frame.
 
 ### Scenario S1 (nominal): Leaving the frame from a palette control
 
@@ -111,11 +112,6 @@ The link panel follows the same rule: a press on its padding or on the Insert bu
 | Colour code field, changed text | Cmd+Enter or Ctrl+Enter | The picker closes (closePopover) and the editor is saved (onDone) |
 | Colour code field holding a valid colour | Enter | The colour is applied and the editor stays open |
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-EDIT-078: popovers open inside the frame, one at a time, and Escape or typing closes them.
-- SwRS-MDOKFSTUDIO-EDIT-011: the rule that a move inside the frame does not commit the edit.
-
 ### Verification notes
 
 - Method: test/page/modules/editPalette.test.ts (Leaving the frame from the emoji filter, an option and the hex field; Moving inside for the emoji filter, an option and the hex field; filter mousedown not cancelled while the rest of the popover cancels it)
@@ -125,6 +121,11 @@ The link panel follows the same rule: a press on its padding or on the Insert bu
 - Method: visual scenario palette-slash/v01-palette-popups-light-900 (a click on the palette edge keeps the editor open)
 - Criteria: The leave callback is called once for a target outside the frame and never for a target inside; the save counter is 1 after leaving and 0 after moving inside; the final save is posted once for the modified Enter key and not for plain Enter; every button, the root and the non-input popover items prevent the default of mousedown while the input fields do not; a blur with no target is a departure, a blur whose related target is inside the frame is not.
 
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-EDIT-078: popovers open inside the frame, one at a time, and Escape or typing closes them.
+- SwRS-MDOKFSTUDIO-EDIT-011: the rule that a move inside the frame does not commit the edit.
+
 <!-- okf:links:start -->
 ### Links
 
@@ -132,8 +133,8 @@ The link panel follows the same rule: a press on its padding or on the Insert bu
 
 - Derives from:
   - [StRS-MDOKFSTUDIO-EDIT-011](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-011.md): A writer chooses which palette buttons are offered
-  - [StRS-MDOKFSTUDIO-EDIT-012](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-012.md): While a writer edits a block, the palette stays in reach, appears softly and keeps the editor open
-  - [StRS-MDOKFSTUDIO-EDIT-013](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-013.md): A writer inserts links, images, figures, tables, colours and emoji through pickers
+  - [StRS-MDOKFSTUDIO-EDIT-012](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-012.md): A writer edits a block with the palette in reach and the editor open
+  - [StRS-MDOKFSTUDIO-EDIT-013](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-013.md): A writer inserts links, images, figures, tables and emoji with pickers
 - Depends on:
-  - [SwRS-MDOKFSTUDIO-EDIT-078](SwRS-MDOKFSTUDIO-EDIT-078.md): Palette popovers open in the frame, one at a time, and Escape or typing closes them
+  - [SwRS-MDOKFSTUDIO-EDIT-078](SwRS-MDOKFSTUDIO-EDIT-078.md): A palette popover opens in the frame and closes on Escape or typing
 <!-- okf:links:end -->

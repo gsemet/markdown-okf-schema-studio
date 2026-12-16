@@ -102,7 +102,7 @@ When a writer adds a field, Markdown OKF Studio SHALL open the editor of the new
 - Derives from:
   - [StRS-MDOKFSTUDIO-FM-006](../../strs/frontmatter/StRS-MDOKFSTUDIO-FM-006.md): A writer adds, renames and removes metadata fields
 - Depends on:
-  - [SwRS-MDOKFSTUDIO-EDIT-009](../editing/SwRS-MDOKFSTUDIO-EDIT-009.md): One edit at a time: an open editor blocks other edits, opens and refreshes
+  - [SwRS-MDOKFSTUDIO-EDIT-009](../editing/SwRS-MDOKFSTUDIO-EDIT-009.md): One edit at a time: an open editor blocks competing actions
 - Relates to:
   - [SwRS-MDOKFSTUDIO-FM-032](SwRS-MDOKFSTUDIO-FM-032.md): A writer sees an added field inserted where its row shows
 <!-- okf:links:end -->

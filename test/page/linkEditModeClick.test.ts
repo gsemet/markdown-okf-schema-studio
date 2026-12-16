@@ -150,7 +150,7 @@ function linkedCard(harness: RuntimeHarness): { title: RuntimeElement; link: Lin
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-043#S3
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S5
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S10
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S4
 test("edit mode: a click on a linked card's title, body or footer opens that part's line, never the link", () => {
   for (const [part, line] of [["title", 14], ["body", 19], ["footer", 21]] as const) {
     const harness = createRuntimeHarness();

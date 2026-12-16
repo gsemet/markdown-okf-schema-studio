@@ -3,12 +3,10 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-024
 uuid: 2757f725-8d0a-47bd-bb51-83612553fcbc
 title: Alt+Up and Alt+Down move the focused block, also from the text box
-description: When a writer presses Alt+ArrowUp or Alt+ArrowDown on a focused
-  body block in edit mode, the page SHALL request the move of that block and
-  focus the block at its new place, and the move chord in the text box of a
-  block editor does the same after saving the edit and reopens the editor with
-  the caret where it was; inside an admonition or an alert the chord moves the
-  edited direct block among the blocks of that admonition.
+description: When a writer presses the move chord on a focused body block, or in
+  the text box of a block editor, in edit mode, Markdown OKF Studio SHALL move
+  the block one place, saving and reopening the editor when the chord comes from
+  the text box, and keeping the block inside its admonition or alert.
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -59,7 +57,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When a writer presses Alt+ArrowUp or Alt+ArrowDown on a focused body block in edit mode, the page SHALL request the move of that block and focus the block at its new place, and the move chord in the text box of a block editor does the same after saving the edit and reopens the editor with the caret where it was; inside an admonition or an alert the chord moves the edited direct block among the blocks of that admonition.
+When a writer presses the move chord on a focused body block, or in the text box of a block editor,
+in edit mode, Markdown OKF Studio SHALL move the block one place, saving and reopening the editor
+when the chord comes from the text box, and keeping the block inside its admonition or alert.
 
 ### Scenario S1 (nominal): Alt+Arrow on a focused block or insert point
 
@@ -138,13 +138,6 @@ A direct block of an admonition or an alert is a block of its body with no eleme
 | The edited block, or the block it would swap with, is not a direct block, as the table of a `{table}` directive, with or without a caption, held in a figure that carries no source line | The key is consumed and nothing moves |
 | The edited block, or the block it would swap with, is a directive of the body (`{mermaid}`, `{math}`, `{code-block}` with or without a caption, `{list-table}`, `{csv-table}`, a nested one-line admonition) or a bare LaTeX environment | The two blocks swap whole, opening line to closing line; no line enters a fence |
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-EDIT-020: the arrows of an insert point and the reason shown for a refused move, also for a move refused inside an admonition.
-- SwRS-MDOKFSTUDIO-EDIT-022: the host refuses a move that would start an admonition body with a block that hides it or becomes its title.
-- SwRS-MDOKFSTUDIO-EDIT-027: Alt+Arrow with a block selection moves the whole selection.
-- SwRS-MDOKFSTUDIO-EDIT-042: the accepted shape of previewBlockMove.
-
 ### Verification notes
 
 - Method: test/page/runtimeBlockMoves.test.ts: `T37: Alt+ArrowDown on a focused block and Alt+ArrowUp on its bar button post the move` (scenario 1), `T37: a key repeat during the round trip does not move twice; the block takes the focus` (scenarios 1 and 2), `T37: other chords and other targets do not move a block` and `T37: plain Alt+Arrow in the text box stays native; the shortcut chord is the only one handled` (scenarios 3 and 7), `T37: a refused keyboard move can be retried` (scenario 4; it asserts only that the second chord posts a second message, so the focus and the missing reason are untested), `T37: Ctrl+Alt+ArrowDown saves, moves, then reopens the editor with the caret in place` and `T37: with nothing to save the chord closes the editor and moves at once` (scenario 6), `T37: on macOS the chord is Cmd+Alt, and Ctrl+Alt does nothing special` (scenario 7).
@@ -157,6 +150,13 @@ A direct block of an admonition or an alert is a block of its body with no eleme
 - Method: test/session/boxBlockSourceLines.test.ts, with the neighbour `moveNeighbour` gives on the rendered page, moved by the real `PreviewManager`: every directive of an admonition and of an alert, a `{list-table}`, a `{csv-table}`, a LaTeX environment and a nested one-line admonition swap whole with the blocks beside them, as do a directive and a code block that end an admonition left open at the end of the file; neither a `{table}`, with or without a caption, nor its neighbour moves past it, in an admonition and in an alert, while two blocks away from it swap (scenario 8).
 - Criteria: A single message per key press. blockOfTarget returns the block of the bar. inFlight blocks requestBlockMove. moveChordDirection and the target checks of the keydown listener return no move for other chords. blockMoveInFlight is undefined after a refusal and after 5000 ms. The pending navigation carries direction and caretOffset. closeBlockEdit(true) precedes requestBlockMove. moveBlockFromEditor returns true for every handled chord. moveNeighbour gives the neighbour of every move, a body block's or a direct block's inside its admonition, and a move in flight finds its block again whether it is top-level or inner.
 
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-EDIT-020: the arrows of an insert point and the reason shown for a refused move, also for a move refused inside an admonition.
+- SwRS-MDOKFSTUDIO-EDIT-022: the host refuses a move that would start an admonition body with a block that hides it or becomes its title.
+- SwRS-MDOKFSTUDIO-EDIT-027: Alt+Arrow with a block selection moves the whole selection.
+- SwRS-MDOKFSTUDIO-EDIT-042: the accepted shape of previewBlockMove.
+
 <!-- okf:links:start -->
 ### Links
 
@@ -165,7 +165,7 @@ A direct block of an admonition or an alert is a block of its body with no eleme
 - Derives from:
   - [StRS-MDOKFSTUDIO-EDIT-007](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-007.md): A writer reorders blocks with arrows, keys and selections
 - Depends on:
-  - [SwRS-MDOKFSTUDIO-EDIT-009](SwRS-MDOKFSTUDIO-EDIT-009.md): One edit at a time: an open editor blocks other edits, opens and refreshes
-  - [SwRS-MDOKFSTUDIO-EDIT-013](SwRS-MDOKFSTUDIO-EDIT-013.md): Every host source edit is one undo step, renders once and reports a failed apply
+  - [SwRS-MDOKFSTUDIO-EDIT-009](SwRS-MDOKFSTUDIO-EDIT-009.md): One edit at a time: an open editor blocks competing actions
+  - [SwRS-MDOKFSTUDIO-EDIT-013](SwRS-MDOKFSTUDIO-EDIT-013.md): A source edit made for the preview is one undo step and renders once
   - [SwRS-MDOKFSTUDIO-TRUST-016](../trust/SwRS-MDOKFSTUDIO-TRUST-016.md): Every page request is answered once or ends with a readable error
 <!-- okf:links:end -->

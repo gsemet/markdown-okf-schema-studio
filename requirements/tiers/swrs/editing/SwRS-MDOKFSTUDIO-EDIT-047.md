@@ -2,13 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-047
 uuid: 5d0d9d3a-4e3e-450a-a18a-3b95e27218f8
-title: An emptied top-level block or list item is deleted with its separator
-  when the writer commits it
-description: When the writer erases the whole text of the editor of a top-level
-  body block or of a list item and commits it (Done, Ctrl or Cmd+Enter, or a
-  blur that commits), the host SHALL delete that block with its trailing blank
-  lines and one separator in one edit, instead of writing a placeholder line,
-  and keep the document's line endings and its final line break.
+title: An emptied block or list item is deleted with its separator
+description: When a writer commits a block editor or list item editor whose text
+  is erased, Markdown OKF Studio SHALL delete that top-level block or list item
+  with its trailing blank lines and one separator in one edit, keeping the line
+  endings of the document.
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -46,31 +44,33 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## An emptied top-level block or list item is deleted with its separator when the writer commits it
+## An emptied block or list item is deleted with its separator
 
 ### Normative behavior
 
-When the writer erases the whole text of the editor of a top-level body block or of a list item and commits it (Done, Ctrl or Cmd+Enter, or a blur that commits), the host SHALL delete that block with its trailing blank lines and one separator in one edit, instead of writing a placeholder line, and keep the document's line endings and its final line break.
+When a writer commits a block editor or list item editor whose text is erased, Markdown OKF Studio
+SHALL delete that top-level block or list item with its trailing blank lines and one separator in
+one edit, keeping the line endings of the document.
 
-### Scenario S1: A paragraph in the middle
+### Scenario S1 (nominal): A paragraph in the middle
 
 - GIVEN the document `# Title`, `First.` and `Second paragraph.` separated by blank lines, and the editor of "First." erased
 - WHEN the writer commits it, before or after the autosave of the empty text reached the document
 - THEN the document is `# Title`, a blank line, `Second paragraph.` and the final line break
 
-### Scenario S2: Edges of the deletion
+### Scenario S2 (boundary): Edges of the deletion
 
 - GIVEN an emptied first block, last block, tight list item, loose list item, or a block whose range ends on blank lines, in a document with CR LF or a lone CR
 - WHEN the writer commits it
 - THEN no blank line is left at the start, the block above keeps the final line break, a tight list stays tight, a loose list keeps one blank line between its items, the trailing blank lines go with the block, and the document's line ending is kept
 
-### Scenario S3: One edit before an autosave, two after
+### Scenario S3 (boundary): One edit before an autosave, two after
 
 - GIVEN an erased editor
 - WHEN the writer commits it before any autosave reached the document, or after one wrote the placeholder line
 - THEN one edit deletes the block (one undo brings it back), or the autosave and the deletion are two edits (two undos)
 
-### Scenario S4: Cases that keep the placeholder line
+### Scenario S4 (refusal): Cases that keep the placeholder line
 
 - GIVEN a block inside a list item, an alert, a quote, an admonition or another container, an item left as `- `, an autosave of an empty text, Escape or Cancel, or held lines that no longer match the block
 - WHEN the writer commits it
@@ -98,5 +98,5 @@ When the writer erases the whole text of the editor of a top-level body block or
 
 - Derives from:
   - [StRS-MDOKFSTUDIO-EDIT-006](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-006.md): A writer adds blocks and starts an empty document from the preview
-  - [StRS-MDOKFSTUDIO-EDIT-009](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-009.md): Preview edits land exactly, in one undo step, keep line endings, or are refused with a reason
+  - [StRS-MDOKFSTUDIO-EDIT-009](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-009.md): A writer's preview edits land exactly or are refused with a reason
 <!-- okf:links:end -->

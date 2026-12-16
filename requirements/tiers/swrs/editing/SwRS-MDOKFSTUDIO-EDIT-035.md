@@ -2,12 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-035
 uuid: 17d9f2c8-1351-4087-b71d-f7f5eb61eb1c
-title: "Opening, saving and closing an editor keep the reading position"
-description: "When a writer opens, saves or closes an editor, the extension SHALL
-  keep the edited block, table or properties section at its screen position: the page
-  scrolls by the palette height on opening and back on closing, and the final save
-  carries the source line and the viewport top (pinLine and pinViewportTop) that the
-  host puts back at the same viewport top on the next render."
+title: Opening, saving and closing an editor keep the reading position
+description: When a writer opens, saves or closes an editor, Markdown OKF Studio
+  SHALL keep the edited block, table or properties section at its screen
+  position.
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -61,14 +59,17 @@ supersedes: []
 
 ### Normative behavior
 
-When a writer opens, saves or closes an editor, the extension SHALL keep the edited block, table or properties section at its screen position: the page scrolls by the palette height on opening and back on closing, and the final save carries the source line and the viewport top (pinLine and pinViewportTop) that the host puts back at the same viewport top on the next render.
+When a writer opens, saves or closes an editor, Markdown OKF Studio SHALL keep the edited block,
+table or properties section at its screen position.
 
 ### Scenario S1 (nominal): The final save of a block carries the pin
+
 - GIVEN an editor on a paragraph at line 12 whose frame top is at 180 px after a palette shift of 40 px
 - WHEN the final save is posted
 - THEN it carries pinLine 12 and pinViewportTop 220, the top of the frame plus the shift, because the rendered paragraph is hidden; an insertion editor uses the line after its bar
 
 ### Scenario S2 (nominal): Table and properties saves carry the pin
+
 | Input | Outcome |
 | --- | --- |
 | A table visible in the pane, a cell edited and Enter pressed | The final save carries the source line and the viewport top of the table, and after the re-render the table top is within 3 px of its position at the moment of Enter |
@@ -80,41 +81,49 @@ When a writer opens, saves or closes an editor, the extension SHALL keep the edi
 | A properties section with an empty rectangle | No pin fields are sent |
 
 ### Scenario S3 (boundary): Out of range
+
 - GIVEN a viewport top beyond 100000 px or not finite
 - WHEN the final save is posted
 - THEN it carries no pin fields
 
 ### Scenario S4 (nominal): The host stores the pin
+
 - GIVEN a final save with pinLine 12 and pinViewportTop 180
 - WHEN the host handles it
 - THEN the pin is stored for five seconds and used by the first render of that version or later, which puts the line back at the same viewport top
 
 ### Scenario S5 (boundary): A save without a pin
+
 - GIVEN a final save without both pin fields
 - WHEN the host handles it
 - THEN no pin is stored
 
 ### Scenario S6 (nominal): Opening an editor keeps the clicked text where it was
+
 - GIVEN a paragraph centred in the view and a palette that adds height above the frame
 - WHEN its editor opens and the source arrives
 - THEN the page moves by the palette height only, without overshoot or oscillation, and the clicked text moves by at most 2 px
 
 ### Scenario S7 (boundary): Page at the top
+
 - GIVEN a page scrolled to its very top
 - WHEN an editor opens
 - THEN the page is not scrolled
 
 ### Scenario S8 (nominal): Closing an editor scrolls the page back
+
 - GIVEN an editor that opened with a palette shift of 40 px
 - WHEN it closes
 - THEN the page scrolls back by 40 px, within the scroll bounds of the page, and the anchor line is updated
 
 ### Scenario S9 (boundary): Close without a shift
+
 - GIVEN an editor that opened without a shift
 - WHEN it closes
 - THEN the page is not scrolled
 
 ### Verification notes
+
 - Method: test/page/runtimeScroll.test.ts with `a final block save carries the edited element's pin; an autosave does not` changes the target geometry when the saving status appears and checks that the final save retains the pre-status pin.
 - Method: test/integration/realInput/editorWidgets.ts with the markers in test/integration/realInput/markers.ts: real-input scenario scenarioSaveKeepsBlockInPlace (screenshot block-editing/r19) checks the block pin and the opening without a jump; the same scenario with the id table-editing/r07-save-keeps-table-in-place checks the table row (drift at most 3 px).
 - Method: test/visual/scenarioDefinitions2.ts: visual scenarios block-editing/v13 (dark, 900 px) and block-editing/v14 (light, 460 px) check the block pin and the opening of an editor; docs/scroll-anchoring.md rule R7.
@@ -129,7 +138,7 @@ When a writer opens, saves or closes an editor, the extension SHALL keep the edi
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-EDIT-004](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-004.md): Typed text is saved, survives updates and is never lost on leaving
+  - [StRS-MDOKFSTUDIO-EDIT-004](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-004.md): A writer never loses text typed in a block editor
   - [StRS-MDOKFSTUDIO-FM-005](../../strs/frontmatter/StRS-MDOKFSTUDIO-FM-005.md): A writer edits metadata values in place with fitting controls
   - [StRS-MDOKFSTUDIO-TABLE-001](../../strs/tables/StRS-MDOKFSTUDIO-TABLE-001.md): A writer edits a table cell in place and never loses the text
 <!-- okf:links:end -->

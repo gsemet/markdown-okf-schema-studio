@@ -124,7 +124,7 @@ sequenceDiagram
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derived by:
-  - [SwRS-MDOKFSTUDIO-EDIT-092](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-092.md): Thread surrounds the block with thread markers and writes a thread block below it
+  - [SwRS-MDOKFSTUDIO-EDIT-092](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-092.md): The Thread button starts a comment thread around a block
   - [SwRS-MDOKFSTUDIO-REVIEW-029](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-029.md): An inline THREAD comment shows as a thread chip with its messages
   - [SwRS-MDOKFSTUDIO-REVIEW-030](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-030.md): An open inline thread offers Reply and Delete thread
   - [SwRS-MDOKFSTUDIO-REVIEW-031](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-031.md): The host appends a valid reply inside the thread comment under the author
@@ -136,5 +136,5 @@ sequenceDiagram
   - [SwRS-MDOKFSTUDIO-REVIEW-057](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-057.md): A thread block targets a passage of a code block with a target element
   - [SwRS-MDOKFSTUDIO-REVIEW-058](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-058.md): A code target is found again at its stored start, else at the nearest occurrence
 - Depends on:
-  - [SwRS-MDOKFSTUDIO-EDIT-013](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-013.md): Every host source edit is one undo step, renders once and reports a failed apply
+  - [SwRS-MDOKFSTUDIO-EDIT-013](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-013.md): A source edit made for the preview is one undo step and renders once
 <!-- okf:links:end -->

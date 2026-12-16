@@ -2,12 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-126
 uuid: c1497b7b-91bf-4ec8-b5db-eac213db783a
-title: Grid form inserts a MyST grid of cards
-description: When the writer chooses Grid from the MyST palette or the slash
-  menu, the extension SHALL open a form for the grid columns, gutter, number of
-  cards and the header, footer and link of each card and, on Insert, write a
-  {grid} directive holding that many {grid-item-card} directives after the
-  selection.
+title: "The Grid form writes a MyST grid of cards after the selection"
+description: "When the writer chooses Grid in the MyST palette or the slash menu,
+  Markdown OKF Studio SHALL open a form for the grid columns, gutter, number of cards
+  and the header, footer and link of each card and, on Insert, write a grid directive
+  holding that many card directives after the selection."
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -36,11 +35,11 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## Grid form inserts a MyST grid of cards
+## The Grid form writes a MyST grid of cards after the selection
 
 ### Normative behavior
 
-When the writer chooses Grid from the MyST palette or the slash menu, the extension SHALL open a form for the grid columns, gutter, number of cards and the header, footer and link of each card and, on Insert, write a {grid} directive holding that many {grid-item-card} directives after the selection.
+When the writer chooses Grid in the MyST palette or the slash menu, Markdown OKF Studio SHALL open a form for the grid columns, gutter, number of cards and the header, footer and link of each card and, on Insert, write a grid directive holding that many card directives after the selection.
 
 ### Scenario S1 (nominal): Open the form and insert
 
@@ -65,6 +64,7 @@ The vertical bar character inside a value is read as the separator between cards
 - Method: test/page/modules/cardGridDirectives.test.ts (generated MyST of the grid, including the per-card header, footer and link, and the validation of each field)
 - Method: test/page/runtimePaletteActions.test.ts (the form opens from the toolbar button and from the slash menu, Insert writes the grid with the per-card options, an invalid value keeps the form open)
 - Criteria: The text written is the {grid} directive the renderer draws as a grid of cards, each with the header and footer typed in the form; the Grid button shows in the MyST and Full palette modes only.
+- Details: the directives written are {grid} and {grid-item-card}.
 
 <!-- okf:links:start -->
 ### Links

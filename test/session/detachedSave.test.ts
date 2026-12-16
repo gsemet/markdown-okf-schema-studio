@@ -205,7 +205,7 @@ test("a held open is refused when the detached edit fails", async () => {
   assert.deepEqual(errors(run).filter((entry) => entry.error === BUSY).map((entry) => entry.editId), ["e2"]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-031#S11
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-135#S4
 test("an outside change while a final save is requested gives the text back and keeps the render waiting", async () => {
   const { run, open } = heldSave();
   await run.send("previewEditOpen", FIRST);
@@ -340,7 +340,7 @@ function outsideChange(run: Run): void {
   } as never);
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-031#S11
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-135#S4
 test("Q16: an outside change while the editor on a final save is still open gives the text back and keeps the editor", async () => {
   const run = fixture();
   await run.send("previewEditOpen", FIRST);
@@ -358,7 +358,7 @@ test("Q16: an outside change while the editor on a final save is still open give
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-031#S10
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-031#S11
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-135#S4
 test("Q13: an outside change during a detached final save gives the text back and the page reopens the editor", async () => {
   const { run } = heldSave();
   await detach(run);

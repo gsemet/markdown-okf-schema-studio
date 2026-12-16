@@ -2,13 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-107
 uuid: 2dfdd6e5-3c5e-4c22-9ea1-edecd54e8e5b
-title: The host lists the label targets of the document
-description: When the host answers previewListTargets, the extension SHALL list
-  the lines (name)= of the current document text that are outside code fences
-  and whose name starts with a letter or digit and holds only letters, digits,
-  underscore, dot, colon and hyphen, in source order, each with the heading or
-  first text line after it as detail clipped to 80 characters, at most 500
-  entries, and set the truncated flag when the list is cut.
+title: "The host lists the label targets of the document"
+description: "When the page asks the host for the labels of the document, the host
+  SHALL answer the label lines of the current text that are outside code fences, in
+  source order, each with the heading or text line after it, within a fixed number
+  of entries, and flag the list when it is cut."
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -47,7 +45,7 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the host answers previewListTargets, the extension SHALL list the lines (name)= of the current document text that are outside code fences and whose name starts with a letter or digit and holds only letters, digits, underscore, dot, colon and hyphen, in source order, each with the heading or first text line after it as detail clipped to 80 characters, at most 500 entries, and set the truncated flag when the list is cut.
+When the page asks the host for the labels of the document, the host SHALL answer the label lines of the current text that are outside code fences, in source order, each with the heading or text line after it, within a fixed number of entries, and flag the list when it is cut.
 
 ### Scenario S1 (nominal): Labels
 
@@ -86,15 +84,16 @@ When the host answers previewListTargets, the extension SHALL list the lines (na
 - WHEN the host answers for the current document
 - THEN previewListTargetsResult repeats the editId and holds ok true, the items (value and label are the name, the detail is the heading or text) and the truncated flag; a message without a valid editId is ignored by the envelope check (see SwRS-MDOKFSTUDIO-TRUST-011), a stale or out-of-date request is answered or dropped by the gate (see SwRS-MDOKFSTUDIO-TRUST-013) and the answer is matched by its editId (see SwRS-MDOKFSTUDIO-TRUST-016)
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-TRUST-013: the out-of-date answer The preview is out of date. Try again once it has refreshed. of a label request.
-
 ### Verification notes
 
 - Method: test/core/mapping/mystTargets.test.ts (documentTargets lists (label)= names with the heading or text that follows; ignores labels in code fences and malformed names; caps the list and says so; checks the labels, fences and bad names, detail and size scenarios)
 - Method: test/integration/mystPickers.test.ts (the labels first and second are listed with their detail; checks the labels scenario and the shape of the answer)
 - Criteria: A label line may have blanks around it and nothing else; the popover shows More entries exist. Type to narrow the list. when the flag is set.
+- Details: the request is previewListTargets and the answer previewListTargetsResult; a label line is (name)= where name starts with a letter or digit and holds only letters, digits, underscore, dot, colon and hyphen, at most 100 characters; the detail is clipped to 80 characters; the list holds at most 500 entries and the truncated flag is set when it is cut.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-TRUST-013: the out-of-date answer The preview is out of date. Try again once it has refreshed. of a label request.
 
 <!-- okf:links:start -->
 ### Links
@@ -102,7 +101,7 @@ When the host answers previewListTargets, the extension SHALL list the lines (na
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-EDIT-014](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-014.md): A writer picks labels, documents, citations and code languages from host lists, with feedback
+  - [StRS-MDOKFSTUDIO-EDIT-014](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-014.md): A writer picks labels, documents, citations and code languages
 - Depends on:
   - [SwRS-MDOKFSTUDIO-TRUST-011](../trust/SwRS-MDOKFSTUDIO-TRUST-011.md): A page message needs a registered type and a valid envelope
   - [SwRS-MDOKFSTUDIO-TRUST-013](../trust/SwRS-MDOKFSTUDIO-TRUST-013.md): A page message reaches its handler only if the gate of its type passes

@@ -2,11 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-119
 uuid: 5c2f5b67-14a5-4791-b112-1db66e8ae6a3
-title: The slash menu is an announced listbox of text-only rows
-description: While the slash menu is open, the extension SHALL expose it as a
-  listbox named Commands with option rows, announce the number of commands in a
-  polite live region, set every entry as text, and keep the lit command readable
-  when the system forces colours.
+title: "The slash menu is an announced listbox of text-only rows"
+description: "While the slash menu is open, Markdown OKF Studio SHALL expose it as
+  a named listbox of option rows, announce the number of commands in a polite live
+  region, set every entry as text, and keep the lit command readable in forced-colours
+  mode."
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -43,7 +43,7 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-While the slash menu is open, the extension SHALL expose it as a listbox named Commands with option rows, announce the number of commands in a polite live region, set every entry as text, and keep the lit command readable when the system forces colours.
+While the slash menu is open, Markdown OKF Studio SHALL expose it as a named listbox of option rows, announce the number of commands in a polite live region, set every entry as text, and keep the lit command readable in forced-colours mode.
 
 ### Scenario S1 (nominal): Open menu
 - GIVEN an open menu
@@ -81,6 +81,7 @@ While the slash menu is open, the extension SHALL expose it as a listbox named C
 - Method: test/core/paste/paletteReq.requirements.test.ts (scenario "Forced colours": the slash menu uses Canvas and the lit command Highlight; the usual-mode row is untested)
 - Method: visual scenarios palette-slash/v11-slash-strict-light-900, palette-slash/v12-slash-gfm-light-900, palette-slash/v13-slash-myst-light-900, palette-slash/v14-slash-myst-filtered-dark-900 ("Open menu": the menu exposes its ARIA state)
 - Criteria: Each row has an id and aria-selected; the groups have the role group and are labelled by their heading. The live region has role status and aria-live polite. No user text reaches innerHTML. The lit option has a 2 px Highlight outline in forced-colours mode.
+- Details: the listbox is named Commands.
 
 <!-- okf:links:start -->
 ### Links

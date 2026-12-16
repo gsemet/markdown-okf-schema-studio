@@ -3,10 +3,9 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-073
 uuid: e07509d3-c0d9-463d-baf5-258b09b85ac8
 title: Every edit bar button shows the slide-in tooltip
-description: While a block editor is open, the extension SHALL give every button
-  of its edit bar the data-tooltip attribute with the text of its title, so that
-  hovering or focusing the button shows the same sliding tooltip bubble as the
-  floating toolbar.
+description: While a block editor is open, Markdown OKF Studio SHALL show, when
+  a writer hovers or focuses a button of its edit bar, the same sliding tooltip
+  bubble as the floating toolbar, with the text of the button's title.
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -38,7 +37,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-While a block editor is open, the extension SHALL give every button of its edit bar the data-tooltip attribute with the text of its title, so that hovering or focusing the button shows the same sliding tooltip bubble as the floating toolbar.
+While a block editor is open, Markdown OKF Studio SHALL show, when a writer hovers or focuses a
+button of its edit bar, the same sliding tooltip bubble as the floating toolbar, with the text of
+the button's title.
 
 ### Scenario S1 (nominal): Hovering a button
 
@@ -55,6 +56,7 @@ While a block editor is open, the extension SHALL give every button of its edit 
 ### Verification notes
 
 - Method: test/page/runtimeEditPalette.test.ts (T21b: every palette button carries a data-tooltip equal to its title); test/core/preview/previewStyles.test.ts (the edit bar tooltip rules); visual scenarios palette-slash/v23-edit-bar-tooltip-rule-cream-900 and v24-edit-bar-tooltip-rule-dark-900 (hovered button shows its bubble)
+- Detail: every button of the edit bar carries the data-tooltip attribute with the text of its title.
 - Criteria: Every direct button of the edit bar has a non-empty data-tooltip equal to its title; the computed ::after of the hovered button is visible, opaque and contains the button's name.
 
 <!-- okf:links:start -->

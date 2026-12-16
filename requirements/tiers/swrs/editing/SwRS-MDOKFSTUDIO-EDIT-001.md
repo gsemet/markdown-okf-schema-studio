@@ -3,11 +3,10 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-001
 uuid: 316e3fc1-d2a8-43ab-9eaf-a67304f9bd1f
 title: Clicking a checkbox toggles one source character
-description: When a writer clicks a checkbox in reading or edit mode, the
-  extension SHALL edit only the character between its brackets, without opening
+description: When a writer clicks a checkbox in reading or edit mode, Markdown
+  OKF Studio SHALL edit only the character between its brackets, without opening
   a block editor, and revert the checkbox with the reason shown next to it when
-  the host refuses the toggle or receives an invalid previewCheckboxToggle
-  message.
+  the host refuses the toggle.
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -67,7 +66,9 @@ supersedes: []
 
 ### Normative behavior
 
-When a writer clicks a checkbox in reading or edit mode, the extension SHALL edit only the character between its brackets, without opening a block editor, and revert the checkbox with the reason shown next to it when the host refuses the toggle or receives an invalid previewCheckboxToggle message.
+When a writer clicks a checkbox in reading or edit mode, Markdown OKF Studio SHALL edit only the
+character between its brackets, without opening a block editor, and revert the checkbox with the
+reason shown next to it when the host refuses the toggle.
 
 ### Scenario S1 (nominal): Toggle in reading mode
 
@@ -129,7 +130,6 @@ A previewCheckboxToggle message with line 3, endLine 3, column 4, checked true i
 | a rejected toggle that names the shown document, a render and an edit id | the page is answered with the error 'The checkbox request was not understood. Refresh the preview.' and no edit is made, so the box does not stay busy |
 | a rejected toggle without an edit id, or for another document | dropped without an answer |
 
-
 ### Verification notes
 
 - Method: test/core/edits/sourceEdits.test.ts (toggle in reading mode, uppercase marker: unit tests of the one-character edit).
@@ -150,8 +150,8 @@ A previewCheckboxToggle message with line 3, endLine 3, column 4, checked true i
   - [SwRS-MDOKFSTUDIO-TRUST-003](../trust/SwRS-MDOKFSTUDIO-TRUST-003.md): The host handles page messages the same whatever the trust
   - [SwRS-MDOKFSTUDIO-TRUST-013](../trust/SwRS-MDOKFSTUDIO-TRUST-013.md): A page message reaches its handler only if the gate of its type passes
   - [SwRS-MDOKFSTUDIO-TRUST-016](../trust/SwRS-MDOKFSTUDIO-TRUST-016.md): Every page request is answered once or ends with a readable error
-  - [SwRS-MDOKFSTUDIO-EDIT-009](SwRS-MDOKFSTUDIO-EDIT-009.md): One edit at a time: an open editor blocks other edits, opens and refreshes
-  - [SwRS-MDOKFSTUDIO-EDIT-013](SwRS-MDOKFSTUDIO-EDIT-013.md): Every host source edit is one undo step, renders once and reports a failed apply
+  - [SwRS-MDOKFSTUDIO-EDIT-009](SwRS-MDOKFSTUDIO-EDIT-009.md): One edit at a time: an open editor blocks competing actions
+  - [SwRS-MDOKFSTUDIO-EDIT-013](SwRS-MDOKFSTUDIO-EDIT-013.md): A source edit made for the preview is one undo step and renders once
 - Relates to:
   - [SwRS-MDOKFSTUDIO-MDEXT-003](../markdown-extensions/SwRS-MDOKFSTUDIO-MDEXT-003.md): Clicking a checkbox in a table cell toggles one source character
   - [SwRS-MDOKFSTUDIO-GFM-016](../gfm/SwRS-MDOKFSTUDIO-GFM-016.md): A task list item renders as a checkbox with its source position

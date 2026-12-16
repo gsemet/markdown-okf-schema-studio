@@ -290,5 +290,5 @@ When a writer converts a pipe table, a list-table or a simple HTML table to anot
 - Derives from:
   - [StRS-MDOKFSTUDIO-TABLE-005](../../strs/tables/StRS-MDOKFSTUDIO-TABLE-005.md): A writer converts a table between pipe, list-table and HTML forms
 - Depends on:
-  - [SwRS-MDOKFSTUDIO-EDIT-013](../editing/SwRS-MDOKFSTUDIO-EDIT-013.md): Every host source edit is one undo step, renders once and reports a failed apply
+  - [SwRS-MDOKFSTUDIO-EDIT-013](../editing/SwRS-MDOKFSTUDIO-EDIT-013.md): A source edit made for the preview is one undo step and renders once
 <!-- okf:links:end -->

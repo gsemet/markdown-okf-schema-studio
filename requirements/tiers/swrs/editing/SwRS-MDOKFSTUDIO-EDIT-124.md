@@ -2,10 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-124
 uuid: 0415d3cc-3f2f-4d87-b2fe-acf8016b2f43
-title: Caret on an alert or admonition type lists the types
-description: When the caret is on the type of a GitHub alert head or of a MyST
-  admonition directive, the extension SHALL show above it a list of the types of
-  that syntax with their icons, and a chosen type replaces the type text only.
+title: "The type list opens when the caret is on an alert or admonition type"
+description: "When the caret is on the type of a GitHub alert head or of a MyST admonition
+  directive, Markdown OKF Studio SHALL show above it a list of the types of that syntax
+  with their icons, and replace only the type text with a chosen type."
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -34,11 +34,11 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## Caret on an alert or admonition type lists the types
+## The type list opens when the caret is on an alert or admonition type
 
 ### Normative behavior
 
-When the caret is on the type of a GitHub alert head or of a MyST admonition directive, the extension SHALL show above it a list of the types of that syntax with their icons, and a chosen type replaces the type text only.
+When the caret is on the type of a GitHub alert head or of a MyST admonition directive, Markdown OKF Studio SHALL show above it a list of the types of that syntax with their icons, and replace only the type text with a chosen type.
 
 ### Scenario S1 (nominal): Choosing a type
 

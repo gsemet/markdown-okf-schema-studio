@@ -2,11 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-039
 uuid: 51d2630d-2578-4051-aa82-15ec1f6c687b
-title: A block editor that opens late leaves the focus in a field that took it
-description: "When the source of a block editor or of a table cell editor reaches
-  the page after another text field outside the editor took the focus (the find field
-  opened with Cmd/Ctrl+F right after the click), the page SHALL build the editor without
-  moving the focus, so text typed in that field never reaches the Markdown source."
+title: A late-opening editor leaves the focus in the field that took it
+description: When the source of a block or table cell editor reaches the page
+  after another text field outside the editor took the focus, the page SHALL
+  build the editor without moving the focus, so that text typed in that field
+  never reaches the Markdown source.
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -39,11 +39,13 @@ default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
 
-## A block editor that opens late leaves the focus in a field that took it
+## A late-opening editor leaves the focus in the field that took it
 
 ### Normative behavior
 
-When the source of a block editor or of a table cell editor reaches the page after another text field outside the editor took the focus (the find field opened with Cmd/Ctrl+F right after the click), the page SHALL build the editor without moving the focus, so text typed in that field never reaches the Markdown source.
+When the source of a block or table cell editor reaches the page after another text field outside
+the editor took the focus, the page SHALL build the editor without moving the focus, so that text
+typed in that field never reaches the Markdown source.
 
 ### Scenario S1 (nominal): The find field keeps the focus
 
@@ -54,7 +56,7 @@ When the source of a block editor or of a table cell editor reaches the page aft
 | Input | Outcome |
 | --- | --- |
 | Another text field, select or editable element outside the editor took the focus | It keeps the focus; the editor opens unfocused |
-| The focus is where it was when the editor opened (the page, the clicked block) | The text box takes the focus as in BLOCK-014 |
+| The focus is where it was when the editor opened (the page, the clicked block) | The text box takes the focus as in SwRS-MDOKFSTUDIO-EDIT-005 |
 | The focus moved into the editor frame itself | The text box takes the focus |
 
 ### Scenario S2 (boundary): The editor stays open

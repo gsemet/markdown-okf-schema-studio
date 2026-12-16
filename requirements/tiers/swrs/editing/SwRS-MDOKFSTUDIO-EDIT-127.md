@@ -2,12 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-127
 uuid: 25666803-c507-499e-85f7-3afd5999f328
-title: The Code-block button edits a MyST code-block directive in a form
-description: When the writer presses the Code-block (MyST) button in MyST mode,
-  the extension SHALL open a form for the language, line numbers, emphasized
-  lines, caption and name of the code-block directive at the caret, or of a new
-  one, and Apply SHALL write that directive in one undo step, leaving every
-  other option and the code unchanged.
+title: "The Code-block button edits a MyST code-block directive in a form"
+description: "When the writer presses the Code-block (MyST) button in MyST mode, Markdown
+  OKF Studio SHALL open a form for the language, line numbers, emphasized lines, caption
+  and name of the code-block directive at the caret or of a new one, and write that
+  directive on Apply in one undo step, leaving every other option and the code unchanged."
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -43,7 +42,7 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the writer presses the Code-block (MyST) button in MyST mode, the extension SHALL open a form for the language, line numbers, emphasized lines, caption and name of the code-block directive at the caret, or of a new one, and Apply SHALL write that directive in one undo step, leaving every other option and the code unchanged.
+When the writer presses the Code-block (MyST) button in MyST mode, Markdown OKF Studio SHALL open a form for the language, line numbers, emphasized lines, caption and name of the code-block directive at the caret or of a new one, and write that directive on Apply in one undo step, leaving every other option and the code unchanged.
 
 ### Scenario S1 (nominal): Edit an existing directive
 
@@ -83,6 +82,7 @@ When the writer presses the Code-block (MyST) button in MyST mode, the extension
 - Method: test/page/runtimeCodeBlockPanel.test.ts (the button with the caret in a directive opens the form filled; Apply rewrites in one edit; Apply without a change writes nothing; an invalid value keeps the form open and Escape closes it; the button outside a directive opens an empty form and Apply inserts)
 - Method: test/page/modules/editActions.test.ts and test/page/modules/editPalette.test.ts (the registry lists the Code-block (MyST) button after Key in the MyST palette only)
 - Criteria: The code and the options the form does not own are never rewritten.
+- Details: the directive is {code-block}; the options written are :linenos:, :emphasize-lines: and :name:.
 
 <!-- okf:links:start -->
 ### Links
