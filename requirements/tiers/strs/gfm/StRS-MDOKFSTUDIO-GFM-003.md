@@ -95,7 +95,7 @@ sequenceDiagram
 
 #### Path S2: Alerts and raw HTML tables
 
-1. A block quote starts with [!NOTE], [!TIP], [!IMPORTANT], [!WARNING] or [!CAUTION]
+1. A block quote starts with an alert marker such as [!NOTE]
    - SwRS-MDOKFSTUDIO-GFM-015: the page renders it as an admonition of that type
    - Option SwRS-MDOKFSTUDIO-GFM-015 (refusal): an unknown alert type is not an admonition
 2. The alert is drawn as an admonition, and the document holds a raw HTML table
