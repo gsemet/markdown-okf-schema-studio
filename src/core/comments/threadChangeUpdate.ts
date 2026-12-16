@@ -82,6 +82,22 @@ export interface ThreadChangeUpdate {
   add: readonly MarkerAddition[];
 }
 
+/** A line of the status region whose text moves with the lines of the document (CR 617): the text it has, the text it gets. */
+export interface MovedStatusDiagnostic {
+  from: string;
+  text: string;
+}
+
+const MAX_MOVED_DIAGNOSTICS = 500;
+const MAX_MOVED_TEXT = 20_000;
+
+/** Whether a value is a list of {@link MovedStatusDiagnostic} within the limits of a status region. */
+export function isMovedStatusDiagnostics(value: unknown): value is readonly MovedStatusDiagnostic[] {
+  return Array.isArray(value) && value.length <= MAX_MOVED_DIAGNOSTICS
+    && value.every((entry: Record<string, unknown> | null) => !!entry && typeof entry.from === "string"
+      && entry.from.length <= MAX_MOVED_TEXT && typeof entry.text === "string" && entry.text.length <= MAX_MOVED_TEXT);
+}
+
 /** The most steps, markers and characters of blank runs an update carries. */
 export const MAX_UPDATE_ENTRIES = 1000;
 const MAX_BLANK_RUNS_LENGTH = 4 * 1024 * 1024;

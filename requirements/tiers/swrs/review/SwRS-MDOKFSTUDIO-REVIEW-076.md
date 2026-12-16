@@ -35,6 +35,8 @@ scenarios:
   title: The next request of the page is not stale
 - id: S8
   title: A create, a move or a retarget under a conf.py with extensions
+- id: S9
+  title: A diagnostic on or below the first changed line
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -61,6 +63,7 @@ implemented_in_files:
 - src/session/pageMessages.ts
 tested_in_files:
 - test/core/comments/placementCheckCost.test.ts
+- test/core/comments/threadChangeDiagnostics.test.ts
 - test/core/comments/threadCreateChange.test.ts
 - test/core/comments/threadOnlyChange.test.ts
 - test/core/protocol/hostToPage.test.ts
@@ -79,7 +82,7 @@ default_owner_email: gaetan@xeberon.net
 
 When a reviewer creates, replies to, resolves, reopens, moves into the document, retargets or deletes a review thread and the change to the document is a thread-only change, the session SHALL update the page it shows in place with the page of the new text, without rendering the document, and SHALL render the current text as before whenever the change is not thread-only or the page does not confirm the update within 2 seconds.
 
-A change is thread-only for a preview when all of these hold: it is the edit of one comment action applied through the comments controller (never a typed edit, an undo, a redo, a block edit, a paste, a change from outside or an action of an inline `<!-- THREAD` chip); the preview shows the document, is visible, has loaded its page for the stage it shows, has no render pending and no earlier update unconfirmed, has no block editor open or being saved, and holds the text before the action as shown; `markdownOkfSchemaStudio.preview.incrementalUpdates` and `markdownOkfSchemaStudio.preview.showComments` are on; every diagnostic of the stage names no line or a line above the first line the action changes (the files the stage read, which a thread block never changes, do not matter: the nodes of an included file carry the lines of their `{include}` directive, which the line map moves with the others); and the page of the new text would differ from the shown page only by the marker elements the action adds or removes and by the attributes and identifiers that hold a source line, which the lines the action added or removed shift. The host decides the last point without rendering the document for the page: for a reply, a resolve, a reopen and a delete from the edits, and for a create, a move and a retarget from the render of the text before and of the text after that the placement check of the new thread already made (the same page with the thread's two marker elements added and the lines renumbered, byte for byte). The check renders with what the shown page was rendered with: its source path, the files it includes and the MyST extensions of the `conf.py` that governs the document, so that a `conf.py` that enables extensions does not make the document render. It says "not thread-only" whenever it cannot show it.
+A change is thread-only for a preview when all of these hold: it is the edit of one comment action applied through the comments controller (never a typed edit, an undo, a redo, a block edit, a paste, a change from outside or an action of an inline `<!-- THREAD` chip); the preview shows the document, is visible, has loaded its page for the stage it shows, has no render pending and no earlier update unconfirmed, has no block editor open or being saved, and holds the text before the action as shown; `markdownOkfSchemaStudio.preview.incrementalUpdates` and `markdownOkfSchemaStudio.preview.showComments` are on; no diagnostic of the stage names a line the action writes (a diagnostic that names no line, or a line above or below the lines the action writes, is the diagnostic a render of the new text gives, at the line the line map moves its text to: the host shifts its line in the stage, tells the page the lines of the status region whose number moved, and shows the shifted warnings in the Problems panel; the files the stage read, which a thread block never changes, do not matter: the nodes of an included file carry the lines of their `{include}` directive, which the line map moves with the others); and the page of the new text would differ from the shown page only by the marker elements the action adds or removes and by the attributes and identifiers that hold a source line, which the lines the action added or removed shift. The host decides the last point without rendering the document for the page: for a reply, a resolve, a reopen and a delete from the edits, and for a create, a move and a retarget from the render of the text before and of the text after that the placement check of the new thread already made (the same page with the thread's two marker elements added and the lines renumbered, byte for byte). The check renders with what the shown page was rendered with: its source path, the files it includes and the MyST extensions of the `conf.py` that governs the document, so that a `conf.py` that enables extensions does not make the document render. It says "not thread-only" whenever it cannot show it.
 
 ### Scenario S1 (nominal): A reply, a resolve or a reopen
 
@@ -108,7 +111,7 @@ A change is thread-only for a preview when all of these hold: it is the edit of 
 ### Scenario S5 (boundary): The cases that render
 
 - GIVEN a comment action
-- WHEN the change is not the one edit of a comment action (a typed edit, an undo, a redo, a block edit or a change from outside), another change is pending or being rendered or arrives while the update awaits its confirmation, the panel is hidden, the page is not ready for the stage, `incrementalUpdates` is off, a block editor is open, a diagnostic of the stage sits on or below the first line the action changes, or the rule cannot show that the page of the new text differs only as above (an edit outside the thread block, a delete that leaves two blocks touching or sits against a list, a quote or a code block, a create on a whole list or a raw HTML block, a move that finds no place for the thread so that it stays at the end of the document, a create whose two renders differ by more than the markers)
+- WHEN the change is not the one edit of a comment action (a typed edit, an undo, a redo, a block edit or a change from outside), another change is pending or being rendered or arrives while the update awaits its confirmation, the panel is hidden, the page is not ready for the stage, `incrementalUpdates` is off, a block editor is open, a diagnostic of the stage sits on a line the action writes, or the rule cannot show that the page of the new text differs only as above (an edit outside the thread block, a delete that leaves two blocks touching or sits against a list, a quote or a code block, a create on a whole list or a raw HTML block, a move that finds no place for the thread so that it stays at the end of the document, a create whose two renders differ by more than the markers)
 - THEN the current text renders as before, and the late answer of an update that was replaced does nothing
 
 ### Scenario S6 (failure): The page cannot apply the update, or does not confirm it
@@ -129,32 +132,37 @@ A change is thread-only for a preview when all of these hold: it is the edit of 
 - WHEN the reviewer saves a new thread, moves a thread of the comments file into the document, or retargets a thread
 - THEN the placement check has rendered the text before and the text after with the source path, the included files and the MyST extensions the shown page was rendered with, no render of the document is queued, and the page of the new text is shown as in S2
 
+### Scenario S9 (nominal): A diagnostic on or below the first changed line
+
+- GIVEN a preview whose stage holds diagnostics that name a line, one above the lines the action writes and one below them, whose status region lists both and whose Problems panel shows the extension warnings among them
+- WHEN the reviewer saves, replies, resolves, reopens or deletes a thread, or moves one into the document, and the action adds or removes lines above the diagnostic
+- THEN no render is queued, the stage holds the diagnostic of the lower line at the line its text now stands on, the page gets that line of its status region in the same message (the page shows the status region of a render of the new text), the Problems panel shows the warning on that line once the page confirmed the update, and a diagnostic on a line the action writes (the header of the thread block, a marker line it removes) still renders the current text
+
 ### Related requirements
 
 - SwRS-MDOKFSTUDIO-WORK-010: typing renders the new text; this is the exception for the comment actions.
 - SwRS-MDOKFSTUDIO-REVIEW-043: the elements the page restyles for a reply.
 - SwRS-MDOKFSTUDIO-REVIEW-044: the page places the threads of the update through the same update that changes only what differs.
 - SwRS-MDOKFSTUDIO-REVIEW-046: the marker elements the page of a thread carries, and the context of the placement check.
-- SwRS-MDOKFSTUDIO-MYST-018: the extension warnings of the stage stay where they are for these actions.
+- SwRS-MDOKFSTUDIO-MYST-018: the extension warnings of the stage move with the text for these actions, in the status region and in the Problems panel.
 - SwRS-MDOKFSTUDIO-TRUST-013: the `own-id` gate of the two answers of the page.
 
 ### Known issues
 
 - Known issue: A create on a whole list or a raw HTML block, a move that leaves the thread at the end of the document, and every other action on a thread of the comments file still render the current text.
-- Known issue: The 500 ms of a create on a 500 kB document is met by this requirement only where the update path is taken: a save still renders once the page has not confirmed the stage, and where the text of a diagnostic of the stage sits on or below the first changed line. The placement check renders the chunks the comment changes, and the chunks after it again where the lines it adds move their cuts, so its cost still follows the size of the document.
+- Known issue: The 500 ms of a create on a 500 kB document is met by this requirement only where the update path is taken: a save still renders once the page has not confirmed the stage. The placement check renders the chunks the comment changes, and the chunks after it again where the lines it adds move their cuts, so its cost still follows the size of the document.
 - Known issue: The generated page is not fingerprinted: the equivalence of the placement check with the shown page is shown in Chromium.
 - Known issue: A delete whose block or marker lines sit next to a list, a quote, a table or a code block (the neighbouring lines must be plain paragraph or heading lines at the same indentation), whose marker lines touch text inside a list item, or whose inline markers sit at the start of a line, are not shown to leave the page as a render gives it, so they render. A marker on a line of its own is removed with its line break only when it stands at a column of 0 to 3 spaces, and inside a list item only between blank lines whose neighbouring text is at the same column.
-- Known issue: A stage with a diagnostic that names a line on or below the first line the action changes renders: the line of its entry in the status region and in the Problems panel would have to move with the update. A stage with included files takes the update.
 - Known issue: The equivalence of S4 is checked in Chromium (the `visual` CI job), and skipped where no Chromium can start.
 
 ### Verification notes
 
 - Method: test/core/comments/threadOnlyChange.test.ts (the classifier: line maps, markers, blank runs, the marker lines of a thread placed on whole blocks and of hand-written markers in a list item with their line breaks, and every case that is not thread-only).
-- Method: test/session/threadChangeSession.test.ts (the real preview manager with a stub page: one message, the records, the confirmation, the refusal, the timeout, a change while waiting, the cases that render, a stage with included files and one with diagnostics above the change, a hidden panel, an undo and a redo, two previews, and each of the five actions, a move and a retarget with and without a `conf.py` that enables extensions: no render of the document) and test/core/comments/placementCheckCost.test.ts (the characters the check of a create gives to the chunk renderer of a document already shown).
-- Method: test/page/threadChangeInChromium.test.ts (the page of a reply, a resolve and a delete in Chromium, also on a document with included files, against a full load of the new text, markup and text node boundaries, edit mode off and on; the delete of markers around a whole block, around the last block of the page, set apart from a heading and on lines of their own in a list item; the three refusals leave the page unchanged).
+- Method: test/session/threadChangeSession.test.ts (the real preview manager with a stub page: one message, the records, the confirmation, the refusal, the timeout, a change while waiting, the cases that render, a stage with included files and one with diagnostics above and below the change, one with a diagnostic on a line the action writes, the Problems panel after an update, a hidden panel, an undo and a redo, two previews, and each of the five actions, a move and a retarget with and without a `conf.py` that enables extensions: no render of the document) and test/core/comments/placementCheckCost.test.ts (the characters the check of a create gives to the chunk renderer of a document already shown).
+- Method: test/page/threadChangeInChromium.test.ts (the page of a reply, a resolve and a delete in Chromium, also on a document with included files, against a full load of the new text, markup and text node boundaries, edit mode off and on; the delete of markers around a whole block, around the last block of the page, set apart from a heading and on lines of their own in a list item; the status region after a reply, a resolve and a delete with a diagnostic above and below equals a full load, and a page that lacks the line of the status region refuses; the three refusals leave the page unchanged), and test/core/comments/threadChangeDiagnostics.test.ts (the lines an action writes, and the shift of a diagnostic).
 - Method: test/core/comments/threadCreateChange.test.ts (the classifier of a create: words, heading, whole block, last block, the cases that are not thread-only, the renders reused) and test/page/threadCreateInChromium.test.ts (sixteen kinds of create, three kinds of create on a document with included files, a move and a retarget in Chromium against a full load of the new text, edit mode off and on, and a create, a move and a retarget under a `conf.py` that enables extensions on a document with included files; a page that lacks the place refuses and changes nothing).
 - Method: test/host-web/webStudio.test.ts (a reply in read-write mode in the web host), test/core/protocol/hostToPage.test.ts, test/core/protocol/pageToHost.test.ts and test/page/pageMessages.test.ts (the validators of the three messages).
-- Criteria: no render and no page HTML for S1 and S3; the compared pages are equal for S4; the render count is 0 for S2 and S8 and 1 for every case of S5 and S6; the request after the update is handled for S7.
+- Criteria: no render and no page HTML for S1 and S3; the compared pages are equal for S4; the render count is 0 for S2, S8 and S9 and 1 for every case of S5 and S6; the line of a diagnostic below the action is the line a render gives, in the stage, the status region and the Problems panel for S9; the request after the update is handled for S7.
 
 <!-- okf:links:start -->
 ### Links

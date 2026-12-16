@@ -60,6 +60,12 @@ Reason: the check that places a new comment rendered the "before" and "after" pa
 - Sources: src/core/render/mystRenderContext.ts, src/core/render/renderPipeline.ts, src/core/comments/inFilePlacement.ts, src/core/comments/inFileMove.ts, src/session/features/placementContext.ts, src/session/features/threadChanges.ts, src/session/features/comments.ts.
 - Tests: test/session/threadChangeSession.test.ts, test/page/threadCreateInChromium.test.ts, test/core/comments/placementCheckCost.test.ts.
 
+Second commit, the diagnostics: a diagnostic on or below the first changed line no longer renders (the other known issue of SwRS-MDOKFSTUDIO-REVIEW-076). Its line moves with the text through the line map of the update, in the stage, in the status region of the page (the message names the lines whose number moved) and in the Problems panel (after the page confirmed); a diagnostic on a line the action writes still renders.
+
+- Changed (proposed): SwRS-MDOKFSTUDIO-REVIEW-076 (new scenario S9; the diagnostics known issue is removed, the sentence on diagnostics in the thread-only rule and in S5 follows), SwRS-MDOKFSTUDIO-MYST-018 (related line).
+- Sources: src/core/comments/threadChangeDiagnostics.ts, src/core/comments/threadChangeUpdate.ts, src/core/protocol/hostToPage.ts, src/page/features/threadChange.ts, src/session/features/threadChanges.ts, src/session/features/diagnostics.ts, src/session/features/documentComments.ts.
+- Tests: test/session/threadChangeSession.test.ts, test/page/threadChangeInChromium.test.ts, test/core/comments/threadChangeDiagnostics.test.ts, test/core/protocol/hostToPage.test.ts.
+
 ### CR-620: the requirements are restructured into 13 scopes, renumbered from 001, with one wording (all StRS and SwRS ids)
 
 Reason: the 16 scopes copied the e2e groups, so a syntax scope mixed CommonMark, GFM and MyST and product areas were cut by test group. The bundle now has 13 scopes and tokens: `gfm` (GFM), `markdown-extensions` (MDEXT), `myst` (MYST), `diagrams` (DIAG), `frontmatter` (FM), `preview` (PREVIEW), `editing` (EDIT), `tables` (TABLE), `review` (REVIEW), `workspace` (WORK), `trust` (TRUST), `embed` (EMBED) and `delivery` (DELIV). `gfm` holds only GFM 0.29 (CommonMark included) and the extras GitHub documents, fenced code blocks included; the Studio's own syntax inventions are in `markdown-extensions`; the code directive and the list-table and `{table}` rendering are in `myst`. The scopes are no longer the e2e groups of `test/shared/e2eGroups.ts`.

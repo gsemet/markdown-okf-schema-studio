@@ -7,6 +7,7 @@ import { type CodeTarget, findCodeTarget } from "../../core/comments/codeTarget"
 import type { ThreadChangeUpdate } from "../../core/comments/threadChangeUpdate";
 import type { PlacedRender } from "../../core/comments/inFilePlacement";
 import { classifyCreate } from "../../core/comments/threadCreateChange";
+import { writtenLines, type WrittenLines } from "../../core/comments/threadChangeDiagnostics";
 import { classifyThreadChange, type ThreadActionKind } from "../../core/comments/threadOnlyChange";
 import { planRetarget } from "../../core/comments/inFileFormat";
 import { readThreadSource } from "../../core/comments/inFileSource";
@@ -50,6 +51,8 @@ export interface ThreadChangeClaim {
   before: string;
   after: string;
   update: ThreadChangeUpdate;
+  /** The lines of `before` the action writes: a diagnostic on one of them forces a render. */
+  written: readonly WrittenLines[];
 }
 
 /** Holds a claim while the action is applied; the returned function releases it. */
@@ -195,7 +198,10 @@ export async function editDocument(
     ? classifyThreadChange({ before: source, edits: planned.edits, thread: planned.change.thread, kind: planned.change.kind })
     : planned.rendered ? classifyCreate({ before: source, edits: planned.edits, rendered: planned.rendered }) : undefined;
   const release = hold && update
-    ? hold({ documentId: current.id, before: source, after: applyTextEdits(source, planned.edits), update })
+    ? hold({
+      documentId: current.id, before: source, after: applyTextEdits(source, planned.edits), update,
+      written: writtenLines(source, planned.edits),
+    })
     : undefined;
   try {
     const applied = await applyWrittenEdits(documents, current, planned.edits, { ownUndoStep: true });

@@ -4,7 +4,7 @@
  */
 
 import type { DiagnosticEntry, DiagnosticsSink } from "../../host-api/diagnostics";
-import type { RenderResult } from "../../core/render/renderPipeline";
+import type { PreviewDiagnostic, RenderResult, RenderStage } from "../../core/render/renderPipeline";
 import type { PreviewManager } from "../previewManager";
 import type { PreviewSession } from "../previewSession";
 
@@ -32,13 +32,26 @@ export class DiagnosticsController {
   // @implements_req SwRS-MDOKFSTUDIO-MYST-019
   /** Shows a document's MyST extension warnings in the Problems panel; trusted workspaces only. */
   public publish(preview: PreviewSession, result: RenderResult): void {
+    this.set(preview, result.stage, result.diagnostics);
+  }
+
+  // @implements_req SwRS-MDOKFSTUDIO-MYST-018
+  /**
+   * Shows the warnings of the stage again, on the lines the text now gives them: a comment action
+   * applied in place moved them with the text (CR 617), and no render follows to publish them.
+   */
+  public republish(preview: PreviewSession, stage: RenderStage): void {
+    this.set(preview, stage, stage.diagnostics);
+  }
+
+  private set(preview: PreviewSession, stage: RenderStage, diagnostics: readonly PreviewDiagnostic[]): void {
     const sink = this.sink;
     const document = preview.document;
     if (!sink || !document || !this.manager.host.workspace.trusted
-      || document.id !== result.stage.activeDocumentIdentity) {
+      || document.id !== stage.activeDocumentIdentity) {
       return;
     }
-    const entries = result.diagnostics
+    const entries = diagnostics
       .filter((diagnostic) => diagnostic.code === "myst-extension" && diagnostic.line !== undefined)
       .map((diagnostic) => {
         const line = Math.min(Math.max(diagnostic.line! - 1, 0), Math.max(document.lineCount - 1, 0));

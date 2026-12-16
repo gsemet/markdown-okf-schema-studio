@@ -32,6 +32,8 @@ exemption_reason:
 derived_by: []
 implemented_in_files:
 - src/session/features/diagnostics.ts
+- src/session/features/threadChanges.ts
+- src/session/hostEvents.ts
 tested_in_files:
 - test/integration/mystDiagnostics.test.ts
 default_owner_email: gaetan@xeberon.net
@@ -76,7 +78,7 @@ When a live preview shows a document with extension warnings in a trusted worksp
 - Criteria: Entries are tied to a live preview. The controller has no unit test of its own (integration only).
 
 ### Related requirements
-- SwRS-MDOKFSTUDIO-REVIEW-076: a comment action under a conf.py with extensions updates the shown page in place; the entries of the Problems view stay as they are while no diagnostic sits on or below the first changed line.
+- SwRS-MDOKFSTUDIO-REVIEW-076: a comment action under a conf.py with extensions updates the shown page in place; the entries of the Problems view move with the text, to the line a render of the new text gives, once the page confirmed the update (a diagnostic on a line the action writes renders).
 
 <!-- okf:links:start -->
 ### Links
