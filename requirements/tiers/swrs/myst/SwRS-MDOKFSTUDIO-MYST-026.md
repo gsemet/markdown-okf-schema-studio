@@ -3,10 +3,9 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-MYST-026
 uuid: bac5b09a-cb06-4454-b75d-ca211357df44
 title: A standalone page typesets maths with fonts held in the page
-description: When a standalone page holds a typeset formula, the Studio SHALL
-  put the KaTeX stylesheet into the page as one inline style whose fonts are
-  data URIs, so that the formula is drawn with the KaTeX fonts and nothing is
-  requested.
+description: When a standalone page holds a typeset formula, Markdown OKF Studio
+  SHALL put the KaTeX stylesheet into the page as one inline style whose fonts
+  are data URIs, so that nothing is requested.
 project: markdown-okf-schema-studio
 scope: myst
 req_lifecycle: proposed
@@ -40,7 +39,7 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When a standalone page holds a typeset formula, the Studio SHALL put the KaTeX stylesheet into the page as one inline style whose fonts are data URIs, so that the formula is drawn with the KaTeX fonts and nothing is requested.
+When a standalone page holds a typeset formula, Markdown OKF Studio SHALL put the KaTeX stylesheet into the page as one inline style whose fonts are data URIs, so that nothing is requested.
 
 ### Scenario S1 (nominal): Formulas are typeset with fonts held in the page
 
@@ -72,5 +71,5 @@ When a standalone page holds a typeset formula, the Studio SHALL put the KaTeX s
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-MYST-003](../../strs/myst/StRS-MDOKFSTUDIO-MYST-003.md): Maths is typeset offline and bad formulas stay readable
+  - [StRS-MDOKFSTUDIO-MYST-003](../../strs/myst/StRS-MDOKFSTUDIO-MYST-003.md): A writer reads typeset maths offline and keeps bad formulas readable
 <!-- okf:links:end -->

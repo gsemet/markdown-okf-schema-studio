@@ -3,11 +3,9 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-MYST-010
 uuid: 28989353-0a2b-4cdd-bf26-95bf60fcb267
 title: Labels show an anchor icon on the next block
-description: "When a document holds a `(name)=` label, the extension SHALL show a
-  faint anchor icon with the tooltip Anchor: name as the first child of the next paragraph
-  or heading without moving the text, make it a link target without duplicating an
-  existing id, and keep the icon out of the mapped blocks and the Tab order with the
-  absolute source line of its label."
+description: When a document holds a label line, Markdown OKF Studio SHALL show
+  a faint anchor icon on the next paragraph or heading without moving the text,
+  and make the icon a link target without duplicating an existing id.
 project: markdown-okf-schema-studio
 scope: myst
 req_lifecycle: proposed
@@ -43,7 +41,7 @@ supersedes: []
 
 ### Normative behavior
 
-When a document holds a `(name)=` label, the extension SHALL show a faint anchor icon with the tooltip Anchor: name as the first child of the next paragraph or heading without moving the text, make it a link target without duplicating an existing id, and keep the icon out of the mapped blocks and the Tab order with the absolute source line of its label.
+When a document holds a label line, Markdown OKF Studio SHALL show a faint anchor icon on the next paragraph or heading without moving the text, and make the icon a link target without duplicating an existing id.
 
 ### Scenario S1 (nominal): The icon sits on the next paragraph or heading
 - GIVEN `(intro)=` before a paragraph or heading

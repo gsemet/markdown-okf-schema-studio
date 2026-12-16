@@ -2,13 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-GFM-007
 uuid: 04e0c14a-7c6b-46b8-ba68-bc39a96757d3
-title: Fenced code in a supported language is highlighted, other code stays
-  literal
-description: When a document contains a fenced code block, the extension SHALL
-  highlight a block in a supported language with the grammar selected from the
-  fence label, and leave a block of an unknown or absent language, inline code
-  and the text of every code block as literal text, each special character shown
-  once.
+title: Fenced code is highlighted by its language and shown literally
+description: When a document holds a fenced code block, Markdown OKF Studio
+  SHALL highlight it with the grammar of the language its label names, and show
+  a block of an unknown or absent language, and the text of every block,
+  literally.
 project: markdown-okf-schema-studio
 scope: gfm
 req_lifecycle: proposed
@@ -55,11 +53,11 @@ default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
 
-## Fenced code in a supported language is highlighted, other code stays literal
+## Fenced code is highlighted by its language and shown literally
 
 ### Normative behavior
 
-When a document contains a fenced code block, the extension SHALL highlight a block in a supported language with the grammar selected from the fence label, and leave a block of an unknown or absent language, inline code and the text of every code block as literal text, each special character shown once.
+When a document holds a fenced code block, Markdown OKF Studio SHALL highlight it with the grammar of the language its label names, and show a block of an unknown or absent language, and the text of every block, literally.
 
 ### Scenario S1 (nominal): A supported language is highlighted by its grammar
 
@@ -120,12 +118,6 @@ When a document contains a fenced code block, the extension SHALL highlight a bl
 - WHEN the preview renders it
 - THEN the text is shown as written, not altered
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-GFM-009: marks the lines of `diff` and `patch` blocks
-- SwRS-MDOKFSTUDIO-PREVIEW-015: numbers the lines of a block
-- SwRS-MDOKFSTUDIO-GFM-012: sets the token colours
-
 ### Verification notes
 
 - Method: test/core/render/highlight.test.ts (tokens of each bundled language, alias `py`, unknown language left unchanged, plain output equals the input block, special characters shown once, unknown named reference)
@@ -134,6 +126,12 @@ When a document contains a fenced code block, the extension SHALL highlight a bl
 - Internal (cache): a block that did not change is not highlighted again; the unchanged block gets the same markup without a new grammar run, the edited block is highlighted again, and the memory kept for this is bounded (400 blocks, about 4 million characters): test/core/render/contentCaches.test.ts.
 - Internal (bundle): Shiki and its grammars are a separate file, `lazy/highlight.js`, read on the first code block, and `extension.js` holds no grammar: test/build/bundleSplit.test.ts (the split bundle highlights a block).
 - Criteria: token spans exist for each token class of the supported grammars; an empty block yields an empty block; an unlisted label, an empty leading word and an absent label yield none and no `shiki` class; only pre/code pairs are processed; rendered code text equals the source text; no `&amp;amp;` appears in the output; the fallback output is escaped wrapped text for wrapped blocks and the original block otherwise
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-GFM-009: marks the lines of `diff` and `patch` blocks
+- SwRS-MDOKFSTUDIO-PREVIEW-015: numbers the lines of a block
+- SwRS-MDOKFSTUDIO-GFM-012: sets the token colours
 
 <!-- okf:links:start -->
 ### Links

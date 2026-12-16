@@ -298,6 +298,7 @@ export const PAGE_TO_HOST_VALIDATORS: { readonly [T in PageToHostType]: MessageV
     && message.line === message.endLine
     && (message.radioGroup === undefined || isRadioGroup(message))),
   // @implements_req SwRS-MDOKFSTUDIO-GFM-011
+  // @implements_req SwRS-MDOKFSTUDIO-GFM-018
   // Raw code of a code block, copied to the clipboard by the host.
   // The size limit is the host's to answer (`previewCopyTextResult`); the shape check only keeps
   // a message of absurd size out of the host.

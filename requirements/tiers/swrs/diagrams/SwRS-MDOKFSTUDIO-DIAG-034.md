@@ -2,10 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-DIAG-034
 uuid: 0352521b-0fbe-4dc8-8f20-a28fba050122
-title: A diagram has the shared options and the options of its kind
-description: When a diagram directive, a figure or an image directive carries
-  the options alt, width, align, caption, label or name, or an option of its
-  kind, the extension SHALL apply them to the figure of the diagram.
+title: "A diagram has the shared options and the options of its kind"
+description: "When a diagram directive, a figure or an image directive carries a shared
+  option or an option of its kind, Markdown OKF Studio SHALL apply it to the figure
+  of the diagram."
 project: markdown-okf-schema-studio
 scope: diagrams
 req_lifecycle: proposed
@@ -54,7 +54,7 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When a diagram directive, a figure or an image directive carries the options alt, width, align, caption, label or name, or an option of its kind, the extension SHALL apply them to the figure of the diagram.
+When a diagram directive, a figure or an image directive carries a shared option or an option of its kind, Markdown OKF Studio SHALL apply it to the figure of the diagram.
 
 ### Scenario S1 (nominal): The shared options
 
@@ -93,15 +93,16 @@ When a diagram directive, a figure or an image directive carries the options alt
 
 The alternative and the width are written again when the diagram is drawn again (a theme change, a new text).
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-DIAG-033: the forms that carry the options
-- SwRS-MDOKFSTUDIO-DIAG-042: the same diagram elements when the text is written in the page
-
 ### Verification notes
 
 - Method: test/core/render/diagramKindsShipped.test.ts (the shared options on the four kinds, with a file and with a body), test/page/modules/mermaidPreviewEntry.test.ts, test/page/modules/plantumlDiagram.test.ts (the picture of each kind takes the alternative and the width), test/page/chartCsp.test.ts (a chart in Chromium: label, role and width), test/core/render/plantUmlRenderer.test.ts (the injected image of the JAR), test/core/render/excalidrawForms.test.ts, test/core/render/drawioForms.test.ts (the draw.io rows: the options as written, `:page:` kept, none on a figure or an image), test/core/render/diagramFigures.test.ts (options), test/page/excalidrawPage.test.ts (a floated figure takes its width), test/page/modules/diagramRuntime.test.ts (the width of a floating figure, the cache key follows the options)
 - Criteria: each option reaches the markup of the table; the drawn element is as wide as the floating figure's content.
+- Detail: the shared options are alt, width, align, caption, label and name.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-DIAG-033: the forms that carry the options
+- SwRS-MDOKFSTUDIO-DIAG-042: the same diagram elements when the text is written in the page
 
 <!-- okf:links:start -->
 ### Links

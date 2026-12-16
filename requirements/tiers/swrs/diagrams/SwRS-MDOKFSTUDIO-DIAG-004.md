@@ -3,11 +3,9 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-DIAG-004
 uuid: f7a7bc8b-6e81-4210-8900-db6ff35df630
 title: "Invalid Mermaid shows one message with the parser reason"
-description: "When Mermaid cannot draw a diagram, the page SHALL show at the top of
-  the diagram element exactly one message \"Unable to render Mermaid diagram. Its
-  source remains available below.\" followed by one collapsed \"Show the parser error\"\
-  \ section holding the parser's reason as plain text, and set data-render-state to
-  error."
+description: "When Mermaid cannot draw a diagram, Markdown OKF Studio SHALL show one
+  message that the diagram could not be drawn, with the parser reason as plain text
+  in a collapsed section, and mark the diagram as failed."
 project: markdown-okf-schema-studio
 scope: diagrams
 req_lifecycle: proposed
@@ -43,7 +41,7 @@ supersedes: []
 
 ### Normative behavior
 
-When Mermaid cannot draw a diagram, the page SHALL show at the top of the diagram element exactly one message "Unable to render Mermaid diagram. Its source remains available below." followed by one collapsed "Show the parser error" section holding the parser's reason as plain text, and set data-render-state to error.
+When Mermaid cannot draw a diagram, Markdown OKF Studio SHALL show one message that the diagram could not be drawn, with the parser reason as plain text in a collapsed section, and mark the diagram as failed.
 
 ### Scenario S1 (nominal): Syntax error
 
@@ -69,18 +67,19 @@ When Mermaid cannot draw a diagram, the page SHALL show at the top of the diagra
 - WHEN the page shows the second error
 - THEN the earlier error is replaced and the details section holds only the line 3 reason
 
+### Verification notes
+
+- Method: test/page/modules/mermaidError.test.ts (syntax error, reason with markup, changing reason: error element, closed details, plain-text reason, one error element and one details section)
+- Method: test/visual/scenarioDefinitions2.ts (visual scenarios diagrams v08 and v09: error assertions and the theme switch check)
+- Criteria: Message, closed details and plain-text reason are present; no markup is created from the reason; never more than one error element and one details section per diagram.
+- Detail: the message reads "Unable to render Mermaid diagram. Its source remains available below." followed by a collapsed "Show the parser error" section; data-render-state is set to error.
+
 ### Known issues
 
 - Known issue: The diagram text also stays inside the diagram element under the message, so the source shows once there and once in the disclosure.
 - Known issue: A failed Mermaid diagram posts no diagnostic to the status line or the Problems list because the drawing happens in the page.
 - Known issue: The message uses the theme error colour --studio-errorForeground with the fallback #f14c4c.
 - Known issue: The visual check sets the render state to pending before each theme change to force a redraw.
-
-### Verification notes
-
-- Method: test/page/modules/mermaidError.test.ts (syntax error, reason with markup, changing reason: error element, closed details, plain-text reason, one error element and one details section)
-- Method: test/visual/scenarioDefinitions2.ts (visual scenarios diagrams v08 and v09: error assertions and the theme switch check)
-- Criteria: Message, closed details and plain-text reason are present; no markup is created from the reason; never more than one error element and one details section per diagram.
 
 <!-- okf:links:start -->
 ### Links

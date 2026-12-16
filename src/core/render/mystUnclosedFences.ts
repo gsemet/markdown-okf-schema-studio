@@ -32,7 +32,7 @@ export interface UnclosedFenceContext {
   readonly sourceLine?: (line: number) => number;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-MYST-020
+// @implements_req SwRS-MDOKFSTUDIO-MYST-029
 /**
  * Replaces every fence of `root` that has no closing line and swallows a heading by its opening
  * line as a code block, followed by the nodes of the lines it had swallowed.

@@ -2,13 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-MYST-018
 uuid: 6377a8d6-80cb-450b-aaaa-3d8bcdb1c131
-title: Extension warnings appear in the Problems view and follow conf.py
+title: Extension warnings appear in the Problems view
 description: When a live preview shows a document with extension warnings in a
-  trusted workspace, the extension SHALL publish them to the Problems view as
-  whole-line warnings from Markdown OKF-Schema Studio with code myst-extension,
-  the line clamped to the document length, replace or remove them when the
-  document re-renders, its preview closes or its document changes, and re-render
-  the open previews a created, edited or deleted conf.py governs.
+  trusted workspace, Markdown OKF Studio SHALL publish them to the Problems view
+  as whole-line warnings, replaced or removed when the document re-renders,
+  changes or closes.
 project: markdown-okf-schema-studio
 scope: myst
 req_lifecycle: proposed
@@ -18,6 +16,8 @@ tier: SwRS
 derives_from:
 - StRS-MDOKFSTUDIO-MYST-004
 depends_on: []
+relates_to:
+- SwRS-MDOKFSTUDIO-MYST-028
 scenarios:
 - id: S1
   title: A warning becomes a Problems entry
@@ -27,27 +27,22 @@ scenarios:
   title: An untrusted workspace publishes nothing
 - id: S4
   title: Entries are replaced and removed
-- id: S5
-  title: A conf.py change updates the previews it governs
-- id: S6
-  title: A conf.py that governs nothing re-renders nothing
 annotation_exemption: false
 exemption_reason:
 derived_by: []
 implemented_in_files:
 - src/session/features/diagnostics.ts
-- src/session/hostEvents.ts
 tested_in_files:
 - test/integration/mystDiagnostics.test.ts
 default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
 
-## Extension warnings appear in the Problems view and follow conf.py
+## Extension warnings appear in the Problems view
 
 ### Normative behavior
 
-When a live preview shows a document with extension warnings in a trusted workspace, the extension SHALL publish them to the Problems view as whole-line warnings from Markdown OKF-Schema Studio with code myst-extension, the line clamped to the document length, replace or remove them when the document re-renders, its preview closes or its document changes, and re-render the open previews a created, edited or deleted conf.py governs.
+When a live preview shows a document with extension warnings in a trusted workspace, Markdown OKF Studio SHALL publish them to the Problems view as whole-line warnings, replaced or removed when the document re-renders, changes or closes.
 
 ### Scenario S1 (nominal): A warning becomes a Problems entry
 - GIVEN a trusted workspace and a warning on line 3
@@ -74,19 +69,11 @@ When a live preview shows a document with extension warnings in a trusted worksp
 | The preview closes | no entries remain |
 | The document changes | its entries are replaced or removed |
 
-### Scenario S5 (nominal): A conf.py change updates the previews it governs
-- GIVEN a conf.py that is created, edited or deleted
-- WHEN the watcher fires
-- THEN exactly the open previews it governs re-render without reopening, deferred while a block edit is open, and warnings come or go
-
-### Scenario S6 (refusal): A conf.py that governs nothing re-renders nothing
-- GIVEN a conf.py governing nothing, or an ignored path such as node_modules
-- WHEN the watcher fires
-- THEN nothing re-renders
-
 ### Verification notes
-- Method: test/integration/mystDiagnostics.test.ts (suite run() and runUntrusted(): entries, underline, clamp, untrusted, replacement and removal, conf.py watcher and ignored paths)
-- Criteria: Entries are tied to a live preview. The event order of a conf.py change before or after the open does not matter. The controller has no unit test of its own (integration only).
+
+- Method: test/integration/mystDiagnostics.test.ts (suite run() and runUntrusted(): entries, underline, clamp, untrusted, replacement and removal)
+- Internal: each entry carries the code myst-extension and the source Markdown OKF-Schema Studio.
+- Criteria: Entries are tied to a live preview. The controller has no unit test of its own (integration only).
 
 <!-- okf:links:start -->
 ### Links
@@ -94,5 +81,7 @@ When a live preview shows a document with extension warnings in a trusted worksp
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-MYST-004](../../strs/myst/StRS-MDOKFSTUDIO-MYST-004.md): Sphinx configuration gaps are reported before building
+  - [StRS-MDOKFSTUDIO-MYST-004](../../strs/myst/StRS-MDOKFSTUDIO-MYST-004.md): A writer learns of Sphinx configuration gaps before building
+- Relates to:
+  - [SwRS-MDOKFSTUDIO-MYST-028](SwRS-MDOKFSTUDIO-MYST-028.md): A conf.py change re-renders the previews it governs
 <!-- okf:links:end -->

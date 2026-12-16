@@ -2,10 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-DIAG-035
 uuid: fa80ea86-7667-4c41-9e8f-002815d8bcd3
-title: A diagram file is read under the include rules and a changed file redraws
-description: When a diagram file is named, the extension SHALL read it under the
-  include rules and size limits, SHALL show one text for each reason it is not
-  read, and SHALL draw it again when the file is created or changed.
+title: "A diagram file is read under the include rules and redrawn on change"
+description: "When a diagram file is named or changes, Markdown OKF Studio SHALL read
+  it under the include rules and size limits and draw it again, or show one text for
+  the reason it is not read."
 project: markdown-okf-schema-studio
 scope: diagrams
 req_lifecycle: proposed
@@ -43,11 +43,11 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## A diagram file is read under the include rules and a changed file redraws
+## A diagram file is read under the include rules and redrawn on change
 
 ### Normative behavior
 
-When a diagram file is named, the extension SHALL read it under the include rules and size limits, SHALL show one text for each reason it is not read, and SHALL draw it again when the file is created or changed.
+When a diagram file is named or changes, Markdown OKF Studio SHALL read it under the include rules and size limits and draw it again, or show one text for the reason it is not read.
 
 ### Scenario S1 (nominal): A file is read under the include rules
 
@@ -77,15 +77,15 @@ Each text is the paragraph `p.myst-diagram-file-message` inside `div.myst-diagra
 - WHEN the preview draws it
 - THEN the text reaches the page unchanged and no refusal text is shown, because the extension sets no text limit of its own; Mermaid applies its own limit and draws a picture whose one box says "Maximum text size in diagram exceeded", as a figure with no error box, for the file and for the fence alike; a small diagram beside it draws its own text
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-DIAG-015: the texts of PlantUML files (the same module)
-- SwRS-MDOKFSTUDIO-DIAG-033: the forms that name a file
-
 ### Verification notes
 
 - Method: test/core/render/diagramFigures.test.ts, test/core/render/diagramFiles.test.ts (every row with a registered kind), test/core/render/excalidrawForms.test.ts (the rows with the Excalidraw label), test/core/render/drawioForms.test.ts (the rows with the draw.io label), test/core/render/diagramKindsShipped.test.ts (the rows with the three other labels, the created and changed file), test/core/render/diagramFileLimits.test.ts (a `.mmd` file over 50,000 characters reaches the page whole, as the fence does), test/page/mermaidTextLimit.test.ts (the real Mermaid in headless Chromium draws its limit picture for the file and the fence), test/page/modules/chartError.test.ts (the shared error colour and the source panel of a file diagram), test/visual/diagramFileScenarios.ts (three refusals drawn in one layout)
 - Criteria: one text per reason, one diagnostic, no text for a read file; a Mermaid text over its own limit is not refused by the extension.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-DIAG-015: the texts of PlantUML files (the same module)
+- SwRS-MDOKFSTUDIO-DIAG-033: the forms that name a file
 
 <!-- okf:links:start -->
 ### Links

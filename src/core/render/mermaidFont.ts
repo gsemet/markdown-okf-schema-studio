@@ -24,14 +24,16 @@ export const MERMAID_FONT_FAMILY = '-apple-system, BlinkMacSystemFont, "Segoe UI
  * (`mermaidAuthorSize.ts`): no scale.
  */
 // @implements_req SwRS-MDOKFSTUDIO-DIAG-001
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-045
 export const MERMAID_FONT_SIZE = "20px";
 
 /**
  * The one factor the page shows a drawn diagram at (width and height of its image) when the
- * diagram sets no size of its own and no `:width:` (SwRS DIAG-001 S8). The effective text size,
+ * diagram sets no size of its own and no `:width:` (SwRS DIAG-045 S1). The effective text size,
  * `MERMAID_FONT_SIZE` x this, is 14px.
  */
 // @implements_req SwRS-MDOKFSTUDIO-DIAG-001
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-045
 export const MERMAID_DISPLAY_SCALE = 0.7;
 
 /** The class of the element the page gives Mermaid to measure and draw a diagram in. */

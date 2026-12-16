@@ -255,7 +255,7 @@ const NODE_RULES: readonly NodeRule[] = [
     },
   },
   {
-    // @implements_req SwRS-MDOKFSTUDIO-MYST-004
+    // @implements_req SwRS-MDOKFSTUDIO-MYST-027
     /*
      * The `{dropdown}` directive yields a `details` node whose stock handler drops every child,
      * so the body vanished. Render it as the admonition dropdown: same classes, a summary styled

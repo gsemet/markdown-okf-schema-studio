@@ -2,10 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-DIAG-014
 uuid: 87a04206-e651-4f11-b561-261850d2bd5c
-title: Includes nest at most 8 deep, 64 files and 1 MiB
-description: When a built-in diagram includes files, the page SHALL refuse the
-  include that passes 8 levels of nesting, 64 distinct files or 1 MiB of text,
-  and stop at an include cycle, with a reason shown on the diagram.
+title: "Includes nest at most 8 deep, 64 files and 1 MiB"
+description: "When a built-in diagram includes files, Markdown OKF Studio SHALL refuse
+  an include that passes the limits of 8 levels, 64 distinct files or 1 MiB of text,
+  and stop at an include cycle, with a reason shown on the diagram."
 project: markdown-okf-schema-studio
 scope: diagrams
 req_lifecycle: proposed
@@ -39,7 +39,7 @@ supersedes: []
 
 ### Normative behavior
 
-When a built-in diagram includes files, the page SHALL refuse the include that passes 8 levels of nesting, 64 distinct files or 1 MiB of text, and stop at an include cycle, with a reason shown on the diagram.
+When a built-in diagram includes files, Markdown OKF Studio SHALL refuse an include that passes the limits of 8 levels, 64 distinct files or 1 MiB of text, and stop at an include cycle, with a reason shown on the diagram.
 
 ### Scenario S1 (nominal): Eighth level
 - GIVEN a chain of eight nested includes
@@ -63,16 +63,16 @@ Each limit refuses the include that crosses it; the reason is shown on the diagr
 | File a includes file b which includes file a | the diagram shows the reason that the file includes itself (an include cycle), naming the file, and does not loop |
 | A {uml} diagram file that includes itself | the same cycle reason is shown |
 
+### Verification notes
+
+- Method: test/page/modules/plantumlDiagram.test.ts (includes nested deeper than 8 files are refused: eighth level and ninth level; a diagram includes at most 64 files and at most 1 MiB of text with its includes: 65th file, repeated include, crossing the limit, same file twice; an include cycle is stopped with a message, also back to the diagram's own file: cycle scenario).
+- Criteria: Depth 8 passes, depth 9 fails; the count is of distinct requests; the diagram's own text counts toward the 1 MiB limit; no unbounded recursion.
+
 ### Related requirements
 
 - SwRS-MDOKFSTUDIO-DIAG-010: the page asks the host for each include and shows the refusal
 - SwRS-MDOKFSTUDIO-DIAG-013: the host's own refusals of an include request
 - SwRS-MDOKFSTUDIO-DIAG-008: the 1 MiB limit of the source of one diagram
-
-### Verification notes
-
-- Method: test/page/modules/plantumlDiagram.test.ts (includes nested deeper than 8 files are refused: eighth level and ninth level; a diagram includes at most 64 files and at most 1 MiB of text with its includes: 65th file, repeated include, crossing the limit, same file twice; an include cycle is stopped with a message, also back to the diagram's own file: cycle scenario).
-- Criteria: Depth 8 passes, depth 9 fails; the count is of distinct requests; the diagram's own text counts toward the 1 MiB limit; no unbounded recursion.
 
 <!-- okf:links:start -->
 ### Links
@@ -80,7 +80,7 @@ Each limit refuses the include that crosses it; the reason is shown on the diagr
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-DIAG-004](../../strs/diagrams/StRS-MDOKFSTUDIO-DIAG-004.md): PlantUML diagrams use local include files and PUML files
+  - [StRS-MDOKFSTUDIO-DIAG-004](../../strs/diagrams/StRS-MDOKFSTUDIO-DIAG-004.md): A writer includes local files and PUML files in PlantUML diagrams
 - Depends on:
-  - [SwRS-MDOKFSTUDIO-DIAG-010](SwRS-MDOKFSTUDIO-DIAG-010.md): PlantUML includes are read through the extension and refusals reach the diagram
+  - [SwRS-MDOKFSTUDIO-DIAG-010](SwRS-MDOKFSTUDIO-DIAG-010.md): A PlantUML include is read through the host and refusals are shown
 <!-- okf:links:end -->

@@ -2,9 +2,9 @@
 type: StRS
 id: StRS-MDOKFSTUDIO-MYST-006
 uuid: 2bca15d5-215d-4915-91e2-f067ec97a862
-title: A toctree shows the linked documents and marks missing ones
-description: When a document contains a table of contents directive, the Studio
-  SHALL list the documents it names as links and mark missing ones.
+title: A writer sees a toctree list its documents and mark missing ones
+description: When a document contains a table of contents directive, Markdown
+  OKF Studio SHALL list the documents it names as links and mark missing ones.
 project: markdown-okf-schema-studio
 scope: myst
 req_lifecycle: proposed
@@ -15,22 +15,22 @@ derives_from: []
 scenarios:
 - id: S1
   title: A table of contents
-user_need: As a writer, I want to see the document tree I declared so that I can
-  catch missing pages.
+user_need: A writer needs to see the document tree that was declared so that
+  missing pages are caught.
 derived_by:
 - SwRS-MDOKFSTUDIO-MYST-014
 default_owner_email: gaetan@xeberon.net
 ---
 
-## A toctree shows the linked documents and marks missing ones
+## A writer sees a toctree list its documents and mark missing ones
 
 ### Normative behavior
 
-When a document contains a table of contents directive, the Studio SHALL list the documents it names as links and mark missing ones.
+When a document contains a table of contents directive, Markdown OKF Studio SHALL list the documents it names as links and mark missing ones.
 
 ### Preserved stakeholder intent
 
-As a writer, I want to see the document tree I declared so that I can catch missing pages.
+Writers need to see the document tree they declared so that they can catch missing pages.
 
 ### Rationale and constraints
 
@@ -67,5 +67,5 @@ sequenceDiagram
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derived by:
-  - [SwRS-MDOKFSTUDIO-MYST-014](../../swrs/myst/SwRS-MDOKFSTUDIO-MYST-014.md): Toctree lists linked documents and marks missing ones
+  - [SwRS-MDOKFSTUDIO-MYST-014](../../swrs/myst/SwRS-MDOKFSTUDIO-MYST-014.md): A toctree lists its documents as labelled preview links
 <!-- okf:links:end -->

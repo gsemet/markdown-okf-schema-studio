@@ -2,11 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-DIAG-009
 uuid: 34742c40-549f-4806-b481-2bb97f064d4a
-title: Built-in pictures are kept by source and drawn one at a time
-description: 'When the page needs built-in diagrams, it SHALL show the kept result
-  without running the engine when the source, include base and light or dark variant
-  equal those of an earlier result, and otherwise run the engine for one diagram at
-  a time in the order requested and skip a queued run whose renders were all superseded.'
+title: "Built-in pictures are kept by source and drawn one at a time"
+description: "When the page needs built-in diagrams, Markdown OKF Studio SHALL show
+  the kept result when the source, include base and variant equal an earlier result,
+  and otherwise run the engine one diagram at a time, skipping a queued run whose
+  renders were all superseded."
 project: markdown-okf-schema-studio
 scope: diagrams
 req_lifecycle: proposed
@@ -46,7 +46,7 @@ supersedes: []
 
 ### Normative behavior
 
-When the page needs built-in diagrams, it SHALL show the kept result without running the engine when the source, include base and light or dark variant equal those of an earlier result, and otherwise run the engine for one diagram at a time in the order requested and skip a queued run whose renders were all superseded.
+When the page needs built-in diagrams, Markdown OKF Studio SHALL show the kept result when the source, include base and variant equal an earlier result, and otherwise run the engine one diagram at a time, skipping a queued run whose renders were all superseded.
 
 ### Scenario S1 (nominal): Patch and switch back
 - GIVEN a drawn diagram, a content patch that keeps its source, and a theme switch to dark and back
@@ -78,6 +78,10 @@ When the page needs built-in diagrams, it SHALL show the kept result without run
 | ten renders of one diagram element requested in a row, each with a different include base | the engine runs at most twice; runs still waiting in the queue whose only renders were superseded (or whose element left the page) are not started |
 | a queued run that a second, current element also waits for (same key) | the run still starts |
 
+### Verification notes
+- Method: test/page/modules/plantumlDiagram.test.ts (patch and switch back, different base, which results are kept, one diagram at a time)
+- Criteria: Ten rapid renders of one element run the engine at most twice; A repeated key causes no engine run; the same source in the same theme renders once and a theme change renders again from the kept source; include failures are not cached and plain engine errors are; engine runs never overlap.
+
 ### Known issues
 - Known issue: A plain engine failure (syntax error) is kept by the result cache and is not retried until the source or the variant changes, unlike an include failure.
 - Known issue: The event wiring in plantumlPreview.ts is covered by the visual run only.
@@ -88,10 +92,6 @@ When the page needs built-in diagrams, it SHALL show the kept result without run
 - SwRS-MDOKFSTUDIO-DIAG-012: a changed served include file redraws its diagrams
 - SwRS-MDOKFSTUDIO-DIAG-003: a content patch draws only new diagrams, and a superseded render does not overwrite a newer one
 
-### Verification notes
-- Method: test/page/modules/plantumlDiagram.test.ts (patch and switch back, different base, which results are kept, one diagram at a time)
-- Criteria: Ten rapid renders of one element run the engine at most twice; A repeated key causes no engine run; the same source in the same theme renders once and a theme change renders again from the kept source; include failures are not cached and plain engine errors are; engine runs never overlap.
-
 <!-- okf:links:start -->
 ### Links
 
@@ -99,7 +99,7 @@ When the page needs built-in diagrams, it SHALL show the kept result without run
 
 - Derives from:
   - [StRS-MDOKFSTUDIO-DIAG-002](../../strs/diagrams/StRS-MDOKFSTUDIO-DIAG-002.md): A writer reads PlantUML diagrams without any setup
-  - [StRS-MDOKFSTUDIO-DIAG-004](../../strs/diagrams/StRS-MDOKFSTUDIO-DIAG-004.md): PlantUML diagrams use local include files and PUML files
+  - [StRS-MDOKFSTUDIO-DIAG-004](../../strs/diagrams/StRS-MDOKFSTUDIO-DIAG-004.md): A writer includes local files and PUML files in PlantUML diagrams
 - Depends on:
-  - [SwRS-MDOKFSTUDIO-DIAG-003](SwRS-MDOKFSTUDIO-DIAG-003.md): Diagrams are drawn once per source and theme and late results are dropped
+  - [SwRS-MDOKFSTUDIO-DIAG-003](SwRS-MDOKFSTUDIO-DIAG-003.md): Diagrams are drawn once per source and theme, late results dropped
 <!-- okf:links:end -->

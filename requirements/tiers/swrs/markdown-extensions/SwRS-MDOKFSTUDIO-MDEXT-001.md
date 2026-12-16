@@ -3,10 +3,10 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-MDEXT-001
 uuid: 5a1f952a-2844-5a8f-9bcb-c0489b38bd76
 title: Legacy bold markers render as admonitions
-description: When a block quote starts with **Note**, **Important** or
-  **Warning** in any case, alone on its line, the extension SHALL render it as
-  an admonition of that type with the quoted lines as Markdown body, and keep
-  the source lines of every block.
+description: When a block quote starts with a bold Note, Important or Warning
+  marker alone on its line, Markdown OKF Studio SHALL render it as an admonition
+  of that type with the quoted lines as its body, keeping the source lines of
+  every block.
 project: markdown-okf-schema-studio
 scope: markdown-extensions
 req_lifecycle: proposed
@@ -46,7 +46,7 @@ supersedes: []
 
 ### Normative behavior
 
-When a block quote starts with **Note**, **Important** or **Warning** in any case, alone on its line, the extension SHALL render it as an admonition of that type with the quoted lines as Markdown body, and keep the source lines of every block.
+When a block quote starts with a bold Note, Important or Warning marker alone on its line, Markdown OKF Studio SHALL render it as an admonition of that type with the quoted lines as its body, keeping the source lines of every block.
 
 ### Scenario S1 (nominal): Legacy bold markers
 
@@ -90,7 +90,7 @@ row below is its bold-marker case.
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-MDEXT-001](../../strs/markdown-extensions/StRS-MDOKFSTUDIO-MDEXT-001.md): The Studio's own Markdown additions render safely
+  - [StRS-MDOKFSTUDIO-MDEXT-001](../../strs/markdown-extensions/StRS-MDOKFSTUDIO-MDEXT-001.md): A reader reads the Studio's own Markdown additions safely
 - Depends on:
   - [SwRS-MDOKFSTUDIO-PREVIEW-002](../preview/SwRS-MDOKFSTUDIO-PREVIEW-002.md): Every rendered block maps to its absolute source lines
 <!-- okf:links:end -->

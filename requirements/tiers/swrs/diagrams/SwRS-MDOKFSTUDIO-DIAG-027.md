@@ -2,13 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-DIAG-027
 uuid: c103d896-1a92-4561-b510-5c4cdd3a814f
-title: Exported diagrams are drawn in the theme of the file
-description: When the exported page has Mermaid, PlantUML, Excalidraw, draw.io
-  or Vega diagrams, the extension SHALL wait for the pending diagrams to draw,
-  write each drawn Mermaid, PlantUML, Excalidraw or draw.io diagram as an image
-  and each chart as inline SVG with its gradients referenced inside the file and
-  no hover box or script, in the theme of the file, and write a diagram in error
-  as its error box.
+title: "Exported diagrams are drawn in the theme of the file"
+description: "When the exported page has Mermaid, PlantUML, Excalidraw, draw.io or
+  Vega diagrams, Markdown OKF Studio SHALL wait for the pending diagrams, write each
+  drawn diagram in the theme of the file, as an image or, for a chart, as inline SVG
+  with no hover box or script, and write a failed diagram as its error box."
 project: markdown-okf-schema-studio
 scope: diagrams
 req_lifecycle: proposed
@@ -44,7 +42,7 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the exported page has Mermaid, PlantUML, Excalidraw, draw.io or Vega diagrams, the extension SHALL wait for the pending diagrams to draw, write each drawn Mermaid, PlantUML, Excalidraw or draw.io diagram as an image and each chart as the inline SVG of its live view, with every gradient reference local to the file (`url(#id)`) and no hover box and no script, in the theme of the file, and write a diagram in error as its error box.
+When the exported page has Mermaid, PlantUML, Excalidraw, draw.io or Vega diagrams, Markdown OKF Studio SHALL wait for the pending diagrams, write each drawn diagram in the theme of the file, as an image or, for a chart, as inline SVG with no hover box or script, and write a failed diagram as its error box.
 
 ### Scenario S1 (nominal): Drawn diagrams are exported as drawn
 

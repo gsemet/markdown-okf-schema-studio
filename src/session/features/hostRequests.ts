@@ -153,6 +153,7 @@ export class HostRequestController {
   }
 
   // @implements_req SwRS-MDOKFSTUDIO-GFM-011
+  // @implements_req SwRS-MDOKFSTUDIO-GFM-018
   /** Writes the code to the clipboard, then answers whether it was copied (always answers). */
   private handleCopyText(preview: PreviewSession, message: PageMessageOf<"previewCopyText">): PromiseLike<void> | undefined {
     // The flag only blocks clicks dispatched by a script; a script cannot post the message itself

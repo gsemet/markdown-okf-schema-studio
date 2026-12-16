@@ -3,10 +3,9 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-MYST-001
 uuid: f44ed6b3-fbc4-4996-9ec8-5e4146b33b5d
 title: A code directive shows its file name or caption above the code
-description: When a MyST code directive sets `:filename:` or `:caption:`, the
-  extension SHALL show the file name above the code in smaller muted text, and
-  render a caption with a `:label:` as a figure whose id is the label, joined to
-  the block's top as a left-aligned monospace title bar.
+description: When a MyST code directive sets a file name or a caption, Markdown
+  OKF Studio SHALL show the file name above the code and the caption as a title
+  bar joined to the block, with a reference target when the caption has a label.
 project: markdown-okf-schema-studio
 scope: myst
 req_lifecycle: proposed
@@ -50,7 +49,7 @@ supersedes: []
 
 ### Normative behavior
 
-When a MyST code directive sets `:filename:` or `:caption:`, the extension SHALL show the file name above the code in smaller muted text, and render a caption with a `:label:` as a figure whose id is the label, joined to the block's top as a left-aligned monospace title bar.
+When a MyST code directive sets a file name or a caption, Markdown OKF Studio SHALL show the file name above the code and the caption as a title bar joined to the block, with a reference target when the caption has a label.
 
 ### Scenario S1 (nominal): A file name is shown above the code
 
@@ -94,16 +93,16 @@ When a MyST code directive sets `:filename:` or `:caption:`, the extension SHALL
 - WHEN the preview renders both
 - THEN each caption holds the link `A` and the bold `b` once, and the two captions read the same
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-MYST-002: numbers and emphasizes the lines of a code directive
-
 ### Verification notes
 
 - Method: test/core/render/mystFeatures.test.ts (file name present only when the option is set, figure id equals the label, caption without label)
 - Method: test/core/render/codeCaptionInlineOption.test.ts (a caption written as an inline option holds its link and bold text once, as the option-line form does)
 - Method: test/core/preview/previewStyles.test.ts (title bar styles in all themes) and the three caption visual scenarios
 - Criteria: the file-name element is present only when the option is set; figure id equals the label and the caption text is present; caption styles match the statement in all themes
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-MYST-002: numbers and emphasizes the lines of a code directive
 
 <!-- okf:links:start -->
 ### Links

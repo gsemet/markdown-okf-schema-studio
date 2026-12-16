@@ -2,13 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-DIAG-028
 uuid: 2ffb20ef-e43f-400f-9231-502b0bc4e23d
-title: A diagram renderer script loads only when the page holds a figure of its
-  engine
-description: When the rendered content holds a diagram or chart figure, the
-  extension SHALL add the script of that engine to the page once, with the page
-  nonce, as the registry of diagram kinds says (markers, script type and load
-  condition), and SHALL add no script of an engine whose figure the page does
-  not hold.
+title: "A diagram engine script loads only when the page holds its figure"
+description: "When the rendered content holds a diagram or chart figure, Markdown
+  OKF Studio SHALL add the script of that engine to the page once, and no script of
+  an engine whose figure the page does not hold."
 project: markdown-okf-schema-studio
 scope: diagrams
 req_lifecycle: proposed
@@ -38,11 +35,11 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## A diagram renderer script loads only when the page holds a figure of its engine
+## A diagram engine script loads only when the page holds its figure
 
 ### Normative behavior
 
-When the rendered content holds a diagram or chart figure, the extension SHALL add the script of that engine to the page once, with the page nonce, as the registry of diagram kinds says (markers, script type and load condition), and SHALL add no script of an engine whose figure the page does not hold.
+When the rendered content holds a diagram or chart figure, Markdown OKF Studio SHALL add the script of that engine to the page once, and no script of an engine whose figure the page does not hold.
 
 ### Scenario S1 (nominal): The script of an engine follows its figure
 
@@ -70,11 +67,6 @@ When the rendered content holds a diagram or chart figure, the extension SHALL a
 - THEN the script tag is `type="module"` and its entry file is small
 - AND each diagram type and the layout engine are chunks fetched when a diagram needs them
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-DIAG-006: with the JAR pipeline the page holds no built-in engine script
-- SwRS-MDOKFSTUDIO-DIAG-023: the chart runtime needs no eval
-
 ### Verification notes
 
 - Method: test/core/preview/contentPatch.test.ts (the renderer script loads only with a Mermaid figure, the shell key differs when a figure appears or disappears)
@@ -87,6 +79,12 @@ When the rendered content holds a diagram or chart figure, the extension SHALL a
 - Method: test/integration/projectFeatures.test.ts (script tag and bundle folder resource root exist)
 - Method: test/build/bundleSplit.test.ts (the Mermaid renderer entry is small and the rest is split into chunks)
 - Criteria: The script tag of an engine appears once and only with a figure of that engine; the shell key follows the set of engines on the page.
+- Detail: the script is added with the page nonce, as the registry of diagram kinds says (markers, script type and load condition).
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-DIAG-006: with the JAR pipeline the page holds no built-in engine script
+- SwRS-MDOKFSTUDIO-DIAG-023: the chart runtime needs no eval
 
 <!-- okf:links:start -->
 ### Links

@@ -2,12 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-GFM-003
 uuid: 93d63231-240e-4a20-a067-c018f304c354
-title: Right-to-left text aligns to the right and blocks get an automatic
-  direction
+title: Right-to-left text aligns to the right edge of the column
 description: When a paragraph, heading, list item, block quote or table cell
-  holds text, the extension SHALL give it `dir="auto"` when it has no dir
-  attribute and keep an author's dir attribute only as ltr, rtl or auto, so that
-  Hebrew or Arabic text aligns to the right edge of the column.
+  holds text, Markdown OKF Studio SHALL give it an automatic text direction
+  unless its author set a valid one, so that Hebrew or Arabic text aligns to the
+  right edge of the column.
 project: markdown-okf-schema-studio
 scope: gfm
 req_lifecycle: proposed
@@ -35,11 +34,11 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## Right-to-left text aligns to the right and blocks get an automatic direction
+## Right-to-left text aligns to the right edge of the column
 
 ### Normative behavior
 
-When a paragraph, heading, list item, block quote or table cell holds text, the extension SHALL give it `dir="auto"` when it has no dir attribute and keep an author's dir attribute only as ltr, rtl or auto, so that Hebrew or Arabic text aligns to the right edge of the column.
+When a paragraph, heading, list item, block quote or table cell holds text, Markdown OKF Studio SHALL give it an automatic text direction unless its author set a valid one, so that Hebrew or Arabic text aligns to the right edge of the column.
 
 ### Scenario S1 (nominal): Text direction of a paragraph
 - GIVEN a Hebrew paragraph, then an English paragraph

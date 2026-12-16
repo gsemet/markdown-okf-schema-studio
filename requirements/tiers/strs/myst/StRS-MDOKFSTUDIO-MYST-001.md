@@ -3,9 +3,9 @@ type: StRS
 id: StRS-MDOKFSTUDIO-MYST-001
 uuid: 58ae7476-4265-5479-81c3-6b61c2b7994c
 title: A reader reads a MyST code directive with its file name and caption
-description: When a writer previews a document with a MyST code directive, the
-  Studio SHALL show the code literally, with the start line, emphasized lines,
-  file name and caption that the directive sets.
+description: When a document holds a MyST code directive, Markdown OKF Studio
+  SHALL show its code literally with the start line, emphasized lines, file name
+  and caption that the directive sets.
 project: markdown-okf-schema-studio
 scope: myst
 req_lifecycle: proposed
@@ -30,7 +30,7 @@ supersedes: []
 
 ### Normative behavior
 
-When a writer previews a document with a MyST code directive, the Studio SHALL show the code literally, with the start line, emphasized lines, file name and caption that the directive sets.
+When a document holds a MyST code directive, Markdown OKF Studio SHALL show its code literally with the start line, emphasized lines, file name and caption that the directive sets.
 
 ### Preserved stakeholder intent
 

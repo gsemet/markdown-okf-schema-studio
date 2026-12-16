@@ -2,13 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-MYST-008
 uuid: f1610295-fdd2-4a96-82c2-db8472ab9c8d
-title: Maths is typeset offline by KaTeX and bad formulas stay readable
-description: When a document holds `$...$`, `$$...$$`, the `{math}` role or
-  directive, or an align-style environment inside `$$` or `{math}`, the
-  extension SHALL typeset it as maths with KaTeX from the extension bundle
-  without network or inline styles, keep a formula that cannot be parsed
-  readable, refuse active content, and scroll a long display equation inside its
-  own box.
+title: Maths is typeset offline and bad formulas stay readable
+description: When a document holds inline, display or Sphinx-style maths,
+  Markdown OKF Studio SHALL typeset it with the bundled KaTeX, without network
+  access or inline styles.
 project: markdown-okf-schema-studio
 scope: myst
 req_lifecycle: proposed
@@ -54,11 +51,11 @@ default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
 
-## Maths is typeset offline by KaTeX and bad formulas stay readable
+## Maths is typeset offline and bad formulas stay readable
 
 ### Normative behavior
 
-When a document holds `$...$`, `$$...$$`, the `{math}` role or directive, or an align-style environment inside `$$` or `{math}`, the extension SHALL typeset it as maths with KaTeX from the extension bundle without network or inline styles, keep a formula that cannot be parsed readable, refuse active content, and scroll a long display equation inside its own box.
+When a document holds inline, display or Sphinx-style maths, Markdown OKF Studio SHALL typeset it with the bundled KaTeX, without network access or inline styles.
 
 ### Scenario S1 (nominal): Inline maths is typeset in the text line
 
@@ -125,10 +122,6 @@ When a document holds `$...$`, `$$...$$`, the `{math}` role or directive, or an 
 - WHEN the preview renders and the scroll lands
 - THEN the equation box has overflow-x auto, the page has no horizontal overflow and the equation block stays in the frame
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-MYST-025: dollar prices stay text and keep their emphasis
-
 ### Verification notes
 
 - Method: test/core/render/mystPaletteRendering.test.ts (inline and display maths: "inline, display and aligned math from the palette typeset with KaTeX")
@@ -139,11 +132,15 @@ When a document holds `$...$`, `$$...$$`, the `{math}` role or directive, or an 
 - Internal (cache): a valid formula and one KaTeX rejects, typeset in an earlier render, give the same markup without a new KaTeX run, the rejected one keeps its wavy underline and tooltip, and the memory kept for this is bounded (2000 formulas, about 2 million characters): test/core/render/contentCaches.test.ts.
 - Internal (bundle): KaTeX is a separate file, `lazy/katex.js`, read on the first equation; a document without an equation does not load it and `extension.js` holds no KaTeX code: test/build/bundleSplit.test.ts (the split bundle typesets an equation).
 
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-MYST-025: dollar prices stay text and keep their emphasis
+
 <!-- okf:links:start -->
 ### Links
 
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-MYST-003](../../strs/myst/StRS-MDOKFSTUDIO-MYST-003.md): Maths is typeset offline and bad formulas stay readable
+  - [StRS-MDOKFSTUDIO-MYST-003](../../strs/myst/StRS-MDOKFSTUDIO-MYST-003.md): A writer reads typeset maths offline and keeps bad formulas readable
 <!-- okf:links:end -->

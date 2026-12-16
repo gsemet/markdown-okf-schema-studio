@@ -108,7 +108,7 @@ When a file that the shown render depends on is changed, created, deleted or ren
 ### Related requirements
 
 - SwRS-MDOKFSTUDIO-EDIT-032: the render is deferred while an inline editor is open.
-- SwRS-MDOKFSTUDIO-MYST-018: conf.py events.
+- SwRS-MDOKFSTUDIO-MYST-028: conf.py events.
 
 ### Verification notes
 

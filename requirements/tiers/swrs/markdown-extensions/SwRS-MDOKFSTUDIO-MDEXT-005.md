@@ -3,8 +3,8 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-MDEXT-005
 uuid: 071ac112-8c8e-48f4-a499-fcb7ed400fc7
 title: A radio choice list renders as a radio group
-description: When a list holds at least two consecutive items that start with '(
-  )', '(x)' or '(X)', the extension SHALL render them as one labelled radio
+description: When a list holds at least two consecutive items that start with a
+  radio marker, Markdown OKF Studio SHALL render them as one labelled radio
   group with one tab stop, whose controls replace the markers and the bullets.
 project: markdown-okf-schema-studio
 scope: markdown-extensions
@@ -41,7 +41,7 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When a list holds at least two consecutive items that start with '( )', '(x)' or '(X)', the extension SHALL render them as one labelled radio group with one tab stop, whose controls replace the markers and the bullets.
+When a list holds at least two consecutive items that start with a radio marker, Markdown OKF Studio SHALL render them as one labelled radio group with one tab stop, whose controls replace the markers and the bullets.
 
 ### Scenario S1 (nominal): A radio group renders labelled, with one tab stop
 
@@ -71,11 +71,6 @@ When a list holds at least two consecutive items that start with '( )', '(x)' or
 - WHEN the HTML is sanitized for the webview
 - THEN it keeps the roles, the states, the ids, the source attributes and the tabindex -1 of the list, items and option paragraphs (a mapped block that already has a tabindex keeps it)
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-GFM-016: renders task-list checkboxes, the sibling of this rendering
-- SwRS-MDOKFSTUDIO-MDEXT-006: choosing an option of the group
-
 ### Verification notes
 
 - Method: test/core/render/radioGroups.test.ts (rendering, grouping rules, labels, roving tab stop, sanitizer, the list, items and option paragraphs out of the Tab order, also in a mixed list and a nested group); test/security/html-policy.test.ts (a mapped block keeps its tabindex).
@@ -83,11 +78,16 @@ When a list holds at least two consecutive items that start with '( )', '(x)' or
 - Method: the screenshot scenarios gfm/v10-radio-plan-cream-900 and gfm/v11-radio-plan-dark-900 (test/visual/radioPlanScenarios.ts: a plan with a bulleted and an ordered group and a task list; the named groups, the selected options with their drawn dot, one tab stop per group, round controls in place of the bullets while the ordered group keeps its numbers, in both themes).
 - Criteria: every run of at least two radio items is one group with one tab stop; the controls carry the source line and column of their marker; a single item stays text.
 
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-GFM-016: renders task-list checkboxes, the sibling of this rendering
+- SwRS-MDOKFSTUDIO-MDEXT-006: choosing an option of the group
+
 <!-- okf:links:start -->
 ### Links
 
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-MDEXT-002](../../strs/markdown-extensions/StRS-MDOKFSTUDIO-MDEXT-002.md): A writer or reviewer decides between the options of a plan with one click
+  - [StRS-MDOKFSTUDIO-MDEXT-002](../../strs/markdown-extensions/StRS-MDOKFSTUDIO-MDEXT-002.md): A reviewer picks one option of a plan with one click
 <!-- okf:links:end -->

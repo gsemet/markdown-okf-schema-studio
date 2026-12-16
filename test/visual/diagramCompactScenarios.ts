@@ -62,8 +62,8 @@ const VARIANTS = [
 ] as const;
 
 export const DIAGRAM_COMPACT_SCENARIOS: ScenarioDefinition[] = VARIANTS.map(([version, slug, theme, label, extra]) => ({
-  // @tests_req SwRS-MDOKFSTUDIO-DIAG-001#S8
-  // @tests_req SwRS-MDOKFSTUDIO-DIAG-001#S9
+  // @tests_req SwRS-MDOKFSTUDIO-DIAG-045#S1
+  // @tests_req SwRS-MDOKFSTUDIO-DIAG-045#S2
   // @tests_req SwRS-MDOKFSTUDIO-DIAG-002#S8
   id: `diagrams/${version}-mermaid-compact-${slug}-900`,
   fixture: "106-mermaid-compact",

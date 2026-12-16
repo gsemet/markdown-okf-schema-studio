@@ -2,12 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-DIAG-020
 uuid: 2475ef35-1d7e-4278-886f-8b0a85a0b9a1
-title: Vega-Lite and Vega fences become chart figures
-description: When a document contains a vega-lite or vega fenced code block, the
-  extension SHALL render it, in every palette mode, as a figure holding the
-  chart specification and a collapsed Chart source section shown, in the preview
-  and the HTML export, only when the chart fails to render, without changing the
-  document source.
+title: "Vega-Lite and Vega fences become chart figures"
+description: "When a document contains a vega-lite or vega fenced code block, Markdown
+  OKF Studio SHALL render it, in every palette mode, as a chart figure with a source
+  section shown only when the chart fails to render, without changing the document
+  source."
 project: MDOKFSTUDIO
 scope: diagrams
 req_lifecycle: proposed
@@ -51,7 +50,7 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When a document contains a vega-lite or vega fenced code block, the extension SHALL render it, in every palette mode, as a figure holding the chart specification and a collapsed Chart source section shown, in the preview and the HTML export, only when the chart fails to render, without changing the document source.
+When a document contains a vega-lite or vega fenced code block, Markdown OKF Studio SHALL render it, in every palette mode, as a chart figure with a source section shown only when the chart fails to render, without changing the document source.
 
 ### Scenario S1 (nominal): A vega-lite fence
 

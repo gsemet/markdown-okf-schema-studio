@@ -4,9 +4,8 @@ id: SwRS-MDOKFSTUDIO-MDEXT-002
 uuid: 2bbb5f29-bf5f-5170-b332-fcec8db5551c
 title: Task list markers outside list items render as checkboxes
 description: When a paragraph, table cell, directive body or admonition title
-  contains [ ], [x] or [X], the extension SHALL render a checkbox carrying its
-  source line and UTF-16 column, keeping the checkbox input and its attributes
-  in the sanitized webview HTML.
+  contains [ ], [x] or [X], Markdown OKF Studio SHALL render a checkbox with its
+  source line and column and keep the checkbox in the sanitized page.
 project: markdown-okf-schema-studio
 scope: markdown-extensions
 req_lifecycle: proposed
@@ -44,7 +43,7 @@ supersedes: []
 
 ### Normative behavior
 
-When a paragraph, table cell, directive body or admonition title contains [ ], [x] or [X], the extension SHALL render a checkbox carrying its source line and UTF-16 column, keeping the checkbox input and its attributes in the sanitized webview HTML.
+When a paragraph, table cell, directive body or admonition title contains [ ], [x] or [X], Markdown OKF Studio SHALL render a checkbox with its source line and column and keep the checkbox in the sanitized page.
 
 ### Scenario S1 (nominal): Markers become checkboxes
 

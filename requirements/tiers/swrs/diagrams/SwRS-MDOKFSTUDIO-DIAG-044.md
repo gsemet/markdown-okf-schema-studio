@@ -2,11 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-DIAG-044
 uuid: 0c4ce9d8-5e04-42cc-ad56-aeb6d6b5b743
-title: The PlantUML process gets only an allowlist of the host's environment
-description: When the extension starts a PlantUML process, it SHALL give the
-  process only the variables of an allowlist of the host's environment together
-  with the PLANTUML variables it sets, and none of JAVA_TOOL_OPTIONS,
-  _JAVA_OPTIONS, JDK_JAVA_OPTIONS or the host's own PLANTUML variables.
+title: "The PlantUML process gets only an allowlist of the host's environment"
+description: "When a PlantUML process starts, Markdown OKF Studio SHALL give it only
+  the variables of an allowlist of the host's environment together with the PlantUML
+  variables it sets, and none of the Java option variables or the host's own PlantUML
+  variables."
 project: markdown-okf-schema-studio
 scope: diagrams
 req_lifecycle: proposed
@@ -43,7 +43,7 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the extension starts a PlantUML process, it SHALL give the process only the variables of an allowlist of the host's environment together with the PLANTUML variables it sets, and none of JAVA_TOOL_OPTIONS, _JAVA_OPTIONS, JDK_JAVA_OPTIONS or the host's own PLANTUML variables.
+When a PlantUML process starts, Markdown OKF Studio SHALL give it only the variables of an allowlist of the host's environment together with the PlantUML variables it sets, and none of the Java option variables or the host's own PlantUML variables.
 
 ### Scenario S1 (nominal): Only allowlisted variables reach the process
 | Input | Outcome |
@@ -51,7 +51,7 @@ When the extension starts a PlantUML process, it SHALL give the process only the
 | a host environment holding PATH, JAVA_HOME, HOME, LANG, an LC_ variable and, on Windows, SystemRoot, with also STUDIO_CANARY_TOKEN and GITHUB_TOKEN | the process environment holds PATH, JAVA_HOME, HOME, LANG, the LC_ variable and SystemRoot, and neither STUDIO_CANARY_TOKEN nor GITHUB_TOKEN |
 | the runner receives the options of the process | the runner is asked not to add the host's own environment (inheritEnvironment is false) |
 
-### Scenario S2 (failure): The Java option variables are never passed
+### Scenario S2 (refusal): The Java option variables are never passed
 | Input | Outcome |
 | --- | --- |
 | a host environment holding JAVA_TOOL_OPTIONS, _JAVA_OPTIONS and JDK_JAVA_OPTIONS | none of the three is in the process environment, for the JAR and for the plantuml command |
@@ -67,7 +67,7 @@ When the extension starts a PlantUML process, it SHALL give the process only the
 | a real child process started by the Node process runner with inheritEnvironment false and an environment of its own, while the host holds STUDIO_CANARY_TOKEN | the child prints only the variables it was given and not STUDIO_CANARY_TOKEN |
 | the same program started without the option | the child sees the host's variables, as every other program the extension starts |
 
-### Scenario S5 (failure): An inherited PLANTUML_ALLOWLIST_URL or PLANTUML_SECURITY_PROFILE does not reach PlantUML
+### Scenario S5 (refusal): An inherited PLANTUML_ALLOWLIST_URL or PLANTUML_SECURITY_PROFILE does not reach PlantUML
 | Input | Outcome |
 | --- | --- |
 | a host environment holding PLANTUML_ALLOWLIST_URL and PLANTUML_SECURITY_PROFILE set to UNSECURE, for the configured JAR and for the plantuml command | the runner is given inheritEnvironment false, PLANTUML_SECURITY_PROFILE set to ALLOWLIST, the allowlist path and the size limit, and no PLANTUML_ALLOWLIST_URL; the JAR arguments hold only the two Java properties for the allowlist path and the size limit, the command arguments are -pipe -tsvg |
@@ -78,6 +78,7 @@ When the extension starts a PlantUML process, it SHALL give the process only the
 - Method: unit tests of the allowlist and of the renderer with a recording process runner, and a test that starts a real Node child process through the Node process runner.
 - Criteria: the recorded environment holds exactly the allowlisted variables and the three PLANTUML ones set by the extension; the real child does not see a canary variable of the host.
 - Boundaries: the allowlist is a fixed list of the names a JVM and a launcher script need (path, home, temporary folder, locale, Windows system variables); a launcher script that needs another variable does not get it.
+- Detail: the variables never passed are JAVA_TOOL_OPTIONS, _JAVA_OPTIONS and JDK_JAVA_OPTIONS, and every PLANTUML variable of the host.
 
 <!-- okf:links:start -->
 ### Links

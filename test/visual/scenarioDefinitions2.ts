@@ -591,7 +591,7 @@ export const SCENARIO_DEFINITIONS_2: ScenarioDefinition[] = [
   },
   {
     // @tests_req SwRS-MDOKFSTUDIO-DIAG-001#S2
-    // @tests_req SwRS-MDOKFSTUDIO-DIAG-001#S7
+    // @tests_req SwRS-MDOKFSTUDIO-DIAG-046#S1
     id: "diagrams/v17-readme-showcase-diagrams-cream-1000",
     fixture: "54-readme-showcase",
     theme: "light",

@@ -1,5 +1,5 @@
 /**
- * Requirement test of the compact Mermaid diagram (CR-572, SwRS DIAG-001 S4 S8 S9 and DIAG-005
+ * Requirement test of the compact Mermaid diagram (CR-572, SwRS DIAG-001 S4, DIAG-045 S1 S2 and DIAG-005
  * S8): the page draws the diagram and shows it as an SVG image, and this test measures the image as
  * the browser draws it (the shown SVG opened as a document of its own, like `mermaidLabelFit.test.ts`).
  *
@@ -229,7 +229,7 @@ function drawn(t: TestContext, name: "state" | "flow", themeId: "light" | "dark"
 
 const percent = (now: number, before: number): string => `${((1 - now / before) * 100).toFixed(1)} %`;
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-001#S8
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-045#S1
 test(`a diagram is drawn at ${MERMAID_FONT_SIZE} and its text reads at 14px once shown, at least 12px`, async (t) => {
   for (const name of ["state", "flow"] as const) {
     const light = await drawn(t, name, "light");
@@ -247,7 +247,7 @@ test(`a diagram is drawn at ${MERMAID_FONT_SIZE} and its text reads at 14px once
 // CR-572 asks for the size the reader sees to be at least 20 % smaller than on `main`, in width and in
 // height. The drawing is made larger and shown at one constant scale (the layout stays Mermaid's
 // default, elk: it ignores the spacings, so the label size alone cannot do it).
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-001#S8
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-045#S1
 test(`a diagram is shown at least 20 % smaller than on main (${MAIN_COMMIT}) in width and in height`, async (t) => {
   if (process.platform !== MEASURED_ON) {
     t.skip(`the sizes of main were measured on ${MEASURED_ON}`);
@@ -347,7 +347,7 @@ test("no label is cut in the image, in both themes, and the page logs no error",
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-001#S9
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-045#S2
 test("a diagram that sets its font size to 28px is drawn and shown at 28px, larger than the default, with no label cut", async (t) => {
   const own = await draw(t, ["%%{init: {'themeVariables': {'fontSize': '28px'}}}%%", FLOW].join("\n"), "light");
   if (!own) return;
@@ -360,7 +360,7 @@ test("a diagram that sets its font size to 28px is drawn and shown at 28px, larg
   assert.deepEqual(own.cut, [], "every label fits its box at the size the author set");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-001#S9
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-045#S2
 test("the width of a diagram sets its shown width only: the drawing has the same natural size", async (t) => {
   const plain = await drawn(t, "flow", "light");
   if (!plain) return;

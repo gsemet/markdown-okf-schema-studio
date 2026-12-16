@@ -3,12 +3,10 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-MYST-016
 uuid: 0276317b-3ce9-44cd-8013-883ca64d5c6f
 title: The governing conf.py is found and read as text
-description: When a document is checked, the extension SHALL take its enabled
-  MyST extensions from the governing `conf.py`, found as the nearest one in the
-  document's folder or any folder up to the workspace root (never one above the
-  root, and for a document outside the workspace only its own folder) or else as
-  the single conf.py of a common Sphinx folder at the root, read as text and
-  never run, and report nothing when no certain list results.
+description: When a document is checked, Markdown OKF Studio SHALL take its
+  enabled MyST extensions from the nearest governing conf.py up to the workspace
+  root, read as text and never run, and report nothing when no certain list
+  results.
 project: markdown-okf-schema-studio
 scope: myst
 req_lifecycle: proposed
@@ -54,7 +52,7 @@ supersedes: []
 
 ### Normative behavior
 
-When a document is checked, the extension SHALL take its enabled MyST extensions from the governing `conf.py`, found as the nearest one in the document's folder or any folder up to the workspace root (never one above the root, and for a document outside the workspace only its own folder) or else as the single conf.py of a common Sphinx folder at the root, read as text and never run, and report nothing when no certain list results.
+When a document is checked, Markdown OKF Studio SHALL take its enabled MyST extensions from the nearest governing conf.py up to the workspace root, read as text and never run, and report nothing when no certain list results.
 
 ### Scenario S1 (nominal): The nearest conf.py governs
 - GIVEN conf.py in two ancestor folders
@@ -126,5 +124,5 @@ Certainty is all or nothing.
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-MYST-004](../../strs/myst/StRS-MDOKFSTUDIO-MYST-004.md): Sphinx configuration gaps are reported before building
+  - [StRS-MDOKFSTUDIO-MYST-004](../../strs/myst/StRS-MDOKFSTUDIO-MYST-004.md): A writer learns of Sphinx configuration gaps before building
 <!-- okf:links:end -->

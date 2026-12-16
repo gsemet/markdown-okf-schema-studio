@@ -2,11 +2,10 @@
 type: StRS
 id: StRS-MDOKFSTUDIO-MYST-009
 uuid: 005cd840-e1c5-4ca2-a8fd-ae2fa62675ea
-title: Figures and tables show as the source sizes and shapes them
+title: A writer sees figures and tables as the source sizes and shapes them
 description: When a document uses a MyST figure, a table directive or a raw HTML
-  table, the Studio SHALL show it in the preview, without a Sphinx build, with
-  the image, caption, width and alignment the source gives, and as an ordinary
-  table whose content stays as authored.
+  table, Markdown OKF Studio SHALL show it in the preview, without a Sphinx
+  build, as the source sizes and shapes it, with table content kept as authored.
 project: markdown-okf-schema-studio
 scope: myst
 req_lifecycle: proposed
@@ -19,9 +18,9 @@ scenarios:
   title: A figure
 - id: S2
   title: A table
-user_need: As a writer, I want figures sized and aligned and every table form
-  shown as a table, without building, so that I can judge the layout of my
-  document in VS Code.
+user_need: A writer needs figures sized and aligned and every table form shown
+  as a table, without building, so that the layout of a document can be judged
+  in VS Code.
 derived_by:
 - SwRS-MDOKFSTUDIO-GFM-017
 - SwRS-MDOKFSTUDIO-MYST-009
@@ -30,11 +29,11 @@ supersedes: []
 default_owner_email: gaetan@xeberon.net
 ---
 
-## Figures and tables show as the source sizes and shapes them
+## A writer sees figures and tables as the source sizes and shapes them
 
 ### Normative behavior
 
-When a document uses a MyST figure, a table directive or a raw HTML table, the Studio SHALL show it in the preview, without a Sphinx build, with the image, caption, width and alignment the source gives, and as an ordinary table whose content stays as authored.
+When a document uses a MyST figure, a table directive or a raw HTML table, Markdown OKF Studio SHALL show it in the preview, without a Sphinx build, as the source sizes and shapes it, with table content kept as authored.
 
 ### Preserved stakeholder intent
 
@@ -45,7 +44,7 @@ Writers want figure sizing reflected immediately and all table forms to look lik
 - Figures: width and alignment follow what the source says; an invalid width is dropped.
 - List, caption and CSV table directives, and raw HTML tables, show as ordinary tables; content stays as authored in the source.
 - A raw HTML table keeps only an allow-list of tags and attributes; the rule that guards GitHub Flavored Markdown (StRS-MDOKFSTUDIO-GFM-003) also applies.
-- Taken from StRS-MDOKFSTUDIO-MYST-007 (sized figures and table directives), which this StRS and three others replace.
+- Taken from an earlier, broader StRS of the MyST scope (retired), which this StRS and three others replace.
 
 ### Use case diagram
 

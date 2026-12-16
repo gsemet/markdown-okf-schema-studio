@@ -2,12 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-DIAG-030
 uuid: a88d7194-5a2c-4473-8276-92a7166954fd
-title: The Excalidraw engine draws with bundled fonts and no request, worker or
-  WebAssembly
-description: When the page draws an Excalidraw scene, the page SHALL build an
-  SVG picture with the fonts of the scene embedded from the extension bundle,
-  without a script, a request, a worker or a WebAssembly module outside the
-  content security policy of the page.
+title: "The Excalidraw engine draws with bundled fonts and no outside request"
+description: "When the page draws an Excalidraw scene, Markdown OKF Studio SHALL build
+  an SVG picture with the fonts of the scene embedded from the extension bundle, without
+  a request, a worker or a WebAssembly module outside the content security policy
+  of the page."
 project: markdown-okf-schema-studio
 scope: diagrams
 req_lifecycle: proposed
@@ -44,11 +43,11 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## The Excalidraw engine draws with bundled fonts and no request, worker or WebAssembly
+## The Excalidraw engine draws with bundled fonts and no outside request
 
 ### Normative behavior
 
-When the page draws an Excalidraw scene, the page SHALL build an SVG picture with the fonts of the scene embedded from the extension bundle, without a script, a request, a worker or a WebAssembly module outside the content security policy of the page.
+When the page draws an Excalidraw scene, Markdown OKF Studio SHALL build an SVG picture with the fonts of the scene embedded from the extension bundle, without a request, a worker or a WebAssembly module outside the content security policy of the page.
 
 ### Scenario S1 (nominal): A scene is drawn as an SVG picture with its fonts embedded
 
@@ -75,11 +74,6 @@ When the page draws an Excalidraw scene, the page SHALL build an SVG picture wit
 - THEN `out/bundle/excalidrawPreview.js` is one classic script of at most 3 MB, holding no Mermaid, no locale file, no font subsetting module and no web service configuration of excalidraw.com
 - AND `out/bundle/excalidraw/LICENSE` holds the licences of Excalidraw, React, React DOM and the bundled fonts
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-DIAG-028: the script loads only with an Excalidraw figure
-- SwRS-MDOKFSTUDIO-DIAG-031: the theme of the drawing
-
 ### Verification notes
 
 - Method: test/page/excalidrawCsp.test.ts (the built bundle in Chromium under the real policy: violations, requests, Worker and WebAssembly spies, the pixel comparison of fonts)
@@ -88,6 +82,11 @@ When the page draws an Excalidraw scene, the page SHALL build an SVG picture wit
 - Method: test/page/modules/excalidrawScene.test.ts (the scene reading, the pictures kept, the font rules)
 - Method: test/build/bundleSplit.test.ts (size budget, stubbed modules, licence file)
 - Criteria: no violation, no request, no worker; the drawn pixels differ with and without the embedded fonts.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-DIAG-028: the script loads only with an Excalidraw figure
+- SwRS-MDOKFSTUDIO-DIAG-031: the theme of the drawing
 
 <!-- okf:links:start -->
 ### Links

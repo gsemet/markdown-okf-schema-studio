@@ -2,11 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-DIAG-017
 uuid: c41362bf-7600-4e4d-a229-f6f435c41601
-title: JAR failures are reported on the diagram and in the status line
-description: When the JAR pipeline cannot draw a PlantUML diagram, the extension
-  SHALL show on that diagram the message of the cause with the state error or
-  unavailable, and report a warning with the code plantuml-render and the
-  document path in addition to the message on the diagram.
+title: "JAR failures are reported on the diagram and in the status line"
+description: "When the JAR pipeline cannot draw a PlantUML diagram, Markdown OKF Studio
+  SHALL show the cause on that diagram and report a warning for the document in the
+  status line."
 project: markdown-okf-schema-studio
 scope: diagrams
 req_lifecycle: proposed
@@ -53,7 +52,7 @@ supersedes: []
 
 ### Normative behavior
 
-When the JAR pipeline cannot draw a PlantUML diagram, the extension SHALL show on that diagram the message of the cause with the state error or unavailable, and report a warning with the code plantuml-render and the document path in addition to the message on the diagram.
+When the JAR pipeline cannot draw a PlantUML diagram, Markdown OKF Studio SHALL show the cause on that diagram and report a warning for the document in the status line.
 
 ### Scenario S1 (nominal): An existing JAR file is run
 - GIVEN jarPath naming a regular file
@@ -86,7 +85,7 @@ When the JAR pipeline cannot draw a PlantUML diagram, the extension SHALL show o
 | the spawn call throws an error with a message | the diagram shows that message with state error and a warning |
 | the spawn call throws a not-found error | the diagram shows the missing-executable message with state unavailable |
 
-### Scenario S6 (refusal): The process fails or returns no picture
+### Scenario S6 (failure): The process fails or returns no picture
 | Input | Outcome |
 | --- | --- |
 | a process that exits with code 1 and error output Syntax Error | the diagram shows PlantUML exited with code 1: Syntax Error with state error |
@@ -108,6 +107,17 @@ When the JAR pipeline cannot draw a PlantUML diagram, the extension SHALL show o
 - THEN every diagram shows PlantUML needs a host that can run programs; the built-in engine draws diagrams without one. with state unavailable and no process starts
 - AND the session selects the built-in engine instead when the host has no processes capability
 
+### Verification notes
+- Method: test/core/render/plantUmlRenderer.test.ts (uses the PATH executable when no JAR is configured and reports missing commands; missing JAR, missing command, absolute executable path, Restricted Mode with the untrusted case; returns diagnostics for PlantUML process failures and malformed output: exit code, no output, no SVG, unterminated SVG).
+- Method: test/core/render/diagReq.jar.requirements.test.ts `a jarPath naming a directory is refused on every diagram before any process starts`, `a missing java is reported like a missing command; other spawn errors keep their text`, `a spawn call that throws is reported on the diagram like any other failure` (directory and file, missing java, other spawn error, spawn throws).
+- Method: test/core/render/diagReq.jar.requirements.test.ts `a JAR process that ends on a signal names the signal, with its error output or the no-diagnostic text` (the signal row: PlantUML exited with signal SIGTERM followed by the error output or PlantUML returned no diagnostic., state error, one warning per diagram).
+- Method: test/core/render/plantUmlEngine.test.ts (useJar keeps the external pipeline; the built-in engine is not swapped in behind the user's back; Restricted Mode).
+- Method: test/session/diagReq.plantuml.requirements.test.ts `each failing JAR diagram is also a plantuml-render warning with the document path` (warning per failure, no warning on success).
+- Method: test/visual/scenarioDefinitions1.ts, visual scenarios diagrams v06 and v07 (missing command on the PATH, absolute executable path).
+- Known gap: Windows, which has no process group, stays untested for the stop of the JAR process; it is a known issue of SwRS-MDOKFSTUDIO-DIAG-018 and SwRS-MDOKFSTUDIO-DIAG-018.
+- Criteria: Exact message and state, no process for a refused path or a disabled workspace, one message per diagram, and one warning per failure.
+- Detail: the warning carries the code plantuml-render and the document path; the state of the diagram is error or unavailable.
+
 ### Known issues
 - Known issue: The visual campaign has no Restricted Mode PlantUML scenario.
 - Known issue: The visual scenarios call renderPlantUmlDiagrams with an unlikely executablePath and not through useJar; the absolute executable path case is reachable only that way.
@@ -120,16 +130,6 @@ When the JAR pipeline cannot draw a PlantUML diagram, the extension SHALL show o
 - SwRS-MDOKFSTUDIO-DIAG-018: the bounds that also end a JAR render with a message.
 - SwRS-MDOKFSTUDIO-DIAG-016: a relative jarPath is refused before any file check (scenario S12), so the JAR path checked here is always absolute.
 - SwRS-MDOKFSTUDIO-TRUST-020: the settings useJar and jarPath come from the user settings only.
-
-### Verification notes
-- Method: test/core/render/plantUmlRenderer.test.ts (uses the PATH executable when no JAR is configured and reports missing commands; missing JAR, missing command, absolute executable path, Restricted Mode with the untrusted case; returns diagnostics for PlantUML process failures and malformed output: exit code, no output, no SVG, unterminated SVG).
-- Method: test/core/render/diagReq.jar.requirements.test.ts `a jarPath naming a directory is refused on every diagram before any process starts`, `a missing java is reported like a missing command; other spawn errors keep their text`, `a spawn call that throws is reported on the diagram like any other failure` (directory and file, missing java, other spawn error, spawn throws).
-- Method: test/core/render/diagReq.jar.requirements.test.ts `a JAR process that ends on a signal names the signal, with its error output or the no-diagnostic text` (the signal row: PlantUML exited with signal SIGTERM followed by the error output or PlantUML returned no diagnostic., state error, one warning per diagram).
-- Method: test/core/render/plantUmlEngine.test.ts (useJar keeps the external pipeline; the built-in engine is not swapped in behind the user's back; Restricted Mode).
-- Method: test/session/diagReq.plantuml.requirements.test.ts `each failing JAR diagram is also a plantuml-render warning with the document path` (warning per failure, no warning on success).
-- Method: test/visual/scenarioDefinitions1.ts, visual scenarios diagrams v06 and v07 (missing command on the PATH, absolute executable path).
-- Known gap: Windows, which has no process group, stays untested for the stop of the JAR process; it is a known issue of SwRS-MDOKFSTUDIO-DIAG-018 and SwRS-MDOKFSTUDIO-DIAG-018.
-- Criteria: Exact message and state, no process for a refused path or a disabled workspace, one message per diagram, and one warning per failure.
 
 <!-- okf:links:start -->
 ### Links

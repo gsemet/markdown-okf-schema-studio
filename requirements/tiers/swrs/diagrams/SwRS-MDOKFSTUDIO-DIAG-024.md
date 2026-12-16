@@ -2,13 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-DIAG-024
 uuid: 252787a3-581f-43a9-9e8b-20674244fbb3
-title: SVG blocks are drawn inline after the sanitizer rebuilt them
-description: When a document holds an svg fence or a raw svg element that fills
-  a whole block, the preview SHALL draw it inline as a picture rebuilt from an
-  allow-list of drawing elements and presentation attributes, with every id and
-  reference renamed per picture, and SHALL draw an svg element inside a
-  sentence, a comment, a math block, a code block or a raw HTML table as
-  nothing.
+title: "SVG blocks are drawn inline after the sanitizer rebuilt them"
+description: "When a document holds an svg fence or a raw svg element that fills a
+  whole block, Markdown OKF Studio SHALL draw it inline as a picture rebuilt from
+  an allow-list of drawing elements and attributes, and draw an svg element inside
+  a sentence, comment, math block, code block or raw HTML table as nothing."
 project: MDOKFSTUDIO
 scope: diagrams
 req_lifecycle: proposed
@@ -45,7 +43,7 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When a document holds an svg fence or a raw svg element that fills a whole block, the preview SHALL draw it inline as a picture rebuilt from an allow-list of drawing elements and presentation attributes, with every id and reference renamed per picture, and SHALL draw an svg element inside a sentence, a comment, a math block, a code block or a raw HTML table as nothing. No reference of a picture (url(#id), href) SHALL point at an id the picture does not declare, and a value SHALL hold only a colour, var(), url(#id) or transform function and no scheme.
+When a document holds an svg fence or a raw svg element that fills a whole block, Markdown OKF Studio SHALL draw it inline as a picture rebuilt from an allow-list of drawing elements and attributes, and draw an svg element inside a sentence, comment, math block, code block or raw HTML table as nothing.
 
 ### Scenario S1 (nominal): A fence and a raw block are pictures
 

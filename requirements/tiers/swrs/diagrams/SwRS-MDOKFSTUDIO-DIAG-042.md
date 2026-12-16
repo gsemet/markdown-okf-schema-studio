@@ -2,12 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-DIAG-042
 uuid: d3d51c4e-54f1-4925-902a-3a4159131bce
-title: Mermaid, PlantUML and chart diagrams share one figure markup
-description: When a document holds a Mermaid, PlantUML, Vega-Lite or Vega
-  diagram written as a fence, as a directive with a body or inside a block that
-  is not part of the document's tree, the extension SHALL render it with the
-  figure markup, the kind markers and the source panel that every diagram kind
-  shares.
+title: "Mermaid, PlantUML and chart diagrams share one figure markup"
+description: "When a document holds a Mermaid, PlantUML, Vega-Lite or Vega diagram
+  written as a fence, as a directive with a body or inside a block outside the tree
+  of the document, Markdown OKF Studio SHALL render it with the figure markup, kind
+  markers and source panel that every diagram kind shares."
 project: markdown-okf-schema-studio
 scope: diagrams
 req_lifecycle: proposed
@@ -38,7 +37,7 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When a document holds a Mermaid, PlantUML, Vega-Lite or Vega diagram written as a fence, as a directive with a body or inside a block that is not part of the document's tree, the extension SHALL render it with the figure markup, the kind markers and the source panel that every diagram kind shares.
+When a document holds a Mermaid, PlantUML, Vega-Lite or Vega diagram written as a fence, as a directive with a body or inside a block outside the tree of the document, Markdown OKF Studio SHALL render it with the figure markup, kind markers and source panel that every diagram kind shares.
 
 ### Scenario S1 (nominal): A fence or a directive with a body
 
@@ -63,17 +62,17 @@ Every figure has the classes `myst-diagram-figure` and the kind's class; its dia
 - WHEN the document is rendered
 - THEN the render reports no diagnostic of the Markdown parser, and each figure takes its `:label:` as its identifier
 
+### Verification notes
+
+- Method: test/core/render/diagramKindsShipped.test.ts (the fences and the directives with a body for the four kinds, the blocks outside the tree, the `{mermaid}` parse sites)
+- Criteria: the classes, the kind marker, the label, the source summary and the absence of a file link of the table; no parser diagnostic for `{mermaid}`.
+
 ### Related requirements
 
 - SwRS-MDOKFSTUDIO-DIAG-033: the same figures when the text comes from a file
 - SwRS-MDOKFSTUDIO-DIAG-037: the same figure for a drawio fence or a directive with a body
 - SwRS-MDOKFSTUDIO-DIAG-034: the options of the figure
 - SwRS-MDOKFSTUDIO-DIAG-028: the script of each engine
-
-### Verification notes
-
-- Method: test/core/render/diagramKindsShipped.test.ts (the fences and the directives with a body for the four kinds, the blocks outside the tree, the `{mermaid}` parse sites)
-- Criteria: the classes, the kind marker, the label, the source summary and the absence of a file link of the table; no parser diagnostic for `{mermaid}`.
 
 <!-- okf:links:start -->
 ### Links

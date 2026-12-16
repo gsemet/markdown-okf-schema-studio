@@ -4,11 +4,9 @@ id: SwRS-MDOKFSTUDIO-GFM-004
 uuid: d1e0f9bc-844d-4cc1-bc90-c22b8d67db3f
 title: A table tints its heading, its even rows and the hovered row
 description: When the page shows a table other than the frontmatter properties
-  table, the preview SHALL tint its heading with the focus border colour at 24%,
-  its even body rows with the editor foreground at 3% and the body row under the
-  pointer with the focus border colour at 12%, with translucent colours that
-  stay below the table handles and let the overflow shading show through.
-project: MDOKFSTUDIO
+  table, Markdown OKF Studio SHALL tint its heading, its even body rows and the
+  body row under the pointer with translucent colours of the theme.
+project: markdown-okf-schema-studio
 scope: gfm
 req_lifecycle: proposed
 status: stable
@@ -38,7 +36,7 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the page shows a table other than the frontmatter properties table, the preview SHALL tint its heading with the focus border colour at 24%, its even body rows with the editor foreground at 3% and the body row under the pointer with the focus border colour at 12%, with translucent colours that stay below the table handles and let the overflow shading show through.
+When the page shows a table other than the frontmatter properties table, Markdown OKF Studio SHALL tint its heading, its even body rows and the body row under the pointer with translucent colours of the theme.
 
 ### Scenario S1 (nominal): A table in the page
 
@@ -63,6 +61,7 @@ When the page shows a table other than the frontmatter properties table, the pre
 ### Verification notes
 
 - Method: visual scenarios with a real pointer, `test/visual/capture_table_row_colours.py`.
+- Method: the tints are translucent, so they stay below the table handles and let the overflow shading show through.
 - Criteria: the computed colours equal the theme tokens at the stated percentages, within 0.01 per channel.
 
 <!-- okf:links:start -->

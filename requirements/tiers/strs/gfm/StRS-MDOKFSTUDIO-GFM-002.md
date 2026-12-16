@@ -3,8 +3,9 @@ type: StRS
 id: StRS-MDOKFSTUDIO-GFM-002
 uuid: fa141c5f-0336-4c39-9e9e-8abc65ee3bc1
 title: A reader copies the exact code of a block
-description: When a reader points at or tabs to a code block in any preview, the
-  Studio SHALL offer a one-click copy of the exact code and confirm the copy.
+description: When a reader points at or tabs to a code block in any preview,
+  Markdown OKF Studio SHALL offer a one-click copy of the exact code and confirm
+  the copy.
 project: markdown-okf-schema-studio
 scope: gfm
 req_lifecycle: proposed
@@ -15,11 +16,13 @@ derives_from: []
 scenarios:
 - id: S1
   title: Copy a code sample
-user_need: Readers need to reuse code samples without selecting text by hand,
-  even in Restricted Mode.
+user_need: A reader needs to reuse code samples without selecting text by hand,
+  even in Restricted Mode, so that a sample goes from the preview to the
+  clipboard in one click.
 derived_by:
 - SwRS-MDOKFSTUDIO-GFM-010
 - SwRS-MDOKFSTUDIO-GFM-011
+- SwRS-MDOKFSTUDIO-GFM-018
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -27,7 +30,7 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When a reader points at or tabs to a code block in any preview, the Studio SHALL offer a one-click copy of the exact code and confirm the copy.
+When a reader points at or tabs to a code block in any preview, Markdown OKF Studio SHALL offer a one-click copy of the exact code and confirm the copy.
 
 ### Preserved stakeholder intent
 
@@ -71,7 +74,7 @@ sequenceDiagram
 2. The Copy code button is shown
    - SwRS-MDOKFSTUDIO-GFM-011: the click puts the code lines on the clipboard and the button reads Copied
    - Option SwRS-MDOKFSTUDIO-GFM-011 (refusal): the button never claims a copy that did not happen
-   - Option SwRS-MDOKFSTUDIO-GFM-011 (refusal): an oversized or non-string copy request is refused
+   - Option SwRS-MDOKFSTUDIO-GFM-018 (refusal): an oversized or non-string copy request is refused
 3. The code is on the clipboard and the button reads Copied
 
 <!-- okf:links:start -->
@@ -82,4 +85,5 @@ sequenceDiagram
 - Derived by:
   - [SwRS-MDOKFSTUDIO-GFM-010](../../swrs/gfm/SwRS-MDOKFSTUDIO-GFM-010.md): A Copy code button appears on a hovered or focused code block
   - [SwRS-MDOKFSTUDIO-GFM-011](../../swrs/gfm/SwRS-MDOKFSTUDIO-GFM-011.md): The copy button copies the raw code and confirms it
+  - [SwRS-MDOKFSTUDIO-GFM-018](../../swrs/gfm/SwRS-MDOKFSTUDIO-GFM-018.md): The host refuses an invalid copy request and answers every one
 <!-- okf:links:end -->

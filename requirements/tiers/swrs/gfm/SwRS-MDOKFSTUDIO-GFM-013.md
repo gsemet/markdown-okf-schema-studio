@@ -3,11 +3,10 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-GFM-013
 uuid: 08ce96d2-5a64-426d-a802-35be3f1faecb
 title: Bare URLs become safe links
-description: When prose contains a bare http://, https:// or www. URL, the
-  extension SHALL render it as a link that follows the Markdown link policy,
-  opening www. URLs as https://, leaving trailing sentence punctuation and
-  unbalanced closing parentheses outside the link, and leaving unlinked any text
-  that has another meaning or another scheme.
+description: When prose holds a bare http, https or www URL, Markdown OKF Studio
+  SHALL render it as a link that follows the Markdown link policy, leaving
+  trailing sentence punctuation outside the link and any text with another
+  meaning or scheme unlinked.
 project: markdown-okf-schema-studio
 scope: gfm
 req_lifecycle: proposed
@@ -47,7 +46,7 @@ supersedes: []
 
 ### Normative behavior
 
-When prose contains a bare http://, https:// or www. URL, the extension SHALL render it as a link that follows the Markdown link policy, opening www. URLs as https://, leaving trailing sentence punctuation and unbalanced closing parentheses outside the link, and leaving unlinked any text that has another meaning or another scheme.
+When prose holds a bare http, https or www URL, Markdown OKF Studio SHALL render it as a link that follows the Markdown link policy, leaving trailing sentence punctuation outside the link and any text with another meaning or scheme unlinked.
 
 ### Scenario S1 (nominal): Bare URLs in prose, lists and tables
 
@@ -112,5 +111,5 @@ When prose contains a bare http://, https:// or www. URL, the extension SHALL re
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-GFM-003](../../strs/gfm/StRS-MDOKFSTUDIO-GFM-003.md): GitHub Flavored Markdown renders as on GitHub, safely
+  - [StRS-MDOKFSTUDIO-GFM-003](../../strs/gfm/StRS-MDOKFSTUDIO-GFM-003.md): A reader reads GitHub Flavored Markdown as on GitHub, safely
 <!-- okf:links:end -->

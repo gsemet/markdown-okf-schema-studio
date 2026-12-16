@@ -4,9 +4,9 @@ id: StRS-MDOKFSTUDIO-GFM-001
 uuid: 90675ebe-7c19-40bb-af92-107409d27763
 title: A reader reads highlighted and diff code
 description: When a writer previews a document with a fenced code block or a
-  diff block, the Studio SHALL show the code literally, with syntax highlighting
-  for a supported language and distinct treatments for added and deleted lines
-  of a diff.
+  diff block, Markdown OKF Studio SHALL show the code literally, with syntax
+  highlighting for a supported language and distinct treatments for added and
+  deleted lines of a diff.
 project: markdown-okf-schema-studio
 scope: gfm
 req_lifecycle: proposed
@@ -38,7 +38,7 @@ supersedes: []
 
 ### Normative behavior
 
-When a writer previews a document with a fenced code block or a diff block, the Studio SHALL show the code literally, with syntax highlighting for a supported language and distinct treatments for added and deleted lines of a diff.
+When a writer previews a document with a fenced code block or a diff block, Markdown OKF Studio SHALL show the code literally, with syntax highlighting for a supported language and distinct treatments for added and deleted lines of a diff.
 
 ### Preserved stakeholder intent
 
@@ -97,10 +97,10 @@ sequenceDiagram
 
 - Derived by:
   - [SwRS-MDOKFSTUDIO-GFM-001](../../swrs/gfm/SwRS-MDOKFSTUDIO-GFM-001.md): Body text, headings, lists and block quotes are typeset readably
-  - [SwRS-MDOKFSTUDIO-GFM-006](../../swrs/gfm/SwRS-MDOKFSTUDIO-GFM-006.md): Inline code is a readable tinted pill in text, links, tables and forced themes
-  - [SwRS-MDOKFSTUDIO-GFM-007](../../swrs/gfm/SwRS-MDOKFSTUDIO-GFM-007.md): Fenced code in a supported language is highlighted, other code stays literal
+  - [SwRS-MDOKFSTUDIO-GFM-006](../../swrs/gfm/SwRS-MDOKFSTUDIO-GFM-006.md): Inline code is a readable tinted pill in every context
+  - [SwRS-MDOKFSTUDIO-GFM-007](../../swrs/gfm/SwRS-MDOKFSTUDIO-GFM-007.md): Fenced code is highlighted by its language and shown literally
   - [SwRS-MDOKFSTUDIO-GFM-008](../../swrs/gfm/SwRS-MDOKFSTUDIO-GFM-008.md): Code blocks use one font scale, one box and scroll long lines
   - [SwRS-MDOKFSTUDIO-GFM-009](../../swrs/gfm/SwRS-MDOKFSTUDIO-GFM-009.md): Diff blocks show additions and deletions
-  - [SwRS-MDOKFSTUDIO-GFM-012](../../swrs/gfm/SwRS-MDOKFSTUDIO-GFM-012.md): Code blocks sit on a dark Dark+ background in every preview theme by a setting
+  - [SwRS-MDOKFSTUDIO-GFM-012](../../swrs/gfm/SwRS-MDOKFSTUDIO-GFM-012.md): A setting puts code blocks on a Dark+ background in any theme
   - [SwRS-MDOKFSTUDIO-PREVIEW-015](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-015.md): Code lines are numbered
 <!-- okf:links:end -->

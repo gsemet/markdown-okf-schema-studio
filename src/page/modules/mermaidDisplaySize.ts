@@ -1,5 +1,5 @@
 /**
- * The size the page shows a drawn Mermaid diagram at (SwRS DIAG-001 S8): the drawing is made with
+ * The size the page shows a drawn Mermaid diagram at (SwRS DIAG-045 S1): the drawing is made with
  * a label size larger than the reader sees (`MERMAID_FONT_SIZE`) and shown scaled down by one
  * constant (`MERMAID_DISPLAY_SCALE`), so the text reads at the effective size and the picture is
  * smaller. Pure: no Mermaid, no DOM.
@@ -15,6 +15,7 @@ export function drawnSize(src: string): { readonly width: number; readonly heigh
 }
 
 // @implements_req SwRS-MDOKFSTUDIO-DIAG-001
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-045
 /**
  * The size to show a drawing at: its own size times the scale, in whole pixels, or undefined when
  * it is shown as drawn (its size is unknown). The page's `max-width: 100%` still caps it to the

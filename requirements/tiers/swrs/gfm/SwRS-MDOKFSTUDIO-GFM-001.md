@@ -2,12 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-GFM-001
 uuid: 4c0f69e4-6354-4612-a9a5-f586c216bb35
-title: 'Body text, headings, lists and block quotes are typeset readably'
-description: 'When the preview shows paragraphs, list items, table cells, quotes,
-  captions, headings or lists, the extension SHALL use the preview font, the zoomed
-  font size and the VS Code Markdown preview line height for the body text, and typeset
-  headings, list spacing, block quotes and the end of the document by the rules of
-  the scenarios.'
+title: Body text, headings, lists and block quotes are typeset readably
+description: When the preview shows body text, headings, lists or block quotes,
+  Markdown OKF Studio SHALL typeset them with the preview font, the zoomed font
+  size and the line height of the VS Code Markdown preview, by the rules of the
+  scenarios.
 project: markdown-okf-schema-studio
 scope: gfm
 req_lifecycle: proposed
@@ -51,7 +50,7 @@ supersedes: []
 
 ### Normative behavior
 
-When the preview shows paragraphs, list items, table cells, quotes, captions, headings or lists, the extension SHALL use the preview font, the zoomed font size and the VS Code Markdown preview line height for the body text, and typeset headings, list spacing, block quotes and the end of the document by the rules of the scenarios.
+When the preview shows body text, headings, lists or block quotes, Markdown OKF Studio SHALL typeset them with the preview font, the zoomed font size and the line height of the VS Code Markdown preview, by the rules of the scenarios.
 
 ### Scenario S1 (nominal): Body text
 - GIVEN a zoom of 120 percent

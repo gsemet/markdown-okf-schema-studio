@@ -2,11 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-MDEXT-006
 uuid: 04541057-743e-453b-b3ad-f858450a47a9
-title: Choosing an option moves the (x)
-description: When a writer clicks or presses Space or Enter on an unselected
-  option of a radio group, the extension SHALL write '(x)' on that option and '(
-  )' on the previously selected one as one undo step, and restore the previous
-  selection with the reason next to the option when the host refuses the choice.
+title: Choosing a radio option moves the selection in the source
+description: When a writer clicks, or presses Space or Enter on, an unselected
+  option of a radio group, Markdown OKF Studio SHALL move the (x) to that option
+  in the source as one undo step, or keep the previous selection and show the
+  reason when the host refuses.
 project: markdown-okf-schema-studio
 scope: markdown-extensions
 req_lifecycle: proposed
@@ -48,11 +48,11 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## Choosing an option moves the (x)
+## Choosing a radio option moves the selection in the source
 
 ### Normative behavior
 
-When a writer clicks or presses Space or Enter on an unselected option of a radio group, the extension SHALL write '(x)' on that option and '( )' on the previously selected one as one undo step, and restore the previous selection with the reason next to the option when the host refuses the choice.
+When a writer clicks, or presses Space or Enter on, an unselected option of a radio group, Markdown OKF Studio SHALL move the (x) to that option in the source as one undo step, or keep the previous selection and show the reason when the host refuses.
 
 ### Scenario S1 (nominal): A click moves the selection in the source
 
@@ -86,11 +86,6 @@ The choice takes the path of the checkbox toggle (SwRS-MDOKFSTUDIO-EDIT-001): th
 | a radio group in the message that is not 2 to 256 distinct positions including the clicked one, or a choice with checked false (see SwRS-MDOKFSTUDIO-EDIT-001) | refused with 'The checkbox request was not understood. Refresh the preview.' |
 | any refusal | the previous selection and tab stop come back, and the reason shows next to the clicked option for about six seconds and as its tooltip |
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-MDEXT-005: renders the radio group this choice acts on
-- SwRS-MDOKFSTUDIO-EDIT-001: the checkbox toggle whose message and gates the choice reuses
-
 ### Verification notes
 
 - Method: test/core/edits/radioSelect.test.ts (marker detection and the host edit: two lines, normalisation, no-op, refusals, forged groups).
@@ -99,13 +94,18 @@ The choice takes the path of the checkbox toggle (SwRS-MDOKFSTUDIO-EDIT-001): th
 - Method: the screenshot scenarios gfm/v12-radio-tab-entry-cream-900 and gfm/v13-radio-tab-entry-dark-900 (test/visual/radioPlanScenarios.ts: a click on the label, then one Tab: the focus, with its ring, is on the selected option).
 - Criteria: at most one character per option changes, in one undo step; no write for the selected option or the arrows; every refusal restores the shown selection and names its reason.
 
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-MDEXT-005: renders the radio group this choice acts on
+- SwRS-MDOKFSTUDIO-EDIT-001: the checkbox toggle whose message and gates the choice reuses
+
 <!-- okf:links:start -->
 ### Links
 
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-MDEXT-002](../../strs/markdown-extensions/StRS-MDOKFSTUDIO-MDEXT-002.md): A writer or reviewer decides between the options of a plan with one click
+  - [StRS-MDOKFSTUDIO-MDEXT-002](../../strs/markdown-extensions/StRS-MDOKFSTUDIO-MDEXT-002.md): A reviewer picks one option of a plan with one click
 - Depends on:
   - [SwRS-MDOKFSTUDIO-MDEXT-003](SwRS-MDOKFSTUDIO-MDEXT-003.md): Clicking a checkbox in a table cell toggles one source character
   - [SwRS-MDOKFSTUDIO-TRUST-003](../trust/SwRS-MDOKFSTUDIO-TRUST-003.md): The host handles the page messages of every preview, whatever the trust

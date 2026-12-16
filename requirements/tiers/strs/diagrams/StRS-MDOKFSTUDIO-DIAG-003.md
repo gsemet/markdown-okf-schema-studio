@@ -2,12 +2,11 @@
 type: StRS
 id: StRS-MDOKFSTUDIO-DIAG-003
 uuid: 1247ef56-cfef-408e-ae74-0a5c1074a2c3
-title: A writer renders PlantUML with an own JAR or command, safely bounded
-description: When a writer sets the PlantUML options, the Studio SHALL draw with
-  the bundled engine by default, or with the writer's own Java JAR or PlantUML
-  command only when the JAR option is on and the workspace is trusted, name the
-  cause on the diagram when that rendering is blocked or fails, and stop a
-  diagram that is too large, too slow, too chatty or cancelled.
+title: "A writer renders PlantUML with an own JAR or command, safely bounded"
+description: "When a writer sets the PlantUML options, Markdown OKF Studio SHALL draw
+  with the bundled engine by default, or with the own JAR or command only when the
+  JAR option is on in a trusted workspace, name the cause on a blocked or failed diagram,
+  and stop one that is too large, slow, chatty or cancelled."
 project: markdown-okf-schema-studio
 scope: diagrams
 req_lifecycle: proposed
@@ -18,10 +17,10 @@ derives_from: []
 scenarios:
 - id: S1
   title: Draw with an own JAR
-user_need: As a writer, I decide whether PlantUML runs in the safe bundled
-  engine or in my own installation, changing the choice applies to open
-  previews, and a blocked, failing or heavy diagram never freezes the editor or
-  leaves processes running.
+user_need: "A writer needs to decide whether PlantUML runs in the safe bundled engine
+  or in the own installation, so that a change of choice applies to open previews
+  and a blocked, failing or heavy diagram never freezes the editor or leaves processes
+  running."
 derived_by:
 - SwRS-MDOKFSTUDIO-DIAG-007
 - SwRS-MDOKFSTUDIO-DIAG-008
@@ -31,6 +30,8 @@ derived_by:
 - SwRS-MDOKFSTUDIO-DIAG-018
 - SwRS-MDOKFSTUDIO-DIAG-019
 - SwRS-MDOKFSTUDIO-DIAG-044
+- SwRS-MDOKFSTUDIO-DIAG-047
+- SwRS-MDOKFSTUDIO-DIAG-048
 default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
@@ -39,7 +40,7 @@ supersedes: []
 
 ### Normative behavior
 
-When a writer sets the PlantUML options, the Studio SHALL draw with the bundled engine by default, or with the writer's own Java JAR or PlantUML command only when the JAR option is on and the workspace is trusted, name the cause on the diagram when that rendering is blocked or fails, and stop a diagram that is too large, too slow, too chatty or cancelled.
+When a writer sets the PlantUML options, Markdown OKF Studio SHALL draw with the bundled engine by default, or with the own JAR or command only when the JAR option is on in a trusted workspace, name the cause on a blocked or failed diagram, and stop one that is too large, slow, chatty or cancelled.
 
 ### Preserved stakeholder intent
 
@@ -107,12 +108,14 @@ sequenceDiagram
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derived by:
-  - [SwRS-MDOKFSTUDIO-DIAG-007](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-007.md): The useJar and jarPath settings choose the PlantUML engine
-  - [SwRS-MDOKFSTUDIO-DIAG-008](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-008.md): The built-in engine refuses what needs a URL, a library or more than 1 MiB
-  - [SwRS-MDOKFSTUDIO-DIAG-013](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-013.md): The host reads an include only next to the including file in allowed folders
-  - [SwRS-MDOKFSTUDIO-DIAG-016](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-016.md): The JAR pipeline runs java or plantuml once per diagram on stdin, at most 2 at once
+  - [SwRS-MDOKFSTUDIO-DIAG-007](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-007.md): The JAR setting chooses the PlantUML engine
+  - [SwRS-MDOKFSTUDIO-DIAG-008](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-008.md): The built-in engine refuses a URL, a library or too large a source
+  - [SwRS-MDOKFSTUDIO-DIAG-013](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-013.md): The host reads an include only next to the including file
+  - [SwRS-MDOKFSTUDIO-DIAG-016](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-016.md): The JAR pipeline runs one process per diagram, at most two at once
   - [SwRS-MDOKFSTUDIO-DIAG-017](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-017.md): JAR failures are reported on the diagram and in the status line
   - [SwRS-MDOKFSTUDIO-DIAG-018](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-018.md): A JAR render is bounded in input, output, time and process lifetime
   - [SwRS-MDOKFSTUDIO-DIAG-019](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-019.md): JAR results replace the diagrams of the current render in order
   - [SwRS-MDOKFSTUDIO-DIAG-044](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-044.md): The PlantUML process gets only an allowlist of the host's environment
+  - [SwRS-MDOKFSTUDIO-DIAG-047](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-047.md): The JAR pipeline reuses the picture of an identical earlier render
+  - [SwRS-MDOKFSTUDIO-DIAG-048](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-048.md): The JAR pipeline refuses includes that leave the allowed folders
 <!-- okf:links:end -->

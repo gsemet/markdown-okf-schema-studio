@@ -308,7 +308,7 @@ test("the document with an important alert then a note alert maps every block to
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-GFM-015#S7
-// @tests_req SwRS-MDOKFSTUDIO-MYST-020#S2
+// @tests_req SwRS-MDOKFSTUDIO-MYST-029#S1
 test("an unclosed fence after an alert is reported and shown with its own line", async () => {
   const source = "> [!NOTE]\n> body\n\n```{note}\nunclosed\n\n# Heading\n\nText\n";
   const result = await renderMyst(source);

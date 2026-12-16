@@ -3,10 +3,9 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-GFM-016
 uuid: d811b979-2c9b-409b-a238-db546a61e8e3
 title: A task list item renders as a checkbox with its source position
-description: When a list item starts with [ ], [x] or [X], the extension SHALL
-  render a checkbox carrying its source line and UTF-16 column, replacing the
-  bullet, and keep the checkbox input and its attributes in the sanitized
-  webview HTML.
+description: When a list item starts with [ ], [x] or [X], Markdown OKF Studio
+  SHALL render a checkbox with its source line and column in place of the
+  bullet, and keep the checkbox in the sanitized page.
 project: markdown-okf-schema-studio
 scope: gfm
 req_lifecycle: proposed
@@ -48,7 +47,7 @@ supersedes: []
 
 ### Normative behavior
 
-When a list item starts with [ ], [x] or [X], the extension SHALL render a checkbox carrying its source line and UTF-16 column, replacing the bullet, and keep the checkbox input and its attributes in the sanitized webview HTML.
+When a list item starts with [ ], [x] or [X], Markdown OKF Studio SHALL render a checkbox with its source line and column in place of the bullet, and keep the checkbox in the sanitized page.
 
 ### Scenario S1 (nominal): Markers become checkboxes
 
@@ -99,7 +98,7 @@ When a list item starts with [ ], [x] or [X], the extension SHALL render a check
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-GFM-003](../../strs/gfm/StRS-MDOKFSTUDIO-GFM-003.md): GitHub Flavored Markdown renders as on GitHub, safely
+  - [StRS-MDOKFSTUDIO-GFM-003](../../strs/gfm/StRS-MDOKFSTUDIO-GFM-003.md): A reader reads GitHub Flavored Markdown as on GitHub, safely
 - Relates to:
   - [SwRS-MDOKFSTUDIO-EDIT-001](../editing/SwRS-MDOKFSTUDIO-EDIT-001.md): Clicking a checkbox toggles one source character
   - [SwRS-MDOKFSTUDIO-MDEXT-003](../markdown-extensions/SwRS-MDOKFSTUDIO-MDEXT-003.md): Clicking a checkbox in a table cell toggles one source character

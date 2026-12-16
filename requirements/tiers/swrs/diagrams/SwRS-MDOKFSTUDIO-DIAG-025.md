@@ -2,12 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-DIAG-025
 uuid: 77542380-5c28-4397-98bb-4515a05565da
-title: A picture takes its colours from the preview theme
-description: When the preview draws an svg picture, it SHALL define the
-  variables surface, background, bg, border, text, foreground, fg, muted,
-  accent, primary, red, green, blue and orange from the theme of the page
-  (Cream, White, Dark or the VS Code theme), and SHALL give a variable of
-  another name that has no fallback the text colour.
+title: "A picture takes its colours from the preview theme"
+description: "When the preview draws an svg picture, Markdown OKF Studio SHALL define
+  the colour variables of its vocabulary from the theme of the page, and give a variable
+  of another name that has no fallback the text colour."
 project: MDOKFSTUDIO
 scope: diagrams
 req_lifecycle: proposed
@@ -38,7 +36,7 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the preview draws an svg picture, it SHALL define the variables surface, background, bg, border, text, foreground, fg, muted, accent, primary, red, green, blue and orange from the theme of the page (Cream, White, Dark or the VS Code theme), and SHALL give a variable of another name that has no fallback the text colour.
+When the preview draws an svg picture, Markdown OKF Studio SHALL define the colour variables of its vocabulary from the theme of the page, and give a variable of another name that has no fallback the text colour.
 
 ### Scenario S1 (nominal): The vocabulary follows the theme
 
@@ -64,6 +62,7 @@ When the preview draws an svg picture, it SHALL define the variables surface, ba
 - Method: test/core/render/svgRendering.test.ts (the stylesheet defines every name from --studio tokens)
 - Method: the visual scenarios diagrams/v19 to v21 (computed fills in each theme)
 - Criteria: A picture changes colour with the theme and never falls back to black.
+- Detail: the variables are surface, background, bg, border, text, foreground, fg, muted, accent, primary, red, green, blue and orange, taken from the theme Cream, White, Dark or the VS Code theme.
 
 <!-- okf:links:start -->
 ### Links

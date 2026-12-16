@@ -3,11 +3,9 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-DIAG-005
 uuid: 309dea1a-1462-48cf-a653-8f69219c50c4
 title: "The Mermaid action inserts a starter flowchart in GFM mode"
-description: "When a writer picks the Mermaid action of the edition palette or the
-  Mermaid slash entry, which the extension offers in GFM mode only, the extension
-  SHALL insert a fenced mermaid block with a top-down flowchart from a node labelled
-  Start to a node labelled End, set apart from the text around it and placed after
-  the selection, with the label Start selected."
+description: "When a writer picks Mermaid in the GFM edition palette or slash menu,
+  Markdown OKF Studio SHALL insert a starter flowchart fence after the selection,
+  set apart from the text around it, with the label Start selected."
 project: markdown-okf-schema-studio
 scope: diagrams
 req_lifecycle: proposed
@@ -48,7 +46,7 @@ supersedes: []
 
 ### Normative behavior
 
-When a writer picks the Mermaid action of the edition palette or the Mermaid slash entry, which the extension offers in GFM mode only, the extension SHALL insert a fenced mermaid block with a top-down flowchart from a node labelled Start to a node labelled End, set apart from the text around it and placed after the selection, with the label Start selected.
+When a writer picks Mermaid in the GFM edition palette or slash menu, Markdown OKF Studio SHALL insert a starter flowchart fence after the selection, set apart from the text around it, with the label Start selected.
 
 ### Scenario S1 (nominal): Insert after text
 
@@ -74,11 +72,6 @@ When a writer picks the Mermaid action of the edition palette or the Mermaid sla
 - WHEN the palette is shown
 - THEN no Mermaid action is offered and no button inserts a {mermaid} directive
 
-### Known issues
-
-- Known issue: The palette and slash registry rows belong to palette-slash; this requirement owns the inserted content.
-- Known issue: No button exists for the {mermaid} directive in the MyST palette mode.
-
 ### Verification notes
 
 - Method: test/core/render/mystPaletteRendering.test.ts (insert after text, empty document: the inserted text renders as a Mermaid diagram figure)
@@ -87,6 +80,12 @@ When a writer picks the Mermaid action of the edition palette or the Mermaid sla
 - Method: test/page/modules/editPalette.test.ts (GFM mode offers Mermaid, other modes do not: the palette)
 - Method: test/page/modules/slashMenu.test.ts (the aliases diagram, chart, graph and flowchart resolve to Mermaid)
 - Criteria: The inserted text renders as a Mermaid diagram figure; the registry entry lists mode gfm only and the aliases resolve to it.
+- Detail: the starter block is a fenced mermaid block with a top-down flowchart from a node labelled Start to a node labelled End, the label Start selected.
+
+### Known issues
+
+- Known issue: The palette and slash registry rows belong to palette-slash; this requirement owns the inserted content.
+- Known issue: No button exists for the {mermaid} directive in the MyST palette mode.
 
 <!-- okf:links:start -->
 ### Links

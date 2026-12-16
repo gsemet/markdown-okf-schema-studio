@@ -3,10 +3,10 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-MYST-003
 uuid: 0974894c-5149-402f-8bec-8a278aa22ac1
 title: Admonitions render as coloured callouts with a title
-description: When a document holds an admonition directive, the extension SHALL
-  render a panel with the title, accent colour, badge and Markdown body of its
-  kind, and a custom, untitled, simple, icon-less, version or Quarto form keeps
-  its own title and decoration.
+description: When a document holds an admonition directive, Markdown OKF Studio
+  SHALL render a panel with the title, accent colour, badge and Markdown body of
+  its kind, keeping the own title and decoration of a custom, untitled, simple,
+  icon-less, version or Quarto form.
 project: markdown-okf-schema-studio
 scope: myst
 req_lifecycle: proposed
@@ -59,7 +59,7 @@ supersedes: []
 
 ### Normative behavior
 
-When a document holds an admonition directive, the extension SHALL render a panel with the title, accent colour, badge and Markdown body of its kind, and a custom, untitled, simple, icon-less, version or Quarto form keeps its own title and decoration.
+When a document holds an admonition directive, Markdown OKF Studio SHALL render a panel with the title, accent colour, badge and Markdown body of its kind, keeping the own title and decoration of a custom, untitled, simple, icon-less, version or Quarto form.
 
 ### Scenario S1 (nominal): Named kind shows its default title
 
@@ -167,5 +167,5 @@ A GitHub alert (`> [!NOTE]`, `> **Note**`) is not an untitled admonition here: i
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-MYST-007](../../strs/myst/StRS-MDOKFSTUDIO-MYST-007.md): Admonitions and context tags read as distinct callouts
+  - [StRS-MDOKFSTUDIO-MYST-007](../../strs/myst/StRS-MDOKFSTUDIO-MYST-007.md): A writer reads admonitions and context tags as distinct callouts
 <!-- okf:links:end -->

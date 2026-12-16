@@ -2,10 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-DIAG-033
 uuid: be71f164-22ba-43a6-87fb-aaf6a252b33e
-title: A diagram directive with a path and an image link draw a diagram file
-description: When a document holds a diagram directive with a file path or an
-  image link to a diagram file, the extension SHALL render a diagram figure that
-  holds the text of the file, drawn like a diagram written in the page.
+title: "A diagram directive with a path or an image link draws the file"
+description: "When a document holds a diagram directive with a file path, or an image
+  link to a diagram file, Markdown OKF Studio SHALL render a diagram figure that holds
+  the text of the file, drawn like a diagram written in the page."
 project: markdown-okf-schema-studio
 scope: diagrams
 req_lifecycle: proposed
@@ -41,11 +41,11 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## A diagram directive with a path and an image link draw a diagram file
+## A diagram directive with a path or an image link draws the file
 
 ### Normative behavior
 
-When a document holds a diagram directive with a file path or an image link to a diagram file, the extension SHALL render a diagram figure that holds the text of the file, drawn like a diagram written in the page.
+When a document holds a diagram directive with a file path, or an image link to a diagram file, Markdown OKF Studio SHALL render a diagram figure that holds the text of the file, drawn like a diagram written in the page.
 
 ### Scenario S1 (nominal): A path or an image link draws the file
 
@@ -80,16 +80,16 @@ A file form renders the figure of SwRS-MDOKFSTUDIO-DIAG-029 whose diagram elemen
 
 A PlantUML file form in such a document also takes the file as the base of its includes (SwRS-MDOKFSTUDIO-DIAG-015 S8).
 
+### Verification notes
+
+- Method: test/core/render/excalidrawForms.test.ts, test/core/render/drawioForms.test.ts (the same rows with the draw.io kind), test/core/render/diagramFigures.test.ts (forms and image link rules with a registered kind), test/core/render/diagramKinds.test.ts, test/core/render/diagramKindsShipped.test.ts (the forms and the image link rules for Mermaid, PlantUML, Vega-Lite and Vega), test/visual/diagramFileScenarios.ts (a Mermaid directive, a PlantUML image link and a chart in both forms drawn in the preview)
+- Criteria: the markup of the table; the plain-image forms render as on a build without the kind.
+
 ### Related requirements
 
 - SwRS-MDOKFSTUDIO-DIAG-035: the read of the file
 - SwRS-MDOKFSTUDIO-DIAG-036: the click on the figure
 - SwRS-MDOKFSTUDIO-DIAG-042: the same figures when the text is written in the page
-
-### Verification notes
-
-- Method: test/core/render/excalidrawForms.test.ts, test/core/render/drawioForms.test.ts (the same rows with the draw.io kind), test/core/render/diagramFigures.test.ts (forms and image link rules with a registered kind), test/core/render/diagramKinds.test.ts, test/core/render/diagramKindsShipped.test.ts (the forms and the image link rules for Mermaid, PlantUML, Vega-Lite and Vega), test/visual/diagramFileScenarios.ts (a Mermaid directive, a PlantUML image link and a chart in both forms drawn in the preview)
-- Criteria: the markup of the table; the plain-image forms render as on a build without the kind.
 
 <!-- okf:links:start -->
 ### Links

@@ -2,11 +2,11 @@
 type: StRS
 id: StRS-MDOKFSTUDIO-DIAG-005
 uuid: 0f414786-8c1d-4786-8dbb-2443b79926f5
-title: A writer reads charts and drawings in the page
-description: When a document holds a Vega-Lite or Vega chart as a fence, a
-  directive or an image link to a chart file, or an inline SVG, the Studio SHALL
-  show it themed in the page without executing or fetching anything, and lead
-  from a click on a picture to its source.
+title: "A writer reads charts and drawings in the page"
+description: "When a document holds a Vega-Lite or Vega chart as a fence, directive
+  or image link, or an inline SVG, Markdown OKF Studio SHALL show it themed in the
+  page without executing or fetching anything, and lead from a click on a picture
+  to its source."
 project: markdown-okf-schema-studio
 scope: diagrams
 req_lifecycle: proposed
@@ -22,8 +22,8 @@ scenarios:
   title: Read a chart in the page
 - id: S2
   title: Read a drawing in the page
-user_need: A writer puts a chart or a drawing in the document and sees it in the
-  page, with nothing executed or fetched.
+user_need: "A writer needs to put a chart or a drawing in the document, so that it
+  shows in the page with nothing executed or fetched."
 derived_by:
 - SwRS-MDOKFSTUDIO-DIAG-020
 - SwRS-MDOKFSTUDIO-DIAG-021
@@ -40,7 +40,7 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When a document holds a Vega-Lite or Vega chart as a fence, a directive or an image link to a chart file, or an inline SVG, the Studio SHALL show it themed in the page without executing or fetching anything, and lead from a click on a picture to its source.
+When a document holds a Vega-Lite or Vega chart as a fence, directive or image link, or an inline SVG, Markdown OKF Studio SHALL show it themed in the page without executing or fetching anything, and lead from a click on a picture to its source.
 
 ### Preserved stakeholder intent
 
@@ -105,13 +105,13 @@ sequenceDiagram
 - Derived by:
   - [SwRS-MDOKFSTUDIO-DIAG-020](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-020.md): Vega-Lite and Vega fences become chart figures
   - [SwRS-MDOKFSTUDIO-DIAG-021](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-021.md): Chart data files are read through the resource policy
-  - [SwRS-MDOKFSTUDIO-DIAG-022](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-022.md): Charts are live themed SVG views with a hover detail and errors in place
+  - [SwRS-MDOKFSTUDIO-DIAG-022](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-022.md): Charts are drawn as live themed SVG with hover detail and errors
   - [SwRS-MDOKFSTUDIO-DIAG-023](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-023.md): Chart expressions are evaluated without eval under an unchanged policy
   - [SwRS-MDOKFSTUDIO-DIAG-024](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-024.md): SVG blocks are drawn inline after the sanitizer rebuilt them
   - [SwRS-MDOKFSTUDIO-DIAG-025](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-025.md): A picture takes its colours from the preview theme
   - [SwRS-MDOKFSTUDIO-DIAG-026](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-026.md): A click on a picture opens its source editor
   - [SwRS-MDOKFSTUDIO-DIAG-043](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-043.md): A standalone page draws each diagram kind from its own inlined engine
 - Depends on:
-  - [SwRS-MDOKFSTUDIO-DIAG-003](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-003.md): Diagrams are drawn once per source and theme and late results are dropped
-  - [SwRS-MDOKFSTUDIO-DIAG-028](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-028.md): A diagram renderer script loads only when the page holds a figure of its engine
+  - [SwRS-MDOKFSTUDIO-DIAG-003](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-003.md): Diagrams are drawn once per source and theme, late results dropped
+  - [SwRS-MDOKFSTUDIO-DIAG-028](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-028.md): A diagram engine script loads only when the page holds its figure
 <!-- okf:links:end -->

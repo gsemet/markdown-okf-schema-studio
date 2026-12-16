@@ -2,12 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-DIAG-015
 uuid: c243155e-1061-4502-b5b2-cc12b3494d49
-title: "A {uml} directive renders a PUML file as a render dependency"
-description: "When a {uml} directive or a {plantuml} directive without a body names
-  a file, the extension SHALL render the diagram stored in that file, using the file
-  text as the diagram and as the expandable source shown when the diagram fails to
-  render and recording the file name on the diagram element, record the file as a
-  dependency of the render, or show the reason it cannot be read in place of the diagram."
+title: "A uml directive renders a PUML file as a render dependency"
+description: "When a uml directive, or a plantuml directive without a body, names
+  a file, Markdown OKF Studio SHALL draw the diagram stored in that file, record the
+  file as a dependency of the render, or show the reason it cannot be read in place
+  of the diagram."
 project: markdown-okf-schema-studio
 scope: diagrams
 req_lifecycle: proposed
@@ -55,11 +54,11 @@ default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
 
-## A {uml} directive renders a PUML file as a render dependency
+## A uml directive renders a PUML file as a render dependency
 
 ### Normative behavior
 
-When a {uml} directive or a {plantuml} directive without a body names a file, the extension SHALL render the diagram stored in that file, using the file text as the diagram and as the expandable source shown when the diagram fails to render and recording the file name on the diagram element, record the file as a dependency of the render, or show the reason it cannot be read in place of the diagram.
+When a uml directive, or a plantuml directive without a body, names a file, Markdown OKF Studio SHALL draw the diagram stored in that file, record the file as a dependency of the render, or show the reason it cannot be read in place of the diagram.
 
 ### Scenario S1 (nominal): File diagram
 - GIVEN a {uml} directive and a {plantuml} directive without a body, both naming diagrams/flow.puml
@@ -119,13 +118,6 @@ A diagram that comes from an included document or from a {uml} file resolves its
 | image link to a .puml file, alone in its paragraph (SwRS-MDOKFSTUDIO-DIAG-033) | data-plantuml-base equal to its own file |
 | plantuml fence in the previewed document itself | no data-plantuml-base; includes resolve next to the document |
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-DIAG-013: the include rules that a diagram file follows
-- SwRS-MDOKFSTUDIO-DIAG-010: how the page asks for the include files of a diagram
-- SwRS-MDOKFSTUDIO-DIAG-012: the host watch of include files
-- SwRS-MDOKFSTUDIO-DIAG-035: the same refusal texts for the other diagram kinds, from one shared module (the texts of this requirement are unchanged)
-
 ### Verification notes
 
 - Method: test/core/render/plantUmlFile.test.ts (`{uml} path.puml and a body-less {plantuml} path.puml render the file, name it and depend on it`: file diagram, options only, dependency; a missing diagram file shows a clear message, is reported and is watched for its creation: missing file; a diagram file outside the bounds is refused like an {include}: outside folders and absolute path; a {uml} directive with neither a file nor a body says so: empty directives; in an included document, {uml} resolves next to it and inline diagrams take it as their include base: include base; with useJar the JAR receives the text of the {uml} file).
@@ -137,6 +129,14 @@ A diagram that comes from an included document or from a {uml} file resolves its
 - Method: test/core/render/diagramFiles.test.ts (the file is read by the shared read of the diagram kinds, then the PlantUML step names it and its base); test/core/render/diagramKindsShipped.test.ts (the bases of a directive, an image link and an included document; the PlantUML refusals in the shared layout)
 - Method: test/visual/scenarioDefinitions2.ts (visual scenarios diagrams v13 and v14: two pictures, no network, file diagram scenario).
 - Criteria: File text appears as diagram and source (with useJar the JAR receives the file text); an inline body keeps its own text; dependencies list exactly the files read; message, warning and no diagram figure for a refusal; the message uses the PlantUML error style (the classes myst-plantuml-error and myst-diagram-error) and the missing path is watched; only {uml} gets the empty-directive message; the base attribute names the right file.
+- Detail: the file name is recorded on the diagram element; the file text is the diagram and the expandable source shown when the diagram fails to render.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-DIAG-013: the include rules that a diagram file follows
+- SwRS-MDOKFSTUDIO-DIAG-010: how the page asks for the include files of a diagram
+- SwRS-MDOKFSTUDIO-DIAG-012: the host watch of include files
+- SwRS-MDOKFSTUDIO-DIAG-035: the same refusal texts for the other diagram kinds, from one shared module (the texts of this requirement are unchanged)
 
 <!-- okf:links:start -->
 ### Links
@@ -144,7 +144,7 @@ A diagram that comes from an included document or from a {uml} file resolves its
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-DIAG-004](../../strs/diagrams/StRS-MDOKFSTUDIO-DIAG-004.md): PlantUML diagrams use local include files and PUML files
+  - [StRS-MDOKFSTUDIO-DIAG-004](../../strs/diagrams/StRS-MDOKFSTUDIO-DIAG-004.md): A writer includes local files and PUML files in PlantUML diagrams
 - Depends on:
-  - [SwRS-MDOKFSTUDIO-DIAG-013](SwRS-MDOKFSTUDIO-DIAG-013.md): The host reads an include only next to the including file in allowed folders
+  - [SwRS-MDOKFSTUDIO-DIAG-013](SwRS-MDOKFSTUDIO-DIAG-013.md): The host reads an include only next to the including file
 <!-- okf:links:end -->

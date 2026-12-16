@@ -427,7 +427,7 @@ test("Mermaid diagrams keep SVG images contained and source inspectable", () => 
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-001#S4
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-001#S8
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-045#S1
 test("the Mermaid measure element has the pinned size and no paragraph margin, as the image has", () => {
   assert.equal(MERMAID_FONT_SIZE, "20px");
   assert.match(PREVIEW_THEME_CSS, new RegExp(`\\.myst-mermaid-measure\\s*\\{[^}]*font-size: ${MERMAID_FONT_SIZE};`, "u"));

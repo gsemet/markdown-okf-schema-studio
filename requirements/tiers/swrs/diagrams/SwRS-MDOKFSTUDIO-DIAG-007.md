@@ -2,11 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-DIAG-007
 uuid: f3d430f9-7bab-4eff-8a0d-4b2449bd1792
-title: The useJar and jarPath settings choose the PlantUML engine
-description: When PlantUML diagrams are drawn, the extension SHALL select the
-  built-in engine unless the setting markdownOkfSchemaStudio.plantuml.useJar is
-  exactly true, and the JAR pipeline, which uses
-  markdownOkfSchemaStudio.plantuml.jarPath, when it is true.
+title: "The JAR setting chooses the PlantUML engine"
+description: "When PlantUML diagrams are drawn, Markdown OKF Studio SHALL use the
+  built-in engine unless the PlantUML JAR setting is exactly true, and the JAR pipeline
+  with the configured JAR path when it is."
 project: markdown-okf-schema-studio
 scope: diagrams
 req_lifecycle: proposed
@@ -56,11 +55,11 @@ default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
 
-## The useJar and jarPath settings choose the PlantUML engine
+## The JAR setting chooses the PlantUML engine
 
 ### Normative behavior
 
-When PlantUML diagrams are drawn, the extension SHALL select the built-in engine unless the setting markdownOkfSchemaStudio.plantuml.useJar is exactly true, and the JAR pipeline, which uses markdownOkfSchemaStudio.plantuml.jarPath, when it is true.
+When PlantUML diagrams are drawn, Markdown OKF Studio SHALL use the built-in engine unless the PlantUML JAR setting is exactly true, and the JAR pipeline with the configured JAR path when it is.
 
 ### Scenario S1 (nominal): Default and true
 - GIVEN the setting markdownOkfSchemaStudio.plantuml.useJar unset, then set to true in a trusted workspace
@@ -114,6 +113,18 @@ When PlantUML diagrams are drawn, the extension SHALL select the built-in engine
 | the categories of the settings registry | PlantUML is the fifth category (position 5) and holds useJar and jarPath |
 | the manifest categories compared with the registry | titles and orders are equal |
 
+### Verification notes
+- Method: test/core/configuration/plantUmlConfiguration.test.ts (default and true, value that is not the boolean true, trust of the workspace)
+- Method: test/core/render/plantUmlEngine.test.ts (default and true, value that is not the boolean true, trust of the workspace, built-in engine starts no process)
+- Method: test/core/render/diagReq.pipeline.requirements.test.ts (jarPath is ignored until useJar is on)
+- Method: test/visual/scenarioDefinitions2.ts, visual scenarios diagrams v10 and v11 (built-in engine starts no process: no network request, no Java)
+- Method: test/session/diagReq.settings.requirements.test.ts (a PlantUML setting change reads the settings again and renders the open document again; an unrelated setting does nothing)
+- Method: test/security/package-contract.test.ts (settings contributed with an explanation: type, default, unique order, description limit, category)
+- Method: test/core/configuration/settingsRegistry.test.ts (category title and order)
+- Method: test/session/diagReq.webview.requirements.test.ts `the built-in engine is bundled into the extension's page script and the page loads nothing from outside for it` (the built-in engine needs nothing outside the extension, contract part: the page entry imports @plantuml/core with its themes and OpenIconic icons and no Graphviz, esbuild inlines them into out/bundle/plantumlPreview.js, and the page built for the built-in engine takes every script from the extension under connect-src 'none'). No test draws a themed or icon diagram or a class diagram without Graphviz; that drawing is left to a visual scenario.
+- Criteria: Only the boolean true leaves the built-in engine; jar-untrusted never becomes builtin; no spawn call and an empty host result in both trust states; the engine, its themes and icons are inlined in the extension's page script and the page allows no fetch; the path takes effect only when useJar becomes true; only the three configured sections trigger a render; type, default, order, description limit, category title and order match the manifest.
+- Detail: the settings are markdownOkfSchemaStudio.plantuml.useJar (the JAR pipeline only when exactly true) and markdownOkfSchemaStudio.plantuml.jarPath.
+
 ### Known issues
 - Known issue: PlantUmlController.engineFor has no host-level test.
 - Known issue: When the renderer is called without an engine option it defaults to the JAR pipeline; only the VS Code session passes the built-in engine.
@@ -125,17 +136,6 @@ When PlantUML diagrams are drawn, the extension SHALL select the built-in engine
 - SwRS-MDOKFSTUDIO-DIAG-006: the fences and directives that the built-in engine draws
 - SwRS-MDOKFSTUDIO-DIAG-016: the JAR pipeline that useJar selects
 - SwRS-MDOKFSTUDIO-DIAG-017: the report of a jarPath that does not exist
-
-### Verification notes
-- Method: test/core/configuration/plantUmlConfiguration.test.ts (default and true, value that is not the boolean true, trust of the workspace)
-- Method: test/core/render/plantUmlEngine.test.ts (default and true, value that is not the boolean true, trust of the workspace, built-in engine starts no process)
-- Method: test/core/render/diagReq.pipeline.requirements.test.ts (jarPath is ignored until useJar is on)
-- Method: test/visual/scenarioDefinitions2.ts, visual scenarios diagrams v10 and v11 (built-in engine starts no process: no network request, no Java)
-- Method: test/session/diagReq.settings.requirements.test.ts (a PlantUML setting change reads the settings again and renders the open document again; an unrelated setting does nothing)
-- Method: test/security/package-contract.test.ts (settings contributed with an explanation: type, default, unique order, description limit, category)
-- Method: test/core/configuration/settingsRegistry.test.ts (category title and order)
-- Method: test/session/diagReq.webview.requirements.test.ts `the built-in engine is bundled into the extension's page script and the page loads nothing from outside for it` (the built-in engine needs nothing outside the extension, contract part: the page entry imports @plantuml/core with its themes and OpenIconic icons and no Graphviz, esbuild inlines them into out/bundle/plantumlPreview.js, and the page built for the built-in engine takes every script from the extension under connect-src 'none'). No test draws a themed or icon diagram or a class diagram without Graphviz; that drawing is left to a visual scenario.
-- Criteria: Only the boolean true leaves the built-in engine; jar-untrusted never becomes builtin; no spawn call and an empty host result in both trust states; the engine, its themes and icons are inlined in the extension's page script and the page allows no fetch; the path takes effect only when useJar becomes true; only the three configured sections trigger a render; type, default, order, description limit, category title and order match the manifest.
 
 <!-- okf:links:start -->
 ### Links

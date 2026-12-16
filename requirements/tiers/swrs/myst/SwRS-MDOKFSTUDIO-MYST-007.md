@@ -3,10 +3,9 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-MYST-007
 uuid: bab03b92-b6cb-434a-8dce-8afda479063d
 title: Reference roles link to in-page targets
-description: When a document uses `{ref}` to a heading, figure, table, equation
-  or `(name)=` label, the extension SHALL render an in-page link showing the
-  target text or the given text, and for a figure or table without a caption a
-  readable link, not an empty one.
+description: When a document uses a reference role to a heading, figure, table,
+  equation or label, Markdown OKF Studio SHALL render an in-page link showing
+  the target text or the given text, never an empty link.
 project: markdown-okf-schema-studio
 scope: myst
 req_lifecycle: proposed
@@ -40,7 +39,7 @@ supersedes: []
 
 ### Normative behavior
 
-When a document uses `{ref}` to a heading, figure, table, equation or `(name)=` label, the extension SHALL render an in-page link showing the target text or the given text, and for a figure or table without a caption a readable link, not an empty one.
+When a document uses a reference role to a heading, figure, table, equation or label, Markdown OKF Studio SHALL render an in-page link showing the target text or the given text, never an empty link.
 
 ### Scenario S1 (nominal): A reference to a heading shows the heading text
 

@@ -2,9 +2,9 @@
 type: StRS
 id: StRS-MDOKFSTUDIO-MYST-003
 uuid: 57486d1a-28f4-417c-8399-d0375937e762
-title: Maths is typeset offline and bad formulas stay readable
-description: When a document contains inline, display or aligned maths, the
-  Studio SHALL show it typeset without network access, and keep an invalid
+title: A writer reads typeset maths offline and keeps bad formulas readable
+description: When a document contains inline, display or aligned maths, Markdown
+  OKF Studio SHALL show it typeset without network access and keep an invalid
   formula readable.
 project: markdown-okf-schema-studio
 scope: myst
@@ -16,8 +16,8 @@ derives_from: []
 scenarios:
 - id: S1
   title: A formula
-user_need: As a writer, I want formulas rendered offline and failures left
-  legible so that I can fix them in place.
+user_need: A writer needs formulas rendered offline and failures left legible so
+  that the writer can fix them in place.
 derived_by:
 - SwRS-MDOKFSTUDIO-MYST-008
 - SwRS-MDOKFSTUDIO-MYST-025
@@ -25,15 +25,15 @@ derived_by:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## Maths is typeset offline and bad formulas stay readable
+## A writer reads typeset maths offline and keeps bad formulas readable
 
 ### Normative behavior
 
-When a document contains inline, display or aligned maths, the Studio SHALL show it typeset without network access, and keep an invalid formula readable.
+When a document contains inline, display or aligned maths, Markdown OKF Studio SHALL show it typeset without network access and keep an invalid formula readable.
 
 ### Preserved stakeholder intent
 
-As a writer, I want formulas rendered offline and failures left legible so that I can fix them in place.
+Writers need formulas rendered offline and failures left legible so that they can fix them in place.
 
 ### Rationale and constraints
 
@@ -68,7 +68,7 @@ sequenceDiagram
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derived by:
-  - [SwRS-MDOKFSTUDIO-MYST-008](../../swrs/myst/SwRS-MDOKFSTUDIO-MYST-008.md): Maths is typeset offline by KaTeX and bad formulas stay readable
+  - [SwRS-MDOKFSTUDIO-MYST-008](../../swrs/myst/SwRS-MDOKFSTUDIO-MYST-008.md): Maths is typeset offline and bad formulas stay readable
   - [SwRS-MDOKFSTUDIO-MYST-025](../../swrs/myst/SwRS-MDOKFSTUDIO-MYST-025.md): Dollar prices stay text and keep their emphasis
   - [SwRS-MDOKFSTUDIO-MYST-026](../../swrs/myst/SwRS-MDOKFSTUDIO-MYST-026.md): A standalone page typesets maths with fonts held in the page
 <!-- okf:links:end -->

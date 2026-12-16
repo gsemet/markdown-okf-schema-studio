@@ -3,10 +3,9 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-MYST-023
 uuid: d5fe7c18-0144-46f7-9e9a-3c9586b464a5
 title: Tabs follow the keyboard and the click
-description: When a tab of a tab set is clicked, or has the focus and receives
-  an arrow, Home or End key, the extension SHALL select the target tab, show
-  only its panel, move the focus to it for keys, and select the tabs with the
-  same sync key in the other tab sets of the same sync group.
+description: When a writer clicks a tab or presses an arrow, Home or End key on
+  a focused tab, Markdown OKF Studio SHALL select that tab, show only its panel
+  and select the tabs with the same sync key in the other tab sets of the group.
 project: MDOKFSTUDIO
 scope: myst
 req_lifecycle: proposed
@@ -51,7 +50,7 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When a tab of a tab set is clicked, or has the focus and receives an arrow, Home or End key, the extension SHALL select the target tab, show only its panel, move the focus to it for keys, and select the tabs with the same sync key in the other tab sets of the same sync group.
+When a writer clicks a tab or presses an arrow, Home or End key on a focused tab, Markdown OKF Studio SHALL select that tab, show only its panel and select the tabs with the same sync key in the other tab sets of the group.
 
 ### Scenario S1 (nominal): The arrow, Home and End keys select a tab and move the focus
 
@@ -108,14 +107,14 @@ When a tab of a tab set is clicked, or has the focus and receives an arrow, Home
 - WHEN a content patch renders the sets again
 - THEN each set shows the later of its own selection and its group's sync choice
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-MYST-022: the markup of the tab set the page works on.
-
 ### Verification notes
 
 - Method: test/page/modules/tabs.test.ts (keys, wrap, modifiers, click, nesting, sync groups, re-apply after a patch) the screenshot scenario myst/v43-tabs-keyboard-light-900 (a real click, Home, ArrowRight and End in the page bundle) and the real-window scenario test/integration/mystBlocksWindow.ts (a real click, ArrowRight, ArrowLeft, Home and End in the window)
 - Criteria: the attributes and the shown panel after each key match the scenarios above, and the focused element is the selected tab.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-MYST-022: the markup of the tab set the page works on.
 
 <!-- okf:links:start -->
 ### Links
@@ -123,5 +122,5 @@ When a tab of a tab set is clicked, or has the focus and receives an arrow, Home
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-MYST-008](../../strs/myst/StRS-MDOKFSTUDIO-MYST-008.md): Grids, cards and tabs lay out a document in the preview
+  - [StRS-MDOKFSTUDIO-MYST-008](../../strs/myst/StRS-MDOKFSTUDIO-MYST-008.md): A writer lays out grids, cards and tabs in the preview
 <!-- okf:links:end -->

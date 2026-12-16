@@ -3,11 +3,10 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-MYST-025
 uuid: c5f4aa50-b76d-4514-a738-a0d363c16d3c
 title: Dollar prices stay text and keep their emphasis
-description: When a sentence holds dollar amounts such as `$5 and $6` or bold
-  prices such as `**$671**`, the extension SHALL keep them as text with their
-  dollar signs and their emphasis, and typeset as maths only a span whose
-  opening `$` is not followed by whitespace and whose closing `$` neither
-  follows whitespace nor precedes a digit.
+description: When a sentence holds dollar amounts or bold prices, Markdown OKF
+  Studio SHALL keep them as text with their dollar signs and emphasis, and
+  typeset as maths only a span whose dollar delimiters follow the opening and
+  closing rules.
 project: markdown-okf-schema-studio
 scope: myst
 req_lifecycle: proposed
@@ -36,7 +35,7 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When a sentence holds dollar amounts such as `$5 and $6` or bold prices such as `**$671**`, the extension SHALL keep them as text with their dollar signs and their emphasis, and typeset as maths only a span whose opening `$` is not followed by whitespace and whose closing `$` neither follows whitespace nor precedes a digit.
+When a sentence holds dollar amounts or bold prices, Markdown OKF Studio SHALL keep them as text with their dollar signs and emphasis, and typeset as maths only a span whose dollar delimiters follow the opening and closing rules.
 
 ### Scenario S1 (nominal): Dollar amounts in a sentence stay text
 
@@ -50,10 +49,6 @@ When a sentence holds dollar amounts such as `$5 and $6` or bold prices such as 
 - WHEN the preview renders
 - THEN the four prices are text inside four strong spans, the dollar signs are retained, and no literal `**` markers appear
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-MYST-008: typesets the real maths spans
-
 ### Verification notes
 
 - Method: test/core/render/mathRenderer.test.ts (dollar amounts: "dollar amounts stay text while a real dollar span is maths"; emphasis: "bold dollar prices do not consume the surrounding emphasis markers")
@@ -61,11 +56,15 @@ When a sentence holds dollar amounts such as `$5 and $6` or bold prices such as 
 - Method: test/visual/mathScenarios.ts (visual scenario myst/v47-maths-offline-light-900, fixture 89-maths-offline: the sentence with two dollar prices stays plain text and no KaTeX element holds it)
 - Criteria: no typeset span holds a price; the dollar signs and the strong spans of the prices are kept; no literal `**` remains.
 
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-MYST-008: typesets the real maths spans
+
 <!-- okf:links:start -->
 ### Links
 
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-MYST-003](../../strs/myst/StRS-MDOKFSTUDIO-MYST-003.md): Maths is typeset offline and bad formulas stay readable
+  - [StRS-MDOKFSTUDIO-MYST-003](../../strs/myst/StRS-MDOKFSTUDIO-MYST-003.md): A writer reads typeset maths offline and keeps bad formulas readable
 <!-- okf:links:end -->

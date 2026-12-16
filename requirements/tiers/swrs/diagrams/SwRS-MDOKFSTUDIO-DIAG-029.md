@@ -2,10 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-DIAG-029
 uuid: 5090f842-b799-4b85-acc3-d358d1e635cc
-title: An excalidraw fence or a body directive is drawn as a figure
-description: When a document holds an excalidraw code block or an excalidraw
-  directive with the scene in its body, the extension SHALL render a diagram
-  figure that holds the scene source, to be drawn in the page.
+title: "An excalidraw fence or a body directive is drawn as a figure"
+description: "When a document holds an excalidraw code block, or an excalidraw directive
+  with the scene in its body, Markdown OKF Studio SHALL render a diagram figure that
+  holds the scene source, to be drawn in the page."
 project: markdown-okf-schema-studio
 scope: diagrams
 req_lifecycle: proposed
@@ -35,7 +35,7 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When a document holds an excalidraw code block or an excalidraw directive with the scene in its body, the extension SHALL render a diagram figure that holds the scene source, to be drawn in the page.
+When a document holds an excalidraw code block, or an excalidraw directive with the scene in its body, Markdown OKF Studio SHALL render a diagram figure that holds the scene source, to be drawn in the page.
 
 ### Scenario S1 (nominal): A fence and a body directive become a drawing figure
 
@@ -53,15 +53,15 @@ In every case the figure also holds a `details.myst-diagram-source` source panel
 - WHEN the document is rendered
 - THEN the drawing figure is produced there as in the body of the page
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-DIAG-033: a diagram read from a file
-- SwRS-MDOKFSTUDIO-DIAG-034: the options of a diagram figure
-
 ### Verification notes
 
 - Method: test/core/render/excalidrawForms.test.ts (the three forms, the markup, the nested cases)
 - Criteria: the figure markup of the table, with the scene text unchanged in the diagram element and in the source panel.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-DIAG-033: a diagram read from a file
+- SwRS-MDOKFSTUDIO-DIAG-034: the options of a diagram figure
 
 <!-- okf:links:start -->
 ### Links

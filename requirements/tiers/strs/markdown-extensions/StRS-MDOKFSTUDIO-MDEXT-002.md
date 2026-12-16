@@ -2,11 +2,10 @@
 type: StRS
 id: StRS-MDOKFSTUDIO-MDEXT-002
 uuid: b2040b83-a53f-4521-8b0f-86a46d398ea5
-title: A writer or reviewer decides between the options of a plan with one click
-description: When a list holds radio choices written as '( )' and '(x)' items,
-  the Studio SHALL show them as one choice group in the preview and, when the
-  writer or reviewer picks an option, SHALL move the '(x)' to it in the source
-  as one undoable step, or refuse with a reason and keep the previous choice.
+title: A reviewer picks one option of a plan with one click
+description: When a reviewer picks an option of a radio choice group in the
+  preview, Markdown OKF Studio SHALL move the selection to that option in the
+  source as one undoable step.
 project: markdown-okf-schema-studio
 scope: markdown-extensions
 req_lifecycle: proposed
@@ -17,24 +16,24 @@ derives_from: []
 scenarios:
 - id: S1
   title: Choose a radio option
-user_need: As a reviewer of an agent's plan, I pick one of the '( )'/'(x)'
-  options in the preview and at most two source lines change in one undo step;
-  on GitHub the text stays readable.
+user_need: A reviewer needs to pick one option of an agent's plan in the preview
+  and change at most two source lines in one undo step, so that the plan stays
+  readable on GitHub.
 derived_by:
 - SwRS-MDOKFSTUDIO-MDEXT-005
 - SwRS-MDOKFSTUDIO-MDEXT-006
 default_owner_email: gaetan@xeberon.net
 ---
 
-## A writer or reviewer decides between the options of a plan with one click
+## A reviewer picks one option of a plan with one click
 
 ### Normative behavior
 
-When a list holds radio choices written as '( )' and '(x)' items, the Studio SHALL show them as one choice group in the preview and, when the writer or reviewer picks an option, SHALL move the '(x)' to it in the source as one undoable step, or refuse with a reason and keep the previous choice.
+When a reviewer picks an option of a radio choice group in the preview, Markdown OKF Studio SHALL move the selection to that option in the source as one undoable step.
 
 ### Preserved stakeholder intent
 
-A reviewer of an agent's plan picks one of the '( )'/'(x)' options in the preview, and at most two source lines change in one undo step; on GitHub the text stays readable.
+A reviewer of an agent's plan expects to pick one of the options in the preview, with at most two source lines changed in one undo step, and expects the text to stay readable on GitHub.
 
 ### Rationale and constraints
 
@@ -81,5 +80,5 @@ sequenceDiagram
 
 - Derived by:
   - [SwRS-MDOKFSTUDIO-MDEXT-005](../../swrs/markdown-extensions/SwRS-MDOKFSTUDIO-MDEXT-005.md): A radio choice list renders as a radio group
-  - [SwRS-MDOKFSTUDIO-MDEXT-006](../../swrs/markdown-extensions/SwRS-MDOKFSTUDIO-MDEXT-006.md): Choosing an option moves the (x)
+  - [SwRS-MDOKFSTUDIO-MDEXT-006](../../swrs/markdown-extensions/SwRS-MDOKFSTUDIO-MDEXT-006.md): Choosing a radio option moves the selection in the source
 <!-- okf:links:end -->

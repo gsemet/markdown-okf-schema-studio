@@ -3,11 +3,9 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-GFM-017
 uuid: 613ef830-cae4-48be-9f33-636d3747085f
 title: Raw HTML tables are rebuilt from an allow-list
-description: When a document contains a raw HTML table, the extension SHALL
-  rebuild it from an allow-list of tags and attributes, rendering its cells with
-  rowspan and colspan from 1 to 999, align, scope, simple class names, title and
-  a sanitized style subset, and removing script, style, iframe, svg, form, embed
-  and object elements with their content and dropping comments.
+description: When a document holds a raw HTML table, Markdown OKF Studio SHALL
+  rebuild it from an allow-list of tags and attributes, keeping spans, alignment
+  and safe colours and removing active content and comments.
 project: markdown-okf-schema-studio
 scope: gfm
 req_lifecycle: proposed
@@ -48,7 +46,7 @@ supersedes: []
 
 ### Normative behavior
 
-When a document contains a raw HTML table, the extension SHALL rebuild it from an allow-list of tags and attributes, rendering its cells with rowspan and colspan from 1 to 999, align, scope, simple class names, title and a sanitized style subset, and removing script, style, iframe, svg, form, embed and object elements with their content and dropping comments.
+When a document holds a raw HTML table, Markdown OKF Studio SHALL rebuild it from an allow-list of tags and attributes, keeping spans, alignment and safe colours and removing active content and comments.
 
 ### Scenario S1 (nominal): Spans preserved
 
@@ -99,6 +97,6 @@ When a document contains a raw HTML table, the extension SHALL rebuild it from a
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-GFM-003](../../strs/gfm/StRS-MDOKFSTUDIO-GFM-003.md): GitHub Flavored Markdown renders as on GitHub, safely
-  - [StRS-MDOKFSTUDIO-MYST-009](../../strs/myst/StRS-MDOKFSTUDIO-MYST-009.md): Figures and tables show as the source sizes and shapes them
+  - [StRS-MDOKFSTUDIO-GFM-003](../../strs/gfm/StRS-MDOKFSTUDIO-GFM-003.md): A reader reads GitHub Flavored Markdown as on GitHub, safely
+  - [StRS-MDOKFSTUDIO-MYST-009](../../strs/myst/StRS-MDOKFSTUDIO-MYST-009.md): A writer sees figures and tables as the source sizes and shapes them
 <!-- okf:links:end -->

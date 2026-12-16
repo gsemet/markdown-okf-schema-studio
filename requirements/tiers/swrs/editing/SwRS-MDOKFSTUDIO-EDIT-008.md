@@ -142,7 +142,7 @@ The keys before the done key read "Enter: new line · Tab: indent · Esc: cancel
 | Editor | Rendered block |
 | --- | --- |
 | a paragraph in edit mode, its editor opens | the paragraph carries data-sphinx-preview-editing true and is not displayed, with the frame right after it |
-| the open editor closes | the attribute is removed and the paragraph is displayed again; a diagram block follows the same rule, see SwRS-MDOKFSTUDIO-DIAG-001 |
+| the open editor closes | the attribute is removed and the paragraph is displayed again; a diagram block follows the same rule, see SwRS-MDOKFSTUDIO-DIAG-046 |
 
 ### Scenario S11 (nominal): The frame is a one pixel accent frame with monospace text
 
@@ -160,7 +160,7 @@ The keys before the done key read "Enter: new line · Tab: indent · Esc: cancel
 ### Related requirements
 
 - SwRS-MDOKFSTUDIO-TABLE-001: the editor of a pipe table cell and its fallback to the raw names
-- SwRS-MDOKFSTUDIO-DIAG-001: a diagram block hidden while it is edited
+- SwRS-MDOKFSTUDIO-DIAG-046: a diagram block hidden while it is edited
 - SwRS-MDOKFSTUDIO-EDIT-005: the click or Enter that opens the editor
 - SwRS-MDOKFSTUDIO-EDIT-008: the content of the status line and the Done and Cancel buttons
 

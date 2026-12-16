@@ -4,9 +4,8 @@ id: SwRS-MDOKFSTUDIO-MYST-017
 uuid: 007d57b5-c2f6-4d59-af7f-d8cb1ff0777f
 title: MyST syntax of a disabled extension is reported with its line
 description: When a document uses syntax of a MyST extension that the governing
-  conf.py does not enable, the extension SHALL list one `myst-extension` warning
-  per extension, at the first use of that syntax and with the line of the syntax
-  itself, at most 10 per render, and leave the rendering unchanged.
+  conf.py does not enable, Markdown OKF Studio SHALL list one warning per
+  extension at the first line using it and leave the rendering unchanged.
 project: markdown-okf-schema-studio
 scope: myst
 req_lifecycle: proposed
@@ -49,7 +48,7 @@ supersedes: []
 
 ### Normative behavior
 
-When a document uses syntax of a MyST extension that the governing conf.py does not enable, the extension SHALL list one `myst-extension` warning per extension, at the first use of that syntax and with the line of the syntax itself, at most 10 per render, and leave the rendering unchanged.
+When a document uses syntax of a MyST extension that the governing conf.py does not enable, Markdown OKF Studio SHALL list one warning per extension at the first line using it and leave the rendering unchanged.
 
 ### Scenario S1 (nominal): Each missing extension is detected once at its first use
 The detected extensions are colon_fence, dollarmath, amsmath, deflist, fieldlist, tasklist, strikethrough, substitution, attrs_inline, html_image and html_admonition.
@@ -112,5 +111,5 @@ The detected extensions are colon_fence, dollarmath, amsmath, deflist, fieldlist
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-MYST-004](../../strs/myst/StRS-MDOKFSTUDIO-MYST-004.md): Sphinx configuration gaps are reported before building
+  - [StRS-MDOKFSTUDIO-MYST-004](../../strs/myst/StRS-MDOKFSTUDIO-MYST-004.md): A writer learns of Sphinx configuration gaps before building
 <!-- okf:links:end -->

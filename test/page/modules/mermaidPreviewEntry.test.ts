@@ -354,7 +354,7 @@ async function mermaidDefaults(): Promise<Record<string, Record<string, number>>
 }
 
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-001#S4
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-001#S8
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-045#S1
 test("Mermaid is initialized with the pinned label size and spacings of at most 60 % of its defaults", async () => {
   const installed = await mermaidDefaults();
   const { page } = openPage(["graph TD; A-->B"]);
@@ -405,7 +405,7 @@ test("a new page background draws the diagram again with its edge label colour",
   assert.match(page.initializations[1]!.themeCSS, /fill:\s*#202020/u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-001#S9
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-045#S2
 test("a diagram that sets its own font size is measured at that size, one that does not at the pinned size", async () => {
   const { page } = openPage([
     "%%{init: {'themeVariables': {'fontSize': '28px'}}}%%\ngraph TD; A-->B",
@@ -420,7 +420,7 @@ test("a diagram that sets its own font size is measured at that size, one that d
   assert.equal(page.initializations.length, 1, "the author's size is Mermaid's to merge: the page configuration is the same");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-001#S9
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-045#S2
 test("the width of a diagram changes its shown width only: Mermaid gets the same configuration", async () => {
   const plain = openPage(["graph TD; A-->B"]);
   await plain.page.run.settle();
@@ -446,7 +446,7 @@ test("a change of the shadow colour alone draws the diagram again, with the new 
 
 const SVG_OF = (width: number, height: number): string => `<svg viewBox="0 0 ${width} ${height}">drawn</svg>`;
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-001#S8
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-045#S1
 test("a diagram drawn at the default label size is shown at the display scale, in whole pixels, whatever its size", async () => {
   const { page, diagrams } = openPage(["graph TD; A-->B"]);
   await page.run.settle();
@@ -458,14 +458,14 @@ test("a diagram drawn at the default label size is shown at the display scale, i
   assert.ok(MERMAID_DISPLAY_SCALE < 1, "a scale under 1 never enlarges a picture");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-001#S8
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-045#S1
 test("the effective label size, the pinned size times the display scale, is at least 12px and 14px where the sizes allow", () => {
   const effective = Number.parseFloat(MERMAID_FONT_SIZE) * MERMAID_DISPLAY_SCALE;
   assert.ok(effective >= 12, `the effective size is ${effective}px`);
   assert.ok(Math.abs(effective - 14) < 1e-9, `and 14px: ${effective}px`);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-001#S9
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-045#S2
 test("a diagram with a width or its own label size is not scaled again: the width sets its size, an own size is shown as drawn", async () => {
   const { page, diagrams } = openPage([
     "graph TD; A-->B",

@@ -2,12 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-DIAG-040
 uuid: 8ef08136-26fd-4158-9544-8732212429db
-title: A draw.io file with several pages shows its first page and the page
-  option picks one
-description: When a draw.io file holds several pages, the page SHALL draw the
-  first page, or the page the page option of the drawio directive names by its
-  name or its 1-based number, and SHALL reject an unknown page with the list of
-  the pages.
+title: "A draw.io file with several pages draws the first or the page named"
+description: "When a draw.io file holds several pages, Markdown OKF Studio SHALL draw
+  the first page, or the page the page option of the drawio directive names by its
+  name or 1-based number, and reject an unknown page with the list of the pages."
 project: markdown-okf-schema-studio
 scope: diagrams
 req_lifecycle: proposed
@@ -35,11 +33,11 @@ tested_in_files:
 - test/visual/drawioScenarios.ts
 ---
 
-## A draw.io file with several pages shows its first page and the page option picks one
+## A draw.io file with several pages draws the first or the page named
 
 ### Normative behavior
 
-When a draw.io file holds several pages, the page SHALL draw the first page, or the page the page option of the drawio directive names by its name or its 1-based number, and SHALL reject an unknown page with the list of the pages.
+When a draw.io file holds several pages, Markdown OKF Studio SHALL draw the first page, or the page the page option of the drawio directive names by its name or 1-based number, and reject an unknown page with the list of the pages.
 
 ### Scenario S1 (nominal): The first page, or the page the option names
 
@@ -67,15 +65,16 @@ Each page of a file is drawn as its own picture, and only the chosen page is dra
 | a number past the last page | the same, with the number as written |
 | an `<mxfile>` with no page | "Not a draw.io file: it has no page." |
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-DIAG-034: the options of a diagram
-- SwRS-MDOKFSTUDIO-DIAG-041: the other reasons a diagram is not drawn
-
 ### Verification notes
 
 - Method: test/page/drawioPage.test.ts (the first page, by name and by number, a compressed page, a bare model, the unknown name and the number past the end with the list), test/core/render/drawioForms.test.ts (the option kept as written; none on a figure or an image)
 - Criteria: the drawn picture is the one of the page the option names; the message of the table lists the pages in file order.
+- Detail: the page option of the drawio directive names the page by its name or its 1-based number.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-DIAG-034: the options of a diagram
+- SwRS-MDOKFSTUDIO-DIAG-041: the other reasons a diagram is not drawn
 
 <!-- okf:links:start -->
 ### Links

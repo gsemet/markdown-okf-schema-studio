@@ -143,9 +143,9 @@ What the preview reads and runs is narrowed:
   `JAVA_TOOL_OPTIONS`, `_JAVA_OPTIONS`, `JDK_JAVA_OPTIONS` or a `PLANTUML_*` variable of the host
   (SwRS-MDOKFSTUDIO-DIAG-044, `test/core/render/plantUmlEnvironment.test.ts`,
   `test/node-services/processRunner.test.ts`). A document with restricted reads follows the include
-  rules of the built-in engine (SwRS-MDOKFSTUDIO-DIAG-016, `test/core/render/plantUmlRenderer.test.ts`).
+  rules of the built-in engine (SwRS-MDOKFSTUDIO-DIAG-048, `test/core/render/plantUmlRenderer.test.ts`).
 - An include that leaves the workspace folder is refused before the process starts, and a URL in an
-  include is passed to PlantUML (SwRS-MDOKFSTUDIO-DIAG-016,
+  include is passed to PlantUML (SwRS-MDOKFSTUDIO-DIAG-048,
   `test/core/render/plantUmlJarIncludes.test.ts`).
 - Input, output, running time and process lifetime are bounded (SwRS-MDOKFSTUDIO-DIAG-018,
   `test/node-services/processRunner.test.ts`).

@@ -3,11 +3,9 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-MYST-019
 uuid: fa172f3f-7804-4283-8c0b-9b8e0ad6b125
 title: "A closable banner announces conf.py warnings"
-description: "When a render succeeds with conf.py warnings, the extension SHALL show
-  a one-line banner N MyST syntax warning(s) from conf.py with a warning icon, an
-  Open Problems button and a Close the warning button, as a polite status after the
-  status region in Tab order, that takes no layout room and stays closed for that
-  document until the set of warning texts changes."
+description: When a render succeeds with conf.py warnings, Markdown OKF Studio
+  SHALL show a one-line banner with the warning count, an Open Problems button
+  and a Close button, and keep it closed until the set of warnings changes.
 project: markdown-okf-schema-studio
 scope: myst
 req_lifecycle: proposed
@@ -62,7 +60,7 @@ supersedes: []
 
 ### Normative behavior
 
-When a render succeeds with conf.py warnings, the extension SHALL show a one-line banner N MyST syntax warning(s) from conf.py with a warning icon, an Open Problems button and a Close the warning button, as a polite status after the status region in Tab order, that takes no layout room and stays closed for that document until the set of warning texts changes.
+When a render succeeds with conf.py warnings, Markdown OKF Studio SHALL show a one-line banner with the warning count, an Open Problems button and a Close button, and keep it closed until the set of warnings changes.
 
 ### Scenario S1 (nominal): The banner shows the count and both buttons
 - GIVEN two warnings and a successful render
@@ -120,9 +118,6 @@ The warnings stay in the status region in every case.
 - WHEN the preview renders
 - THEN no warning is published to the Problems view, the banner has no Open Problems button, its tooltip lists the warning lines and the Close the warning button is kept and closes the banner
 
-### Related requirements
-- SwRS-MDOKFSTUDIO-MYST-017: the conf.py warnings the banner announces.
-
 ### Verification notes
 - Method: test/page/modules/warningBanner.test.ts ("CR 050: the banner text is short and counts the warnings": nominal; "CR 050: Open Problems asks the host to open the Problems view": Open Problems; "CR 050: closing removes the banner, tells the host the key and keeps it closed until the set changes": closing; "CR 050: the key names the warning set, whatever the order and the line of each warning": warning set; "CR 050: in Restricted Mode the banner has no Problems button and lists the warnings in its tooltip": Restricted Mode)
 - Method: test/core/protocol/pageToHost.test.ts (previewShowProblems registered; the envelope is required)
@@ -132,13 +127,16 @@ The warnings stay in the status region in every case.
 - Method: test/visual/scenarioDefinitions2.ts (`myst/v${number}-conf-warning-banner-${mode ?? theme}-900`: nominal and layout in light, dark, cream and 460 px)
 - Criteria: The visual family covers the layout checks only visually; the standalone variant has no assertion; other statuses showing the full list have no named test (untested).
 
+### Related requirements
+- SwRS-MDOKFSTUDIO-MYST-017: the conf.py warnings the banner announces.
+
 <!-- okf:links:start -->
 ### Links
 
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-MYST-004](../../strs/myst/StRS-MDOKFSTUDIO-MYST-004.md): Sphinx configuration gaps are reported before building
+  - [StRS-MDOKFSTUDIO-MYST-004](../../strs/myst/StRS-MDOKFSTUDIO-MYST-004.md): A writer learns of Sphinx configuration gaps before building
 - Depends on:
   - [SwRS-MDOKFSTUDIO-TRUST-011](../trust/SwRS-MDOKFSTUDIO-TRUST-011.md): Every page message has a registered type and a valid envelope before any handler runs
   - [SwRS-MDOKFSTUDIO-TRUST-013](../trust/SwRS-MDOKFSTUDIO-TRUST-013.md): A page message is matched to the shown render or document by the gate of its type

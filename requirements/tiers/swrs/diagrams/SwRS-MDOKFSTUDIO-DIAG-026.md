@@ -2,10 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-DIAG-026
 uuid: 3914cf21-3f34-4fe6-a529-8b138a558d04
-title: A click on a picture opens its source editor
-description: When the writer clicks an svg picture in edit mode, the preview
-  SHALL open the source editor of the block that holds it, as it does for a
-  Mermaid diagram.
+title: "A click on a picture opens its source editor"
+description: "When the writer clicks an svg picture in edit mode, Markdown OKF Studio
+  SHALL open the source editor of the block that holds it, as it does for a Mermaid
+  diagram."
 project: MDOKFSTUDIO
 scope: diagrams
 req_lifecycle: proposed
@@ -34,7 +34,7 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the writer clicks an svg picture in edit mode, the preview SHALL open the source editor of the block that holds it, as it does for a Mermaid diagram.
+When the writer clicks an svg picture in edit mode, Markdown OKF Studio SHALL open the source editor of the block that holds it, as it does for a Mermaid diagram.
 
 ### Scenario S1 (nominal): A click opens the editor
 

@@ -2,12 +2,11 @@
 type: StRS
 id: StRS-MDOKFSTUDIO-DIAG-004
 uuid: 3b309e6b-538b-49b1-ba2b-aaf1e6c1c800
-title: PlantUML diagrams use local include files and PUML files
-description: When a bundled-engine diagram includes local files or a document
-  references a PlantUML file with the uml or plantuml directive or an image
-  link, the Studio SHALL read them under the workspace rules, draw the assembled
-  diagram, redraw it when the files change, stop at fixed limits and explain why
-  a file cannot be read.
+title: "A writer includes local files and PUML files in PlantUML diagrams"
+description: "When a bundled-engine diagram includes local files, or a document references
+  a PlantUML file by directive or image link, Markdown OKF Studio SHALL read them
+  under the workspace rules, draw the assembled diagram, redraw it when the files
+  change, stop at fixed limits and explain why a file cannot be read."
 project: markdown-okf-schema-studio
 scope: diagrams
 req_lifecycle: proposed
@@ -20,9 +19,9 @@ scenarios:
   title: Include a local file in a diagram
 - id: S2
   title: Keep a diagram in a PUML file
-user_need: As a writer, I split a diagram into include files or keep it in a
-  separate puml file, and the preview shows the assembled picture and follows my
-  edits to those files.
+user_need: "A writer needs to split a diagram into include files or keep it in a separate
+  puml file, so that the preview shows the assembled picture and follows edits to
+  those files."
 derived_by:
 - SwRS-MDOKFSTUDIO-DIAG-009
 - SwRS-MDOKFSTUDIO-DIAG-010
@@ -35,11 +34,11 @@ default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
 
-## PlantUML diagrams use local include files and PUML files
+## A writer includes local files and PUML files in PlantUML diagrams
 
 ### Normative behavior
 
-When a bundled-engine diagram includes local files or a document references a PlantUML file with the uml or plantuml directive or an image link, the Studio SHALL read them under the workspace rules, draw the assembled diagram, redraw it when the files change, stop at fixed limits and explain why a file cannot be read.
+When a bundled-engine diagram includes local files, or a document references a PlantUML file by directive or image link, Markdown OKF Studio SHALL read them under the workspace rules, draw the assembled diagram, redraw it when the files change, stop at fixed limits and explain why a file cannot be read.
 
 ### Preserved stakeholder intent
 
@@ -105,10 +104,10 @@ sequenceDiagram
 
 - Derived by:
   - [SwRS-MDOKFSTUDIO-DIAG-009](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-009.md): Built-in pictures are kept by source and drawn one at a time
-  - [SwRS-MDOKFSTUDIO-DIAG-010](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-010.md): PlantUML includes are read through the extension and refusals reach the diagram
+  - [SwRS-MDOKFSTUDIO-DIAG-010](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-010.md): A PlantUML include is read through the host and refusals are shown
   - [SwRS-MDOKFSTUDIO-DIAG-011](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-011.md): The host accepts only well-formed include requests
   - [SwRS-MDOKFSTUDIO-DIAG-012](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-012.md): Served include files are watched and redraw their diagrams
-  - [SwRS-MDOKFSTUDIO-DIAG-013](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-013.md): The host reads an include only next to the including file in allowed folders
+  - [SwRS-MDOKFSTUDIO-DIAG-013](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-013.md): The host reads an include only next to the including file
   - [SwRS-MDOKFSTUDIO-DIAG-014](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-014.md): Includes nest at most 8 deep, 64 files and 1 MiB
-  - [SwRS-MDOKFSTUDIO-DIAG-015](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-015.md): A {uml} directive renders a PUML file as a render dependency
+  - [SwRS-MDOKFSTUDIO-DIAG-015](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-015.md): A uml directive renders a PUML file as a render dependency
 <!-- okf:links:end -->

@@ -3,11 +3,9 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-MYST-011
 uuid: 0bf9bdd0-2e90-4a37-b7d8-1efb9ea673ea
 title: "The anchor icon opens a rename field that sends valid names"
-description: "When a reader clicks the anchor icon of a label in edit mode, the extension
-  SHALL open a Rename label popover with a prefilled, selected, focused Label name
-  field before block click handling, send a rename only for a changed valid name and
-  show the answer of the host in the field, placed so that it does not cover the block
-  its label introduces."
+description: When a writer clicks the anchor icon of a label in edit mode,
+  Markdown OKF Studio SHALL open a rename field with the label name selected and
+  send a rename only for a changed valid name.
 project: markdown-okf-schema-studio
 scope: myst
 req_lifecycle: proposed
@@ -64,7 +62,7 @@ supersedes: []
 
 ### Normative behavior
 
-When a reader clicks the anchor icon of a label in edit mode, the extension SHALL open a Rename label popover with a prefilled, selected, focused Label name field before block click handling, send a rename only for a changed valid name and show the answer of the host in the field, placed so that it does not cover the block its label introduces.
+When a writer clicks the anchor icon of a label in edit mode, Markdown OKF Studio SHALL open a rename field with the label name selected and send a rename only for a changed valid name.
 
 ### Scenario S1 (nominal): The click opens the rename field
 - GIVEN edit mode on and the label `(draft_1)=` before a paragraph, which shows an anchor icon with a pointer cursor
@@ -139,10 +137,6 @@ Only `{ref}` forms are counted. The field closes itself 5 s after the success me
 | No host answer within 6 s | The field is editable again with The editor did not answer. Try again. |
 | An answer arriving before 6 s | The answer is matched by edit id, the timer is cleared and no timeout message is shown |
 
-### Related requirements
-- SwRS-MDOKFSTUDIO-EDIT-009: an open editor blocks a rename; see it for the refusal reason.
-- SwRS-MDOKFSTUDIO-MYST-012: the message the field posts, the answer it receives and the host side of the rename.
-
 ### Verification notes
 - Method: test/page/modules/labelRename.test.ts ("a click on the anchor in edit mode opens a prefilled, selected field before the block handlers": click opens and edit mode off; "Enter posts one rename with the label line; Escape cancels": Enter and Escape; "an invalid or unchanged name is not sent": invalid names and unchanged name; "the result shows how many {ref} uses of the old name remain": remaining uses, progress and refusal)
 - Method: test/page/modules/renderReq.labelRename.requirements.test.ts ("without an answer after 6 s the field is editable again with a message; an answer clears the timer": silence of the host; "a successful rename closes the field 5 s later and a new action cancels the stale close": 5 s close; "a label starting with an underscore, dot or hyphen opens the rename field like any other": symbol label)
@@ -153,6 +147,10 @@ Only `{ref}` forms are counted. The field closes itself 5 s after the success me
 - Method: test/integration/realInput/labelRenameAboveTable.ts (the field of a table label covers no cell; a click on a cell closes it and opens the cell editor)
 - Method: test/visual/capture_label_rename.py, scenario myst/v46-label-rename-above-table-light-290 (a 290 px pane: the field is above the icon, inside the pane, and covers no cell)
 - Criteria: The icon shows a pointer cursor in edit mode only; the field opens above the icon of a label held by no paragraph, never covers a cell of the table below it unless the page cannot scroll up; no message is posted on a closed field, an invalid name or an unchanged name; page and host both reject invalid names; matching of the answer is by edit id; `{ref}`-only counting and the message texts match.
+
+### Related requirements
+- SwRS-MDOKFSTUDIO-EDIT-009: an open editor blocks a rename; see it for the refusal reason.
+- SwRS-MDOKFSTUDIO-MYST-012: the message the field posts, the answer it receives and the host side of the rename.
 
 <!-- okf:links:start -->
 ### Links

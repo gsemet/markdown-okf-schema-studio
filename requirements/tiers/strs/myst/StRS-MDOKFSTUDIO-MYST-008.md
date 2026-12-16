@@ -2,12 +2,11 @@
 type: StRS
 id: StRS-MDOKFSTUDIO-MYST-008
 uuid: f5666d2f-d677-4fc5-95e7-10fb39f7ed54
-title: Grids, cards and tabs lay out a document in the preview
-description: When a document uses MyST grids, grid cards, standalone cards or
-  tab sets, the Studio SHALL show them in the preview, without a Sphinx build,
-  as columns that follow the pane width, cards with their header, title, body
-  and footer, and tabs that show one panel at a time and follow the click and
-  the keyboard.
+title: A writer lays out grids, cards and tabs in the preview
+description: When a document uses MyST grids, cards or tab sets, Markdown OKF
+  Studio SHALL show them in the preview, without a Sphinx build, as columns that
+  follow the pane width, cards with their parts and tabs that show one panel at
+  a time.
 project: markdown-okf-schema-studio
 scope: myst
 req_lifecycle: proposed
@@ -20,9 +19,9 @@ scenarios:
   title: A grid of cards
 - id: S2
   title: Tabs
-user_need: As a writer, I want my card layouts and tab sets to look and behave
-  as readers will see them, also in a narrow pane, so that I can lay out my
-  document in VS Code.
+user_need: A writer needs card layouts and tab sets to look and behave as
+  readers will see them, also in a narrow pane, so that a document can be laid
+  out in VS Code.
 derived_by:
 - SwRS-MDOKFSTUDIO-MYST-013
 - SwRS-MDOKFSTUDIO-MYST-022
@@ -32,11 +31,11 @@ supersedes: []
 default_owner_email: gaetan@xeberon.net
 ---
 
-## Grids, cards and tabs lay out a document in the preview
+## A writer lays out grids, cards and tabs in the preview
 
 ### Normative behavior
 
-When a document uses MyST grids, grid cards, standalone cards or tab sets, the Studio SHALL show them in the preview, without a Sphinx build, as columns that follow the pane width, cards with their header, title, body and footer, and tabs that show one panel at a time and follow the click and the keyboard.
+When a document uses MyST grids, cards or tab sets, Markdown OKF Studio SHALL show them in the preview, without a Sphinx build, as columns that follow the pane width, cards with their parts and tabs that show one panel at a time.
 
 ### Preserved stakeholder intent
 
@@ -47,7 +46,7 @@ Writers want card layouts usable in narrow panes, cards that show their parts in
 - Grids reflow with the pane width rather than overflow sideways; the columns follow the width of the preview, not of the window.
 - Cards show their header, title, body and footer, in a grid or alone, and a card link makes the whole card its click target.
 - Tab sets show the panel of the selected tab only; a click or the arrow, Home and End keys select a tab, and tabs with the same sync key follow each other.
-- Taken from StRS-MDOKFSTUDIO-MYST-007 (grid cards and Path 2, tabs), which this StRS and three others replace. Its normative text named grid cards only; tabs and standalone cards get their place here.
+- Taken from an earlier, broader StRS of the MyST scope (retired), which this StRS and three others replace. Its normative text named grid cards only; tabs and standalone cards get their place here.
 
 ### Use case diagram
 

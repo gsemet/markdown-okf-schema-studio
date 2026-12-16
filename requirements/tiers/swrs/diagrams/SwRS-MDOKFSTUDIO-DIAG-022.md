@@ -2,15 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-DIAG-022
 uuid: 3dbcc9ea-705d-4727-8eb6-2e8d6d4aa09c
-title: Charts are live themed SVG views with a hover detail and errors in place
-description: 'When the page draws a Vega-Lite or Vega chart, it SHALL replace the
-  specification text with one live SVG view whose background, text, axis and mark
-  colours follow the preview theme and whose legend, axis and title text sizes follow
-  the body text size, show a hover detail box with the fields of the mark under the
-  pointer (a Vega-Lite chart by default, a full Vega chart only where its own spec
-  encodes a tooltip, never for a chart that sets tooltip to null), bind no event of
-  the chart, and show the error message in place of the chart when the specification
-  is invalid.'
+title: "Charts are drawn as live themed SVG with hover detail and errors"
+description: "When the page draws a Vega-Lite or Vega chart, Markdown OKF Studio SHALL
+  replace the specification with one live SVG view in the preview theme colours, with
+  a hover detail box where the chart shows one, and show the error in place of the
+  chart when the specification is invalid."
 project: MDOKFSTUDIO
 scope: diagrams
 req_lifecycle: proposed
@@ -59,11 +55,11 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## Charts are live themed SVG views with a hover detail and errors in place
+## Charts are drawn as live themed SVG with hover detail and errors
 
 ### Normative behavior
 
-When the page draws a Vega-Lite or Vega chart, it SHALL replace the specification text with one live SVG view (an svg inside a view element, never an image and never a data URL) whose background, text, axis and mark colours follow the preview theme and whose legend, axis and title text sizes follow the body text size (legend label 0.93, axis label 0.85 and title 1.15 times the body size), with horizontal discrete x labels and the subtitle in the label colour, and a specification's own config wins; the view SHALL show a hover detail box (a fixed box under the body, in the colours and font size of the page, that never takes the pointer) listing the fields of the mark under the pointer, for a Vega-Lite chart by default, for a full Vega chart only where its own spec encodes a tooltip, and for no chart that sets tooltip to null; the view SHALL bind no event, signal or link of the chart; and the page SHALL show the error message in place of the chart when the specification is invalid.
+When the page draws a Vega-Lite or Vega chart, Markdown OKF Studio SHALL replace the specification with one live SVG view in the preview theme colours, with a hover detail box where the chart shows one, and show the error in place of the chart when the specification is invalid.
 
 ### Scenario S1 (nominal): A chart is drawn as a themed picture
 
@@ -106,10 +102,6 @@ When the page draws a Vega-Lite or Vega chart, it SHALL replace the specificatio
 - WHEN the chart is drawn, then the Markdown font size is set to 18 px and the preview is zoomed to 150 %
 - THEN the legend label is 13 px, the axis label 11.9 px and the title 16.1 px, the discrete x labels are horizontal, the subtitle has the label colour, the charts are drawn again with larger text at 18 px (legend label 16.7) and at 150 % (legend label 19.5 at 14 px), a body size that does not parse gives 13, and the spec's own label size wins over the page-relative one
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-DIAG-003: an unchanged chart is not drawn again, a detached view of the same source and theme is shown again, and a drawing that a newer theme replaced while it ran is cached and not shown
-
 ### Verification notes
 
 - Method: test/page/modules/vegaChart.test.ts (SVG with the theme colours, YAML equals JSON, a Vega spec, the invalid specifications reject with a reason, the config follows the theme)
@@ -121,6 +113,11 @@ When the page draws a Vega-Lite or Vega chart, it SHALL replace the specificatio
 - Method: test/page/modules/chartError.test.ts (one error with one details, the exact message, plain text, the styles of the view and of the hover box)
 - Method: real VS Code scenario live-chart in test/integration/realInput/liveChart.ts (a Vega-Lite chart in the Studio editor is a live `.myst-vega-view > svg`, a theme change draws it again under a `securitypolicyviolation` listener, the pointer on a bar shows the hover rows, no violation is recorded; runs in the integration job)
 - Criteria: Each chart is one live SVG view in the colours of the page and with text sizes relative to the body text, drawn again on a theme or text size change only, a hover shows the fields of the mark without a policy violation, and an invalid chart shows its reason in place.
+- Detail: the hover detail box belongs to a Vega-Lite chart by default, to a full Vega chart only where its own specification encodes a tooltip, and never to a chart that sets tooltip to null; the page binds no event of the chart; legend, axis and title text sizes follow the body text size.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-DIAG-003: an unchanged chart is not drawn again, a detached view of the same source and theme is shown again, and a drawing that a newer theme replaced while it ran is cached and not shown
 
 <!-- okf:links:start -->
 ### Links
@@ -130,5 +127,5 @@ When the page draws a Vega-Lite or Vega chart, it SHALL replace the specificatio
 - Derives from:
   - [StRS-MDOKFSTUDIO-DIAG-005](../../strs/diagrams/StRS-MDOKFSTUDIO-DIAG-005.md): A writer reads charts and drawings in the page
 - Depends on:
-  - [SwRS-MDOKFSTUDIO-DIAG-003](SwRS-MDOKFSTUDIO-DIAG-003.md): Diagrams are drawn once per source and theme and late results are dropped
+  - [SwRS-MDOKFSTUDIO-DIAG-003](SwRS-MDOKFSTUDIO-DIAG-003.md): Diagrams are drawn once per source and theme, late results dropped
 <!-- okf:links:end -->
