@@ -34,6 +34,8 @@ test/reportPaths.ts
 test/probe/perf547Document.ts
 # The page of a formula the fixtures renderer typesets (a test helper of the math renderer).
 test/core/render/renderMathPage.ts
+# The documents the edit-equality breakout tests edit (shared with the incremental render tests).
+test/core/render/incrementalCorpus.ts
 
 # The build and the compiler settings (npm run bundle, npm run compile).
 esbuild.mjs

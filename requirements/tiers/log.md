@@ -21,6 +21,13 @@ Reason: the review skill's watcher read a file, then recorded its size and time.
 - Sources: skills/review/scripts/watch.py.
 - Tests: test/build/test_review_skill.py.
 
+### CR-614 lot 0: an edited page is proved equal to a loaded page (SwRS-MDOKFSTUDIO-LIFE-069)
+
+Reason: the CR makes each edit cost only the block it changes, and the saving is worth keeping only if the page that took the edits stays the page a fresh load shows. Lot 0 adds the measures and the proof before any product change: the performance campaign gains a `references` document, a `thread` journey, the `editModeLeave` key and the `--profile-commits` option, and an equality corpus is run in the preview page and through `createStudio` in Chromium.
+
+- Added (proposed): SwRS-MDOKFSTUDIO-LIFE-069 S13 (an edited page equals a freshly loaded page: content, comment highlights, diagnostics and edit handles, edit mode off and on, after undo; each case states the render path it must take).
+- Tests: test/page/editEqualityInChromium.test.ts, test/host-web/editEqualityInChromium.test.ts, test/page/editEqualityCorpus.ts, test/build/perfCampaign.test.ts, test/build/perfComplexDocument.test.ts.
+
 ## 2026-12-14
 
 ### Accelerate rendering, sanitization, patching, layout, and diagram scheduling with lower memory (SwRS-MDOKFSTUDIO-CORE-001, SwRS-MDOKFSTUDIO-LIFE-069, SwRS-MDOKFSTUDIO-TRUST-059, SwRS-MDOKFSTUDIO-DIAG-009, SwRS-MDOKFSTUDIO-TRUST-104)

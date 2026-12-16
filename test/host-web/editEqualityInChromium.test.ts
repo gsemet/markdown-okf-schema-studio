@@ -136,6 +136,7 @@ async function runDocument(t: TestContext, document: EqualityDocument): Promise<
 }
 
 // @tests_req SwRS-MDOKFSTUDIO-LIFE-069#S11
+// @tests_req SwRS-MDOKFSTUDIO-LIFE-069#S13
 for (const document of [...corpusDocuments(), ...shippedDocuments()]) {
   test(`an edited Studio is the loaded Studio: ${document.name}`, { timeout: 120 * TIMEOUT_MS }, async (t) => {
     await runDocument(t, document);

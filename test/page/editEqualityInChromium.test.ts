@@ -165,6 +165,7 @@ async function runDocument(t: TestContext, document: EqualityDocument): Promise<
 const documents = [...corpusDocuments(), ...shippedDocuments()];
 
 // @tests_req SwRS-MDOKFSTUDIO-LIFE-069#S11
+// @tests_req SwRS-MDOKFSTUDIO-LIFE-069#S13
 for (const document of documents) {
   test(`an edited page is the loaded page: ${document.name}`, { timeout: 60 * TIMEOUT_MS }, async (t) => {
     if (document.base !== undefined) {

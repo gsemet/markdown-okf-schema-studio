@@ -41,6 +41,8 @@ scenarios:
   title: A large document patches only the changed chunks
 - id: S12
   title: A refused chunk delta loads the whole document
+- id: S13
+  title: An edited page equals a freshly loaded page
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -64,11 +66,13 @@ tested_in_files:
 - test/core/protocol/pageToHost.test.ts
 - test/core/render/attributeShift.test.ts
 - test/core/render/chunkedRenderEqualsWhole.test.ts
+- test/host-web/editEqualityInChromium.test.ts
 - test/host/contentPatchDelta.test.ts
 - test/host/lifeReq.requirements.test.ts
 - test/integration/realInput/tableStaleRender.ts
 - test/page/contentPatchDeltaInChromium.test.ts
 - test/page/contentPatchInChromium.test.ts
+- test/page/editEqualityInChromium.test.ts
 - test/page/modules/contentMorph.test.ts
 - test/page/runtimeContentPatch.test.ts
 - test/page/runtimeTableCellStale.test.ts
@@ -167,6 +171,12 @@ When a render finishes and the loaded page can take its content, the extension S
 | --- | --- |
 | The page cannot match the delta to the blocks it holds | The page keeps its content and posts previewContentPatchFailed; the host then assigns the whole page document, which shows the new content |
 | A delta message with a missing or mistyped field, or one over the size bound | The host-to-page filter refuses the message |
+
+### Scenario S13 (nominal): An edited page equals a freshly loaded page
+
+- GIVEN a document of over 16384 characters and 120 lines, a page that took a series of edits one after the other with warm caches (a word replaced, a line or a block inserted and deleted, a paragraph split and joined, a heading added and removed, the frontmatter changed, a reference construct added and removed, each in the first, a middle and the last section), and a page freshly loaded with the new text
+- WHEN the two pages are compared, with edit mode off and then on, and again after the edits are undone
+- THEN the content of the page that took the edits, its comment highlights (thread, text and position), the diagnostics shown and its edit handles equal those of the loaded page, and the case fails when the render took the other path (incremental or full render) than the one it states (tests test/page/editEqualityInChromium.test.ts and test/host-web/editEqualityInChromium.test.ts, over the corpus of test/page/editEqualityCorpus.ts)
 
 ### Related requirements
 
