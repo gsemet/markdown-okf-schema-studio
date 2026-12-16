@@ -24,7 +24,17 @@ export interface SourceChunk {
   /** 1-based line number of the first line of `text` in the full document. */
   readonly startLine: number;
   readonly lineCount: number;
+  /**
+   * The link definitions of other chunks that this chunk uses, one per line, rendered after its text
+   * (a definition shows nothing, so the chunk's lines and output do not move). Part of its cache key.
+   */
+  readonly definitions?: string;
+  /** True when its render can show a number or resolve a reference: its cache key then holds the counts before it. */
+  readonly numbered?: boolean;
 }
+
+/** How many numbered targets of each kind (figures, tables, equations, code) a render adds. */
+export type TargetCountDelta = Readonly<Record<string, number>>;
 
 /** Per-chunk metadata emitted alongside the combined HTML so downstream stages can cache per chunk. */
 export interface RenderedHtmlChunk {
@@ -54,6 +64,8 @@ interface CachedChunkEntry {
   readonly includeExpansions: number;
   readonly includeBytes: number;
   readonly extensionWarnings: number;
+  /** The numbered targets this chunk adds, whatever the counts before it. */
+  readonly targetCounts: TargetCountDelta;
 }
 
 const MAX_CACHED_CHUNKS = 256;
@@ -86,10 +98,20 @@ export function contentDigest(text: string): string {
 
 // Patterns for document-wide constructs that can cross chunk boundaries.
 const LINK_REF_DEF = /^ {0,3}\[[^\]\n]+\]:[ \t]*\S/u;
+/** A link definition as one whole line: `[label]: destination "title"`; anything else keeps the full render. */
+const LINK_REF_DEF_LINE = /^ {0,3}\[([^\]\n^][^\]\n]*)\]:[ \t]*(?:<[^<>\n]*>|[^\s<]\S*)(?:[ \t]+(?:"[^"\n]*"|'[^'\n]*'|\([^()\n]*\)))?[ \t]*$/u;
 const FOOTNOTE_SYNTAX = /\[\^[^\]\s]+\]/u;
-const MYST_TARGET_LABEL = /^ {0,3}\([A-Za-z0-9_.:-]+\)=[ \t]*$/u;
-const MYST_CROSS_REF = /\{(?:ref|numref|eq)\}`/u;
-const DIRECTIVE_NAME_OR_LABEL = /^[ \t]*:(?:name|label):/u;
+const MYST_TARGET_LABEL = /^ {0,3}\(([A-Za-z0-9_.:-]+)\)=[ \t]*$/u;
+const ROLE_OPEN = /\{(?:ref|numref|eq)\}/gu;
+const ROLE = /\{(?:ref|numref|eq)\}`([^`\n]*)`/gu;
+const ROLE_TITLED_LABEL = /<([^<>]+)>[ \t]*$/u;
+const DIRECTIVE_NAME_OR_LABEL = /^[ \t]*:(?:name|label):[ \t]*(\S.*?)[ \t]*$/u;
+const DOLLAR_LABEL = /\$\$[ \t]*\(([^()\s]+)\)[ \t]*$/u;
+const LINK_URL = /\]\(<?([^()\s<>]*)/gu;
+// A bracket text may span lines (never a blank one): `[multi\nline]` names `[multi line]: url`.
+const BRACKET_TEXT = /\[([^\]\n]+(?:\n[^\]\n]+)*)\]/gu;
+/** A definition inside a quote: the scanner does not read it, so the full render keeps it. */
+const QUOTED_LINK_REF_DEF = /^[ \t]*>[> \t]*\[[^\]\n]+\]:[ \t]*\S/u;
 const TOC_MARKER = /^[ \t]*(?:\[TOC\]|<!--\s*toc\s*-->)[ \t]*$/iu;
 const FENCE_LINE = /^( {0,3})(`{3,}|~{3,}|:{3,})(.*)$/u;
 const MATH_FENCE = /^[ \t]*\$\$[ \t]*$/u;
@@ -124,7 +146,7 @@ function countMatches(pattern: RegExp, line: string): number {
 export function splitIntoRenderChunks(markdown: string, baseLine: number): SourceChunk[] | undefined {
   if (markdown.length < INCREMENTAL_MIN_CHARS) return undefined;
   // Quick whole-text checks before line scan.
-  if (FOOTNOTE_SYNTAX.test(markdown) || MYST_CROSS_REF.test(markdown)) return undefined;
+  if (FOOTNOTE_SYNTAX.test(markdown)) return undefined;
 
   const lines = markdown.split(/\r\n|\r|\n/u);
   if (lines.length < MIN_HEADING_CHUNK_LINES * 2) return undefined;
@@ -135,6 +157,8 @@ export function splitIntoRenderChunks(markdown: string, baseLine: number): Sourc
   let threadDepth = 0;
   let openHtmlDepth = 0;
 
+  // What the lines hold that a chunk needs from the others (see `chunkContexts`).
+  const scan: ReferenceScan = { definitions: [], labels: [], references: [], urls: [] };
   const cutIndices: number[] = [0];
   let chunkStart = 0;
   let prevBlank = true;
@@ -160,6 +184,8 @@ export function splitIntoRenderChunks(markdown: string, baseLine: number): Sourc
       && openHtmlDepth === 0
       && !SETEXT_OR_OPTION.test(line)
       && !ENDS_IN_OPEN_BLOCK.test(contentBefore)
+      // The label of a target stays with the block it names.
+      && !MYST_TARGET_LABEL.test(contentBefore)
     ) {
       const linesInChunk = index - chunkStart;
       const isHeadingCut = linesInChunk >= MIN_HEADING_CHUNK_LINES && ATX_HEADING.test(line);
@@ -169,6 +195,9 @@ export function splitIntoRenderChunks(markdown: string, baseLine: number): Sourc
         chunkStart = index;
       }
     }
+
+    // Labels and references: read in every line, code included (a label in code only costs a full render).
+    if (!isBlank && !readLabelsAndReferences(line, index, scan)) return undefined;
 
     // Track fences (```, ~~~, :::).
     const topFence = fenceStack[fenceStack.length - 1];
@@ -210,14 +239,20 @@ export function splitIntoRenderChunks(markdown: string, baseLine: number): Sourc
       continue;
     }
 
-    // Document-wide cross-section constructs outside code/math fences -> bail out to full render.
-    if (
-      LINK_REF_DEF.test(line)
-      || MYST_TARGET_LABEL.test(line)
-      || DIRECTIVE_NAME_OR_LABEL.test(line)
-      || TOC_MARKER.test(line)
-    ) {
-      return undefined;
+    // Document-wide cross-section constructs outside code/math fences: a table of contents keeps the
+    // full render; a link definition is read whole, alone between blank lines, or keeps it too.
+    if (TOC_MARKER.test(line)) return undefined;
+    if (QUOTED_LINK_REF_DEF.test(line)) return undefined;
+    if (LINK_REF_DEF.test(line)) {
+      const match = LINK_REF_DEF_LINE.exec(line);
+      const nextLine = lines[index + 1];
+      if (match === null || !prevBlank || (nextLine !== undefined && nextLine.trim() !== "")) return undefined;
+      scan.definitions.push({ index, key: normalizeLabel(match[1]!), line: line.trim() });
+    }
+    if (line.includes("](")) {
+      LINK_URL.lastIndex = 0;
+      let url: RegExpExecArray | null;
+      while ((url = LINK_URL.exec(line)) !== null) scan.urls.push({ index, key: normalizeLabel(url[1]!) });
     }
 
     // Track in-file review comment thread markers.
@@ -262,17 +297,124 @@ export function splitIntoRenderChunks(markdown: string, baseLine: number): Sourc
 
   if (cutIndices.length < 2) return undefined;
 
-  const chunks: SourceChunk[] = [];
+  const texts: string[] = [];
   for (let index = 0; index < cutIndices.length; index += 1) {
+    const end = index + 1 < cutIndices.length ? cutIndices[index + 1]! : lines.length;
+    texts.push(lines.slice(cutIndices[index]!, end).join("\n"));
+  }
+  const contexts = chunkContexts(scan, cutIndices, texts);
+  if (contexts === undefined) return undefined;
+  return texts.map((text, index) => {
     const start = cutIndices[index]!;
     const end = index + 1 < cutIndices.length ? cutIndices[index + 1]! : lines.length;
-    chunks.push({
-      text: lines.slice(start, end).join("\n"),
+    const context = contexts[index]!;
+    return {
+      text,
       startLine: baseLine + start,
       lineCount: end - start,
-    });
+      ...(context.definitions === "" ? {} : { definitions: context.definitions }),
+      ...(context.numbered ? { numbered: true } : {}),
+    };
+  });
+}
+
+interface ReferenceScan {
+  readonly definitions: Array<{ index: number; key: string; line: string }>;
+  readonly labels: Array<{ index: number; key: string }>;
+  readonly references: Array<{ index: number; key: string }>;
+  readonly urls: Array<{ index: number; key: string }>;
+}
+
+/** The identifier of a label, as the renderer reads it (case, spaces and quotes do not count). */
+function normalizeLabel(label: string): string {
+  return label.replace(/[\t\n\r ]+/gu, " ").replace(/['\u2018\u2019"\u201c\u201d]+/gu, "").trim().toLowerCase();
+}
+
+/**
+ * Notes the labels (`(label)=`, `:name:`, `:label:`, a labelled equation) and the roles (`{ref}`,
+ * `{numref}`, `{eq}`) of a line. False when a role is not read whole, which keeps the full render.
+ */
+function readLabelsAndReferences(line: string, index: number, scan: ReferenceScan): boolean {
+  const colon = line.includes(":");
+  const open = line.includes("{") ? countMatches(ROLE_OPEN, line) : 0;
+  if (open > 0) {
+    let read = 0;
+    ROLE.lastIndex = 0;
+    let role: RegExpExecArray | null;
+    while ((role = ROLE.exec(line)) !== null) {
+      read += 1;
+      const content = role[1]!;
+      scan.references.push({ index, key: normalizeLabel(ROLE_TITLED_LABEL.exec(content)?.[1] ?? content) });
+    }
+    if (read !== open) return false;
   }
-  return chunks;
+  const label = (line.includes(")=") ? MYST_TARGET_LABEL.exec(line)?.[1] : undefined)
+    ?? (colon ? DIRECTIVE_NAME_OR_LABEL.exec(line)?.[1] : undefined)
+    ?? (line.includes("$$") ? DOLLAR_LABEL.exec(line)?.[1] : undefined);
+  if (label !== undefined) scan.labels.push({ index, key: normalizeLabel(label) });
+  return true;
+}
+
+/**
+ * What each chunk takes from the rest of the document, read once per render: the link definitions
+ * of the other chunks that it uses, and whether it holds a label or a reference (its render then
+ * shows numbers). `undefined` when a chunk would need more than that: a label defined twice, a
+ * reference or a link to a label of another chunk, or a reference to no label of its own chunk. Those
+ * keep the full render.
+ */
+function chunkContexts(
+  scan: ReferenceScan,
+  cutIndices: readonly number[],
+  texts: readonly string[],
+): Array<{ definitions: string; numbered: boolean }> | undefined {
+  const chunkOf = (line: number): number => {
+    let low = 0;
+    let high = cutIndices.length - 1;
+    while (low < high) {
+      const middle = (low + high + 1) >> 1;
+      if (cutIndices[middle]! <= line) low = middle;
+      else high = middle - 1;
+    }
+    return low;
+  };
+  const labelChunks = new Map<string, number>();
+  const numbered = new Set<number>();
+  for (const label of scan.labels) {
+    if (labelChunks.has(label.key)) return undefined;
+    labelChunks.set(label.key, chunkOf(label.index));
+    numbered.add(chunkOf(label.index));
+  }
+  for (const reference of scan.references) {
+    const chunk = chunkOf(reference.index);
+    if (labelChunks.get(reference.key) !== chunk) return undefined;
+    numbered.add(chunk);
+  }
+  for (const url of scan.urls) {
+    const target = labelChunks.get(url.key);
+    if (target !== undefined && target !== chunkOf(url.index)) return undefined;
+  }
+  const definitions = new Map<string, { chunk: number; line: string }>();
+  for (const definition of scan.definitions) {
+    if (definitions.has(definition.key)) return undefined;
+    definitions.set(definition.key, { chunk: chunkOf(definition.index), line: definition.line });
+  }
+  return texts.map((text, chunk) => {
+    const used: string[] = [];
+    if (definitions.size > 0) {
+      const seen = new Set<string>();
+      BRACKET_TEXT.lastIndex = 0;
+      let bracket: RegExpExecArray | null;
+      while ((bracket = BRACKET_TEXT.exec(text)) !== null) {
+        const key = normalizeLabel(bracket[1]!);
+        const definition = definitions.get(key);
+        if (definition !== undefined && definition.chunk !== chunk && !seen.has(key)) {
+          seen.add(key);
+          used.push(definition.line);
+        }
+      }
+    }
+    return { definitions: used.length === 0 ? "" : `\n\n${used.sort().join("\n")}\n`, numbered: numbered.has(chunk) || text.includes("{include}") };
+  });
 }
 
 /**
@@ -316,8 +458,10 @@ export interface ChunkRenderCallbacks {
   readonly renderSingleChunk: (
     chunkSource: string,
     context: MystRenderContext | undefined,
+    startCounts: TargetCountDelta,
   ) => Promise<{
     html: string;
+    targetCounts: TargetCountDelta;
     diagnostics: RenderDiagnostic[];
     dependencies: string[];
     plantUmlBases: string[];
@@ -364,10 +508,15 @@ export async function renderChunkedDocument(
   const plantUmlBases = new Set<string>();
   let totalIncludeExpansions = 0;
   let totalIncludeBytes = 0;
+  // The numbered targets (figures, tables, equations) of the chunks before the current one.
+  let countsBefore: Record<string, number> = {};
 
   for (let index = 0; index < chunks.length; index += 1) {
     const chunk = chunks[index]!;
-    const cacheKey = `${sourcePathKey}\0${frontmatterHash}\0${extensionsKey}\0${contentDigest(chunk.text)}`;
+    // What the chunk takes from the others is part of its key, and only for the chunks that use it.
+    const definitionsKey = chunk.definitions === undefined ? "" : contentDigest(chunk.definitions);
+    const countsKey = chunk.numbered === true ? contentDigest(JSON.stringify(countsBefore)) : "";
+    const cacheKey = `${sourcePathKey}\0${frontmatterHash}\0${extensionsKey}\0${contentDigest(chunk.text)}\0${definitionsKey}\0${countsKey}`;
     let entry = chunkCache.get(cacheKey);
     if (entry !== undefined) {
       const fresh = await verificationsStillMatch(entry.verifications, context);
@@ -375,10 +524,8 @@ export async function renderChunkedDocument(
     }
 
     if (entry === undefined) {
-      const rendered = await callbacks.renderSingleChunk(
-        frontmatterPrefix + chunk.text,
-        context,
-      );
+      const source = frontmatterPrefix + chunk.text + (chunk.definitions ?? "");
+      const rendered = await callbacks.renderSingleChunk(source, context, countsBefore);
       const extensionWarnings = rendered.diagnostics.filter((d) => d.code === "myst-extension").length;
       const initialDelta = chunk.startLine - baseStartLine;
       entry = {
@@ -392,6 +539,7 @@ export async function renderChunkedDocument(
         includeExpansions: rendered.includeExpansions,
         includeBytes: rendered.includeBytes,
         extensionWarnings,
+        targetCounts: rendered.targetCounts,
       };
       // Only cache chunks when safe (no glob toctree listings that could depend on directory listings).
       if (canCacheBase || !chunk.text.includes("{toctree}")) {
@@ -403,6 +551,10 @@ export async function renderChunkedDocument(
       entry.diagnostics = shiftDiagnostics(entry.diagnostics, delta);
       entry.startLine = chunk.startLine;
     }
+
+    const nextCounts = { ...countsBefore };
+    for (const [kind, added] of Object.entries(entry.targetCounts)) nextCounts[kind] = (nextCounts[kind] ?? 0) + added;
+    countsBefore = nextCounts;
 
     totalIncludeExpansions += entry.includeExpansions;
     totalIncludeBytes += entry.includeBytes;

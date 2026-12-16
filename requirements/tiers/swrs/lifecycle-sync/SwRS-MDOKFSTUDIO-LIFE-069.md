@@ -43,6 +43,8 @@ scenarios:
   title: A refused chunk delta loads the whole document
 - id: S13
   title: An edited page equals a freshly loaded page
+- id: S14
+  title: A reference construct is read per chunk
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -66,6 +68,7 @@ tested_in_files:
 - test/core/protocol/pageToHost.test.ts
 - test/core/render/attributeShift.test.ts
 - test/core/render/chunkedRenderEqualsWhole.test.ts
+- test/core/render/referenceChunks.test.ts
 - test/host-web/editEqualityInChromium.test.ts
 - test/host/contentPatchDelta.test.ts
 - test/host/lifeReq.requirements.test.ts
@@ -177,6 +180,14 @@ When a render finishes and the loaded page can take its content, the extension S
 - GIVEN a document of over 16384 characters and 120 lines, a page that took a series of edits one after the other with warm caches (a word replaced, a line or a block inserted and deleted, a paragraph split and joined, a heading added and removed, the frontmatter changed, a reference construct added and removed, each in the first, a middle and the last section), and a page freshly loaded with the new text
 - WHEN the two pages are compared, with edit mode off and then on, and again after the edits are undone
 - THEN the content of the page that took the edits, its comment highlights (thread, text and position), the diagnostics shown and its edit handles equal those of the loaded page, and the case fails when the render took the other path (incremental or full render) than the one it states (tests test/page/editEqualityInChromium.test.ts and test/host-web/editEqualityInChromium.test.ts, over the corpus of test/page/editEqualityCorpus.ts)
+
+### Scenario S14 (nominal): A reference construct is read per chunk
+
+| Input | Outcome |
+| --- | --- |
+| A document of 16384 characters or more holds a link definition, a `(label)=` target, a `:name:` or `:label:` option, or a `{ref}`, `{numref}` or `{eq}` role whose label is in the same chunk | The document is still rendered in chunks and equals the whole render; a link definition of another chunk is given to the chunks that use it, and the figures, tables and equations before a chunk give the numbers it shows |
+| A one-word edit in a document of 250 blocks and in one of 1,000 blocks, each with such constructs in every tenth block | The chunk renderer receives the same number of characters in both (within 10 %); a chunk that shows no number or definition of another chunk keeps its cache entry when the counts before it change |
+| A reference or link to a label of another chunk, a reference to no label, a label or definition defined twice, a link definition that is not one whole line between blank lines, a footnote, a table of contents marker, an unclosed construct, or the include budget exceeded | The whole document is rendered at once, as before (unit tests test/core/render/referenceChunks.test.ts, test/core/render/chunkedRenderEqualsWhole.test.ts, test/core/security/incrementalSanitizeCorpus.test.ts, test/page/editEqualityInChromium.test.ts) |
 
 ### Related requirements
 

@@ -19,6 +19,31 @@ export interface MarkdownCase {
 export const ALLOWED_IMAGES = ["pic.png", "images/photo.png"];
 
 export const ORDINARY_CASES: readonly MarkdownCase[] = [
+  // The reference constructs read per chunk (CR 614, step 1): the label and its reference are in one chunk.
+  {
+    name: "a labelled heading and its ref role",
+    block: "(sanitized-target)=\n### Sanitized target\n\nSee {ref}`sanitized-target`.",
+    incremental: true,
+    cached: true,
+  },
+  {
+    name: "a named figure and its numref role",
+    block: ":::{figure} pic.png\n:name: sanitized-figure\n\nA numbered figure.\n:::\n\nSee {numref}`sanitized-figure`.",
+    incremental: true,
+    cached: true,
+  },
+  {
+    name: "a labelled equation and its eq role",
+    block: "$$\nx = 1\n$$\n:label: sanitized-equation\n\nSee {eq}`sanitized-equation`.",
+    incremental: true,
+    cached: true,
+  },
+  {
+    name: "a link definition and its use",
+    block: "See the [sanitized definition][sanitized-definition].\n\n[sanitized-definition]: https://example.org/sanitized \"A title\"",
+    incremental: true,
+    cached: true,
+  },
   {
     name: "tabs",
     block: "::::{tab-set}\n:::{tab-item} One\nFirst tab.\n:::\n:::{tab-item} Two\nSecond tab.\n:::\n::::",

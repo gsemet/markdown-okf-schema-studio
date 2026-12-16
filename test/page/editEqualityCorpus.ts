@@ -42,7 +42,7 @@ export interface EqualityEdit {
   /** The document before the edit, when it is not the base one (an edit that removes what the base lacks). */
   readonly prepare?: (text: EqualityText) => EqualityText;
   readonly apply: (text: EqualityText) => EqualityText;
-  /** True when the edit adds or removes a construct that sends the document to a full render. */
+  /** True when the edit adds or removes a construct that still sends the document to a full render. */
   readonly touchesReference?: boolean;
   /** Set when the edit gives a page that is not the loaded one at the base of CR 614: why. The case runs as a to-do and fails when fixed. */
   readonly knownDivergence?: string;
@@ -155,26 +155,30 @@ const FRONTMATTER_EDIT: EqualityEdit = {
   apply: (text) => ({ ...text, frontmatter: FRONTMATTER_CHANGED }),
 };
 
-/** The constructs that stop the cut of a document, one by one. */
-const REFERENCE_CONSTRUCTS: ReadonlyArray<{ readonly name: string; readonly block: string }> = [
-  { name: "footnote", block: "A note follows this sentence.[^added]\n\n[^added]: The added note.\n" },
+/**
+ * The reference constructs, one by one. Those with `full` still send the document to a full render
+ * (they are not equal to a full render when read per chunk, or not read per chunk yet: CR 614, step 1);
+ * the others are read per chunk, so the document keeps its cut.
+ */
+const REFERENCE_CONSTRUCTS: ReadonlyArray<{ readonly name: string; readonly block: string; readonly full?: true }> = [
+  { name: "footnote", block: "A note follows this sentence.[^added]\n\n[^added]: The added note.\n", full: true },
   { name: "ref role", block: "(added-target)=\n### Added target\n\nSee {ref}`added-target`.\n" },
   { name: "numref role", block: ":::{figure} missing.png\n:name: added-figure\n\nA figure.\n:::\n\nSee {numref}`added-figure`.\n" },
   { name: "eq role", block: "$$\nx = 1\n$$\n:label: added-equation\n\nSee {eq}`added-equation`.\n" },
   { name: "link definition", block: "See the [added definition][added-definition].\n\n[added-definition]: https://example.org/added\n" },
   { name: "target label", block: "(added-label)=\n### Labelled section\n\nThe labelled section.\n" },
-  { name: "table of contents marker", block: "[TOC]\n\nAfter the marker.\n" },
+  { name: "table of contents marker", block: "[TOC]\n\nAfter the marker.\n", full: true },
 ];
 
 /** The edits that add and remove one reference construct, in the first, a middle and the last section. */
 function referenceEdits(): EqualityEdit[] {
-  return (["first", "middle", "last"] as const).flatMap((place) => REFERENCE_CONSTRUCTS.flatMap(({ name, block }) => {
+  return (["first", "middle", "last"] as const).flatMap((place) => REFERENCE_CONSTRUCTS.flatMap(({ name, block, full }) => {
     const index = SLOT[place];
     const add = (text: EqualityText): EqualityText => at(text, index, (part) => `${part}\n${block}`);
     const remove = (text: EqualityText): EqualityText => at(text, index, (part) => part.replace(`\n${block}`, ""));
     return [
-      { name: `add a ${name} (${place})`, place, apply: add, touchesReference: true },
-      { name: `remove a ${name} (${place})`, place, prepare: add, apply: remove, touchesReference: true },
+      { name: `add a ${name} (${place})`, place, apply: add, ...(full === true ? { touchesReference: true } : {}) },
+      { name: `remove a ${name} (${place})`, place, prepare: add, apply: remove, ...(full === true ? { touchesReference: true } : {}) },
     ];
   }));
 }
@@ -314,12 +318,14 @@ function withKnownDivergences(edit: EqualityEdit): EqualityEdit {
 export function corpusDocuments(): EqualityDocument[] {
   return [
     { name: "blocks", base: "incremental", text: longText(BLOCKS), edits: allEdits().map(withKnownDivergences) },
-    // Each reference construct holds the whole document on the full path, whatever the edit.
+    // A construct that keeps the full render holds the whole document on the full path, whatever the edit.
     ...REFERENCE_CONSTRUCTS.map((construct): EqualityDocument => ({
-      name: `references: ${construct.name}`, base: "full",
+      name: `references: ${construct.name}`, base: construct.full === true ? "full" : "incremental",
       text: longText(`${construct.block.replaceAll("added", "base")}\nA paragraph with ${CONSTRUCT_WORD}.\n`),
       edits: [
-        editsAt("middle")[0]!, editsAt("last")[3]!, editsAt("first")[5]!, ...structureEdits("middle").slice(0, 1),
+        // No edit that adds lines to the first section: it moves the cuts of every chunk after it, so no
+        // chunk is kept and the page takes the whole content (a cost of the cut, not of the construct).
+        editsAt("middle")[0]!, editsAt("last")[3]!, editsAt("last")[5]!, ...structureEdits("middle").slice(0, 1),
         editsAt("constructs")[0]!, FRONTMATTER_EDIT,
       ],
     })),

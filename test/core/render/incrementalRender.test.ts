@@ -44,9 +44,11 @@ test("splitIntoRenderChunks returns undefined for small documents and splits lar
 test("splitIntoRenderChunks falls back when document-wide constructs or unclosed fences exist", () => {
   const base = makeLargeDocument(80);
   assert.equal(splitIntoRenderChunks(base + "\nSee footnote[^1].\n\n[^1]: note\n", 1), undefined);
-  assert.equal(splitIntoRenderChunks(base + "\n[ref-link]: https://example.com\n", 1), undefined);
-  assert.equal(splitIntoRenderChunks(base + "\n(my-target)=\n## Target\n", 1), undefined);
+  // A reference to a label that no chunk holds, a link definition that is not one whole line, and a
+  // label defined twice keep the full render; the other references are read per chunk (see `referenceChunks`).
   assert.equal(splitIntoRenderChunks(base + "\n{ref}`my-target`\n", 1), undefined);
+  assert.equal(splitIntoRenderChunks(base + "\n[ref-link]: https://example.com \"a title\n", 1), undefined);
+  assert.equal(splitIntoRenderChunks(`${base}\n(my-target)=\n## Target\n\n(my-target)=\n## Target again\n`, 1), undefined);
   assert.equal(splitIntoRenderChunks(base + "\n[TOC]\n", 1), undefined);
   assert.equal(splitIntoRenderChunks(base + "\n```js\nunclosed fence\n", 1), undefined);
   assert.equal(splitIntoRenderChunks(base + "\n<!-- okf:comment-start id=\"c1\" -->\nunclosed\n", 1), undefined);
