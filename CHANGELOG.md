@@ -2,7 +2,9 @@
 
 ## Unreleased
 
-- perf: a comment action (create, reply, resolve, reopen, delete, move, retarget) no longer renders the whole document when a `conf.py` enables MyST extensions: the placement check renders with the shown page's context and the host applies the change in place; TODO-FIGURES: <before> ms to <after> ms (just perf-campaign, 2 MB Save) (CR-617)
+- perf: a comment action (create, reply, resolve, reopen, delete, move, retarget) under a `conf.py` that enables MyST
+  extensions, and a diagnostic on or below the changed line, no longer render the whole document: the page is
+  updated in place (#716)
 - perf: large Markdown documents render, sanitize and patch faster on edits with lower memory usage. The MyST
   renderer now caches unchanged top-level sections with bounded memory and skips `unified`/`selectAll` overhead, the
   sanitizer reuses cached sanitized chunks across edits, content patches send surgical block-range deltas (kilobytes
