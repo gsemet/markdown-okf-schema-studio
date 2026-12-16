@@ -148,5 +148,5 @@ Only the links whose plain click opens the block editor (SwRS-MDOKFSTUDIO-EDIT-0
 - Derives from:
   - [StRS-MDOKFSTUDIO-EDIT-003](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-003.md): A writer edits the raw Markdown of a block in a framed editor
 - Depends on:
-  - [SwRS-MDOKFSTUDIO-TRUST-001](../trust/SwRS-MDOKFSTUDIO-TRUST-001.md): A document is editable whatever the trust; only its reads are restricted
+  - [SwRS-MDOKFSTUDIO-TRUST-001](../trust/SwRS-MDOKFSTUDIO-TRUST-001.md): A document stays editable in any workspace; only its reads narrow
 <!-- okf:links:end -->

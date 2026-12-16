@@ -108,8 +108,8 @@ The choice takes the path of the checkbox toggle (SwRS-MDOKFSTUDIO-EDIT-001): th
   - [StRS-MDOKFSTUDIO-MDEXT-002](../../strs/markdown-extensions/StRS-MDOKFSTUDIO-MDEXT-002.md): A reviewer picks one option of a plan with one click
 - Depends on:
   - [SwRS-MDOKFSTUDIO-MDEXT-003](SwRS-MDOKFSTUDIO-MDEXT-003.md): Clicking a checkbox in a table cell toggles one source character
-  - [SwRS-MDOKFSTUDIO-TRUST-003](../trust/SwRS-MDOKFSTUDIO-TRUST-003.md): The host handles the page messages of every preview, whatever the trust
-  - [SwRS-MDOKFSTUDIO-TRUST-013](../trust/SwRS-MDOKFSTUDIO-TRUST-013.md): A page message is matched to the shown render or document by the gate of its type
+  - [SwRS-MDOKFSTUDIO-TRUST-003](../trust/SwRS-MDOKFSTUDIO-TRUST-003.md): The host handles page messages the same whatever the trust
+  - [SwRS-MDOKFSTUDIO-TRUST-013](../trust/SwRS-MDOKFSTUDIO-TRUST-013.md): A page message reaches its handler only if the gate of its type passes
   - [SwRS-MDOKFSTUDIO-EDIT-009](../editing/SwRS-MDOKFSTUDIO-EDIT-009.md): One edit at a time: an open editor blocks other edits, opens and refreshes
   - [SwRS-MDOKFSTUDIO-EDIT-013](../editing/SwRS-MDOKFSTUDIO-EDIT-013.md): Every host source edit is one undo step, renders once and reports a failed apply
 <!-- okf:links:end -->

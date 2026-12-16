@@ -2,16 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-PREVIEW-012
 uuid: a9f9569e-ed65-496f-b34c-85ea4e039f07
-title: README-style HTML renders like GitHub and shows its tag in edit mode
-description: 'When a document holds README-style HTML (div and p with align, br, img
-  with width, height and alt, a around img, picture with colour-scheme sources, sub,
-  sup, kbd), the preview SHALL render those elements like GitHub, keep Markdown after
-  a blank line inside an HTML block rendered, and, in edit mode, show each HTML block
-  as an admonition-like block titled with its literal opening tag, without any script,
-  event handler or style the sanitizer does not already keep. The preview SHALL render
-  a raw details element with an optional open attribute and a plain summary element
-  as a collapsible section, and a kbd element without attributes as a key cap, and
-  SHALL omit raw HTML outside the allow-list of tags and attributes.'
+title: README-style HTML renders like GitHub and drops what is unsafe
+description: When a document holds README-style HTML, Markdown OKF Studio SHALL
+  render its allowed elements like GitHub, collapsible sections and key caps
+  included, keep Markdown after a blank line inside an HTML block rendered, and
+  omit every script, event handler and other raw HTML outside the allow-list.
 project: markdown-okf-schema-studio
 scope: preview
 req_lifecycle: proposed
@@ -21,6 +16,8 @@ tier: SwRS
 derives_from:
 - StRS-MDOKFSTUDIO-PREVIEW-001
 - StRS-MDOKFSTUDIO-GFM-003
+relates_to:
+- SwRS-MDOKFSTUDIO-PREVIEW-070
 scenarios:
 - id: S1
   title: README header
@@ -28,8 +25,6 @@ scenarios:
   title: Elements kept
 - id: S3
   title: The allow-list of tags
-- id: S4
-  title: Edit mode
 - id: S5
   title: Kbd renders as a key cap
 - id: S6
@@ -45,7 +40,6 @@ implemented_in_files:
 - src/core/render/mystRawHtml.ts
 - src/core/render/mystRenderer.ts
 tested_in_files:
-- test/core/preview/previewStylesGutter.test.ts
 - test/core/render/mystPaletteRendering.test.ts
 - test/core/render/mystRawHtml.test.ts
 - test/core/render/renderReq.gfm.requirements.test.ts
@@ -55,11 +49,13 @@ default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
 
-## README-style HTML renders like GitHub and shows its tag in edit mode
+## README-style HTML renders like GitHub and drops what is unsafe
 
 ### Normative behavior
 
-When a document holds README-style HTML (div and p with align, br, img with width, height and alt, a around img, picture with colour-scheme sources, sub, sup, kbd), the preview SHALL render those elements like GitHub, keep Markdown after a blank line inside an HTML block rendered, and, in edit mode, show each HTML block as an admonition-like block titled with its literal opening tag, without any script, event handler or style the sanitizer does not already keep. The preview SHALL render a raw details element with an optional open attribute and a plain summary element as a collapsible section, and a kbd element without attributes as a key cap, and SHALL omit raw HTML outside the allow-list of tags and attributes.
+When a document holds README-style HTML, Markdown OKF Studio SHALL render its allowed elements like
+GitHub, collapsible sections and key caps included, keep Markdown after a blank line inside an HTML
+block rendered, and omit every script, event handler and other raw HTML outside the allow-list.
 
 ### Scenario S1 (nominal): README header
 
@@ -86,12 +82,6 @@ When a document holds README-style HTML (div and p with align, br, img with widt
 | inline | span, br, img, a, picture, source, sub, sup, b, i, em, strong, u, s, del, ins, small, kbd, code, mark |
 | dropped with their content | script, style, iframe, object, embed, textarea, noscript, template, svg, math, title, xmp, frameset, applet |
 
-### Scenario S4 (nominal): Edit mode
-
-- GIVEN edit mode is on
-- WHEN a `div`, `p` or `picture` block is rendered
-- THEN it is shown as an admonition-like block titled with its literal opening tag in code font, for example &lt;div align="center"&gt; (shortened with an ellipsis when long), and a click on it edits the raw source lines of the block only; read mode shows no frame and no title
-
 ### Scenario S5 (nominal): Kbd renders as a key cap
 
 | Input | Outcome |
@@ -117,19 +107,21 @@ When a document holds README-style HTML (div and p with align, br, img with widt
 | a div block with text and an inline marquee element | the elements are absent from the HTML |
 | a raw iframe block | nothing of it appears |
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-PREVIEW-002: the source lines of a block, which the HTML block shares.
-- SwRS-MDOKFSTUDIO-GFM-017: raw HTML tables, which keep their own path.
-- SwRS-MDOKFSTUDIO-MDEXT-004: colour spans, which keep their own path.
-- SwRS-MDOKFSTUDIO-REVIEW-003: the literal-tag title of a comment block in edit mode.
-
 ### Verification notes
 
 - Method: test/core/render/mystRawHtml.test.ts (structure, Markdown inside an HTML block, source lines, picture themes, refusals), test/core/preview/previewStyles.test.ts (align, theme and edit-mode frame rules).
 - Method: test/core/render/mystPaletteRendering.test.ts (details with summary, empty summary, kbd; the unit test "a collapsible section inserted by the edition palette renders as details with a summary"), test/core/render/renderReq.gfm.requirements.test.ts (a div block and an inline marquee element are absent while kbd stays), test/core/render/renderReq.renderingCore.requirements.test.ts (a raw iframe block is dropped and a raw kbd kept). Untested: a kbd with attributes, a lone img and context tags.
 - Method: real-window scenario test/integration/readmeHtmlWindow.ts (the painted layout in read mode, the titles in edit mode, a click that edits the block source).
 - Criteria: the rendered tree and CSS match the table above, no unsafe attribute or element survives, and the painted page shows a centred image and heading.
+- README-style HTML: div and p with align, br, img with width, height and alt, a around img, picture with colour-scheme sources, sub, sup and kbd; a details element with an optional open attribute and a plain summary element is a collapsible section, and a kbd element without attributes is a key cap.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-PREVIEW-002: the source lines of a block, which the HTML block shares.
+- SwRS-MDOKFSTUDIO-GFM-017: raw HTML tables, which keep their own path.
+- SwRS-MDOKFSTUDIO-MDEXT-004: colour spans, which keep their own path.
+- SwRS-MDOKFSTUDIO-REVIEW-003: the literal-tag title of a comment block in edit mode.
+- SwRS-MDOKFSTUDIO-PREVIEW-070: the literal-tag title of an HTML block in edit mode, split from this requirement.
 
 <!-- okf:links:start -->
 ### Links
@@ -139,4 +131,6 @@ When a document holds README-style HTML (div and p with align, br, img with widt
 - Derives from:
   - [StRS-MDOKFSTUDIO-PREVIEW-001](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-001.md): A reader reads a faithful rendering of any document
   - [StRS-MDOKFSTUDIO-GFM-003](../../strs/gfm/StRS-MDOKFSTUDIO-GFM-003.md): A reader reads GitHub Flavored Markdown as on GitHub, safely
+- Relates to:
+  - [SwRS-MDOKFSTUDIO-PREVIEW-070](SwRS-MDOKFSTUDIO-PREVIEW-070.md): An HTML block shows its literal opening tag in edit mode
 <!-- okf:links:end -->

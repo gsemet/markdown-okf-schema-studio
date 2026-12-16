@@ -35,6 +35,7 @@ export const TABLE_CSS = `
   vertical-align: top;
 }
 
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-073
 /* A column never narrows below 5em of text, so a table with many columns keeps whole words in its
    cells ("document", "parse") instead of breaking them letter by letter. A table that then no
    longer fits the column uses the wide-table behaviour (breakout in Auto, scroll otherwise). The

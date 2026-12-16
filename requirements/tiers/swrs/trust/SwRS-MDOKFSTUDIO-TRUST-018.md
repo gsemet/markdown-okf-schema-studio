@@ -2,12 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-TRUST-018
 uuid: bbe36797-5a0d-4364-8d11-c84785f9f5e8
-title: A standalone page holds all it runs as inline text under its own policy
-description: When the asset resolver of a preview asks for inline bundles, the
-  Studio SHALL build a page that names no bundle file by URL, takes each file it
-  runs or styles itself with as text in a script or style element carrying the
-  page's nonce, and carries, as its status pages do, a Content-Security-Policy
-  that names no host source.
+title: A standalone page holds all it runs as inline text under its policy
+description: When the asset resolver of a preview asks for inline bundles,
+  Markdown OKF Studio SHALL build a page that names no bundle file by URL, holds
+  each script and style as inline text carrying the page nonce, and carries a
+  policy that names no host source.
 project: markdown-okf-schema-studio
 scope: trust
 req_lifecycle: proposed
@@ -46,11 +45,13 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## A standalone page holds all it runs as inline text under its own policy
+## A standalone page holds all it runs as inline text under its policy
 
 ### Normative behavior
 
-When the asset resolver of a preview asks for inline bundles, the Studio SHALL build a page that names no bundle file by URL, takes each file it runs or styles itself with as text in a script or style element carrying the page's nonce, and carries, as its status pages do, a Content-Security-Policy that names no host source.
+When the asset resolver of a preview asks for inline bundles, Markdown OKF Studio SHALL build a page
+that names no bundle file by URL, holds each script and style as inline text carrying the page
+nonce, and carries a policy that names no host source.
 
 ### Scenario S1 (nominal): The assembled page runs in a sandboxed frame and loads nothing by URL
 
@@ -105,5 +106,5 @@ When the asset resolver of a preview asks for inline bundles, the Studio SHALL b
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-TRUST-003](../../strs/trust/StRS-MDOKFSTUDIO-TRUST-003.md): The preview runs no foreign code and unsafe HTML is made inert
+  - [StRS-MDOKFSTUDIO-TRUST-003](../../strs/trust/StRS-MDOKFSTUDIO-TRUST-003.md): A reader or reviewer previews any document without running its code
 <!-- okf:links:end -->

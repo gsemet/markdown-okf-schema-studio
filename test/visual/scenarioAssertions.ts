@@ -122,7 +122,7 @@ export const GFM_GALLERY_ASSERTIONS: ContentAssertion[] = [
   { message: "two footnote references and their texts", selector: `${MAIN} a[data-footnote-ref]`, count: 2, expr: "document.querySelector('#sphinx-myst-preview-content section.footnotes').textContent.includes('Second footnote text.')" },
   { message: "three task list checkboxes, one checked", selector: `${MAIN} input.myst-checkbox`, count: 3, expr: "document.querySelectorAll('#sphinx-myst-preview-content input.myst-checkbox:checked').length === 1" },
   { message: "the table honours column alignment", selector: `${MAIN} table:not(.myst-raw-html-table table) th:nth-child(3)`, css: { textAlign: "right" } },
-  // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-023#S3
+  // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-073#S1
   {
     message: "every cell of the table keeps a computed minimum width of 5em",
     selector: `${MAIN} table:not(.myst-raw-html-table table) :where(th, td)`,

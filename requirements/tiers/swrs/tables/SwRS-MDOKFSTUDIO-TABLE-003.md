@@ -2,14 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-TABLE-003
 uuid: 3ee63d37-94e1-41e0-a234-0b04fa281277
-title: The cell text box wraps and fits its text in the block editor font
-description: When a cell editor is open, the extension SHALL style its text box
-  with the same editor font family, font size and line height as the block
-  editor, wrap the cell text inside the cell with the text box fitted to it, and
-  place a Done button and a Cancel button under the text box inside the cell,
-  compact and wrapping within the column, and in edit mode keep every table cell
-  at least 8em wide and the cell being edited at least 300 px wide, or as wide
-  as the table's box allows in a narrower pane, never under 8em.
+title: "A pipe table cell editor wraps its text in the block editor font"
+description: "When a writer opens a cell editor in a pipe table, Markdown OKF Studio
+  SHALL show its text box in the block editor font, wrapped and fitted to the cell,
+  with Done and Cancel buttons under it inside the cell."
 project: markdown-okf-schema-studio
 scope: tables
 req_lifecycle: proposed
@@ -56,11 +52,11 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## The cell text box wraps and fits its text in the block editor font
+## A pipe table cell editor wraps its text in the block editor font
 
 ### Normative behavior
 
-When a cell editor is open, the extension SHALL style its text box with the same editor font family, font size and line height as the block editor, wrap the cell text inside the cell with the text box fitted to it, and place a Done button and a Cancel button under the text box inside the cell, compact and wrapping within the column.
+When a writer opens a cell editor in a pipe table, Markdown OKF Studio SHALL show its text box in the block editor font, wrapped and fitted to the cell, with Done and Cancel buttons under it inside the cell.
 
 ### Scenario S1 (nominal): Cell editor next to a block editor
 | Pane width | Outcome |

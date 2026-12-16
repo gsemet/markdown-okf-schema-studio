@@ -3,9 +3,9 @@ type: StRS
 id: StRS-MDOKFSTUDIO-PREVIEW-018
 uuid: b081c864-826c-41e6-bed1-6de93d57c508
 title: A writer shares one page as a self-contained HTML file
-description: When a writer exports a preview page, the Studio SHALL save that
-  page as one self-contained HTML file that a reader with no editor opens in a
-  browser.
+description: When a writer exports a preview page, Markdown OKF Studio SHALL
+  save that page as one self-contained HTML file that a reader with no editor
+  opens in a browser.
 project: markdown-okf-schema-studio
 scope: preview
 req_lifecycle: proposed
@@ -16,9 +16,9 @@ derives_from: []
 scenarios:
 - id: S1
   title: Export the page to HTML
-user_need: As a writer, I send a rendered page, with its theme, diagrams and
-  properties, to a reader who has no editor, as one file that needs nothing else
-  to open.
+user_need: A writer needs to send a rendered page, with its theme, diagrams and
+  properties, to a reader who has no editor, so that it comes as one file that
+  needs nothing else to open.
 derived_by:
 - SwRS-MDOKFSTUDIO-DIAG-027
 - SwRS-MDOKFSTUDIO-FM-020
@@ -33,11 +33,13 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When a writer exports a preview page, the Studio SHALL save that page as one self-contained HTML file that a reader with no editor opens in a browser.
+When a writer exports a preview page, Markdown OKF Studio SHALL save that page as one self-contained
+HTML file that a reader with no editor opens in a browser.
 
 ### Preserved stakeholder intent
 
-As a writer, I send a rendered page, with its theme, diagrams and properties, to a reader who has no editor, as one file that needs nothing else to open.
+A writer needs to send a rendered page, with its theme, diagrams and properties, to a reader who has
+no editor, so that it comes as one file that needs nothing else to open.
 
 ### Rationale and constraints
 
@@ -83,9 +85,9 @@ sequenceDiagram
 
 - Derived by:
   - [SwRS-MDOKFSTUDIO-DIAG-027](../../swrs/diagrams/SwRS-MDOKFSTUDIO-DIAG-027.md): Exported diagrams are drawn in the theme of the file
-  - [SwRS-MDOKFSTUDIO-FM-020](../../swrs/frontmatter/SwRS-MDOKFSTUDIO-FM-020.md): The exported properties table opens on a click
+  - [SwRS-MDOKFSTUDIO-FM-020](../../swrs/frontmatter/SwRS-MDOKFSTUDIO-FM-020.md): A reader opens the exported properties table with a click
   - [SwRS-MDOKFSTUDIO-PREVIEW-065](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-065.md): Export to HTML is a command and a toolbar button that save one file
   - [SwRS-MDOKFSTUDIO-PREVIEW-066](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-066.md): Export removes links to other files after a warning
   - [SwRS-MDOKFSTUDIO-PREVIEW-067](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-067.md): The exported file is self-contained and needs no script
-  - [SwRS-MDOKFSTUDIO-PREVIEW-068](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-068.md): The exported page shows the content without comments or editing controls
+  - [SwRS-MDOKFSTUDIO-PREVIEW-068](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-068.md): The exported page shows the content without comments or controls
 <!-- okf:links:end -->

@@ -3,10 +3,10 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-PREVIEW-067
 uuid: 02094b80-fbf2-4309-815a-0927d8883516
 title: The exported file is self-contained and needs no script
-description: When the extension writes the exported file, it SHALL embed the
-  styles, the preview theme and width, the local images and, only for a page
-  with math, the math fonts, and SHALL leave no script, external stylesheet or
-  reference to the editor in the file.
+description: When Markdown OKF Studio writes the exported file, Markdown OKF
+  Studio SHALL embed the styles, theme, width, local images and, for a page with
+  math, the math fonts, and leave no script, external stylesheet or reference to
+  the editor in it.
 project: markdown-okf-schema-studio
 scope: preview
 req_lifecycle: proposed
@@ -44,7 +44,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the extension writes the exported file, it SHALL embed the styles, the preview theme and width, the local images and, only for a page with math, the math fonts, and SHALL leave no script, external stylesheet or reference to the editor in the file.
+When Markdown OKF Studio writes the exported file, Markdown OKF Studio SHALL embed the styles, theme, width, local
+images and, for a page with math, the math fonts, and leave no script, external stylesheet or
+reference to the editor in it.
 
 ### Scenario S1 (nominal): One file with no script
 

@@ -142,9 +142,9 @@ sequenceDiagram
   - [SwRS-MDOKFSTUDIO-EDIT-040](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-040.md): The host refuses a block edit whose first line is blank
   - [SwRS-MDOKFSTUDIO-EDIT-046](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-046.md): A block editor left without a change, or whose final save writes nothing, always closes
   - [SwRS-MDOKFSTUDIO-EDIT-053](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-053.md): Every final save of a block or cell editor ends
-  - [SwRS-MDOKFSTUDIO-TRUST-003](../../swrs/trust/SwRS-MDOKFSTUDIO-TRUST-003.md): The host handles the page messages of every preview, whatever the trust
-  - [SwRS-MDOKFSTUDIO-TRUST-012](../../swrs/trust/SwRS-MDOKFSTUDIO-TRUST-012.md): The page accepts only registered host messages addressed to its render
-  - [SwRS-MDOKFSTUDIO-TRUST-013](../../swrs/trust/SwRS-MDOKFSTUDIO-TRUST-013.md): A page message is matched to the shown render or document by the gate of its type
+  - [SwRS-MDOKFSTUDIO-TRUST-003](../../swrs/trust/SwRS-MDOKFSTUDIO-TRUST-003.md): The host handles page messages the same whatever the trust
+  - [SwRS-MDOKFSTUDIO-TRUST-012](../../swrs/trust/SwRS-MDOKFSTUDIO-TRUST-012.md): The page accepts only registered host messages for its render
+  - [SwRS-MDOKFSTUDIO-TRUST-013](../../swrs/trust/SwRS-MDOKFSTUDIO-TRUST-013.md): A page message reaches its handler only if the gate of its type passes
 - Depends on:
   - [SwRS-MDOKFSTUDIO-EDIT-009](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-009.md): One edit at a time: an open editor blocks other edits, opens and refreshes
   - [SwRS-MDOKFSTUDIO-EDIT-013](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-013.md): Every host source edit is one undo step, renders once and reports a failed apply

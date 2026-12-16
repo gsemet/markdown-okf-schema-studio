@@ -2,12 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-FM-004
 uuid: ddd79816-4f35-4eb1-bfe0-afb844a70534
-title: Property values read like YAML in a lean table
-description: When the properties table is displayed, the extension SHALL show
-  each frontmatter value in the Value cell as YAML reads it, a mapping without a
-  link as a YAML code block, a boolean as a read-only checkbox, a list as at
-  most 50 dash-marked items and an empty list or null as `[]` or `null`, inside
-  a table drawn without outer border that fits a preview 640 px wide or less.
+title: A reader sees each property value as YAML reads it
+description: "When the properties table is displayed, Markdown OKF Studio SHALL show
+  each frontmatter value in the Value cell as YAML reads it, in a table drawn without
+  an outer border that fits a narrow preview."
 project: markdown-okf-schema-studio
 scope: frontmatter
 req_lifecycle: proposed
@@ -41,11 +39,11 @@ default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
 
-## Property values read like YAML in a lean table
+## A reader sees each property value as YAML reads it
 
 ### Normative behavior
 
-When the properties table is displayed, the extension SHALL show each frontmatter value in the Value cell as YAML reads it, a mapping without a link as a YAML code block, a boolean as a read-only checkbox, a list as at most 50 dash-marked items and an empty list or null as `[]` or `null`, inside a table drawn without outer border that fits a preview 640 px wide or less.
+When the properties table is displayed, Markdown OKF Studio SHALL show each frontmatter value in the Value cell as YAML reads it, in a table drawn without an outer border that fits a narrow preview.
 
 ### Scenario S1 (nominal): Value kinds
 
@@ -88,11 +86,6 @@ When the properties table is displayed, the extension SHALL show each frontmatte
 | A preview 460 px wide showing a schema table with alert rows and link details | The page has no horizontal overflow and long names, values and links wrap inside their cells, with fixed columns |
 | A preview wider than 640 px | The table keeps its normal automatic layout |
 
-### Known issues
-
-- Known issue: the helper formatValue of the table renderer is never called and would show an em dash for null; today null shows the word null.
-- Known issue: a word can still break in the middle of a name in a narrow preview; there is no stacked layout.
-
 ### Verification notes
 
 - Method: `test/core/frontmatter/propertiesTable.test.ts` (value kinds, nested object values as escaped YAML, read-only checkboxes, list cap, empty lists).
@@ -101,6 +94,12 @@ When the properties table is displayed, the extension SHALL show each frontmatte
 - Criteria: Top-level mapping values use the language-yaml code block; mappings with link results use the structured list. The checkbox has aria-disabled and tabindex -1 but not the HTML disabled attribute; clicking it in edit mode is a frontmatter-editing behaviour.
 - Criteria: MAX_LIST_ITEMS is 50; the omitted count is the list length minus 50; both empty-value tokens are literal text in the Value cell.
 - Criteria: Computed styles of [data-okf-properties] and its cells match the lean frame in every theme; the contrast thresholds are those checked by the visual scenarios in `capture.py`; the narrow rules apply under the media query max-width 640px.
+- Detail: a mapping without a link is shown as a YAML code block, a boolean as a read-only checkbox, a list as at most 50 dash-marked items, and an empty list or null as `[]` or `null` (scenarios S1 and S2); a preview 640 px wide or less is a narrow preview (scenario S5).
+
+### Known issues
+
+- Known issue: the helper formatValue of the table renderer is never called and would show an em dash for null; today null shows the word null.
+- Known issue: a word can still break in the middle of a name in a narrow preview; there is no stacked layout.
 
 <!-- okf:links:start -->
 ### Links
@@ -108,5 +107,5 @@ When the properties table is displayed, the extension SHALL show each frontmatte
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-FM-001](../../strs/frontmatter/StRS-MDOKFSTUDIO-FM-001.md): Frontmatter appears as a readable, configurable properties table
+  - [StRS-MDOKFSTUDIO-FM-001](../../strs/frontmatter/StRS-MDOKFSTUDIO-FM-001.md): A writer reads document metadata as a table above the text
 <!-- okf:links:end -->

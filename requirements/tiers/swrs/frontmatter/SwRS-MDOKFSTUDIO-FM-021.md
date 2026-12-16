@@ -2,12 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-FM-021
 uuid: d92ad3b7-9f0c-4190-b462-6316e3e8a45d
-title: The Description column and the frontmatter properties keep the reader's
-  state across the documents of a panel
-description: When a reader moves to another document in the same preview panel,
-  or the panel loads a page again, the extension SHALL start the page with the
-  latest state of the Description column and of the frontmatter properties shown
-  in that panel, each carried apart and held in the panel's memory only.
+title: A reader keeps the table state across the documents of a panel
+description: "When a reader moves to another document in the same preview panel, or
+  the panel loads a page again, Markdown OKF Studio SHALL start the page with the
+  latest state of the Description column and of the frontmatter properties shown in
+  that panel."
 project: markdown-okf-schema-studio
 scope: frontmatter
 req_lifecycle: proposed
@@ -42,11 +41,11 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## The Description column and the frontmatter properties keep the reader's state across the documents of a panel
+## A reader keeps the table state across the documents of a panel
 
 ### Normative behavior
 
-When a reader moves to another document in the same preview panel, or the panel loads a page again, the extension SHALL start the page with the latest state of the Description column and of the frontmatter properties shown in that panel, each carried apart and held in the panel's memory only.
+When a reader moves to another document in the same preview panel, or the panel loads a page again, Markdown OKF Studio SHALL start the page with the latest state of the Description column and of the frontmatter properties shown in that panel.
 
 ### Scenario S1 (nominal): The Description column holds across documents
 
@@ -79,6 +78,7 @@ When a reader moves to another document in the same preview panel, or the panel 
 - Method: `test/page/runtimeScroll.test.ts` and `test/page/runtimeFrontmatterFields.test.ts` (the page starts with the carried boot value, a press reports `viewToggle`), `test/page/runtimeLineMarkerPlacement.test.ts` (a row jump expands a carried collapsed table).
 - Method: `test/integration/previewEditing.test.ts` (both controls collapsed on A, B opened collapsed, expanded, back on A expanded, in a real window).
 - Criteria: the boot context field carriedView holds the last boolean reported for each control by a page of the panel; it is held in a per-panel map of the host and in no stored state.
+- Detail: the two states are carried apart and held in the panel's memory only.
 
 <!-- okf:links:start -->
 ### Links
@@ -86,5 +86,5 @@ When a reader moves to another document in the same preview panel, or the panel 
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-FM-001](../../strs/frontmatter/StRS-MDOKFSTUDIO-FM-001.md): Frontmatter appears as a readable, configurable properties table
+  - [StRS-MDOKFSTUDIO-FM-001](../../strs/frontmatter/StRS-MDOKFSTUDIO-FM-001.md): A writer reads document metadata as a table above the text
 <!-- okf:links:end -->

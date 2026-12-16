@@ -3,10 +3,9 @@ type: StRS
 id: StRS-MDOKFSTUDIO-TABLE-008
 uuid: d0d3d9b3-f24c-4cc7-a033-f3ad94279b68
 title: A writer inserts and shapes a table from the palette
-description: When a writer chooses Table, HTML table, Column alignment or Table
-  with caption in the palette or the slash menu of a block editor, the Studio
-  SHALL insert the new table after the selection on its own lines, or change the
-  table at the caret, without the writer typing the Markdown by hand.
+description: "When a writer chooses Table, HTML table, Column alignment or Table with
+  caption in a block editor, Markdown OKF Studio SHALL insert the new table after
+  the selection on its own lines, or change the table at the caret."
 project: markdown-okf-schema-studio
 scope: tables
 req_lifecycle: proposed
@@ -17,9 +16,9 @@ derives_from: []
 scenarios:
 - id: S1
   title: Insert a table and shape it
-user_need: As a writer, I insert a table of the size I want, align a column,
-  give the table a caption or turn it into an HTML table without typing the
-  Markdown by hand.
+user_need: "A writer needs to insert a table of a chosen size, align a column, give
+  a table a caption or turn it into an HTML table so that no Markdown has to be typed
+  by hand."
 derived_by:
 - SwRS-MDOKFSTUDIO-EDIT-078
 - SwRS-MDOKFSTUDIO-TABLE-015
@@ -34,16 +33,16 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When a writer chooses Table, HTML table, Column alignment or Table with caption in the palette or the slash menu of a block editor, the Studio SHALL insert the new table after the selection on its own lines, or change the table at the caret, without the writer typing the Markdown by hand.
+When a writer chooses Table, HTML table, Column alignment or Table with caption in a block editor, Markdown OKF Studio SHALL insert the new table after the selection on its own lines, or change the table at the caret.
 
 ### Preserved stakeholder intent
 
-Writers expect a new table to need no hand-written pipes.
-
-As a writer, I insert a table of the size I want, align a column, give the table a caption or turn it into an HTML table without typing the Markdown by hand.
+A writer needs to insert a table of a chosen size, align a column, give a table a caption or turn it into an HTML table so that no Markdown has to be typed by hand.
 
 ### Rationale and constraints
 
+- Writers expect a new table to need no hand-written pipes.
+- The palette or the slash menu of a block editor offers Table, HTML table, Column alignment and Table with caption.
 - Table inserts a pipe table of 1 to 9 rows and 1 to 9 columns (the header counts as a row) after the selection and on its own lines; with the caret inside a pipe table, a `{list-table}` or an HTML table, the new table (Table, HTML table, Table with caption) goes after that table and never splits it.
 - Column alignment (GFM and MyST) rewrites only the delimiter cell of the caret's column; Table with caption (MyST) wraps the pipe table at the caret in a `{table}` directive.
 
@@ -86,8 +85,8 @@ sequenceDiagram
 
 - Derived by:
   - [SwRS-MDOKFSTUDIO-EDIT-078](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-078.md): Palette popovers open in the frame, one at a time, and Escape or typing closes them
-  - [SwRS-MDOKFSTUDIO-TABLE-015](../../swrs/tables/SwRS-MDOKFSTUDIO-TABLE-015.md): The Table action inserts a pipe table of the chosen size on its own lines
-  - [SwRS-MDOKFSTUDIO-TABLE-016](../../swrs/tables/SwRS-MDOKFSTUDIO-TABLE-016.md): Column alignment sets the colons of the caret's column
-  - [SwRS-MDOKFSTUDIO-TABLE-017](../../swrs/tables/SwRS-MDOKFSTUDIO-TABLE-017.md): Table with caption wraps the table at the caret in a table directive
-  - [SwRS-MDOKFSTUDIO-TABLE-018](../../swrs/tables/SwRS-MDOKFSTUDIO-TABLE-018.md): HTML table converts or inserts an HTML table
+  - [SwRS-MDOKFSTUDIO-TABLE-015](../../swrs/tables/SwRS-MDOKFSTUDIO-TABLE-015.md): The Table action inserts a pipe table of the chosen size
+  - [SwRS-MDOKFSTUDIO-TABLE-016](../../swrs/tables/SwRS-MDOKFSTUDIO-TABLE-016.md): Column alignment sets the colons of a pipe table column
+  - [SwRS-MDOKFSTUDIO-TABLE-017](../../swrs/tables/SwRS-MDOKFSTUDIO-TABLE-017.md): Table with caption wraps a pipe table in a table directive
+  - [SwRS-MDOKFSTUDIO-TABLE-018](../../swrs/tables/SwRS-MDOKFSTUDIO-TABLE-018.md): HTML table converts a pipe table or inserts an HTML table
 <!-- okf:links:end -->

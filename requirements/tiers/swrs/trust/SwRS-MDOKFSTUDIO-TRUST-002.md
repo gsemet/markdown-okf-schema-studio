@@ -2,14 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-TRUST-002
 uuid: 16e75dfb-3bcc-404e-9ced-54b954339956
-title: 'A preview with restricted reads reads includes and resources from the folder
-  of its document only, and no home folder or dot-directory'
-description: 'When a preview has restricted reads (no workspace folder, or Restricted
-  Mode; editing is not affected), the extension SHALL refuse every include and resource
-  whose path lies below a dot-segment, and SHALL read includes and resources other
-  than images from the folder of the document only, and none of them when that folder
-  is the home folder of the user, a folder that contains it or a file-system root,
-  showing the reason as a diagnostic.'
+title: A restricted-reads preview reads includes from its own folder only
+description: When a preview has restricted reads, Markdown OKF Studio SHALL read
+  includes and resources other than images from the folder of the document only,
+  refusing any path below a dot-directory and reading nothing when that folder
+  is broad, and show the reason as a diagnostic.
 project: markdown-okf-schema-studio
 scope: trust
 req_lifecycle: proposed
@@ -47,11 +44,13 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## A preview with restricted reads reads includes and resources from the folder of its document only, and no home folder or dot-directory
+## A restricted-reads preview reads includes from its own folder only
 
 ### Normative behavior
 
-When a preview has restricted reads (no workspace folder, or Restricted Mode; editing is not affected), the extension SHALL refuse every include and resource whose path lies below a dot-segment, and SHALL read includes and resources other than images from the folder of the document only, and none of them when that folder is the home folder of the user, a folder that contains it or a file-system root, showing the reason as a diagnostic. The images of such a preview are SwRS-MDOKFSTUDIO-TRUST-017.
+When a preview has restricted reads, Markdown OKF Studio SHALL read includes and resources other
+than images from the folder of the document only, refusing any path below a dot-directory and
+reading nothing when that folder is broad, and show the reason as a diagnostic.
 
 ### Scenario S1 (nominal): Preview with restricted reads in an ordinary folder
 
@@ -83,16 +82,18 @@ When a preview has restricted reads (no workspace folder, or Restricted Mode; ed
 - WHEN a document includes a file inside a dot-directory such as .agents
 - THEN the file is included (the dot-segment rule applies to previews with restricted reads only)
 
+### Verification notes
+
+- Method: Unit tests test/session/readOnlyImages.test.ts (includes and non-image files still refused; the policy is asked directly for the non-image gate). Unit test test/security/readOnlyRoot.requirements.test.ts covers the broad roots, the policy refusals with their codes, the symbolic link into a dot-directory, the render of includes with diagnostics and the unchanged trusted behaviour.
+- Criteria: The home folder is read from USERPROFILE (HOME first outside Windows), then HOMEDRIVE+HOMEPATH, after realpath, compared case-insensitively on Windows and macOS (the core layer cannot import node:os); a folder is broad when it equals or contains it, or is a file-system root. The dot-segment test runs on the path relative to the root, before and after resolving symbolic links.
+- Criteria: A preview has restricted reads when it has no workspace folder or runs in Restricted Mode; editing is not affected. A folder is broad when it is the home folder of the user, a folder that contains it or a file-system root.
+- Criteria: The images of a preview with restricted reads follow SwRS-MDOKFSTUDIO-TRUST-017.
+
 ### Related requirements
 
 - SwRS-MDOKFSTUDIO-TRUST-008: a resource resolves only to an existing file inside a root (the allowed-roots rule, written once there)
 - SwRS-MDOKFSTUDIO-TRUST-017: the images of a preview with restricted reads
 - SwRS-MDOKFSTUDIO-PREVIEW-006: includes outside the allowed roots are refused
-
-### Verification notes
-
-- Method: Unit tests test/session/readOnlyImages.test.ts (includes and non-image files still refused; the policy is asked directly for the non-image gate). Unit test test/security/readOnlyRoot.requirements.test.ts covers the broad roots, the policy refusals with their codes, the symbolic link into a dot-directory, the render of includes with diagnostics and the unchanged trusted behaviour.
-- Criteria: The home folder is read from USERPROFILE (HOME first outside Windows), then HOMEDRIVE+HOMEPATH, after realpath, compared case-insensitively on Windows and macOS (the core layer cannot import node:os); a folder is broad when it equals or contains it, or is a file-system root. The dot-segment test runs on the path relative to the root, before and after resolving symbolic links.
 
 <!-- okf:links:start -->
 ### Links
@@ -100,7 +101,7 @@ When a preview has restricted reads (no workspace folder, or Restricted Mode; ed
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-TRUST-002](../../strs/trust/StRS-MDOKFSTUDIO-TRUST-002.md): Local files load only from the allowed folders
+  - [StRS-MDOKFSTUDIO-TRUST-002](../../strs/trust/StRS-MDOKFSTUDIO-TRUST-002.md): A reader sees local images and media only from allowed folders
 - Depends on:
   - [SwRS-MDOKFSTUDIO-TRUST-008](SwRS-MDOKFSTUDIO-TRUST-008.md): A resource reference resolves only to an existing file inside a root
 <!-- okf:links:end -->

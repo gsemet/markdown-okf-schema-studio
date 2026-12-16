@@ -2,12 +2,12 @@
 type: StRS
 id: StRS-MDOKFSTUDIO-FM-004
 uuid: 3ca5f672-1dfb-4a58-adbe-a8d8547a8158
-title: Frontmatter link fields resolve, show their status and can be followed
-description: When a schema annotates a field with x-okf-link, the Studio SHALL
-  treat that field's values as links to files, resolve them from the matching
-  root, show on each value whether it resolves and why not, show the linked
-  file's evidence, and open a resolving link in the editor while refusing
-  unusable links with a reason.
+title: A writer sees link fields resolve, show their status and be followed
+description: "When a schema annotates a field with x-okf-link, Markdown OKF Studio
+  SHALL treat that field's values as links to files, resolve them from the matching
+  root, show on each value whether it resolves and why not, show the linked file's
+  evidence, and open a resolving link in the editor and refuse an unusable link with
+  a reason."
 project: markdown-okf-schema-studio
 scope: frontmatter
 req_lifecycle: proposed
@@ -20,11 +20,10 @@ scenarios:
   title: Follow a link field
 - id: S2
   title: Link problems in the badge
-user_need: As a schema author, I declare that a field points to files so that
-  writers get checked, navigable references; as a writer, I see at a glance
-  which references are broken and why, and as a reviewer, I see key facts about
-  a linked file without opening it and jump from a metadata reference to the
-  file and line it names.
+user_need: "A writer needs to see at a glance which references are broken and why,
+  and to jump from a metadata reference to the file and line it names, so that references
+  stay checked and navigable, and a reviewer needs key facts about a linked file so
+  that a review does not require opening it."
 derived_by:
 - SwRS-MDOKFSTUDIO-FM-010
 - SwRS-MDOKFSTUDIO-FM-012
@@ -33,20 +32,21 @@ derived_by:
 - SwRS-MDOKFSTUDIO-FM-015
 - SwRS-MDOKFSTUDIO-FM-016
 - SwRS-MDOKFSTUDIO-FM-017
+- SwRS-MDOKFSTUDIO-FM-035
 - SwRS-MDOKFSTUDIO-PREVIEW-053
 default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
 
-## Frontmatter link fields resolve, show their status and can be followed
+## A writer sees link fields resolve, show their status and be followed
 
 ### Normative behavior
 
-When a schema annotates a field with x-okf-link, the Studio SHALL treat that field's values as links to files, resolve them from the matching root, show on each value whether it resolves and why not, show the linked file's evidence, and open a resolving link in the editor while refusing unusable links with a reason.
+When a schema annotates a field with x-okf-link, Markdown OKF Studio SHALL treat that field's values as links to files, resolve them from the matching root, show on each value whether it resolves and why not, show the linked file's evidence, and open a resolving link in the editor and refuse an unusable link with a reason.
 
 ### Preserved stakeholder intent
 
-As a schema author, I declare that a field points to files so that writers get checked, navigable references; as a writer, I see at a glance which references are broken and why, and as a reviewer, I see key facts about a linked file without opening it and jump from a metadata reference to the file and line it names.
+A writer needs to see at a glance which references are broken and why, and to jump from a metadata reference to the file and line it names, so that references stay checked and navigable, and a reviewer needs key facts about a linked file so that a review does not require opening it.
 
 ### Rationale and constraints
 
@@ -115,12 +115,13 @@ sequenceDiagram
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derived by:
-  - [SwRS-MDOKFSTUDIO-FM-010](../../swrs/frontmatter/SwRS-MDOKFSTUDIO-FM-010.md): The title badge counts the issues and jumps to the first one
-  - [SwRS-MDOKFSTUDIO-FM-012](../../swrs/frontmatter/SwRS-MDOKFSTUDIO-FM-012.md): x-okf-link annotations declare link fields and their syntax
-  - [SwRS-MDOKFSTUDIO-FM-013](../../swrs/frontmatter/SwRS-MDOKFSTUDIO-FM-013.md): Links resolve from the configured or default root and stay inside it
-  - [SwRS-MDOKFSTUDIO-FM-014](../../swrs/frontmatter/SwRS-MDOKFSTUDIO-FM-014.md): A filename stem resolves when exactly one file matches
-  - [SwRS-MDOKFSTUDIO-FM-015](../../swrs/frontmatter/SwRS-MDOKFSTUDIO-FM-015.md): Each link value shows whether it resolves
-  - [SwRS-MDOKFSTUDIO-FM-016](../../swrs/frontmatter/SwRS-MDOKFSTUDIO-FM-016.md): A link tooltip shows the fields and an excerpt of the linked file
-  - [SwRS-MDOKFSTUDIO-FM-017](../../swrs/frontmatter/SwRS-MDOKFSTUDIO-FM-017.md): A resolving frontmatter link opens its target, others are refused with a warning
-  - [SwRS-MDOKFSTUDIO-PREVIEW-053](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-053.md): A click or Enter on a link is routed to the host and opened or refused with a warning
+  - [SwRS-MDOKFSTUDIO-FM-010](../../swrs/frontmatter/SwRS-MDOKFSTUDIO-FM-010.md): A reader sees a badge counting issues that jumps to the first one
+  - [SwRS-MDOKFSTUDIO-FM-012](../../swrs/frontmatter/SwRS-MDOKFSTUDIO-FM-012.md): A writer sees link fields declared by x-okf-link annotations
+  - [SwRS-MDOKFSTUDIO-FM-013](../../swrs/frontmatter/SwRS-MDOKFSTUDIO-FM-013.md): A writer sees links resolve from their root and stay inside it
+  - [SwRS-MDOKFSTUDIO-FM-014](../../swrs/frontmatter/SwRS-MDOKFSTUDIO-FM-014.md): A writer sees a filename stem resolve when one file matches
+  - [SwRS-MDOKFSTUDIO-FM-015](../../swrs/frontmatter/SwRS-MDOKFSTUDIO-FM-015.md): A reader sees whether each link value resolves
+  - [SwRS-MDOKFSTUDIO-FM-016](../../swrs/frontmatter/SwRS-MDOKFSTUDIO-FM-016.md): A reader sees fields and an excerpt of the linked file
+  - [SwRS-MDOKFSTUDIO-FM-017](../../swrs/frontmatter/SwRS-MDOKFSTUDIO-FM-017.md): A writer follows a resolving link and is warned about the others
+  - [SwRS-MDOKFSTUDIO-FM-035](../../swrs/frontmatter/SwRS-MDOKFSTUDIO-FM-035.md): A writer sees the missing required fields named under the table
+  - [SwRS-MDOKFSTUDIO-PREVIEW-053](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-053.md): A click or Enter on a link is routed to the host and opened or refused
 <!-- okf:links:end -->

@@ -16,7 +16,7 @@ function statusAreaOf(assignments: readonly string[]): string {
   return match[0];
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-010#S6
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-024#S2
 test("the status area lists render diagnostics and nothing the sanitizer or the policy removed", async (t) => {
   const markdown = [
     "# Title",

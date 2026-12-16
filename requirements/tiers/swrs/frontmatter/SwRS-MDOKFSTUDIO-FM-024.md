@@ -2,11 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-FM-024
 uuid: 3ec737ad-d517-4d3f-8399-267c1c65f9fa
-title: "Enum, number, date, boolean and nullable fields use fitting controls"
+title: A writer edits typed fields with a fitting control
 description: "When a writer opens the editor of a schema enum, number, date, time,
-  boolean or nullable field, the extension SHALL show the control that fits the type:
-  a select offering the schema values for an enum, a native number, date or time input,
-  a one-click toggle for a boolean and a Set to null button for a nullable field."
+  boolean or nullable field, Markdown OKF Studio SHALL show the control that fits
+  the type: a select for an enum, a number, date or time input, a toggle for a boolean
+  and a Set to null button for a nullable field."
 project: markdown-okf-schema-studio
 scope: frontmatter
 req_lifecycle: proposed
@@ -51,11 +51,11 @@ default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
 
-## Enum, number, date, boolean and nullable fields use fitting controls
+## A writer edits typed fields with a fitting control
 
 ### Normative behavior
 
-When a writer opens the editor of a schema enum, number, date, time, boolean or nullable field, the extension SHALL show the control that fits the type: a select offering the schema values for an enum, a native number, date or time input, a one-click toggle for a boolean and a Set to null button for a nullable field.
+When a writer opens the editor of a schema enum, number, date, time, boolean or nullable field, Markdown OKF Studio SHALL show the control that fits the type: a select for an enum, a number, date or time input, a toggle for a boolean and a Set to null button for a nullable field.
 
 ### Scenario S1 (nominal): Enum fields show a select of the schema values
 
@@ -127,6 +127,14 @@ When a writer opens the editor of a schema enum, number, date, time, boolean or 
 | Nullable list field, editor opened | The button appears inside the list editor as a link-like button and saves null as well |
 | Field that is not nullable | No such button |
 
+### Verification notes
+
+- Method: test/page/runtimeFrontmatterEditor.test.ts (enum select entries and selection; the select posts on blur and Enter, a pick alone and an unchanged value post nothing; one click on a boolean value cell toggles and saves, a boolean name cell still opens the key editor; nullable scalar and nullable list editors set the value to null; a number field without a schema commits its YAML text with Cmd or Ctrl+Enter when the trimmed text is a number and refuses other text with "Enter a valid number.").
+- Method: visual scenario frontmatter-editing/v02-edit-enum-value-dark-900 in test/visual/scenarioDefinitions2.ts (enum select).
+- Method: test/page/fmtableReqFrontmatter.requirements.test.ts (number, date and time fields get native inputs and a date-time field stays a text input; the number input carries no schema limits and a value out of range is refused at save time).
+- Method: test/page/runtimeEditorFlush.test.ts (an empty or non-finite number is refused with "Enter a valid number." and nothing is posted; a valid number is posted as a number).
+- Criteria: The input type follows the field type (number, date, time, otherwise text); only step any is set on number inputs.
+
 ### Known issues
 
 - Known issue: date-time fields are edited as plain text.
@@ -138,14 +146,6 @@ When a writer opens the editor of a schema enum, number, date, time, boolean or 
 - SwRS-MDOKFSTUDIO-FM-027: the host check that refuses a value breaking the field type or the schema.
 - SwRS-MDOKFSTUDIO-FM-028: the commit rules (change, leaving the editor, Escape).
 - SwRS-MDOKFSTUDIO-FM-034: the navigation flush that skips the number check.
-
-### Verification notes
-
-- Method: test/page/runtimeFrontmatterEditor.test.ts (enum select entries and selection; the select posts on blur and Enter, a pick alone and an unchanged value post nothing; one click on a boolean value cell toggles and saves, a boolean name cell still opens the key editor; nullable scalar and nullable list editors set the value to null; a number field without a schema commits its YAML text with Cmd or Ctrl+Enter when the trimmed text is a number and refuses other text with "Enter a valid number.").
-- Method: visual scenario frontmatter-editing/v02-edit-enum-value-dark-900 in test/visual/scenarioDefinitions2.ts (enum select).
-- Method: test/page/fmtableReqFrontmatter.requirements.test.ts (number, date and time fields get native inputs and a date-time field stays a text input; the number input carries no schema limits and a value out of range is refused at save time).
-- Method: test/page/runtimeEditorFlush.test.ts (an empty or non-finite number is refused with "Enter a valid number." and nothing is posted; a valid number is posted as a number).
-- Criteria: The input type follows the field type (number, date, time, otherwise text); only step any is set on number inputs.
 
 <!-- okf:links:start -->
 ### Links

@@ -2,17 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-PREVIEW-061
 uuid: c8155c41-f563-4865-b150-5c57a201265b
-title: "The Anchor button switches whether the preview follows the editor"
-description: "When the reader presses the enabled Anchor button, or the page learns
-  whether a text editor shows its document, the extension SHALL show the anchor mode
-  and the pairing on the button (data-anchor-mode, aria-pressed, label, title and
-  tooltip, disabled while no text editor shows the file, except in the Studio pane
-  of a source/Studio pair, where it stays enabled, switches the pair link and says
-  Source and Studio scroll together and follow the same document or scroll and navigate
-  independently) and, when the mode is turned on, post to the preview the first visible
-  line of each visible text editor that shows its document; a pairing message for
-  another document, document version or request than the page's leaves the button
-  unchanged, and the host accepts a mode change only when anchorToEditor is a boolean."
+title: The Anchor button switches whether the preview follows the editor
+description: When the reader presses the enabled Anchor button, or the page
+  learns whether a text editor shows its document, Markdown OKF Studio SHALL
+  show the anchor mode and the pairing on the button, and post the first visible
+  line of each editor when the mode is turned on.
 project: markdown-okf-schema-studio
 scope: preview
 req_lifecycle: proposed
@@ -78,7 +72,9 @@ supersedes: []
 
 ### Normative behavior
 
-When the reader presses the enabled Anchor button, or the page learns whether a text editor shows its document, the extension SHALL show the anchor mode and the pairing on the button (data-anchor-mode, aria-pressed, label, title and tooltip, disabled while no text editor shows the file, except in the Studio pane of a source/Studio pair, where it stays enabled, switches the pair link and says Source and Studio scroll together and follow the same document or scroll and navigate independently) and, when the mode is turned on, post to the preview the first visible line of each visible text editor that shows its document; a pairing message for another document, document version or request than the page's leaves the button unchanged, and the host accepts a mode change only when anchorToEditor is a boolean.
+When the reader presses the enabled Anchor button, or the page learns whether a text editor shows
+its document, Markdown OKF Studio SHALL show the anchor mode and the pairing on the button, and post
+the first visible line of each editor when the mode is turned on.
 
 ### Scenario S1 (nominal): The button switches the mode
 
@@ -155,11 +151,6 @@ When the reader presses the enabled Anchor button, or the page learns whether a 
 - WHEN the validator runs
 - THEN all are refused
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-WORK-027: the anchor mode is stored for the workspace
-- SwRS-MDOKFSTUDIO-WORK-028: the first anchor mode of a page is the saved state's, else the setting
-
 ### Verification notes
 
 - Method: test/page/runtimePageControls.test.ts (no text editor, a text editor shows the file: T38 an unpaired preview disables the anchor button and a previewPairing message re-enables it; already paired: T38 a paired preview keeps the anchor button enabled; the missing-field case is by code only)
@@ -173,6 +164,13 @@ When the reader presses the enabled Anchor button, or the page learns whether a 
 - Criteria: The host-message filter drops messages whose identifiers differ.
 - Method: test/core/protocol/pageStateMessages.test.ts (both scenarios: the page-state validators accept exactly what the frozen validator accepted)
 - Criteria: typeof anchorToEditor === boolean.
+- The button shows data-anchor-mode, aria-pressed, label, title and tooltip; it is disabled while no text editor shows the file, except in the Studio pane of a source/Studio pair, where it stays enabled, switches the pair link and says Source and Studio scroll together and follow the same document or scroll and navigate independently.
+- A pairing message for another document, document version or request than the page leaves the button unchanged, and the host accepts a mode change only when anchorToEditor is a boolean.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-WORK-027: the anchor mode is stored for the workspace
+- SwRS-MDOKFSTUDIO-WORK-028: the first anchor mode of a page is the saved state's, else the setting
 
 <!-- okf:links:start -->
 ### Links
@@ -180,12 +178,12 @@ When the reader presses the enabled Anchor button, or the page learns whether a 
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-PREVIEW-017](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-017.md): The reader decides how the panes scroll together and sees the cursor block
+  - [StRS-MDOKFSTUDIO-PREVIEW-017](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-017.md): A reader sets how the panes scroll together and sees the cursor block
 - Depends on:
-  - [SwRS-MDOKFSTUDIO-TRUST-012](../trust/SwRS-MDOKFSTUDIO-TRUST-012.md): The page accepts only registered host messages addressed to its render
+  - [SwRS-MDOKFSTUDIO-TRUST-012](../trust/SwRS-MDOKFSTUDIO-TRUST-012.md): The page accepts only registered host messages for its render
   - [SwRS-MDOKFSTUDIO-WORK-027](../workspace/SwRS-MDOKFSTUDIO-WORK-027.md): A view choice made on the page is stored for the workspace
   - [SwRS-MDOKFSTUDIO-WORK-028](../workspace/SwRS-MDOKFSTUDIO-WORK-028.md): A new page starts each view choice from the panel, stored or default value
-  - [SwRS-MDOKFSTUDIO-TRUST-011](../trust/SwRS-MDOKFSTUDIO-TRUST-011.md): Every page message has a registered type and a valid envelope before any handler runs
-  - [SwRS-MDOKFSTUDIO-TRUST-013](../trust/SwRS-MDOKFSTUDIO-TRUST-013.md): A page message is matched to the shown render or document by the gate of its type
-  - [SwRS-MDOKFSTUDIO-TRUST-003](../trust/SwRS-MDOKFSTUDIO-TRUST-003.md): The host handles the page messages of every preview, whatever the trust
+  - [SwRS-MDOKFSTUDIO-TRUST-011](../trust/SwRS-MDOKFSTUDIO-TRUST-011.md): A page message needs a registered type and a valid envelope
+  - [SwRS-MDOKFSTUDIO-TRUST-013](../trust/SwRS-MDOKFSTUDIO-TRUST-013.md): A page message reaches its handler only if the gate of its type passes
+  - [SwRS-MDOKFSTUDIO-TRUST-003](../trust/SwRS-MDOKFSTUDIO-TRUST-003.md): The host handles page messages the same whatever the trust
 <!-- okf:links:end -->

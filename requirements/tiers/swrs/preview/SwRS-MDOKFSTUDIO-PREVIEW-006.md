@@ -3,14 +3,11 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-PREVIEW-006
 uuid: aac03683-63ca-497b-a009-6543caf7176e
 title: Includes are bounded by depth, budget, size and allowed roots
-description: When a chain of includes reaches the 8th level, an include repeats
-  a file already being included, a render has expanded 2000 includes or 10 Mi
-  characters of included text, an included file is larger than 5 MiB or cannot
-  be read, or an include points outside the allowed roots, uses an absolute path
-  or a URL scheme, has an undecodable path, has a symlink that escapes its root
-  or names a missing file, the extension SHALL leave that directive as an
-  unresolved placeholder and, for a refused or missing file or an exhausted
-  budget, list a warning naming the request without reading a refused file.
+description: When an include goes beyond a bound of depth, cycle, budget, size
+  or allowed roots, or names a missing file, Markdown OKF Studio SHALL leave
+  that directive as an unresolved placeholder and, for a refused or missing file
+  or an exhausted budget, list a warning naming the request without reading a
+  refused file.
 project: markdown-okf-schema-studio
 scope: preview
 req_lifecycle: proposed
@@ -66,7 +63,10 @@ supersedes: []
 
 ### Normative behavior
 
-When a chain of includes reaches the 8th level, an include repeats a file already being included, a render has expanded 2000 includes or 10 Mi characters of included text, an included file is larger than 5 MiB or cannot be read, or an include points outside the allowed roots, uses an absolute path or a URL scheme, has an undecodable path, has a symlink that escapes its root or names a missing file, the extension SHALL leave that directive as an unresolved placeholder and, for a refused or missing file or an exhausted budget, list a warning naming the request without reading a refused file.
+When an include goes beyond a bound of depth, cycle, budget, size or allowed roots, or names a
+missing file, Markdown OKF Studio SHALL leave that directive as an unresolved placeholder and, for a
+refused or missing file or an exhausted budget, list a warning naming the request without reading a
+refused file.
 
 ### Scenario S1 (nominal): Stop include depth
 
@@ -121,11 +121,6 @@ When a chain of includes reaches the 8th level, an include repeats a file alread
 - WHEN the preview renders it
 - THEN the policy asks the file system once per distinct path (one stat, one real-path lookup) and still reports every refusal; the next render asks again, so a file that appears or changes is seen
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-TRUST-008: the allowed-roots rule (a resource resolves only to an existing file inside a root), which this requirement applies to includes
-- SwRS-MDOKFSTUDIO-PREVIEW-005: an include is expanded in place
-
 ### Verification notes
 
 - Method: Unit test "include expansion output is unchanged for ordinary documents" in test/core/render/includeBudget.test.ts (nominal depth, refusal cycle)
@@ -137,6 +132,13 @@ When a chain of includes reaches the 8th level, an include repeats a file alread
 - Method: Integration suite run() in test/integration/projectFeatures.test.ts (refusal missing file, boundary warning ends)
 - Method: test/core/render/contentCaches.test.ts (five references to an existing and a missing file: one stat per path, one real-path lookup, five refusals reported)
 - Criteria: Depth 8 and cycles leave the directive unexpanded. One "Include budget exhausted" warning appears at the limit and none below it. The 5 MiB limit is inclusive of the file size; larger files stay placeholders. A refusal of the shared reader gives the renderer no text. Each refusal code lists a warning item and reads no file. The warning appears while the file is missing and not after.
+- Bounds: a chain of includes stops at the 8th level; one render expands at most 2000 includes and 10 Mi characters of included text; an included file larger than 5 MiB or unreadable is not expanded.
+- Refused forms: a path outside the allowed roots, an absolute path, a URL scheme, an undecodable path and a symlink that escapes its root.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-TRUST-008: the allowed-roots rule (a resource resolves only to an existing file inside a root), which this requirement applies to includes
+- SwRS-MDOKFSTUDIO-PREVIEW-005: an include is expanded in place
 
 <!-- okf:links:start -->
 ### Links
@@ -146,7 +148,7 @@ When a chain of includes reaches the 8th level, an include repeats a file alread
 - Derives from:
   - [StRS-MDOKFSTUDIO-PREVIEW-002](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-002.md): A writer composes a document from included files
   - [StRS-MDOKFSTUDIO-PREVIEW-003](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-003.md): A reader sees what cannot be rendered and keeps a usable preview
-  - [StRS-MDOKFSTUDIO-TRUST-003](../../strs/trust/StRS-MDOKFSTUDIO-TRUST-003.md): The preview runs no foreign code and unsafe HTML is made inert
+  - [StRS-MDOKFSTUDIO-TRUST-003](../../strs/trust/StRS-MDOKFSTUDIO-TRUST-003.md): A reader or reviewer previews any document without running its code
 - Depends on:
   - [SwRS-MDOKFSTUDIO-PREVIEW-005](SwRS-MDOKFSTUDIO-PREVIEW-005.md): An include is expanded in place and mapped to its directive
   - [SwRS-MDOKFSTUDIO-TRUST-008](../trust/SwRS-MDOKFSTUDIO-TRUST-008.md): A resource reference resolves only to an existing file inside a root

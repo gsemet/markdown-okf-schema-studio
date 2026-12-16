@@ -4,8 +4,8 @@ id: SwRS-MDOKFSTUDIO-TRUST-019
 uuid: 152c67f0-4f68-4093-8ea2-80a79d04a159
 title: A framed page talks to its parent frame only
 description: When the preview page runs where no webview API exists, the page
-  SHALL send its messages and its saved state to its parent frame in an envelope
-  of its own channel, and SHALL take a host message from that parent frame only.
+  SHALL send its messages and saved state to its parent frame in an envelope of
+  its own channel, and take a host message from that parent frame only.
 project: markdown-okf-schema-studio
 scope: trust
 req_lifecycle: proposed
@@ -39,7 +39,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the preview page runs where no webview API exists, the page SHALL send its messages and its saved state to its parent frame in an envelope of its own channel, and SHALL take a host message from that parent frame only.
+When the preview page runs where no webview API exists, the page SHALL send its messages and saved
+state to its parent frame in an envelope of its own channel, and take a host message from that
+parent frame only.
 
 ### Scenario S1 (nominal): Messages and state go to the parent in an envelope, and the parent's messages are taken
 
@@ -78,5 +80,5 @@ When the preview page runs where no webview API exists, the page SHALL send its 
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-TRUST-004](../../strs/trust/StRS-MDOKFSTUDIO-TRUST-004.md): What the page and the host exchange is checked and never applied to another version
+  - [StRS-MDOKFSTUDIO-TRUST-004](../../strs/trust/StRS-MDOKFSTUDIO-TRUST-004.md): A writer sees only checked, current page and host messages applied
 <!-- okf:links:end -->

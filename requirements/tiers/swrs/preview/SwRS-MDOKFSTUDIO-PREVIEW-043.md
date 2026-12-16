@@ -3,13 +3,9 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-PREVIEW-043
 uuid: fb1ba5df-5ea9-46ef-ae07-db78070c19e7
 title: Replace edits only the matched source spans
-description: "When the reader replaces matches from the find bar, the extension SHALL
-  replace the source span of each match that maps one-to-one to the source, and no
-  other text, in one undo step; the extension SHALL refuse every replacement with
-  the reason, without editing the document, while a block editor is open (the find
-  bar keeps finding), and, while the find bar holds a query and its replace row is
-  open, count in its note, before any replacement, the matches that cannot be replaced
-  from the preview."
+description: When the reader replaces matches from the find bar, Markdown OKF
+  Studio SHALL replace the source span of each match that maps one-to-one to the
+  source, and no other text, in one undo step.
 project: markdown-okf-schema-studio
 scope: preview
 req_lifecycle: proposed
@@ -60,7 +56,8 @@ supersedes: []
 
 ### Normative behavior
 
-When the reader replaces matches from the find bar, the extension SHALL replace the source span of each match that maps one-to-one to the source, and no other text, in one undo step; the extension SHALL refuse every replacement with the reason, without editing the document, while a block editor is open (the find bar keeps finding), and, while the find bar holds a query and its replace row is open, count in its note, before any replacement, the matches that cannot be replaced from the preview.
+When the reader replaces matches from the find bar, Markdown OKF Studio SHALL replace the source
+span of each match that maps one-to-one to the source, and no other text, in one undo step.
 
 ### Scenario S1 (nominal): Replace one and replace all
 - GIVEN the bar holds a query with matches in a heading and two paragraphs, a replacement text and a preview
@@ -130,6 +127,8 @@ When the reader replaces matches from the find bar, the extension SHALL replace 
 - Method: test/core/protocol/pageToHost.test.ts (the optional boolean `dryRun` flag of `previewFindReplace`).
 - Method: test/session/reviewReqThreads.requirements.test.ts (a dry run answers the counts of the plan, answers every match as skipped when nothing maps, never applies an edit, and is answered in a preview with restricted reads like in any other).
 - Criteria: before any click, the note counts exactly the matches a Replace all would not replace, and the document is unchanged by the dry run.
+- Every replacement is refused with the reason, without editing the document, while a block editor is open (the find bar keeps finding).
+- While the find bar holds a query and its replace row is open, its note counts, before any replacement, the matches that cannot be replaced from the preview.
 
 <!-- okf:links:start -->
 ### Links
@@ -137,5 +136,5 @@ When the reader replaces matches from the find bar, the extension SHALL replace 
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-PREVIEW-012](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-012.md): The reader finds and replaces text in the preview
+  - [StRS-MDOKFSTUDIO-PREVIEW-012](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-012.md): A reader finds and replaces text in the preview
 <!-- okf:links:end -->

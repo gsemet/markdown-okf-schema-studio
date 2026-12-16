@@ -2,14 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-TRUST-003
 uuid: 5e4cdfef-45cc-4199-be05-a4feed623017
-title: 'The host handles the page messages of every preview, whatever the trust'
-description: 'When the host receives a page message from a preview, the extension
-  SHALL handle it as for a trusted workspace, whether the preview belongs to a trusted
-  workspace, to Restricted Mode or to a standalone file, and SHALL refuse a write
-  request only for a reason that does not depend on trust (an older render, an open
-  edit, a document that is not a saved file, a file VS Code holds read-only, a malformed
-  request) or because it needs a read that Restricted Mode narrows (the citation list).
-  A refusal names its real cause and changes nothing.'
+title: The host handles page messages the same whatever the trust
+description: When the host receives a page message from a preview, the host
+  SHALL handle it as for a trusted workspace, whether the preview belongs to
+  one, to Restricted Mode or to a standalone file, refusing a write only for a
+  cause other than trust.
 project: markdown-okf-schema-studio
 scope: trust
 req_lifecycle: proposed
@@ -75,11 +72,13 @@ default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
 
-## The host handles the page messages of every preview, whatever the trust
+## The host handles page messages the same whatever the trust
 
 ### Normative behavior
 
-When the host receives a page message from a preview, the extension SHALL handle it as for a trusted workspace, whether the preview belongs to a trusted workspace, to Restricted Mode or to a standalone file, and SHALL refuse a write request only for a reason that does not depend on trust (an older render, an open edit, a document that is not a saved file, a file VS Code holds read-only, a malformed request) or because it needs a read that Restricted Mode narrows (the citation list). A refusal names its real cause and changes nothing.
+When the host receives a page message from a preview, the host SHALL handle it as for a trusted workspace,
+whether the preview belongs to one, to Restricted Mode or to a standalone file, refusing a write
+only for a cause other than trust.
 
 ### Scenario S1 (nominal): Every write request type is handled
 
@@ -147,11 +146,6 @@ A preview has restricted reads because the workspace is untrusted or the file is
 | A preview with restricted reads switches document | A previewFlushEdit is posted, like for any preview |
 | previewThemeModeChanged or a zoom change with the old revision after a newer render | Dropped by the render gate, as for a preview with full reads |
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-TRUST-001: the page offers every editing control in every preview
-- SwRS-MDOKFSTUDIO-TRUST-013: the render check that runs before the handler of a write request
-
 ### Verification notes
 
 - Method: test/session/blockReq.requirements.test.ts, unit tests `a restricted-reads preview opens, saves and cancels a block like a writable one`, `a restricted-reads preview and a writable one both post a flush request before a switch`, `an open, save or cancel from an older page of a preview is answered with an error` and the edit mode test (block edit, flush and edit mode rows). Before the change these were refusals with the read-only reason.
@@ -166,6 +160,13 @@ A preview has restricted reads because the workspace is untrusted or the file is
 - Method: test/session/renderReq.codeCopy.requirements.test.ts (Copy code row, untrusted and standalone); test/session/diagReq.viewState.requirements.test.ts (`a restricted-reads preview stores a theme choice; its edit requests reach the handlers`, `a preview with restricted reads stores a zoom change, and a message of an older render is dropped`); test/session/toolbarReq.requirements.test.ts (the toc preference, Back and Next, a link to a sibling Markdown file, the link discovery); test/session/paletteReq.requirements.test.ts (`the label list is answered in a preview with restricted reads, the citation list is refused`).
 - Untested: view preferences from a preview with restricted reads at host level in the integration suite (the toc row is checked by a unit test only).
 - Criteria: the dispatcher stops no message type for restricted reads; the label list handler reads only the document text of the render and touches no file; no handler checks the trust or the missing workspace folder before it edits; PageMessageDispatcher stops no edit request for restricted reads; the citation handler is the only one that answers a trust reason; the paste root is the workspace folder, or the folder of the document when no workspace folder holds it.
+- Criteria: A write is refused only for a reason that does not depend on trust (an older render, an open edit, a document that is not a saved file, a file VS Code holds read-only, a malformed request) or because it needs a read that Restricted Mode narrows (the citation list).
+- Criteria: A refusal names its real cause and changes nothing.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-TRUST-001: the page offers every editing control in every preview
+- SwRS-MDOKFSTUDIO-TRUST-013: the render check that runs before the handler of a write request
 
 <!-- okf:links:start -->
 ### Links
@@ -173,16 +174,16 @@ A preview has restricted reads because the workspace is untrusted or the file is
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-TRUST-001](../../strs/trust/StRS-MDOKFSTUDIO-TRUST-001.md): A document opens editable whatever the trust, with narrow reads outside a trusted folder
+  - [StRS-MDOKFSTUDIO-TRUST-001](../../strs/trust/StRS-MDOKFSTUDIO-TRUST-001.md): A writer edits a document in any workspace, trusted or not
   - [StRS-MDOKFSTUDIO-EDIT-007](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-007.md): A writer reorders blocks with arrows, keys and selections
   - [StRS-MDOKFSTUDIO-EDIT-009](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-009.md): Preview edits land exactly, in one undo step, keep line endings, or are refused with a reason
   - [StRS-MDOKFSTUDIO-EDIT-008](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-008.md): A writer selects blocks and copies, cuts and pastes them as Markdown
   - [StRS-MDOKFSTUDIO-EDIT-004](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-004.md): Typed text is saved, survives updates and is never lost on leaving
   - [StRS-MDOKFSTUDIO-EDIT-016](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-016.md): A writer pastes screenshots and rich text safely as Markdown
   - [StRS-MDOKFSTUDIO-EDIT-014](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-014.md): A writer picks labels, documents, citations and code languages from host lists, with feedback
-  - [StRS-MDOKFSTUDIO-PREVIEW-010](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-010.md): The toolbar groups its controls, collapses and remembers its collapsed state
-  - [StRS-MDOKFSTUDIO-PREVIEW-015](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-015.md): The reader goes Back and Next through followed links without losing typed text
-  - [StRS-MDOKFSTUDIO-PREVIEW-016](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-016.md): Links open the right target, show where they lead, or are refused with a reason
+  - [StRS-MDOKFSTUDIO-PREVIEW-010](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-010.md): A reader finds the toolbar in four rows and keeps it collapsed
+  - [StRS-MDOKFSTUDIO-PREVIEW-015](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-015.md): A reader goes Back and Next through links without losing typed text
+  - [StRS-MDOKFSTUDIO-PREVIEW-016](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-016.md): A reader follows links to the right target or learns why not
 - Depends on:
-  - [SwRS-MDOKFSTUDIO-TRUST-013](SwRS-MDOKFSTUDIO-TRUST-013.md): A page message is matched to the shown render or document by the gate of its type
+  - [SwRS-MDOKFSTUDIO-TRUST-013](SwRS-MDOKFSTUDIO-TRUST-013.md): A page message reaches its handler only if the gate of its type passes
 <!-- okf:links:end -->

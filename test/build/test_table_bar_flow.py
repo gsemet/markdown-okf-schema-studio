@@ -13,14 +13,14 @@ SHIPPED = {"position": "relative", "top": "auto", "left": "auto", "bottom": "aut
 
 
 # @tests_req SwRS-MDOKFSTUDIO-TABLE-011#S3
-# @tests_req SwRS-MDOKFSTUDIO-TABLE-011#S9
+# @tests_req SwRS-MDOKFSTUDIO-TABLE-028#S1
 def test_shipped_bar_passes() -> None:
     assert table_bar_flow_failure(SHIPPED) is None
     assert table_bar_flow_failure({**SHIPPED, "top": "0px", "left": "0px", "bottom": "0px", "right": "0px"}) is None
 
 
 # @tests_req SwRS-MDOKFSTUDIO-TABLE-011#S3
-# @tests_req SwRS-MDOKFSTUDIO-TABLE-011#S9
+# @tests_req SwRS-MDOKFSTUDIO-TABLE-028#S1
 def test_static_bar_fails() -> None:
     assert "position" in (table_bar_flow_failure({**SHIPPED, "position": "static"}) or "")
     assert table_bar_flow_failure({**SHIPPED, "position": "sticky"}) is not None

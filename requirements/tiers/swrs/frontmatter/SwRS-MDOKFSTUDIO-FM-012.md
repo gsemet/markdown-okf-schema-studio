@@ -2,14 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-FM-012
 uuid: d5e547c4-7310-4b3c-8abe-8998742951d6
-title: x-okf-link annotations declare link fields and their syntax
-description: When a schema annotates a property with `x-okf-link`, the extension
-  SHALL find the annotation on top-level and nested properties, array items and
-  prefixItems, patternProperties, additionalProperties, local `$ref`s, every
-  allOf branch, the matching anyOf branches, the single matching oneOf branch
-  and the selected if/then/else branch, mark the field with an E10 error when
-  the annotation or a link value is invalid, and resolve a link target apart
-  from its `?query` and `#fragment`.
+title: A writer sees link fields declared by x-okf-link annotations
+description: "When a schema annotates a property with x-okf-link, Markdown OKF Studio
+  SHALL find the annotation wherever the schema places that property, mark the field
+  with an E10 error when the annotation or a link value is invalid, and resolve a
+  link target apart from its query and fragment."
 project: markdown-okf-schema-studio
 scope: frontmatter
 req_lifecycle: proposed
@@ -46,11 +43,11 @@ default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
 
-## x-okf-link annotations declare link fields and their syntax
+## A writer sees link fields declared by x-okf-link annotations
 
 ### Normative behavior
 
-When a schema annotates a property with `x-okf-link`, the extension SHALL find the annotation on top-level and nested properties, array items and prefixItems, patternProperties, additionalProperties, local `$ref`s, every allOf branch, the matching anyOf branches, the single matching oneOf branch and the selected if/then/else branch, mark the field with an E10 error when the annotation or a link value is invalid, and resolve a link target apart from its `?query` and `#fragment`.
+When a schema annotates a property with x-okf-link, Markdown OKF Studio SHALL find the annotation wherever the schema places that property, mark the field with an E10 error when the annotation or a link value is invalid, and resolve a link target apart from its query and fragment.
 
 ### Scenario S1 (nominal): Array items
 
@@ -110,6 +107,7 @@ When a schema annotates a property with `x-okf-link`, the extension SHALL find t
 - Method: test/core/frontmatter/fileLinks.test.ts (array items, oneOf with two matching branches, invalid annotation, accepted annotation values; the other annotation positions were probed against the inspection and have no test).
 - Method: test/core/frontmatter/okfFrontmatter.test.ts (invalid link value, query and fragment; both partial: wikilink parsing has no dedicated assertion).
 - Criteria: Duplicate links (same field, index, resolution, syntax and target) are reported once; nested results attach to their top-level field row. A field list entry must be a non-empty string; show_line_number must be a boolean. A non-string value also gets the validator's own type error when the schema declares string. The fragment is cut first, then the query; the target is trimmed.
+- Detail: the annotation is found on top-level and nested properties, array items and prefixItems, patternProperties, additionalProperties, local `$ref`s, every allOf branch, the matching anyOf branches, the single matching oneOf branch and the selected if/then/else branch.
 
 <!-- okf:links:start -->
 ### Links
@@ -117,5 +115,5 @@ When a schema annotates a property with `x-okf-link`, the extension SHALL find t
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-FM-004](../../strs/frontmatter/StRS-MDOKFSTUDIO-FM-004.md): Frontmatter link fields resolve, show their status and can be followed
+  - [StRS-MDOKFSTUDIO-FM-004](../../strs/frontmatter/StRS-MDOKFSTUDIO-FM-004.md): A writer sees link fields resolve, show their status and be followed
 <!-- okf:links:end -->

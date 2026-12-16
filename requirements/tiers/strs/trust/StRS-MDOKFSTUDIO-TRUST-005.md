@@ -2,10 +2,10 @@
 type: StRS
 id: StRS-MDOKFSTUDIO-TRUST-005
 uuid: 8ed6bc89-a9fe-4588-a922-17ff65bf8a69
-title: Visible text and the icon speak of the product
-description: When the Studio shows a text to the reader or appears in the
-  Extensions view, the Studio SHALL speak of the product, never naming its
-  internal build tool and showing its own icon.
+title: A reader sees text and an icon that speak of the product
+description: When a reader reads a text of the preview or looks for the
+  extension in the Extensions view, Markdown OKF Studio SHALL speak of the
+  product, never name its internal build tool, and show its own icon.
 project: markdown-okf-schema-studio
 scope: trust
 req_lifecycle: proposed
@@ -18,24 +18,27 @@ scenarios:
   title: Read a text of the preview
 - id: S2
   title: Find the Studio in the Extensions view
-user_need: As a reader, I see messages that speak of the preview, not of the
-  tools that built it, and I recognise the Studio in the Extensions view by its
-  own icon.
+user_need: A reader needs messages that speak of the preview, not of the tools
+  that built it, and the own icon of the product in the Extensions view, so that
+  the Studio is recognised there.
 derived_by:
 - SwRS-MDOKFSTUDIO-DELIV-029
 - SwRS-MDOKFSTUDIO-TRUST-014
 default_owner_email: gaetan@xeberon.net
 ---
 
-## Visible text and the icon speak of the product
+## A reader sees text and an icon that speak of the product
 
 ### Normative behavior
 
-When the Studio shows a text to the reader or appears in the Extensions view, the Studio SHALL speak of the product, never naming its internal build tool and showing its own icon.
+When a reader reads a text of the preview or looks for the extension in the Extensions view,
+Markdown OKF Studio SHALL speak of the product, never name its internal build tool, and show its own
+icon.
 
 ### Preserved stakeholder intent
 
-As a reader, I see messages that speak of the preview, not of the tools that built it, and I recognise the Studio in the Extensions view by its own icon.
+A reader needs messages that speak of the preview, not of the tools that built it, and the own icon
+of the product in the Extensions view, so that the Studio is recognised there.
 
 ### Rationale and constraints
 

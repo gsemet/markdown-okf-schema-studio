@@ -2,10 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-TRUST-015
 uuid: 11be02fb-2adf-45ee-b980-141cbf2f746a
-title: The warning banner close message has a bounded key
-description: When the host receives previewWarningBannerClosed, it SHALL accept
-  it only if its key has at most 32 characters and is made of lower-case letters
-  and digits, a hyphen and eight hexadecimal digits.
+title: The host accepts a warning banner close with a bounded key only
+description: When the host receives the close of a warning banner, the host
+  SHALL accept it only if its key has at most 32 characters, made of lower-case
+  letters and digits, a hyphen and eight hexadecimal digits.
 project: markdown-okf-schema-studio
 scope: trust
 req_lifecycle: proposed
@@ -31,11 +31,12 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## The warning banner close message has a bounded key
+## The host accepts a warning banner close with a bounded key only
 
 ### Normative behavior
 
-When the host receives previewWarningBannerClosed, it SHALL accept it only if its key has at most 32 characters and is made of lower-case letters and digits, a hyphen and eight hexadecimal digits.
+When the host receives the close of a warning banner, the host SHALL accept it only if its key has at most
+32 characters, made of lower-case letters and digits, a hyphen and eight hexadecimal digits.
 
 ### Scenario S1 (nominal): Valid key
 
@@ -53,14 +54,15 @@ When the host receives previewWarningBannerClosed, it SHALL accept it only if it
 
 A refused message is ignored without a visible change (see SwRS-MDOKFSTUDIO-TRUST-011).
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-MYST-019: the banner close sends the key of its warning set
-
 ### Verification notes
 
 - Method: Unit test test/core/protocol/pageToHost.test.ts (CR 050: the warning banner messages are registered with a bounded key) covers the valid key and the invalid keys.
 - Criteria: The key matches ^[0-9a-z]+-[0-9a-f]{8}$ and has at most 32 characters.
+- Criteria: The message is previewWarningBannerClosed.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-MYST-019: the banner close sends the key of its warning set
 
 <!-- okf:links:start -->
 ### Links
@@ -68,7 +70,7 @@ A refused message is ignored without a visible change (see SwRS-MDOKFSTUDIO-TRUS
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-TRUST-004](../../strs/trust/StRS-MDOKFSTUDIO-TRUST-004.md): What the page and the host exchange is checked and never applied to another version
+  - [StRS-MDOKFSTUDIO-TRUST-004](../../strs/trust/StRS-MDOKFSTUDIO-TRUST-004.md): A writer sees only checked, current page and host messages applied
 - Depends on:
-  - [SwRS-MDOKFSTUDIO-TRUST-011](SwRS-MDOKFSTUDIO-TRUST-011.md): Every page message has a registered type and a valid envelope before any handler runs
+  - [SwRS-MDOKFSTUDIO-TRUST-011](SwRS-MDOKFSTUDIO-TRUST-011.md): A page message needs a registered type and a valid envelope
 <!-- okf:links:end -->

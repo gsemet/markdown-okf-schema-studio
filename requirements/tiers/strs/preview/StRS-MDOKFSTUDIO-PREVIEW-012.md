@@ -2,9 +2,10 @@
 type: StRS
 id: StRS-MDOKFSTUDIO-PREVIEW-012
 uuid: b143916d-7bf0-491a-91ca-db88ebd5f813
-title: The reader finds and replaces text in the preview
-description: The preview SHALL let the reader find text in the rendered page and
-  replace it in the document, without leaving the preview.
+title: A reader finds and replaces text in the preview
+description: When a reader searches the preview, Markdown OKF Studio SHALL find
+  the text in the rendered page and let the reader replace it in the document,
+  without leaving the preview.
 project: markdown-okf-schema-studio
 scope: preview
 req_lifecycle: proposed
@@ -15,9 +16,9 @@ derives_from: []
 scenarios:
 - id: S1
   title: Find a word and replace it
-user_need: Readers and editors of a long document want to locate a word or
-  phrase in what they read, see every occurrence, and change it in the document
-  without switching to the text editor, with the rest of the file left as it is.
+user_need: A reader or a writer needs to locate a word or phrase in what they
+  read, see every occurrence and change it in the document without switching to
+  the text editor, so that the rest of the file is left as it is.
 derived_by:
 - SwRS-MDOKFSTUDIO-PREVIEW-041
 - SwRS-MDOKFSTUDIO-PREVIEW-042
@@ -25,15 +26,18 @@ derived_by:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## The reader finds and replaces text in the preview
+## A reader finds and replaces text in the preview
 
 ### Normative behavior
 
-The preview SHALL let the reader find text in the rendered page and replace it in the document, without leaving the preview.
+When a reader searches the preview, Markdown OKF Studio SHALL find the text in the rendered page and
+let the reader replace it in the document, without leaving the preview.
 
 ### Preserved stakeholder intent
 
-Readers and editors of a long document want to locate a word or phrase in what they read, see every occurrence, and change it in the document without switching to the text editor, with the rest of the file left as it is.
+A reader or a writer needs to locate a word or phrase in what they read, see every occurrence and
+change it in the document without switching to the text editor, so that the rest of the file is left
+as it is.
 
 ### Rationale and constraints
 
@@ -81,7 +85,7 @@ sequenceDiagram
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derived by:
-  - [SwRS-MDOKFSTUDIO-PREVIEW-041](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-041.md): Cmd/Ctrl+F opens a find bar over the preview
+  - [SwRS-MDOKFSTUDIO-PREVIEW-041](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-041.md): Cmd+F or Ctrl+F opens a find bar over the preview
   - [SwRS-MDOKFSTUDIO-PREVIEW-042](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-042.md): The find bar paints the matches of the rendered text and walks them
   - [SwRS-MDOKFSTUDIO-PREVIEW-043](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-043.md): Replace edits only the matched source spans
 <!-- okf:links:end -->

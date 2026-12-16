@@ -3,10 +3,10 @@ type: StRS
 id: StRS-MDOKFSTUDIO-PREVIEW-003
 uuid: 056076a8-38d3-4f28-bede-66a97220d9fd
 title: A reader sees what cannot be rendered and keeps a usable preview
-description: When content cannot be rendered or loaded, or a render fails, the
-  Studio SHALL show a visible placeholder, a listed warning, the last good page
-  marked as outdated or an error page with the failure message instead of a
-  silent gap, and keep showing the previous page until a newer render is ready.
+description: When content cannot be rendered or loaded, or a render fails,
+  Markdown OKF Studio SHALL show a placeholder, a warning, the last good page
+  marked as outdated or an error page, and keep the previous page until a newer
+  render is ready.
 project: markdown-okf-schema-studio
 scope: preview
 req_lifecycle: proposed
@@ -19,9 +19,9 @@ scenarios:
   title: A render fails after a good one
 - id: S2
   title: A construct needs a full build
-user_need: Writers need to know what the preview leaves out, so that a gap is
-  never mistaken for an empty result, and need the preview to stay trustworthy
-  while they type and when something goes wrong.
+user_need: A writer needs to know what the preview leaves out and to keep a
+  trustworthy preview while they type and when something goes wrong, so that a
+  gap is never mistaken for an empty result.
 derived_by:
 - SwRS-MDOKFSTUDIO-PREVIEW-001
 - SwRS-MDOKFSTUDIO-PREVIEW-003
@@ -37,11 +37,14 @@ supersedes: []
 
 ### Normative behavior
 
-When content cannot be rendered or loaded, or a render fails, the Studio SHALL show a visible placeholder, a listed warning, the last good page marked as outdated or an error page with the failure message instead of a silent gap, and keep showing the previous page until a newer render is ready.
+When content cannot be rendered or loaded, or a render fails, Markdown OKF Studio SHALL show a
+placeholder, a warning, the last good page marked as outdated or an error page, and keep the
+previous page until a newer render is ready.
 
 ### Preserved stakeholder intent
 
-Writers need to know what the preview leaves out, so that a gap is never mistaken for an empty result. They also need the preview to stay trustworthy while they type and when something goes wrong.
+A writer needs to know what the preview leaves out and to keep a trustworthy preview while they type
+and when something goes wrong, so that a gap is never mistaken for an empty result.
 
 ### Rationale and constraints
 
@@ -89,7 +92,7 @@ What the writer sees after each render: the page of a good render, the error pag
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derived by:
-  - [SwRS-MDOKFSTUDIO-PREVIEW-001](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-001.md): The preview renders the unsaved buffer in process and keeps the newest edit
+  - [SwRS-MDOKFSTUDIO-PREVIEW-001](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-001.md): The preview renders the unsaved buffer and keeps the newest edit
   - [SwRS-MDOKFSTUDIO-PREVIEW-003](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-003.md): Images fit the column, sit on the line and survive a missing file
   - [SwRS-MDOKFSTUDIO-PREVIEW-005](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-005.md): An include is expanded in place and mapped to its directive
   - [SwRS-MDOKFSTUDIO-PREVIEW-006](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-006.md): Includes are bounded by depth, budget, size and allowed roots

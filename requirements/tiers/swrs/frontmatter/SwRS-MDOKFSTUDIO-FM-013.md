@@ -2,16 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-FM-013
 uuid: 06b0e883-3e72-435c-9a86-b5aab95c2829
-title: "Links resolve from the configured or default root and stay inside it"
-description: "When a link annotation has the resolution `document-relative`, `bundle-relative`,
-  `bundle-relative-stem` or `project-relative`, the extension SHALL resolve the target
-  from the folder of the document, the bundle root or the project root respectively,
-  refuse an absolute target, and accept the target only when it names an existing
-  file inside that root, a document-relative target being limited to the workspace
-  folders unless `allowOutsideWorkspaceLinks` is true; a non-empty markdownOkfSchemaStudio.frontmatter.bundleRoot
-  or projectRoot replaces the default root, a relative path being taken from the first
-  workspace folder, and markdownOkfSchemaStudio.frontmatter.allowOutsideWorkspaceLinks
-  decides whether a document-relative link may leave every workspace folder."
+title: A writer sees links resolve from their root and stay inside it
+description: "When a link annotation names a resolution, Markdown OKF Studio SHALL
+  resolve the target from the matching root, refuse an absolute target, and accept
+  the target only when it names an existing file inside that root."
 project: markdown-okf-schema-studio
 scope: frontmatter
 req_lifecycle: proposed
@@ -59,11 +53,12 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
-## Links resolve from the configured or default root and stay inside it
+
+## A writer sees links resolve from their root and stay inside it
 
 ### Normative behavior
 
-When a link annotation has the resolution `document-relative`, `bundle-relative`, `bundle-relative-stem` or `project-relative`, the extension SHALL resolve the target from the folder of the document, the bundle root or the project root respectively, refuse an absolute target, and accept the target only when it names an existing file inside that root, a document-relative target being limited to the workspace folders unless `allowOutsideWorkspaceLinks` is true; a non-empty markdownOkfSchemaStudio.frontmatter.bundleRoot or projectRoot replaces the default root, a relative path being taken from the first workspace folder, and markdownOkfSchemaStudio.frontmatter.allowOutsideWorkspaceLinks decides whether a document-relative link may leave every workspace folder. A bundleRoot or projectRoot set in a workspace or folder settings file counts only when it resolves inside a workspace folder, and allowOutsideWorkspaceLinks is read from the user settings only (SwRS-MDOKFSTUDIO-TRUST-020).
+When a link annotation names a resolution, Markdown OKF Studio SHALL resolve the target from the matching root, refuse an absolute target, and accept the target only when it names an existing file inside that root.
 
 ### Scenario S1 (nominal): Targets that resolve from their root
 
@@ -147,6 +142,15 @@ When a link annotation has the resolution `document-relative`, `bundle-relative`
 | true | The link ../../outside.md whose target is outside the workspace folder | The link is valid and navigating to it is allowed |
 | true | A bundle-relative link ../outside.md | The link is still refused as escaping its bundle-relative root |
 
+### Verification notes
+
+- Method: test/core/frontmatter/fileLinks.test.ts (sibling file, missing file, project root found, git root inside and outside the workspace, absolute and escaping targets), test/core/frontmatter/diagReq.frontmatter.requirements.test.ts (absolute target, parent traversal, symbolic link out), test/core/frontmatter/okfFrontmatter.test.ts (both bundle forms, convention bundle root, no bundle root).
+- Criteria: Containment is checked on the path and again on the real path (symlinks). Without a workspace folder the navigation root is the document's folder. The project root is the configured one, else the nearest git root inside a workspace folder. Otherwise bundle-relative and project-relative links show the warning W15 with the label Link root unavailable.
+- Method: test/core/configuration/frontmatterConfiguration.test.ts (accepted values and defaults of the settings, unusable root), test/core/frontmatter/okfFrontmatter.test.ts (configured bundle root, bundle root that does not exist), test/core/frontmatter/fileLinks.test.ts (configured project root, project root that does not exist, setting off, inside the workspace, setting on, other resolutions).
+- Criteria: Default empty string for the two roots and false for the boolean; the value of a root is trimmed; an absolute path is used as it is; any non-folder value is treated as unavailable. Navigation with allowOutsideWorkspaceLinks on is not tested end to end (untested).
+- Detail: the resolutions are `document-relative`, `bundle-relative`, `bundle-relative-stem` and `project-relative`, which resolve from the folder of the document, the bundle root or the project root; a document-relative target is limited to the workspace folders unless `allowOutsideWorkspaceLinks` is true.
+- Detail: a non-empty `markdownOkfSchemaStudio.frontmatter.bundleRoot` or `projectRoot` replaces the default root, a relative path being taken from the first workspace folder; `markdownOkfSchemaStudio.frontmatter.allowOutsideWorkspaceLinks` decides whether a document-relative link may leave every workspace folder. A `bundleRoot` or `projectRoot` set in a workspace or folder settings file counts only when it resolves inside a workspace folder, and `allowOutsideWorkspaceLinks` is read from the user settings only (scenarios S7 to S11).
+
 ### Known issues
 
 - Known issue: a configured bundle root that does not exist is reported exactly like a missing convention root, without naming the setting.
@@ -155,13 +159,7 @@ When a link annotation has the resolution `document-relative`, `bundle-relative`
 ### Related requirements
 
 - SwRS-MDOKFSTUDIO-FM-014: the filename-stem resolution.
-
-### Verification notes
-
-- Method: test/core/frontmatter/fileLinks.test.ts (sibling file, missing file, project root found, git root inside and outside the workspace, absolute and escaping targets), test/core/frontmatter/diagReq.frontmatter.requirements.test.ts (absolute target, parent traversal, symbolic link out), test/core/frontmatter/okfFrontmatter.test.ts (both bundle forms, convention bundle root, no bundle root).
-- Criteria: Containment is checked on the path and again on the real path (symlinks). Without a workspace folder the navigation root is the document's folder. The project root is the configured one, else the nearest git root inside a workspace folder. Otherwise bundle-relative and project-relative links show the warning W15 with the label Link root unavailable.
-- Method: test/core/configuration/frontmatterConfiguration.test.ts (accepted values and defaults of the settings, unusable root), test/core/frontmatter/okfFrontmatter.test.ts (configured bundle root, bundle root that does not exist), test/core/frontmatter/fileLinks.test.ts (configured project root, project root that does not exist, setting off, inside the workspace, setting on, other resolutions).
-- Criteria: Default empty string for the two roots and false for the boolean; the value of a root is trimmed; an absolute path is used as it is; any non-folder value is treated as unavailable. Navigation with allowOutsideWorkspaceLinks on is not tested end to end (untested).
+- SwRS-MDOKFSTUDIO-TRUST-020: a repository's settings cannot widen what a link may reach.
 
 <!-- okf:links:start -->
 ### Links
@@ -169,7 +167,7 @@ When a link annotation has the resolution `document-relative`, `bundle-relative`
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-FM-004](../../strs/frontmatter/StRS-MDOKFSTUDIO-FM-004.md): Frontmatter link fields resolve, show their status and can be followed
+  - [StRS-MDOKFSTUDIO-FM-004](../../strs/frontmatter/StRS-MDOKFSTUDIO-FM-004.md): A writer sees link fields resolve, show their status and be followed
 - Depends on:
-  - [SwRS-MDOKFSTUDIO-FM-012](SwRS-MDOKFSTUDIO-FM-012.md): x-okf-link annotations declare link fields and their syntax
+  - [SwRS-MDOKFSTUDIO-FM-012](SwRS-MDOKFSTUDIO-FM-012.md): A writer sees link fields declared by x-okf-link annotations
 <!-- okf:links:end -->

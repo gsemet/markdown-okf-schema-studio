@@ -2,13 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-FM-007
 uuid: ac97b84d-58bc-4029-bf6e-5d18fd4af7de
-title: Schemas in YAML, JSON or JSON5 with relative references compile or report
-  a row
-description: When a schema file is written in YAML, JSON or JSON5, the extension
-  SHALL load it, stripping line and block comments outside strings from JSON and
-  JSON5 files and inlining its relative `$ref` references to other files of the
-  schema folder, and showing a row of the table for a schema it cannot parse or
-  compile.
+title: A writer sees a schema in YAML, JSON or JSON5 load or fail in a row
+description: "When a schema file is written in YAML, JSON or JSON5, Markdown OKF Studio
+  SHALL load it, including its relative references to other files of the schema folder,
+  and show a table row for a schema it cannot parse or compile."
 project: markdown-okf-schema-studio
 scope: frontmatter
 req_lifecycle: proposed
@@ -63,11 +60,11 @@ default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
 
-## Schemas in YAML, JSON or JSON5 with relative references compile or report a row
+## A writer sees a schema in YAML, JSON or JSON5 load or fail in a row
 
 ### Normative behavior
 
-When a schema file is written in YAML, JSON or JSON5, the extension SHALL load it, stripping line and block comments outside strings from JSON and JSON5 files and inlining its relative `$ref` references to other files of the schema folder, and showing a row of the table for a schema it cannot parse or compile.
+When a schema file is written in YAML, JSON or JSON5, Markdown OKF Studio SHALL load it, including its relative references to other files of the schema folder, and show a table row for a schema it cannot parse or compile.
 
 ### Scenario S1 (nominal): JSON5 with comments
 
@@ -144,16 +141,6 @@ When a schema file is written in YAML, JSON or JSON5, the extension SHALL load i
 | A symbolic link in the schema folder that points outside it, to a file or to a folder | The file is not read, with the same row |
 | A symbolic link that stays inside the schema folder, or a file in a subfolder | The file is inlined and the table shows no row |
 
-### Known issues
-
-- Known issue: the reference cycle scenario has no test.
-- Known issue: JSON5 support is minimal: trailing commas and unquoted keys fail as a schema that cannot be parsed.
-- Known issue: a file reference with a standard JSON-pointer fragment such as `base.schema.yaml#/defs/s` leaves the property that holds it without a schema (the pointer is split with an empty first segment, so the lookup returns undefined); the property stays listed, but the validator refuses the whole schema ("schema is invalid: data/properties/a must be object,boolean"), the table shows the red row "Schema validation failed to run: ..." and every validation is lost; a fragment without the leading slash such as `base.schema.yaml#defs` selects the key.
-- Known issue: the set of inlined files is shared by the whole resolution and never emptied, so a second reference to a file that is already inlined (no cycle) becomes a reference to the schema root and the field is validated against the whole schema.
-- Known issue: a missing target becomes a reference to the schema root, not an unresolved reference.
-- Known issue: a reference with a sibling keyword next to `$ref` is not inlined.
-- Known issue: a YAML syntax error is not reported: the parse errors of the YAML document are never checked, so the partly parsed schema is applied silently.
-
 ### Verification notes
 
 - Method: test/core/frontmatter/okfFrontmatter.test.ts (JSON5 with comments; extension fallback of a relative reference; the other reference forms were probed against the resolver and have no test; the trailing-comma scenario has no test; the reference cycle scenario has no test).
@@ -166,6 +153,17 @@ When a schema file is written in YAML, JSON or JSON5, the extension SHALL load i
 - Method: test/visual/scenarioDefinitions2.ts, visual scenarios `v34-schema-warning-row-light-900` and `v35-schema-warning-row-dark-900` (how the warning row is shown: schema that cannot be parsed; in a browser, in the Current mode, with the warning colour a light and a dark VS Code theme set).
 - Method: test/core/frontmatter/schemaRefBoundary.test.ts (a reference that leaves the schema folder: climbing, absolute, sibling folder, symbolic links, subfolder, second analysis) and test/node-services/schemaFiles.test.ts (the real path of a file and of a link).
 - Criteria: Only comment stripping is supported: trailing commas, unquoted keys and single-quote conversions are not. Only a node made of a single `$ref` key is inlined; a missing target leaves a reference to the schema root. The summary is 0 errors, 1 warning, 0 infos for a JSON or JSON5 failure, and the fields are listed in source order without documentation. The standard JSON-pointer scenario has no test (probed against the resolver).
+- Detail: line and block comments outside strings are stripped from JSON and JSON5 files, and relative `$ref` references to other files of the schema folder are inlined (scenarios S1 to S4).
+
+### Known issues
+
+- Known issue: the reference cycle scenario has no test.
+- Known issue: JSON5 support is minimal: trailing commas and unquoted keys fail as a schema that cannot be parsed.
+- Known issue: a file reference with a standard JSON-pointer fragment such as `base.schema.yaml#/defs/s` leaves the property that holds it without a schema (the pointer is split with an empty first segment, so the lookup returns undefined); the property stays listed, but the validator refuses the whole schema ("schema is invalid: data/properties/a must be object,boolean"), the table shows the red row "Schema validation failed to run: ..." and every validation is lost; a fragment without the leading slash such as `base.schema.yaml#defs` selects the key.
+- Known issue: the set of inlined files is shared by the whole resolution and never emptied, so a second reference to a file that is already inlined (no cycle) becomes a reference to the schema root and the field is validated against the whole schema.
+- Known issue: a missing target becomes a reference to the schema root, not an unresolved reference.
+- Known issue: a reference with a sibling keyword next to `$ref` is not inlined.
+- Known issue: a YAML syntax error is not reported: the parse errors of the YAML document are never checked, so the partly parsed schema is applied silently.
 
 <!-- okf:links:start -->
 ### Links
@@ -173,5 +171,5 @@ When a schema file is written in YAML, JSON or JSON5, the extension SHALL load i
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-FM-002](../../strs/frontmatter/StRS-MDOKFSTUDIO-FM-002.md): A document finds its schema and schema problems are reported
+  - [StRS-MDOKFSTUDIO-FM-002](../../strs/frontmatter/StRS-MDOKFSTUDIO-FM-002.md): A writer sees a document's schema found and its problems reported
 <!-- okf:links:end -->

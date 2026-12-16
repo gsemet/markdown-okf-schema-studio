@@ -2,12 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-TABLE-008
 uuid: e9a5bf83-a30b-46c5-8f0f-d47a93957a29
-title: A host refusal is shown in the cell and keeps the typed text
-description: When the host answers an open or a save of a cell editor with an
-  error, the extension SHALL show the host's message in the status line of the
-  editor, which is in the table bar once the text box exists, and on a refused
-  save drop the pending navigation, leave the editor open and keep the typed
-  text.
+title: "A refused pipe table cell edit shows its reason and keeps the text"
+description: "If the host refuses the opening or the save of a cell editor of a pipe
+  table, Markdown OKF Studio SHALL show the host message in the status line of the
+  editor and keep the typed text."
 project: markdown-okf-schema-studio
 scope: tables
 req_lifecycle: proposed
@@ -38,11 +36,11 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## A host refusal is shown in the cell and keeps the typed text
+## A refused pipe table cell edit shows its reason and keeps the text
 
 ### Normative behavior
 
-When the host answers an open or a save of a cell editor with an error, the extension SHALL show the host's message in the status line of the editor, which is in the table bar once the text box exists, and on a refused save drop the pending navigation, leave the editor open and keep the typed text.
+If the host refuses the opening or the save of a cell editor of a pipe table, Markdown OKF Studio SHALL show the host message in the status line of the editor and keep the typed text.
 
 ### Scenario S1 (refusal): Refused save
 - GIVEN a cell edited and the host refusing the final save with a message
@@ -65,15 +63,14 @@ When the host answers an open or a save of a cell editor with an error, the exte
 - WHEN the writer presses Enter
 - THEN a new final previewEditSave with the typed text is posted
 
-
-### Related requirements
-- SwRS-MDOKFSTUDIO-EDIT-034: a refused open or save of a block editor keeps the typed text and says why.
-
 ### Verification notes
 - Method: test/page/fmtableReqTable.requirements.test.ts ("a host refusal of a cell save shows in the table bar; a refused open replaces the loading status": refused save, refused open).
 - Method: test/page/runtimeTableCellEditor.test.ts ("table editing switches cells without losing changes and finalizes before leaving the table": the cleared navigation, the switch to another cell, the kept text and the new final save: refused save before leaving the table, Enter after the refusal).
 - Method: test/page/fmtableReqTable.requirements.test.ts (`a host refusal of a cell save shows in the table bar; a refused open replaces the loading status`, changed: the refused region now holds the reason and a Close button, which closes it).
 - Criteria: The status text equals the host message. No pending navigation in the webview state after the error and the typed text in the next save.
+
+### Related requirements
+- SwRS-MDOKFSTUDIO-EDIT-034: a refused open or save of a block editor keeps the typed text and says why.
 
 <!-- okf:links:start -->
 ### Links

@@ -2,11 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-PREVIEW-057
 uuid: d59d118d-0893-4343-8ad2-60079a6938f6
-title: "A local link target must be a regular file inside the workspace"
-description: "When a relative Markdown link is followed, the extension SHALL open
-  its target only when the target is a regular file whose path and real path are below
-  a workspace root, and block every other link with the reason of the first check
-  that failed."
+title: A local link target must be a regular file inside the workspace
+description: When a relative Markdown link is followed, Markdown OKF Studio
+  SHALL open its target only when it is a regular file inside a workspace root,
+  and block every other link with the reason of the first check that failed.
 project: markdown-okf-schema-studio
 scope: preview
 req_lifecycle: proposed
@@ -40,7 +39,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When a relative Markdown link is followed, the extension SHALL open its target only when the target is a regular file whose path and real path are below a workspace root, and block every other link with the reason of the first check that failed.
+When a relative Markdown link is followed, Markdown OKF Studio SHALL open its target only when it is
+a regular file inside a workspace root, and block every other link with the reason of the first
+check that failed.
 
 ### Scenario S1 (nominal): A file below a root opens
 
@@ -69,18 +70,19 @@ When a relative Markdown link is followed, the extension SHALL open its target o
 | a link to missing.md | blocked with The navigation target is unavailable. |
 | a link to a folder | blocked with The navigation target is not a regular file. |
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-PREVIEW-053: the reason of a blocked link is shown as a warning
-- SwRS-MDOKFSTUDIO-FM-013: the roots a frontmatter link resolves from, and the symlink case of the frontmatter path
-- SwRS-MDOKFSTUDIO-TRUST-004: the roots a preview with restricted reads allows
-
 ### Verification notes
 
 - Method: test/session/previewNavigator.test.ts (nominal row 1: classifies anchors, external links, and workspace-local files; refusal outside every root: blocks unsafe anchors, schemes, and paths, ../secret.md blocked; a relative link that resolves below the second folder of the workspace opens, and is blocked when that folder is not a root; the wikilink test searches every root)
 - Method: test/session/toolbarReq.requirements.test.ts (nominal symlink inside, refusal symbolic link out: a symbolic link out of the workspace is blocked; refusal missing or not a regular file: a target that is missing or not a regular file is blocked)
 - Method: the integration test test/integration/previewEditing.test.ts (bundle_target symlink) covers the frontmatter path, which answers outside the workspace
 - Criteria: The check compares the lexical path with each root, then the real path of the target with the real path of the root; the kind of the target must be file.
+- Both the path and the real path of the target must be below a workspace root.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-PREVIEW-053: the reason of a blocked link is shown as a warning
+- SwRS-MDOKFSTUDIO-FM-013: the roots a frontmatter link resolves from, and the symlink case of the frontmatter path
+- SwRS-MDOKFSTUDIO-TRUST-004: the roots a preview with restricted reads allows
 
 <!-- okf:links:start -->
 ### Links
@@ -88,5 +90,5 @@ When a relative Markdown link is followed, the extension SHALL open its target o
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-PREVIEW-016](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-016.md): Links open the right target, show where they lead, or are refused with a reason
+  - [StRS-MDOKFSTUDIO-PREVIEW-016](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-016.md): A reader follows links to the right target or learns why not
 <!-- okf:links:end -->

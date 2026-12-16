@@ -101,7 +101,7 @@ export function installScrollCore(rt: PageRuntime): ScrollCore {
       ...(Object.keys(headingFold.state()).length > 0 ? { headingFolds: headingFold.state() } : {}),
       expandedChips: chipToggle.expanded(),
       // Kept across snapshots: this panel already showed the toolbar load hint (toolbarCollapse.ts).
-      // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-064
+      // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-075
       ...((host.getState?.() as { viewToolbarHintShown?: unknown } | undefined)?.viewToolbarHintShown === true
         ? { viewToolbarHintShown: true } : {}),
     };

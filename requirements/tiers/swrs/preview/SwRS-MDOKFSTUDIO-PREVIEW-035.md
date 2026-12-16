@@ -2,15 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-PREVIEW-035
 uuid: 1a0f84b9-cd60-44df-a02a-786ee604464d
-title: "The toolbar has four rows of four titled buttons that float over the page"
-description: "When a preview page is built, the extension SHALL render the toolbar,
-  named Preview controls with the role toolbar, as four rows of four titled buttons
-  in a fixed order (Refresh, Edit, Export and the collapse button; Anchor, Theme,
-  Back and Next; Width, Fold, Zoom out and Zoom in; Table of contents, Side-by-side,
-  Diff and Comments), give every button a data-tooltip equal to its title, show that
-  tooltip with a readable contrast on hover and on keyboard focus, and fix the toolbar
-  at the top right of the pane above the page content, inside the pane and without
-  overlap between its rows."
+title: The toolbar floats over the page as four rows of four titled buttons
+description: When a preview page is built, Markdown OKF Studio SHALL show a
+  toolbar of four rows of four titled buttons in a fixed order, floating at the
+  top right of the pane above the page content, with a tooltip on hover and
+  keyboard focus.
 project: markdown-okf-schema-studio
 scope: preview
 req_lifecycle: proposed
@@ -51,11 +47,13 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## The toolbar has four rows of four titled buttons that float over the page
+## The toolbar floats over the page as four rows of four titled buttons
 
 ### Normative behavior
 
-When a preview page is built, the extension SHALL render the toolbar, named Preview controls with the role toolbar, as four rows of four titled buttons, in a fixed order (Refresh, Edit, Export to HTML and the collapse button; Anchor, Theme, Back and Next; Width, Fold, Zoom out and Zoom in; Table of contents, Side-by-side, Diff and Comments), give every button a data-tooltip equal to its title, show that tooltip with a readable contrast on hover and on keyboard focus, and fix the toolbar at the top right of the pane above the page content, inside the pane and without overlap between its rows.
+When a preview page is built, Markdown OKF Studio SHALL show a toolbar of four rows of four titled
+buttons in a fixed order, floating at the top right of the pane above the page content, with a
+tooltip on hover and keyboard focus.
 
 ### Scenario S1 (nominal): Writable preview
 - GIVEN a preview
@@ -104,9 +102,6 @@ anchor rather than moving left by half the label width.
 - WHEN the text passes the toolbar
 - THEN the text is covered by the toolbar; only the first element of the document gets clearance (layout-width scope)
 
-### Known issues
-- Known issue: no code avoids the text that scrolls under the toolbar, and no code moves the toolbar when the find widget of VS Code opens; the layout-width scope handles only the first element of the document.
-
 ### Verification notes
 - Method: test/core/preview/previewStyles.test.ts, `toolbar tooltips stay opaque and anchored even on disabled controls` checks that disabled-button opacity applies only to the SVG and that the shared tooltip visibility rule adds no translation.
 - Method: test/core/preview/previewStyles.test.ts (Writable preview: the preview toolbar has four rows of four buttons, with Export to HTML after Edit in the main row, and the Tab order of the 16 buttons; Every button has a tooltip: it counts 16 data-tooltip attributes and compares the title and tooltip pair of the Refresh, Anchor and Edit buttons and the start of the Theme button; Tooltip: the tooltip rule takes its content from data-tooltip, hidden by default and visible on hover and focus-visible; Scrolling: position fixed and z-index 1100 of the toolbar).
@@ -115,6 +110,12 @@ anchor rather than moving left by half the label width.
 - Method: test/visual/capture_final_checks.py (Every button has a tooltip: label per control; Tooltip on hover through check_tooltip_contrast, run on every visual scenario, which hovers the Refresh button; the keyboard case follows from the shared CSS rule).
 - Method: test/visual/capture_toolbar_checks.py, check_toolbar_place_and_focus on toolbar-navigation/v06 to v21 (Every button has a tooltip: data-tooltip equals title on the 16 live buttons; Tooltip on keyboard focus: Shift+Tab from Edit reaches Refresh with focus-visible, and its bubble shows "Refresh preview" visible at opacity 1 in the colours of the hover bubble; Scrolling: the toolbar box is 12 px from the top and 14 px from the end of the pane at the top and after a scroll, and at a 360 px width a line of text scrolled under the toolbar is under its box for the pointer, the toolbar on top).
 - Criteria: The markup holds 16 buttons in four rows with the listed controls; the visual probe reports the same rows and Tab order; every button has data-tooltip equal to title; ::after content is attr(data-tooltip) with visibility visible and opacity 1 on hover and focus-visible; contrast ratio >= 4.5, content not none, opacity not 0; no two rows overlap (0.5 px tolerance), left is 0 or more and right is at most the pane width at both zoom limits; the toolbar is position fixed, 12 px from the top and 14 px from the end, with z-index 1100.
+- The toolbar is named Preview controls, has the role toolbar and stays inside the pane without overlap between its rows.
+- The order is Refresh, Edit, Export and the collapse button; Anchor, Theme, Back and Next; Width, Fold, Zoom out and Zoom in; Table of contents, Side-by-side, Diff and Comments.
+- Every button has a data-tooltip equal to its title, shown with a readable contrast.
+
+### Known issues
+- Known issue: no code avoids the text that scrolls under the toolbar, and no code moves the toolbar when the find widget of VS Code opens; the layout-width scope handles only the first element of the document.
 
 <!-- okf:links:start -->
 ### Links
@@ -122,5 +123,5 @@ anchor rather than moving left by half the label width.
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-PREVIEW-010](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-010.md): The toolbar groups its controls, collapses and remembers its collapsed state
+  - [StRS-MDOKFSTUDIO-PREVIEW-010](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-010.md): A reader finds the toolbar in four rows and keeps it collapsed
 <!-- okf:links:end -->

@@ -2,11 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-PREVIEW-068
 uuid: cb1ae4cd-0212-4b18-9a2d-08956571f4f7
-title: The exported page shows the content without comments or editing controls
-description: When the extension writes the exported file, it SHALL write the
-  content as the reader sees it with every section unfolded, tabs that switch
-  and dropdowns that open without JavaScript, and SHALL leave out review
-  comments, comment marks and editing controls.
+title: The exported page shows the content without comments or controls
+description: When Markdown OKF Studio writes the exported file, Markdown OKF
+  Studio SHALL write the content as the reader sees it with every section
+  unfolded, and leave out review comments, comment marks and editing controls.
 project: markdown-okf-schema-studio
 scope: preview
 req_lifecycle: proposed
@@ -38,11 +37,12 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## The exported page shows the content without comments or editing controls
+## The exported page shows the content without comments or controls
 
 ### Normative behavior
 
-When the extension writes the exported file, it SHALL write the content as the reader sees it with every section unfolded, tabs that switch and dropdowns that open without JavaScript, and SHALL leave out review comments, comment marks and editing controls.
+When Markdown OKF Studio writes the exported file, Markdown OKF Studio SHALL write the content as the reader sees it
+with every section unfolded, and leave out review comments, comment marks and editing controls.
 
 ### Scenario S1 (nominal): The content without chrome
 
@@ -69,6 +69,7 @@ When the extension writes the exported file, it SHALL write the content as the r
 
 - Method: test/core/export/htmlExport.test.ts (the chrome rules, the tab conversion, the sections, the content under an open editor), test/page/modules/exportSnapshot.test.ts (the snapshot, the shown tabs, the diagram wait), test/page/exportWhileEditing.test.ts (the real block, table cell and front matter editors opened, then the export built from the snapshot: the edited content is in the file, shown, with no editor, and the editor is still open), test/visual/capture_export_html.py (the tabs and the missing chrome, scenarios toolbar-navigation/v42 and v43; the text of an edited table cell visible in the file opened with JavaScript off, scenario toolbar-navigation/v44).
 - Criteria: no `button`, no review mark and no comment text in the file; the checked radio of each tab set shows its panel; the text under an open editor is in the file with no `hidden`, `aria-hidden` or cell-content wrapper around it.
+- Tabs switch and dropdowns open without JavaScript.
 
 <!-- okf:links:start -->
 ### Links

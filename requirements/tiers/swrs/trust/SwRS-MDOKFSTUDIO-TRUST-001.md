@@ -2,9 +2,9 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-TRUST-001
 uuid: f1c9745f-e89f-41fd-9837-0b7304d53752
-title: A document is editable whatever the trust; only its reads are restricted
-description: When a preview is created for a document that lies in no workspace
-  folder, or while the workspace is untrusted, the extension SHALL keep every
+title: "A document stays editable in any workspace; only its reads narrow"
+description: When a preview is created for a document outside every workspace
+  folder or in an untrusted workspace, Markdown OKF Studio SHALL keep every
   editing affordance on, as in a trusted workspace, and narrow only what the
   preview reads.
 project: markdown-okf-schema-studio
@@ -69,11 +69,13 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## A document is editable whatever the trust; only its reads are restricted
+## A document stays editable in any workspace; only its reads narrow
 
 ### Normative behavior
 
-When a preview is created for a document that lies in no workspace folder, or while the workspace is untrusted, the extension SHALL keep every affordance that edits, comments or changes the document, exactly as in a trusted workspace (the Edit button, the edition palette, the Comment button and thread controls, the editable properties table and the block, cell and field editors), and SHALL narrow only what the preview reads (includes, resources, schema files; see SwRS-MDOKFSTUDIO-TRUST-002 and SwRS-MDOKFSTUDIO-TRUST-004). Trust never makes a document read-only. A feature that needs trust stays disabled and gives its reason where it is used.
+When a preview is created for a document outside every workspace folder or in an untrusted
+workspace, Markdown OKF Studio SHALL keep every editing affordance on, as in a trusted workspace,
+and narrow only what the preview reads.
 
 ### Scenario S1 (nominal): Restricted reads at creation
 
@@ -146,15 +148,6 @@ A preview whose folder is removed gets restricted reads on the same panel: see S
 | capabilities.untrustedWorkspaces.restrictedConfigurations | The PlantUML engine settings plantuml.useJar and plantuml.jarPath, and the frontmatter path settings frontmatter.bundleRoot, frontmatter.projectRoot and frontmatter.allowOutsideWorkspaceLinks: a value from the workspace is ignored in Restricted Mode. The list is generated from the settings registry by just generate-settings |
 | A manifest without the declaration, or with another value | The check fails (VS Code then disables a packaged extension in Restricted Mode) |
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-TRUST-003: the host handles the write requests of every preview
-- SwRS-MDOKFSTUDIO-WORK-028: a new page starts each view choice from the saved, stored or default value
-- SwRS-MDOKFSTUDIO-WORK-007: the side preview follows the active Markdown editor
-- SwRS-MDOKFSTUDIO-EDIT-006: the hover outline shows what a click would edit
-- SwRS-MDOKFSTUDIO-FM-023: the field editor opens in edit mode only
-- SwRS-MDOKFSTUDIO-TABLE-001: the cell editor of a preview
-
 ### Verification notes
 
 - Method: Unit tests in test/host/lifeReq.requirements.test.ts ("a document outside the workspace folder gets a new session on the same panel": restrictedReads true and an enabled Edit button for a standalone file; "granting trust turns an open Restricted Mode preview into one with full reads": restrictedReads true then false, same panel, workspace roots, one render, and an enabled Edit button in Restricted Mode; "adding a workspace folder gives the previews of its files full reads on the same panel": the folder-added rows; "granting trust flushes the open page editor before the preview is replaced": the previewFlushEdit request is posted once, while the old session is alive, when a page editor is open).
@@ -168,6 +161,18 @@ A preview whose folder is removed gets restricted reads on the same panel: see S
 - Method: Unit test "the manifest declares limited support for untrusted workspaces" in test/security/trustReq.requirements.test.ts, which asserts the declaration, its description (editing stays on, no "read-only") and the five restricted settings in package.json (and that the list is the registry's). A packaged VSIX is not run in a Restricted Mode window.
 - Method: Unit tests of the write paths with a document that VS Code holds read-only: test/session/blockReq.requirements.test.ts (block save, move, cut, paste and the pasted image removed), test/session/dropFiles.requirements.test.ts, test/session/reviewReqThreads.requirements.test.ts, test/session/renderReq.labelRename.requirements.test.ts and test/host/fmtableReq.requirements.test.ts (metadata save); each answers the READ_ONLY_FILE reason, with restricted reads too.
 - Criteria: The restrictedReads flag of the preview is true exactly when the document has no workspace folder or the workspace is untrusted; it narrows reads only (resource policy, includes, schema resolution, link roots, external scripts) and gates no write; the page of such a preview has an enabled Edit button, a palette, a Comment button, thread controls and editable cells; after onTrustGranted an open preview of a workspace file is a new session on the same panel (restrictedReads false, the workspace folders as roots) and the active preview stays the active one; package.json declares capabilities.untrustedWorkspaces.supported as limited.
+- Criteria: The editing affordances kept on are the Edit button, the edition palette, the Comment button and thread controls, the editable properties table and the block, cell and field editors.
+- Criteria: What the preview reads narrows for includes, resources and schema files (SwRS-MDOKFSTUDIO-TRUST-002 and SwRS-MDOKFSTUDIO-TRUST-004). Trust never makes a document read-only.
+- Criteria: A feature that needs trust stays disabled and gives its reason where it is used.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-TRUST-003: the host handles the write requests of every preview
+- SwRS-MDOKFSTUDIO-WORK-028: a new page starts each view choice from the saved, stored or default value
+- SwRS-MDOKFSTUDIO-WORK-007: the side preview follows the active Markdown editor
+- SwRS-MDOKFSTUDIO-EDIT-006: the hover outline shows what a click would edit
+- SwRS-MDOKFSTUDIO-FM-023: the field editor opens in edit mode only
+- SwRS-MDOKFSTUDIO-TABLE-001: the cell editor of a preview
 
 <!-- okf:links:start -->
 ### Links
@@ -175,13 +180,13 @@ A preview whose folder is removed gets restricted reads on the same panel: see S
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-TRUST-001](../../strs/trust/StRS-MDOKFSTUDIO-TRUST-001.md): A document opens editable whatever the trust, with narrow reads outside a trusted folder
+  - [StRS-MDOKFSTUDIO-TRUST-001](../../strs/trust/StRS-MDOKFSTUDIO-TRUST-001.md): A writer edits a document in any workspace, trusted or not
   - [StRS-MDOKFSTUDIO-EDIT-002](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-002.md): A writer switches edit mode and finds it as left
 - Depends on:
-  - [SwRS-MDOKFSTUDIO-TRUST-003](SwRS-MDOKFSTUDIO-TRUST-003.md): The host handles the page messages of every preview, whatever the trust
+  - [SwRS-MDOKFSTUDIO-TRUST-003](SwRS-MDOKFSTUDIO-TRUST-003.md): The host handles page messages the same whatever the trust
   - [SwRS-MDOKFSTUDIO-WORK-028](../workspace/SwRS-MDOKFSTUDIO-WORK-028.md): A new page starts each view choice from the panel, stored or default value
   - [SwRS-MDOKFSTUDIO-WORK-007](../workspace/SwRS-MDOKFSTUDIO-WORK-007.md): The side preview follows the active Markdown editor
   - [SwRS-MDOKFSTUDIO-EDIT-006](../editing/SwRS-MDOKFSTUDIO-EDIT-006.md): The hover outline shows what a click would edit
-  - [SwRS-MDOKFSTUDIO-FM-023](../frontmatter/SwRS-MDOKFSTUDIO-FM-023.md): A click on a field in edit mode opens its editor in place
+  - [SwRS-MDOKFSTUDIO-FM-023](../frontmatter/SwRS-MDOKFSTUDIO-FM-023.md): A writer opens a field editor in place with a click
   - [SwRS-MDOKFSTUDIO-TABLE-001](../tables/SwRS-MDOKFSTUDIO-TABLE-001.md): A click on a pipe table cell opens a cell editor in place
 <!-- okf:links:end -->

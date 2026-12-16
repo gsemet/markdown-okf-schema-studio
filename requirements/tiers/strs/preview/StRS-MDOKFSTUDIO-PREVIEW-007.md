@@ -3,10 +3,10 @@ type: StRS
 id: StRS-MDOKFSTUDIO-PREVIEW-007
 uuid: 299e0141-ab36-4423-ada2-3d696de951b4
 title: A reader chooses a preview theme that paints the whole page readably
-description: When the reader presses the Theme button, the Studio SHALL switch
-  the preview to the next theme mode of Current, Dark, White and Cream, show
-  which mode is active and which comes next, and paint the whole page in the
-  colours of that mode.
+description: When the reader presses the Theme button, Markdown OKF Studio SHALL
+  switch the preview to the next theme mode of Current, Dark, White and Cream,
+  show which mode is active and which comes next, and paint the whole page in
+  the colours of that mode.
 project: markdown-okf-schema-studio
 scope: preview
 req_lifecycle: proposed
@@ -19,14 +19,12 @@ scenarios:
   title: Go to the next theme
 - id: S2
   title: Switch the theme when the system asks for reduced motion
-user_need: As a reader, I click one Theme button to go through Current, Dark,
-  White and Cream, and I can tell from the icon, the label and the tooltip which
-  theme I am in and which one the next click gives; the preview follows the
-  colours of my VS Code theme in Current mode, every part of the page uses the
-  palette of Dark, White or Cream with no leftover dark bar over a white page, I
-  read Cream without straining, and I see no animation when my system asks for
-  reduced motion. As a maintainer, I can give the preview the palette of another
-  host by mapping one list of named colours.
+user_need: A reader needs one Theme button to go through Current, Dark, White
+  and Cream, with the icon, the label and the tooltip telling which theme is in
+  use and which one the next click gives, so that the preview follows the VS
+  Code theme in Current mode, every part of the page uses the palette of Dark,
+  White or Cream, Cream reads without strain and nothing animates when the
+  system asks for reduced motion.
 derived_by:
 - SwRS-MDOKFSTUDIO-PREVIEW-010
 - SwRS-MDOKFSTUDIO-PREVIEW-026
@@ -43,11 +41,17 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the reader presses the Theme button, the Studio SHALL switch the preview to the next theme mode of Current, Dark, White and Cream, show which mode is active and which comes next, and paint the whole page in the colours of that mode.
+When the reader presses the Theme button, Markdown OKF Studio SHALL switch the preview to the next
+theme mode of Current, Dark, White and Cream, show which mode is active and which comes next, and
+paint the whole page in the colours of that mode.
 
 ### Preserved stakeholder intent
 
-As a reader, I click one Theme button to go through Current, Dark, White and Cream, and I can tell from the icon, the label and the tooltip which theme I am in and which one the next click gives; the preview follows the colours of my VS Code theme in Current mode, every part of the page uses the palette of Dark, White or Cream with no leftover dark bar over a white page, I read Cream without straining, and I see no animation when my system asks for reduced motion. As a maintainer, I can give the preview the palette of another host by mapping one list of named colours.
+A reader needs one Theme button to go through Current, Dark, White and Cream, with the icon, the
+label and the tooltip telling which theme is in use and which one the next click gives, so that the
+preview follows the VS Code theme in Current mode, every part of the page uses the palette of Dark,
+White or Cream, Cream reads without strain and nothing animates when the system asks for reduced
+motion.
 
 ### Rationale and constraints
 
@@ -64,6 +68,7 @@ As a reader, I click one Theme button to go through Current, Dark, White and Cre
 - Every page colour comes from one named list that the host can map to its own palette; each colour has a name that matches the host's own colour name, so the mapping is mechanical; SwRS-MDOKFSTUDIO-PREVIEW-030 gives the names.
 - The forced modes set their colours directly and never read the host's.
 - A colour the host does not set leaves the fallback written in each rule in force.
+- A maintainer can give the preview the palette of another host by mapping one list of named colours.
 
 ### Use case diagram
 
@@ -111,9 +116,9 @@ Each theme paints the whole page; Current follows the host.
 - Derived by:
   - [SwRS-MDOKFSTUDIO-PREVIEW-010](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-010.md): Soft appearance and colour transitions honour reduced motion
   - [SwRS-MDOKFSTUDIO-PREVIEW-026](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-026.md): The Theme button cycles Current, Dark, White and Cream
-  - [SwRS-MDOKFSTUDIO-PREVIEW-027](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-027.md): Current mode follows the VS Code theme and redraws on change
-  - [SwRS-MDOKFSTUDIO-PREVIEW-028](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-028.md): Dark, White and Cream paint the whole page the same on any VS Code theme
-  - [SwRS-MDOKFSTUDIO-PREVIEW-029](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-029.md): Cream text meets a 4.5 to 1 contrast and keeps the body colour after an admonition
+  - [SwRS-MDOKFSTUDIO-PREVIEW-027](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-027.md): The Current mode follows the VS Code theme and redraws on change
+  - [SwRS-MDOKFSTUDIO-PREVIEW-028](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-028.md): Forced themes paint the page the same on any VS Code theme
+  - [SwRS-MDOKFSTUDIO-PREVIEW-029](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-029.md): Cream text meets a 4.5 to 1 contrast after an admonition too
   - [SwRS-MDOKFSTUDIO-PREVIEW-030](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-030.md): A host colour that is set is used, an unset one keeps the fallback
   - [SwRS-MDOKFSTUDIO-PREVIEW-033](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-033.md): A standalone page has the light and dark look of VS Code
   - [SwRS-MDOKFSTUDIO-PREVIEW-034](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-034.md): A standalone page follows a theme change with no reload

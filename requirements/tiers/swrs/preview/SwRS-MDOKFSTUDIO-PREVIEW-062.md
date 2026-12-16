@@ -2,12 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-PREVIEW-062
 uuid: 479178a2-7e24-431a-9c63-032816a5374d
-title: "The block at the editor cursor is outlined when the setting is on"
-description: "When the setting markdownOkfSchemaStudio.preview.markEditorSelection
-  is true (off by default), the extension SHALL outline in the preview the one block
-  that contains the cursor line of the text editor, which the host sends after each
-  render and when the editor scrolls, without moving the preview unless it follows
-  the editor."
+title: The block at the editor cursor is outlined when the setting is on
+description: While the editor cursor setting is on, Markdown OKF Studio SHALL
+  outline in the preview the one block that contains the cursor line of the text
+  editor, without moving the preview unless it follows the editor.
 project: markdown-okf-schema-studio
 scope: preview
 req_lifecycle: proposed
@@ -57,7 +55,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the setting markdownOkfSchemaStudio.preview.markEditorSelection is true (off by default), the extension SHALL outline in the preview the one block that contains the cursor line of the text editor (the innermost one when blocks nest, the block with the nearest edge when the line lies between blocks), which the host sends after each render and when the editor scrolls, without moving the preview unless it follows the editor.
+While the editor cursor setting is on, Markdown OKF Studio SHALL outline in the preview the one
+block that contains the cursor line of the text editor, without moving the preview unless it follows
+the editor.
 
 ### Scenario S1 (boundary): Values of the setting
 
@@ -111,10 +111,6 @@ When the setting markdownOkfSchemaStudio.preview.markEditorSelection is true (of
 | forced-colors mode | the outline is 2 px solid Highlight (the system highlight colour) |
 | the normal mode | the outline uses the find-match colour |
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-PREVIEW-061: the anchor mode decides whether the preview follows the editor
-
 ### Verification notes
 
 - Method: test/core/configuration/settingsRegistry.test.ts and test/page/pageSettings.test.ts (values of the setting: the boot flag defaults to off and a changed markEditorSelection changes the runtime context key of the startup settings, unit test T34, so the page is loaded again; the full-page assignment itself is untested)
@@ -124,6 +120,11 @@ When the setting markdownOkfSchemaStudio.preview.markEditorSelection is true (of
 - Method: visual scenarios in test/visual/scenarioDefinitions2.ts, toolbar-navigation/v37-mark-containing-block-light-900 and v38-mark-containing-block-dark-900 (a selection line inside a long code block marks that block and not the paragraph below it)
 - Method: test/core/preview/toolbarReq.requirements.test.ts (forced-colors outline: in forced-colors mode the marked block is outlined in the highlight colour; it checks the stylesheet text, not a rendered forced-colors page)
 - Criteria: bootFlag(false): value === true; selectionLine = editor selection line + 1; one element carries aria-current location; scrollY unchanged when scrollPreviewWithEditor is false; outline: 2px solid with offset 2px, and 2px solid Highlight in @media (forced-colors: active).
+- The setting is markdownOkfSchemaStudio.preview.markEditorSelection (false by default); the host sends the cursor line after each render and when the editor scrolls.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-PREVIEW-061: the anchor mode decides whether the preview follows the editor
 
 <!-- okf:links:start -->
 ### Links
@@ -131,7 +132,7 @@ When the setting markdownOkfSchemaStudio.preview.markEditorSelection is true (of
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-PREVIEW-017](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-017.md): The reader decides how the panes scroll together and sees the cursor block
+  - [StRS-MDOKFSTUDIO-PREVIEW-017](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-017.md): A reader sets how the panes scroll together and sees the cursor block
 - Depends on:
-  - [SwRS-MDOKFSTUDIO-TRUST-012](../trust/SwRS-MDOKFSTUDIO-TRUST-012.md): The page accepts only registered host messages addressed to its render
+  - [SwRS-MDOKFSTUDIO-TRUST-012](../trust/SwRS-MDOKFSTUDIO-TRUST-012.md): The page accepts only registered host messages for its render
 <!-- okf:links:end -->

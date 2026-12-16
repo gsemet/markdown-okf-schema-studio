@@ -143,7 +143,7 @@ export function installFrontmatterEditor(rt: PageRuntime): FrontmatterEditor {
     host.setState?.(nextState);
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-FM-032
+  // @implements_req SwRS-MDOKFSTUDIO-FM-037
   // The pending edit is dropped as soon as it cannot be used, or when its editor closes. It is
   // kept across loads that cannot use it yet: a reload of the render that posted the add, or a
   // page without the rendered preview. A later load of the new render opens the editor, and a

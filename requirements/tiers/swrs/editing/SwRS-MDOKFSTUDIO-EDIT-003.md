@@ -87,5 +87,5 @@ When a writer presses the VS Code key binding of undo, redo, select all or delet
 
 - Derives from:
   - [StRS-MDOKFSTUDIO-EDIT-005](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-005.md): A writer types and moves between blocks with text editor keys
-  - [StRS-MDOKFSTUDIO-TABLE-003](../../strs/tables/StRS-MDOKFSTUDIO-TABLE-003.md): Tab, arrows and editing keys work in a table cell
+  - [StRS-MDOKFSTUDIO-TABLE-003](../../strs/tables/StRS-MDOKFSTUDIO-TABLE-003.md): A writer moves through table cells and edits them with the keyboard
 <!-- okf:links:end -->

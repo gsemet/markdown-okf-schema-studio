@@ -2,11 +2,11 @@
 type: StRS
 id: StRS-MDOKFSTUDIO-PREVIEW-010
 uuid: 4a5407ea-d383-42da-b785-a7d78937fb65
-title: "The toolbar groups its controls, collapses and remembers its collapsed state"
-description: "When a reader opens a preview, the Studio SHALL show its controls in
-  four clearly grouped rows that never overlap each other, and let the reader collapse
-  them to the first row, keeping the collapsed choice for the workspace, in Restricted
-  Mode and for standalone files too."
+title: A reader finds the toolbar in four rows and keeps it collapsed
+description: When a reader opens a preview, Markdown OKF Studio SHALL show its
+  controls in four grouped rows that never overlap each other and let the reader
+  collapse them to the first row, keeping the collapsed choice for the
+  workspace, in Restricted Mode and for standalone files.
 project: markdown-okf-schema-studio
 scope: preview
 req_lifecycle: proposed
@@ -17,14 +17,10 @@ derives_from: []
 scenarios:
 - id: S1
   title: Collapse the toolbar and find it collapsed
-user_need: "As a reader, I find the preview controls in four clear rows. I fold the
-  toolbar down to its first row to free the top of the pane and unfold it again, and
-  a collapsed toolbar stays collapsed when I reopen a preview of the same workspace,
-  in Restricted Mode and for a standalone file too. The toolbar and its tooltips move
-  softly (not at all when my system asks for reduced motion), and a newly opened collapsed
-  toolbar shows briefly that it can expand. My other view choices (zoom, width, table
-  of contents, incoming-change marks, comments) are kept by the rule of the previews
-  that come back after a reload."
+user_need: A reader needs to find the preview controls in four clear rows, to
+  fold the toolbar down to its first row and unfold it again, and to find it
+  collapsed when reopening a preview of the same workspace, in Restricted Mode
+  and for a standalone file too, so that the top of the pane stays free.
 depends_on:
 - SwRS-MDOKFSTUDIO-WORK-027
 - SwRS-MDOKFSTUDIO-WORK-028
@@ -33,19 +29,24 @@ derived_by:
 - SwRS-MDOKFSTUDIO-PREVIEW-039
 - SwRS-MDOKFSTUDIO-PREVIEW-063
 - SwRS-MDOKFSTUDIO-PREVIEW-064
+- SwRS-MDOKFSTUDIO-PREVIEW-075
 - SwRS-MDOKFSTUDIO-TRUST-003
 default_owner_email: gaetan@xeberon.net
 ---
 
-## The toolbar groups its controls, collapses and remembers its collapsed state
+## A reader finds the toolbar in four rows and keeps it collapsed
 
 ### Normative behavior
 
-When a reader opens a preview, the Studio SHALL show its controls in four clearly grouped rows that never overlap each other, and let the reader collapse them to the first row, keeping the collapsed choice for the workspace, in Restricted Mode and for standalone files too.
+When a reader opens a preview, Markdown OKF Studio SHALL show its controls in four grouped rows that
+never overlap each other and let the reader collapse them to the first row, keeping the collapsed
+choice for the workspace, in Restricted Mode and for standalone files.
 
 ### Preserved stakeholder intent
 
-As a reader, I find the preview controls in four clear rows. I fold the toolbar down to its first row to free the top of the pane and unfold it again, and a collapsed toolbar stays collapsed when I reopen a preview of the same workspace, in Restricted Mode and for a standalone file too. The toolbar and its tooltips move softly (not at all when my system asks for reduced motion), and a newly opened collapsed toolbar shows briefly that it can expand. My other view choices (zoom, width, table of contents, incoming-change marks, comments) are kept by the rule of the previews that come back after a reload.
+A reader needs to find the preview controls in four clear rows, to fold the toolbar down to its
+first row and unfold it again, and to find it collapsed when reopening a preview of the same
+workspace, in Restricted Mode and for a standalone file too, so that the top of the pane stays free.
 
 ### Rationale and constraints
 
@@ -59,6 +60,7 @@ As a reader, I find the preview controls in four clear rows. I fold the toolbar 
 - Only the collapsed toolbar is remembered here. The other view choices (zoom, width mode, table of contents, incoming-change marks, comments) are kept and read back by the rule of StRS-MDOKFSTUDIO-WORK-006, whatever the trust of the workspace; the meaning of zoom and width is described in the theme-zoom and layout-width scopes.
 - Known issue: the toolbar floats over the page, so text that scrolls under it is covered; only the first element of a document gets room under it (see the first-element gap of the layout-width scope).
 - When the workspace storage cannot be written, the choice is kept for the session and the reader gets one short warning that it will not survive a restart.
+- The toolbar and its tooltips move softly, and not at all when the system asks for reduced motion; a newly opened collapsed toolbar shows briefly that it can expand.
 
 ### Use case diagram
 
@@ -85,7 +87,8 @@ stateDiagram-v2
    - Option SwRS-MDOKFSTUDIO-WORK-027 (refusal): a message with a value that is not a boolean is dropped without an answer
    - Option SwRS-MDOKFSTUDIO-WORK-028 (boundary): a stored value that is not valid is skipped and the next source is used
 4. A new preview of the workspace opens collapsed
-   - SwRS-MDOKFSTUDIO-PREVIEW-064: the rows unroll once and roll up again, and a load hint shows that the toolbar can expand, without changing the saved choice
+   - SwRS-MDOKFSTUDIO-PREVIEW-064: the rows unroll once and roll up again, without changing the saved choice
+   - SwRS-MDOKFSTUDIO-PREVIEW-075: a load hint shows that the toolbar can expand
 5. The toolbar is collapsed and shows that it can expand
 
 <!-- okf:links:start -->
@@ -94,11 +97,12 @@ stateDiagram-v2
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derived by:
-  - [SwRS-MDOKFSTUDIO-PREVIEW-035](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-035.md): The toolbar has four rows of four titled buttons that float over the page
+  - [SwRS-MDOKFSTUDIO-PREVIEW-035](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-035.md): The toolbar floats over the page as four rows of four titled buttons
   - [SwRS-MDOKFSTUDIO-PREVIEW-039](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-039.md): The chevron collapses the toolbar to its first row
   - [SwRS-MDOKFSTUDIO-PREVIEW-063](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-063.md): Toolbar, edit bar and table menu tooltips slide in from the left
-  - [SwRS-MDOKFSTUDIO-PREVIEW-064](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-064.md): The toolbar rows unroll as one block and a load hint shows them
-  - [SwRS-MDOKFSTUDIO-TRUST-003](../../swrs/trust/SwRS-MDOKFSTUDIO-TRUST-003.md): The host handles the page messages of every preview, whatever the trust
+  - [SwRS-MDOKFSTUDIO-PREVIEW-064](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-064.md): The toolbar rows unroll and roll up as one block
+  - [SwRS-MDOKFSTUDIO-PREVIEW-075](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-075.md): A collapsed toolbar unrolls once as a hint when a panel opens
+  - [SwRS-MDOKFSTUDIO-TRUST-003](../../swrs/trust/SwRS-MDOKFSTUDIO-TRUST-003.md): The host handles page messages the same whatever the trust
 - Depends on:
   - [SwRS-MDOKFSTUDIO-WORK-027](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-027.md): A view choice made on the page is stored for the workspace
   - [SwRS-MDOKFSTUDIO-WORK-028](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-028.md): A new page starts each view choice from the panel, stored or default value

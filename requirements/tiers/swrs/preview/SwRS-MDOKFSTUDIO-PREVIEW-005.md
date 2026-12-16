@@ -3,11 +3,10 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-PREVIEW-005
 uuid: 431660f8-44f1-4d20-bf75-2b5bf9b18eeb
 title: An include is expanded in place and mapped to its directive
-description: When a trusted document holds an `{include}` directive for a
-  Markdown file inside its folder or the workspace root, the extension SHALL
-  render that file's content in place of the directive, map every included block
-  to the lines of the directive and leave an unsupported include form as an
-  unresolved placeholder.
+description: When a trusted document holds an include directive for a Markdown
+  file inside its folder or the workspace root, Markdown OKF Studio SHALL render
+  that file's content in place of the directive and map every included block to
+  the lines of the directive.
 project: markdown-okf-schema-studio
 scope: preview
 req_lifecycle: proposed
@@ -53,7 +52,9 @@ supersedes: []
 
 ### Normative behavior
 
-When a trusted document holds an `{include}` directive for a Markdown file inside its folder or the workspace root, the extension SHALL render that file's content in place of the directive, map every included block to the lines of the directive and leave an unsupported include form as an unresolved placeholder.
+When a trusted document holds an include directive for a Markdown file inside its folder or the
+workspace root, Markdown OKF Studio SHALL render that file's content in place of the directive and
+map every included block to the lines of the directive.
 
 ### Scenario S1 (nominal): Expand an include in place
 
@@ -102,10 +103,6 @@ When a trusted document holds an `{include}` directive for a Markdown file insid
 | an included file with a `> [!NOTE]` alert | the alert renders as a note panel |
 | an alert in a grouped context tag | the alert renders as a note panel |
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-PREVIEW-006: depth, budget, size and allowed roots that bound an include
-
 ### Verification notes
 
 - Method: Unit test "a 60-chapter book with 5 snippets each renders fully within the budget" in test/core/render/includeBudget.test.ts (nominal expand, boundary class option)
@@ -114,6 +111,11 @@ When a trusted document holds an `{include}` directive for a Markdown file insid
 - Method: Unit test "an include with :literal:, an empty argument or an other option stays a placeholder; :class: expands" in test/core/render/renderReq.renderingCore.requirements.test.ts (refusal unsupported forms, including the placeholder and warning of an empty argument)
 - Method: Unit test "a GitHub alert in an included file or in a grouped context tag renders as a note panel" in test/core/render/renderReq.renderingCore.requirements.test.ts (nominal alerts)
 - Criteria: The included Markdown is rendered at the directive position with its frontmatter stripped. Only plain, `:class:` and `:label:` includes expand. Included blocks carry the host directive line and the included attribute at any depth. A single read per render and distinct lines per use. Alerts render in these two contexts as at top level.
+- The directive is the MyST include directive; an unsupported form stays an unresolved placeholder (scenario S3).
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-PREVIEW-006: depth, budget, size and allowed roots that bound an include
 
 <!-- okf:links:start -->
 ### Links

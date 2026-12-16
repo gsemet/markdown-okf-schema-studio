@@ -2,13 +2,11 @@
 type: StRS
 id: StRS-MDOKFSTUDIO-FM-001
 uuid: 10650af4-e1c7-454f-8c9a-6f01d11f7428
-title: Frontmatter appears as a readable, configurable properties table
-description: When a writer opens a document that starts with YAML frontmatter,
-  the Studio SHALL show it as a properties table at the top of the preview,
-  escaping every value, in a compact YAML-like form that fits the preview width,
-  that follows the frontmatter settings and that refreshes in place shortly
-  after the last edit, and, when the frontmatter is invalid, explains why while
-  the body still renders.
+title: A writer reads document metadata as a table above the text
+description: "When a writer opens a document that starts with YAML frontmatter, Markdown
+  OKF Studio SHALL show it as an escaped properties table at the top of the preview
+  in a compact YAML-like form, refresh it in place after an edit, and explain an invalid
+  block while the body still renders."
 project: markdown-okf-schema-studio
 scope: frontmatter
 req_lifecycle: proposed
@@ -21,12 +19,10 @@ scenarios:
   title: Read and fold the properties
 - id: S2
   title: Edit the frontmatter
-user_need: As a writer, I read my document metadata as a table above the text,
-  safely, without opening the YAML; I read values in the form I typed them, hide
-  the Description column and fold the properties when I need room, keep those
-  choices while I move between documents in the same preview, turn the table off
-  or adjust how frontmatter is checked, and see validation results update while
-  I type.
+user_need: "A writer needs to read the metadata of a document as a table above the
+  text, to fold it away, to keep that choice while moving between documents, and to
+  see validation results update while typing, so that metadata is read safely without
+  opening the YAML."
 derived_by:
 - SwRS-MDOKFSTUDIO-FM-001
 - SwRS-MDOKFSTUDIO-FM-002
@@ -40,15 +36,15 @@ default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
 
-## Frontmatter appears as a readable, configurable properties table
+## A writer reads document metadata as a table above the text
 
 ### Normative behavior
 
-When a writer opens a document that starts with YAML frontmatter, the Studio SHALL show it as a properties table at the top of the preview, escaping every value, in a compact YAML-like form that fits the preview width, that follows the frontmatter settings and that refreshes in place shortly after the last edit, and, when the frontmatter is invalid, explains why while the body still renders.
+When a writer opens a document that starts with YAML frontmatter, Markdown OKF Studio SHALL show it as an escaped properties table at the top of the preview in a compact YAML-like form, refresh it in place after an edit, and explain an invalid block while the body still renders.
 
 ### Preserved stakeholder intent
 
-As a writer, I read my document metadata as a table above the text, safely, without opening the YAML; I read values in the form I typed them, hide the Description column and fold the properties when I need room, keep those choices while I move between documents in the same preview, turn the table off or adjust how frontmatter is checked, and see validation results update while I type.
+A writer needs to read the metadata of a document as a table above the text, to fold it away, to keep that choice while moving between documents, and to see validation results update while typing, so that metadata is read safely without opening the YAML.
 
 ### Rationale and constraints
 
@@ -111,12 +107,12 @@ sequenceDiagram
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derived by:
-  - [SwRS-MDOKFSTUDIO-FM-001](../../swrs/frontmatter/SwRS-MDOKFSTUDIO-FM-001.md): The frontmatter block is found by its fences and parsed as a YAML mapping
-  - [SwRS-MDOKFSTUDIO-FM-002](../../swrs/frontmatter/SwRS-MDOKFSTUDIO-FM-002.md): The propertiesTable setting hides the table while the body renders
-  - [SwRS-MDOKFSTUDIO-FM-003](../../swrs/frontmatter/SwRS-MDOKFSTUDIO-FM-003.md): Without a schema the table lists the keys in source order, escaped
-  - [SwRS-MDOKFSTUDIO-FM-004](../../swrs/frontmatter/SwRS-MDOKFSTUDIO-FM-004.md): Property values read like YAML in a lean table
-  - [SwRS-MDOKFSTUDIO-FM-005](../../swrs/frontmatter/SwRS-MDOKFSTUDIO-FM-005.md): The Description column collapses and the choice is kept per document
-  - [SwRS-MDOKFSTUDIO-FM-011](../../swrs/frontmatter/SwRS-MDOKFSTUDIO-FM-011.md): The table is refreshed in place after edits, after the field editor closes
-  - [SwRS-MDOKFSTUDIO-FM-019](../../swrs/frontmatter/SwRS-MDOKFSTUDIO-FM-019.md): The frontmatter properties table collapses under its header and keeps its state across the page loads of a panel
-  - [SwRS-MDOKFSTUDIO-FM-021](../../swrs/frontmatter/SwRS-MDOKFSTUDIO-FM-021.md): The Description column and the frontmatter properties keep the reader's state across the documents of a panel
+  - [SwRS-MDOKFSTUDIO-FM-001](../../swrs/frontmatter/SwRS-MDOKFSTUDIO-FM-001.md): A reader sees a frontmatter block as a table or an error row
+  - [SwRS-MDOKFSTUDIO-FM-002](../../swrs/frontmatter/SwRS-MDOKFSTUDIO-FM-002.md): A writer hides the properties table while the body still renders
+  - [SwRS-MDOKFSTUDIO-FM-003](../../swrs/frontmatter/SwRS-MDOKFSTUDIO-FM-003.md): A document without a schema gets a plain two-column table
+  - [SwRS-MDOKFSTUDIO-FM-004](../../swrs/frontmatter/SwRS-MDOKFSTUDIO-FM-004.md): A reader sees each property value as YAML reads it
+  - [SwRS-MDOKFSTUDIO-FM-005](../../swrs/frontmatter/SwRS-MDOKFSTUDIO-FM-005.md): A writer collapses the Description column and the choice is kept
+  - [SwRS-MDOKFSTUDIO-FM-011](../../swrs/frontmatter/SwRS-MDOKFSTUDIO-FM-011.md): A writer sees the table refreshed in place after an edit
+  - [SwRS-MDOKFSTUDIO-FM-019](../../swrs/frontmatter/SwRS-MDOKFSTUDIO-FM-019.md): A writer collapses the properties table and its state is kept
+  - [SwRS-MDOKFSTUDIO-FM-021](../../swrs/frontmatter/SwRS-MDOKFSTUDIO-FM-021.md): A reader keeps the table state across the documents of a panel
 <!-- okf:links:end -->

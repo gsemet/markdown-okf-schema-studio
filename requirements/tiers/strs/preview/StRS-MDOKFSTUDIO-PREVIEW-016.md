@@ -2,12 +2,11 @@
 type: StRS
 id: StRS-MDOKFSTUDIO-PREVIEW-016
 uuid: ec095283-a874-4d71-9759-e51e62e091f0
-title: Links open the right target, show where they lead, or are refused with a
-  reason
-description: "When a reader clicks a link in the preview, the Studio SHALL open its
-  target, or refuse it with a reason, show in the tooltip of a link that comes into
-  view the file it leads to or the reason it cannot be followed, and never open from
-  a link in the page a file outside the workspace roots."
+title: A reader follows links to the right target or learns why not
+description: When a reader clicks a link in the preview, Markdown OKF Studio
+  SHALL open its target or refuse it with a reason, show in its tooltip where it
+  leads or why it cannot be followed, and never open from a link in the page a
+  file outside the workspace roots.
 project: markdown-okf-schema-studio
 scope: preview
 req_lifecycle: proposed
@@ -20,11 +19,11 @@ scenarios:
   title: See where a link leads and open it
 - id: S2
   title: Follow an anchor
-user_need: "As a reader, I click a link and land on the right document, line, heading
-  or web page. When a link cannot be followed I am told why. I rest the pointer on
-  a link and read where it goes before I click, and a small warning icon next to a
-  link tells me that its target is missing or blocked. A link in the page cannot take
-  me to a file outside my workspace."
+user_need: A reader needs to click a link and land on the right document, line,
+  heading or web page, to be told why when a link cannot be followed, to read
+  where a link goes before clicking it and to see a warning icon next to a link
+  whose target is missing or blocked, so that a link in the page never takes
+  them to a file outside the workspace.
 derived_by:
 - SwRS-MDOKFSTUDIO-PREVIEW-053
 - SwRS-MDOKFSTUDIO-PREVIEW-054
@@ -41,15 +40,20 @@ derived_by:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## Links open the right target, show where they lead, or are refused with a reason
+## A reader follows links to the right target or learns why not
 
 ### Normative behavior
 
-When a reader clicks a link in the preview, the Studio SHALL open its target, or refuse it with a reason, show in the tooltip of a link that comes into view the file it leads to or the reason it cannot be followed, and never open from a link in the page a file outside the workspace roots.
+When a reader clicks a link in the preview, Markdown OKF Studio SHALL open its target or refuse it
+with a reason, show in its tooltip where it leads or why it cannot be followed, and never open from
+a link in the page a file outside the workspace roots.
 
 ### Preserved stakeholder intent
 
-As a reader, I click a link and land on the right document, line, heading or web page. When a link cannot be followed I am told why. I rest the pointer on a link and read where it goes before I click, and a small warning icon next to a link tells me that its target is missing or blocked. A link in the page cannot take me to a file outside my workspace.
+A reader needs to click a link and land on the right document, line, heading or web page, to be told
+why when a link cannot be followed, to read where a link goes before clicking it and to see a
+warning icon next to a link whose target is missing or blocked, so that a link in the page never
+takes them to a file outside the workspace.
 
 ### Rationale and constraints
 
@@ -109,16 +113,16 @@ sequenceDiagram
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derived by:
-  - [SwRS-MDOKFSTUDIO-PREVIEW-053](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-053.md): A click or Enter on a link is routed to the host and opened or refused with a warning
+  - [SwRS-MDOKFSTUDIO-PREVIEW-053](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-053.md): A click or Enter on a link is routed to the host and opened or refused
   - [SwRS-MDOKFSTUDIO-PREVIEW-054](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-054.md): Links in view are looked up in bounded batches
   - [SwRS-MDOKFSTUDIO-PREVIEW-055](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-055.md): A link shows its target kind in a tooltip without changing its target
-  - [SwRS-MDOKFSTUDIO-PREVIEW-056](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-056.md): A link is an anchor, external, local or blocked
+  - [SwRS-MDOKFSTUDIO-PREVIEW-056](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-056.md): A link is an anchor, an external, a local or a blocked link
   - [SwRS-MDOKFSTUDIO-PREVIEW-057](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-057.md): A local link target must be a regular file inside the workspace
   - [SwRS-MDOKFSTUDIO-PREVIEW-058](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-058.md): A wikilink is found by file name, or refused when ambiguous or empty
-  - [SwRS-MDOKFSTUDIO-PREVIEW-059](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-059.md): A link fragment selects a source line, block id, label, heading or field
+  - [SwRS-MDOKFSTUDIO-PREVIEW-059](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-059.md): A link fragment selects a source line, block id, label or heading
   - [SwRS-MDOKFSTUDIO-PREVIEW-060](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-060.md): An in-page anchor scrolls the page to its target at the reading line
-  - [SwRS-MDOKFSTUDIO-TRUST-003](../../swrs/trust/SwRS-MDOKFSTUDIO-TRUST-003.md): The host handles the page messages of every preview, whatever the trust
+  - [SwRS-MDOKFSTUDIO-TRUST-003](../../swrs/trust/SwRS-MDOKFSTUDIO-TRUST-003.md): The host handles page messages the same whatever the trust
   - [SwRS-MDOKFSTUDIO-TRUST-004](../../swrs/trust/SwRS-MDOKFSTUDIO-TRUST-004.md): A page loads local files only from its resource roots
-  - [SwRS-MDOKFSTUDIO-TRUST-012](../../swrs/trust/SwRS-MDOKFSTUDIO-TRUST-012.md): The page accepts only registered host messages addressed to its render
-  - [SwRS-MDOKFSTUDIO-TRUST-013](../../swrs/trust/SwRS-MDOKFSTUDIO-TRUST-013.md): A page message is matched to the shown render or document by the gate of its type
+  - [SwRS-MDOKFSTUDIO-TRUST-012](../../swrs/trust/SwRS-MDOKFSTUDIO-TRUST-012.md): The page accepts only registered host messages for its render
+  - [SwRS-MDOKFSTUDIO-TRUST-013](../../swrs/trust/SwRS-MDOKFSTUDIO-TRUST-013.md): A page message reaches its handler only if the gate of its type passes
 <!-- okf:links:end -->

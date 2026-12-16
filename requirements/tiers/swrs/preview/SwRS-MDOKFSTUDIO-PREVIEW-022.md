@@ -3,16 +3,10 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-PREVIEW-022
 uuid: fa4714cc-9f92-4a16-8606-54097bee0c8a
 title: Auto width lets wide blocks break out of the column
-description: When the width mode is Auto, the extension SHALL widen a top-level
-  table, figure, image, code block or Mermaid diagram (a direct child of the
-  page content, or a top-level paragraph that holds no text and only images,
-  each one bare or alone in a link, widened to its widest image) that is wider
-  than the text column to the width it needs (a code block until its longest
-  line fits with its right margin, its border and a caption bar included, so
-  that it scrolls only beyond the available area), up to the available area,
-  centred on that area, measuring it again whenever the layout may have changed;
-  a block nested in a list item, admonition, block quote, tab set, dropdown or
-  card keeps the layout it has in Margin.
+description: When the width mode is Auto, Markdown OKF Studio SHALL widen a
+  top-level table, figure, image, code block or Mermaid diagram that is wider
+  than the text column to the width it needs, up to the available area and
+  centred on it, measuring it again whenever the layout may change.
 project: markdown-okf-schema-studio
 scope: preview
 req_lifecycle: proposed
@@ -70,7 +64,9 @@ supersedes: []
 
 ### Normative behavior
 
-When the width mode is Auto, the extension SHALL widen a top-level table, figure, image, code block or Mermaid diagram (a direct child of the page content, or a top-level paragraph that holds no text and only images, each one bare or alone in a link, widened to its widest image) that is wider than the text column to the width it needs (a code block until its longest line fits with its right margin, its border and a caption bar included, so that it scrolls only beyond the available area), up to the available area, centred on that area, measuring it again whenever the layout may have changed; a block nested in a list item, admonition, block quote, tab set, dropdown or card keeps the layout it has in Margin.
+When the width mode is Auto, Markdown OKF Studio SHALL widen a top-level table, figure, image, code
+block or Mermaid diagram that is wider than the text column to the width it needs, up to the
+available area and centred on it, measuring it again whenever the layout may change.
 
 ### Scenario S1 (nominal): Wide table and oversized block
 - GIVEN Auto mode, a column of 700 px, a pane of 1000 px, a table needing 900 px and a code block needing 1600 px
@@ -158,15 +154,6 @@ Auto, a 700 px column and a 1000 px pane (available area 968 px). A top-level pa
 | A paragraph holding a 900 px image inside a `span` | Not marked wide (only a bare or linked image counts) |
 | Several images in the widened paragraph, in a real browser | Each image keeps its aspect ratio (rendered height / width equals natural height / width within 1 px) and none is wider than the paragraph |
 
-### Several triggers in one frame (verification note)
-
-Five resizes, image loads or content-size changes before the next animation frame run the layout work (wide tables, width mode, measure, anchor, sticky headings) once in that frame, and a trigger after the frame ran asks for a new frame. This is checked by test/page/runtimeScroll.test.ts (`P-08: layout triggers within one frame measure the page once`).
-
-### Known issues
-- Known issue: No visual scenario combines the open table-of-contents column with Auto; the TOC case is a unit test only, and the TOC column itself belongs to the toolbar requirements.
-- Known issue: The re-measure after an image load and a table-of-contents toggle has no unit test.
-- Known issue: A wide element keeps its width as long as its content, its boxes, the attributes of the elements around the content, the style sheets and the fonts are the same. A change that shows in none of them, such as a pointer state that would change its natural width, is not measured until another change.
-
 ### Verification notes
 - Method: test/page/runtimePageControls.test.ts (wide table and oversized block, column off the centre, table-of-contents column, elements kept in the column, resize): unit tests T10 only elements wider than the column are flagged; T10b a wide element is centred on the available area; T10b a narrow element is not flagged; T10b with the TOC open the available area, its centre and the cap exclude the TOC column (the reserve is published by the CSS for panes of 760 px and more); T10b a wide table gets its fractional max-content width rounded up, so no cell wraps; T10b a table with row handles keeps their room left of it when it breaks out; T10b a layout pass in Auto keeps the sideways scroll of a wide table (re-measure keeps the sideways scroll); T10 the saved width mode applies at startup and an edited element keeps the column. The relative-size path is verified by inspection of widthMode.ts; the stabilizeLayout, content patch and toolbar callbacks are verified by inspection.
 - Method: test/page/runtimePageControls.test.ts (A code block fits its longest line, and the gain of 1 px): unit tests `T10b: a code block that breaks out is widened by its border too`, `T10b: a captioned code block breaks out through its inner code`, `T10b: a code block that overflows by 1 px still breaks out, a table that gains 1 px does not`, `T10b: a code block that fits is not marked at a fractional width`, `T10b: a code block wider than the available area is capped` and `T10b: a Mermaid figure is not a code block`.
@@ -182,6 +169,15 @@ Five resizes, image loads or content-size changes before the next animation fram
 - Method: test/page/widthModeScenarios.test.ts (relative sizes, Mermaid wrapper, layout triggers): images sized 50%, 20em and 3rem are not marked wide; a Mermaid diagram wrapper wider than the column breaks out; a pane resize and the toolbar collapse measure again. The content patch, the image load and the table-of-contents toggle reach the same measure by call (contentPatch.ts, scrollCore.ts, runtime.ts) and are checked by inspection. The declared pixel width and the 1 px tolerance are tested in test/page/diagReq.layout.requirements.test.ts.
 - Method: test/page/widthVerdictsInChromium.test.ts (measured again when the layout changes, content patch rows, in a real browser): `Auto measures again only what a content update changed, and everything when its surroundings change`.
 - Criteria: The table cases (uncapped and rounded up, row handles, cell editor) are specified in SwRS-MDOKFSTUDIO-PREVIEW-025. Breakout equals the needed width minus the column, capped at the pane minus the TOC reserve minus 32 px (312 px and shift 72 px in the tested TOC layout); the breakout is the ceiling of the largest of scroll width, declared width, intrinsic width and box width, minus the column; for a code block (a top-level `pre`, or a `figure` whose direct child is a `pre`) the largest also includes the wrapper's box width minus the code box's client width plus its scroll width; only a direct child of the content is ever measured, a paragraph only when it holds no text and its images are each a direct child or alone in a direct-child link, measured from the largest size of its shown images (a `display: none` image adds nothing), a relative-sized image adding nothing, and skipped only when every image is relative-sized; a nested element is never marked, and no other nested element gets a container measured; marked elements never include an element whose source editor is open or a relative-sized figure, but do include a table whose cell editor is open, at the width it had before the editor opened (the same in every cell the editor moves to, and not marked when it fitted the column); no mark for a gain of 1 px or less (breakout 100 px for the declared case), except a code block whose code overflows, marked from a gain of 1 px; after the pass a code block that fits the available area has `scrollWidth <= clientWidth`; every listed event calls the width update; a re-measure leaves a sideways scroll at the same pixel offset, clamped to the new maximum.
+- The widened blocks are direct children of the page content, or a top-level paragraph that holds no text and only images, each one bare or alone in a link, widened to its widest image.
+- A code block is widened until its longest line fits with its right margin, its border and a caption bar included, so that it scrolls only beyond the available area.
+- A block nested in a list item, admonition, block quote, tab set, dropdown or card keeps the layout it has in Margin (scenario S9).
+- Several triggers in one frame: five resizes, image loads or content-size changes before the next animation frame run the layout work (wide tables, width mode, measure, anchor, sticky headings) once in that frame, and a trigger after the frame ran asks for a new frame. This is checked by test/page/runtimeScroll.test.ts (`P-08: layout triggers within one frame measure the page once`).
+
+### Known issues
+- Known issue: No visual scenario combines the open table-of-contents column with Auto; the TOC case is a unit test only, and the TOC column itself belongs to the toolbar requirements.
+- Known issue: The re-measure after an image load and a table-of-contents toggle has no unit test.
+- Known issue: A wide element keeps its width as long as its content, its boxes, the attributes of the elements around the content, the style sheets and the fonts are the same. A change that shows in none of them, such as a pointer state that would change its natural width, is not measured until another change.
 
 <!-- okf:links:start -->
 ### Links

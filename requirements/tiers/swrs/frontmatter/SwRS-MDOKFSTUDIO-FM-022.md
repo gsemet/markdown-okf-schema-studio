@@ -2,10 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-FM-022
 uuid: 67035266-7572-4390-ba66-77ba187dd439
-title: A schema pattern that could stall the host is not run
-description: When a schema pattern has a shape that can backtrack exponentially,
-  or a value is longer than 2048 characters, the extension SHALL not match it,
-  and SHALL show the field as not checked with a warning that names the pattern.
+title: A reader sees a risky schema pattern skipped and flagged
+description: "When a schema pattern can backtrack exponentially, or a value is longer
+  than 2048 characters, Markdown OKF Studio SHALL not match it and show the field
+  as not checked with a warning that names the pattern."
 project: markdown-okf-schema-studio
 scope: frontmatter
 req_lifecycle: proposed
@@ -31,19 +31,19 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## A schema pattern that could stall the host is not run
+## A reader sees a risky schema pattern skipped and flagged
 
 ### Normative behavior
 
-When a schema pattern has a shape that can backtrack exponentially, or a value is longer than 2048 characters, the extension SHALL not match it, and SHALL show the field as not checked with a warning that names the pattern.
+When a schema pattern can backtrack exponentially, or a value is longer than 2048 characters, Markdown OKF Studio SHALL not match it and show the field as not checked with a warning that names the pattern.
 
-### Scenario: S1 A catastrophic pattern is not run
+### Scenario S1 (refusal): A catastrophic pattern is not run
 
 - GIVEN a schema pattern `^(a+)+$` and a field value of thirty `a` followed by `!`
 - WHEN the frontmatter is validated
 - THEN the field shows a warning that names the pattern and says it was not checked, the validation ends at once, and the other fields are still checked
 
-### Scenario: S2 A value over 2048 characters is not matched
+### Scenario S2 (boundary): A value over 2048 characters is not matched
 
 - GIVEN a schema pattern that is safe and a field value of 2049 characters
 - WHEN the frontmatter is validated
@@ -61,5 +61,5 @@ When a schema pattern has a shape that can backtrack exponentially, or a value i
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-FM-003](../../strs/frontmatter/StRS-MDOKFSTUDIO-FM-003.md): Fields follow the schema and problems show on the field concerned
+  - [StRS-MDOKFSTUDIO-FM-003](../../strs/frontmatter/StRS-MDOKFSTUDIO-FM-003.md): A writer sees fields follow the schema and problems on their field
 <!-- okf:links:end -->

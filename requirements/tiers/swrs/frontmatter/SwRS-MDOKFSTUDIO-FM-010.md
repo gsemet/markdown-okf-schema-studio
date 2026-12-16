@@ -2,12 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-FM-010
 uuid: fe2a1096-0c48-4140-95d7-f0464073fac5
-title: The title badge counts the issues and jumps to the first one
-description: When the frontmatter has errors or warnings, the extension SHALL
-  show in the table title a badge button with the count of errors then the count
-  of warnings (the count of infos when there is neither), which scrolls to the
-  first row with an issue when pressed, together with a red line under the table
-  that names the missing required fields.
+title: A reader sees a badge counting issues that jumps to the first one
+description: "When the frontmatter has errors or warnings, Markdown OKF Studio SHALL
+  show in the table title a badge button with the count of errors then the count of
+  warnings, which scrolls to the first row with an issue when pressed."
 project: markdown-okf-schema-studio
 scope: frontmatter
 req_lifecycle: proposed
@@ -17,6 +15,8 @@ tier: SwRS
 derives_from:
 - StRS-MDOKFSTUDIO-FM-003
 - StRS-MDOKFSTUDIO-FM-004
+relates_to:
+- SwRS-MDOKFSTUDIO-FM-035
 scenarios:
 - id: S1
   title: Errors and warnings
@@ -26,10 +26,6 @@ scenarios:
   title: Jump to the issue
 - id: S4
   title: Info rows only
-- id: S5
-  title: Missing required fields summary
-- id: S6
-  title: No required field missing
 - id: S7
   title: Link problems count in the badge
 annotation_exemption: false
@@ -41,20 +37,18 @@ implemented_in_files:
 - src/page/features/pageInput.ts
 tested_in_files:
 - test/core/frontmatter/diagReq.frontmatter.requirements.test.ts
-- test/core/frontmatter/okfFrontmatter.test.ts
 - test/core/frontmatter/propertiesTable.test.ts
 - test/integration/previewEditingSchemaSteps.ts
 - test/page/runtimeScroll.test.ts
-- test/visual/scenarioDefinitions2.ts
 default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
 
-## The title badge counts the issues and jumps to the first one
+## A reader sees a badge counting issues that jumps to the first one
 
 ### Normative behavior
 
-When the frontmatter has errors or warnings, the extension SHALL show in the table title a badge button with the count of errors then the count of warnings (the count of infos when there is neither), which scrolls to the first row with an issue when pressed, together with a red line under the table that names the missing required fields.
+When the frontmatter has errors or warnings, Markdown OKF Studio SHALL show in the table title a badge button with the count of errors then the count of warnings, which scrolls to the first row with an issue when pressed.
 
 ### Scenario S1 (nominal): Errors and warnings
 
@@ -82,18 +76,6 @@ When the frontmatter has errors or warnings, the extension SHALL show in the tab
 - WHEN the writer presses the badge
 - THEN nothing scrolls and nothing is highlighted
 
-### Scenario S5 (nominal): Missing required fields summary
-
-- GIVEN a schema requiring title and owner and a document with neither
-- WHEN the preview is rendered
-- THEN a line under the table reads "Missing required fields: title, owner" and has role alert
-
-### Scenario S6 (boundary): No required field missing
-
-- GIVEN a document with both fields
-- WHEN the preview is rendered
-- THEN no "Missing required fields" line is shown
-
 ### Scenario S7 (nominal): Link problems count in the badge
 
 | Input | Outcome |
@@ -101,19 +83,21 @@ When the frontmatter has errors or warnings, the extension SHALL show in the tab
 | a link value nope.md that is not found | the field row carries the issue and the badge counts one error |
 | a bundle-relative link without a bundle root | the badge counts one warning |
 
+### Verification notes
+
+- Method: test/core/frontmatter/propertiesTable.test.ts (errors and warnings, counts of the badge, link problems count in the badge).
+- Method: test/core/frontmatter/diagReq.frontmatter.requirements.test.ts (counts of the badge: infos only, error and info).
+- Method: test/integration/realInput/markers.ts and test/page/runtimeScroll.test.ts (jump to the issue, info rows only).
+- Method: test/integration/realInput/markers.ts (link problems count in the badge).
+- Criteria: The info count is shown only when errors and warnings are both zero. The first row carrying an error, warning or info class is chosen, in table order; its value cell is focused when the row has an editable value cell, otherwise its name cell. Link issues carry the origin link, which the field editor ignores when saving, so a link problem does not block the saving of other fields.
+
 ### Known issues
 
 - Known issue: when only info rows carry issues the badge does nothing.
 
-### Verification notes
+### Related requirements
 
-- Method: test/core/frontmatter/propertiesTable.test.ts (errors and warnings, counts of the badge, missing required fields summary, link problems count in the badge).
-- Method: test/core/frontmatter/okfFrontmatter.test.ts (missing required fields summary, analysis part).
-- Method: test/core/frontmatter/diagReq.frontmatter.requirements.test.ts (counts of the badge: infos only, error and info).
-- Method: test/integration/realInput/markers.ts and test/page/runtimeScroll.test.ts (jump to the issue, info rows only).
-- Method: test/integration/realInput/markers.ts (link problems count in the badge).
-- Method: test/visual/scenarioDefinitions2.ts, visual scenario (missing required fields summary).
-- Criteria: The info count is shown only when errors and warnings are both zero. The first row carrying an error, warning or info class is chosen, in table order; its value cell is focused when the row has an editable value cell, otherwise its name cell. Missing names follow the order in which the effective schema collected its required lists. Link issues carry the origin link, which the field editor ignores when saving, so a link problem does not block the saving of other fields.
+- SwRS-MDOKFSTUDIO-FM-035: the red line under the table that names the missing required fields.
 
 <!-- okf:links:start -->
 ### Links
@@ -121,6 +105,8 @@ When the frontmatter has errors or warnings, the extension SHALL show in the tab
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-FM-003](../../strs/frontmatter/StRS-MDOKFSTUDIO-FM-003.md): Fields follow the schema and problems show on the field concerned
-  - [StRS-MDOKFSTUDIO-FM-004](../../strs/frontmatter/StRS-MDOKFSTUDIO-FM-004.md): Frontmatter link fields resolve, show their status and can be followed
+  - [StRS-MDOKFSTUDIO-FM-003](../../strs/frontmatter/StRS-MDOKFSTUDIO-FM-003.md): A writer sees fields follow the schema and problems on their field
+  - [StRS-MDOKFSTUDIO-FM-004](../../strs/frontmatter/StRS-MDOKFSTUDIO-FM-004.md): A writer sees link fields resolve, show their status and be followed
+- Relates to:
+  - [SwRS-MDOKFSTUDIO-FM-035](SwRS-MDOKFSTUDIO-FM-035.md): A writer sees the missing required fields named under the table
 <!-- okf:links:end -->

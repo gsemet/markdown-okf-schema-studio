@@ -2,11 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-PREVIEW-020
 uuid: e738ec75-a2f3-4e2a-9cdb-888e56c1a5e2
-title: The Width button cycles Margin, Auto and Full and keeps the reading line
-description: When the reader presses the Width button, the extension SHALL
+title: The Width button cycles Margin, Auto and Full width, keeping the line
+description: When the reader presses the Width button, Markdown OKF Studio SHALL
   switch the width mode in the order Margin, Auto, Full width and back to
-  Margin, update its icon, label and tooltip, and keep the line at the reading
-  position of the page.
+  Margin, update the button, and keep the line at the reading position of the
+  page.
 project: markdown-okf-schema-studio
 scope: preview
 req_lifecycle: proposed
@@ -41,11 +41,13 @@ default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
 
-## The Width button cycles Margin, Auto and Full and keeps the reading line
+## The Width button cycles Margin, Auto and Full width, keeping the line
 
 ### Normative behavior
 
-When the reader presses the Width button, the extension SHALL switch the width mode in the order Margin, Auto, Full width and back to Margin, update its icon, label and tooltip, and keep the line at the reading position of the page.
+When the reader presses the Width button, Markdown OKF Studio SHALL switch the width mode in the
+order Margin, Auto, Full width and back to Margin, update the button, and keep the line at the
+reading position of the page.
 
 ### Scenario S1 (nominal): Three clicks
 - GIVEN the page in Margin width mode with the Width button reading Width: Margin
@@ -67,6 +69,13 @@ When the reader presses the Width button, the extension SHALL switch the width m
 - WHEN the Width button is clicked
 - THEN the anchor is taken from the line at the current scroll position, when that line is known
 
+### Verification notes
+- Method: test/page/runtimePageControls.test.ts (three clicks, label of every mode): unit tests T10 the width button cycles margin, auto, full width and posts widthMode and the width icon CSS.
+- Method: test/visual/capture_layout_checks.py (three clicks, label of every mode): visual checks of the three modes in light, dark and cream at 900 and 1600 px.
+- Method: test/page/diagReq.layout.requirements.test.ts (scrolled document, no anchor yet): unit test `a width mode change keeps the line at the reading position, with or without an anchor yet`.
+- Criteria: Mode order and label texts are exactly as listed; the change callback calls keepReadingLine.
+- The button update covers its icon, label and tooltip.
+
 ### Known issues
 - Known issue: docs/user/toolbar.md, the code and the file header of widthMode.ts place the Width button on the third toolbar row, but a bullet of an older released CHANGELOG entry says the second row (stale).
 
@@ -74,12 +83,6 @@ When the reader presses the Width button, the extension SHALL switch the width m
 - SwRS-MDOKFSTUDIO-PREVIEW-019: the same change callback measures the first-element clearance again.
 - SwRS-MDOKFSTUDIO-WORK-027: the choice is kept in the webview state and sent to the host as a workspace preference.
 - SwRS-MDOKFSTUDIO-WORK-028: the saved mode is applied when the page starts.
-
-### Verification notes
-- Method: test/page/runtimePageControls.test.ts (three clicks, label of every mode): unit tests T10 the width button cycles margin, auto, full width and posts widthMode and the width icon CSS.
-- Method: test/visual/capture_layout_checks.py (three clicks, label of every mode): visual checks of the three modes in light, dark and cream at 900 and 1600 px.
-- Method: test/page/diagReq.layout.requirements.test.ts (scrolled document, no anchor yet): unit test `a width mode change keeps the line at the reading position, with or without an anchor yet`.
-- Criteria: Mode order and label texts are exactly as listed; the change callback calls keepReadingLine.
 
 <!-- okf:links:start -->
 ### Links

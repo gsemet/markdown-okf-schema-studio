@@ -20,6 +20,7 @@ export function commentTagTitle(todo: boolean): string {
  * collapsed, and cut with `…` before the closing `>` past `max` characters. Undefined when the
  * value does not start with an opening tag.
  */
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-070
 export function openingTagTitle(html: string, max: number = TAG_TITLE_MAX): string | undefined {
   const match = OPENING_TAG.exec(html.trimStart());
   if (!match) return undefined;
@@ -30,6 +31,7 @@ export function openingTagTitle(html: string, max: number = TAG_TITLE_MAX): stri
 }
 
 /** The title of a `[TOC]` / `[[_TOC_]]` block: the marker as written, in the case written. */
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-071
 export function tocTagTitle(marker: string): string {
   return marker.trim();
 }

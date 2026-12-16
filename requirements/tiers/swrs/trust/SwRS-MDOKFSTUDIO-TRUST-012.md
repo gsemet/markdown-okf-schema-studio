@@ -2,18 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-TRUST-012
 uuid: 3b60cf32-5163-44a4-be44-9df77c058712
-title: The page accepts only registered host messages addressed to its render
-description: 'When the page receives a window message event, it SHALL hand its value
-  to the host message filter only if the event comes from the frame that hosts the
-  page, from another frame with the page''s own origin that is not the window that
-  opened it, from the page''s own window with its own origin, or is dispatched inside
-  the page without a sender; a message posted by any other window or frame SHALL be
-  dropped. When the page receives a value from the host, it SHALL treat it as a host
-  message only if it is an object whose type is an own key of the table of host message
-  rules and it is addressed to the page by that rule, which names the document, revision
-  and request of the render the page shows, or the document alone, or no render identity
-  but an identifier of its own, and whose payload is within the bounds of its type
-  (table of the payload checks).'
+title: The page accepts only registered host messages for its render
+description: When the page receives a value from the host, the page SHALL treat
+  it as a host message only if its type is registered, the rule of its type
+  addresses it to the render or document the page shows, and its payload is
+  within the bounds of its type.
 project: markdown-okf-schema-studio
 scope: trust
 req_lifecycle: proposed
@@ -26,11 +19,11 @@ derives_from:
 - StRS-MDOKFSTUDIO-PREVIEW-016
 - StRS-MDOKFSTUDIO-EDIT-004
 depends_on: []
+relates_to:
+- SwRS-MDOKFSTUDIO-TRUST-025
 scenarios:
 - id: S1
   title: Registered type, current render
-- id: S2
-  title: A message from another window or frame
 - id: S3
   title: Values that are not host messages
 - id: S4
@@ -44,7 +37,6 @@ exemption_reason:
 derived_by: []
 implemented_in_files:
 - src/core/protocol/hostToPage.ts
-- src/page/hostTransport.ts
 tested_in_files:
 - test/core/protocol/hostToPage.holes.test.ts
 - test/core/protocol/hostToPage.test.ts
@@ -56,23 +48,19 @@ default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
 
-## The page accepts only registered host messages addressed to its render
+## The page accepts only registered host messages for its render
 
 ### Normative behavior
 
-When the page receives a window message event, it SHALL hand its value to the host message filter only if the event comes from the frame that hosts the page, from another frame with the page's own origin that is not the window that opened it, from the page's own window with its own origin, or is dispatched inside the page without a sender; a message posted by any other window or frame SHALL be dropped. When the page receives a value from the host, it SHALL treat it as a host message only if it is an object whose type is an own key of the table of host message rules and it is addressed to the page by that rule, which names the document, revision and request of the render the page shows, or the document alone, or no render identity but an identifier of its own, and whose payload is within the bounds of its type (table of the payload checks).
+When the page receives a value from the host, the page SHALL treat it as a host message only if its type
+is registered, the rule of its type addresses it to the render or document the page shows, and its
+payload is within the bounds of its type.
 
 ### Scenario S1 (nominal): Registered type, current render
 
 - GIVEN a page that shows revision 2, request 5 of a document and a themeChanged message that names them
 - WHEN the message arrives
 - THEN it is accepted and reaches its handler
-
-### Scenario S2 (refusal): A message from another window or frame
-
-- GIVEN a page in a webview whose parent frame hosts it, a message event sent by the parent frame, one sent by another frame of the webview host with the page's origin, one sent by another window, one sent by a window with a foreign origin, and one sent by the opener
-- WHEN each event arrives
-- THEN only the ones from the parent frame and from the same-origin host frame (and one dispatched in the page without a sender) reach the host message filter; the others are dropped
 
 ### Scenario S3 (refusal): Values that are not host messages
 
@@ -103,20 +91,22 @@ When the page receives a window message event, it SHALL hand its value to the ho
 | previewLinkTargets | its targets are an array and it names the render of the page | goes to unhandled (an object, or the previous request id: no link changes) |
 | previewFlushEdit, previewEditorWatch | its flushId or its editId is a string, whatever the document the message names (own-id addressing) | goes to unhandled and the page ignores it; a watch naming the next document is answered |
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-WORK-016: a render that cannot patch loads a new page document
-- SwRS-MDOKFSTUDIO-PREVIEW-055: the page marks each link with its target kind
-
 ### Verification notes
 
 - Method: test/core/protocol/hostToPage.test.ts (values that are not host messages are refused; each rule matches the identity it names, and only that: the refused values and the addressing table; every host message type has a rule, and a well-formed message for the page passes it).
 - Method: test/core/protocol/hostToPage.holes.test.ts (the bounds of a content patch: content and text caps, the six statuses, the diagnostics and the next render).
-- Method: test/page/hostMessages.test.ts (a window message event reaches the listener only from the parent frame, a same-origin host frame, the page itself or an event without a sender; a host message addressed to the page reaches its handler, any other goes to unhandled; the page is read at each message, so a moved render identity applies at once: nominal and render scenarios).
+- Method: test/page/hostMessages.test.ts (a host message addressed to the page reaches its handler, any other goes to unhandled; the page is read at each message, so a moved render identity applies at once: nominal and render scenarios).
 - Method: test/page/runtimeBlockMoves.test.ts (`T36: a refused move says why next to the bar; a result of another context is ignored`: previewBlockMoveResult row of the render addressing).
 - Method: test/core/protocol/hostToPage.test.ts (the payload checks refuse what the page used to refuse: the out of bounds patch, the markup, the targets, the identifiers).
 - Method: test/page/runtimeContentPatch.test.ts (a patch keeps the code of each status line and refuses a malformed one; link target hints of a stale render are ignored) and test/page/runtimeBlockEditor.test.ts (STAB-03: a watch sent while the host already follows another document is still answered).
 - Criteria: A value the filter refuses is not given to the handler of any type. The page identity is read at every message. Answers of host round trips are matched by their own edit identifier and are not checked against the render.
+- Criteria: The type is an own key of the table of host message rules. The rule addresses a message by the document, revision and request of the render, or by the document alone, or by an identifier of its own. The window sender check is SwRS-MDOKFSTUDIO-TRUST-025.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-TRUST-025: the page drops window messages from a foreign sender
+- SwRS-MDOKFSTUDIO-WORK-016: a render that cannot patch loads a new page document
+- SwRS-MDOKFSTUDIO-PREVIEW-055: the page marks each link with its target kind
 
 <!-- okf:links:start -->
 ### Links
@@ -124,8 +114,10 @@ When the page receives a window message event, it SHALL hand its value to the ho
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-TRUST-004](../../strs/trust/StRS-MDOKFSTUDIO-TRUST-004.md): What the page and the host exchange is checked and never applied to another version
+  - [StRS-MDOKFSTUDIO-TRUST-004](../../strs/trust/StRS-MDOKFSTUDIO-TRUST-004.md): A writer sees only checked, current page and host messages applied
   - [StRS-MDOKFSTUDIO-EDIT-009](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-009.md): Preview edits land exactly, in one undo step, keep line endings, or are refused with a reason
-  - [StRS-MDOKFSTUDIO-PREVIEW-016](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-016.md): Links open the right target, show where they lead, or are refused with a reason
+  - [StRS-MDOKFSTUDIO-PREVIEW-016](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-016.md): A reader follows links to the right target or learns why not
   - [StRS-MDOKFSTUDIO-EDIT-004](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-004.md): Typed text is saved, survives updates and is never lost on leaving
+- Relates to:
+  - [SwRS-MDOKFSTUDIO-TRUST-025](SwRS-MDOKFSTUDIO-TRUST-025.md): The page drops window messages from a foreign sender
 <!-- okf:links:end -->

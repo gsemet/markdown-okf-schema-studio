@@ -164,7 +164,7 @@ export class StudioActivation {
       // @implements_req SwRS-MDOKFSTUDIO-EDIT-003
       ...PREVIEW_EDIT_COMMANDS.map((command) =>
         vscode.commands.registerCommand(EDIT_COMMAND_IDS[command], () => manager.runEditCommand(command))),
-      // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-036
+      // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-074
       ...PREVIEW_FOLD_COMMANDS.map((command) =>
         vscode.commands.registerCommand(FOLD_COMMAND_IDS[command], () => manager.runFoldCommand(command))),
       // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-041

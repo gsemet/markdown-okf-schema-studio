@@ -2,14 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-FM-017
 uuid: 79fa8d77-0296-4b3b-be82-3d980dfb8f40
-title: A resolving frontmatter link opens its target, others are refused with a
-  warning
-description: "When a writer activates a frontmatter link (click or Enter in read mode,
-  Cmd or Ctrl and click in edit mode), the extension SHALL open a resolving target
-  in the editor at the marker line when the annotation has a `basename_marker`, keeping
-  the query and fragment and recording the jump in the Back and Next history, and
-  otherwise open nothing and show the warning \"Markdown OKF-Schema Studio could not
-  follow the link: {reason}\" with the problem message as the reason."
+title: A writer follows a resolving link and is warned about the others
+description: "When a writer activates a frontmatter link, Markdown OKF Studio SHALL
+  open a resolving target in the editor at its marker line and record the jump in
+  the Back and Next history."
 project: markdown-okf-schema-studio
 scope: frontmatter
 req_lifecycle: proposed
@@ -58,11 +54,12 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
-## A resolving frontmatter link opens its target, others are refused with a warning
+
+## A writer follows a resolving link and is warned about the others
 
 ### Normative behavior
 
-When a writer activates a frontmatter link (click or Enter in read mode, Cmd or Ctrl and click in edit mode), the extension SHALL open a resolving target in the editor at the marker line when the annotation has a `basename_marker`, keeping the query and fragment and recording the jump in the Back and Next history, and otherwise open nothing and show the warning "Markdown OKF-Schema Studio could not follow the link: {reason}" with the problem message as the reason.
+When a writer activates a frontmatter link, Markdown OKF Studio SHALL open a resolving target in the editor at its marker line and record the jump in the Back and Next history.
 
 ### Scenario S1 (nominal): Follow with a marker
 
@@ -121,16 +118,17 @@ When a writer activates a frontmatter link (click or Enter in read mode, Cmd or 
 - WHEN the document is analysed next
 - THEN every link is resolved again, the links of the earlier analysis are not reused
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-FM-015: the link, its status and its tooltip.
-- SwRS-MDOKFSTUDIO-FM-013: the resolution that decides whether the link is usable.
-
 ### Verification notes
 
 - Method: test/session/frontmatterOnce.test.ts (a click on a filename-stem link resolves it, and the next analysis resolves every link again).
 - Method: test/integration/previewEditing.test.ts (follow with a marker, edit mode, broken link, outside link, warning with its reason, no message), test/session/links.test.ts (the marker line is found with the identity of the text the link was analysed from, only the clicked link is resolved, a stale result is dropped), test/core/frontmatter/linkFiles.memory.test.ts (the resolution of one link), test/page/runtimeFrontmatterFields.test.ts (click, Enter and edit mode on a pending link), test/integration/realInput/pendingLink.ts (a real click on a pending link).
 - Criteria: Filename-stem links are re-resolved at click time. When no line carries the marker, the target still opens, at the top. The refusal opens nothing: no editor is opened and the history is unchanged. The warning is shown once per activation.
+- Detail: a link is activated by a click or Enter in read mode and by Cmd or Ctrl and a click in edit mode; the target opens at the marker line when the annotation has `basename_marker`, keeping the query and fragment; a target that does not resolve opens nothing and shows the warning `Markdown OKF-Schema Studio could not follow the link: {reason}` with the problem message as the reason (scenario S4).
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-FM-015: the link, its status and its tooltip.
+- SwRS-MDOKFSTUDIO-FM-013: the resolution that decides whether the link is usable.
 
 <!-- okf:links:start -->
 ### Links
@@ -138,7 +136,7 @@ When a writer activates a frontmatter link (click or Enter in read mode, Cmd or 
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-FM-004](../../strs/frontmatter/StRS-MDOKFSTUDIO-FM-004.md): Frontmatter link fields resolve, show their status and can be followed
+  - [StRS-MDOKFSTUDIO-FM-004](../../strs/frontmatter/StRS-MDOKFSTUDIO-FM-004.md): A writer sees link fields resolve, show their status and be followed
 - Depends on:
-  - [SwRS-MDOKFSTUDIO-FM-015](SwRS-MDOKFSTUDIO-FM-015.md): Each link value shows whether it resolves
+  - [SwRS-MDOKFSTUDIO-FM-015](SwRS-MDOKFSTUDIO-FM-015.md): A reader sees whether each link value resolves
 <!-- okf:links:end -->

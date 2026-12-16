@@ -2,10 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-PREVIEW-026
 uuid: 8179075e-3296-46e5-8137-373aee0dd16b
-title: "The Theme button cycles Current, Dark, White and Cream"
-description: "When the reader presses the Theme button, the extension SHALL switch
-  the preview theme mode in the order Current, Dark, White, Cream and back to Current,
-  and show the active mode and the next one on the button."
+title: The Theme button cycles Current, Dark, White and Cream
+description: When the reader presses the Theme button, Markdown OKF Studio SHALL
+  switch the theme mode in the order Current, Dark, White, Cream and back to
+  Current, and show the active mode and the next one on the button.
 project: markdown-okf-schema-studio
 scope: preview
 req_lifecycle: proposed
@@ -48,7 +48,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the reader presses the Theme button, the extension SHALL switch the preview theme mode in the order Current, Dark, White, Cream and back to Current, and show the active mode and the next one on the button.
+When the reader presses the Theme button, Markdown OKF Studio SHALL switch the theme mode in the
+order Current, Dark, White, Cream and back to Current, and show the active mode and the next one on
+the button.
 
 ### Scenario S1 (nominal): Four clicks
 
@@ -87,14 +89,6 @@ When the reader presses the Theme button, the extension SHALL switch the preview
 - WHEN its children are read
 - THEN the button holds exactly four svg icons (current, dark, white and a cream coffee cup), in the order current, dark, white, cream, none nested in another, and nothing else
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-WORK-027: the host stores the mode a press of the button chooses (previewThemeModeChanged, see SwRS-MDOKFSTUDIO-WORK-027).
-- SwRS-MDOKFSTUDIO-WORK-028: a new page starts from the stored mode, then the saved state, then the default; it also owns the refusal of a theme mode the page does not know.
-- SwRS-MDOKFSTUDIO-TRUST-003: a preview with restricted reads keeps the Theme button.
-- SwRS-MDOKFSTUDIO-PREVIEW-027: the colours of Current mode.
-- SwRS-MDOKFSTUDIO-PREVIEW-028: the colours of the forced modes.
-
 ### Verification notes
 
 - Method: test/page/runtimeScroll.test.ts, unit test `cycles preview theme modes and restores the saved selection` (four clicks, wrap-around from Cream, the Current, Dark and White labels, the Cream tooltip).
@@ -103,6 +97,14 @@ When the reader presses the Theme button, the extension SHALL switch the preview
 - Method: test/core/preview/creamTheme.test.ts, unit tests `cream is an accepted preview theme mode with its own coffee toolbar icon` and `toolbar theme icons are well-formed sibling svgs, one per mode` (icon set well formed); test/visual/scenarioDefinitions1.ts, visual scenarios theme-zoom/v02 and v08 (one icon per mode, visible icon asserted); the Current and White icons are not asserted by a visual scenario.
 - Criteria: The mode attribute and the button attribute equal the next mode of the fixed order after each click, and the fifth state equals the first. The three attributes carry exactly the listed texts for each mode. The list of visible icons equals the active mode and the four icons appear once each in the fixed order.
 
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-WORK-027: the host stores the mode a press of the button chooses (previewThemeModeChanged, see SwRS-MDOKFSTUDIO-WORK-027).
+- SwRS-MDOKFSTUDIO-WORK-028: a new page starts from the stored mode, then the saved state, then the default; it also owns the refusal of a theme mode the page does not know.
+- SwRS-MDOKFSTUDIO-TRUST-003: a preview with restricted reads keeps the Theme button.
+- SwRS-MDOKFSTUDIO-PREVIEW-027: the colours of Current mode.
+- SwRS-MDOKFSTUDIO-PREVIEW-028: the colours of the forced modes.
+
 <!-- okf:links:start -->
 ### Links
 
@@ -110,9 +112,9 @@ When the reader presses the Theme button, the extension SHALL switch the preview
 
 - Derives from:
   - [StRS-MDOKFSTUDIO-PREVIEW-007](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-007.md): A reader chooses a preview theme that paints the whole page readably
-  - [StRS-MDOKFSTUDIO-PREVIEW-008](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-008.md): The theme choice holds for the workspace and survives slow loads and bad values
+  - [StRS-MDOKFSTUDIO-PREVIEW-008](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-008.md): A reader keeps the chosen theme for the whole workspace
 - Depends on:
   - [SwRS-MDOKFSTUDIO-WORK-027](../workspace/SwRS-MDOKFSTUDIO-WORK-027.md): A view choice made on the page is stored for the workspace
   - [SwRS-MDOKFSTUDIO-WORK-028](../workspace/SwRS-MDOKFSTUDIO-WORK-028.md): A new page starts each view choice from the panel, stored or default value
-  - [SwRS-MDOKFSTUDIO-TRUST-003](../trust/SwRS-MDOKFSTUDIO-TRUST-003.md): The host handles the page messages of every preview, whatever the trust
+  - [SwRS-MDOKFSTUDIO-TRUST-003](../trust/SwRS-MDOKFSTUDIO-TRUST-003.md): The host handles page messages the same whatever the trust
 <!-- okf:links:end -->

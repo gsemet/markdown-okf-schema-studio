@@ -65,7 +65,7 @@ export type TransportWindow = Pick<Window, "addEventListener"> & Partial<Pick<Wi
  * The transport of a VS Code webview: messages through the webview API, host messages as `message`
  * events of the page's window sent by a trusted sender (see {@link isTrustedMessageSender}).
  */
-// @implements_req SwRS-MDOKFSTUDIO-TRUST-012
+// @implements_req SwRS-MDOKFSTUDIO-TRUST-025
 export function createVsCodeTransport(api: VsCodeWebviewApi, window: TransportWindow): HostTransport {
   return {
     postMessage: (message) => api.postMessage(message),

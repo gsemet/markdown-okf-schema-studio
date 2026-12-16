@@ -2,14 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-TRUST-020
 uuid: fd452215-26bc-407f-8cd5-782b8fb51502
-title: A repository's settings cannot turn on the Java engine, pick its program
-  or widen the link roots
-description: The extension SHALL read useJar, jarPath and
-  allowOutsideWorkspaceLinks from the user settings only, count a workspace or
-  folder bundleRoot or projectRoot only when it resolves inside a workspace
-  folder, ignore every other repository value, and show a warning naming the
-  setting in the status region of every preview of that workspace until the
-  value is removed or fixed.
+title: A repository's settings cannot enable Java or widen link roots
+description: When a workspace or folder settings file sets the Java engine, its
+  program or the outside-workspace links, Markdown OKF Studio SHALL ignore the
+  value, confine a repository root to the workspace, and warn in the status
+  region of every preview until the value is fixed.
 project: markdown-okf-schema-studio
 scope: trust
 req_lifecycle: proposed
@@ -46,11 +43,13 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## A repository's settings cannot turn on the Java engine, pick its program or widen the link roots
+## A repository's settings cannot enable Java or widen link roots
 
 ### Normative behavior
 
-The extension SHALL read useJar, jarPath and allowOutsideWorkspaceLinks from the user (or remote) settings only: a value in a workspace or folder settings file is ignored and the setting is read as unset. It SHALL count a workspace or folder bundleRoot or projectRoot only when it resolves inside a workspace folder, and ignore it otherwise; a value of the user settings is not confined. For each ignored value it SHALL show a warning in the status region of every preview of a document of that workspace, with or without a diagram, naming the setting and saying where to set it, until the value is removed or fixed. A host that cannot tell the levels of a setting apart SHALL read the three settings as set, show no warning, and treat every root as a repository value.
+When a workspace or folder settings file sets the Java engine, its program or the outside-workspace
+links, Markdown OKF Studio SHALL ignore the value, confine a repository root to the workspace, and
+warn in the status region of every preview until the value is fixed.
 
 ### Scenario S1 (nominal): The three settings are read from the user settings only
 | Input | Outcome |
@@ -90,6 +89,9 @@ The extension SHALL read useJar, jarPath and allowOutsideWorkspaceLinks from the
 - Method: a manifest test, unit tests of the root resolution on a temporary folder, session tests with a fake setting scopes port (the three settings at the workspace and folder level, the removal and the change event, no port), and a real-window test with a workspace folder whose settings file sets all of them.
 - Criteria: each ignored value is named once in the status region and reads as unset; a root inside a workspace folder and a user root work as before.
 - Boundaries: VS Code drops a machine value found in a workspace or folder file before the extension sees it and does not report the change, so the host reads those files itself (the settings file of the folder holding the document, and the settings of the workspace file); a settings file the host cannot read shows no warning, and the value is still ignored. A user setting is trusted: a repository that can write the user settings is out of scope.
+- Criteria: useJar, jarPath and allowOutsideWorkspaceLinks are read from the user (or remote) settings only; a workspace or folder value is ignored and the setting is read as unset.
+- Criteria: A workspace or folder bundleRoot or projectRoot counts only when it resolves inside a workspace folder; a value of the user settings is not confined.
+- Criteria: The warning shows in the status region of every preview of a document of that workspace, with or without a diagram, names the setting and says where to set it. A host that cannot tell the levels of a setting apart reads the three settings as set, shows no warning and treats every root as a repository value.
 
 <!-- okf:links:start -->
 ### Links
@@ -97,5 +99,5 @@ The extension SHALL read useJar, jarPath and allowOutsideWorkspaceLinks from the
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-TRUST-003](../../strs/trust/StRS-MDOKFSTUDIO-TRUST-003.md): The preview runs no foreign code and unsafe HTML is made inert
+  - [StRS-MDOKFSTUDIO-TRUST-003](../../strs/trust/StRS-MDOKFSTUDIO-TRUST-003.md): A reader or reviewer previews any document without running its code
 <!-- okf:links:end -->

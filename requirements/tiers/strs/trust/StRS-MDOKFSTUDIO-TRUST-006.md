@@ -2,10 +2,10 @@
 type: StRS
 id: StRS-MDOKFSTUDIO-TRUST-006
 uuid: 990ec609-5092-4d66-ad24-ba2bfa037350
-title: The extension is built from pinned dependencies and ships what it loads
-description: When a maintainer installs, builds and packages the Studio, the
-  Studio SHALL be built from pinned, official dependencies and keep in its
-  package the bundles the preview loads.
+title: A maintainer builds the extension from pinned dependencies
+description: When a maintainer installs, builds and packages the extension,
+  Markdown OKF Studio SHALL be built from pinned, official dependencies and keep
+  in its package the bundles the preview loads.
 project: markdown-okf-schema-studio
 scope: trust
 req_lifecycle: proposed
@@ -16,9 +16,9 @@ derives_from: []
 scenarios:
 - id: S1
   title: Install and package from pinned dependencies
-user_need: As a maintainer, I install on the pinned Node.js version from the
-  official registry, and when I package the Studio the bundles the preview loads
-  are in the package.
+user_need: A maintainer needs to install on the pinned Node.js version from the
+  official registry and to package the extension with the bundles the preview
+  loads, so that what ships is what was built from pinned dependencies.
 derived_by:
 - SwRS-MDOKFSTUDIO-DELIV-014
 - SwRS-MDOKFSTUDIO-DELIV-015
@@ -30,15 +30,18 @@ derived_by:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## The extension is built from pinned dependencies and ships what it loads
+## A maintainer builds the extension from pinned dependencies
 
 ### Normative behavior
 
-When a maintainer installs, builds and packages the Studio, the Studio SHALL be built from pinned, official dependencies and keep in its package the bundles the preview loads.
+When a maintainer installs, builds and packages the extension, Markdown OKF Studio SHALL be built
+from pinned, official dependencies and keep in its package the bundles the preview loads.
 
 ### Preserved stakeholder intent
 
-As a maintainer, I install on the pinned Node.js version from the official registry, and when I package the Studio the bundles the preview loads are in the package.
+A maintainer needs to install on the pinned Node.js version from the official registry and to
+package the extension with the bundles the preview loads, so that what ships is what was built from
+pinned dependencies.
 
 ### Rationale and constraints
 

@@ -111,7 +111,7 @@ async function show(options: { renderedHtml?: string } = {}): Promise<{
   return { html, roots, toolbar, diagnostics: preview.webview.diagnostics };
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-010#S5
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-024#S1
 test("the record of the page holds the removal of an iframe and of an image that leaves the roots", async () => {
   // The page HTML is given as rendered: the MyST pass drops raw HTML of this kind before it.
   const renderedHtml = '<iframe src="https://example.test/"></iframe><p><img src="../../../../outside.png" alt="x"></p>';

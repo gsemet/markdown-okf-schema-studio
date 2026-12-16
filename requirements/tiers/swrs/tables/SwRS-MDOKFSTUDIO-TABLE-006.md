@@ -2,12 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-TABLE-006
 uuid: fe32aa4b-39fe-44d5-8937-615faf779961
-title: Enter, Done, leaving the cell or a click elsewhere commits the cell
-description: When the writer presses Enter in the cell text box, with or without
-  Cmd, Ctrl or Shift, presses Done, leaves the cell editor or clicks elsewhere
-  on the page, the extension SHALL insert no line break and commit the cell by
-  posting the table as a final previewEditSave, and post no save when the table
-  text equals the text the host sent and no autosave reached the document.
+title: "A pipe table cell edit commits on Enter, Done or leaving the cell"
+description: "When a writer presses Enter or Done in a cell editor of a pipe table,
+  or leaves the cell editor or clicks elsewhere, Markdown OKF Studio SHALL insert
+  no line break and commit the cell."
 project: markdown-okf-schema-studio
 scope: tables
 req_lifecycle: proposed
@@ -53,11 +51,11 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## Enter, Done, leaving the cell or a click elsewhere commits the cell
+## A pipe table cell edit commits on Enter, Done or leaving the cell
 
 ### Normative behavior
 
-When the writer presses Enter in the cell text box, with or without Cmd, Ctrl or Shift, presses Done, leaves the cell editor or clicks elsewhere on the page, the extension SHALL insert no line break and commit the cell by posting the table as a final previewEditSave, and post no save when the table text equals the text the host sent and no autosave reached the document.
+When a writer presses Enter or Done in a cell editor of a pipe table, or leaves the cell editor or clicks elsewhere, Markdown OKF Studio SHALL insert no line break and commit the cell.
 
 ### Scenario S1 (nominal): Enter after typing
 - GIVEN a cell edited from "a" to "ab"
@@ -114,9 +112,6 @@ When the writer presses Enter in the cell text box, with or without Cmd, Ctrl or
 - WHEN the writer clicks the empty area again
 - THEN no second save is posted
 
-### Related requirements
-- SwRS-MDOKFSTUDIO-EDIT-013: every host source edit is one undo step and renders once.
-
 ### Verification notes
 - Method: test/page/runtimeTableCellEditor.test.ts ("Enter in a changed table cell saves the table"; "table cell editing exposes row and column operations and saves the edited table" for Done; "the table cell editor commits and closes when focus leaves without a click"; "the table cell editor commits on blur unless a pointer press is in progress"; "table editing switches cells without losing changes and finalizes before leaving the table" for the click on a block outside the table).
 - Method: test/integration/realInput/blockKeys.ts, markers in test/integration/realInput/markers.ts (real-window scenario scenarioTableCellEnter, id table-editing/r01-cell-enter-saves: Enter after typing).
@@ -125,6 +120,9 @@ When the writer presses Enter in the cell text box, with or without Cmd, Ctrl or
 - Method: test/page/runtimeTableCellBlur.test.ts (a pointer press just before the blur: no save; a press 560 ms before: the cell is committed; A pointer press in the last 500 ms).
 - Method: visual scenarios table-editing/v01 to v05 (Done under the field).
 - Criteria: A final previewEditSave follows the key, the Done click, an outside blur, an outside leave of the formatting group and a click outside, and none follows a blur into the editor or the bar, an inside move, or a recent pointer press. The mousedown default is prevented on both buttons, read from createEditorButtons. The order of the messages is final previewEditSave before the open of the other block; with an unchanged cell no pending navigation remains. Untested: Shift+Enter and the other chords for cells (the keydown handler accepts any Enter), a blur because the whole window lost the focus, and the host-dialog branch (hostRequests.isDialogOpen in the onLeave handler of tableCellEditor.ts) for cells.
+
+### Related requirements
+- SwRS-MDOKFSTUDIO-EDIT-013: every host source edit is one undo step and renders once.
 
 <!-- okf:links:start -->
 ### Links

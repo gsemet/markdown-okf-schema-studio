@@ -3,11 +3,10 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-PREVIEW-008
 uuid: 8b221f5d-5966-4f13-bade-745410c4c040
 title: A failed render keeps the previous page and lists its diagnostics
-description: When a render fails with an exception or yields diagnostics, the
-  extension SHALL list each diagnostic in the status region as a file, a line
-  and a message with a severity, and on a failure keep the failure message and
-  mark the previous page as stale, or show an error page when no previous page
-  exists.
+description: When a render fails or yields diagnostics, Markdown OKF Studio
+  SHALL list each diagnostic in the status region with its file, line, message
+  and severity and, on a failure, keep the failure message and mark the previous
+  page as stale, or show an error page when no previous page exists.
 project: markdown-okf-schema-studio
 scope: preview
 req_lifecycle: proposed
@@ -45,7 +44,9 @@ supersedes: []
 
 ### Normative behavior
 
-When a render fails with an exception or yields diagnostics, the extension SHALL list each diagnostic in the status region as a file, a line and a message with a severity, and on a failure keep the failure message and mark the previous page as stale, or show an error page when no previous page exists.
+When a render fails or yields diagnostics, Markdown OKF Studio SHALL list each diagnostic in the
+status region with its file, line, message and severity and, on a failure, keep the failure message
+and mark the previous page as stale, or show an error page when no previous page exists.
 
 ### Scenario S1 (nominal): Diagnostics listed
 - GIVEN a render with one warning on line 3

@@ -2,11 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-PREVIEW-032
 uuid: 3a3b04bc-e75e-4f1f-b1fe-d431e71f2bc7
-title: "Zoom scales the text and the column without a redraw"
-description: "When the zoom is set, the extension SHALL set the content font size
-  to the base size multiplied by the zoom and the content column width to the maximum
-  content width multiplied by the zoom, never wider than the pane, without drawing
-  the page again."
+title: Zoom scales the text and the column without a redraw
+description: When the zoom is set, Markdown OKF Studio SHALL scale the content
+  font size and the content column width by the zoom, never wider than the pane,
+  without drawing the page again.
 project: markdown-okf-schema-studio
 scope: preview
 req_lifecycle: proposed
@@ -48,7 +47,8 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the zoom is set, the extension SHALL set the content font size to the base size multiplied by the zoom and the content column width to the maximum content width multiplied by the zoom, never wider than the pane, without drawing the page again.
+When the zoom is set, Markdown OKF Studio SHALL scale the content font size and the content column
+width by the zoom, never wider than the pane, without drawing the page again.
 
 ### Scenario S1 (nominal): 70 and 200 percent
 
@@ -86,11 +86,6 @@ When the zoom is set, the extension SHALL set the content font size to the base 
 - WHEN the runtime context keys are computed
 - THEN the two keys are equal
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-PREVIEW-031: the buttons that set the zoom.
-- SwRS-MDOKFSTUDIO-PREVIEW-016: the page never scrolls sideways; full width mode lifts the column limit (layout-width).
-
 ### Verification notes
 
 - Method: test/core/preview/previewStyles.test.ts, unit test `T08: zoom scales the content font size and the column width together` (rule text of the font size and of the column width).
@@ -98,6 +93,12 @@ When the zoom is set, the extension SHALL set the content font size to the base 
 - Method: test/core/preview/contentPatch.test.ts, unit test `T08: two renders with different zoom have the same shell key and the same context key` (shell keys and canPatch for the two-zooms scenario, the context keys for the second).
 - Method: test/core/preview/layoutThemeStyles.test.ts (toolbar does not scale): no rule that reads the zoom variables belongs to a toolbar selector.
 - Criteria: The computed paragraph size equals the base size times the zoom. The measured column equals the smaller of the pane and the zoomed maximum width, within 40 px. shellKey and runtimeContextKey are equal for the two zooms and canPatch is true.
+- The font size is the base size multiplied by the zoom and the column width is the maximum content width multiplied by the zoom.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-PREVIEW-031: the buttons that set the zoom.
+- SwRS-MDOKFSTUDIO-PREVIEW-016: the page never scrolls sideways; full width mode lifts the column limit (layout-width).
 
 <!-- okf:links:start -->
 ### Links

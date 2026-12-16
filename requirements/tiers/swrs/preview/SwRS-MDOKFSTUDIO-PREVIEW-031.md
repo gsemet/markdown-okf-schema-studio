@@ -2,12 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-PREVIEW-031
 uuid: eaf4ffdd-66a9-4652-b38c-1f4e28184317
-title: "Zoom in and out change the zoom by 10 points within limits"
-description: "When the reader presses the Zoom in button below 200 % or the Zoom out
-  button above 70 %, the extension SHALL change the zoom by 10 percentage points,
-  set the zoom variable and the html attribute data-sphinx-preview-zoom to the new
-  value, name the value of the next click in the button tooltips and disable the button
-  at its limit."
+title: Zoom in and Zoom out change the zoom by 10 points within limits
+description: When the reader presses the Zoom in button below 200 % or the Zoom
+  out button above 70 %, Markdown OKF Studio SHALL change the zoom by 10
+  percentage points, name the next value in the button tooltips and disable the
+  button at its limit.
 project: markdown-okf-schema-studio
 scope: preview
 req_lifecycle: proposed
@@ -48,11 +47,13 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## Zoom in and out change the zoom by 10 points within limits
+## Zoom in and Zoom out change the zoom by 10 points within limits
 
 ### Normative behavior
 
-When the reader presses the Zoom in button below 200 % or the Zoom out button above 70 %, the extension SHALL change the zoom by 10 percentage points, set the zoom variable and the html attribute data-sphinx-preview-zoom to the new value, name the value of the next click in the button tooltips and disable the button at its limit.
+When the reader presses the Zoom in button below 200 % or the Zoom out button above 70 %, Markdown
+OKF Studio SHALL change the zoom by 10 percentage points, name the next value in the button tooltips
+and disable the button at its limit.
 
 ### Scenario S1 (nominal): Zoom in, one step
 
@@ -114,17 +115,18 @@ When the reader presses the Zoom in button below 200 % or the Zoom out button ab
 - WHEN the reader changes the zoom
 - THEN without an anchor the page takes the source line at the reading line as its anchor and applies it after the layout changed, so the same text stays at the reading line; with an anchor the existing anchor is kept and applied again
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-PREVIEW-032: what the zoom does to the text and the column.
-- SwRS-MDOKFSTUDIO-WORK-027: the host stores the zoom the buttons post.
-- SwRS-MDOKFSTUDIO-WORK-028: a new page starts from the saved or stored zoom.
-
 ### Verification notes
 
 - Method: test/page/runtimePageControls.test.ts, unit test `T08: zoom buttons set the zoom variable, post the preference and keep the state` (zoom in 100 to 110, zoom out 110 to 100 to 90, the start variable 1, the attribute 100 and the tooltips between the limits; that both buttons are enabled at start and that no zoom message is posted at start are not asserted); unit test `T08: the zoom limits disable the buttons and post nothing more` (80 to 70, the limit click, the page started at 200). The step 190 to 200 is untested (no test clicks it; code in change() of src/page/modules/viewControls.ts). The non-number start is untested. The two limit tooltip texts are not asserted.
 - Method: test/page/diagReq.themeZoom.requirements.test.ts, unit test `a zoom change keeps the text at the reading line, with or without an anchor already set` (both anchor cases).
 - Criteria: The variable, the attribute and the posted value equal the old zoom plus or minus 10. The zoom equals 100 and no zoom message is posted at start. The tooltip texts (title and data-tooltip, set together) equal the listed strings. The disabled flags are set at the limits only and the message count does not change after a click at the limit.
+- The zoom variable and the html attribute data-sphinx-preview-zoom are set to the new value.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-PREVIEW-032: what the zoom does to the text and the column.
+- SwRS-MDOKFSTUDIO-WORK-027: the host stores the zoom the buttons post.
+- SwRS-MDOKFSTUDIO-WORK-028: a new page starts from the saved or stored zoom.
 
 <!-- okf:links:start -->
 ### Links
@@ -136,5 +138,5 @@ When the reader presses the Zoom in button below 200 % or the Zoom out button ab
 - Depends on:
   - [SwRS-MDOKFSTUDIO-WORK-027](../workspace/SwRS-MDOKFSTUDIO-WORK-027.md): A view choice made on the page is stored for the workspace
   - [SwRS-MDOKFSTUDIO-WORK-028](../workspace/SwRS-MDOKFSTUDIO-WORK-028.md): A new page starts each view choice from the panel, stored or default value
-  - [SwRS-MDOKFSTUDIO-TRUST-003](../trust/SwRS-MDOKFSTUDIO-TRUST-003.md): The host handles the page messages of every preview, whatever the trust
+  - [SwRS-MDOKFSTUDIO-TRUST-003](../trust/SwRS-MDOKFSTUDIO-TRUST-003.md): The host handles page messages the same whatever the trust
 <!-- okf:links:end -->

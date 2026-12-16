@@ -2,10 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-TABLE-027
 uuid: 174a3c04-f670-473e-93ed-70536c3a7ac9
-title: A content patch keeps the move handles of the tables it kept
-description: While edit mode is on, when a content patch keeps a table in place
-  with the same rows and header cells, the page SHALL keep that table's row and
-  column handles as the same elements and write only what changed.
+title: "A content patch keeps the move handles of the tables it kept"
+description: "While edit mode is on and a content patch keeps a pipe table or a list-table
+  in place with the same rows and header cells, Markdown OKF Studio SHALL keep the
+  row and column handles of that table as the same elements and write only what changed."
 project: markdown-okf-schema-studio
 scope: tables
 req_lifecycle: proposed
@@ -22,9 +22,11 @@ scenarios:
 - id: S3
   title: A line added above a kept table
 - id: S4
-  title: Nothing moved, nothing written
+  title: "Nothing moved, nothing written"
 - id: S5
   title: A kept handle that holds the focus
+- id: S6
+  title: What makes a table kept
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -40,9 +42,7 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-While edit mode is on, when a content patch keeps a table in place with the same rows and header cells, the page SHALL keep that table's row and column handles as the same elements and write only what changed.
-
-A table is kept when it is the same element before and after the patch, with the same row elements and the same header cells in the same order and the same movability. A table that is new, or whose rows, header cells or movability changed, gets new handles; the handles of a table no longer in the page, or no longer movable, are removed. The handles stay in the order of the tables of the page. Turning edit mode on still builds every handle.
+While edit mode is on and a content patch keeps a pipe table or a list-table in place with the same rows and header cells, Markdown OKF Studio SHALL keep the row and column handles of that table as the same elements and write only what changed.
 
 ### Scenario S1 (nominal): A kept table and a changed table
 - GIVEN edit mode on and a page with two tables
@@ -73,15 +73,25 @@ A table is kept when it is the same element before and after the patch, with the
 - WHEN the patch is applied
 - THEN the handle no longer holds the focus, as when the handles were built again; after a move of that handle, the handle of the moved row or column gets the focus again
 
-### Related requirements
-- SwRS-MDOKFSTUDIO-TABLE-002: the row handle
-- SwRS-MDOKFSTUDIO-TABLE-004: the column handle
-- SwRS-MDOKFSTUDIO-WORK-015: the content patch keeps an unchanged block in place
+### Scenario S6 (boundary): What makes a table kept
+
+| Input | Outcome |
+| --- | --- |
+| A table that is the same element before and after the patch, with the same row elements and header cells in the same order and the same movability | Kept: it keeps its handles |
+| A table that is new, or whose rows, header cells or movability changed | Gets new handles |
+| A table no longer in the page, or no longer movable | Its handles are removed |
+| Several tables | The handles stay in the order of the tables of the page |
+| Edit mode turned on | Every handle is built |
 
 ### Verification notes
 - Method: test/page/runtimeTableHandlesKept.test.ts (a page with two tables in edit mode: the same handle and layer objects for the kept table, new ones for the changed table, removal of a table and of the last table, a line added above and a drag that saves the right row, no style write and no write of the push attribute on a second pass, a push that changes, the focus of a kept handle)
 - Method: test/page/commentRestyle.test.ts (the cases with edit mode on: the table handles of the blocks the patch kept are the same elements after a comment save and after a content patch of one paragraph; the restyled element count is printed, no limit)
 - Criteria: a kept table keeps its handle elements and layer across a patch; the attributes `data-okf-row-table`, `data-okf-col-table`, `data-okf-row-handles`, `data-okf-col-handles` and `data-okf-row-shift` are written only when their value changes; the push decision is the one of a table laid out without the push
+
+### Related requirements
+- SwRS-MDOKFSTUDIO-TABLE-002: the row handle
+- SwRS-MDOKFSTUDIO-TABLE-004: the column handle
+- SwRS-MDOKFSTUDIO-WORK-015: the content patch keeps an unchanged block in place
 
 <!-- okf:links:start -->
 ### Links
@@ -89,5 +99,5 @@ A table is kept when it is the same element before and after the patch, with the
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-TABLE-002](../../strs/tables/StRS-MDOKFSTUDIO-TABLE-002.md): A table row or column moves by its handle in edit mode
+  - [StRS-MDOKFSTUDIO-TABLE-002](../../strs/tables/StRS-MDOKFSTUDIO-TABLE-002.md): A writer moves a table row or column by its handle in edit mode
 <!-- okf:links:end -->

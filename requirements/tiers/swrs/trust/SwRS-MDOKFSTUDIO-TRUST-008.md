@@ -3,12 +3,10 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-TRUST-008
 uuid: 54d6329d-fc2e-45c3-8b66-1655e581e30c
 title: A resource reference resolves only to an existing file inside a root
-description: When the extension resolves a resource reference of a page, it
-  SHALL give the page the webview address of the file only if the reference is a
-  relative path that decodes safely, names an existing regular file whose real
-  path lies inside the folder of the document or the resource root of the
-  preview, and otherwise refuse it with the code of the failed check and remove
-  the attribute that held it.
+description: When Markdown OKF Studio resolves a resource reference of a page,
+  Markdown OKF Studio SHALL give the page the webview address of the file only
+  if the reference is a safe relative path to an existing regular file inside an
+  allowed root, and otherwise refuse it and remove the attribute.
 project: markdown-okf-schema-studio
 scope: trust
 req_lifecycle: proposed
@@ -54,7 +52,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the extension resolves a resource reference of a page, it SHALL give the page the webview address of the file only if the reference is a relative path that decodes safely, names an existing regular file whose real path lies inside the folder of the document or the resource root of the preview, and otherwise refuse it with the code of the failed check and remove the attribute that held it.
+When Markdown OKF Studio resolves a resource reference of a page, Markdown OKF Studio SHALL give the page the webview
+address of the file only if the reference is a safe relative path to an existing regular file inside
+an allowed root, and otherwise refuse it and remove the attribute.
 
 ### Scenario S1 (nominal): Accepted references
 
@@ -126,12 +126,6 @@ When the extension resolves a resource reference of a page, it SHALL give the pa
 | a srcset with a local image at 1x and a data: image at 2x | the srcset keeps the local image with 1x only, as a webview address |
 | a srcset whose candidates are all refused | the attribute is removed and the diagnostic blocked-srcset is recorded |
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-PREVIEW-006: includes outside the allowed roots are refused
-- SwRS-MDOKFSTUDIO-PREVIEW-056: the same four-round decoding rule for the targets of links
-- SwRS-MDOKFSTUDIO-MYST-009: figure images outside the document folder load
-
 ### Verification notes
 
 - Method: Unit test test/security/resource-policy.test.ts (canonicalizes local resources and rejects hostile paths; resolves parent-relative figure references through an ancestor root; still blocks references escaping the workspace root; rewrites srcset candidates without allowing data or script URLs) covers the accepted references, the refusals for data:, javascript:, vscode:// and file://, the parent-step refusal in both spellings (%2e%2e%2f decodes to a parent path and is then refused by the root rule), the escaping symbolic link and the lookup that ignores the query and fragment. The symbolic link that stays inside is served in test/security/resource-policy.memory.test.ts.
@@ -141,6 +135,13 @@ When the extension resolves a resource reference of a page, it SHALL give the pa
 - Method: Unit test test/security/html-policy.test.ts (resolves parent-relative figure images through the workspace root; strips figure images that escape even the workspace root; rewrites local resources and removes active HTML content) covers the parent-relative figure, the removed src with blocked-resource, the local image, video and poster rewrite and the mixed srcset.
 - Method: Unit test test/security/trustReq.pageBuild.requirements.test.ts (a srcset whose candidates are all refused is removed and records blocked-srcset) covers the srcset with no safe candidate, removed with one blocked-srcset diagnostic, and a mixed srcset that keeps only its local candidate, built with buildPreviewWebviewHtml in src/session/webview.ts.
 - Criteria: Containment is tested on the resolved path with path.relative against each root; the real path of the file is returned. The refusal is recorded as a diagnostic of the policy. A Windows drive path with a forward slash starts with a scheme and is refused as blocked-resource-scheme; one with a backslash is refused as invalid-resource-path. createPreviewResourcePolicy builds two roots: the folder of the document and the resource root. The suffix is the text from the first query or fragment mark of the trimmed reference. No src, poster or data attribute keeps a value the policy refused, and the rewritten srcset holds only webview addresses.
+- Criteria: A path decodes safely when no decoding step produces a parent path. The real path of the file lies inside the folder of the document or the resource root of the preview. A refusal carries the code of the failed check.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-PREVIEW-006: includes outside the allowed roots are refused
+- SwRS-MDOKFSTUDIO-PREVIEW-056: the same four-round decoding rule for the targets of links
+- SwRS-MDOKFSTUDIO-MYST-009: figure images outside the document folder load
 
 <!-- okf:links:start -->
 ### Links
@@ -148,5 +149,5 @@ When the extension resolves a resource reference of a page, it SHALL give the pa
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-TRUST-002](../../strs/trust/StRS-MDOKFSTUDIO-TRUST-002.md): Local files load only from the allowed folders
+  - [StRS-MDOKFSTUDIO-TRUST-002](../../strs/trust/StRS-MDOKFSTUDIO-TRUST-002.md): A reader sees local images and media only from allowed folders
 <!-- okf:links:end -->

@@ -114,5 +114,5 @@ sequenceDiagram
   - [SwRS-MDOKFSTUDIO-GFM-017](../../swrs/gfm/SwRS-MDOKFSTUDIO-GFM-017.md): Raw HTML tables are rebuilt from an allow-list
   - [SwRS-MDOKFSTUDIO-GFM-019](../../swrs/gfm/SwRS-MDOKFSTUDIO-GFM-019.md): A footnote renders as a reference and a footnote text
   - [SwRS-MDOKFSTUDIO-GFM-020](../../swrs/gfm/SwRS-MDOKFSTUDIO-GFM-020.md): A pipe table aligns its columns as the delimiter row says
-  - [SwRS-MDOKFSTUDIO-PREVIEW-012](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-012.md): README-style HTML renders like GitHub and shows its tag in edit mode
+  - [SwRS-MDOKFSTUDIO-PREVIEW-012](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-012.md): README-style HTML renders like GitHub and drops what is unsafe
 <!-- okf:links:end -->

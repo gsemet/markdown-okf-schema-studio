@@ -3,11 +3,10 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-PREVIEW-021
 uuid: 0a5691b9-e9e5-4ad1-8462-25465807d1e1
 title: Margin keeps blocks in the column and Full removes the limit
-description: When the width mode is Margin or Full width, the extension SHALL
-  keep tables, code blocks and figures inside the text column in Margin and let
-  them scroll or wrap instead of leaving it, and lift the column limit with a
-  page side gutter of 16 px in Full width, centring narrower tables and figures
-  at their own width in every width mode.
+description: When the width mode is Margin or Full width, Markdown OKF Studio
+  SHALL keep wide blocks inside the text column in Margin, and lift the column
+  limit in Full width, so that narrower tables and figures stay centred in every
+  mode.
 project: markdown-okf-schema-studio
 scope: preview
 req_lifecycle: proposed
@@ -49,7 +48,9 @@ supersedes: []
 
 ### Normative behavior
 
-When the width mode is Margin or Full width, the extension SHALL keep tables, code blocks and figures inside the text column in Margin and let them scroll or wrap instead of leaving it, and lift the column limit with a page side gutter of 16 px in Full width, centring narrower tables and figures at their own width in every width mode.
+When the width mode is Margin or Full width, Markdown OKF Studio SHALL keep wide blocks inside the
+text column in Margin, and lift the column limit in Full width, so that narrower tables and figures
+stay centred in every mode.
 
 ### Scenario S1 (nominal): Mode left
 - GIVEN an element marked wide in Auto mode
@@ -81,20 +82,21 @@ When the width mode is Margin or Full width, the extension SHALL keep tables, co
 | Paragraph with an image and a sentence | Not marked; a mark left on a paragraph that no longer qualifies is removed |
 | Top-level paragraph holding two images and no text | Not marked as a figure |
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-PREVIEW-023: a table wider than the column in Margin scrolls inside its own box.
-
-### Known issues
-- Known issue: docs/user/settings.md says that with the setting at 0 all three modes look the same, but Full width uses a 16 px gutter where Margin and Auto use up to 78 px (not identical, and not tested).
-- Known issue: The figure mark requires exactly one child element, while the Auto breakout treats any image of a text-free top-level paragraph as its wrapper, so a paragraph of two images can break out in Auto without being marked as a figure (and so without being centred).
-
 ### Verification notes
 - Method: test/page/runtimePageControls.test.ts (wide table in Margin, mode left, paragraph marked as a figure): unit tests T10 only elements wider than the column are flagged, and only in Auto; T10b a paragraph holding only an image is marked as a figure in every width mode; the text case is verified by inspection of widthMode.ts.
 - Method: test/core/preview/previewStyles.test.ts (Full width in a wide pane): unit tests P7 full width uses the 16 px gutter a broken-out table keeps in auto and T10 full width lifts the column limit.
 - Method: test/visual/capture_layout_checks.py (all visual cases): visual checks of width-mode breaks, the width-mode checks including the Full width halves of v66 to v71, v80 and v83, and the narrow table and figure checks; the centring rule has no unit test.
 - Method: test/core/preview/layoutThemeStyles.test.ts (centring): the rules of the table margin and of the figure paragraph; test/page/widthModeScenarios.test.ts (negative figure mark): an image with a sentence and a paragraph of two images are not marked, and a mark left on a paragraph that no longer qualifies is removed.
 - Criteria: No wide mark exists in Margin and the page has no sideways scroll; the Full width rule sets column width 100000px and gutter 16px; gutters are at least 15 px and side margins 16 px within 2 px; left and right free space of the table and figure are equal and the code block starts at the column edge; the figure attribute is present exactly on image-only top-level paragraphs.
+- In Margin, tables, code blocks and figures scroll or wrap instead of leaving the column; in Full width the page keeps a side gutter of 16 px; narrower tables and figures are centred at their own width in every width mode.
+
+### Known issues
+- Known issue: docs/user/settings.md says that with the setting at 0 all three modes look the same, but Full width uses a 16 px gutter where Margin and Auto use up to 78 px (not identical, and not tested).
+- Known issue: The figure mark requires exactly one child element, while the Auto breakout treats any image of a text-free top-level paragraph as its wrapper, so a paragraph of two images can break out in Auto without being marked as a figure (and so without being centred).
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-PREVIEW-023: a table wider than the column in Margin scrolls inside its own box.
 
 <!-- okf:links:start -->
 ### Links

@@ -3,10 +3,9 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-PREVIEW-034
 uuid: cc02b227-6a56-451b-9ba1-51a65e89703e
 title: A standalone page follows a theme change with no reload
-description: When the host of a standalone page sends a changed theme kind, the
-  page SHALL switch to the matching light or dark theme at once, with no reload,
-  while the forced Dark, White and Cream modes keep painting the page when one
-  is chosen, and the current mode shows the host's theme.
+description: When the host of a standalone page sends a changed theme kind,
+  Markdown OKF Studio SHALL switch the page to the matching light or dark theme
+  at once, with no reload, while a chosen forced mode keeps painting the page.
 project: markdown-okf-schema-studio
 scope: preview
 req_lifecycle: proposed
@@ -41,7 +40,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the host of a standalone page sends a changed theme kind, the page SHALL switch to the matching light or dark theme at once, with no reload, while the forced Dark, White and Cream modes keep painting the page when one is chosen, and the current mode shows the host's theme.
+When the host of a standalone page sends a changed theme kind, Markdown OKF Studio SHALL switch the
+page to the matching light or dark theme at once, with no reload, while a chosen forced mode keeps
+painting the page.
 
 ### Scenario S1 (nominal): A theme change switches the page with no reload
 
@@ -71,6 +72,7 @@ When the host of a standalone page sends a changed theme kind, the page SHALL sw
 
 - Method: test/page/themeMode.standalone.test.ts (the switch), test/session/standaloneTheme.test.ts (the shell key), test/page/standaloneThemeInChromium.test.ts (one frame, light then dark with no reload, pixels, forced Cream)
 - Criteria: one class change switches the page; the frame's document is the same before and after.
+- The Current mode shows the host theme.
 
 <!-- okf:links:start -->
 ### Links

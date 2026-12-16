@@ -105,8 +105,8 @@ stateDiagram-v2
   - [SwRS-MDOKFSTUDIO-EDIT-028](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-028.md): Cmd/Ctrl+C copies the exact Markdown of the selected blocks
   - [SwRS-MDOKFSTUDIO-EDIT-029](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-029.md): Cut removes the selected blocks with one blank separator
   - [SwRS-MDOKFSTUDIO-EDIT-030](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-030.md): Paste inserts the clipboard as new blocks after the selection or insert point
-  - [SwRS-MDOKFSTUDIO-TRUST-003](../../swrs/trust/SwRS-MDOKFSTUDIO-TRUST-003.md): The host handles the page messages of every preview, whatever the trust
-  - [SwRS-MDOKFSTUDIO-TRUST-013](../../swrs/trust/SwRS-MDOKFSTUDIO-TRUST-013.md): A page message is matched to the shown render or document by the gate of its type
+  - [SwRS-MDOKFSTUDIO-TRUST-003](../../swrs/trust/SwRS-MDOKFSTUDIO-TRUST-003.md): The host handles page messages the same whatever the trust
+  - [SwRS-MDOKFSTUDIO-TRUST-013](../../swrs/trust/SwRS-MDOKFSTUDIO-TRUST-013.md): A page message reaches its handler only if the gate of its type passes
 - Depends on:
   - [SwRS-MDOKFSTUDIO-EDIT-009](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-009.md): One edit at a time: an open editor blocks other edits, opens and refreshes
   - [SwRS-MDOKFSTUDIO-EDIT-013](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-013.md): Every host source edit is one undo step, renders once and reports a failed apply

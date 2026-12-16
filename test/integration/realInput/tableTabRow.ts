@@ -39,7 +39,7 @@ const HINT = "[data-sphinx-preview-table-cell-hint]";
  * @tests_req SwRS-MDOKFSTUDIO-TABLE-007#S6
  * @tests_req SwRS-MDOKFSTUDIO-TABLE-007#S8
  * @tests_req SwRS-MDOKFSTUDIO-TABLE-024#S1
- * @tests_req SwRS-MDOKFSTUDIO-TABLE-024#S2
+ * @tests_req SwRS-MDOKFSTUDIO-TABLE-030#S1
  */
 export async function scenarioTableTabRow(page: Page): Promise<void> {
   await withDocument("realinput-table-tab-row", TABLE_TAB_ROW_DOCUMENT, async (document) => {

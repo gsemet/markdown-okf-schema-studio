@@ -3,11 +3,9 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-PREVIEW-014
 uuid: b1b0a10a-7fcb-4e6a-a032-35bb5dca4685
 title: Inline code shows a front matter value of the document
-description: When inline code in the body is exactly = this.field or =this.field
-  and the front matter of the document holds a value for that field, the preview
-  SHALL show that value as plain text in place of the inline code, and SHALL
-  show the inline code as written with a warning style and report a warning when
-  the field is missing.
+description: "When inline code in the body is exactly = this.field or =this.field
+  and the front matter of the document holds a value for that field, Markdown OKF
+  Studio SHALL show that value as plain text in place of the inline code."
 project: MDOKFSTUDIO
 scope: preview
 req_lifecycle: proposed
@@ -44,7 +42,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When inline code in the body is exactly = this.field or =this.field and the front matter of the document holds a value for that field, the preview SHALL show that value as plain text in place of the inline code, and SHALL show the inline code as written with a warning style and report a warning when the field is missing.
+When inline code in the body is exactly = this.field or =this.field and the front matter of the
+document holds a value for that field, Markdown OKF Studio SHALL show that value as plain text in
+place of the inline code.
 
 ### Scenario S1 (nominal): A field of the front matter in the text
 

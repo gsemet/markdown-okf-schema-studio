@@ -2,14 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-TABLE-015
 uuid: ba0a58cd-426c-4217-9f71-3a3410cc1527
-title: The Table action inserts a pipe table of the chosen size on its own lines
-description: When the writer runs the Table action with a size of R x C, 1 to 9
-  each, in a block editor, the extension SHALL insert after the end of the
-  selection a pipe table of C columns with a header row of cells "Column 1" to
-  "Column C", a --- delimiter row and R minus 1 empty body rows, add only the
-  blank lines needed to set it apart, leave the selection untouched and select
-  the first header cell, and insert nothing for a missing, malformed or
-  out-of-range size.
+title: "The Table action inserts a pipe table of the chosen size"
+description: "When a writer runs the Table action with a size of rows by columns in
+  a block editor, Markdown OKF Studio SHALL insert a pipe table of that size after
+  the selection, with a header row, a delimiter row and empty body rows, and select
+  its first header cell."
 project: markdown-okf-schema-studio
 scope: tables
 req_lifecycle: proposed
@@ -47,11 +44,11 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## The Table action inserts a pipe table of the chosen size on its own lines
+## The Table action inserts a pipe table of the chosen size
 
 ### Normative behavior
 
-When the writer runs the Table action with a size of R x C, 1 to 9 each, in a block editor, the extension SHALL insert after the end of the selection a pipe table of C columns with a header row of cells "Column 1" to "Column C", a --- delimiter row and R minus 1 empty body rows, add only the blank lines needed to set it apart, leave the selection untouched and select the first header cell, and insert nothing for a missing, malformed or out-of-range size.
+When a writer runs the Table action with a size of rows by columns in a block editor, Markdown OKF Studio SHALL insert a pipe table of that size after the selection, with a header row, a delimiter row and empty body rows, and select its first header cell.
 
 ### Scenario S1 (nominal): 3 rows and 4 columns
 - GIVEN an empty block and the size 3x4
@@ -99,17 +96,17 @@ When the writer runs the Table action with a size of R x C, 1 to 9 each, in a bl
 | GFM mode | Table, HTML table and Column alignment; Table with caption, List table and Pipe table are not offered |
 | MyST mode | all six: Table, HTML table, Column alignment, Table with caption, List table and Pipe table |
 
-### Related requirements
-- SwRS-MDOKFSTUDIO-TABLE-016: Column alignment, offered in the same modes.
-- SwRS-MDOKFSTUDIO-TABLE-017: Table with caption, offered in MyST mode.
-- SwRS-MDOKFSTUDIO-TABLE-018: HTML table, offered in GFM and MyST modes.
-
 ### Verification notes
 - Method: test/page/modules/tableInsertAfterTable.test.ts (the caret in a pipe table, a list-table or an HTML table: the table goes after it); test/page/modules/editActions.test.ts (3x4, size limits 1x1 and 9x9, the first header cell selection, middle of a paragraph, after a line break or a blank line, selection kept, refused sizes, and the block-only scope: the table action is for blocks only; emoji is for blocks and cells). The mode rows other than Table with caption are read from the descriptors in src/core/palette/paletteActions.ts and the additive mode rule in src/page/modules/editPalette.ts and have no test (untested); the mode filtering of the palette in general belongs to the palette-slash scope.
 - Method: test/page/modules/slashMenu.test.ts (P11: the table cell palette lists only the actions allowed in a cell; cell scope row).
 - Method: test/page/modules/markdownTable.test.ts (T24: the table inserted by the palette parses back with its header and empty rows).
 - Method: test/page/runtimeEditPalette.test.ts (T24: one click on a grid cell inserts the table as one undo step and keeps the editor open).
 - Criteria: The inserted text, the edit start and end with the expected blank lines, the selection range, an undefined edit for every refused size, and the scopes of the action. The grid popover is specified by the palette-slash scope.
+
+### Related requirements
+- SwRS-MDOKFSTUDIO-TABLE-016: Column alignment, offered in the same modes.
+- SwRS-MDOKFSTUDIO-TABLE-017: Table with caption, offered in MyST mode.
+- SwRS-MDOKFSTUDIO-TABLE-018: HTML table, offered in GFM and MyST modes.
 
 <!-- okf:links:start -->
 ### Links

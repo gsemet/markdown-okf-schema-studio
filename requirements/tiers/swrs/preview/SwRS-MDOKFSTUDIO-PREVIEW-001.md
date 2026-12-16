@@ -2,11 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-PREVIEW-001
 uuid: 0b6e83d2-0342-4f9a-8fa9-af6b80f8e294
-title: The preview renders the unsaved buffer in process and keeps the newest
-  edit
-description: When the active Markdown buffer changes, the extension SHALL render
-  the buffer text, saved or unsaved, completely to HTML inside the extension
-  process and keep only the result of the newest edit.
+title: The preview renders the unsaved buffer and keeps the newest edit
+description: When the active Markdown buffer changes, Markdown OKF Studio SHALL
+  render the buffer text, saved or unsaved, completely to HTML inside the
+  extension process and keep only the result of the newest edit.
 project: markdown-okf-schema-studio
 scope: preview
 req_lifecycle: proposed
@@ -39,11 +38,13 @@ default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
 
-## The preview renders the unsaved buffer in process and keeps the newest edit
+## The preview renders the unsaved buffer and keeps the newest edit
 
 ### Normative behavior
 
-When the active Markdown buffer changes, the extension SHALL render the buffer text, saved or unsaved, completely to HTML inside the extension process and keep only the result of the newest edit.
+When the active Markdown buffer changes, Markdown OKF Studio SHALL render the buffer text, saved or
+unsaved, completely to HTML inside the extension process and keep only the result of the newest
+edit.
 
 ### Scenario S1 (nominal): Render the unsaved buffer in process
 

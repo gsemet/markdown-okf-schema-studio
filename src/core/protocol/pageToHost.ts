@@ -288,7 +288,7 @@ export const PAGE_TO_HOST_VALIDATORS: { readonly [T in PageToHostType]: MessageV
       && message.originalText.length <= MAX_EDIT_TEXT_LENGTH && message.editedText.length <= MAX_EDIT_TEXT_LENGTH),
   // @implements_req SwRS-MDOKFSTUDIO-EDIT-042
   previewEditCancel: stateMessage("previewEditCancel"),
-  // @implements_req SwRS-MDOKFSTUDIO-FM-027
+  // @implements_req SwRS-MDOKFSTUDIO-FM-036
   previewFrontmatterSave: stateMessage("previewFrontmatterSave", (message) => message.frontmatterAction === "remove"
     || Object.prototype.hasOwnProperty.call(message, "fieldValue")),
   // @implements_req SwRS-MDOKFSTUDIO-EDIT-001

@@ -2,11 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-TABLE-004
 uuid: 3300dbba-2fff-4668-9df9-4634c64e9f01
-title: Table column handle reorders columns in edit mode
-description: When the writer drags the handle above a column of a pipe table or
-  a list-table in edit mode onto another column, or presses Alt+Left or
-  Alt+Right on that handle, the extension SHALL move that column to the new
-  position in every row as one source edit.
+title: "A column handle reorders the columns of a pipe table or a list-table"
+description: "When a writer drags the handle above a column of a pipe table or a list-table
+  in edit mode onto another column, or presses Alt+Left or Alt+Right on it, Markdown
+  OKF Studio SHALL move that column in every row as one source edit."
 project: markdown-okf-schema-studio
 scope: tables
 req_lifecycle: proposed
@@ -51,11 +50,11 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## Table column handle reorders columns in edit mode
+## A column handle reorders the columns of a pipe table or a list-table
 
 ### Normative behavior
 
-When the writer drags the handle above a column of a pipe table or a list-table in edit mode onto another column, or presses Alt+Left or Alt+Right on that handle, the extension SHALL move that column to the new position in every row as one source edit.
+When a writer drags the handle above a column of a pipe table or a list-table in edit mode onto another column, or presses Alt+Left or Alt+Right on it, Markdown OKF Studio SHALL move that column in every row as one source edit.
 
 ### Scenario S1 (nominal): Dragging the handle of a column
 
@@ -131,6 +130,16 @@ When the writer drags the handle above a column of a pipe table or a list-table 
 - WHEN a column handle is dragged and held in the handle strip at 80 percent of the third column
 - THEN the element at the pointer is not inside the toolbar: the toolbar (x 540 to 642, y 12 to 146 in the frame) ends right of the strip point (x 504 for the pipe table, 453 for the list-table)
 
+### Verification notes
+
+- Method: test/integration/tableMoves.ts (real VS Code window: a real mouse drag of a column handle of a pipe table and of a list-table, held over the handle strip (not under the floating toolbar in the 1400x900 window, scenario Handle strip at the top of the page) and the middle of a column: marker on the nearest gap, none outside the table, a release outside leaves the document as it was, a release in the strip moves the column).
+- Method: test/page/runtimeTableRowMove.test.ts (a column drag over the handle strip shows the marker on the nearest gap, none beyond the strip or beside the table, and a drop in the strip moves the column).
+- Method: test/page/modules/tableColumnMove.test.ts (a pipe column moves with its colons, padding and outer pipes as written; the model refuses an index outside the table or the same place; a list-table column moves with continuation lines, empty and nested cells, indentation, fence and line endings, and the `:widths:` numbers; ragged rows and non-list-tables refused; the same grid after a conversion).
+- Method: test/page/runtimeTableRowMove.test.ts (column handles above the columns of a pipe table and a list-table, outside the cells, none for a captioned table or a one-column table; a drag moves with one save and no cell editor; a drop in place requests nothing; Alt+Left and Alt+Right; refused or unreadable source; a click on a handle; a move while a cell editor is open).
+- Method: test/integration/tableMoves.ts (real VS Code window: real mouse drag and Alt+Left of a column of a pipe table and of a list-table, the handles above their header cells, and a column dragged while a cell editor is open).
+- Method: test/page/modules/tableColumnMove.test.ts (a block id ending the last cell is lifted to the end of its row by a move and by an insert after the last column; a tail stays at the end of the line; an anchor element moves with its cell; a cell that is only the id is emptied), test/page/runtimeTableRowMove.test.ts (Alt+Left on a column handle of a table whose row has a block id after its pipe saves the table with the tail kept) and test/integration/realInput/tableRowTokens.ts (real VS Code window: replays 271-c1b-1 and 271-c1b-2).
+- Criteria: the saved text equals the source with the cells of every line reordered; one `previewEditSave` per move; each handle rectangle lies above the header row and its centre is within 2 px of the column's centre.
+
 ### Known issues
 
 - Known issue: A column handle only appears for a pipe table or a `{list-table}` written directly in the document, as the row handle; a captioned `{table}` and an HTML table cannot be reordered with it.
@@ -142,21 +151,11 @@ When the writer drags the handle above a column of a pipe table or a list-table 
 - SwRS-MDOKFSTUDIO-TABLE-002: the handle of a body row, whose drag, key, refusal and conversion rules this requirement repeats for the columns.
 - SwRS-MDOKFSTUDIO-TABLE-014: the serialization that keeps the unchanged lines and cells of a table as written.
 
-### Verification notes
-
-- Method: test/integration/tableMoves.ts (real VS Code window: a real mouse drag of a column handle of a pipe table and of a list-table, held over the handle strip (not under the floating toolbar in the 1400x900 window, scenario Handle strip at the top of the page) and the middle of a column: marker on the nearest gap, none outside the table, a release outside leaves the document as it was, a release in the strip moves the column).
-- Method: test/page/runtimeTableRowMove.test.ts (a column drag over the handle strip shows the marker on the nearest gap, none beyond the strip or beside the table, and a drop in the strip moves the column).
-- Method: test/page/modules/tableColumnMove.test.ts (a pipe column moves with its colons, padding and outer pipes as written; the model refuses an index outside the table or the same place; a list-table column moves with continuation lines, empty and nested cells, indentation, fence and line endings, and the `:widths:` numbers; ragged rows and non-list-tables refused; the same grid after a conversion).
-- Method: test/page/runtimeTableRowMove.test.ts (column handles above the columns of a pipe table and a list-table, outside the cells, none for a captioned table or a one-column table; a drag moves with one save and no cell editor; a drop in place requests nothing; Alt+Left and Alt+Right; refused or unreadable source; a click on a handle; a move while a cell editor is open).
-- Method: test/integration/tableMoves.ts (real VS Code window: real mouse drag and Alt+Left of a column of a pipe table and of a list-table, the handles above their header cells, and a column dragged while a cell editor is open).
-- Method: test/page/modules/tableColumnMove.test.ts (a block id ending the last cell is lifted to the end of its row by a move and by an insert after the last column; a tail stays at the end of the line; an anchor element moves with its cell; a cell that is only the id is emptied), test/page/runtimeTableRowMove.test.ts (Alt+Left on a column handle of a table whose row has a block id after its pipe saves the table with the tail kept) and test/integration/realInput/tableRowTokens.ts (real VS Code window: replays 271-c1b-1 and 271-c1b-2).
-- Criteria: the saved text equals the source with the cells of every line reordered; one `previewEditSave` per move; each handle rectangle lies above the header row and its centre is within 2 px of the column's centre.
-
 <!-- okf:links:start -->
 ### Links
 
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-TABLE-002](../../strs/tables/StRS-MDOKFSTUDIO-TABLE-002.md): A table row or column moves by its handle in edit mode
+  - [StRS-MDOKFSTUDIO-TABLE-002](../../strs/tables/StRS-MDOKFSTUDIO-TABLE-002.md): A writer moves a table row or column by its handle in edit mode
 <!-- okf:links:end -->

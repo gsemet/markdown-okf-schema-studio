@@ -2,12 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-FM-026
 uuid: 2ec5f533-e4bb-42c2-8a1c-bdc26081a8fb
-title: "List fields and link lists are edited item by item"
-description: "When a writer opens the editor of a list field, the extension SHALL
-  show one text input per item, each with a drag handle and a remove button, an Add
-  item button and no Save or Cancel button, and let the writer add, remove, reorder
-  and save the items from the keyboard or by drag, with the known Markdown file stems
-  offered on a list of filename-stem links."
+title: A writer edits a list field item by item
+description: "When a writer opens the editor of a list field, Markdown OKF Studio
+  SHALL show one text input per item with a drag handle and a remove button, and an
+  Add item button, and let the writer add, remove, reorder and save the items from
+  the keyboard or by drag."
 project: markdown-okf-schema-studio
 scope: frontmatter
 req_lifecycle: proposed
@@ -58,11 +57,11 @@ default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
 
-## List fields and link lists are edited item by item
+## A writer edits a list field item by item
 
 ### Normative behavior
 
-When a writer opens the editor of a list field, the extension SHALL show one text input per item, each with a drag handle and a remove button, an Add item button and no Save or Cancel button, and let the writer add, remove, reorder and save the items from the keyboard or by drag, with the known Markdown file stems offered on a list of filename-stem links.
+When a writer opens the editor of a list field, Markdown OKF Studio SHALL show one text input per item with a drag handle and a remove button, and an Add item button, and let the writer add, remove, reorder and save the items from the keyboard or by drag.
 
 ### Scenario S1 (nominal): A list field shows one input per item
 
@@ -133,6 +132,15 @@ When a writer opens the editor of a list field, the extension SHALL show one tex
 - WHEN the writer types that stem in an item
 - THEN no warning is shown, and a value outside the known stems (such as zzz) still warns
 
+### Verification notes
+
+- Method: test/page/runtimeFrontmatterEditor.test.ts (one input per item with handle, remove and Add item buttons; leaving the editor saves an array of strings, the field menu focus and a drag do not save; ArrowDown reorder and renumbering; add, reorder, remove and direct array saves; drag shows the insertion boundary).
+- Method: test/page/runtimeFrontmatterFields.test.ts (Enter inserts an empty item and focuses it; Enter in an empty last item removes it and saves; Enter with Shift or Alt or while composing does not touch the list; Backspace in an empty item removes it and moves focus; Cmd or Ctrl+Enter saves the list; link list datalist on every input, none for a missing or invalid attribute, the warning, the save still posted; no warning for a known stem outside the dropdown, a warning for an unknown one).
+- Method: test/core/frontmatter/linkSuggestions.test.ts (a sibling past the 500th stem is known, no known list when nothing was capped, the suggestions start with the document's folder, are ordered by folder distance, deduplicated and capped at 500) and test/core/frontmatter/propertiesTable.test.ts (the known stems are a second escaped row attribute).
+- Method: visual scenarios frontmatter-editing/v07 and v08 (cream and dark): editing a sibling item in a workspace of more than 500 Markdown files shows no missing-file warning.
+- Criteria: Items are shown and saved as strings.
+- Detail: the editor has no Save or Cancel button, and the known Markdown file stems are offered on a list of filename-stem links (scenarios S2 and S7).
+
 ### Known issues
 
 - Known issue: list items are edited as strings: a number in a list is saved as text.
@@ -142,14 +150,6 @@ When a writer opens the editor of a list field, the extension SHALL show one tex
 
 - SwRS-MDOKFSTUDIO-FM-028: the commit rules of every field editor (Escape, saving in flight, refused saves).
 - SwRS-MDOKFSTUDIO-FM-024: the Set to null button inside a nullable list editor.
-
-### Verification notes
-
-- Method: test/page/runtimeFrontmatterEditor.test.ts (one input per item with handle, remove and Add item buttons; leaving the editor saves an array of strings, the field menu focus and a drag do not save; ArrowDown reorder and renumbering; add, reorder, remove and direct array saves; drag shows the insertion boundary).
-- Method: test/page/runtimeFrontmatterFields.test.ts (Enter inserts an empty item and focuses it; Enter in an empty last item removes it and saves; Enter with Shift or Alt or while composing does not touch the list; Backspace in an empty item removes it and moves focus; Cmd or Ctrl+Enter saves the list; link list datalist on every input, none for a missing or invalid attribute, the warning, the save still posted; no warning for a known stem outside the dropdown, a warning for an unknown one).
-- Method: test/core/frontmatter/linkSuggestions.test.ts (a sibling past the 500th stem is known, no known list when nothing was capped, the suggestions start with the document's folder, are ordered by folder distance, deduplicated and capped at 500) and test/core/frontmatter/propertiesTable.test.ts (the known stems are a second escaped row attribute).
-- Method: visual scenarios frontmatter-editing/v07 and v08 (cream and dark): editing a sibling item in a workspace of more than 500 Markdown files shows no missing-file warning.
-- Criteria: Items are shown and saved as strings.
 
 <!-- okf:links:start -->
 ### Links

@@ -82,5 +82,5 @@ When the package step has written the VSIX, the package step SHALL scan every en
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-TRUST-006](../../strs/trust/StRS-MDOKFSTUDIO-TRUST-006.md): The extension is built from pinned dependencies and ships what it loads
+  - [StRS-MDOKFSTUDIO-TRUST-006](../../strs/trust/StRS-MDOKFSTUDIO-TRUST-006.md): A maintainer builds the extension from pinned dependencies
 <!-- okf:links:end -->

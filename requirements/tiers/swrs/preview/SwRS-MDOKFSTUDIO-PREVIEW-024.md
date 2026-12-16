@@ -4,11 +4,9 @@ id: SwRS-MDOKFSTUDIO-PREVIEW-024
 uuid: 30f9146a-25f8-4285-baf4-558726ce1434
 title: Body text keeps clear of the floating toolbar
 description: When the floating toolbar overlaps the text column at the top of a
-  document whose first block is running text (not an interactive first element
-  nor a box), the extension SHALL make the text of the first blocks wrap outside
-  the toolbar rectangle and SHALL start every other top-level block within the
-  toolbar's reach below that rectangle, and SHALL reserve nothing when the
-  toolbar sits beside the column.
+  document whose first block is running text, Markdown OKF Studio SHALL make the
+  text of the first blocks wrap outside the toolbar rectangle and start every
+  other top-level block below it.
 project: markdown-okf-schema-studio
 scope: preview
 req_lifecycle: proposed
@@ -55,13 +53,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the floating toolbar overlaps the text column at the top of a document whose first block is running text (not an interactive first element nor a box), the extension SHALL make the text of the first blocks wrap outside the toolbar rectangle and SHALL start every other top-level block within the toolbar's reach below that rectangle, and SHALL reserve nothing when the toolbar sits beside the column.
-
-- Running text is a paragraph, a heading, a list or a definition list. Every other top-level block is a box: a table, a figure, an image-only paragraph, a code block, an admonition, an aside, a blockquote, a details block, a grid or card, a tab set, a diagram, a math block, a rule, an open block editor frame (with its palette) and any other block the renderer adds later. Edit-mode insert points, label anchor rows, comment chips and hidden or folded blocks are neither: they never move.
-- The rule is the same in every width mode (Margin, Auto, Full width) and at every pane width where the toolbar overlaps the column: in Full width mode that is every width, in Margin and Auto up to about 1100 px with the expanded toolbar.
-- The interactive first elements keep their own remedy (SwRS-MDOKFSTUDIO-PREVIEW-019) and no float is added. A first block that is a box keeps its 40 px gap (SwRS-MDOKFSTUDIO-PREVIEW-018) and no float is added either.
-- A top-level heading clears an image, figure or table aligned left or right (MyST `:align:` or the HTML `align` attribute) before it, never the toolbar float.
-- The content root `main#sphinx-myst-preview-content` carries the attribute `data-okf-aligned-float` exactly while it holds an image, figure or table aligned left or right (the class `align-left` or `align-right`, or the HTML `align` attribute with the value left or right in any case). The style rules that depend on such an element test this attribute; none tests the content root with `:has()`. The extension writes it in the page it renders and in the exported file, so the layout needs no page script; the page brings it up to date after a change of the content. The attribute alone never makes a page another one for a content patch.
+When the floating toolbar overlaps the text column at the top of a document whose first block is
+running text, Markdown OKF Studio SHALL make the text of the first blocks wrap outside the toolbar
+rectangle and start every other top-level block below it.
 
 ### Scenario S1 (nominal): Expanded toolbar over a narrow column
 - GIVEN a 393 px pane whose column content box runs from 31 to 362 px, the expanded floating toolbar from 277 to 379 px and from 12 to 178 px, and a heading followed by a paragraph and a note as the first blocks
@@ -120,6 +114,13 @@ When the floating toolbar overlaps the text column at the top of a document whos
 | an exported file, with no page script | carries the attribute for the content it keeps: an aligned element that left with an open editor does not count |
 | a rendered page or an exported file opened with scripts off | has the layout of the two cases above |
 
+### Verification notes
+
+- Method: Unit tests "CR 226: ..." in test/page/modules/firstClearance.test.ts (published properties for an overlapping narrow column, a scrolled page, a collapsed toolbar, a toolbar beside the column, a toolbar on the left, each interactive first element, a box first and a hidden float); visual scenarios in test/visual/toolbarFloatScenarios.ts: layout-width/v88-toolbar-float-first-lines-cream-393 (text wraps), layout-width/v89-toolbar-float-box-below-reach-cream-900 (a table below the toolbar, centred), layout-width/v90-heading-clears-raw-align-light-900 (headings clear aligned tables); palette-slash/v28-palette-clears-text-rule-cream-900 (an editor frame below the palette) and the first-gap scenarios of layout-width (a box first keeps its 40 px gap).
+- Method: test/core/preview/alignedFloat.test.ts (the attribute on the rendered page and on the exported file, the unchanged shell of a patched page, no `:has()` on the content root) and, in Chromium in the `visual` CI job, test/page/alignedFloatLayout.test.ts (the computed layout of a page and an exported file with scripts off, and the switch after changes of the page and after content patches, in both directions).
+- Criteria: The attribute is present exactly in the cases of the tables; the toolbar float is displayed and the top-level boxes clear right only without it, and the top-level headings clear both sides only with it. The published width and height match the toolbar rectangle inside the column plus the 8 px margin, 0 px in the No float cases; in the headless pages, no client rectangle of the first paragraph's or the heading's text intersects the toolbar, the table's top is at or below the toolbar's bottom and its centre within 2 px of the column's, and each heading's top is at or below the bottom of the aligned table before it.
+- The rule does not apply to an interactive first element or a box. Nothing is reserved when the toolbar sits beside the column. The wrap, the start below the toolbar rectangle and the reserve of nothing are one layout behaviour (scenarios S1 to S8).
+
 ### Known issues
 
 - Known issue: Only text lines wrap: the border of a heading (the h1 rule) that starts beside the float still runs under the toolbar.
@@ -129,17 +130,11 @@ When the floating toolbar overlaps the text column at the top of a document whos
 - Known issue: An opened review comment panel near the top keeps its place, so opening a comment never moves the page: its text wraps around the toolbar, but its border and tint may run under the toolbar, like the underline of a heading.
 - Known issue: An image aligned with the HTML `align` attribute in a Markdown file loses the attribute when rendered (`mystRawHtml.ts` keeps `align` on div, p, center, hr and headings only; tables keep it by another path), so the image case is covered by the CSS only, not by a visual test.
 
-### Verification notes
-
-- Method: Unit tests "CR 226: ..." in test/page/modules/firstClearance.test.ts (published properties for an overlapping narrow column, a scrolled page, a collapsed toolbar, a toolbar beside the column, a toolbar on the left, each interactive first element, a box first and a hidden float); visual scenarios in test/visual/toolbarFloatScenarios.ts: layout-width/v88-toolbar-float-first-lines-cream-393 (text wraps), layout-width/v89-toolbar-float-box-below-reach-cream-900 (a table below the toolbar, centred), layout-width/v90-heading-clears-raw-align-light-900 (headings clear aligned tables); palette-slash/v28-palette-clears-text-rule-cream-900 (an editor frame below the palette) and the first-gap scenarios of layout-width (a box first keeps its 40 px gap).
-- Method: test/core/preview/alignedFloat.test.ts (the attribute on the rendered page and on the exported file, the unchanged shell of a patched page, no `:has()` on the content root) and, in Chromium in the `visual` CI job, test/page/alignedFloatLayout.test.ts (the computed layout of a page and an exported file with scripts off, and the switch after changes of the page and after content patches, in both directions).
-- Criteria: The attribute is present exactly in the cases of the tables; the toolbar float is displayed and the top-level boxes clear right only without it, and the top-level headings clear both sides only with it. The published width and height match the toolbar rectangle inside the column plus the 8 px margin, 0 px in the No float cases; in the headless pages, no client rectangle of the first paragraph's or the heading's text intersects the toolbar, the table's top is at or below the toolbar's bottom and its centre within 2 px of the column's, and each heading's top is at or below the bottom of the aligned table before it.
-
 <!-- okf:links:start -->
 ### Links
 
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-PREVIEW-006](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-006.md): The first element starts clear of the top and of the floating toolbar
+  - [StRS-MDOKFSTUDIO-PREVIEW-006](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-006.md): A reader sees every document start clear of the top and the toolbar
 <!-- okf:links:end -->

@@ -973,8 +973,8 @@ test("strict mode warns on unknown fields; lenient mode does not", () => {
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-FM-010#S5
-// @tests_req SwRS-MDOKFSTUDIO-FM-010#S6
+// @tests_req SwRS-MDOKFSTUDIO-FM-035#S1
+// @tests_req SwRS-MDOKFSTUDIO-FM-035#S2
 test("missing required fields are exposed as an ordered schema summary", () => {
   const fsRoot = makeSyntheticFs({
     "_schema/note.schema.yaml": [
@@ -1244,7 +1244,7 @@ test("T41: a custom key goes after the last row of the table, where non-schema k
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-FM-032#S1
-// @tests_req SwRS-MDOKFSTUDIO-FM-032#S4
+// @tests_req SwRS-MDOKFSTUDIO-FM-037#S1
 test("T41: beforeField inserts above the named field with a one-line diff", () => {
   const source = "---\nscope: Core\nstatus: draft\n---\nBody\n";
   const patch = createFrontmatterFieldPatch(source, "type", "SwRS", { beforeField: "scope" });
@@ -1269,7 +1269,7 @@ test("T41: beforeField inserts above the named field with a one-line diff", () =
   );
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-FM-032#S7
+// @tests_req SwRS-MDOKFSTUDIO-FM-037#S4
 test("T41: plain scalar safety", () => {
   for (const safe of ["Ann", "two words", "a-b", "x.y"]) {
     assert.equal(isPlainSafeScalar(safe), true, safe);
@@ -1281,7 +1281,7 @@ test("T41: plain scalar safety", () => {
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-FM-032#S7
+// @tests_req SwRS-MDOKFSTUDIO-FM-037#S4
 test("T41: plainScalar writes a new custom key's text unquoted only when safe", () => {
   const edit = (value: string) => {
     const source = '---\nstatus: review\napprover: ""\npriority: 3\n---\n';
@@ -1299,7 +1299,7 @@ test("T41: plainScalar writes a new custom key's text unquoted only when safe", 
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-FM-032#S7
+// @tests_req SwRS-MDOKFSTUDIO-FM-037#S4
 test("T41: without plainScalar an edited quoted value keeps its quotes", () => {
   const source = '---\napprover: ""\n---\n';
   const patch = createFrontmatterFieldPatch(source, "approver", "Ann");
@@ -1307,7 +1307,7 @@ test("T41: without plainScalar an edited quoted value keeps its quotes", () => {
   assert.equal(source.slice(0, patch.start) + patch.text + source.slice(patch.end), '---\napprover: "Ann"\n---\n');
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-FM-032#S7
+// @tests_req SwRS-MDOKFSTUDIO-FM-037#S4
 test("T41: plainScalar quotes a date-like value", () => {
   const source = '---\napprover: ""\n---\n';
   const patch = createFrontmatterFieldPatch(source, "approver", "2026-10-13", { plainScalar: true });

@@ -2,12 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-TABLE-020
 uuid: 103451e1-657d-4404-9056-8b26fcf645f7
-title: A spreadsheet paste into a table cell fills the cells from that cell
-description: When the writer pastes into a cell text box a text that holds a
-  tab, the extension SHALL write its values into the cells from the open cell
-  rightwards and downwards, add the missing columns at the right and the missing
-  rows at the end, save the table in one edit and reopen the editor in that
-  cell.
+title: "A spreadsheet paste into a table cell fills the cells from that cell"
+description: "When a writer pastes text that holds a tab into a cell editor of a pipe
+  table or a list-table, Markdown OKF Studio SHALL write its values into the cells
+  from the open cell rightwards and downwards, add the missing columns and rows, and
+  save the table in one edit."
 project: markdown-okf-schema-studio
 scope: tables
 req_lifecycle: proposed
@@ -51,7 +50,7 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the writer pastes into a cell text box a text that holds a tab, the extension SHALL write its values into the cells from the open cell rightwards and downwards, add the missing columns at the right and the missing rows at the end, save the table in one edit and reopen the editor in that cell.
+When a writer pastes text that holds a tab into a cell editor of a pipe table or a list-table, Markdown OKF Studio SHALL write its values into the cells from the open cell rightwards and downwards, add the missing columns and rows, and save the table in one edit.
 
 ### Scenario S1 (nominal): Two spreadsheet rows pasted into a cell
 - GIVEN a table of three columns whose last row is "| Five | row five | erin |" with the cell "row five" open, and the clipboard holds "a\tb\tc\n1\t2\t3\n"
@@ -93,15 +92,15 @@ When the writer pastes into a cell text box a text that holds a tab, the extensi
 - WHEN the writer pastes
 - THEN its rows and columns are added and the table is saved as a list-table in one edit
 
-### Related requirements
-- SwRS-MDOKFSTUDIO-TABLE-013: a pasted text without a tab stays a native paste, whose line breaks become spaces; a pasted text with a tab is a grid paste.
-- SwRS-MDOKFSTUDIO-TABLE-010: the row and column insertion the grid paste adds its missing rows and columns with.
-
 ### Verification notes
 - Method: test/page/modules/tableGridPaste.test.ts (the grid read from the text and written into the model: fitting grid, added column and row, header start, pipe, list-table).
 - Method: test/page/runtimeTableCellPaste.test.ts (the paste event of the cell text box: default prevented, one final save, pending navigation to the start cell; a single value and a multi-line text without a tab are left to the native paste).
 - Method: test/integration/realInput/tableGridPaste.ts, in a real window: `scenarioTableGridPaste` (a real paste of spreadsheet cells into a body cell, no tab in the source, one undo) and `scenarioTableGridPasteFromHeader` (scenario S3: the rows of the clip paste-spreadsheet-cells pasted into the header cell "Task" without Select all fill the table, and the editor is open in that header cell, still open once the page has settled); and the visual scenario table-editing/v32-grid-paste-light-900.
 - Criteria: The serialized table after the paste, the single final save, and the source after one undo.
+
+### Related requirements
+- SwRS-MDOKFSTUDIO-TABLE-013: a pasted text without a tab stays a native paste, whose line breaks become spaces; a pasted text with a tab is a grid paste.
+- SwRS-MDOKFSTUDIO-TABLE-010: the row and column insertion the grid paste adds its missing rows and columns with.
 
 <!-- okf:links:start -->
 ### Links

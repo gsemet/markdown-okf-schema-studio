@@ -2,12 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-PREVIEW-047
 uuid: 91c09cbb-9778-48e8-a035-c527d56aab94
-title: "The Table of contents button shows and hides the column"
-description: "When the reader presses the Table of contents button, the extension
-  SHALL toggle the open state of the column, set the button's aria-pressed, label,
-  title and tooltip to Hide table of contents when open or Show table of contents
-  when closed, set the attribute data-sphinx-preview-toc of the page root to open
-  or closed, and run the layout update for the changed available width once."
+title: The Table of contents button shows and hides the column
+description: When the reader presses the Table of contents button, Markdown OKF
+  Studio SHALL toggle the open state of the column, relabel the button to Hide
+  table of contents or Show table of contents, and run the layout update once.
 project: markdown-okf-schema-studio
 scope: preview
 req_lifecycle: proposed
@@ -43,7 +41,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the reader presses the Table of contents button, the extension SHALL toggle the open state of the column, set the button's aria-pressed, label, title and tooltip to Hide table of contents when open or Show table of contents when closed, set the attribute data-sphinx-preview-toc of the page root to open or closed, and run the layout update for the changed available width once.
+When the reader presses the Table of contents button, Markdown OKF Studio SHALL toggle the open
+state of the column, relabel the button to Hide table of contents or Show table of contents, and run
+the layout update once.
 
 ### Scenario S1 (nominal): Open then close
 - GIVEN a closed column
@@ -67,14 +67,15 @@ When the reader presses the Table of contents button, the extension SHALL toggle
 - WHEN the button is pressed again on the open column
 - THEN the callback runs once more
 
-### Related requirements
-- SwRS-MDOKFSTUDIO-WORK-027: the choice made with the button is stored for the workspace.
-- SwRS-MDOKFSTUDIO-WORK-028: a new page starts the column from the saved, stored or default value.
-
 ### Verification notes
 - Method: test/page/modules/tocColumn.test.ts (all scenarios: the TOC is off by default and the page is marked closed; the toggle opens the TOC, posts the preference, remembers it and builds the entries; the toolbar markup test checks the initial attributes; the change callback count).
 - Method: test/visual/capture_toc_checks.py (Root attribute follows each press through check_toc_column: state closed, then open).
 - Criteria: aria-pressed and the three texts follow the open flag; the root attribute is open or closed; one callback call per press.
+- The button aria-pressed, label, title and tooltip are set, the attribute data-sphinx-preview-toc of the page root is set to open or closed, and the layout update is run for the changed available width.
+
+### Related requirements
+- SwRS-MDOKFSTUDIO-WORK-027: the choice made with the button is stored for the workspace.
+- SwRS-MDOKFSTUDIO-WORK-028: a new page starts the column from the saved, stored or default value.
 
 <!-- okf:links:start -->
 ### Links
@@ -82,7 +83,7 @@ When the reader presses the Table of contents button, the extension SHALL toggle
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-PREVIEW-014](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-014.md): The reader uses a table of contents beside the document
+  - [StRS-MDOKFSTUDIO-PREVIEW-014](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-014.md): A reader uses a table of contents beside the document
 - Depends on:
   - [SwRS-MDOKFSTUDIO-WORK-027](../workspace/SwRS-MDOKFSTUDIO-WORK-027.md): A view choice made on the page is stored for the workspace
   - [SwRS-MDOKFSTUDIO-WORK-028](../workspace/SwRS-MDOKFSTUDIO-WORK-028.md): A new page starts each view choice from the panel, stored or default value

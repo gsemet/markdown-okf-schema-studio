@@ -136,8 +136,8 @@ sequenceDiagram
   - [SwRS-MDOKFSTUDIO-EDIT-024](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-024.md): Alt+Up and Alt+Down move the focused block, also from the text box
   - [SwRS-MDOKFSTUDIO-EDIT-027](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-027.md): A block selection moves as a whole
   - [SwRS-MDOKFSTUDIO-EDIT-045](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-045.md): List item handle reorders an item among its siblings in edit mode
-  - [SwRS-MDOKFSTUDIO-TRUST-003](../../swrs/trust/SwRS-MDOKFSTUDIO-TRUST-003.md): The host handles the page messages of every preview, whatever the trust
-  - [SwRS-MDOKFSTUDIO-TRUST-013](../../swrs/trust/SwRS-MDOKFSTUDIO-TRUST-013.md): A page message is matched to the shown render or document by the gate of its type
+  - [SwRS-MDOKFSTUDIO-TRUST-003](../../swrs/trust/SwRS-MDOKFSTUDIO-TRUST-003.md): The host handles page messages the same whatever the trust
+  - [SwRS-MDOKFSTUDIO-TRUST-013](../../swrs/trust/SwRS-MDOKFSTUDIO-TRUST-013.md): A page message reaches its handler only if the gate of its type passes
 - Depends on:
   - [SwRS-MDOKFSTUDIO-EDIT-009](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-009.md): One edit at a time: an open editor blocks other edits, opens and refreshes
   - [SwRS-MDOKFSTUDIO-EDIT-013](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-013.md): Every host source edit is one undo step, renders once and reports a failed apply

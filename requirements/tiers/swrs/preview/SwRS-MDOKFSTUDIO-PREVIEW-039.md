@@ -2,13 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-PREVIEW-039
 uuid: 9ee5efbd-a184-4e2b-809c-bd80a61ff977
-title: "The chevron collapses the toolbar to its first row"
-description: "When the reader presses the collapse button, the extension SHALL toggle
-  the hidden attribute of the group that holds the navigation, view and review rows,
-  which takes them out of the Tab order, set the button label, title and tooltip to
-  Show view controls when collapsed or Hide view controls when expanded with aria-expanded
-  to match, and set the attribute data-sphinx-preview-toolbar-state of the page root
-  to collapsed or expanded."
+title: The chevron collapses the toolbar to its first row
+description: When the reader presses the collapse button, Markdown OKF Studio
+  SHALL hide the navigation, view and review rows of the toolbar, take them out
+  of the Tab order, and relabel the button to Show view controls, or to Hide
+  view controls when expanded.
 project: markdown-okf-schema-studio
 scope: preview
 req_lifecycle: proposed
@@ -46,7 +44,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the reader presses the collapse button, the extension SHALL toggle the hidden attribute of the group that holds the navigation, view and review rows, which takes them out of the Tab order, set the button label, title and tooltip to Show view controls when collapsed or Hide view controls when expanded with aria-expanded to match, and set the attribute data-sphinx-preview-toolbar-state of the page root to collapsed or expanded.
+When the reader presses the collapse button, Markdown OKF Studio SHALL hide the navigation, view and
+review rows of the toolbar, take them out of the Tab order, and relabel the button to Show view
+controls, or to Hide view controls when expanded.
 
 ### Scenario S1 (nominal): Collapse then expand
 - GIVEN an expanded toolbar
@@ -80,6 +80,7 @@ The root never carries a data-sphinx-preview-toolbar attribute.
 - Method: test/page/runtimePageControls.test.ts (unit test P8: the collapse button hides rows 2 to 4, label and aria-expanded after a click, the root attribute and the assertion that the root never matches the toolbar selector; scenarios Collapse then expand, Button and root attribute per state, At start and after each press).
 - Method: test/visual/capture_layout_checks.py (check_toolbar_collapse on toolbar-navigation/v07, v09, v11, v13, v15, v17, v19 and v21: Tab order, height shrinks, the toolbar does not move, expanding restores it, aria-expanded true or false; scenarios Collapse then expand, Keyboard order when collapsed, Button and root attribute per state).
 - Criteria: rows.hidden follows the state; the collapsed Tab order is the main row plus Show view controls; the toolbar top and right do not change; aria-expanded and the three texts follow the collapsed flag; the root attribute equals collapsed or expanded and the root has no data-sphinx-preview-toolbar attribute.
+- The hidden attribute is toggled on the group that holds the rows; the label, title and tooltip of the button are set, with aria-expanded to match, and the attribute data-sphinx-preview-toolbar-state of the page root is set to collapsed or expanded.
 
 <!-- okf:links:start -->
 ### Links
@@ -87,7 +88,7 @@ The root never carries a data-sphinx-preview-toolbar attribute.
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-PREVIEW-010](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-010.md): The toolbar groups its controls, collapses and remembers its collapsed state
+  - [StRS-MDOKFSTUDIO-PREVIEW-010](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-010.md): A reader finds the toolbar in four rows and keeps it collapsed
 - Depends on:
   - [SwRS-MDOKFSTUDIO-WORK-027](../workspace/SwRS-MDOKFSTUDIO-WORK-027.md): A view choice made on the page is stored for the workspace
   - [SwRS-MDOKFSTUDIO-WORK-028](../workspace/SwRS-MDOKFSTUDIO-WORK-028.md): A new page starts each view choice from the panel, stored or default value

@@ -608,6 +608,7 @@ function prepareAnalysis(options: FrontmatterOptions): FrontmatterResult | Pendi
     info.push({ severity: "warning", message: `Schema reference "${ref}" leaves the schema folder and was not read.`, origin: "schema" });
   }
   const effective = effectiveProperties(schema, frontmatter);
+  // @implements_req SwRS-MDOKFSTUDIO-FM-035
   const missingRequiredFields = [...effective.required].filter(
     (name) => !Object.hasOwn(frontmatter, name),
   );

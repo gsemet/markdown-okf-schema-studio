@@ -2,11 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-FM-028
 uuid: 17d07e62-0a0e-42df-b4f2-29e27b4e11b2
-title: "A field editor saves a changed value and Escape cancels it"
+title: A writer saves a changed value and cancels with Escape
 description: "When a writer commits a field editor with Enter, with a checkbox change
-  or by moving focus out of it, the extension SHALL post a save only when the value
-  differs from the original, close the editor without a post on Escape, and show the
-  progress and the outcome of the save in the editor."
+  or by moving focus out of it, Markdown OKF Studio SHALL post a save only when the
+  value differs from the original, and show the progress and the outcome of the save
+  in the editor."
 project: markdown-okf-schema-studio
 scope: frontmatter
 req_lifecycle: proposed
@@ -68,11 +68,11 @@ default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
 
-## A field editor saves a changed value and Escape cancels it
+## A writer saves a changed value and cancels with Escape
 
 ### Normative behavior
 
-When a writer commits a field editor with Enter, with a checkbox change or by moving focus out of it, the extension SHALL post a save only when the value differs from the original, close the editor without a post on Escape, and show the progress and the outcome of the save in the editor.
+When a writer commits a field editor with Enter, with a checkbox change or by moving focus out of it, Markdown OKF Studio SHALL post a save only when the value differs from the original, and show the progress and the outcome of the save in the editor.
 
 ### Scenario S1 (nominal): A changed value is saved when the writer leaves the editor
 
@@ -150,24 +150,17 @@ When a writer commits a field editor with Enter, with a checkbox change or by mo
 - WHEN the writer presses Cmd or Ctrl+Z or Y
 - THEN the key event stops at the control (keepUndoInControl calls stopPropagation) and the document is not undone; the same holds in a key editor, a list item and the custom key input
 
-### Known issues
-
-- Known issue: leaving edit mode discards a typed but unsaved field value, while block editors save theirs.
-
 ### Scenario S11 (boundary): A save that changes no text closes the field editor with no message
+
 - GIVEN a field editor whose value differs from the opening text but whose save plan leaves the document text unchanged
 - WHEN the writer leaves the editor
 - THEN the host writes nothing and answers previewFrontmatterResult with saved and unchanged, and the page closes the field editor with no message
 
 ### Scenario S12 (nominal): Every frontmatter save ends
+
 - GIVEN a frontmatter save of a value, a key or a field action
 - WHEN the host handles it
 - THEN it answers with a saved result that closes the editor, or an error the editor shows; no frontmatter editor stays on its saving status
-
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-FM-027: the host checks that produce the refusal messages.
-- SwRS-MDOKFSTUDIO-FM-034: the navigation flush that saves the open editor.
 
 ### Verification notes
 
@@ -182,6 +175,16 @@ When a writer commits a field editor with Enter, with a checkbox change or by mo
 - Method: visual scenario frontmatter-editing/v02-edit-enum-value-dark-900 in test/visual/scenarioDefinitions2.ts (refused save shown in the editor).
 - Method: test/page/runtimeFrontmatterSaveEnds.test.ts (the unchanged answer closes the editor) and test/host/fmtableReq.requirements.test.ts (the host answers unchanged and writes nothing).
 - Criteria: receiveFrontmatterResult records the refused text and refocuses the control when the focus was lost; holdsRefusedText is true while the idle control holds that text; closeRefusedEditorFor closes such an editor for another cell; closeFrontmatterEditor is called without a save on edit mode off while the block editor path posts a final save; keepUndoInControl calls stopPropagation for Z and Y with Cmd or Ctrl; the properties click handler resolves a click whose target contains the cell pressed while an editor was open to that cell (a primary press without modifier, remembered by the capture mousedown listener of installPageInput and cleared by every click).
+- Detail: Escape closes the editor without a post (scenarios S5 and S6).
+
+### Known issues
+
+- Known issue: leaving edit mode discards a typed but unsaved field value, while block editors save theirs.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-FM-027: the host checks that produce the refusal messages.
+- SwRS-MDOKFSTUDIO-FM-034: the navigation flush that saves the open editor.
 
 <!-- okf:links:start -->
 ### Links

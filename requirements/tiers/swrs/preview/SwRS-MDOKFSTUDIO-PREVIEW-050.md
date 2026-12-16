@@ -2,12 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-PREVIEW-050
 uuid: f7d82857-5211-4393-8bda-16e5dcde9d35
-title: "The column marks the section being read and jumps on click"
-description: "When the reading line passes a heading, the extension SHALL mark the
-  entry of the last heading at or above the reading line (one pixel tolerance) with
-  aria-current location and a tint with a bar, keep that entry visible by scrolling
-  the column, and scroll the heading of a clicked entry to the reading line below
-  the sticky band without navigating."
+title: The column marks the section being read and jumps on click
+description: When the reading line passes a heading, Markdown OKF Studio SHALL
+  mark the entry of the last heading at or above the reading line and keep it
+  visible, and scroll the heading of a clicked entry to the reading line without
+  navigating.
 project: markdown-okf-schema-studio
 scope: preview
 req_lifecycle: proposed
@@ -49,7 +48,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the reading line passes a heading, the extension SHALL mark the entry of the last heading at or above the reading line (one pixel tolerance) with aria-current location and a tint with a bar, keep that entry visible by scrolling the column, and scroll the heading of a clicked entry to the reading line below the sticky band without navigating.
+When the reading line passes a heading, Markdown OKF Studio SHALL mark the entry of the last heading
+at or above the reading line and keep it visible, and scroll the heading of a clicked entry to the
+reading line without navigating.
 
 ### Scenario S1 (nominal): Reading
 - GIVEN an open column and a reading line inside the second section
@@ -94,6 +95,7 @@ When the reading line passes a heading, the extension SHALL mark the entry of th
 - Method: test/core/preview/previewStyles.test.ts (The current entry is readable: T16b, only the current TOC entry loses its rounded corners, asserting border-radius 0 and the 3 px bar).
 - Method: test/visual/capture_toc_checks.py (check_toc_column: exactly one current entry and its contrast on toolbar-navigation/v22 to v27; the current entry is inside the column; the page scrolls after the click).
 - Criteria: one entry carries aria-current location and data-sphinx-preview-toc-current; nav.scrollTop changes by the overflow of the entry and the window scroll is untouched; contrast >= 4.5 and border-radius 0; scrollToHeading is called with the heading and no previewLink is posted; the live heading by key, else the heading captured at build time.
+- The mark is aria-current location with a tint and a bar, with a one pixel tolerance; the heading is scrolled below the sticky band.
 
 <!-- okf:links:start -->
 ### Links
@@ -101,5 +103,5 @@ When the reading line passes a heading, the extension SHALL mark the entry of th
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-PREVIEW-014](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-014.md): The reader uses a table of contents beside the document
+  - [StRS-MDOKFSTUDIO-PREVIEW-014](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-014.md): A reader uses a table of contents beside the document
 <!-- okf:links:end -->

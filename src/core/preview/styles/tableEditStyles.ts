@@ -96,6 +96,7 @@ html[data-sphinx-preview-edit-mode="on"] #sphinx-myst-preview-content table :whe
 `;
 
 // @implements_req SwRS-MDOKFSTUDIO-TABLE-009
+// @implements_req SwRS-MDOKFSTUDIO-TABLE-028
 /** The table bar above the table. */
 const TABLE_MENU_CSS = `/* CR 168: positioned (no offset, so still in the flow) with a z-index above the row and column handle
    layer (2): a handle that lands on a button, because it was placed before the bar grew or wrapped or

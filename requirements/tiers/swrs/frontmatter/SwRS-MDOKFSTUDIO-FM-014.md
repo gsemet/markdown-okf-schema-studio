@@ -2,12 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-FM-014
 uuid: 1903d501-415c-4541-8c7f-eaa33a2a0875
-title: A filename stem resolves when exactly one file matches
-description: "When a link annotation has the resolution `filename-stem`, the extension
-  SHALL look the stem up among the Markdown files under the workspace folders and
-  the bundle root and accept it when exactly one file matches, reporting the E10 error
-  \"is ambiguous\" or \"was not found\" for several files or none and the warning
-  W15 for an unreadable candidate."
+title: A writer sees a filename stem resolve when one file matches
+description: "When a link annotation uses the filename-stem resolution, Markdown OKF
+  Studio SHALL accept the stem when exactly one Markdown file under the workspace
+  folders and the bundle root matches, and report an error when several files or none
+  match."
 project: markdown-okf-schema-studio
 scope: frontmatter
 req_lifecycle: proposed
@@ -48,11 +47,12 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
-## A filename stem resolves when exactly one file matches
+
+## A writer sees a filename stem resolve when one file matches
 
 ### Normative behavior
 
-When a link annotation has the resolution `filename-stem`, the extension SHALL look the stem up among the Markdown files under the workspace folders and the bundle root and accept it when exactly one file matches, reporting the E10 error "is ambiguous" or "was not found" for several files or none and the warning W15 for an unreadable candidate.
+When a link annotation uses the filename-stem resolution, Markdown OKF Studio SHALL accept the stem when exactly one Markdown file under the workspace folders and the bundle root matches, and report an error when several files or none match.
 
 ### Scenario S1 (nominal): Unique stem
 
@@ -98,6 +98,13 @@ When a link annotation has the resolution `filename-stem`, the extension SHALL l
 | A workspace folder is added | It is followed by a new watcher |
 | A workspace folder is removed | The watcher of that folder is disposed |
 
+### Verification notes
+
+- Method: test/core/frontmatter/okfFrontmatter.test.ts (unique stem, fragment, ambiguous and unknown stem, broken symbolic link, readable candidate), test/core/frontmatter/stemIndex.test.ts (unique stem, excluded folders, ordinary folder, unavailable flag, file created, folder removed, host events). The case "Same.md does not satisfy the stem same" has no test (untested).
+- Method: test/session/eventFanOut.test.ts (saving a Markdown file keeps the cached index; creating or deleting one rebuilds it).
+- Criteria: The cached index of a workspace root is invalidated by a created or deleted Markdown file, not by a change. The stem is the file name without .md; a match whose real path leaves its root is refused. A stale index is rebuilt once before the answer is given. An unreadable candidate is neither a match nor a not-found. The exclusion of node_modules, .git, _build, .venv, out, dist, output and dot-folders applies at every depth. Stems are compared case-sensitively and only files whose name ends in lowercase `.md` are indexed.
+- Detail: the resolution is `filename-stem`; the errors are E10 "is ambiguous" and "was not found", and the warning W15 reports an unreadable candidate.
+
 ### Known issues
 
 - Known issue: a bundle root outside the workspace folders is not watched: its index refreshes only when the root folder's own modification time changes, so new files in its sub-folders can be missed.
@@ -106,19 +113,13 @@ When a link annotation has the resolution `filename-stem`, the extension SHALL l
 
 - SwRS-MDOKFSTUDIO-FM-013: the other resolutions and their roots.
 
-### Verification notes
-
-- Method: test/core/frontmatter/okfFrontmatter.test.ts (unique stem, fragment, ambiguous and unknown stem, broken symbolic link, readable candidate), test/core/frontmatter/stemIndex.test.ts (unique stem, excluded folders, ordinary folder, unavailable flag, file created, folder removed, host events). The case "Same.md does not satisfy the stem same" has no test (untested).
-- Method: test/session/eventFanOut.test.ts (saving a Markdown file keeps the cached index; creating or deleting one rebuilds it).
-- Criteria: The cached index of a workspace root is invalidated by a created or deleted Markdown file, not by a change. The stem is the file name without .md; a match whose real path leaves its root is refused. A stale index is rebuilt once before the answer is given. An unreadable candidate is neither a match nor a not-found. The exclusion of node_modules, .git, _build, .venv, out, dist, output and dot-folders applies at every depth. Stems are compared case-sensitively and only files whose name ends in lowercase `.md` are indexed.
-
 <!-- okf:links:start -->
 ### Links
 
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-FM-004](../../strs/frontmatter/StRS-MDOKFSTUDIO-FM-004.md): Frontmatter link fields resolve, show their status and can be followed
+  - [StRS-MDOKFSTUDIO-FM-004](../../strs/frontmatter/StRS-MDOKFSTUDIO-FM-004.md): A writer sees link fields resolve, show their status and be followed
 - Depends on:
-  - [SwRS-MDOKFSTUDIO-FM-013](SwRS-MDOKFSTUDIO-FM-013.md): Links resolve from the configured or default root and stay inside it
+  - [SwRS-MDOKFSTUDIO-FM-013](SwRS-MDOKFSTUDIO-FM-013.md): A writer sees links resolve from their root and stay inside it
 <!-- okf:links:end -->

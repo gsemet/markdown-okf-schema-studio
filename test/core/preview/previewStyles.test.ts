@@ -740,7 +740,7 @@ test("preview content width is configurable and can be unlimited", () => {
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-TABLE-011#S1
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-011#S9
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-028#S1
 test("CR 168: the table toolbar paints above the row and column handle layer", () => {
   const rule = /\.sphinx-preview-table-menu\s*\{([^}]*)\}/u.exec(PREVIEW_THEME_CSS)?.[1] ?? "";
   const layer = /\[data-okf-row-handle-layer\]\s*\{([^}]*)\}/u.exec(PREVIEW_THEME_CSS)?.[1] ?? "";
@@ -791,7 +791,7 @@ test("overflowing content tables keep short cells whole and show scroll shadows"
   );
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-023#S3
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-073#S1
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-023#S4
 test("content table cells keep a 5em minimum width in the rendered view, the properties table keeps its own", () => {
   const rule = PREVIEW_THEME_CSS.match(/#sphinx-myst-preview-content table:not\(\.okf-properties\) :where\(th, td\) \{([^}]*)\}/u)?.[1] ?? "";
@@ -1066,7 +1066,7 @@ test("CR 143: the chevron shows on hover, focus and while folded, and a folded b
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-036#S1
-// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-036#S5
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-074#S1
 test("CR 143: the toolbar has a Fold button, off until a section is folded", () => {
   assert.match(renderPreviewToolbar(),
     /<button type="button" data-sphinx-preview-fold-toggle aria-pressed="false" aria-label="Fold all sections"/u);

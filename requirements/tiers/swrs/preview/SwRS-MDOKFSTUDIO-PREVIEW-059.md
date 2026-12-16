@@ -2,12 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-PREVIEW-059
 uuid: 3f8945c3-c1b2-46a4-b5dd-38f41f73acb8
-title: "A link fragment selects a source line, block id, label, heading or field"
-description: "When a followed link names a fragment or a frontmatter marker, the extension
-  SHALL select the first source line outside fenced code blocks that the fragment
-  names (#L{n} or #L{n}-L{m} lines, #^{id} block id, a MyST (label)= line, an explicit
-  {#id}, an HTML heading id or the slug of an ATX or setext heading) or that holds
-  the marker followed by the exact identity, and select nothing when no line matches."
+title: A link fragment selects a source line, block id, label or heading
+description: When a followed link names a fragment or a frontmatter marker,
+  Markdown OKF Studio SHALL select the first source line outside fenced code
+  blocks that the fragment names or that holds the marker, and select nothing
+  when no line matches.
 project: markdown-okf-schema-studio
 scope: preview
 req_lifecycle: proposed
@@ -42,11 +41,13 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## A link fragment selects a source line, block id, label, heading or field
+## A link fragment selects a source line, block id, label or heading
 
 ### Normative behavior
 
-When a followed link names a fragment or a frontmatter marker, the extension SHALL select the first source line outside fenced code blocks that the fragment names (#L{n} or #L{n}-L{m} lines, #^{id} block id, a MyST (label)= line, an explicit {#id}, an HTML heading id or the slug of an ATX or setext heading) or that holds the marker followed by the exact identity, and select nothing when no line matches.
+When a followed link names a fragment or a frontmatter marker, Markdown OKF Studio SHALL select the
+first source line outside fenced code blocks that the fragment names or that holds the marker, and
+select nothing when no line matches.
 
 ### Scenario S1 (nominal): Single line and range
 
@@ -92,16 +93,17 @@ When a followed link names a fragment or a frontmatter marker, the extension SHA
 - WHEN it is resolved
 - THEN nothing is selected
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-FM-016: the marker annotations of a linked file
-- SwRS-MDOKFSTUDIO-FM-017: a resolving frontmatter link opens its target
-
 ### Verification notes
 
 - Method: test/core/navigation/previewNavigation.test.ts (line range, block id, heading, fences and the refusal rows: Markdown fragments select headings and source lines, not fenced examples; label and the label in a fence: a MyST (label)= line is the target of its fragment, but not inside a fence; frontmatter marker: marker navigation selects exact marker identities; the HTML id and CRLF rows are untested)
 - Method: test/session/links.test.ts (frontmatter marker: a frontmatter link finds its marker with the identity of the text it was analysed from)
 - Criteria: start <= end <= line count; fence open and close follow the marker character and length; the first matching line of the file wins.
+- A fragment names a line (#L{n} or #L{n}-L{m}), a block id (#^{id}), a MyST (label)= line, an explicit {#id}, an HTML heading id or the slug of an ATX or setext heading; a frontmatter marker is followed by the exact identity.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-FM-016: the marker annotations of a linked file
+- SwRS-MDOKFSTUDIO-FM-017: a resolving frontmatter link opens its target
 
 <!-- okf:links:start -->
 ### Links
@@ -109,5 +111,5 @@ When a followed link names a fragment or a frontmatter marker, the extension SHA
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-PREVIEW-016](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-016.md): Links open the right target, show where they lead, or are refused with a reason
+  - [StRS-MDOKFSTUDIO-PREVIEW-016](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-016.md): A reader follows links to the right target or learns why not
 <!-- okf:links:end -->

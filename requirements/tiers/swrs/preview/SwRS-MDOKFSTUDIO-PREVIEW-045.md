@@ -2,15 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-PREVIEW-045
 uuid: 1b09a32e-8351-4512-8628-1638b965ea49
-title: "The sticky band is fixed, aligned with the column and clear of the toolbar"
-description: "When the band is shown, hidden or changes its number of lines, the extension
-  SHALL keep it fixed to the top of the pane at full width with no gap above it, outside
-  the document flow and ignoring pointer events, with its text aligned to the content
-  column, ending before the toolbar and narrowed by the table of contents reserve,
-  keeping each heading level on one line, cut with an ellipsis when it is too long,
-  and draw it flat and bold, ended by a one pixel rule, with a soft shadow below it,
-  in the colour set of the active theme, only while text scrolls under it, and none
-  at the top of the page."
+title: The sticky band stays at the top, aligned with the column
+description: When the sticky band is shown, hidden or changes its number of
+  lines, Markdown OKF Studio SHALL keep it fixed at the top of the pane, aligned
+  with the content column, ending before the toolbar, and drawn only while text
+  scrolls under it.
 project: markdown-okf-schema-studio
 scope: preview
 req_lifecycle: proposed
@@ -61,11 +57,13 @@ default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
 
-## The sticky band is fixed, aligned with the column and clear of the toolbar
+## The sticky band stays at the top, aligned with the column
 
 ### Normative behavior
 
-When the band is shown, hidden or changes its number of lines, the extension SHALL keep it fixed to the top of the pane at full width with no gap above it, outside the document flow and ignoring pointer events, with its text aligned to the content column, ending before the toolbar and narrowed by the table of contents reserve, keeping each heading level on one line, cut with an ellipsis when it is too long, and draw it flat and bold, ended by a one pixel rule, with a soft shadow below it, in the colour set of the active theme, only while text scrolls under it, and none at the top of the page.
+When the sticky band is shown, hidden or changes its number of lines, Markdown OKF Studio SHALL keep
+it fixed at the top of the pane, aligned with the content column, ending before the toolbar, and
+drawn only while text scrolls under it.
 
 ### Scenario S1 (nominal): Band grows
 - GIVEN a band that goes from one to three lines
@@ -132,9 +130,6 @@ When the band is shown, hidden or changes its number of lines, the extension SHA
 - WHEN the page is scrolled back to the top
 - THEN the marker is removed again
 
-### Related requirements
-- SwRS-MDOKFSTUDIO-PREVIEW-047: the table of contents button that opens the column whose reserve narrows the band.
-
 ### Verification notes
 - Method: test/core/preview/previewStyles.test.ts (Band grows: sticky headings start at the viewport top without filler and leave horizontal room for controls; Text aligned with the column and Flat, bold style: sticky headings align with content and emphasize text in a full-width band; Room published for the toolbar; Table of contents reserve: the TOC column is hidden by default, reserves 256px when open and hides on narrow panes, asserting display none, the 760 px media block, 256 px and the band max-width).
 - Method: test/page/runtimeScroll.test.ts (Room published for the toolbar: does not shift sticky headings down when the floating toolbar grows).
@@ -144,6 +139,11 @@ When the band is shown, hidden or changes its number of lines, the extension SHA
 - Method: test/page/runtimeScroll.test.ts (Page at the top and Back to the top: the sticky band is marked as having content scrolled under it only below the top).
 - Method: visual scenarios toolbar-navigation/v32 to v34 in test/visual/scenarioDefinitions2.ts (Text scrolls under the band: the computed box-shadow, the fixed position at top 0 and the toolbar z-index over the band in the light, dark and cream themes).
 - Criteria: marker present if and only if scrollY > 1; computed box-shadow not none with a positive vertical offset and blur; band top 0; toolbar z-index above the band.
+- The band has full width with no gap above it, sits outside the document flow, ignores pointer events and is narrowed by the table of contents reserve.
+- Each heading level stays on one line, cut with an ellipsis when too long; the band is flat and bold, ended by a one pixel rule with a soft shadow below it, in the colour set of the active theme, and none at the top of the page.
+
+### Related requirements
+- SwRS-MDOKFSTUDIO-PREVIEW-047: the table of contents button that opens the column whose reserve narrows the band.
 
 <!-- okf:links:start -->
 ### Links
@@ -151,6 +151,6 @@ When the band is shown, hidden or changes its number of lines, the extension SHA
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-PREVIEW-013](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-013.md): The reader always sees the section being read
-  - [StRS-MDOKFSTUDIO-PREVIEW-014](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-014.md): The reader uses a table of contents beside the document
+  - [StRS-MDOKFSTUDIO-PREVIEW-013](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-013.md): A reader always sees the section being read
+  - [StRS-MDOKFSTUDIO-PREVIEW-014](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-014.md): A reader uses a table of contents beside the document
 <!-- okf:links:end -->

@@ -84,5 +84,5 @@ While a block editor is open in the title, header, body or footer of a grid card
   - [StRS-MDOKFSTUDIO-EDIT-003](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-003.md): A writer edits the raw Markdown of a block in a framed editor
 - Relates to:
   - [SwRS-MDOKFSTUDIO-EDIT-077](SwRS-MDOKFSTUDIO-EDIT-077.md): The palette is a toolbar above the editor that sticks over a tall editor
-  - [SwRS-MDOKFSTUDIO-TABLE-003](../tables/SwRS-MDOKFSTUDIO-TABLE-003.md): The cell text box wraps and fits its text in the block editor font
+  - [SwRS-MDOKFSTUDIO-TABLE-003](../tables/SwRS-MDOKFSTUDIO-TABLE-003.md): A pipe table cell editor wraps its text in the block editor font
 <!-- okf:links:end -->

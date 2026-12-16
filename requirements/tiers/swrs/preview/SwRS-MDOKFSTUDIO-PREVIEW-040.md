@@ -3,10 +3,9 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-PREVIEW-040
 uuid: 59f5ec50-fa88-432d-954a-3501f7068823
 title: Blocks in a folded section cannot be edited
-description: While a section is folded, the extension SHALL leave the blocks of
-  that section out of the block selection and out of the editable blocks, so
-  that no block inside it can be selected or edited until the section is
-  unfolded.
+description: While a section is folded, Markdown OKF Studio SHALL leave the
+  blocks of that section out of the block selection and the editable blocks, so
+  that none of them can be selected or edited until it is unfolded.
 project: markdown-okf-schema-studio
 scope: preview
 req_lifecycle: proposed
@@ -34,7 +33,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-While a section is folded, the extension SHALL leave the blocks of that section out of the block selection and out of the editable blocks, so that no block inside it can be selected or edited until the section is unfolded.
+While a section is folded, Markdown OKF Studio SHALL leave the blocks of that section out of the
+block selection and the editable blocks, so that none of them can be selected or edited until it is
+unfolded.
 
 ### Scenario S1 (nominal): A folded block cannot be selected or edited
 - GIVEN a folded section with two paragraphs
@@ -48,8 +49,6 @@ While a section is folded, the extension SHALL leave the blocks of that section 
 
 ### Verification notes
 
-### Verification notes
-
 - Method: test/page/mappedBlocks.test.ts (selectableBlocks and bodyBlockAtLine leave out a block marked data-okf-folded; topLevelMappedBlocks keeps it).
 - Criteria: no block with data-okf-folded is returned by selectableBlocks or bodyBlockAtLine.
 
@@ -59,5 +58,5 @@ While a section is folded, the extension SHALL leave the blocks of that section 
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-PREVIEW-011](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-011.md): The reader folds and unfolds the sections of the document
+  - [StRS-MDOKFSTUDIO-PREVIEW-011](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-011.md): A reader folds and unfolds the sections of a document
 <!-- okf:links:end -->

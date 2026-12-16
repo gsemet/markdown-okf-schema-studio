@@ -4,8 +4,9 @@ id: SwRS-MDOKFSTUDIO-PREVIEW-010
 uuid: 26a83b6b-f5a1-4613-b6ac-db9a0f89fa96
 title: Soft appearance and colour transitions honour reduced motion
 description: When the preview shows an editor, a bar, a menu, a closed editor or
-  a theme change, the extension SHALL animate it softly by the rules of the
-  scenarios and apply no preview motion when the user prefers reduced motion.
+  a theme change, Markdown OKF Studio SHALL animate it softly by the rules of
+  the scenarios and apply no preview motion when the user prefers reduced
+  motion.
 project: markdown-okf-schema-studio
 scope: preview
 req_lifecycle: proposed
@@ -50,7 +51,9 @@ supersedes: []
 
 ### Normative behavior
 
-When the preview shows an editor, a bar, a menu, a closed editor or a theme change, the extension SHALL animate it softly by the rules of the scenarios and apply no preview motion when the user prefers reduced motion.
+When the preview shows an editor, a bar, a menu, a closed editor or a theme change, Markdown OKF
+Studio SHALL animate it softly by the rules of the scenarios and apply no preview motion when the
+user prefers reduced motion.
 
 ### Scenario S1 (nominal): Soft appearance after the first input
 - GIVEN a fresh page with no pointer press or key press yet

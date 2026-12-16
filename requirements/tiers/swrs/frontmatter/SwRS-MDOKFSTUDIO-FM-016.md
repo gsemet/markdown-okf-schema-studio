@@ -2,14 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-FM-016
 uuid: c38ecdda-1899-40f9-a200-e7f840fb9219
-title: A link tooltip shows the fields and an excerpt of the linked file
-description: "When a link annotation lists `tooltip_shows_fields`, `preview_shows_fields`
-  or `show_line_number`, the extension SHALL show the details of the resolved target
-  with the link, adding to its tooltip one \"name: value\" line per listed field found
-  in the target's frontmatter (counting only string, number and boolean values), showing
-  beside it an excerpt of the listed preview fields and the line of its marker, refreshing
-  them when the target changes on disk, and presenting the tooltip on hover and focus
-  until it closes."
+title: A reader sees fields and an excerpt of the linked file
+description: "When a link annotation lists fields to show, Markdown OKF Studio SHALL
+  show the details of the resolved target with the link, adding the listed frontmatter
+  fields to its tooltip and an excerpt beside it, and refreshing them when the target
+  changes on disk."
 project: markdown-okf-schema-studio
 scope: frontmatter
 req_lifecycle: proposed
@@ -66,11 +63,12 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
-## A link tooltip shows the fields and an excerpt of the linked file
+
+## A reader sees fields and an excerpt of the linked file
 
 ### Normative behavior
 
-When a link annotation lists `tooltip_shows_fields`, `preview_shows_fields` or `show_line_number`, the extension SHALL show the details of the resolved target with the link, adding to its tooltip one "name: value" line per listed field found in the target's frontmatter (counting only string, number and boolean values), showing beside it an excerpt of the listed preview fields and the line of its marker, refreshing them when the target changes on disk, and presenting the tooltip on hover and focus until it closes; the extension reads only the first 64 KiB of the target, and a target whose frontmatter does not end within them shows a line that says the fields are unavailable for that reason.
+When a link annotation lists fields to show, Markdown OKF Studio SHALL show the details of the resolved target with the link, adding the listed frontmatter fields to its tooltip and an excerpt beside it, and refreshing them when the target changes on disk.
 
 ### Scenario S1 (nominal): Tooltip fields found
 
@@ -135,15 +133,6 @@ When a link annotation lists `tooltip_shows_fields`, `preview_shows_fields` or `
 | The page scrolls | The tooltip is removed |
 | The page resizes, the pointer and focus leave the link, or a click lands elsewhere | The tooltip is removed |
 
-### Known issues
-
-- Known issue: a link whose annotation lists no tooltip field and no preview field and sets no show_line_number gets no watcher of its own and relies on the preview-wide watcher.
-
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-FM-015: the link, its status and its first-paint state.
-- SwRS-MDOKFSTUDIO-FM-012: the annotation fields that select the details.
-
 ### Scenario S9 (boundary): Fields past the first 64 KiB are unavailable
 
 - GIVEN a linked file that starts with a frontmatter block that does not end within its first 64 KiB, and a link that lists tooltip fields
@@ -155,6 +144,16 @@ When a link annotation lists `tooltip_shows_fields`, `preview_shows_fields` or `
 - Method: test/core/frontmatter/fileLinks.test.ts (tooltip fields, marker line, no matching line, identity rules), test/core/frontmatter/frontmatterFence.test.ts (byte-order mark), test/core/frontmatter/propertiesTable.test.ts (excerpt, no value), test/core/navigation/previewNavigation.test.ts (line of the marker), test/integration/previewEditing.test.ts (tooltip fields, marker line, target saved and deleted), test/node-services/linkedTargetWatch.test.ts (target watcher, direct watch), test/page/runtimeScroll.test.ts (hover, no room below, Escape, scroll and the other closing triggers), test/visual/scenarioDefinitions2.ts (excerpt).
 - Method: test/session/eventFanOut.test.ts (previews linking one target share its host and direct watches; at most 256 targets are watched, a target past the cap gets none and relies on the preview-wide watcher and the save handler).
 - Criteria: The clipping of the excerpt is done by CSS. The identity is the string value of the id_marker field of the document; the file name without extension is used only when the annotation has no id_marker. The folder of the target is watched without recursion and events naming the target (or no name) count; the watcher is backed by the preview-wide file watcher. While a tooltip is open, the link's title is removed and aria-describedby points to the tooltip; closing restores both. Invalid and unavailable spans are focusable and have the same tooltip.
+- Detail: the annotation keys are `tooltip_shows_fields`, `preview_shows_fields` and `show_line_number`; the tooltip gets one `name: value` line per listed field found in the target's frontmatter, counting only string, number and boolean values, and the excerpt shows the listed preview fields and the line of its marker; the tooltip is presented on hover and focus until it closes (scenarios S7 and S8); only the first 64 KiB of the target are read (scenario S9).
+
+### Known issues
+
+- Known issue: a link whose annotation lists no tooltip field and no preview field and sets no show_line_number gets no watcher of its own and relies on the preview-wide watcher.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-FM-015: the link, its status and its first-paint state.
+- SwRS-MDOKFSTUDIO-FM-012: the annotation fields that select the details.
 
 <!-- okf:links:start -->
 ### Links
@@ -162,8 +161,8 @@ When a link annotation lists `tooltip_shows_fields`, `preview_shows_fields` or `
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-FM-004](../../strs/frontmatter/StRS-MDOKFSTUDIO-FM-004.md): Frontmatter link fields resolve, show their status and can be followed
+  - [StRS-MDOKFSTUDIO-FM-004](../../strs/frontmatter/StRS-MDOKFSTUDIO-FM-004.md): A writer sees link fields resolve, show their status and be followed
 - Depends on:
-  - [SwRS-MDOKFSTUDIO-FM-015](SwRS-MDOKFSTUDIO-FM-015.md): Each link value shows whether it resolves
-  - [SwRS-MDOKFSTUDIO-FM-012](SwRS-MDOKFSTUDIO-FM-012.md): x-okf-link annotations declare link fields and their syntax
+  - [SwRS-MDOKFSTUDIO-FM-015](SwRS-MDOKFSTUDIO-FM-015.md): A reader sees whether each link value resolves
+  - [SwRS-MDOKFSTUDIO-FM-012](SwRS-MDOKFSTUDIO-FM-012.md): A writer sees link fields declared by x-okf-link annotations
 <!-- okf:links:end -->

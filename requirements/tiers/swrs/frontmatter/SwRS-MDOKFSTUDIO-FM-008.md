@@ -2,10 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-FM-008
 uuid: 9900c87c-5b96-4f5f-8571-b1cb2582ebb6
-title: Schema edits are picked up on the next analysis
-description: When a schema file or a file it refers to changes content, the
-  extension SHALL use the new content at the next analysis, comparing content
-  rather than modification time, without refreshing an open preview by itself.
+title: A writer sees schema edits picked up at the next analysis
+description: "When a schema file or a file it refers to changes content, Markdown
+  OKF Studio SHALL use the new content at the next analysis, comparing content rather
+  than modification time, without refreshing an open preview by itself."
 project: markdown-okf-schema-studio
 scope: frontmatter
 req_lifecycle: proposed
@@ -35,11 +35,11 @@ default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
 
-## Schema edits are picked up on the next analysis
+## A writer sees schema edits picked up at the next analysis
 
 ### Normative behavior
 
-When a schema file or a file it refers to changes content, the extension SHALL use the new content at the next analysis, comparing content rather than modification time, without refreshing an open preview by itself.
+When a schema file or a file it refers to changes content, Markdown OKF Studio SHALL use the new content at the next analysis, comparing content rather than modification time, without refreshing an open preview by itself.
 
 ### Scenario S1 (nominal): Edited schema
 
@@ -66,15 +66,15 @@ When a schema file or a file it refers to changes content, the extension SHALL u
 - WHEN the frontmatter is re-analysed
 - THEN the table reflects the edited schema
 
-### Known issues
-
-- Known issue: a schema author must touch the document or refresh the preview to see the effect of a schema edit.
-
 ### Verification notes
 
 - Method: test/core/frontmatter/schemaRegistry.test.ts (edited schema, reverted and deleted).
 - Method: test/session/diagReq.settings.requirements.test.ts, test `editing a schema file refreshes nothing by itself; the next document change re-analyses the table` (no refresh by itself, document edited afterwards).
 - Criteria: Every file read and every probed reference registers a re-check; a deleted file or a changed existence of a probed reference counts as a change. No watcher observes `_schema` folders; only linked targets and Markdown stems are watched. The table is also refreshed by a refresh, a re-render or a settings change.
+
+### Known issues
+
+- Known issue: a schema author must touch the document or refresh the preview to see the effect of a schema edit.
 
 <!-- okf:links:start -->
 ### Links
@@ -82,5 +82,5 @@ When a schema file or a file it refers to changes content, the extension SHALL u
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-FM-002](../../strs/frontmatter/StRS-MDOKFSTUDIO-FM-002.md): A document finds its schema and schema problems are reported
+  - [StRS-MDOKFSTUDIO-FM-002](../../strs/frontmatter/StRS-MDOKFSTUDIO-FM-002.md): A writer sees a document's schema found and its problems reported
 <!-- okf:links:end -->

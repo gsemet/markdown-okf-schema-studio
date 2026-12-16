@@ -2,14 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-PREVIEW-053
 uuid: e53af79d-46ac-4d48-835e-1daf55ef496c
-title: "A click or Enter on a link is routed to the host and opened or refused with
-  a warning"
-description: "When the reader clicks, middle-clicks or presses Enter or Space on a
-  link that carries a navigation request, the extension SHALL cancel the default action,
-  post previewLink with that request and have the host open the target or show a warning
-  with the reason when it cannot; the host follows nothing when the message carries
-  no request and refuses a malformed frontmatter link request with the reason The
-  frontmatter link request is invalid."
+title: A click or Enter on a link is routed to the host and opened or refused
+description: When the reader clicks, middle-clicks or presses Enter or Space on
+  a link that carries a navigation request, Markdown OKF Studio SHALL cancel the
+  default action and have the host open the target, or show a warning with the
+  reason when it cannot.
 project: markdown-okf-schema-studio
 scope: preview
 req_lifecycle: proposed
@@ -63,11 +60,13 @@ default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
 
-## A click or Enter on a link is routed to the host and opened or refused with a warning
+## A click or Enter on a link is routed to the host and opened or refused
 
 ### Normative behavior
 
-When the reader clicks, middle-clicks or presses Enter or Space on a link that carries a navigation request, the extension SHALL cancel the default action, post previewLink with that request and have the host open the target or show a warning with the reason when it cannot; the host follows nothing when the message carries no request and refuses a malformed frontmatter link request with the reason The frontmatter link request is invalid.
+When the reader clicks, middle-clicks or presses Enter or Space on a link that carries a navigation
+request, Markdown OKF Studio SHALL cancel the default action and have the host open the target, or
+show a warning with the reason when it cannot.
 
 ### Scenario S1 (nominal): Click, middle click and keys are posted
 
@@ -141,12 +140,6 @@ When the reader clicks, middle-clicks or presses Enter or Space on a link that c
 - WHEN the validator runs
 - THEN the message is refused (see SwRS-MDOKFSTUDIO-TRUST-011)
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-PREVIEW-056: how the request is classified before the host acts on it.
-- SwRS-MDOKFSTUDIO-PREVIEW-060: an anchor is scrolled in the page instead of opened.
-- SwRS-MDOKFSTUDIO-PREVIEW-055: the tooltip that reports a blocked target before the click.
-
 ### Verification notes
 
 - Method: test/page/modules/linkNavigation.test.ts (local and wiki clicks are host-routed even before discovery, including middle click; the auxclick button 2 refusal is checked too).
@@ -159,6 +152,13 @@ When the reader clicks, middle-clicks or presses Enter or Space on a link that c
 - Method: test/session/diagReq.links.requirements.test.ts (malformed and well-formed frontmatter link request: a malformed frontmatter link request is refused with its own reason)
 - Method: the request that is not a string is checked with the shared optional fields (see SwRS-MDOKFSTUDIO-TRUST-011)
 - Criteria: The handler returns without work when request is falsy. The reason is shown in the same warning as other refusals.
+- The page posts the message previewLink with that request. The host follows nothing when the message carries no request, and refuses a malformed frontmatter link request with the reason The frontmatter link request is invalid.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-PREVIEW-056: how the request is classified before the host acts on it.
+- SwRS-MDOKFSTUDIO-PREVIEW-060: an anchor is scrolled in the page instead of opened.
+- SwRS-MDOKFSTUDIO-PREVIEW-055: the tooltip that reports a blocked target before the click.
 
 <!-- okf:links:start -->
 ### Links
@@ -166,10 +166,10 @@ When the reader clicks, middle-clicks or presses Enter or Space on a link that c
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-PREVIEW-016](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-016.md): Links open the right target, show where they lead, or are refused with a reason
-  - [StRS-MDOKFSTUDIO-FM-004](../../strs/frontmatter/StRS-MDOKFSTUDIO-FM-004.md): Frontmatter link fields resolve, show their status and can be followed
+  - [StRS-MDOKFSTUDIO-PREVIEW-016](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-016.md): A reader follows links to the right target or learns why not
+  - [StRS-MDOKFSTUDIO-FM-004](../../strs/frontmatter/StRS-MDOKFSTUDIO-FM-004.md): A writer sees link fields resolve, show their status and be followed
 - Depends on:
-  - [SwRS-MDOKFSTUDIO-TRUST-003](../trust/SwRS-MDOKFSTUDIO-TRUST-003.md): The host handles the page messages of every preview, whatever the trust
-  - [SwRS-MDOKFSTUDIO-TRUST-013](../trust/SwRS-MDOKFSTUDIO-TRUST-013.md): A page message is matched to the shown render or document by the gate of its type
-  - [SwRS-MDOKFSTUDIO-TRUST-011](../trust/SwRS-MDOKFSTUDIO-TRUST-011.md): Every page message has a registered type and a valid envelope before any handler runs
+  - [SwRS-MDOKFSTUDIO-TRUST-003](../trust/SwRS-MDOKFSTUDIO-TRUST-003.md): The host handles page messages the same whatever the trust
+  - [SwRS-MDOKFSTUDIO-TRUST-013](../trust/SwRS-MDOKFSTUDIO-TRUST-013.md): A page message reaches its handler only if the gate of its type passes
+  - [SwRS-MDOKFSTUDIO-TRUST-011](../trust/SwRS-MDOKFSTUDIO-TRUST-011.md): A page message needs a registered type and a valid envelope
 <!-- okf:links:end -->

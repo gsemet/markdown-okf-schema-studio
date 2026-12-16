@@ -137,5 +137,5 @@ When the page receives line ranges, the extension SHALL mark the innermost mappe
 - Derives from:
   - [StRS-MDOKFSTUDIO-REVIEW-006](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-006.md): A writer sees which blocks changed since the last commit
 - Depends on:
-  - [SwRS-MDOKFSTUDIO-TRUST-012](../trust/SwRS-MDOKFSTUDIO-TRUST-012.md): The page accepts only registered host messages addressed to its render
+  - [SwRS-MDOKFSTUDIO-TRUST-012](../trust/SwRS-MDOKFSTUDIO-TRUST-012.md): The page accepts only registered host messages for its render
 <!-- okf:links:end -->

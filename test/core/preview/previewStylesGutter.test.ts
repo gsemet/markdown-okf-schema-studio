@@ -186,7 +186,7 @@ test("edit mode titles an open comment with its literal tag in code font", () =>
   assert.match(css, /\.okf-comment > \.okf-comment-body:not\(\[hidden\]\)::before \{\s*content: "Comment";/u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-012#S4
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-070#S1
 test("README HTML: align, per-theme picture images and the edit-mode frame titled with the tag", () => {
   const css = PREVIEW_THEME_CSS;
   assert.match(css, /\[align="center"\], #sphinx-myst-preview-content center \{ text-align: center; \}/u);

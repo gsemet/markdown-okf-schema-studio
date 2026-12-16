@@ -2,13 +2,10 @@
 type: StRS
 id: StRS-MDOKFSTUDIO-TRUST-004
 uuid: 986a38ee-650c-4d62-8057-2d815701d933
-title: What the page and the host exchange is checked and never applied to
-  another version
-description: When the preview page asks the extension to do something or the
-  extension sends an answer to the page, the Studio SHALL check the request
-  before anything changes, leave the page unchanged for an answer meant for
-  another document or an older page, and never apply a message about an older
-  render to a newer one.
+title: A writer sees only checked, current page and host messages applied
+description: When the preview page and the extension host exchange a message,
+  Markdown OKF Studio SHALL check a request before anything changes and apply no
+  message to another document or to a render other than the one it was made for.
 project: markdown-okf-schema-studio
 scope: trust
 req_lifecycle: proposed
@@ -21,10 +18,10 @@ scenarios:
   title: The page asks the host to act
 - id: S2
   title: The host answers the page
-user_need: As a reader or writer, I rely on what the preview page asks of the
-  extension being checked before any file or setting changes, and I never see an
-  answer, an edit, a move or a request meant for another document or for an
-  older version of my page land in the current document.
+user_need: A reader or writer needs what the preview page asks of the extension
+  to be checked before any file or setting changes, so that no answer, edit,
+  move or request meant for another document or for an older version of the page
+  lands in the current document.
 derived_by:
 - SwRS-MDOKFSTUDIO-TRUST-011
 - SwRS-MDOKFSTUDIO-TRUST-012
@@ -32,18 +29,23 @@ derived_by:
 - SwRS-MDOKFSTUDIO-TRUST-015
 - SwRS-MDOKFSTUDIO-TRUST-016
 - SwRS-MDOKFSTUDIO-TRUST-019
+- SwRS-MDOKFSTUDIO-TRUST-025
 default_owner_email: gaetan@xeberon.net
 ---
 
-## What the page and the host exchange is checked and never applied to another version
+## A writer sees only checked, current page and host messages applied
 
 ### Normative behavior
 
-When the preview page asks the extension to do something or the extension sends an answer to the page, the Studio SHALL check the request before anything changes, leave the page unchanged for an answer meant for another document or an older page, and never apply a message about an older render to a newer one.
+When the preview page and the extension host exchange a message, Markdown OKF Studio SHALL check a
+request before anything changes and apply no message to another document or to a render other than
+the one it was made for.
 
 ### Preserved stakeholder intent
 
-As a reader or writer, I rely on what the preview page asks of the extension being checked before any file or setting changes, and I never see an answer, an edit, a move or a request meant for another document or for an older version of my page land in the current document.
+A reader or writer needs what the preview page asks of the extension to be checked before any file
+or setting changes, so that no answer, edit, move or request meant for another document or for an
+older version of the page lands in the current document.
 
 ### Rationale and constraints
 
@@ -87,12 +89,15 @@ sequenceDiagram
 
 #### Path S2: The host answers the page
 
-1. The page receives a message from the host
+1. The page receives a window message event
+   - SwRS-MDOKFSTUDIO-TRUST-025: the page hands the value to the host message filter only if the event comes from the frame that hosts it, a same-origin sender or the page itself
+   - Option SwRS-MDOKFSTUDIO-TRUST-025 (refusal): a message posted by any other window or frame is dropped
+2. The page receives a message from the host
    - SwRS-MDOKFSTUDIO-TRUST-012: the page treats it as a host message only if its type is registered and it is addressed to the page
-2. The page accepts a host message
+3. The page accepts a host message
    - SwRS-MDOKFSTUDIO-TRUST-012: a content patch within its bounds is accepted
    - Option SwRS-MDOKFSTUDIO-TRUST-012 (refusal): a patch out of bounds is not accepted
-3. The content patch is accepted
+4. The content patch is accepted
 
 <!-- okf:links:start -->
 ### Links
@@ -100,10 +105,11 @@ sequenceDiagram
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derived by:
-  - [SwRS-MDOKFSTUDIO-TRUST-011](../../swrs/trust/SwRS-MDOKFSTUDIO-TRUST-011.md): Every page message has a registered type and a valid envelope before any handler runs
-  - [SwRS-MDOKFSTUDIO-TRUST-012](../../swrs/trust/SwRS-MDOKFSTUDIO-TRUST-012.md): The page accepts only registered host messages addressed to its render
-  - [SwRS-MDOKFSTUDIO-TRUST-013](../../swrs/trust/SwRS-MDOKFSTUDIO-TRUST-013.md): A page message is matched to the shown render or document by the gate of its type
-  - [SwRS-MDOKFSTUDIO-TRUST-015](../../swrs/trust/SwRS-MDOKFSTUDIO-TRUST-015.md): The warning banner close message has a bounded key
-  - [SwRS-MDOKFSTUDIO-TRUST-016](../../swrs/trust/SwRS-MDOKFSTUDIO-TRUST-016.md): Every page request is answered once by its id and result type, or ends with a readable error
+  - [SwRS-MDOKFSTUDIO-TRUST-011](../../swrs/trust/SwRS-MDOKFSTUDIO-TRUST-011.md): A page message needs a registered type and a valid envelope
+  - [SwRS-MDOKFSTUDIO-TRUST-012](../../swrs/trust/SwRS-MDOKFSTUDIO-TRUST-012.md): The page accepts only registered host messages for its render
+  - [SwRS-MDOKFSTUDIO-TRUST-013](../../swrs/trust/SwRS-MDOKFSTUDIO-TRUST-013.md): A page message reaches its handler only if the gate of its type passes
+  - [SwRS-MDOKFSTUDIO-TRUST-015](../../swrs/trust/SwRS-MDOKFSTUDIO-TRUST-015.md): The host accepts a warning banner close with a bounded key only
+  - [SwRS-MDOKFSTUDIO-TRUST-016](../../swrs/trust/SwRS-MDOKFSTUDIO-TRUST-016.md): Every page request is answered once or ends with a readable error
   - [SwRS-MDOKFSTUDIO-TRUST-019](../../swrs/trust/SwRS-MDOKFSTUDIO-TRUST-019.md): A framed page talks to its parent frame only
+  - [SwRS-MDOKFSTUDIO-TRUST-025](../../swrs/trust/SwRS-MDOKFSTUDIO-TRUST-025.md): The page drops window messages from a foreign sender
 <!-- okf:links:end -->

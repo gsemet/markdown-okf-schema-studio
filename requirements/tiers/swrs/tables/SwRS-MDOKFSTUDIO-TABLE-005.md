@@ -2,13 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-TABLE-005
 uuid: 66db5b79-9e94-439d-ada6-2016694ef2f1
-title: A cell edit saves the whole table and moves between cells without
-  reopening
-description: "When the writer types in a cell text box and then moves the editor to
-  another cell of the table, the extension SHALL keep every change made in any cell,
-  so that the autosave carries the whole serialised table and not only the edited
-  cell, and keep the same edit session, so that moving between cells does not reopen
-  the editor and the whole session is one undo step."
+title: "A pipe table cell edit saves the whole table in one edit session"
+description: "When a writer types in a cell editor of a pipe table and moves to another
+  cell, Markdown OKF Studio SHALL keep every change of the session, so that the autosave
+  carries the whole table and the session is one undo step."
 project: markdown-okf-schema-studio
 scope: tables
 req_lifecycle: proposed
@@ -47,11 +44,11 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## A cell edit saves the whole table and moves between cells without reopening
+## A pipe table cell edit saves the whole table in one edit session
 
 ### Normative behavior
 
-When the writer types in a cell text box and then moves the editor to another cell of the table, the extension SHALL keep every change made in any cell, so that the autosave carries the whole serialised table and not only the edited cell, and keep the same edit session, so that moving between cells does not reopen the editor and the whole session is one undo step.
+When a writer types in a cell editor of a pipe table and moves to another cell, Markdown OKF Studio SHALL keep every change of the session, so that the autosave carries the whole table and the session is one undo step.
 
 ### Scenario S1 (nominal): Typing in one cell
 - GIVEN a two-column table with two body rows and the editor in the first body cell
@@ -93,14 +90,14 @@ When the writer types in a cell text box and then moves the editor to another ce
 - WHEN the page is inspected
 - THEN no cell carries the selected mark
 
-### Related requirements
-- SwRS-MDOKFSTUDIO-EDIT-010: the 400 ms delay and the one-save-per-burst rule of the autosave.
-- SwRS-MDOKFSTUDIO-EDIT-013: every host source edit is one undo step and renders once.
-
 ### Verification notes
 - Method: test/page/runtimeTableCellEditor.test.ts ("table cell editing exposes row and column operations and saves the edited table" and "table editing switches cells without losing changes and finalizes before leaving the table" for typing in one cell, two cells edited, neighbouring cell switch and the selected mark of the left cell being null; "switching table cells posts the pending change immediately" for the switch right after typing).
 - Method: visual scenarios table-editing/v02 to v05 (autosave of edits, one editor and one edit session).
 - Criteria: editedText of the last save equals the serialised model with all typed changes. No new previewEditOpen after the switch and an unchanged editId across the session. The message of a switch is non-final, carries the typed text, and flushing the timers afterwards posts nothing more. Mark and content wrapper presence is checked for both cells after the move. The missing-cell boundary is read from switchTableCell and has no dedicated test.
+
+### Related requirements
+- SwRS-MDOKFSTUDIO-EDIT-010: the 400 ms delay and the one-save-per-burst rule of the autosave.
+- SwRS-MDOKFSTUDIO-EDIT-013: every host source edit is one undo step and renders once.
 
 <!-- okf:links:start -->
 ### Links

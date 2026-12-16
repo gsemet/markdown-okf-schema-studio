@@ -3,11 +3,10 @@ type: StRS
 id: StRS-MDOKFSTUDIO-FM-006
 uuid: f86c0416-4b0a-453c-8e41-39d6096e4201
 title: A writer adds, renames and removes metadata fields
-description: When a writer renames a field by clicking its name in edit mode, or
-  chooses Add field or Remove field from a field editor, the Studio SHALL rename
-  the key in place, add a schema field or a custom key at the place its row
-  appears, or delete exactly that field, refusing an empty, padded or already
-  used name and the removal of a required field.
+description: "When a writer renames a field by clicking its name in edit mode, or
+  chooses Add field or Remove field from a field editor, Markdown OKF Studio SHALL
+  rename the key in place, add a schema field or a custom key where its row appears,
+  or delete exactly that field."
 project: markdown-okf-schema-studio
 scope: frontmatter
 req_lifecycle: proposed
@@ -20,16 +19,16 @@ scenarios:
   title: Rename a key
 - id: S2
   title: Add a field
-user_need: As a writer, I rename a metadata key without touching the rest of the
-  frontmatter, add the metadata fields my schema expects, or a custom one, and
-  fill them in at once, and remove an obsolete field safely, without losing
-  other fields or comments.
+user_need: "A writer needs to rename a metadata key, add the fields the schema expects
+  or a custom one, and remove an obsolete field, so that the frontmatter changes safely
+  without losing other fields or comments."
 derived_by:
 - SwRS-MDOKFSTUDIO-FM-029
 - SwRS-MDOKFSTUDIO-FM-030
 - SwRS-MDOKFSTUDIO-FM-031
 - SwRS-MDOKFSTUDIO-FM-032
 - SwRS-MDOKFSTUDIO-FM-033
+- SwRS-MDOKFSTUDIO-FM-037
 default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
@@ -38,11 +37,11 @@ supersedes: []
 
 ### Normative behavior
 
-When a writer renames a field by clicking its name in edit mode, or chooses Add field or Remove field from a field editor, the Studio SHALL rename the key in place, add a schema field or a custom key at the place its row appears, or delete exactly that field, refusing an empty, padded or already used name and the removal of a required field.
+When a writer renames a field by clicking its name in edit mode, or chooses Add field or Remove field from a field editor, Markdown OKF Studio SHALL rename the key in place, add a schema field or a custom key where its row appears, or delete exactly that field.
 
 ### Preserved stakeholder intent
 
-As a writer, I rename a metadata key without touching the rest of the frontmatter, add the metadata fields my schema expects, or a custom one, and fill them in at once, and remove an obsolete field safely, without losing other fields or comments.
+A writer needs to rename a metadata key, add the fields the schema expects or a custom one, and remove an obsolete field, so that the frontmatter changes safely without losing other fields or comments.
 
 ### Rationale and constraints
 
@@ -96,7 +95,8 @@ sequenceDiagram
    - Option SwRS-MDOKFSTUDIO-FM-031 (nominal): Remove field deletes exactly the lines of the field
    - Option SwRS-MDOKFSTUDIO-FM-031 (refusal): Remove field is disabled for a schema-required field
 2. A new field is added
-   - SwRS-MDOKFSTUDIO-FM-032: the field is one inserted line where its row shows and its editor opens by itself once
+   - SwRS-MDOKFSTUDIO-FM-032: the field is one inserted line where its row shows
+   - SwRS-MDOKFSTUDIO-FM-037: the editor of the new field opens by itself once
 3. The editor of the new field is open
 
 <!-- okf:links:start -->
@@ -105,9 +105,10 @@ sequenceDiagram
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derived by:
-  - [SwRS-MDOKFSTUDIO-FM-029](../../swrs/frontmatter/SwRS-MDOKFSTUDIO-FM-029.md): A click on a field name renames the key
-  - [SwRS-MDOKFSTUDIO-FM-030](../../swrs/frontmatter/SwRS-MDOKFSTUDIO-FM-030.md): The field action menu offers the missing schema fields or a custom key
-  - [SwRS-MDOKFSTUDIO-FM-031](../../swrs/frontmatter/SwRS-MDOKFSTUDIO-FM-031.md): Remove field deletes exactly the lines of a non-required field
-  - [SwRS-MDOKFSTUDIO-FM-032](../../swrs/frontmatter/SwRS-MDOKFSTUDIO-FM-032.md): An added field is one inserted line where its row shows, and its editor opens
-  - [SwRS-MDOKFSTUDIO-FM-033](../../swrs/frontmatter/SwRS-MDOKFSTUDIO-FM-033.md): A frontmatter edit changes only the lines of its field
+  - [SwRS-MDOKFSTUDIO-FM-029](../../swrs/frontmatter/SwRS-MDOKFSTUDIO-FM-029.md): A writer renames a key by clicking its name
+  - [SwRS-MDOKFSTUDIO-FM-030](../../swrs/frontmatter/SwRS-MDOKFSTUDIO-FM-030.md): A writer adds a schema field or a custom key from a menu
+  - [SwRS-MDOKFSTUDIO-FM-031](../../swrs/frontmatter/SwRS-MDOKFSTUDIO-FM-031.md): A writer removes the lines of a non-required field
+  - [SwRS-MDOKFSTUDIO-FM-032](../../swrs/frontmatter/SwRS-MDOKFSTUDIO-FM-032.md): A writer sees an added field inserted where its row shows
+  - [SwRS-MDOKFSTUDIO-FM-033](../../swrs/frontmatter/SwRS-MDOKFSTUDIO-FM-033.md): A writer sees a save change only the lines of its field
+  - [SwRS-MDOKFSTUDIO-FM-037](../../swrs/frontmatter/SwRS-MDOKFSTUDIO-FM-037.md): A writer sees the editor of an added field open once
 <!-- okf:links:end -->

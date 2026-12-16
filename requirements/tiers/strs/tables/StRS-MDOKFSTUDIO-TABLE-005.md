@@ -3,9 +3,9 @@ type: StRS
 id: StRS-MDOKFSTUDIO-TABLE-005
 uuid: 32976b80-13e5-4377-b072-1e1d55a65fd5
 title: A writer converts a table between pipe, list-table and HTML forms
-description: When a writer asks to convert a table between a Markdown pipe
-  table, a MyST list-table and a simple HTML table, the Studio SHALL write it in
-  the other form without losing content, or change nothing and say why.
+description: "When a writer asks to convert a table between a pipe table, a list-table
+  and a simple HTML table, Markdown OKF Studio SHALL write it in the other form without
+  losing content, or change nothing and say why."
 project: markdown-okf-schema-studio
 scope: tables
 req_lifecycle: proposed
@@ -18,9 +18,9 @@ scenarios:
   title: Convert a table to a list-table and back
 - id: S2
   title: Convert the table being edited
-user_need: As a writer, I convert a table between a Markdown pipe table, a MyST
-  list-table and a simple HTML table, and I am told when a conversion is refused
-  instead of silently losing content.
+user_need: "A writer needs to convert a table between a pipe table, a list-table and
+  a simple HTML table so that a refused conversion is told and never silently loses
+  content."
 derived_by:
 - SwRS-MDOKFSTUDIO-TABLE-014
 - SwRS-MDOKFSTUDIO-TABLE-022
@@ -32,16 +32,15 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When a writer asks to convert a table between a Markdown pipe table, a MyST list-table and a simple HTML table, the Studio SHALL write it in the other form without losing content, or change nothing and say why.
+When a writer asks to convert a table between a pipe table, a list-table and a simple HTML table, Markdown OKF Studio SHALL write it in the other form without losing content, or change nothing and say why.
 
 ### Preserved stakeholder intent
 
-## User Need
-
-As a writer, I convert a table between a Markdown pipe table, a MyST list-table and a simple HTML table, and I am told when a conversion is refused instead of silently losing content.
+A writer needs to convert a table between a pipe table, a list-table and a simple HTML table so that a refused conversion is told and never silently loses content.
 
 ### Rationale and constraints
 
+- The writer is told when a conversion is refused instead of silently losing content.
 - The conversion is available from the table bar (pipe table to list-table) and, in MyST mode, from the palette and the slash menu (List table and Pipe table); it is one edit, so one undo step.
 - A conversion that would lose content is refused with a reason ending "Nothing was changed."; presentation (column alignment colons, `:widths:`) is dropped going to a list-table by design.
 - The HTML table writer of the HTML table button belongs here as the third form.
@@ -91,6 +90,6 @@ sequenceDiagram
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derived by:
-  - [SwRS-MDOKFSTUDIO-TABLE-014](../../swrs/tables/SwRS-MDOKFSTUDIO-TABLE-014.md): Editing one cell changes exactly one line of the source
-  - [SwRS-MDOKFSTUDIO-TABLE-022](../../swrs/tables/SwRS-MDOKFSTUDIO-TABLE-022.md): A table converts between pipe, list-table and HTML forms without loss, or is refused with a reason
+  - [SwRS-MDOKFSTUDIO-TABLE-014](../../swrs/tables/SwRS-MDOKFSTUDIO-TABLE-014.md): Editing one pipe table cell changes exactly one line of the source
+  - [SwRS-MDOKFSTUDIO-TABLE-022](../../swrs/tables/SwRS-MDOKFSTUDIO-TABLE-022.md): A table converts between pipe table, list-table and HTML forms
 <!-- okf:links:end -->

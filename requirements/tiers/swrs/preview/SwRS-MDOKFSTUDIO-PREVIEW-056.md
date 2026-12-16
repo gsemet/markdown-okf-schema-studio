@@ -2,13 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-PREVIEW-056
 uuid: ad6d4ab7-0402-4c37-a174-9a4979798228
-title: "A link is an anchor, external, local or blocked"
-description: "When a link request is followed or looked up, the extension SHALL classify
-  it before any file access as an anchor, an external link or a relative or wiki path,
-  and block it with a reason when it is an invalid anchor, a query-only target, an
-  undecodable path, a scheme other than http, https or mailto, or an absolute path.
-  The scheme is read on the raw link, and the host re-checks the parsed URI before
-  opening it."
+title: A link is an anchor, an external, a local or a blocked link
+description: When a link request is followed or looked up, Markdown OKF Studio
+  SHALL classify it before any file access as an anchor, an external link or a
+  relative or wiki path, and block it with a reason when it is none of these.
 project: markdown-okf-schema-studio
 scope: preview
 req_lifecycle: proposed
@@ -40,11 +37,13 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## A link is an anchor, external, local or blocked
+## A link is an anchor, an external, a local or a blocked link
 
 ### Normative behavior
 
-When a link request is followed or looked up, the extension SHALL classify it before any file access as an anchor, an external link or a relative or wiki path, and block it with a reason when it is an invalid anchor, a query-only target, an undecodable path, a scheme other than http, https or mailto, or an absolute path.
+When a link request is followed or looked up, Markdown OKF Studio SHALL classify it before any file
+access as an anchor, an external link or a relative or wiki path, and block it with a reason when it
+is none of these.
 
 ### Scenario S1 (nominal): Accepted requests
 
@@ -82,11 +81,6 @@ A blocked request causes no file access.
 | a%2541.md | relative with the path a%41.md |
 | %255Csecret | relative with the path %5Csecret (only a backslash decoded from the link itself is refused) |
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-PREVIEW-057: a relative path must then be a regular file inside the workspace.
-- SwRS-MDOKFSTUDIO-PREVIEW-053: the follow that shows the reason as a warning.
-
 ### Verification notes
 
 - Method: test/session/previewNavigator.test.ts (classifies anchors, external links, relative links without touching the filesystem and workspace-local files; blocks unsafe anchors, schemes and paths including the space anchor, /tmp/secret, //example.test, %00.md and %5Csecret); the # and #a#b anchors, the case-insensitive scheme, the wiki prefix, the percent cases are in previewNavigation.test.ts.
@@ -94,6 +88,12 @@ A blocked request causes no file access.
 - Method: test/core/preview/toolbarReq.requirements.test.ts (a query-only link is blocked and a file with a query is relative).
 - Method: test/core/navigation/previewNavigation.test.ts, test/security/resource-policy.test.ts, test/host-vscode/openExternal.test.ts (the host refuses any parsed scheme but http, https and mailto) and test/integration/previewHistory.test.ts (a percent-encoded scheme never reaches openExternal).
 - Criteria: ANCHOR_PATTERN is ^#[^\s#?]+$; schemes are compared in lower case against http:, https:, mailto:; no file access for a blocked request; decoded paths starting with / are blocked; a request starting with ? and an empty path part is blocked; decodePath decodes once and returns undefined for a malformed escape, and a decoded NUL or backslash blocks the request.
+- Blocked links are an invalid anchor, a query-only target, an undecodable path, a scheme other than http, https or mailto, and an absolute path. The scheme is read on the raw link, and the host re-checks the parsed URI before opening it.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-PREVIEW-057: a relative path must then be a regular file inside the workspace.
+- SwRS-MDOKFSTUDIO-PREVIEW-053: the follow that shows the reason as a warning.
 
 <!-- okf:links:start -->
 ### Links
@@ -101,5 +101,5 @@ A blocked request causes no file access.
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-PREVIEW-016](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-016.md): Links open the right target, show where they lead, or are refused with a reason
+  - [StRS-MDOKFSTUDIO-PREVIEW-016](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-016.md): A reader follows links to the right target or learns why not
 <!-- okf:links:end -->

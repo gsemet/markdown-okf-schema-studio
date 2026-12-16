@@ -154,9 +154,9 @@ sequenceDiagram
   - [SwRS-MDOKFSTUDIO-EDIT-051](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-051.md): Typing or pasting in a blank-line block writes the text in place of that blank line
   - [SwRS-MDOKFSTUDIO-EDIT-052](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-052.md): Removing a blank-line block removes that one blank line
   - [SwRS-MDOKFSTUDIO-EDIT-071](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-071.md): An edit too big to save from the preview is refused with a message
-  - [SwRS-MDOKFSTUDIO-TRUST-003](../../swrs/trust/SwRS-MDOKFSTUDIO-TRUST-003.md): The host handles the page messages of every preview, whatever the trust
-  - [SwRS-MDOKFSTUDIO-TRUST-012](../../swrs/trust/SwRS-MDOKFSTUDIO-TRUST-012.md): The page accepts only registered host messages addressed to its render
-  - [SwRS-MDOKFSTUDIO-TRUST-013](../../swrs/trust/SwRS-MDOKFSTUDIO-TRUST-013.md): A page message is matched to the shown render or document by the gate of its type
+  - [SwRS-MDOKFSTUDIO-TRUST-003](../../swrs/trust/SwRS-MDOKFSTUDIO-TRUST-003.md): The host handles page messages the same whatever the trust
+  - [SwRS-MDOKFSTUDIO-TRUST-012](../../swrs/trust/SwRS-MDOKFSTUDIO-TRUST-012.md): The page accepts only registered host messages for its render
+  - [SwRS-MDOKFSTUDIO-TRUST-013](../../swrs/trust/SwRS-MDOKFSTUDIO-TRUST-013.md): A page message reaches its handler only if the gate of its type passes
 - Depends on:
   - [SwRS-MDOKFSTUDIO-EDIT-009](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-009.md): One edit at a time: an open editor blocks other edits, opens and refreshes
 <!-- okf:links:end -->

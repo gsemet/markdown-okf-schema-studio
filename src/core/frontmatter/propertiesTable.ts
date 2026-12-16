@@ -295,6 +295,7 @@ export function renderPropertiesTable(
   const infoRows = result.info.length > 0
     ? result.info.map((issue) => `<tr class="okf-info-row ${SEVERITY_CLASS[issue.severity]}" title="${escapeHtml(issue.message)}"><th scope="row" colspan="${withDocs ? 3 : 2}"${issue.severity === "error" ? ' role="alert"' : ""}>${escapeHtml(issue.severity === "error" ? "✖" : issue.severity === "warning" ? "⚠" : "ℹ")} ${escapeHtml(issue.message)}</th></tr>`).join("")
     : "";
+  // @implements_req SwRS-MDOKFSTUDIO-FM-035
   const missingRequired = result.missingRequiredFields.length > 0
     ? `<p class="okf-missing-required" data-okf-missing-required role="alert">Missing required fields: ${escapeHtml(result.missingRequiredFields.join(", "))}</p>`
     : "";

@@ -2,13 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-FM-001
 uuid: 8840524e-667d-40f2-bcd8-9b56cef7e071
-title: The frontmatter block is found by its fences and parsed as a YAML mapping
-description: "When a document starts with a `---` line, the extension SHALL take the
-  lines up to the first later `---` or `...` line that stands alone on its line, with
-  LF or CRLF endings, as the frontmatter block and show it as a properties table when
-  it parses to a YAML mapping, or as one error row \"Invalid frontmatter YAML: {parser
-  message}\" with an error badge of 1 when it does not, and render the Markdown body
-  below the table or the error row in both cases."
+title: A reader sees a frontmatter block as a table or an error row
+description: "When a document starts with a frontmatter fence, Markdown OKF Studio
+  SHALL show the block as a properties table when it parses to a YAML mapping, or
+  as one error row with an error badge of 1 when it does not, and render the Markdown
+  body below in both cases."
 project: markdown-okf-schema-studio
 scope: frontmatter
 req_lifecycle: proposed
@@ -48,11 +46,11 @@ default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
 
-## The frontmatter block is found by its fences and parsed as a YAML mapping
+## A reader sees a frontmatter block as a table or an error row
 
 ### Normative behavior
 
-When a document starts with a `---` line, the extension SHALL take the lines up to the first later `---` or `...` line that stands alone on its line, with LF or CRLF endings, as the frontmatter block and show it as a properties table when it parses to a YAML mapping, or as one error row "Invalid frontmatter YAML: {parser message}" with an error badge of 1 when it does not, and render the Markdown body below the table or the error row in both cases.
+When a document starts with a frontmatter fence, Markdown OKF Studio SHALL show the block as a properties table when it parses to a YAML mapping, or as one error row with an error badge of 1 when it does not, and render the Markdown body below in both cases.
 
 ### Scenario S1 (nominal): Closing with three dashes or three dots
 
@@ -100,6 +98,16 @@ When a document starts with a `---` line, the extension SHALL take the lines up 
 | A document whose frontmatter is the single line `k: [a` followed by a heading | The heading is rendered below the error row |
 | The same document with `markdownOkfSchemaStudio.frontmatter.propertiesTable` false | No error row appears and the heading is rendered |
 
+### Verification notes
+
+- Method: `test/core/frontmatter/frontmatterFence.test.ts` (closing fence, value ending in dots, CRLF, no closing fence, empty block).
+- Method: `test/core/frontmatter/diagReq.frontmatter.requirements.test.ts` (block that is not a mapping: list and empty block).
+- Method: `test/core/frontmatter/okfFrontmatter.test.ts`, markers of the tests in `okfFrontmatter.test.ts` (extraction reports invalid YAML).
+- Method: `test/visual/scenarioDefinitions2.ts` (invalid YAML: row text, badge of 1 and heading rendered below; table off). The row text and the badge of 1 are asserted by the visual scenario only.
+- Criteria: The closing fence is recognised only alone on its line (trailing spaces and tabs allowed); a value ending in `...` or `---` never closes the block; the block length and the line ending are detected from the opening fence and a CRLF closing line is accepted in both forms; no closing fence gives present = false and no table.
+- Criteria: The error row has role alert and spans every column; the summary is 1 error, 0 warnings, 0 infos; the frontmatter block is left out of the body whether or not it parses.
+- Detail: the fence is a line of three dashes; the block ends at the first later line of three dashes or three dots that stands alone on its line, with LF or CRLF endings; the error row reads `Invalid frontmatter YAML: {parser message}`.
+
 ### Known issues
 
 - Known issue: a leading byte-order mark in the document text itself is not stripped, so such a text has no frontmatter (it is stripped only when a linked target is read).
@@ -111,20 +119,11 @@ When a document starts with a `---` line, the extension SHALL take the lines up 
 
 - SwRS-MDOKFSTUDIO-FM-002: the propertiesTable setting that hides the table and the error row.
 
-### Verification notes
-
-- Method: `test/core/frontmatter/frontmatterFence.test.ts` (closing fence, value ending in dots, CRLF, no closing fence, empty block).
-- Method: `test/core/frontmatter/diagReq.frontmatter.requirements.test.ts` (block that is not a mapping: list and empty block).
-- Method: `test/core/frontmatter/okfFrontmatter.test.ts`, markers of the tests in `okfFrontmatter.test.ts` (extraction reports invalid YAML).
-- Method: `test/visual/scenarioDefinitions2.ts` (invalid YAML: row text, badge of 1 and heading rendered below; table off). The row text and the badge of 1 are asserted by the visual scenario only.
-- Criteria: The closing fence is recognised only alone on its line (trailing spaces and tabs allowed); a value ending in `...` or `---` never closes the block; the block length and the line ending are detected from the opening fence and a CRLF closing line is accepted in both forms; no closing fence gives present = false and no table.
-- Criteria: The error row has role alert and spans every column; the summary is 1 error, 0 warnings, 0 infos; the frontmatter block is left out of the body whether or not it parses.
-
 <!-- okf:links:start -->
 ### Links
 
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-FM-001](../../strs/frontmatter/StRS-MDOKFSTUDIO-FM-001.md): Frontmatter appears as a readable, configurable properties table
+  - [StRS-MDOKFSTUDIO-FM-001](../../strs/frontmatter/StRS-MDOKFSTUDIO-FM-001.md): A writer reads document metadata as a table above the text
 <!-- okf:links:end -->

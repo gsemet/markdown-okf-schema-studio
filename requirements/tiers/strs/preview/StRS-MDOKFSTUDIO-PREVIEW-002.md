@@ -3,10 +3,8 @@ type: StRS
 id: StRS-MDOKFSTUDIO-PREVIEW-002
 uuid: dcc2b09c-7859-4a0c-adc1-2d60efe92d71
 title: A writer composes a document from included files
-description: When a document includes other Markdown files, the Studio SHALL
-  show the included content in place, keep a block that comes from an included
-  file out of the copy, cut and paste edits of the including document, and
-  report an include it cannot read.
+description: When a document includes other Markdown files, Markdown OKF Studio
+  SHALL show the included content in place and report an include it cannot read.
 project: markdown-okf-schema-studio
 scope: preview
 req_lifecycle: proposed
@@ -17,8 +15,8 @@ derives_from: []
 scenarios:
 - id: S1
   title: Show an included file in place
-user_need: Writers need to build a document from several files and still edit
-  each file in its own place.
+user_need: A writer needs to build a document from several files and still edit
+  each file in its own place, so that each part is changed where it lives.
 derived_by:
 - SwRS-MDOKFSTUDIO-PREVIEW-005
 - SwRS-MDOKFSTUDIO-PREVIEW-006
@@ -29,11 +27,13 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When a document includes other Markdown files, the Studio SHALL show the included content in place, keep a block that comes from an included file out of the copy, cut and paste edits of the including document, and report an include it cannot read.
+When a document includes other Markdown files, Markdown OKF Studio SHALL show the included content
+in place and report an include it cannot read.
 
 ### Preserved stakeholder intent
 
-Writers need to build a document from several files and still edit each file in its own place.
+A writer needs to build a document from several files and still edit each file in its own place, so
+that each part is changed where it lives.
 
 ### Rationale and constraints
 

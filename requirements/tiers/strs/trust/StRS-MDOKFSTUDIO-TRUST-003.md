@@ -2,12 +2,11 @@
 type: StRS
 id: StRS-MDOKFSTUDIO-TRUST-003
 uuid: 08f067df-3fff-406c-83d1-b9557623dfad
-title: The preview runs no foreign code and unsafe HTML is made inert
-description: When a reader previews any document, the Studio SHALL keep the
-  preview page from running scripts the Studio did not write, from loading
-  anything from the network and from reading files outside the allowed folders,
-  running no script that an untrusted workspace document carries and removing or
-  neutralising unsafe raw HTML before the page shows it.
+title: A reader or reviewer previews any document without running its code
+description: When a reader previews any document, Markdown OKF Studio SHALL keep
+  its page from running foreign scripts, loading from the network or reading
+  files outside the allowed folders, and show unsafe raw HTML only once it is
+  removed or neutralised.
 project: markdown-okf-schema-studio
 scope: trust
 req_lifecycle: proposed
@@ -18,9 +17,9 @@ derives_from: []
 scenarios:
 - id: S1
   title: Preview a document that carries scripts and unsafe HTML
-user_need: As a reader, and as a reviewer of an untrusted repository, I open any
-  Markdown file, even one with hostile HTML, knowing that its preview cannot run
-  its code, call out to the network or read my other files.
+user_need: A reader or reviewer needs to open any Markdown file of an untrusted
+  repository, even one with hostile HTML, so that its preview cannot run its
+  code, call out to the network or read other files.
 derived_by:
 - SwRS-MDOKFSTUDIO-PREVIEW-006
 - SwRS-MDOKFSTUDIO-TRUST-004
@@ -32,18 +31,23 @@ derived_by:
 - SwRS-MDOKFSTUDIO-TRUST-018
 - SwRS-MDOKFSTUDIO-TRUST-020
 - SwRS-MDOKFSTUDIO-TRUST-022
+- SwRS-MDOKFSTUDIO-TRUST-023
+- SwRS-MDOKFSTUDIO-TRUST-024
 default_owner_email: gaetan@xeberon.net
 ---
 
-## The preview runs no foreign code and unsafe HTML is made inert
+## A reader or reviewer previews any document without running its code
 
 ### Normative behavior
 
-When a reader previews any document, the Studio SHALL keep the preview page from running scripts the Studio did not write, from loading anything from the network and from reading files outside the allowed folders, running no script that an untrusted workspace document carries and removing or neutralising unsafe raw HTML before the page shows it.
+When a reader previews any document, Markdown OKF Studio SHALL keep its page from running foreign
+scripts, loading from the network or reading files outside the allowed folders, and show unsafe raw
+HTML only once it is removed or neutralised.
 
 ### Preserved stakeholder intent
 
-As a reader, and as a reviewer of an untrusted repository, I open any Markdown file, even one with hostile HTML, knowing that its preview cannot run its code, call out to the network or read my other files.
+A reader or reviewer needs to open any Markdown file of an untrusted repository, even one with
+hostile HTML, so that its preview cannot run its code, call out to the network or read other files.
 
 ### Rationale and constraints
 
@@ -53,6 +57,7 @@ As a reader, and as a reviewer of an untrusted repository, I open any Markdown f
 - Raw HTML with scripts, frames, event handlers, styles or unsafe links is removed or neutralised before the page shows it.
 - Only a small subset of raw HTML is rendered at all (rendering-core and gfm scopes); this record covers what the page-building step does to the HTML that remains.
 - The step removes known dangerous elements and attributes and rewrites links and resource addresses; it does not keep a short list of allowed elements.
+- No script that a document of an untrusted workspace carries runs in the preview.
 
 ### Use case diagram
 
@@ -78,7 +83,9 @@ sequenceDiagram
    - Option SwRS-MDOKFSTUDIO-TRUST-005 (refusal): an inline script and a nonce attribute written by the document are removed
 2. The scripts of the document are gone
    - SwRS-MDOKFSTUDIO-TRUST-009: the sanitizer removes the embed, iframe, form, object and style elements and the on* attributes
+   - Option SwRS-MDOKFSTUDIO-TRUST-024 (nominal): each removal is recorded and the reader is not alerted
 3. The raw HTML is inert
+   - SwRS-MDOKFSTUDIO-TRUST-023: the insertions of the host keep their place in the page, whatever an attribute value or a comment of the document holds
    - SwRS-MDOKFSTUDIO-TRUST-006: the page policy sets the default source and the connect source to none and keeps no wildcard, unsafe-inline or unsafe-eval source
 4. The page shows the document with no foreign code and no network load
 
@@ -92,10 +99,12 @@ sequenceDiagram
   - [SwRS-MDOKFSTUDIO-TRUST-004](../../swrs/trust/SwRS-MDOKFSTUDIO-TRUST-004.md): A page loads local files only from its resource roots
   - [SwRS-MDOKFSTUDIO-TRUST-005](../../swrs/trust/SwRS-MDOKFSTUDIO-TRUST-005.md): No script of a document reaches the preview
   - [SwRS-MDOKFSTUDIO-TRUST-006](../../swrs/trust/SwRS-MDOKFSTUDIO-TRUST-006.md): Every page carries a deny-by-default content security policy
-  - [SwRS-MDOKFSTUDIO-TRUST-007](../../swrs/trust/SwRS-MDOKFSTUDIO-TRUST-007.md): Each page gets a fresh nonce that every extension script and style carries
+  - [SwRS-MDOKFSTUDIO-TRUST-007](../../swrs/trust/SwRS-MDOKFSTUDIO-TRUST-007.md): Each page gets a fresh nonce on every script and style it writes
   - [SwRS-MDOKFSTUDIO-TRUST-009](../../swrs/trust/SwRS-MDOKFSTUDIO-TRUST-009.md): The sanitizer removes active content and keeps the rest
-  - [SwRS-MDOKFSTUDIO-TRUST-010](../../swrs/trust/SwRS-MDOKFSTUDIO-TRUST-010.md): The sanitizer rewrites links and records each removal
-  - [SwRS-MDOKFSTUDIO-TRUST-018](../../swrs/trust/SwRS-MDOKFSTUDIO-TRUST-018.md): A standalone page holds all it runs as inline text under its own policy
-  - [SwRS-MDOKFSTUDIO-TRUST-020](../../swrs/trust/SwRS-MDOKFSTUDIO-TRUST-020.md): A repository's settings cannot turn on the Java engine, pick its program or widen the link roots
-  - [SwRS-MDOKFSTUDIO-TRUST-022](../../swrs/trust/SwRS-MDOKFSTUDIO-TRUST-022.md): A document sanitized in chunks gives the same page as the same document sanitized whole
+  - [SwRS-MDOKFSTUDIO-TRUST-010](../../swrs/trust/SwRS-MDOKFSTUDIO-TRUST-010.md): The sanitizer keeps safe links and routes or removes the others
+  - [SwRS-MDOKFSTUDIO-TRUST-018](../../swrs/trust/SwRS-MDOKFSTUDIO-TRUST-018.md): A standalone page holds all it runs as inline text under its policy
+  - [SwRS-MDOKFSTUDIO-TRUST-020](../../swrs/trust/SwRS-MDOKFSTUDIO-TRUST-020.md): A repository's settings cannot enable Java or widen link roots
+  - [SwRS-MDOKFSTUDIO-TRUST-022](../../swrs/trust/SwRS-MDOKFSTUDIO-TRUST-022.md): A document sanitized in chunks gives the same page as whole
+  - [SwRS-MDOKFSTUDIO-TRUST-023](../../swrs/trust/SwRS-MDOKFSTUDIO-TRUST-023.md): The host insertions keep their place in the page
+  - [SwRS-MDOKFSTUDIO-TRUST-024](../../swrs/trust/SwRS-MDOKFSTUDIO-TRUST-024.md): The sanitizer records each removal without alerting the reader
 <!-- okf:links:end -->

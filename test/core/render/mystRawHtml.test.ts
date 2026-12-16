@@ -62,7 +62,7 @@ test("a centred README header renders as a div with the image at its size and th
   assert.equal(textContent(findElement(html, (e) => e.tagName === "p" && textContent(e) === "After.")!), "After.");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-012#S4
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-070#S1
 test("an HTML block carries its literal opening tag as the edit-mode title", async () => {
   const html = await render(`${README}\n<p align="right" class="x">\n  <img src="a.png">\n</p>\n`);
   const blocks = findElements(html, (element) => hasClass(element, "okf-html-block"));

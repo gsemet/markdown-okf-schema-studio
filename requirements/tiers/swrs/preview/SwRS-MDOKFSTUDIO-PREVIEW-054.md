@@ -2,14 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-PREVIEW-054
 uuid: c5136286-bbe8-4b58-b647-2355a863c436
-title: "Links in view are looked up in bounded batches"
-description: "When a link with a navigation request scrolls into view, the extension
-  SHALL ask the host once for the target of its request, in previewLinkDiscover messages
-  of at most 64 requests, and the host answers with previewLinkTargets that lists,
-  for each request in order, its kind and its path (relative to the root that holds
-  the target, never an absolute path) or reason; the host accepts a previewLinkDiscover
-  message only when its requests are an array of at most 64 strings of at most 4096
-  characters each."
+title: Links in view are looked up in bounded batches
+description: When a link with a navigation request scrolls into view, Markdown
+  OKF Studio SHALL ask the host once for the target of its request, in batches
+  of at most 64 requests, and receive for each request its kind and its path or
+  reason.
 project: markdown-okf-schema-studio
 scope: preview
 req_lifecycle: proposed
@@ -68,7 +65,9 @@ supersedes: []
 
 ### Normative behavior
 
-When a link with a navigation request scrolls into view, the extension SHALL ask the host once for the target of its request, in previewLinkDiscover messages of at most 64 requests, and the host answers with previewLinkTargets that lists, for each request in order, its kind and its path or reason; the host accepts a previewLinkDiscover message only when its requests are an array of at most 64 strings of at most 4096 characters each. When the host looks for a file by name to answer a request, it SHALL skip the folders node_modules, .git, _build, .venv and venv, SHALL NOT apply the VS Code files.exclude setting (an explicit exclude replaces it, so files hidden by files.exclude can be found), and SHALL stop at 50 matching files per root, so a name matching more files may be truncated before it is resolved or reported as ambiguous.
+When a link with a navigation request scrolls into view, Markdown OKF Studio SHALL ask the host once
+for the target of its request, in batches of at most 64 requests, and receive for each request its
+kind and its path or reason.
 
 ### Scenario S1 (nominal): Link scrolls in
 
@@ -142,11 +141,6 @@ When a link with a navigation request scrolls into view, the extension SHALL ask
 | --- | --- | --- |
 | a link already looked up and a file created or deleted since | the preview window regains focus or the preview becomes visible again | the requests of the links in view are sent again and the tooltip and the warning icon follow the answer |
 
-### Known issues
-
-- Known issue: a link name matching more than 50 files under one root is resolved from the first 50 found, not from all of them.
-- Known issue: while the preview stays focused and visible, a file created or deleted meanwhile is not noticed; the links are asked again only when the focus or the visibility comes back, or when the page is replaced.
-
 ### Scenario S11 (nominal): Requests within the bounds
 
 | Input | Outcome |
@@ -163,10 +157,6 @@ When a link with a navigation request scrolls into view, the extension SHALL ask
 | a number among the requests | refused |
 | a value that is not an array | refused |
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-PREVIEW-055: how the page marks the links with the answer.
-
 ### Verification notes
 
 - Method: test/page/modules/linkNavigation.test.ts (link discovery waits for the viewport and deduplicates bounded batches; anchor and external requests are not asked; same request twice; 130 links in batches of 64).
@@ -177,6 +167,17 @@ When a link with a navigation request scrolls into view, the extension SHALL ask
 - Criteria: each request string is sent at most once per page until the window regains focus or the preview becomes visible, which forgets what was asked; each message holds at most 64 requests; the search passes DISCOVERY_EXCLUDE and MAX_DISCOVERED_FILES (src/session/features/links.ts) to findFiles; the skip pattern is the start of the request; one target per request in the order of the request; no previewLinkTargets after the render changed; showWarning is called once per failed batch.
 - Method: test/core/protocol/pageStateMessages.test.ts (both scenarios: the page-state validators accept exactly what the frozen validator accepted; the empty array row is by code only)
 - Criteria: requests.length <= 64 and every request is a string of at most 4096 characters.
+- The batches are previewLinkDiscover messages; the host answers with previewLinkTargets, one entry per request in order; the path is relative to the root that holds the target, never absolute.
+- The host accepts a previewLinkDiscover message only when its requests are an array of at most 64 strings of at most 4096 characters each.
+
+### Known issues
+
+- Known issue: a link name matching more than 50 files under one root is resolved from the first 50 found, not from all of them.
+- Known issue: while the preview stays focused and visible, a file created or deleted meanwhile is not noticed; the links are asked again only when the focus or the visibility comes back, or when the page is replaced.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-PREVIEW-055: how the page marks the links with the answer.
 
 <!-- okf:links:start -->
 ### Links
@@ -184,9 +185,9 @@ When a link with a navigation request scrolls into view, the extension SHALL ask
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-PREVIEW-016](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-016.md): Links open the right target, show where they lead, or are refused with a reason
+  - [StRS-MDOKFSTUDIO-PREVIEW-016](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-016.md): A reader follows links to the right target or learns why not
 - Depends on:
-  - [SwRS-MDOKFSTUDIO-TRUST-003](../trust/SwRS-MDOKFSTUDIO-TRUST-003.md): The host handles the page messages of every preview, whatever the trust
-  - [SwRS-MDOKFSTUDIO-TRUST-013](../trust/SwRS-MDOKFSTUDIO-TRUST-013.md): A page message is matched to the shown render or document by the gate of its type
-  - [SwRS-MDOKFSTUDIO-TRUST-011](../trust/SwRS-MDOKFSTUDIO-TRUST-011.md): Every page message has a registered type and a valid envelope before any handler runs
+  - [SwRS-MDOKFSTUDIO-TRUST-003](../trust/SwRS-MDOKFSTUDIO-TRUST-003.md): The host handles page messages the same whatever the trust
+  - [SwRS-MDOKFSTUDIO-TRUST-013](../trust/SwRS-MDOKFSTUDIO-TRUST-013.md): A page message reaches its handler only if the gate of its type passes
+  - [SwRS-MDOKFSTUDIO-TRUST-011](../trust/SwRS-MDOKFSTUDIO-TRUST-011.md): A page message needs a registered type and a valid envelope
 <!-- okf:links:end -->

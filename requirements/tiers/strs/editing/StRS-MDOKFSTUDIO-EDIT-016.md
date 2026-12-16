@@ -123,5 +123,5 @@ Text on the clipboard always wins; every other branch ends in one undoable edit.
   - [SwRS-MDOKFSTUDIO-EDIT-113](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-113.md): Pasted HTML becomes the matching Markdown
   - [SwRS-MDOKFSTUDIO-EDIT-114](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-114.md): Pasted HTML never brings active content
   - [SwRS-MDOKFSTUDIO-EDIT-122](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-122.md): A pasted URL becomes a link, an autolink or an image in the block text box
-  - [SwRS-MDOKFSTUDIO-TRUST-003](../../swrs/trust/SwRS-MDOKFSTUDIO-TRUST-003.md): The host handles the page messages of every preview, whatever the trust
+  - [SwRS-MDOKFSTUDIO-TRUST-003](../../swrs/trust/SwRS-MDOKFSTUDIO-TRUST-003.md): The host handles page messages the same whatever the trust
 <!-- okf:links:end -->

@@ -110,7 +110,7 @@ export function installToolbarCollapse(
       && (event.target === button || (button as Element).contains?.(event.target as Node))) return;
     endHint(false);
   }
-  // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-064
+  // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-075
   const startHint = (): void => {
     if (!window || !rows || !collapsed || hintActive) return;
     hintActive = true;

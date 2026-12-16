@@ -2,14 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-TABLE-022
 uuid: d73d60d0-0577-4ae0-9009-8d863f8e4517
-title: A table converts between pipe, list-table and HTML forms without loss, or
-  is refused with a reason
-description: When the writer converts a table between a pipe table, a
-  {list-table} and a simple HTML table, from the table bar, the palette or the
-  slash menu, the extension SHALL replace it in one edit with the other form,
-  keeping its cells, escaped pipes and header row and carrying the alignment
-  only where the target form has it, or SHALL change nothing and give a reason
-  ending Nothing was changed when the conversion would lose content.
+title: "A table converts between pipe table, list-table and HTML forms"
+description: "When a writer converts a pipe table, a list-table or a simple HTML table
+  to another of these forms, Markdown OKF Studio SHALL replace it in one edit with
+  the other form, keeping its cells and header row, or change nothing and give a reason
+  when the conversion would lose content."
 project: markdown-okf-schema-studio
 scope: tables
 req_lifecycle: proposed
@@ -90,11 +87,11 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## A table converts between pipe, list-table and HTML forms without loss, or is refused with a reason
+## A table converts between pipe table, list-table and HTML forms
 
 ### Normative behavior
 
-When the writer converts a table between a pipe table, a {list-table} and a simple HTML table, from the table bar (List table, and Pipe table on a list-table), the palette or the slash menu (MyST mode), the extension SHALL replace it in one edit, so one undo step, with the other form, keeping its cells, escaped pipes and header row and carrying the alignment only where the target form has it, and put the caret after it; the table bar button SHALL convert the table including the text typed in the current cell in one final save; and when the conversion would lose content or the table is already in the target form, the extension SHALL change nothing and give a reason ending "Nothing was changed.". The actions are offered only where the caret is in a table of the other form.
+When a writer converts a pipe table, a list-table or a simple HTML table to another of these forms, Markdown OKF Studio SHALL replace it in one edit with the other form, keeping its cells and header row, or change nothing and give a reason when the conversion would lose content.
 
 ### Scenario S1 (nominal): List table action: Pipe table
 
@@ -262,14 +259,6 @@ When the writer converts a table between a pipe table, a {list-table} and a simp
 - WHEN the round trip is made
 - THEN the result is the canonical table: padding, indentation, delimiter width and colons are lost
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-TABLE-013: the pasted line break that becomes a space
-- SwRS-MDOKFSTUDIO-TABLE-014: editing one cell, and how a row is split into cells (edge pipes, escaped pipes)
-- SwRS-MDOKFSTUDIO-TABLE-018: the HTML table action that converts or inserts an HTML table
-- SwRS-MDOKFSTUDIO-TABLE-021: a table inside a quote or an admonition
-- SwRS-MDOKFSTUDIO-EDIT-013: the one final save is one undo step
-
 ### Verification notes
 
 - Method: test/page/runtimeTableCellEditor.test.ts, unit tests CR038: the table toolbar converts the pipe table to a list-table in one final save ("Convert after typing") and CR038: the conversion button is off for a table inside a captioned figure ("Table in a captioned figure").
@@ -284,6 +273,14 @@ When the writer converts a table between a pipe table, a {list-table} and a simp
 - Method: test/page/modules/markdownTable.test.ts (converting a pipe table whose row has a tail is refused with the reason).
 - Method: test/page/modules/listTable.test.ts, unit tests a pipe table becomes a list-table with one header row and the fence is longer than any backtick run in a cell ("Pipe table to list-table"), an escaped pipe is a plain pipe in the list item and escaped again in the pipe table and a list-table cell with a pipe is escaped in the pipe table ("Escaped pipes"), column alignment colons are dropped going to a list-table and a simple HTML table converts to a pipe table keeping alignment, and to a list-table ("Alignment"; the no-attribute boundary is the plain column of that test), a list-table with several fence styles and options is read, a list-table without header rows gets an empty header in the pipe table and a list-table becomes a canonical pipe table ("List-table read in every fence style"), and pipe -> list-table -> pipe is lossless for simple tables plus the HTML round trip of the table written by toHtmlTable ("Canonical round trip", canonical sources only). "Other styles lose their style" is tested by `a table in another style comes back from the round trip as the canonical table` (padded, indented, long dashes and alignment colons).
 - Criteria: The edit range equals the table range and the text equals the converted text; the available flag per table form, the form being named by detectTable (pipe, list-table, html); a single final message with the list-table text from the table bar; the exact converted text for the simple table and the fence length for the code cell; the cell text in each direction; no colon or alignment in the list-table result and the delimiter row of the pipe table result; string equality after the round trip for canonical tables; a refusal reason with the suffix "Nothing was changed." for each lossy form (the palette does not offer the actions for the already-in-form case); an undefined result for text that is no table.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-TABLE-013: the pasted line break that becomes a space
+- SwRS-MDOKFSTUDIO-TABLE-014: editing one cell, and how a row is split into cells (edge pipes, escaped pipes)
+- SwRS-MDOKFSTUDIO-TABLE-018: the HTML table action that converts or inserts an HTML table
+- SwRS-MDOKFSTUDIO-TABLE-021: a table inside a quote or an admonition
+- SwRS-MDOKFSTUDIO-EDIT-013: the one final save is one undo step
 
 <!-- okf:links:start -->
 ### Links

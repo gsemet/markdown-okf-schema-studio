@@ -2,13 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-TABLE-023
 uuid: f1eceb8b-9471-401b-9f76-692e10554f11
-title: Tab and the arrow keys move between table cells
-description: When the writer presses Tab, Shift+Tab or an arrow key at the edge
-  of the text in a cell text box, the extension SHALL move the editor to the
-  next, previous or neighbouring rendered cell with the caret at the end of its
-  text (at the start for the cell to the right and the cell below), and SHALL
-  leave the key to the browser or hand it to block-to-block navigation when no
-  cell can take it.
+title: "Tab and the arrow keys move the cell editor between table cells"
+description: "When a writer presses Tab, Shift+Tab or an arrow key at the edge of
+  the text in a cell editor of a pipe table, Markdown OKF Studio SHALL move the editor
+  to the next, previous or neighbouring cell, or leave the key to the browser or to
+  block navigation when no cell can take it."
 project: markdown-okf-schema-studio
 scope: tables
 req_lifecycle: proposed
@@ -47,11 +45,11 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## Tab and the arrow keys move between table cells
+## Tab and the arrow keys move the cell editor between table cells
 
 ### Normative behavior
 
-When the writer presses Tab, Shift+Tab or an arrow key at the edge of the text in a cell text box, the extension SHALL move the editor to the next, previous or neighbouring rendered cell, with the caret at the end of its text (at the start for the cell to the right and the cell below), and leave the key to the browser or hand it to block-to-block navigation when no cell can take it.
+When a writer presses Tab, Shift+Tab or an arrow key at the edge of the text in a cell editor of a pipe table, Markdown OKF Studio SHALL move the editor to the next, previous or neighbouring cell, or leave the key to the browser or to block navigation when no cell can take it.
 
 ### Scenario S1 (nominal): Tab along a row and across rows
 
@@ -109,13 +107,6 @@ The same hand-over to the next block applies with the editor in the last column 
 
 Home moves the caret to the start of the text, and Shift extends the selection.
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-TABLE-009: the table bar above the table that shows the position of the selected cell after each move.
-- SwRS-MDOKFSTUDIO-TABLE-024: Tab in the last cell adds a row.
-- SwRS-MDOKFSTUDIO-TABLE-025: the cell left shows its typed text.
-- SwRS-MDOKFSTUDIO-TABLE-026: the cell is revealed in the table box.
-
 ### Verification notes
 
 - Method: test/page/runtimeTableCellEditor.test.ts (Tab and Shift+Tab, Tab in the last cell, Shift+Tab in the first header cell, arrow keys in every direction, native arrows with a selection, modifiers, IME or a caret inside a multi-line cell, arrow without a matching model cell, block navigation fallback for ArrowUp, Home and End, the table box scrolled to a cell right of it, left of it across the wrap and with Shift+Tab, a visible cell, a target wider than the box, a click on a partly hidden cell, a layout pass that resizes the box under an open editor; scenarios Tab along a row, Shift+Tab, ArrowLeft and ArrowRight, ArrowUp and ArrowDown, keys that stay native, no cell in the arrow direction, Home and End).
@@ -124,11 +115,18 @@ Home moves the caret to the start of the text, and Shift extends the selection.
 - Method: visual scenario table-editing/v02 (step arrowdown, ArrowDown only) and check_cell_end_key in test/visual/capture_edit_checks.py on scenario table-editing/v01 (Home and End); the scroll assertions bite on macOS only, because headless Chromium on Linux moves the caret natively.
 - Criteria: The text box parent, value and selection range after each key, one previewEditOpen only for the moves inside the table; not prevented and no message posted for every native case. Shift+Ctrl+Tab has no test; the other block-navigation directions follow the same branch and are not asserted separately.
 
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-TABLE-009: the table bar above the table that shows the position of the selected cell after each move.
+- SwRS-MDOKFSTUDIO-TABLE-024: Tab in the last cell adds a row.
+- SwRS-MDOKFSTUDIO-TABLE-025: the cell left shows its typed text.
+- SwRS-MDOKFSTUDIO-TABLE-026: the cell is revealed in the table box.
+
 <!-- okf:links:start -->
 ### Links
 
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-TABLE-003](../../strs/tables/StRS-MDOKFSTUDIO-TABLE-003.md): Tab, arrows and editing keys work in a table cell
+  - [StRS-MDOKFSTUDIO-TABLE-003](../../strs/tables/StRS-MDOKFSTUDIO-TABLE-003.md): A writer moves through table cells and edits them with the keyboard
 <!-- okf:links:end -->

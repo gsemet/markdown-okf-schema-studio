@@ -4,9 +4,8 @@ id: SwRS-MDOKFSTUDIO-PREVIEW-063
 uuid: 5f4891e8-e88f-4d47-b157-341ff6740304
 title: Toolbar, edit bar and table menu tooltips slide in from the left
 description: When the reader hovers or focuses a button of the floating toolbar,
-  the edit bar or the table menu, the extension SHALL show its tooltip bubble
-  sliding in from 6 px to the left of its place while fading in over 120 ms,
-  with one shared animation, and SHALL show it without motion when the user
+  the edit bar or the table menu, Markdown OKF Studio SHALL show its tooltip
+  sliding in from the left while fading in, and without motion when the user
   prefers reduced motion.
 project: markdown-okf-schema-studio
 scope: preview
@@ -36,7 +35,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the reader hovers or focuses a button of the floating toolbar, the edit bar or the table menu, the extension SHALL show its tooltip bubble sliding in from 6 px to the left of its place while fading in over 120 ms, with one shared animation, and SHALL show it without motion when the user prefers reduced motion.
+When the reader hovers or focuses a button of the floating toolbar, the edit bar or the table menu,
+Markdown OKF Studio SHALL show its tooltip sliding in from the left while fading in, and without
+motion when the user prefers reduced motion.
 
 ### Scenario S1 (nominal): One slide-in for every bubble
 | Input | Outcome |
@@ -55,6 +56,7 @@ The three bubbles share one keyframes rule (sphinx-preview-tooltip-in) and the f
 ### Verification notes
 - Method: test/core/preview/previewStyles.test.ts, tests "CR 162: every tooltip bubble slides in from the left with one shared animation" (nominal) and "CR 162: reduced motion turns off the tooltip slide-in and the toolbar rows unroll" (refusal)
 - Criteria: the hover and focus rules of the three bubbles name the shared keyframes with the 120 ms fast time; the keyframes start at translate -6px and opacity 0; the reduced-motion rule lists the three bubbles
+- The bubble slides in from 6 px to the left of its place while fading in over 120 ms, with one shared animation.
 
 <!-- okf:links:start -->
 ### Links
@@ -62,5 +64,5 @@ The three bubbles share one keyframes rule (sphinx-preview-tooltip-in) and the f
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-PREVIEW-010](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-010.md): The toolbar groups its controls, collapses and remembers its collapsed state
+  - [StRS-MDOKFSTUDIO-PREVIEW-010](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-010.md): A reader finds the toolbar in four rows and keeps it collapsed
 <!-- okf:links:end -->

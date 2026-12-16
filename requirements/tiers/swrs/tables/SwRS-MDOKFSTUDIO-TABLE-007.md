@@ -2,14 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-TABLE-007
 uuid: 588bd515-8e56-4c1a-a65e-3efc0dda9533
-title: Escape cancels the open cell edit only, except during a composition
-description: When the writer presses Escape in a cell editor outside an IME
-  composition, the extension SHALL close the editor and drop the text typed in
-  that cell only, keep the text of the cells left earlier in the session with
-  Tab, an arrow key or a click, show in the preview what the buffer holds,
-  remove a row that Tab added in that session when every cell of it is empty,
-  and, during an input-method composition, leave the editor open and post
-  nothing.
+title: "Escape closes a pipe table cell editor and drops only that cell text"
+description: "When a writer presses Escape in a cell editor of a pipe table outside
+  an input-method composition, Markdown OKF Studio SHALL close the editor and drop
+  only the text typed in that cell."
 project: markdown-okf-schema-studio
 scope: tables
 req_lifecycle: proposed
@@ -24,7 +20,7 @@ scenarios:
 - id: S1
   title: Escape after typing
 - id: S2
-  title: Escape after a cell left with Tab, an arrow key or a click
+  title: "Escape after a cell left with Tab, an arrow key or a click"
 - id: S3
   title: Escape in an unchanged cell after a cell left
 - id: S4
@@ -54,6 +50,8 @@ scenarios:
   title: Escape during a composition
 - id: S16
   title: Escape after the composition
+- id: S17
+  title: The Tab-row mark lives for one session
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -74,11 +72,11 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## Escape cancels the open cell edit only, except during a composition
+## Escape closes a pipe table cell editor and drops only that cell text
 
 ### Normative behavior
 
-When the writer presses Escape in a cell editor outside an IME composition, the extension SHALL close the editor and drop the text typed in that cell only: with no cell left earlier in the session holding typed text, the table is restored as before the session and no final save is sent; with such a cell, the open cell returns to its opening text, the table is saved with the text of the cells left (Tab, arrow key or click) and the preview shows what the buffer holds. When Escape or Cancel is pressed in a row that Tab added in the session that opened in it, and every cell of that row is empty once the open cell is back to its opening text (spaces trimmed), the row SHALL be removed and the table saved in one edit (one final save, one undo step). The mark lives for that session only: after Done, Enter, a click outside or a final save, a later Escape in that row is as above, and a row added with the Row below button is never marked. During an input-method composition, the editor stays open and nothing is posted.
+When a writer presses Escape in a cell editor of a pipe table outside an input-method composition, Markdown OKF Studio SHALL close the editor and drop only the text typed in that cell.
 
 ### Scenario S1 (nominal): Escape after typing
 - GIVEN a cell edited and not yet autosaved
@@ -160,10 +158,11 @@ When the writer presses Escape in a cell editor outside an IME composition, the 
 - WHEN Escape is pressed
 - THEN the edit is cancelled
 
-### Related requirements
-- SwRS-MDOKFSTUDIO-TABLE-023: Tab in the last cell adds the row whose reopened editor carries the mark, and the last cell shows the hint Tab: new row.
-- SwRS-MDOKFSTUDIO-TABLE-005: one edit session across cells; the cells left keep their text.
-- SwRS-MDOKFSTUDIO-EDIT-012: the block editor equivalent of the cancel; the cell has its own listener.
+### Scenario S17 (boundary): The Tab-row mark lives for one session
+
+- GIVEN a row added by Tab in which the writer has pressed Done or Enter, clicked outside or made a final save
+- WHEN the writer later presses Escape in that row
+- THEN the row is not removed: Escape closes the editor and drops the text of the open cell as in the scenarios above
 
 ### Verification notes
 - Method: test/page/runtimeTableCellEditor.test.ts ("Escape in a changed table cell cancels and never saves a final table" for Escape after typing and the blur after it; "Escape cancels a table cell even when focus is outside the cell editor" for the focus outside and the key inside, with the document-level handler in bindKeys of src/page/features/tableCellEditor.ts; "Escape during IME composition neither cancels nor saves a table cell" for the composition scenarios).
@@ -175,6 +174,11 @@ When the writer presses Escape in a cell editor outside an IME composition, the 
 - Method: visual scenarios table-editing/v02 to v05, v24 and v25 (check_cell_escape_keeps_cells_left in test/visual/capture_table_escape.py, run by check_preview_edit_mode: text typed in a cell, ArrowDown, Escape; the last save is final and holds the text of the cell left, no previewEditCancel is posted, and the editor closes once the host renders the page).
 - Method: test/page/runtimeSaveEnds.test.ts (Escape and Cancel in a cell during a final save, with a cell left earlier, a Tab-added row and the focus outside).
 - Criteria: No message with final true after Escape and an unchanged source in the real-window scenario. With a cell left earlier in the session, the last save is final and holds the text of that cell and not the open cell's typed text; no previewEditCancel is posted. Exactly one cancel per key press in the two focus scenarios. No message and an open editor in the composition scenario.
+
+### Related requirements
+- SwRS-MDOKFSTUDIO-TABLE-023: Tab in the last cell adds the row whose reopened editor carries the mark, and the last cell shows the hint Tab: new row.
+- SwRS-MDOKFSTUDIO-TABLE-005: one edit session across cells; the cells left keep their text.
+- SwRS-MDOKFSTUDIO-EDIT-012: the block editor equivalent of the cancel; the cell has its own listener.
 
 <!-- okf:links:start -->
 ### Links

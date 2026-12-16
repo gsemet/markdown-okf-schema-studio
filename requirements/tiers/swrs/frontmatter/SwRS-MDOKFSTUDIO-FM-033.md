@@ -2,11 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-FM-033
 uuid: e0399f98-3d33-4482-a362-4a0c194121f1
-title: A frontmatter edit changes only the lines of its field
-description: When a writer saves a value, the extension SHALL change only the
-  lines of that field and keep comments, quoting style, spacing, fences, body
-  and line endings byte-identical, and refuse an edit that would leave a block
-  that does not parse or whose keys are not exactly the expected ones.
+title: A writer sees a save change only the lines of its field
+description: "When a writer saves a value, Markdown OKF Studio SHALL change only the
+  lines of that field and keep comments, quoting style, spacing, fences, body and
+  line endings byte-identical."
 project: markdown-okf-schema-studio
 scope: frontmatter
 req_lifecycle: proposed
@@ -25,7 +24,7 @@ scenarios:
 - id: S2
   title: Line endings, fences and values that look like a fence
 - id: S3
-  title: "An added field is one inserted line in the file's line endings"
+  title: An added field is one inserted line in the file's line endings
 - id: S4
   title: An added list uses the compact sequence style
 - id: S5
@@ -50,18 +49,20 @@ default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
 
-## A frontmatter edit changes only the lines of its field
+## A writer sees a save change only the lines of its field
 
 ### Normative behavior
 
-When a writer saves a value, the extension SHALL change only the lines of that field and keep comments, quoting style, spacing, fences, body and line endings byte-identical, and refuse an edit that would leave a block that does not parse or whose keys are not exactly the expected ones.
+When a writer saves a value, Markdown OKF Studio SHALL change only the lines of that field and keep comments, quoting style, spacing, fences, body and line endings byte-identical.
 
 ### Scenario S1 (nominal): A value edit changes only its field
+
 - GIVEN a document with a trailing comment on the title line and other fields
 - WHEN title is changed from Alpha to Beta
 - THEN only the title line changes and its comment is kept
 
 ### Scenario S2 (boundary): Line endings, fences and values that look like a fence
+
 | Document | Edit | Outcome |
 | --- | --- | --- |
 | CRLF endings | a value is changed | only the named field's lines change; the fences, body and line endings stay identical |
@@ -69,22 +70,26 @@ When a writer saves a value, the extension SHALL change only the lines of that f
 | title: To be continued... and status: draft | status is changed | exactly the status line changes and the block keeps its three keys (a value ending in ... or --- stays inside the block) |
 
 ### Scenario S3 (nominal): An added field is one inserted line in the file's line endings
+
 - GIVEN a CRLF document with the fields title and status
 - WHEN owner is added after title
 - THEN the edit inserts exactly one line ended by CRLF
 
 ### Scenario S4 (boundary): An added list uses the compact sequence style
+
 - GIVEN an added list value
 - WHEN the field is written
 - THEN the list uses the compact sequence style
 
 ### Scenario S5 (boundary): Anchored or aliased values rewrite the whole block with the right data
+
 | Block | Edit | Outcome |
 | --- | --- | --- |
 | a: &x 1 and b: 3 | a is set to 2 | the block parses to a: 2 and b: 3 |
 | a value that is edited as an object | saved | the written block parses to the same data |
 
 ### Scenario S6 (refusal): An edit that loses or corrupts a key is refused
+
 | Patch checked by the patch guard | Outcome |
 | --- | --- |
 | deletes the author key | refused, no edit is applied; the host answers "The frontmatter YAML could not be updated." |
@@ -92,14 +97,17 @@ When a writer saves a value, the extension SHALL change only the lines of that f
 | leaves invalid YAML | refused |
 | a faithful patch of the status line | passes unchanged |
 
-### Related requirements
-- SwRS-MDOKFSTUDIO-FM-032: where an added field is inserted.
-
 ### Verification notes
+
 - Method: test/core/frontmatter/frontmatterPreservation.test.ts (scenarios: value edit F1-F4 changes only the named field, CRLF endings, structural CRLF add after a field, structural F1 add of a list uses the compact sequence style).
 - Method: test/core/frontmatter/frontmatterFence.test.ts (scenarios: fence fixtures for a value ending in three dots, four dots, three dashes and a dot-dot-dot closing fence; patch guard refuses patches that lose, duplicate or corrupt a key).
 - Method: test/core/frontmatter/okfFrontmatter.test.ts and test/core/frontmatter/okfFrontmatter.test.ts (scenarios: value patch rewrites only the edited field line, value patch for an anchored value still writes correct data, a nested map written as an object yields the same data).
 - Criteria: every edit is compared with the original text, so any byte outside the lines of the edited field must be identical, except for the whole-block rewrite of an anchored or aliased value, which must keep the data.
+- Detail: an edit that would leave a block that does not parse, or whose keys are not exactly the expected ones, is refused (scenario S6).
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-FM-032: where an added field is inserted.
 
 <!-- okf:links:start -->
 ### Links
@@ -108,7 +116,7 @@ When a writer saves a value, the extension SHALL change only the lines of that f
 
 - Derives from:
   - [StRS-MDOKFSTUDIO-FM-006](../../strs/frontmatter/StRS-MDOKFSTUDIO-FM-006.md): A writer adds, renames and removes metadata fields
-  - [StRS-MDOKFSTUDIO-FM-007](../../strs/frontmatter/StRS-MDOKFSTUDIO-FM-007.md): Metadata edits keep the source intact, follow the schema and never lose text
+  - [StRS-MDOKFSTUDIO-FM-007](../../strs/frontmatter/StRS-MDOKFSTUDIO-FM-007.md): A writer keeps the source intact when editing a metadata field
 - Depends on:
   - [SwRS-MDOKFSTUDIO-EDIT-009](../editing/SwRS-MDOKFSTUDIO-EDIT-009.md): One edit at a time: an open editor blocks other edits, opens and refreshes
   - [SwRS-MDOKFSTUDIO-EDIT-013](../editing/SwRS-MDOKFSTUDIO-EDIT-013.md): Every host source edit is one undo step, renders once and reports a failed apply
