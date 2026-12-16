@@ -23,6 +23,7 @@ import {
 import {
   renderChunkedDocument,
   splitIntoRenderChunks,
+  type TargetCountDelta,
   trackChunkContext,
 } from "./incrementalRender";
 import { loadHighlighter } from "./lazyModules";
@@ -467,7 +468,8 @@ export async function renderSinglePass(
   source: string,
   context: MystRenderContext | undefined,
   engine: MystEngine,
-): Promise<MystRenderResult & { includeExpansions: number; includeBytes: number }> {
+  startCounts: TargetCountDelta = {},
+): Promise<MystRenderResult & { includeExpansions: number; includeBytes: number; targetCounts: TargetCountDelta }> {
   const { mystParse, mystToHtml } = engine;
   // The source passes: frontmatter removed, checkbox markers set aside, GitHub alerts rewritten.
   const markdown = stripFrontmatter(source);
@@ -505,12 +507,19 @@ export async function renderSinglePass(
   for (const pass of TREE_PASSES) {
     await pass.run(state);
   }
-  let html = mystToHtml(state.ast);
+  // The writer numbers the figures, tables and equations from the counts it is given, and adds to them.
+  const counts: Record<string, number> = { ...startCounts };
+  let html = mystToHtml(state.ast, counts);
   for (const pass of HTML_PASSES) {
     html = pass.run(html, state);
   }
+  const targetCounts: Record<string, number> = {};
+  for (const kind of Object.keys(counts)) {
+    if (kind !== "heading" && counts[kind] !== (startCounts[kind] ?? 0)) targetCounts[kind] = counts[kind]! - (startCounts[kind] ?? 0);
+  }
   return {
     html,
+    targetCounts,
     diagnostics: state.diagnostics,
     dependencies: [...state.dependencies],
     plantUmlBases: [...state.plantUmlBases],
@@ -537,11 +546,12 @@ export async function renderMyst(
   const chunks = splitIntoRenderChunks(markdown, lineOffset + 1);
   if (chunks) {
     const chunked = await renderChunkedDocument(chunks, removedPrefix, lineOffset + 1, context, {
-      renderSingleChunk: async (chunkSource, chunkContext) => {
+      renderSingleChunk: async (chunkSource, chunkContext, startCounts) => {
         const tracked = trackChunkContext(chunkContext);
-        const rendered = await renderSinglePass(chunkSource, tracked.context, engine);
+        const rendered = await renderSinglePass(chunkSource, tracked.context, engine, startCounts);
         return {
           html: rendered.html,
+          targetCounts: rendered.targetCounts,
           diagnostics: rendered.diagnostics,
           dependencies: rendered.dependencies,
           plantUmlBases: rendered.plantUmlBases,
