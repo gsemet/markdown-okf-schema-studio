@@ -346,7 +346,7 @@ export function installBlockEditor(rt: PageRuntime): BlockEditor {
       ? "sphinx-preview-table-cell-editor"
       : "sphinx-preview-block-editor";
     // Nothing above the document's first block: the frame gets room before the top edge. This is the
-    // page-wide work an open used to do (SwRS-MDOKFSTUDIO-EDIT-135): `topLevelMappedBlocks()` here, in
+    // page-wide work an open used to do (SwRS-MDOKFSTUDIO-EDIT-139): `topLevelMappedBlocks()` here, in
     // `topLevelBlockOf` and in `deletesWhenEmpty`, and `propertiesSection()`, each read every mapped block
     // of the page. The reads now start from `target` or stop at the first block.
     if (!selectedCell && !rt.blocks.propertiesSection()

@@ -94,7 +94,7 @@ export function createMappedBlocks(document: Document, context: PreviewRuntimeCo
     return first && first.getAttribute("data-okf-properties") !== null ? first : found;
   }
 
-  // @implements_req SwRS-MDOKFSTUDIO-EDIT-135
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-139
   // The reads below look at one block and what is next to it. `topLevelMappedBlocks` reads the whole
   // page (every mapped element, four attributes each, then the ancestors of each): a block open that
   // called it was a page-wide scan for each call.

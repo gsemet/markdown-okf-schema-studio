@@ -10,7 +10,7 @@
 
 import type { HandleZone, PageRuntime } from "./pageRuntime";
 
-// @implements_req SwRS-MDOKFSTUDIO-EDIT-134
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-138
 /** Installs the handle zone: it follows the measured zone and the first Tab of edit mode. */
 export function installHandleZone(rt: PageRuntime): HandleZone {
   const { document, state } = rt;

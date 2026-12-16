@@ -91,7 +91,7 @@ export function installBlockSelectionView(rt: PageRuntime): BlockSelectionView {
 
   // The anchor is named by position among the body blocks, which takes every block of the page: it is
   // read when something uses it, or when a content patch is about to replace the blocks, not when an
-  // editor opens (SwRS-MDOKFSTUDIO-EDIT-135).
+  // editor opens (SwRS-MDOKFSTUDIO-EDIT-139).
   let rememberedBlock: { block: Element | undefined } | undefined;
   function rememberSelectionAnchor(block: Element | undefined): void {
     rememberedBlock = { block };
