@@ -276,8 +276,12 @@ writer, reader, reviewer, agent, host application developer, and maintainer (onl
 - No message name, attribute, pixel or millisecond value, and no code in a title or description:
   they go in the verification notes.
 
-`scripts/check_requirement_wording.py` (run by `just requirements-lint`) warns on the rules it can
-check; the warnings are advisory for now.
+`scripts/check_requirement_wording.py --strict` (run by `just requirements-lint`) fails on a
+description with no SHALL, several, or over 60 words, and warns on the other rules it can check
+(title length, imperative title, code, pixel or millisecond value). The exception list
+`scripts/requirement-wording-exceptions.txt` is for an approved StRS whose meaning a form-only
+rewording cannot keep under the two blocking rules; each entry is named in its pull request for the
+owner's review.
 
 ## User need
 

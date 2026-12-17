@@ -257,14 +257,14 @@ audit:
     {{ npm }} audit --omit=dev --audit-level=high
     {{ npm }} --prefix examples/embed-vite audit --omit=dev --audit-level=high
 
-# Validate the okfreq requirements bundle: schemas, links, navigation, generated coverage, the Main paths citations, the wording warnings (advisory) and the use case diagrams.
+# Validate the okfreq requirements bundle: schemas, links, navigation, generated coverage, the Main paths citations, the wording rules (one SHALL and at most 60 words block, the others warn) and the use case diagrams.
 requirements-lint:
     {{ okfreq }} validate requirements --check-links --project-root .
     uv run --no-sync --group requirements python scripts/requirements_log.py --check requirements/tiers/log.md
     {{ okfreq }} lint requirements --check --check-links --project-root .
     {{ okfreq }} update-coverage requirements --check
     uv run --no-sync --group requirements python scripts/check_main_paths.py requirements
-    uv run --no-sync --group requirements python scripts/check_requirement_wording.py requirements
+    uv run --no-sync --group requirements python scripts/check_requirement_wording.py --strict requirements
     {{ npm }} run check:diagrams
 
 # Refresh generated coverage fields, OKF fields (status, verified, Links) and navigation after adding requirements or markers.

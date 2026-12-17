@@ -330,10 +330,11 @@ job only: `just ci-static windows` leaves it out, as the commands give the same 
 - `okfreq update-coverage --check` fails when the generated coverage fields are out of date;
 - `scripts/check_main_paths.py` fails when a `### Main paths` section cites a SwRS that does not
   exist, is not active, or neither derives from the use case nor is one of its `depends_on`;
-- `scripts/check_requirement_wording.py` warns, without failing, on a description with no SHALL or
-  several, over 60 words, a title over 70 characters or starting with an imperative verb, and a
-  title or description holding inline code, a pixel or a millisecond value (project guideline
-  "Statement"); its `--strict` option, not used yet, fails on the first two;
+- `scripts/check_requirement_wording.py --strict` fails on a description with no SHALL or several
+  or over 60 words, unless `scripts/requirement-wording-exceptions.txt` names that requirement for
+  that rule, and warns, without failing, on a title over 70 characters or starting with an
+  imperative verb and on a title or description holding inline code, a pixel or a millisecond value
+  (project guideline "Statement");
 - `check:diagrams` fails on a use case diagram that Mermaid cannot parse.
 
 Reports:
@@ -387,8 +388,9 @@ These jobs run no test level:
 - For coverage, a SwRS counts as tested with one test marker, whatever the number of its scenarios.
 - Acceptance files exist only for the groups of the line in the Acceptance section. The paths of the
   other groups are accepted, where they are, by real-window suites of `integration`, or not yet.
-- The wording warnings of `scripts/check_requirement_wording.py` do not block yet: most existing
-  texts are reworded by a later change request, which switches the recipe to `--strict`.
+- The three wording warnings of `scripts/check_requirement_wording.py` that stay advisory (title
+  length, imperative title, inline code, pixel or millisecond value in a title or description) do
+  not block; the two others, one SHALL and at most 60 words, do.
 - The stricter mode of okfreq, `linked-swrs-and-acceptance-paths` (every declared scenario tested,
   every path accepted), is not the mode of the project yet.
 
