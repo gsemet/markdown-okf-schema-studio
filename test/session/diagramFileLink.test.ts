@@ -11,6 +11,7 @@ import { createNodeFileSystem } from "../../src/node-services/nodeFileSystem";
 import { buildPreviewWebviewHtml } from "../../src/session/webview";
 import { attribute, findElement, findElements, hasClass, parseHtml, textContent } from "../core/render/dom";
 import { renderWithKinds, SKETCH_KIND } from "../core/render/diagramKindFakes";
+import { pageText } from "../../src/core/preview/pageParts";
 
 const assets: AssetResolver = {
   cspSource: "vscode-webview://csp",
@@ -26,9 +27,9 @@ test("the sanitized link of a diagram file carries the file as its navigation re
   const restore = useDiagramKindsForTest([SKETCH_KIND]);
   let built: string;
   try {
-    built = (await buildPreviewWebviewHtml(
+    built = pageText(await buildPreviewWebviewHtml(
       createNodeFileSystem(), result.html, result.stage.outputDirectory, assets, undefined, workspace.workspaceRoot,
-    )).html;
+    ));
   } finally {
     restore();
   }

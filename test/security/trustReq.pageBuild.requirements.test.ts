@@ -22,6 +22,7 @@ import { buildPreviewWebviewHtml, setPreviewStatus } from "../../src/session/web
 import { fakeAssetResolver } from "../shared/fakeAssets";
 import { createNodeFileSystem } from "../../src/node-services/nodeFileSystem";
 import { attribute, findElement, findElements, parseHtml, type HtmlElement } from "../core/render/dom";
+import { pageText } from "../../src/core/preview/pageParts";
 
 const directories: string[] = [];
 
@@ -54,9 +55,9 @@ test("an embed, an object and a form are removed with their content and each rec
     '<p>before</p><embed src="movie.swf"><object data="file.pdf"><p>inside-object</p></object>'
     + '<form action="/send"><input name="q"><p>inside-form</p></form><p>after</p>',
   );
-  assert.doesNotMatch(built.html, /<embed|<object|<form|<input|inside-object|inside-form/iu);
-  assert.match(built.html, /<p[^>]*>before<\/p>/u);
-  assert.match(built.html, /<p[^>]*>after<\/p>/u);
+  assert.doesNotMatch(pageText(built), /<embed|<object|<form|<input|inside-object|inside-form/iu);
+  assert.match(pageText(built), /<p[^>]*>before<\/p>/u);
+  assert.match(pageText(built), /<p[^>]*>after<\/p>/u);
   const removed = built.diagnostics.filter((entry) => entry.code === "blocked-active-element").map((entry) => entry.message);
   assert.deepEqual(removed, [
     "Removed <embed> from preview output.",
@@ -74,7 +75,7 @@ test("the lookup ignores the query and fragment of a reference and the webview a
     directory,
   );
   const sourceOf = (alt: string): string =>
-    /src="([^"]*)"/u.exec(new RegExp(`<img[^>]*alt="${alt}"[^>]*>`, "u").exec(built.html)?.[0] ?? "")?.[1] ?? "";
+    /src="([^"]*)"/u.exec(new RegExp(`<img[^>]*alt="${alt}"[^>]*>`, "u").exec(pageText(built))?.[0] ?? "")?.[1] ?? "";
   assert.match(sourceOf("query"), /^webview:\/[^?#]*image\.png\?v=1#preview$/u);
   assert.match(sourceOf("hash"), /^webview:\/[^?#]*image\.png#a\?b$/u);
   assert.equal(codes(built.diagnostics, "missing-resource"), 0);
@@ -89,11 +90,11 @@ test("a srcset whose candidates are all refused is removed and records blocked-s
     + '<img src="local.png" srcset="local.png 1x, data:image/png;base64,AAAA 2x" alt="mixed">',
     directory,
   );
-  const refused = /<img[^>]*alt="refused"[^>]*>/u.exec(built.html)?.[0] ?? "";
-  assert.ok(refused, built.html);
+  const refused = /<img[^>]*alt="refused"[^>]*>/u.exec(pageText(built))?.[0] ?? "";
+  assert.ok(refused, pageText(built));
   assert.doesNotMatch(refused, /srcset/u, "the attribute is removed");
   assert.match(refused, /src="webview:\//u, "the src of the image is still served");
-  const mixed = /<img[^>]*alt="mixed"[^>]*>/u.exec(built.html)?.[0] ?? "";
+  const mixed = /<img[^>]*alt="mixed"[^>]*>/u.exec(pageText(built))?.[0] ?? "";
   assert.match(mixed, /srcset="webview:\/[^" ]*local\.png 1x"/u, "only the local candidate stays");
   const srcset = built.diagnostics.filter((entry) => entry.code === "blocked-srcset");
   assert.equal(srcset.length, 1);
@@ -103,11 +104,11 @@ test("a srcset whose candidates are all refused is removed and records blocked-s
 // @tests_req SwRS-MDOKFSTUDIO-TRUST-010#S2
 test("a wiki link is routed by the host, a bad anchor and javascript: lose their href with blocked-navigation", async () => {
   const built = await build('<a href="wiki:Some Page">wiki</a><a href="# x">bad</a><a href="javascript:alert(1)">script</a>');
-  assert.match(built.html, /<a href="#" data-sphinx-preview-navigation="wiki:Some Page">wiki<\/a>/u);
-  const bad = /<a[^>]*>bad<\/a>/u.exec(built.html)?.[0] ?? "";
+  assert.match(pageText(built), /<a href="#" data-sphinx-preview-navigation="wiki:Some Page">wiki<\/a>/u);
+  const bad = /<a[^>]*>bad<\/a>/u.exec(pageText(built))?.[0] ?? "";
   assert.doesNotMatch(bad, /href=/u, "no href remains on the bad anchor");
   assert.match(bad, /data-sphinx-preview-navigation="# x"/u);
-  const script = /<a[^>]*>script<\/a>/u.exec(built.html)?.[0] ?? "";
+  const script = /<a[^>]*>script<\/a>/u.exec(pageText(built))?.[0] ?? "";
   assert.doesNotMatch(script, /href=/u);
   const blocked = built.diagnostics.filter((entry) => entry.code === "blocked-navigation");
   assert.deepEqual(blocked.map((entry) => entry.value), ["# x", "javascript:alert(1)"]);
@@ -121,10 +122,10 @@ test("an SVG xlink:href is treated like an HTML link: blocked loses its address,
   const built = await build(
     '<svg><a xlink:href="javascript:alert(2)"><text>blocked</text></a><a xlink:href="#section"><text>allowed</text></a></svg>',
   );
-  const blocked = /<a[^>]*><text>blocked/u.exec(built.html)?.[0] ?? "";
-  assert.ok(blocked, built.html);
+  const blocked = /<a[^>]*><text>blocked/u.exec(pageText(built))?.[0] ?? "";
+  assert.ok(blocked, pageText(built));
   assert.doesNotMatch(blocked, /href=/u, "the blocked address is removed");
-  const allowed = /<a[^>]*><text>allowed/u.exec(built.html)?.[0] ?? "";
+  const allowed = /<a[^>]*><text>allowed/u.exec(pageText(built))?.[0] ?? "";
   assert.match(allowed, /xlink:href="#section"/u, "the allowed address is kept");
   assert.equal(codes(built.diagnostics, "blocked-navigation"), 1);
   // The HTML parser names the attribute href (with the xlink prefix), so both links get the
@@ -138,7 +139,7 @@ test("a linked stylesheet is removed: inside the roots it is ignored, outside it
   const directory = folder();
   fs.writeFileSync(path.join(directory, "theme.css"), "p { color: red }");
   const built = await build('<link rel="stylesheet" href="theme.css"><link rel="stylesheet" href="../../../outside.css"><p>Text</p>', directory);
-  assert.doesNotMatch(built.html, /<link|theme\.css|outside\.css/u);
+  assert.doesNotMatch(pageText(built), /<link|theme\.css|outside\.css/u);
   const stylesheets = built.diagnostics.filter((entry) => entry.code === "blocked-stylesheet");
   assert.deepEqual(stylesheets.map((entry) => [entry.message, entry.value]), [
     ["Removed a stylesheet outside staged output.", "../../../outside.css"],
@@ -149,13 +150,13 @@ test("a linked stylesheet is removed: inside the roots it is ignored, outside it
 // @tests_req SwRS-MDOKFSTUDIO-TRUST-006#S4
 test("a policy meta element in the body is kept as an inert element; only the policy of the head applies", async () => {
   const built = await build('<meta http-equiv="Content-Security-Policy" content="default-src *"><p>Text</p>');
-  const head = /<head>([\s\S]*?)<\/head>/u.exec(built.html)?.[1] ?? "";
+  const head = /<head>([\s\S]*?)<\/head>/u.exec(pageText(built))?.[1] ?? "";
   assert.equal(head.match(/http-equiv="Content-Security-Policy"/gu)?.length, 1);
   assert.match(head, /content="default-src 'none';/u);
-  const body = /<body>([\s\S]*)<\/body>/u.exec(built.html)?.[1] ?? "";
+  const body = /<body>([\s\S]*)<\/body>/u.exec(pageText(built))?.[1] ?? "";
   assert.match(body, /<meta content="default-src \*">/u, "the element in the body is not removed");
   assert.doesNotMatch(body, /http-equiv/u, "it loses its http-equiv attribute, so it sets no policy");
-  assert.equal(built.html.match(/http-equiv="Content-Security-Policy"/gu)?.length, 1);
+  assert.equal(pageText(built).match(/http-equiv="Content-Security-Policy"/gu)?.length, 1);
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-TRUST-007#S2
@@ -170,7 +171,7 @@ test("the Mermaid and PlantUML scripts and the maths style carry the page nonce"
     workspaceRoot: directory, requestId: 1, isWorkspaceTrusted: () => true, plantUmlEngine: "builtin",
   });
   const assets = fakeAssetResolver({ cspSource: "vscode-webview://csp", url: (filePath) => `webview:/${filePath}`, extensionRoot: directory });
-  const html = (await buildPreviewWebviewHtml(createNodeFileSystem(), rendered.html, directory, assets, undefined, undefined, undefined, undefined, [], "builtin")).html;
+  const html = pageText(await buildPreviewWebviewHtml(createNodeFileSystem(), rendered.html, directory, assets, undefined, undefined, undefined, undefined, [], "builtin"));
   const nonce = /'nonce-([^']+)'/u.exec(html)?.[1];
   assert.ok(nonce);
   const mermaid = /<script[^>]*data-sphinx-preview-mermaid[^>]*>/u.exec(html)?.[0] ?? "";
@@ -209,13 +210,13 @@ async function buildFromMarkdown(markdown: string, directory = folder()): Promis
     workspaceRoot: directory, requestId: 1, isWorkspaceTrusted: () => true, plantUmlEngine: "builtin",
   });
   const assets = fakeAssetResolver({ cspSource: "vscode-webview://csp", url: (filePath) => `webview:/${filePath}`, extensionRoot: directory });
-  return (await buildPreviewWebviewHtml(createNodeFileSystem(), rendered.html, directory, assets, undefined, undefined, undefined, undefined, [], "builtin")).html;
+  return pageText(await buildPreviewWebviewHtml(createNodeFileSystem(), rendered.html, directory, assets, undefined, undefined, undefined, undefined, [], "builtin"));
 }
 
 async function buildFromPage(page: string): Promise<string> {
   const directory = folder();
   const assets = fakeAssetResolver({ cspSource: "vscode-webview://csp", url: (filePath) => `webview:/${filePath}`, extensionRoot: directory });
-  return (await buildPreviewWebviewHtml(createNodeFileSystem(), page, directory, assets, undefined, undefined, undefined, undefined, [], "builtin")).html;
+  return pageText(await buildPreviewWebviewHtml(createNodeFileSystem(), page, directory, assets, undefined, undefined, undefined, undefined, [], "builtin"));
 }
 
 function checkPolicyAndScripts(html: string): void {
@@ -277,7 +278,7 @@ test("a 20,000-deep svg fence and a 20,000-deep context tag block build a page w
     workspaceRoot: directory, requestId: 1, isWorkspaceTrusted: () => true, plantUmlEngine: "builtin",
   });
   const assets = fakeAssetResolver({ cspSource: "vscode-webview://csp", url: (filePath) => `webview:/${filePath}`, extensionRoot: directory });
-  const html = (await buildPreviewWebviewHtml(createNodeFileSystem(), rendered.html, directory, assets, undefined, undefined, undefined, undefined, [], "builtin")).html;
+  const html = pageText(await buildPreviewWebviewHtml(createNodeFileSystem(), rendered.html, directory, assets, undefined, undefined, undefined, undefined, [], "builtin"));
   assert.match(html, /\[Content cut: nesting is too deep for the preview\.\]/u);
   const nonce = /'nonce-([^']+)'/u.exec(html)?.[1];
   assert.ok(nonce);
@@ -303,8 +304,8 @@ async function builtFromMarkdown(markdown: string): Promise<{ html: string; with
   }, directory, undefined, 960, [], "builtin");
   const diagnostics = rendered.diagnostics;
   return {
-    html: built.html,
-    withStatus: setPreviewStatus(built.html, "success", undefined, diagnostics),
+    html: pageText(built),
+    withStatus: setPreviewStatus(pageText(built), "success", undefined, diagnostics),
     diagnostics,
   };
 }

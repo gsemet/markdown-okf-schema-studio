@@ -13,6 +13,7 @@ import { pageRuntimeScript } from "../page/runtimeHarness";
 import { attribute, findElements, parseHtml, type HtmlElement } from "../core/render/dom";
 import { fakeAssetResolver } from "../shared/fakeAssets";
 import { createNodeFileSystem } from "../../src/node-services/nodeFileSystem";
+import { pageText } from "../../src/core/preview/pageParts";
 
 
 const extensionRoot = path.resolve(__dirname, "../../..");
@@ -49,7 +50,7 @@ async function page(markdown: string, requestId: number, maxContentWidth?: numbe
     maxContentWidth,
   );
   result.stage.dispose();
-  return { html: built.html, context };
+  return { html: pageText(built), context };
 }
 
 function scripts(html: string): HtmlElement[] {

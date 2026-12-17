@@ -17,6 +17,7 @@ import {
 import type { FrontmatterLinkIdentity } from "../../core/frontmatter/fileLinks";
 import type { FrontmatterLinkResult } from "../../core/frontmatter/fileLinkTypes";
 import { renderPropertiesTable, replacePropertiesTableInPage } from "../../core/frontmatter/propertiesTable";
+import { describedPageOf, withPageText, withPropertiesTable } from "../../core/preview/pageParts";
 import type { HostDocument } from "../../host-api/documentStore";
 import type { SourceMappingOptions } from "../../core/mapping/sourceMapping";
 import { flushRefusalMessage } from "../../core/preview/flushWait";
@@ -26,6 +27,7 @@ import type { RenderResult, RenderStage } from "../../core/render/renderPipeline
 import type { PageMessageRouter } from "../pageMessages";
 import type { PreviewManager } from "../previewManager";
 import type { PreviewSession } from "../previewSession";
+import type { PreviewWebviewResult } from "../webview";
 import { applyWrittenEdits, currentPreviewDocument, revisionOfStage } from "../sessionDocuments";
 import { fireAndForget } from "../../host-api/logger";
 
@@ -76,6 +78,17 @@ export interface FrontmatterState {
 /** A fresh {@link FrontmatterState}. */
 export function createFrontmatterState(): FrontmatterState {
   return {};
+}
+
+/** The record that holds its text, with `markup` as its table; undefined when the text does not change. */
+function textWithTable(record: PreviewWebviewResult, markup: string): PreviewWebviewResult | undefined {
+  if (record.html === undefined) return undefined;
+  const page = replacePropertiesTableInPage(
+    { html: record.html, description: record.description },
+    markup,
+    record.propertiesTableHtml,
+  );
+  return page.html === record.html ? undefined : withPageText(record, page);
 }
 
 const FRONTMATTER_DEBOUNCE_MS = 300;
@@ -482,26 +495,33 @@ export class FrontmatterController {
       preview.frontmatterConfiguration.propertiesTable,
       sourceMapping,
     );
-    // The edit keeps the description of the recorded page true (the table is in the content), so
-    // the next keystroke's plan reads it instead of analyzing the page.
-    const { html, description } = replacePropertiesTableInPage(preview.webview, markup);
-    if (html === preview.webview.html) {
+    // A record that keeps parts takes the table in its table part: no parse and no page text. A
+    // record that holds its text takes it from its description, and the page is parsed only when the
+    // text has no true description.
+    const record = preview.webview;
+    const kept = withPropertiesTable(record, markup);
+    if (kept !== undefined && record.parts?.table === markup) {
+      return;
+    }
+    const edited = kept ?? textWithTable(record, markup);
+    if (edited === undefined) {
       return;
     }
     // The delta planner of the next render reads the table of the record: it must be the table the page
     // shows (a record of an unchunked render has none to keep).
-    const recordedTable = preview.webview.propertiesTableHtml === undefined ? {} : { propertiesTableHtml: markup };
+    const recordedTable = record.propertiesTableHtml === undefined ? {} : { propertiesTableHtml: markup };
     const stage = preview.stage;
     if (stage && preview.page.readyRequestId === stage.requestId) {
       // preview.webview is the host's record of the page; the loaded document is patched by the
       // message, so the panel's html is deliberately not assigned (no reload).
-      preview.webview = { ...preview.webview, html, description, ...recordedTable };
+      preview.webview = { ...edited, ...recordedTable };
       preview.page.patchedPropertiesTable = markup;
       this.postPropertiesTable(preview, stage, markup);
       return;
     }
-    preview.webview = { ...preview.webview, ...recordedTable };
-    this.manager.rendering.setPanelHtml(preview, html, undefined, description);
+    preview.webview = { ...record, ...recordedTable };
+    const page = describedPageOf(edited);
+    this.manager.rendering.setPanelHtml(preview, page.html, undefined, page.description);
   }
 
   private postPropertiesTable(preview: PreviewSession, stage: RenderStage, markup: string): void {

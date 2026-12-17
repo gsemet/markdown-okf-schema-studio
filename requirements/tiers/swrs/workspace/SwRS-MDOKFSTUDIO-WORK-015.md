@@ -44,6 +44,10 @@ scenarios:
   title: An edited page equals a freshly loaded page
 - id: S14
   title: A reference construct is read per chunk
+- id: S15
+  title: The delta is planned first
+- id: S16
+  title: An edit right after a comment
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -52,6 +56,8 @@ implemented_in_files:
 - src/core/preview/contentPatchDelta.ts
 - src/core/preview/pageDescription.ts
 - src/core/preview/pageParseCounter.ts
+- src/core/preview/pageParts.ts
+- src/core/preview/recordAfterThreadChange.ts
 - src/core/protocol/pageToHost.ts
 - src/core/render/incrementalRender.ts
 - src/page/features/contentPatch.ts
@@ -59,17 +65,23 @@ implemented_in_files:
 - src/page/features/scrollCore.ts
 - src/page/features/tableCellEditor.ts
 - src/page/modules/contentMorph.ts
+- src/page/modules/contentMorphThreadChange.ts
 - src/session/features/rendering.ts
 tested_in_files:
 - test/core/configuration/previewConfiguration.test.ts
 - test/core/preview/contentPatch.test.ts
+- test/core/preview/pageParts.test.ts
 - test/core/protocol/hostToPage.test.ts
 - test/core/protocol/pageToHost.test.ts
 - test/core/render/attributeShift.test.ts
 - test/core/render/chunkedRenderEqualsWhole.test.ts
 - test/core/render/referenceChunks.test.ts
+- test/core/security/incrementalSanitize.test.ts
+- test/host-web/commentThenEditInChromium.test.ts
 - test/host-web/editEqualityInChromium.test.ts
+- test/host/commentEditCost.test.ts
 - test/host/contentPatchDelta.test.ts
+- test/host/editCostCounters.test.ts
 - test/host/lifeReq.requirements.test.ts
 - test/integration/realInput/tableStaleRender.ts
 - test/page/contentPatchDeltaInChromium.test.ts
@@ -189,13 +201,34 @@ the new content as a content patch that the page applies in place, instead of a 
 | A one-word edit in a document of 250 blocks and in one of 1,000 blocks, each with such constructs in every tenth block | The chunk renderer receives the same number of characters in both (within 10 %); a chunk that shows no number or definition of another chunk keeps its cache entry when the counts before it change |
 | A reference or link to a label of another chunk, a reference to no label, a label or definition defined twice, a link definition that is not one whole line between blank lines, a footnote, a table of contents marker, an unclosed construct, or the include budget exceeded | The whole document is rendered at once, as before (unit tests test/core/render/referenceChunks.test.ts, test/core/render/chunkedRenderEqualsWhole.test.ts, test/core/security/incrementalSanitizeCorpus.test.ts, test/page/editEqualityInChromium.test.ts) |
 
+### Scenario S15 (nominal): The delta is planned first
+
+| Input | Outcome |
+| --- | --- |
+| A one-word edit in a document rendered by chunks, of 250 blocks and of 1,000 blocks | The host plans the delta from the chunks and the keys of the two shells before it plans from the two whole pages, and runs that full plan only when there is no delta; the edit parses no page, runs no full plan and puts no whole page text together, and the characters of the content patch are equal within 10 % at the two sizes |
+| A render that changes the shell, so that no delta is possible | The full plan runs once and the whole page loads |
+| A page without a description (a PlantUML JAR diagram) and two renders with equal shells | The two shells are compared by their parse and the delta is still sent; with different shells there is none |
+| A document that is not rendered by chunks | The patch is planned from the two described pages, as before, and a render still costs one page parse |
+
+### Scenario S16 (nominal): An edit right after a comment
+
+| Input | Outcome |
+| --- | --- |
+| A thread created or deleted on whole blocks, or a reply, and then a one-word edit far from it, in a document of 250 blocks and in one of 1,000 blocks | The page took the thread in place, the record of the host follows it with no render, and the edit is a delta that the page accepts with no new page document; the characters of its content patch are at most 1.1 times those of the same edit alone, and equal within 10 % at the two sizes |
+| A comment that moves the lines of the blocks below it, then an edit that brings one of them back to its former lines | The page equals a freshly loaded page, the line number of each block below the comment included, so that a later edit of that block writes at the right line |
+| A chunk that the comment changed in the page | Its key is no render's key; the delta keeps it when its HTML and its count of top elements equal those of the render, and replaces it otherwise |
+
 ### Verification notes
 
-- Internal scenarios (moved from the scenarios, not observable by the reader): (a) A page is parsed once per render: the sanitiser serialises the shell of the page and its content apart, and the host records the page with its description (where the content starts and ends, and the key of the shell). Planning a patch between two described pages compares the keys and slices the content, with no parse of either page; a page without a valid description (its HTML differs from the one described, or a path that records none) is analysed instead, once. The description stays true through a status change, a nonce reuse and a properties table edit, and is dropped when an edit cannot be checked. (b) What the key of a block holds: blocks whose start tags differ only in the line attributes (`SOURCE_POSITION_ATTRIBUTES` of contentMorph.ts: `data-line`, `data-end-line`, the `data-sphinx-source-*`, `data-okf-*-line` and `data-myst-*-line` numbers and `data-sphinx-preview-block`) have equal keys and the kept node gets the new values written onto it and its descendants, the elements paired by which of them carry such an attribute; text that reads like such an attribute stays part of the key; a patch that moves no block writes no attribute; the key is a hash of the block's HTML (two 32-bit hashes and the length), not the HTML itself; an insertion bar of edit mode after a kept block stays, the bar after a replaced or removed block is dropped; after a patch, a bar whose block and neighbouring blocks are unchanged is kept and only its line number moves.
+- Internal scenarios (moved from the scenarios, not observable by the reader): (a) The sanitiser serialises the shell of the page and its content apart, and the host records the page as parts (the shell, the properties table, the chunks and the blank runs) with its description (where the content starts and ends, and the key of the shell); the whole page text is put together only when something reads it (a load of the page, a full patch or an export). The delta is planned first, from the keys of the two shells and the chunks, with no parse and no whole text; each part of the new content (kept chunks, changed chunks, properties table and blank runs) is checked for a nonce attribute and a script element, once per chunk, and the whole content against its size bound. A full plan between two described pages compares the keys and slices the content, with no parse of either page; a page without a valid description (its HTML differs from the one described, or a path that records none) is analysed instead, once. The description stays true through a status change, a nonce reuse and a properties table edit, and is dropped when an edit cannot be checked. A page is parsed once per render when every chunk is parsed (a small document is one chunk); a chunk taken from the cache is not parsed, so a keystroke in a document rendered by chunks parses no page. The host also follows a comment action in its record (SwRS-MDOKFSTUDIO-REVIEW-076, S10), and the page brings its own records of the blocks to the new state after it. (b) What the key of a block holds: blocks whose start tags differ only in the line attributes (`SOURCE_POSITION_ATTRIBUTES` of contentMorph.ts: `data-line`, `data-end-line`, the `data-sphinx-source-*`, `data-okf-*-line` and `data-myst-*-line` numbers and `data-sphinx-preview-block`) have equal keys and the kept node gets the new values written onto it and its descendants, the elements paired by which of them carry such an attribute; text that reads like such an attribute stays part of the key; a patch that moves no block writes no attribute; the key is a hash of the block's HTML (two 32-bit hashes and the length), not the HTML itself; an insertion bar of edit mode after a kept block stays, the bar after a replaced or removed block is dropped; after a patch, a bar whose block and neighbouring blocks are unchanged is kept and only its line number moves.
 - Method: test/core/preview/contentPatch.test.ts (Typing, One of the exceptions): "T34: two renders of one document type have equal shell keys despite other text, nonces and identifiers".
 - Method: test/core/preview/contentPatch.test.ts (A page is parsed once per render): "P-03: a plan of two described pages parses nothing, and a page without a description is parsed once", "E2: the plan of described pages equals the plan of their analysis, for each kind of change", "E2: a description stays true after a nonce reuse, a status change and a properties table edit"; test/host/lifeReq.requirements.test.ts: "E3: a patched render parses its page once, the plan none, with and without math and after a frontmatter edit".
 - Method: test/page/runtimeContentPatch.test.ts (Typing, Patches in a chain, Ready report after a patch, What the page does when it applies a patch): "T34: a content patch replaces the content, moves the identifiers and posts previewReady", "T34: patches sent before the page acknowledged the previous one apply in order", "T34: when a patch of a chain is rejected, the later ones are ignored and nothing is acknowledged", "STAB-02: a patch that closes an open block editor reports blockEditOpen false", "T34: open disclosures of the old content are open again in the new content", "T34: a patch with an anchor or a pin positions the page like a loaded page", "T34: a patch keeps the scroll position when the host sends no anchor", "T34: the patch removes the pending overlay and the link tooltip", "CR-600: an accepted patch posts previewContentPatchReceived for the next identifiers, before previewReady", "CR-600: a patch the host message filter refuses posts neither the receipt nor ready", "CR-600: a patch whose application throws posts the receipt, then previewContentPatchFailed and no previewReady".
 - Method: test/core/configuration/previewConfiguration.test.ts (The incrementalUpdates setting, default row): "incremental updates can be turned off and default to on"; the off path is checked in test/host/lifeReq.requirements.test.ts (with incrementalUpdates off a render assigns the page document).
+- Method: test/host/editCostCounters.test.ts (The delta is planned first; each counter has its test: page parses, full plans and whole page texts, at 250 and 1,000 blocks; a full plan runs once when there is no delta), test/host/contentPatchDelta.test.ts ("CR632: the delta is planned first, and the full plan runs only when there is no delta"), test/core/security/incrementalSanitize.test.ts (a page without a description with equal and with different shells), test/core/preview/pageParts.test.ts (a record by parts reads as the page text built from it: status, nonce, properties table and shells) and test/host/commentEditCost.test.ts (the plain one-word edit at 250 and 1,000 blocks, a guard that was green before this change).
+- Method: test/host/commentEditCost.test.ts (An edit right after a comment: a comment above and below the edit, at 250 and 1,000 blocks, at most 1.1 times the edit alone, and equal within 10 % across the two sizes), test/core/security/incrementalSanitize.test.ts ("CR632: a chunk a comment changed in the page, whose key is not a render's, is kept when its text is the one of the render") and test/host-web/commentThenEditInChromium.test.ts (in Chromium: a comment created, then a comment created and deleted, then an edit that brings the blocks back to their former lines; the delta is accepted with no new page document, and the page equals a second Studio that started with the text, the data-line of a block below the comment included).
+- Method: test/host/editCostCounters.test.ts (The delta is planned first; each counter has its test: page parses, full plans and whole page texts, at 250 and 1,000 blocks; a full plan runs once when there is no delta), test/host/contentPatchDelta.test.ts ("CR632: the delta is planned first, and the full plan runs only when there is no delta"), test/core/security/incrementalSanitize.test.ts (a page without a description with equal and with different shells), test/core/preview/pageParts.test.ts (a record by parts reads as the page text built from it: status, nonce, properties table and shells) and test/host/commentEditCost.test.ts (the plain one-word edit at 250 and 1,000 blocks, a guard that was green before this change).
+- Method: test/host/commentEditCost.test.ts (An edit right after a comment: a comment above and below the edit, at 250 and 1,000 blocks, at most 1.1 times the edit alone, and equal within 10 % across the two sizes), test/core/security/incrementalSanitize.test.ts ("CR632: a chunk a comment changed in the page, whose key is not a render's, is kept when its text is the one of the render") and test/host-web/commentThenEditInChromium.test.ts (in Chromium: a comment created, then a comment created and deleted, then an edit that brings the blocks back to their former lines; the delta is accepted with no new page document, and the page equals a second Studio that started with the text, the data-line of a block below the comment included).
 - Method: test/page/modules/contentMorph.test.ts (Unchanged blocks stay in place, Repeated blocks and links): "PERF-05: unchanged blocks are kept in place, changed and new ones come from the patch", "PERF-05: equal blocks pair in document order and each kept node is used once", "PERF-05: the first page and a patch give a block with a link the same key", "PERF-05: nodes without a recorded key (text, nodes the page added) are never kept", "PERF-05: a link title the host wrote itself stays part of the key".
 - Method: test/page/modules/contentMorph.test.ts (A line inserted above keeps the blocks below, What the key of a block holds): "P-07: the key leaves out the source-position attributes and a hash replaces the HTML", "P-07: a line inserted above keeps every block below it and moves its line attributes in place", "P-07: the insertion bars of kept blocks stay with them and bars of dropped blocks go", "text that reads like a line attribute stays part of the key".
 - Method: test/page/contentPatchInChromium.test.ts (A line inserted above keeps the blocks below, in Chromium on the rendered page, edit mode off and on, with and without frontmatter): every line number equals that of a full load of the new text.
@@ -203,7 +236,12 @@ the new content as a content patch that the page applies in place, instead of a 
 - Method: test/page/runtimeContentPatch.test.ts (What the key of a block holds, edit mode row): "P-07: edit mode keeps the insertion point of a block that did not change and moves its line".
 - Method: test/page/modules/contentMorph.test.ts (A block the page rewrote is rebuilt): "a block the page rewrote is rebuilt by the next patch, even when its host HTML is unchanged", "invalidating a node outside the recorded blocks changes nothing"; test/page/runtimeTableCellStale.test.ts: "a table whose cell was left with Tab is rebuilt by a patch that carries the first render again", "a table the page did not write into is kept by a patch with the same HTML".
 - Criteria: Equal shell keys and context keys give a patch and the page document is not reassigned; readPreviewConfiguration returns true for no value and false for false, and updatePreview patches only when the value is true; the page identifiers equal those of the last applied patch; the posted message carries the new documentId, revision and requestId; context.initialState.openDisclosures lists the open indexes before restoreState; window.scrollY after the patch equals the anchor target or the previous value; no element with data-sphinx-preview-pending-overlay and no link tooltip element remains; kept nodes are identical objects in the document.
+- Criteria (S15 and S16): the counters of `pageParseCounter.ts` (page parses, whole page texts built, full plans run) read 0 after one edit of a document rendered by chunks; the characters are those of the `previewContentPatch` message only (the source text posted after each render is not counted); after a comment the page keeps its document and the line of each block equals the line of the same block in a freshly loaded page.
 - Statement detail (scenario S5): the page reports ready after it applies a patch.
+
+### Known issues
+
+- Known issue: where the chunks are cut follows the number of lines in a long stretch without headings, so lines added there (the thread block of a comment included) move the later cuts and the next edit posts much more of the content, all of it for a comment near the top of 1,000 blocks without a heading. A document with headings keeps its cuts.
 
 ### Related requirements
 

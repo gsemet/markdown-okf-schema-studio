@@ -22,6 +22,7 @@ import { reusePageNonce } from "../../../src/core/preview/contentPatch";
 import { setPageStatus, setPreviewStatus } from "../../../src/core/preview/previewStatus";
 import { fakeAssetResolver } from "../../shared/fakeAssets";
 import { createNodeFileSystem } from "../../../src/node-services/nodeFileSystem";
+import { pageText } from "../../../src/core/preview/pageParts";
 
 
 const extensionRoot = path.resolve(__dirname, "../../../..");
@@ -73,7 +74,7 @@ async function describedPage(markdown: string, options: { requestId?: number; ve
     undefined,
     960,
   );
-  return setPageStatus({ html: built.html, ...(built.description ? { description: built.description } : {}) }, "success", undefined, []);
+  return setPageStatus({ html: pageText(built), ...(built.description ? { description: built.description } : {}) }, "success", undefined, []);
 }
 
 const MERMAID = "```{mermaid}\ngraph TD\n  A --> B\n```\n";
@@ -322,8 +323,8 @@ test("the page script is injected verbatim even when it contains replacement pat
     undefined,
     960,
   );
-  assert.ok(built.html.includes(JSON.stringify(tricky)), "the source path reaches the page script unchanged");
-  assert.equal(built.html.split("</body>").length, 2, "the closing tag is not duplicated by a replacement pattern");
+  assert.ok(pageText(built).includes(JSON.stringify(tricky)), "the source path reaches the page script unchanged");
+  assert.equal(pageText(built).split("</body>").length, 2, "the closing tag is not duplicated by a replacement pattern");
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-WORK-015#S6

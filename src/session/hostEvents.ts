@@ -510,9 +510,11 @@ export class HostEvents {
         fireAndForget(this.manager.host.logger, this.manager.rendering.refreshPreviewDocument(session, document), "refreshPreviewDocument");
       } else {
         const lastGood = session.queue.getState().lastGood;
-        if (lastGood && session.webview.outdated && document && document.id === session.documentUri) {
+        // The last render predates a thread-only change the page took in place (the queue keeps the
+        // html of the text before it): showing it again would take the change away.
+        if (lastGood && (session.webview.outdated || session.page.renderPredatesThreadChange) && document && document.id === session.documentUri) {
           // @implements_req SwRS-MDOKFSTUDIO-REVIEW-076
-          // The last render predates a thread-only change of the page: render the current text.
+          // Render the current text.
           fireAndForget(this.manager.host.logger, this.manager.rendering.refreshPreviewDocument(session, document), "refreshPreviewDocument");
         } else if (lastGood) {
           fireAndForget(this.manager.host.logger, this.manager.rendering.updatePreview(session, lastGood), "Showing the last render");

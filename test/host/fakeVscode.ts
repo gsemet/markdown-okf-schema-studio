@@ -408,7 +408,20 @@ export function createFakeVscode(options: FakeVscodeOptions) {
       this.revealed.push(range);
     },
     setDecorations: (): void => undefined,
-    edit: (): Promise<boolean> => Promise.resolve(true),
+    /** Like VS Code's: applies the edits when the test enabled them (`controls.enableApplyEdit`), the last one first. */
+    edit: (build?: (builder: { replace(range: Range, text: string): void }) => void): Promise<boolean> => {
+      if (!liveEdits.on || !build) return Promise.resolve(true);
+      const entries: Array<{ range: Range; text: string }> = [];
+      build({ replace: (range, text) => { entries.push({ range, text }); } });
+      const located = entries.map((entry) => ({
+        start: document.offsetAt(entry.range.start), end: document.offsetAt(entry.range.end), text: entry.text,
+      })).map((entry, index) => ({ ...entry, index })).sort((a, b) => b.start - a.start || b.index - a.index);
+      if (located.length > 0) {
+        const changes = located.map((entry) => document.editRange(entry.start, entry.end - entry.start, entry.text));
+        events.changeTextDocument.fire({ ...changes[0]!, contentChanges: changes.flatMap((change) => change.contentChanges) });
+      }
+      return Promise.resolve(true);
+    },
   }, "TextEditor");
 
   /** The active tab when it is a custom editor (set by a test); undefined otherwise. */
@@ -569,10 +582,14 @@ export function createFakeVscode(options: FakeVscodeOptions) {
       // The edits of the host apply to the document like VS Code's: one change event each.
       for (const [uri, entries] of edit.entries()) {
         const document = textDocuments.find((candidate) => candidate.uri.fsPath === uri.fsPath);
-        for (const entry of entries) {
-          const start = document?.offsetAt(entry.range.start) ?? 0;
-          const end = document?.offsetAt(entry.range.end) ?? 0;
-          if (document) events.changeTextDocument.fire(document.editRange(start, end - start, entry.newText));
+        // The ranges are those of the text before the edit: the last one applies first, so the others stay where they are (inserts at one place keep their order).
+        const located = entries.map((entry) => ({
+          start: document?.offsetAt(entry.range.start) ?? 0, end: document?.offsetAt(entry.range.end) ?? 0, text: entry.newText,
+        })).map((entry, index) => ({ ...entry, index })).sort((a, b) => b.start - a.start || b.index - a.index);
+        // One edit of VS Code is one change event, whatever the number of its replacements.
+        if (document && located.length > 0) {
+          const changes = located.map((entry) => document.editRange(entry.start, entry.end - entry.start, entry.text));
+          events.changeTextDocument.fire({ ...changes[0]!, contentChanges: changes.flatMap((change) => change.contentChanges) });
         }
       }
       return Promise.resolve(true);

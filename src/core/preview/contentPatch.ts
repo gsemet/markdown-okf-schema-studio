@@ -17,7 +17,7 @@ import { parse, serialize, type DefaultTreeAdapterTypes } from "parse5";
 
 import { MAX_PAGE_TEXT_LENGTH } from "../protocol/hostToPage";
 import { ALIGNED_FLOAT_ATTRIBUTE } from "./alignedFloat";
-import { countPageParse, parsedPageCount } from "./pageParseCounter";
+import { countFullPlan, countPageParse, fullPlanCount, parsedPageCount, wholePageBuiltCount } from "./pageParseCounter";
 import {
   type DescribedPage,
   describedContent,
@@ -91,7 +91,7 @@ function withoutThemeClass(attrs: TreeElement["attrs"]): TreeElement["attrs"] {
   });
 }
 
-export { parsedPageCount };
+export { fullPlanCount, parsedPageCount, wholePageBuiltCount };
 
 function analyze(html: string): PageAnalysis {
   countPageParse();
@@ -226,6 +226,7 @@ export function planContentPatch(
   previous: string | PageDescription,
   next: string | PageDescription,
 ): { contentHtml: string } | undefined {
+  countFullPlan();
   if (typeof previous !== "string" && typeof next !== "string") {
     if (previous.key !== next.key) return undefined;
     const inner = describedContent(next);

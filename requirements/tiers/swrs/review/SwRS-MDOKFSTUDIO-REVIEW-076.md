@@ -35,6 +35,13 @@ scenarios:
   title: A create, a move or a retarget under a conf.py with extensions
 - id: S9
   title: A diagnostic on or below the first changed line
+- id: S10
+  title: The record of the host follows the action
+- id: S11
+  title: A page created again or a setting changed after an action shows the
+    comment
+- id: S12
+  title: The record cannot follow the action
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -42,6 +49,7 @@ implemented_in_files:
 - src/core/comments/threadChangeLines.ts
 - src/core/comments/threadChangeUpdate.ts
 - src/core/comments/threadCreateChange.ts
+- src/core/comments/threadHtmlLocate.ts
 - src/core/comments/threadOnlyChange.ts
 - src/core/protocol/hostToPage.ts
 - src/core/protocol/pageToHost.ts
@@ -70,6 +78,7 @@ tested_in_files:
 - test/page/pageMessages.test.ts
 - test/page/threadChangeInChromium.test.ts
 - test/page/threadCreateInChromium.test.ts
+- test/session/threadChangeRecord.test.ts
 - test/session/threadChangeSession.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
@@ -123,7 +132,7 @@ within 2 seconds, render the current text as before.
 
 - GIVEN a page that confirmed a thread update
 - WHEN the page sends a selection, a comment, a block edit or a checkbox
-- THEN the host takes it for a request of the shown render and handles it, and the next change that is not thread-only renders from the recorded stage
+- THEN the host takes it for a request of the shown render and handles it, and the next change that is not thread-only renders from the recorded stage and is planned against the record that S10 describes
 
 ### Scenario S8 (nominal): A create, a move or a retarget under a conf.py with extensions
 
@@ -137,14 +146,35 @@ within 2 seconds, render the current text as before.
 - WHEN the reviewer saves, replies, resolves, reopens or deletes a thread, or moves one into the document, and the action adds or removes lines above the diagnostic
 - THEN no render is queued, the stage holds the diagnostic of the lower line at the line its text now stands on, the page gets that line of its status region in the same message (the page shows the status region of a render of the new text), the Problems panel shows the warning on that line once the page confirmed the update, and a diagnostic on a line the action writes (the header of the thread block, a marker line it removes) still renders the current text
 
+### Scenario S10 (nominal): The record of the host follows the action
+
+- GIVEN a preview whose page the host recorded as a render builds it (a document rendered by chunks or a small one), a page that confirmed the update of one of these actions on a whole block or on a passage: create, reply, resolve, reopen, move into the document, retarget, delete
+- WHEN the page confirms
+- THEN no render is queued, the record is not outdated and equals the record of a render of the new text (its content, blank runs, revision of the boot context and counts of top elements, the line numbers and the identifiers made from them, the status region and the diagnostics, with a diagnostic below the action at the line a render gives it), and a chunk the action changed has a key that no render gives, so that it is never taken for an unchanged one
+
+### Scenario S11 (nominal): A page created again or a setting changed after an action shows the comment
+
+| Input | Outcome |
+| --- | --- |
+| VS Code creates the webview again after an action and loads the HTML of its last assignment, which is older than the action, and the page reports the older revision | The host assigns the record as a new document under a fresh nonce, with no render, and the comment is shown |
+| A setting that the page reads at startup changes after an action, while the last render of the build queue is older than the action | The host renders the current text, not the last render, so the comment is shown |
+
+### Scenario S12 (failure): The record cannot follow the action
+
+- GIVEN a record that cannot be brought exactly to the new text (it holds no parts to edit, it is not described, a place the action names is not found in it, or its markup is not read)
+- WHEN the page confirms the update
+- THEN the record is marked outdated, and when it is to be loaded again (a page created again, the next load) the current text is rendered first, and the next typed edit renders from the recorded stage, as it did before the record followed an action
+
 ### Verification notes
 
 - Method: test/core/comments/threadOnlyChange.test.ts (the classifier: line maps, markers, blank runs, the marker lines of a thread placed on whole blocks and of hand-written markers in a list item with their line breaks, and every case that is not thread-only).
 - Method: test/session/threadChangeSession.test.ts (the real preview manager with a stub page: one message, the records, the confirmation, the refusal, the timeout, a change while waiting, the cases that render, a stage with included files and one with diagnostics above and below the change, one with a diagnostic on a line the action writes, the Problems panel after an update, a hidden panel, an undo and a redo, two previews, and each of the five actions, a move and a retarget with and without a `conf.py` that enables extensions: no render of the document) and test/core/comments/placementCheckCost.test.ts (the characters the check of a create gives to the chunk renderer of a document already shown).
+- Method: test/session/threadChangeRecord.test.ts (S10: the record equals the record of a render of the new text for create on a whole block and on a passage, reply, resolve, reopen, a thread moved into the document, a retarget and a delete, in a document rendered by chunks and, for the actions that apply, in a small one; a create on the blocks that start and end a chunk and on the last block; a diagnostic below the action, in the status region and in the diagnostics of the record; S11: a webview created again after a reply, and a setting that changes after a reply) and test/session/threadChangeSession.test.ts (S12: a record without parts is marked outdated, and is rendered before it is loaded again).
+- Method: test/host-web/commentThenEditInChromium.test.ts (the edit after a create and after a delete, accepted as a delta by the page, which equals a page loaded with the text) and test/host/commentEditCost.test.ts (the edit after a comment is a delta of the size of the edit alone); the page brings its own records of the content and of the blocks' lines to the new state after the update (SwRS-MDOKFSTUDIO-WORK-015, S16).
 - Method: test/page/threadChangeInChromium.test.ts (the page of a reply, a resolve and a delete in Chromium, also on a document with included files, against a full load of the new text, markup and text node boundaries, edit mode off and on; the delete of markers around a whole block, around the last block of the page, set apart from a heading and on lines of their own in a list item; the status region after a reply, a resolve and a delete with a diagnostic above and below equals a full load, and a page that lacks the line of the status region refuses; the three refusals leave the page unchanged), and test/core/comments/threadChangeDiagnostics.test.ts (the lines an action writes, and the shift of a diagnostic).
 - Method: test/core/comments/threadCreateChange.test.ts (the classifier of a create: words, heading, whole block, last block, the cases that are not thread-only, the renders reused) and test/page/threadCreateInChromium.test.ts (sixteen kinds of create, three kinds of create on a document with included files, a move and a retarget in Chromium against a full load of the new text, edit mode off and on, and a create, a move and a retarget under a `conf.py` that enables extensions on a document with included files; a page that lacks the place refuses and changes nothing).
 - Method: test/host-web/webStudio.test.ts (a reply in read-write mode in the web host), test/core/protocol/hostToPage.test.ts, test/core/protocol/pageToHost.test.ts and test/page/pageMessages.test.ts (the validators of the three messages).
-- Criteria: no render and no page HTML for S1 and S3; the compared pages are equal for S4; the render count is 0 for S2, S8 and S9 and 1 for every case of S5 and S6; the line of a diagnostic below the action is the line a render gives, in the stage, the status region and the Problems panel for S9; the request after the update is handled for S7.
+- Criteria: no render and no page HTML for S1 and S3; the compared pages are equal for S4; the render count is 0 for S2, S8, S9, S10 and for the page created again in S11 and 1 for every case of S5 and S6 and for S12 when the record is loaded again; the line of a diagnostic below the action is the line a render gives, in the stage, the status region and the Problems panel for S9; the request after the update is handled for S7.
 - Detail: A change is thread-only for a preview when all of these hold: it is the edit of one comment action applied through the comments controller (never a typed edit, an undo, a redo, a block edit, a paste, a change from outside or an action of an inline <!-- THREAD chip); the preview shows the document, is visible, has loaded its page for the stage it shows, has no render pending and no earlier update unconfirmed, has no block editor open or being saved, and holds the text before the action as shown; the settings preview.incrementalUpdates and preview.showComments are on; no diagnostic of the stage names a line the action writes; and the page of the new text would differ from the shown page only by the marker elements the action adds or removes and by the attributes and identifiers that hold a source line, which the lines the action added or removed shift.
 - Detail: A diagnostic that names no line, or a line above or below the lines the action writes, is the diagnostic a render of the new text gives, at the line the line map moves its text to: the host shifts its line in the stage, tells the page the lines of the status region whose number moved, and shows the shifted warnings in the Problems panel. The files the stage read, which a thread block never changes, do not matter: the nodes of an included file carry the lines of their {include} directive, which the line map moves with the others.
 - Detail: The host decides the last point without rendering the document for the page: for a reply, a resolve, a reopen and a delete from the edits, and for a create, a move and a retarget from the render of the text before and of the text after that the placement check of the new thread already made (the same page with the thread's two marker elements added and the lines renumbered, byte for byte). The check renders with what the shown page was rendered with: its source path, the files it includes and the MyST extensions of the conf.py that governs the document, so that a conf.py that enables extensions does not make the document render. It says not thread-only whenever it cannot show it.

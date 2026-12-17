@@ -19,13 +19,12 @@ import type { HostDocument } from "../../host-api/documentStore";
 import {
   diagnosticsFitPatch,
   planContentPatch,
-  reusePageNonce,
   runtimeContextKey,
   type RuntimeContextSettings,
 } from "../../core/preview/contentPatch";
 import { planContentPatchDelta } from "../../core/preview/contentPatchDelta";
 import { pageForPlan } from "../../core/preview/pageDescription";
-import { setPageStatus } from "../../core/preview/previewStatus";
+import { describedPageOf, pageText, withPageStatus, withReusedNonce } from "../../core/preview/pageParts";
 import {
   buildPreviewWebviewHtml,
   buildStatusWebviewHtml,
@@ -313,17 +312,18 @@ export class RenderingController extends PageDocumentController {
     // Read after the last wait: what the page shows now is what this render replaces.
     const previousStage = preview.stage;
     const previousWebview = preview.webview;
-    const previousPage = { html: previousWebview.html, description: previousWebview.description };
     const previousNonce = previousWebview.nonce;
     const previousRoots = preview.page.resourceRoots;
     this.setResourceRoots(preview, localResourceRoots);
     const status: PreviewStatus = preview.hadFailure ? "recovery" : "success";
-    const page = setPageStatus(webview, status, undefined, statusDiagnostics);
+    // The status is the first thing after the body's opening tag: a record in parts takes it in its
+    // first part and builds no page text.
+    const page = withPageStatus(webview, status, undefined, statusDiagnostics);
     // A page that is ready for the previous stage gets the new content in place when everything
     // else about it is unchanged; any other case loads the full document (T34).
     const nextContext = runtimeContextSettings(context);
     const statusLines = statusDiagnostics.map(formatStatusDiagnostic);
-    const contentPatch = preview.configuration.incrementalUpdates
+    const patchAllowed = preview.configuration.incrementalUpdates
       && previousStage !== undefined
       && this.pageHasStage(preview, previousStage)
       && previousStage.activeDocumentIdentity === result.stage.activeDocumentIdentity
@@ -332,20 +332,25 @@ export class RenderingController extends PageDocumentController {
       && preview.page.loadedContext !== undefined
       && runtimeContextKey(preview.page.loadedContext) === runtimeContextKey(nextContext)
       && sameResourceRoots(previousRoots, localResourceRoots)
-      && diagnosticsFitPatch(statusLines)
-      ? planContentPatch(pageForPlan(previousPage), pageForPlan(page))
-      : undefined;
+      && diagnosticsFitPatch(statusLines);
+    // The delta is planned first, from the parts and the chunks' summaries (CR-632): when it holds, the
+    // page text is not read. The full plan runs only without a delta, and reads the two pages.
+    const delta = patchAllowed ? planContentPatchDelta(previousWebview, page) : undefined;
+    const contentPatch = delta
+      ? { contentHtml: "" }
+      : patchAllowed
+        ? planContentPatch(pageForPlan(describedPageOf(previousWebview)), pageForPlan(describedPageOf(page)))
+        : undefined;
     preview.stage = result.stage;
+    preview.page.renderPredatesThreadChange = undefined;
     preview.dependencyWatch.sync();
     manager.diagnostics.publish(preview, result);
     preview.probe.renderedStages += 1;
     // The record describes the page the webview shows. A patched page keeps the nonce it was
     // loaded with, so the record carries that nonce instead of the one of this render.
-    const recorded = contentPatch ? reusePageNonce(page, webview.nonce, previousNonce) : page;
+    const recorded = contentPatch ? withReusedNonce(page, webview.nonce, previousNonce) : page;
     preview.webview = {
-      ...webview,
-      html: recorded.html,
-      description: recorded.description,
+      ...recorded,
       ...(contentPatch ? { nonce: previousNonce } : {}),
       diagnostics: [...webview.diagnostics, ...result.diagnostics],
     };
@@ -357,9 +362,8 @@ export class RenderingController extends PageDocumentController {
     if (contentPatch && previousStage) {
       // The page removes its pending overlay itself when it applies the patch.
       this.clearPendingOverlay(preview);
-      const delta = planContentPatchDelta(previousWebview, webview);
       this.postContentPatch(preview, previousStage, result.stage, {
-        contentHtml: delta ? "" : contentPatch.contentHtml,
+        contentHtml: contentPatch.contentHtml,
         ...(delta ? { delta } : {}),
         status,
         diagnostics: statusLines,
@@ -368,7 +372,7 @@ export class RenderingController extends PageDocumentController {
       });
       this.armContentPatchFallback(preview, result.stage);
     } else {
-      this.assignWebviewHtml(preview, page.html);
+      this.assignWebviewHtml(preview, pageText(preview.webview));
       preview.page.loadedContext = nextContext;
     }
     manager.plantUml.scheduleDeferredWork(preview, result);
@@ -540,7 +544,7 @@ export class RenderingController extends PageDocumentController {
       diagnostics: [],
       nonce: "",
     };
-    this.assignWebviewHtml(preview, preview.webview.html);
+    this.assignWebviewHtml(preview, pageText(preview.webview));
   }
 
   /** Renders `document` again (after the debounce, or at once with `immediate`), or shows the missing source. */

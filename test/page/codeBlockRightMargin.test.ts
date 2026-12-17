@@ -25,6 +25,7 @@ import { fakeAssetResolver } from "../shared/fakeAssets";
 import { pinTestFonts } from "./pinnedFont";
 import { colourAt, readPng, sameColour, type Colour } from "./pngPixels";
 import { pageRuntimeScript } from "./runtimeHarness";
+import { pageText } from "../../src/core/preview/pageParts";
 
 const PANE = 460;
 /** The inset of the Copy button from the block's top-right corner (`installCodeCopy`). */
@@ -109,7 +110,7 @@ async function withPage(
       rendered.html, workspace, bundle, context, workspace, undefined, undefined, [], "builtin",
     );
     const pagePath = path.join(root, "page.html");
-    fs.writeFileSync(pagePath, built.html);
+    fs.writeFileSync(pagePath, pageText(built));
     const page = await browser.newPage({ viewport: { width: PANE, height: 900 } });
     await page.addInitScript(() => {
       (window as unknown as { acquireVsCodeApi: () => unknown }).acquireVsCodeApi = () => ({

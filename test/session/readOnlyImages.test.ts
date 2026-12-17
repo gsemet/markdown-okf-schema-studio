@@ -13,6 +13,7 @@ import { renderPreviewDocument } from "../../src/core/render/renderPipeline";
 import { buildPreviewWebviewHtml } from "../../src/session/webview";
 import { fakeAssetResolver } from "../shared/fakeAssets";
 import { createNodeFileSystem } from "../../src/node-services/nodeFileSystem";
+import { pageText } from "../../src/core/preview/pageParts";
 
 const HOME_MARKER = "home-folder-marker-text";
 const NAME = "Screenshot 2022-09-09 at 10.49.17.png";
@@ -74,7 +75,7 @@ async function page(text: string, documentDirectory: string, root = documentDire
     undefined, undefined, [], "builtin", true,
   );
   result.stage.dispose();
-  return built.html;
+  return pageText(built);
 }
 
 // @tests_req SwRS-MDOKFSTUDIO-TRUST-002#S1

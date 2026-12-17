@@ -17,7 +17,8 @@ import {
 import { escapeHtml } from "../syntax/markdownSyntax";
 import { stringify } from "yaml";
 import { parse, type DefaultTreeAdapterTypes } from "parse5";
-import { type DescribedPage, redescribeAfterContentEdits, type TextEdit } from "../preview/pageDescription";
+import { type DescribedPage, redescribeAfterContentEdits, type TextEdit, trueDescription } from "../preview/pageDescription";
+import { countPageParse } from "../preview/pageParseCounter";
 
 export const MAX_LIST_ITEMS = 50;
 
@@ -336,14 +337,31 @@ export function replacePropertiesTableHtml(html: string, markup: string): string
 /**
  * {@link replacePropertiesTableHtml} on a record of a page, keeping its description true: the table
  * is inside the content container, so the edits move the end of the content and nothing else.
+ *
+ * When the page has a true description and the caller says which table it holds (`previousMarkup`,
+ * "" for none), the table is the first thing in the content: it is replaced there, with no parse.
+ * Without them the whole page is parsed for the table's place.
  */
-export function replacePropertiesTableInPage(page: DescribedPage, markup: string): DescribedPage {
+export function replacePropertiesTableInPage(
+  page: DescribedPage,
+  markup: string,
+  previousMarkup?: string,
+): DescribedPage {
+  const description = trueDescription(page.html, page.description);
+  if (description !== undefined && previousMarkup !== undefined
+    && page.html.startsWith(previousMarkup, description.contentStart)) {
+    const start = description.contentStart;
+    const edits: TextEdit[] = [{ start, end: start + previousMarkup.length, replacement: markup }];
+    const html = `${page.html.slice(0, start)}${markup}${page.html.slice(start + previousMarkup.length)}`;
+    return { html, description: redescribeAfterContentEdits(page, edits, html) };
+  }
   const { html, edits } = replacePropertiesTableEdits(page.html, markup);
   return { html, description: redescribeAfterContentEdits(page, edits, html) };
 }
 
 function replacePropertiesTableEdits(html: string, markup: string): { html: string; edits: TextEdit[] } {
-  // The parse of the whole recorded page for the table's place stays (PERF-14, out of the page-parse count).
+  // The parse of the whole recorded page for the table's place is a page parse, and counted as one.
+  countPageParse();
   const document = parse(html, { sourceCodeLocationInfo: true });
   const edits: TextEdit[] = [];
   let contentOffset: number | undefined;

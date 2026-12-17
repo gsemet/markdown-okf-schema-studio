@@ -21,6 +21,7 @@ import { renderPreviewDocument } from "../../src/core/render/renderPipeline";
 import { buildErrorWebviewHtml, buildPreviewWebviewHtml, buildStatusWebviewHtml } from "../../src/session/webview";
 import { fakeAssetResolver } from "../shared/fakeAssets";
 import { createNodeFileSystem } from "../../src/node-services/nodeFileSystem";
+import { pageText } from "../../src/core/preview/pageParts";
 
 const temporaryDirectories: string[] = [];
 
@@ -379,13 +380,13 @@ test("an anchor or external link keeps its address and the original request", as
     directoryPath,
     assets,
   );
-  assert.match(built.html, /<a href="#section"[^>]*data-sphinx-preview-navigation="#section"/u);
+  assert.match(pageText(built), /<a href="#section"[^>]*data-sphinx-preview-navigation="#section"/u);
   assert.match(
-    built.html,
+    pageText(built),
     /<a href="https:\/\/example\.test\/docs"[^>]*data-sphinx-preview-navigation="https:\/\/example\.test\/docs"/u,
   );
   assert.match(
-    built.html,
+    pageText(built),
     /<a href="mailto:docs@example\.test"[^>]*data-sphinx-preview-navigation="mailto:docs@example\.test"/u,
   );
 });
@@ -408,7 +409,7 @@ test("each removal or rewrite is recorded with its code, message and value", asy
   assert.ok(image, JSON.stringify(built.diagnostics));
   assert.notEqual(image.message, "");
   assert.equal(image.value, "../../outside.png");
-  assert.doesNotMatch(built.html, /<iframe/iu);
+  assert.doesNotMatch(pageText(built), /<iframe/iu);
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-TRUST-001#S5

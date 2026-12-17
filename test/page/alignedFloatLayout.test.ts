@@ -23,6 +23,7 @@ import { createNodeFileSystem } from "../../src/node-services/nodeFileSystem";
 import { buildPreviewWebviewHtml } from "../../src/session/webview";
 import { fakeAssetResolver } from "../shared/fakeAssets";
 import { pageRuntimeScript } from "./runtimeHarness";
+import { pageText } from "../../src/core/preview/pageParts";
 
 const VIEWPORT = { width: 900, height: 700 };
 const TIMEOUT_MS = 30_000;
@@ -106,7 +107,7 @@ async function renderPages(): Promise<{ plain: string; floated: string; identity
       previewThemeMode: "current" as const,
       initialViewPreferences: { zoom: 100, widthMode: "auto" as const, toc: false, incomingChanges: true, comments: true, toolbarCollapsed: false },
     }, root, undefined, VIEWPORT.width, [], "builtin");
-    return built.html;
+    return pageText(built);
   };
   return { plain: await build(PLAIN), floated: await build(FLOATED), identity, root };
 }

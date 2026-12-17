@@ -25,6 +25,7 @@ import { fakeAssetResolver } from "../shared/fakeAssets";
 import { recordingLogger } from "./memoryPorts";
 import { nodeHostPorts } from "./nodeHostPorts";
 import { createNodeFileSystem } from "../../src/node-services/nodeFileSystem";
+import { pageText } from "../../src/core/preview/pageParts";
 
 const noEvent = (): { dispose(): void } => ({ dispose: () => undefined });
 
@@ -111,7 +112,7 @@ test("a preview of a file outside every workspace folder has its folder as resou
     await f.show(session, f.outsideDocument);
     assert.deepEqual(f.roots[f.roots.length - 1], [f.outside, f.bundleRoot]);
     const address = `src="webview://${path.join(f.outside, "beside.png")}"`;
-    assert.ok(session.webview.html.includes(address), session.webview.html);
+    assert.ok(pageText(session.webview).includes(address), session.webview.html);
   } finally {
     f.cleanup();
   }

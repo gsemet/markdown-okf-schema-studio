@@ -19,6 +19,7 @@ import type { PreviewManager } from "./previewManager";
 import { PreviewSession } from "./previewSession";
 import { readStudioConfiguration } from "./restrictedSettings";
 import { isDocumentEligible } from "./sessionDocuments";
+import { pageText } from "../core/preview/pageParts";
 
 /** The render pipeline's view of a host document (a saved Markdown file). */
 function previewDocumentOf(document: HostDocument, filePath: string): PreviewDocument {
@@ -161,7 +162,7 @@ export class SessionFactory {
     session.dependencyWatch = new DependencyWatch(manager, session);
     session.dependencyWatch.sync();
     manager.rendering.setResourceRoots(session, []);
-    manager.rendering.assignWebviewHtml(session, session.webview.html);
+    manager.rendering.assignWebviewHtml(session, pageText(session.webview));
     panel.title = document ? manager.previewTitle(session, manager.pathOf(document)) : "Studio";
     this.hooks.adopt(session);
     // The view state also changes when the panel only gains or loses focus. Only a hidden panel

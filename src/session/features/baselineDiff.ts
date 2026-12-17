@@ -4,7 +4,8 @@
  * resource policy); only the content container's inner HTML is kept.
  */
 
-import { extractMainContent, MAX_PATCH_CONTENT_LENGTH } from "../../core/preview/contentPatch";
+import { MAX_PATCH_CONTENT_LENGTH } from "../../core/preview/contentPatch";
+import { contentOf } from "../../core/preview/pageParts";
 import { renderPreviewDocument, type RenderStage } from "../../core/render/renderPipeline";
 import type { PreviewManager } from "../previewManager";
 import type { PreviewSession } from "../previewSession";
@@ -61,8 +62,12 @@ export async function renderBaselineContent(
       [],
       "host",
       preview.restrictedReads,
+      result.htmlChunks
+        ? { chunks: result.htmlChunks, blankRunsHtml: result.blankRunsHtml ?? "" }
+        : undefined,
     );
-    const inner = extractMainContent(page.html)?.inner;
+    // The content comes from the parts of the page: the page itself is not put together.
+    const inner = contentOf(page);
     if (inner === undefined || inner.length > MAX_PATCH_CONTENT_LENGTH) return undefined;
     // The page runtime and the nonce belong to the page shell; content that carries either is not used.
     return /nonce\s*=|<script/iu.test(inner) ? undefined : inner;

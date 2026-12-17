@@ -35,7 +35,7 @@ export const LINE_ATTRIBUTES: readonly string[] = [
  * Attributes whose name speaks of a line that is not a source line, so no thread-only change moves
  * them: the number of a line inside a highlighted code block, the flag that block carries when it numbers its lines, and the flag of a one-line card part.
  */
-export const NOT_SOURCE_LINE_ATTRIBUTES: readonly string[] = ["data-line-number", "data-single-line", "data-myst-line-numbers"];
+const NOT_SOURCE_LINE_ATTRIBUTES: readonly string[] = ["data-line-number", "data-single-line", "data-myst-line-numbers"];
 
 /** The attributes that hold an identifier made from a line, or a list of them. */
 export const IDENTIFIER_ATTRIBUTES: readonly string[] = [
@@ -72,4 +72,33 @@ function renumberIdentifier(value: string, lineMap: readonly LineShift[]): strin
 /** An identifier attribute value: one identifier, or a space separated list of them. */
 export function renumberIdentifierList(value: string, lineMap: readonly LineShift[]): string {
   return value.split(" ").map((entry) => renumberIdentifier(entry, lineMap)).join(" ");
+}
+
+const OPEN_TAG = /<[A-Za-z][^\s/>]*(?:"[^"]*"|'[^']*'|[^>"'])*>/gu;
+const ATTRIBUTE = /(\s)([^\s"'<>/=]+)(\s*=\s*)(?:"([^"]*)"|'([^']*)')/gu;
+/** An attribute name that speaks of a line and that the table of the page's renumbering does not know. */
+const LINE_NAME = /(?:^|-)lines?(?:-|$)/u;
+
+/** `html` with the line numbers and the identifiers made from a line as the new text builds them. */
+export function renumberHtml(html: string, lineMap: readonly LineShift[]): string | undefined {
+  let unknown = false;
+  const done = html.replace(OPEN_TAG, (tag) => tag.replace(
+    ATTRIBUTE,
+    (whole: string, space: string, name: string, equals: string, double: string | undefined, single: string | undefined) => {
+      const value = double ?? single ?? "";
+      const quote = double !== undefined ? '"' : "'";
+      const lower = name.toLowerCase();
+      let moved: string | undefined;
+      if (LINE_ATTRIBUTES.includes(lower)) {
+        moved = renumberLine(value, lineMap, lower);
+        if (moved === undefined) unknown = true;
+      } else if (IDENTIFIER_ATTRIBUTES.includes(lower)) {
+        moved = renumberIdentifierList(value, lineMap);
+      } else if (LINE_NAME.test(lower) && lower.startsWith("data-") && !NOT_SOURCE_LINE_ATTRIBUTES.includes(lower)) {
+        unknown = true;
+      }
+      return moved === undefined ? whole : `${space}${name}${equals}${quote}${moved}${quote}`;
+    },
+  ));
+  return unknown ? undefined : done;
 }

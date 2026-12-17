@@ -14,6 +14,7 @@ import { pathToFileURL } from "node:url";
 import { chromium, type Browser, type Page } from "playwright-core";
 
 import type { FrontmatterResult } from "../../src/core/frontmatter/okfFrontmatter";
+import { pageText } from "../../src/core/preview/pageParts";
 import { renderPreviewDocument, type PreviewDiagnostic } from "../../src/core/render/renderPipeline";
 import { createNodeFileSystem } from "../../src/node-services/nodeFileSystem";
 import { buildPreviewWebviewHtml, type PreviewWebviewResult } from "../../src/session/webview";
@@ -78,7 +79,7 @@ export async function buildPage(
     rendered.htmlChunks ? { chunks: rendered.htmlChunks, blankRunsHtml: rendered.blankRunsHtml ?? "" } : undefined);
   const pagePath = path.join(root, beside ? "next.html" : "page.html");
   // A byte order mark: a file page has no charset, and Chromium may guess Windows-1252 for it under load.
-  fs.writeFileSync(pagePath, `\uFEFF${built.html}`);
+  fs.writeFileSync(pagePath, `\uFEFF${pageText(built)}`);
   builtRecords.set(pagePath, built);
   builtDiagnostics.set(pagePath, rendered.diagnostics);
   return pagePath;

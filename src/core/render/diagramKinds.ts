@@ -213,14 +213,16 @@ export interface DiagramScriptTag {
 
 /**
  * The scripts the rendered HTML asks for, one per bundle: a kind asks for its script when the HTML
- * holds any of its markers and its condition accepts the settings.
+ * holds any of its markers and its condition accepts the settings. The HTML may come in pieces (the
+ * chunks of a page that is kept in parts): the markers hold no newline, so none lies across two.
  */
-export function diagramScripts(html: string, settings: DiagramScriptSettings): DiagramScriptTag[] {
+export function diagramScripts(html: string | readonly string[], settings: DiagramScriptSettings): DiagramScriptTag[] {
+  const pieces = typeof html === "string" ? [html] : html;
   const tags = new Map<string, DiagramScriptTag>();
   for (const { id, script } of diagramKinds()) {
     if (!script || tags.has(script.bundle)) continue;
     const markers = script.markers ?? [`data-diagram-kind="${id}"`];
-    if (!markers.some((marker) => html.includes(marker)) || script.loadWhen?.(settings) === false) continue;
+    if (!markers.some((marker) => pieces.some((piece) => piece.includes(marker))) || script.loadWhen?.(settings) === false) continue;
     tags.set(script.bundle, { bundle: script.bundle, attribute: script.attribute, type: script.type });
   }
   return [...tags.values()];

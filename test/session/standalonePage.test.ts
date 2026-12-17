@@ -25,6 +25,7 @@ import type { PreviewSession } from "../../src/session/previewSession";
 import { attribute, findElements, parseHtml, type HtmlElement } from "../core/render/dom";
 import { sampleScene } from "../page/excalidrawScenes";
 import { TWO_BOXES } from "../page/drawioScenes";
+import { pageText } from "../../src/core/preview/pageParts";
 
 const workspace = fs.mkdtempSync(path.join(os.tmpdir(), "studio-standalone-"));
 after(() => fs.rmSync(workspace, { recursive: true, force: true }));
@@ -69,7 +70,8 @@ async function built(markdown: string, assets: AssetResolver): Promise<{ html: s
     plantUmlEngine: "builtin",
   });
   const context = { documentId: "file:///doc.md", revision: 1, requestId: 1, activeSourceFile: documentPath };
-  return buildPreviewWebviewHtml(createNodeFileSystem(), rendered.html, workspace, assets, context, workspace, undefined, undefined, [], "builtin");
+  const page = await buildPreviewWebviewHtml(createNodeFileSystem(), rendered.html, workspace, assets, context, workspace, undefined, undefined, [], "builtin");
+  return { html: pageText(page), nonce: page.nonce };
 }
 
 const elements = (html: string, tagName: string): HtmlElement[] => findElements(parseHtml(html), (element) => element.tagName === tagName);

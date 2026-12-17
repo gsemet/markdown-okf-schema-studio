@@ -12,6 +12,7 @@ import { test } from "node:test";
 import type { AssetResolver } from "../../src/host-api/assetResolver";
 import { buildPreviewWebviewHtml } from "../../src/session/webview";
 import { createNodeFileSystem } from "../../src/node-services/nodeFileSystem";
+import { pageText } from "../../src/core/preview/pageParts";
 
 const assets: AssetResolver = {
   cspSource: "vscode-webview://csp",
@@ -25,9 +26,9 @@ const page = (content: string): string =>
 const FIGURE = '<figure class="myst-diagram-figure myst-plantuml-figure"><div class="myst-diagram myst-plantuml-diagram" data-diagram-kind="plantuml">@startuml\nA -> B\n@enduml</div></figure>';
 
 const build = async (content: string, engine: "builtin" | "host"): Promise<string> =>
-  (await buildPreviewWebviewHtml(createNodeFileSystem(),
+  pageText(await buildPreviewWebviewHtml(createNodeFileSystem(),
     page(content), os.tmpdir(), assets, undefined, undefined, undefined, undefined, [], engine,
-  )).html;
+  ));
 
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-006#S3
 test("the built-in PlantUML script is added once with the page nonce, only for the built-in engine and a figure", async () => {

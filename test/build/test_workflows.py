@@ -382,7 +382,7 @@ def test_ci_visual_runs_the_table_breakout_width_tests_with_chromium_required(
         for name in ("tableBreakout", "codeBlockBreakout", "codeBlockRightMargin", "alignedFloatLayout", "commentRestyle", "insertHoverInChromium", "frameReadsInChromium", "readerScrollInChromium",
                      "longPageInChromium", "commentThreadActionInChromium", "renderWorkerInChromium", "standaloneFrameInChromium",
                      "standaloneEnginesInChromium", "standaloneThemeInChromium", "contentPatchDeltaInChromium")]
-    chromium_files += [f"out/test/host-web/{name}.test.js" for name in ("studioInChromium", "hostBridgeInChromium", "fieldUndoInChromium", "longPageInChromium")]
+    chromium_files += [f"out/test/host-web/{name}.test.js" for name in ("studioInChromium", "hostBridgeInChromium", "fieldUndoInChromium", "longPageInChromium", "commentThenEditInChromium")]
     assert scripts["test:breakout"].endswith(" ".join(chromium_files))
     assert scripts["test:equality"].startswith("npm run bundle:web-host && ") and "editEquality" not in scripts["test:breakout"]
     assert scripts["test:equality"].endswith(" ".join(f"out/test/{layer}/editEqualityInChromium.test.js" for layer in ("page", "host-web")))

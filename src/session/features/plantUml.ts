@@ -7,6 +7,7 @@
 import { resolvePlantUmlEngine } from "../../core/configuration/plantUmlConfiguration";
 import { formatStatusDiagnostic } from "../webview";
 import { pageForPlan } from "../../core/preview/pageDescription";
+import { describedPageOf, withPageText } from "../../core/preview/pageParts";
 import { setPageStatus } from "../../core/preview/previewStatus";
 import { diagnosticsFitPatch, planContentPatch } from "../../core/preview/contentPatch";
 import type { PageMessageOf } from "../../core/protocol/pageToHost";
@@ -112,7 +113,12 @@ export class PlantUmlController {
       code: "plantuml-render",
       file: result.stage.activeDocumentPath,
     }));
-    const current = { html: preview.webview.html, description: preview.webview.description };
+    // Nothing to inject and nothing to say: the page text is not read.
+    if (plantUml.diagrams.length === 0 && diagnostics.length === 0) {
+      return;
+    }
+    // A page the host injects diagrams into is read whole: its text is put together here, once.
+    const current = describedPageOf(preview.webview);
     const injected = injectPlantUmlDiagrams(current.html, plantUml.diagrams);
     if (injected === current.html && diagnostics.length === 0) {
       return;
@@ -135,7 +141,7 @@ export class PlantUmlController {
       ? planContentPatch(pageForPlan(current), pageForPlan(page))
       : undefined;
     if (contentPatch) {
-      preview.webview = { ...preview.webview, html: page.html, description: page.description, diagnostics: nextDiagnostics };
+      preview.webview = { ...withPageText(preview.webview, page), diagnostics: nextDiagnostics };
       // The page removes its pending overlay when it applies a patch, as a reload would; the next
       // ready report shows it again while a render is still pending.
       rendering.clearPendingOverlay(preview);

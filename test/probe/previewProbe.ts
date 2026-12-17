@@ -38,6 +38,7 @@ import { fakeAssetResolver } from "../shared/fakeAssets";
 import { frameStats, installFrameProbe, rebuiltBlocks, snapshotBlocks, type FrameSample } from "./frameProbe";
 import { PROBE_EDIT_PARAGRAPH, PROBE_MERMAID_COUNT, probeChapter } from "./largeChapter";
 import { createNodeFileSystem } from "../../src/node-services/nodeFileSystem";
+import { pageText } from "../../src/core/preview/pageParts";
 
 
 const PROBE_ROOT = path.join(REPORTS_ROOT, "probe");
@@ -115,7 +116,7 @@ async function buildPage(text: string, version: number, requestId: number): Prom
   );
   result.stage.dispose();
   return {
-    html: webviewModule.setPreviewStatus(built.html, "success", undefined, []),
+    html: webviewModule.setPreviewStatus(pageText(built), "success", undefined, []),
     documentId: result.stage.activeDocumentIdentity,
     version,
     requestId,

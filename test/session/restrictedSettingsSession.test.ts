@@ -24,6 +24,7 @@ import { fakeAssetResolver } from "../shared/fakeAssets";
 import { fakeRunner } from "../core/render/plantUmlFakes";
 import { recordingLogger } from "./memoryPorts";
 import { nodeHostPorts } from "./nodeHostPorts";
+import { pageText } from "../../src/core/preview/pageParts";
 
 const USE_JAR = "markdownOkfSchemaStudio.plantuml.useJar";
 const JAR_PATH = "markdownOkfSchemaStudio.plantuml.jarPath";
@@ -148,7 +149,7 @@ test("with no port, useJar true starts the JAR, an outside link resolves and no 
     assert.ok(run.runner.calls[0]!.args.includes("-jar"), "a JAR is started");
     assert.ok(run.runner.calls[0]!.args.includes(jar), "the host's JAR path is the one started");
     assert.deepEqual(run.session.settingsDiagnostics, []);
-    assert.ok(!run.session.webview.html.includes("user settings"), "no status line names a setting");
+    assert.ok(!pageText(run.session.webview).includes("user settings"), "no status line names a setting");
     const navigation = await run.manager.links.resolve(run.session, LINK);
     assert.deepEqual(navigation.kind, "local", JSON.stringify(navigation));
     assert.equal((navigation as { path: string }).path, path.join(outside, "target.md"));
@@ -179,7 +180,7 @@ test("a repository useJar is ignored by the session: the built-in engine draws a
     await settle();
     assert.equal(run.manager.plantUml.engineFor(run.session), "builtin");
     assert.deepEqual(run.runner.calls, [], "no program started");
-    const html = run.session.webview.html;
+    const html = pageText(run.session.webview);
     assert.ok(html.includes(USE_JAR), "the status region names useJar");
     assert.ok(html.includes(JAR_PATH), "and jarPath");
     assert.ok(html.includes("user settings"));
@@ -195,9 +196,9 @@ test("the status line of a repository setting shows on a preview with no diagram
     levels: { [OUTSIDE]: { workspaceFolder: true } },
   });
   try {
-    assert.ok(run.session.webview.html.includes(OUTSIDE));
-    assert.ok(run.session.webview.html.includes("user settings"));
-    assert.ok(!run.session.webview.html.includes("data-diagram-kind"), "the page has no diagram");
+    assert.ok(pageText(run.session.webview).includes(OUTSIDE));
+    assert.ok(pageText(run.session.webview).includes("user settings"));
+    assert.ok(!pageText(run.session.webview).includes("data-diagram-kind"), "the page has no diagram");
   } finally {
     run.cleanup();
   }
@@ -211,7 +212,7 @@ for (const withScopes of [false, true]) {
       ...(withScopes ? { levels: { [USE_JAR]: { user: true }, [JAR_PATH]: { user: "tools/plantuml.jar" } } } : {}),
     });
     try {
-      const html = run.session.webview.html;
+      const html = pageText(run.session.webview);
       assert.ok(html.includes("markdownOkfSchemaStudio.plantuml.jarPath must be an absolute path"), html);
       assert.ok(html.includes("tools/plantuml.jar"));
       assert.ok(!html.includes("data-diagram-kind"), "the page has no diagram");
@@ -226,13 +227,13 @@ for (const withScopes of [false, true]) {
 test("a relative jarPath does not show while the JAR engine is off, and an absolute one does not show at all", async () => {
   const off = await shownSession({ settings: { [JAR_PATH]: "tools/plantuml.jar" } });
   try {
-    assert.ok(!off.session.webview.html.includes("must be an absolute path"));
+    assert.ok(!pageText(off.session.webview).includes("must be an absolute path"));
   } finally {
     off.cleanup();
   }
   const absolute = await shownSession({ settings: { [USE_JAR]: true, [JAR_PATH]: jar } });
   try {
-    assert.ok(!absolute.session.webview.html.includes("must be an absolute path"));
+    assert.ok(!pageText(absolute.session.webview).includes("must be an absolute path"));
     assert.deepEqual(absolute.session.settingsDiagnostics, []);
   } finally {
     absolute.cleanup();
@@ -248,7 +249,7 @@ test("a relative jarPath on a page with a diagram: the JAR does not start and th
   try {
     await settle();
     assert.deepEqual(run.runner.calls, [], "no program started");
-    const html = run.session.webview.html;
+    const html = pageText(run.session.webview);
     assert.ok(html.includes("must be an absolute path"), "the diagram or the status region says it");
     const lines = html.match(/tools\/plantuml\.jar" is relative/gu) ?? [];
     // The diagram's own error figure and one status line: the settings line is not repeated.

@@ -11,6 +11,7 @@ import { buildPreviewWebviewHtml } from "../../src/session/webview";
 import { nodeSchemaFiles } from "../../src/node-services/schemaFiles";
 import { fakeAssetResolver } from "../shared/fakeAssets";
 import { createNodeFileSystem } from "../../src/node-services/nodeFileSystem";
+import { pageText } from "../../src/core/preview/pageParts";
 
 const SOURCE = "---\ntitle: Hello\n---\n\n# Heading\n";
 
@@ -41,7 +42,7 @@ async function firstLoad(): Promise<string> {
     { result: frontmatter, tableEnabled: true }, undefined, [], "host", true,
   );
   result.stage.dispose();
-  return built.html;
+  return pageText(built);
 }
 
 // @tests_req SwRS-MDOKFSTUDIO-TRUST-001#S2
