@@ -40,7 +40,7 @@ test("inline marks become elements and the previous content is replaced", () => 
 
 // @tests_req SwRS-MDOKFSTUDIO-TABLE-025#S1
 test("a link keeps its href only for https, http, mailto, fragment and relative targets", () => {
-  for (const href of ["https://a.b/c", "http://a.b", "mailto:x@y.z", "#part", "/abs/path", "./rel", "../up"]) {
+  for (const href of ["https://a.b/c", "http://a.b", "mailto:x@y.z", "xmpp:x@y.z/room", "#part", "/abs/path", "./rel", "../up"]) {
     assert.equal(render(`[t](${href})`), `<a[${href}]>t</a>`, href);
   }
   for (const href of ["javascript:alert", "JavaScript:alert", "data:text/html,x", "//evil.example/x", "vbscript:x"]) {
@@ -68,4 +68,14 @@ test("markup characters inside words or around spaces stay plain text", () => {
 // @tests_req SwRS-MDOKFSTUDIO-TABLE-025#S1
 test("HTML in the text is never parsed", () => {
   assert.equal(render("<img src=x onerror=alert(1)>"), "<img src=x onerror=alert(1)>");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-GFM-014#S3
+test("one or two matching tildes strike, three or more and unequal runs stay text", () => {
+  assert.equal(render("a ~b~ c"), "a <del>b</del> c");
+  assert.equal(render("a ~~b~~ c"), "a <del>b</del> c");
+  assert.equal(render("a ~~~b~~~ c"), "a ~~~b~~~ c");
+  assert.equal(render("a ~b~~ c"), "a ~b~~ c");
+  assert.equal(render("a ~~b~ c"), "a ~~b~ c");
+  assert.equal(render("a ~ b"), "a ~ b");
 });

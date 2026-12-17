@@ -5,13 +5,12 @@
  * HTML: every text goes through `textContent`.
  */
 
-const SAFE_HREF = /^(?:https?:|mailto:|#|\/(?!\/)|\.\.?\/)/iu;
+const SAFE_HREF = /^(?:https?:|mailto:|xmpp:|#|\/(?!\/)|\.\.?\/)/iu;
 
 type Inline = { open: string; tag: string };
 const MARKS: readonly Inline[] = [
   { open: "**", tag: "strong" },
   { open: "__", tag: "strong" },
-  { open: "~~", tag: "del" },
   { open: "*", tag: "em" },
   { open: "_", tag: "em" },
 ];
@@ -35,6 +34,30 @@ function closingIndex(text: string, index: number, open: string): number {
     const next = text[close + open.length];
     if (!SPACE.test(before) && !(underscore && next !== undefined && WORD.test(next))) return close;
     close = text.indexOf(open, close + 1);
+  }
+  return -1;
+}
+
+/** The length of the run of `~` that starts at `index`. */
+function tildeRun(text: string, index: number): number {
+  let end = index;
+  while (text[end] === "~") end += 1;
+  return end - index;
+}
+
+/**
+ * The index of the run of `run` tildes (one or two) that closes the one opened at `index`, or -1:
+ * the closer has the same length as the opener, and the text after the opener and before the closer
+ * is not a space. A run of another length never closes it.
+ */
+function closingTilde(text: string, index: number, run: number): number {
+  const after = text[index + run];
+  if (after === undefined || SPACE.test(after)) return -1;
+  let close = text.indexOf("~", index + run);
+  while (close > index + run) {
+    const length = tildeRun(text, close);
+    if (length === run && !SPACE.test(text[close - 1]!)) return close;
+    close = text.indexOf("~", close + length);
   }
   return -1;
 }
@@ -96,6 +119,19 @@ function appendCellInline(document: Document, parent: HTMLElement, text: string)
         index += link[0].length;
         continue;
       }
+    }
+    if (char === "~") {
+      // One or two tildes strike when the closing run has the same length; three or more never do.
+      const run = tildeRun(text, index);
+      const close = run <= 2 ? closingTilde(text, index, run) : -1;
+      if (close > 0) {
+        wrap("del", text.slice(index + run, close));
+        index = close + run;
+      } else {
+        plain += "~".repeat(run);
+        index += run;
+      }
+      continue;
     }
     const mark = MARKS.find((candidate) => rest.startsWith(candidate.open));
     if (mark) {

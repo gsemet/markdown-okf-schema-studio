@@ -71,6 +71,6 @@ When a pipe table has a delimiter row, Markdown OKF Studio SHALL align every cel
 - Derives from:
   - [StRS-MDOKFSTUDIO-GFM-003](../../strs/gfm/StRS-MDOKFSTUDIO-GFM-003.md): A reader reads GitHub Flavored Markdown as on GitHub, safely
 - Relates to:
-  - [SwRS-MDOKFSTUDIO-GFM-014](SwRS-MDOKFSTUDIO-GFM-014.md): Double tilde pairs render as struck-through text
+  - [SwRS-MDOKFSTUDIO-GFM-014](SwRS-MDOKFSTUDIO-GFM-014.md): One or two matching tildes render as struck-through text
   - [SwRS-MDOKFSTUDIO-GFM-019](SwRS-MDOKFSTUDIO-GFM-019.md): A footnote renders as a reference and a footnote text
 <!-- okf:links:end -->

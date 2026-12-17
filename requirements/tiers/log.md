@@ -10,6 +10,17 @@ Reason: the example of the site Requirements home showed a requirement whose mar
 - S3: an excerpt whose file cannot be read, or holds no marker of the requirement, is left out with its caption; no sentence stands in its place and the statement and the scenario stay. The intent of the old assertion "could not be read" changed accordingly.
 - S7: the diagram has three labelled rows (Requirements, Code, Tests), the boxes of a row sharing the same top, and no arrow crossing a box, a label or another arrow.
 - Tests and Verification notes of DELIV-001 updated; the browser test checks the band, the gutter and the colour of the excerpts at 1128 px and 600 px.
+### GFM gaps closed: addresses, strikethrough and disallowed HTML shown as text (CR-635, round 1)
+
+Reason: GitHub Flavored Markdown links e-mail and `xmpp:` addresses, strikes one or two matching tildes and shows nine disallowed HTML tags as text; the Studio did none of it, and `www.` opened as `https://`.
+
+- SwRS-MDOKFSTUDIO-GFM-013: title and text name e-mail, `mailto:` and `xmpp:` addresses; `www.` opens as `http://`; scenarios S8 (the new links) and S9 (comments never land inside an address) added; the refusals and the time limit extended.
+- SwRS-MDOKFSTUDIO-GFM-014: one or two matching tildes strike, three or more never; title and text corrected; scenario S3 added.
+- SwRS-MDOKFSTUDIO-GFM-017 and SwRS-MDOKFSTUDIO-PREVIEW-012: the nine tags (title, textarea, style, xmp, iframe, noembed, noframes, script, plaintext) are shown as text, also in a raw HTML table; the other refused elements are still dropped.
+- SwRS-MDOKFSTUDIO-PREVIEW-056, SwRS-MDOKFSTUDIO-PREVIEW-053, SwRS-MDOKFSTUDIO-TRUST-010 and StRS-MDOKFSTUDIO-PREVIEW-016: `xmpp` joins http, https and mailto.
+- StRS-MDOKFSTUDIO-GFM-003 (approved, the owner agreed to the change): text, rationale and diagram follow the new meaning.
+- Deviations: 491, 493, 622 to 624, 630 and 633 closed; 657 stays, for another reason (an unclosed strong or em ends with its paragraph); the conformance note of the guidelines names the two left.
+- Markers: new `@implements_req` and `@tests_req` on the files named in the frontmatter of these requirements.
 
 ### GFM spec examples as evidence for the gfm requirements; no SwRS added
 

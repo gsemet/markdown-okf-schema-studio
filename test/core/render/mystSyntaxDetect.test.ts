@@ -18,6 +18,7 @@ const cases: Array<[string, string, string, number]> = [
   ["fieldlist", "Intro\n\n:name: value\n:other: more\n", "fieldlist", 3],
   ["tasklist", "Intro\n\n- [ ] a\n- [x] b\n", "tasklist", 3],
   ["strikethrough", "Intro\n\nsome ~~gone~~ text\n", "strikethrough", 3],
+  ["strikethrough with one tilde", "Intro\n\nsome ~gone~ text\n", "strikethrough", 3],
   ["substitution", "Intro\n\nHello {{ name }} there\n", "substitution", 3],
   ["attrs_inline", "Intro\n\nsee [text]{.cls} here\n", "attrs_inline", 3],
   ["html_image", "Intro\n\n<img src=\"a.png\" width=\"3\">\n", "html_image", 3],

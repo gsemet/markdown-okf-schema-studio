@@ -3,54 +3,6 @@
   "about": "The known deviations of the Studio from the GFM spec 0.29-gfm, one entry per example of examples.json that does not match. This file is the only source of the list: test/core/render/gfmSpecExamples.test.ts fails on an unlisted mismatch, on a listed example that now matches and on a listed example that renders another structure than the one recorded here. 'rendered' is the structure of what the Studio shows, in the form of test/core/render/gfmSpecTree.ts.",
   "deviations": [
     {
-      "example": 491,
-      "reason": "A single-tilde pair stays literal text; GFM 0.29 strikes text between one or two tildes.",
-      "rendered": "<p><del>old</del> new, ~one~ tilde!</p>",
-      "requirement": "SwRS-MDOKFSTUDIO-GFM-014",
-      "scenario": "S2"
-    },
-    {
-      "example": 493,
-      "reason": "A run of three tildes is read as a double-tilde pair around the text with one tilde left on each side, so it strikes; the spec strikes nothing.",
-      "rendered": "<p>This ~<del>stays</del>~ plain.</p>",
-      "requirement": "no requirement"
-    },
-    {
-      "example": 622,
-      "reason": "A www. link opens as https://, where the spec expects http://.",
-      "rendered": "<p><a href=\"https://www.example.org\">www.example.org</a></p>",
-      "requirement": "SwRS-MDOKFSTUDIO-GFM-013",
-      "scenario": "S1"
-    },
-    {
-      "example": 623,
-      "reason": "A www. link opens as https://, where the spec expects http://.",
-      "rendered": "<p>Open <a href=\"https://www.example.org/docs\">www.example.org/docs</a> for details.</p>",
-      "requirement": "SwRS-MDOKFSTUDIO-GFM-013",
-      "scenario": "S1"
-    },
-    {
-      "example": 624,
-      "reason": "A www. link opens as https://, where the spec expects http://; the trailing period stays outside the link as in the spec.",
-      "rendered": "<p>Open <a href=\"https://www.example.org\">www.example.org</a>.</p><p>Open <a href=\"https://www.example.org/a.b\">www.example.org/a.b</a>.</p>",
-      "requirement": "SwRS-MDOKFSTUDIO-GFM-013",
-      "scenario": "S1"
-    },
-    {
-      "example": 630,
-      "reason": "A bare e-mail address is not linked.",
-      "rendered": "<p>contact@example.org</p>",
-      "requirement": "SwRS-MDOKFSTUDIO-GFM-013",
-      "scenario": "S3"
-    },
-    {
-      "example": 633,
-      "reason": "A mailto: and an xmpp: address are not linked; only http, https and www hosts are.",
-      "rendered": "<p>mailto:contact@example.org</p><p>xmpp:contact@example.org</p>",
-      "requirement": "SwRS-MDOKFSTUDIO-GFM-013",
-      "scenario": "S4"
-    },
-    {
       "example": 279,
       "reason": "The content of each task item is wrapped in a paragraph, which the spec does not have in a tight list; the checkboxes, their checked state and the nesting are the same.",
       "rendered": "<ul><li><p><input type=\"checkbox\"> alpha</p></li><li><p><input type=\"checkbox\" checked> beta</p></li></ul>",
@@ -64,9 +16,9 @@
     },
     {
       "example": 657,
-      "reason": "The sanitizer removes the disallowed tags and the text of the second block is lost, where the tagfilter escapes the tags and keeps the text; the raw HTML table rules of the sanitizer do not cover raw HTML outside a table.",
-      "rendered": "<p><strong><em></em></strong></p><blockquote></blockquote>",
-      "requirement": "no requirement"
+      "reason": "The tags are shown as text, as in the spec, but each paragraph closes its own unclosed strong and em; the spec lets the formatting run on into the blockquote.",
+      "rendered": "<p><strong>&lt;title&gt; &lt;style&gt; <em></em></strong></p><blockquote>&lt;xmp&gt; is filtered. &lt;XMP&gt; is filtered too.</blockquote>",
+      "requirement": "SwRS-MDOKFSTUDIO-GFM-017"
     }
   ]
 }

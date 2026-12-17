@@ -132,7 +132,7 @@ export function detectMystSyntax(root: DetectNode, source: string): MystSyntaxUs
         record("deflist", ": definition", start ?? blockStart);
         break;
       case "delete":
-        record("strikethrough", "~~", refine(lines, blockStart, blockEnd, /~~/u));
+        record("strikethrough", "~~", refine(lines, blockStart, blockEnd, /~{1,2}/u));
         break;
       case "paragraph": {
         const text = node.children?.[0];

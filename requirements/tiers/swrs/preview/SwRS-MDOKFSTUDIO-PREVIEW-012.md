@@ -4,9 +4,10 @@ id: SwRS-MDOKFSTUDIO-PREVIEW-012
 uuid: a9f9569e-ed65-496f-b34c-85ea4e039f07
 title: README-style HTML renders like GitHub and drops what is unsafe
 description: When a document holds README-style HTML, Markdown OKF Studio SHALL
-  render its allowed elements like GitHub, collapsible sections and key caps
-  included, keep Markdown after a blank line inside an HTML block rendered, and
-  omit every script, event handler and other raw HTML outside the allow-list.
+  render its allowed elements like GitHub, key caps included, keep Markdown
+  after a blank line inside an HTML block rendered, and show the title,
+  textarea, style, xmp, iframe, noembed, noframes, script and plaintext tags as
+  text, and omit every event handler and other raw HTML outside the allow-list.
 project: markdown-okf-schema-studio
 scope: preview
 req_lifecycle: proposed
@@ -36,10 +37,12 @@ exemption_reason:
 derived_by: []
 implemented_in_files:
 - src/core/preview/styles/htmlBlockStyles.ts
+- src/core/render/disallowedHtml.ts
 - src/core/render/mystBlockTransforms.ts
 - src/core/render/mystRawHtml.ts
 - src/core/render/mystRenderer.ts
 tested_in_files:
+- test/core/render/disallowedHtml.test.ts
 - test/core/render/mystPaletteRendering.test.ts
 - test/core/render/mystRawHtml.test.ts
 - test/core/render/renderReq.gfm.requirements.test.ts
@@ -55,7 +58,7 @@ supersedes: []
 
 When a document holds README-style HTML, Markdown OKF Studio SHALL render its allowed elements like
 GitHub, collapsible sections and key caps included, keep Markdown after a blank line inside an HTML
-block rendered, and omit every script, event handler and other raw HTML outside the allow-list.
+block rendered, and show the title, textarea, style, xmp, iframe, noembed, noframes, script and plaintext tags as text, and omit every event handler and other raw HTML outside the allow-list.
 
 ### Scenario S1 (nominal): README header
 
@@ -80,7 +83,8 @@ block rendered, and omit every script, event handler and other raw HTML outside 
 | --- | --- |
 | block | div, p, center, blockquote, ul, ol, li, dl, dt, dd, details, summary, figure, figcaption, hr, h1 to h6 |
 | inline | span, br, img, a, picture, source, sub, sup, b, i, em, strong, u, s, del, ins, small, kbd, code, mark |
-| dropped with their content | script, style, iframe, object, embed, textarea, noscript, template, svg, math, title, xmp, frameset, applet |
+| shown as text (the tag, and the text between the tags, is written on the page) | title, textarea, style, xmp, iframe, noembed, noframes, script, plaintext |
+| dropped with their content | object, embed, noscript, template, svg, math, frameset, applet |
 
 ### Scenario S5 (nominal): Kbd renders as a key cap
 
@@ -100,17 +104,19 @@ block rendered, and omit every script, event handler and other raw HTML outside 
 
 - GIVEN raw HTML with &lt;script&gt;, &lt;iframe&gt;, an `onclick` or `onerror` attribute, a `style` or `class` attribute, a `javascript:` link or an unknown element
 - WHEN the document is rendered
-- THEN the script, iframe and unknown elements are dropped (with their content for script, style and iframe) and no event handler, style, class or script URL reaches the page; the sanitizer allows no attribute it did not already allow
+- THEN the script and iframe tags are shown as text, the unknown elements are dropped and no script element, event handler, style, class or script URL reaches the page; the sanitizer allows no attribute it did not already allow
 
 | Input | Outcome |
 | --- | --- |
 | a div block with text and an inline marquee element | the elements are absent from the HTML |
-| a raw iframe block | nothing of it appears |
+| a raw iframe block | its tags are shown as text and no iframe element exists |
+| the nine disallowed tags alone in a block, in a sentence, in a details element, in an included file, unclosed, in mixed case, with attributes, or nested | the tags are shown as text and the page holds no such element; an unclosed tag does not drop the text after it |
 
 ### Verification notes
 
 - Method: test/core/render/mystRawHtml.test.ts (structure, Markdown inside an HTML block, source lines, picture themes, refusals), test/core/preview/previewStyles.test.ts (align, theme and edit-mode frame rules).
 - Method: test/core/render/mystPaletteRendering.test.ts (details with summary, empty summary, kbd; the unit test "a collapsible section inserted by the edition palette renders as details with a summary"), test/core/render/renderReq.gfm.requirements.test.ts (a div block and an inline marquee element are absent while kbd stays), test/core/render/renderReq.renderingCore.requirements.test.ts (a raw iframe block is dropped and a raw kbd kept). Untested: a kbd with attributes, a lone img and context tags.
+- Method: test/core/render/disallowedHtml.test.ts (the nine tags in each place, the export, the incremental update and the time limit of 100 000 unclosed tags).
 - Method: real-window scenario test/integration/readmeHtmlWindow.ts (the painted layout in read mode, the titles in edit mode, a click that edits the block source).
 - Criteria: the rendered tree and CSS match the table above, no unsafe attribute or element survives, and the painted page shows a centred image and heading.
 - README-style HTML: div and p with align, br, img with width, height and alt, a around img, picture with colour-scheme sources, sub, sup and kbd; a details element with an optional open attribute and a plain summary element is a collapsible section, and a kbd element without attributes is a key cap.

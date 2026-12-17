@@ -225,18 +225,11 @@ deviations is
 it is the only source, and the test fails on an unlisted mismatch. The requirements specify what the
 project adds or changes. The deviations listed today, with the requirement that specifies each:
 
-- bare e-mail addresses, and `mailto:` and `xmpp:` addresses, are not linked
-  (`SwRS-MDOKFSTUDIO-GFM-013`, scenarios S3 and S4);
-- a `www.` link opens as `https://`, where the spec expects `http://`
-  (`SwRS-MDOKFSTUDIO-GFM-013`, scenario S1);
-- a single `~x~` pair stays literal, where GFM 0.29 strikes text between one or two tildes
-  (`SwRS-MDOKFSTUDIO-GFM-014`, scenario S2);
-- a run of three tildes strikes its text, where the spec strikes nothing (no requirement);
 - the content of a task list item is wrapped in a paragraph, which the spec does not have in a
   tight list (no requirement);
-- the tagfilter extension is replaced by the allow-list of the sanitizer, which removes the
-  disallowed tags and the text after them instead of escaping the tags (no requirement:
-  `SwRS-MDOKFSTUDIO-GFM-017` covers raw HTML tables only).
+- an unclosed `<strong>` or `<em>` ends with its paragraph, where the spec lets it run on into the
+  next block (`SwRS-MDOKFSTUDIO-GFM-017`, example 657: the disallowed tags are shown as text, only
+  the closing of the formatting differs).
 
 ## Identifiers
 

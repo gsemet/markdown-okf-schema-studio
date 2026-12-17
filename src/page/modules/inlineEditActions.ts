@@ -322,8 +322,24 @@ export function insertThread(
   };
 }
 
+/** The number of tildes ending at `end` (going left) and starting at `start` (going right). */
+function tildesBefore(value: string, end: number): number {
+  let count = 0;
+  while (end - count > 0 && value.charAt(end - count - 1) === "~") count += 1;
+  return count;
+}
+
+function tildesAfter(value: string, start: number): number {
+  let count = 0;
+  while (start + count < value.length && value.charAt(start + count) === "~") count += 1;
+  return count;
+}
+
 // @implements_req SwRS-MDOKFSTUDIO-EDIT-129
-/** Toggles a `~~` pair around the selection or the word at the caret. */
+/**
+ * Toggles a `~~` pair around the selection or the word at the caret. A text already struck with a
+ * single `~` pair (GFM strikes one or two tildes) loses its single tildes instead of getting two more.
+ */
 export function toggleStrikethrough(ctx: EditActionContext): TextEdit | undefined {
   const { value, selectionStart, selectionEnd } = ctx;
   if (!validSelection(ctx)) return undefined;
@@ -341,13 +357,11 @@ export function toggleStrikethrough(ctx: EditActionContext): TextEdit | undefine
     while (start > 0 && isWordChar(value.charAt(start - 1))) start -= 1;
     while (end < value.length && isWordChar(value.charAt(end))) end += 1;
   }
-  if (
-    end - start >= 4 &&
-    value.startsWith(marker, start) &&
-    value.slice(end - 2, end) === marker
-  ) {
+  const selected = value.slice(start, end);
+  const inside = tildesAfter(selected, 0);
+  if (inside >= 1 && inside <= 2 && selected.length >= 2 * inside && tildesBefore(selected, selected.length) === inside) {
     // Markers inside the selection.
-    const content = value.slice(start + 2, end - 2);
+    const content = value.slice(start + inside, end - inside);
     return {
       start,
       end,
@@ -356,18 +370,19 @@ export function toggleStrikethrough(ctx: EditActionContext): TextEdit | undefine
       selectionEnd: start + content.length,
     };
   }
-  if (start >= 2 && value.slice(start - 2, start) === marker && value.slice(end, end + 2) === marker) {
+  const around = tildesBefore(value, start);
+  if (around >= 1 && around <= 2 && tildesAfter(value, end) === around) {
     const content = value.slice(start, end);
     if (collapsed) {
-      const caret = Math.max(start - 2, selectionStart - 2);
-      return { start: start - 2, end: end + 2, text: content, selectionStart: caret, selectionEnd: caret };
+      const caret = Math.max(start - around, selectionStart - around);
+      return { start: start - around, end: end + around, text: content, selectionStart: caret, selectionEnd: caret };
     }
     return {
-      start: start - 2,
-      end: end + 2,
+      start: start - around,
+      end: end + around,
       text: content,
-      selectionStart: start - 2,
-      selectionEnd: start - 2 + content.length,
+      selectionStart: start - around,
+      selectionEnd: start - around + content.length,
     };
   }
   if (collapsed) {

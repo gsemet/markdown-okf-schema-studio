@@ -1,9 +1,82 @@
-// In-memory source patches of three MyST dependencies. Nothing is written to node_modules: the
+// In-memory source patches of four MyST dependencies. Nothing is written to node_modules: the
 // esbuild bundle applies them through `mystPatchPlugin`, and Node-run code (unit tests, the visual
 // and site scripts) through the load hook registered by scripts/register-myst-patches.mjs. A package
 // whose version or content is not the reviewed one fails loudly instead of being patched blindly.
 import { readFileSync } from "node:fs";
 import * as path from "node:path";
+
+// markdown-it 14.3.3 strikes pairs of two tildes only and leaves one tilde beside an odd run, so `~x~`
+// stays text and `~~~x~~~` strikes. GFM strikes one or two tildes between runs of the same length and
+// never a run of three or more. The patch replaces the rule file; its code is a copy of the original
+// with that one difference. Single and double runs get different delimiter markers, because the pair
+// balancing of markdown-it pairs only delimiters of the same marker.
+const STRIKE_ORIGINAL = "loneMarkers";
+const STRIKE_MARKER = "const SINGLE_TILDE = ";
+const STRIKE_PATCHED = [
+  "// Patched by scripts/myst-patches.mjs: GFM strikethrough, one or two equal tildes.",
+  "const SINGLE_TILDE = 0x1E7E",
+  "",
+  "function strikethrough_tokenize (state, silent) {",
+  "  const start = state.pos",
+  "  const marker = state.src.charCodeAt(start)",
+  "  if (silent) { return false }",
+  "  if (marker !== 0x7E/* ~ */) { return false }",
+  "  const scanned = state.scanDelims(state.pos, true)",
+  "  const len = scanned.length",
+  "  const token = state.push('text', '', 0)",
+  "  token.content = '~'.repeat(len)",
+  "  if (len <= 2) {",
+  "    state.delimiters.push({",
+  "      marker: len === 1 ? SINGLE_TILDE : marker,",
+  "      length: 0,     // disable \"rule of 3\" length checks meant for emphasis",
+  "      token: state.tokens.length - 1,",
+  "      end: -1,",
+  "      open: scanned.can_open,",
+  "      close: scanned.can_close",
+  "    })",
+  "  }",
+  "  state.pos += len",
+  "  return true",
+  "}",
+  "",
+  "function postProcess (state, delimiters) {",
+  "  for (const startDelim of delimiters) {",
+  "    if (startDelim.marker !== 0x7E && startDelim.marker !== SINGLE_TILDE) { continue }",
+  "    if (startDelim.end === -1) { continue }",
+  "    const endDelim = delimiters[startDelim.end]",
+  "    const markup = startDelim.marker === SINGLE_TILDE ? '~' : '~~'",
+  "    let token = state.tokens[startDelim.token]",
+  "    token.type = 's_open'",
+  "    token.tag = 's'",
+  "    token.nesting = 1",
+  "    token.markup = markup",
+  "    token.content = ''",
+  "    token = state.tokens[endDelim.token]",
+  "    token.type = 's_close'",
+  "    token.tag = 's'",
+  "    token.nesting = -1",
+  "    token.markup = markup",
+  "    token.content = ''",
+  "  }",
+  "}",
+  "",
+  "function strikethrough_postProcess (state) {",
+  "  const tokens_meta = state.tokens_meta",
+  "  const max = state.tokens_meta.length",
+  "  postProcess(state, state.delimiters)",
+  "  for (let curr = 0; curr < max; curr++) {",
+  "    if (tokens_meta[curr] && tokens_meta[curr].delimiters) {",
+  "      postProcess(state, tokens_meta[curr].delimiters)",
+  "    }",
+  "  }",
+  "}",
+  "",
+  "export default {",
+  "  tokenize: strikethrough_tokenize,",
+  "  postProcess: strikethrough_postProcess",
+  "}",
+  "",
+].join("\n");
 
 const IMPORT_ORIGINAL = "markdown-it/lib/common/utils.js";
 const IMPORT_CORRECTED = "markdown-it/lib/common/utils.mjs";
@@ -32,6 +105,7 @@ export const MYST_PATCHES = [
   { name: "markdown-it-dollarmath", version: "0.5.0", file: "dist/index.js", apply: patchImport },
   { name: "myst-to-html", version: "1.8.1", file: "dist/utils.js", apply: patchImport },
   { name: "markdown-it-myst", version: "1.1.0", file: "dist/directives.js", apply: patchTightness },
+  { name: "markdown-it", version: "14.3.3", file: "lib/rules_inline/strikethrough.mjs", apply: patchStrikethrough },
 ];
 
 /** @returns {string | undefined} the patched source, or undefined when the content is unknown */
@@ -48,7 +122,13 @@ function patchTightness(source) {
   return source.includes(TIGHTNESS_MARKER) ? source : undefined;
 }
 
-const TARGET = /(?:^|[\\/])node_modules[\\/](markdown-it-dollarmath|myst-to-html|markdown-it-myst)[\\/](dist[\\/][^\\/]+\.js)$/;
+// @implements_req SwRS-MDOKFSTUDIO-GFM-014
+function patchStrikethrough(source) {
+  if (source.includes(STRIKE_MARKER)) return source;
+  return source.includes(STRIKE_ORIGINAL) && source.includes("strikethrough_tokenize") ? STRIKE_PATCHED : undefined;
+}
+
+const TARGET = /(?:^|[\\/])node_modules[\\/](markdown-it-dollarmath|myst-to-html|markdown-it-myst|markdown-it)[\\/](dist[\\/][^\\/]+\.js|lib[\\/]rules_inline[\\/]strikethrough\.mjs)$/;
 
 /**
  * The patched source of a file, or undefined when the file is not one of the patched ones. Throws
@@ -74,11 +154,11 @@ export function patchMystSource(filePath, source) {
   return patched;
 }
 
-/** esbuild plugin: bundles the three packages with the patches applied in memory. */
+/** esbuild plugin: bundles the four packages with the patches applied in memory. */
 export const mystPatchPlugin = {
   name: "myst-source-patches",
   setup(build) {
-    build.onLoad({ filter: /[\\/]node_modules[\\/](?:markdown-it-dollarmath|myst-to-html|markdown-it-myst)[\\/]dist[\\/][^\\/]+\.js$/ }, (args) => {
+    build.onLoad({ filter: /[\\/]node_modules[\\/](?:(?:markdown-it-dollarmath|myst-to-html|markdown-it-myst)[\\/]dist[\\/][^\\/]+\.js|markdown-it[\\/]lib[\\/]rules_inline[\\/]strikethrough\.mjs)$/ }, (args) => {
       const patched = patchMystSource(args.path, readFileSync(args.path, "utf8"));
       return patched === undefined ? undefined : { contents: patched, loader: "js" };
     });

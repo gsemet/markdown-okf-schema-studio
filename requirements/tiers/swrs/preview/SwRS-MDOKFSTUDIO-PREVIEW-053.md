@@ -98,7 +98,7 @@ show a warning with the reason when it cannot.
 | second.md#target | second.md opens in the text editor with the lines of the heading selected |
 | second.md#missing | second.md opens with no selection |
 | a normal Markdown file | it opens and no warning is shown |
-| https://example.invalid/page (http, https or mailto) | the system opener is called once with the URL and the preview and the history are unchanged |
+| https://example.invalid/page (http, https, mailto or xmpp) | the system opener is called once with the URL and the preview and the history are unchanged |
 
 ### Scenario S5 (refusal): The host refuses with a warning
 

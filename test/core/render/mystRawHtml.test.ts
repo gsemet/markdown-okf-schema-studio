@@ -151,7 +151,10 @@ test("raw HTML keeps no script, event handler, style, class or script URL", asyn
   const image = findElement(div, isTag("img"))!;
   assert.equal(attribute(image, "width"), undefined);
   assert.equal(attribute(image, "height"), undefined);
-  assert.doesNotMatch(textContent(div), /steal|frame text/u);
+  // The tags of the script and the iframe are shown as text (GFM tagfilter), never built as elements.
+  assert.equal(findElements(html, (e) => e.tagName === "script").length, 0);
+  assert.match(textContent(div), /<script>steal\(\)<\/script>/u);
+  assert.match(textContent(div), /<iframe src="https:\/\/evil\.example">frame text<\/iframe>/u);
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-012#S1

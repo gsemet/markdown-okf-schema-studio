@@ -15,7 +15,7 @@ export type PreviewNavigation =
   | { kind: "local"; path: string; suffix: string; markerLine?: number }
   | { kind: "blocked"; reason: string };
 
-const EXTERNAL_SCHEMES = new Set(["http:", "https:", "mailto:"]);
+const EXTERNAL_SCHEMES = new Set(["http:", "https:", "mailto:", "xmpp:"]);
 const SCHEME_PATTERN = /^[a-z][a-z\d+.-]*:/iu;
 const ANCHOR_PATTERN = /^#[^\s#?]+$/u;
 
@@ -112,7 +112,7 @@ export type PreviewReference =
 // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-056
 /**
  * Classifies a link of the page without touching the file system: a valid anchor, an allowed
- * external URL (http, https, mailto), a relative path, a wikilink (`wiki:`), or a blocked target
+ * external URL (http, https, mailto, xmpp), a relative path, a wikilink (`wiki:`), or a blocked target
  * (invalid anchor, query-only, undecodable, other scheme, absolute path) with the reason.
  */
 export function classifyPreviewReference(request: string): PreviewReference {

@@ -94,7 +94,7 @@ sequenceDiagram
 3. The tooltip names where the link leads
    - SwRS-MDOKFSTUDIO-PREVIEW-053: the reader clicks the link and the host opens the target
    - Option SwRS-MDOKFSTUDIO-PREVIEW-053 (refusal): the host refuses with a warning
-   - Option SwRS-MDOKFSTUDIO-PREVIEW-056 (refusal): a scheme other than http, https or mailto, or an absolute path, is blocked with a reason
+   - Option SwRS-MDOKFSTUDIO-PREVIEW-056 (refusal): a scheme other than http, https, mailto or xmpp, or an absolute path, is blocked with a reason
 4. The target is open
    - SwRS-MDOKFSTUDIO-PREVIEW-057: a relative Markdown link opens only a regular file below a workspace root
    - Option SwRS-MDOKFSTUDIO-PREVIEW-057 (refusal): a path outside every root is blocked
