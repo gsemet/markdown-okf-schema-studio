@@ -45,6 +45,7 @@ tested_in_files:
 - test/core/preview/previewStylesGutter.test.ts
 - test/page/modules/chipToggle.test.ts
 - test/page/modules/reviewReq.requirements.test.ts
+- test/page/modules/stateByPosition.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
 

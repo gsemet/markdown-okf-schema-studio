@@ -1,5 +1,8 @@
 import { BADGE, MARK, ORPHAN, planThreads, type MarkPiece, type TextRun, type ThreadPlace } from "./commentPlan";
+import { createPlanMemory } from "./commentPlanMemory";
 import type { PageCommentThread } from "./commentThreadData";
+import type { ContentChange } from "./contentChange";
+import type { ImageFrame } from "../../core/comments/imageTarget";
 import { createImageOverlay } from "./imageOverlay";
 
 /** On a block that holds a badge. */
@@ -58,6 +61,8 @@ export function createCommentPlacements(
   window: Window & typeof globalThis,
   paintMark: (mark: Element) => void,
   framesDrawn?: () => void,
+  /** Told each thread the plan visits (a test counts them); the page gives none. */
+  onPlanned?: (threadId: string) => void,
 ): {
   /**
    * Places the threads, the thread `first` taking its text before the others. True when a block of the content can have moved, comments shown or hidden:
@@ -65,8 +70,12 @@ export function createCommentPlacements(
    * rules), a badge below a block was added, moved or removed, or a block that holds another
    * element got its first badge inside or lost its last one. Resolved states, labels and the orphan
    * box move no block of the content.
+   *
+   * Only the threads the last plan did not settle are planned again (commentPlanMemory.ts): the ones
+   * whose data differs, that were not placed, or that look at something `change` touched; every thread
+   * when `first` is named or the change is the whole content.
    */
-  update(threads: readonly PageCommentThread[], first?: string): boolean;
+  update(threads: readonly PageCommentThread[], first?: string, change?: ContentChange): boolean;
   /** Drops tracked elements detached by a content patch while preserving marks on kept blocks. */
   pruneDisconnected(): void;
   marks(): readonly Element[];
@@ -325,6 +334,27 @@ export function createCommentPlacements(
     }
   };
 
+  const framed = new Map<string, { id: string; resolved: boolean; comments: number; pictures: Element[]; frames: readonly ImageFrame[] }>();
+  const orphanIds = new Set<string>();
+
+  // Changes the page to the places of `planned` (all the threads, or the ones planned again), then
+  // draws the frames and the orphan box of every thread.
+  const show = (threads: readonly PageCommentThread[], planned: readonly PageCommentThread[], places: ThreadPlace[]): boolean => {
+    const marked = updateMarks(planned, places);
+    updateImages(planned, places);
+    planned.forEach((thread, index) => {
+      const place = places[index]!;
+      if (place.kind === "frames") {
+        framed.set(thread.id, { id: thread.id, resolved: thread.resolved, comments: thread.comments.length,
+          pictures: place.pictures, frames: place.frames });
+      } else if (place.kind === "orphan") orphanIds.add(thread.id);
+    });
+    frames.update(threads.flatMap((thread) => framed.get(thread.id) ?? []));
+    const badged = updateBadges(planned, places);
+    updateOrphans(threads.filter((thread) => orphanIds.has(thread.id)));
+    return marked || badged;
+  };
+
   const connected = (node: Node): boolean => {
     if (typeof (node as { isConnected?: unknown }).isConnected === "boolean") {
       return (node as { isConnected: boolean }).isConnected;
@@ -336,6 +366,8 @@ export function createCommentPlacements(
     return false;
   };
 
+  const memory = createPlanMemory(document, connected);
+
   return {
     pruneDisconnected() {
       marks = marks.filter(connected);
@@ -344,18 +376,46 @@ export function createCommentPlacements(
       badgedBlocks = new Set([...badgedBlocks].filter(connected));
     },
     // @implements_req SwRS-MDOKFSTUDIO-REVIEW-044
-    update(threads, first) {
-      const places = planThreads(document, threads, new Set<Node>(marks), first);
-      const marked = updateMarks(threads, places);
-      updateImages(threads, places);
-      frames.update(places.flatMap((place, index) => {
-        if (place.kind !== "frames") return [];
-        const { id, resolved, comments } = threads[index]!;
-        return [{ id, resolved, comments: comments.length, pictures: place.pictures, frames: place.frames }];
-      }));
-      const badged = updateBadges(threads, places);
-      updateOrphans(threads.filter((_thread, index) => places[index]!.kind === "orphan"));
-      return marked || badged;
+    update(threads, first, change) {
+      const gone = new Set<string>();
+      for (const holder of [...marks, ...images, ...badges]) {
+        const id = holder.getAttribute(holder.hasAttribute(BADGE) ? BADGE : MARK);
+        if (id !== null && !connected(holder)) gone.add(id);
+      }
+      const ids = memory.begin(threads, change, first !== undefined, gone);
+      const session = memory.session(onPlanned);
+      if (!ids) {
+        const places = planThreads(document, threads, new Set<Node>(marks), first, session);
+        memory.end(threads, threads, places, true);
+        framed.clear();
+        orphanIds.clear();
+        return show(threads, threads, places);
+      }
+      const planned = threads.filter((thread) => ids.has(thread.id));
+      const places = planThreads(document, planned, new Set<Node>(marks), undefined, session);
+      memory.end(threads, planned, places, false);
+      // The threads the plan left as they were keep their elements: only the planned ones are changed.
+      const current = new Set(threads.map((thread) => thread.id));
+      const mine = (element: Element, attribute: string): boolean => {
+        const id = element.getAttribute(attribute);
+        return id === null || ids.has(id) || !current.has(id);
+      };
+      const fixed = { marks: marks.filter((mark) => !mine(mark, MARK)), images: images.filter((image) => !mine(image, MARK)),
+        badges: badges.filter((badge) => !mine(badge, BADGE)) };
+      const keptBlocks = new Set(fixed.badges.flatMap((badge) => (badge.getAttribute(BADGE_AFTER) === null && badge.parentNode
+        ? [badge.parentNode as Element] : [])));
+      marks = marks.filter((mark) => mine(mark, MARK));
+      images = images.filter((image) => mine(image, MARK));
+      badges = badges.filter((badge) => mine(badge, BADGE));
+      badgedBlocks = new Set([...badgedBlocks].filter((block) => !keptBlocks.has(block)));
+      for (const id of [...framed.keys()]) if (ids.has(id) || !current.has(id)) framed.delete(id);
+      for (const id of [...orphanIds]) if (ids.has(id) || !current.has(id)) orphanIds.delete(id);
+      const moved = show(threads, planned, places);
+      marks = [...fixed.marks, ...marks];
+      images = [...fixed.images, ...images];
+      badges = [...fixed.badges, ...badges];
+      badgedBlocks = new Set([...keptBlocks, ...badgedBlocks]);
+      return moved;
     },
     marks: () => [...marks, ...images, ...frames.boxes()],
     holders: () => [...marks, ...images, ...frames.boxes(), ...badges, ...(orphans?.entries.map((entry) => entry.element) ?? [])],

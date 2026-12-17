@@ -31,6 +31,7 @@ derived_by: []
 implemented_in_files:
 - src/page/modules/linkNavigation.ts
 tested_in_files:
+- test/page/contentPatchDeltaInChromium.test.ts
 - test/page/modules/linkNavigation.test.ts
 - test/page/modules/toolbarReq.requirements.test.ts
 - test/page/runtimeContentPatch.test.ts

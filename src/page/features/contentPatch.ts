@@ -9,6 +9,7 @@
 
 import { ALIGNED_FLOAT_ATTRIBUTE } from "../../core/preview/alignedFloat";
 import { syncAlignedFloat } from "../modules/alignedFloat";
+import { WHOLE_CHANGE, addsOrRemoves, inAdded, touchesBlocks, type ContentChange } from "../modules/contentChange";
 import { applyFigureSizes } from "../modules/figureSizes";
 import { applyLinkHint, linkBaseTitle } from "../modules/linkNavigation";
 import { applySpanColors, isSafeOkfColor } from "../modules/spanColors";
@@ -52,17 +53,20 @@ export function installContentPatch(rt: PageRuntime): ContentPatch {
     const next = message.next;
     rt.selection.settleSelectionAnchor();
     // Carried over because the new content starts with everything closed: the open disclosures.
-    const openDisclosures = Array.from(document.querySelectorAll("details"))
-      .map((element, index) => element.open ? index : undefined)
-      .filter((index): index is number => index !== undefined);
+    const openDisclosures = [...rt.scroll.openDisclosures()];
     // Target hints the host already gave for links; the new link elements start without them. The
     // title is saved without the edit-mode follow hint, which edit mode adds back after the render.
+    // A patch of a delta does not read the links before it: the page keeps what the host said of each
+    // target (`knownHint`) and the blocks the delta took out are read afterwards.
     const linkHints = new Map<string, { state: string; title: string | null }>();
-    Array.from(document.querySelectorAll("a[data-sphinx-preview-navigation]")).forEach((link) => {
-      const request = link.getAttribute("data-sphinx-preview-navigation");
-      const linkState = link.getAttribute("data-sphinx-preview-link-state");
-      if (request && linkState) linkHints.set(request, { state: linkState, title: linkBaseTitle(link) });
-    });
+    const noteHints = (links: Iterable<Element>): void => {
+      for (const link of links) {
+        const request = link.getAttribute("data-sphinx-preview-navigation");
+        const linkState = link.getAttribute("data-sphinx-preview-link-state");
+        if (request && linkState) linkHints.set(request, { state: linkState, title: linkBaseTitle(link) });
+      }
+    };
+    if (!message.delta) noteHints(Array.from(document.querySelectorAll("a[data-sphinx-preview-navigation]")));
     // The focused radio option leaves the document with the block it is in; it gets it back below.
     const restoreRadioFocus = parts.checkboxes.keepRadioFocus();
     // Editors are closed without cancelling: the document keeps whatever was already saved.
@@ -92,10 +96,18 @@ export function installContentPatch(rt: PageRuntime): ContentPatch {
     // Blocks whose HTML did not change stay in place with what the page did to them (PERF-05).
     // When a surgical chunk delta is provided, splice only the changed middle elements directly.
     let deltaFreshElements: Element[] | undefined;
+    let change: ContentChange = WHOLE_CHANGE;
+    const blockListCurrent = rt.scroll.settleBlockList();
+    const heightBefore = message.delta ? document.documentElement.scrollHeight : undefined;
     if (message.delta) {
       const outcome = parts.contentMorph.applyDelta(main, message.delta);
       if (outcome.ok) {
         deltaFreshElements = outcome.freshElements;
+        noteHints(outcome.change.removed.flatMap((root) => [
+          ...(root.matches?.("a[data-sphinx-preview-navigation]") ? [root] : []),
+          ...Array.from(root.querySelectorAll("a[data-sphinx-preview-navigation]")),
+        ]));
+        change = heightBefore === undefined ? outcome.change : { ...outcome.change, heightBefore };
         if (message.delta.hasAlignedFloat !== undefined) {
           const currentlyHas = main.hasAttribute(ALIGNED_FLOAT_ATTRIBUTE);
           if (message.delta.hasAlignedFloat && !currentlyHas) main.setAttribute(ALIGNED_FLOAT_ATTRIBUTE, "");
@@ -104,6 +116,9 @@ export function installContentPatch(rt: PageRuntime): ContentPatch {
           syncAlignedFloat(main);
         }
       } else if (message.contentHtml !== "") {
+        // The delta did not match and changed nothing: the whole content replaces the page, so its links
+        // are read first, as for a patch without a delta.
+        noteHints(Array.from(document.querySelectorAll("a[data-sphinx-preview-navigation]")));
         parts.contentMorph.replace(main, message.contentHtml);
         syncAlignedFloat(main);
       } else {
@@ -114,7 +129,8 @@ export function installContentPatch(rt: PageRuntime): ContentPatch {
       // Before anything measures the new content: the styles ask the container.
       syncAlignedFloat(main);
     }
-    parts.codeCopy.refresh();
+    rt.scroll.blockListChanged(change, blockListCurrent);
+    parts.codeCopy.refresh(change);
     context.revision = next.revision;
     context.requestId = next.requestId;
     if (next.initialAnchor !== undefined) context.initialAnchor = next.initialAnchor;
@@ -124,12 +140,13 @@ export function installContentPatch(rt: PageRuntime): ContentPatch {
     } else {
       delete context.initialPin;
     }
-    if (openDisclosures.length > 0) context.initialState = { openDisclosures };
+    // The dropdowns keep their own state unless the patch added, removed or moved one: they are put back by place then.
+    if (openDisclosures.length > 0 && rt.scroll.disclosuresChanged()) context.initialState = { openDisclosures };
     else delete context.initialState;
     document.documentElement.setAttribute("data-sphinx-preview-document-version", String(context.revision));
     document.documentElement.setAttribute("data-sphinx-preview-request-id", String(context.requestId));
     parts.statusRegion.applyStatusRegion(message);
-    if (linkHints.size > 0) {
+    if (linkHints.size > 0 || deltaFreshElements) {
       const links: Element[] = deltaFreshElements
         ? deltaFreshElements.flatMap((el) => [
           ...(el.matches?.("a[data-sphinx-preview-navigation]") ? [el] : []),
@@ -137,15 +154,16 @@ export function installContentPatch(rt: PageRuntime): ContentPatch {
         ])
         : Array.from(document.querySelectorAll("a[data-sphinx-preview-navigation]"));
       links.forEach((link) => {
-        const hint = linkHints.get(link.getAttribute("data-sphinx-preview-navigation") as string);
-        if (!hint) return;
+        const request = link.getAttribute("data-sphinx-preview-navigation") as string;
+        const hint = linkHints.get(request) ?? parts.linkNavigation.knownHint(request);
+        if (!hint || link.getAttribute("data-sphinx-preview-link-state") === hint.state) return;
         applyLinkHint(document, link, hint.state, hint.title ?? "");
       });
     }
     state.pinApplied = false;
-    initializeContent({ restore: true });
-    parts.linkNavigation.rescan();
-    rt.bus.emit("contentReplaced", undefined);
+    initializeContent({ restore: true, change });
+    parts.linkNavigation.rescan(change);
+    rt.bus.emit("contentReplaced", change);
     postPreviewReady();
     rt.selection.applyPendingBlockSelection();
     restoreRadioFocus?.();
@@ -156,45 +174,53 @@ export function installContentPatch(rt: PageRuntime): ContentPatch {
   // Everything that binds to elements of the rendered content. Startup runs it once with
   // restore: true; replacing the content in place runs it again with restore: false. The caller
   // posts previewReady; this function never does.
-  function initializeContent(options: { restore: boolean }): void {
+  function initializeContent(options: { restore: boolean; change?: ContentChange }): void {
     const parts = rt.parts;
+    const change = options.change ?? WHOLE_CHANGE;
     // Phase 1: DOM writes that do not read layout geometry, grouped together so the browser performs
     // one style/layout pass instead of recalculating 60k+ nodes between each feature.
-    rt.editMode.applyEditMode(state.editMode, false);
+    rt.editMode.applyEditMode(state.editMode, false, change);
     parts.warningBanner.update();
-    parts.stickyBand.updateStickyHeadings();
-    rt.input.applyDescriptionVisibility();
-    rt.input.applyFrontmatterVisibility();
-    applyFigureSizes(document);
-    applySpanColors(document, isSafeOkfColor);
-    document.querySelectorAll("img").forEach((image) => {
+    parts.stickyBand.updateStickyHeadings(false, change);
+    rt.input.applyDescriptionVisibility(change);
+    rt.input.applyFrontmatterVisibility(change);
+    applyFigureSizes(document, change);
+    applySpanColors(document, isSafeOkfColor, change);
+    // A block a patch kept has its listeners already: only the blocks it made are looked at.
+    const within = (selector: string): Element[] =>
+      change.whole ? Array.from(document.querySelectorAll(selector)) : inAdded(change, selector);
+    (within("img") as HTMLImageElement[]).forEach((image) => {
       if (initializedImages.has(image)) return;
       initializedImages.add(image);
       image.addEventListener("load", rt.scroll.stabilizeLayout, { once: true });
       image.decode?.().then(rt.scroll.stabilizeLayout).catch(() => undefined);
     });
     // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-037
-    parts.headingFold.apply();
-    rt.blankLines.refresh();
+    parts.headingFold.apply(change);
+    rt.blankLines.refresh(change);
     // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-042
-    // The matches are searched again in the new content.
-    parts.find.refresh();
-    parts.chipToggle.apply();
-    parts.tabs.apply();
-    parts.inlineThreads.apply();
-    parts.incomingChanges.apply();
-    parts.sideBySide.apply();
-    // Idempotent: puts the last threads back on replaced content; skips blocks being edited.
-    parts.commentThreads.apply();
+    // The matches are searched again in the new content, when it has other blocks than before.
+    if (touchesBlocks(change)) parts.find.refresh();
+    parts.chipToggle.apply(change);
+    parts.tabs.apply(change);
+    parts.inlineThreads.apply(change);
+    parts.incomingChanges.apply(change);
+    if (touchesBlocks(change)) parts.sideBySide.apply();
+    // Puts the last threads back on replaced content; skips blocks being edited. A delta plans again
+    // only the threads it concerns (commentPlanMemory.ts).
+    parts.commentThreads.apply(change);
     // Phase 2: layout measurements and geometry-dependent updates.
     // `firstClearance.update()` runs before table/width/scroll reads so root custom-property
     // writes do not trigger a second full-document layout before `postPreviewReady()`.
-    parts.firstClearance.update();
-    rt.scroll.markWideTables();
-    parts.widthMode.update();
-    parts.tocColumn.refresh();
+    // Only the properties table and the first block set it: a change after them leaves it as it was.
+    if (change.whole || change.before === undefined || addsOrRemoves(change, "[data-okf-properties]")) {
+      parts.firstClearance.update();
+    }
+    rt.scroll.markWideTables(change);
+    parts.widthMode.update(change);
+    parts.tocColumn.refresh(change);
     rt.scroll.measure();
-    rt.handleZone.contentChanged();
+    rt.handleZone.contentChanged(change);
     if (options.restore) {
       rt.scroll.restoreState();
     } else {
@@ -207,7 +233,7 @@ export function installContentPatch(rt: PageRuntime): ContentPatch {
       rt.blockMoves.resumeMoveSelection();
     }
     rt.frontmatter.resumePendingFrontmatterEdit();
-    document.querySelectorAll("details").forEach((element) => {
+    within("details").forEach((element) => {
       if (initializedDetails.has(element)) return;
       initializedDetails.add(element);
       element.addEventListener("toggle", () => rt.scroll.stateSnapshot(state.anchor?.line ?? rt.scroll.lineAtScroll(window.scrollY)));

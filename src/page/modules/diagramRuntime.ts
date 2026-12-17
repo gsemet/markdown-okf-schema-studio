@@ -8,6 +8,7 @@ import { type DiagramKindDescriptor, diagramKinds } from "../../core/render/diag
 import { createDiagramScheduler, type DiagramScheduler } from "./diagramQueue";
 import { sizeDrawnDiagram } from "./figureSizes";
 import { createMermaidCache } from "./mermaidCache";
+import { replacedElements } from "./replacedRoots";
 import { isDarkBackground } from "./plantumlDiagram";
 
 /** What a drawing is asked for. */
@@ -148,8 +149,9 @@ export function installDiagramRuntime(
     return scheduler;
   };
 
-  const queueDraws = (kind: DiagramKindDescriptor): void => {
-    const diagrams = Array.from(document.querySelectorAll(".myst-diagram"))
+  const queueDraws = (kind: DiagramKindDescriptor, event?: Event): void => {
+    // A patch of a delta names the blocks it made: the diagrams it kept are drawn and stay so.
+    const diagrams = replacedElements<Element>(document, event, ".myst-diagram")
       .filter((diagram) => diagram.getAttribute("data-diagram-kind") === kind.id);
     if (diagrams.length === 0) return;
     const toQueue: Element[] = [];
@@ -166,7 +168,7 @@ export function installDiagramRuntime(
     }
     schedulerFor(kind).enqueue(toQueue);
   };
-  const queueAll = (): void => drawn.forEach(queueDraws);
+  const queueAll = (event?: Event): void => drawn.forEach((kind) => queueDraws(kind, event));
 
   const markMissing = (kind: DiagramKindDescriptor): void => {
     if (drawers.has(kind.id)) return;

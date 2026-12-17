@@ -164,6 +164,29 @@ test("T33: after a rescan, discovery and target hints apply to the new links", (
   assert.equal(fresh[0].getAttribute("data-sphinx-preview-link-state"), "local");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-054#S3
+test("CR 633: the rescan of a delta observes the links of the blocks it made and lets go of those of the blocks it took out", () => {
+  const runtime = rescanHarness(["a.md", "b.md"]);
+  const [first, second] = runtime.keepLinksAndAdd([]) as Array<{ getAttribute(name: string): string | undefined }>;
+  const root = (...links: unknown[]) => ({ matches: () => false, querySelectorAll: () => links });
+  const [added] = runtime.keepLinksAndAdd(["c.md"]).slice(2);
+  const before = runtime.observed.length;
+  runtime.installed.rescan({
+    whole: false, added: [root(added)], removed: [root(second)], moved: [], suffix: [], range: [], neighbours: [], lineDelta: 0,
+  } as never);
+  assert.deepEqual(runtime.observed.slice(before), [added], "only the new link is observed, the others are not looked at again");
+  assert.deepEqual(runtime.unobserved, [second]);
+  assert.equal(first!.getAttribute("data-sphinx-preview-navigation"), "a.md");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-055#S4
+test("CR 633: a target another link already has gives its hint to a link a patch adds", () => {
+  const runtime = rescanHarness(["a.md"]);
+  runtime.installed.applyTargets({ targets: [{ request: "a.md", kind: "local", path: "/workspace/A.md" }] });
+  assert.deepEqual(runtime.installed.knownHint("a.md"), { state: "local", title: "/workspace/A.md" });
+  assert.equal(runtime.installed.knownHint("other.md"), undefined);
+});
+
 // The hint check against the mutated context is the page's host message filter now; the runtime
 // test "T34: links of the new content keep known target hints and discover new targets" covers
 // it on a patched page.

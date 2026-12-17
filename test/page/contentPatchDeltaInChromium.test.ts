@@ -211,3 +211,195 @@ test("a radio group a patch carries again after a line was added above it names 
   const base = listParts();
   await patchesOneAfterTheOther(t, [documentOf(base), documentOf(ADDED_LINE(base)), documentOf(CHANGED_NEAR_LIST(base))], [false, true]);
 });
+
+/** The dropdown a document holds after the part `at`. */
+const dropdown = (at: number): string => `\n<details>\n<summary>Dropdown ${at}</summary>\n\nHidden text ${at}.\n\n</details>\n`;
+
+/** A long document with a dropdown after each of the parts `places`. */
+const dropdownParts = (places: readonly number[]): string[] => sections(120).map((part, at) => places.includes(at) ? `${part}${dropdown(at)}` : part);
+
+/** What a reader sees of the dropdowns: for each one, in the page's order, whether it is open. */
+const openOf = (page: Page): Promise<boolean[]> => page.evaluate(() =>
+  [...document.querySelectorAll("details")].map((element) => element.open));
+
+const DROPDOWN_EDITS: ReadonlyArray<{ readonly name: string; readonly from: readonly number[]; readonly to: readonly number[]; readonly paragraph?: number; readonly open: readonly boolean[] }> = [
+  { name: "a paragraph added above the dropdowns", from: [30, 60, 100], to: [30, 60, 100], paragraph: 20, open: [true, false, true] },
+  { name: "a paragraph added between the dropdowns", from: [30, 60, 100], to: [30, 60, 100], paragraph: 45, open: [true, false, true] },
+  { name: "a dropdown added above the others", from: [30, 60, 100], to: [20, 30, 60, 100], open: [true, true, true, true] },
+  { name: "the first dropdown taken out", from: [30, 60, 100], to: [60, 100], open: [true, true] },
+  { name: "a dropdown added at the end", from: [30, 60, 100], to: [30, 60, 100, 110], open: [true, false, true, false] },
+];
+
+// The open dropdowns are kept by their place in the page (the n-th dropdown of the old page is open again in the new
+// one), and a patch of a delta gives what a patch of the whole content gives.
+// @tests_req SwRS-MDOKFSTUDIO-WORK-015#S11
+for (const edit of DROPDOWN_EDITS) {
+  test(`the open dropdowns of the page are the same by a delta and by the whole content: ${edit.name}`, { timeout: 180_000 }, async (t) => {
+    const before = dropdownParts(edit.from);
+    const after = dropdownParts(edit.to).map((part, at) => at === edit.paragraph ? `${part}\nA new paragraph.\n` : part);
+    const oldPath = await buildPage(documentOf(before));
+    const newPath = await buildPage(documentOf(after), undefined, oldPath);
+    const delta = planContentPatchDelta(recordOfPage(oldPath), recordOfPage(newPath));
+    assert.ok(delta, "the edit gives a delta");
+    const full = planContentPatch(fs.readFileSync(oldPath, "utf8"), fs.readFileSync(newPath, "utf8"));
+    assert.ok(full, "the edit gives a full patch");
+    const browser = await launch(t);
+    if (!browser) return;
+    try {
+      const opened = async (): Promise<Page> => {
+        const page = await openPage(browser, oldPath);
+        // The reader opened the first and the third dropdown.
+        await page.evaluate(() => [...document.querySelectorAll("details")].forEach((element, index) => { element.open = index !== 1; }));
+        return page;
+      };
+      const byDelta = await opened();
+      await applyPatch(byDelta, { contentHtml: "", delta });
+      const byFull = await opened();
+      await applyPatch(byFull, { contentHtml: full.contentHtml });
+      for (const page of [byDelta, byFull]) await drawn(page);
+      const expected = await openOf(byFull);
+      assert.equal(expected.length, edit.to.length, "the page holds the dropdowns of the new document");
+      assert.deepEqual(expected, edit.open, "the n-th dropdown of the old page is open again in the new one");
+      assert.deepEqual(await openOf(byDelta), expected, "the delta leaves the dropdowns open as the whole content does");
+    } finally {
+      await browser.close();
+    }
+  });
+}
+
+const LINKED = "[the other note](other.md)";
+
+/** A long document with a link to one note in two places: a paragraph the edit rewrites and a later one. */
+function linkedParts(rewritten: boolean): string[] {
+  return sections(120).map((part, at) => {
+    if (at === 40) return `${part}\n${rewritten ? "Again" : "Also"} see ${LINKED}.\n`;
+    return at === 90 ? `${part}\nLater, see ${LINKED}.\n` : part;
+  });
+}
+
+/** What the page shows of its links to the note: the state and the title of each. */
+const linksOf = (page: Page, request: string): Promise<Array<{ state: string | null; title: string | null }>> => page.evaluate((target) =>
+  [...document.querySelectorAll("#sphinx-myst-preview-content a[data-sphinx-preview-navigation]")]
+    .filter((link) => link.getAttribute("data-sphinx-preview-navigation") === target).map((link) => ({
+      state: link.getAttribute("data-sphinx-preview-link-state"),
+      title: link.getAttribute("title"),
+    })), request);
+
+/**
+ * The host told the page what a target is (`previewLinkTargets`); the page then takes a patch that rewrites a paragraph with a
+ * link to it. `whole` makes the delta one the page cannot apply, so that it falls back to the whole content.
+ */
+async function linksAfterPatch(t: TestContext, whole: boolean): Promise<void> {
+  const before = linkedParts(false);
+  const oldPath = await buildPage(documentOf(before));
+  const newPath = await buildPage(documentOf(linkedParts(true)), undefined, oldPath);
+  const delta = planContentPatchDelta(recordOfPage(oldPath), recordOfPage(newPath));
+  assert.ok(delta, "the edit gives a delta");
+  const full = planContentPatch(fs.readFileSync(oldPath, "utf8"), fs.readFileSync(newPath, "utf8"));
+  assert.ok(full, "the edit gives a full patch");
+  const browser = await launch(t);
+  if (!browser) return;
+  try {
+    const page = await openPage(browser, oldPath);
+    const request = await page.evaluate(() => [...document.querySelectorAll("#sphinx-myst-preview-content a[data-sphinx-preview-navigation]")]
+      .map((link) => link.getAttribute("data-sphinx-preview-navigation")).find((target) => target?.includes("other")));
+    assert.ok(request, "the page has a link to the note");
+    await page.evaluate((target) => {
+      const ready = (window as unknown as { __posted: Array<{ type: string; documentId: string; revision: number; requestId: number }> }).__posted
+        .filter((message) => message.type === "previewReady").at(-1)!;
+      window.dispatchEvent(new MessageEvent("message", { data: {
+        type: "previewLinkTargets", documentId: ready.documentId, revision: ready.revision, requestId: ready.requestId,
+        targets: [{ request: target, kind: "local", path: "/workspace/other.md" }],
+      } }));
+    }, request);
+    const known = await linksOf(page, request);
+    assert.equal(known.length, 2, "the page shows both links");
+    assert.ok(known.every((link) => link.state === "local" && link.title?.includes("/workspace/other.md")), "the host's answer reached the links");
+    await applyPatch(page, whole
+      ? { contentHtml: full.contentHtml, delta: { ...delta, previousElements: delta.previousElements + 1 } }
+      : { contentHtml: "", delta });
+    await drawn(page);
+    const shown = await linksOf(page, request);
+    assert.equal(shown.length, known.length, "the page keeps both links");
+    assert.deepEqual(shown, known, "the new link of the rewritten paragraph has the hint the host gave its target");
+  } finally {
+    await browser.close();
+  }
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-055#S4
+test("a link a delta patch makes has the hint the host gave its target", { timeout: 180_000 }, async (t) => {
+  await linksAfterPatch(t, false);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-055#S4
+test("a link of the whole content a refused delta falls back to has the hint the host gave its target", { timeout: 180_000 }, async (t) => {
+  await linksAfterPatch(t, true);
+});
+
+/** A document whose first sections hold a list and a table: what bars (insert points) and handles act on. */
+function handledParts(): string[] {
+  const parts = sections(120);
+  parts[3] = `${parts[3]}\n- first item\n- second item\n\n| name | value |\n| --- | --- |\n| one | 1 |\n| two | 2 |\n`;
+  parts[5] = `${parts[5]}\n- later item\n- another later item\n`;
+  return parts;
+}
+
+const HANDLED_EDITS: ReadonlyArray<{ readonly name: string; readonly apply: (parts: string[]) => string[]; readonly lines: number }> = [
+  { name: "a block added above the list and the table", apply: (parts) => parts.map((part, at) => at === 2 ? `${part}\nAn added paragraph.\n` : part), lines: 2 },
+  { name: "a block removed above the list and the table", apply: (parts) => parts.map((part, at) => at === 2 ? part.replace(/\nBody paragraph[^\n]*\n/u, "\n") : part), lines: -1 },
+  { name: "a block added between the list and the table", apply: (parts) => parts.map((part, at) => at === 3 ? part.replace("\n| name", "\nA paragraph between.\n\n| name") : part), lines: 2 },
+  { name: "two sections moved", apply: (parts) => [...parts.slice(0, 1), parts[2]!, parts[1]!, ...parts.slice(3)], lines: 0 },
+];
+
+/** What the edit bars and handles show: each element that acts on a block, with its line attributes and the start of its text. */
+const handlesOf = (page: Page): Promise<string[]> => page.evaluate(() => {
+  const acting = [
+    "[data-sphinx-preview-block]", "[data-sphinx-insert-after-line]", "[data-okf-list-item-line]", "[data-okf-row-table]", "[data-okf-col-table]",
+  ].join(", ");
+  return [...document.querySelectorAll(`#sphinx-myst-preview-content ${acting.split(", ").join(", #sphinx-myst-preview-content ")}`)].map((element) =>
+    `${element.tagName.toLowerCase()} ${[...element.attributes].filter((attribute) => /line|block|table|row|col|insert/u.test(attribute.name))
+      .map((attribute) => `${attribute.name}=${attribute.value}`).sort().join(" ")}|${(element.textContent ?? "").trim().slice(0, 24)}`);
+});
+
+/** The line of the first block of the page that starts with `text`, as the page numbers it. */
+const lineOfBlock = (page: Page, text: string): Promise<string | null> => page.evaluate((start) =>
+  [...document.querySelectorAll("#sphinx-myst-preview-content [data-sphinx-source-line]")]
+    .find((element) => (element.textContent ?? "").trim().startsWith(start))?.getAttribute("data-sphinx-source-line") ?? null, text);
+
+// @tests_req SwRS-MDOKFSTUDIO-WORK-015#S11
+for (const edit of HANDLED_EDITS) {
+  test(`the bars and the handles act on the right blocks and lines after a delta: ${edit.name}`, { timeout: 240_000 }, async (t) => {
+    const before = handledParts();
+    const oldPath = await buildPage(documentOf(before));
+    const newPath = await buildPage(documentOf(edit.apply(before)), undefined, oldPath);
+    const delta = planContentPatchDelta(recordOfPage(oldPath), recordOfPage(newPath));
+    assert.ok(delta, "the edit gives a delta");
+    const browser = await launch(t);
+    if (!browser) return;
+    try {
+      const patched = await openPage(browser, oldPath);
+      const loaded = await openPage(browser, newPath);
+      for (const page of [patched, loaded]) {
+        await page.click("[data-sphinx-preview-edit-toggle]", { timeout: TIMEOUT_MS });
+        await drawn(page);
+      }
+      const started = await handlesOf(patched);
+      assert.ok(started.some((entry) => entry.startsWith("li ")) && started.some((entry) => entry.includes("data-okf-row-handles")),
+        "the list items and the table rows have handles");
+      const below = "Body paragraph 7 ";
+      const lineBefore = await lineOfBlock(patched, below);
+      await applyPatch(patched, { contentHtml: "", delta });
+      await drawn(patched);
+      await drawn(loaded);
+      const lineAfter = await lineOfBlock(patched, below);
+      assert.equal(Number(lineAfter) - Number(lineBefore), edit.lines, "the block below moved by the lines the edit added");
+      assert.equal(lineAfter, await lineOfBlock(loaded, below), "and has the line a load gives it");
+      const shown = await handlesOf(patched);
+      assert.ok(shown.length >= started.length - 4, "the page still has its bars and handles");
+      assert.deepEqual(shown, await handlesOf(loaded), "the bars and the handles are those of a loaded page, on the same blocks and lines");
+    } finally {
+      await browser.close();
+    }
+  });
+}

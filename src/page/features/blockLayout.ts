@@ -7,6 +7,7 @@
  */
 
 import { ZONE_MARGIN_VIEWPORTS } from "../buildConstants";
+import type { ContentChange } from "../modules/contentChange";
 import { measureLineTops } from "../modules/lineTops";
 import { watchShownContent, type ShownContentWatch } from "../modules/shownContent";
 import { normalizeSourcePath } from "./mappedBlocks";
@@ -46,6 +47,17 @@ export interface BlockLayout {
   moved(): boolean;
   /** Renumbers the lines held by a line map; the caller changed only the line attributes. */
   remapLines(map: (line: number) => number): void;
+  /**
+   * Called before a patch changes the content: true when the list is known and current, so that
+   * `contentChanged` can splice it.
+   */
+  settle(): boolean;
+  /**
+   * Called once a patch changed the content: with a delta and a `settle` that said true, the blocks the patch
+   * took out leave the list and the blocks it made enter it (no read of the whole content); otherwise the
+   * list is read again when it is next asked for.
+   */
+  contentChanged(change: ContentChange, wasCurrent: boolean): void;
 }
 
 /** Where a block is hidden from: an ancestor with no box, or a closed disclosure (whose summary stays shown). */
@@ -111,6 +123,24 @@ export function createBlockLayout(
     return rectangle.height > 0;
   }
 
+  // The block an element makes, known by its attributes alone; undefined for an element of another document or file.
+  function blockOf(element: HTMLElement, documentId: string, file: string, normalized: Map<string, string>): MappedBlock | undefined {
+    const sourceFile = element.getAttribute("data-sphinx-source-file");
+    const sourceLine = element.getAttribute("data-sphinx-source-line");
+    const elementDocument = element.getAttribute("data-sphinx-preview-document");
+    const parsedSourceLine = sourceLine ? Number(sourceLine) : Number.NaN;
+    if (!sourceFile || !sourceLine || !elementDocument || elementDocument !== documentId
+      || !/^[1-9]\d*$/.test(sourceLine) || !Number.isSafeInteger(parsedSourceLine)) return undefined;
+    let path = normalized.get(sourceFile);
+    if (path === undefined) normalized.set(sourceFile, path = normalizeSourcePath(sourceFile));
+    if (path !== file) return undefined;
+    const parsedEndLine = Number(element.getAttribute("data-sphinx-source-end-line"));
+    const endLine = Number.isSafeInteger(parsedEndLine) && parsedEndLine > parsedSourceLine
+      ? parsedEndLine
+      : parsedSourceLine;
+    return { element, sourceLine: parsedSourceLine, endLine };
+  }
+
   function rebuild(): void {
     const documentId = context.documentId;
     const file = normalizeSourcePath(context.activeSourceFile);
@@ -118,23 +148,91 @@ export function createBlockLayout(
     blocks = [];
     indexByElement = new Map();
     for (const element of Array.from(document.querySelectorAll<HTMLElement>(MAPPINGS_SELECTOR))) {
-      const sourceFile = element.getAttribute("data-sphinx-source-file");
-      const sourceLine = element.getAttribute("data-sphinx-source-line");
-      const elementDocument = element.getAttribute("data-sphinx-preview-document");
-      const parsedSourceLine = sourceLine ? Number(sourceLine) : Number.NaN;
-      if (!sourceFile || !sourceLine || !elementDocument || elementDocument !== documentId
-        || !/^[1-9]\d*$/.test(sourceLine) || !Number.isSafeInteger(parsedSourceLine)) continue;
-      let path = normalized.get(sourceFile);
-      if (path === undefined) normalized.set(sourceFile, path = normalizeSourcePath(sourceFile));
-      if (path !== file) continue;
-      const parsedEndLine = Number(element.getAttribute("data-sphinx-source-end-line"));
-      const endLine = Number.isSafeInteger(parsedEndLine) && parsedEndLine > parsedSourceLine
-        ? parsedEndLine
-        : parsedSourceLine;
+      const block = blockOf(element, documentId, file, normalized);
+      if (!block) continue;
       indexByElement.set(element, blocks.length);
-      blocks.push({ element, sourceLine: parsedSourceLine, endLine });
+      blocks.push(block);
     }
     builtFor = { documentId, file: context.activeSourceFile };
+    listDirty = false;
+  }
+
+  // The mapped elements of a block the patch made, took out or moved: the block itself and what it holds.
+  function mappedIn(root: Element): HTMLElement[] {
+    return [
+      ...(root.matches?.(MAPPINGS_SELECTOR) ? [root as HTMLElement] : []),
+      ...Array.from(root.querySelectorAll<HTMLElement>(MAPPINGS_SELECTOR)),
+    ];
+  }
+
+  // The index of the first block of the list that is not before `reference` in the document (`inside`: one
+  // inside `reference` counts), found by bisection: the blocks are in DOM order.
+  function firstFrom(reference: Element, inside: boolean): number {
+    let low = 0;
+    let high = blocks.length;
+    while (low < high) {
+      const middle = (low + high) >> 1;
+      const element = blocks[middle]!.element;
+      const position = reference.compareDocumentPosition(element);
+      const notBefore = element === reference || (position & 4) !== 0 || (inside && (position & 16) !== 0);
+      if (notBefore) high = middle;
+      else low = middle + 1;
+    }
+    return low;
+  }
+
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-015
+  // The patch of a delta changed the blocks it made, took out and moved, and the lines of the blocks below
+  // them: the list follows that, without reading the content. A block of the list that sits in a block that
+  // was taken out leaves it; a block that sits in a block that was made enters it at its place.
+  function splice(change: ContentChange): void {
+    if (change.whole) return;
+    const documentId = context.documentId;
+    const file = normalizeSourcePath(context.activeSourceFile);
+    const normalized = new Map<string, string>();
+    const gone = new Set<Element>(change.removed.flatMap(mappedIn));
+    if (gone.size > 0) blocks = blocks.filter((block) => !gone.has(block.element));
+    const known = new Map(blocks.map((block) => [block.element, block] as const));
+    for (const root of change.moved) {
+      for (const element of mappedIn(root)) {
+        const block = known.get(element);
+        const fresh = block && blockOf(element, documentId, file, normalized);
+        if (block && fresh) {
+          block.sourceLine = fresh.sourceLine;
+          block.endLine = fresh.endLine;
+        }
+      }
+    }
+    for (const root of change.added) {
+      const made = mappedIn(root)
+        .map((element) => blockOf(element, documentId, file, normalized))
+        .filter((block): block is MappedBlock => block !== undefined);
+      if (made.length > 0) blocks.splice(firstFrom(root, false), 0, ...made);
+    }
+    if (change.lineDelta !== 0 && change.suffix.length > 0) {
+      for (let index = firstFrom(change.suffix[0]!, true); index < blocks.length; index += 1) {
+        blocks[index]!.sourceLine += change.lineDelta;
+        blocks[index]!.endLine += change.lineDelta;
+      }
+    }
+    indexByElement = new Map(blocks.map((block, index) => [block.element, index] as const));
+  }
+
+  function settle(): boolean {
+    if (!started || !watch) return false;
+    watch.deliver();
+    return !listDirty && builtFor?.documentId === context.documentId && builtFor.file === context.activeSourceFile;
+  }
+
+  function contentChanged(change: ContentChange, wasCurrent: boolean): void {
+    if (!started) return;
+    // The records of the patch itself: they say the list is stale, which the splice answers.
+    watch?.deliver();
+    if (change.whole || !wasCurrent) {
+      listDirty = true;
+      return;
+    }
+    splice(change);
     listDirty = false;
   }
 
@@ -478,5 +576,7 @@ export function createBlockLayout(
     topOfLine,
     moved,
     remapLines,
+    settle,
+    contentChanged,
   };
 }

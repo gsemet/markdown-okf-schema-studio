@@ -40,6 +40,7 @@ implemented_in_files:
 - src/page/modules/tabs.ts
 tested_in_files:
 - test/integration/mystBlocksWindow.ts
+- test/page/modules/stateByPosition.test.ts
 - test/page/modules/tabs.test.ts
 - test/page/runtimeLineMarkerPlacement.test.ts
 - test/visual/cardsTabsScenarios.ts

@@ -21,6 +21,7 @@ function tooltipBox(): HTMLElement {
   if (!wired) {
     wired = true;
     window.addEventListener("scroll", hideChartTooltip, true);
+    // A shown box hides (its chart may be the block the patch took out); a hidden one is not written.
     document.addEventListener("studio:content-replaced", hideChartTooltip);
   }
   return box;
@@ -28,7 +29,7 @@ function tooltipBox(): HTMLElement {
 
 /** Hides the box (a scroll, a content patch, a chart drawn again or released). */
 export function hideChartTooltip(): void {
-  box?.setAttribute("hidden", "");
+  if (box && !box.hasAttribute("hidden")) box.setAttribute("hidden", "");
 }
 
 const asText = (value: unknown): string => {

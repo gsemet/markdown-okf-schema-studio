@@ -6,6 +6,7 @@
  */
 
 import type { AnchorPolicy } from "../../core/scroll/anchorPolicy";
+import type { ContentChange } from "../modules/contentChange";
 
 /** The sticky heading band and reading offset of a page. */
 export interface StickyHeadings {
@@ -20,9 +21,10 @@ export interface StickyHeadings {
   /**
    * Shows the active heading and its parents. `fromScroll`: only the scroll position changed since
    * the last layout update, so the measured heading tops still hold; every other caller measures
-   * them again.
+   * them again. `change`: the patch that just changed the content; when it made, removed or moved no
+   * heading and left the height of the page as it was, the heading tops measured before still hold.
    */
-  updateStickyHeadings(fromScroll?: boolean): void;
+  updateStickyHeadings(fromScroll?: boolean, change?: ContentChange): void;
 }
 
 // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-044
@@ -118,8 +120,19 @@ export function installStickyHeadings(
   // without height, which is neither the current heading nor a parent.
   const BAND_EXCLUDED = "[data-okf-properties], .admonition, div[class*=\"admonition-\"]";
 
+  let measuredHeight = -1;
+
+  /** Whether the tops measured before hold after `change`: no heading made, removed or moved, no change of height. */
+  function topsHold(change: ContentChange | undefined): boolean {
+    if (!change || change.whole || headingList.length === 0) return false;
+    const touched = [...change.added, ...change.removed, ...change.moved];
+    if (touched.some((block) => /^H[1-6]$/u.test(block.tagName) || block.querySelector?.("h1, h2, h3, h4, h5, h6"))) return false;
+    return change.heightBefore === measuredHeight && document.documentElement.scrollHeight === measuredHeight;
+  }
+
   function measureHeadings(): void {
     const scrollY = window.scrollY;
+    measuredHeight = document.documentElement.scrollHeight;
     headingList = [];
     headingTops = [];
     for (const heading of Array.from(document.querySelectorAll("h1, h2, h3, h4, h5, h6"))) {
@@ -155,8 +168,9 @@ export function installStickyHeadings(
 
   // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-044
   // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-045
-  function updateStickyHeadings(fromScroll = false): void {
+  function updateStickyHeadings(fromScroll = false, change?: ContentChange): void {
     if (!stickyHeadings) return;
+    const reuse = !fromScroll && topsHold(change);
     refreshStickyHeadingPosition();
     // The shadow under the band shows only while content scrolls under it (none at the top).
     const scrolledUnder = window.scrollY > 1;
@@ -167,7 +181,7 @@ export function installStickyHeadings(
     if (fromScroll && headingList.length === 0) measureHeadings();
     let previousActiveIndex = -2;
     for (let pass = 0; pass < 3; pass += 1) {
-      if (!fromScroll) measureHeadings();
+      if (!fromScroll && !reuse) measureHeadings();
       const headings = headingList;
       const activeThreshold = stickyHeadings.hidden || window.scrollY <= 1
         ? 0

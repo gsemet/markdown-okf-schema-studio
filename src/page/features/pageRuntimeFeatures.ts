@@ -5,6 +5,7 @@
  */
 
 import type { PreviewEditCommandName } from "../../core/protocol/hostToPage";
+import type { ContentChange } from "../modules/contentChange";
 import type {
   NavigateAnchorMessage,
   PreviewBlockMoveResultMessage,
@@ -95,6 +96,10 @@ export interface ScrollCore {
   /** The pin of a final block save. */
   blockPinFields(edit: BlockEdit): PinFields;
   restoreState(): void;
+  /** The places of the open dropdowns among the `details` of the page (read again only after a `details` changed). */
+  openDisclosures(): readonly number[];
+  /** Whether a `details` was added, removed, opened or closed since `openDisclosures` was read. */
+  disclosuresChanged(): boolean;
   /** Measures the mapped blocks of the measured zone (viewport plus margin) and rebuilds the anchor map. */
   measure(): void;
   /** The mapped elements of the measured zone (viewport plus margin), none before the first measure. */
@@ -108,7 +113,12 @@ export interface ScrollCore {
   remapLines(map: (line: number) => number): void;
   /** Re-measures on the next frame and re-applies the anchor. */
   stabilizeLayout(): void;
-  markWideTables(): void;
+  /** Marks the tables that scroll sideways; after a patch of a delta, only those of the blocks it made. */
+  markWideTables(change?: ContentChange): void;
+  /** Before a patch changes the content: true when the block list is current and `blockListChanged` can splice it. */
+  settleBlockList(): boolean;
+  /** After a patch changed the content: the block list follows the change (see `BlockLayout.contentChanged`). */
+  blockListChanged(change: ContentChange, wasCurrent: boolean): void;
   /** Keeps the source line at the reading line across a layout change (zoom, chips, width). */
   keepReadingLine(): void;
   /** Puts an element at the reading line, below the sticky heading band. */
@@ -280,8 +290,11 @@ export interface BlockSelectionView {
 
 /** The blank-line blocks of edit mode (`features/blankLines.ts`): one block per shown blank line, from the host's list. */
 export interface BlankLines {
-  /** Builds, keeps and removes the blocks after a change of the content, the mode or the folds. */
-  refresh(): void;
+  /**
+   * Builds, keeps and removes the blocks after a change of the content, the mode or the folds. A change
+   * that left every shown blank line as it was leaves the blocks as they are.
+   */
+  refresh(change?: ContentChange): void;
   /** The blocks of the page, in document order. */
   blocks(): HTMLElement[];
   /**
@@ -384,7 +397,7 @@ export interface ListItemMove {
 
 /** Edit mode, the edit hover, and opening the editor of a clicked block (`features/editMode.ts`). */
 export interface EditMode {
-  applyEditMode(enabled: boolean, buildHandles?: boolean): void;
+  applyEditMode(enabled: boolean, buildHandles?: boolean, change?: ContentChange): void;
   setEditHover(element: Element | undefined): void;
   /**
    * Opens the editor of `target` (see `MappedBlocks.editingElementFor`); `exact` opens a block
@@ -408,15 +421,16 @@ export interface EditMode {
 /** Content patches, content initialization and `previewReady` (`features/contentPatch.ts`). */
 export interface ContentPatch {
   applyContentPatch(message: PreviewContentPatchMessage): void;
-  initializeContent(options: { restore: boolean }): void;
+  /** `change`: what the patch changed (absent: the whole content, as at startup). */
+  initializeContent(options: { restore: boolean; change?: ContentChange }): void;
   postPreviewReady(): void;
 }
 
 /** The document clicks and keys that reveal or edit blocks (`features/pageInput.ts`). */
 export interface PageInput {
   refreshPreview(): void;
-  applyDescriptionVisibility(): void;
-  applyFrontmatterVisibility(): void;
+  applyDescriptionVisibility(change?: ContentChange): void;
+  applyFrontmatterVisibility(change?: ContentChange): void;
   /** Reports the page state after a display choice changed; `viewToggle` marks a reader's press. */
   postViewState(viewToggle?: "descriptions" | "frontmatter"): void;
   bindClicks(): void;
@@ -429,5 +443,5 @@ export interface HandleZone {
   /** Waits for the next `contentChanged` to build: a content setup measures the view first. */
   hold(): void;
   /** The content was replaced or patched: the handles are made again for the blocks near the view. */
-  contentChanged(): void;
+  contentChanged(change?: ContentChange): void;
 }

@@ -9,7 +9,8 @@ import { isSvgPicture, onePerPicture } from "./imagePictures";
  * as it is once every highlight is removed and its text merged back, badges aside, so that an
  * update over placed threads places them as removing everything and placing again would
  * (commentPlacements.ts changes the page). One plan reads the `[data-line]` blocks of the document
- * at most once, and walks the text of each block it searches once. A thread written in the document
+ * at most once (a plan that follows another one reads none: the `PlanSession` keeps them), and walks
+ * the text of each block it searches once. A thread written in the document
  * takes the text between its two marker elements; a thread of a comments file is found by its
  * quote, and a marker element never cuts the text a quote is found in. A thread with a code target
  * takes the characters of its passage in the code block of its rank between its markers; a thread
@@ -26,13 +27,13 @@ export const MARKER_ATTRIBUTES = [["start", "data-okf-comment-start"], ["end", "
 /** Matches the hidden element of a marker. */
 export const MARKER_ELEMENTS = MARKER_ATTRIBUTES.map(([, attribute]) => `[${attribute}]`).join(", ");
 
-const SKIP = "pre, code, script, style, textarea, svg, .katex, .math, .math-inline, .math-display, "
+export const SKIP = "pre, code, script, style, textarea, svg, .katex, .math, .math-inline, .math-display, "
   + ".myst-mermaid-figure, .myst-plantuml-figure, .myst-vega-figure, .myst-diagram-figure, [data-okf-properties], "
   + ".okf-comment, .okf-chip, [data-sphinx-preview-block-editor], [data-sphinx-preview-editing], "
   + "[data-sphinx-preview-included], "
   // A title the source does not write (an untitled admonition or alert) is never highlighted.
   + `[${GENERATED_TITLE}], [${MARK}], [${BADGE}], [${POPOVER}]`;
-const EDITING = "[data-sphinx-preview-block-editor], [data-sphinx-preview-editing]";
+export const EDITING = "[data-sphinx-preview-block-editor], [data-sphinx-preview-editing]";
 
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-046
 /**
@@ -83,13 +84,7 @@ export type ThreadPlace =
   | { kind: "badge"; block: Element; after: boolean }
   | { kind: "orphan" };
 
-interface Block {
-  element: Element;
-  /** The source lines of the block; undefined when `data-line` is not a number. */
-  span: [number, number] | undefined;
-}
-
-const spanOf = (element: Element): [number, number] | undefined => {
+export const spanOf = (element: Element): [number, number] | undefined => {
   const start = Number(element.getAttribute("data-line"));
   if (!Number.isFinite(start)) return undefined;
   const endValue = Number(element.getAttribute("data-end-line"));
@@ -98,20 +93,42 @@ const spanOf = (element: Element): [number, number] | undefined => {
 
 // A block may carry a thread: not in an open editor or the properties table, not included content
 // (it carries the lines of ANOTHER file), not under a skipped ancestor (diagram, chip, math, code).
-const eligible = (element: Element): boolean => {
+export const eligible = (element: Element): boolean => {
   if (element.closest(EDITING) || element.closest("[data-okf-properties]")) return false;
   if (element.closest("[data-sphinx-preview-included]")) return false;
   const container = element.parentNode as Element | null;
   return !(container && container.nodeType === 1 && container.closest(SKIP));
 };
 
-const readBlocks = (document: Document): Block[] => {
-  const blocks: Block[] = [];
+const readBlocks = (document: Document): Element[] => {
+  const blocks: Element[] = [];
   document.querySelectorAll("[data-line]").forEach((element) => {
-    if (eligible(element)) blocks.push({ element, span: spanOf(element) });
+    if (eligible(element)) blocks.push(element);
   });
   return blocks;
 };
+
+/** What the plan of a thread looked at, so that a later plan can tell whether a change concerns it. */
+export type Consulted =
+  /** The block that covers its lines (undefined: none did). */
+  | { block: Element | undefined }
+  /** The top-level elements of the content between the markers of a thread of the document. */
+  | { window: { from: Element; to: Element } }
+  /** Every block, or the whole content. */
+  | { everywhere: true };
+
+/**
+ * What a plan that follows an earlier one may use instead of reading the whole document
+ * (commentPlanMemory.ts): the eligible blocks it keeps up to date, the top-level elements a thread of
+ * the document spans, and a place to say what each thread looked at.
+ */
+export interface PlanSession {
+  blocks(): readonly Element[];
+  window(thread: PageCommentThread): { from: Element; to: Element } | undefined;
+  note(thread: PageCommentThread, consulted: Consulted): void;
+  /** Hears that a thread is being planned (a test hook counts them). */
+  visit?(id: string): void;
+}
 
 /** Which end of which thread the node marks, for the hidden element of a marker. */
 const markerOf = (node: Node): { end: "start" | "end"; id: string } | undefined => {
@@ -177,15 +194,26 @@ export function planThreads(
   threads: readonly PageCommentThread[],
   marks: ReadonlySet<Node>,
   first?: string,
+  session?: PlanSession,
 ): ThreadPlace[] {
-  let read: Block[] | undefined;
-  const blocks = (): Block[] => read ??= readBlocks(document);
+  let read: readonly Element[] | undefined;
+  const blocks = (): readonly Element[] => read ??= session ? session.blocks() : readBlocks(document);
+  let current: PageCommentThread | undefined;
+  const note = (consulted: Consulted): void => {
+    if (session && current) session.note(current, consulted);
+  };
 
+  const spans = new Map<Element, [number, number] | undefined>();
+  const spanFor = (element: Element): [number, number] | undefined => {
+    if (!spans.has(element)) spans.set(element, spanOf(element));
+    return spans.get(element);
+  };
   // The innermost mapped block that covers the line (smallest span; the deeper one on a tie).
   const blockFor = (line: number): Element | undefined => {
     let best: Element | undefined;
     let bestSize = Infinity;
-    for (const { element, span } of blocks()) {
+    for (const element of blocks()) {
+      const span = spanFor(element);
       if (!span || line < span[0] || line > span[1]) continue;
       const size = span[1] - span[0];
       if (size <= bestSize) {
@@ -200,7 +228,9 @@ export function planThreads(
   const walked = new Map<Element, TextRun[]>();
   /** The runs of a block in document order; `markers` also hears where each marker and image sits. */
   const walkRuns = (block: Element, markers?: Found,
-    skipped = (element: Element): boolean => markers ? skippedBetweenMarkers(element) : element.matches(SKIP)): TextRun[] => {
+    skipped = (element: Element): boolean => markers ? skippedBetweenMarkers(element) : element.matches(SKIP),
+    /** Walks only the children of `block` from `from` to `to`, both included. */
+    bounds?: { from: Node; to: Node }): TextRun[] => {
     const found: TextRun[] = [];
     let order = 0;
     const walk = (node: Node): void => {
@@ -217,7 +247,9 @@ export function planThreads(
         length = 0;
         breaks = [];
       };
-      for (let child = node.firstChild; child; child = child.nextSibling) {
+      const limit = node === block ? bounds : undefined;
+      for (let child: Node | null = limit ? limit.from : node.firstChild; child;
+        child = child === limit?.to ? null : child.nextSibling) {
         const mark = marks.has(child);
         const marker = mark ? undefined : markerOf(child);
         if (marker) {
@@ -262,13 +294,34 @@ export function planThreads(
   };
 
   let content: (Found & { runs: TextRun[] }) | undefined;
+  const withCodes = threads.some((thread) => thread.target?.kind === "code");
+  const contentRoot = (): Element => document.getElementById?.("sphinx-myst-preview-content") ?? document.body;
   const readContent = (): NonNullable<typeof content> => {
     if (content) return content;
-    const targeted = threads.some((thread) => thread.target?.kind === "code");
-    const markers: Found = { starts: new Map(), ends: new Map(), images: [], ...(targeted ? { codes: [] } : {}) };
-    const root = document.getElementById?.("sphinx-myst-preview-content") ?? document.body;
-    content = { runs: walkRuns(root, markers), ...markers };
+    const markers: Found = { starts: new Map(), ends: new Map(), images: [], ...(withCodes ? { codes: [] } : {}) };
+    content = { runs: walkRuns(contentRoot(), markers), ...markers };
     return content;
+  };
+  // What a thread of the document reads: the content between the top-level elements its markers sit
+  // in when the session knows them and the walk finds both markers there, the whole content otherwise.
+  const windows = new Map<Element, Map<Element, NonNullable<typeof content>>>();
+  const contentOf = (thread: PageCommentThread): NonNullable<typeof content> => {
+    const range = session?.window(thread);
+    if (range) {
+      let found = windows.get(range.from)?.get(range.to);
+      if (!found) {
+        const markers: Found = { starts: new Map(), ends: new Map(), images: [], ...(withCodes ? { codes: [] } : {}) };
+        found = { runs: walkRuns(contentRoot(), markers, undefined, { from: range.from, to: range.to }), ...markers };
+        if (!windows.has(range.from)) windows.set(range.from, new Map());
+        windows.get(range.from)!.set(range.to, found);
+      }
+      if (found.starts.has(thread.id) && found.ends.has(thread.id)) {
+        note({ window: range });
+        return found;
+      }
+    }
+    note({ everywhere: true });
+    return readContent();
   };
 
   const isLayout = (run: TextRun, text: string): boolean => text.trim() === ""
@@ -308,7 +361,7 @@ export function planThreads(
   // @implements_req SwRS-MDOKFSTUDIO-REVIEW-047
   /** The text and the images between the two marker elements of a thread of the document. */
   const between = (thread: PageCommentThread): ThreadPlace | undefined => {
-    const { runs, starts, ends, images } = readContent();
+    const { runs, starts, ends, images } = contentOf(thread);
     const start = starts.get(thread.id);
     const stop = ends.get(thread.id);
     if (!start || !stop) return undefined;
@@ -344,7 +397,7 @@ export function planThreads(
    * nothing when there is no such block.
    */
   const targeted = (thread: PageCommentThread): ThreadPlace | undefined => {
-    const { starts, ends, codes } = readContent();
+    const { starts, ends, codes } = contentOf(thread);
     const start = starts.get(thread.id);
     const stop = ends.get(thread.id);
     const target = codeTarget(thread);
@@ -377,7 +430,7 @@ export function planThreads(
    * nothing when no picture is left, so the thread gets the badge of its block.
    */
   const framed = (thread: PageCommentThread): ThreadPlace | undefined => {
-    const { starts, ends, images } = readContent();
+    const { starts, ends, images } = contentOf(thread);
     const start = starts.get(thread.id);
     const stop = ends.get(thread.id);
     if (!start || !stop || thread.target?.kind !== "image") return undefined;
@@ -394,10 +447,12 @@ export function planThreads(
     const quote = thread.anchor.quote;
     if (quote === "") return undefined;
     const block = blockFor(thread.anchor.line);
+    note({ block });
     // The host re-anchored this thread to a line no block of the page covers: do not guess a place.
     if (!block && thread.orphaned === false) return undefined;
     // No block at the line (the text moved): look for the quote in every eligible block, in order.
-    const searched = block ? [block] : blocks().map((candidate) => candidate.element);
+    if (!block) note({ everywhere: true });
+    const searched = block ? [block] : blocks();
     const runs = new Set(searched.flatMap(runsOf));
     const variants = [quote];
     const collapsed = quote.replace(/\s+/gu, " ");
@@ -446,19 +501,26 @@ export function planThreads(
     let block = blockFor(line);
     for (let next = line + 1; !block && thread.source === "document"
       && next <= Math.min(endLine, line + MAX_BADGE_LINES); next += 1) block = blockFor(next);
+    note({ block });
     if (!block) return undefined;
     return { kind: "badge", block, after: block.matches(SKIP) || NEXT_TO.has(block.tagName.toUpperCase()) };
   };
 
   // The threads of the document take their text first: their markers say exactly which.
   const ofTarget = { code: targeted, image: framed };
-  const place = (thread: PageCommentThread): ThreadPlace | undefined => (
-    thread.source === "document" && thread.orphaned !== true
-      ? (thread.target ? ofTarget[thread.target.kind] : between)(thread) : undefined);
+  const place = (thread: PageCommentThread): ThreadPlace | undefined => {
+    current = thread;
+    return thread.source === "document" && thread.orphaned !== true
+      ? (thread.target ? ofTarget[thread.target.kind] : between)(thread) : undefined;
+  };
   const ahead = threads.findIndex((thread) => thread.id === first);
   const claimed = ahead < 0 ? undefined : place(threads[ahead]!);
   const exact = threads.map((thread, index) => (index === ahead ? claimed : place(thread)));
-  return threads.map((thread, index) => (thread.orphaned === true ? undefined
-    : exact[index] ?? (thread.source === "document" ? undefined : highlight(thread)) ?? badge(thread))
-    ?? { kind: "orphan" });
+  return threads.map((thread, index) => {
+    current = thread;
+    session?.visit?.(thread.id);
+    return (thread.orphaned === true ? undefined
+      : exact[index] ?? (thread.source === "document" ? undefined : highlight(thread)) ?? badge(thread))
+      ?? { kind: "orphan" };
+  });
 }

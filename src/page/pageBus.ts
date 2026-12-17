@@ -7,6 +7,8 @@
  * the bus: they go through the typed router (see `./hostMessages.ts`).
  */
 
+import type { ContentChange } from "./modules/contentChange";
+
 /** A map of event names to the payload each one carries (`undefined` for none). */
 export type PageEventMap = Record<string, unknown>;
 
@@ -43,7 +45,7 @@ export function createPageBus<Events extends PageEventMap>(): PageBus<Events> {
 /** The events of the page runtime. */
 export interface PageEvents extends PageEventMap {
   /** The rendered content was replaced in place (content patch); its listeners are bound again. */
-  contentReplaced: undefined;
+  contentReplaced: ContentChange | undefined;
   /** The layout was measured again after a size or content change (the scroll anchor is applied). */
   layoutMeasured: undefined;
   /** A file a PlantUML diagram includes changed; the diagrams that include it draw again. */

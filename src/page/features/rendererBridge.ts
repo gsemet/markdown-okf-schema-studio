@@ -12,9 +12,10 @@ export const CONTENT_REPLACED_EVENT = "studio:content-replaced";
 
 /** Dispatches {@link CONTENT_REPLACED_EVENT} and the PlantUML includes event on the document. */
 export function installRendererBridge(document: Pick<Document, "dispatchEvent">, bus: PageBus<PageEvents>): void {
-  const announce = (type: string): void => {
-    if (typeof CustomEvent === "function") document.dispatchEvent(new CustomEvent(type));
+  const announce = (type: string, roots?: readonly Element[]): void => {
+    if (typeof CustomEvent === "function") document.dispatchEvent(new CustomEvent(type, roots ? { detail: { roots } } : {}));
   };
-  bus.on("contentReplaced", () => announce(CONTENT_REPLACED_EVENT));
+  // A patch of a delta names the blocks it made: a renderer looks at those only.
+  bus.on("contentReplaced", (change) => announce(CONTENT_REPLACED_EVENT, change && !change.whole ? change.added : undefined));
   bus.on("plantUmlIncludesChanged", () => announce(PLANTUML_INCLUDES_CHANGED_EVENT));
 }

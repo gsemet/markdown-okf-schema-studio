@@ -7,6 +7,8 @@
  */
 
 import type { AnchorPoint } from "../../core/scroll/anchorPolicy";
+import type { ContentChange } from "../modules/contentChange";
+import { trackOpenDisclosures } from "../modules/openDisclosures";
 import { createBlockLayout } from "./blockLayout";
 import {
   MAPPINGS_SELECTOR,
@@ -49,6 +51,8 @@ export function installScrollCore(rt: PageRuntime): ScrollCore {
   // The text of the selection, kept while the selection and what it covers stay as they are.
   let keptSelection: { text: string | undefined; ends: unknown[] } | undefined;
   const forgetSelectionText = (): void => { keptSelection = undefined; };
+  // The open dropdowns, read again only when one was added, removed, opened or closed.
+  const disclosures = trackOpenDisclosures(document, window.MutationObserver);
   // Capture: the selection inside a text box announces itself on the box.
   document.addEventListener?.("selectionchange", forgetSelectionText, true);
   // The mapped blocks and the geometry of the measured zone. It also watches the content: a change of
@@ -69,9 +73,7 @@ export function installScrollCore(rt: PageRuntime): ScrollCore {
   }
 
   function stateSnapshot(line: number | undefined, throttled = false): PanelStateSnapshot {
-    const details = Array.from(document.querySelectorAll("details"))
-      .map((element, index) => element.open ? index : undefined)
-      .filter((index): index is number => index !== undefined);
+    const details = disclosures.indices();
     const active = document.activeElement;
     const focusedBlockId = active?.closest?.(MAPPINGS_SELECTOR)?.getAttribute(
       "data-sphinx-preview-block",
@@ -85,7 +87,7 @@ export function installScrollCore(rt: PageRuntime): ScrollCore {
       scrollTop: Math.max(0, window.scrollY),
       ...(focusedBlockId ? { focusedBlockId } : {}),
       ...(selectedText ? { selectedText } : {}),
-      ...(details.length ? { openDisclosures: details } : {}),
+      ...(details.length ? { openDisclosures: [...details] } : {}),
       ...(state.pendingBlockNavigation ? { pendingBlockNavigation: state.pendingBlockNavigation } : {}),
       ...(state.pendingMoveSelection ? { pendingMoveSelection: state.pendingMoveSelection } : {}),
       ...(state.pendingFrontmatterEdit ? { pendingFrontmatterEdit: state.pendingFrontmatterEdit } : {}),
@@ -422,9 +424,15 @@ export function installScrollCore(rt: PageRuntime): ScrollCore {
   // ResizeObserver never loops. All the cells are marked first, then every table is measured, then
   // the flags are written, so a page of many tables lays out once, not once per table (issue 420).
   const shortCellMarkedTables = new WeakSet<Element>();
-  function markWideTables(): void {
-    const tables = Array.from(document.querySelectorAll("#sphinx-myst-preview-content table"))
-      .filter((table) => !table.closest("[data-okf-properties]"));
+  function markWideTables(change?: ContentChange): void {
+    // A patch of a delta: the tables of the blocks it made; the others kept their verdict.
+    const found = change && !change.whole
+      ? change.added.flatMap((root) => [
+        ...(root.matches?.("table") ? [root] : []),
+        ...Array.from(root.querySelectorAll("table")),
+      ])
+      : Array.from(document.querySelectorAll("#sphinx-myst-preview-content table"));
+    const tables = found.filter((table) => !table.closest("[data-okf-properties]"));
     tables.forEach((table) => {
       if (shortCellMarkedTables.has(table)) return;
       shortCellMarkedTables.add(table);
@@ -542,12 +550,16 @@ export function installScrollCore(rt: PageRuntime): ScrollCore {
     frontmatterPinFields,
     blockPinFields,
     restoreState,
+    openDisclosures: () => disclosures.indices(),
+    disclosuresChanged: () => disclosures.changed(),
     measure,
     nearElements: () => blocks.entries().map((entry) => entry.element),
     onZoneChange: (listener) => { zoneListeners.push(listener); },
     remapLines,
     stabilizeLayout,
     markWideTables,
+    settleBlockList: () => blocks.settle(),
+    blockListChanged: (change, wasCurrent) => blocks.contentChanged(change, wasCurrent),
     keepReadingLine,
     revealElement,
     entryForLine,
