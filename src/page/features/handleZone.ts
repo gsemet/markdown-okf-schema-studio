@@ -35,12 +35,21 @@ export function installHandleZone(rt: PageRuntime): HandleZone {
     return tops.size > 0 ? [...tops] : undefined;
   }
 
+  // The tables with row handles (the width mode keeps their room on the left, so a table that gains the
+  // handles after it was measured is measured again, as the page-wide build, which ran first, made it).
+  const rowHandleTables = (): number => document.querySelectorAll?.('[data-okf-row-handles="true"]')?.length ?? 0;
+  function widthAfter(before: number): void {
+    if (rowHandleTables() !== before) rt.parts.widthMode.update();
+  }
+
   function buildEverything(blurFocused = false): void {
+    const before = rowHandleTables();
     everything = true;
     built.clear();
     rt.tableRowMove.refresh(undefined, blurFocused);
     rt.listItemMove.refresh();
     rt.insertPoints.refreshInsertPoints();
+    widthAfter(before);
   }
 
   function build(force = false, blurFocused = false): void {
@@ -72,9 +81,11 @@ export function installHandleZone(rt: PageRuntime): HandleZone {
     if (!grew) return;
     everything = false;
     const scope = [...built].sort(inOrder);
+    const before = rowHandleTables();
     rt.tableRowMove.refresh(scope, blurFocused);
     rt.listItemMove.refresh(scope);
     rt.insertPoints.refreshInsertPoints(scope);
+    widthAfter(before);
   }
 
   function contentChanged(): void {
