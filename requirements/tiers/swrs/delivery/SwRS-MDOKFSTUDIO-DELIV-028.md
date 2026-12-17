@@ -2,11 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-DELIV-028
 uuid: e2761fbf-73bd-4e79-a497-55cb06d8b55e
-title: A changed API snapshot needs an Embedding API section in the notes of an
-  untagged version
-description: While the current version has no tag, the release notes check SHALL
-  refuse release notes with no Embedding API section when docs/embed/api.d.ts
-  differs from its content at the previous version tag.
+title: "A changed API snapshot needs an Embedding API section in the notes"
+description: "While the current version has no tag, Markdown OKF Studio SHALL refuse
+  release notes with no Embedding API section when docs/embed/api.d.ts differs from
+  its content at the previous version tag."
 project: markdown-okf-schema-studio
 scope: delivery
 req_lifecycle: proposed
@@ -32,11 +31,12 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## A changed API snapshot needs an Embedding API section in the notes of an untagged version
+## A changed API snapshot needs an Embedding API section in the notes
 
 ### Normative behavior
 
-While the current version has no tag, the release notes check SHALL refuse release notes with no Embedding API section when docs/embed/api.d.ts differs from its content at the previous version tag.
+While the current version has no tag, Markdown OKF Studio SHALL refuse release notes with no
+Embedding API section when docs/embed/api.d.ts differs from its content at the previous version tag.
 
 ### Scenario S1 (refusal): A changed snapshot with no Embedding API section is refused
 
@@ -67,5 +67,5 @@ While the current version has no tag, the release notes check SHALL refuse relea
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-EMBED-001](../../strs/embed/StRS-MDOKFSTUDIO-EMBED-001.md): Embed the Studio in a web application
+  - [StRS-MDOKFSTUDIO-EMBED-001](../../strs/embed/StRS-MDOKFSTUDIO-EMBED-001.md): A web application embeds the Studio and owns its text, mode and theme
 <!-- okf:links:end -->

@@ -2,11 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EMBED-007
 uuid: 90c3b538-f5d3-4b1c-bf80-0d8c9983062e
-title: Document undo and redo in the web host, one step per autosave
-description: When the document of a web host is edited, the host SHALL record
-  one undo step per edit batch, SHALL undo and redo them by the keys the
-  application forwards, SHALL drop the redo steps after a new edit and SHALL
-  clear the history when the application sets a text.
+title: "Markdown OKF Studio records one undo step per edit batch"
+description: "When the document of a web host is edited, Markdown OKF Studio SHALL
+  record one undo step per edit batch, undo and redo the steps by the keys the application
+  forwards, drop the redo steps after a new edit, and clear the history when the application
+  sets a text."
 project: markdown-okf-schema-studio
 scope: embed
 req_lifecycle: proposed
@@ -41,11 +41,13 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## Document undo and redo in the web host, one step per autosave
+## Markdown OKF Studio records one undo step per edit batch
 
 ### Normative behavior
 
-When the document of a web host is edited, the host SHALL record one undo step per edit batch, SHALL undo and redo them by the keys the application forwards, SHALL drop the redo steps after a new edit and SHALL clear the history when the application sets a text.
+When the document of a web host is edited, Markdown OKF Studio SHALL record one undo step per edit
+batch, undo and redo the steps by the keys the application forwards, drop the redo steps after a new
+edit, and clear the history when the application sets a text.
 
 ### Scenario S1 (nominal): One edit batch is one undo step, undone and redone
 
@@ -94,5 +96,5 @@ When the document of a web host is edited, the host SHALL record one undo step p
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-EMBED-001](../../strs/embed/StRS-MDOKFSTUDIO-EMBED-001.md): Embed the Studio in a web application
+  - [StRS-MDOKFSTUDIO-EMBED-001](../../strs/embed/StRS-MDOKFSTUDIO-EMBED-001.md): A web application embeds the Studio and owns its text, mode and theme
 <!-- okf:links:end -->

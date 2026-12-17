@@ -135,7 +135,7 @@ test("MyST syntax missing from the nearest conf.py warns once per extension, ren
   assert.deepEqual(uncertain.diagnostics.filter((entry) => entry.code === "myst-extension"), []);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-WORK-004#S2
+// @tests_req SwRS-MDOKFSTUDIO-WORK-057#S1
 test("a render whose request was already given up never starts", async (context) => {
   context.after(resetRenderHooksForTests);
   let calls = 0;
@@ -147,7 +147,7 @@ test("a render whose request was already given up never starts", async (context)
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-WORK-004#S1
-// @tests_req SwRS-MDOKFSTUDIO-WORK-004#S2
+// @tests_req SwRS-MDOKFSTUDIO-WORK-057#S1
 test("the host's source renderer gets plain data and the signal, and its cancellation stays a cancellation", async () => {
   const seen: unknown[] = [];
   const controller = new AbortController();

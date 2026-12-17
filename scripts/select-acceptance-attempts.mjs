@@ -22,7 +22,7 @@ function folders(directory) {
   return readdirSync(directory, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort();
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-DELIV-005
+// @implements_req SwRS-MDOKFSTUDIO-DELIV-035
 /** Where each group's reports come from. */
 function newestAttempts() {
   const newest = new Map();

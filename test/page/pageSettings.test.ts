@@ -8,7 +8,7 @@ const BASE: PreviewRuntimeContext = { documentId: "file:///a.md", revision: 1, r
 
 // @tests_req SwRS-MDOKFSTUDIO-WORK-018#S3
 // @tests_req SwRS-MDOKFSTUDIO-WORK-018#S10
-// @tests_req SwRS-MDOKFSTUDIO-WORK-026#S5
+// @tests_req SwRS-MDOKFSTUDIO-WORK-061#S1
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-062#S1
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-062#S3
 test("page settings default to following both ways and without selection marks", () => {

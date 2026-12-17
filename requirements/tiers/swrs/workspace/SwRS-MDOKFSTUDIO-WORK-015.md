@@ -2,11 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-WORK-015
 uuid: bbe01c8a-5fba-4d2f-8ada-9d7f4b6c5ada
-title: A render of the loaded document updates the page in place
-description: When a render finishes and the loaded page can take its content,
-  the extension SHALL send only the new content of the page as a content patch,
-  which the page applies in place and reports ready, instead of a new page
-  document.
+title: "A render of the loaded document updates the page in place"
+description: "When a render finishes and the loaded page can take its content, Markdown
+  OKF Studio SHALL send only the new content as a content patch that the page applies
+  in place, instead of a new page document."
 project: markdown-okf-schema-studio
 scope: workspace
 req_lifecycle: proposed
@@ -87,7 +86,8 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When a render finishes and the loaded page can take its content, the extension SHALL send only the new content of the page as a content patch, which the page applies in place and reports ready, instead of a new page document.
+When a render finishes and the loaded page can take its content, Markdown OKF Studio SHALL send only
+the new content as a content patch that the page applies in place, instead of a new page document.
 
 ### Scenario S1 (nominal): Typing
 
@@ -189,10 +189,6 @@ When a render finishes and the loaded page can take its content, the extension S
 | A one-word edit in a document of 250 blocks and in one of 1,000 blocks, each with such constructs in every tenth block | The chunk renderer receives the same number of characters in both (within 10 %); a chunk that shows no number or definition of another chunk keeps its cache entry when the counts before it change |
 | A reference or link to a label of another chunk, a reference to no label, a label or definition defined twice, a link definition that is not one whole line between blank lines, a footnote, a table of contents marker, an unclosed construct, or the include budget exceeded | The whole document is rendered at once, as before (unit tests test/core/render/referenceChunks.test.ts, test/core/render/chunkedRenderEqualsWhole.test.ts, test/core/security/incrementalSanitizeCorpus.test.ts, test/page/editEqualityInChromium.test.ts) |
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-WORK-016: the conditions that load a new page document instead of a patch
-
 ### Verification notes
 
 - Internal scenarios (moved from the scenarios, not observable by the reader): (a) A page is parsed once per render: the sanitiser serialises the shell of the page and its content apart, and the host records the page with its description (where the content starts and ends, and the key of the shell). Planning a patch between two described pages compares the keys and slices the content, with no parse of either page; a page without a valid description (its HTML differs from the one described, or a path that records none) is analysed instead, once. The description stays true through a status change, a nonce reuse and a properties table edit, and is dropped when an edit cannot be checked. (b) What the key of a block holds: blocks whose start tags differ only in the line attributes (`SOURCE_POSITION_ATTRIBUTES` of contentMorph.ts: `data-line`, `data-end-line`, the `data-sphinx-source-*`, `data-okf-*-line` and `data-myst-*-line` numbers and `data-sphinx-preview-block`) have equal keys and the kept node gets the new values written onto it and its descendants, the elements paired by which of them carry such an attribute; text that reads like such an attribute stays part of the key; a patch that moves no block writes no attribute; the key is a hash of the block's HTML (two 32-bit hashes and the length), not the HTML itself; an insertion bar of edit mode after a kept block stays, the bar after a replaced or removed block is dropped; after a patch, a bar whose block and neighbouring blocks are unchanged is kept and only its line number moves.
@@ -207,6 +203,11 @@ When a render finishes and the loaded page can take its content, the extension S
 - Method: test/page/runtimeContentPatch.test.ts (What the key of a block holds, edit mode row): "P-07: edit mode keeps the insertion point of a block that did not change and moves its line".
 - Method: test/page/modules/contentMorph.test.ts (A block the page rewrote is rebuilt): "a block the page rewrote is rebuilt by the next patch, even when its host HTML is unchanged", "invalidating a node outside the recorded blocks changes nothing"; test/page/runtimeTableCellStale.test.ts: "a table whose cell was left with Tab is rebuilt by a patch that carries the first render again", "a table the page did not write into is kept by a patch with the same HTML".
 - Criteria: Equal shell keys and context keys give a patch and the page document is not reassigned; readPreviewConfiguration returns true for no value and false for false, and updatePreview patches only when the value is true; the page identifiers equal those of the last applied patch; the posted message carries the new documentId, revision and requestId; context.initialState.openDisclosures lists the open indexes before restoreState; window.scrollY after the patch equals the anchor target or the previous value; no element with data-sphinx-preview-pending-overlay and no link tooltip element remains; kept nodes are identical objects in the document.
+- Statement detail (scenario S5): the page reports ready after it applies a patch.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-WORK-016: the conditions that load a new page document instead of a patch
 
 <!-- okf:links:start -->
 ### Links
@@ -214,5 +215,5 @@ When a render finishes and the loaded page can take its content, the extension S
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-WORK-003](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-003.md): The preview updates in place as the text and its dependencies change
+  - [StRS-MDOKFSTUDIO-WORK-003](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-003.md): A writer sees the preview update in place as the text changes
 <!-- okf:links:end -->

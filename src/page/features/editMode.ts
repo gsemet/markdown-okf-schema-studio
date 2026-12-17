@@ -277,7 +277,7 @@ export function installEditMode(rt: PageRuntime): EditMode {
       rt.editModeButton?.addEventListener?.("click", () => {
         if (rt.studio.canEdit() || state.editMode) setMode(!state.editMode);
       });
-      // @implements_req SwRS-MDOKFSTUDIO-WORK-029
+      // @implements_req SwRS-MDOKFSTUDIO-WORK-062
       // E alone, in the preview and outside any text field, switches to edit mode.
       document.addEventListener("keydown", (event) => {
         if (event.key?.toLowerCase() !== "e" || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;

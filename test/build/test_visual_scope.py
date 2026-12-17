@@ -104,7 +104,7 @@ def _stderr_lines(result: "subprocess.CompletedProcess[str]") -> list[str]:
     return result.stderr.splitlines()
 
 
-# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S5
 def test_a_pull_request_that_changes_a_path_of_the_list_runs_the_visual_stage(repository: Path) -> None:
     _commit(repository, "change", {"src/core/a.ts": "export const a = 2;\n", "docs/page.md": "more docs\n"})
     result = _scope(repository, "origin/main")
@@ -117,7 +117,7 @@ def test_a_pull_request_that_changes_a_path_of_the_list_runs_the_visual_stage(re
     ]
 
 
-# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S5
 def test_a_pull_request_that_changes_no_path_of_the_list_skips_the_visual_stage(repository: Path) -> None:
     _commit(
         repository,
@@ -133,7 +133,7 @@ def test_a_pull_request_that_changes_no_path_of_the_list_skips_the_visual_stage(
     ]
 
 
-# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S5
 def test_an_empty_diff_skips_the_visual_stage(repository: Path) -> None:
     result = _scope(repository, "origin/main")
     assert result.returncode == 0, result.stderr
@@ -141,7 +141,7 @@ def test_an_empty_diff_skips_the_visual_stage(repository: Path) -> None:
     assert _stderr_lines(result)[0] == "ci-visual-scope: no changed path is read by the visual stage (0 files changed)"
 
 
-# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S5
 def test_a_file_moved_out_of_the_scope_still_counts_by_its_old_path(repository: Path) -> None:
     _git(repository, "mv", "src/core/a.ts", "docs/a.ts")
     _git(repository, "commit", "--quiet", "-m", "move")
@@ -150,7 +150,7 @@ def test_a_file_moved_out_of_the_scope_still_counts_by_its_old_path(repository: 
     assert "  src/core/a.ts" in _stderr_lines(result)
 
 
-# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S5
 def test_a_file_moved_into_the_scope_counts_by_its_new_path(repository: Path) -> None:
     (repository / "test/visual").mkdir(parents=True)
     _git(repository, "mv", "docs/page.md", "test/visual/page.md")
@@ -160,7 +160,7 @@ def test_a_file_moved_into_the_scope_counts_by_its_new_path(repository: Path) ->
     assert "  test/visual/page.md" in _stderr_lines(result)
 
 
-# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S5
 @pytest.mark.parametrize(
     "path",
     [
@@ -187,7 +187,7 @@ def test_a_path_next_to_an_entry_is_not_in_the_scope(repository: Path, path: str
     assert result.stdout == "visual=false\n", result.stderr
 
 
-# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S5
 @pytest.mark.parametrize(
     "path",
     ["src/page/x.ts", "src/core/render/x.ts", "test/visual/scenarios/x.json", "test/page/x.test.ts", "justfile", "package-lock.json", ".gitattributes"],
@@ -198,7 +198,7 @@ def test_a_path_of_an_entry_is_in_the_scope(repository: Path, path: str) -> None
     assert result.stdout == "visual=true\n", result.stderr
 
 
-# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S5
 def test_the_matching_paths_are_listed_up_to_twenty_then_counted(repository: Path) -> None:
     _commit(repository, "many", {f"src/page/file{n:02d}.ts": "x\n" for n in range(25)})
     result = _scope(repository, "origin/main")
@@ -209,7 +209,7 @@ def test_the_matching_paths_are_listed_up_to_twenty_then_counted(repository: Pat
     assert result.stdout == "visual=true\n"
 
 
-# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S5
 @pytest.mark.parametrize("event", ["push", "workflow_dispatch", "schedule"])
 def test_an_event_that_is_not_a_pull_request_runs_the_visual_stage_without_a_diff(
     tmp_path: Path, event: str
@@ -224,14 +224,14 @@ def test_an_event_that_is_not_a_pull_request_runs_the_visual_stage_without_a_dif
     ]
 
 
-# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S5
 def test_a_pull_request_event_is_measured_like_a_local_run(repository: Path) -> None:
     _commit(repository, "docs", {"docs/page.md": "more docs\n"})
     result = _scope(repository, "origin/main", GITHUB_EVENT_NAME="pull_request")
     assert result.stdout == "visual=false\n"
 
 
-# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S5
 def test_an_unknown_base_is_an_error_with_nothing_on_stdout(repository: Path) -> None:
     _commit(repository, "change", {"src/core/a.ts": "export const a = 3;\n"})
     result = _scope(repository, "origin/nowhere")
@@ -242,7 +242,7 @@ def test_an_unknown_base_is_an_error_with_nothing_on_stdout(repository: Path) ->
     )
 
 
-# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S5
 def test_a_base_with_no_common_history_is_an_error_and_never_a_guess(repository: Path) -> None:
     # What a shallow checkout leaves: a base tip whose history does not reach HEAD's.
     _git(repository, "checkout", "--quiet", "--orphan", "other")
@@ -257,7 +257,7 @@ def test_a_base_with_no_common_history_is_an_error_and_never_a_guess(repository:
     )
 
 
-# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S5
 def test_a_pull_request_with_no_base_is_a_usage_error(repository: Path) -> None:
     result = _scope(repository)
     assert result.returncode == 2
@@ -277,7 +277,7 @@ def _recipe(repository: Path, *arguments: str, **variables: str) -> "subprocess.
     )
 
 
-# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S5
 def test_the_recipe_runs_the_script_on_the_given_base(repository: Path) -> None:
     _commit(repository, "change", {"src/core/a.ts": "export const a = 4;\n"})
     result = _recipe(repository, "origin/main")
@@ -286,7 +286,7 @@ def test_the_recipe_runs_the_script_on_the_given_base(repository: Path) -> None:
     assert _stderr_lines(result)[-1] == "ci-visual-scope: visual=true"
 
 
-# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S5
 def test_the_recipe_takes_the_target_branch_of_the_pull_request_as_its_default_base(repository: Path) -> None:
     _commit(repository, "docs", {"docs/page.md": "more docs\n"})
     # origin/main is the default; origin/release does not exist, so a base read from the
@@ -301,14 +301,14 @@ def test_the_recipe_takes_the_target_branch_of_the_pull_request_as_its_default_b
     )
 
 
-# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S5
 def test_the_recipe_prints_only_the_verdict_on_stdout_for_a_push(tmp_path: Path) -> None:
     result = _recipe(tmp_path, GITHUB_EVENT_NAME="push")
     assert result.returncode == 0, result.stderr
     assert result.stdout == "visual=true\n"
 
 
-# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S5
 def test_the_scope_list_names_existing_folders_and_files_with_no_pattern() -> None:
     entries = [
         line.strip()
@@ -326,7 +326,7 @@ def test_the_scope_list_names_existing_folders_and_files_with_no_pattern() -> No
             assert target.is_file(), f"{entry}: an exact entry names a file"
 
 
-# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S5
 def test_the_scope_list_leaves_out_the_paths_the_visual_stage_does_not_read() -> None:
     entries = [
         line.strip()
@@ -350,7 +350,7 @@ def _needs(job: dict) -> list[str]:
     return [needs] if isinstance(needs, str) else list(needs)
 
 
-# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S5
 def test_the_visual_scope_job_only_decides_and_runs_on_every_event() -> None:
     job = _jobs()["visual-scope"]
     assert job["runs-on"] == "ubuntu-latest"
@@ -367,7 +367,7 @@ def test_the_visual_scope_job_only_decides_and_runs_on_every_event() -> None:
     ]
 
 
-# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S5
 def test_the_visual_jobs_and_the_report_read_the_scope() -> None:
     jobs = _jobs()
     for name in ("visual", "visual-2", "visual-3", "visual-4"):
@@ -377,7 +377,7 @@ def test_the_visual_jobs_and_the_report_read_the_scope() -> None:
     assert jobs["report"]["if"] == "${{ !cancelled() && " + IN_SCOPE_IF + " }}"
 
 
-# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S5
 def test_only_the_visual_jobs_the_report_and_the_checks_read_the_scope() -> None:
     jobs = _jobs()
     readers = {name for name, job in jobs.items() if "visual-scope" in _needs(job)}
@@ -402,7 +402,7 @@ RUNS = [
 ]
 
 
-# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S5
 @pytest.mark.parametrize("job", SCOPE_JOBS)
 @pytest.mark.parametrize("event, heavy, scope, runs", RUNS)
 def test_the_visual_jobs_and_the_report_run_on_every_run_but_a_pull_request_out_of_scope(
@@ -422,7 +422,7 @@ def _comment_above(job: str) -> str:
     return "\n".join(comment)
 
 
-# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S5
 @pytest.mark.parametrize("job", ["visual", "visual-2", "visual-3", "visual-4", "checks"])
 def test_the_comment_above_a_visual_job_and_the_checks_says_when_the_visual_jobs_run(job: str) -> None:
     assert "visual-scope" in _comment_above(job)
@@ -468,14 +468,14 @@ def _all(result: str = "success", **changes: str) -> dict[str, str]:
 OUT_OF_SCOPE = {name: "skipped" for name in ("visual", "visual_2", "visual_3", "visual_4", "report")}
 
 
-# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S5
 def test_checks_passes_when_every_job_succeeded() -> None:
     result = _checks(_all(), "true")
     assert result.returncode == 0, result.stdout + result.stderr
     assert "job results: " in result.stdout
 
 
-# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S5
 def test_checks_passes_when_the_visual_jobs_were_skipped_out_of_the_scope() -> None:
     result = _checks(_all(**OUT_OF_SCOPE), "false")
     assert result.returncode == 0, result.stdout + result.stderr
@@ -484,7 +484,7 @@ def test_checks_passes_when_the_visual_jobs_were_skipped_out_of_the_scope() -> N
     assert expected in result.stdout
 
 
-# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S5
 @pytest.mark.parametrize(
     "results, visual",
     [

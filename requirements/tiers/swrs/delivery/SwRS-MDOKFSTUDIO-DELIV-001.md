@@ -2,19 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-DELIV-001
 uuid: a2e9421c-c951-4722-8aae-bfe2f5528234
-title: The site Requirements home shows the requirements chain and the report
-  figures
-description: When a maintainer builds the Pages site, the build SHALL write the
-  Requirements home at requirements/ that draws the chain from use case to test
-  and where each marker sits (@implements_req in the code, @tests_req with a
-  SwRS scenario in a test of any level, @tests_req with a StRS path on the
-  simulated VS Code host and @accepts_req with a StRS path in real VS Code) and
-  shows the figures of active requirements from the okfreq report, or states
-  that the report was not generated when it is missing or unreadable, without
-  failing the build, and SHALL keep requirements.html as a redirect to it. The
-  figures SHALL include the StRS paths tested and accepted, the StRS covered and
-  the SwRS scenarios tested; without the trace file the tested and accepted
-  counts of paths and scenarios SHALL read n/a.
+title: "The site Requirements home shows the chain and the report figures"
+description: "When a maintainer builds the Pages site, Markdown OKF Studio SHALL write
+  a Requirements home that draws the chain from use case to test with the place of
+  each marker, and shows the figures of active requirements from the okfreq report
+  or states that the report was not generated."
 project: markdown-okf-schema-studio
 scope: delivery
 req_lifecycle: proposed
@@ -52,11 +44,13 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## The site Requirements home shows the requirements chain and the report figures
+## The site Requirements home shows the chain and the report figures
 
 ### Normative behavior
 
-When a maintainer builds the Pages site, the build SHALL write the Requirements home at requirements/ that draws the chain from use case to test and where each marker sits (`@implements_req` in the code, `@tests_req` with a SwRS scenario in a test of any level, `@tests_req` with a StRS path on the simulated VS Code host and `@accepts_req` with a StRS path in real VS Code) and shows the figures of active requirements from the okfreq report, or states that the report was not generated when it is missing or unreadable, without failing the build, and SHALL keep requirements.html as a redirect to it. The figures SHALL include the StRS paths tested and accepted, the StRS covered and the SwRS scenarios tested, and for each area the paths tested and accepted. The build SHALL count the declared paths and scenarios from the `scenarios:` of each requirement, and their tests and acceptances from the `requirements-trace.json` next to the report; without that file the tested and accepted counts SHALL read "n/a" and the home SHALL say that the trace file was not generated.
+When a maintainer builds the Pages site, Markdown OKF Studio SHALL write a Requirements home that
+draws the chain from use case to test with the place of each marker, and shows the figures of active
+requirements from the okfreq report or states that the report was not generated.
 
 ### Scenario S1 (nominal): Report present
 
@@ -121,11 +115,6 @@ When a maintainer builds the Pages site, the build SHALL write the Requirements 
   the path end to end in real VS Code; no arrow leads from the code to a test; the hint above the diagram and
   the diagram's description name the three markers
 
-### Known issues
-
-- Known issue: the page counts a lifecycle other than superseded, deprecated and archived as
-  active, so a new lifecycle value is counted active until the page is updated.
-
 ### Verification notes
 
 - Method: Unit tests "home: layers, areas, sections and figures", "home degrades without a report"
@@ -144,6 +133,12 @@ When a maintainer builds the Pages site, the build SHALL write the Requirements 
   every page links requirements/ (it linked requirements.html before the viewer replaced the
   page). The published look is cream only and is asserted by
   the tests of SwRS-MDOKFSTUDIO-DELIV-013.
+- Statement before the rewrite, kept for its details: When a maintainer builds the Pages site, the build SHALL write the Requirements home at requirements/ that draws the chain from use case to test and where each marker sits (@implements_req in the code, @tests_req with a SwRS scenario in a test of any level, @tests_req with a StRS path on the simulated VS Code host and @accepts_req with a StRS path in real VS Code) and shows the figures of active requirements from the okfreq report, or states that the report was not generated when it is missing or unreadable, without failing the build, and SHALL keep requirements.html as a redirect to it. The figures SHALL include the StRS paths tested and accepted, the StRS covered and the SwRS scenarios tested; without the trace file the tested and accepted counts of paths and scenarios SHALL read n/a.
+
+### Known issues
+
+- Known issue: the page counts a lifecycle other than superseded, deprecated and archived as
+  active, so a new lifecycle value is counted active until the page is updated.
 
 <!-- okf:links:start -->
 ### Links

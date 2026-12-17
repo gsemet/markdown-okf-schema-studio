@@ -2,12 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-WORK-048
 uuid: 5354b274-c2bf-4e32-af8f-d49b88f59c42
-title: The history of a link followed from a Studio tab
-description: When the reader follows a link from a Studio tab to a Markdown
-  file, the extension SHALL record the move in the Studio tab's navigation
-  history only when the target opens in a Studio tab, sharing that history with
-  a Studio tab the link created and appending the move to the own history of a
-  Studio tab already open.
+title: "A link followed from a Studio tab records its navigation history"
+description: "When the reader follows a link from a Studio tab to a Markdown file,
+  Markdown OKF Studio SHALL record the move in the navigation history of the Studio
+  tab only when the target opens in a Studio tab, sharing that history with a tab
+  the link created."
 project: markdown-okf-schema-studio
 scope: workspace
 req_lifecycle: proposed
@@ -33,11 +32,13 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## The history of a link followed from a Studio tab
+## A link followed from a Studio tab records its navigation history
 
 ### Normative behavior
 
-When the reader follows a link from a Studio tab to a Markdown file, the extension SHALL record the move in the Studio tab's navigation history only when the target opens in a Studio tab, sharing that history with a Studio tab the link created and appending the move to the own history of a Studio tab already open.
+When the reader follows a link from a Studio tab to a Markdown file, Markdown OKF Studio SHALL
+record the move in the navigation history of the Studio tab only when the target opens in a Studio
+tab, sharing that history with a tab the link created.
 
 ### Scenario S1 (nominal): Nominal case
 
@@ -60,6 +61,7 @@ When the reader follows a link from a Studio tab to a Markdown file, the extensi
 
 - Method: test/session/studioTabNavigation.test.ts.
 - Criteria: each outcome of the tables above holds.
+- Statement detail (scenario S2): a move to a Studio tab already open is appended to the own history of that tab.
 
 <!-- okf:links:start -->
 ### Links
@@ -67,5 +69,5 @@ When the reader follows a link from a Studio tab to a Markdown file, the extensi
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-WORK-009](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-009.md): A reader sees the line of a jump marked in the side preview, opens Studio at a line, and gets the raw text on request
+  - [StRS-MDOKFSTUDIO-WORK-009](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-009.md): A reader sees a jump marked and opens Studio at a line or the raw text
 <!-- okf:links:end -->

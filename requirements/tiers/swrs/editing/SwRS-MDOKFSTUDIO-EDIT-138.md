@@ -3,13 +3,10 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-138
 uuid: c251b701-9714-47c7-a675-2af0a84619a8
 title: Edit handles that take no room are built near the viewport
-description: While edit mode is on, the page SHALL build the row and column
-  handles of tables, the handles of list items and the insert points of the
-  blocks that are near the viewport, keep them while their block does not
-  change, build them again when a content change replaces their block, and build
-  those of every block before the first Tab key pressed outside an open block
-  editor moves the focus, so the Tab order is the same as with every handle
-  built.
+description: "While edit mode is on, the page SHALL build the handles of tables, list
+  items and blocks near the viewport, keep them while their block does not change,
+  rebuild them when a content change replaces their block, and build those of every
+  block before the first Tab outside an open block editor moves the focus."
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -37,7 +34,10 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-While edit mode is on, the page SHALL build the row and column handles of tables, the handles of list items and the insert points of the blocks that are near the viewport, keep them while their block does not change, build them again when a content change replaces their block, and build those of every block before the first Tab key pressed outside an open block editor moves the focus, so the Tab order is the same as with every handle built.
+While edit mode is on, the page SHALL build the handles of tables, list items and blocks near the
+viewport, keep them while their block does not change, rebuild them when a content change replaces
+their block, and build those of every block before the first Tab outside an open block editor moves
+the focus.
 
 ### Scenario S1 (nominal): Handles are built near the viewport
 
@@ -55,6 +55,7 @@ While edit mode is on, the page SHALL build the row and column handles of tables
 
 - Method: test/page/editHandlesNearViewportInChromium.test.ts records the Tab list of a page of ten groups of blocks in Chromium (the list of test/page/editHandlesTabOrder.ts was recorded on the code that built every handle at once); the block layout of the measured zone is src/page/features/blockLayout.ts.
 - Criteria: the Tab list equals the recorded list; the elements a toggle adds do not grow with the document.
+- Statement details moved here: the handles are the row and column handles of tables, the handles of list items and the insert points of the blocks; the Tab order is the same as with every handle built.
 
 <!-- okf:links:start -->
 ### Links

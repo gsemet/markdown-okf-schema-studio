@@ -2,11 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-WORK-013
 uuid: 40e3fb26-3aba-495b-a13a-d97a56b0796c
-title: The status region is a polite live region of plain text
-description: When the extension writes a status, it SHALL write an aside with
-  role status and aria-live polite that holds the label in bold, the message in
-  its own element and the diagnostics as a list, with every text as plain text
-  and never as markup.
+title: "The status region is a polite live region of plain text"
+description: "When a status is written, Markdown OKF Studio SHALL write it as a polite
+  live region that holds the label, the message and the diagnostics as plain text
+  and never as markup."
 project: markdown-okf-schema-studio
 scope: workspace
 req_lifecycle: proposed
@@ -50,7 +49,8 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the extension writes a status, it SHALL write an aside with role status and aria-live polite that holds the label in bold, the message in its own element and the diagnostics as a list, with every text as plain text and never as markup.
+When a status is written, Markdown OKF Studio SHALL write it as a polite live region that holds the
+label, the message and the diagnostics as plain text and never as markup.
 
 ### Scenario S1 (nominal): Status with diagnostics
 
@@ -98,10 +98,6 @@ When the extension writes a status, it SHALL write an aside with role status and
 - WHEN the status is set on the page
 - THEN the page grows by the status markup only, once, at the start of the body, with the characters as text, and the scripts of the page are not copied
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-TRUST-006: the nonce of the status page.
-
 ### Verification notes
 
 - Method: test/integration/stockCoexistence.test.ts builds pending and error status pages and asserts the strong label followed by the message span, the body marker, the neutral editor tokens and the nonce in style-src.
@@ -109,6 +105,11 @@ When the extension writes a status, it SHALL write an aside with role status and
 - Method: test/page/pageMessages.test.ts (host message previewPendingOverlay: pending notice).
 - Method: test/core/preview/previewStatus.test.ts (a dollar sign in a diagnostic: the length of the page, the place of the markup, one copy of the scripts; a second status replaces the first).
 - Criteria: the aside has the two ARIA attributes and the three kinds of child; no element is created from message text; the page html matches the body marker, the token definitions and the nonce; document.body.firstChild is the new aside.
+- Statement details (scenarios S1, S5): the region is an aside with role status and aria-live polite; the label is bold, the message is in its own element and the diagnostics are a list.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-TRUST-006: the nonce of the status page.
 
 <!-- okf:links:start -->
 ### Links
@@ -116,6 +117,6 @@ When the extension writes a status, it SHALL write an aside with role status and
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-WORK-003](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-003.md): The preview updates in place as the text and its dependencies change
-  - [StRS-MDOKFSTUDIO-WORK-004](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-004.md): The reader knows the render state and why a preview has no source
+  - [StRS-MDOKFSTUDIO-WORK-003](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-003.md): A writer sees the preview update in place as the text changes
+  - [StRS-MDOKFSTUDIO-WORK-004](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-004.md): A reader knows the render state and why a preview has no source
 <!-- okf:links:end -->

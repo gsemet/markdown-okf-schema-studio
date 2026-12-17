@@ -2,12 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-WORK-034
 uuid: 601cd882-9347-4d5b-a59b-badb5f51181c
-title: The line marker stays through scrolls and layout changes and goes on a
-  pointer press, an edit or a new line
-description: While a line marker is shown, the page SHALL keep it when the
-  reader scrolls, draw it again at its source line after a re-render, a content
-  patch or a layout change, and remove it when the reader presses the pointer in
-  the page, when an edit starts, or move it when another line is requested.
+title: "The line marker stays through scrolls and layout changes"
+description: "While a line marker is shown, the page SHALL keep it through scrolls
+  and draw it again at its source line after a re-render, a content patch or a layout
+  change, removing it on a pointer press in the page or an edit, and moving it when
+  another line is requested."
 project: markdown-okf-schema-studio
 scope: workspace
 req_lifecycle: proposed
@@ -33,11 +32,13 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## The line marker stays through scrolls and layout changes and goes on a pointer press, an edit or a new line
+## The line marker stays through scrolls and layout changes
 
 ### Normative behavior
 
-While a line marker is shown, the page SHALL keep it when the reader scrolls, draw it again at its source line after a re-render, a content patch or a layout change, and remove it when the reader presses the pointer in the page, when an edit starts, or move it when another line is requested.
+While a line marker is shown, the page SHALL keep it through scrolls and draw it again at its source
+line after a re-render, a content patch or a layout change, removing it on a pointer press in the
+page or an edit, and moving it when another line is requested.
 
 ### Scenario S1 (nominal): Nominal case
 
@@ -67,5 +68,5 @@ While a line marker is shown, the page SHALL keep it when the reader scrolls, dr
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-WORK-009](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-009.md): A reader sees the line of a jump marked in the side preview, opens Studio at a line, and gets the raw text on request
+  - [StRS-MDOKFSTUDIO-WORK-009](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-009.md): A reader sees a jump marked and opens Studio at a line or the raw text
 <!-- okf:links:end -->

@@ -16,7 +16,7 @@
 # - No merge base (a shallow checkout, an unknown base) is an error: exit 1, nothing on stdout. It
 #   never falls back to `true` or `false`.
 #
-# @implements_req SwRS-MDOKFSTUDIO-DELIV-005
+# @implements_req SwRS-MDOKFSTUDIO-DELIV-035
 
 set -uo pipefail
 

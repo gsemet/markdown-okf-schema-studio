@@ -2,13 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-WORK-018
 uuid: 5142b871-d93e-4280-a772-b08dd2486453
-title: Scrolling the text editor scrolls the preview to the same line
-description: When the text editor of a previewed document, or the side of a text
-  diff that is that document's file, scrolls while the anchor mode is on, the
-  extension SHALL record the editor's first visible line as the anchor of each
-  preview of that document, owned by the editor, and scroll the preview so that
-  this line sits at its reading line, without reporting that scroll back to the
-  editor.
+title: "Scrolling the text editor scrolls the preview to the same line"
+description: "When the text editor of a previewed document scrolls while the anchor
+  mode is on, Markdown OKF Studio SHALL scroll each preview of that document so that
+  the editor's first visible line sits at its reading line, without reporting that
+  scroll back to the editor."
 project: markdown-okf-schema-studio
 scope: workspace
 req_lifecycle: proposed
@@ -69,7 +67,9 @@ supersedes: []
 
 ### Normative behavior
 
-When the text editor of a previewed document, or the side of a text diff that is that document's file, scrolls while the anchor mode is on, the extension SHALL record the editor's first visible line as the anchor of each preview of that document, owned by the editor, and scroll the preview so that this line sits at its reading line, without reporting that scroll back to the editor.
+When the text editor of a previewed document scrolls while the anchor mode is on, Markdown OKF
+Studio SHALL scroll each preview of that document so that the editor's first visible line sits at
+its reading line, without reporting that scroll back to the editor.
 
 ### Scenario S1 (nominal): Host records the editor's first visible line
 - GIVEN a side preview of the file and the anchor mode on
@@ -141,12 +141,6 @@ When the text editor of a previewed document, or the side of a text diff that is
 | No stored value for markdownOkfSchemaStudio.preview.scrollPreviewWithEditor, settings and page boot context read | The setting is true (on by default); a boot entry that is absent or not false reads as on |
 | scrollPreviewWithEditor set to false and the writer scrolls the text editor | The preview stays where it is; the Anchor button overrides the setting for one panel |
 
-### Related requirements
-- SwRS-MDOKFSTUDIO-WORK-019: the reverse direction, from the preview to the text editor
-- SwRS-MDOKFSTUDIO-WORK-020: the anchor both panes share
-- SwRS-MDOKFSTUDIO-PREVIEW-061: the Anchor button that switches the anchor mode
-- SwRS-MDOKFSTUDIO-WORK-016: a change of the scroll settings replaces the page document
-
 ### Verification notes
 - Method: test/integration/scroll-sync-suite.ts (12 scenarios, paired and solo, reading, editing and block, anchored and independent: scenarios 2, 4, 6 and 8; source remains still checks the absence of scroll feedback in scenario 4; paired-reading-anchored, paired-editing-anchored and paired-block-anchored check scenario 2; the assertion that scrolling must not edit the document checks scenario 8)
 - Method: test/page/runtimeScroll.test.ts (scenarios 2, 3, 4 and 6: "executes source and preview synchronization across layout changes", "source scrolling rejects stale identities and invalid line numbers", "preview can revisit its last reported line after the source editor scrolls elsewhere")
@@ -158,6 +152,13 @@ When the text editor of a previewed document, or the side of a text diff that is
 - Method: test/session/lifeReq.requirements.test.ts (scenario 7, host without text editors: "a host without text editors reports no pairing"; visibleEditorFor in src/session/features/scrollSync.ts and HostCapabilities.editorPairing)
 - Method: test/core/configuration/settingsRegistry.test.ts (Defaults): "the page reads missing or odd boot entries with the page defaults"; test/page/pageSettings.test.ts: "page settings default to following both ways, without selection marks or double-click reveal".
 - Criteria: readPreviewConfiguration returns true for no value of scrollPreviewWithEditor; The scroll top is within 3 px of the expected one and the editor's top line is unchanged; scroll.anchor equals { line, owner editor } only while scrollPreviewWithEditor is on; no previewScroll follows a sourceScroll; isEcho is true inside the window and false after it; no scroll message returns to its sender; notifyPairing runs for every session on onDidChangeVisibleTextEditors; pageLiveStateMessages returns the pairing and the theme message for a ready report; visibleEditorFor returns undefined when the capability is false.
+- Statement details (scenarios S1, S9): the host records the editor's first visible line as the anchor of each preview of the document, owned by the editor; the side of a text diff that is the document's file counts as the text editor.
+
+### Related requirements
+- SwRS-MDOKFSTUDIO-WORK-019: the reverse direction, from the preview to the text editor
+- SwRS-MDOKFSTUDIO-WORK-020: the anchor both panes share
+- SwRS-MDOKFSTUDIO-PREVIEW-061: the Anchor button that switches the anchor mode
+- SwRS-MDOKFSTUDIO-WORK-016: a change of the scroll settings replaces the page document
 
 <!-- okf:links:start -->
 ### Links
@@ -165,7 +166,7 @@ When the text editor of a previewed document, or the side of a text diff that is
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-WORK-005](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-005.md): The panes scroll together and the reading position survives updates
+  - [StRS-MDOKFSTUDIO-WORK-005](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-005.md): A writer sees both panes scroll together and keep the reading place
 - Depends on:
   - [SwRS-MDOKFSTUDIO-TRUST-012](../trust/SwRS-MDOKFSTUDIO-TRUST-012.md): The page accepts only registered host messages for its render
 <!-- okf:links:end -->

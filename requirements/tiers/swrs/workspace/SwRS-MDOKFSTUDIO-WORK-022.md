@@ -2,11 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-WORK-022
 uuid: a2b8ffae-1bc8-4769-986f-108a0b184fec
-title: A restored panel reopens its document or explains why it cannot
-description: When VS Code restores a Studio preview panel, the extension SHALL
-  open in it the Markdown file its saved state names, with the saved reading
-  position, open sections and Description column state, or show the status
-  Preview source missing with the reason the panel cannot be restored.
+title: "A restored panel reopens its document or explains why it cannot"
+description: "When VS Code restores a Studio preview panel, Markdown OKF Studio SHALL
+  open in it the Markdown file its saved state names, at the saved reading place,
+  or show the status Preview source missing with the reason it cannot be restored."
 project: markdown-okf-schema-studio
 scope: workspace
 req_lifecycle: proposed
@@ -51,7 +50,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When VS Code restores a Studio preview panel, the extension SHALL open in it the Markdown file its saved state names, with the saved reading position, open sections and Description column state, or show the status Preview source missing with the reason the panel cannot be restored.
+When VS Code restores a Studio preview panel, Markdown OKF Studio SHALL open in it the Markdown file
+its saved state names, at the saved reading place, or show the status Preview source missing with
+the reason it cannot be restored.
 
 ### Scenario S1 (nominal): Restore of a saved reading place
 
@@ -115,12 +116,6 @@ The identity is kept in every row.
 | selected text | at most 4096 characters | 4097 characters |
 | descriptionsCollapsed | a boolean (true) | any other value, such as the string yes |
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-WORK-014: a missing source that returns is rendered again by itself
-- SwRS-MDOKFSTUDIO-TRUST-001: every preview offers its editing affordances, with narrow reads outside a trusted folder
-- SwRS-MDOKFSTUDIO-TRUST-004: a page loads local files only from its resource roots
-
 ### Verification notes
 
 - Method: test/integration/serializer.test.ts (restore of a saved reading place; file gone, with status missing-source and the message; the older panel after a newer restore).
@@ -129,6 +124,13 @@ The identity is kept in every row.
 - Method: test/integration/reload-suite.ts covers the view choices that survive a window reload.
 - Method: the file outside a folder scenario is checked in test/host/lifeReq.requirements.test.ts (a restored panel renders with restricted reads); it is checked by reading deserializePreviewPanel.
 - Criteria: sourceLine, scrollTop and descriptionsCollapsed equal the saved values; parsePreviewPanelState returns undefined for an invalid identity and each optional field is present only inside its bound; the page holds the message of the row and lockedColumn equals the panel column of each restored panel.
+- Statement detail (scenarios S1, S7): the saved reading place is the reading position, the open sections and the Description column state.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-WORK-014: a missing source that returns is rendered again by itself
+- SwRS-MDOKFSTUDIO-TRUST-001: every preview offers its editing affordances, with narrow reads outside a trusted folder
+- SwRS-MDOKFSTUDIO-TRUST-004: a page loads local files only from its resource roots
 
 <!-- okf:links:start -->
 ### Links
@@ -136,9 +138,9 @@ The identity is kept in every row.
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-WORK-006](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-006.md): Previews come back after a reload, and each document keeps its reading place and view choices
-  - [StRS-MDOKFSTUDIO-WORK-004](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-004.md): The reader knows the render state and why a preview has no source
-  - [StRS-MDOKFSTUDIO-WORK-001](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-001.md): A writer opens previews beside the editor or as tabs, beside the built-in preview
+  - [StRS-MDOKFSTUDIO-WORK-006](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-006.md): A reader finds previews and view choices again after a reload
+  - [StRS-MDOKFSTUDIO-WORK-004](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-004.md): A reader knows the render state and why a preview has no source
+  - [StRS-MDOKFSTUDIO-WORK-001](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-001.md): A writer opens previews beside the editor or as tabs
 - Depends on:
   - [SwRS-MDOKFSTUDIO-TRUST-001](../trust/SwRS-MDOKFSTUDIO-TRUST-001.md): A document stays editable in any workspace; only its reads narrow
 <!-- okf:links:end -->

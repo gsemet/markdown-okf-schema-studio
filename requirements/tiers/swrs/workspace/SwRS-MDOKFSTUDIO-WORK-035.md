@@ -2,11 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-WORK-035
 uuid: f238dbea-dc5c-4392-a18a-acb45a436562
-title: The line marker in edit mode covers no handle or action and opens no
-  editor
-description: In edit mode the page SHALL draw the line marker over neither the
-  list item handles, the table row handles nor the block actions, and SHALL open
-  no block editor on its own because of the marker.
+title: "The line marker in edit mode covers no handle or action"
+description: "In edit mode, the page SHALL draw the line marker over no list item
+  handle, table row handle or block action, and open no block editor because of the
+  marker."
 project: markdown-okf-schema-studio
 scope: workspace
 req_lifecycle: proposed
@@ -32,11 +31,12 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## The line marker in edit mode covers no handle or action and opens no editor
+## The line marker in edit mode covers no handle or action
 
 ### Normative behavior
 
-In edit mode the page SHALL draw the line marker over neither the list item handles, the table row handles nor the block actions, and SHALL open no block editor on its own because of the marker.
+In edit mode, the page SHALL draw the line marker over no list item handle, table row handle or
+block action, and open no block editor because of the marker.
 
 ### Scenario S1 (nominal): Nominal case
 
@@ -64,5 +64,5 @@ In edit mode the page SHALL draw the line marker over neither the list item hand
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-WORK-009](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-009.md): A reader sees the line of a jump marked in the side preview, opens Studio at a line, and gets the raw text on request
+  - [StRS-MDOKFSTUDIO-WORK-009](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-009.md): A reader sees a jump marked and opens Studio at a line or the raw text
 <!-- okf:links:end -->

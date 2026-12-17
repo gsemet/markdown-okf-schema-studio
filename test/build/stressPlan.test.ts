@@ -94,7 +94,7 @@ test("CR 464: diff-preview-scroll is on demand in the trusted window and never i
 });
 
 // CI runs the stress job as two shards on two runners: the scenarios are shared, never their rounds.
-// @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S5
 test("the two stress shards of the default plan together are the unsharded plan, with no scenario twice", () => {
   const whole = hostStressPlan({}, "trusted");
   const one = hostStressPlan({ STUDIO_STRESS_SHARD: "1" }, "trusted");
@@ -111,7 +111,7 @@ test("the two stress shards of the default plan together are the unsharded plan,
   assert.deepEqual([...one.scenarios, ...two.scenarios].sort((a, b) => whole.scenarios.indexOf(a) - whole.scenarios.indexOf(b)), whole.scenarios);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S5
 test("the stress shards of a narrowed plan, on-demand names included, together are the narrowed plan", () => {
   const narrowed = "table-tab,slash-menu,diff-preview-scroll,image-paste,table-insert-slash";
   const environment = { STUDIO_STRESS_SCENARIOS: narrowed, STUDIO_STRESS_REPEAT: "7" };
@@ -127,7 +127,7 @@ test("the stress shards of a narrowed plan, on-demand names included, together a
   assert.deepEqual(hostStressPlan({ ...mixed, STUDIO_STRESS_SHARD: "2" }, "trusted")?.scenarios, ["slash-menu"]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S5
 test("the Restricted Mode stress window belongs to shard 2 only", () => {
   assert.equal(hostStressPlan({ STUDIO_STRESS_SHARD: "1" }, "untrusted"), undefined);
   assert.deepEqual(hostStressPlan({ STUDIO_STRESS_SHARD: "2" }, "untrusted"), { repeat: DEFAULT_STRESS_REPEAT, scenarios: ["untrusted-read-only"] });
@@ -142,7 +142,7 @@ test("the Restricted Mode stress window belongs to shard 2 only", () => {
   assert.equal(hostStressPlan({ ...single, STUDIO_STRESS_SHARD: "2" }, "trusted"), undefined);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S5
 test("an invalid STUDIO_STRESS_SHARD fails before any window opens, naming the variable", () => {
   for (const value of ["0", "3", "one", "1.5", "1,2", "-1"]) {
     for (const host of ["trusted", "untrusted"] as const) {

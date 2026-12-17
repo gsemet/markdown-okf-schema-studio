@@ -3,12 +3,10 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-DELIV-012
 uuid: 0d0f45a1-da58-4bb5-867c-4e727d8845e4
 title: The site requirements viewer has a social card for each page
-description: When a maintainer builds the Pages site, the build SHALL write one
-  social picture for the index of the viewer and one for each feature category,
-  give each page of the viewer the Open Graph and Twitter tags that point to the
-  picture of its category (the index's own picture on the index), with its own
-  share title and a description without inline-code backticks or link syntax,
-  and give the requirements.html page the tags of the index.
+description: "When a maintainer builds the Pages site, Markdown OKF Studio SHALL write
+  a social picture for the viewer index and each feature category, and give each page
+  the Open Graph and Twitter tags that point to the picture of its category, with
+  its own share title and description."
 project: markdown-okf-schema-studio
 scope: delivery
 req_lifecycle: proposed
@@ -51,7 +49,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When a maintainer builds the Pages site, the build SHALL write one social picture for the index of the viewer and one for each feature category, give each page of the viewer the Open Graph and Twitter tags that point to the picture of its category (the index's own picture on the index), with its own share title and a description without inline-code backticks or link syntax, and give the `requirements.html` page the tags of the index.
+When a maintainer builds the Pages site, Markdown OKF Studio SHALL write a social picture for the
+viewer index and each feature category, and give each page the Open Graph and Twitter tags that
+point to the picture of its category, with its own share title and description.
 
 ### Scenario S1 (nominal): Tags of each page
 
@@ -99,6 +99,7 @@ When a maintainer builds the Pages site, the build SHALL write one social pictur
 
 - Method: Unit tests in test/site/requirementsViewer/cards.test.ts (tags, pictures per category, texts, "the index and category pictures are drawn", headline fit), shareText.test.ts (plain text, cut at a word, the shipped requirements) and write.test.ts (the requirements.html page).
 - Criteria: The tags and texts match the fixture; the pictures are 1200 x 630 PNG files; the longest category title stays above the brand bar.
+- Statement before the rewrite, kept for its details: When a maintainer builds the Pages site, the build SHALL write one social picture for the index of the viewer and one for each feature category, give each page of the viewer the Open Graph and Twitter tags that point to the picture of its category (the index's own picture on the index), with its own share title and a description without inline-code backticks or link syntax, and give the requirements.html page the tags of the index.
 
 <!-- okf:links:start -->
 ### Links

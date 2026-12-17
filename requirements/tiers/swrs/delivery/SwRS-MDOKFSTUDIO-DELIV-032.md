@@ -3,9 +3,9 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-DELIV-032
 uuid: 4a5bb1c8-09ce-46bf-87dc-96f700e82b43
 title: The package step refuses a VSIX that holds a secret
-description: When the package step has written the VSIX, the package step SHALL
-  scan every entry of the VSIX with the vendored gitleaks rules and the two
-  marketplace token rules, and SHALL fail on a finding.
+description: "When the package step has written the VSIX, Markdown OKF Studio SHALL
+  scan every entry of the VSIX with the vendored gitleaks rules and the two marketplace
+  token rules, and fail on a finding."
 project: markdown-okf-schema-studio
 scope: delivery
 req_lifecycle: proposed
@@ -40,7 +40,8 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the package step has written the VSIX, the package step SHALL scan every entry of the VSIX with the vendored gitleaks rules and the two marketplace token rules, and SHALL fail on a finding.
+When the package step has written the VSIX, Markdown OKF Studio SHALL scan every entry of the VSIX
+with the vendored gitleaks rules and the two marketplace token rules, and fail on a finding.
 
 ### Scenario S1 (nominal): Every entry of the VSIX is scanned and holds no secret
 

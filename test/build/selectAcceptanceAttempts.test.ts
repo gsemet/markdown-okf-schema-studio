@@ -36,7 +36,7 @@ const kept = (root: string, group: string): string | undefined => {
 };
 
 // "Re-run failed jobs" leaves attempt 1 of one group beside later attempts of another.
-// @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S9
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S3
 test("each group keeps the reports of its newest attempt, compared as a number", () => {
   const root = workspace();
   download(root, "e2e-acceptance-trust-security-attempt-2", "trust-security", "trust 2");
@@ -54,7 +54,7 @@ test("each group keeps the reports of its newest attempt, compared as a number",
 });
 
 // download-artifact extracts a single matching artifact straight into the destination folder.
-// @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S9
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S3
 test("the reports of a single downloaded artifact are read from the download folder itself", () => {
   const root = workspace();
   write(root, `${DOWNLOADS}/acceptance/trust-security/acceptance-manifest.json`, "only");
@@ -63,7 +63,7 @@ test("the reports of a single downloaded artifact are read from the download fol
   assert.match(output, /acceptance trust-security: kept the only downloaded artifact/u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S9
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S3
 test("a newest attempt without a report leaves the group missing: no older attempt stands in", () => {
   const root = workspace();
   download(root, "e2e-acceptance-trust-security-attempt-1", "trust-security", "trust 1");

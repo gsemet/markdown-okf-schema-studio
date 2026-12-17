@@ -3,11 +3,10 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-DELIV-016
 uuid: bc668feb-9316-4584-b18b-bd2d1a5f9da1
 title: The site requirements viewer plays a path of a use case map
-description: When the reader presses Play path N on a use case map, the viewer
-  SHALL light, in path order, every step of path N and every state at their
-  ends, the steps and states that path N shares with other paths included, with
-  a token in the colour of path N, and when the reader has asked for reduced
-  motion it SHALL do nothing.
+description: "When the reader presses Play path N on a use case map, Markdown OKF
+  Studio SHALL light, in path order, every step of path N and the states at their
+  ends, with a token in the colour of path N, and do nothing when the reader asked
+  for reduced motion."
 project: markdown-okf-schema-studio
 scope: delivery
 req_lifecycle: proposed
@@ -35,7 +34,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the reader presses Play path N on a use case map, the viewer SHALL light, in path order, every step of path N and every state at their ends, the steps and states that path N shares with other paths included, with a token in the colour of path N, and when the reader has asked for reduced motion it SHALL do nothing.
+When the reader presses Play path N on a use case map, Markdown OKF Studio SHALL light, in path
+order, every step of path N and the states at their ends, with a token in the colour of path N, and
+do nothing when the reader asked for reduced motion.
 
 ### Scenario S1 (nominal): Play a path through joined states
 
@@ -53,6 +54,7 @@ When the reader presses Play path N on a use case map, the viewer SHALL light, i
 
 - Method: Browser test "Play path 2 on the frozen BLOCK-014 map lights its three steps and four states, and nothing with reduced motion" in test/site/requirementsViewer/metroMap.browser.test.ts, on the frozen use case BLOCK-014 at 1280 px, in Chromium.
 - Criteria: With motion allowed the lit steps are exactly the three of path 2 and the lit states its four; with reduced motion nothing is lit.
+- Statement before the rewrite, kept for its details: When the reader presses Play path N on a use case map, the viewer SHALL light, in path order, every step of path N and every state at their ends, the steps and states that path N shares with other paths included, with a token in the colour of path N, and when the reader has asked for reduced motion it SHALL do nothing.
 
 <!-- okf:links:start -->
 ### Links

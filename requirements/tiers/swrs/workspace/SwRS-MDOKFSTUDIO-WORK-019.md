@@ -2,12 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-WORK-019
 uuid: 2099ed76-477c-4b3a-95d6-ab16a9451ea0
-title: Scrolling or clicking the preview reveals the source line
-description: When the reader scrolls the preview to another source line or
-  activates a rendered block outside edit mode, the extension SHALL reveal that
-  source line in the visible text editor that shows the preview's file, as the
-  settings allow, and leave every editor unmoved when no visible text editor
-  shows that file or the report names another file.
+title: "Scrolling or clicking the preview reveals the source line"
+description: "When the reader scrolls the preview to another source line or activates
+  a rendered block outside edit mode, Markdown OKF Studio SHALL reveal that source
+  line in the visible text editor that shows the file, as the settings allow, and
+  leave every editor unmoved when none shows it."
 project: markdown-okf-schema-studio
 scope: workspace
 req_lifecycle: proposed
@@ -68,7 +67,9 @@ supersedes: []
 
 ### Normative behavior
 
-When the reader scrolls the preview to another source line or activates a rendered block outside edit mode, the extension SHALL reveal that source line in the visible text editor that shows the preview's file (in a text diff, its side of the file scheme only), as the settings allow, and leave every editor unmoved when no visible text editor shows that file or the report names another file.
+When the reader scrolls the preview to another source line or activates a rendered block outside
+edit mode, Markdown OKF Studio SHALL reveal that source line in the visible text editor that shows
+the file, as the settings allow, and leave every editor unmoved when none shows it.
 
 ### Scenario S1 (nominal): Scrolling posts the new top line
 - GIVEN anchor mode and scrollEditorWithPreview on and the reader scrolling from line 10 to line 14.6
@@ -157,12 +158,6 @@ When the reader scrolls the preview to another source line or activates a render
 | the content under an unmoved selection changes, or a switch of the page hides or shows part of it (a collapsed properties table) | the next report carries the text as it then is |
 | no selected text | the report carries none |
 
-### Related requirements
-- SwRS-MDOKFSTUDIO-WORK-018: the reverse direction, from the text editor to the preview
-- SwRS-MDOKFSTUDIO-WORK-020: the anchor line that previewScroll reports
-- SwRS-MDOKFSTUDIO-WORK-021: the reading state that every previewScroll also reports
-- SwRS-MDOKFSTUDIO-WORK-016: a change of the scroll settings replaces the page document
-
 ### Verification notes
 - Method: test/page/readerScrollInChromium.test.ts (scenario 1, the scroll just after a height change, in Chromium started with `--disable-smooth-scrolling`, in the `visual` CI job: PageDown after the height change (a paragraph above the window hidden) and before its settling pass, the order of events proven by the probe, with a missed window repeated; the report after the change carries the browser's position and the line of that place, equal to the report of a plain scroll to the same place)
 - Method: test/integration/scroll-sync-suite.ts (scenarios 1 and 5: source follows preview, solo scenarios, scrolling must not edit the document)
@@ -174,6 +169,13 @@ When the reader scrolls the preview to another source line or activates a render
 - Method: test/page/pageSettings.test.ts (Defaults): "page settings default to following both ways, without selection marks or double-click reveal"; test/page/runtimeScroll.test.ts (the double click): "executes source and preview synchronization across layout changes" (a dblclick posts nothing more). The click path with scrollEditorWithPreview off has no test (untested); checked by reading revealFromPage and revealEditorLine.
 - Method: test/page/scrollSelection.test.ts (scenario 11: one text for several reports, a changed selection, no text) and, in Chromium in the `visual` CI job, test/page/frameReadsInChromium.test.ts (scenario 11: content hidden by an attribute, a style or a class, typed text and a collapsed properties table under an unmoved selection).
 - Criteria: readPreviewConfiguration returns true for no value of scrollEditorWithPreview; revealEditorLine returns before any reveal when scrollEditorWithPreview is false; the page registers no double-click listener; previewScroll is posted only when the rounded line changed; lastRevealedSourceLine equals the message line; visibleTextEditors is unchanged and the document equals the file on disk when no editor shows the file; revealEditorLine runs only when the resolved paths are equal or no file is named; the zero-based line is between 0 and lineCount - 1.
+- Statement details (scenarios S5, S6, S7): the side of a text diff that is the file counts as the text editor that shows it; a report that names another file moves no editor.
+
+### Related requirements
+- SwRS-MDOKFSTUDIO-WORK-018: the reverse direction, from the text editor to the preview
+- SwRS-MDOKFSTUDIO-WORK-020: the anchor line that previewScroll reports
+- SwRS-MDOKFSTUDIO-WORK-021: the reading state that every previewScroll also reports
+- SwRS-MDOKFSTUDIO-WORK-016: a change of the scroll settings replaces the page document
 
 <!-- okf:links:start -->
 ### Links
@@ -181,7 +183,7 @@ When the reader scrolls the preview to another source line or activates a render
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-WORK-005](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-005.md): The panes scroll together and the reading position survives updates
+  - [StRS-MDOKFSTUDIO-WORK-005](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-005.md): A writer sees both panes scroll together and keep the reading place
 - Depends on:
   - [SwRS-MDOKFSTUDIO-TRUST-011](../trust/SwRS-MDOKFSTUDIO-TRUST-011.md): A page message needs a registered type and a valid envelope
   - [SwRS-MDOKFSTUDIO-TRUST-013](../trust/SwRS-MDOKFSTUDIO-TRUST-013.md): A page message reaches its handler only if the gate of its type passes

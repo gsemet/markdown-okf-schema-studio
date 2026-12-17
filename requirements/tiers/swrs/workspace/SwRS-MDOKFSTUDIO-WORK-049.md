@@ -2,11 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-WORK-049
 uuid: 5276be3c-5149-41f4-81f6-eb4538d42a23
-title: Open in Studio at This Line opens a Studio tab at the caret's line and
-  keeps the text tab
-description: When the reader runs Open in Studio at This Line on a Markdown text
-  editor, the extension SHALL open a Studio tab of the file in the text editor's
-  group with the caret's line revealed and marked, and SHALL close no tab.
+title: "Open in Studio at This Line opens a Studio tab at the caret's line"
+description: "When the reader runs Open in Studio at This Line on a Markdown text
+  editor, Markdown OKF Studio SHALL open a Studio tab of the file in the group of
+  the text editor with the caret's line revealed and marked, and close no tab."
 project: markdown-okf-schema-studio
 scope: workspace
 req_lifecycle: proposed
@@ -33,11 +32,13 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## Open in Studio at This Line opens a Studio tab at the caret's line and keeps the text tab
+## Open in Studio at This Line opens a Studio tab at the caret's line
 
 ### Normative behavior
 
-When the reader runs Open in Studio at This Line on a Markdown text editor, the extension SHALL open a Studio tab of the file in the text editor's group with the caret's line revealed and marked, and SHALL close no tab.
+When the reader runs Open in Studio at This Line on a Markdown text editor, Markdown OKF Studio
+SHALL open a Studio tab of the file in the group of the text editor with the caret's line revealed
+and marked, and close no tab.
 
 ### Scenario S1 (nominal): Nominal case
 
@@ -66,5 +67,5 @@ When the reader runs Open in Studio at This Line on a Markdown text editor, the 
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-WORK-009](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-009.md): A reader sees the line of a jump marked in the side preview, opens Studio at a line, and gets the raw text on request
+  - [StRS-MDOKFSTUDIO-WORK-009](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-009.md): A reader sees a jump marked and opens Studio at a line or the raw text
 <!-- okf:links:end -->

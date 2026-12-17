@@ -2,13 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-WORK-005
 uuid: 38bfbca5-39ed-4c50-b961-83a49fb2da8e
-title: The Open With editor shows its own Markdown file
-description: When a reader opens a .md file with the optional Markdown
-  OKF-Schema Studio editor through Open With, the extension SHALL resolve the
-  editor at once and show that file in a tab that keeps showing it whatever
-  editor becomes active, leave the other previews open, and show a page that
-  names the refusal or the failure when the document is not a saved .md file or
-  the preview cannot be created.
+title: "A reader opens a Markdown file in its own tab with Open With"
+description: "When a reader opens a .md file with the Studio editor through Open With,
+  Markdown OKF Studio SHALL show that file in a tab that keeps showing it whatever
+  editor becomes active, and leave the other previews open."
 project: markdown-okf-schema-studio
 scope: workspace
 req_lifecycle: proposed
@@ -43,11 +40,13 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## The Open With editor shows its own Markdown file
+## A reader opens a Markdown file in its own tab with Open With
 
 ### Normative behavior
 
-When a reader opens a .md file with the optional Markdown OKF-Schema Studio editor through Open With, the extension SHALL resolve the editor at once and show that file in a tab that keeps showing it whatever editor becomes active, leave the other previews open, and show a page that names the refusal or the failure when the document is not a saved .md file or the preview cannot be created.
+When a reader opens a .md file with the Studio editor through Open With, Markdown OKF Studio SHALL
+show that file in a tab that keeps showing it whatever editor becomes active, and leave the other
+previews open.
 
 ### Scenario S1 (nominal): Declared editor
 
@@ -91,16 +90,17 @@ When a reader opens a .md file with the optional Markdown OKF-Schema Studio edit
 | the creation of the session throws, the editor is resolved | the page shows a status page Preview unavailable with the error message, in the status region |
 | the session exists and its first render throws | the session status becomes error with the message, and no exception reaches VS Code |
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-WORK-003: the side preview that follows the active editor, which an Open With tab never is.
-
 ### Verification notes
 
 - Method: test/security/package-contract.test.ts, unit test "contributes only opt-in Markdown OKF-Schema Studio commands" (Declared editor: compares customEditors with deepEqual).
 - Method: test/integration/stockCoexistence.test.ts (Declared editor: opens a file with vscode.openWith and the editor view type; The tab shows its own file: checks the active session's document, the no-follow boundary is by reading createSession(..., followsActiveEditor false) in resolvePreviewEditor; The editor opens before the render ends: "Open With stayed loading while MyST was rendering" uses setRenderDelayForTests(2000) and asserts the pending page, then the delayed fixture view; Other previews stay open: asserts both, "opening the direct MyST editor disposed the existing side preview" and "splitting the MyST editor closed its original liveview tab").
 - Method: test/host/lifeReq.requirements.test.ts, unit tests "the Open With editor explains that it needs a Markdown file" (A document that is not a saved Markdown file: reads resolvePreviewEditor) and "a failure while opening the Open With editor shows its message on the page" (A failure while opening: reads the catch block of resolvePreviewEditor).
 - Criteria: customEditors equals the expected single entry; the session's followsActiveEditor is false and its title is the file name; the open command resolves in under 1000 ms and the status is pending until the render is ready; sidePreviewDisposed is false and the original tab is still in the tab list; the page holds the missing-source status with the message Markdown OKF-Schema Studio requires a Markdown file.; the status region holds the error status with the message.
+- Statement details moved here (scenarios S3, S5, S6): the editor resolves at once, before the render ends; when the document is not a saved .md file or the preview cannot be created, a page names the refusal or the failure.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-WORK-003: the side preview that follows the active editor, which an Open With tab never is.
 
 <!-- okf:links:start -->
 ### Links
@@ -108,5 +108,5 @@ When a reader opens a .md file with the optional Markdown OKF-Schema Studio edit
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-WORK-001](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-001.md): A writer opens previews beside the editor or as tabs, beside the built-in preview
+  - [StRS-MDOKFSTUDIO-WORK-001](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-001.md): A writer opens previews beside the editor or as tabs
 <!-- okf:links:end -->

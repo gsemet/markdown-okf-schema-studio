@@ -2,11 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-WORK-024
 uuid: 42644ca2-4555-4d4c-b932-d21aa5be55a7
-title: The Studio runs beside the built-in Markdown preview
-description: While the Studio runs, the extension SHALL open its side preview
-  beside an open built-in Markdown preview and leave that preview, its commands,
-  the native text diff and every markdown.preview setting and style setting of
-  the built-in Markdown preview as they were.
+title: "Markdown OKF Studio runs beside the built-in Markdown preview"
+description: "While the extension runs, Markdown OKF Studio SHALL open its side preview
+  beside an open built-in Markdown preview and leave that preview, its commands, the
+  native text diff and its settings as they were."
 project: markdown-okf-schema-studio
 scope: workspace
 req_lifecycle: proposed
@@ -37,11 +36,13 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## The Studio runs beside the built-in Markdown preview
+## Markdown OKF Studio runs beside the built-in Markdown preview
 
 ### Normative behavior
 
-While the Studio runs, the extension SHALL open its side preview beside an open built-in Markdown preview and leave that preview, its commands, the native text diff and every markdown.preview setting and style setting of the built-in Markdown preview as they were.
+While the extension runs, Markdown OKF Studio SHALL open its side preview beside an open built-in
+Markdown preview and leave that preview, its commands, the native text diff and its settings as they
+were.
 
 ### Scenario S1 (nominal): Both open
 
@@ -71,6 +72,7 @@ While the Studio runs, the extension SHALL open its side preview beside an open 
 
 - Method: test/integration/stockCoexistence.test.ts (both open, stock settings snapshot by snapshotStockSettings before and after, native diff). The Studio settings scenario is checked in test/core/configuration/settingsRegistry.test.ts (own prefix, no write to a markdown.* setting, one reader); it is checked by reading the code, where no write to a markdown.* key exists; since CR-445 the one source that writes a setting is src/host-vscode/vscodeHost.ts, for the Studio settings and workbench.editorAssociations only (test/core/configuration/settingsRegistry.test.ts, writers assertion; test/host/openAtLine.test.ts, the writer refuses a markdown.preview key).
 - Criteria: the two snapshots are equal, the stock custom editor tab count does not drop and the diff tab opens.
+- Statement detail (scenario S2): the settings left as they were are every markdown.preview setting and every style setting of the built-in Markdown preview.
 
 <!-- okf:links:start -->
 ### Links
@@ -78,5 +80,5 @@ While the Studio runs, the extension SHALL open its side preview beside an open 
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-WORK-001](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-001.md): A writer opens previews beside the editor or as tabs, beside the built-in preview
+  - [StRS-MDOKFSTUDIO-WORK-001](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-001.md): A writer opens previews beside the editor or as tabs
 <!-- okf:links:end -->

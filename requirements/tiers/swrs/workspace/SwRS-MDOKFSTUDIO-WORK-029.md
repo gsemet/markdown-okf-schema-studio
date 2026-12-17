@@ -2,11 +2,9 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-WORK-029
 uuid: 1936f6fb-193d-4705-95c6-c1885473a447
-title: A document opens in preview mode and E switches to edit mode
-description: 'When a document opens in a panel, the extension SHALL start the page
-  in preview mode, unless the saved state of that same document holds edit mode, and
-  while the page is in preview mode the extension SHALL switch to edit mode when E
-  is pressed alone outside any text field.'
+title: "A document opens in preview mode unless it was left in edit mode"
+description: "When a document opens in a panel, Markdown OKF Studio SHALL start the
+  page in preview mode, unless the saved state of that same document holds edit mode."
 project: markdown-okf-schema-studio
 scope: workspace
 req_lifecycle: proposed
@@ -15,6 +13,8 @@ origin: native
 tier: SwRS
 derives_from:
 - StRS-MDOKFSTUDIO-EDIT-002
+relates_to:
+- SwRS-MDOKFSTUDIO-WORK-062
 scenarios:
 - id: S1
   title: Another document replaces the one shown in the panel
@@ -22,27 +22,22 @@ scenarios:
   title: A fresh panel
 - id: S3
   title: The same document reloads
-- id: S4
-  title: E switches to edit mode
-- id: S5
-  title: E with a modifier or in a text field
 annotation_exemption: false
 exemption_reason:
 derived_by: []
 implemented_in_files:
-- src/page/features/editMode.ts
 - src/page/runtime.ts
 tested_in_files:
-- test/integration/realInput/editorWidgets.ts
 - test/page/runtimeOpenInPreview.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
 
-## A document opens in preview mode and E switches to edit mode
+## A document opens in preview mode unless it was left in edit mode
 
 ### Normative behavior
 
-When a document opens in a panel, the extension SHALL start the page in preview mode, unless the saved state of that same document holds edit mode, and while the page is in preview mode the extension SHALL switch to edit mode when E is pressed alone outside any text field.
+When a document opens in a panel, Markdown OKF Studio SHALL start the page in preview mode, unless
+the saved state of that same document holds edit mode.
 
 ### Scenario S1 (nominal): Another document replaces the one shown in the panel
 
@@ -62,22 +57,15 @@ When a document opens in a panel, the extension SHALL start the page in preview 
 - WHEN the page reloads
 - THEN the page starts in edit mode (see SwRS-MDOKFSTUDIO-WORK-028)
 
-### Scenario S4 (nominal): E switches to edit mode
-
-- GIVEN a page in preview mode with a working Edit button
-- WHEN E is pressed alone, with focus outside any text field
-- THEN the page switches to edit mode as the Edit button does
-
-### Scenario S5 (boundary): E with a modifier or in a text field
-
-- GIVEN a page in preview mode
-- WHEN E is pressed with Ctrl, Cmd, Alt or Shift, or inside an input, a text area, a select or an editable element
-- THEN the mode stays unchanged and the key is not intercepted
-
 ### Verification notes
 
 - Method: page tests (`test/page/runtimeOpenInPreview.test.ts`).
 - Criteria: the page starts in preview mode after a saved state of another document and in a fresh panel; the E key sets edit mode only as described.
+- Statement detail moved out: the switch to edit mode by the E key is the behaviour of its own SwRS (see SwRS-MDOKFSTUDIO-WORK-062).
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-WORK-062: the E key switches the page to edit mode
 
 <!-- okf:links:start -->
 ### Links
@@ -86,4 +74,6 @@ When a document opens in a panel, the extension SHALL start the page in preview 
 
 - Derives from:
   - [StRS-MDOKFSTUDIO-EDIT-002](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-002.md): A writer switches edit mode and finds it as left
+- Relates to:
+  - [SwRS-MDOKFSTUDIO-WORK-062](SwRS-MDOKFSTUDIO-WORK-062.md): Markdown OKF Studio switches to edit mode when E is pressed
 <!-- okf:links:end -->

@@ -2,11 +2,10 @@
 type: StRS
 id: StRS-MDOKFSTUDIO-WORK-005
 uuid: d01c4567-6bd6-4a61-8877-fa513ab06ba6
-title: The panes scroll together and the reading position survives updates
-description: When a writer scrolls the text editor or a reader scrolls or clicks
-  in the preview, the Studio SHALL bring the other pane to the same place in the
-  document, as the scroll synchronization settings allow, and keep the preview
-  on the same text when it updates, resizes or the text above it changes.
+title: "A writer sees both panes scroll together and keep the reading place"
+description: "When a writer scrolls the text editor or a reader scrolls or clicks
+  in the preview, Markdown OKF Studio SHALL bring the other pane to the same place,
+  as the settings allow, and keep the preview on the same text through updates."
 project: markdown-okf-schema-studio
 scope: workspace
 req_lifecycle: proposed
@@ -19,27 +18,31 @@ scenarios:
   title: Scroll one pane, the other follows
 - id: S2
   title: The reading line survives an update
-user_need: As a writer, I scroll the source and the preview shows the same
-  passage; as a reader, I scroll or click in the rendered text and the source
-  editor shows where that text comes from; and I keep my place when images load,
-  the pane is resized, the zoom changes or lines are added above me.
+user_need: "A writer needs the source and the preview to show the same passage, and
+  a reader needs to keep their place when images load, panes resize or lines are added
+  above, so that the two panes read as one view."
 derived_by:
 - SwRS-MDOKFSTUDIO-WORK-018
 - SwRS-MDOKFSTUDIO-WORK-019
 - SwRS-MDOKFSTUDIO-WORK-020
 - SwRS-MDOKFSTUDIO-WORK-021
+- SwRS-MDOKFSTUDIO-WORK-060
 default_owner_email: gaetan@xeberon.net
 ---
 
-## The panes scroll together and the reading position survives updates
+## A writer sees both panes scroll together and keep the reading place
 
 ### Normative behavior
 
-When a writer scrolls the text editor or a reader scrolls or clicks in the preview, the Studio SHALL bring the other pane to the same place in the document, as the scroll synchronization settings allow, and keep the preview on the same text when it updates, resizes or the text above it changes.
+When a writer scrolls the text editor or a reader scrolls or clicks in the preview, Markdown OKF
+Studio SHALL bring the other pane to the same place, as the settings allow, and keep the preview on
+the same text through updates.
 
 ### Preserved stakeholder intent
 
-As a writer, I scroll the source and the preview shows the same passage; as a reader, I scroll or click in the rendered text and the source editor shows where that text comes from; and I keep my place when images load, the pane is resized, the zoom changes or lines are added above me.
+A writer needs the source and the preview to show the same passage, and a reader needs to keep their
+place when images load, panes resize or lines are added above, so that the two panes read as one
+view.
 
 ### Rationale and constraints
 
@@ -99,5 +102,6 @@ sequenceDiagram
   - [SwRS-MDOKFSTUDIO-WORK-018](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-018.md): Scrolling the text editor scrolls the preview to the same line
   - [SwRS-MDOKFSTUDIO-WORK-019](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-019.md): Scrolling or clicking the preview reveals the source line
   - [SwRS-MDOKFSTUDIO-WORK-020](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-020.md): Both panes share one reading anchor that survives updates
-  - [SwRS-MDOKFSTUDIO-WORK-021](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-021.md): The reading state of recent documents is saved within bounds
+  - [SwRS-MDOKFSTUDIO-WORK-021](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-021.md): A burst of reading-state reports reaches the host as few states
+  - [SwRS-MDOKFSTUDIO-WORK-060](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-060.md): Markdown OKF Studio restores the reading state of recent documents
 <!-- okf:links:end -->

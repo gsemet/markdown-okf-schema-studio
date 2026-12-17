@@ -3,11 +3,10 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-DELIV-021
 uuid: 92a9b42e-11d0-408e-93a1-eae9e3685d22
 title: Each screenshot of the site gallery has its own stable link
-description: Each screenshot of the site gallery SHALL have the URL
-  `gallery.html#<capture id>`, with the capture id built from the scenario and
-  step ids, so that opening it shows that screenshot, moving to another
-  screenshot changes it, Back and Forward show the screenshots seen, and an
-  unknown id shows a notice and no viewer.
+description: "Markdown OKF Studio SHALL give each screenshot of the site gallery its
+  own URL, built from the scenario and step ids, that opens that screenshot, with
+  Back and Forward showing the screenshots seen and an unknown id showing a notice
+  and no viewer."
 project: markdown-okf-schema-studio
 scope: delivery
 req_lifecycle: proposed
@@ -42,7 +41,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-Each screenshot of the site gallery SHALL have the URL `gallery.html#<capture id>`, with the capture id built from the scenario and step ids, so that opening it shows that screenshot, moving to another screenshot changes it, Back and Forward show the screenshots seen, and an unknown id shows a notice and no viewer.
+Markdown OKF Studio SHALL give each screenshot of the site gallery its own URL, built from the
+scenario and step ids, that opens that screenshot, with Back and Forward showing the screenshots
+seen and an unknown id showing a notice and no viewer.
 
 ### Scenario S1 (nominal): A reader follows a screenshot's link
 
@@ -78,6 +79,7 @@ Each screenshot of the site gallery SHALL have the URL `gallery.html#<capture id
 
 - Method: Unit tests in test/site/gallery.test.ts (the ids, the fragments and the page markup) and a Chromium test in test/site/galleryLinks.browser.test.ts that serves the built page as static files.
 - Criteria: Each id and fragment is the expected one and unique on the page; in Chromium the URL, the tab title, the viewer position, the focus and the notice follow clicks, keys, Back, Forward, a direct load and a reload, with no page error. The Chromium test is skipped where no Chromium can start, unless STUDIO_REQUIRE_CHROMIUM=1.
+- Statement before the rewrite, kept for its details: Each screenshot of the site gallery SHALL have the URL `gallery.html#<capture id>`, with the capture id built from the scenario and step ids, so that opening it shows that screenshot, moving to another screenshot changes it, Back and Forward show the screenshots seen, and an unknown id shows a notice and no viewer.
 
 <!-- okf:links:start -->
 ### Links

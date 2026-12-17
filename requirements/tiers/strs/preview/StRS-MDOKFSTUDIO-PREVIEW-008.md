@@ -99,5 +99,5 @@ An unknown mode is dropped and the stored mode stays.
   - [SwRS-MDOKFSTUDIO-PREVIEW-027](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-027.md): The Current mode follows the VS Code theme and redraws on change
 - Depends on:
   - [SwRS-MDOKFSTUDIO-WORK-027](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-027.md): A view choice made on the page is stored for the workspace
-  - [SwRS-MDOKFSTUDIO-WORK-028](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-028.md): A new page starts each view choice from the panel, stored or default value
+  - [SwRS-MDOKFSTUDIO-WORK-028](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-028.md): A new page starts each view choice from its saved or default value
 <!-- okf:links:end -->

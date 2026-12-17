@@ -107,7 +107,7 @@ export async function run(): Promise<void> {
       sourceFile: fixturePath,
     });
     const roles = getLivePreviewRolesForTests();
-    // @tests_req SwRS-MDOKFSTUDIO-WORK-009#S3
+    // @tests_req SwRS-MDOKFSTUDIO-WORK-058#S1
     assert.equal(roles.length, 2, "both restored panels keep a live preview session");
     assert.deepEqual(roles.map((role) => role.followsActiveEditor), [false, true]);
     // @tests_req SwRS-MDOKFSTUDIO-WORK-006#S2

@@ -2,12 +2,10 @@
 type: StRS
 id: StRS-MDOKFSTUDIO-WORK-006
 uuid: e890a901-dcbc-4816-8bf4-c7c922ac9233
-title: "Previews come back after a reload, and each document keeps its reading place
-  and view choices"
+title: "A reader finds previews and view choices again after a reload"
 description: "When VS Code restores its window or a reader returns to a document,
-  the Studio SHALL bring the previews back on their documents at the reading state
-  they had, give each document its own reading place and view choices, and keep the
-  view choices the reader made for the workspace, leaving every file as it was."
+  Markdown OKF Studio SHALL bring the previews back on their documents at the reading
+  state they had and keep the reader's view choices for the workspace."
 project: markdown-okf-schema-studio
 scope: workspace
 req_lifecycle: proposed
@@ -20,11 +18,9 @@ scenarios:
   title: A reload brings the preview back
 - id: S2
   title: A view choice is remembered
-user_need: "As a reader, I reload the window and my previews come back on the same
-  documents, at the same place, with their open sections. I return to a document and
-  find it at its own place, with its own Description choice. The view choices I made
-  (zoom, width, table of contents and the others) are found again when I reopen a
-  preview of the same workspace."
+user_need: "A reader needs previews to come back on the same documents, places and
+  open sections, with the view choices already made, so that a reload costs no reading
+  context."
 derived_by:
 - SwRS-MDOKFSTUDIO-FM-005
 - SwRS-MDOKFSTUDIO-WORK-009
@@ -35,15 +31,18 @@ derived_by:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## Previews come back after a reload, and each document keeps its reading place and view choices
+## A reader finds previews and view choices again after a reload
 
 ### Normative behavior
 
-When VS Code restores its window or a reader returns to a document, the Studio SHALL bring the previews back on their documents at the reading state they had, give each document its own reading place and view choices, and keep the view choices the reader made for the workspace, leaving every file as it was.
+When VS Code restores its window or a reader returns to a document, Markdown OKF Studio SHALL bring
+the previews back on their documents at the reading state they had and keep the reader's view
+choices for the workspace.
 
 ### Preserved stakeholder intent
 
-As a reader, I reload the window and my previews come back on the same documents, at the same place, with their open sections. I return to a document and find it at its own place, with its own Description choice. The view choices I made (zoom, width, table of contents and the others) are found again when I reopen a preview of the same workspace.
+A reader needs previews to come back on the same documents, places and open sections, with the view
+choices already made, so that a reload costs no reading context.
 
 ### Rationale and constraints
 
@@ -93,9 +92,9 @@ stateDiagram-v2
 
 - Derived by:
   - [SwRS-MDOKFSTUDIO-FM-005](../../swrs/frontmatter/SwRS-MDOKFSTUDIO-FM-005.md): A writer collapses the Description column and the choice is kept
-  - [SwRS-MDOKFSTUDIO-WORK-009](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-009.md): Each preview has its own state and only the newest follows
-  - [SwRS-MDOKFSTUDIO-WORK-021](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-021.md): The reading state of recent documents is saved within bounds
+  - [SwRS-MDOKFSTUDIO-WORK-009](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-009.md): Each preview has its own session and state
+  - [SwRS-MDOKFSTUDIO-WORK-021](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-021.md): A burst of reading-state reports reaches the host as few states
   - [SwRS-MDOKFSTUDIO-WORK-022](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-022.md): A restored panel reopens its document or explains why it cannot
   - [SwRS-MDOKFSTUDIO-WORK-027](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-027.md): A view choice made on the page is stored for the workspace
-  - [SwRS-MDOKFSTUDIO-WORK-028](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-028.md): A new page starts each view choice from the panel, stored or default value
+  - [SwRS-MDOKFSTUDIO-WORK-028](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-028.md): A new page starts each view choice from its saved or default value
 <!-- okf:links:end -->

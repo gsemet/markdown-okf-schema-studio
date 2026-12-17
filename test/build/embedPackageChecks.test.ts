@@ -91,7 +91,7 @@ test("the build accepts a folder of JavaScript and the allowed files", () => {
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EMBED-020#S4
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-025#S1
 test("the build refuses an unlisted constructor call in a node_modules input of the host bundle", () => {
   const folder = folderWith(CLEAN_PACKAGE);
   const sources = sourcesWith({ "node_modules/dep/index.js": `module.exports = ${NF}('a', 'return a');\n` });
@@ -104,7 +104,7 @@ test("the build refuses an unlisted constructor call in a node_modules input of 
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EMBED-020#S4
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-025#S1
 test("the build accepts an eval hit listed with the right count", () => {
   const folder = folderWith(CLEAN_PACKAGE);
   const sources = sourcesWith({ "node_modules/dep/index.js": `a = ${NF}('x'); b = ${NF}('y'); c = ${FN}('z');\n` });
@@ -120,7 +120,7 @@ test("the build accepts an eval hit listed with the right count", () => {
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EMBED-020#S4
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-025#S1
 test("the build refuses a listed eval hit whose count differs", () => {
   const folder = folderWith(CLEAN_PACKAGE);
   const sources = sourcesWith({ "src/a.ts": `${EV}('1'); ${EV}('2');\n` });
@@ -134,7 +134,7 @@ test("the build refuses a listed eval hit whose count differs", () => {
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EMBED-020#S4
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-025#S1
 test("the build refuses an allowlist entry that matches nothing", () => {
   const folder = folderWith(CLEAN_PACKAGE);
   const sources = sourcesWith({ "src/a.ts": "export const a = 1;\n" });
@@ -148,7 +148,7 @@ test("the build refuses an allowlist entry that matches nothing", () => {
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EMBED-020#S4
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-025#S1
 test("the build refuses an unlisted eval hit in an input of the render worker", () => {
   const folder = folderWith(CLEAN_PACKAGE);
   const sources = sourcesWith({ "node_modules/dep/worker.js": `x = ${FN}('return 1')();\n` });
@@ -161,7 +161,7 @@ test("the build refuses an unlisted eval hit in an input of the render worker", 
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EMBED-020#S4
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-025#S1
 test("the build refuses an eval allowlist entry on the schema validation path", () => {
   const folder = folderWith(CLEAN_PACKAGE);
   const sources = sourcesWith({ "src/core/frontmatter/x.ts": `${EV}('1');\n` });

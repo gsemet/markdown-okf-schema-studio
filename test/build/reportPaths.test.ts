@@ -26,7 +26,7 @@ const under = (file: string | undefined, folder: string): boolean => {
   return !relative.startsWith("..") && !path.isAbsolute(relative);
 };
 
-// @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S14
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S7
 test("with STUDIO_PERF_LAUNCH the launcher's files go under the folder of that perf launch", () => {
   const folder = path.join(REPORTS, "perf", "runs", "launch-2");
   const { status, stderr, paths } = roots({ STUDIO_PERF_LAUNCH: "2" });
@@ -38,7 +38,7 @@ test("with STUDIO_PERF_LAUNCH the launcher's files go under the folder of that p
   assert.equal(paths.PERF547_REPORT, path.join(REPORTS, "probe", "perf-547.json"));
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S14
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S7
 test("without STUDIO_PERF_LAUNCH every path is under out/reports/e2e", () => {
   const folder = path.join(REPORTS, "e2e");
   const { status, stderr, paths } = roots({});
@@ -48,7 +48,7 @@ test("without STUDIO_PERF_LAUNCH every path is under out/reports/e2e", () => {
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S14
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S7
 test("a STUDIO_PERF_LAUNCH other than 1, 2 or 3 is refused: it would build a path", () => {
   for (const value of ["0", "4", "../e2e", ""]) {
     const { status, stderr } = roots({ STUDIO_PERF_LAUNCH: value });
@@ -58,7 +58,7 @@ test("a STUDIO_PERF_LAUNCH other than 1, 2 or 3 is refused: it would build a pat
 });
 
 // The launcher itself sets the variable from its arguments, before `reportPaths.ts` loads.
-// @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S14
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S7
 test("the first import of the launcher sets STUDIO_PERF_LAUNCH before the report roots load", () => {
   const script = `
     process.argv.splice(1, 0, "run-tests.js"); // as a script run: argv[1] is the script, the arguments follow

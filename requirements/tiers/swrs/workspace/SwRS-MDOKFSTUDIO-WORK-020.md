@@ -2,12 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-WORK-020
 uuid: 933f6c92-10de-4ae6-9f2a-190702457ff2
-title: Both panes share one reading anchor that survives updates
-description: When a preview is scrolled, rebuilt, re-laid out or edited, the
-  extension SHALL define its scroll anchor as a source line (the editor's first
-  visible line, and the preview's line at its reading line below the sticky
-  heading band, with the very top of the page always being line 1) and keep that
-  anchor through the update.
+title: "Both panes share one reading anchor that survives updates"
+description: "When a preview is scrolled, rebuilt, re-laid out or edited, Markdown
+  OKF Studio SHALL define its scroll anchor as a source line and keep that anchor
+  through the update."
 project: markdown-okf-schema-studio
 scope: workspace
 req_lifecycle: proposed
@@ -66,7 +64,8 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When a preview is scrolled, rebuilt, re-laid out or edited, the extension SHALL define its scroll anchor as a source line (the editor's first visible line, and the preview's line at its reading line below the sticky heading band, with the very top of the page always being line 1) and keep that anchor through the update.
+When a preview is scrolled, rebuilt, re-laid out or edited, Markdown OKF Studio SHALL define its
+scroll anchor as a source line and keep that anchor through the update.
 
 ### Scenario S1 (nominal): Reading the anchor line
 | Input | Outcome |
@@ -133,18 +132,6 @@ When a preview is scrolled, rebuilt, re-laid out or edited, the extension SHALL 
 | a layout change (an image that loads late, a resize, a width mode) with the stored anchor far from the viewport | the settling pass reads the blocks near the viewport and the anchor block only, and the anchor stays at the reading line |
 | a block added or removed, or a mapping attribute rewritten | the page lists its mapped blocks again; a change of layout alone does not list them again |
 
-### Known issues
-- Known issue: the reader's scroll that reaches the page just before the pass is kept, so the content under the reader moves once by the height the change added or removed above the reading line (36 px for a paragraph of 36 px hidden above the window, in Chromium). The page does not scroll again to hide that move.
-- Known issue: the press on the scroll bar is recognised as the reader's input only where the page shows its scroll bar (a target of the root element beyond the content's width); a webview that hides it gets the other inputs only, and a drag of a hidden scroll bar is not an input the page sees.
-- Known issue: what the test in Chromium proves is the scrolling key. A Playwright wheel reaches the page only after the first frame that follows a held main thread, which has already run the pass, so the wheel, the touch and the scroll-bar press are proved by the tests of the page with a clock of their own, not in Chromium, and a smooth scroll of a wheel or a touch (never animated by a Playwright wheel) was not measured; a smooth scroll of a key (about 150 ms in Chromium 156) was run through the pass and was not cut. The Chromium test starts the browser with smooth scrolling off: with it on, as headless Chromium has it on Linux, the key scroll is animated and its first scroll event comes after the pass, so the one-frame window is missed and the test fails. Neither has been seen in a real VS Code window. On a slow machine the key can come before the test's hold of the main thread starts: that run is valid when the order of events holds, and a missed window is repeated.
-- Known issue: a scroll the page makes itself (the find bar's next match, a block selection, an edit mode switch) in the frame of a height change, before the pass, is not an input of the reader and is taken back to the stored anchor without a report.
-
-### Related requirements
-- SwRS-MDOKFSTUDIO-PREVIEW-002: the line numbers of the source mapping
-- SwRS-MDOKFSTUDIO-PREVIEW-045: the sticky band
-- SwRS-MDOKFSTUDIO-WORK-018: the scroll from the text editor to the preview
-- SwRS-MDOKFSTUDIO-WORK-019: the scroll from the preview to the text editor
-
 ### Verification notes
 - Method: test/page/runtimeScroll.test.ts, `a pending layout-induced scroll does not replace the reading anchor` distinguishes changed block geometry from the unchanged geometry in `a viewport resize fired before the scroll it accompanies does not pull the page back`.
 - Method: test/core/scroll/anchorPolicy.test.ts (scenarios 1, 2, 5: "converts lines to scroll positions and back through the reading offset", "reports the editor top line as the floor of the anchor", "ramps the reading line so the top of the page is line 1", "anchors long paragraphs at the start of each source line", "falls back to block bounds when paragraph lines cannot be measured", "shifts the anchor when lines change above it only")
@@ -159,6 +146,19 @@ When a preview is scrolled, rebuilt, re-laid out or edited, the extension SHALL 
 - Method: test/page/lifeReq.requirements.test.ts (scenario 8: "the page uses only mapped blocks of its own document and file that are visible": the reported line changes when a block names another file or document, has a line that is not a positive integer, or has no height, as the block list of src/page/features/blockLayout.ts keeps only the blocks that pass the checks) and test/core/mapping/sourceMapping.test.ts (the same rules on parseSourceMappings: "keeps only active-document mappings in DOM order for ties", "accepts Windows separators without weakening document identity")
 - Criteria (scenario 4, the reader's scroll): the page's scrollY after the pass equals the browser's position at the scroll event, the report after the change carries that position as scrollTop and the anchor line of that place on the new layout, and no report carries the old anchor; with no input of the reader within the 400 ms the pass re-applies the stored anchor and posts nothing.
 - Criteria: lineAtScrollTop(0) is 1 and editorTopLine floors the anchor; buildAnchorMap holds one point per line it is given (the lines of the measured zone); initialAnchorLine returns the stored anchor first, then the editor line, then undefined; the anchor line is unchanged and the heading offset stays within 40 px; shiftLineForEdits returns line + delta only for changes that end above the anchor; the element's viewport top is unchanged while typing and follows an explicit scroll; the html matches the attribute patterns; the block list holds only the elements that pass the checks (own document, own file, a positive integer line); on a document of any length the page reads the geometry of a bounded number of blocks (the measured zone) at the opening, on a scroll and on a settling pass.
+- Statement details (scenarios S1, S5): the anchor is the editor's first visible line, and in the preview the line at its reading line below the sticky heading band, the very top of the page always being line 1.
+
+### Known issues
+- Known issue: the reader's scroll that reaches the page just before the pass is kept, so the content under the reader moves once by the height the change added or removed above the reading line (36 px for a paragraph of 36 px hidden above the window, in Chromium). The page does not scroll again to hide that move.
+- Known issue: the press on the scroll bar is recognised as the reader's input only where the page shows its scroll bar (a target of the root element beyond the content's width); a webview that hides it gets the other inputs only, and a drag of a hidden scroll bar is not an input the page sees.
+- Known issue: what the test in Chromium proves is the scrolling key. A Playwright wheel reaches the page only after the first frame that follows a held main thread, which has already run the pass, so the wheel, the touch and the scroll-bar press are proved by the tests of the page with a clock of their own, not in Chromium, and a smooth scroll of a wheel or a touch (never animated by a Playwright wheel) was not measured; a smooth scroll of a key (about 150 ms in Chromium 156) was run through the pass and was not cut. The Chromium test starts the browser with smooth scrolling off: with it on, as headless Chromium has it on Linux, the key scroll is animated and its first scroll event comes after the pass, so the one-frame window is missed and the test fails. Neither has been seen in a real VS Code window. On a slow machine the key can come before the test's hold of the main thread starts: that run is valid when the order of events holds, and a missed window is repeated.
+- Known issue: a scroll the page makes itself (the find bar's next match, a block selection, an edit mode switch) in the frame of a height change, before the pass, is not an input of the reader and is taken back to the stored anchor without a report.
+
+### Related requirements
+- SwRS-MDOKFSTUDIO-PREVIEW-002: the line numbers of the source mapping
+- SwRS-MDOKFSTUDIO-PREVIEW-045: the sticky band
+- SwRS-MDOKFSTUDIO-WORK-018: the scroll from the text editor to the preview
+- SwRS-MDOKFSTUDIO-WORK-019: the scroll from the preview to the text editor
 
 <!-- okf:links:start -->
 ### Links
@@ -166,7 +166,7 @@ When a preview is scrolled, rebuilt, re-laid out or edited, the extension SHALL 
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-WORK-005](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-005.md): The panes scroll together and the reading position survives updates
+  - [StRS-MDOKFSTUDIO-WORK-005](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-005.md): A writer sees both panes scroll together and keep the reading place
 - Depends on:
   - [SwRS-MDOKFSTUDIO-PREVIEW-002](../preview/SwRS-MDOKFSTUDIO-PREVIEW-002.md): Every rendered block maps to its absolute source lines
 <!-- okf:links:end -->

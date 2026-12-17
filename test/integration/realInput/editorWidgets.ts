@@ -769,7 +769,7 @@ export async function scenarioEditAffordances(page: Page, evidence: Evidence): P
  * RI-T16: turning edit mode on keeps the reading layout of paragraphs that are not being edited.
  * @tests_req SwRS-MDOKFSTUDIO-EDIT-002#S1
  * @tests_req SwRS-MDOKFSTUDIO-EDIT-002#S3
- * @tests_req SwRS-MDOKFSTUDIO-WORK-029#S4
+ * @tests_req SwRS-MDOKFSTUDIO-WORK-062#S1
  */
 export async function scenarioEditModeNoReflow(page: Page, evidence: Evidence): Promise<void> {
   const WORDS = "alpha bravo charlie delta echo foxtrot golf hotel india juliet kilo lima mike november";

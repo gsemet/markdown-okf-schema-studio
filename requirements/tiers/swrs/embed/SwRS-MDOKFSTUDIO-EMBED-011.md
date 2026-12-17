@@ -2,11 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EMBED-011
 uuid: a35ac008-fa59-4a61-9e01-8c617f3f6fbe
-title: refresh, theme and mode changes of a running Studio reach the page
-description: When the application refreshes a Studio, changes its theme or
-  changes its mode, the Studio SHALL read the files it shows again, SHALL
-  repaint with the new theme, or SHALL apply the new mode, without recreating
-  the page.
+title: "Markdown OKF Studio applies new files, theme and mode in place"
+description: "When the application asks a Studio to read its files again or changes
+  its theme or its mode, Markdown OKF Studio SHALL read the files again, repaint with
+  the new theme or apply the new mode, without recreating the page."
 project: markdown-okf-schema-studio
 scope: embed
 req_lifecycle: proposed
@@ -37,11 +36,13 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## refresh, theme and mode changes of a running Studio reach the page
+## Markdown OKF Studio applies new files, theme and mode in place
 
 ### Normative behavior
 
-When the application refreshes a Studio, changes its theme or changes its mode, the Studio SHALL read the files it shows again, SHALL repaint with the new theme, or SHALL apply the new mode, without recreating the page.
+When the application asks a Studio to read its files again or changes its theme or its mode,
+Markdown OKF Studio SHALL read the files again, repaint with the new theme or apply the new mode,
+without recreating the page.
 
 ### Scenario S1 (nominal): Refresh reads the files again
 
@@ -71,6 +72,7 @@ When the application refreshes a Studio, changes its theme or changes its mode, 
 
 - Method: automated tests of the web host over a recorded application and a frame that plays the page (`test/host-web/`), with no browser; the browser run is the Chromium tests of this batch.
 - Criteria: each scenario above has a test that names it.
+- API names of the statement: refresh is the call that asks for the files to be read again, setTheme and setMode the calls that change the theme and the mode.
 
 <!-- okf:links:start -->
 ### Links
@@ -78,5 +80,5 @@ When the application refreshes a Studio, changes its theme or changes its mode, 
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-EMBED-001](../../strs/embed/StRS-MDOKFSTUDIO-EMBED-001.md): Embed the Studio in a web application
+  - [StRS-MDOKFSTUDIO-EMBED-001](../../strs/embed/StRS-MDOKFSTUDIO-EMBED-001.md): A web application embeds the Studio and owns its text, mode and theme
 <!-- okf:links:end -->

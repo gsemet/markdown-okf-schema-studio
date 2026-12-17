@@ -2,11 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-WORK-016
 uuid: 25bcd945-29ca-4d8d-a4ee-75c224d88179
-title: A render that cannot patch loads a new page document
-description: When a render changes the page shell, for example a diagram engine
-  or math appears or disappears, or cannot otherwise be applied to the loaded
-  page as a content patch, the extension SHALL load a new page document instead
-  of a content patch.
+title: "A render that cannot patch loads a new page document"
+description: "When a render changes the page shell or cannot otherwise be applied
+  to the loaded page as a content patch, Markdown OKF Studio SHALL load a new page
+  document instead."
 project: markdown-okf-schema-studio
 scope: workspace
 req_lifecycle: proposed
@@ -51,7 +50,8 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When a render changes the page shell, for example a diagram engine or math appears or disappears, or cannot otherwise be applied to the loaded page as a content patch, the extension SHALL load a new page document instead of a content patch.
+When a render changes the page shell or cannot otherwise be applied to the loaded page as a content
+patch, Markdown OKF Studio SHALL load a new page document instead.
 
 ### Scenario S1 (nominal): Shell change
 
@@ -111,16 +111,17 @@ When a render changes the page shell, for example a diagram engine or math appea
 - WHEN the new page reports ready with the identifiers of the last assignment, not those of the current render
 - THEN the host recognizes it and assigns the current document again; a report with the identifiers of the current render triggers no reload
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-WORK-015: the content patch that is used when no condition here is met
-
 ### Verification notes
 
 - Method: test/core/preview/contentPatch.test.ts (Shell change, Content bounds, Status line bounds, Another document, folders or startup setting, Page created again by VS Code): "T34: shell keys differ when Mermaid appears or disappears, and when math appears", "T34: canPatch refuses next content that carries a script or a nonce", "T34: status lines that the runtime would reject keep the patch from being sent", "T34: the runtime context key covers the startup settings and nothing the page follows itself", "T34: a ready report with the identifiers of the last assignment is a webview that was created again". The size bound of Content bounds has no test (untested); the resource folders check (sameResourceRoots) is by reading updatePreview.
 - Method: test/host/previewTiming.test.ts (Page not ready for the previous render, The wait of 2 seconds for a patched page, Page created again by VS Code): "a patched page that does not report ready within 2000 ms gets the full document", "a patched page that reports ready in time keeps its document", "a ready report for an earlier patch of a chain restarts the 2000 ms wait for the newest", "a page reloaded by the webview after patches gets the current document again". The refusal row of Page not ready for the previous render is untested; the chain acknowledgement is covered by "a patched page that reports ready in time keeps its document" and checked by reading pageHasStage and updatePreview.
 - Method: test/host/previewTiming.test.ts and test/host-web/webStudio.test.ts (The wait of 2 seconds for a patch to reach the page, `@tests_req SwRS-MDOKFSTUDIO-WORK-016#S6`): "CR-600: a page that acknowledges a patch at 1999 ms and reports ready at 10000 ms keeps its document", "CR-600: an acknowledged patch with no ready or failure report gets the full document 30000 ms after its receipt, once", "CR-600: an acknowledged patch that reports ready at receipt + 29999 ms keeps its document", "CR-600: in a chain no 2000 ms wait runs inside an acknowledged patch; it starts from the ready report of that patch", "CR-600: in a chain, the second patch acknowledged 1999 ms after the first ready report and ready 10000 ms later keeps the document", "CR-600: a later receipt of the chain restarts the 30000 ms guard from the new receipt", "CR-600: a failure report for the newest patch of the chain loads the full document at once" and its earlier-patch twin, "CR-600: a receipt or a failure for a stage outside the current chain changes nothing", "CR-600: an editor opened after a late ready report is not destroyed, and a render waits for it"; in the web host "CR-600: a page that acknowledges a patch and reports ready after more than 2 s keeps its document".
 - Criteria: shellKey differs when an engine appears and is equal otherwise; planContentPatch returns undefined for those contents; diagnosticsFitPatch is false past each of the three bounds; runtimeContextKey and the resource folders are compared before a patch; the patch condition requires readyRequestId or patchedRequestId to equal the previous stage's request; htmlAssignments grows after 2000 ms for a page that never acknowledges the patch and stays for one that does, until 30000 ms after its receipt with no ready or failure report; a failure report assigns at once; the 2 second wait is armed for the stage only while the page is not inside an acknowledged patch, and again after the ready report of an earlier patch; reportsReloadedDocument is true only when the request id equals the assigned one and differs from the stage's.
+- Statement detail (scenario S1): a shell change is, for example, a diagram engine or math that appears or disappears.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-WORK-015: the content patch that is used when no condition here is met
 
 <!-- okf:links:start -->
 ### Links
@@ -128,5 +129,5 @@ When a render changes the page shell, for example a diagram engine or math appea
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-WORK-003](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-003.md): The preview updates in place as the text and its dependencies change
+  - [StRS-MDOKFSTUDIO-WORK-003](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-003.md): A writer sees the preview update in place as the text changes
 <!-- okf:links:end -->

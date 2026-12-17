@@ -2,11 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EMBED-002
 uuid: 77e8c7af-ccc7-4e59-8258-3bc59f610e31
-title: Without a find function, an include pattern searches only the folder of
-  the document
-description: When the application gives no find function, the web host SHALL
-  search for files by listing the folder of the document and matching the
-  pattern there, and SHALL search nowhere else.
+title: "The host searches only the document folder without a find function"
+description: "When the application gives no find function, the host SHALL search for
+  files by listing the folder of the document and matching the pattern there, and
+  nowhere else."
 project: markdown-okf-schema-studio
 scope: embed
 req_lifecycle: proposed
@@ -30,11 +29,12 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## Without a find function, an include pattern searches only the folder of the document
+## The host searches only the document folder without a find function
 
 ### Normative behavior
 
-When the application gives no find function, the web host SHALL search for files by listing the folder of the document and matching the pattern there, and SHALL search nowhere else.
+When the application gives no find function, the host SHALL search for files by listing the folder
+of the document and matching the pattern there, and nowhere else.
 
 ### Scenario S1 (nominal): The application's search is used when it has one
 
@@ -59,5 +59,5 @@ When the application gives no find function, the web host SHALL search for files
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-EMBED-001](../../strs/embed/StRS-MDOKFSTUDIO-EMBED-001.md): Embed the Studio in a web application
+  - [StRS-MDOKFSTUDIO-EMBED-001](../../strs/embed/StRS-MDOKFSTUDIO-EMBED-001.md): A web application embeds the Studio and owns its text, mode and theme
 <!-- okf:links:end -->

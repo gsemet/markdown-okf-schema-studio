@@ -2,10 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EMBED-019
 uuid: 2c992e4a-32ec-4a23-8b97-4cb7c9e6ca5f
-title: The package loads no file by URL
-description: 'The embed package SHALL load no file by URL: its build SHALL fail on
-  import.meta.url in the output or on a file that is neither JavaScript nor on the
-  allowed list, and styles, fonts and engine code SHALL be strings inside its JavaScript.'
+title: "Markdown OKF Studio loads no file by URL"
+description: "Markdown OKF Studio SHALL load no file by URL: its build fails on import.meta.url
+  in the output or on a file that is neither JavaScript nor on the allowed list, and
+  styles, fonts and engine code are strings inside its JavaScript."
 project: markdown-okf-schema-studio
 scope: embed
 req_lifecycle: proposed
@@ -33,11 +33,13 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## The package loads no file by URL
+## Markdown OKF Studio loads no file by URL
 
 ### Normative behavior
 
-The embed package SHALL load no file by URL: its build SHALL fail on import.meta.url in the output or on a file that is neither JavaScript nor on the allowed list, and styles, fonts and engine code SHALL be strings inside its JavaScript.
+Markdown OKF Studio SHALL load no file by URL: its build fails on import.meta.url in the output or
+on a file that is neither JavaScript nor on the allowed list, and styles, fonts and engine code are
+strings inside its JavaScript.
 
 ### Scenario S1 (refusal): The build refuses a package that loads a file by URL
 
@@ -68,5 +70,5 @@ The embed package SHALL load no file by URL: its build SHALL fail on import.meta
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-EMBED-001](../../strs/embed/StRS-MDOKFSTUDIO-EMBED-001.md): Embed the Studio in a web application
+  - [StRS-MDOKFSTUDIO-EMBED-001](../../strs/embed/StRS-MDOKFSTUDIO-EMBED-001.md): A web application embeds the Studio and owns its text, mode and theme
 <!-- okf:links:end -->

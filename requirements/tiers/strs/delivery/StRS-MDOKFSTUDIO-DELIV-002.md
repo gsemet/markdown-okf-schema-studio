@@ -2,11 +2,10 @@
 type: StRS
 id: StRS-MDOKFSTUDIO-DELIV-002
 uuid: abf10eb3-4973-4c80-aca7-a5bba4616dd4
-title: A maintainer ships a version only after green checks and reviewed release
-  notes
-description: When a maintainer tags a version, the Studio release process SHALL
-  proceed only after the heavy CI run is green, with manifests that carry the
-  package version and reviewed release notes.
+title: "A maintainer ships a version after green checks and reviewed notes"
+description: "When a maintainer tags a version, Markdown OKF Studio SHALL proceed
+  with the release only after the heavy CI run is green, with manifests that carry
+  the package version and reviewed release notes."
 project: markdown-okf-schema-studio
 scope: delivery
 req_lifecycle: proposed
@@ -17,8 +16,8 @@ derives_from: []
 scenarios:
 - id: S1
   title: Ship a version
-user_need: A maintainer ships a version only after the heavy CI run is green,
-  with manifests at the package version and reviewed release notes.
+user_need: "A maintainer needs a version to ship only after green checks and reviewed
+  release notes, so that a published release is neither broken nor undocumented."
 derived_by:
 - SwRS-MDOKFSTUDIO-DELIV-004
 - SwRS-MDOKFSTUDIO-DELIV-005
@@ -26,18 +25,22 @@ derived_by:
 - SwRS-MDOKFSTUDIO-DELIV-019
 - SwRS-MDOKFSTUDIO-DELIV-022
 - SwRS-MDOKFSTUDIO-DELIV-024
+- SwRS-MDOKFSTUDIO-DELIV-035
+- SwRS-MDOKFSTUDIO-DELIV-037
 default_owner_email: gaetan@xeberon.net
 ---
 
-## A maintainer ships a version only after green checks and reviewed release notes
+## A maintainer ships a version after green checks and reviewed notes
 
 ### Normative behavior
 
-When a maintainer tags a version, the Studio release process SHALL proceed only after the heavy CI run is green, with manifests that carry the package version and reviewed release notes.
+When a maintainer tags a version, Markdown OKF Studio SHALL proceed with the release only after the
+heavy CI run is green, with manifests that carry the package version and reviewed release notes.
 
 ### Preserved stakeholder intent
 
-A maintainer ships a version only after the heavy CI run of the commit is green, with every manifest at the package version and reviewed release notes.
+A maintainer needs a version to ship only after green checks and reviewed release notes, so that a
+published release is neither broken nor undocumented.
 
 ### Rationale and constraints
 
@@ -78,9 +81,11 @@ sequenceDiagram
 
 - Derived by:
   - [SwRS-MDOKFSTUDIO-DELIV-004](../../swrs/delivery/SwRS-MDOKFSTUDIO-DELIV-004.md): Plugin manifest versions equal the package version
-  - [SwRS-MDOKFSTUDIO-DELIV-005](../../swrs/delivery/SwRS-MDOKFSTUDIO-DELIV-005.md): CI tags a version change only after a green heavy run of the commit
+  - [SwRS-MDOKFSTUDIO-DELIV-005](../../swrs/delivery/SwRS-MDOKFSTUDIO-DELIV-005.md): CI tags a version change only after a green heavy run
   - [SwRS-MDOKFSTUDIO-DELIV-006](../../swrs/delivery/SwRS-MDOKFSTUDIO-DELIV-006.md): A version ships only with its reviewed release notes
   - [SwRS-MDOKFSTUDIO-DELIV-019](../../swrs/delivery/SwRS-MDOKFSTUDIO-DELIV-019.md): The release adds the commit of each changelog line
-  - [SwRS-MDOKFSTUDIO-DELIV-022](../../swrs/delivery/SwRS-MDOKFSTUDIO-DELIV-022.md): The marker check refuses a marker that names no declared scenario or sits on the wrong bench
-  - [SwRS-MDOKFSTUDIO-DELIV-024](../../swrs/delivery/SwRS-MDOKFSTUDIO-DELIV-024.md): `just check` runs its independent steps at the same time and names each step's result
+  - [SwRS-MDOKFSTUDIO-DELIV-022](../../swrs/delivery/SwRS-MDOKFSTUDIO-DELIV-022.md): The marker check refuses a marker naming no scenario or a wrong bench
+  - [SwRS-MDOKFSTUDIO-DELIV-024](../../swrs/delivery/SwRS-MDOKFSTUDIO-DELIV-024.md): The repository check runs its steps in parallel and names each result
+  - [SwRS-MDOKFSTUDIO-DELIV-035](../../swrs/delivery/SwRS-MDOKFSTUDIO-DELIV-035.md): Markdown OKF Studio runs its heavy CI jobs in shards and parts
+  - [SwRS-MDOKFSTUDIO-DELIV-037](../../swrs/delivery/SwRS-MDOKFSTUDIO-DELIV-037.md): The requirements lint refuses a statement of the wrong form
 <!-- okf:links:end -->

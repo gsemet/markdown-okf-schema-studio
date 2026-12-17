@@ -2,11 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EMBED-010
 uuid: 0ebfc56e-96ad-4713-a0be-fd2ae20644c9
-title: setText replaces the text, or asks first when an open edit would be lost
-description: When the application sets a text, the Studio SHALL do nothing for
-  the text it already shows, SHALL replace it without reporting a change and
-  with a cleared undo history, and SHALL keep the new text aside and ask before
-  replacing it when a block being edited or a typed text would be lost.
+title: "Markdown OKF Studio replaces a set text, or asks before losing an edit"
+description: "When the application sets a text, Markdown OKF Studio SHALL do nothing
+  for the text it already shows, replace it silently with a cleared undo history,
+  and hold the new text and ask first when an open edit would be lost."
 project: markdown-okf-schema-studio
 scope: embed
 req_lifecycle: proposed
@@ -35,11 +34,13 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## setText replaces the text, or asks first when an open edit would be lost
+## Markdown OKF Studio replaces a set text, or asks before losing an edit
 
 ### Normative behavior
 
-When the application sets a text, the Studio SHALL do nothing for the text it already shows, SHALL replace it without reporting a change and with a cleared undo history, and SHALL keep the new text aside and ask before replacing it when a block being edited or a typed text would be lost.
+When the application sets a text, Markdown OKF Studio SHALL do nothing for the text it already
+shows, replace it silently with a cleared undo history, and hold the new text and ask first when an
+open edit would be lost.
 
 ### Scenario S1 (nominal): The same text does nothing
 
@@ -69,6 +70,7 @@ When the application sets a text, the Studio SHALL do nothing for the text it al
 
 - Method: automated tests of the web host over a recorded application and a frame that plays the page (`test/host-web/`), with no browser; the browser run is the Chromium tests of this batch.
 - Criteria: each scenario above has a test that names it.
+- API name of the statement: setText is the call by which the application sets a text.
 
 <!-- okf:links:start -->
 ### Links
@@ -76,5 +78,5 @@ When the application sets a text, the Studio SHALL do nothing for the text it al
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-EMBED-001](../../strs/embed/StRS-MDOKFSTUDIO-EMBED-001.md): Embed the Studio in a web application
+  - [StRS-MDOKFSTUDIO-EMBED-001](../../strs/embed/StRS-MDOKFSTUDIO-EMBED-001.md): A web application embeds the Studio and owns its text, mode and theme
 <!-- okf:links:end -->

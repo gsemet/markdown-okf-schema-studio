@@ -37,7 +37,7 @@ function openBlockEditor(harness: RuntimeHarness): RuntimeHarness["createdElemen
 }
 
 // @tests_req SwRS-MDOKFSTUDIO-WORK-021#S4
-// @tests_req SwRS-MDOKFSTUDIO-WORK-021#S5
+// @tests_req SwRS-MDOKFSTUDIO-WORK-060#S1
 test("the webview state is written at once, then at most once per 100 ms with the last state", () => {
   const harness = createRuntimeHarness({ virtualClock: true });
   harness.flushFrames();

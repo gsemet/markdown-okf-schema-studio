@@ -2,13 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-WORK-037
 uuid: 2767cc1b-b30c-4d1f-9999-8e31900acd42
-title: The host tells a jump from a cursor move
-description: When a text editor of an eligible Markdown file, or a side of a
-  text diff whose real file is one, reports a selection change of kind Command
-  with one selection that Studio did not expect, the host SHALL read it as a
-  jump to the line of that selection in the real file, and SHALL never read a
-  Keyboard, a Mouse or a no-kind change, or a change with several selections, as
-  a jump.
+title: "The host tells a jump from a cursor move"
+description: "When a text editor of an eligible Markdown file reports a selection
+  change of kind Command with one selection that Studio did not expect, the host SHALL
+  read it as a jump to the line of that selection, and never read a keyboard, a mouse
+  or a kindless change as a jump."
 project: markdown-okf-schema-studio
 scope: workspace
 req_lifecycle: proposed
@@ -41,7 +39,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When a text editor of an eligible Markdown file, or a side of a text diff whose real file is one, reports a selection change of kind Command with one selection that Studio did not expect, the host SHALL read it as a jump to the line of that selection in the real file, and SHALL never read a Keyboard, a Mouse or a no-kind change, or a change with several selections, as a jump.
+When a text editor of an eligible Markdown file reports a selection change of kind Command with one
+selection that Studio did not expect, the host SHALL read it as a jump to the line of that
+selection, and never read a keyboard, a mouse or a kindless change as a jump.
 
 ### Scenario S1 (nominal): A search click is a jump
 
@@ -65,6 +65,7 @@ When a text editor of an eligible Markdown file, or a side of a text diff whose 
 
 - Method: test/core/navigation/jumpSignal.test.ts (the rules), test/host/studioSelections.test.ts (the expected selections), test/host/editorJumps.test.ts (the host events) and test/integration/sidePreviewJump.test.ts (J1: the kind each move carries in the real window).
 - Criteria: each outcome of the table above holds. J1's table of kinds is in docs/user/open-studio.md.
+- Statement details (scenarios S1, S2): the side of a text diff whose real file is an eligible Markdown file counts as the text editor; a change with several selections is never read as a jump.
 
 <!-- okf:links:start -->
 ### Links
@@ -72,5 +73,5 @@ When a text editor of an eligible Markdown file, or a side of a text diff whose 
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-WORK-009](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-009.md): A reader sees the line of a jump marked in the side preview, opens Studio at a line, and gets the raw text on request
+  - [StRS-MDOKFSTUDIO-WORK-009](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-009.md): A reader sees a jump marked and opens Studio at a line or the raw text
 <!-- okf:links:end -->

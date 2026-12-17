@@ -3,10 +3,9 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-DELIV-018
 uuid: 40f576c9-d548-4207-bedb-73321a0dd2c2
 title: The site requirements viewer names every requirement by its full ID
-description: When the build writes a use case page or a behaviour page, it SHALL
-  name the requirements of that page by their full ID in the eyebrow, the tab
-  title, the share title, every crumb, and the accessible name and links of the
-  pager.
+description: "When the build writes a use case page or a behaviour page, Markdown
+  OKF Studio SHALL name the requirements of that page by their full ID in the eyebrow,
+  tab title, share title, crumbs, and the accessible name and links of the pager."
 project: markdown-okf-schema-studio
 scope: delivery
 req_lifecycle: proposed
@@ -38,7 +37,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the build writes a use case page or a behaviour page, it SHALL name the requirements of that page by their full ID in the eyebrow, the tab title, the share title, every crumb, and the accessible name and links of the pager.
+When the build writes a use case page or a behaviour page, Markdown OKF Studio SHALL name the
+requirements of that page by their full ID in the eyebrow, tab title, share title, crumbs, and the
+accessible name and links of the pager.
 
 ### Scenario S1 (nominal): A use case page
 

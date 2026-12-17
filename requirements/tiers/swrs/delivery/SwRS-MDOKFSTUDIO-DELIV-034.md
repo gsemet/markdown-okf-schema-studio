@@ -3,9 +3,9 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-DELIV-034
 uuid: b00613e0-a84f-4c3e-b143-5953739c3752
 title: The package step refuses a VSIX entry that is not on the allowlist
-description: When the package step has written the VSIX, the package step SHALL
-  fail and name each entry of the VSIX that matches no pattern of the package
-  content allowlist.
+description: "When the package step has written the VSIX, Markdown OKF Studio SHALL
+  fail and name each entry of the VSIX that matches no pattern of the package content
+  allowlist."
 project: markdown-okf-schema-studio
 scope: delivery
 req_lifecycle: proposed
@@ -37,7 +37,8 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the package step has written the VSIX, the package step SHALL fail and name each entry of the VSIX that matches no pattern of the package content allowlist.
+When the package step has written the VSIX, Markdown OKF Studio SHALL fail and name each entry of
+the VSIX that matches no pattern of the package content allowlist.
 
 ### Scenario S1 (nominal): A VSIX whose entries are all on the allowlist passes
 

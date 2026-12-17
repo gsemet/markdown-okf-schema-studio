@@ -2,12 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-WORK-042
 uuid: b8e8dca1-d607-4cff-9667-ba738569249e
-title: Links and Back and Next followed in the side preview mark their target
-  line
-description: When a link, Back or Next followed in the side preview that follows
-  the editor opens another document at a line, the side preview SHALL mark that
-  line once, and SHALL mark nothing for an anchor link or a Back or Next inside
-  the same document.
+title: "A link, Back or Next followed in the side preview marks its line"
+description: "When a link, Back or Next followed in the side preview that follows
+  the editor opens another document at a line, Markdown OKF Studio SHALL mark that
+  line once, and mark nothing for an anchor link or a move inside the same document."
 project: markdown-okf-schema-studio
 scope: workspace
 req_lifecycle: proposed
@@ -33,11 +31,13 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## Links and Back and Next followed in the side preview mark their target line
+## A link, Back or Next followed in the side preview marks its line
 
 ### Normative behavior
 
-When a link, Back or Next followed in the side preview that follows the editor opens another document at a line, the side preview SHALL mark that line once, and SHALL mark nothing for an anchor link or a Back or Next inside the same document.
+When a link, Back or Next followed in the side preview that follows the editor opens another
+document at a line, Markdown OKF Studio SHALL mark that line once, and mark nothing for an anchor
+link or a move inside the same document.
 
 ### Scenario S1 (nominal): A link with a line
 
@@ -64,5 +64,5 @@ When a link, Back or Next followed in the side preview that follows the editor o
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-WORK-009](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-009.md): A reader sees the line of a jump marked in the side preview, opens Studio at a line, and gets the raw text on request
+  - [StRS-MDOKFSTUDIO-WORK-009](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-009.md): A reader sees a jump marked and opens Studio at a line or the raw text
 <!-- okf:links:end -->

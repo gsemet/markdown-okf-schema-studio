@@ -2,13 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-WORK-026
 uuid: 31d75948-1869-435a-bacd-2922a051d51c
-title: The settings editor lists the Studio settings in titled groups
-description: The extension SHALL contribute exactly the settings of its settings
-  registry, with their schema text and defaults generated into package.json, in
-  the groups Preview, Editing, Frontmatter, Comments and PlantUML in that order,
-  each setting with a unique order and a markdownDescription of at most 700
-  characters, reading a setting with nothing stored, and an absent or wrongly
-  typed boot entry of the page, as its default.
+title: "The settings editor lists the Studio settings in titled groups"
+description: "When the settings editor lists the Studio settings, Markdown OKF Studio
+  SHALL contribute exactly the settings of its settings registry, in the groups Preview,
+  Editing, Frontmatter, Comments and PlantUML in that order, each with a unique order
+  and a description."
 project: markdown-okf-schema-studio
 scope: workspace
 req_lifecycle: proposed
@@ -18,6 +16,8 @@ tier: SwRS
 derives_from:
 - StRS-MDOKFSTUDIO-WORK-007
 depends_on: []
+relates_to:
+- SwRS-MDOKFSTUDIO-WORK-061
 scenarios:
 - id: S1
   title: Group order and key prefix
@@ -27,18 +27,14 @@ scenarios:
   title: Description limit
 - id: S4
   title: Generated schema
-- id: S5
-  title: Setting read
 annotation_exemption: false
 exemption_reason:
 derived_by: []
 implemented_in_files:
 - src/core/configuration/previewConfiguration.ts
 - src/core/configuration/settingsRegistry.ts
-- src/page/bootContext.ts
 tested_in_files:
 - test/core/configuration/settingsRegistry.test.ts
-- test/page/pageSettings.test.ts
 - test/security/package-contract.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
@@ -47,7 +43,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-The extension SHALL contribute exactly the settings of its settings registry, with their schema text and defaults generated into package.json, in the groups Preview, Editing, Frontmatter, Comments and PlantUML in that order, each setting with a unique order and a markdownDescription of at most 700 characters, reading a setting with nothing stored, and an absent or wrongly typed boot entry of the page, as its default.
+When the settings editor lists the Studio settings, Markdown OKF Studio SHALL contribute exactly the
+settings of its settings registry, in the groups Preview, Editing, Frontmatter, Comments and
+PlantUML in that order, each with a unique order and a description.
 
 ### Scenario S1 (nominal): Group order and key prefix
 
@@ -77,21 +75,16 @@ The extension SHALL contribute exactly the settings of its settings registry, wi
 | In sync | The generated schema equals the contributed one byte for byte |
 | A setting edited by hand in package.json | The check fails, because the schema differs from the generated one |
 
-### Scenario S5 (nominal): Setting read
-
-| Stored value | Outcome |
-| --- | --- |
-| No value for scrollPreviewWithEditor | The value is true, the schema default |
-| A stored value for the same setting | The stored value is read, normalized by the setting's own rule |
-
 ### Verification notes
 
 - Internal scenarios (moved from the scenarios, not observable by the reader): (a) Boot context written by the host: for a configuration with the scroll, reveal and sticky band settings, the host writes the boot context with the entries under their own names, in table order; the maxContentWidth and incrementalUpdates settings are not part of it, because the host applies them itself. (b) Boot context read by the page: missing entries, and a string where a boolean is expected, give each setting its page default (scroll and reveal on, selection mark off); a default-on flag with a value other than false reads as on; a boot element that is empty, is not valid JSON, or holds null, an array or a primitive gives an empty boot context, every entry reads as its page default, and no error is thrown.
-- Method: test/core/configuration/settingsRegistry.test.ts "categories keep their titles and order, and settings are sorted by their order" (group order, sorting), "the generated settings schema is the package.json one, byte for byte" (generated schema; the hand-edit row follows from the same comparison, and the scripts are just generate-settings and just check-settings), "a setting with nothing stored reads as its schema default" (setting read), "the host writes the boot settings as configured, in table order" and "the page gets the scroll, reveal, sticky band and comment chip settings in its boot context" (boot context written), "the page reads missing or odd boot entries with the page defaults" (boot context read).
 - Method: test/security/package-contract.test.ts "contributes only opt-in Markdown OKF-Schema Studio commands" (key prefix) and "every contributed setting is explained with a markdownDescription and a unique order" (descriptions and order, description limit).
-- Method: test/page/bootContext.test.ts "the boot context reads a JSON object and falls back to an empty one for anything else" (a boot element that is not a JSON object).
-- Method: test/page/pageSettings.test.ts "page settings default to following both ways, and without selection marks" (boot context read).
-- Criteria: the configuration array equals the registry's categories; no two orders are equal and each group is ascending; each markdownDescription has at most 700 characters; the two JSON texts are equal; readSetting returns the schema default for an unset key; previewBootSettings returns only the settings that have a boot entry; readPreviewBootSettings applies the flag rule of each setting.
+- Statement details (scenarios S2, S3, S4): the schema text and the defaults are generated into package.json; each description is a markdownDescription of at most 700 characters.
+- Statement detail moved out: reading a setting with nothing stored as its default is the behaviour of its own SwRS (see SwRS-MDOKFSTUDIO-WORK-061).
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-WORK-061: a setting with nothing stored reads as its default
 
 <!-- okf:links:start -->
 ### Links
@@ -99,5 +92,7 @@ The extension SHALL contribute exactly the settings of its settings registry, wi
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-WORK-007](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-007.md): The settings editor lists the Studio settings in clear groups
+  - [StRS-MDOKFSTUDIO-WORK-007](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-007.md): A reader finds the Studio settings in clear groups
+- Relates to:
+  - [SwRS-MDOKFSTUDIO-WORK-061](SwRS-MDOKFSTUDIO-WORK-061.md): Markdown OKF Studio reads an unset setting as its default
 <!-- okf:links:end -->

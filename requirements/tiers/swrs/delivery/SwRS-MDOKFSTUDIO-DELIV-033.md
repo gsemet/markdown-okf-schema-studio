@@ -2,12 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-DELIV-033
 uuid: 7f28b322-fe37-4277-b86a-094427c599ad
-title: The security scan runs the pinned gitleaks on the committed files and the
-  packaged extension
-description: When the security scan runs, the security scan SHALL run the pinned
-  gitleaks binary on the committed files and on the unpacked VSIX, and SHALL
-  fail on a finding that no allowance of the gitleaks configuration names by
-  file and rule.
+title: "The security scan runs the pinned gitleaks on the files and the VSIX"
+description: "When the security scan runs, Markdown OKF Studio SHALL run the pinned
+  gitleaks binary on the committed files and on the unpacked VSIX, and fail on a finding
+  that no allowance of the gitleaks configuration names by file and rule."
 project: markdown-okf-schema-studio
 scope: delivery
 req_lifecycle: proposed
@@ -45,11 +43,13 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## The security scan runs the pinned gitleaks on the committed files and the packaged extension
+## The security scan runs the pinned gitleaks on the files and the VSIX
 
 ### Normative behavior
 
-When the security scan runs, the security scan SHALL run the pinned gitleaks binary on the committed files and on the unpacked VSIX, and SHALL fail on a finding that no allowance of the gitleaks configuration names by file and rule.
+When the security scan runs, Markdown OKF Studio SHALL run the pinned gitleaks binary on the
+committed files and on the unpacked VSIX, and fail on a finding that no allowance of the gitleaks
+configuration names by file and rule.
 
 ### Scenario S1 (refusal): A Google API key in a bundle of the VSIX fails the scan
 

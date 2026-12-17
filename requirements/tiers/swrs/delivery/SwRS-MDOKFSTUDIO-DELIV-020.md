@@ -3,11 +3,9 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-DELIV-020
 uuid: 14a98d8a-12d6-41dd-9395-e6cfb9f79deb
 title: The published site plays a feature clip as a looping video
-description: When a maintainer builds the Pages site, an image of a page that
-  shows a feature clip's GIF (docs/demo-video/clips/<clip>/<clip>.gif with
-  <clip>.webm beside it) SHALL become a looping, muted, autoplaying video of the
-  WebM with the poster and the GIF as fallback, and the site SHALL carry the
-  clip's WebM, GIF and poster.
+description: "When a page shows a feature clip's GIF, Markdown OKF Studio SHALL turn
+  it into a looping, muted, autoplaying video of the clip's WebM with the poster and
+  the GIF as fallback, and carry the WebM, GIF and poster in the site."
 project: markdown-okf-schema-studio
 scope: delivery
 req_lifecycle: proposed
@@ -39,7 +37,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When a maintainer builds the Pages site, an image of a page that shows a feature clip's GIF (docs/demo-video/clips/<clip>/<clip>.gif with <clip>.webm beside it) SHALL become a looping, muted, autoplaying video of the WebM with the poster and the GIF as fallback, and the site SHALL carry the clip's WebM, GIF and poster.
+When a page shows a feature clip's GIF, Markdown OKF Studio SHALL turn it into a looping, muted,
+autoplaying video of the clip's WebM with the poster and the GIF as fallback, and carry the WebM,
+GIF and poster in the site.
 
 ### Scenario S1 (nominal): A page shows a feature clip's GIF
 
@@ -69,6 +69,7 @@ When a maintainer builds the Pages site, an image of a page that shows a feature
 
 - Method: Unit tests in test/site/siteClips.test.ts: the `<video>` markup, the callback for existing files, the copied media, the shipped docs/user/settings.md page.
 - Criteria: The nominal page holds the `<video>` with every attribute and its fallback; the boundary cases leave the image or the build untouched; only the WebM, the GIF and the poster of a clip are copied.
+- Statement before the rewrite, kept for its details: When a maintainer builds the Pages site, an image of a page that shows a feature clip's GIF (docs/demo-video/clips/<clip>/<clip>.gif with <clip>.webm beside it) SHALL become a looping, muted, autoplaying video of the WebM with the poster and the GIF as fallback, and the site SHALL carry the clip's WebM, GIF and poster.
 
 <!-- okf:links:start -->
 ### Links

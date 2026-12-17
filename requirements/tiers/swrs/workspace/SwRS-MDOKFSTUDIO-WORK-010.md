@@ -2,18 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-WORK-010
 uuid: 96db4241-aa8f-47a6-b8b0-db200572b14f
-title: Typing renders the new text after a short pause, without writing files
-description: When the text of a document changes, saved or not, the extension
-  SHALL queue a render of the new text in every preview that shows that
-  document, start it after a pause of 40 ms or of twice the last render time
-  when that is longer (at most 1 s), or at once after a block edit is committed,
-  let a running render finish first unless it has run more than 1 s and more
-  than twice the wall-clock time of the last render when the newer render is due
-  (then abort it), without writing to the shown file or to any build output
-  folder of the workspace; a preview whose panel is hidden SHALL not render
-  until the panel is shown, and previews of the same document, revision and
-  render options SHALL share one render, except that the thread-only change of a
-  comment action SHALL queue no render (SwRS-MDOKFSTUDIO-REVIEW-076).
+title: "Typing queues a render after a short pause and writes no file"
+description: "When the text of a document changes, saved or not, Markdown OKF Studio
+  SHALL queue a render of the new text in every preview that shows that document,
+  after a short pause, without writing to the shown file or to any build output folder
+  of the workspace."
 project: markdown-okf-schema-studio
 scope: workspace
 req_lifecycle: proposed
@@ -25,6 +18,8 @@ derives_from:
 depends_on:
 - SwRS-MDOKFSTUDIO-TRUST-011
 - SwRS-MDOKFSTUDIO-TRUST-013
+relates_to:
+- SwRS-MDOKFSTUDIO-WORK-059
 scenarios:
 - id: S1
   title: Unsaved edit
@@ -34,8 +29,6 @@ scenarios:
   title: Collecting edits for 40 ms
 - id: S4
   title: Edits during a render
-- id: S5
-  title: Hidden panels and shared renders
 - id: S6
   title: Rendering writes nothing
 - id: S7
@@ -53,7 +46,6 @@ implemented_in_files:
 - src/session/hostEvents.ts
 - src/session/previewManager.ts
 - src/session/sessionFactory.ts
-- src/session/sharedRenders.ts
 tested_in_files:
 - test/core/state/editLock.test.ts
 - test/host-memory/memoryHostSession.test.ts
@@ -67,11 +59,13 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## Typing renders the new text after a short pause, without writing files
+## Typing queues a render after a short pause and writes no file
 
 ### Normative behavior
 
-When the text of a document changes, saved or not, the extension SHALL queue a render of the new text in every preview that shows that document, start it after a pause of 40 ms or of twice the last render time when that is longer (at most 1 s), or at once after a block edit is committed, let a running render finish first unless it has run more than 1 s and more than twice the wall-clock time of the last render when the newer render is due (then abort it), without writing to the shown file or to any build output folder of the workspace. A preview whose panel is hidden SHALL not render until the panel is shown, and previews of the same document, revision and render options SHALL share one render. The one exception is the thread-only change of a comment action (a reply, a resolve, a reopen or a delete of an in-file thread, applied by the comments controller): it queues no render, and the page is updated in place, as SwRS-MDOKFSTUDIO-REVIEW-076 says; every other change, a typed edit, an undo or a redo included, renders as above.
+When the text of a document changes, saved or not, Markdown OKF Studio SHALL queue a render of the
+new text in every preview that shows that document, after a short pause, without writing to the
+shown file or to any build output folder of the workspace.
 
 ### Scenario S1 (nominal): Unsaved edit
 
@@ -106,15 +100,6 @@ When the text of a document changes, saved or not, the extension SHALL queue a r
 | the last render took 600 ms of wall-clock time, the running one has run 1.25 s when the newer edit's pause elapses | the running render is aborted (its worker thread stops, see SwRS-MDOKFSTUDIO-WORK-004), the newest edit renders at once, a late result of the aborted render is dropped, and the time the aborted render ran becomes the estimate of the pause and of the overrun limit until a render completes |
 | a small document: the MyST render takes 2 ms, the whole render 60 ms of wall-clock time, and a newer edit's 40 ms pause elapses during it | the running render finishes and the newer edit renders right after; no render is aborted before it has run 1 s |
 
-### Scenario S5 (boundary): Hidden panels and shared renders
-
-| Input | Outcome |
-| --- | --- |
-| a preview whose panel is hidden and a change, a refresh or a document switch | no render starts; the preview is marked dirty |
-| the dirty panel is shown | one render starts, and the mark is cleared |
-| two previews of the same document at the same revision, workspace root, trust state, restricted-reads state and PlantUML engine | one render serves both; each receives its own stage with its own request id |
-| a file the render may have read changes, a setting changes, files are renamed or a refresh is requested | the next request renders again instead of joining a finished render |
-
 ### Scenario S6 (nominal): Rendering writes nothing
 
 - GIVEN a dirty buffer, or a render that throws, and a hash of the file and of the _build folder
@@ -137,10 +122,6 @@ When the text of a document changes, saved or not, the extension SHALL queue a r
 | blockEditOpen on any type other than previewReady, or an invalid optional field | not a message, ignored (see SwRS-MDOKFSTUDIO-TRUST-011) |
 | a previewReady that names an older render than the host holds | handled by the gate of its type (see SwRS-MDOKFSTUDIO-TRUST-013) |
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-REVIEW-076: the exception for the thread-only change of a comment action, which updates the shown page without a render.
-
 ### Verification notes
 
 - Method: test/integration/dirtySnapshots.test.ts (unsaved edit: the initial dirty snapshot, the normal edited snapshot; edits during a render: the newest snapshot result; rendering writes nothing: asserts fileHash(fixturePath) and treeHash(_build) before and after the whole scenario).
@@ -150,8 +131,14 @@ When the text of a document changes, saved or not, the extension SHALL queue a r
 - Method: test/core/state/editLock.test.ts "a save of an unchanged open buffer needs no render (PERF-06)" and "a save of the already rendered buffer is skipped (PERF-06), any other state renders" cover the decision of the save rows; the wiring in refreshReferencedPath has no integration test.
 - Method: test/core/protocol/pageStateMessages.test.ts (the previewReady message accepted and refused) and test/core/state/editLock.test.ts "a previewReady with another requestId releases the lock (STAB-02)" and "previewReady without a lock releases nothing".
 - Method: the source gone scenario is checked in test/host/lifeReq.requirements.test.ts (a change event of a file that is gone shows Preview source missing).
-- Method: test/session/previewManager.test.ts "two previews of one document and revision share one render, each with its own request id" and "a hidden panel does not render until it is shown, then renders once" (renders counted through the render override: 2 before the change for two previews and 2 for a hidden panel, 1 and 0 after); test/session/sharedRenders.test.ts (join, release with the last copy, new revision, invalidation).
 - Criteria: the HTML of the ready render contains the typed marker; debounceMs is 40 in the session's queue (until a render time is known) and a burst yields one build; the final page holds only the newest marker and the request ids grow; both hashes equal their values before the test; isUnchangedSave is true only for the active document at the staged revision.
+- Statement details moved here (scenarios S3, S4, S8): the pause is 40 ms or twice the last render time when that is longer (at most 1 s), or none after a block edit is committed; a running render finishes first unless it has run more than 1 s and more than twice the wall-clock time of the last render when the newer render is due, and then it is aborted; the thread-only change of a comment action queues no render (SwRS-MDOKFSTUDIO-REVIEW-076).
+- Statement detail moved out: the sharing of one render between previews and the wait of a hidden panel are the behaviour of their own SwRS (see SwRS-MDOKFSTUDIO-WORK-059).
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-REVIEW-076: the exception for the thread-only change of a comment action, which updates the shown page without a render.
+- SwRS-MDOKFSTUDIO-WORK-059: the sharing of one render between previews and the wait of a hidden panel
 
 <!-- okf:links:start -->
 ### Links
@@ -159,8 +146,10 @@ When the text of a document changes, saved or not, the extension SHALL queue a r
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-WORK-003](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-003.md): The preview updates in place as the text and its dependencies change
+  - [StRS-MDOKFSTUDIO-WORK-003](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-003.md): A writer sees the preview update in place as the text changes
 - Depends on:
   - [SwRS-MDOKFSTUDIO-TRUST-011](../trust/SwRS-MDOKFSTUDIO-TRUST-011.md): A page message needs a registered type and a valid envelope
   - [SwRS-MDOKFSTUDIO-TRUST-013](../trust/SwRS-MDOKFSTUDIO-TRUST-013.md): A page message reaches its handler only if the gate of its type passes
+- Relates to:
+  - [SwRS-MDOKFSTUDIO-WORK-059](SwRS-MDOKFSTUDIO-WORK-059.md): Markdown OKF Studio shares one render between previews of a document
 <!-- okf:links:end -->

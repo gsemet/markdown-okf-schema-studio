@@ -2,12 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-WORK-052
 uuid: 397efda5-b7ad-4879-8e45-9590586c2258
-title: The Anchor button of the Studio pane links scrolling and document
-  following
-description: When the reader presses the Anchor button in the Studio pane of the
-  source/Studio pair, the extension SHALL switch scrolling together and document
-  following at once, keep the button enabled while the pair exists, and show the
-  Studio pane's document in the source pane when the link is turned on.
+title: "The Anchor button of the Studio pane links scrolling and following"
+description: "When the reader presses the Anchor button in the Studio pane of the
+  source/Studio pair, Markdown OKF Studio SHALL switch scrolling together and document
+  following at once, keeping the button enabled while the pair exists."
 project: markdown-okf-schema-studio
 scope: workspace
 req_lifecycle: proposed
@@ -39,11 +37,13 @@ tested_in_files:
 - test/session/lifeReq.requirements.test.ts
 ---
 
-## The Anchor button of the Studio pane links scrolling and document following
+## The Anchor button of the Studio pane links scrolling and following
 
 ### Normative behavior
 
-When the reader presses the Anchor button in the Studio pane of the source/Studio pair, the extension SHALL switch scrolling together and document following at once, keep the button enabled while the pair exists, and show the Studio pane's document in the source pane when the link is turned on.
+When the reader presses the Anchor button in the Studio pane of the source/Studio pair, Markdown OKF
+Studio SHALL switch scrolling together and document following at once, keeping the button enabled
+while the pair exists.
 
 ### Scenario S1 (nominal): The anchor button links the pair
 
@@ -65,6 +65,7 @@ When the reader presses the Anchor button in the Studio pane of the source/Studi
 
 - Method: test/page/anchorModePair.test.ts, test/core/navigation/sourceStudioPair.test.ts and test/integration/sourceStudioPair.test.ts.
 - Criteria: each outcome of the scenarios holds.
+- Statement detail (scenario S1): when the link is turned on, the document of the Studio pane is shown in the source pane.
 
 <!-- okf:links:start -->
 ### Links
@@ -72,5 +73,5 @@ When the reader presses the Anchor button in the Studio pane of the source/Studi
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-WORK-010](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-010.md): A writer splits a Studio tab into source and Studio, and both panes follow the next Markdown document
+  - [StRS-MDOKFSTUDIO-WORK-010](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-010.md): A writer splits a Studio tab into source and Studio panes
 <!-- okf:links:end -->

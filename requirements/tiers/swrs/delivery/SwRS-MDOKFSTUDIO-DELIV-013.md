@@ -3,14 +3,10 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-DELIV-013
 uuid: b6e3bd5b-f665-46e9-9c92-787702a9e195
 title: The published site has one cream look on every page and picture
-description: When a maintainer builds the Pages site, every page and every
-  social picture SHALL use the cream palette of the extension, every page SHALL
-  carry the one site header (the logo and the links Home, Contributing, How we
-  ship, How we test, Gallery, Videos, Performance and Requirements, plus the
-  breadcrumb on the requirements pages), and no page SHALL have a dark palette,
-  a prefers-color-scheme dark rule or a theme switch, and every table SHALL span
-  the width of its column with its headers aligned left, scrolling in its own
-  box when it is wider than the column.
+description: "When a maintainer builds the Pages site, Markdown OKF Studio SHALL give
+  every page and social picture the cream palette of the extension and every page
+  the one site header, with no dark palette or theme switch, and every table the width
+  of its column."
 project: markdown-okf-schema-studio
 scope: delivery
 req_lifecycle: proposed
@@ -48,7 +44,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When a maintainer builds the Pages site, every page and every social picture SHALL use the cream palette of the extension, every page SHALL carry the one site header (the logo and the links Home, Contributing, How we ship, How we test, Gallery, Videos, Performance and Requirements, plus the breadcrumb on the requirements pages), and no page SHALL have a dark palette, a prefers-color-scheme dark rule or a theme switch, and every table SHALL span the width of its column with its headers aligned left, scrolling in its own box when it is wider than the column.
+When a maintainer builds the Pages site, Markdown OKF Studio SHALL give every page and social
+picture the cream palette of the extension and every page the one site header, with no dark palette
+or theme switch, and every table the width of its column.
 
 ### Scenario S1 (nominal): A main page
 
@@ -84,6 +82,7 @@ When a maintainer builds the Pages site, every page and every social picture SHA
 
 - Method: Unit tests in test/site/siteTheme.test.ts (token drift, no dark mode, one header, cards in cream), test/site/siteLinks.test.ts and test/site/requirementsViewer/write.test.ts. Tables (S5): the stylesheet and table pass test "tables span their column, with left headers, and only short first-column labels do not wrap" in test/site/siteTheme.test.ts, and the layout tests in a real browser in test/site/siteLayout.browser.test.ts.
 - Criteria: Every site token equals its extension variable; no page, stylesheet or script has a dark rule, a theme attribute, a stored theme choice or a Theme button; a main page and a viewer page carry the same brand and links in the same order.
+- Statement before the rewrite, kept for its details: When a maintainer builds the Pages site, every page and every social picture SHALL use the cream palette of the extension, every page SHALL carry the one site header (the logo and the links Home, Contributing, How we ship, How we test, Gallery, Videos, Performance and Requirements, plus the breadcrumb on the requirements pages), and no page SHALL have a dark palette, a prefers-color-scheme dark rule or a theme switch, and every table SHALL span the width of its column with its headers aligned left, scrolling in its own box when it is wider than the column.
 
 <!-- okf:links:start -->
 ### Links

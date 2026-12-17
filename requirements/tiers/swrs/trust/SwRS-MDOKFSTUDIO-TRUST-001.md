@@ -184,7 +184,7 @@ A preview whose folder is removed gets restricted reads on the same panel: see S
   - [StRS-MDOKFSTUDIO-EDIT-002](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-002.md): A writer switches edit mode and finds it as left
 - Depends on:
   - [SwRS-MDOKFSTUDIO-TRUST-003](SwRS-MDOKFSTUDIO-TRUST-003.md): The host handles page messages the same whatever the trust
-  - [SwRS-MDOKFSTUDIO-WORK-028](../workspace/SwRS-MDOKFSTUDIO-WORK-028.md): A new page starts each view choice from the panel, stored or default value
+  - [SwRS-MDOKFSTUDIO-WORK-028](../workspace/SwRS-MDOKFSTUDIO-WORK-028.md): A new page starts each view choice from its saved or default value
   - [SwRS-MDOKFSTUDIO-WORK-007](../workspace/SwRS-MDOKFSTUDIO-WORK-007.md): The side preview follows the active Markdown editor
   - [SwRS-MDOKFSTUDIO-EDIT-006](../editing/SwRS-MDOKFSTUDIO-EDIT-006.md): The hover outline shows what a click would edit
   - [SwRS-MDOKFSTUDIO-FM-023](../frontmatter/SwRS-MDOKFSTUDIO-FM-023.md): A writer opens a field editor in place with a click

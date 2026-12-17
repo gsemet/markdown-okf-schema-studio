@@ -2,10 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EMBED-004
 uuid: 2118fe2a-2453-44d1-9d57-e137cb673997
-title: The host names the controls the page hides
-description: When the host names controls to hide, the page SHALL not show the
-  toolbar buttons, the Problems link and the paste of an image that those
-  controls stand for, and SHALL show every other control as before.
+title: "The page hides the controls the host names"
+description: "When the host names controls to hide, the page SHALL hide the toolbar
+  buttons, the Problems link and the image paste that those controls stand for, and
+  show every other control as before."
 project: markdown-okf-schema-studio
 scope: embed
 req_lifecycle: proposed
@@ -37,11 +37,12 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## The host names the controls the page hides
+## The page hides the controls the host names
 
 ### Normative behavior
 
-When the host names controls to hide, the page SHALL not show the toolbar buttons, the Problems link and the paste of an image that those controls stand for, and SHALL show every other control as before.
+When the host names controls to hide, the page SHALL hide the toolbar buttons, the Problems link and
+the image paste that those controls stand for, and show every other control as before.
 
 ### Scenario S1 (nominal): The controls the host hides are not shown
 
@@ -79,5 +80,5 @@ When the host names controls to hide, the page SHALL not show the toolbar button
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-EMBED-001](../../strs/embed/StRS-MDOKFSTUDIO-EMBED-001.md): Embed the Studio in a web application
+  - [StRS-MDOKFSTUDIO-EMBED-001](../../strs/embed/StRS-MDOKFSTUDIO-EMBED-001.md): A web application embeds the Studio and owns its text, mode and theme
 <!-- okf:links:end -->

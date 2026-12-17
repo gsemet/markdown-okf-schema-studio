@@ -2,11 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EMBED-012
 uuid: 97e1695d-95a5-4218-9138-f243e444cab8
-title: dispose reports the last text and ends, or fails and keeps the Studio
-description: When the application disposes a Studio, the Studio SHALL write the
-  text being edited and report the final text, then release everything it holds
-  and resolve, and when the text cannot be written within the flush bound it
-  SHALL reject and stay usable.
+title: "Markdown OKF Studio ends on request or stays usable on failure"
+description: "When the application ends a Studio, Markdown OKF Studio SHALL write
+  the text being edited, report the final text and release everything it holds, and
+  reject and stay usable when the text cannot be written within the flush bound."
 project: markdown-okf-schema-studio
 scope: embed
 req_lifecycle: proposed
@@ -35,11 +34,13 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## dispose reports the last text and ends, or fails and keeps the Studio
+## Markdown OKF Studio ends on request or stays usable on failure
 
 ### Normative behavior
 
-When the application disposes a Studio, the Studio SHALL write the text being edited and report the final text, then release everything it holds and resolve, and when the text cannot be written within the flush bound it SHALL reject and stay usable.
+When the application ends a Studio, Markdown OKF Studio SHALL write the text being edited, report
+the final text and release everything it holds, and reject and stay usable when the text cannot be
+written within the flush bound.
 
 ### Scenario S1 (nominal): Dispose reports the last text and removes the Studio
 
@@ -69,6 +70,7 @@ When the application disposes a Studio, the Studio SHALL write the text being ed
 
 - Method: automated tests of the web host over a recorded application and a frame that plays the page (`test/host-web/`), with no browser; the browser run is the Chromium tests of this batch.
 - Criteria: each scenario above has a test that names it.
+- API name of the statement: dispose is the call that ends the Studio and rejects when the flush fails.
 
 <!-- okf:links:start -->
 ### Links
@@ -76,5 +78,5 @@ When the application disposes a Studio, the Studio SHALL write the text being ed
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-EMBED-001](../../strs/embed/StRS-MDOKFSTUDIO-EMBED-001.md): Embed the Studio in a web application
+  - [StRS-MDOKFSTUDIO-EMBED-001](../../strs/embed/StRS-MDOKFSTUDIO-EMBED-001.md): A web application embeds the Studio and owns its text, mode and theme
 <!-- okf:links:end -->

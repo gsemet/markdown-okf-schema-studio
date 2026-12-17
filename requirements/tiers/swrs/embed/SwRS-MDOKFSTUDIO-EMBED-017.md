@@ -2,10 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EMBED-017
 uuid: bef7fd96-6433-418a-a62a-d27fffe75ff8
-title: The package loads only a thin entry before the first createStudio
-description: When a web application imports the embed package, the package SHALL
-  load only its thin entry file until createStudio is first called, and SHALL
-  create no frame, no worker and no listener at import time.
+title: "Markdown OKF Studio loads only a thin entry until first use"
+description: "When a web application imports the embed package, Markdown OKF Studio
+  SHALL load only the thin entry file until createStudio is first called, creating
+  no frame, no worker and no listener at import time."
 project: markdown-okf-schema-studio
 scope: embed
 req_lifecycle: proposed
@@ -29,11 +29,13 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## The package loads only a thin entry before the first createStudio
+## Markdown OKF Studio loads only a thin entry until first use
 
 ### Normative behavior
 
-When a web application imports the embed package, the package SHALL load only its thin entry file until createStudio is first called, and SHALL create no frame, no worker and no listener at import time.
+When a web application imports the embed package, Markdown OKF Studio SHALL load only the thin entry
+file until createStudio is first called, creating no frame, no worker and no listener at import
+time.
 
 ### Scenario S1 (nominal): Importing the package downloads only the thin entry
 
@@ -58,5 +60,5 @@ When a web application imports the embed package, the package SHALL load only it
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-EMBED-001](../../strs/embed/StRS-MDOKFSTUDIO-EMBED-001.md): Embed the Studio in a web application
+  - [StRS-MDOKFSTUDIO-EMBED-001](../../strs/embed/StRS-MDOKFSTUDIO-EMBED-001.md): A web application embeds the Studio and owns its text, mode and theme
 <!-- okf:links:end -->

@@ -2,12 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-WORK-028
 uuid: 9f1602dd-12b8-4325-aa67-b05187da91fd
-title: A new page starts each view choice from the panel, stored or default
-  value
-description: When a page opens, the extension SHALL start each view choice from
-  the saved panel state, else the stored workspace value, else the default of
-  that choice, except the theme mode, which starts from the stored workspace
-  value before the saved panel state.
+title: "A new page starts each view choice from its saved or default value"
+description: "When a page opens, Markdown OKF Studio SHALL start each view choice
+  from the saved panel state, else the stored workspace value, else its default, except
+  the theme mode, which starts from the stored workspace value first."
 project: markdown-okf-schema-studio
 scope: workspace
 req_lifecycle: proposed
@@ -70,11 +68,13 @@ default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
 
-## A new page starts each view choice from the panel, stored or default value
+## A new page starts each view choice from its saved or default value
 
 ### Normative behavior
 
-When a page opens, the extension SHALL start each view choice from the saved panel state, else the stored workspace value, else the default of that choice, except the theme mode, which starts from the stored workspace value before the saved panel state.
+When a page opens, Markdown OKF Studio SHALL start each view choice from the saved panel state, else
+the stored workspace value, else its default, except the theme mode, which starts from the stored
+workspace value first.
 
 ### Scenario S1 (nominal): Order of sources for each view choice
 
@@ -167,11 +167,6 @@ The Cream start is the same on a light and on a dark host theme:
 | Saved anchor mode off and setting on | one previewAnchorModeChanged message with anchorToEditor false is posted without a press |
 | Saved anchor mode equal to the setting | nothing is posted |
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-WORK-027: stores the choices that this requirement reads back at the next start.
-- SwRS-MDOKFSTUDIO-WORK-027: accepts and validates the view preference the host stores.
-
 ### Verification notes
 
 - Method: test/page/runtimePageControls.test.ts (saved state wins for edit mode, width mode, zoom, toolbar and comments; fresh workspace defaults and the Cream start; the stored theme mode, toolbar choice and zoom; no message posted at start)
@@ -190,13 +185,18 @@ The Cream start is the same on a light and on a dark host theme:
 - Method: the Cream result for an unknown stored theme value is asserted in test/session/diagReq.viewState.requirements.test.ts
 - Criteria: each view choice equals the first valid source in the order of the table, the theme mode taking the stored value first; the zoom equals the listed rounded values; nothing is posted at start except one previewAnchorModeChanged when the saved anchor mode differs from the setting.
 
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-WORK-027: stores the choices that this requirement reads back at the next start.
+- SwRS-MDOKFSTUDIO-WORK-027: accepts and validates the view preference the host stores.
+
 <!-- okf:links:start -->
 ### Links
 
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-WORK-006](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-006.md): Previews come back after a reload, and each document keeps its reading place and view choices
+  - [StRS-MDOKFSTUDIO-WORK-006](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-006.md): A reader finds previews and view choices again after a reload
   - [StRS-MDOKFSTUDIO-EDIT-002](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-002.md): A writer switches edit mode and finds it as left
 - Depends on:
   - [SwRS-MDOKFSTUDIO-WORK-027](SwRS-MDOKFSTUDIO-WORK-027.md): A view choice made on the page is stored for the workspace

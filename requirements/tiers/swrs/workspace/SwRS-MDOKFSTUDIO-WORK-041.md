@@ -2,10 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-WORK-041
 uuid: 10f6fc49-2bff-4aad-9f42-fa0f0a735235
-title: A cursor move never marks the side preview
-description: When the reader moves the cursor with the keyboard or the mouse, or
-  the editor reports a selection change of no kind, the side preview SHALL NOT
-  show the line marker.
+title: "A cursor move never marks the side preview"
+description: "When the reader moves the cursor with the keyboard or the mouse, or
+  the editor reports a selection change of no kind, Markdown OKF Studio SHALL NOT
+  show the line marker in the side preview."
 project: markdown-okf-schema-studio
 scope: workspace
 req_lifecycle: proposed
@@ -33,7 +33,8 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the reader moves the cursor with the keyboard or the mouse, or the editor reports a selection change of no kind, the side preview SHALL NOT show the line marker.
+When the reader moves the cursor with the keyboard or the mouse, or the editor reports a selection
+change of no kind, Markdown OKF Studio SHALL NOT show the line marker in the side preview.
 
 ### Scenario S1 (nominal): Arrow keys do not mark
 
@@ -61,5 +62,5 @@ When the reader moves the cursor with the keyboard or the mouse, or the editor r
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-WORK-009](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-009.md): A reader sees the line of a jump marked in the side preview, opens Studio at a line, and gets the raw text on request
+  - [StRS-MDOKFSTUDIO-WORK-009](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-009.md): A reader sees a jump marked and opens Studio at a line or the raw text
 <!-- okf:links:end -->

@@ -2,13 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-WORK-045
 uuid: 349207e2-5e96-4c10-a32b-ddaadf5ca6ec
-title: The line marker marks the front matter property row of the line
-description: When the line marker is requested on a line of the front matter,
-  the page SHALL mark the properties table row of the property that holds the
-  line (a multi-line value included) and expand a collapsed properties table
-  first, and SHALL mark the top of the properties table, leaving a collapsed
-  table collapsed, for a line that is no property line (a fence, a comment, a
-  blank line).
+title: "The line marker marks the front matter property row of the line"
+description: "When the line marker is requested on a line of the front matter, the
+  page SHALL mark the properties table row of the property that holds the line, expanding
+  a collapsed properties table first."
 project: markdown-okf-schema-studio
 scope: workspace
 req_lifecycle: proposed
@@ -37,7 +34,8 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the line marker is requested on a line of the front matter, the page SHALL mark the properties table row of the property that holds the line (a multi-line value included) and expand a collapsed properties table first, and SHALL mark the top of the properties table, leaving a collapsed table collapsed, for a line that is no property line (a fence, a comment, a blank line).
+When the line marker is requested on a line of the front matter, the page SHALL mark the properties
+table row of the property that holds the line, expanding a collapsed properties table first.
 
 ### Scenario S1 (nominal): A property line
 
@@ -59,6 +57,7 @@ When the line marker is requested on a line of the front matter, the page SHALL 
 
 - Method: test/page/runtimeLineMarkerPlacement.test.ts (key line, list value, comment, collapsed table, collapsed again), test/core/frontmatter/propertiesTable.test.ts (the closing fence line of the section) and the CR-457 visual scenarios (they run on Linux and macOS CI, not on Windows).
 - Criteria: each outcome of the tables above holds.
+- Statement details moved here (scenario S2): a multi-line value counts as its property; for a line that is no property line (a fence, a comment, a blank line) the page marks the top of the properties table and leaves a collapsed table collapsed.
 
 <!-- okf:links:start -->
 ### Links
@@ -66,5 +65,5 @@ When the line marker is requested on a line of the front matter, the page SHALL 
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-WORK-009](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-009.md): A reader sees the line of a jump marked in the side preview, opens Studio at a line, and gets the raw text on request
+  - [StRS-MDOKFSTUDIO-WORK-009](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-009.md): A reader sees a jump marked and opens Studio at a line or the raw text
 <!-- okf:links:end -->

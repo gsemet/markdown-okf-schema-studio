@@ -81,6 +81,6 @@ flowchart LR
   - [SwRS-MDOKFSTUDIO-DELIV-030](../../swrs/delivery/SwRS-MDOKFSTUDIO-DELIV-030.md): The extension is built from pinned, official dependencies
   - [SwRS-MDOKFSTUDIO-DELIV-031](../../swrs/delivery/SwRS-MDOKFSTUDIO-DELIV-031.md): The package keeps the built-in engine bundle in the VSIX
   - [SwRS-MDOKFSTUDIO-DELIV-032](../../swrs/delivery/SwRS-MDOKFSTUDIO-DELIV-032.md): The package step refuses a VSIX that holds a secret
-  - [SwRS-MDOKFSTUDIO-DELIV-033](../../swrs/delivery/SwRS-MDOKFSTUDIO-DELIV-033.md): The security scan runs the pinned gitleaks on the committed files and the packaged extension
+  - [SwRS-MDOKFSTUDIO-DELIV-033](../../swrs/delivery/SwRS-MDOKFSTUDIO-DELIV-033.md): The security scan runs the pinned gitleaks on the files and the VSIX
   - [SwRS-MDOKFSTUDIO-DELIV-034](../../swrs/delivery/SwRS-MDOKFSTUDIO-DELIV-034.md): The package step refuses a VSIX entry that is not on the allowlist
 <!-- okf:links:end -->

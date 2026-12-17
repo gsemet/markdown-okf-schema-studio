@@ -2,15 +2,11 @@
 type: StRS
 id: StRS-MDOKFSTUDIO-WORK-009
 uuid: d69de1f3-13c3-4ce8-ad19-125933b2f53f
-title: A reader sees the line of a jump marked in the side preview, opens Studio
-  at a line, and gets the raw text on request
-description: When a jump moves a Markdown text editor to a line while the side
-  preview follows the editor, the Studio SHALL mark that line in the side
-  preview, and when the reader asks for the raw text of a Markdown file, the
-  Studio SHALL open the text editor and never replace it by a Studio tab, the
-  reader SHALL be able to open a Studio tab at a line from the text editor and
-  by a link, Back or Next inside a Studio tab, while the reader who wants every
-  Markdown file in Studio uses the editor association of VS Code.
+title: "A reader sees a jump marked and opens Studio at a line or the raw text"
+description: "When a jump moves a Markdown text editor to a line while the side preview
+  follows it, Markdown OKF Studio SHALL mark that line in the side preview, and open
+  a Studio tab at a line or the raw text on request, never replacing a text tab by
+  a Studio tab."
 project: markdown-okf-schema-studio
 scope: workspace
 req_lifecycle: proposed
@@ -27,11 +23,9 @@ scenarios:
   title: Jump while the side preview is open
 - id: S4
   title: Get the association back from the old setting
-user_need: As a reader, I jump to a line of a Markdown file from a search, a
-  problem or a link and see that line marked in the side preview; I can always
-  ask for the raw text and it stays text; the editor association I set for
-  Markdown keeps working, and an older setting of the Studio for it is turned
-  into that association for me.
+user_need: "A reader needs a jump from a search, a problem or a link to show its line
+  in the side preview, and needs to open Studio at a line or the raw text at will,
+  so that the editor association set for Markdown keeps working."
 derived_by:
 - SwRS-MDOKFSTUDIO-WORK-031
 - SwRS-MDOKFSTUDIO-WORK-032
@@ -55,15 +49,19 @@ derived_by:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## A reader sees the line of a jump marked in the side preview, opens Studio at a line, and gets the raw text on request
+## A reader sees a jump marked and opens Studio at a line or the raw text
 
 ### Normative behavior
 
-When a jump moves a Markdown text editor to a line while the side preview follows the editor, the Studio SHALL mark that line in the side preview, and when the reader asks for the raw text of a Markdown file, the Studio SHALL open the text editor and never replace it by a Studio tab, the reader SHALL be able to open a Studio tab at a line from the text editor (command Open in Studio at This Line) and by a link, Back or Next inside a Studio tab, while the reader who wants every Markdown file in Studio uses the editor association of VS Code.
+When a jump moves a Markdown text editor to a line while the side preview follows it, Markdown OKF
+Studio SHALL mark that line in the side preview, and open a Studio tab at a line or the raw text on
+request, never replacing a text tab by a Studio tab.
 
 ### Preserved stakeholder intent
 
-As a reader, I jump to a line of a Markdown file from a search, a problem or a link and see that line marked in the side preview; I can always ask for the raw text and it stays text; the editor association I set for Markdown keeps working, and an older setting of the Studio for it is turned into that association for me.
+A reader needs a jump from a search, a problem or a link to show its line in the side preview, and
+needs to open Studio at a line or the raw text at will, so that the editor association set for
+Markdown keeps working.
 
 ### Rationale and constraints
 
@@ -125,23 +123,23 @@ The reader runs Open in Studio at This Line on a Markdown text editor, or follow
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derived by:
-  - [SwRS-MDOKFSTUDIO-WORK-031](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-031.md): Feature introductions show once and can be shown again
-  - [SwRS-MDOKFSTUDIO-WORK-032](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-032.md): Open as Text replaces a Studio tab by the text editor of the same file
-  - [SwRS-MDOKFSTUDIO-WORK-033](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-033.md): The page marks a requested line with an arrow and a band at the line's place
-  - [SwRS-MDOKFSTUDIO-WORK-034](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-034.md): The line marker stays through scrolls and layout changes and goes on a pointer press, an edit or a new line
-  - [SwRS-MDOKFSTUDIO-WORK-035](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-035.md): The line marker in edit mode covers no handle or action and opens no editor
-  - [SwRS-MDOKFSTUDIO-WORK-036](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-036.md): A requested line reaches the page once it is ready and wins over the restored reading place
+  - [SwRS-MDOKFSTUDIO-WORK-031](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-031.md): A feature introduction shows once and can be shown again
+  - [SwRS-MDOKFSTUDIO-WORK-032](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-032.md): Open as Text replaces a Studio tab by the text editor of the file
+  - [SwRS-MDOKFSTUDIO-WORK-033](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-033.md): The page marks a requested line with an arrow and a band
+  - [SwRS-MDOKFSTUDIO-WORK-034](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-034.md): The line marker stays through scrolls and layout changes
+  - [SwRS-MDOKFSTUDIO-WORK-035](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-035.md): The line marker in edit mode covers no handle or action
+  - [SwRS-MDOKFSTUDIO-WORK-036](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-036.md): A requested line reaches the page once and beats the restored place
   - [SwRS-MDOKFSTUDIO-WORK-037](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-037.md): The host tells a jump from a cursor move
   - [SwRS-MDOKFSTUDIO-WORK-038](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-038.md): The side preview that follows the editor marks the line of a jump
-  - [SwRS-MDOKFSTUDIO-WORK-039](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-039.md): The side preview's scroll on a jump follows the anchor setting
-  - [SwRS-MDOKFSTUDIO-WORK-040](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-040.md): The line marker of the side preview goes on an edit of the document or a switch of file
+  - [SwRS-MDOKFSTUDIO-WORK-039](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-039.md): The scroll of the side preview on a jump follows the anchor setting
+  - [SwRS-MDOKFSTUDIO-WORK-040](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-040.md): The line marker goes on an edit of the document or a switch of file
   - [SwRS-MDOKFSTUDIO-WORK-041](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-041.md): A cursor move never marks the side preview
-  - [SwRS-MDOKFSTUDIO-WORK-042](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-042.md): Links and Back and Next followed in the side preview mark their target line
+  - [SwRS-MDOKFSTUDIO-WORK-042](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-042.md): A link, Back or Next followed in the side preview marks its line
   - [SwRS-MDOKFSTUDIO-WORK-043](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-043.md): The line marker marks the table row of the line
-  - [SwRS-MDOKFSTUDIO-WORK-044](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-044.md): The line marker shows the hidden tabs that hold the line and marks its exact line
+  - [SwRS-MDOKFSTUDIO-WORK-044](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-044.md): The line marker shows the hidden tabs that hold the line
   - [SwRS-MDOKFSTUDIO-WORK-045](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-045.md): The line marker marks the front matter property row of the line
-  - [SwRS-MDOKFSTUDIO-WORK-046](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-046.md): The editor association of Markdown files is restored once from the retired Studio setting
-  - [SwRS-MDOKFSTUDIO-WORK-047](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-047.md): A link, Back or Next from a Studio tab opens the target at its line or anchor
-  - [SwRS-MDOKFSTUDIO-WORK-048](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-048.md): The history of a link followed from a Studio tab
-  - [SwRS-MDOKFSTUDIO-WORK-049](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-049.md): Open in Studio at This Line opens a Studio tab at the caret's line and keeps the text tab
+  - [SwRS-MDOKFSTUDIO-WORK-046](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-046.md): A retired Studio setting is turned into the editor association
+  - [SwRS-MDOKFSTUDIO-WORK-047](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-047.md): A link, Back or Next from a Studio tab opens the target at its line
+  - [SwRS-MDOKFSTUDIO-WORK-048](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-048.md): A link followed from a Studio tab records its navigation history
+  - [SwRS-MDOKFSTUDIO-WORK-049](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-049.md): Open in Studio at This Line opens a Studio tab at the caret's line
 <!-- okf:links:end -->

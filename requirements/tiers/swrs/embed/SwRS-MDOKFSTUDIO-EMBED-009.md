@@ -2,12 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EMBED-009
 uuid: 2999fa05-7c7e-415d-87da-cc59f485a211
-title: createStudio shows the given text, loads nothing before the call and
-  reports each change
-description: When an application calls createStudio with a container and a
-  document, the Studio SHALL show that text, SHALL load nothing before the call,
-  SHALL report each change of the text it makes through onChange, and SHALL
-  refuse options that are not valid.
+title: "Markdown OKF Studio shows the document an application gives it"
+description: "When an application creates a Studio with a container and a document,
+  Markdown OKF Studio SHALL show that text, load nothing before the call, report each
+  change of the text it makes, and refuse options that are not valid."
 project: markdown-okf-schema-studio
 scope: embed
 req_lifecycle: proposed
@@ -38,11 +36,13 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## createStudio shows the given text, loads nothing before the call and reports each change
+## Markdown OKF Studio shows the document an application gives it
 
 ### Normative behavior
 
-When an application calls createStudio with a container and a document, the Studio SHALL show that text, SHALL load nothing before the call, SHALL report each change of the text it makes through onChange, and SHALL refuse options that are not valid.
+When an application creates a Studio with a container and a document, Markdown OKF Studio SHALL show
+that text, load nothing before the call, report each change of the text it makes, and refuse options
+that are not valid.
 
 ### Scenario S1 (nominal): Importing the entry loads nothing
 
@@ -72,6 +72,7 @@ When an application calls createStudio with a container and a document, the Stud
 
 - Method: automated tests of the web host over a recorded application and a frame that plays the page (`test/host-web/`), with no browser; the browser run is the Chromium tests of this batch.
 - Criteria: each scenario above has a test that names it.
+- API names of the statement: createStudio creates the Studio and onChange reports each change of the text.
 
 <!-- okf:links:start -->
 ### Links
@@ -79,5 +80,5 @@ When an application calls createStudio with a container and a document, the Stud
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-EMBED-001](../../strs/embed/StRS-MDOKFSTUDIO-EMBED-001.md): Embed the Studio in a web application
+  - [StRS-MDOKFSTUDIO-EMBED-001](../../strs/embed/StRS-MDOKFSTUDIO-EMBED-001.md): A web application embeds the Studio and owns its text, mode and theme
 <!-- okf:links:end -->

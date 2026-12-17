@@ -3,9 +3,9 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-DELIV-002
 uuid: 34664f36-cbc5-4884-b42e-4ce8619811ac
 title: The writing skill's examples render without error
-description: When the repository is checked, the writing skill for Studio SHALL
-  contain only examples that the preview pipeline renders without a diagnostic
-  or an unresolved directive, and that cover the syntaxes the skill lists.
+description: "When the repository is checked, Markdown OKF Studio SHALL hold in the
+  writing skill only examples that the preview pipeline renders without a diagnostic
+  or an unresolved directive, and that cover the syntaxes the skill lists."
 project: MDOKFSTUDIO
 scope: delivery
 req_lifecycle: proposed
@@ -33,7 +33,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the repository is checked, the writing skill for Studio SHALL contain only examples that the preview pipeline renders without a diagnostic or an unresolved directive, and that cover the syntaxes the skill lists.
+When the repository is checked, Markdown OKF Studio SHALL hold in the writing skill only examples
+that the preview pipeline renders without a diagnostic or an unresolved directive, and that cover
+the syntaxes the skill lists.
 
 ### Scenario S1 (nominal): Every example renders
 
@@ -51,15 +53,15 @@ When the repository is checked, the writing skill for Studio SHALL contain only 
 | a link or path into the repository sources (`src/`, `test/`, `..`, an absolute path) | the check fails: the skill is self-contained |
 | an example uses a directive Studio does not know | the check fails (unresolved directive warning) |
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-PREVIEW-013: the table of contents marker the skill teaches.
-- SwRS-MDOKFSTUDIO-DIAG-020: the chart fences the skill teaches.
-
 ### Verification notes
 
 - Method: test/core/render/writingSkill.test.ts renders every example through `renderPreviewDocument` and checks the shape of the skill folder.
 - Criteria: zero diagnostics and zero unresolved directives over all examples; each listed syntax family present and rendered; the shape rules above hold.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-PREVIEW-013: the table of contents marker the skill teaches.
+- SwRS-MDOKFSTUDIO-DIAG-020: the chart fences the skill teaches.
 
 <!-- okf:links:start -->
 ### Links

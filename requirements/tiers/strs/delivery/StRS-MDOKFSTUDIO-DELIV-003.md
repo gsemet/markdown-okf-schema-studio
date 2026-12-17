@@ -3,9 +3,9 @@ type: StRS
 id: StRS-MDOKFSTUDIO-DELIV-003
 uuid: 51fda375-eb0d-4561-b727-a26695371468
 title: A reviewer reads the published site and its requirements
-description: The Studio SHALL publish a site on GitHub Pages where a reviewer
-  browses use cases, behaviours, coverage, the e2e gallery and the videos
-  without building anything.
+description: "Markdown OKF Studio SHALL publish a site on GitHub Pages where a reviewer
+  browses use cases, behaviours, coverage, the e2e gallery and the videos without
+  building anything."
 project: markdown-okf-schema-studio
 scope: delivery
 req_lifecycle: proposed
@@ -16,8 +16,8 @@ derives_from: []
 scenarios:
 - id: S1
   title: Find a use case and read it
-user_need: A reviewer browses use cases, behaviours, coverage, the e2e gallery
-  and the videos on GitHub Pages without building anything.
+user_need: "A reviewer needs to browse the use cases, behaviours, coverage, gallery
+  and videos on a published site, so that the review needs no build."
 derived_by:
 - SwRS-MDOKFSTUDIO-DELIV-001
 - SwRS-MDOKFSTUDIO-DELIV-007
@@ -35,6 +35,7 @@ derived_by:
 - SwRS-MDOKFSTUDIO-DELIV-023
 - SwRS-MDOKFSTUDIO-DELIV-025
 - SwRS-MDOKFSTUDIO-DELIV-026
+- SwRS-MDOKFSTUDIO-DELIV-036
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -42,11 +43,13 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-The Studio SHALL publish a site on GitHub Pages where a reviewer browses use cases, behaviours, coverage, the e2e gallery and the videos without building anything.
+Markdown OKF Studio SHALL publish a site on GitHub Pages where a reviewer browses use cases,
+behaviours, coverage, the e2e gallery and the videos without building anything.
 
 ### Preserved stakeholder intent
 
-A reviewer browses use cases, behaviours, coverage, the e2e gallery and the videos on GitHub Pages without building anything.
+A reviewer needs to browse the use cases, behaviours, coverage, gallery and videos on a published
+site, so that the review needs no build.
 
 ### Rationale and constraints
 
@@ -89,9 +92,9 @@ flowchart LR
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derived by:
-  - [SwRS-MDOKFSTUDIO-DELIV-001](../../swrs/delivery/SwRS-MDOKFSTUDIO-DELIV-001.md): The site Requirements home shows the requirements chain and the report figures
-  - [SwRS-MDOKFSTUDIO-DELIV-007](../../swrs/delivery/SwRS-MDOKFSTUDIO-DELIV-007.md): The site requirements viewer has an area page and a use case list
-  - [SwRS-MDOKFSTUDIO-DELIV-008](../../swrs/delivery/SwRS-MDOKFSTUDIO-DELIV-008.md): The site requirements viewer draws the map of a use case from its Main paths
+  - [SwRS-MDOKFSTUDIO-DELIV-001](../../swrs/delivery/SwRS-MDOKFSTUDIO-DELIV-001.md): The site Requirements home shows the chain and the report figures
+  - [SwRS-MDOKFSTUDIO-DELIV-007](../../swrs/delivery/SwRS-MDOKFSTUDIO-DELIV-007.md): The site viewer has an area page and a use case list
+  - [SwRS-MDOKFSTUDIO-DELIV-008](../../swrs/delivery/SwRS-MDOKFSTUDIO-DELIV-008.md): The site viewer draws the map of a use case from its Main paths
   - [SwRS-MDOKFSTUDIO-DELIV-009](../../swrs/delivery/SwRS-MDOKFSTUDIO-DELIV-009.md): The site requirements viewer has a page for each behaviour
   - [SwRS-MDOKFSTUDIO-DELIV-010](../../swrs/delivery/SwRS-MDOKFSTUDIO-DELIV-010.md): The site requirements viewer keeps retired requirements behind History
   - [SwRS-MDOKFSTUDIO-DELIV-011](../../swrs/delivery/SwRS-MDOKFSTUDIO-DELIV-011.md): The site requirements viewer has a search index
@@ -105,4 +108,5 @@ flowchart LR
   - [SwRS-MDOKFSTUDIO-DELIV-023](../../swrs/delivery/SwRS-MDOKFSTUDIO-DELIV-023.md): The published site has a video gallery
   - [SwRS-MDOKFSTUDIO-DELIV-025](../../swrs/delivery/SwRS-MDOKFSTUDIO-DELIV-025.md): The published site shows the performance KPI scores of its heavy run
   - [SwRS-MDOKFSTUDIO-DELIV-026](../../swrs/delivery/SwRS-MDOKFSTUDIO-DELIV-026.md): The published site renders no performance report
+  - [SwRS-MDOKFSTUDIO-DELIV-036](../../swrs/delivery/SwRS-MDOKFSTUDIO-DELIV-036.md): The site viewer lists the paths of a use case with their tests
 <!-- okf:links:end -->

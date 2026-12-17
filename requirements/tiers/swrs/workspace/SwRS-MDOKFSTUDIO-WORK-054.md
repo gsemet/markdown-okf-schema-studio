@@ -2,12 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-WORK-054
 uuid: 6b444cd6-1498-443b-9cbd-6d26760880b4
-title: The source and Studio pair ends when a group closes or a pane loses its
-  role
-description: When one group of the source/Studio pair closes or a pane has no
-  tab left in its role, the extension SHALL end the pair without closing or
-  opening a tab, and SHALL keep the pair while Open as Text or Open in Studio
-  leaves a tab of the role in the pane.
+title: "The pair ends when a group closes or a pane loses its role"
+description: "When one group of the source/Studio pair closes or a pane has no tab
+  left in its role, Markdown OKF Studio SHALL end the pair without closing or opening
+  a tab, keeping it while Open as Text or Open in Studio leaves a tab of the role
+  in the pane."
 project: markdown-okf-schema-studio
 scope: workspace
 req_lifecycle: proposed
@@ -33,11 +32,13 @@ tested_in_files:
 - test/integration/sourceStudioPair.test.ts
 ---
 
-## The source and Studio pair ends when a group closes or a pane loses its role
+## The pair ends when a group closes or a pane loses its role
 
 ### Normative behavior
 
-When one group of the source/Studio pair closes or a pane has no tab left in its role, the extension SHALL end the pair without closing or opening a tab, and SHALL keep the pair while Open as Text or Open in Studio leaves a tab of the role in the pane.
+When one group of the source/Studio pair closes or a pane has no tab left in its role, Markdown OKF
+Studio SHALL end the pair without closing or opening a tab, keeping it while Open as Text or Open in
+Studio leaves a tab of the role in the pane.
 
 ### Scenario S1 (nominal): Closing a pane ends the pair
 
@@ -67,5 +68,5 @@ When one group of the source/Studio pair closes or a pane has no tab left in its
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-WORK-010](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-010.md): A writer splits a Studio tab into source and Studio, and both panes follow the next Markdown document
+  - [StRS-MDOKFSTUDIO-WORK-010](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-010.md): A writer splits a Studio tab into source and Studio panes
 <!-- okf:links:end -->

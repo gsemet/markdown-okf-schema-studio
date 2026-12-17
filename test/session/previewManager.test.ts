@@ -139,7 +139,7 @@ function renderFixture() {
   return { manager, document, newSession, renders, finished, settle, advance, onCleanup, cleanup };
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-WORK-010#S5
+// @tests_req SwRS-MDOKFSTUDIO-WORK-059#S1
 test("two previews of one document and revision share one render, each with its own request id", async () => {
   const f = renderFixture();
   try {
@@ -208,7 +208,7 @@ async function joinWindowScenario(stallMs: number): Promise<void> {
   }
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-WORK-010#S5
+// @tests_req SwRS-MDOKFSTUDIO-WORK-059#S1
 // @tests_req SwRS-MDOKFSTUDIO-WORK-008#S8
 test("a page refresh inside the join window renders again instead of joining the shared render", async () => {
   await joinWindowScenario(0);
@@ -220,7 +220,7 @@ test("a stalled machine between two requests does not close the join window", as
   await joinWindowScenario(JOIN_WINDOW_MS + 10);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-WORK-010#S5
+// @tests_req SwRS-MDOKFSTUDIO-WORK-059#S1
 test("a hidden panel does not render until it is shown, then renders once", async () => {
   const f = renderFixture();
   try {

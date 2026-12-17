@@ -2,12 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-WORK-038
 uuid: 8d6b3a4f-b0b7-4bce-85cd-e485d768ca51
-title: The side preview that follows the editor marks the line of a jump
-description: When a jump moves a Markdown text editor to a line, the side
-  preview that follows the active editor SHALL show the line marker on that line
-  of the jump's document, posting it only to a visible page that shows that
-  document within five seconds and dropping it after that, whichever of the jump
-  and the switch of document comes first.
+title: "The side preview that follows the editor marks the line of a jump"
+description: "When a jump moves a Markdown text editor to a line, Markdown OKF Studio
+  SHALL show the line marker on that line of the jump's document in the side preview
+  that follows the active editor."
 project: markdown-okf-schema-studio
 scope: workspace
 req_lifecycle: proposed
@@ -39,7 +37,8 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When a jump moves a Markdown text editor to a line, the side preview that follows the active editor SHALL show the line marker on that line of the jump's document, posting it only to a visible page that shows that document within five seconds and dropping it after that, whichever of the jump and the switch of document comes first.
+When a jump moves a Markdown text editor to a line, Markdown OKF Studio SHALL show the line marker
+on that line of the jump's document in the side preview that follows the active editor.
 
 ### Scenario S1 (nominal): A search click in a file the side preview shows
 
@@ -64,6 +63,7 @@ When a jump moves a Markdown text editor to a line, the side preview that follow
 
 - Method: test/session/toolbarReq.requirements.test.ts (routing, either order, window, hidden page), test/host/editorJumps.test.ts (the activation wiring) and test/integration/sidePreviewJump.test.ts (J2, J3, J5, J7).
 - Criteria: each outcome of the table above holds. No setting gates this marker.
+- Statement details moved here (scenario S2): the marker is posted only to a visible page that shows that document within five seconds and dropped after that, whichever of the jump and the switch of document comes first.
 
 <!-- okf:links:start -->
 ### Links
@@ -71,5 +71,5 @@ When a jump moves a Markdown text editor to a line, the side preview that follow
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-WORK-009](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-009.md): A reader sees the line of a jump marked in the side preview, opens Studio at a line, and gets the raw text on request
+  - [StRS-MDOKFSTUDIO-WORK-009](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-009.md): A reader sees a jump marked and opens Studio at a line or the raw text
 <!-- okf:links:end -->

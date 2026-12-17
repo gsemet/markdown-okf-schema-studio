@@ -2,12 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EMBED-024
 uuid: 32894da7-dc1d-4961-b905-86e9b39b5581
-title: The embedded page is a sandboxed frame whose policy lists the image
-  origins and no self
-description: When the web host loads the page, it SHALL load it as the srcdoc of
-  an iframe sandboxed with allow-scripts only, with a content policy that lists
-  the origins of the image and media addresses the application gave, and no self
-  origin.
+title: "The host loads the page in a sandboxed frame with an image policy"
+description: "When the host loads the page, it SHALL load it as the srcdoc of an iframe
+  sandboxed with allow-scripts only, under a content policy that lists the origins
+  of the image and media addresses the application gave and no self origin."
 project: markdown-okf-schema-studio
 scope: embed
 req_lifecycle: proposed
@@ -37,11 +35,13 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## The embedded page is a sandboxed frame whose policy lists the image origins and no self
+## The host loads the page in a sandboxed frame with an image policy
 
 ### Normative behavior
 
-When the web host loads the page, it SHALL load it as the srcdoc of an iframe sandboxed with allow-scripts only, with a content policy that lists the origins of the image and media addresses the application gave, and no self origin.
+When the host loads the page, it SHALL load it as the srcdoc of an iframe sandboxed with
+allow-scripts only, under a content policy that lists the origins of the image and media addresses
+the application gave and no self origin.
 
 ### Scenario S1 (nominal): The page is a sandboxed frame
 
@@ -78,5 +78,5 @@ When the web host loads the page, it SHALL load it as the srcdoc of an iframe sa
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-EMBED-001](../../strs/embed/StRS-MDOKFSTUDIO-EMBED-001.md): Embed the Studio in a web application
+  - [StRS-MDOKFSTUDIO-EMBED-001](../../strs/embed/StRS-MDOKFSTUDIO-EMBED-001.md): A web application embeds the Studio and owns its text, mode and theme
 <!-- okf:links:end -->

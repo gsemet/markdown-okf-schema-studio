@@ -29,6 +29,7 @@ derived_by:
 - SwRS-MDOKFSTUDIO-WORK-027
 - SwRS-MDOKFSTUDIO-WORK-028
 - SwRS-MDOKFSTUDIO-WORK-029
+- SwRS-MDOKFSTUDIO-WORK-062
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -99,6 +100,7 @@ stateDiagram-v2
   - [SwRS-MDOKFSTUDIO-EDIT-002](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-002.md): The Edit button turns edit mode on and off and tidies up on exit
   - [SwRS-MDOKFSTUDIO-TRUST-001](../../swrs/trust/SwRS-MDOKFSTUDIO-TRUST-001.md): A document stays editable in any workspace; only its reads narrow
   - [SwRS-MDOKFSTUDIO-WORK-027](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-027.md): A view choice made on the page is stored for the workspace
-  - [SwRS-MDOKFSTUDIO-WORK-028](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-028.md): A new page starts each view choice from the panel, stored or default value
-  - [SwRS-MDOKFSTUDIO-WORK-029](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-029.md): A document opens in preview mode and E switches to edit mode
+  - [SwRS-MDOKFSTUDIO-WORK-028](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-028.md): A new page starts each view choice from its saved or default value
+  - [SwRS-MDOKFSTUDIO-WORK-029](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-029.md): A document opens in preview mode unless it was left in edit mode
+  - [SwRS-MDOKFSTUDIO-WORK-062](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-062.md): Markdown OKF Studio switches to edit mode when E is pressed
 <!-- okf:links:end -->

@@ -2,10 +2,10 @@
 type: StRS
 id: StRS-MDOKFSTUDIO-WORK-004
 uuid: 9f060b5a-48a4-453f-8ba3-652c55267975
-title: The reader knows the render state and why a preview has no source
-description: While a preview waits for a render, shows a render that failed,
-  recovers from one or has no usable source file, the Studio SHALL say so in the
-  preview and, for a missing source, say why.
+title: "A reader knows the render state and why a preview has no source"
+description: "While a preview waits for a render, shows a failed render, recovers
+  from one or has no usable source file, Markdown OKF Studio SHALL say so in the preview
+  and, for a missing source, say why."
 project: markdown-okf-schema-studio
 scope: workspace
 req_lifecycle: proposed
@@ -18,9 +18,9 @@ scenarios:
   title: Wait for a render
 - id: S2
   title: The source is gone
-user_need: As a reader, I can tell whether the preview is current, still
-  rendering, stale after an error or recovered, and I am told whether the file
-  was deleted, renamed, is not a Markdown file or could not be restored.
+user_need: "A reader needs to tell whether the preview is current, rendering, stale
+  after an error or recovered, and why a file has no preview, so that the reader trusts
+  what the preview shows."
 derived_by:
 - SwRS-MDOKFSTUDIO-WORK-002
 - SwRS-MDOKFSTUDIO-WORK-012
@@ -30,15 +30,17 @@ derived_by:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## The reader knows the render state and why a preview has no source
+## A reader knows the render state and why a preview has no source
 
 ### Normative behavior
 
-While a preview waits for a render, shows a render that failed, recovers from one or has no usable source file, the Studio SHALL say so in the preview and, for a missing source, say why.
+While a preview waits for a render, shows a failed render, recovers from one or has no usable source
+file, Markdown OKF Studio SHALL say so in the preview and, for a missing source, say why.
 
 ### Preserved stakeholder intent
 
-As a reader, I can tell whether the preview is current, still rendering, stale after an error or recovered, and I am told whether the file was deleted, renamed, is not a Markdown file or could not be restored.
+A reader needs to tell whether the preview is current, rendering, stale after an error or recovered,
+and why a file has no preview, so that the reader trusts what the preview shows.
 
 ### Rationale and constraints
 
@@ -89,8 +91,8 @@ stateDiagram-v2
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derived by:
-  - [SwRS-MDOKFSTUDIO-WORK-002](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-002.md): A background failure is logged to the extension output channel
-  - [SwRS-MDOKFSTUDIO-WORK-012](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-012.md): The status names the render state and shows pending, failed and recovered notices
+  - [SwRS-MDOKFSTUDIO-WORK-002](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-002.md): A background failure is logged to the output channel
+  - [SwRS-MDOKFSTUDIO-WORK-012](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-012.md): The status names the render state and shows pending notices
   - [SwRS-MDOKFSTUDIO-WORK-013](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-013.md): The status region is a polite live region of plain text
   - [SwRS-MDOKFSTUDIO-WORK-014](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-014.md): A preview without a source says why and recovers when it returns
   - [SwRS-MDOKFSTUDIO-WORK-022](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-022.md): A restored panel reopens its document or explains why it cannot

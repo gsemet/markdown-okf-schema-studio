@@ -24,7 +24,7 @@ const context = (root: string, launch: number) => ({
   revision: () => ({ revision: "f".repeat(40), dirty: false }),
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S14
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S7
 test("a passed perf launch writes its own manifest and leaves the integration reports alone", async () => {
   const root = reports();
   try {
@@ -51,7 +51,7 @@ test("a passed perf launch writes its own manifest and leaves the integration re
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S14
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S7
 test("a failed perf launch is recorded as failed, exits 1 and leaves the integration reports alone", async () => {
   const root = reports();
   const errors = console.error;

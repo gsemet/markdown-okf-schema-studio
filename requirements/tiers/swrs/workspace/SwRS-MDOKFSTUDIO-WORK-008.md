@@ -2,11 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-WORK-008
 uuid: a106a3b5-b9ce-40c0-a61c-febdcdcfa8e6
-title: Refresh Preview renders the shown document again
-description: When a reader runs Refresh Preview, by the command or by the
-  Refresh button, the extension SHALL render the document of the newest live
-  preview again from its buffer, unsaved text included, doing nothing when the
-  active text editor shows another document.
+title: "A reader refreshes the shown document from its buffer"
+description: "When a reader runs Refresh Preview, by the command or the Refresh button,
+  Markdown OKF Studio SHALL render the document of the newest live preview again from
+  its buffer, unsaved text included, and do nothing when the active text editor shows
+  another document."
 project: markdown-okf-schema-studio
 scope: workspace
 req_lifecycle: proposed
@@ -56,11 +56,13 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## Refresh Preview renders the shown document again
+## A reader refreshes the shown document from its buffer
 
 ### Normative behavior
 
-When a reader runs Refresh Preview, by the command or by the Refresh button, the extension SHALL render the document of the newest live preview again from its buffer, unsaved text included, doing nothing when the active text editor shows another document.
+When a reader runs Refresh Preview, by the command or the Refresh button, Markdown OKF Studio SHALL
+render the document of the newest live preview again from its buffer, unsaved text included, and do
+nothing when the active text editor shows another document.
 
 ### Scenario S1 (boundary): Command declaration
 
@@ -117,10 +119,6 @@ When a reader runs Refresh Preview, by the command or by the Refresh button, the
 | a page of the current render reporting state and a refresh | the state is recorded for the document and a new render replaces the page, even over an open editor |
 | the message names an older render than the host holds | dropped without any render (see SwRS-MDOKFSTUDIO-TRUST-013) |
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-EDIT-009: an open editor blocks the Refresh button and its message.
-
 ### Verification notes
 
 - Method: test/security/package-contract.test.ts "contributes only opt-in Markdown OKF-Schema Studio commands" (command declaration).
@@ -130,6 +128,11 @@ When a reader runs Refresh Preview, by the command or by the Refresh button, the
 - Method: test/page/runtimeScroll.test.ts "refresh preserves viewport state while reverse synchronization stays disabled" (button pressed: asserts the message type, scrollTop and a numeric sourceLine; anchorLine, the focused block, the selected text, the open sections, the Description state and the closing of the tooltip are untested); the button over an open editor is checked by the tests of SwRS-MDOKFSTUDIO-EDIT-009.
 - Method: test/core/protocol/pageStateMessages.test.ts (the previewRefresh message accepted and refused).
 - Criteria: the command entry equals the expected object; requestId grows and the HTML holds the edit marker; refreshActive requests a render only when document.id equals session.documentUri and reads manager.active, which createSession sets and disposeSession resets to the newest live session; the posted message holds the scroll fields of the snapshot; forceNextResult is set and refreshPreviewDocument runs for a current message only.
+- Statement detail (scenario S8): the button posts the previewRefresh message.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-EDIT-009: an open editor blocks the Refresh button and its message.
 
 <!-- okf:links:start -->
 ### Links
@@ -137,8 +140,8 @@ When a reader runs Refresh Preview, by the command or by the Refresh button, the
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-WORK-002](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-002.md): The side preview follows the active file and refreshes on demand
-  - [StRS-MDOKFSTUDIO-WORK-003](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-003.md): The preview updates in place as the text and its dependencies change
+  - [StRS-MDOKFSTUDIO-WORK-002](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-002.md): A writer follows the active file in the side preview and refreshes it
+  - [StRS-MDOKFSTUDIO-WORK-003](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-003.md): A writer sees the preview update in place as the text changes
 - Depends on:
   - [SwRS-MDOKFSTUDIO-EDIT-009](../editing/SwRS-MDOKFSTUDIO-EDIT-009.md): One edit at a time: an open editor blocks competing actions
   - [SwRS-MDOKFSTUDIO-TRUST-011](../trust/SwRS-MDOKFSTUDIO-TRUST-011.md): A page message needs a registered type and a valid envelope

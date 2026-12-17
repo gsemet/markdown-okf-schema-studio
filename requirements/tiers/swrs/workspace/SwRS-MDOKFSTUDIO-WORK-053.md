@@ -2,11 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-WORK-053
 uuid: b5797403-577f-4b75-928a-426de637dc7a
-title: The source and Studio pair is restored after a window reload
-description: After a window reload, when the group at the stored source column
-  holds a Markdown text tab and the group at the stored Studio column holds a
-  Studio tab, the extension SHALL restore the source/Studio pair without
-  opening, moving or closing a tab, and SHALL otherwise drop the stored record.
+title: "The source and Studio pair is restored after a window reload"
+description: "After a window reload, when the group at the stored source column holds
+  a Markdown text tab and the group at the stored Studio column holds a Studio tab,
+  Markdown OKF Studio SHALL restore the pair without opening, moving or closing a
+  tab, and drop the stored record otherwise."
 project: markdown-okf-schema-studio
 scope: workspace
 req_lifecycle: proposed
@@ -37,7 +37,9 @@ tested_in_files:
 
 ### Normative behavior
 
-After a window reload, when the group at the stored source column holds a Markdown text tab and the group at the stored Studio column holds a Studio tab, the extension SHALL restore the source/Studio pair without opening, moving or closing a tab, and SHALL otherwise drop the stored record.
+After a window reload, when the group at the stored source column holds a Markdown text tab and the
+group at the stored Studio column holds a Studio tab, Markdown OKF Studio SHALL restore the pair
+without opening, moving or closing a tab, and drop the stored record otherwise.
 
 ### Scenario S1 (nominal): The pair comes back
 
@@ -65,5 +67,5 @@ After a window reload, when the group at the stored source column holds a Markdo
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-WORK-010](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-010.md): A writer splits a Studio tab into source and Studio, and both panes follow the next Markdown document
+  - [StRS-MDOKFSTUDIO-WORK-010](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-010.md): A writer splits a Studio tab into source and Studio panes
 <!-- okf:links:end -->

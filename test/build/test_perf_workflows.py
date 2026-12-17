@@ -24,7 +24,7 @@ from test_workflows import (
 
 # The perf job: a heavy job like integration, acceptance and stress, with no matrix and no read of the
 # integration job; the red of a maximum blocks a version change through tag-release, never `checks`.
-# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S14
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S7
 def test_the_perf_job_runs_where_the_heavy_jobs_run_and_needs_only_release_check() -> None:
     import yaml
 
@@ -58,7 +58,7 @@ def test_the_perf_job_runs_where_the_heavy_jobs_run_and_needs_only_release_check
     assert "heavy" in inputs and "perf" in inputs["heavy"]["description"]
 
 
-# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S14
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S7
 def test_the_perf_step_runs_ci_perf_under_xvfb_and_the_reports_are_uploaded_whatever_happens() -> None:
     job = _ci_jobs()["perf"]
     step = next(s for s in job["steps"] if "ci-perf" in s.get("run", ""))
@@ -75,7 +75,7 @@ def test_the_perf_step_runs_ci_perf_under_xvfb_and_the_reports_are_uploaded_what
     assert _steps_before_the_window(job) == _steps_before_the_window(_ci_jobs()["acceptance"])
 
 
-# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S14
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S7
 def test_the_one_off_measure_of_issue_547_is_replaced_by_the_perf_job() -> None:
     import yaml
 
@@ -132,7 +132,7 @@ def _ci_perf(tmp_path: Path, *arguments: str, **environment: str) -> "tuple[subp
     return result, (tmp_path / "calls").read_text().splitlines()
 
 
-# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S14
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S7
 def test_ci_perf_refuses_an_unknown_mode_before_anything_runs(tmp_path: Path) -> None:
     result, calls = _ci_perf(tmp_path, "bogus")
     assert result.returncode == 2
@@ -140,7 +140,7 @@ def test_ci_perf_refuses_an_unknown_mode_before_anything_runs(tmp_path: Path) ->
     assert calls == [] and not (tmp_path / "out").exists()
 
 
-# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S14
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S7
 @pytest.mark.parametrize(("arguments", "enforced", "last"), [
     ([], True, "ci-perf: passed"),
     (["enforce"], True, "ci-perf: passed"),
@@ -164,7 +164,7 @@ def test_ci_perf_makes_three_launches_then_scores_them(
         assert f'"launch": {launch}' in (tmp_path / f"out/reports/perf/runs/run-{launch}.json").read_text()
 
 
-# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S14
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S7
 @pytest.mark.parametrize(("environment", "stops_after"), [
     ({"RED_LAUNCH": "2"}, 2),
     # The launch ran but left no report to copy: the target fails there, it does not skip the copy.
@@ -181,7 +181,7 @@ def test_ci_perf_fails_where_a_launch_a_report_or_the_campaign_fails(
     assert len(calls) == stops_after + 2, calls  # the two npm calls come first
 
 
-# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S14
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S7
 def test_ci_perf_does_not_copy_a_stale_report_of_an_earlier_launch(tmp_path: Path) -> None:
     stale = tmp_path / "out/reports/probe/perf-547.json"
     stale.parent.mkdir(parents=True)
@@ -239,7 +239,7 @@ def test_perf_kpi_stops_on_a_locked_screen_before_the_campaign(tmp_path: Path) -
     assert recipe.startswith(' (_require-unlocked-screen "perf-kpi")')
 
 
-# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S14
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S7
 def test_ci_perf_leaves_the_end_to_end_campaign_alone() -> None:
     recipe = _recipe((ROOT / "justfile").read_text(), "ci-perf MODE")
     assert "e2e-campaign" not in recipe and "out/reports/e2e" not in recipe

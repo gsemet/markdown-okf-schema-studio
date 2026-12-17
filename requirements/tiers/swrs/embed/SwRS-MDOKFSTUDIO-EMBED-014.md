@@ -2,10 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EMBED-014
 uuid: 9edfa23a-2d6f-42a6-8189-64b7490e6f1c
-title: Preferences are kept in the browser storage, or in memory when it refuses
-description: When the Studio keeps a preference, it SHALL store it under its own
-  key prefix in the browser storage, and SHALL keep it in memory for the life of
-  the instance when the storage is missing or refuses.
+title: "Markdown OKF Studio keeps preferences in browser storage or memory"
+description: "When the Studio keeps a preference, Markdown OKF Studio SHALL store
+  it under its own key prefix in the browser storage, or in memory for the life of
+  the instance when the storage is missing or refuses."
 project: markdown-okf-schema-studio
 scope: embed
 req_lifecycle: proposed
@@ -33,11 +33,13 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## Preferences are kept in the browser storage, or in memory when it refuses
+## Markdown OKF Studio keeps preferences in browser storage or memory
 
 ### Normative behavior
 
-When the Studio keeps a preference, it SHALL store it under its own key prefix in the browser storage, and SHALL keep it in memory for the life of the instance when the storage is missing or refuses.
+When the Studio keeps a preference, Markdown OKF Studio SHALL store it under its own key prefix in
+the browser storage, or in memory for the life of the instance when the storage is missing or
+refuses.
 
 ### Scenario S1 (nominal): A preference is kept under the Studio's prefix
 
@@ -68,5 +70,5 @@ When the Studio keeps a preference, it SHALL store it under its own key prefix i
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-EMBED-001](../../strs/embed/StRS-MDOKFSTUDIO-EMBED-001.md): Embed the Studio in a web application
+  - [StRS-MDOKFSTUDIO-EMBED-001](../../strs/embed/StRS-MDOKFSTUDIO-EMBED-001.md): A web application embeds the Studio and owns its text, mode and theme
 <!-- okf:links:end -->

@@ -2,14 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-WORK-012
 uuid: 609dba02-00c4-4562-b3c6-b4a359da72fa
-title: The status names the render state and shows pending, failed and recovered
-  notices
-description: "When the preview shows a render state, the extension SHALL label the
-  status Preview pending, Preview ready, Preview is stale, Preview unavailable, Preview
-  source missing or Preview recovered, show a pending notice for a slow render and
-  leave a page that is already shown unchanged while a render is pending, and ignore
-  a pending notice whose visible field is not a boolean or whose label or message
-  is not a string or is longer than 500 characters."
+title: "The status names the render state and shows pending notices"
+description: "When a preview shows a render state, Markdown OKF Studio SHALL label
+  the status pending, ready, stale, unavailable, source missing or recovered, and
+  show a pending notice for a slow render without changing a page that is already
+  shown."
 project: markdown-okf-schema-studio
 scope: workspace
 req_lifecycle: proposed
@@ -59,11 +56,13 @@ default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
 
-## The status names the render state and shows pending, failed and recovered notices
+## The status names the render state and shows pending notices
 
 ### Normative behavior
 
-When the preview shows a render state, the extension SHALL label the status Preview pending, Preview ready, Preview is stale, Preview unavailable, Preview source missing or Preview recovered, show a pending notice for a slow render and leave a page that is already shown unchanged while a render is pending, and ignore a pending notice whose visible field is not a boolean or whose label or message is not a string or is longer than 500 characters.
+When a preview shows a render state, Markdown OKF Studio SHALL label the status pending, ready,
+stale, unavailable, source missing or recovered, and show a pending notice for a slow render without
+changing a page that is already shown.
 
 ### Scenario S1 (nominal): Pending page of a new side preview
 
@@ -133,10 +132,6 @@ When the preview shows a render state, the extension SHALL label the status Prev
 | --- | --- |
 | A message of 500 characters | The notice is accepted |
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-WORK-013: the status region is a polite live region of plain text, which the notice also uses.
-
 ### Verification notes
 
 - Method: test/integration/stockCoexistence.test.ts (Open With stayed loading while MyST was rendering) asserts a pending status page while the first render is delayed; the exact message of an Open With editor on an existing file is checked in test/host/lifeReq.requirements.test.ts.
@@ -148,6 +143,11 @@ When the preview shows a render state, the extension SHALL label the status Prev
 - Criteria: the aside of the status region holds the label of the status; the first page holds the pending status region; htmlAssignments does not grow while the render is pending; overlay.message holds the text of the phase; pendingOverlayShown is 1 for the slow case and 0 for the fast case; overlay.due is set by the timer and consumed by onReady; overlay.visible and overlay.due are false after a changed assignment; status is error when the stage identity differs from the session document; the status is recovery once and success afterwards; the stylesheet rule holds position fixed, pointer-events none and the two offsets.
 - Method: test/page/lifeReq.requirements.test.ts "the page ignores a pending notice with an oversized or malformed field" (all scenarios: a message of 501 characters shows no notice, a message of 500 characters is accepted, a valid hide removes the notice). Checked by reading applyPendingOverlay in src/page/features/statusRegion.ts.
 - Criteria: applyPendingOverlay returns before changing the DOM for an invalid state.
+- Statement details moved here (scenarios S1 to S8): the labels are Preview pending, Preview ready, Preview is stale, Preview unavailable, Preview source missing and Preview recovered; a pending notice whose visible field is not a boolean, or whose label or message is not a string or is longer than 500 characters, is ignored.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-WORK-013: the status region is a polite live region of plain text, which the notice also uses.
 
 <!-- okf:links:start -->
 ### Links
@@ -155,9 +155,9 @@ When the preview shows a render state, the extension SHALL label the status Prev
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-WORK-002](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-002.md): The side preview follows the active file and refreshes on demand
-  - [StRS-MDOKFSTUDIO-WORK-003](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-003.md): The preview updates in place as the text and its dependencies change
-  - [StRS-MDOKFSTUDIO-WORK-004](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-004.md): The reader knows the render state and why a preview has no source
+  - [StRS-MDOKFSTUDIO-WORK-002](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-002.md): A writer follows the active file in the side preview and refreshes it
+  - [StRS-MDOKFSTUDIO-WORK-003](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-003.md): A writer sees the preview update in place as the text changes
+  - [StRS-MDOKFSTUDIO-WORK-004](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-004.md): A reader knows the render state and why a preview has no source
 - Depends on:
   - [SwRS-MDOKFSTUDIO-TRUST-012](../trust/SwRS-MDOKFSTUDIO-TRUST-012.md): The page accepts only registered host messages for its render
 <!-- okf:links:end -->

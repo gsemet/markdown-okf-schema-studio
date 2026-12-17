@@ -2,12 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EMBED-015
 uuid: 4839859d-22ea-4234-a338-a3d8b01aa683
-title: A key the Studio does not handle is handed back, and the save key writes
-  first
-description: When a key reaches the Studio that it does not handle, the Studio
-  SHALL hand it back to the application as a synthetic keydown on the container,
-  and when the key is the save key it SHALL first write the open block and
-  report the text, never saving a file itself.
+title: "Markdown OKF Studio hands back unhandled keys and writes on save"
+description: "When a key reaches the Studio that it does not handle, Markdown OKF
+  Studio SHALL hand it back to the application as a synthetic keydown on the container,
+  first writing the open block and reporting the text when it is the save key, and
+  never saving a file itself."
 project: markdown-okf-schema-studio
 scope: embed
 req_lifecycle: proposed
@@ -35,11 +34,13 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## A key the Studio does not handle is handed back, and the save key writes first
+## Markdown OKF Studio hands back unhandled keys and writes on save
 
 ### Normative behavior
 
-When a key reaches the Studio that it does not handle, the Studio SHALL hand it back to the application as a synthetic keydown on the container, and when the key is the save key it SHALL first write the open block and report the text, never saving a file itself.
+When a key reaches the Studio that it does not handle, Markdown OKF Studio SHALL hand it back to the
+application as a synthetic keydown on the container, first writing the open block and reporting the
+text when it is the save key, and never saving a file itself.
 
 ### Scenario S1 (nominal): A key the Studio does not handle is handed back
 
@@ -70,5 +71,5 @@ When a key reaches the Studio that it does not handle, the Studio SHALL hand it 
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-EMBED-001](../../strs/embed/StRS-MDOKFSTUDIO-EMBED-001.md): Embed the Studio in a web application
+  - [StRS-MDOKFSTUDIO-EMBED-001](../../strs/embed/StRS-MDOKFSTUDIO-EMBED-001.md): A web application embeds the Studio and owns its text, mode and theme
 <!-- okf:links:end -->

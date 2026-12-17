@@ -247,7 +247,7 @@ function loadTraced(raw = fixtureReport()): ViewerModel {
 }
 
 test("a use case page lists each path with its tested and accepted files", () => {
-  // @tests_req SwRS-MDOKFSTUDIO-DELIV-007#S3
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-036#S1
   const model = loadTraced();
   const { body } = useCasePage(model, model.byId.get("StRS-X-001")!);
   const rows = body.split('<div class="path-row">').slice(1);
@@ -273,7 +273,7 @@ function waivedReport(): string {
 }
 
 test("a waived StRS shows the waiver and its reason on each path", () => {
-  // @tests_req SwRS-MDOKFSTUDIO-DELIV-007#S4
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-036#S2
   const model = loadTraced(waivedReport());
   const { body } = useCasePage(model, model.byId.get("StRS-X-001")!);
   assert.equal(body.match(/<span class="tag waived">waived<\/span>/gu)?.length, 4, "a badge on each of the two paths and in each accepted block");
@@ -282,7 +282,7 @@ test("a waived StRS shows the waiver and its reason on each path", () => {
 });
 
 test("a waived StRS shows the waiver and its reason on each path without a trace file", () => {
-  // @tests_req SwRS-MDOKFSTUDIO-DELIV-007#S4
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-036#S2
   const model = load(waivedReport());
   const { body } = useCasePage(model, model.byId.get("StRS-X-001")!);
   const rows = body.split('<div class="path-row">').slice(1);

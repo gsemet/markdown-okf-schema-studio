@@ -2,13 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-WORK-051
 uuid: 3e8d6a85-8d82-444c-9969-c481bf3fb3a6
-title: The linked pair follows any Markdown document that becomes active in
-  either pane
-description: While the source/Studio pair is linked, when a Markdown document
-  other than the pair's becomes the active tab of one of its panes, the
-  extension SHALL show that document in each pane in the pane's role, with the
-  tab kind of the opening, and SHALL ignore non-Markdown documents, diffs and
-  other groups.
+title: "The linked pair follows any Markdown document opened in either pane"
+description: "While the source/Studio pair is linked, when another Markdown document
+  becomes the active tab of one of its panes, Markdown OKF Studio SHALL show that
+  document in each pane in the role of the pane, ignoring non-Markdown documents,
+  diffs and other groups."
 project: markdown-okf-schema-studio
 scope: workspace
 req_lifecycle: proposed
@@ -38,11 +36,13 @@ tested_in_files:
 - test/integration/sourceStudioPair.test.ts
 ---
 
-## The linked pair follows any Markdown document that becomes active in either pane
+## The linked pair follows any Markdown document opened in either pane
 
 ### Normative behavior
 
-While the source/Studio pair is linked, when a Markdown document other than the pair's becomes the active tab of one of its panes, the extension SHALL show that document in each pane in the pane's role, with the tab kind of the opening, and SHALL ignore non-Markdown documents, diffs and other groups.
+While the source/Studio pair is linked, when another Markdown document becomes the active tab of one
+of its panes, Markdown OKF Studio SHALL show that document in each pane in the role of the pane,
+ignoring non-Markdown documents, diffs and other groups.
 
 ### Scenario S1 (nominal): Both panes follow
 
@@ -65,6 +65,7 @@ While the source/Studio pair is linked, when a Markdown document other than the 
 
 - Method: test/core/navigation/sourceStudioPair.test.ts and test/integration/sourceStudioPair.test.ts (a real VS Code window).
 - Criteria: each outcome of the scenarios holds.
+- Statement detail (scenario S1): each pane shows the document with the tab kind of the opening.
 
 <!-- okf:links:start -->
 ### Links
@@ -72,5 +73,5 @@ While the source/Studio pair is linked, when a Markdown document other than the 
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-WORK-010](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-010.md): A writer splits a Studio tab into source and Studio, and both panes follow the next Markdown document
+  - [StRS-MDOKFSTUDIO-WORK-010](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-010.md): A writer splits a Studio tab into source and Studio panes
 <!-- okf:links:end -->

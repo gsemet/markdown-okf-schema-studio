@@ -2,11 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-WORK-017
 uuid: 608ea9f4-ebec-4db7-a4c4-4d18790ddf48
-title: Blocks changed by another tool glow briefly
-description: When the text of a previewed document changes by an undo, a redo or
-  an edit that is neither the preview's own nor the writer typing, the extension
-  SHALL make the blocks the change updated glow once for about 600 ms, with the
-  text readable and nothing moved.
+title: "Blocks changed by another tool glow briefly"
+description: "When the text of a previewed document changes by an undo, a redo or
+  an edit that is neither the preview's own nor the writer typing, Markdown OKF Studio
+  SHALL make the updated blocks glow once, with the text readable and nothing moved."
 project: markdown-okf-schema-studio
 scope: workspace
 req_lifecycle: proposed
@@ -59,7 +58,9 @@ supersedes: []
 
 ### Normative behavior
 
-When the text of a previewed document changes by an undo, a redo or an edit that is neither the preview's own nor the writer typing, the extension SHALL make the blocks the change updated glow once for about 600 ms, with the text readable and nothing moved. A change is the writer typing only when a key was pressed in a text editor in the last 500 ms and the changed lines are on a cursor or a selection of that document (one line of margin, because VS Code moves the cursor after the change); any other change is foreign, whichever document is in the active editor.
+When the text of a previewed document changes by an undo, a redo or an edit that is neither the
+preview's own nor the writer typing, Markdown OKF Studio SHALL make the updated blocks glow once,
+with the text readable and nothing moved.
 
 ### Scenario S1 (nominal): Agent edit
 
@@ -119,14 +120,6 @@ When the text of a previewed document changes by an undo, a redo or an edit that
 - WHEN the glow plays
 - THEN no element changed its box and the page does not scroll sideways
 
-### Known issues
-
-- Known issue: VS Code reports a key press only for typing and cursor keys, not for Backspace, Delete or a paste, so one of these pressed first after 500 ms without a key glows the changed block once.
-
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-PREVIEW-010: reduced motion
-
 ### Verification notes
 
 - Method: test/core/preview/updatedRanges.test.ts (Agent edit, Which changes count as outside, The patch carries the changed line ranges, No ranges): "CR 046: an undo or a redo always counts as an outside change, the preview's own edit does not", "CR 046: typing in the active text editor does not glow, its undo and redo do", "CR 046: the patch that first shows an outside change carries its changed lines", "CR 046: a change spread over too many places glows nowhere", "CR 046: no glow without an outside change in the versions the patch moves across".
@@ -135,6 +128,15 @@ When the text of a previewed document changes by an undo, a redo or an edit that
 - Method: test/page/modules/motion.test.ts (Glow of the updated blocks, Skip the glow when it would mislead): "CR 046: an update glows on the innermost blocks whose lines meet a range, and only there", "CR 046: included blocks, open editors and the block being edited never glow".
 - Method: visual scenarios lifecycle-sync/v01-update-glow-light-900, v02-update-glow-dark-900 and v03-update-glow-cream-900 (test/visual/capture_layout_checks.py check_update_glow, test/visual/scenarioDefinitions2.ts) (The glow is readable in three themes, The glow moves nothing).
 - Criteria: isOutsideChange follows the three conditions and isTypingChange needs a key in 500 ms and a cursor on the change; updatedRangesForPatch returns [] outside the version window or above MAX_UPDATED_RANGES; the glow attribute is set then removed after about 600 ms; no glow is applied in the excluded cases; check_update_glow reports no failure.
+- Statement detail (scenario S5): the glow lasts about 600 ms.
+
+### Known issues
+
+- Known issue: VS Code reports a key press only for typing and cursor keys, not for Backspace, Delete or a paste, so one of these pressed first after 500 ms without a key glows the changed block once.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-PREVIEW-010: reduced motion
 
 <!-- okf:links:start -->
 ### Links
@@ -143,5 +145,5 @@ When the text of a previewed document changes by an undo, a redo or an edit that
 
 - Derives from:
   - [StRS-MDOKFSTUDIO-PREVIEW-001](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-001.md): A reader reads a faithful rendering of any document
-  - [StRS-MDOKFSTUDIO-WORK-003](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-003.md): The preview updates in place as the text and its dependencies change
+  - [StRS-MDOKFSTUDIO-WORK-003](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-003.md): A writer sees the preview update in place as the text changes
 <!-- okf:links:end -->

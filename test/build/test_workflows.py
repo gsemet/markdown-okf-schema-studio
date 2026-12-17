@@ -198,7 +198,7 @@ def test_every_job_after_a_skippable_job_opts_out_of_the_implicit_success() -> N
 
 
 # @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S4
-# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S14
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S7
 def test_tag_release_runs_on_a_push_to_main_when_the_checks_passed() -> None:
     condition = str(_ci_jobs()["tag-release"]["if"])
     for part in ("!cancelled()", "needs.checks.result == 'success'", "github.event_name == 'push'",
@@ -348,7 +348,7 @@ PART_2_CALLS, PART_3_CALLS, PART_4_CALLS = ([f"npm run test:visual -- --part {n}
 MERGE_CALL = "uv run --no-sync --group docs python test/visual/merge_parts.py"
 
 
-# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S5
 @pytest.mark.parametrize(("part", "expected"), [("1", PART_1_CALLS), ("2", PART_2_CALLS),
                                                 ("3", PART_3_CALLS), ("4", PART_4_CALLS),
                                                 ("", [*PART_1_CALLS, *PART_2_CALLS, *PART_3_CALLS, *PART_4_CALLS, MERGE_CALL])])
@@ -390,14 +390,14 @@ def test_ci_visual_runs_the_table_breakout_width_tests_with_chromium_required(
     assert scripts["test:breakout"].startswith("npm run bundle:web-host && ")
 
 
-# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S5
 def test_ci_visual_runs_every_step_and_fails_when_one_is_red(tmp_path: Path) -> None:
     result, calls = _ci_visual(tmp_path, "", red="--part 1")
     assert calls == [*PART_1_CALLS, *PART_2_CALLS, *PART_3_CALLS, *PART_4_CALLS, MERGE_CALL]
     assert result.returncode == 1 and "ci-visual: FAILED" in result.stderr
 
 
-# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S5
 @pytest.mark.parametrize("part", ["5", "0", "1 2", "all"])
 def test_ci_visual_refuses_another_part(tmp_path: Path, part: str) -> None:
     result, calls = _ci_visual(tmp_path, part)
@@ -406,14 +406,14 @@ def test_ci_visual_refuses_another_part(tmp_path: Path, part: str) -> None:
     assert calls == [] and not (tmp_path / "out").exists()
 
 
-# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S5
 def test_the_report_target_merges_the_visual_parts_before_anything_reads_the_run_manifest() -> None:
     recipe = (ROOT / "justfile").read_text().split("\nci-report ")[1].split("\n\n")[0]
     merge = recipe.index(f"{MERGE_CALL} || failed=1")
     assert merge < recipe.index("{{ npm }} run compile") < recipe.index("{{ npm }} run review:finish")
 
 
-# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S5
 def test_the_visual_stage_runs_in_four_jobs_each_within_its_time_budget() -> None:
     jobs = _ci_jobs()
     names = ("visual", "visual-2", "visual-3", "visual-4")
@@ -567,7 +567,7 @@ def _locked_screen_run(tmp_path: Path, *arguments: str) -> "subprocess.Completed
 
 
 # The ci-acceptance case: a locked screen stops the target with exit code 3 before it runs anything.
-# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S7
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S1
 @pytest.mark.parametrize(
     ("arguments", "dispatch"),
     [
@@ -687,7 +687,7 @@ def test_preflight_skips_report_and_gallery_when_the_screen_is_locked(
     assert ("ci-perf: skipped, the screen is locked" in result.stderr) == (perf == 3)
 
 
-# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S7
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S1
 @pytest.mark.parametrize(("group", "status", "passed"), [("trust-security", 0, True), ("", 0, True), ("two words", 1, False)])
 def test_ci_acceptance_runs_the_group_it_is_given_as_one_argument(
     tmp_path: Path, group: str, status: int, passed: bool
@@ -1018,7 +1018,7 @@ def _steps_before_the_window(job: dict) -> list[dict]:
     return steps[:next(i for i, s in enumerate(steps) if "xvfb-run" in str(s.get("run", "")))]
 
 
-# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S7
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S1
 def test_the_acceptance_job_runs_one_window_job_per_group_within_its_own_budget() -> None:
     jobs = _ci_jobs()
     job, integration = jobs["acceptance"], jobs["integration"]
@@ -1040,7 +1040,7 @@ def test_the_acceptance_job_runs_one_window_job_per_group_within_its_own_budget(
     assert upload["with"]["path"] == "out/reports/"
 
 
-# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S7
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S1
 def test_the_acceptance_matrix_lists_the_groups_with_an_acceptance_file_in_group_order() -> None:
     declared = (ROOT / "test/shared/e2eGroups.ts").read_text().split("export const GROUPS = [", 1)[1].split("] as const")[0]
     groups = re.findall(r'\{ id: "([a-z0-9-]+)"', declared)
@@ -1324,7 +1324,7 @@ def test_a_consumed_artifact_is_announced_by_its_job(job: str, base: str, axis: 
 
 
 # @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S3
-# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S8
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S2
 def test_every_ci_download_names_the_artifact_of_the_job_it_needs() -> None:
     jobs = _ci_jobs()
     uploads = _uploads(jobs)
@@ -1351,8 +1351,8 @@ def test_every_ci_download_names_the_artifact_of_the_job_it_needs() -> None:
 
 # @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S2
 # @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S3
-# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S8
-# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S2
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S5
 def test_report_merges_each_stage_from_the_attempt_that_produced_it() -> None:
     job = _ci_jobs()["report"]
     steps = _downloads(job["steps"])
