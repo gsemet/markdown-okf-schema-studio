@@ -75,6 +75,7 @@ test("addresses in code, math, links, images and raw HTML attributes are not lin
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-GFM-013#S7
+// The 1 s bound covers the address scan alone, not the whole render.
 test("the address scanner reads in linear time", () => {
   for (const unit of ["a", "@", "a@", "a@b.", "xmpp:a@", "www."]) {
     const text = unit.repeat(Math.ceil(100_000 / unit.length));
