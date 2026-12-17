@@ -131,6 +131,8 @@ this repository.
   [local-worktree.guidelines.md](.agents/guidelines/local-worktree.guidelines.md)
 - When a test needs a fake secret:
   ["Fake secrets in tests"](CONTRIBUTING.md#fake-secrets-in-tests)
+- When removing or merging tests in a pruning campaign:
+  ["Rules of a pruning campaign"](CONTRIBUTING.md#rules-of-a-pruning-campaign)
 - When writing a document the owner reads, or a status report or demo for the owner:
   [owner-review.guidelines.md](.agents/guidelines/owner-review.guidelines.md)
 - When preparing or running a release (release steps, release notes, announcement thread, hero
