@@ -9,39 +9,20 @@ description: When a code block is shown, Markdown OKF Studio SHALL draw it on
   Light+ colours while it is off.
 project: markdown-okf-schema-studio
 scope: gfm
-req_lifecycle: proposed
-status: stable
+req_lifecycle: superseded
+status: deprecated
 origin: native
 tier: SwRS
 derives_from:
 - StRS-MDOKFSTUDIO-GFM-001
-scenarios:
-- id: S1
-  title: The dark background is on by default
-- id: S2
-  title: Tokens of a supported language are coloured
-- id: S3
-  title: The colours do not depend on the VS Code theme
-- id: S4
-  title: The setting off keeps the theme background
-- id: S5
-  title: Token text stays readable
-- id: S6
-  title: Strict policy of the page
 annotation_exemption: false
 exemption_reason:
 derived_by: []
-implemented_in_files:
-- src/core/configuration/settingsRegistry.ts
-- src/core/preview/styles/codeBlockStyles.ts
-- src/page/pageSettings.ts
-tested_in_files:
-- test/core/preview/codeBlockStyles.test.ts
-- test/core/render/codeBlockComfort.requirements.test.ts
-- test/page/pageSettings.test.ts
-- test/security/package-contract.test.ts
-- test/visual/codeBlockComfortScenarios.ts
+implemented_in_files: []
+tested_in_files: []
 default_owner_email: gaetan@xeberon.net
+superseded_by:
+- SwRS-MDOKFSTUDIO-PREVIEW-077
 ---
 
 ## A setting puts code blocks on a Dark+ background in any theme
@@ -111,4 +92,6 @@ When a code block is shown, Markdown OKF Studio SHALL draw it on the Dark+ backg
 
 - Derives from:
   - [StRS-MDOKFSTUDIO-GFM-001](../../strs/gfm/StRS-MDOKFSTUDIO-GFM-001.md): A reader reads highlighted and diff code
+- Superseded by:
+  - [SwRS-MDOKFSTUDIO-PREVIEW-077](../preview/SwRS-MDOKFSTUDIO-PREVIEW-077.md): A setting puts code blocks on a Dark+ background in any theme
 <!-- okf:links:end -->

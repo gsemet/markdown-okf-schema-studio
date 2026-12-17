@@ -214,8 +214,8 @@ test("contributes only opt-in Markdown OKF-Schema Studio commands", () => {
   assert.equal(showIncomingChanges.default, true);
   assert.equal(showIncomingChanges.order, 22);
   assert.match(showIncomingChanges.markdownDescription, /\*\*On\*\*.*\*\*Off\*\*/u);
-  // @tests_req SwRS-MDOKFSTUDIO-GFM-012#S1
-  // @tests_req SwRS-MDOKFSTUDIO-GFM-012#S4
+  // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-077#S1
+  // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-077#S4
   for (const [name, order] of [["darkBackground", 23], ["lineNumbers", 24]] as const) {
     const codeSetting = properties[
       `markdownOkfSchemaStudio.preview.codeBlocks.${name}`

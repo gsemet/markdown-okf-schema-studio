@@ -2,6 +2,18 @@
 
 ## 2026-12-17
 
+### The table tints and the dark code background move to preview; seventeen StRS approvals recorded
+
+Reason: the `gfm` scope holds how GitHub Flavored Markdown renders, no Studio style and no display setting; the owner decided on 2026-12-16 that the table tints and the Dark+ code background setting belong to `preview`.
+
+- Moved by `okfreq new` and `okfreq supersede` (a scope change gets a new id): SwRS-MDOKFSTUDIO-GFM-004 (the table tints) to SwRS-MDOKFSTUDIO-PREVIEW-076, SwRS-MDOKFSTUDIO-GFM-012 (the Dark+ background setting) to SwRS-MDOKFSTUDIO-PREVIEW-077. Title, text, scenarios and body are unchanged; the two old files stay in `gfm` as superseded, without `scenarios:`.
+- Markers: every `@implements_req` and `@tests_req` of the two old ids names the new one with the same scenario (comment lines only). Citations of SwRS-MDOKFSTUDIO-GFM-012 in SwRS-MDOKFSTUDIO-GFM-001, GFM-007, GFM-008, MYST-002 and PREVIEW-015 now cite SwRS-MDOKFSTUDIO-PREVIEW-077.
+- Left in `gfm` for a later decision: SwRS-MDOKFSTUDIO-GFM-001 (typesetting) and SwRS-MDOKFSTUDIO-GFM-008 (code block box and font scale) also describe the Studio's own look.
+- Approvals recorded (`approved_by` the owner, `approved_at` set, `verified` regenerated): StRS-MDOKFSTUDIO-MDEXT-001 as it reads after PR 715 (legacy bold alert markers, coloured spans, no checkboxes), the owner's "ok" of 2026-12-16, stamped `2026-12-16T17:40:40+01:00`, the time the request was committed to the planning surface because the owner's "ok" has no recorded time; StRS-MDOKFSTUDIO-EDIT-003, EDIT-006, EDIT-009, EDIT-015, REVIEW-001, REVIEW-002, REVIEW-004 and REVIEW-005, the owner's "Oui, approuvées" of 2026-12-17; StRS-MDOKFSTUDIO-GFM-003, DIAG-001, DIAG-002, PREVIEW-001, PREVIEW-004, PREVIEW-005, TABLE-001 and TRUST-007, reworded in form only by PRs 715 and 717, approved by the owner on 2026-12-17. The sixteen of 2026-12-17 carry one stamp, `2026-12-17T22:30:00+01:00`, the time of the change.
+- `requirements/id-mapping-2026-12.md`: the first two open points (the two SwRS in `gfm`, the re-approval of StRS-MDOKFSTUDIO-MDEXT-001) are marked resolved, their sentences kept; the SwRS-CORE-090 point stays.
+- The `preview` row of the scope table of `requirements/guidelines/project.guidelines.md` and the `preview` sentence of `test/site/requirementsViewer/scopes.ts` name the Studio's own styling of the content, the tints of a table as the example.
+- Known issues: none added, none removed. Tests: none added; markers moved (comment lines only).
+
 ### Bare addresses: the 1 s bound covers the address scan, not the whole render: SwRS-MDOKFSTUDIO-GFM-013 S7 reworded; no SwRS added
 
 Reason: the whole render of 100 000 characters of a, @ or a@ takes 0.5 to 2.7 s because of the slower MyST citation rule, which this change does not touch; the address scan alone takes 1 to 9 ms.

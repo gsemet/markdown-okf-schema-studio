@@ -192,7 +192,7 @@ acceptance shards).
 | `myst` | MYST | MyST directives and roles, admonitions, figures, maths, list-table and `{table}` rendering, the code directive (caption, file name, line numbers, emphasis) | GFM constructs |
 | `diagrams` | DIAG | Mermaid, PlantUML, charts, Excalidraw, draw.io | - |
 | `frontmatter` | FM | The properties table, schema discovery and validation, field editors | - |
-| `preview` | PREVIEW | The preview around the content: layout and width, theme and zoom, toolbar, outline, navigation, find, links, export, and the display settings of the content (for example the line numbers of code blocks by the Studio's setting) | Syntax rendering; editing |
+| `preview` | PREVIEW | The preview around the content: layout and width, theme and zoom, toolbar, outline, navigation, find, links, export, the Studio's own styling of the content (for example the tints of a table) and the display settings of the content (for example the line numbers of code blocks by the Studio's setting) | Syntax rendering; editing |
 | `editing` | EDIT | Edit mode, block editors, write-back, edit bar, slash menu, palette modes and forms, ticking a checkbox from the preview (the use case) and ticking a task-list item | Table editing |
 | `tables` | TABLE | Editing a table, each SwRS naming the form it covers (pipe table, list-table, any form) | Table rendering |
 | `review` | REVIEW | Comment threads, TODO notes, change bars, diffs, picture frames | - |

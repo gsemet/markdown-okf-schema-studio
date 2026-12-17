@@ -81,7 +81,7 @@ When a code block is shown, Markdown OKF Studio SHALL style it as one box with o
 
 | Forced theme | Outcome |
 | --- | --- |
-| cream, with a Python block | The block has a soft background and readable text while the dark background setting is off; by default it is the Dark+ surface (SwRS-MDOKFSTUDIO-GFM-012) |
+| cream, with a Python block | The block has a soft background and readable text while the dark background setting is off; by default it is the Dark+ surface (SwRS-MDOKFSTUDIO-PREVIEW-077) |
 | white, with a Python block | The text stays readable on the soft background while the dark background setting is off |
 
 ### Scenario S6 (nominal): A long line keeps a right margin
@@ -116,7 +116,7 @@ When a code block is shown, Markdown OKF Studio SHALL style it as one box with o
 
 - SwRS-MDOKFSTUDIO-GFM-007: highlights fenced code
 - SwRS-MDOKFSTUDIO-GFM-009: colours and shapes diff blocks
-- SwRS-MDOKFSTUDIO-GFM-012: draws code blocks on the dark background and sets the token colours
+- SwRS-MDOKFSTUDIO-PREVIEW-077: draws code blocks on the dark background and sets the token colours
 
 <!-- okf:links:start -->
 ### Links

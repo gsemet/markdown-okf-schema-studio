@@ -66,7 +66,7 @@ export const CODE_BLOCK_COMFORT_SCENARIOS: ScenarioDefinition[] = [
   {
     // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-015#S1
     // @tests_req SwRS-MDOKFSTUDIO-MYST-002#S2
-    // @tests_req SwRS-MDOKFSTUDIO-GFM-012#S3
+    // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-077#S3
     id: "code-blocks/v19-comfort-cream-900",
     ...COMMON,
     theme: "dark",
@@ -75,7 +75,7 @@ export const CODE_BLOCK_COMFORT_SCENARIOS: ScenarioDefinition[] = [
     description: "Code blocks in the cream theme with the defaults: Dark+ background and colours, line numbers on blocks of two lines or more, a one-line block without a number, an unknown language as plain text and a MyST block numbered from 10 with its second line emphasized.",
   },
   {
-    // @tests_req SwRS-MDOKFSTUDIO-GFM-012#S3
+    // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-077#S3
     id: "code-blocks/v20-comfort-white-900",
     ...COMMON,
     theme: "dark",
@@ -84,8 +84,8 @@ export const CODE_BLOCK_COMFORT_SCENARIOS: ScenarioDefinition[] = [
     description: "The same code blocks in the white theme: the Dark+ background and colours and the line numbers are the same as in cream.",
   },
   {
-    // @tests_req SwRS-MDOKFSTUDIO-GFM-012#S1
-    // @tests_req SwRS-MDOKFSTUDIO-GFM-012#S3
+    // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-077#S1
+    // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-077#S3
     id: "code-blocks/v21-comfort-dark-900",
     ...COMMON,
     theme: "dark",
@@ -104,7 +104,7 @@ export const CODE_BLOCK_COMFORT_SCENARIOS: ScenarioDefinition[] = [
     description: "Cream theme with the line numbers setting off: no automatic number, the MyST block with :linenos: is still numbered from 10.",
   },
   {
-    // @tests_req SwRS-MDOKFSTUDIO-GFM-012#S3
+    // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-077#S3
     id: "code-blocks/v23-comfort-light-blocks-cream-900",
     ...COMMON,
     theme: "dark",

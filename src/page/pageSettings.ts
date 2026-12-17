@@ -31,7 +31,7 @@ export function pageSettings(context: PreviewRuntimeContext): PageSettings {
 }
 
 // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-015
-// @implements_req SwRS-MDOKFSTUDIO-GFM-012
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-077
 /**
  * Sets the code block settings of a boot context as attributes of the root element, where the
  * stylesheet reads them (`data-okf-code-dark-background`, `data-okf-code-line-numbers`).

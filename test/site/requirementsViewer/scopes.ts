@@ -20,7 +20,7 @@ export const SCOPES: readonly ScopeInfo[] = [
   { id: "myst", title: "MyST syntax", holds: "MyST directives, roles and the code directive." },
   { id: "diagrams", title: "Diagrams", holds: "Mermaid, PlantUML, Excalidraw, draw.io and chart fences and files." },
   { id: "frontmatter", title: "Frontmatter", holds: "The frontmatter schema, its checks and its editing." },
-  { id: "preview", title: "Preview", holds: "How the page shows any content: layout, width, theme, zoom, toolbar, navigation and display settings." },
+  { id: "preview", title: "Preview", holds: "How the page shows any content: layout, width, theme, zoom, toolbar, navigation, the Studio's own styling of the content (for example the tints of a table) and display settings." },
   { id: "editing", title: "Editing", holds: "Editing in the page: block editing, the palette and slash menu, ticking a checkbox or a task-list item." },
   { id: "tables", title: "Tables", holds: "Editing a table." },
   { id: "review", title: "Review", holds: "Review annotations and comments." },

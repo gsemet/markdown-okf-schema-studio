@@ -30,6 +30,7 @@ derived_by:
 - SwRS-MDOKFSTUDIO-GFM-009
 - SwRS-MDOKFSTUDIO-GFM-012
 - SwRS-MDOKFSTUDIO-PREVIEW-015
+- SwRS-MDOKFSTUDIO-PREVIEW-077
 default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
@@ -103,4 +104,5 @@ sequenceDiagram
   - [SwRS-MDOKFSTUDIO-GFM-009](../../swrs/gfm/SwRS-MDOKFSTUDIO-GFM-009.md): Diff blocks show additions and deletions
   - [SwRS-MDOKFSTUDIO-GFM-012](../../swrs/gfm/SwRS-MDOKFSTUDIO-GFM-012.md): A setting puts code blocks on a Dark+ background in any theme
   - [SwRS-MDOKFSTUDIO-PREVIEW-015](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-015.md): Code lines are numbered
+  - [SwRS-MDOKFSTUDIO-PREVIEW-077](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-077.md): A setting puts code blocks on a Dark+ background in any theme
 <!-- okf:links:end -->

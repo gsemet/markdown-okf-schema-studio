@@ -12,10 +12,10 @@ scope: gfm
 req_lifecycle: approved
 status: stable
 approved_by: gaetan@xeberon.net
-approved_at: '2026-12-16T11:13:18+01:00'
+approved_at: '2026-12-17T22:30:00+01:00'
 verified:
   by: human:gaetan@xeberon.net
-  at: '2026-12-16T11:13:18+01:00'
+  at: '2026-12-17T22:30:00+01:00'
 origin: native
 tier: StRS
 derives_from: []

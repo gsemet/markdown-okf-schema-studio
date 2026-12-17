@@ -8,28 +8,20 @@ description: When the page shows a table other than the frontmatter properties
   body row under the pointer with translucent colours of the theme.
 project: markdown-okf-schema-studio
 scope: gfm
-req_lifecycle: proposed
-status: stable
+req_lifecycle: superseded
+status: deprecated
 origin: native
 tier: SwRS
 derives_from:
 - StRS-MDOKFSTUDIO-PREVIEW-001
-scenarios:
-- id: S1
-  title: A table in the page
-- id: S2
-  title: The pointer on a row
-- id: S3
-  title: Tables that keep their own look
 annotation_exemption: false
 exemption_reason:
 derived_by: []
-implemented_in_files:
-- src/core/preview/styles/tableStyles.markers.ts
-tested_in_files:
-- test/visual/capture_table_row_colours.py
-- test/visual/tableRowColourScenarios.ts
+implemented_in_files: []
+tested_in_files: []
 default_owner_email: gaetan@xeberon.net
+superseded_by:
+- SwRS-MDOKFSTUDIO-PREVIEW-076
 ---
 
 ## A table tints its heading, its even rows and the hovered row
@@ -71,4 +63,6 @@ When the page shows a table other than the frontmatter properties table, Markdow
 
 - Derives from:
   - [StRS-MDOKFSTUDIO-PREVIEW-001](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-001.md): A reader reads a faithful rendering of any document
+- Superseded by:
+  - [SwRS-MDOKFSTUDIO-PREVIEW-076](../preview/SwRS-MDOKFSTUDIO-PREVIEW-076.md): A table tints its heading, its even rows and the hovered row
 <!-- okf:links:end -->

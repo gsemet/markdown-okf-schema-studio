@@ -12,10 +12,10 @@ scope: preview
 req_lifecycle: approved
 status: stable
 approved_by: gaetan@xeberon.net
-approved_at: '2026-12-16T15:07:40+01:00'
+approved_at: '2026-12-17T22:30:00+01:00'
 verified:
   by: human:gaetan@xeberon.net
-  at: '2026-12-16T15:07:40+01:00'
+  at: '2026-12-17T22:30:00+01:00'
 origin: native
 tier: StRS
 derives_from: []
@@ -47,6 +47,7 @@ derived_by:
 - SwRS-MDOKFSTUDIO-PREVIEW-014
 - SwRS-MDOKFSTUDIO-PREVIEW-070
 - SwRS-MDOKFSTUDIO-PREVIEW-071
+- SwRS-MDOKFSTUDIO-PREVIEW-076
 - SwRS-MDOKFSTUDIO-WORK-017
 default_owner_email: gaetan@xeberon.net
 supersedes: []
@@ -134,5 +135,6 @@ sequenceDiagram
   - [SwRS-MDOKFSTUDIO-PREVIEW-014](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-014.md): Inline code shows a front matter value of the document
   - [SwRS-MDOKFSTUDIO-PREVIEW-070](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-070.md): An HTML block shows its literal opening tag in edit mode
   - [SwRS-MDOKFSTUDIO-PREVIEW-071](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-071.md): A table of contents block shows its literal marker in edit mode
+  - [SwRS-MDOKFSTUDIO-PREVIEW-076](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-076.md): A table tints its heading, its even rows and the hovered row
   - [SwRS-MDOKFSTUDIO-WORK-017](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-017.md): Blocks changed by another tool glow briefly
 <!-- okf:links:end -->
