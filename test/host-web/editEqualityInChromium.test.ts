@@ -116,7 +116,6 @@ function chosen(document: EqualityDocument): EqualityEdit[] {
  * fixes them removes the mark.
  */
 function divergenceOf(document: EqualityDocument, edit: EqualityEdit): string | undefined {
-  if (edit.knownDivergence) return edit.knownDivergence;
   if (edit.name === "change the frontmatter") return "the Studio loads a new document after a frontmatter change (found by CR 614 lot 0)";
   if (/eq role/u.test(edit.name)) return "the Studio loads a new document when an equation with a label is added or removed (found by CR 614 lot 0)";
   if (document.base === undefined) return "the Studio loads a new document after an edit of a shipped document (found by CR 614 lot 0)";

@@ -44,8 +44,6 @@ export interface EqualityEdit {
   readonly apply: (text: EqualityText) => EqualityText;
   /** True when the edit adds or removes a construct that still sends the document to a full render. */
   readonly touchesReference?: boolean;
-  /** Set when the edit gives a page that is not the loaded one at the base of CR 614: why. The case runs as a to-do and fails when fixed. */
-  readonly knownDivergence?: string;
 }
 
 export interface EqualityDocument {
@@ -301,23 +299,10 @@ const INCLUDED_EDITS: EqualityEdit[] = [
   },
 ];
 
-/**
- * Found by the first run of these tests, on the base of CR 614: the radio group of the Blocks document
- * keeps the `aria-owns` of its old lines when a patch moves it by one or two lines (the ids of its
- * items, `myst-radio-<line>`, are right), where a load writes the new ones. A move of four or more
- * lines, or an edit below the group, gives the loaded page.
- */
-const RADIO_SHIFT = "aria-owns of a radio group is stale after a move of one or two lines (found by CR 614 lot 0)";
-
-function withKnownDivergences(edit: EqualityEdit): EqualityEdit {
-  const small = /^(insert a line|delete a line|split a paragraph|join a paragraph|remove a heading|add a table of contents marker|remove a table of contents marker) \((first|middle)\)$/u;
-  return small.test(edit.name) ? { ...edit, knownDivergence: RADIO_SHIFT } : edit;
-}
-
 /** The documents of the corpus that have a hand-written expectation. */
 export function corpusDocuments(): EqualityDocument[] {
   return [
-    { name: "blocks", base: "incremental", text: longText(BLOCKS), edits: allEdits().map(withKnownDivergences) },
+    { name: "blocks", base: "incremental", text: longText(BLOCKS), edits: allEdits() },
     // A construct that keeps the full render holds the whole document on the full path, whatever the edit.
     ...REFERENCE_CONSTRUCTS.map((construct): EqualityDocument => ({
       name: `references: ${construct.name}`, base: construct.full === true ? "full" : "incremental",

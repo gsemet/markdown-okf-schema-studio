@@ -12,9 +12,16 @@
  * the kept node gets the new attributes written onto it, and the insertion bars of edit mode that
  * follow a kept block stay with it. Where the page changed which elements carry those attributes,
  * the block is rebuilt instead: a line number is never left behind, since an edit writes at it.
+ *
+ * The identifiers made from a line (`myst-tab-<line>-<n>`, `myst-radio-<line>`) and the attributes that
+ * list them (the `aria-owns` of a radio group) stay in the key. A delta that moves a kept block
+ * renumbers them in the page and in the key of the block, so that a later patch that carries the block
+ * with its former identifiers rebuilds it, and one that carries it at its new lines keeps it.
  */
 
+import { IDENTIFIER_ATTRIBUTES } from "../../core/comments/threadChangeLines";
 import type { ContentPatchDelta } from "../../core/protocol/hostToPage";
+import { shiftAttributes, shiftIdentifierList } from "../../core/render/attributeShift";
 
 // @implements_req SwRS-MDOKFSTUDIO-WORK-015
 /**
@@ -145,7 +152,21 @@ interface Recorded {
   key: string;
   /** The source-position attributes the node carries now, as the host wrote them. */
   position: string;
+  /**
+   * The text `key` is the hash of, kept only for a block that holds tab or radio identifiers (made
+   * from a line): when the page moves the block, the text is renumbered and hashed again. It is never
+   * read back from the page, which adds elements to the block and draws in it.
+   */
+  source?: string;
 }
+
+/** True when the text may hold an identifier made from a line (`myst-tab-<line>-<n>`, `myst-radio-<line>`). */
+const mayHoldLineIdentifier = (text: string): boolean => text.includes("myst-tab") || text.includes("myst-radio-");
+
+const recordedOf = (keyText: string, position: string): Recorded =>
+  mayHoldLineIdentifier(keyText)
+    ? { key: hashKey(keyText), position, source: keyText }
+    : { key: hashKey(keyText), position };
 
 /** The elements of a block that carry a source-position attribute, in document order. */
 function positionedElements(element: Element, found: Element[] = []): Element[] {
@@ -208,8 +229,6 @@ const LINE_SHIFT_ATTRIBUTES = SOURCE_POSITION_ATTRIBUTES.filter(
   (name) => name !== "data-sphinx-preview-block" && name !== "data-okf-frontmatter-end-line",
 );
 const BLOCK_ID_VALUE = /^source-block-(\d+)$/u;
-const TAB_ID_VALUE = /\b(myst-tab(?:panel)?-)(\d+)(-\d+)\b/gu;
-const RADIO_ID_VALUE = /\b(myst-radio-(?:group-)?)(\d+)(-label)?\b/gu;
 const SHIFT_POSITION_ATTR_IN_SIG =
   / (data-(?:line|end-line|sphinx-source-line|sphinx-source-end-line|okf-line|okf-end-line|okf-marker-line|okf-marker-end-line|okf-label-line|okf-definition-line|okf-footnote-line|okf-picture-line|okf-picture-end-line|myst-checkbox-line|myst-radio-line))="(\d+)"/gu;
 const SHIFT_BLOCK_ATTR_IN_SIG = / data-sphinx-preview-block="source-block-(\d+)"/gu;
@@ -228,6 +247,22 @@ function shiftRecordedPosition(position: string, lineDelta: number, blockDelta: 
   return shifted;
 }
 
+// @implements_req SwRS-MDOKFSTUDIO-MDEXT-005
+/**
+ * The key of a block the page renumbered by `lineDelta`: the key the host's HTML for the block has at
+ * its new lines. It is made from the text the old key was made from, its identifiers renumbered as the
+ * page just did, so that a later patch which carries the block at its new lines keeps the node, and
+ * one which carries it with its former identifiers rebuilds it.
+ */
+function shiftRecordedKey(recorded: Recorded, lineDelta: number): void {
+  if (lineDelta === 0 || recorded.source === undefined) return;
+  const source = shiftAttributes(recorded.source, { lines: lineDelta });
+  if (source === recorded.source) return;
+  recorded.source = source;
+  recorded.key = hashKey(source);
+}
+
+// @implements_req SwRS-MDOKFSTUDIO-MDEXT-005
 function shiftSubtreePositions(root: Element, lineDelta: number, blockDelta: number): void {
   const stack: Element[] = [root];
   while (stack.length > 0) {
@@ -240,17 +275,12 @@ function shiftSubtreePositions(root: Element, lineDelta: number, blockDelta: num
           el.setAttribute(name, String(Number(raw) + lineDelta));
         }
       }
-      for (const attr of ["id", "aria-controls", "aria-labelledby", "data-myst-radio-group"]) {
+      // The identifiers made from a line, and the attributes that list them (the `aria-owns` of a radio
+      // group): the same attributes `shiftAttributes` renumbers in the text a key is made from.
+      for (const attr of IDENTIFIER_ATTRIBUTES) {
         const raw = el.getAttribute(attr);
         if (raw === null) continue;
-        let next = raw;
-        if (next.includes("myst-tab")) {
-          next = next.replace(TAB_ID_VALUE, (_m, p: string, l: string, s: string) => `${p}${Number(l) + lineDelta}${s}`);
-        }
-        if (next.includes("myst-radio-")) {
-          next = next.replace(RADIO_ID_VALUE, (_m, p: string, l: string, s: string | undefined) =>
-            `${p}${Number(l) + lineDelta}${s ?? ""}`);
-        }
+        const next = shiftIdentifierList(raw, lineDelta);
         if (next !== raw) el.setAttribute(attr, next);
       }
     }
@@ -284,10 +314,10 @@ export function installContentMorph(
   const useCombinedDescribe = morphKeyFn === morphKey;
   const describe = (html: string): Recorded => {
     if (!useCombinedDescribe) {
-      return { key: hashKey(morphKeyFn(html)), position: positionSignature(html) };
+      return recordedOf(morphKeyFn(html), positionSignature(html));
     }
     if (html.indexOf(" data-") < 0) {
-      return { key: hashKey(morphKey(html)), position: "" };
+      return recordedOf(morphKey(html), "");
     }
     const found: string[] = [];
     let stripped = html.replace(TAG_PATTERN, (tag) => {
@@ -305,7 +335,7 @@ export function installContentMorph(
         return "<a" + attributes.replace(title[0], "") + ">";
       });
     }
-    return { key: hashKey(stripped), position: found.join("\n") };
+    return recordedOf(stripped, found.join("\n"));
   };
 
   const record = (container: Element): void => {
@@ -470,6 +500,7 @@ export function installContentMorph(
           const recorded = sources.get(el);
           if (recorded) {
             recorded.position = shiftRecordedPosition(recorded.position, delta.suffixLineDelta, delta.suffixBlockDelta);
+            shiftRecordedKey(recorded, delta.suffixLineDelta);
           }
         }
       }

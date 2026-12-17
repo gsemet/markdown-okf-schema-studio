@@ -1,5 +1,17 @@
 # Update Log
 
+## 2026-12-17
+
+### CR-631: a patched page keeps the identifiers of a radio group right; 1 scenario added
+
+Reason: in a long document an edit sends only the changed blocks, and the page renumbered the blocks it kept below them without the `aria-owns` of a radio group, and without the key it recorded for them. A radio group of a list that mixes checkboxes and radio options could name elements that no longer exist, or the wrong option, and so could a list of radio options or a tab set a later patch carried again.
+
+- Added: scenario S4 of SwRS-MDOKFSTUDIO-MDEXT-005 (after any sequence of content patches, the `aria-owns` of a radio group lists exactly the ids of its radios, in order, as in a page loaded after the edit). The normative sentence is unchanged; no requirement was created.
+- Markers: `@implements_req` on `shiftSubtreePositions`, on the update of the recorded key (`shiftRecordedKey`) in `src/page/modules/contentMorph.ts`, and on `shiftIdentifierList` in `src/core/render/attributeShift.ts`; `@tests_req` (S4) on `test/page/modules/contentMorph.test.ts` and `test/page/contentPatchDeltaInChromium.test.ts`.
+- Known issues: none added, none removed.
+- Tests: `test/page/modules/contentMorph.test.ts` (shown failing on the previous code), `test/page/contentPatchDeltaInChromium.test.ts` (two edits one after the other; now part of `test:breakout`, so CI runs it with Chromium). The edit equality cases of the Blocks document that were marked as to-dos for this cause run as ordinary tests.
+- Sources: src/page/modules/contentMorph.ts, src/core/render/attributeShift.ts.
+
 ## 2026-12-16
 
 ### Rewrite of the requirement texts, part 3b: review
