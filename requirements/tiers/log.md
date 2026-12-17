@@ -2,6 +2,12 @@
 
 ## 2026-12-17
 
+### Bare addresses: the 1 s bound covers the address scan, not the whole render: SwRS-MDOKFSTUDIO-GFM-013 S7 reworded; no SwRS added
+
+Reason: the whole render of 100 000 characters of a, @ or a@ takes 0.5 to 2.7 s because of the slower MyST citation rule, which this change does not touch; the address scan alone takes 1 to 9 ms.
+
+- S7: the 100 000-character URL still renders in under 1 s; for a, @ and a@ the 1 s bound now covers the address scan (`bareAddresses.ts`), not the whole render. The Verification notes and criteria follow; the test already measured the scan alone and keeps its 1000 ms bound.
+
 ### Home page example in coloured code and a three-row diagram: SwRS-MDOKFSTUDIO-DELIV-001 S1, S3 and S7 reworded; no SwRS added
 
 Reason: the example of the site Requirements home showed a requirement whose marker excerpts were plain text, the code excerpt could come from a file where the marker sits far from the code, the test marker never matched (it ends with its scenario), and an unreadable file produced a sentence instead of a clean page. The diagram drew its boxes at uneven heights.
