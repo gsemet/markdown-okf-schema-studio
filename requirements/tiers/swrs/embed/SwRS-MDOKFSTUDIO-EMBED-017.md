@@ -4,8 +4,8 @@ id: SwRS-MDOKFSTUDIO-EMBED-017
 uuid: bef7fd96-6433-418a-a62a-d27fffe75ff8
 title: "Markdown OKF Studio loads only a thin entry until first use"
 description: "When a web application imports the embed package, Markdown OKF Studio
-  SHALL load only the thin entry file until createStudio is first called, creating
-  no frame, no worker and no listener at import time."
+  SHALL load only the thin entry file until the web application first creates a Studio,
+  creating no frame, no worker and no listener at import time."
 project: markdown-okf-schema-studio
 scope: embed
 req_lifecycle: proposed
@@ -34,8 +34,8 @@ default_owner_email: gaetan@xeberon.net
 ### Normative behavior
 
 When a web application imports the embed package, Markdown OKF Studio SHALL load only the thin entry
-file until createStudio is first called, creating no frame, no worker and no listener at import
-time.
+file until the web application first creates a Studio, creating no frame, no worker and no
+listener at import time.
 
 ### Scenario S1 (nominal): Importing the package downloads only the thin entry
 
@@ -52,6 +52,7 @@ time.
 ### Verification notes
 
 - Method: automated tests: a Chromium page built by Vite over the packed package, with the network log read (`test/embed/loading.test.ts`, scenarios 1 and 2).
+- Entry point: `createStudio` is the call that first creates the Studio.
 - Criteria: each scenario above has a scenario of the sample proof that names it.
 
 <!-- okf:links:start -->
