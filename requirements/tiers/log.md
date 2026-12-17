@@ -19,6 +19,7 @@ Reason: the `gfm` scope holds how GitHub Flavored Markdown renders, no Studio st
 Reason: the whole render of 100 000 characters of a, @ or a@ takes 0.5 to 2.7 s because of the slower MyST citation rule, which this change does not touch; the address scan alone takes 1 to 9 ms.
 
 - S7: the 100 000-character URL still renders in under 1 s; for a, @ and a@ the 1 s bound now covers the address scan (`bareAddresses.ts`), not the whole render. The Verification notes and criteria follow; the test already measured the scan alone and keeps its 1000 ms bound.
+
 ### The page touches only the blocks an edit changed: SwRS-MDOKFSTUDIO-WORK-015 S17, SwRS-MDOKFSTUDIO-REVIEW-044 S6; no SwRS added
 
 Reason: after an edit the page ran each of its features on the whole document and planned every comment thread again, so a one-word edit cost the page more in a longer document.
