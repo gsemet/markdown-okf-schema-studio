@@ -40,7 +40,7 @@ const DIFF_PRE = `${CODE_PRE}.myst-code-block-diff`;
 const TINTED_DIFF_LINE = `${DIFF_PRE} .myst-code-line:is(.myst-diff-line-addition, .myst-diff-line-deletion, .myst-code-line-emphasized)`;
 
 // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-015
-// @implements_req SwRS-MDOKFSTUDIO-GFM-012
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-077
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-059
 /**
  * Code blocks: the VS Code Dark+ token colours, the dark background and the line numbers.

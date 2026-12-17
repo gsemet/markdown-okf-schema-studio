@@ -83,7 +83,7 @@ When the preview shows body text, headings, lists or block quotes, Markdown OKF 
 ### Scenario S5 (boundary): Code blocks do not take the link colour in the forced themes
 | Input | Outcome |
 | --- | --- |
-| cream theme forced, YAML block | its tokens use the Dark+ colours like every language; the link colour no longer applies to code blocks (SwRS-MDOKFSTUDIO-GFM-012) |
+| cream theme forced, YAML block | its tokens use the Dark+ colours like every language; the link colour no longer applies to code blocks (SwRS-MDOKFSTUDIO-PREVIEW-077) |
 | white theme forced, YAML block | its tokens use the Dark+ colours like every language |
 | white theme forced, Python block | the Python text does not use the link colour |
 

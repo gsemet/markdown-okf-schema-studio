@@ -63,7 +63,7 @@ When a document holds a fenced code block, Markdown OKF Studio SHALL highlight i
 
 - GIVEN a document with a fenced `rust` block and a `python` block
 - WHEN the preview renders the document
-- THEN the keywords, strings, numbers and comments of each block are split into token spans by the Shiki TextMate grammar of its language, and the block gets the `shiki` class; the colours of the tokens are those of SwRS-MDOKFSTUDIO-GFM-012
+- THEN the keywords, strings, numbers and comments of each block are split into token spans by the Shiki TextMate grammar of its language, and the block gets the `shiki` class; the colours of the tokens are those of SwRS-MDOKFSTUDIO-PREVIEW-077
 
 ### Scenario S2 (boundary): The fence label selects the grammar
 
@@ -131,7 +131,7 @@ When a document holds a fenced code block, Markdown OKF Studio SHALL highlight i
 
 - SwRS-MDOKFSTUDIO-GFM-009: marks the lines of `diff` and `patch` blocks
 - SwRS-MDOKFSTUDIO-PREVIEW-015: numbers the lines of a block
-- SwRS-MDOKFSTUDIO-GFM-012: sets the token colours
+- SwRS-MDOKFSTUDIO-PREVIEW-077: sets the token colours
 
 <!-- okf:links:start -->
 ### Links

@@ -79,7 +79,7 @@ When a MyST code block has a line-number or line-start option, Markdown OKF Stud
 
 - SwRS-MDOKFSTUDIO-GFM-007: highlights fenced code and shows its text literally
 - SwRS-MDOKFSTUDIO-GFM-011: copies the raw code of a block
-- SwRS-MDOKFSTUDIO-GFM-012: draws code blocks on the dark background
+- SwRS-MDOKFSTUDIO-PREVIEW-077: draws code blocks on the dark background
 
 <!-- okf:links:start -->
 ### Links

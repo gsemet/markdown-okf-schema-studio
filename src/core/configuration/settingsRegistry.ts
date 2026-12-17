@@ -214,7 +214,7 @@ export const PREVIEW_SETTINGS = {
     markdownDescription: "Controls how the preview refreshes while you type. **On**: the changed parts of the page are updated in place, so scroll position and open sections are kept. **Off**: the whole page reloads on every change; turn this off if the preview shows stale or broken content.",
     order: 20,
   }, asStored),
-  // @implements_req SwRS-MDOKFSTUDIO-GFM-012
+  // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-077
   /** Code blocks use the dark Dark+ background in every preview theme. */
   "codeBlocks.darkBackground": startupSetting<boolean>({
     type: "boolean",

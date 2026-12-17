@@ -11,10 +11,10 @@ scope: markdown-extensions
 req_lifecycle: approved
 status: stable
 approved_by: gaetan@xeberon.net
-approved_at: '2026-12-16T11:13:18+01:00'
+approved_at: '2026-12-16T17:40:40+01:00'
 verified:
   by: human:gaetan@xeberon.net
-  at: '2026-12-16T11:13:18+01:00'
+  at: '2026-12-16T17:40:40+01:00'
 origin: native
 tier: StRS
 derives_from: []

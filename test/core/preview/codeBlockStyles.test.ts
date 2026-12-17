@@ -20,8 +20,8 @@ import { PREVIEW_THEME_CSS } from "../../../src/core/preview/previewStyles";
 
 const CONTENT = "#sphinx-myst-preview-content";
 
-// @tests_req SwRS-MDOKFSTUDIO-GFM-012#S1
-// @tests_req SwRS-MDOKFSTUDIO-GFM-012#S4
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-077#S1
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-077#S4
 test("code blocks are Dark+ editor surfaces unless the dark background setting is off", () => {
   const rule = new RegExp(
     String.raw`html:not\(\[data-okf-code-dark-background="false"\]\) ${CONTENT} pre:has\(> code\)\s*\{([^}]*)\}`,
@@ -33,8 +33,8 @@ test("code blocks are Dark+ editor surfaces unless the dark background setting i
   assert.doesNotMatch(PREVIEW_THEME_CSS, /data-okf-code-dark-background[^{]*:not\(pre\) > code/u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-GFM-012#S3
-// @tests_req SwRS-MDOKFSTUDIO-GFM-012#S4
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-077#S3
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-077#S4
 test("with the dark background off the Light+ colours apply in the light themes and light VS Code themes", () => {
   const light = PREVIEW_THEME_CSS.match(/html\[data-okf-code-dark-background="false"\][^{]*\.sl-[0-9a-f]{6}[^{]*\{[^}]*\}/gu) ?? [];
   assert.ok(light.length > 10, "the light palette has rules");
@@ -91,8 +91,8 @@ test("every token class the highlighter writes has a colour rule", () => {
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-GFM-012#S1
-// @tests_req SwRS-MDOKFSTUDIO-GFM-012#S5
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-077#S1
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-077#S5
 test("code text and line numbers keep WCAG AA contrast on the dark background; light tokens on the cream page", () => {
   for (const color of [...darkPaletteColors(), DARK_CODE_SURFACE.foreground, DARK_LINE_NUMBER_COLOR]) {
     assert.ok(

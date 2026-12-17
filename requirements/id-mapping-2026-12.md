@@ -758,8 +758,8 @@ The 35 `table-editing` requirements were read, one by one: none specifies how a 
 
 ## Open points for the owner
 
-- SwRS-GFM-004 (the table tints) is now in `gfm`, and the dark background of a code block by setting (old SwRS-GFM-012 and SwRS-CODE-040) is in `gfm` too: both conflict with the rule "`gfm` holds no display setting". They are kept where the specification names them; the owner decides whether they move to `preview`.
-- StRS-MDEXT-001 was reworded to the Studio-only additions it derives (legacy bold alert markers, coloured spans with safe colours); it is approved and needs the owner's re-approval at the merge.
+- SwRS-GFM-004 (the table tints) is now in `gfm`, and the dark background of a code block by setting (old SwRS-GFM-012 and SwRS-CODE-040) is in `gfm` too: both conflict with the rule "`gfm` holds no display setting". They are kept where the specification names them; the owner decides whether they move to `preview`. Resolved on 2026-12-16: the owner decided that they move to `preview`; done as SwRS-MDOKFSTUDIO-PREVIEW-076 (the table tints) and SwRS-MDOKFSTUDIO-PREVIEW-077 (the dark background of a code block), see `requirements/tiers/log.md`.
+- StRS-MDEXT-001 was reworded to the Studio-only additions it derives (legacy bold alert markers, coloured spans with safe colours); it is approved and needs the owner's re-approval at the merge. Resolved on 2026-12-16: re-approved by the owner, see `requirements/tiers/log.md`.
 - SwRS-CORE-090 moved to `delivery`, a move the specification list does not name.
 
 ## Hand changes
