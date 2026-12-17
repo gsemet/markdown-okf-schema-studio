@@ -12,7 +12,7 @@ export interface SiteHeaderExtras {
 
 /**
  * The Site header, the same on every page: the logo brand then Home, Contributing, How we ship,
- * How we test, Gallery, Videos, Performance and Requirements, all relative to `currentPage` (a path
+ * How we test, CFM, Gallery, Videos, Performance and Requirements, all relative to `currentPage` (a path
  * under the site, for example `docs/guide.html`). The requirements pages pass `extras`.
  */
 export function siteHeader(currentPage: string, extras: SiteHeaderExtras = {}): string {
@@ -23,6 +23,7 @@ export function siteHeader(currentPage: string, extras: SiteHeaderExtras = {}): 
     ["Contributing", relativeSitePath(currentPage, "contributing.html")],
     ["How we ship", relativeSitePath(currentPage, "docs/how-we-ship.html")],
     ["How we test", relativeSitePath(currentPage, "docs/how-we-test.html")],
+    ["CFM", relativeFolderLink(currentPage, "cfm")],
     ["Gallery", relativeSitePath(currentPage, "gallery.html")],
     ["Videos", relativeSitePath(currentPage, "videos.html")],
     ["Performance", relativeSitePath(currentPage, "performance.html")],

@@ -6,5 +6,6 @@
 - [StRS-MDOKFSTUDIO-DELIV-001 — An agent writes Markdown for Studio with the shipped writing skill](StRS-MDOKFSTUDIO-DELIV-001.md) — Where the writer installs the Studio plugin in an agent host, Markdown OKF Studio SHALL ship a writing skill that lets the agent write Markdown that the Studio renders without error.
 - [StRS-MDOKFSTUDIO-DELIV-002 — A maintainer ships a version after green checks and reviewed notes](StRS-MDOKFSTUDIO-DELIV-002.md) — When a maintainer tags a version, Markdown OKF Studio SHALL proceed with the release only after the heavy CI run is green, with manifests that carry the package version and reviewed release notes.
 - [StRS-MDOKFSTUDIO-DELIV-003 — A reviewer reads the published site and its requirements](StRS-MDOKFSTUDIO-DELIV-003.md) — Markdown OKF Studio SHALL publish a site on GitHub Pages where a reviewer browses use cases, behaviours, coverage, the e2e gallery and the videos without building anything.
+- [StRS-MDOKFSTUDIO-DELIV-004 — A tool author learns the Studio's Markdown from its specification](StRS-MDOKFSTUDIO-DELIV-004.md) — When a tool author opens the Collaborative Flavored Markdown specification, the Studio project SHALL publish one page that teaches the Markdown the Studio reads and writes by examples, each beside what the Studio displays, and prove every example by tests.
 
 <!-- okfreq:index:end -->

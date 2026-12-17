@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- docs: the Markdown that the Studio renders now has an official specification, Collaborative Flavored Markdown (CFM) 0.1, published on the project site at `cfm/`, with its examples shown beside what the Studio displays and a Markdown twin to copy or download
 - fix: in a list that mixes checkboxes and radio options, the radio group still names its own options to assistive technology after lines are added or removed above it, and a radio group, a list of radio options or a tab set that a later patch carries again gets the identifiers of its lines (CR-631 radio-aria-owns-stale, PR #725)
 - perf: the handles of edit mode that take no room (table row and column handles, list item handles, insertion bars) are built for the blocks near the viewport, and the first Tab in edit mode builds the rest, so the Tab order is unchanged; turning edit mode on and opening a block no longer read the whole page (CR-619)
 - perf: a comment action (create, reply, resolve, reopen, delete, move, retarget) under a `conf.py` that enables MyST

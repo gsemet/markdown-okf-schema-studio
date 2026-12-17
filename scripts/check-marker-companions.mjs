@@ -37,7 +37,7 @@
  *    check and the 3-ID cap of rule 2 use the ID without its fragment. An `@implements_req` never
  *    has a fragment (`implements-fragment`): the code implements the requirement as a whole.
  * 5. Benches. `@accepts_req` appears only under `test/integration/` (a StRS path walked in real VS
- *    Code), except for the StRS of ACCEPTANCE_OUTSIDE_VSCODE (DELIV-002, DELIV-003, TRUST-006, and
+ *    Code), except for the StRS of ACCEPTANCE_OUTSIDE_VSCODE (DELIV-002, DELIV-003, DELIV-004, TRUST-006, and
  *    EMBED-001, the Studio embedded in a web application, walked in Chromium), which may sit under
  *    `test/build`, `test/security`, `test/site`, `test/core`, `test/host-web` or `test/embed`; it never targets a
  *    SwRS (`accepts-placement`, `accepts-on-swrs`). No `@tests_req StRS-...` sits under
@@ -65,7 +65,7 @@ export const BLOCK_LIMIT = 3;
 const IN_FORCE = new Set(["draft", "proposed", "approved"]);
 const MARKER = /^\s*(?:(?:#|\/\/|\/\*|\*|<!--)\s*)?(@implements_req|@tests_req|@accepts_req)\s+([A-Za-z][A-Za-z0-9_-]*)(?:#([^\s,;:)*]*))?/u;
 /** The StRS that a real VS Code walk cannot reach: the release, the site, the built VSIX and the Studio embedded in a web application (walked in Chromium). */
-export const ACCEPTANCE_OUTSIDE_VSCODE = /^StRS-[A-Za-z0-9]+-(?:DELIV-002|DELIV-003|TRUST-006|EMBED-001)$/u;
+export const ACCEPTANCE_OUTSIDE_VSCODE = /^StRS-[A-Za-z0-9]+-(?:DELIV-002|DELIV-003|DELIV-004|TRUST-006|EMBED-001)$/u;
 const ACCEPTANCE_DIRS = ["test/integration"];
 const ACCEPTANCE_OUTSIDE_DIRS = ["test/build", "test/security", "test/site", "test/core", "test/host-web", "test/embed"];
 const FRAGMENT = /^S[1-9][0-9]*$/u;
@@ -177,7 +177,7 @@ export function checkMarkerRules(file, number, line, requirements) {
     if (target.tier === "SwRS") {
       problems.push(fail("accepts-on-swrs", "@accepts_req targets a StRS path; a SwRS test uses @tests_req <SwRS-ID>#S<n>"));
     } else if (!insideDirs(file, ACCEPTANCE_DIRS) && !outside) {
-      problems.push(fail("accepts-placement", "@accepts_req sits under test/integration/; DELIV-002, DELIV-003, TRUST-006 and EMBED-001 may sit under test/build, test/security, test/site, test/core, test/host-web or test/embed"));
+      problems.push(fail("accepts-placement", "@accepts_req sits under test/integration/; DELIV-002, DELIV-003, DELIV-004, TRUST-006 and EMBED-001 may sit under test/build, test/security, test/site, test/core, test/host-web or test/embed"));
     }
   } else if (target.tier === "StRS" && insideDirs(file, ACCEPTANCE_DIRS)) {
     problems.push(fail(RATCHETED_RULE, "a StRS path walked in real VS Code is an @accepts_req; test/integration/ holds no @tests_req StRS"));

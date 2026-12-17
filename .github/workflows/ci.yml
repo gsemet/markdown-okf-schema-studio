@@ -419,7 +419,8 @@ jobs:
           path: out/reports/
           if-no-files-found: warn
 
-  # The use case map overlap tests, the gallery link tests and the video gallery browser tests in Chromium:
+  # The use case map overlap tests, the gallery link tests, the video gallery browser tests and the CFM
+  # specification page test in Chromium (it shows every example in the Studio web host, built by the job's target):
   # its own job, so that the visual jobs keep their time budget. Nothing consumes its reports, so it
   # announces no artifact.
   viewer-graph:

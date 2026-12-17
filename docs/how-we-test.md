@@ -72,7 +72,7 @@ The rules of the markers, which `just check-markers` holds:
 - A StRS path is **accepted** by `@accepts_req <StRS-ID>#S<n>` on a walk in a real VS Code window,
   under `test/integration/`.
 - Some use cases have a product that is not the editor: StRS-MDOKFSTUDIO-DELIV-002 (the release),
-  StRS-MDOKFSTUDIO-DELIV-003 (the site) and StRS-MDOKFSTUDIO-TRUST-006 (the built VSIX). They may be
+  StRS-MDOKFSTUDIO-DELIV-003 (the site), StRS-MDOKFSTUDIO-DELIV-004 (the CFM specification pages) and StRS-MDOKFSTUDIO-TRUST-006 (the built VSIX). They may be
   accepted on the test closest to their product, under `test/build`, `test/security`, `test/site` or
   `test/core`. StRS-MDOKFSTUDIO-EMBED-001 (the Studio embedded in a web application) is accepted in
   Chromium, over `http://127.0.0.1`, under `test/host-web`, and again on the packed package in the
@@ -153,7 +153,7 @@ use case map and the identifier layout) and of `test/site` (the gallery links, t
 built pages) also run in Chromium.
 
 - Command: `just ci-visual` (visual scenarios and those page tests); `just ci-viewer-graph` (use case
-  map, gallery link and video gallery tests). The visual scenarios come in four parts:
+  map, gallery link, video gallery and CFM specification page tests; the last one shows every example of the specification in the Studio and needs the web host bundles). The visual scenarios come in four parts:
   `just ci-visual 1` runs the first part and those page tests, `just ci-visual 2`, `3` and `4` the
   others. With no part, `just ci-visual` runs all four and merges their reports.
 - CI job: `visual` (part 1), `visual-2`, `visual-3`, `visual-4` (parts 2 to 4) and `viewer-graph`.
@@ -365,7 +365,7 @@ green CI job that runs it:
 A green job does not prove that every marked test ran:
 
 - `static` and `static-windows` have no Chromium, so they skip the unit tests that need it. `visual`,
-  `visual-2`, `visual-3`, `visual-4` and `viewer-graph` run only the Chromium tests of the simulated VS Code host. A marker on
+  `visual-2`, `visual-3`, `visual-4` and `viewer-graph` run only the Chromium tests of the simulated VS Code host (and, in `viewer-graph`, the pages of the site, among them the CFM specification, which StRS-MDOKFSTUDIO-DELIV-004 accepts). A marker on
   another Chromium test counts, but no CI job runs that test.
 - The `visual` job runs on Linux. There the table width checks only report their differences from
   the Windows reference; they assert the widths on Windows.

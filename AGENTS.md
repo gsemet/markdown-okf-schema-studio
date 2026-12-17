@@ -144,6 +144,8 @@ this repository.
   HTML element, palette mode, limit): update the writing skill `skills/writing-for-markdown-okf-schema-studio/`
   in the same pull request, per
   [writing-skill-maintenance.guideline.md](.agents/guidelines/writing-skill-maintenance.guideline.md)
+- When changing a rule of the CFM specification (`docs/cfm/`) or the rendering an example states: the version rule
+  in "The CFM specification" of CONTRIBUTING.md; the examples test fails until the example, its result and the version agree.
 - Shared vocabulary of UI and code terms: [.agents/glossary/common.md](.agents/glossary/common.md).
   Use these words in code, tests, commits and docs; add new terms there.
 

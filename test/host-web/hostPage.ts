@@ -7,17 +7,12 @@
  * with {@link startStudio} and reads what the application heard in `window.__app`. The server stops
  * when the importing test file ends. The Chromium itself is launched by `test/page/chromiumPage.ts`.
  */
-import * as fs from "node:fs";
-import * as http from "node:http";
-import type { AddressInfo } from "node:net";
-import * as path from "node:path";
 import { after, type TestContext } from "node:test";
 
 import type { Browser, BrowserContext, Frame, Page } from "playwright-core";
 
 import { launch, TIMEOUT_MS } from "../page/chromiumPage";
-
-const hostFolder = path.resolve(__dirname, "../../../out/embed/host");
+import { hostBuilt, startHostServer } from "./hostServer";
 
 /** A one-pixel PNG, the picture the test server answers for `/img/ok.png`. */
 const PIXEL = Buffer.from(
@@ -105,8 +100,6 @@ window.__ready = true;
 </script>
 </body></html>`;
 
-const TYPES: Record<string, string> = { ".js": "text/javascript", ".html": "text/html", ".json": "application/json" };
-
 /**
  * A browser for a test of the embedded Studio, or undefined after the test was skipped: for the lack of
  * a Chromium (see `launch`) or of the built web host, which only `npm run test:breakout` builds (a
@@ -114,53 +107,27 @@ const TYPES: Record<string, string> = { ".js": "text/javascript", ".html": "text
  * `STUDIO_REQUIRE_CHROMIUM=1` a missing bundle is a failure, never a skip).
  */
 export async function launchHost(t: TestContext, args: string[] = []): Promise<Browser | undefined> {
-  if (!fs.existsSync(path.join(hostFolder, "index.js")) && process.env.STUDIO_REQUIRE_CHROMIUM !== "1") {
+  if (!hostBuilt() && process.env.STUDIO_REQUIRE_CHROMIUM !== "1") {
     t.skip("out/embed/host/ is not built (npm run bundle, then npm run bundle:web-host)");
     return undefined;
   }
   return launch(t, args);
 }
 
-/** The built web host, or a failure that says how to build it. */
-function hostFile(name: string): Buffer | undefined {
-  const file = path.join(hostFolder, name);
-  if (!file.startsWith(hostFolder) || !fs.existsSync(file) || !fs.statSync(file).isFile()) return undefined;
-  return fs.readFileSync(file);
-}
-
-let server: http.Server | undefined;
-let origin: string | undefined;
+let server: { origin: string; stop(): Promise<void> } | undefined;
 
 /** The origin of the test server, started on first use and stopped when the test file ends. */
 async function serverOrigin(): Promise<string> {
-  if (origin) return origin;
-  if (!fs.existsSync(path.join(hostFolder, "index.js"))) {
-    throw new Error("out/embed/host/ is not built: run `npm run bundle` and `npm run bundle:web-host`");
-  }
-  server = http.createServer((request, response) => {
-    const url = new URL(request.url ?? "/", "http://127.0.0.1");
-    if (url.pathname === "/") {
-      response.writeHead(200, { "content-type": "text/html" }).end(PAGE);
-    } else if (url.pathname.startsWith("/host/")) {
-      const body = hostFile(decodeURIComponent(url.pathname.slice("/host/".length)));
-      if (body) response.writeHead(200, { "content-type": TYPES[path.extname(url.pathname)] ?? "application/octet-stream" }).end(body);
-      else response.writeHead(404).end();
-    } else if (url.pathname === "/img/ok.png") {
-      response.writeHead(200, { "content-type": "image/png", "access-control-allow-origin": "*" }).end(PIXEL);
-    } else {
-      response.writeHead(404).end();
-    }
+  server ??= await startHostServer((url, response) => {
+    if (url.pathname === "/") response.writeHead(200, { "content-type": "text/html" }).end(PAGE);
+    else if (url.pathname === "/img/ok.png") response.writeHead(200, { "content-type": "image/png", "access-control-allow-origin": "*" }).end(PIXEL);
+    else return false;
+    return true;
   });
-  await new Promise<void>((resolve) => server!.listen(0, "127.0.0.1", resolve));
-  origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-  return origin;
+  return server.origin;
 }
 
-after(() => new Promise<void>((resolve) => {
-  if (!server) return resolve();
-  server.closeAllConnections();
-  server.close(() => resolve());
-}));
+after(() => server?.stop());
 
 /** The origin of an image the test server serves (`/img/ok.png`), and one it refuses (`/img/missing.png`). */
 export async function imageUrls(): Promise<{ ok: string; missing: string }> {

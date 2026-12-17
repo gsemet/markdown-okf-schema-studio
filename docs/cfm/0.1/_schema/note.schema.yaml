@@ -1,0 +1,22 @@
+type: object
+required:
+  - type
+  - title
+properties:
+  type:
+    const: note
+    description: The type of the document.
+  title:
+    type: string
+    description: The title of the note.
+  status:
+    type: string
+    description: Where the note stands.
+  related:
+    type: array
+    items:
+      type: string
+      x-okf-link:
+        resolution: document-relative
+        syntax: plain
+    description: Notes this one links to.

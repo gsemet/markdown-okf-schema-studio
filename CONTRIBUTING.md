@@ -161,6 +161,28 @@ package that pulls the parser asks for the forced line itself. Check that the pa
 patched release, and remove the matching patch of `scripts/myst-patches.mjs` when Markdown-It 14
 support arrives in the MyST packages.
 
+## The CFM specification
+
+The Collaborative Flavored Markdown (CFM) specification is `docs/cfm/<version>/index.md`, with the files its
+examples read in `files/` and `_schema/` beside it; the licence of its text, CC BY 4.0, is `docs/cfm/LICENSE`
+(the repository stays MIT). The site publishes every version at `cfm/<version>/` and the latest at `cfm/`, each
+page with its Markdown twin, `index.md`, equal to the source byte for byte. `docs/cfm/` is not in the VSIX and is
+not rendered as an ordinary documentation page.
+
+Every numbered example is a whole document in a fence, then one sentence that states its result. The result is
+also written in `test/core/render/cfm-spec-examples/<version>.json`, and the test
+`test/core/render/cfmSpecExamples.test.ts` renders each example and compares. A failing example has two ways
+out: fix the code, or change the example, its stated result and the version in the same pull request.
+
+The version rule:
+
+- A typo or a clearer sentence keeps the version.
+- A changed rule or a changed result of an example makes a new version (a new folder, the old one stays).
+- A version that was never published may change under its number.
+
+The build takes one picture of each example in Chromium (`just site-assemble` builds the web host bundles
+first); an example whose diagram cannot be drawn stops the build.
+
 ## Vendored code
 
 `vendor/` holds third-party files committed unedited, because the project cannot build them from
@@ -273,7 +295,7 @@ Tests mirror this tree under `test/` (`test/core/render/` tests `src/core/render
   only counts markers by verb). `@tests_req <StRS-ID>#S<n>` is a path walked on the simulated VS Code host,
   run on every pull request; `@accepts_req <StRS-ID>#S<n>` is a path walked end to end in real
   VS Code under `test/integration/`, run on pushes to `main`. The only exceptions are the StRS of the
-  release (DELIV-002), the site (DELIV-003), the built VSIX (TRUST-006) and the Studio embedded in a web
+  release (DELIV-002), the site (DELIV-003), the CFM specification pages (DELIV-004), the built VSIX (TRUST-006) and the Studio embedded in a web
   application (EMBED-001, walked in Chromium), whose `@accepts_req` sits on the test closest to that
   product under `test/build`, `test/security`, `test/site`, `test/core` or `test/host-web`.
   `just check-markers` fails an `@accepts_req` elsewhere, one on a SwRS, and a `@tests_req StRS-...`
@@ -496,7 +518,7 @@ cost of one comment and of the selected text of a scroll assert wherever Chromiu
 time budget: they write the JSON requirements report and check in
 Chromium, in pinned fonts, that no text or pill of any use case map overlaps another at 1280 px and
 at 800 px, with captures of six frozen maps under `out/reports/requirements-viewer-graph/`; the same target runs the
-gallery link and video gallery tests in Chromium) and
+gallery link, video gallery and CFM specification page tests in Chromium; it builds the web host bundles first, for the pictures of the specification's examples) and
 `just ci-report visual`, which reports the real VS Code
 stages as skipped.
 On a pull request, `visual`, `visual-2`, `visual-3`, `visual-4` and `report` run only when it changes a path of
