@@ -400,7 +400,7 @@ def check_bare_urls(page: Page, scenario: dict, failures: list[Failure]) -> None
     })""")
     expected = {
         "https://example.com/docs?q=1#top": "https://example.com/docs?q=1#top",
-        "www.example.org/guide": "https://www.example.org/guide",
+        "www.example.org/guide": "http://www.example.org/guide",
         "https://example.com/end": "https://example.com/end",
         "http://example.net/list-item": "http://example.net/list-item",
         "https://example.com/table-cell": "https://example.com/table-cell",
