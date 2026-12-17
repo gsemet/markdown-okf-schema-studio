@@ -187,7 +187,7 @@ acceptance shards).
 
 | Scope | Token | Holds | Does not hold |
 | --- | --- | --- | --- |
-| `gfm` | GFM | How the constructs of the GFM spec 0.29 (CommonMark included) and the extras GitHub documents (alerts, footnotes) render, fenced code blocks included | Any syntax GitHub does not render; editing behaviour; display settings of the Studio |
+| `gfm` | GFM | How the constructs of the GFM spec 0.29 (CommonMark included) and the extras GitHub documents (alerts, footnotes) render, fenced code blocks included; checked against representative examples of the GFM spec 0.29-gfm, known deviations listed | Any syntax GitHub does not render; editing behaviour; display settings of the Studio |
 | `markdown-extensions` | MDEXT | The Studio's own Markdown syntax inventions (radio lists, colour spans, legacy bold alert markers, checkboxes outside list items, ...) and their rendering and interaction | GFM and MyST constructs |
 | `myst` | MYST | MyST directives and roles, admonitions, figures, maths, list-table and `{table}` rendering, the code directive (caption, file name, line numbers, emphasis) | GFM constructs |
 | `diagrams` | DIAG | Mermaid, PlantUML, charts, Excalidraw, draw.io | - |
@@ -216,15 +216,27 @@ acceptance shards).
 ## GFM conformance note
 
 The `gfm` scope holds only the GFM specification 0.29 (CommonMark included) and the extras GitHub
-documents. The parser is presumed conformant, so the requirements specify only what the project
-adds or changes. The deviations known today (this is not a complete list until the spec examples
-run as evidence in the change request `gfm-spec-examples-as-evidence-for-the-gf`):
+documents. The parser is checked against representative examples of the GFM spec 0.29-gfm, known
+deviations listed: a few examples of each extension section (tables, strikethrough, extended
+autolinks, task list items, tagfilter) are rendered by the Studio and compared by structure with the
+HTML the spec expects, by `test/core/render/gfmSpecExamples.test.ts`. The list of the known
+deviations is
+[test/core/render/gfm-spec-examples/deviations.json](../../test/core/render/gfm-spec-examples/deviations.json);
+it is the only source, and the test fails on an unlisted mismatch. The requirements specify what the
+project adds or changes. The deviations listed today, with the requirement that specifies each:
 
-- bare e-mail addresses are not linked (`SwRS-MDOKFSTUDIO-GFM-013`, bare URLs);
+- bare e-mail addresses, and `mailto:` and `xmpp:` addresses, are not linked
+  (`SwRS-MDOKFSTUDIO-GFM-013`, scenarios S3 and S4);
+- a `www.` link opens as `https://`, where the spec expects `http://`
+  (`SwRS-MDOKFSTUDIO-GFM-013`, scenario S1);
 - a single `~x~` pair stays literal, where GFM 0.29 strikes text between one or two tildes
   (`SwRS-MDOKFSTUDIO-GFM-014`, scenario S2);
-- the tagfilter extension is replaced by the allow-list of the sanitizer
-  (`SwRS-MDOKFSTUDIO-GFM-017`).
+- a run of three tildes strikes its text, where the spec strikes nothing (no requirement);
+- the content of a task list item is wrapped in a paragraph, which the spec does not have in a
+  tight list (no requirement);
+- the tagfilter extension is replaced by the allow-list of the sanitizer, which removes the
+  disallowed tags and the text after them instead of escaping the tags (no requirement:
+  `SwRS-MDOKFSTUDIO-GFM-017` covers raw HTML tables only).
 
 ## Identifiers
 

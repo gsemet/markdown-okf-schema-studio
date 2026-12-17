@@ -1,0 +1,114 @@
+{
+  "specVersion": "0.29-gfm",
+  "notice": "Examples written for this project after the GFM spec 0.29-gfm (https://github.github.com/gfm/); each cites the spec example it follows. No spec text is copied.",
+  "examples": [
+    {
+      "section": "tables",
+      "example": 198,
+      "markdown": "| fruit | colour |\n| --- | --- |\n| lemon | yellow |\n",
+      "html": "<table><thead><tr><th>fruit</th><th>colour</th></tr></thead><tbody><tr><td>lemon</td><td>yellow</td></tr></tbody></table>"
+    },
+    {
+      "section": "tables",
+      "example": 199,
+      "markdown": "| tool | note |\n:-: | ---:\nsaw | cut\n",
+      "html": "<table><thead><tr><th align=\"center\">tool</th><th align=\"right\">note</th></tr></thead><tbody><tr><td align=\"center\">saw</td><td align=\"right\">cut</td></tr></tbody></table>"
+    },
+    {
+      "section": "tables",
+      "example": 200,
+      "markdown": "| a\\|b |\n| --- |\n| x `\\|` y |\n| x **\\|** z |\n",
+      "html": "<table><thead><tr><th>a|b</th></tr></thead><tbody><tr><td>x <code>|</code> y</td></tr><tr><td>x <strong>|</strong> z</td></tr></tbody></table>"
+    },
+    {
+      "section": "tables",
+      "example": 201,
+      "markdown": "| k | v |\n| --- | --- |\n| one | 1 |\n> quote\n",
+      "html": "<table><thead><tr><th>k</th><th>v</th></tr></thead><tbody><tr><td>one</td><td>1</td></tr></tbody></table><blockquote><p>quote</p></blockquote>"
+    },
+    {
+      "section": "tables",
+      "example": 204,
+      "markdown": "| k | v |\n| --- | --- |\n| solo |\n| a | b | extra |\n",
+      "html": "<table><thead><tr><th>k</th><th>v</th></tr></thead><tbody><tr><td>solo</td><td></td></tr><tr><td>a</td><td>b</td></tr></tbody></table>"
+    },
+    {
+      "section": "tables",
+      "example": 205,
+      "markdown": "| k | v |\n| --- | --- |\n",
+      "html": "<table><thead><tr><th>k</th><th>v</th></tr></thead></table>"
+    },
+    {
+      "section": "strikethrough",
+      "example": 491,
+      "markdown": "~~old~~ new, ~one~ tilde!\n",
+      "html": "<p><del>old</del> new, <del>one</del> tilde!</p>"
+    },
+    {
+      "section": "strikethrough",
+      "example": 492,
+      "markdown": "This ~~spans\n\ntwo paragraphs~~.\n",
+      "html": "<p>This ~~spans</p><p>two paragraphs~~.</p>"
+    },
+    {
+      "section": "strikethrough",
+      "example": 493,
+      "markdown": "This ~~~stays~~~ plain.\n",
+      "html": "<p>This ~~~stays~~~ plain.</p>"
+    },
+    {
+      "section": "autolinks",
+      "example": 622,
+      "markdown": "www.example.org\n",
+      "html": "<p><a href=\"http://www.example.org\">www.example.org</a></p>"
+    },
+    {
+      "section": "autolinks",
+      "example": 623,
+      "markdown": "Open www.example.org/docs for details.\n",
+      "html": "<p>Open <a href=\"http://www.example.org/docs\">www.example.org/docs</a> for details.</p>"
+    },
+    {
+      "section": "autolinks",
+      "example": 624,
+      "markdown": "Open www.example.org.\n\nOpen www.example.org/a.b.\n",
+      "html": "<p>Open <a href=\"http://www.example.org\">www.example.org</a>.</p><p>Open <a href=\"http://www.example.org/a.b\">www.example.org/a.b</a>.</p>"
+    },
+    {
+      "section": "autolinks",
+      "example": 629,
+      "markdown": "http://example.org\n\n(See https://example.org/find?q=Tea+(green))\n",
+      "html": "<p><a href=\"http://example.org\">http://example.org</a></p><p>(See <a href=\"https://example.org/find?q=Tea+(green)\">https://example.org/find?q=Tea+(green)</a>)</p>"
+    },
+    {
+      "section": "autolinks",
+      "example": 630,
+      "markdown": "contact@example.org\n",
+      "html": "<p><a href=\"mailto:contact@example.org\">contact@example.org</a></p>"
+    },
+    {
+      "section": "autolinks",
+      "example": 633,
+      "markdown": "mailto:contact@example.org\n\nxmpp:contact@example.org\n",
+      "html": "<p><a href=\"mailto:contact@example.org\">mailto:contact@example.org</a></p><p><a href=\"xmpp:contact@example.org\">xmpp:contact@example.org</a></p>"
+    },
+    {
+      "section": "task lists",
+      "example": 279,
+      "markdown": "- [ ] alpha\n- [x] beta\n",
+      "html": "<ul><li><input disabled=\"\" type=\"checkbox\"> alpha</li><li><input checked=\"\" disabled=\"\" type=\"checkbox\"> beta</li></ul>"
+    },
+    {
+      "section": "task lists",
+      "example": 280,
+      "markdown": "- [x] outer\n  - [ ] inner one\n  - [x] inner two\n- [ ] last\n",
+      "html": "<ul><li><input checked=\"\" disabled=\"\" type=\"checkbox\"> outer<ul><li><input disabled=\"\" type=\"checkbox\"> inner one</li><li><input checked=\"\" disabled=\"\" type=\"checkbox\"> inner two</li></ul></li><li><input disabled=\"\" type=\"checkbox\"> last</li></ul>"
+    },
+    {
+      "section": "tagfilter",
+      "example": 657,
+      "markdown": "<strong> <title> <style> <em>\n\n<blockquote>\n  <xmp> is filtered.  <XMP> is filtered too.\n</blockquote>\n",
+      "html": "<p><strong> &lt;title> &lt;style> <em></p><blockquote>\n  &lt;xmp> is filtered.  &lt;XMP> is filtered too.\n</blockquote>"
+    }
+  ]
+}

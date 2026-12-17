@@ -9,6 +9,13 @@ import type { PageSpec } from "./shell";
 
 const e = escapeHtml;
 
+/** The list of the known deviations from the GFM spec, next to its examples; the `gfm` area page links to it. */
+export const GFM_DEVIATIONS_FILE = "test/core/render/gfm-spec-examples/deviations.json";
+
+function deviationsLink(model: ViewerModel, area: Area): string {
+  return area.id === "gfm" ? `<p class="hint"><a href="${e(blobUrl(model, GFM_DEVIATIONS_FILE))}">Known deviations from the GFM spec</a></p>` : "";
+}
+
 function areaOf(model: ViewerModel, scope: string): Area {
   return model.areas.find((area) => area.id === scope) ?? { id: scope, title: scope, description: "", colour: "#1d4ed8", useCases: 0, behaviours: 0, linkedPercent: undefined };
 }
@@ -44,6 +51,7 @@ export function areaPage(model: ViewerModel, area: Area): PageSpec {
 <p class="eyebrow"><span class="sw" style="background:${e(area.colour)}"></span>Area</p>
 <h1>${e(area.title)}</h1>
 ${area.description ? `<p class="lead">${e(area.description)}</p>` : ""}
+${deviationsLink(model, area)}
 <p class="facts"><b>${area.useCases}</b> use cases · <b>${area.behaviours}</b> behaviours · <b>${e(linked)}</b> linked to code and tests</p>
 <h2>Use cases</h2>
 <p class="hint">Each stop is a use case; open one to see how it is split into behaviours.</p>

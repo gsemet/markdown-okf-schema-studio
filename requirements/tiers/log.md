@@ -2,6 +2,15 @@
 
 ## 2026-12-17
 
+### GFM spec examples as evidence for the gfm requirements; no SwRS added
+
+Reason: the `gfm` scope said the parser was presumed conformant; no test compared it with the GFM spec. Representative examples of the five extension sections of the GFM spec 0.29-gfm now run as evidence, and the guidelines and the requirements site say "checked against representative examples of the GFM spec, known deviations listed".
+
+- Examples (`test/core/render/gfm-spec-examples/examples.json`, written for the project, citing the spec example each follows): 6 for tables, 3 for strikethrough, 6 for extended autolinks, 2 for task list items, 1 for tagfilter; 18 in all, rendered and compared by structure by `test/core/render/gfmSpecExamples.test.ts`.
+- Deviations (`deviations.json`, the only source): 10 examples differ. Specified by an existing scenario: a single-tilde pair stays literal (SwRS-MDOKFSTUDIO-GFM-014 S2); a `www.` link opens as `https://` (SwRS-MDOKFSTUDIO-GFM-013 S1); a bare e-mail address is not linked (SwRS-MDOKFSTUDIO-GFM-013 S3); `mailto:` and `xmpp:` are not linked (SwRS-MDOKFSTUDIO-GFM-013 S4). No requirement: a triple-tilde run strikes; the content of a task list item is wrapped in a paragraph; the sanitizer removes the disallowed tags of the tagfilter example instead of escaping them.
+- Markers: `@tests_req` on SwRS-MDOKFSTUDIO-GFM-013 (S1 to S4), GFM-014 (S1, S2), GFM-016 (S1) and GFM-020 (S1, S2); the Verification notes of these four name the test. No SwRS and no scenario added; examples that exercise no existing scenario carry no marker.
+- Guidelines: the GFM conformance note and the `gfm` row of the Scopes table of `requirements/guidelines/project.guidelines.md`, and the `gfm` sentence of the site scope map, changed from "presumed conformant"; the `gfm` area page links to the list.
+
 ### Rewrite of the requirement texts, part 4: workspace, embed, delivery; the wording rules block
 
 Reason: the scopes `workspace`, `embed` and `delivery` now read as the guidelines say, like the ten scopes of parts 1 to 3: one short third-person title, one EARS sentence with one SHALL and the subject "Markdown OKF Studio", no message name, setting key, attribute, pixel or millisecond value in a title or a statement, a third-person user need, and the cases as typed scenarios, the details in the Verification notes. The behaviour is unchanged. With the last scopes done, the two rules every text now meets, one SHALL and at most 60 words, block.

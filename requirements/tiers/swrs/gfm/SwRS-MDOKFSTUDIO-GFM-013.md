@@ -38,6 +38,7 @@ implemented_in_files:
 - src/core/render/mystInlineTransforms.ts
 tested_in_files:
 - test/core/render/bareUrlAutolink.test.ts
+- test/core/render/gfmSpecExamples.test.ts
 default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
@@ -103,6 +104,7 @@ When prose holds a bare http, https or www URL, Markdown OKF Studio SHALL render
 ### Verification notes
 
 - Method: test/core/render/bareUrlAutolink.test.ts (all scenarios: unit tests on the render pipeline output, the sanitized output and the block editor source; the pathological inputs with a timing bound of 1 s).
+- Method: test/core/render/gfmSpecExamples.test.ts (examples of the GFM spec 0.29-gfm autolinks section rendered and compared by structure: scenarios S1 to S4; the known deviations are listed in test/core/render/gfm-spec-examples/deviations.json).
 - Criteria: Link elements exist for every bare URL in prose contexts and none in directive options, code, links, math, raw HTML, images, references, e-mail addresses or unsafe schemes; the link text equals the URL without trailing punctuation; autolink and Markdown link outputs are identical after sanitizing; the editor source text is byte-identical to the document source; both pathological inputs render in under 1 s.
 
 <!-- okf:links:start -->
