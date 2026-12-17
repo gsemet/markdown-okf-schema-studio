@@ -3,10 +3,9 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-DELIV-010
 uuid: 8ff29f73-7b4e-4f45-b937-6b3637980e5b
 title: The site requirements viewer keeps retired requirements behind History
-description: When a requirement is superseded, deprecated or archived, the
-  viewer SHALL list it on the page of its parent with a link to its replacement,
-  hide it until the History button is on, and write no page for it; the link to
-  its replacement shows the full ID of the replacement.
+description: "When a requirement is superseded, deprecated or archived, Markdown OKF
+  Studio SHALL list it on the page of its parent with a link to its replacement, hide
+  it until the History button is on, and write no page for it."
 project: markdown-okf-schema-studio
 scope: delivery
 req_lifecycle: proposed
@@ -35,7 +34,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When a requirement is superseded, deprecated or archived, the viewer SHALL list it on the page of its parent with a link to its replacement, hide it until the History button is on, and write no page for it; the link to its replacement shows the full ID of the replacement.
+When a requirement is superseded, deprecated or archived, Markdown OKF Studio SHALL list it on the
+page of its parent with a link to its replacement, hide it until the History button is on, and write
+no page for it.
 
 ### Scenario S1 (nominal): Retired behaviour
 

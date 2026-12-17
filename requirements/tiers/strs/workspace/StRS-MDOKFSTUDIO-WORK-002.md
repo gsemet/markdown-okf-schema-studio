@@ -2,11 +2,11 @@
 type: StRS
 id: StRS-MDOKFSTUDIO-WORK-002
 uuid: 0e0f7e03-2869-48c9-beb3-e45588bf5fb2
-title: The side preview follows the active file and refreshes on demand
-description: When a writer moves to another Markdown file, the Studio SHALL
-  switch the side preview to that file and name it in the panel title, and, when
-  a reader asks for a refresh, render the shown document again from its current
-  text and keep the reading position.
+title: "A writer follows the active file in the side preview and refreshes it"
+description: "When a writer moves to another Markdown file or a reader asks for a
+  refresh, Markdown OKF Studio SHALL show the active file in the side preview, name
+  it in the panel title, and render it again from its current text at the reading
+  position."
 project: markdown-okf-schema-studio
 scope: workspace
 req_lifecycle: proposed
@@ -19,10 +19,9 @@ scenarios:
   title: Follow the active file
 - id: S2
   title: Refresh on demand
-user_need: As a writer, I keep one preview beside my editor and it shows the
-  Markdown file I am working in, without opening a new preview each time; as a
-  reader, I redraw the preview myself when I doubt that it is current, and I
-  stay where I was reading.
+user_need: "A writer needs one preview beside the editor that shows the Markdown file
+  in use, and a reader needs to redraw it on demand, so that the preview is current
+  without a new preview each time and without losing the place."
 derived_by:
 - SwRS-MDOKFSTUDIO-WORK-003
 - SwRS-MDOKFSTUDIO-WORK-006
@@ -32,15 +31,19 @@ derived_by:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## The side preview follows the active file and refreshes on demand
+## A writer follows the active file in the side preview and refreshes it
 
 ### Normative behavior
 
-When a writer moves to another Markdown file, the Studio SHALL switch the side preview to that file and name it in the panel title, and, when a reader asks for a refresh, render the shown document again from its current text and keep the reading position.
+When a writer moves to another Markdown file or a reader asks for a refresh, Markdown OKF Studio
+SHALL show the active file in the side preview, name it in the panel title, and render it again from
+its current text at the reading position.
 
 ### Preserved stakeholder intent
 
-As a writer, I keep one preview beside my editor and it shows the Markdown file I am working in, without opening a new preview each time; as a reader, I redraw the preview myself when I doubt that it is current, and I stay where I was reading.
+A writer needs one preview beside the editor that shows the Markdown file in use, and a reader needs
+to redraw it on demand, so that the preview is current without a new preview each time and without
+losing the place.
 
 ### Rationale and constraints
 
@@ -95,9 +98,9 @@ sequenceDiagram
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derived by:
-  - [SwRS-MDOKFSTUDIO-WORK-003](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-003.md): Open Preview to Side opens or reveals a side preview
+  - [SwRS-MDOKFSTUDIO-WORK-003](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-003.md): A reader opens or reveals a side preview of a saved Markdown file
   - [SwRS-MDOKFSTUDIO-WORK-006](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-006.md): The panel title names the document and whether it follows
   - [SwRS-MDOKFSTUDIO-WORK-007](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-007.md): The side preview follows the active Markdown editor
-  - [SwRS-MDOKFSTUDIO-WORK-008](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-008.md): Refresh Preview renders the shown document again
-  - [SwRS-MDOKFSTUDIO-WORK-012](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-012.md): The status names the render state and shows pending, failed and recovered notices
+  - [SwRS-MDOKFSTUDIO-WORK-008](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-008.md): A reader refreshes the shown document from its buffer
+  - [SwRS-MDOKFSTUDIO-WORK-012](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-012.md): The status names the render state and shows pending notices
 <!-- okf:links:end -->

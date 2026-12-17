@@ -2,14 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-WORK-055
 uuid: e101b625-604c-47c4-900c-a07f118a82f5
-title: A preview watches the folders of what its render reads, never a whole
-  tree
-description: While a preview shows a document, the extension SHALL watch the
-  folders of the files its render reads (the shown document, the files of its
-  last good render, the linked targets of its frontmatter and the PlantUML
-  includes it served) with one non-recursive watch per folder, shared by the
-  previews of that folder, never a watch of the whole resource root, and SHALL
-  drop an event of any other file before any file system call.
+title: "A preview watches the folders its render reads, never a whole tree"
+description: "While a preview shows a document, Markdown OKF Studio SHALL watch the
+  folders of the files its render reads with one non-recursive watch per folder, shared
+  by the previews of that folder, never the whole resource root, and drop an event
+  of any other file before any file system call."
 project: markdown-okf-schema-studio
 scope: workspace
 req_lifecycle: proposed
@@ -39,11 +36,13 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## A preview watches the folders of what its render reads, never a whole tree
+## A preview watches the folders its render reads, never a whole tree
 
 ### Normative behavior
 
-While a preview shows a document, the extension SHALL watch the folders of the files its render reads (the shown document, the files of its last good render, the linked targets of its frontmatter and the PlantUML includes it served) with one non-recursive watch per folder, shared by the previews of that folder, never a watch of the whole resource root, and SHALL drop an event of any other file before any file system call.
+While a preview shows a document, Markdown OKF Studio SHALL watch the folders of the files its
+render reads with one non-recursive watch per folder, shared by the previews of that folder, never
+the whole resource root, and drop an event of any other file before any file system call.
 
 ### Scenario S1 (nominal): Folders of what the render reads
 
@@ -78,6 +77,12 @@ While a preview shows a document, the extension SHALL watch the folders of the f
 - WHEN both are shown, and then one is closed
 - THEN the host holds one watcher of that folder, which stays until the last preview that uses it is closed
 
+### Verification notes
+
+- Method: test/session/dependencyWatch.test.ts (the folders and the pattern of each watcher, the folders that follow the render, a host without file watching, an event of a file nothing depends on costs no refresh and no real path), test/session/eventFanOut.test.ts and test/host/lifeReq.requirements.test.ts (the watcher of a folder shared by previews and released with the last).
+- Criteria: no watcher is opened with a pattern that holds `**`; a preview of N files in F folders holds F watchers (shared with other previews of those folders); an unrelated event leaves the counts of `refreshReferencedPath`, `canonicalPath` and `sharedRenders.invalidate` at zero.
+- Statement detail (scenario S1): the files the render reads are the shown document, the files of its last good render, the linked targets of its frontmatter and the PlantUML includes it served.
+
 ### Known issues
 
 - Known issue: a file that appears or disappears without any event on a watched file or folder (a linked target created by another tool while the host reports nothing, a missing include created later) is noticed at the next edit of the link values, the next save, the next explicit refresh or the next change of the filename-stem index.
@@ -88,16 +93,11 @@ While a preview shows a document, the extension SHALL watch the folders of the f
 - SwRS-MDOKFSTUDIO-WORK-011: what a file event of a watched folder does.
 - SwRS-MDOKFSTUDIO-WORK-023: the watches are released with the preview.
 
-### Verification notes
-
-- Method: test/session/dependencyWatch.test.ts (the folders and the pattern of each watcher, the folders that follow the render, a host without file watching, an event of a file nothing depends on costs no refresh and no real path), test/session/eventFanOut.test.ts and test/host/lifeReq.requirements.test.ts (the watcher of a folder shared by previews and released with the last).
-- Criteria: no watcher is opened with a pattern that holds `**`; a preview of N files in F folders holds F watchers (shared with other previews of those folders); an unrelated event leaves the counts of `refreshReferencedPath`, `canonicalPath` and `sharedRenders.invalidate` at zero.
-
 <!-- okf:links:start -->
 ### Links
 
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-WORK-003](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-003.md): The preview updates in place as the text and its dependencies change
+  - [StRS-MDOKFSTUDIO-WORK-003](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-003.md): A writer sees the preview update in place as the text changes
 <!-- okf:links:end -->

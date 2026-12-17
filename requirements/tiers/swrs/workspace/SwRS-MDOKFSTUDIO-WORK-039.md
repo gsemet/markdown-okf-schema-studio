@@ -2,12 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-WORK-039
 uuid: 24528575-690d-4d5e-a81c-47279969ded0
-title: The side preview's scroll on a jump follows the anchor setting
-description: When the side preview marks the line of a jump, it SHALL ask the
-  page to scroll only when the line is off screen and leave the scroll anchor to
-  the editor while scrolling the preview with the editor is on, and SHALL ask
-  the page to scroll the line to the reading line and take it as its anchor
-  while that setting is off.
+title: "The scroll of the side preview on a jump follows the anchor setting"
+description: "When the side preview marks the line of a jump, Markdown OKF Studio
+  SHALL scroll the page only when the line is off screen while scrolling the preview
+  with the editor is on, and scroll the line to the reading line as the anchor while
+  that setting is off."
 project: markdown-okf-schema-studio
 scope: workspace
 req_lifecycle: proposed
@@ -36,11 +35,13 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## The side preview's scroll on a jump follows the anchor setting
+## The scroll of the side preview on a jump follows the anchor setting
 
 ### Normative behavior
 
-When the side preview marks the line of a jump, it SHALL ask the page to scroll only when the line is off screen and leave the scroll anchor to the editor while scrolling the preview with the editor is on, and SHALL ask the page to scroll the line to the reading line and take it as its anchor while that setting is off.
+When the side preview marks the line of a jump, Markdown OKF Studio SHALL scroll the page only when
+the line is off screen while scrolling the preview with the editor is on, and scroll the line to the
+reading line as the anchor while that setting is off.
 
 ### Scenario S1 (nominal): Scroll sync on, the line is on screen
 
@@ -69,5 +70,5 @@ When the side preview marks the line of a jump, it SHALL ask the page to scroll 
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-WORK-009](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-009.md): A reader sees the line of a jump marked in the side preview, opens Studio at a line, and gets the raw text on request
+  - [StRS-MDOKFSTUDIO-WORK-009](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-009.md): A reader sees a jump marked and opens Studio at a line or the raw text
 <!-- okf:links:end -->

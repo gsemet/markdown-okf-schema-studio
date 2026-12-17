@@ -3,9 +3,9 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-DELIV-027
 uuid: e3e7bfbf-59a5-4a9c-bd49-5cbe20af8b64
 title: The package name and version follow the extension
-description: The embed package SHALL be named markdown-okf-schema-studio-embed,
-  carry the version of the extension, declare no dependency and ship the project
-  licence and a third-party notice with one entry per bundled package.
+description: "Markdown OKF Studio SHALL name its embed package markdown-okf-schema-studio-embed,
+  give it the version of the extension and no dependency, and ship the project licence
+  and a third-party notice with one entry per bundled package."
 project: markdown-okf-schema-studio
 scope: delivery
 req_lifecycle: proposed
@@ -33,7 +33,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-The embed package SHALL be named markdown-okf-schema-studio-embed, carry the version of the extension, declare no dependency and ship the project licence and a third-party notice with one entry per bundled package.
+Markdown OKF Studio SHALL name its embed package markdown-okf-schema-studio-embed, give it the
+version of the extension and no dependency, and ship the project licence and a third-party notice
+with one entry per bundled package.
 
 ### Scenario S1 (nominal): The package carries the name and the version of the extension
 
@@ -58,5 +60,5 @@ The embed package SHALL be named markdown-okf-schema-studio-embed, carry the ver
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-EMBED-001](../../strs/embed/StRS-MDOKFSTUDIO-EMBED-001.md): Embed the Studio in a web application
+  - [StRS-MDOKFSTUDIO-EMBED-001](../../strs/embed/StRS-MDOKFSTUDIO-EMBED-001.md): A web application embeds the Studio and owns its text, mode and theme
 <!-- okf:links:end -->

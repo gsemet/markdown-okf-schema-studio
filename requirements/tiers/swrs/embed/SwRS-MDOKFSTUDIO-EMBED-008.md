@@ -2,10 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EMBED-008
 uuid: 664e5abb-4134-4401-b864-3e6e95285639
-title: The web host never reads review threads and names the comment author
-description: When the web host runs, it SHALL read no comment file and answer
-  none from the application, and SHALL name the author of a comment from the
-  user name the application gave, or Anonymous.
+title: "The host reads no review thread and names the comment author"
+description: "When the host runs, it SHALL read no comment file and answer none from
+  the application, naming the author of a comment from the user name the application
+  gave, or Anonymous."
 project: markdown-okf-schema-studio
 scope: embed
 req_lifecycle: proposed
@@ -32,11 +32,12 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## The web host never reads review threads and names the comment author
+## The host reads no review thread and names the comment author
 
 ### Normative behavior
 
-When the web host runs, it SHALL read no comment file and answer none from the application, and SHALL name the author of a comment from the user name the application gave, or Anonymous.
+When the host runs, it SHALL read no comment file and answer none from the application, naming the
+author of a comment from the user name the application gave, or Anonymous.
 
 ### Scenario S1 (refusal): The comment file is never read or listed
 
@@ -61,5 +62,5 @@ When the web host runs, it SHALL read no comment file and answer none from the a
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-EMBED-001](../../strs/embed/StRS-MDOKFSTUDIO-EMBED-001.md): Embed the Studio in a web application
+  - [StRS-MDOKFSTUDIO-EMBED-001](../../strs/embed/StRS-MDOKFSTUDIO-EMBED-001.md): A web application embeds the Studio and owns its text, mode and theme
 <!-- okf:links:end -->

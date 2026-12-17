@@ -3,11 +3,10 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-DELIV-023
 uuid: e3204e72-985f-4fd0-8039-e00f28ab8247
 title: The published site has a video gallery
-description: When a maintainer builds the Pages site, the site build SHALL write
-  videos.html with the presentation video first, then one card per clip folder
-  that holds <clip>.webm. Each card is a video with controls, preload="none", no
-  autoplay and, when the folder holds poster.png, that poster. On that page, a
-  click on the picture of a video that is neither loaded nor started plays it.
+description: "When a maintainer builds the Pages site, Markdown OKF Studio SHALL write
+  videos.html with the presentation video first, then one card per clip folder that
+  holds a WebM, each a video with controls, no preload and no autoplay, a click on
+  an unloaded picture playing it."
 project: markdown-okf-schema-studio
 scope: delivery
 req_lifecycle: proposed
@@ -43,7 +42,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When a maintainer builds the Pages site, the site build SHALL write videos.html with the presentation video first, then one card per clip folder that holds <clip>.webm. Each card is a video with controls, preload="none", no autoplay and, when the folder holds poster.png, that poster. On that page, a click on the picture of a video that is neither loaded nor started plays it.
+When a maintainer builds the Pages site, Markdown OKF Studio SHALL write videos.html with the
+presentation video first, then one card per clip folder that holds a WebM, each a video with
+controls, no preload and no autoplay, a click on an unloaded picture playing it.
 
 ### Scenario S1 (nominal): The presentation video and two clips make the cards
 
@@ -75,14 +76,15 @@ When a maintainer builds the Pages site, the site build SHALL write videos.html 
 - WHEN the reader loads it, clicks the middle of a card's picture, then clicks it again
 - THEN no video file is requested and no video plays before the first click; that click requests the card's file and plays it; the later click, and every click on a video once it is loaded or has started, is left to the browser's own controls, so the playback never changes twice for one click
 
-### Known issues
-
-- Known issue: the click on the picture is a script of the page. With scripts disabled, Chromium does nothing on a click on the picture of a video that has not loaded yet; its play button, or the space bar on the focused video, starts it.
-
 ### Verification notes
 
 - Method: Unit tests in test/site/videoGalleryPage.test.ts over a fixture tree and over the shipped clips, and a browser test in test/site/videoGallery.browser.test.ts, in Chromium, over a video it records, served on 127.0.0.1.
 - Criteria: One card per clip folder with a WebM after the presentation video, each with controls, preload="none", no autoplay and its poster when the file exists; no .webm or .mp4 request on load; a click on the middle of a picture requests the clicked card's file only and plays it; a second click pauses it with one pause event, a third plays it with one play event.
+- Statement before the rewrite, kept for its details: When a maintainer builds the Pages site, the site build SHALL write videos.html with the presentation video first, then one card per clip folder that holds <clip>.webm. Each card is a video with controls, preload="none", no autoplay and, when the folder holds poster.png, that poster. On that page, a click on the picture of a video that is neither loaded nor started plays it.
+
+### Known issues
+
+- Known issue: the click on the picture is a script of the page. With scripts disabled, Chromium does nothing on a click on the picture of a video that has not loaded yet; its play button, or the space bar on the focused video, starts it.
 
 <!-- okf:links:start -->
 ### Links

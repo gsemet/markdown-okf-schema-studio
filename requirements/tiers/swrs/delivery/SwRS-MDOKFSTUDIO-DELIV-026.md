@@ -3,9 +3,9 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-DELIV-026
 uuid: 4af7f910-d520-44c1-ac73-159f96d5b068
 title: The published site renders no performance report
-description: When a maintainer builds the Pages site, the build SHALL render no
-  page from a Markdown file under docs/performance/, and SHALL still render the
-  other Markdown files of docs/.
+description: "When a maintainer builds the Pages site, Markdown OKF Studio SHALL render
+  no page from a Markdown file under docs/performance/ and still render the other
+  Markdown files of docs/."
 project: markdown-okf-schema-studio
 scope: delivery
 req_lifecycle: proposed
@@ -33,7 +33,8 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When a maintainer builds the Pages site, the build SHALL render no page from a Markdown file under docs/performance/, and SHALL still render the other Markdown files of docs/.
+When a maintainer builds the Pages site, Markdown OKF Studio SHALL render no page from a Markdown
+file under docs/performance/ and still render the other Markdown files of docs/.
 
 ### Scenario S1 (nominal): A performance report is not a page
 

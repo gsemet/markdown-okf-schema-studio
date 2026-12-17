@@ -2,16 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-DELIV-022
 uuid: 2bfb640d-eebd-4869-bf13-d8f40346d2d7
-title: The marker check refuses a marker that names no declared scenario or sits
-  on the wrong bench
-description: 'When a maintainer runs the marker check, it SHALL read the scenarios
-  of every requirement and fail, naming the file, the line, the rule and the marker,
-  on a marker whose #S<n> fragment names a scenario its target does not declare, on
-  a marker without a fragment on a target that declares scenarios, on a fragment on
-  a target that declares none, on an @accepts_req outside test/integration/ (except
-  for the StRS of the release, the site and the built VSIX) or on a SwRS, on a @tests_req
-  StRS marker under test/integration/ that is not on the baseline, and on an @implements_req
-  marker with a fragment.'
+title: "The marker check refuses a marker naming no scenario or a wrong bench"
+description: "When a maintainer runs the marker check, Markdown OKF Studio SHALL read
+  the scenarios of every requirement and fail, naming file, line, rule and marker,
+  on a marker whose scenario fragment is not declared, missing or unexpected, or on
+  an acceptance marker outside its bench or on a SwRS."
 project: markdown-okf-schema-studio
 scope: delivery
 req_lifecycle: proposed
@@ -45,11 +40,13 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## The marker check refuses a marker that names no declared scenario or sits on the wrong bench
+## The marker check refuses a marker naming no scenario or a wrong bench
 
 ### Normative behavior
 
-When a maintainer runs the marker check, it SHALL read the scenarios of every requirement and fail, naming the file, the line, the rule and the marker, on a marker whose #S<n> fragment names a scenario its target does not declare, on a marker without a fragment on a target that declares scenarios, on a fragment on a target that declares none, on an @accepts_req outside test/integration/ (except for the StRS of the release, the site and the built VSIX) or on a SwRS, and on a @tests_req StRS marker under test/integration/ that is not on the baseline. It SHALL also fail with the rule `implements-fragment` on an `@implements_req` marker with a fragment, whether or not its target declares that scenario: an implementation marker names a requirement as a whole, never one of its scenarios.
+When a maintainer runs the marker check, Markdown OKF Studio SHALL read the scenarios of every
+requirement and fail, naming file, line, rule and marker, on a marker whose scenario fragment is not
+declared, missing or unexpected, or on an acceptance marker outside its bench or on a SwRS.
 
 ### Scenario S1 (nominal): Every marker names a declared scenario
 
@@ -97,6 +94,7 @@ When a maintainer runs the marker check, it SHALL read the scenarios of every re
 
 - Method: Unit tests in test/build/checkMarkers.test.ts, one per rule, each run on a scratch git repository; the shipped bundle through `just check-markers`.
 - Criteria: Each failure prints `<path>:<line>: <rule>: <marker>` and the exit code is 1; the shipped bundle passes.
+- Statement before the rewrite, kept for its details: When a maintainer runs the marker check, it SHALL read the scenarios of every requirement and fail, naming the file, the line, the rule and the marker, on a marker whose #S<n> fragment names a scenario its target does not declare, on a marker without a fragment on a target that declares scenarios, on a fragment on a target that declares none, on an @accepts_req outside test/integration/ (except for the StRS of the release, the site and the built VSIX) or on a SwRS, on a @tests_req StRS marker under test/integration/ that is not on the baseline, and on an @implements_req marker with a fragment.
 
 <!-- okf:links:start -->
 ### Links
@@ -104,5 +102,5 @@ When a maintainer runs the marker check, it SHALL read the scenarios of every re
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-DELIV-002](../../strs/delivery/StRS-MDOKFSTUDIO-DELIV-002.md): A maintainer ships a version only after green checks and reviewed release notes
+  - [StRS-MDOKFSTUDIO-DELIV-002](../../strs/delivery/StRS-MDOKFSTUDIO-DELIV-002.md): A maintainer ships a version after green checks and reviewed notes
 <!-- okf:links:end -->

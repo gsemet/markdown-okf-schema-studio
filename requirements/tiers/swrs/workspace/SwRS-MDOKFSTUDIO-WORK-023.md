@@ -2,14 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-WORK-023
 uuid: 9cb13f5d-12dc-4a59-ab5c-02389bffdb4a
-title: Closing a preview or folder leaves nothing behind
-description: When a preview panel is closed, a document is closed, a workspace
-  folder is removed or the extension is deactivated, the extension SHALL cancel
-  the render queue and dispose the pending render stages, file watchers,
-  subscriptions and Problems entries of the preview concerned, so that no late
-  result reaches the panel, keeping every shared resource that another live
-  preview still uses. A preview whose workspace folder is removed keeps its
-  panel and shows its file with restricted reads.
+title: "Closing a preview or folder leaves nothing behind"
+description: "When a preview panel or a document closes, a workspace folder is removed
+  or the extension deactivates, Markdown OKF Studio SHALL cancel the render queue
+  and dispose the watchers, subscriptions and Problems entries of the preview concerned,
+  keeping what another live preview still uses."
 project: markdown-okf-schema-studio
 scope: workspace
 req_lifecycle: proposed
@@ -57,7 +54,10 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When a preview panel is closed, a document is closed, a workspace folder is removed or the extension is deactivated, the extension SHALL cancel the render queue and dispose the pending render stages, file watchers, subscriptions and Problems entries of the preview concerned, so that no late result reaches the panel, keeping every shared resource that another live preview still uses. A preview whose workspace folder is removed keeps its panel and shows its file with restricted reads.
+When a preview panel or a document closes, a workspace folder is removed or the extension
+deactivates, Markdown OKF Studio SHALL cancel the render queue and dispose the watchers,
+subscriptions and Problems entries of the preview concerned, keeping what another live preview still
+uses.
 
 ### Scenario S1 (nominal): Closed while rendering
 
@@ -115,6 +115,7 @@ When a preview panel is closed, a document is closed, a workspace folder is remo
 - Method: test/host/lifeReq.requirements.test.ts "previews of one root share one file watcher, which closing the last preview removes with its subscriptions" (watchers removed, second preview keeps the shared watcher), test/session/eventFanOut.test.ts (one folder watcher for several previews of a folder, released with the last; linked-target watches shared and released with the last preview), "closing a preview clears the Problems entries that no preview shows" (Problems entries cleared and kept), "deactivating the extension disposes the sessions and leaves the panels to VS Code" (deactivation, disposed twice).
 - Method: test/host/lifeReq.requirements.test.ts "removing the folder of a preview keeps its panel, with restricted reads, until the folder is added back" (folder removed: same panel, old session and its folder watcher disposed, session with restricted reads rooted at the file's directory with the reading state, full reads again when the folder is added back), and test/integration/workspaceDisposal.test.ts in a real VS Code (multi-root only, it asserts at least two folders: the tab stays, the active preview gets restricted reads on the same panel). "removing the folder of a preview flushes its open page editor before the preview is replaced" asserts the previewFlushEdit request is posted once, while the old session is alive. The standalone file row, the row of a file another folder still holds and the row of a preview with no document are deduced from the code (demoteSessionsOf in src/session/previewManager.ts), not tested.
 - Criteria: no post follows disposal and the live set no longer holds the session; the shared folder watcher is disposed once, when the last preview of its folder releases it; sink.delete is called only when no live session has the document; after a folder removal the panel is not disposed, the active preview has restricted reads on that panel and the source directory exists; disposeAll(false) leaves the panels undisposed.
+- Statement details (scenarios S1, S5, S6): the pending render stages are disposed too, so that no late result reaches the panel; a preview whose workspace folder is removed keeps its panel and shows its file with restricted reads.
 
 <!-- okf:links:start -->
 ### Links
@@ -122,5 +123,5 @@ When a preview panel is closed, a document is closed, a workspace folder is remo
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-WORK-008](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-008.md): Closing a preview or a folder leaves nothing behind
+  - [StRS-MDOKFSTUDIO-WORK-008](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-008.md): A reader closes a preview or a folder and nothing lingers
 <!-- okf:links:end -->

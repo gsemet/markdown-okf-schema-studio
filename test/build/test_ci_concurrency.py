@@ -113,7 +113,7 @@ def _evaluate(expression: str, event: str, number: int, run_id: int) -> object:
     return "".join(str(one(text)) if index % 2 else text for index, text in enumerate(parts))
 
 
-# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S13
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S6
 def test_ci_concurrency_names_the_pull_request_number_and_the_run_id() -> None:
     concurrency = _ci_concurrency()
     group = str(concurrency.get("group"))
@@ -123,7 +123,7 @@ def test_ci_concurrency_names_the_pull_request_number_and_the_run_id() -> None:
     assert concurrency.get("cancel-in-progress") == "${{ github.event_name == 'pull_request' }}"
 
 
-# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S13
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S6
 @pytest.mark.parametrize(
     ("event", "number", "run_id", "group", "cancels"),
     [
@@ -142,7 +142,7 @@ def test_ci_concurrency_group_and_cancellation_per_event(
     assert _evaluate(str(concurrency.get("cancel-in-progress")), event, number, run_id) is cancels
 
 
-# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S13
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S6
 def test_ci_concurrency_keeps_pull_requests_apart_and_other_runs_alone() -> None:
     group = str(_ci_concurrency().get("group"))
     assert _evaluate(group, "pull_request", 42, 1) == _evaluate(group, "pull_request", 42, 2)
@@ -151,20 +151,20 @@ def test_ci_concurrency_keeps_pull_requests_apart_and_other_runs_alone() -> None
     assert _evaluate(group, "push", 0, 100) == _evaluate(group, "push", 0, 100)  # a re-run keeps its id
 
 
-# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S13
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S6
 def test_ci_concurrency_group_does_not_read_a_head_sha() -> None:
     group = str(_ci_concurrency().get("group"))
     assert group != "None", "ci.yml has no concurrency group"
     assert "github.sha" not in group and "head.sha" not in group, f"head SHA in the group: {group}"
 
 
-# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S13
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S6
 def test_no_ci_job_declares_its_own_concurrency() -> None:
     for name, job in _ci_jobs().items():
         assert "concurrency" not in job, f"job {name} declares its own concurrency"
 
 
-# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S13
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S6
 def test_pages_has_no_concurrency_and_release_never_cancels() -> None:
     pages = _workflow(PAGES)
     assert "concurrency" not in pages, "pages.yml must not share the caller's group"

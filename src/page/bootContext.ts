@@ -5,7 +5,7 @@
 
 import { RUNTIME_CONTEXT_ATTRIBUTE, type PreviewRuntimeContext } from "../core/protocol/bootContext";
 
-// @implements_req SwRS-MDOKFSTUDIO-WORK-026
+// @implements_req SwRS-MDOKFSTUDIO-WORK-061
 /**
  * The boot context of this page; an empty object when the page carries none, or when the element
  * does not hold a JSON object (malformed text, `null`, an array or a primitive).

@@ -2,13 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-DELIV-007
 uuid: 585a10f6-fc4b-4355-a8f9-d5660b84213b
-title: The site requirements viewer has an area page and a use case list
-description: When a maintainer builds the Pages site from the okfreq report, the
-  build SHALL write the Requirements home with the three layers, the areas and
-  the figures, and one page per active area that lists the use cases of the
-  area, each use case shown with its full ID, without a page for a retired
-  requirement. The page of a use case SHALL list each declared path with the
-  files that test it and accept it, or its acceptance waiver and the reason.
+title: "The site viewer has an area page and a use case list"
+description: "When a maintainer builds the Pages site from the okfreq report, Markdown
+  OKF Studio SHALL write the Requirements home with the three layers, the areas and
+  the figures, and one page per active area that lists its use cases with their full
+  IDs, and none for a retired requirement."
 project: markdown-okf-schema-studio
 scope: delivery
 req_lifecycle: proposed
@@ -17,15 +15,13 @@ origin: native
 tier: SwRS
 derives_from:
 - StRS-MDOKFSTUDIO-DELIV-003
+relates_to:
+- SwRS-MDOKFSTUDIO-DELIV-036
 scenarios:
 - id: S1
   title: Active areas and use cases
 - id: S2
   title: Retired use case
-- id: S3
-  title: Paths with their tests and acceptances
-- id: S4
-  title: A waived path
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -33,16 +29,17 @@ implemented_in_files:
 - test/site/requirementsViewer/pages.ts
 tested_in_files:
 - test/site/requirementsViewer/home.test.ts
-- test/site/requirementsViewer/model.test.ts
 - test/site/requirementsViewer/pages.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
 
-## The site requirements viewer has an area page and a use case list
+## The site viewer has an area page and a use case list
 
 ### Normative behavior
 
-When a maintainer builds the Pages site from the okfreq report, the build SHALL write the Requirements home with the three layers, the areas and the figures, and one page per active area that lists the use cases of the area, each with its full ID, without a page for a retired requirement. The page of an active use case SHALL list each path declared in its `scenarios:` with the files that the trace file names as testing it and as accepting it; without a trace file it SHALL list the paths and say that the trace file was not generated. For a use case with an acceptance waiver, each path SHALL show a "waived" badge and the waiver reason, in place of the accepted files, with or without a trace file.
+When a maintainer builds the Pages site from the okfreq report, Markdown OKF Studio SHALL write the
+Requirements home with the three layers, the areas and the figures, and one page per active area
+that lists its use cases with their full IDs, and none for a retired requirement.
 
 ### Scenario S1 (nominal): Active areas and use cases
 
@@ -56,32 +53,17 @@ When a maintainer builds the Pages site from the okfreq report, the build SHALL 
 - WHEN the History button is off
 - THEN the area page keeps its row in the page but hides it, and the row names its replacement with a link
 
-### Scenario S3 (nominal): Paths with their tests and acceptances
-
-- GIVEN an active use case that declares paths S1 and S2, a trace that names a test file for S1 and S2 and an
-  acceptance file for S1
-- WHEN the site is built
-- THEN the use case page lists "S1" and "S2" with their titles, each with its tested files and its accepted files,
-  and S2 shows no accepted file; with no trace file the paths are listed without files and the page
-  says that the trace file was not generated
-
-### Scenario S4 (boundary): A waived path
-
-- GIVEN an active use case with `acceptance_exemption: true` and a reason
-- WHEN the site is built
-- THEN each path of its page carries a "waived" badge and the reason, in place of the accepted files,
-  with or without a trace file
-
 ### Verification notes
 
 - Method: Unit tests "one page per active area, use case and behaviour, none for retired", "links resolve from every depth", "a full ID is the text of every link to a requirement" and "home: layers, areas, sections, figures" in test/site/requirementsViewer/pages.test.ts and home.test.ts.
-  Paths (S3): "a use case page lists each path with its tested and accepted files" in pages.test.ts
   and "paths and scenarios are read from the frontmatter and joined with the trace markers" in
-  model.test.ts. Waiver (S4): "a waived StRS shows the waiver and its reason on each path" and "a
-  waived StRS shows the waiver and its reason on each path without a trace file" in pages.test.ts,
   and "the acceptance waiver of a StRS is read with its reason" in model.test.ts.
 - Criteria: The folders written, the relative links and the counts match the fixture; each path lists
-  the files of the trace fixture, and a waived path shows the badge and the reason.
+- Statement before the rewrite, kept for its details: When a maintainer builds the Pages site from the okfreq report, the build SHALL write the Requirements home with the three layers, the areas and the figures, and one page per active area that lists the use cases of the area, each use case shown with its full ID, without a page for a retired requirement. The page of a use case SHALL list each declared path with the files that test it and accept it, or its acceptance waiver and the reason.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-DELIV-036: the paths of a use case with their tests and acceptances
 
 <!-- okf:links:start -->
 ### Links
@@ -90,4 +72,6 @@ When a maintainer builds the Pages site from the okfreq report, the build SHALL 
 
 - Derives from:
   - [StRS-MDOKFSTUDIO-DELIV-003](../../strs/delivery/StRS-MDOKFSTUDIO-DELIV-003.md): A reviewer reads the published site and its requirements
+- Relates to:
+  - [SwRS-MDOKFSTUDIO-DELIV-036](SwRS-MDOKFSTUDIO-DELIV-036.md): The site viewer lists the paths of a use case with their tests
 <!-- okf:links:end -->

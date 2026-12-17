@@ -3,11 +3,10 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-DELIV-004
 uuid: e6ca9a20-ca0d-448d-adaf-4f9e3f1e208b
 title: Plugin manifest versions equal the package version
-description: When a release version is set, the version script SHALL write the
-  same version to package.json, package-lock.json, every plugin manifest and the
-  plugin entry of the GitHub Copilot marketplace catalog in one commit with no
-  Signed-off-by trailer, and the repository check SHALL fail when any of these
-  versions differs from package.json.
+description: "When a release version is set, Markdown OKF Studio SHALL write the same
+  version to package.json, package-lock.json, every plugin manifest and the Copilot
+  marketplace entry in one commit with no Signed-off-by trailer, and fail its check
+  when any of them differs."
 project: MDOKFSTUDIO
 scope: delivery
 req_lifecycle: proposed
@@ -36,7 +35,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When a release version is set, the version script SHALL write the same version to package.json, package-lock.json, every plugin manifest and the plugin entry of the GitHub Copilot marketplace catalog in one commit `chore: version X.Y.Z` with no `Signed-off-by` trailer, and the repository check SHALL fail when any of these versions differs from package.json.
+When a release version is set, Markdown OKF Studio SHALL write the same version to package.json,
+package-lock.json, every plugin manifest and the Copilot marketplace entry in one commit with no
+Signed-off-by trailer, and fail its check when any of them differs.
 
 ### Scenario S1 (nominal): The version commit updates every manifest
 
@@ -63,5 +64,5 @@ When a release version is set, the version script SHALL write the same version t
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-DELIV-002](../../strs/delivery/StRS-MDOKFSTUDIO-DELIV-002.md): A maintainer ships a version only after green checks and reviewed release notes
+  - [StRS-MDOKFSTUDIO-DELIV-002](../../strs/delivery/StRS-MDOKFSTUDIO-DELIV-002.md): A maintainer ships a version after green checks and reviewed notes
 <!-- okf:links:end -->

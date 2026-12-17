@@ -2,11 +2,10 @@
 type: StRS
 id: StRS-MDOKFSTUDIO-WORK-003
 uuid: 2e0d4e60-56ea-4e2e-a300-5295d68861ca
-title: The preview updates in place as the text and its dependencies change
-description: When a writer changes a Markdown file, saved or not, or a file or a
-  setting that an open preview depends on changes, the Studio SHALL update that
-  preview in place with the typed text, changing only what changed, without
-  saving the file or reopening the preview.
+title: "A writer sees the preview update in place as the text changes"
+description: "When a writer changes a Markdown file, saved or not, or a file or setting
+  that an open preview depends on changes, Markdown OKF Studio SHALL update that preview
+  in place, changing only what changed, without saving the file or reopening the preview."
 project: markdown-okf-schema-studio
 scope: workspace
 req_lifecycle: proposed
@@ -19,10 +18,9 @@ scenarios:
   title: Typing updates the preview
 - id: S2
   title: A dependency changes
-user_need: As a writer, I see my unsaved changes in the preview as I type, and a
-  quick burst of typing does not make the preview flicker; I change an included
-  file, rename a file or change a setting and the open preview follows, without
-  reloading the window or making the page jump.
+user_need: "A writer needs the preview to follow unsaved typing, included files and
+  settings without flicker or a reload, so that the preview is always current and
+  the page keeps its place."
 derived_by:
 - SwRS-MDOKFSTUDIO-WORK-004
 - SwRS-MDOKFSTUDIO-WORK-008
@@ -34,18 +32,23 @@ derived_by:
 - SwRS-MDOKFSTUDIO-WORK-016
 - SwRS-MDOKFSTUDIO-WORK-017
 - SwRS-MDOKFSTUDIO-WORK-055
+- SwRS-MDOKFSTUDIO-WORK-057
+- SwRS-MDOKFSTUDIO-WORK-059
 default_owner_email: gaetan@xeberon.net
 ---
 
-## The preview updates in place as the text and its dependencies change
+## A writer sees the preview update in place as the text changes
 
 ### Normative behavior
 
-When a writer changes a Markdown file, saved or not, or a file or a setting that an open preview depends on changes, the Studio SHALL update that preview in place with the typed text, changing only what changed, without saving the file or reopening the preview.
+When a writer changes a Markdown file, saved or not, or a file or setting that an open preview
+depends on changes, Markdown OKF Studio SHALL update that preview in place, changing only what
+changed, without saving the file or reopening the preview.
 
 ### Preserved stakeholder intent
 
-As a writer, I see my unsaved changes in the preview as I type, and a quick burst of typing does not make the preview flicker; I change an included file, rename a file or change a setting and the open preview follows, without reloading the window or making the page jump.
+A writer needs the preview to follow unsaved typing, included files and settings without flicker or
+a reload, so that the preview is always current and the page keeps its place.
 
 ### Rationale and constraints
 
@@ -105,14 +108,16 @@ sequenceDiagram
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derived by:
-  - [SwRS-MDOKFSTUDIO-WORK-004](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-004.md): A long render never blocks the text editor, and a render that a newer edit supersedes stops
-  - [SwRS-MDOKFSTUDIO-WORK-008](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-008.md): Refresh Preview renders the shown document again
-  - [SwRS-MDOKFSTUDIO-WORK-010](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-010.md): Typing renders the new text after a short pause, without writing files
-  - [SwRS-MDOKFSTUDIO-WORK-011](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-011.md): Changes to files and settings the render depends on render again
-  - [SwRS-MDOKFSTUDIO-WORK-012](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-012.md): The status names the render state and shows pending, failed and recovered notices
+  - [SwRS-MDOKFSTUDIO-WORK-004](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-004.md): A long render never blocks the text editor
+  - [SwRS-MDOKFSTUDIO-WORK-008](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-008.md): A reader refreshes the shown document from its buffer
+  - [SwRS-MDOKFSTUDIO-WORK-010](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-010.md): Typing queues a render after a short pause and writes no file
+  - [SwRS-MDOKFSTUDIO-WORK-011](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-011.md): A change to a file or setting the render depends on renders again
+  - [SwRS-MDOKFSTUDIO-WORK-012](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-012.md): The status names the render state and shows pending notices
   - [SwRS-MDOKFSTUDIO-WORK-013](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-013.md): The status region is a polite live region of plain text
   - [SwRS-MDOKFSTUDIO-WORK-015](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-015.md): A render of the loaded document updates the page in place
   - [SwRS-MDOKFSTUDIO-WORK-016](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-016.md): A render that cannot patch loads a new page document
   - [SwRS-MDOKFSTUDIO-WORK-017](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-017.md): Blocks changed by another tool glow briefly
-  - [SwRS-MDOKFSTUDIO-WORK-055](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-055.md): A preview watches the folders of what its render reads, never a whole tree
+  - [SwRS-MDOKFSTUDIO-WORK-055](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-055.md): A preview watches the folders its render reads, never a whole tree
+  - [SwRS-MDOKFSTUDIO-WORK-057](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-057.md): Markdown OKF Studio stops a render that a newer edit supersedes
+  - [SwRS-MDOKFSTUDIO-WORK-059](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-059.md): Markdown OKF Studio shares one render between previews of a document
 <!-- okf:links:end -->

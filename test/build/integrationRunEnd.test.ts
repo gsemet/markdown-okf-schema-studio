@@ -9,7 +9,7 @@ import { DEFAULT_RUN_NAMES, QA210_REPLAY_NAMES } from "../shared/realInputNames"
 import { finishRun, unusualHandles } from "../shared/runnerExit";
 import { loggedScenario } from "../shared/scenarioLog";
 
-// @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S5
 test("CR-550: a scenario logs one passed line with its duration and one failed line with its message", async () => {
   const lines: string[] = [];
   let clock = 1000;
@@ -22,14 +22,14 @@ test("CR-550: a scenario logs one passed line with its duration and one failed l
   assert.equal(lines[1], "failed: real-input/palette: the cell did not commit");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S5
 test("CR-550: the default real-input run has unique kebab-case scenario names, one per scenario", () => {
   assert.equal(new Set(DEFAULT_RUN_NAMES).size, DEFAULT_RUN_NAMES.length);
   for (const name of [...DEFAULT_RUN_NAMES, ...QA210_REPLAY_NAMES]) assert.match(name, /^[a-z0-9]+(-[a-z0-9]+)*$/u, name);
   for (const name of QA210_REPLAY_NAMES) assert.ok((DEFAULT_RUN_NAMES as readonly string[]).includes(name), name);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S5
 test("CR-550: the runner names the handles that still hold it, then exits with the run's exit code", () => {
   assert.deepEqual(unusualHandles(["TTYWrap", "PipeWrap", "PipeWrap", "PipeWrap", "Immediate"]), []);
   assert.deepEqual(unusualHandles(["PipeWrap", "PipeWrap", "PipeWrap", "PipeWrap", "Timeout", "Timeout"]),
@@ -70,7 +70,7 @@ async function watched(alive: (polls: number) => boolean, deadlineMs: number, la
   }
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S5
 test("CR-550: a launch whose root process is gone on two polls is lost at once and names its last step", async () => {
   const { error, lines } = await watched(() => false, 60_000);
   assert.match(error?.message ?? "", /LAUNCH LOST: reload-suite: the VS Code process 4242 exited/u);
@@ -78,7 +78,7 @@ test("CR-550: a launch whose root process is gone on two polls is lost at once a
   assert.match(lines[0], /^LAUNCH LOST/u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S5
 test("CR-550: a root process missing on one poll only is not lost, and a deadline names the step", async () => {
   const flicker = await watched((poll) => poll !== 2, 60_000, 400);
   assert.equal(flicker.error, undefined);

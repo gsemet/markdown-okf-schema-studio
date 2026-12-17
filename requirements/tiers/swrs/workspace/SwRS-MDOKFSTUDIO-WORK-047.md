@@ -2,15 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-WORK-047
 uuid: c6f82beb-ad33-4862-a898-36abcd504cc5
-title: A link, Back or Next from a Studio tab opens the target at its line or
-  anchor
+title: "A link, Back or Next from a Studio tab opens the target at its line"
 description: "When the reader follows a link to a Markdown file, or Back or Next to
-  a place in another Markdown file, in a Studio tab, the extension SHALL hand the
-  target's line or anchor to the Studio tab that shows the target: it SHALL reveal
-  a Studio tab of the target already open in any group in its own group instead of
-  opening a second one (except in the Studio pane of a source/Studio pair, where the
-  target opens in that pane), and SHALL hand a pending line to a new Studio tab once,
-  removing it as soon as it is delivered."
+  a place in another one, in a Studio tab, Markdown OKF Studio SHALL hand the line
+  or anchor of the target to the Studio tab that shows it, revealing one already open
+  in any group instead of opening a second."
 project: markdown-okf-schema-studio
 scope: workspace
 req_lifecycle: proposed
@@ -40,11 +36,13 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## A link, Back or Next from a Studio tab opens the target at its line or anchor
+## A link, Back or Next from a Studio tab opens the target at its line
 
 ### Normative behavior
 
-When the reader follows a link to a Markdown file, or Back or Next to a place in another Markdown file, in a Studio tab, the extension SHALL hand the target's line or anchor to the Studio tab that shows the target: it SHALL reveal a Studio tab of the target already open in any group in its own group instead of opening a second one (except in the Studio pane of a source/Studio pair, where the target opens in that pane), and SHALL hand a pending line to a new Studio tab once, removing it as soon as it is delivered.
+When the reader follows a link to a Markdown file, or Back or Next to a place in another one, in a
+Studio tab, Markdown OKF Studio SHALL hand the line or anchor of the target to the Studio tab that
+shows it, revealing one already open in any group instead of opening a second.
 
 ### Scenario S1 (nominal): Nominal case
 
@@ -69,6 +67,7 @@ When the reader follows a link to a Markdown file, or Back or Next to a place in
 
 - Method: test/core/navigation/pendingLine.test.ts, test/host/studioLine.test.ts and test/session/studioTabNavigation.test.ts.
 - Criteria: each outcome of the tables above holds. The real-window behaviour of each way of opening is measured by test/integration/openAtLine.test.ts (probe, CR-483).
+- Statement details moved here (scenario S2): in the Studio pane of a source/Studio pair the target opens in that pane; a pending line is handed to a new Studio tab once and removed as soon as it is delivered.
 
 <!-- okf:links:start -->
 ### Links
@@ -76,5 +75,5 @@ When the reader follows a link to a Markdown file, or Back or Next to a place in
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-WORK-009](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-009.md): A reader sees the line of a jump marked in the side preview, opens Studio at a line, and gets the raw text on request
+  - [StRS-MDOKFSTUDIO-WORK-009](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-009.md): A reader sees a jump marked and opens Studio at a line or the raw text
 <!-- okf:links:end -->

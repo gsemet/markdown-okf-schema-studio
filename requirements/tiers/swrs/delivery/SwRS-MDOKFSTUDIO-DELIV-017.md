@@ -3,11 +3,10 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-DELIV-017
 uuid: 62ee6527-23c6-4430-895e-e998d9561c78
 title: The site requirements viewer finds a requirement by its ID
-description: When a reader types the full ID, the short ID or the bare number of
-  a use case or a behaviour in the search of the site requirements viewer, in
-  any case and with or without the leading zeros of its number, the page SHALL
-  list the requirements that ID names before any other hit, and Enter SHALL open
-  the first.
+description: "When a reader types the full ID, short ID or bare number of a use case
+  or behaviour in the viewer search, Markdown OKF Studio SHALL list the requirements
+  that ID names before any other hit, in any case and with or without leading zeros,
+  and open the first on Enter."
 project: markdown-okf-schema-studio
 scope: delivery
 req_lifecycle: proposed
@@ -41,7 +40,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When a reader types the full ID, the short ID or the bare number of a use case or a behaviour in the search of the site requirements viewer, in any case and with or without the leading zeros of its number, the page SHALL list the requirements that ID names before any other hit, and Enter SHALL open the first.
+When a reader types the full ID, short ID or bare number of a use case or behaviour in the viewer
+search, Markdown OKF Studio SHALL list the requirements that ID names before any other hit, in any
+case and with or without leading zeros, and open the first on Enter.
 
 ### Scenario S1 (nominal): Full ID, short ID, any case
 
@@ -77,6 +78,7 @@ When a reader types the full ID, the short ID or the bare number of a use case o
 
 - Method: Unit tests in test/site/requirementsViewer/searchMatch.test.ts, which run the shipped viewer.js against the index of a fixture, and "search index entries" in search.test.ts for the full ID of each entry.
 - Criteria: The order of the links of the result list, the kind headings and the target of Enter match the scenarios.
+- Statement before the rewrite, kept for its details: When a reader types the full ID, the short ID or the bare number of a use case or a behaviour in the search of the site requirements viewer, in any case and with or without the leading zeros of its number, the page SHALL list the requirements that ID names before any other hit, and Enter SHALL open the first.
 
 <!-- okf:links:start -->
 ### Links

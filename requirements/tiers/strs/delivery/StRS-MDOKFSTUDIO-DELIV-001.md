@@ -3,9 +3,9 @@ type: StRS
 id: StRS-MDOKFSTUDIO-DELIV-001
 uuid: 79f65903-9430-474a-8a73-332dc848da17
 title: An agent writes Markdown for Studio with the shipped writing skill
-description: Where the writer installs the Studio plugin in an agent host, the
-  Studio SHALL ship a writing skill that lets the agent write Markdown the
-  Studio renders without error.
+description: "Where the writer installs the Studio plugin in an agent host, Markdown
+  OKF Studio SHALL ship a writing skill that lets the agent write Markdown that the
+  Studio renders without error."
 project: markdown-okf-schema-studio
 scope: delivery
 req_lifecycle: proposed
@@ -16,8 +16,9 @@ derives_from: []
 scenarios:
 - id: S1
   title: Install the skill and write Markdown
-user_need: A writer working with a coding agent needs the agent to write cards,
-  tabs, admonitions, charts and diagrams that Studio renders without error.
+user_need: "A writer needs the agent to write Markdown that the Studio renders without
+  error, so that the writing skill shipped with the Studio plugin teaches the agent
+  the syntaxes the Studio supports."
 derived_by:
 - SwRS-MDOKFSTUDIO-DELIV-002
 - SwRS-MDOKFSTUDIO-DELIV-003
@@ -28,11 +29,13 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-Where the writer installs the Studio plugin in an agent host, the Studio SHALL ship a writing skill that lets the agent write Markdown the Studio renders without error.
+Where the writer installs the Studio plugin in an agent host, Markdown OKF Studio SHALL ship a
+writing skill that lets the agent write Markdown that the Studio renders without error.
 
 ### Preserved stakeholder intent
 
-A writer working with a coding agent installs the Studio plugin in the agent host, and the agent writes cards, tabs, admonitions, charts and diagrams that Studio renders without error.
+A writer needs the agent to write Markdown that the Studio renders without error, so that the
+writing skill shipped with the Studio plugin teaches the agent the syntaxes the Studio supports.
 
 ### Rationale and constraints
 

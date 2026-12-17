@@ -2,11 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EMBED-016
 uuid: b3bacb51-0dd4-4315-a0b7-db96411fca81
-title: One render worker is shared by every Studio of the window
-description: When several Studios exist in one browser window, the web host
-  SHALL start one render worker with the first of them, share it between them
-  one render at a time, keep it when one of them is disposed, and stop it when
-  the last one is disposed or when the render in flight is aborted.
+title: "The host shares one render worker between Studios"
+description: "When several Studios exist in one browser window, the host SHALL start
+  one render worker with the first, share it one render at a time, keep it when one
+  is disposed, and stop it with the last one or when the render in flight is aborted."
 project: markdown-okf-schema-studio
 scope: embed
 req_lifecycle: proposed
@@ -39,11 +38,13 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## One render worker is shared by every Studio of the window
+## The host shares one render worker between Studios
 
 ### Normative behavior
 
-When several Studios exist in one browser window, the web host SHALL start one render worker with the first of them, share it between them one render at a time, keep it when one of them is disposed, and stop it when the last one is disposed or when the render in flight is aborted.
+When several Studios exist in one browser window, the host SHALL start one render worker with the
+first, share it one render at a time, keep it when one is disposed, and stop it with the last one or
+when the render in flight is aborted.
 
 ### Scenario S1 (nominal): The first Studio starts one worker and the others share it
 
@@ -86,5 +87,5 @@ When several Studios exist in one browser window, the web host SHALL start one r
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-EMBED-001](../../strs/embed/StRS-MDOKFSTUDIO-EMBED-001.md): Embed the Studio in a web application
+  - [StRS-MDOKFSTUDIO-EMBED-001](../../strs/embed/StRS-MDOKFSTUDIO-EMBED-001.md): A web application embeds the Studio and owns its text, mode and theme
 <!-- okf:links:end -->

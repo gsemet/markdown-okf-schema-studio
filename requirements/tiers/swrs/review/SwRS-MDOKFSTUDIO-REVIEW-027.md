@@ -195,6 +195,6 @@ is not in the Tab order, and ignore a message that names another document, revis
   - [StRS-MDOKFSTUDIO-REVIEW-004](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-004.md): A writer sees HTML comments and TODO notes as chips and toggles them
 - Depends on:
   - [SwRS-MDOKFSTUDIO-WORK-027](../workspace/SwRS-MDOKFSTUDIO-WORK-027.md): A view choice made on the page is stored for the workspace
-  - [SwRS-MDOKFSTUDIO-WORK-028](../workspace/SwRS-MDOKFSTUDIO-WORK-028.md): A new page starts each view choice from the panel, stored or default value
+  - [SwRS-MDOKFSTUDIO-WORK-028](../workspace/SwRS-MDOKFSTUDIO-WORK-028.md): A new page starts each view choice from its saved or default value
   - [SwRS-MDOKFSTUDIO-TRUST-012](../trust/SwRS-MDOKFSTUDIO-TRUST-012.md): The page accepts only registered host messages for its render
 <!-- okf:links:end -->

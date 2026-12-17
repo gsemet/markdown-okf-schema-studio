@@ -2,12 +2,10 @@
 type: StRS
 id: StRS-MDOKFSTUDIO-WORK-010
 uuid: 1f571757-43c8-49ca-98e3-f46aecf3632e
-title: A writer splits a Studio tab into source and Studio, and both panes
-  follow the next Markdown document
-description: When the writer splits a Studio tab of a Markdown document, the
-  Studio SHALL show the raw text beside Studio, scroll and follow the Markdown
-  document opened in either pane together while the anchor button is on, and
-  keep each pane to its role.
+title: "A writer splits a Studio tab into source and Studio panes"
+description: "When a writer splits a Studio tab of a Markdown document, Markdown OKF
+  Studio SHALL show the raw text beside Studio and, while the anchor button is on,
+  scroll the panes together and follow the document opened in either."
 project: markdown-okf-schema-studio
 scope: workspace
 req_lifecycle: proposed
@@ -20,9 +18,9 @@ scenarios:
   title: Split a Studio tab and read the text beside Studio
 - id: S2
   title: Unlink, relink and end the pair
-user_need: As a writer, I split a Studio tab and get the raw text on the left
-  and Studio on the right, scrolling together and following the Markdown
-  document I open in either pane, until I unlink them or close a pane.
+user_need: "A writer needs the raw text beside Studio, scrolling together and following
+  the opened document until the panes are unlinked, so that source and rendering are
+  read side by side."
 default_owner_email: gaetan@xeberon.net
 derived_by:
 - SwRS-MDOKFSTUDIO-WORK-050
@@ -32,15 +30,18 @@ derived_by:
 - SwRS-MDOKFSTUDIO-WORK-054
 ---
 
-## A writer splits a Studio tab into source and Studio, and both panes follow the next Markdown document
+## A writer splits a Studio tab into source and Studio panes
 
 ### Normative behavior
 
-When the writer splits a Studio tab of a Markdown document, the Studio SHALL show the raw text beside Studio, scroll and follow the Markdown document opened in either pane together while the anchor button is on, and keep each pane to its role.
+When a writer splits a Studio tab of a Markdown document, Markdown OKF Studio SHALL show the raw
+text beside Studio and, while the anchor button is on, scroll the panes together and follow the
+document opened in either.
 
 ### Preserved stakeholder intent
 
-As a writer, I split a Studio tab and get the raw text on the left and Studio on the right, scrolling together and following the Markdown document I open in either pane, until I unlink them or close a pane.
+A writer needs the raw text beside Studio, scrolling together and following the opened document
+until the panes are unlinked, so that source and rendering are read side by side.
 
 ### Rationale and constraints
 
@@ -83,8 +84,8 @@ flowchart LR
 
 - Derived by:
   - [SwRS-MDOKFSTUDIO-WORK-050](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-050.md): Splitting a Studio tab makes a source and Studio pair
-  - [SwRS-MDOKFSTUDIO-WORK-051](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-051.md): The linked pair follows any Markdown document that becomes active in either pane
-  - [SwRS-MDOKFSTUDIO-WORK-052](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-052.md): The Anchor button of the Studio pane links scrolling and document following
+  - [SwRS-MDOKFSTUDIO-WORK-051](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-051.md): The linked pair follows any Markdown document opened in either pane
+  - [SwRS-MDOKFSTUDIO-WORK-052](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-052.md): The Anchor button of the Studio pane links scrolling and following
   - [SwRS-MDOKFSTUDIO-WORK-053](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-053.md): The source and Studio pair is restored after a window reload
-  - [SwRS-MDOKFSTUDIO-WORK-054](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-054.md): The source and Studio pair ends when a group closes or a pane loses its role
+  - [SwRS-MDOKFSTUDIO-WORK-054](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-054.md): The pair ends when a group closes or a pane loses its role
 <!-- okf:links:end -->

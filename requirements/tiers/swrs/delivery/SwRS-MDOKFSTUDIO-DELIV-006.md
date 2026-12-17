@@ -3,9 +3,9 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-DELIV-006
 uuid: 07804141-c861-47d8-943f-d66482117cb9
 title: A version ships only with its reviewed release notes
-description: The repository check SHALL fail when the package version has no
-  valid notes file under docs/releases-notes/, and the release job SHALL publish
-  that file as the GitHub release notes with its images attached to the release.
+description: "When a version is released, Markdown OKF Studio SHALL fail its check
+  when the package version has no valid notes file under docs/releases-notes/, and
+  publish that file as the GitHub release notes with its images."
 project: MDOKFSTUDIO
 scope: delivery
 req_lifecycle: proposed
@@ -36,7 +36,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-The repository check SHALL fail when the package version has no valid notes file under docs/releases-notes/, and the release job SHALL publish that file as the GitHub release notes with its images attached to the release.
+When a version is released, Markdown OKF Studio SHALL fail its check when the package version has no
+valid notes file under docs/releases-notes/, and publish that file as the GitHub release notes with
+its images.
 
 ### Scenario S1 (nominal): A version pull request carries its notes
 
@@ -71,5 +73,5 @@ The repository check SHALL fail when the package version has no valid notes file
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-DELIV-002](../../strs/delivery/StRS-MDOKFSTUDIO-DELIV-002.md): A maintainer ships a version only after green checks and reviewed release notes
+  - [StRS-MDOKFSTUDIO-DELIV-002](../../strs/delivery/StRS-MDOKFSTUDIO-DELIV-002.md): A maintainer ships a version after green checks and reviewed notes
 <!-- okf:links:end -->

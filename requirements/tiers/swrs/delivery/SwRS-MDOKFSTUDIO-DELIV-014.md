@@ -3,11 +3,10 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-DELIV-014
 uuid: ecd0e8f3-b55b-4bbe-adf3-0dec895d2863
 title: The site requirements viewer shows the use case diagram of a StRS
-description: When a maintainer builds the Pages site and a use case (StRS) has a
-  Use case diagram section holding a Mermaid fence, the build SHALL draw the
-  diagram as an inline SVG in the site's colours on the page of the use case,
-  under the user need, readable without JavaScript, and SHALL stop with the use
-  case id and Mermaid's message when a fence cannot be drawn.
+description: "When a use case has a Use case diagram section with a Mermaid fence,
+  Markdown OKF Studio SHALL draw it as an inline SVG in the site's colours under the
+  user need, readable without JavaScript, and stop the build naming the use case when
+  a fence cannot be drawn."
 project: markdown-okf-schema-studio
 scope: delivery
 req_lifecycle: proposed
@@ -38,7 +37,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When a maintainer builds the Pages site and a use case (StRS) has a Use case diagram section holding a Mermaid fence, the build SHALL draw the diagram as an inline SVG in the site's colours on the page of the use case, under the user need, readable without JavaScript, and SHALL stop with the use case id and Mermaid's message when a fence cannot be drawn.
+When a use case has a Use case diagram section with a Mermaid fence, Markdown OKF Studio SHALL draw
+it as an inline SVG in the site's colours under the user need, readable without JavaScript, and stop
+the build naming the use case when a fence cannot be drawn.
 
 ### Scenario S1 (nominal): A diagram under the user need
 

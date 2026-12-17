@@ -111,7 +111,7 @@ function traced() {
 
 test("paths and scenarios are read from the frontmatter and joined with the trace markers", () => {
   // @tests_req SwRS-MDOKFSTUDIO-DELIV-001#S5
-  // @tests_req SwRS-MDOKFSTUDIO-DELIV-007#S3
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-036#S1
   const m = traced();
   const first = m.byId.get("StRS-X-001")!;
   assert.deepEqual(first.declared.map((d) => [d.id, d.title]), [["S1", "Do it"], ["S2", "Do it <twice>"]]);
@@ -142,7 +142,7 @@ test("without the trace the declared counts stay and no file is listed", () => {
 });
 
 test("the acceptance waiver of a StRS is read with its reason", () => {
-  // @tests_req SwRS-MDOKFSTUDIO-DELIV-007#S4
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-036#S2
   const report = JSON.parse(fixtureReport()) as { requirements: { id: string; frontmatter: Record<string, unknown> }[] };
   const waived = report.requirements.find((entry) => entry.id === "StRS-X-003")!;
   waived.frontmatter.acceptance_exemption = true;

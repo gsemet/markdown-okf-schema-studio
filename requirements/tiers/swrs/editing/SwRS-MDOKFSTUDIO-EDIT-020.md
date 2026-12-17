@@ -3,11 +3,10 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-020
 uuid: b37c2b28-2c0c-498a-9746-1d0b6134d150
 title: The up and down arrows of an insert point move its block
-description: While edit mode is on, Markdown OKF Studio SHALL give the insert
-  point of every body block near the viewport, and of every block once the first
-  Tab has built them, an up arrow and a down arrow that ask the host to swap the
-  block with its neighbour, and apply a move result only for the render the page
-  shows.
+description: "While edit mode is on, Markdown OKF Studio SHALL give the insert point
+  of every body block near the viewport, and of every block after the first Tab, an
+  up arrow and a down arrow that ask the host to swap the block with its neighbour,
+  and apply a move result only for the render the page shows."
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -71,9 +70,8 @@ supersedes: []
 ### Normative behavior
 
 While edit mode is on, Markdown OKF Studio SHALL give the insert point of every body block near the
-viewport, and of every block once the first Tab has built them, an up arrow and a down arrow that
-ask the host to swap the block with its neighbour, and apply a move result only for the render the
-page shows.
+viewport, and of every block after the first Tab, an up arrow and a down arrow that ask the host to
+swap the block with its neighbour, and apply a move result only for the render the page shows.
 
 ### Scenario S1 (nominal): Every body bar holds the two arrows
 
@@ -178,6 +176,7 @@ page shows.
 - Method: Unit test `a refused move inside an admonition says why next to the admonition's insert point` in test/page/runtimeBlockMoves.test.ts (the admonition row of the reason scenario, on a MyST admonition and a GitHub alert).
 - Criteria: Two buttons with data-sphinx-move up and down per body bar. The disabled attribute is set when the neighbour is missing. addMoveButtons is called only for body bars. The stylesheet hides the buttons under the open-editor attribute. postBlockMove returns false when an editor is open. The status lives 6000 ms.
 - Criteria: createHostMessageFilter accepts the message only for the render the page shows.
+- Statement detail moved here: the insert points of the blocks beyond the viewport are built once the first Tab has built them.
 
 ### Related requirements
 

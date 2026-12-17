@@ -2,13 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EMBED-022
 uuid: 4595bc90-3bfe-4334-9e99-a290daf7f604
-title: Notices, confirmations, pickers, keys and image failures travel as
-  checked messages
-description: When a host offers a notice, a confirmation, a file picker, a key
-  hand-back or an image failure to the page, the page and the host SHALL
-  exchange these as messages that each have a validator and a gate
-  classification, and the VS Code host SHALL ignore the page's answers it has no
-  handler for.
+title: "The page and host exchange notices and pickers as checked messages"
+description: "When a host offers a notice, a confirmation, a file picker, a key hand-back
+  or an image failure to the page, the page and the host SHALL exchange them as messages
+  that each have a validator and a gate classification."
 project: markdown-okf-schema-studio
 scope: embed
 req_lifecycle: proposed
@@ -61,11 +58,13 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## Notices, confirmations, pickers, keys and image failures travel as checked messages
+## The page and host exchange notices and pickers as checked messages
 
 ### Normative behavior
 
-When a host offers a notice, a confirmation, a file picker, a key hand-back or an image failure to the page, the page and the host SHALL exchange these as messages that each have a validator and a gate classification, and the VS Code host SHALL ignore the page's answers it has no handler for.
+When a host offers a notice, a confirmation, a file picker, a key hand-back or an image failure to
+the page, the page and the host SHALL exchange them as messages that each have a validator and a
+gate classification.
 
 ### Scenario S1 (nominal): A well-formed notice, confirmation or picker listing of the host is accepted
 
@@ -131,6 +130,7 @@ When a host offers a notice, a confirmation, a file picker, a key hand-back or a
 - Method: automated tests of both validator tables (`test/core/protocol/studioMessages.test.ts`), of the page's handlers (`test/page/`) and of the web host's UI (`test/host-web/webUi.test.ts`).
 - Criteria: every message of each direction has a validator; the bounds above hold at the limit and over it.
 - Method: test/page/hostDialogs.test.ts (CR 618: undo and redo keys in the picker search field run one native command and stay in the field).
+- The VS Code host ignores the answers of the page for which it has no handler.
 
 <!-- okf:links:start -->
 ### Links
@@ -138,5 +138,5 @@ When a host offers a notice, a confirmation, a file picker, a key hand-back or a
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-EMBED-001](../../strs/embed/StRS-MDOKFSTUDIO-EMBED-001.md): Embed the Studio in a web application
+  - [StRS-MDOKFSTUDIO-EMBED-001](../../strs/embed/StRS-MDOKFSTUDIO-EMBED-001.md): A web application embeds the Studio and owns its text, mode and theme
 <!-- okf:links:end -->

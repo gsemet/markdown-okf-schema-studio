@@ -91,5 +91,5 @@ The root never carries a data-sphinx-preview-toolbar attribute.
   - [StRS-MDOKFSTUDIO-PREVIEW-010](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-010.md): A reader finds the toolbar in four rows and keeps it collapsed
 - Depends on:
   - [SwRS-MDOKFSTUDIO-WORK-027](../workspace/SwRS-MDOKFSTUDIO-WORK-027.md): A view choice made on the page is stored for the workspace
-  - [SwRS-MDOKFSTUDIO-WORK-028](../workspace/SwRS-MDOKFSTUDIO-WORK-028.md): A new page starts each view choice from the panel, stored or default value
+  - [SwRS-MDOKFSTUDIO-WORK-028](../workspace/SwRS-MDOKFSTUDIO-WORK-028.md): A new page starts each view choice from its saved or default value
 <!-- okf:links:end -->

@@ -2,11 +2,9 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EMBED-003
 uuid: 55bc879f-2e96-4b36-8a21-689682fcefd7
-title: Copy and paste go through the application's clipboard, and a refusal is
-  shown
-description: When the page copies or pastes text, the web host SHALL use the
-  clipboard of the browser, and SHALL answer the page that the copy failed when
-  the clipboard refuses.
+title: "The host copies and pastes through the browser clipboard"
+description: "When the page copies or pastes text, the host SHALL use the browser
+  clipboard and answer the page that the copy failed when the clipboard refuses."
 project: markdown-okf-schema-studio
 scope: embed
 req_lifecycle: proposed
@@ -32,11 +30,12 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## Copy and paste go through the application's clipboard, and a refusal is shown
+## The host copies and pastes through the browser clipboard
 
 ### Normative behavior
 
-When the page copies or pastes text, the web host SHALL use the clipboard of the browser, and SHALL answer the page that the copy failed when the clipboard refuses.
+When the page copies or pastes text, the host SHALL use the browser clipboard and answer the page
+that the copy failed when the clipboard refuses.
 
 ### Scenario S1 (nominal): Copy and paste use the browser clipboard
 
@@ -61,5 +60,5 @@ When the page copies or pastes text, the web host SHALL use the clipboard of the
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-EMBED-001](../../strs/embed/StRS-MDOKFSTUDIO-EMBED-001.md): Embed the Studio in a web application
+  - [StRS-MDOKFSTUDIO-EMBED-001](../../strs/embed/StRS-MDOKFSTUDIO-EMBED-001.md): A web application embeds the Studio and owns its text, mode and theme
 <!-- okf:links:end -->

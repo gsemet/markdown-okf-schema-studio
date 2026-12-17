@@ -93,5 +93,5 @@ reading position of the page.
   - [StRS-MDOKFSTUDIO-PREVIEW-005](../../strs/preview/StRS-MDOKFSTUDIO-PREVIEW-005.md): A reader chooses how wide the text column is
 - Depends on:
   - [SwRS-MDOKFSTUDIO-WORK-027](../workspace/SwRS-MDOKFSTUDIO-WORK-027.md): A view choice made on the page is stored for the workspace
-  - [SwRS-MDOKFSTUDIO-WORK-028](../workspace/SwRS-MDOKFSTUDIO-WORK-028.md): A new page starts each view choice from the panel, stored or default value
+  - [SwRS-MDOKFSTUDIO-WORK-028](../workspace/SwRS-MDOKFSTUDIO-WORK-028.md): A new page starts each view choice from its saved or default value
 <!-- okf:links:end -->

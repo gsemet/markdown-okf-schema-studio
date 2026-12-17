@@ -288,6 +288,7 @@ export function evalHits(metafiles, sourceRoot = root) {
 
 // @implements_req SwRS-MDOKFSTUDIO-EMBED-019
 // @implements_req SwRS-MDOKFSTUDIO-EMBED-020
+// @implements_req SwRS-MDOKFSTUDIO-EMBED-025
 /**
  * The failures of the build checks on the built folder, one line each.
  *

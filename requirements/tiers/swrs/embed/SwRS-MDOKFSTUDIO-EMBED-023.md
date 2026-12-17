@@ -2,11 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EMBED-023
 uuid: 7bf83b56-a45a-48d6-94f5-ea3f95027d89
-title: The web host asks the application only for files under its root, and
-  never writes
-description: When the web host reads, lists, finds or addresses a file, it SHALL
-  ask the application only for a path under the project root, never for a
-  comment file, and SHALL refuse every write, rename and delete.
+title: "The host asks the application only for files under its root"
+description: "When the host reads, lists, finds or addresses a file, it SHALL ask
+  the application only for a path under the project root and never for a comment file,
+  and refuse every write, rename and delete."
 project: markdown-okf-schema-studio
 scope: embed
 req_lifecycle: proposed
@@ -40,11 +39,12 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## The web host asks the application only for files under its root, and never writes
+## The host asks the application only for files under its root
 
 ### Normative behavior
 
-When the web host reads, lists, finds or addresses a file, it SHALL ask the application only for a path under the project root, never for a comment file, and SHALL refuse every write, rename and delete.
+When the host reads, lists, finds or addresses a file, it SHALL ask the application only for a path
+under the project root and never for a comment file, and refuse every write, rename and delete.
 
 ### Scenario S1 (refusal): No path outside the root is asked
 
@@ -87,5 +87,5 @@ When the web host reads, lists, finds or addresses a file, it SHALL ask the appl
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-EMBED-001](../../strs/embed/StRS-MDOKFSTUDIO-EMBED-001.md): Embed the Studio in a web application
+  - [StRS-MDOKFSTUDIO-EMBED-001](../../strs/embed/StRS-MDOKFSTUDIO-EMBED-001.md): A web application embeds the Studio and owns its text, mode and theme
 <!-- okf:links:end -->

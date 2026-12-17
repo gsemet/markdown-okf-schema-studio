@@ -2,12 +2,10 @@
 type: StRS
 id: StRS-MDOKFSTUDIO-WORK-008
 uuid: 8599af74-1877-46d5-beec-bc01afb095c8
-title: Closing a preview or a folder leaves nothing behind
-description: When a reader closes a preview or a document, removes a workspace
-  folder or deactivates the extension, the Studio SHALL stop the work of the
-  previews concerned, leave no watcher, Problems entry or late result behind,
-  and keep a preview whose workspace folder was removed on its panel with
-  restricted reads.
+title: "A reader closes a preview or a folder and nothing lingers"
+description: "When a reader closes a preview or a document, removes a workspace folder
+  or deactivates the extension, Markdown OKF Studio SHALL stop the work of the previews
+  concerned and leave no watcher, Problems entry or late result behind."
 project: markdown-okf-schema-studio
 scope: workspace
 req_lifecycle: proposed
@@ -20,24 +18,26 @@ scenarios:
   title: Close a preview
 - id: S2
   title: Remove the folder of a preview
-user_need: As a reader, I close a preview or a document, remove a folder from
-  the workspace or turn the extension off, and no work or warning of that
-  preview lingers. When the folder of a preview I keep open is removed, the
-  preview stays on its panel and still shows its file, with restricted reads.
+user_need: "A reader needs closing a preview, a document or a folder to leave no work
+  or warning behind, so that a preview kept open after its folder is removed still
+  shows its file with restricted reads."
 derived_by:
 - SwRS-MDOKFSTUDIO-WORK-023
 default_owner_email: gaetan@xeberon.net
 ---
 
-## Closing a preview or a folder leaves nothing behind
+## A reader closes a preview or a folder and nothing lingers
 
 ### Normative behavior
 
-When a reader closes a preview or a document, removes a workspace folder or deactivates the extension, the Studio SHALL stop the work of the previews concerned, leave no watcher, Problems entry or late result behind, and keep a preview whose workspace folder was removed on its panel with restricted reads.
+When a reader closes a preview or a document, removes a workspace folder or deactivates the
+extension, Markdown OKF Studio SHALL stop the work of the previews concerned and leave no watcher,
+Problems entry or late result behind.
 
 ### Preserved stakeholder intent
 
-As a reader, I close a preview or a document, remove a folder from the workspace or turn the extension off, and no work or warning of that preview lingers. When the folder of a preview I keep open is removed, the preview stays on its panel and still shows its file, with restricted reads.
+A reader needs closing a preview, a document or a folder to leave no work or warning behind, so that
+a preview kept open after its folder is removed still shows its file with restricted reads.
 
 ### Rationale and constraints
 

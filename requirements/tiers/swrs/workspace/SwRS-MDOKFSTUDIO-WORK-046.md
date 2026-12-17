@@ -2,14 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-WORK-046
 uuid: 8e2936c0-9d3e-4a94-a73d-81365463d08a
-title: The editor association of Markdown files is restored once from the
-  retired Studio setting
-description: When the extension activates and the user or the workspace settings
-  hold the retired setting open.markdownFilesInStudio turned on, the extension
-  SHALL write the workbench.editorAssociations entry *.md naming the Studio
-  editor in that scope before it removes the retired setting from that scope,
-  leave every other entry untouched, remove the leftover retired settings, and
-  show nothing to the reader.
+title: "A retired Studio setting is turned into the editor association"
+description: "When the extension activates and the user or workspace settings hold
+  the retired setting that opened Markdown files in Studio, Markdown OKF Studio SHALL
+  write the editor association for *.md naming the Studio editor in that scope, then
+  remove the retired settings, showing nothing to the reader."
 project: markdown-okf-schema-studio
 scope: workspace
 req_lifecycle: proposed
@@ -38,11 +35,13 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## The editor association of Markdown files is restored once from the retired Studio setting
+## A retired Studio setting is turned into the editor association
 
 ### Normative behavior
 
-When the extension activates and the user or the workspace settings hold the retired setting open.markdownFilesInStudio turned on, the extension SHALL write the workbench.editorAssociations entry *.md naming the Studio editor in that scope before it removes the retired setting from that scope, leave every other entry untouched, remove the leftover retired settings, and show nothing to the reader.
+When the extension activates and the user or workspace settings hold the retired setting that opened
+Markdown files in Studio, Markdown OKF Studio SHALL write the editor association for *.md naming the
+Studio editor in that scope, then remove the retired settings, showing nothing to the reader.
 
 ### Scenario S1 (nominal): A user setting is turned into the association
 
@@ -77,6 +76,7 @@ When the extension activates and the user or the workspace settings hold the ret
 - Method: stress repetition on demand (`just ci-stress` with `STUDIO_STRESS_SCENARIOS=reverse-migration`): REPEAT fresh launches of that window, each with new seeded files, stopped at the first failure; a failed run prints both files and the values VS Code holds.
 - Criteria: after one activation the association is written before the retired setting is removed, the retired settings are gone, and nothing is shown.
 - Boundary: removing a value of a key the manifest no longer declares was proved in a real window; the file that triggers the activation stays a text editor, and the association applies from the next opening.
+- Statement details (scenarios S1, S2): the retired setting is open.markdownFilesInStudio turned on; the association is the workbench.editorAssociations entry *.md, written before the retired setting is removed from that scope, with every other entry left untouched; the leftover retired settings are removed.
 
 <!-- okf:links:start -->
 ### Links
@@ -84,5 +84,5 @@ When the extension activates and the user or the workspace settings hold the ret
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-WORK-009](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-009.md): A reader sees the line of a jump marked in the side preview, opens Studio at a line, and gets the raw text on request
+  - [StRS-MDOKFSTUDIO-WORK-009](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-009.md): A reader sees a jump marked and opens Studio at a line or the raw text
 <!-- okf:links:end -->

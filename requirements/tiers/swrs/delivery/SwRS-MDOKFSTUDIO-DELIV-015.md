@@ -3,11 +3,10 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-DELIV-015
 uuid: de29db5d-bee7-43ee-9f3a-b89845ccebc2
 title: The requirements lint parses every use case diagram
-description: When a maintainer runs the requirements lint, it SHALL parse the
-  Mermaid fence of the Use case diagram section of every StRS with the project's
-  Mermaid, using the same section and fence as the site, and SHALL fail naming
-  the file, the line, the StRS id and Mermaid's message for each fence that does
-  not parse.
+description: "When a maintainer runs the requirements lint, Markdown OKF Studio SHALL
+  parse the Mermaid fence of the Use case diagram of every StRS with the project's
+  Mermaid, and fail naming the file, line, StRS id and Mermaid's message for each
+  fence that does not parse."
 project: markdown-okf-schema-studio
 scope: delivery
 req_lifecycle: proposed
@@ -37,7 +36,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When a maintainer runs the requirements lint, it SHALL parse the Mermaid fence of the Use case diagram section of every StRS with the project's Mermaid, using the same section and fence as the site, and SHALL fail naming the file, the line, the StRS id and Mermaid's message for each fence that does not parse.
+When a maintainer runs the requirements lint, Markdown OKF Studio SHALL parse the Mermaid fence of
+the Use case diagram of every StRS with the project's Mermaid, and fail naming the file, line, StRS
+id and Mermaid's message for each fence that does not parse.
 
 ### Scenario S1 (nominal): Every diagram parses
 

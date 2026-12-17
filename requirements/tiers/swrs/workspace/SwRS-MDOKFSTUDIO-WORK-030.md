@@ -2,12 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-WORK-030
 uuid: 7a9e6957-22fb-4ff4-8946-1f8500d93eb5
-title: Save key saves the previewed document
-description: When the writer presses the VS Code save key binding with the focus
-  in the side preview, the extension SHALL write the text typed in an open block
-  or table-cell editor to the document and keep that editor open with its caret,
-  write the value typed in an open frontmatter field of the properties table to
-  the document and close that field, then save the document the preview shows.
+title: "The save key saves the previewed document"
+description: "When the writer presses the VS Code save key with the focus in the side
+  preview, Markdown OKF Studio SHALL write the text typed in an open editor of the
+  preview to the document, then save the document the preview shows."
 project: markdown-okf-schema-studio
 scope: workspace
 req_lifecycle: proposed
@@ -44,11 +42,13 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## Save key saves the previewed document
+## The save key saves the previewed document
 
 ### Normative behavior
 
-When the writer presses the VS Code save key binding with the focus in the side preview, the extension SHALL write the text typed in an open block or table-cell editor to the document and keep that editor open with its caret, write the value typed in an open frontmatter field of the properties table to the document and close that field, then save the document the preview shows.
+When the writer presses the VS Code save key with the focus in the side preview, Markdown OKF Studio
+SHALL write the text typed in an open editor of the preview to the document, then save the document
+the preview shows.
 
 ### Scenario S1 (nominal): The save key saves what the preview shows
 | Input | Outcome |
@@ -70,13 +70,14 @@ When the writer presses the VS Code save key binding with the focus in the side 
 | The command is looked for in the Command Palette | It is hidden (`"when": "false"`); the key binding is its only entry |
 | The preview is the custom editor | The binding covers it too (`activeCustomEditorId`): the key runs the same command, because the native save of the custom editor did not save the typed text inside the autosave delay |
 
-### Related requirements
-- SwRS-MDOKFSTUDIO-EDIT-003: the other keys of the text box, which reach VS Code the same way
-
 ### Verification notes
 - Method: test/session/saveCommand.test.ts (command routing, wait for the autosave and the frontmatter save, edit still active, page that never answers), test/core/protocol/hostToPage.test.ts and test/core/protocol/pageToHost.test.ts (the two messages), test/page/runtimeBlockEditor.test.ts and test/page/runtimeSaveKey.test.ts (the table-cell editor and the frontmatter field: the flush before the request), test/security/package-contract.test.ts (command, key binding, `when` clause, absent from the palette)
 - Method: test/integration/saveKey.test.ts (real-input scenario scenarioSaveKeySavesPreview, real keys through the VS Code key binding, and the check of the custom editor)
 - Criteria: the document is clean after the key, its text holds the typed text, the block or cell text box is still focused with its value, the frontmatter field is closed; no `previewEditSave` with `final: true` is posted by the key; the custom editor clause is in the binding because the real-window check of the native save failed: the saved text did not appear (the step timed out), so the command now handles that key too
+- Statement details (scenario S1): the text of an open block or table-cell editor is written and the editor stays open with its caret; the value typed in an open frontmatter field of the properties table is written and the field closes.
+
+### Related requirements
+- SwRS-MDOKFSTUDIO-EDIT-003: the other keys of the text box, which reach VS Code the same way
 
 <!-- okf:links:start -->
 ### Links

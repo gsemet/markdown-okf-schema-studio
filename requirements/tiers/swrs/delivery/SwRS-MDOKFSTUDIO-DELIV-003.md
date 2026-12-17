@@ -3,13 +3,10 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-DELIV-003
 uuid: 1ac757a9-5c21-4fd4-ba10-325a93a0f5ed
 title: The agent skills are packaged as an installable agent plugin
-description: When the repository is checked, the packaging SHALL provide a
-  Claude Code plugin and marketplace, an Agent Plugins 1.0.0 plugin.json valid
-  against its published JSON Schema, a Codex marketplace, a Codex plugin
-  manifest with a complete interface object and a GitHub Copilot marketplace
-  catalog, all resolving to the single folder of each skill (the writing skill
-  and the review skill) with no copy, and SHALL keep the manifests out of the
-  VSIX.
+description: "When the repository is checked, Markdown OKF Studio SHALL provide the
+  plugin and marketplace manifests of Claude Code, Codex and GitHub Copilot, all resolving
+  to the single folder of each skill with no copy, and keep the manifests out of the
+  VSIX."
 project: MDOKFSTUDIO
 scope: delivery
 req_lifecycle: proposed
@@ -37,7 +34,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the repository is checked, the packaging SHALL provide a Claude Code plugin and marketplace, an Agent Plugins 1.0.0 plugin.json valid against its published JSON Schema, a Codex marketplace, a Codex plugin manifest with a complete interface object and a GitHub Copilot marketplace catalog, all resolving to the single folder of each skill (the writing skill and the review skill) with no copy, and SHALL keep the manifests out of the VSIX.
+When the repository is checked, Markdown OKF Studio SHALL provide the plugin and marketplace
+manifests of Claude Code, Codex and GitHub Copilot, all resolving to the single folder of each skill
+with no copy, and keep the manifests out of the VSIX.
 
 ### Scenario S1 (nominal): One skill tree for every host
 
@@ -63,6 +62,7 @@ When the repository is checked, the packaging SHALL provide a Claude Code plugin
 
 - Method: test/build/test_plugin_manifests.py validates `plugin.json` against the pinned schema in test/fixtures/agent-plugins/, the Copilot catalog against the fields of the Copilot CLI plugin reference, and the Codex manifest against its required `interface` fields, with refusals on changed copies of the shipped file; `claude plugin validate . --strict` checks the Claude Code plugin and marketplace.
 - Criteria: The schema validates, the Codex interface object is complete and its assets are tracked files, the names and paths agree, one tree of each skill exists, and the VSIX excludes the manifests.
+- Statement before the rewrite, kept for its details: When the repository is checked, the packaging SHALL provide a Claude Code plugin and marketplace, an Agent Plugins 1.0.0 plugin.json valid against its published JSON Schema, a Codex marketplace, a Codex plugin manifest with a complete interface object and a GitHub Copilot marketplace catalog, all resolving to the single folder of each skill (the writing skill and the review skill) with no copy, and SHALL keep the manifests out of the VSIX.
 
 <!-- okf:links:start -->
 ### Links

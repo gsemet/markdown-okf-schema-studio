@@ -2,12 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EMBED-021
 uuid: 5715aebf-fe61-480e-9c7a-c5a8b24daa72
-title: The session refuses, per mode, the page messages that would change the
-  document
-description: When a page message of a type that changes the document reaches a
-  session whose mode does not allow it, the session SHALL refuse it with an
-  answer the page already shows and apply no edit, and SHALL allow every message
-  of a type that changes nothing in every mode.
+title: "Markdown OKF Studio refuses document-changing messages by mode"
+description: "When a page message of a type that changes the document reaches a session
+  whose mode does not allow it, Markdown OKF Studio SHALL refuse it with an answer
+  the page already shows and apply no edit, while allowing every message that changes
+  nothing in every mode."
 project: markdown-okf-schema-studio
 scope: embed
 req_lifecycle: proposed
@@ -44,11 +43,13 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## The session refuses, per mode, the page messages that would change the document
+## Markdown OKF Studio refuses document-changing messages by mode
 
 ### Normative behavior
 
-When a page message of a type that changes the document reaches a session whose mode does not allow it, the session SHALL refuse it with an answer the page already shows and apply no edit, and SHALL allow every message of a type that changes nothing in every mode.
+When a page message of a type that changes the document reaches a session whose mode does not allow
+it, Markdown OKF Studio SHALL refuse it with an answer the page already shows and apply no edit,
+while allowing every message that changes nothing in every mode.
 
 ### Scenario S1 (nominal): Every message type is classified and read-write refuses none
 
@@ -91,5 +92,5 @@ When a page message of a type that changes the document reaches a session whose 
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-EMBED-001](../../strs/embed/StRS-MDOKFSTUDIO-EMBED-001.md): Embed the Studio in a web application
+  - [StRS-MDOKFSTUDIO-EMBED-001](../../strs/embed/StRS-MDOKFSTUDIO-EMBED-001.md): A web application embeds the Studio and owns its text, mode and theme
 <!-- okf:links:end -->

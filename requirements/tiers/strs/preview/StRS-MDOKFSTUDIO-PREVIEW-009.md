@@ -100,5 +100,5 @@ Zoom moves in steps of 10 points between the two limits.
   - [SwRS-MDOKFSTUDIO-PREVIEW-032](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-032.md): Zoom scales the text and the column without a redraw
 - Depends on:
   - [SwRS-MDOKFSTUDIO-WORK-027](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-027.md): A view choice made on the page is stored for the workspace
-  - [SwRS-MDOKFSTUDIO-WORK-028](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-028.md): A new page starts each view choice from the panel, stored or default value
+  - [SwRS-MDOKFSTUDIO-WORK-028](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-028.md): A new page starts each view choice from its saved or default value
 <!-- okf:links:end -->

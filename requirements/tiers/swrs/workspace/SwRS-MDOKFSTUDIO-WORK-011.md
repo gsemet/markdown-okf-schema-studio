@@ -2,12 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-WORK-011
 uuid: 344ade2d-9c5f-4605-9645-38a431e8bf4a
-title: Changes to files and settings the render depends on render again
-description: When a file that the shown render depends on is changed, created,
-  deleted or renamed below the preview's root, or a markdownOkfSchemaStudio
-  preview, plantuml or frontmatter setting changes, the extension SHALL render
-  the shown document again or bring the page up to date, ignoring file events
-  below build and tool folders of that root.
+title: "A change to a file or setting the render depends on renders again"
+description: "When a file that the shown render depends on changes below the preview's
+  root, or a Studio preview, PlantUML or frontmatter setting changes, Markdown OKF
+  Studio SHALL render the shown document again or bring the page up to date, ignoring
+  events below build and tool folders of that root."
 project: markdown-okf-schema-studio
 scope: workspace
 req_lifecycle: proposed
@@ -48,11 +47,13 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## Changes to files and settings the render depends on render again
+## A change to a file or setting the render depends on renders again
 
 ### Normative behavior
 
-When a file that the shown render depends on is changed, created, deleted or renamed below the preview's root, or a markdownOkfSchemaStudio preview, plantuml or frontmatter setting changes, the extension SHALL render the shown document again or bring the page up to date, ignoring file events below build and tool folders of that root.
+When a file that the shown render depends on changes below the preview's root, or a Studio preview,
+PlantUML or frontmatter setting changes, Markdown OKF Studio SHALL render the shown document again
+or bring the page up to date, ignoring events below build and tool folders of that root.
 
 ### Scenario S1 (nominal): Changed include
 
@@ -101,15 +102,6 @@ When a file that the shown render depends on is changed, created, deleted or ren
 - WHEN notes/source.md is deleted, and later created again
 - THEN the preview shows "The active Markdown source was deleted." at the deletion, and recovers the shown document at the creation
 
-### Known issues
-
-- Known issue: the canonical form of the shown file is cached per raw path for the session, so a symlink retargeted under the shown file is not noticed until the path string changes.
-
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-EDIT-032: the render is deferred while an inline editor is open.
-- SwRS-MDOKFSTUDIO-MYST-028: conf.py events.
-
 ### Verification notes
 
 - Method: test/integration/dirtySnapshots.test.ts (changed include: the initial referenced include, the changed referenced include).
@@ -119,6 +111,16 @@ When a file that the shown render depends on is changed, created, deleted or ren
 - Method: test/session/dependencyWatch.test.ts (a changed include renders the document again and drops the shared renders; an included file that is deleted or created renders again; a deleted shown file shows the missing source and a recreated one recovers it; the events of a file nothing depends on do nothing). The preview watches the folders of the files it depends on, not the whole root (SwRS-MDOKFSTUDIO-WORK-055): a plain local image and a missing include are not dependencies of the render, so their change renders nothing, as before.
 - Method: test/session/eventFanOut.test.ts (a change of a document no preview depends on costs no `realpathSync` per preview; a dependency still refreshes only its preview).
 - Criteria: a change of a path that is neither the shown file, a linked target, a PlantUML include nor in the canonical dependency set of the last render returns before any other work (the canonical forms are computed once per render and per path, not per event and preview); requestId grows and the HTML holds the updated marker; refreshPreviewDocument runs only when queue.dependsOn names the old or new path; refreshReferencedPath returns before any dependency, enrichment or include handling when any segment of the path below the session's root is in the list; session.configuration equals readPreviewConfiguration after the event.
+- Statement details (scenarios S2, S4, S6): a file counts as changed when it is changed, created, deleted or renamed; the settings are those of the markdownOkfSchemaStudio preview, plantuml and frontmatter sections.
+
+### Known issues
+
+- Known issue: the canonical form of the shown file is cached per raw path for the session, so a symlink retargeted under the shown file is not noticed until the path string changes.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-EDIT-032: the render is deferred while an inline editor is open.
+- SwRS-MDOKFSTUDIO-MYST-028: conf.py events.
 
 <!-- okf:links:start -->
 ### Links
@@ -126,5 +128,5 @@ When a file that the shown render depends on is changed, created, deleted or ren
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-WORK-003](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-003.md): The preview updates in place as the text and its dependencies change
+  - [StRS-MDOKFSTUDIO-WORK-003](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-003.md): A writer sees the preview update in place as the text changes
 <!-- okf:links:end -->

@@ -3,10 +3,10 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-DELIV-019
 uuid: cdffbd20-09f3-46bb-a7ec-6d566df261ec
 title: The release adds the commit of each changelog line
-description: The release script SHALL add to each line of the Unreleased section
-  of CHANGELOG.md the short SHA-1 of the commit on the base that added it, as
-  the first item of the line's reference group, and SHALL write nothing when a
-  line's commit is not on the base or the file has uncommitted changes.
+description: "When the release script runs, Markdown OKF Studio SHALL add to each
+  line of the Unreleased section of CHANGELOG.md the short SHA-1 of the commit on
+  the base that added it, and write nothing when a line's commit is not on the base
+  or the file has uncommitted changes."
 project: MDOKFSTUDIO
 scope: delivery
 req_lifecycle: proposed
@@ -34,7 +34,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-The release script SHALL add to each line of the Unreleased section of CHANGELOG.md the short SHA-1 of the commit on the base that added it, as the first item of the line's reference group, and SHALL write nothing when a line's commit is not on the base or the file has uncommitted changes.
+When the release script runs, Markdown OKF Studio SHALL add to each line of the Unreleased section
+of CHANGELOG.md the short SHA-1 of the commit on the base that added it, and write nothing when a
+line's commit is not on the base or the file has uncommitted changes.
 
 ### Scenario S1 (nominal): A line with a reference group and a line without
 
@@ -64,5 +66,5 @@ The release script SHALL add to each line of the Unreleased section of CHANGELOG
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-DELIV-002](../../strs/delivery/StRS-MDOKFSTUDIO-DELIV-002.md): A maintainer ships a version only after green checks and reviewed release notes
+  - [StRS-MDOKFSTUDIO-DELIV-002](../../strs/delivery/StRS-MDOKFSTUDIO-DELIV-002.md): A maintainer ships a version after green checks and reviewed notes
 <!-- okf:links:end -->

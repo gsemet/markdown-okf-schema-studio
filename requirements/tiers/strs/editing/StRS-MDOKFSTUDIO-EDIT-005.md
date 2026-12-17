@@ -110,5 +110,5 @@ stateDiagram-v2
   - [SwRS-MDOKFSTUDIO-EDIT-016](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-016.md): Arrow keys at the edges open the previous or next block
   - [SwRS-MDOKFSTUDIO-EDIT-038](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-038.md): Right and Left move the block selection down and up the structure
   - [SwRS-MDOKFSTUDIO-EDIT-044](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-044.md): A one-line editor commits on Enter and ignores Tab
-  - [SwRS-MDOKFSTUDIO-WORK-030](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-030.md): Save key saves the previewed document
+  - [SwRS-MDOKFSTUDIO-WORK-030](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-030.md): The save key saves the previewed document
 <!-- okf:links:end -->

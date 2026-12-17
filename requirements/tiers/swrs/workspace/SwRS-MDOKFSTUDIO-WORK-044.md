@@ -2,15 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-WORK-044
 uuid: 73fc7e2b-eca3-48ed-886b-2d7d0c4646b2
-title: The line marker shows the hidden tabs that hold the line and marks its
-  exact line
-description: When the line marker is requested on a line inside a tab item that
-  is not shown, the page SHALL select that tab and every hidden tab around the
-  line, outermost first, the way a click does (the sets of the sync group
-  follow, the focus does not move), unfold a folded section or a closed dropdown
-  around the tab set first, and mark the exact paragraph or code line inside the
-  shown tab, and SHALL select no tab for the tab-set line, nor for a later
-  placement of the marker.
+title: "The line marker shows the hidden tabs that hold the line"
+description: "When the line marker is requested on a line inside a tab item that is
+  not shown, the page SHALL select every hidden tab around the line, outermost first,
+  as a click does, and mark the exact line inside the shown tab."
 project: markdown-okf-schema-studio
 scope: workspace
 req_lifecycle: proposed
@@ -36,11 +31,13 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## The line marker shows the hidden tabs that hold the line and marks its exact line
+## The line marker shows the hidden tabs that hold the line
 
 ### Normative behavior
 
-When the line marker is requested on a line inside a tab item that is not shown, the page SHALL select that tab and every hidden tab around the line, outermost first, the way a click does (the sets of the sync group follow, the focus does not move), unfold a folded section or a closed dropdown around the tab set first, and mark the exact paragraph or code line inside the shown tab, and SHALL select no tab for the tab-set line, nor for a later placement of the marker.
+When the line marker is requested on a line inside a tab item that is not shown, the page SHALL
+select every hidden tab around the line, outermost first, as a click does, and mark the exact line
+inside the shown tab.
 
 ### Scenario S1 (nominal): A line in the second tab
 
@@ -63,6 +60,7 @@ When the line marker is requested on a line inside a tab item that is not shown,
 
 - Method: test/page/runtimeLineMarkerPlacement.test.ts (real tab sets wired to the page's tab control), test/page/modules/tabs.test.ts (reveal, sync group, onChange, the later choice after a patch) and the CR-457 visual scenarios (they run on Linux and macOS CI, not on Windows).
 - Criteria: each outcome of the tables above holds.
+- Statement details moved here (scenario S2): the sets of the sync group follow and the focus does not move; a folded section or a closed dropdown around the tab set is unfolded first; no tab is selected for the tab-set line, nor for a later placement of the marker.
 
 <!-- okf:links:start -->
 ### Links
@@ -70,5 +68,5 @@ When the line marker is requested on a line inside a tab item that is not shown,
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-WORK-009](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-009.md): A reader sees the line of a jump marked in the side preview, opens Studio at a line, and gets the raw text on request
+  - [StRS-MDOKFSTUDIO-WORK-009](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-009.md): A reader sees a jump marked and opens Studio at a line or the raw text
 <!-- okf:links:end -->

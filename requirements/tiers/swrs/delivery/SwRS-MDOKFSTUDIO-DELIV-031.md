@@ -3,8 +3,8 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-DELIV-031
 uuid: b8fd024d-acb2-4960-9736-b7c5ac40849a
 title: The package keeps the built-in engine bundle in the VSIX
-description: 'The package SHALL keep the folder out/bundle, which holds the built-in
-  engine bundle and its licence, in the VSIX and exclude only build leftovers.'
+description: "Markdown OKF Studio SHALL keep the folder out/bundle, which holds the
+  built-in engine bundle and its licence, in the VSIX and exclude only build leftovers."
 project: markdown-okf-schema-studio
 scope: delivery
 req_lifecycle: proposed
@@ -37,7 +37,8 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-The package SHALL keep the folder out/bundle, which holds the built-in engine bundle and its licence, in the VSIX and exclude only build leftovers.
+Markdown OKF Studio SHALL keep the folder out/bundle, which holds the built-in engine bundle and its
+licence, in the VSIX and exclude only build leftovers.
 
 ### Scenario S1 (nominal): Bundle folder kept
 

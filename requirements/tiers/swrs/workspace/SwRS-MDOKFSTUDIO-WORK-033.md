@@ -2,18 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-WORK-033
 uuid: 9a1625eb-9f1f-4820-bf53-f1ff344cf557
-title: The page marks a requested line with an arrow and a band at the line's
-  place
-description: When the host asks the page to reveal a source line, the page SHALL
-  scroll silently so that the line sits at the reading line below the sticky
-  heading band, unfold a folded heading section or a closed details block that
-  holds it, and draw an arrow in the left margin and a light band at the exact
-  line of a paragraph or of a code block itself, at the top of the enclosing
-  block for any other block (a pipe table row, a tab item and the front matter
-  have their own requirements), and at the nearest block for a line outside
-  every block. When the request asks for the if-off-screen scroll, the page
-  SHALL scroll only when the line is not already on screen below the sticky
-  heading band, and SHALL always draw the marker.
+title: "The page marks a requested line with an arrow and a band"
+description: "When the host asks the page to reveal a source line, the page SHALL
+  scroll silently to that line, unfold any folded heading section or closed details
+  block that holds it, and draw an arrow in the left margin and a light band at the
+  line's place."
 project: markdown-okf-schema-studio
 scope: workspace
 req_lifecycle: proposed
@@ -51,11 +44,13 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## The page marks a requested line with an arrow and a band at the line's place
+## The page marks a requested line with an arrow and a band
 
 ### Normative behavior
 
-When the host asks the page to reveal a source line, the page SHALL scroll silently so that the line sits at the reading line below the sticky heading band, unfold a folded heading section or a closed details block that holds it, and draw an arrow in the left margin and a light band at the exact line of a paragraph or of a code block itself, at the top of the enclosing block for any other block (a pipe table row, a tab item and the front matter are covered by SwRS-MDOKFSTUDIO-WORK-043, SwRS-MDOKFSTUDIO-WORK-044 and SwRS-MDOKFSTUDIO-WORK-045), and at the nearest block for a line outside every block. When the request asks for the if-off-screen scroll, the page SHALL scroll only when the line is not already on screen below the sticky heading band, and SHALL always draw the marker.
+When the host asks the page to reveal a source line, the page SHALL scroll silently to that line,
+unfold any folded heading section or closed details block that holds it, and draw an arrow in the
+left margin and a light band at the line's place.
 
 ### Scenario S1 (nominal): Reveal a code line
 
@@ -79,6 +74,7 @@ When the host asks the page to reveal a source line, the page SHALL scroll silen
 
 - Method: test/page/runtimeLineMarker.test.ts ("a requested line gets one decorative overlay at its block and the page scrolls to it silently", "a line outside every block takes the nearest block, and a later line of a block takes the block top", "a code line takes its span, counted back from the closing fence", "a closed details block holding the line is opened first", "a page with no mapped block draws nothing") and the visual scenarios lifecycle-sync/v04 and v05 (they run on Linux and macOS CI, not on Windows). The exact line of a soft-wrapped paragraph needs a real text layout: it is covered by a visual scenario only.
 - Criteria: each outcome of the tables above holds.
+- Statement details moved here (scenarios S1, S2): the line sits at the reading line below the sticky heading band; the place is the exact line of a paragraph or of a code block itself, the top of the enclosing block for any other block, and the nearest block for a line outside every block (a pipe table row, a tab item and the front matter have their own requirements); when the request asks for the if-off-screen scroll, the page scrolls only when the line is not already on screen below the sticky heading band, and always draws the marker.
 
 <!-- okf:links:start -->
 ### Links
@@ -86,5 +82,5 @@ When the host asks the page to reveal a source line, the page SHALL scroll silen
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-WORK-009](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-009.md): A reader sees the line of a jump marked in the side preview, opens Studio at a line, and gets the raw text on request
+  - [StRS-MDOKFSTUDIO-WORK-009](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-009.md): A reader sees a jump marked and opens Studio at a line or the raw text
 <!-- okf:links:end -->

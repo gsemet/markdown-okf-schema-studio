@@ -2,12 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-WORK-040
 uuid: d96d7a58-6d0b-4959-a4e3-0a436b43d769
-title: The line marker of the side preview goes on an edit of the document or a
-  switch of file
-description: While the side preview shows a line marker, the host SHALL tell the
-  page to remove it when the text editor edits the marked document or when the
-  side preview switches to another document, and SHALL keep it through scrolls
-  and cursor moves.
+title: "The line marker goes on an edit of the document or a switch of file"
+description: "While the side preview shows a line marker, the host SHALL tell the
+  page to remove it when the text editor edits the marked document or the side preview
+  switches to another document, and keep it through scrolls and cursor moves."
 project: markdown-okf-schema-studio
 scope: workspace
 req_lifecycle: proposed
@@ -37,11 +35,13 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## The line marker of the side preview goes on an edit of the document or a switch of file
+## The line marker goes on an edit of the document or a switch of file
 
 ### Normative behavior
 
-While the side preview shows a line marker, the host SHALL tell the page to remove it when the text editor edits the marked document or when the side preview switches to another document, and SHALL keep it through scrolls and cursor moves.
+While the side preview shows a line marker, the host SHALL tell the page to remove it when the text
+editor edits the marked document or the side preview switches to another document, and keep it
+through scrolls and cursor moves.
 
 ### Scenario S1 (nominal): A typed word removes the marker
 
@@ -70,5 +70,5 @@ While the side preview shows a line marker, the host SHALL tell the page to remo
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-WORK-009](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-009.md): A reader sees the line of a jump marked in the side preview, opens Studio at a line, and gets the raw text on request
+  - [StRS-MDOKFSTUDIO-WORK-009](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-009.md): A reader sees a jump marked and opens Studio at a line or the raw text
 <!-- okf:links:end -->

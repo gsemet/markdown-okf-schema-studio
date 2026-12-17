@@ -2,14 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-WORK-007
 uuid: a3e7c206-c4f8-49a4-af34-1dd18792bf2e
-title: The side preview follows the active Markdown editor
-description: When another saved Markdown file becomes the active editor, or a
-  text diff whose real file is another saved Markdown file becomes the active
-  tab, the extension SHALL switch only the newest side preview that follows the
-  editor to that file, show Preview pending with the message Following the
-  active Markdown editor. until its render ends, apply only the last requested
-  document when the editor changes during the switch, and leave the preview
-  unchanged for any other editor change.
+title: "The side preview follows the active Markdown editor"
+description: "When another saved Markdown file becomes the active editor, or a text
+  diff of one becomes the active tab, Markdown OKF Studio SHALL switch only the newest
+  side preview that follows the editor to that file, and leave it unchanged for any
+  other editor change."
 project: markdown-okf-schema-studio
 scope: workspace
 req_lifecycle: proposed
@@ -59,7 +56,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When another saved Markdown file becomes the active editor, or a text diff whose real file is another saved Markdown file becomes the active tab, the extension SHALL switch only the newest side preview that follows the editor to that file, show Preview pending with the message Following the active Markdown editor. until its render ends, apply only the last requested document when the editor changes during the switch, and leave the preview unchanged for any other editor change.
+When another saved Markdown file becomes the active editor, or a text diff of one becomes the active
+tab, Markdown OKF Studio SHALL switch only the newest side preview that follows the editor to that
+file, and leave it unchanged for any other editor change.
 
 ### Scenario S1 (nominal): Second file
 
@@ -125,6 +124,16 @@ The reason is the VS Code API: it gives these two editors no tab input class (on
 | a preview hidden while the editor scrolled to line 400, the reader selects the preview tab | the preview scrolls to line 400 (the editor's first visible line) |
 | the preview was visible and only gained or lost focus | no catch-up is sent and the preview keeps its position |
 
+### Verification notes
+
+- Method: test/integration/lifecycle.test.ts (Second file: the second lifecycle render; Editor changes that leave the preview as it was: focuses package.json, sleeps 750 ms and asserts the same requestId, then returns to the Markdown file and asserts no new render; the same-document row is by reading the code).
+- Method: test/host/diffPreview.requirements.test.ts and test/integration/diffPreview.test.ts (A text diff becomes active: a git diff with the cursor in its git side, the replace preview, a focus move, a stand-in).
+- Method: test/integration/sourceMapping.test.ts (Second file: the old stage must not reveal during a switch). The message text Following the active Markdown editor. is checked in test/host/lifeReq.requirements.test.ts ("switching the active file retitles the side preview ...").
+- Method: test/host/lifeReq.requirements.test.ts, unit tests "only the newest following preview switches with the active editor" (Only the newest following preview switches: reads onActiveEditorChanged, manager.latest(followsActiveEditor)), "a document outside the workspace folder gets a new session on the same panel" (Another workspace folder or trust state and Same folder and trust state, or no folder: reads switchDocument in src/session/previewManager.ts) and "a hidden preview that becomes visible catches up with the editor" (A hidden preview that becomes visible: reads createSession becameVisible and ScrollSyncController.restorePreviewState).
+- Method: test/core/preview/flushWait.test.ts, "CR 025: LatestRequest applies only the latest request, so A to B to A ends on A" (Quick switching between documents, first row); the came-back branch (watchPageEditor) has no test at a reasonable cost: it needs a page editor that closes and returns under the real host.
+- Criteria: documentUri equals the new document and the old document's HTML is gone; documentUri, status and requestId are equal before and after an unrelated change; exactly one session changes documentUri; settle() returns the latest value only for the last queued run; a new session replaces the old one only when resourceRoot or restrictedReads differs; restorePreviewState runs only on the hidden-to-visible transition and only with scrollPreviewWithEditor on.
+- Statement details moved here (scenarios S1, S6): until the render ends the status reads Preview pending with the message "Following the active Markdown editor."; when the editor changes during the switch, only the last requested document is applied.
+
 ### Known issues
 
 - Known limit: the multi-file diff editor and the merge editor are not followed (see "Editors the side preview does not follow"); no code detects them, so the row is by reading the API, not run.
@@ -136,20 +145,11 @@ The reason is the VS Code API: it gives these two editors no tab input class (on
 - SwRS-MDOKFSTUDIO-EDIT-033: open editors are saved before the preview switches.
 - SwRS-MDOKFSTUDIO-WORK-021: the reading state the replaced session loses.
 
-### Verification notes
-
-- Method: test/integration/lifecycle.test.ts (Second file: the second lifecycle render; Editor changes that leave the preview as it was: focuses package.json, sleeps 750 ms and asserts the same requestId, then returns to the Markdown file and asserts no new render; the same-document row is by reading the code).
-- Method: test/host/diffPreview.requirements.test.ts and test/integration/diffPreview.test.ts (A text diff becomes active: a git diff with the cursor in its git side, the replace preview, a focus move, a stand-in).
-- Method: test/integration/sourceMapping.test.ts (Second file: the old stage must not reveal during a switch). The message text Following the active Markdown editor. is checked in test/host/lifeReq.requirements.test.ts ("switching the active file retitles the side preview ...").
-- Method: test/host/lifeReq.requirements.test.ts, unit tests "only the newest following preview switches with the active editor" (Only the newest following preview switches: reads onActiveEditorChanged, manager.latest(followsActiveEditor)), "a document outside the workspace folder gets a new session on the same panel" (Another workspace folder or trust state and Same folder and trust state, or no folder: reads switchDocument in src/session/previewManager.ts) and "a hidden preview that becomes visible catches up with the editor" (A hidden preview that becomes visible: reads createSession becameVisible and ScrollSyncController.restorePreviewState).
-- Method: test/core/preview/flushWait.test.ts, "CR 025: LatestRequest applies only the latest request, so A to B to A ends on A" (Quick switching between documents, first row); the came-back branch (watchPageEditor) has no test at a reasonable cost: it needs a page editor that closes and returns under the real host.
-- Criteria: documentUri equals the new document and the old document's HTML is gone; documentUri, status and requestId are equal before and after an unrelated change; exactly one session changes documentUri; settle() returns the latest value only for the last queued run; a new session replaces the old one only when resourceRoot or restrictedReads differs; restorePreviewState runs only on the hidden-to-visible transition and only with scrollPreviewWithEditor on.
-
 <!-- okf:links:start -->
 ### Links
 
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-WORK-002](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-002.md): The side preview follows the active file and refreshes on demand
+  - [StRS-MDOKFSTUDIO-WORK-002](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-002.md): A writer follows the active file in the side preview and refreshes it
 <!-- okf:links:end -->

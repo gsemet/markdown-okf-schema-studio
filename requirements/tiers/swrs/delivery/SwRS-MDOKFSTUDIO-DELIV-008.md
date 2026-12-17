@@ -2,17 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-DELIV-008
 uuid: 5d019fec-35bd-40d1-bc5e-118fc2154b08
-title: The site requirements viewer draws the map of a use case from its Main
-  paths
-description: When a use case has a Main paths section, the viewer SHALL draw its
-  page as a joined map in SVG at its natural size, with each state shared by
-  several paths drawn once, one stroke per path on a shared step, a pill showing
-  the full ID and the test count of each behaviour, a line above the map saying
-  what a path, a situation and a step are, a legend naming each path, a phone
-  list of the same states and behaviours, and a sentence comparing the ways
-  through the map with the behaviours tested one by one, with no text or pill
-  overlapping another, and when it has no Main paths the page SHALL say the
-  paths are not written yet.
+title: "The site viewer draws the map of a use case from its Main paths"
+description: "When a use case has a Main paths section, Markdown OKF Studio SHALL
+  draw its page as a joined map in SVG, with each shared state drawn once and each
+  path told apart, with a legend, a phone list and a sentence comparing the paths
+  with the behaviours tested."
 project: markdown-okf-schema-studio
 scope: delivery
 req_lifecycle: proposed
@@ -43,13 +37,13 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## The site requirements viewer draws the map of a use case from its Main paths
+## The site viewer draws the map of a use case from its Main paths
 
 ### Normative behavior
 
-When a use case has a Main paths section, the viewer SHALL draw its page as a joined map in SVG at its natural size, with each state shared by several paths drawn once, one stroke per path on a shared step, a pill showing the full ID and the test count of each behaviour, a line above the map saying what a path, a situation and a step are, a legend naming each path, a phone list of the same states and behaviours, and a sentence comparing the ways through the map with the behaviours tested one by one, with no text or pill overlapping another, and when it has no Main paths the page SHALL say the paths are not written yet.
-
-The map is drawn at its natural size, never upscaled to the page: it keeps at least 85 % of that size and its box scrolls sideways when it is wider than the page. A state shared by several paths is one circle where the paths join and leave in their own colours (one to three colours; a fourth path reuses the third). A step taken by several paths is one pill with one stroke per path. A path that starts at a state of an earlier path shows its number there. The other outcomes of a state are listed under it. A link to a behaviour in the map and in the phone list shows its full ID, and so does the list of the behaviours of the use case.
+When a use case has a Main paths section, Markdown OKF Studio SHALL draw its page as a joined map in
+SVG, with each shared state drawn once and each path told apart, with a legend, a phone list and a
+sentence comparing the paths with the behaviours tested.
 
 ### Scenario S1 (nominal): Use case with Main paths
 
@@ -79,6 +73,7 @@ The map is drawn at its natural size, never upscaled to the page: it keeps at le
 
 - Method: Unit tests "a use case with paths draws the map, the phone list and the walk count", "the line above the map names the paths and what they share" and "a full ID is the text of every link to a requirement" in test/site/requirementsViewer/pages.test.ts, the tests of buildMetroMap and metroSvg in test/site/requirementsViewer/metroMap.test.ts, and the parser tests in mainPaths.test.ts; Chromium tests in test/site/requirementsViewer/metroMap.browser.test.ts (run by `just ci-viewer-graph`, in pinned fonts) on six frozen use cases and on every use case of the requirements report, with a capture of each frozen map at 1280 px and 800 px in out/reports/requirements-viewer-graph/.
 - Criteria: The states, the transitions and the walk count match the hand-computed fixtures; one node per shared state and one stroke per path on a shared step; no text or pill overlaps another in any real use case at both widths.
+- Statement before the rewrite, kept for its details: When a use case has a Main paths section, the viewer SHALL draw its page as a joined map in SVG at its natural size, with each state shared by several paths drawn once, one stroke per path on a shared step, a pill showing the full ID and the test count of each behaviour, a line above the map saying what a path, a situation and a step are, a legend naming each path, a phone list of the same states and behaviours, and a sentence comparing the ways through the map with the behaviours tested one by one, with no text or pill overlapping another, and when it has no Main paths the page SHALL say the paths are not written yet.
 
 <!-- okf:links:start -->
 ### Links

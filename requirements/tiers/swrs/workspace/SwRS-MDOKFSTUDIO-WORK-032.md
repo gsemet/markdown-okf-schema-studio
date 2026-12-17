@@ -2,12 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-WORK-032
 uuid: e9393808-fcbc-480d-b76f-873412715494
-title: Open as Text replaces a Studio tab by the text editor of the same file
-description: When the reader runs Open as Text on a Studio tab, the extension
-  SHALL open the text editor of the same file in the same group, at the line
-  shown at the top of the Studio page when it is known, close the Studio tab,
-  and never replace that text editor by Studio, with or without the editor
-  association of Markdown files.
+title: "Open as Text replaces a Studio tab by the text editor of the file"
+description: "When the reader runs Open as Text on a Studio tab, Markdown OKF Studio
+  SHALL open the text editor of the same file in the same group, at the line shown
+  when it is known, close the Studio tab, and never replace that text editor by Studio."
 project: markdown-okf-schema-studio
 scope: workspace
 req_lifecycle: proposed
@@ -33,11 +31,13 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## Open as Text replaces a Studio tab by the text editor of the same file
+## Open as Text replaces a Studio tab by the text editor of the file
 
 ### Normative behavior
 
-When the reader runs Open as Text on a Studio tab, the extension SHALL open the text editor of the same file in the same group, at the line shown at the top of the Studio page when it is known, close the Studio tab, and never replace that text editor by Studio, with or without the editor association of Markdown files.
+When the reader runs Open as Text on a Studio tab, Markdown OKF Studio SHALL open the text editor of
+the same file in the same group, at the line shown when it is known, close the Studio tab, and never
+replace that text editor by Studio.
 
 ### Scenario S1 (nominal): Open as Text on a Studio tab
 
@@ -60,6 +60,7 @@ When the reader runs Open as Text on a Studio tab, the extension SHALL open the 
 - Method: host tests in test/host/openAtLine.test.ts ("Open as Text on a Studio tab opens the text editor at the previewed line in the same column, closes the Studio tab and expects the selection as no-mark", "Open as Text with no Studio tab active tells the reader and opens nothing", the two "is never closed or replaced" tests), the manifest test in test/security/package-contract.test.ts, and the real-window test test/integration/openAtLine.test.ts (with and without the association: a plain opening, a jump at a line and vscode.openWith "default" stay text tabs; under the association a plain opening is a Studio tab and Open as Text turns it into a text tab that stays; a jump under the association opens Studio at the top with no marker; a jump with the file already open as text keeps that tab and opens a Studio tab beside it).
 - Criteria: the text editor is shown with preview off, the Studio tab is closed, and no tab of the extension's making replaces a text editor.
 - Boundary: the line carried by the page state is read from the session; the fake host does not render a page, so the line value is checked in a later round with the marker.
+- Statement detail (scenario S2): this holds with or without the editor association of Markdown files.
 
 <!-- okf:links:start -->
 ### Links
@@ -67,5 +68,5 @@ When the reader runs Open as Text on a Studio tab, the extension SHALL open the 
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-WORK-009](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-009.md): A reader sees the line of a jump marked in the side preview, opens Studio at a line, and gets the raw text on request
+  - [StRS-MDOKFSTUDIO-WORK-009](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-009.md): A reader sees a jump marked and opens Studio at a line or the raw text
 <!-- okf:links:end -->

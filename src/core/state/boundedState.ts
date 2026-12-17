@@ -14,7 +14,7 @@ export interface KeyValueStorage {
   keys(): readonly string[];
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-WORK-021
+// @implements_req SwRS-MDOKFSTUDIO-WORK-060
 /** A Map that keeps at most `capacity` entries; reading or writing an entry makes it most recent. */
 export class BoundedMap<V> {
   private readonly entriesByKey = new Map<string, V>();

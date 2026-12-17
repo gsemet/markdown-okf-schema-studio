@@ -144,7 +144,7 @@ function builtEntries(file: string): { entries: string[]; outfiles: string[] } {
   };
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S5
 test("every entry of the visual scope list names a file or a folder of the repository", () => {
   assert.ok(scopeList.length > 0);
   for (const entry of scopeList) {
@@ -154,7 +154,7 @@ test("every entry of the visual scope list names a file or a folder of the repos
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S5
 test("every build of esbuild.mjs is either covered by the closure test or excluded by name", () => {
   const found = [builtEntries("esbuild.mjs"), builtEntries("scripts/page-bundle.mjs"), builtEntries("scripts/embed-page-assets.mjs")];
   const known = [...COVERED_BUILDS, ...EXCLUDED_BUILDS];
@@ -177,7 +177,7 @@ test("every build of esbuild.mjs is either covered by the closure test or exclud
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S5
 test("the scope list covers every repository file that the visual stage imports", async () => {
   const entries: { name: string; options: BuildOptions }[] = [
     ...COVERED_BUILDS.map((item) => ({ name: `${item.entry} (esbuild.mjs)`, options: item.options })),
@@ -197,7 +197,7 @@ test("the scope list covers every repository file that the visual stage imports"
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S5
 test("the web host bundle starts from the entry of the web host and resolves the page assets to the built index", () => {
   const options = webHostBundleOptions({ cwd: root });
   assert.deepEqual(options.entryPoints, [path.join(root, "src/host-web/index.ts")]);
@@ -232,7 +232,7 @@ const READ_WITHOUT_IMPORT: Record<string, string> = {
   justfile: "the recipes the jobs call",
 };
 
-// @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S5
 test("the scope list covers every file the visual stage reads without importing it", () => {
   for (const [file, reason] of Object.entries(READ_WITHOUT_IMPORT)) {
     assert.ok(fs.existsSync(path.join(root, file)), `${file}: no such file (${reason})`);
@@ -240,7 +240,7 @@ test("the scope list covers every file the visual stage reads without importing 
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S5
 test("the files the list leaves out are the ones the visual stage does not read", () => {
   for (const file of [
     ".github/workflows/ci.yml", "docs/how-we-test.md", "requirements/config.yml", "skills/writing-for-markdown-okf-schema-studio/SKILL.md",

@@ -2,9 +2,9 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-DELIV-029
 uuid: b9bcebca-dbe5-426b-9fef-251b9e3ed9ea
-title: The package declares its 256 pixel PNG icon
-description: 'The package SHALL declare images/logo.png, a PNG of 256 by 256 pixels,
-  as its extension icon.'
+title: "The package declares its PNG icon"
+description: "Markdown OKF Studio SHALL declare images/logo.png, a square PNG, as
+  its extension icon."
 project: markdown-okf-schema-studio
 scope: delivery
 req_lifecycle: proposed
@@ -32,11 +32,11 @@ default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
 
-## The package declares its 256 pixel PNG icon
+## The package declares its PNG icon
 
 ### Normative behavior
 
-The package SHALL declare images/logo.png, a PNG of 256 by 256 pixels, as its extension icon.
+Markdown OKF Studio SHALL declare images/logo.png, a square PNG, as its extension icon.
 
 ### Scenario S1 (nominal): Icon
 
@@ -62,6 +62,7 @@ The package SHALL declare images/logo.png, a PNG of 256 by 256 pixels, as its ex
 - Method: Unit test test/security/package-contract.test.ts (extension icon is a 256 pixel PNG and the Sphinx favicon matches the shared logo) covers the icon key and the icon file. The same test also compares the favicon file of the Sphinx fixtures with images/logo.svg; that is not product behaviour and is not specified.
 - Method: Unit test test/security/package-contract.test.ts (the icon contract fails for another icon file and for a file that is not a 256 pixel PNG) gives the check of the first test another icon key, a width of 128, a height of 128 and a file that is not a PNG, and expects it to fail.
 - Criteria: The icon key equals images/logo.png and the width and height fields of the PNG header are both 256.
+- The icon is 256 by 256 pixels.
 
 <!-- okf:links:start -->
 ### Links

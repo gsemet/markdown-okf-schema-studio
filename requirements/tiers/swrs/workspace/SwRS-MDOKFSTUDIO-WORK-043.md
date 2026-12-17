@@ -2,12 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-WORK-043
 uuid: a1b850c5-77f8-467f-a981-e8bbd8e07947
-title: The line marker marks the table row of the line
-description: When the line marker is requested on a line of a pipe table, the
-  page SHALL mark the row of that line, the header row for the delimiter line,
-  wherever the table sits (top level, quote, alert, admonition, list item or tab
-  item), and SHALL mark the top of the enclosing block for a line of a
-  list-table, a captioned table, a raw HTML table or a line past the last row.
+title: "The line marker marks the table row of the line"
+description: "When the line marker is requested on a line of a pipe table, the page
+  SHALL mark the row of that line, or the header row for the delimiter line, wherever
+  the table sits."
 project: markdown-okf-schema-studio
 scope: workspace
 req_lifecycle: proposed
@@ -38,7 +36,8 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the line marker is requested on a line of a pipe table, the page SHALL mark the row of that line, the header row for the delimiter line, wherever the table sits (top level, quote, alert, admonition, list item or tab item), and SHALL mark the top of the enclosing block for a line of a list-table, a captioned table, a raw HTML table or a line past the last row.
+When the line marker is requested on a line of a pipe table, the page SHALL mark the row of that
+line, or the header row for the delimiter line, wherever the table sits.
 
 ### Scenario S1 (nominal): A body row of a pipe table
 
@@ -61,6 +60,7 @@ When the line marker is requested on a line of a pipe table, the page SHALL mark
 
 - Method: test/core/render/markerLines.test.ts (each row carries its source line, in every container, LF and CRLF), test/page/runtimeLineMarkerPlacement.test.ts (the row, the header row for the delimiter line, the block top as a fallback) and the CR-457 visual scenarios (they run on Linux and macOS CI, not on Windows).
 - Criteria: each outcome of the tables above holds.
+- Statement details moved here (scenario S2): the table sits at the top level, in a quote, an alert, an admonition, a list item or a tab item; for a line of a list-table, a captioned table, a raw HTML table or a line past the last row, the page marks the top of the enclosing block.
 
 <!-- okf:links:start -->
 ### Links
@@ -68,5 +68,5 @@ When the line marker is requested on a line of a pipe table, the page SHALL mark
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-WORK-009](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-009.md): A reader sees the line of a jump marked in the side preview, opens Studio at a line, and gets the raw text on request
+  - [StRS-MDOKFSTUDIO-WORK-009](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-009.md): A reader sees a jump marked and opens Studio at a line or the raw text
 <!-- okf:links:end -->

@@ -152,7 +152,7 @@ def test_release_push_run_with_green_heavy_jobs_is_used() -> None:
 
 
 # @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S6
-# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S11
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S4
 @pytest.mark.parametrize("event", [run, push], ids=["dispatch", "push"])
 @pytest.mark.parametrize(
     ("jobs", "named"),
@@ -183,7 +183,7 @@ def test_a_run_without_every_green_heavy_job_is_rejected(event, jobs: list[dict]
     assert named in problem.split("not green: ")[1]
 
 
-# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S11
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S4
 def test_a_run_with_every_acceptance_shard_green_is_used() -> None:
     shards = [*GOOD_JOBS, {"name": "acceptance (gfm)", "conclusion": "success"}]
     artifacts = [*ALL, {"name": "e2e-acceptance-gfm-attempt-1"}]
@@ -192,7 +192,7 @@ def test_a_run_with_every_acceptance_shard_green_is_used() -> None:
         assert check(event(1, "1"), jobs=shards, artifacts=artifacts) is None
 
 
-# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S11
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S4
 def test_a_green_acceptance_shard_without_its_artifact_is_rejected() -> None:
     # Two green shards, one artifact: a shard that uploaded nothing is not covered by another's.
     shards = [*GOOD_JOBS, {"name": "acceptance (gfm)", "conclusion": "success"}]
@@ -206,7 +206,7 @@ def test_a_green_acceptance_shard_without_its_artifact_is_rejected() -> None:
     assert found == (1, REPORTS_1)
 
 
-# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S11
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S4
 def test_the_acceptance_artifacts_are_part_of_the_reports() -> None:
     without = [a for a in ALL if not a["name"].startswith(ACCEPTANCE)]
     assert pick([run(1, "1")], artifacts=without) is None
@@ -318,7 +318,7 @@ def test_artifacts_without_an_attempt_suffix_are_not_used() -> None:
 
 
 # @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S6
-# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S5
 @pytest.mark.parametrize("part", ["e2e-visual", "e2e-visual-2", "e2e-visual-3", "e2e-visual-4", "e2e-integration-1",
                                   "e2e-integration-2", "e2e-integration-3"])
 def test_a_run_without_the_reports_of_a_part_is_not_selected(part: str) -> None:
@@ -330,7 +330,7 @@ def test_a_run_without_the_reports_of_a_part_is_not_selected(part: str) -> None:
 # A run made before the visual stage had four parts holds two visual artifacts: it does not qualify, and no
 # fallback keeps it eligible (the suite runs instead).
 # @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S6
-# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S5
 def test_a_run_made_before_the_visual_stage_had_four_parts_is_not_selected() -> None:
     before = named(*(name for name in ATTEMPT_1 if not name.startswith(("e2e-visual-3", "e2e-visual-4"))))
     assert chosen(before) is None
@@ -339,7 +339,7 @@ def test_a_run_made_before_the_visual_stage_had_four_parts_is_not_selected() -> 
 
 # @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S3
 # @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S6
-# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S5
 def test_a_part_re_run_after_the_report_makes_the_reports_stale() -> None:
     stale = named(*ATTEMPT_1, "e2e-visual-2-attempt-2")
     assert chosen(stale) is None
@@ -372,7 +372,7 @@ def test_main_requires_a_sha_unless_it_only_names_the_reports_artifact(capsys) -
         select.main(["--repo", "o/r"])
 
 
-# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S5
 def test_an_integration_part_re_run_after_the_report_makes_the_reports_stale() -> None:
     stale = named(*ATTEMPT_1, "e2e-integration-1-attempt-2")
     assert chosen(stale) is None
@@ -382,7 +382,7 @@ def test_an_integration_part_re_run_after_the_report_makes_the_reports_stale() -
     assert chosen(merged) == (3, "studio-reports-attempt-2")
 
 
-# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S5
 def test_an_expired_integration_part_is_refused() -> None:
     expired = named(*ATTEMPT_1, expired=("e2e-integration-2-attempt-1",))
     assert chosen(expired) is None
@@ -391,7 +391,7 @@ def test_an_expired_integration_part_is_refused() -> None:
 
 # A run made before the split has one `integration` job and one `e2e-integration` artifact: it stays usable,
 # when it also has what every heavy run needs, the `perf` job and its artifact.
-# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S5
 def test_a_run_made_before_the_split_is_still_selected() -> None:
     legacy_jobs = [{"name": name, "conclusion": "success"} for name in ("static", "integration", "stress", "perf", SHARD)]
     names = ("e2e-visual-attempt-1", "e2e-visual-2-attempt-1", "e2e-visual-3-attempt-1", "e2e-visual-4-attempt-1",
@@ -412,7 +412,7 @@ def test_a_run_made_before_the_split_is_still_selected() -> None:
 
 
 # D9: once the integration stage has three parts, a run made when it had two is refused.
-# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S5
 def test_a_run_made_with_two_integration_parts_is_refused() -> None:
     two_jobs = [job for job in GOOD_JOBS if job["name"] != "integration (3)"]
     two_parts = named(*(name for name in ATTEMPT_1 if name != "e2e-integration-3-attempt-1"))
@@ -425,7 +425,7 @@ def test_a_run_made_with_two_integration_parts_is_refused() -> None:
     assert chosen(named(*ATTEMPT_1)) == (3, "studio-reports-attempt-1")
 
 
-# @tests_req SwRS-MDOKFSTUDIO-DELIV-005#S12
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S5
 def test_the_problem_of_a_run_without_its_legs_names_each_leg() -> None:
     problem = select.jobs_problem(concluded("integration (2)", "failure"))
     assert problem and "'integration (1)', 'integration (2)', 'integration (3)'" in problem and "'stress (1)', 'stress (2)'" in problem

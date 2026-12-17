@@ -2,13 +2,11 @@
 type: StRS
 id: StRS-MDOKFSTUDIO-WORK-001
 uuid: 92d5f773-779e-44b1-acad-85657c0e0dbc
-title: A writer opens previews beside the editor or as tabs, beside the built-in
-  preview
-description: When a writer or reader asks for a preview of a Markdown file, the
-  Studio SHALL show its rendered preview in the editor group beside the text
-  editor, or as a tab that stays on the file for the Open With choice, while
-  leaving the built-in Markdown preview, its commands and its settings
-  untouched.
+title: "A writer opens previews beside the editor or as tabs"
+description: "When a writer or reader asks for a preview of a Markdown file, Markdown
+  OKF Studio SHALL show its rendered preview beside the text editor or as a tab on
+  that file, leaving the built-in Markdown preview, its commands and its settings
+  untouched."
 project: markdown-okf-schema-studio
 scope: workspace
 req_lifecycle: proposed
@@ -21,12 +19,10 @@ scenarios:
   title: Open a side preview
 - id: S2
   title: Open as a tab
-user_need: As a writer, I open a rendered preview of the Markdown file I am
-  editing beside the editor, from the command palette, the Explorer, the editor
-  title or a keyboard shortcut; as a reader, I open a Markdown file straight as
-  a preview in its own tab, without changing the editor that Markdown files open
-  in by default, and I keep the built-in Markdown preview next to it without
-  either breaking the other.
+user_need: "A writer needs a rendered preview of the Markdown file beside the editor,
+  and a reader needs a Markdown file as a preview in its own tab, so that each reads
+  the document without changing the default editor or breaking the built-in Markdown
+  preview."
 derived_by:
 - SwRS-MDOKFSTUDIO-WORK-001
 - SwRS-MDOKFSTUDIO-WORK-003
@@ -35,18 +31,24 @@ derived_by:
 - SwRS-MDOKFSTUDIO-WORK-022
 - SwRS-MDOKFSTUDIO-WORK-024
 - SwRS-MDOKFSTUDIO-WORK-025
+- SwRS-MDOKFSTUDIO-WORK-056
+- SwRS-MDOKFSTUDIO-WORK-058
 default_owner_email: gaetan@xeberon.net
 ---
 
-## A writer opens previews beside the editor or as tabs, beside the built-in preview
+## A writer opens previews beside the editor or as tabs
 
 ### Normative behavior
 
-When a writer or reader asks for a preview of a Markdown file, the Studio SHALL show its rendered preview in the editor group beside the text editor, or as a tab that stays on the file for the Open With choice, while leaving the built-in Markdown preview, its commands and its settings untouched.
+When a writer or reader asks for a preview of a Markdown file, Markdown OKF Studio SHALL show its
+rendered preview beside the text editor or as a tab on that file, leaving the built-in Markdown
+preview, its commands and its settings untouched.
 
 ### Preserved stakeholder intent
 
-As a writer, I open a rendered preview of the Markdown file I am editing beside the editor, from the command palette, the Explorer, the editor title or a keyboard shortcut; as a reader, I open a Markdown file straight as a preview in its own tab, without changing the editor that Markdown files open in by default, and I keep the built-in Markdown preview next to it without either breaking the other.
+A writer needs a rendered preview of the Markdown file beside the editor, and a reader needs a
+Markdown file as a preview in its own tab, so that each reads the document without changing the
+default editor or breaking the built-in Markdown preview.
 
 ### Rationale and constraints
 
@@ -60,6 +62,7 @@ As a writer, I open a rendered preview of the Markdown file I am editing beside 
 - Several previews can be open at once, the side preview and one or more Open With tabs; each keeps its own state, render and file watching, and shows its own document and its own place.
 - Splitting a Studio tab, with Split Editor, Open to the Side or Open With beside, makes a source/Studio pair: the text of the file on one side and Studio on the other (see StRS-MDOKFSTUDIO-WORK-010).
 - Refresh Preview acts on one preview, the newest one still open.
+- The writer opens the side preview from the command palette, the Explorer, the editor title or a keyboard shortcut; the reader opens a Markdown file as a preview in its own tab with Open With, and keeps the built-in Markdown preview next to it.
 
 ### Use case diagram
 
@@ -98,11 +101,13 @@ flowchart LR
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derived by:
-  - [SwRS-MDOKFSTUDIO-WORK-001](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-001.md): The extension activates only on its own entry points
-  - [SwRS-MDOKFSTUDIO-WORK-003](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-003.md): Open Preview to Side opens or reveals a side preview
-  - [SwRS-MDOKFSTUDIO-WORK-005](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-005.md): The Open With editor shows its own Markdown file
-  - [SwRS-MDOKFSTUDIO-WORK-009](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-009.md): Each preview has its own state and only the newest follows
+  - [SwRS-MDOKFSTUDIO-WORK-001](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-001.md): Markdown OKF Studio activates only on its own entry points
+  - [SwRS-MDOKFSTUDIO-WORK-003](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-003.md): A reader opens or reveals a side preview of a saved Markdown file
+  - [SwRS-MDOKFSTUDIO-WORK-005](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-005.md): A reader opens a Markdown file in its own tab with Open With
+  - [SwRS-MDOKFSTUDIO-WORK-009](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-009.md): Each preview has its own session and state
   - [SwRS-MDOKFSTUDIO-WORK-022](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-022.md): A restored panel reopens its document or explains why it cannot
-  - [SwRS-MDOKFSTUDIO-WORK-024](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-024.md): The Studio runs beside the built-in Markdown preview
+  - [SwRS-MDOKFSTUDIO-WORK-024](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-024.md): Markdown OKF Studio runs beside the built-in Markdown preview
   - [SwRS-MDOKFSTUDIO-WORK-025](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-025.md): A side preview locks its editor group
+  - [SwRS-MDOKFSTUDIO-WORK-056](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-056.md): Markdown OKF Studio declares support for the Agents window
+  - [SwRS-MDOKFSTUDIO-WORK-058](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-058.md): Markdown OKF Studio lets the newest restored panel follow the editor
 <!-- okf:links:end -->

@@ -2,13 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-DELIV-024
 uuid: cbc35952-e9f6-4d1d-90d5-5200b1d0d2e6
-title: "`just check` runs its independent steps at the same time and names each step's
-  result"
-description: When a maintainer runs `just check`, the repository check SHALL run
-  its independent steps at the same time, write one log per step under
-  out/reports/check/, report one line per finished step with its result and
-  time, print the whole log of a failed step, end with a summary and the total
-  time, and exit non-zero when a step failed or the run was interrupted.
+title: "The repository check runs its steps in parallel and names each result"
+description: "When a maintainer runs the repository check, Markdown OKF Studio SHALL
+  run its independent steps at the same time, write one log per step, report one line
+  per finished step, print the log of a failed step, end with a summary and the total
+  time, and exit non-zero on a failure or an interruption."
 project: MDOKFSTUDIO
 scope: delivery
 req_lifecycle: proposed
@@ -40,11 +38,13 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## `just check` runs its independent steps at the same time and names each step's result
+## The repository check runs its steps in parallel and names each result
 
 ### Normative behavior
 
-When a maintainer runs `just check`, the repository check SHALL run its independent steps at the same time, write one log per step under out/reports/check/, report one line per finished step with its result and time, print the whole log of a failed step, end with a summary and the total time, and exit non-zero when a step failed or the run was interrupted.
+When a maintainer runs the repository check, Markdown OKF Studio SHALL run its independent steps at
+the same time, write one log per step, report one line per finished step, print the log of a failed
+step, end with a summary and the total time, and exit non-zero on a failure or an interruption.
 
 ### Scenario S1 (nominal): Every step passes
 
@@ -86,6 +86,8 @@ When a maintainer runs `just check`, the repository check SHALL run its independ
 
 - Method: test/build/test_check_runner.py runs `scripts/run-steps.sh` on a scratch justfile of stub steps (all pass, one fails, a failed prerequisite, steps that overlap, the logs, and an interrupt that must leave no grandchild process), and reads the `check` and `release-tests` recipes of the justfile. It runs in `just release-tests`, on Linux and on Windows.
 - Criteria: the exit status, the lines, the whole failed log, the not-run rows and the wall time of two sleeping steps are as above, and the process started by a step's child is gone after an interrupt. The time gain on the owner's PC and on the CI runners is measured by hand and is not a criterion.
+- The command of the statement is just check.
+- Statement before the rewrite, kept for its details: When a maintainer runs `just check`, the repository check SHALL run its independent steps at the same time, write one log per step under out/reports/check/, report one line per finished step with its result and time, print the whole log of a failed step, end with a summary and the total time, and exit non-zero when a step failed or the run was interrupted.
 
 <!-- okf:links:start -->
 ### Links
@@ -93,5 +95,5 @@ When a maintainer runs `just check`, the repository check SHALL run its independ
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-DELIV-002](../../strs/delivery/StRS-MDOKFSTUDIO-DELIV-002.md): A maintainer ships a version only after green checks and reviewed release notes
+  - [StRS-MDOKFSTUDIO-DELIV-002](../../strs/delivery/StRS-MDOKFSTUDIO-DELIV-002.md): A maintainer ships a version after green checks and reviewed notes
 <!-- okf:links:end -->

@@ -2,11 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-WORK-025
 uuid: 40f5c2a5-f0b2-44d0-8f6a-7c12f04abc53
-title: A side preview locks its editor group
-description: When a new side preview opens in an editor group that holds only
-  that panel, the extension SHALL lock the group and, when that locked preview
-  is closed, unlock the group it left empty, one tick later, only if no live
-  preview occupies it.
+title: "A side preview locks its editor group"
+description: "When a new side preview opens in an editor group that holds only that
+  panel, Markdown OKF Studio SHALL lock the group and, when that preview closes, unlock
+  the group it left empty only if no live preview occupies it."
 project: markdown-okf-schema-studio
 scope: workspace
 req_lifecycle: proposed
@@ -49,7 +48,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When a new side preview opens in an editor group that holds only that panel, the extension SHALL lock the group and, when that locked preview is closed, unlock the group it left empty, one tick later, only if no live preview occupies it.
+When a new side preview opens in an editor group that holds only that panel, Markdown OKF Studio
+SHALL lock the group and, when that preview closes, unlock the group it left empty only if no live
+preview occupies it.
 
 ### Scenario S1 (nominal): Quick Open from the preview
 
@@ -103,6 +104,7 @@ When a new side preview opens in an editor group that holds only that panel, the
 - Method: test/host/lifeReq.requirements.test.ts "the recorded column of a locked preview follows its group" (the recorded column scenario).
 - The unlock also restores the focus to the group that had it; a focus held outside the editor area cannot be restored through the API (known limit of the code).
 - Criteria: the opened file's column is the source column and the group count is unchanged; only empty groups without a live preview are unlocked; focusGroupCommand returns undefined for a column below 1, past the group count or past 8; session.lockedColumn equals panel.column after the event for a locked session.
+- Statement detail (scenario S2): the unlock happens one tick later.
 
 <!-- okf:links:start -->
 ### Links
@@ -110,5 +112,5 @@ When a new side preview opens in an editor group that holds only that panel, the
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-WORK-001](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-001.md): A writer opens previews beside the editor or as tabs, beside the built-in preview
+  - [StRS-MDOKFSTUDIO-WORK-001](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-001.md): A writer opens previews beside the editor or as tabs
 <!-- okf:links:end -->

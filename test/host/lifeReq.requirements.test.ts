@@ -940,7 +940,7 @@ test("the Description column choice of a document is stored for the workspace an
   assert.equal(studio.manager.active!.state?.descriptionsCollapsed, false, "the saved panel state wins");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-WORK-021#S5
+// @tests_req SwRS-MDOKFSTUDIO-WORK-060#S1
 test("switching back to a document brings back its remembered state", async (t) => {
   const studio = start(t);
   const fileA = writeFile("# A\n\nFirst.\n");

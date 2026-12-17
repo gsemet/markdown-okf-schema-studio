@@ -2,12 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EMBED-006
 uuid: d3ea9ce3-7b41-4e56-8a7a-c59b1bcb02fe
-title: The session flushes the typed text of its own page and reports whether it
-  finished
-description: When a flush of one session is asked, the session SHALL have its
-  page write the typed text of the open block, wait for the document to be
-  saved, and report whether this finished within the flush bound, without acting
-  on another session.
+title: "Markdown OKF Studio flushes one session and reports the outcome"
+description: "When a flush of one session is asked, Markdown OKF Studio SHALL have
+  its page write the typed text of the open block, wait for the document to be saved,
+  and report whether this finished within the flush bound, without acting on another
+  session."
 project: markdown-okf-schema-studio
 scope: embed
 req_lifecycle: proposed
@@ -33,11 +32,13 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## The session flushes the typed text of its own page and reports whether it finished
+## Markdown OKF Studio flushes one session and reports the outcome
 
 ### Normative behavior
 
-When a flush of one session is asked, the session SHALL have its page write the typed text of the open block, wait for the document to be saved, and report whether this finished within the flush bound, without acting on another session.
+When a flush of one session is asked, Markdown OKF Studio SHALL have its page write the typed text
+of the open block, wait for the document to be saved, and report whether this finished within the
+flush bound, without acting on another session.
 
 ### Scenario S1 (nominal): The flush acts on one session and reports success
 
@@ -68,5 +69,5 @@ When a flush of one session is asked, the session SHALL have its page write the 
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-EMBED-001](../../strs/embed/StRS-MDOKFSTUDIO-EMBED-001.md): Embed the Studio in a web application
+  - [StRS-MDOKFSTUDIO-EMBED-001](../../strs/embed/StRS-MDOKFSTUDIO-EMBED-001.md): A web application embeds the Studio and owns its text, mode and theme
 <!-- okf:links:end -->

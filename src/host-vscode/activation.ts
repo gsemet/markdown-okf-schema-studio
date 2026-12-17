@@ -523,7 +523,7 @@ export class StudioActivation {
       );
       return;
     }
-    // @implements_req SwRS-MDOKFSTUDIO-WORK-009
+    // @implements_req SwRS-MDOKFSTUDIO-WORK-058
     // Earlier restored panels stay open with their live session; only the newest one follows the
     // active editor, so each older one becomes a fixed preview of the document it shows.
     for (const earlier of manager.sessions()) {

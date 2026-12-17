@@ -2,10 +2,10 @@
 type: StRS
 id: StRS-MDOKFSTUDIO-WORK-007
 uuid: a594cfcd-a051-49c0-9995-858580e39c96
-title: The settings editor lists the Studio settings in clear groups
-description: When a reader opens the Studio settings in the settings editor, the
-  Studio SHALL list them in titled groups, each in a fixed order, with their
-  defaults and descriptions.
+title: "A reader finds the Studio settings in clear groups"
+description: "When a reader opens the Studio settings in the settings editor, Markdown
+  OKF Studio SHALL list them in titled groups, each in a fixed order, with their defaults
+  and descriptions."
 project: markdown-okf-schema-studio
 scope: workspace
 req_lifecycle: proposed
@@ -16,22 +16,26 @@ derives_from: []
 scenarios:
 - id: S1
   title: Find and set a Studio setting
-user_need: As a reader, I find every Studio setting in the settings editor,
-  grouped by what it controls, with a default and an explanation.
+user_need: "A reader needs every Studio setting grouped by what it controls, with
+  a default and an explanation, so that a setting is found and understood before it
+  is changed."
 derived_by:
 - SwRS-MDOKFSTUDIO-WORK-026
+- SwRS-MDOKFSTUDIO-WORK-061
 default_owner_email: gaetan@xeberon.net
 ---
 
-## The settings editor lists the Studio settings in clear groups
+## A reader finds the Studio settings in clear groups
 
 ### Normative behavior
 
-When a reader opens the Studio settings in the settings editor, the Studio SHALL list them in titled groups, each in a fixed order, with their defaults and descriptions.
+When a reader opens the Studio settings in the settings editor, Markdown OKF Studio SHALL list them
+in titled groups, each in a fixed order, with their defaults and descriptions.
 
 ### Preserved stakeholder intent
 
-As a reader, I find every Studio setting in the settings editor, grouped by what it controls, with a default and an explanation.
+A reader needs every Studio setting grouped by what it controls, with a default and an explanation,
+so that a setting is found and understood before it is changed.
 
 ### Rationale and constraints
 
@@ -70,4 +74,5 @@ sequenceDiagram
 
 - Derived by:
   - [SwRS-MDOKFSTUDIO-WORK-026](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-026.md): The settings editor lists the Studio settings in titled groups
+  - [SwRS-MDOKFSTUDIO-WORK-061](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-061.md): Markdown OKF Studio reads an unset setting as its default
 <!-- okf:links:end -->

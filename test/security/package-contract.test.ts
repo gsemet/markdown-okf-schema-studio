@@ -255,7 +255,8 @@ test("contributes only opt-in Markdown OKF-Schema Studio commands", () => {
   assert.equal(packageJson.contributes.editors, undefined);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DELIV-030
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-030#S1
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-030#S2
 test("pins Node 24 and keeps the lockfile on the official npm registry", () => {
   assert.equal(fs.readFileSync(path.join(extensionRoot, ".nvmrc"), "utf8").trim(), "24");
   const lockfile = fs.readFileSync(path.join(extensionRoot, "package-lock.json"), "utf8");

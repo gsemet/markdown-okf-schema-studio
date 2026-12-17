@@ -2,11 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-WORK-014
 uuid: a9f5d96a-2945-4737-88bf-8ce01c088b24
-title: A preview without a source says why and recovers when it returns
-description: When the source of a preview is not an existing Markdown file
-  inside its root, the extension SHALL replace the page by the status Preview
-  source missing with the reason of the case, and render the source again when
-  its file is created.
+title: "A preview without a source says why and recovers when it returns"
+description: "When the source of a preview is not an existing Markdown file inside
+  its root, Markdown OKF Studio SHALL replace the page by the status Preview source
+  missing with the reason, and render the source again when its file is created."
 project: markdown-okf-schema-studio
 scope: workspace
 req_lifecycle: proposed
@@ -45,7 +44,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the source of a preview is not an existing Markdown file inside its root, the extension SHALL replace the page by the status Preview source missing with the reason of the case, and render the source again when its file is created.
+When the source of a preview is not an existing Markdown file inside its root, Markdown OKF Studio
+SHALL replace the page by the status Preview source missing with the reason, and render the source
+again when its file is created.
 
 ### Scenario S1 (nominal): Deleted file
 
@@ -85,15 +86,15 @@ When the source of a preview is not an existing Markdown file inside its root, t
 - WHEN the file is created
 - THEN the preview stays on the status page
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-WORK-011: a changed or renamed dependency renders the document again
-
 ### Verification notes
 
 - Method: test/integration/serializer.test.ts (Restored panel, missing-source status of a restored panel).
 - Method: test/host/lifeReq.requirements.test.ts (Deleted file, Reason of each case, Recreated source, Created file is not the source): "deleting the shown file shows The active Markdown source was deleted.", "renaming the shown file shows The active Markdown source was renamed or deleted.", "the default reason of a missing source is The active Markdown source is unavailable.", "a document that is not a saved .md file shows The restored or active source is not a Markdown file.", "a source whose symbolic link leaves the root counts as missing", "a missing source that comes back renders again by itself".
 - Criteria: status is missing-source, stage is undefined and the queue state is canceled; the status message reads as the table says; sourceAvailable is false for a path outside the root or for a directory (isPathWithin on canonical paths, and the file must exist as a regular file); refreshPreviewDocument runs only when the source is available.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-WORK-011: a changed or renamed dependency renders the document again
 
 <!-- okf:links:start -->
 ### Links
@@ -101,5 +102,5 @@ When the source of a preview is not an existing Markdown file inside its root, t
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-WORK-004](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-004.md): The reader knows the render state and why a preview has no source
+  - [StRS-MDOKFSTUDIO-WORK-004](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-004.md): A reader knows the render state and why a preview has no source
 <!-- okf:links:end -->

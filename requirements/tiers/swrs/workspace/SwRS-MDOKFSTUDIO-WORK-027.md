@@ -2,11 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-WORK-027
 uuid: f4b6cbd3-fe56-4d6f-b3dc-c9e86f2d114a
-title: A view choice made on the page is stored for the workspace
-description: When the writer changes a view choice on the page, the extension
-  SHALL keep it in the saved state of the panel, post it to the host with the
-  identity of the page, and let the host validate it and store it for the
-  workspace according to the table of view choices.
+title: "A view choice made on the page is stored for the workspace"
+description: "When the writer changes a view choice on the page, Markdown OKF Studio
+  SHALL keep it in the saved state of the panel, post it to the host with the identity
+  of the page, and let the host validate it and store it for the workspace."
 project: markdown-okf-schema-studio
 scope: workspace
 req_lifecycle: proposed
@@ -86,7 +85,9 @@ supersedes: []
 
 ### Normative behavior
 
-When the writer changes a view choice on the page, the extension SHALL keep it in the saved state of the panel, post it to the host with the identity of the page, and let the host validate it and store it for the workspace according to the table of view choices.
+When the writer changes a view choice on the page, Markdown OKF Studio SHALL keep it in the saved
+state of the panel, post it to the host with the identity of the page, and let the host validate it
+and store it for the workspace.
 
 ### Scenario S1 (nominal): One row per view choice
 
@@ -188,11 +189,6 @@ When the writer changes a view choice on the page, the extension SHALL keep it i
 - WHEN the page posts the message once, with the identity fields documentId, revision and requestId (the envelope is checked first, see SwRS-MDOKFSTUDIO-TRUST-011) and the field mode or previewThemeMode
 - THEN the host accepts it through the gate of its type (see SwRS-MDOKFSTUDIO-TRUST-013), stores the mode for the workspace, and the next preview starts in it (see SwRS-MDOKFSTUDIO-WORK-028)
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-WORK-028: the start of a new page from the saved, stored or default value of each choice, with its rounding.
-- SwRS-MDOKFSTUDIO-TRUST-003: a preview with restricted reads keeps the viewing choices (theme, zoom, width, table of contents, comments, incoming changes).
-
 ### Verification notes
 
 - Method: test/page/blockReq.requirements.test.ts (the saved state holds editMode next to its other fields, on and off).
@@ -209,6 +205,12 @@ When the writer changes a view choice on the page, the extension SHALL keep it i
 - Method: test/core/protocol/pageToHost.test.ts (previewPaletteModeChanged accepts only strict, gfm, myst or full: html, the empty text, true and a missing mode are rejected; the number case is deduced from the validator, not tested) and test/integration/paletteMode.test.ts (an invalid palette mode is not stored); test/integration/untrusted-suite.ts (the palette mode of a Restricted Mode preview)
 - Method: test/core/protocol/pageStateMessages.test.ts, unit test `the page-state validators accept exactly what the frozen validator accepted` (the theme modes cream and neon and an absent mode, on the live validator PAGE_TO_HOST_VALIDATORS.previewThemeModeChanged in src/core/protocol/pageToHost.ts; the guard in src/session/features/viewState.ts repeats the check and is not tested separately)
 - Criteria: after each change the saved state, the posted message and the stored value equal the value shown; an invalid value leaves the stored value unchanged.
+- Statement detail (scenarios S1, S7): the host validates and stores each choice according to the table of view choices.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-WORK-028: the start of a new page from the saved, stored or default value of each choice, with its rounding.
+- SwRS-MDOKFSTUDIO-TRUST-003: a preview with restricted reads keeps the viewing choices (theme, zoom, width, table of contents, comments, incoming changes).
 
 <!-- okf:links:start -->
 ### Links
@@ -216,10 +218,10 @@ When the writer changes a view choice on the page, the extension SHALL keep it i
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-WORK-006](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-006.md): Previews come back after a reload, and each document keeps its reading place and view choices
+  - [StRS-MDOKFSTUDIO-WORK-006](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-006.md): A reader finds previews and view choices again after a reload
   - [StRS-MDOKFSTUDIO-EDIT-002](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-002.md): A writer switches edit mode and finds it as left
 - Depends on:
-  - [SwRS-MDOKFSTUDIO-WORK-028](SwRS-MDOKFSTUDIO-WORK-028.md): A new page starts each view choice from the panel, stored or default value
+  - [SwRS-MDOKFSTUDIO-WORK-028](SwRS-MDOKFSTUDIO-WORK-028.md): A new page starts each view choice from its saved or default value
   - [SwRS-MDOKFSTUDIO-TRUST-003](../trust/SwRS-MDOKFSTUDIO-TRUST-003.md): The host handles page messages the same whatever the trust
   - [SwRS-MDOKFSTUDIO-TRUST-011](../trust/SwRS-MDOKFSTUDIO-TRUST-011.md): A page message needs a registered type and a valid envelope
   - [SwRS-MDOKFSTUDIO-TRUST-013](../trust/SwRS-MDOKFSTUDIO-TRUST-013.md): A page message reaches its handler only if the gate of its type passes

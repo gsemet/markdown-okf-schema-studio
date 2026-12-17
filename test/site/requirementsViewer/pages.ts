@@ -89,7 +89,7 @@ function mapSection(model: ViewerModel, dir: string, paths: readonly MainPath[])
 }
 
 /** The paths a StRS declares (`S<n>` and title), each with the files that test it and the files that accept it. */
-// @implements_req SwRS-MDOKFSTUDIO-DELIV-007
+// @implements_req SwRS-MDOKFSTUDIO-DELIV-036
 function declaredPathsSection(model: ViewerModel, useCase: Requirement): string {
   if (useCase.declared.length === 0) return "";
   const files = (list: readonly string[]): string => (list.length === 0 ? '<p class="hint">None.</p>' : fileList(model, list, true));

@@ -2,16 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-WORK-003
 uuid: a24ed604-7b84-4f9a-b748-916128ecf78f
-title: Open Preview to Side opens or reveals a side preview
-description: "When a reader runs Open Preview to Side on a saved Markdown file, the
-  extension SHALL show that file in the side preview that follows the active editor,
-  by creating that preview beside the active editor when none is open and otherwise
-  revealing it, and offer the command only for a resource whose extension is .md;
-  the extension SHALL preview only a saved file with the extension .md, taken from
-  the active editor (a text editor, a text diff, or the Studio Open With tab) or from
-  a file URI the command receives, ignore an argument that is not a URI of the file
-  scheme, and otherwise show the message Open a Markdown file to use Markdown OKF-Schema
-  Studio. or the error Cannot open {path}: {reason} and open no preview."
+title: "A reader opens or reveals a side preview of a saved Markdown file"
+description: "When a reader runs Open Preview to Side on a saved Markdown file, Markdown
+  OKF Studio SHALL show that file in the side preview that follows the active editor,
+  creating the preview beside the editor when none is open and otherwise revealing
+  it."
 project: markdown-okf-schema-studio
 scope: workspace
 req_lifecycle: proposed
@@ -74,11 +69,13 @@ default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
 
-## Open Preview to Side opens or reveals a side preview
+## A reader opens or reveals a side preview of a saved Markdown file
 
 ### Normative behavior
 
-When a reader runs Open Preview to Side on a saved Markdown file, the extension SHALL show that file in the side preview that follows the active editor, by creating that preview beside the active editor when none is open and otherwise revealing it, and offer the command only for a resource whose extension is .md; the extension SHALL preview only a saved file with the extension .md, taken from the active editor (a text editor, a text diff, or the Studio Open With tab) or from a file URI the command receives, ignore an argument that is not a URI of the file scheme, and otherwise show the message Open a Markdown file to use Markdown OKF-Schema Studio. or the error Cannot open {path}: {reason} and open no preview.
+When a reader runs Open Preview to Side on a saved Markdown file, Markdown OKF Studio SHALL show
+that file in the side preview that follows the active editor, creating the preview beside the editor
+when none is open and otherwise revealing it.
 
 ### Scenario S1 (nominal): Entry points of the command
 
@@ -201,10 +198,6 @@ When a reader runs Open Preview to Side on a saved Markdown file, the extension 
 | a file URI of a file deleted after the menu was drawn | an error message Cannot open {path}: {reason} names the path and the reason, and no preview opens or changes |
 | the failure is not an Error object | the reason is the failure converted to a string |
 
-### Related requirements
-
-- SwRS-MDOKFSTUDIO-EDIT-033: open editors are saved before the preview switches.
-
 ### Verification notes
 
 - Method: test/security/package-contract.test.ts, unit test "contributes only opt-in Markdown OKF-Schema Studio commands" (Entry points of the command and Resource that is not offered the command: compares the contributed command with deepEqual to the expected entry, menus.commandPalette to the two expected entries, menus["explorer/context"] and menus["editor/title"] to the expected entries, and the keybindings to the one entry with key ctrl+k shift+v and mac cmd+k shift+v; the key press itself is never exercised; the Explorer entry and the chord are not in the README).
@@ -218,6 +211,11 @@ When a reader runs Open Preview to Side on a saved Markdown file, the extension 
 - Method: test/host/lifeReq.requirements.test.ts, unit test "Open Preview to Side from a Studio Open With tab previews that tab's file" (Studio Open With tab active, Another custom editor active: the fake window reports a custom editor tab and no text editor).
 - Method: test/integration/lifecycle.test.ts (File passed by a menu: runs the command with secondDocument.uri and asserts the preview document and that the passed Uri is the active text editor; Argument that is not the file to open: asserts the plain-object case; the other-scheme case is untested; the already-active case is by reading the code).
 - Criteria: The information message reads Open a Markdown file to use Markdown OKF-Schema Studio. and no panel is created; preview.documentUri and the active text editor equal the passed URI; the preview document is unchanged after an ignored argument; the error message starts with Cannot open and the file path.
+- Statement details moved here (scenarios S1, S2, S6, S9 to S16): the command is offered only for a resource whose extension is .md; the file is taken from the active editor (a text editor, a text diff or the Studio Open With tab) or from a file URI the command receives; an argument that is not a URI of the file scheme is ignored; a file that is not a saved .md file shows the message "Open a Markdown file to use Markdown OKF-Schema Studio.", and a file that cannot be opened shows the error "Cannot open {path}: {reason}"; no preview opens in these cases.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-EDIT-033: open editors are saved before the preview switches.
 
 <!-- okf:links:start -->
 ### Links
@@ -225,6 +223,6 @@ When a reader runs Open Preview to Side on a saved Markdown file, the extension 
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-WORK-001](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-001.md): A writer opens previews beside the editor or as tabs, beside the built-in preview
-  - [StRS-MDOKFSTUDIO-WORK-002](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-002.md): The side preview follows the active file and refreshes on demand
+  - [StRS-MDOKFSTUDIO-WORK-001](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-001.md): A writer opens previews beside the editor or as tabs
+  - [StRS-MDOKFSTUDIO-WORK-002](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-002.md): A writer follows the active file in the side preview and refreshes it
 <!-- okf:links:end -->

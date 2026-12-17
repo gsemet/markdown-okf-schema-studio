@@ -2,17 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-WORK-036
 uuid: e82cc284-f3a8-4d13-9f90-3b69d3cded03
-title: A requested line reaches the page once it is ready and wins over the
-  restored reading place
-description: When a session (the side preview that follows the editor, or a
-  Studio tab) holds a requested line, the session SHALL post the
-  previewRevealLine message to its page once the page is ready and only once,
-  SHALL post it at once when the page is already ready, and the requested line
-  SHALL win over the reading place the page restored for its document. The
-  requested line SHALL belong to a document and an age, and the session SHALL
-  post it only to a visible page that shows that document, and only within 5
-  seconds, and the line SHALL take the anchor except in the if-off-screen mode,
-  where the editor leads.
+title: "A requested line reaches the page once and beats the restored place"
+description: "When a session holds a requested line, Markdown OKF Studio SHALL post
+  it once to a visible page that shows the document, as soon as the page is ready,
+  and let it win over the reading place the page restored for its document."
 project: markdown-okf-schema-studio
 scope: workspace
 req_lifecycle: proposed
@@ -39,11 +32,13 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## A requested line reaches the page once it is ready and wins over the restored reading place
+## A requested line reaches the page once and beats the restored place
 
 ### Normative behavior
 
-When a session (the side preview that follows the editor, or a Studio tab) holds a requested line, the session SHALL post the previewRevealLine message to its page once the page is ready and only once, SHALL post it at once when the page is already ready, and the requested line SHALL win over the reading place the page restored for its document. The requested line SHALL belong to a document and an age, and the session SHALL post it only to a visible page that shows that document, and only within 5 seconds, and the line SHALL take the anchor except in the if-off-screen mode, where the editor leads.
+When a session holds a requested line, Markdown OKF Studio SHALL post it once to a visible page that
+shows the document, as soon as the page is ready, and let it win over the reading place the page
+restored for its document.
 
 ### Scenario S1 (nominal): Nominal case
 
@@ -67,6 +62,7 @@ When a session (the side preview that follows the editor, or a Studio tab) holds
 
 - Method: test/host/studioLine.test.ts (a Studio tab takes a pending line when it opens and a live one is handed it), test/core/protocol/hostToPage.test.ts, test/page/pageMessages.test.ts and test/session/toolbarReq.requirements.test.ts ("a requested line waits for the page to be ready, is posted once and becomes the anchor", "a requested line is posted at once when the page is already ready").
 - Criteria: each outcome of the tables above holds.
+- Statement details moved here (scenario S2): the session posts the previewRevealLine message; the requested line belongs to a document and an age, and is posted only within 5 seconds; the line takes the anchor except in the if-off-screen mode, where the editor leads.
 
 <!-- okf:links:start -->
 ### Links
@@ -74,5 +70,5 @@ When a session (the side preview that follows the editor, or a Studio tab) holds
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-WORK-009](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-009.md): A reader sees the line of a jump marked in the side preview, opens Studio at a line, and gets the raw text on request
+  - [StRS-MDOKFSTUDIO-WORK-009](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-009.md): A reader sees a jump marked and opens Studio at a line or the raw text
 <!-- okf:links:end -->

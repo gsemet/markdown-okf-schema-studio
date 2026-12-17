@@ -3,9 +3,9 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-DELIV-025
 uuid: b8fb20eb-0fea-4271-ae93-eb08385930b8
 title: The published site shows the performance KPI scores of its heavy run
-description: When a maintainer builds the Pages site, the site SHALL hold a
-  Performance page that shows, for each KPI of the latest heavy run's kpi.json,
-  the median time, the maximum, their ratio and whether the maximum is met.
+description: "When a maintainer builds the Pages site, Markdown OKF Studio SHALL write
+  a Performance page that shows, for each KPI of the latest heavy run, the median
+  time, the maximum, their ratio and whether the maximum is met."
 project: markdown-okf-schema-studio
 scope: delivery
 req_lifecycle: proposed
@@ -40,7 +40,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When a maintainer builds the Pages site, the site SHALL hold a Performance page that shows, for each KPI of the latest heavy run's kpi.json, the median time, the maximum, their ratio and whether the maximum is met.
+When a maintainer builds the Pages site, Markdown OKF Studio SHALL write a Performance page that
+shows, for each KPI of the latest heavy run, the median time, the maximum, their ratio and whether
+the maximum is met.
 
 ### Scenario S1 (nominal): The scores of a heavy run
 

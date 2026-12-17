@@ -75,6 +75,6 @@ flowchart LR
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derived by:
-  - [SwRS-MDOKFSTUDIO-DELIV-029](../../swrs/delivery/SwRS-MDOKFSTUDIO-DELIV-029.md): The package declares its 256 pixel PNG icon
+  - [SwRS-MDOKFSTUDIO-DELIV-029](../../swrs/delivery/SwRS-MDOKFSTUDIO-DELIV-029.md): The package declares its PNG icon
   - [SwRS-MDOKFSTUDIO-TRUST-014](../../swrs/trust/SwRS-MDOKFSTUDIO-TRUST-014.md): Visible text speaks of the product, not of its build tool
 <!-- okf:links:end -->

@@ -2,11 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-WORK-031
 uuid: 20cd5adc-4417-4c01-bf85-e14424d72750
-title: Feature introductions show once and can be shown again
-description: When a feature with an introduction first takes effect, the
-  extension SHALL show its introduction notice once across sessions and
-  workspaces, and when the reader runs Show Feature Introductions Again, the
-  extension SHALL forget every shown introduction so that each shows once more.
+title: "A feature introduction shows once and can be shown again"
+description: "When a feature with an introduction first takes effect, Markdown OKF
+  Studio SHALL show its introduction notice once across sessions and workspaces, until
+  the reader runs Show Feature Introductions Again."
 project: markdown-okf-schema-studio
 scope: workspace
 req_lifecycle: proposed
@@ -33,11 +32,13 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## Feature introductions show once and can be shown again
+## A feature introduction shows once and can be shown again
 
 ### Normative behavior
 
-When a feature with an introduction first takes effect, the extension SHALL show its introduction notice once across sessions and workspaces, and when the reader runs Show Feature Introductions Again, the extension SHALL forget every shown introduction so that each shows once more.
+When a feature with an introduction first takes effect, Markdown OKF Studio SHALL show its
+introduction notice once across sessions and workspaces, until the reader runs Show Feature
+Introductions Again.
 
 ### Scenario S1 (nominal): An introduction shows once
 
@@ -58,6 +59,7 @@ When a feature with an introduction first takes effect, the extension SHALL show
 
 - Method: unit tests in test/session/featureIntroductions.test.ts (each takes its own list of introductions, since the shipped list is empty; shown once, key stored before the message, nothing in a later session, reset, a store that cannot write, the empty shipped list), host test "Show Feature Introductions Again forgets the stored introductions" in test/host/openAtLine.test.ts, and the manifest test "CR-445: Open as Text is in the palette ..." in test/security/package-contract.test.ts (the command and its palette entry).
 - Criteria: one stored key per introduction under the prefix markdownOkfSchemaStudio.introductions., written before the notice; the reset removes those keys only.
+- Statement detail (scenario S2): Show Feature Introductions Again forgets every shown introduction so that each shows once more.
 
 <!-- okf:links:start -->
 ### Links
@@ -65,5 +67,5 @@ When a feature with an introduction first takes effect, the extension SHALL show
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-WORK-009](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-009.md): A reader sees the line of a jump marked in the side preview, opens Studio at a line, and gets the raw text on request
+  - [StRS-MDOKFSTUDIO-WORK-009](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-009.md): A reader sees a jump marked and opens Studio at a line or the raw text
 <!-- okf:links:end -->

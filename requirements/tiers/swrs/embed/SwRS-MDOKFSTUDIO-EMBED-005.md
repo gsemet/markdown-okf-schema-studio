@@ -2,11 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EMBED-005
 uuid: d3db9420-4cfd-4b06-9eb0-597827b6d0da
-title: A mode other than read-write takes edit mode away from the page
-description: When the host names a mode other than read-write, the page SHALL
-  show no Edit button, SHALL not enter edit mode by the shortcut or a restored
-  edit mode, and SHALL leave edit mode when the mode changes, and the session
-  SHALL neither read nor write the stored edit mode.
+title: "A mode other than read-write takes edit mode away from the page"
+description: "When the host names a mode other than read-write, Markdown OKF Studio
+  SHALL show no Edit button, refuse the edit shortcut and a restored edit mode, leave
+  edit mode when the mode changes, and neither read nor write the stored edit mode."
 project: markdown-okf-schema-studio
 scope: embed
 req_lifecycle: proposed
@@ -55,7 +54,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the host names a mode other than read-write, the page SHALL show no Edit button, SHALL not enter edit mode by the shortcut or a restored edit mode, and SHALL leave edit mode when the mode changes, and the session SHALL neither read nor write the stored edit mode.
+When the host names a mode other than read-write, Markdown OKF Studio SHALL show no Edit button,
+refuse the edit shortcut and a restored edit mode, leave edit mode when the mode changes, and
+neither read nor write the stored edit mode.
 
 ### Scenario S1 (refusal): A report that edit mode is on is answered with the mode
 
@@ -104,5 +105,5 @@ When the host names a mode other than read-write, the page SHALL show no Edit bu
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-EMBED-001](../../strs/embed/StRS-MDOKFSTUDIO-EMBED-001.md): Embed the Studio in a web application
+  - [StRS-MDOKFSTUDIO-EMBED-001](../../strs/embed/StRS-MDOKFSTUDIO-EMBED-001.md): A web application embeds the Studio and owns its text, mode and theme
 <!-- okf:links:end -->

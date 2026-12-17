@@ -2,6 +2,33 @@
 
 ## 2026-12-17
 
+### Rewrite of the requirement texts, part 4: workspace, embed, delivery; the wording rules block
+
+Reason: the scopes `workspace`, `embed` and `delivery` now read as the guidelines say, like the ten scopes of parts 1 to 3: one short third-person title, one EARS sentence with one SHALL and the subject "Markdown OKF Studio", no message name, setting key, attribute, pixel or millisecond value in a title or a statement, a third-person user need, and the cases as typed scenarios, the details in the Verification notes. The behaviour is unchanged. With the last scopes done, the two rules every text now meets, one SHALL and at most 60 words, block.
+
+- Scopes reworded: StRS and SwRS of `workspace` (10 StRS, 55 SwRS), `embed` (1 StRS, 24 SwRS) and `delivery` (3 StRS, 34 SwRS), plus the new SwRS below. The descriptions of SwRS-MDOKFSTUDIO-EDIT-020 and EDIT-138 (`editing`) were shortened to 60 words or less, the detail went to their Verification notes.
+- Splits (new ids by `okfreq new`, `proposed`, `relates_to` both ways; the original keeps its id, its main behaviour and the ids of its scenarios, with gaps), 10 new SwRS:
+  - SwRS-MDOKFSTUDIO-WORK-001: S4 and S5 became SwRS-MDOKFSTUDIO-WORK-056 S1 and S2 (the Studio declares support for the Agents window; declarative, exempt from `@implements_req`).
+  - SwRS-MDOKFSTUDIO-WORK-004: S2 became SwRS-MDOKFSTUDIO-WORK-057 S1 (a render superseded by a newer edit is stopped).
+  - SwRS-MDOKFSTUDIO-WORK-009: S3 and S4 became SwRS-MDOKFSTUDIO-WORK-058 S1 and S2 (the newest restored panel follows the editor).
+  - SwRS-MDOKFSTUDIO-WORK-010: S5 became SwRS-MDOKFSTUDIO-WORK-059 S1 (previews share one render).
+  - SwRS-MDOKFSTUDIO-WORK-021: S5 and S6 became SwRS-MDOKFSTUDIO-WORK-060 S1 and S2 (the reading state of recent documents is restored).
+  - SwRS-MDOKFSTUDIO-WORK-026: S5 became SwRS-MDOKFSTUDIO-WORK-061 S1 (an unset setting reads as its default).
+  - SwRS-MDOKFSTUDIO-WORK-029: S4 and S5 became SwRS-MDOKFSTUDIO-WORK-062 S1 and S2 (the E key switches to edit mode).
+  - SwRS-MDOKFSTUDIO-EMBED-020: S4 became SwRS-MDOKFSTUDIO-EMBED-025 S1 (the build fails on an unlisted string evaluation).
+  - SwRS-MDOKFSTUDIO-DELIV-005: S7 to S9 and S11 to S14 became SwRS-MDOKFSTUDIO-DELIV-035 S1 to S7 (the heavy CI jobs run in shards and parts).
+  - SwRS-MDOKFSTUDIO-DELIV-007: S3 and S4 became SwRS-MDOKFSTUDIO-DELIV-036 S1 and S2 (the site viewer lists the paths of a use case with their tests).
+  - The other candidates stayed one behaviour each, with the reason in the pull request.
+- Added: SwRS-MDOKFSTUDIO-DELIV-037 (the requirements lint refuses a statement of the wrong form), derived from StRS-MDOKFSTUDIO-DELIV-002, with 7 scenarios. SwRS-MDOKFSTUDIO-DELIV-030 got scenario ids S1 to S4.
+- Markers: the `@tests_req` lines of every moved scenario now name the new id and fragment; `@implements_req` of `src/session/sharedRenders.ts`, `src/core/state/boundedState.ts`, `src/page/bootContext.ts`, `src/page/features/editMode.ts`, `scripts/e2e-campaign.mjs` and its sibling scripts moved to the new ids, and `src/core/render/renderPipeline.ts`, `src/host-vscode/activation.ts` and `scripts/embed-package.mjs` got the marker of their new part. `scripts/marker-baseline.json` did not grow.
+- Wording rules: `scripts/check_requirement_wording.py` takes `--exceptions PATH` (default `scripts/requirement-wording-exceptions.txt`, which has no entry) and the `requirements-lint` recipe runs it with `--strict`: `one-shall` and `description-length` block, `implementation-detail`, `title-length` and `title-imperative` warn. `docs/how-we-test.md` and the "Statement" section of `requirements/guidelines/project.guidelines.md` say so.
+- Approved StRS reworded, form only, same meaning: the titles, descriptions and user needs of the StRS of the three scopes follow the guideline; none changed in meaning.
+- Meaning corrected, to what the code does: see the pull request list.
+- Known issues: none added, none removed.
+- Evidence: `scripts/check_requirement_wording.py` listed 149 warnings at the base (`workspace` 67, `embed` 36, `delivery` 42, `editing` 4); it lists 2 now, both `title-length` on SwRS-MDOKFSTUDIO-EDIT-139 and EDIT-140, advisory and outside the three scopes.
+- Sources: requirements/tiers/strs and requirements/tiers/swrs of `workspace`, `embed`, `delivery`, scripts/check_requirement_wording.py, requirements/guidelines/project.guidelines.md.
+- Tests: `test/build/test_check_requirement_wording.py` (recipe uses `--strict`, shipped bundle passes, no SHALL, 61 and 60 words, exception entry, malformed exception line); the markers of the test files followed the splits.
+
 ### CR-631: a patched page keeps the identifiers of a radio group right; 1 scenario added
 
 Reason: in a long document an edit sends only the changed blocks, and the page renumbered the blocks it kept below them without the `aria-owns` of a radio group, and without the key it recorded for them. A radio group of a list that mixes checkboxes and radio options could name elements that no longer exist, or the wrong option, and so could a list of radio options or a tab set a later patch carried again.

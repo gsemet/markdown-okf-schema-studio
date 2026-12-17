@@ -2,12 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-WORK-002
 uuid: daaece05-b7f1-4ab0-8874-7ff7c44244d3
-title: A background failure is logged to the extension output channel
-description: When a task the extension starts without waiting for it (a
-  background write, a debounced refresh or a post to the page) is rejected, the
-  extension SHALL report the failure to the logger of the host, the Markdown
-  OKF-Schema Studio output channel in VS Code, instead of leaving an unhandled
-  rejection or writing to the console.
+title: "A background failure is logged to the output channel"
+description: "When a task that Markdown OKF Studio starts without waiting for it is
+  rejected, Markdown OKF Studio SHALL report the failure to the logger of the host
+  instead of leaving an unhandled rejection or writing to the console."
 project: markdown-okf-schema-studio
 scope: workspace
 req_lifecycle: proposed
@@ -35,11 +33,13 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## A background failure is logged to the extension output channel
+## A background failure is logged to the output channel
 
 ### Normative behavior
 
-When a task the extension starts without waiting for it (a background write, a debounced refresh or a post to the page) is rejected, the extension SHALL report the failure to the logger of the host, the Markdown OKF-Schema Studio output channel in VS Code, instead of leaving an unhandled rejection or writing to the console.
+When a task that Markdown OKF Studio starts without waiting for it is rejected, Markdown OKF Studio
+SHALL report the failure to the logger of the host instead of leaving an unhandled rejection or
+writing to the console.
 
 ### Scenario S1 (nominal): A rejected background task is logged
 
@@ -63,6 +63,7 @@ When a task the extension starts without waiting for it (a background write, a d
 
 - Method: test/host-memory/memoryHost.test.ts (a rejected task is recorded by the memory logger, a resolved or missing one is not) and test/session/diagReq.viewState.requirements.test.ts (a rejected storage write is recorded by the logger of the host).
 - Criteria: the entry names the context and carries the error; the source of src/ writes nothing to the console.
+- Statement details: the tasks started without waiting are a background write, a debounced refresh or a post to the page; the logger of the host is the Markdown OKF-Schema Studio output channel in VS Code.
 
 <!-- okf:links:start -->
 ### Links
@@ -70,5 +71,5 @@ When a task the extension starts without waiting for it (a background write, a d
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-WORK-004](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-004.md): The reader knows the render state and why a preview has no source
+  - [StRS-MDOKFSTUDIO-WORK-004](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-004.md): A reader knows the render state and why a preview has no source
 <!-- okf:links:end -->

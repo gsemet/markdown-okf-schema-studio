@@ -2,11 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EMBED-001
 uuid: 8af00676-e87b-44ef-b206-b93db0066870
-title: An image address comes from the application and is asked again once after
-  a failure
-description: When the page shows a local image or media, the web host SHALL ask
-  the application for its address, and when the page reports that it failed to
-  load SHALL ask once more for a fresh address, then leave the failure.
+title: "The host asks the application for image addresses"
+description: "When the page shows a local image or media, the host SHALL ask the application
+  for its address, and ask once more for a fresh address when the page reports that
+  the first one failed."
 project: markdown-okf-schema-studio
 scope: embed
 req_lifecycle: proposed
@@ -37,11 +36,12 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## An image address comes from the application and is asked again once after a failure
+## The host asks the application for image addresses
 
 ### Normative behavior
 
-When the page shows a local image or media, the web host SHALL ask the application for its address, and when the page reports that it failed to load SHALL ask once more for a fresh address, then leave the failure.
+When the page shows a local image or media, the host SHALL ask the application for its address, and
+ask once more for a fresh address when the page reports that the first one failed.
 
 ### Scenario S1 (nominal): The address of an image comes from the application
 
@@ -78,5 +78,5 @@ When the page shows a local image or media, the web host SHALL ask the applicati
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-EMBED-001](../../strs/embed/StRS-MDOKFSTUDIO-EMBED-001.md): Embed the Studio in a web application
+  - [StRS-MDOKFSTUDIO-EMBED-001](../../strs/embed/StRS-MDOKFSTUDIO-EMBED-001.md): A web application embeds the Studio and owns its text, mode and theme
 <!-- okf:links:end -->

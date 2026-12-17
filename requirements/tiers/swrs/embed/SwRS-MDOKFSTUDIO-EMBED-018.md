@@ -2,11 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EMBED-018
 uuid: 854e9719-a6e8-498c-a774-d81d5fcd141f
-title: Each engine is a chunk of its own, loaded on need and shared by instances
-description: When a web application is built with Vite against the embed
-  package, the package SHALL give each engine (Mermaid, Vega, PlantUML, draw.io,
-  Excalidraw, the KaTeX styles) a chunk of its own, requested only for a
-  document that needs it and once for all the instances of the page.
+title: "Markdown OKF Studio loads each engine as its own chunk on need"
+description: "When a web application is built with Vite against the embed package,
+  Markdown OKF Studio SHALL give each engine a chunk of its own, requested only for
+  a document that needs it and once for all the instances of the page."
 project: markdown-okf-schema-studio
 scope: embed
 req_lifecycle: proposed
@@ -33,11 +32,13 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## Each engine is a chunk of its own, loaded on need and shared by instances
+## Markdown OKF Studio loads each engine as its own chunk on need
 
 ### Normative behavior
 
-When a web application is built with Vite against the embed package, the package SHALL give each engine (Mermaid, Vega, PlantUML, draw.io, Excalidraw, the KaTeX styles) a chunk of its own, requested only for a document that needs it and once for all the instances of the page.
+When a web application is built with Vite against the embed package, Markdown OKF Studio SHALL give
+each engine a chunk of its own, requested only for a document that needs it and once for all the
+instances of the page.
 
 ### Scenario S1 (nominal): A document with every engine requests each chunk once
 
@@ -61,6 +62,7 @@ When a web application is built with Vite against the embed package, the package
 
 - Method: automated tests: a Chromium page built by Vite over the packed package, with the network log read (`test/embed/rendering.test.ts` scenario 3, `test/embed/loading.test.ts` scenarios 2 and 12).
 - Criteria: each scenario above has a scenario of the sample proof that names it.
+- Engines of the statement: Mermaid, Vega, PlantUML, draw.io, Excalidraw and the KaTeX styles.
 
 <!-- okf:links:start -->
 ### Links
@@ -68,5 +70,5 @@ When a web application is built with Vite against the embed package, the package
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-EMBED-001](../../strs/embed/StRS-MDOKFSTUDIO-EMBED-001.md): Embed the Studio in a web application
+  - [StRS-MDOKFSTUDIO-EMBED-001](../../strs/embed/StRS-MDOKFSTUDIO-EMBED-001.md): A web application embeds the Studio and owns its text, mode and theme
 <!-- okf:links:end -->

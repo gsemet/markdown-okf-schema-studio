@@ -2,12 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-WORK-006
 uuid: 579a6dbb-cfe2-4446-9def-7de92c119a8b
-title: The panel title names the document and whether it follows
-description: When a preview panel is created, restored, switched to another
-  document or finishes a render, the extension SHALL title the side preview
-  Studio · {file name}, a fixed preview with the bare file name, and a panel
-  with no known document Studio, using the title of the document the panel
-  shows.
+title: "The panel title names the document and whether it follows"
+description: "When a preview panel is created, restored, switched to another document
+  or finishes a render, Markdown OKF Studio SHALL title the panel with the file name
+  of the document it shows, prefixed Studio for a side preview that follows the editor."
 project: markdown-okf-schema-studio
 scope: workspace
 req_lifecycle: proposed
@@ -43,7 +41,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When a preview panel is created, restored, switched to another document or finishes a render, the extension SHALL title the side preview Studio · {file name}, a fixed preview with the bare file name, and a panel with no known document Studio, using the title of the document the panel shows.
+When a preview panel is created, restored, switched to another document or finishes a render,
+Markdown OKF Studio SHALL title the panel with the file name of the document it shows, prefixed
+Studio for a side preview that follows the editor.
 
 ### Scenario S1 (nominal): Side preview
 
@@ -76,6 +76,7 @@ When a preview panel is created, restored, switched to another document or finis
 - Method: test/integration/lifecycle.test.ts (Side preview: title Studio · preview.md; Render finished: asserts the title after the first render; the title after a switch (Switch) and the bare file name of an Open With tab are checked in test/host/lifeReq.requirements.test.ts).
 - Method: test/integration/serializer.test.ts (Fixed preview and panel without a document: the older restored panel is not titled Studio; the other rows are by reading previewTitle).
 - Criteria: panel.title equals the expected string for each role, and equals previewTitle for the shown path after each switch and render.
+- Statement details (scenarios S1, S2): the side preview is titled "Studio · {file name}", a fixed preview with the bare file name, and a panel with no known document "Studio".
 
 <!-- okf:links:start -->
 ### Links
@@ -83,5 +84,5 @@ When a preview panel is created, restored, switched to another document or finis
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-WORK-002](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-002.md): The side preview follows the active file and refreshes on demand
+  - [StRS-MDOKFSTUDIO-WORK-002](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-002.md): A writer follows the active file in the side preview and refreshes it
 <!-- okf:links:end -->

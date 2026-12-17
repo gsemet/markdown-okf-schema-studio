@@ -29,7 +29,7 @@ test("the same document keeps its edit mode when the page reloads", () => {
   assert.equal(mode(harness), "on");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-WORK-029#S4
+// @tests_req SwRS-MDOKFSTUDIO-WORK-062#S1
 test("E alone in the preview switches to edit mode", () => {
   const harness = createRuntimeHarness();
   assert.equal(mode(harness), "off");
@@ -43,7 +43,7 @@ test("E alone in the preview switches to edit mode", () => {
   );
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-WORK-029#S5
+// @tests_req SwRS-MDOKFSTUDIO-WORK-062#S2
 test("E with a modifier, or typed in a text field, does not switch the mode", () => {
   const harness = createRuntimeHarness();
   harness.dispatchDocument("keydown", { key: "e", ctrlKey: true, target: harness.previewContent, preventDefault: () => undefined });

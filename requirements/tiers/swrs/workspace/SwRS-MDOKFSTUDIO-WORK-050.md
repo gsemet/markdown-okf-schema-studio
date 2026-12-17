@@ -2,12 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-WORK-050
 uuid: 755a36b5-3f57-4534-b596-47d13cec78ea
-title: Splitting a Studio tab makes a source and Studio pair
-description: When a new editor group opens whose only tab is a Studio tab of the
-  Markdown document that the Studio tab active in the previously active group
-  shows, and no source/Studio pair exists, the extension SHALL replace the
-  Studio tab of the lower column by the text editor of the document and make the
-  two groups the source/Studio pair.
+title: "Splitting a Studio tab makes a source and Studio pair"
+description: "When a new editor group opens whose only tab is a Studio tab of the
+  document the previously active Studio tab shows, and no source/Studio pair exists,
+  Markdown OKF Studio SHALL replace the Studio tab of the lower column by the text
+  editor of the document and make the two groups the pair."
 project: markdown-okf-schema-studio
 scope: workspace
 req_lifecycle: proposed
@@ -40,7 +39,9 @@ tested_in_files:
 
 ### Normative behavior
 
-When a new editor group opens whose only tab is a Studio tab of the Markdown document that the Studio tab active in the previously active group shows, and no source/Studio pair exists, the extension SHALL replace the Studio tab of the lower column by the text editor of the document and make the two groups the source/Studio pair.
+When a new editor group opens whose only tab is a Studio tab of the document the previously active
+Studio tab shows, and no source/Studio pair exists, Markdown OKF Studio SHALL replace the Studio tab
+of the lower column by the text editor of the document and make the two groups the pair.
 
 ### Scenario S1 (nominal): A split makes the pair
 
@@ -69,5 +70,5 @@ When a new editor group opens whose only tab is a Studio tab of the Markdown doc
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-WORK-010](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-010.md): A writer splits a Studio tab into source and Studio, and both panes follow the next Markdown document
+  - [StRS-MDOKFSTUDIO-WORK-010](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-010.md): A writer splits a Studio tab into source and Studio panes
 <!-- okf:links:end -->
