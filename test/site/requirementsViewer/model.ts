@@ -9,8 +9,17 @@ import { parseUseCaseDiagram, type UseCaseDiagram } from "./useCaseDiagram";
 /** Lifecycles that leave a requirement out of the active count; they are counted separately. */
 const RETIRED_LIFECYCLES: ReadonlySet<string> = new Set(["superseded", "deprecated", "archived"]);
 
-/** The SwRS shown as a worked example when the report holds it. */
-export const EXAMPLE_SWRS_ID = "SwRS-MDOKFSTUDIO-EDIT-001";
+/**
+ * The SwRS shown as a worked example when the report holds it: the radio choice list, something Studio adds
+ * to Markdown (it is not plain GFM), so the example shows what is specific to this project.
+ */
+export const EXAMPLE_SWRS_ID = "SwRS-MDOKFSTUDIO-MDEXT-005";
+
+/**
+ * The file the code excerpt of the example comes from when it holds a marker of `EXAMPLE_SWRS_ID`: the file whose
+ * marker sits right above the function that implements the behaviour. Otherwise the first listed file that holds one.
+ */
+export const EXAMPLE_CODE_FILE = "src/core/render/radioGroups.ts";
 
 /** Colour of each of the 12 product areas, in the order of the areas; the only colour that means something besides the paths. */
 const AREA_COLOURS = ["#c2410c", "#be185d", "#7c3aed", "#4338ca", "#1d4ed8", "#0369a1", "#0f766e", "#047857",

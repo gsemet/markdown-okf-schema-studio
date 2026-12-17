@@ -23,6 +23,7 @@ import { EXTENSION_ROOT } from "../reportPaths";
 import { pageDocument, renderMarkdownBody } from "./buildSite";
 import { fixtureReport, fixtureTrace } from "./requirementsViewer/fixture";
 import { TRACE_FILE_NAME, type ViewerModel } from "./requirementsViewer/model";
+import { readExampleFiles, withExampleFiles } from "./requirementsViewer/realExample";
 import { viewerPages, writeViewerPages } from "./requirementsViewer/write";
 
 const TYPES: Readonly<Record<string, string>> = {
@@ -60,7 +61,8 @@ function site(): Promise<BuiltSite> {
     }
     const reports = path.join(root, "reports-input");
     fs.mkdirSync(reports);
-    fs.writeFileSync(path.join(reports, "requirements-report.json"), fixtureReport());
+    // The example requirement lists the files its real requirement file lists, so the home page shows real excerpts.
+    fs.writeFileSync(path.join(reports, "requirements-report.json"), withExampleFiles(fixtureReport(), readExampleFiles(EXTENSION_ROOT)));
     fs.writeFileSync(path.join(reports, TRACE_FILE_NAME), fixtureTrace());
     const model = writeViewerPages(root, path.join(reports, "requirements-report.json"), EXTENSION_ROOT);
     assert.ok(model, "the fixture report loads");
@@ -303,5 +305,75 @@ test("the requirements home shows ten cards in two rows of five", async (t) => {
     assert.equal(rows.length, 2, `two rows: ${tops.join(", ")}`);
     for (const top of rows) assert.equal(tops.filter((candidate) => candidate === top).length, 5, `five cards at ${top}`);
     await page.close();
+  });
+});
+
+/** What a test reads of the example excerpts of the requirements home, run in the page. */
+interface ExcerptFacts {
+  readonly lines: number;
+  readonly emphasised: number;
+  readonly emphasisedBackground: string;
+  readonly otherBackground: string;
+  readonly bandReachesEnd: boolean;
+  readonly scrolls: boolean;
+  readonly gutter: readonly { readonly content: string; readonly number: string; readonly width: number; readonly select: string; readonly copied: boolean }[];
+  readonly colour: { readonly named: string; readonly drawn: string } | undefined;
+}
+
+test("the requirements home shows the radio example in coloured code with a numbered gutter and a full-width band", async (t) => {
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-001#S1
+  await withSite(t, async (open, { homeDir }) => {
+    for (const width of [1128, 600]) {
+      const page = await open(`${homeDir}/`, width);
+      const blocks = await page.evaluate((): ExcerptFacts[] => [...document.querySelectorAll(".req-example pre")].map((pre) => {
+        const lines = [...pre.querySelectorAll<HTMLElement>(".myst-code-line")];
+        const emphasised = lines.filter((line) => line.classList.contains("myst-code-line-emphasized"));
+        const other = lines.find((line) => !line.classList.contains("myst-code-line-emphasized"));
+        const backgroundOf = (line: HTMLElement | undefined) => (line ? getComputedStyle(line).backgroundColor : "");
+        const code = pre.querySelector("code") as HTMLElement;
+        const scrolled = pre.scrollLeft;
+        pre.scrollLeft = pre.scrollWidth;
+        const widest = Math.max(...lines.map((line) => line.getBoundingClientRect().width));
+        const bandReachesEnd = emphasised.every((line) => line.getBoundingClientRect().width >= pre.scrollWidth - 1 && line.getBoundingClientRect().right >= code.getBoundingClientRect().right - 1) && widest >= pre.scrollWidth - 1;
+        pre.scrollLeft = scrolled;
+        const token = pre.querySelector<HTMLElement>('span[class*="sl-"]');
+        const named = token ? /\bsl-([0-9a-f]{6})\b/u.exec(token.className)?.[1] : undefined;
+        return {
+          lines: lines.length,
+          emphasised: emphasised.length,
+          emphasisedBackground: backgroundOf(emphasised[0]),
+          otherBackground: backgroundOf(other),
+          bandReachesEnd,
+          scrolls: pre.scrollWidth > pre.clientWidth,
+          gutter: lines.map((line) => {
+            const before = getComputedStyle(line, "::before");
+            return {
+              content: before.content.replace(/^"|"$/gu, ""), number: line.dataset.lineNumber ?? "", width: Number.parseFloat(before.width),
+              select: before.userSelect, copied: (line.textContent ?? "").startsWith(line.dataset.lineNumber ?? "\u0000"),
+            };
+          }),
+          colour: token && named ? { named, drawn: getComputedStyle(token).color } : undefined,
+        };
+      }));
+      assert.equal(blocks.length, 2, `${width} px: the code excerpt and the test excerpt`);
+      for (const block of blocks) {
+        assert.ok(block.lines >= 3, `${width} px: lines`);
+        assert.equal(block.emphasised, 1, `${width} px: one highlighted line`);
+        assert.notEqual(block.emphasisedBackground, block.otherBackground, `${width} px: the band has its own background`);
+        assert.ok(block.bandReachesEnd, `${width} px: the band spans the longest line, also scrolled to the end`);
+        for (const entry of block.gutter) {
+          assert.equal(entry.content, entry.number, `${width} px: the gutter shows the line number`);
+          assert.ok(entry.width > 0 && entry.select === "none", `${width} px: the gutter is a column the reader cannot select`);
+          assert.ok(!entry.copied, `${width} px: the number is not in the text`);
+        }
+        assert.ok(block.colour, `${width} px: a coloured token`);
+        const [red, green, blue] = [0, 2, 4].map((offset) => Number.parseInt((block.colour?.named ?? "").slice(offset, offset + 2), 16));
+        assert.equal(block.colour?.drawn, `rgb(${red}, ${green}, ${blue})`, `${width} px: the light colour of the class wins over the dark one`);
+      }
+      if (width === 600) assert.ok(blocks.some((block) => block.scrolls), "at 600 px a block scrolls in its own box");
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      assert.ok(overflow <= 0, `${width} px: the page does not scroll sideways (${overflow} px)`);
+      await page.close();
+    }
   });
 });

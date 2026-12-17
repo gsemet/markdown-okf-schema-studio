@@ -192,6 +192,7 @@ pre code{font:inherit}
 .req-diagram .box-marker{stroke:var(--p1)}
 .req-diagram .box-cross{fill:none;stroke:var(--soft);stroke-width:2;stroke-dasharray:6 5}
 .req-diagram .name{font:600 17px var(--sans);fill:var(--ink)}
+.req-diagram .row-label{font:600 14px var(--sans);fill:var(--ink)}
 .req-diagram .mono{font:12px var(--mono);fill:var(--p1)}
 .req-diagram .note{font:13.5px var(--sans);fill:var(--soft)}
 .req-diagram .arrow,.req-diagram .arrow-cross{stroke:var(--soft);stroke-width:2.5;fill:none}
@@ -201,6 +202,12 @@ pre code{font:inherit}
 .req-example h4{font:19px var(--serif);margin:4px 0 6px}
 .req-kind{font:600 12.5px var(--sans);color:var(--soft);margin:12px 0 4px}
 .req-missing{color:var(--soft);font-style:italic;font-size:14.5px}
+/* the excerpts of the example: the line numbers of the file in a gutter drawn from data-line-number (never copied), a band on the marker line as wide as the longest line */
+.req-example pre{padding:10px 0}
+.req-example pre code{display:block;min-width:max-content}
+.req-example .myst-code-line{display:block;padding:0 12px}
+.req-example .myst-code-line::before{content:attr(data-line-number);display:inline-block;width:4ch;margin-right:1.5ch;text-align:right;color:var(--soft);user-select:none}
+.req-example .myst-code-line-emphasized{background:var(--code-bg);box-shadow:inset 3px 0 0 var(--p1)}
 .req-stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;margin:14px 0}
 .req-stat{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}
 .req-stat strong{font:400 28px var(--serif)}

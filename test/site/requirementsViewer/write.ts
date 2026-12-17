@@ -4,7 +4,7 @@ import * as path from "node:path";
 import { SITE_CSS } from "../siteTheme";
 import { SITE_URL, escapeHtml, socialMetaTags, writeCardPictures, type SocialCard } from "../socialCard";
 import { viewerCards } from "./cards";
-import { homePage } from "./home";
+import { EXAMPLE_CODE_CSS, homePage } from "./home";
 import { REQUIREMENTS_REPORT_PATH, currentCommit, loadRequirementsModel, type ViewerModel } from "./model";
 import { renderUseCaseDiagrams, type UseCaseDiagram } from "./useCaseDiagram";
 import { areaPage, behaviourPage, useCasePage } from "./pages";
@@ -54,7 +54,7 @@ ${socialMetaTags(card)}
 }
 
 /**
- * Writes the pages, the search index, the stylesheet (the shared site stylesheet then viewer.css), the script and the redirect.
+ * Writes the pages, the search index, the stylesheet (the shared site stylesheet then viewer.css, then the token colours of the example), the script and the redirect.
  * A missing or broken report writes the home with a notice and the redirect only; it never throws.
  */
 export function writeViewerPages(
@@ -69,8 +69,8 @@ export function writeViewerPages(
   const folder = path.join(siteRoot, VIEWER_DIR);
   fs.mkdirSync(folder, { recursive: true });
   const source = path.join(root, "test", "site", "requirementsViewer");
-  // The one stylesheet source: the shared site stylesheet first, then the viewer's own rules.
-  fs.writeFileSync(path.join(folder, "viewer.css"), `${SITE_CSS}\n${fs.readFileSync(path.join(source, "viewer.css"), "utf8")}`);
+  // The one stylesheet source: the shared site stylesheet first, then the viewer's own rules, then the colours of the code tokens of the example.
+  fs.writeFileSync(path.join(folder, "viewer.css"), `${SITE_CSS}\n${fs.readFileSync(path.join(source, "viewer.css"), "utf8")}\n${EXAMPLE_CODE_CSS}\n`);
   fs.copyFileSync(path.join(source, "viewer.js"), path.join(folder, "viewer.js"));
   fs.writeFileSync(path.join(folder, "search-index.js"), searchIndexScript(model));
   const pages = viewerPages(model, root);

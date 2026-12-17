@@ -2,6 +2,15 @@
 
 ## 2026-12-17
 
+### Home page example in coloured code and a three-row diagram: SwRS-MDOKFSTUDIO-DELIV-001 S1, S3 and S7 reworded; no SwRS added
+
+Reason: the example of the site Requirements home showed a requirement whose marker excerpts were plain text, the code excerpt could come from a file where the marker sits far from the code, the test marker never matched (it ends with its scenario), and an unreadable file produced a sentence instead of a clean page. The diagram drew its boxes at uneven heights.
+
+- S1: the example shows the statement and a scenario of one real requirement (the radio choice list, SwRS-MDOKFSTUDIO-MDEXT-005) with the marker comment of its code and of its test, in coloured code with the file's line numbers and the marker line highlighted; a marker that names a scenario counts.
+- S3: an excerpt whose file cannot be read, or holds no marker of the requirement, is left out with its caption; no sentence stands in its place and the statement and the scenario stay. The intent of the old assertion "could not be read" changed accordingly.
+- S7: the diagram has three labelled rows (Requirements, Code, Tests), the boxes of a row sharing the same top, and no arrow crossing a box, a label or another arrow.
+- Tests and Verification notes of DELIV-001 updated; the browser test checks the band, the gutter and the colour of the excerpts at 1128 px and 600 px.
+
 ### GFM spec examples as evidence for the gfm requirements; no SwRS added
 
 Reason: the `gfm` scope said the parser was presumed conformant; no test compared it with the GFM spec. Representative examples of the five extension sections of the GFM spec 0.29-gfm now run as evidence, and the guidelines and the requirements site say "checked against representative examples of the GFM spec, known deviations listed".

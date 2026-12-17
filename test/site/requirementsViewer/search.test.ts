@@ -2,7 +2,7 @@ import * as assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { fixtureReport } from "./fixture";
-import { parseRequirementsReport } from "./model";
+import { EXAMPLE_SWRS_ID, parseRequirementsReport } from "./model";
 import { searchIndex, searchIndexScript } from "./searchIndex";
 
 test("search index entries: areas, use cases, behaviours, files, retired flagged", () => {
@@ -22,7 +22,7 @@ test("search index entries: areas, use cases, behaviours, files, retired flagged
   ]);
   const file = kinds("File").find((item) => item.t === "src/a.ts");
   assert.equal(file?.n, 5, "five active behaviours carry the file");
-  assert.equal(file?.h, "gfm/SwRS-MDOKFSTUDIO-EDIT-001/");
+  assert.equal(file?.h, `gfm/${EXAMPLE_SWRS_ID}/`);
   assert.ok(kinds("File").some((item) => item.t === "test/integration/a.test.ts" && item.s === "test"));
   for (const item of items.filter((candidate) => candidate.k === "Use case" || candidate.k === "Behaviour")) {
     assert.ok(item.i !== undefined && /^(?:StRS|SwRS)-/u.test(item.i), `${item.t} carries its full ID`);

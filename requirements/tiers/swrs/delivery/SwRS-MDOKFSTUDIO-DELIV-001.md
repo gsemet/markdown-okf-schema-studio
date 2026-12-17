@@ -58,10 +58,13 @@ requirements from the okfreq report or states that the report was not generated.
   marker) and 2 retired SwRS, whose lifecycle is written in req_lifecycle
 - WHEN the site is built
 - THEN requirements/ shows the three layers and the areas, explains what the requirements are and
-  why they are kept, holds the chain diagram with the marker comments of one real requirement read
-  from its source and test files, and the CI checks that keep them in sync, shows 50% of the 2
-  marker targets implemented and 100% tested, counts the retired SwRS apart under "Retired
-  requirements", and the Requirements link of every page of the site points to requirements/
+  why they are kept, holds the chain diagram, the statement and a scenario of one real requirement
+  with the marker comment of its code and the marker comment of its test, each read from a source
+  file and shown in coloured code with the line numbers of the file and the marker line
+  highlighted (a marker that names a scenario counts), and the CI checks that keep them in sync,
+  shows 50% of the 2 marker targets implemented and 100% tested, counts the retired SwRS apart
+  under "Retired requirements", and the Requirements link of every page of the site points to
+  requirements/
 
 ### Scenario S2 (nominal): Old address
 
@@ -76,7 +79,8 @@ requirements from the okfreq report or states that the report was not generated.
 - WHEN the site is built
 - THEN the build still succeeds and requirements/ holds the diagram and the text "The
   requirements report was not generated", with no figures and no area page; a marker file that
-  cannot be read shows its path only
+  cannot be read, or that holds no marker of the requirement, is left out with its caption, and no
+  sentence takes its place, and the statement and the scenario stay
 
 ### Scenario S4 (boundary): Nothing to measure
 
@@ -108,7 +112,9 @@ requirements from the okfreq report or states that the report was not generated.
 
 - GIVEN the site built, with or without a report
 - WHEN a reader reads "How it works" on requirements/
-- THEN the diagram shows the StRS, the SwRS derived from it, the cross-cutting rules, the code with
+- THEN the diagram has three labelled rows, Requirements, Code and Tests, with the boxes of a row
+  sharing the same top and no arrow crossing a box, a label or another arrow, and shows the StRS, the
+  SwRS derived from it, the cross-cutting rules, the code with
   `@implements_req` pointing at the SwRS, a `@tests_req` box at the SwRS saying a test of any level (unit,
   contract, simulated VS Code host or integration) checks one scenario, a `@tests_req` box at the StRS saying a
   test walks a path on the simulated VS Code host, and an `@accepts_req` box at the StRS saying a test walks
@@ -126,7 +132,22 @@ requirements from the okfreq report or states that the report was not generated.
   "paths and scenarios are read from the frontmatter and joined with the trace markers" and "without
   the trace the declared counts stay and no file is listed" in model.test.ts, and "the trace file
   next to the report feeds the path and scenario counts; without it the build still passes" in
-  write.test.ts. Markers (S7): "home: the diagram shows where each marker sits" in home.test.ts. The
+  write.test.ts. Markers (S7): "home: the diagram shows where each marker sits" and "home: the diagram
+  has three labelled rows, straight arrows that cross nothing and heads on their targets" in
+  home.test.ts. The example (S1, S3): the code excerpt comes from the file the page prefers
+  (src/core/render/radioGroups.ts, the constant EXAMPLE_CODE_FILE in model.ts) and, when that file
+  holds no marker, from the first listed file that holds one; the test excerpt comes from the first
+  listed test file that holds a marker. The tests "marker snippets: an id alone or with a fragment is a
+  marker, a longer id or a marker after code is not", "home: the example shows the code from the
+  preferred file and the test from the first listed file that holds a marker", "home: the shipped
+  example shows the radio list requirement with its two excerpts in coloured code", "home: every
+  colour of the excerpts reads on the code block and on the band", "home: a file of an unknown type
+  shows plain escaped code with the file's line numbers and the marker line highlighted", "home: an
+  excerpt that is missing, unreadable or without marker is left out and the rest of the example stays"
+  and "marker snippets come from the repository files and an excerpt that cannot be read is left
+  out" are in home.test.ts. In a real browser, at 1128 px and 600 px, "the requirements home shows the
+  radio example in coloured code with a numbered gutter and a full-width band" in
+  test/site/siteLayout.browser.test.ts checks the band, the gutter, the colour and the sideways scroll. The
   ten cards in two rows of five at a 1128 px window (S5): "the requirements home shows ten cards in two rows
   of five" in test/site/siteLayout.browser.test.ts.
 - Criteria: The counts, the percentages and the degraded text match the fixture; the navigation of
