@@ -23,6 +23,7 @@ import { IDENTIFIER_ATTRIBUTES } from "../../core/comments/threadChangeLines";
 import type { LineShift } from "../../core/comments/threadChangeUpdate";
 import type { ContentPatchDelta } from "../../core/protocol/hostToPage";
 import { shiftAttributes, shiftIdentifierList } from "../../core/render/attributeShift";
+import type { ContentDelta } from "./contentChange";
 import { renumberedPosition, renumberedSource } from "./contentMorphThreadChange";
 
 // @implements_req SwRS-MDOKFSTUDIO-WORK-015
@@ -158,7 +159,7 @@ export interface ContentMorph {
   applyDelta(
     container: Element,
     delta: ContentPatchDelta,
-  ): { ok: true; freshElements: Element[]; kept: number; inserted: number } | { ok: false };
+  ): { ok: true; freshElements: Element[]; kept: number; inserted: number; change: ContentDelta } | { ok: false };
 }
 
 interface Recorded {
@@ -492,6 +493,8 @@ export function installContentMorph(
         described.map((entry) => entry?.key),
       );
       const freshElements: Element[] = [];
+      const movedElements: Element[] = [];
+      const removedElements: Element[] = [];
       const middle: Element[] = [];
       const ordered: Node[] = [];
       const wanted = new Set<Node>();
@@ -510,7 +513,10 @@ export function installContentMorph(
           wanted.add(child);
           return;
         }
-        if (moved) recorded.position = entry.position;
+        if (moved) {
+          recorded.position = entry.position;
+          movedElements.push(old);
+        }
         middle.push(old);
         ordered.push(old);
         wanted.add(old);
@@ -527,7 +533,10 @@ export function installContentMorph(
         let cursor: Node | null = hostElements[prefixEnd]!;
         while (cursor && cursor !== endAnchor) {
           const nextSibling: Node | null = cursor.nextSibling;
-          if (!wanted.has(cursor)) container.removeChild(cursor);
+          if (!wanted.has(cursor)) {
+            container.removeChild(cursor);
+            if (oldMiddleSet.has(cursor)) removedElements.push(cursor as Element);
+          }
           cursor = nextSibling;
         }
       }
@@ -540,7 +549,8 @@ export function installContentMorph(
       }
 
       // Shift source positions on kept suffix elements only when lines or block indices moved.
-      if (delta.suffixLineDelta !== 0 || delta.suffixBlockDelta !== 0) {
+      const suffixShifted = delta.suffixLineDelta !== 0 || delta.suffixBlockDelta !== 0;
+      if (suffixShifted) {
         for (let i = suffixStart; i < contentCount; i += 1) {
           const el = hostElements[i]!;
           shiftSubtreePositions(el, delta.suffixLineDelta, delta.suffixBlockDelta);
@@ -560,12 +570,27 @@ export function installContentMorph(
         }
       }
 
+      const before = prefixEnd > 0 ? hostElements[prefixEnd - 1] : undefined;
+      const after = suffixStart < contentCount ? hostElements[suffixStart] : undefined;
+      const suffix = suffixShifted ? hostElements.slice(suffixStart, contentCount) : [];
       hostElements.splice(prefixEnd, suffixStart - prefixEnd, ...middle);
       return {
         ok: true,
         freshElements,
         kept: prefixEnd + (contentCount - suffixStart) + (middle.length - freshElements.length),
         inserted: freshElements.length,
+        change: {
+          whole: false,
+          added: freshElements,
+          removed: removedElements,
+          moved: movedElements,
+          suffix,
+          range: middle,
+          neighbours: [...(before ? [before] : []), ...middle, ...(after ? [after] : [])],
+          lineDelta: delta.suffixLineDelta,
+          ...(before ? { before } : {}),
+          ...(after ? { after } : {}),
+        },
       };
     },
   };

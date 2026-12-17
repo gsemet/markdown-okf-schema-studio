@@ -13,6 +13,7 @@ import { showChartError } from "./chartError";
 import { chartTooltip, hideChartTooltip } from "./chartTooltip";
 import { createChartViewCache, type ChartViewEntry } from "./chartViewCache";
 import { createDiagramScheduler } from "./diagramQueue";
+import { replacedElements } from "./replacedRoots";
 import { sizeDrawnDiagram } from "./figureSizes";
 import { diagramKey } from "./mermaidCache";
 import { mountChart } from "./vegaView";
@@ -137,9 +138,9 @@ const scheduler = createDiagramScheduler<HTMLElement>({
 
 scheduler.enqueue(Array.from(document.querySelectorAll<HTMLElement>(chartSelector)));
 
-document.addEventListener("studio:content-replaced", () => {
+document.addEventListener("studio:content-replaced", (event) => {
   scheduler.enqueue(() =>
-    Array.from(document.querySelectorAll<HTMLElement>(chartSelector))
+    replacedElements<HTMLElement>(document, event, chartSelector)
       .filter((chart) => chart.dataset.renderState === undefined),
   );
 });

@@ -7,13 +7,15 @@
  * changes.
  */
 
+import { addsOrRemoves, type ContentChange } from "./contentChange";
+
 type TabsDocument = Pick<Document, "addEventListener" | "querySelectorAll" | "getElementById">;
 
 const ARROWS = new Set(["ArrowLeft", "ArrowRight", "Home", "End"]);
 
 export interface TabsControl {
   /** Puts the remembered selections back on the current content (after a load or a content patch). */
-  apply(): void;
+  apply(change?: ContentChange): void;
   /**
    * Shows the tab of `panel` the way a click does (the choice is remembered, the sets of its sync
    * group follow, the focus does not move). True when the tab shown by a set changed.
@@ -121,7 +123,10 @@ export function installTabs(document: TabsDocument, onChange?: () => void): Tabs
 
   return {
     // @implements_req SwRS-MDOKFSTUDIO-MYST-023
-    apply() {
+    apply(change) {
+      // The set a tab belongs to is told by its position among the sets: a patch that made or took
+      // out no set leaves every kept set as it was, showing its tab.
+      if (change && !addsOrRemoves(change, ".myst-tab-set")) return;
       const sets = tabSets();
       sets.forEach((set, position) => {
         const tabs = tabsOf(set);

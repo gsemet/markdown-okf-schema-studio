@@ -15,6 +15,15 @@ class FakeElement {
   hasAttribute(name: string) { return this.attrs.has(name); }
   removeAttribute(name: string) { this.attrs.delete(name); }
   append<T extends FakeElement>(child: T): T { child.parentElement = this; this.children.push(child); return child; }
+  matches(selector: string): boolean {
+    return selector.split(",").map((part) => part.trim().replace(/^\[|\]$/g, "")).some((name) => this.attrs.has(name));
+  }
+  querySelectorAll(selector: string): FakeElement[] {
+    const found: FakeElement[] = [];
+    const walk = (node: FakeElement) => { for (const child of node.children) { if (child.matches(selector)) found.push(child); walk(child); } };
+    walk(this);
+    return found;
+  }
   contains(other: FakeElement): boolean {
     for (let node: FakeElement | null = other; node; node = node.parentElement) if (node === this) return true;
     return false;
@@ -37,9 +46,12 @@ function setup() {
     walk(root);
     return found;
   };
+  // The queries of the whole page: a patch of a delta makes none.
+  const queries = { count: 0 };
   const document = {
     documentElement: root,
     querySelectorAll: (selector: string) => {
+      queries.count += 1;
       const names = selector.split(",").map((part) => part.trim().replace(/^\[|\]$/g, ""));
       return all().filter((element) => names.some((name) => element.attrs.has(name)));
     },
@@ -48,7 +60,7 @@ function setup() {
   const block = (parent: FakeElement, line: number, end?: number) =>
     parent.append(new FakeElement("div", { "data-line": String(line), ...(end ? { "data-end-line": String(end) } : {}) }));
   const marked = () => all().filter((element) => element.attrs.has("data-sphinx-preview-changed"));
-  return { root, main, marks, block, marked };
+  return { root, main, marks, block, marked, queries };
 }
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-034#S1
@@ -313,4 +325,59 @@ test("CR 463: a click on a bar or a marker passes its target on, except in edit 
   page.html.setAttribute("data-sphinx-preview-edit-mode", "on");
   click({ target: children[0] });
   assert.equal(clicked.length, 2, "edit mode takes the click away");
+});
+
+/** A patch that made `added`, took out `removed` and moved no line, as the page tells it. */
+const patch = (added: FakeElement[], removed: FakeElement[] = [], lineDelta = 0) => ({
+  whole: false as const, added, removed, moved: [], suffix: [], range: added, neighbours: added, lineDelta,
+}) as never;
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-034#S1
+test("CR 633: a patch that made a block marks it, keeps the marks of the others and queries nothing of the page", () => {
+  const { main, marks, block, marked, queries } = setup();
+  const first = block(main, 2);
+  const last = block(main, 8);
+  marks.setRanges([{ start: 2, end: 2 }, { start: 5, end: 5 }, { start: 8, end: 8 }]);
+  assert.deepEqual(marked(), [first, last]);
+  main.children.splice(1, 0, new FakeElement("div", { "data-line": "5" }));
+  const made = main.children[1]!;
+  made.parentElement = main;
+  queries.count = 0;
+  marks.apply(patch([made]));
+  assert.deepEqual(new Set(marked()), new Set([first, made, last]));
+  assert.equal(queries.count, 0, "the patch of a delta reads no element outside the blocks it made");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-034#S1
+test("CR 633: the mark of a block a patch took out is dropped, and the same ranges again change nothing", () => {
+  const { main, marks, block, marked, queries } = setup();
+  const kept = block(main, 2);
+  const old = block(main, 5);
+  marks.setRanges([{ start: 2, end: 2 }, { start: 5, end: 5 }]);
+  main.children.splice(main.children.indexOf(old), 1);
+  old.parentElement = null;
+  marks.apply(patch([], [old]));
+  assert.deepEqual(marked(), [kept]);
+  queries.count = 0;
+  marks.setRanges([{ start: 2, end: 2 }, { start: 5, end: 5 }]);
+  assert.deepEqual(marked(), [kept]);
+  assert.equal(queries.count, 0, "the same ranges after a patch leave the marks");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-034#S1
+test("CR 633: with other ranges, or after a patch that moved lines, the marks are those of a full render", () => {
+  const { main, marks, block, marked } = setup();
+  const one = block(main, 2);
+  const two = block(main, 5);
+  marks.setRanges([{ start: 2, end: 2 }]);
+  const added = block(main, 9);
+  marks.apply(patch([added]));
+  marks.setRanges([{ start: 5, end: 9 }]);
+  assert.deepEqual(new Set(marked()), new Set([two, added]));
+  assert.equal(one.hasAttribute("data-sphinx-preview-changed"), false);
+  two.setAttribute("data-line", "6");
+  added.setAttribute("data-line", "10");
+  const fresh = block(main, 3);
+  marks.apply(patch([fresh], [], 1));
+  assert.deepEqual(marked(), [two], "ranges 5 to 9 on the lines that moved: line 6 only");
 });

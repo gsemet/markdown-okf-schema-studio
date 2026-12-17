@@ -8,6 +8,7 @@
  * page that has every handle.
  */
 
+import type { ContentChange } from "../modules/contentChange";
 import type { HandleZone, PageRuntime } from "./pageRuntime";
 
 // @implements_req SwRS-MDOKFSTUDIO-EDIT-138
@@ -88,7 +89,7 @@ export function installHandleZone(rt: PageRuntime): HandleZone {
     widthAfter(before);
   }
 
-  function contentChanged(): void {
+  function contentChanged(change?: ContentChange): void {
     held = false;
     built.clear();
     everything = false;
@@ -96,7 +97,7 @@ export function installHandleZone(rt: PageRuntime): HandleZone {
       // A handle that held the focus lets it go, as a rebuilt one does.
       build(true, true);
       // The blank-line blocks sit after the bar above them: they are placed again now the bars are there.
-      if (rt.blankLines.blocks().length > 0) rt.blankLines.refresh();
+      if (rt.blankLines.blocks().length > 0) rt.blankLines.refresh(change);
       return;
     }
     // With edit mode off a patch leaves no handle of the old blocks behind.

@@ -8,6 +8,7 @@
  */
 
 import type { RevealScroll } from "../../core/protocol/hostToPage";
+import { changedLines, type ContentChange } from "../modules/contentChange";
 import { measureLineTops } from "../modules/lineTops";
 import {
   frontmatterRowFor,
@@ -283,8 +284,16 @@ export function installLineMarker(rt: PageRuntime): LineMarker {
     if (startsAnEdit() || context.documentId !== markedDocumentId) clear();
     else place(false);
   });
-  rt.bus.on("contentReplaced", () => {
-    if (line !== undefined) rt.scroll.stabilizeLayout();
+  // The marker settles again when the patch can have moved its line: a patch of a delta that moved no line
+  // and changed no block at the marked line leaves it where it is (the measure of the patch placed it).
+  const marksChange = (change: ContentChange | undefined): boolean => {
+    if (line === undefined) return false;
+    if (!change || change.whole || change.lineDelta !== 0) return true;
+    const span = changedLines(change);
+    return !span || (line >= span.from && line <= span.to);
+  };
+  rt.bus.on("contentReplaced", (change) => {
+    if (marksChange(change)) rt.scroll.stabilizeLayout();
   });
 
   return {

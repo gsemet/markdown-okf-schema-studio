@@ -5,6 +5,7 @@
  * The order in which these listeners are bound matters (see `../runtime.ts`).
  */
 
+import { inAdded, type ContentChange } from "../modules/contentChange";
 import { linkActivationEdits } from "./linkEditing";
 import { MAPPINGS_SELECTOR, type PageInput, type PageRuntime } from "./pageRuntime";
 
@@ -109,28 +110,34 @@ export function installPageInput(rt: PageRuntime): PageInput {
   }
 
   // @implements_req SwRS-MDOKFSTUDIO-FM-005
-  function applyDescriptionVisibility(): void {
+  function applyDescriptionVisibility(change?: ContentChange): void {
     const collapsed = state.descriptionsCollapsed;
     document.documentElement?.setAttribute("data-okf-descriptions-collapsed", String(collapsed));
-    document.querySelectorAll("[data-okf-description-toggle]").forEach((button) => {
+    // The controls of a patch are those of the blocks it made: a kept block has them already.
+    const within = (selector: string): Element[] =>
+      change && !change.whole ? inAdded(change, selector) : Array.from(document.querySelectorAll(selector));
+    within("[data-okf-description-toggle]").forEach((button) => {
       const label = collapsed ? "Expand Description column" : "Collapse Description column";
       button.setAttribute("aria-expanded", String(!collapsed));
       button.setAttribute("aria-label", label);
       button.setAttribute("title", label);
     });
-    document.querySelectorAll(".okf-info-row th[colspan]").forEach((cell) => {
+    within(".okf-info-row th[colspan]").forEach((cell) => {
       const withDocs = cell.closest(".okf-properties-docs");
       cell.setAttribute("colspan", withDocs && !collapsed ? "3" : "2");
     });
   }
 
   // @implements_req SwRS-MDOKFSTUDIO-FM-019
-  function applyFrontmatterVisibility(): void {
+  function applyFrontmatterVisibility(change?: ContentChange): void {
     const collapsed = state.frontmatterCollapsed;
     // A freshly rendered table is expanded already: nothing to write until a press collapsed it.
     if (!collapsed && document.documentElement?.getAttribute("data-okf-frontmatter-collapsed") === null) return;
     document.documentElement?.setAttribute("data-okf-frontmatter-collapsed", String(collapsed));
-    document.querySelectorAll("[data-okf-frontmatter-toggle]").forEach((button) => {
+    const toggles = change && !change.whole
+      ? inAdded(change, "[data-okf-frontmatter-toggle]")
+      : Array.from(document.querySelectorAll("[data-okf-frontmatter-toggle]"));
+    toggles.forEach((button) => {
       const label = collapsed ? "Expand frontmatter properties" : "Collapse frontmatter properties";
       button.setAttribute("aria-expanded", String(!collapsed));
       button.setAttribute("aria-label", label);

@@ -7,6 +7,8 @@
  * actions again, so a mutation observer marks what appears while the mode lasts.
  */
 
+import { elementsWithin } from "../modules/elementsWithin";
+
 // @implements_req SwRS-MDOKFSTUDIO-EMBED-021
 /** The selectors of the controls a read-only Studio shows unavailable, one per control. */
 export const WRITE_CONTROL_SELECTORS: readonly string[] = [
@@ -34,8 +36,11 @@ const NATIVE_DISABLE = new Set(["BUTTON", "INPUT", "TEXTAREA", "SELECT"]);
 
 /** The unavailable marks of a page. */
 export interface ReadonlyControls {
-  /** Marks (or, outside the read-only mode, frees) the write controls now in the page. */
-  refresh(): void;
+  /**
+   * Marks (or, outside the read-only mode, frees) the write controls now in the page; with `roots`, only
+   * the ones of those blocks, which is all a patch (or a mutation) that made only them can have brought.
+   */
+  refresh(roots?: readonly Element[]): void;
 }
 
 /** What the marks need of the page. */
@@ -76,6 +81,11 @@ function free(control: Element): void {
   control.removeAttribute(MARKER);
 }
 
+/** The elements the mutation `records` added. */
+function addedElements(records: readonly MutationRecord[]): Element[] {
+  return records.flatMap((record) => Array.from(record.addedNodes).filter((node): node is Element => node.nodeType === 1));
+}
+
 /** Installs the marks: they follow {@link ReadonlyControlsDeps.readonly} at each `refresh`. */
 export function installReadonlyControls(deps: ReadonlyControlsDeps): ReadonlyControls {
   const { document } = deps;
@@ -83,16 +93,20 @@ export function installReadonlyControls(deps: ReadonlyControlsDeps): ReadonlyCon
   // A page that was never read-only has nothing to free: a read-write page does no work here.
   let marked = false;
 
-  function refresh(): void {
+  function refresh(roots?: readonly Element[]): void {
     const unavailable = deps.readonly();
     if (!unavailable && !marked) return;
     marked = true;
+    // Taking the marks back (the mode changed) looks at the whole page.
+    const within = unavailable ? roots : undefined;
     for (const selector of WRITE_CONTROL_SELECTORS) {
-      document.querySelectorAll(selector).forEach(unavailable ? mark : free);
+      if (within) elementsWithin(within, selector).forEach(unavailable ? mark : free);
+      else document.querySelectorAll(selector).forEach(unavailable ? mark : free);
     }
     if (unavailable && !watching && deps.observer && document.body) {
       // The marks are attributes: the observer sees additions only, so it never feeds itself.
-      watching = new deps.observer(() => refresh());
+      // What the mutations added is all that can be new; a call without records looks at the whole page.
+      watching = new deps.observer((records?: MutationRecord[]) => refresh(records && addedElements(records)));
       watching.observe(document.body, { childList: true, subtree: true });
     } else if (!unavailable && watching) {
       watching.disconnect();

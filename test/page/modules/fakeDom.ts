@@ -15,6 +15,30 @@ export class FakeNode {
     return list[list.indexOf(this) + 1] ?? null;
   }
   remove(): void { this.parentNode?.removeChild(this); }
+  /** Whether the node is in the document (its top ancestor is the document). */
+  get isConnected(): boolean {
+    let top: FakeNode = this;
+    while (top.parentNode) top = top.parentNode;
+    return top instanceof FakeDocument;
+  }
+  /** The bits the page reads: 4 when `other` follows this node, 2 when it precedes it, 16 and 8 for the contained and containing. */
+  compareDocumentPosition(other: FakeNode): number {
+    if (other === this) return 0;
+    const path = (node: FakeNode): FakeNode[] => {
+      const found: FakeNode[] = [];
+      for (let current: FakeNode | null = node; current; current = current.parentNode) found.unshift(current);
+      return found;
+    };
+    const mine = path(this);
+    const theirs = path(other);
+    if (mine[0] !== theirs[0]) return 1;
+    let depth = 0;
+    while (mine[depth] === theirs[depth] && depth < mine.length && depth < theirs.length) depth += 1;
+    if (depth === mine.length) return 16 | 4;
+    if (depth === theirs.length) return 8 | 2;
+    const list = (mine[depth - 1] as FakeElement).childNodes;
+    return list.indexOf(theirs[depth]!) > list.indexOf(mine[depth]!) ? 4 : 2;
+  }
 }
 
 export class FakeText extends FakeNode {
@@ -34,6 +58,7 @@ export class FakeElement extends FakeNode {
     for (const [key, value] of Object.entries(attrs)) this.attrs.set(key, value);
   }
   get firstChild(): FakeNode | null { return this.childNodes[0] ?? null; }
+  get childElementCount(): number { return this.childNodes.filter((child) => child instanceof FakeElement).length; }
   get classList() { return { contains: (name: string) => this.matchesToken(`.${name}`) }; }
   getAttributeNames(): string[] { return [...this.attrs.keys()]; }
   get style() { return { setProperty: (name: string, value: string) => this.styles.set(name, value) }; }

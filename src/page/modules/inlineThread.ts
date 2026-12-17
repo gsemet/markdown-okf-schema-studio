@@ -1,4 +1,5 @@
 import { isApplePlatform } from "../pageSettings";
+import { inAdded, type ContentChange } from "./contentChange";
 import { undoKeyInField } from "./fieldUndoKey";
 
 export interface InlineThreadDeps {
@@ -24,7 +25,7 @@ export interface InlineThreadDeps {
 export function installInlineThreads(
   document: Document,
   deps: InlineThreadDeps,
-): { apply(): void } {
+): { apply(change?: ContentChange): void } {
   const lines = (comment: Element): { line: number; endLine: number } | undefined => {
     const line = Number(comment.getAttribute("data-line"));
     const endLine = Number(comment.getAttribute("data-end-line"));
@@ -120,9 +121,12 @@ export function installInlineThreads(
   };
 
   return {
-    apply() {
+    apply(change) {
       if (!deps.enabled) return;
-      document.querySelectorAll('.okf-comment[data-okf-comment-kind="thread"]').forEach((comment) => {
+      // A comment a patch kept has its controls already: only the blocks it made are looked at.
+      const selector = '.okf-comment[data-okf-comment-kind="thread"]';
+      const comments = change && !change.whole ? inAdded(change, selector) : Array.from(document.querySelectorAll(selector));
+      comments.forEach((comment) => {
         if (!comment.classList?.contains("okf-comment") || !comment.children) return;
         const body = Array.from(comment.children).find((child) => child.classList?.contains("okf-comment-body"));
         if (!body || body.querySelector("[data-okf-thread-actions]")) return;

@@ -9,6 +9,7 @@ import { FRAME, OUTLINE } from "./imageOverlay";
 import { installImageRetarget } from "./imageRetarget";
 import { isApplePlatform } from "../pageSettings";
 import { undoKeyInField } from "./fieldUndoKey";
+import { WHOLE_CHANGE, type ContentChange } from "./contentChange";
 
 /**
  * Review comments in the page (T42).
@@ -25,9 +26,12 @@ import { undoKeyInField } from "./fieldUndoKey";
  * content (O10). commentPlan.ts finds the places and commentPlacements.ts changes the page: when
  * the host posts the threads again, `setThreads` changes only the elements of the threads whose
  * place or state differs. The last threads are kept, so `apply()` puts them back on content that
- * was replaced by a patch: it removes what the page holds and places every thread again. A second
- * run gives the same page with new elements, unless a highlight starts or ends where two text nodes
- * touch: removing it leaves one node, in which a quote across that place is then found. Clicking a
+ * was replaced by a patch. A patch of a delta changes only the blocks it made, so only the threads
+ * that look at one of them, or that were not placed, are planned again (commentPlanMemory.ts) and the
+ * highlights of the others stay the same elements; a patch of the whole content plans every thread.
+ * The posted list that follows a patch plans only the threads whose data differs. A highlight that
+ * starts or ends where two text nodes touch can differ from a plan of every thread: removing it
+ * leaves one node, in which a quote across that place is then found. Clicking a
  * mark or badge opens a popover with the thread (author, date, plain-text bodies, resolved state).
  * When `hooks.reply` is given
  * (writable previews only, T43), the popover ends with a reply box: Reply or Cmd/Ctrl+Enter hands
@@ -83,6 +87,8 @@ export function installCommentThreads(
     resolve?: (threadId: string, resolved: boolean) => void;
     remove?: (threadId: string) => void;
     retarget?: (threadId: string, target: CodeTarget | ImageRetarget) => void;
+    /** Told each thread a plan visits: a test counts the threads planned again. The page gives none. */
+    planned?: (threadId: string) => void;
   },
   trace?: (event: string, detail: string) => void,
 ): {
@@ -91,8 +97,12 @@ export function installCommentThreads(
    * commentPlacements.ts).
    */
   setThreads(threads: unknown): boolean;
-  /** Places the threads again from nothing, after the content was replaced. */
-  apply(): void;
+  /**
+   * Puts the threads back on the content a patch changed. `change`: what the patch made, removed and
+   * moved; only the threads it concerns are planned again (commentPlanMemory.ts). Without it, or for
+   * a whole content, every thread is planned again.
+   */
+  apply(change?: ContentChange): void;
   close(): void;
   /** Whether a thread popover is open. */
   isOpen(): boolean;
@@ -138,7 +148,7 @@ export function installCommentThreads(
       else if (mark.getAttribute(name) !== value) mark.setAttribute(name, value);
     }
   };
-  const placements = createCommentPlacements(document, window, paintFocus, () => image.paint());
+  const placements = createCommentPlacements(document, window, paintFocus, () => image.paint(), hooks?.planned);
   // Its listeners come before the ones below: a press or a click on a grip stops there.
   const retarget = installCodeRetarget(document, window, {
     ...(hooks?.retarget ? { send: hooks.retarget } : {}),
@@ -158,8 +168,8 @@ export function installCommentThreads(
   });
 
   /** Places the threads, each with the target it waits for an answer on. */
-  const placeShown = (): boolean =>
-    placements.update(threads.map((thread) => image.shown(retarget.shown(thread))), retarget.dragged());
+  const placeShown = (change?: ContentChange): boolean =>
+    placements.update(threads.map((thread) => image.shown(retarget.shown(thread))), retarget.dragged(), change);
   const replaceShown = (): void => {
     retarget.clearGrips();
     placeShown();
@@ -332,12 +342,12 @@ export function installCommentThreads(
   // Places the threads in the page, from nothing when the content was replaced. An open popover
   // stays open (a render re-posts the same threads) when its thread is still there; the holder is
   // its mark, badge or orphan entry. Not while hidden. True when a block may have moved.
-  const place = (afresh: boolean): boolean => {
-    const moved = placeAgain(afresh);
+  const place = (afresh: boolean, change?: ContentChange): boolean => {
+    const moved = placeAgain(afresh, change);
     retarget.paint();
     return moved;
   };
-  const placeAgain = (afresh: boolean): boolean => {
+  const placeAgain = (afresh: boolean, change?: ContentChange): boolean => {
     const reopen = hidden() ? undefined : openId;
     const draft = replyInput()?.value;
     const asking = confirming;
@@ -346,7 +356,7 @@ export function installCommentThreads(
     image.cancelDrag();
     close();
     if (afresh) placements.pruneDisconnected();
-    const moved = placeShown();
+    const moved = placeShown(change);
     if (reopen === undefined) return moved;
     if (threads.length === 0) {
       trace?.("comment popover closed", `re-apply without threads, thread ${reopen}`);
@@ -676,7 +686,7 @@ export function installCommentThreads(
       threads = sanitize(next);
       return place(false);
     },
-    apply: () => { place(true); },
+    apply: (change) => { place(true, change ?? WHOLE_CHANGE); },
     close: () => close("closed by the page"),
     isOpen: () => popover !== undefined,
     // @implements_req SwRS-MDOKFSTUDIO-REVIEW-027

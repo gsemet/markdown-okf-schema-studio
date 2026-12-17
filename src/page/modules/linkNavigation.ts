@@ -1,4 +1,5 @@
 import type { PreviewLinkTargetsMessage } from "../../core/protocol/hostToPage";
+import type { ContentChange } from "./contentChange";
 
 export interface LinkRuntimeContext {
   documentId: string;
@@ -90,6 +91,9 @@ export function applyLinkHint(document: Document, link: Element, kind: string, t
   link.setAttribute("aria-describedby", icon.getAttribute("id") as string);
 }
 
+/** The most targets whose hint the page remembers; the host answers one per target of a link in view. */
+const MAX_KNOWN_HINTS = 2048;
+
 export function installLinkNavigation(
   document: Document,
   window: Window & typeof globalThis,
@@ -97,9 +101,16 @@ export function installLinkNavigation(
   context: LinkRuntimeContext,
   beforeNavigate?: (navigate: () => void) => void,
   editsInstead?: (event: Event) => boolean,
-): { rescan(): void; applyTargets(message: Pick<PreviewLinkTargetsMessage, "targets">): void } {
+): {
+  rescan(change?: ContentChange): void;
+  applyTargets(message: Pick<PreviewLinkTargetsMessage, "targets">): void;
+  knownHint(request: string): { state: string; title: string } | undefined;
+} {
   const selector = "a[data-sphinx-preview-navigation]";
-  let links = Array.from(document.querySelectorAll<HTMLAnchorElement>(selector));
+  let links = new Set<HTMLAnchorElement>(document.querySelectorAll<HTMLAnchorElement>(selector));
+  // What the host said of each target, so a link made by a patch gets its hint without the page reading
+  // the links of the whole document before the patch.
+  const hints = new Map<string, { state: string; title: string }>();
   const discovered = new Set<string>();
   const pending = new Set<string>();
   let scheduled = false;
@@ -152,7 +163,7 @@ export function installLinkNavigation(
     // comes back, the links forget their target and the ones in view are asked again.
     const refresh = (): void => {
       discovered.clear();
-      links = Array.from(document.querySelectorAll<HTMLAnchorElement>(selector));
+      links = new Set(document.querySelectorAll<HTMLAnchorElement>(selector));
       for (const link of links) {
         unobserve(link);
         observe(link);
@@ -189,19 +200,39 @@ export function installLinkNavigation(
   // the ones the content no longer holds and makes the target hints apply to the new links.
   return {
     // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-054
-    rescan(): void {
-      const next = Array.from(document.querySelectorAll<HTMLAnchorElement>(selector));
-      const kept = new Set<Element>(next);
+    rescan(change?: ContentChange): void {
+      if (change && !change.whole) {
+        // A patch of a delta: only the links of the blocks it took out and made are looked at.
+        const linksIn = (roots: readonly Element[]): HTMLAnchorElement[] => roots.flatMap((root) => [
+          ...(root.matches?.(selector) ? [root as HTMLAnchorElement] : []),
+          ...Array.from(root.querySelectorAll<HTMLAnchorElement>(selector)),
+        ]);
+        for (const link of linksIn(change.removed)) {
+          unobserve(link);
+          links.delete(link);
+        }
+        for (const link of linksIn(change.added)) {
+          links.add(link);
+          observe(link);
+        }
+        return;
+      }
+      const next = new Set<HTMLAnchorElement>(document.querySelectorAll<HTMLAnchorElement>(selector));
       // Links of the replaced content are detached: the observer must not keep them alive.
-      for (const link of links) if (!kept.has(link)) unobserve(link);
+      for (const link of links) if (!next.has(link)) unobserve(link);
       links = next;
       links.forEach(observe);
     },
+    knownHint: (request) => hints.get(request),
     // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-055
     // The host's answer to a discovery (previewLinkTargets, routed by the page once the host
     // message filter has matched it to this render): a hint per link, never a new target.
     applyTargets(message): void {
       for (const target of message.targets) {
+        // The oldest target is forgotten past the bound: a link to it then waits for the host's answer.
+        hints.delete(target.request);
+        hints.set(target.request, { state: target.kind as string, title: target.path ?? target.reason ?? target.request });
+        if (hints.size > MAX_KNOWN_HINTS) hints.delete(hints.keys().next().value as string);
         for (const link of links) {
           if (link.getAttribute("data-sphinx-preview-navigation") !== target.request) continue;
           applyLinkHint(document, link, target.kind as string, target.path ?? target.reason ?? target.request);

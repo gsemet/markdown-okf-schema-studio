@@ -7,6 +7,7 @@ import {
   type FoldBlock,
   type HeadingFolds,
 } from "../../core/state/headingFold";
+import type { ContentChange, ContentDelta } from "./contentChange";
 
 export interface HeadingFoldContext {
   documentId: string;
@@ -22,8 +23,11 @@ export interface HeadingFoldHooks {
 }
 
 export interface HeadingFold {
-  /** Applies the fold state to the content (call after the content changed). */
-  apply(): void;
+  /**
+   * Applies the fold state to the content (call after the content changed). After a patch that made and
+   * removed no heading, only the blocks it made and the heading before them are looked at.
+   */
+  apply(change?: ContentChange): void;
   /** Folds or unfolds the section of one heading of the content. */
   toggle(heading: Element): void;
   foldAll(): void;
@@ -112,6 +116,10 @@ export function installHeadingFold(
     vscode.setState?.({ ...(state && typeof state === "object" ? state : {}), headingFolds: folds });
   };
 
+  const write = (element: Element, name: string, value: string): void => {
+    if (element.getAttribute(name) !== value) element.setAttribute(name, value);
+  };
+
   // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-036
   const setToggle = (heading: HTMLElement, foldable: boolean, folded: boolean, text: string): void => {
     let toggle = Array.from(heading.children).find((child) => has(child, "data-okf-fold-toggle")) as
@@ -129,10 +137,11 @@ export function installHeadingFold(
       heading.insertBefore(toggle, heading.firstChild);
     }
     const label = `${folded ? "Unfold" : "Fold"} section: ${text}`;
-    toggle.setAttribute("aria-expanded", folded ? "false" : "true");
-    toggle.setAttribute("aria-label", label);
-    toggle.setAttribute("title", folded ? "Unfold section" : "Fold section");
-    heading.setAttribute("data-okf-fold", folded ? "closed" : "open");
+    // A write of the value it already has is still a change for the observers of the content.
+    write(toggle, "aria-expanded", folded ? "false" : "true");
+    write(toggle, "aria-label", label);
+    write(toggle, "title", folded ? "Unfold section" : "Fold section");
+    write(heading, "data-okf-fold", folded ? "closed" : "open");
   };
 
   const syncButton = (folded: boolean): void => {
@@ -149,7 +158,47 @@ export function installHeadingFold(
     return headingKeys.some((key, index) => key !== undefined && keys.has(key) && hasSection(levels, index));
   };
 
-  const apply = (): void => {
+  /**
+   * The patch made and removed no heading, so the keys and the sections of the other blocks are what they
+   * were: a block it made takes the hidden state of the block before it, and the heading right before the
+   * change gets or loses its chevron. Returns false when only the whole page can say (a folded heading
+   * that gets its first block).
+   */
+  const applyDelta = (change: ContentDelta): boolean => {
+    const blocks = change.neighbours;
+    const before = blocks[0] && !change.added.includes(blocks[0]) ? blocks[0] : undefined;
+    const level = before ? levelOf(before) : undefined;
+    let foldable = false;
+    if (before && level !== undefined) {
+      const next = before.nextElementSibling;
+      const nextLevel = next ? levelOf(next) : undefined;
+      foldable = next !== null && (nextLevel === undefined || nextLevel > level);
+      if (foldable && keys.size > 0 && before.getAttribute("data-okf-fold") === null) return false;
+    }
+    blocks.forEach((block, index) => {
+      if (!change.added.includes(block)) return;
+      const prev = blocks[index - 1];
+      const hide = prev !== undefined && (has(prev, "data-okf-folded")
+        || (levelOf(prev) !== undefined && prev.getAttribute("data-okf-fold") === "closed"));
+      if (hide) {
+        if (!has(block, "data-okf-folded")) block.setAttribute("data-okf-folded", "");
+        if (block.getAttribute("hidden") !== "until-found") block.setAttribute("hidden", "until-found");
+      } else if (has(block, "data-okf-folded")) {
+        block.removeAttribute("data-okf-folded");
+        block.removeAttribute("hidden");
+      }
+    });
+    if (before && level !== undefined) {
+      setToggle(before as HTMLElement, foldable, before.getAttribute("data-okf-fold") === "closed", headingText(before));
+    }
+    return true;
+  };
+
+  const touchesHeading = (change: ContentDelta): boolean =>
+    [...change.added, ...change.removed].some((block) => levelOf(block) !== undefined);
+
+  const apply = (change?: ContentChange): void => {
+    if (change && !change.whole && !touchesHeading(change) && applyDelta(change)) return;
     const { blocks, levels, keys: headingKeys } = layout();
     const folded = new Set<number>();
     headingKeys.forEach((key, index) => {

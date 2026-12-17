@@ -19,6 +19,13 @@ Reason: the `gfm` scope holds how GitHub Flavored Markdown renders, no Studio st
 Reason: the whole render of 100 000 characters of a, @ or a@ takes 0.5 to 2.7 s because of the slower MyST citation rule, which this change does not touch; the address scan alone takes 1 to 9 ms.
 
 - S7: the 100 000-character URL still renders in under 1 s; for a, @ and a@ the 1 s bound now covers the address scan (`bareAddresses.ts`), not the whole render. The Verification notes and criteria follow; the test already measured the scan alone and keeps its 1000 ms bound.
+### The page touches only the blocks an edit changed: SwRS-MDOKFSTUDIO-WORK-015 S17, SwRS-MDOKFSTUDIO-REVIEW-044 S6; no SwRS added
+
+Reason: after an edit the page ran each of its features on the whole document and planned every comment thread again, so a one-word edit cost the page more in a longer document.
+
+- SwRS-MDOKFSTUDIO-WORK-015: S17 (the page touches only the blocks an edit changed: five counters and the planned threads equal within 10 % at 250 and 1,000 blocks, tab and chip state by position equal to a whole-content patch); a Known issue names the limits (an edit in a block with an incoming-change mark, a line added or removed, and a blank-line block among the changed blocks).
+- SwRS-MDOKFSTUDIO-REVIEW-044: S6 (a content patch plans only the threads it concerns, in both passes); the Known issues are corrected: the first (each update searches the text of every thread) is replaced by the two limits that remain, the second (a content patch places every thread again) says what a patch of blocks keeps.
+- Markers moved with the code; SwRS-MDOKFSTUDIO-REVIEW-009, REVIEW-046, REVIEW-047 and MDEXT-005 (S4) were read and need no change: their scenarios hold after a patch of blocks.
 
 ### Home page example in coloured code and a three-row diagram: SwRS-MDOKFSTUDIO-DELIV-001 S1, S3 and S7 reworded; no SwRS added
 

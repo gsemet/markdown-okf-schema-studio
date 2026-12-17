@@ -2,6 +2,7 @@ import { MERMAID_DISPLAY_SCALE, MERMAID_FONT_FAMILY, MERMAID_FONT_SIZE, MERMAID_
 import { chartCategories, chartThemeFrom, labelColourOn } from "./chartTheme";
 import { authorFontSize } from "./mermaidAuthorSize";
 import { createDiagramScheduler } from "./diagramQueue";
+import { replacedElements } from "./replacedRoots";
 import { displaySize } from "./mermaidDisplaySize";
 import { createMermaidCache, diagramKey } from "./mermaidCache";
 import { showMermaidError } from "./mermaidError";
@@ -234,9 +235,9 @@ const scheduler = createDiagramScheduler<HTMLElement>({
 
 scheduler.enqueue(diagrams);
 
-document.addEventListener("studio:content-replaced", () => {
+document.addEventListener("studio:content-replaced", (event) => {
   scheduler.enqueue(() =>
-    Array.from(document.querySelectorAll<HTMLElement>(diagramSelector))
+    replacedElements<HTMLElement>(document, event, diagramSelector)
       .filter((diagram) => diagram.dataset.renderState === undefined),
   );
 });

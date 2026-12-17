@@ -83,7 +83,8 @@ export function installStudioMode(rt: PageRuntime): StudioModeControl {
   hostMessages.on("previewMode", (message) => control.apply(message.mode));
   hideButtons();
   // A replaced content brings new controls; a read-write page marks none, so nothing is done there.
-  rt.bus.on("contentReplaced", () => unavailable.refresh());
+  // Only the blocks a patch of a delta made can bring a control; any other patch is looked at as a whole.
+  rt.bus.on("contentReplaced", (change) => unavailable.refresh(change && !change.whole ? change.added : undefined));
   if (!modeAllowsReadingWrites(state.studioMode)) unavailable.refresh();
   // A read-write page without a hidden control is the page as it was: it is left untouched.
   if (state.studioMode !== DEFAULT_STUDIO_MODE) syncEditButton();

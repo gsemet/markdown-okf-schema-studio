@@ -67,9 +67,15 @@ function linkFollowHintText(): string {
  * a plain click edits (edit mode on), or takes both away (edit mode off). Runs again after each
  * content render.
  */
-export function syncLinkFollowHints(document: Document, editMode: boolean): void {
+export function syncLinkFollowHints(document: Document, editMode: boolean, roots?: readonly Element[]): void {
   const hint = editMode ? linkFollowHintText() : undefined;
-  const links = document.querySelectorAll?.(LINKS_SELECTOR);
+  // A patch of a delta names the blocks it made: the links of the others have their hint already.
+  const links = roots
+    ? roots.flatMap((root) => [
+      ...(root.matches?.(LINKS_SELECTOR) ? [root] : []),
+      ...Array.from(root.querySelectorAll?.(LINKS_SELECTOR) ?? []),
+    ])
+    : document.querySelectorAll?.(LINKS_SELECTOR);
   if (!links) return;
   Array.from(links).forEach((link) => {
     const edits = hint !== undefined && Boolean(linkEditTarget(link));

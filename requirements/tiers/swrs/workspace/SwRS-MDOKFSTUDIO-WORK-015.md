@@ -48,6 +48,8 @@ scenarios:
   title: The delta is planned first
 - id: S16
   title: An edit right after a comment
+- id: S17
+  title: The page touches only the blocks an edit changed
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -60,12 +62,15 @@ implemented_in_files:
 - src/core/preview/recordAfterThreadChange.ts
 - src/core/protocol/pageToHost.ts
 - src/core/render/incrementalRender.ts
+- src/page/features/blockLayout.ts
 - src/page/features/contentPatch.ts
 - src/page/features/insertPoints.ts
 - src/page/features/scrollCore.ts
 - src/page/features/tableCellEditor.ts
+- src/page/modules/contentChange.ts
 - src/page/modules/contentMorph.ts
 - src/page/modules/contentMorphThreadChange.ts
+- src/page/modules/widthMode.ts
 - src/session/features/rendering.ts
 tested_in_files:
 - test/core/configuration/previewConfiguration.test.ts
@@ -86,8 +91,10 @@ tested_in_files:
 - test/integration/realInput/tableStaleRender.ts
 - test/page/contentPatchDeltaInChromium.test.ts
 - test/page/contentPatchInChromium.test.ts
+- test/page/editCostInChromium.test.ts
 - test/page/editEqualityInChromium.test.ts
 - test/page/modules/contentMorph.test.ts
+- test/page/modules/openDisclosures.test.ts
 - test/page/runtimeContentPatch.test.ts
 - test/page/runtimeTableCellStale.test.ts
 - test/session/linkEnrichment.test.ts
@@ -218,6 +225,14 @@ the new content as a content patch that the page applies in place, instead of a 
 | A comment that moves the lines of the blocks below it, then an edit that brings one of them back to its former lines | The page equals a freshly loaded page, the line number of each block below the comment included, so that a later edit of that block writes at the right line |
 | A chunk that the comment changed in the page | Its key is no render's key; the delta keeps it when its HTML and its count of top elements equal those of the render, and replaces it otherwise |
 
+### Scenario S17 (nominal): The page touches only the blocks an edit changed
+
+| Input | Outcome |
+| --- | --- |
+| A one-word edit in a block that holds a thread and has no incoming-change mark, in a document of 250 blocks and in one of 1,000 blocks, edit mode on, 100 comment threads | The elements the page adds, removes or changes, the elements whose geometry it reads, the elements its queries return, the nodes it walks and the threads it plans are each equal within 10 % at the two sizes: the page runs a feature on the blocks of the change, not on the whole document |
+| A line added in a block, then a patch that moves the lines of the blocks below | The elements added, removed or changed (without the line attributes of the kept blocks, their insertion bars and their handles) are equal within 10 % at the two sizes; the reads of the blocks below the change are reported, not limited |
+| A patch that adds a block above the tab sets or the comment chips | The tab each set shows and the chips that are open are those of the page a whole-content patch gives (the state is kept by position, line or sync group) |
+
 ### Verification notes
 
 - Internal scenarios (moved from the scenarios, not observable by the reader): (a) The sanitiser serialises the shell of the page and its content apart, and the host records the page as parts (the shell, the properties table, the chunks and the blank runs) with its description (where the content starts and ends, and the key of the shell); the whole page text is put together only when something reads it (a load of the page, a full patch or an export). The delta is planned first, from the keys of the two shells and the chunks, with no parse and no whole text; each part of the new content (kept chunks, changed chunks, properties table and blank runs) is checked for a nonce attribute and a script element, once per chunk, and the whole content against its size bound. A full plan between two described pages compares the keys and slices the content, with no parse of either page; a page without a valid description (its HTML differs from the one described, or a path that records none) is analysed instead, once. The description stays true through a status change, a nonce reuse and a properties table edit, and is dropped when an edit cannot be checked. A page is parsed once per render when every chunk is parsed (a small document is one chunk); a chunk taken from the cache is not parsed, so a keystroke in a document rendered by chunks parses no page. The host also follows a comment action in its record (SwRS-MDOKFSTUDIO-REVIEW-076, S10), and the page brings its own records of the blocks to the new state after it. (b) What the key of a block holds: blocks whose start tags differ only in the line attributes (`SOURCE_POSITION_ATTRIBUTES` of contentMorph.ts: `data-line`, `data-end-line`, the `data-sphinx-source-*`, `data-okf-*-line` and `data-myst-*-line` numbers and `data-sphinx-preview-block`) have equal keys and the kept node gets the new values written onto it and its descendants, the elements paired by which of them carry such an attribute; text that reads like such an attribute stays part of the key; a patch that moves no block writes no attribute; the key is a hash of the block's HTML (two 32-bit hashes and the length), not the HTML itself; an insertion bar of edit mode after a kept block stays, the bar after a replaced or removed block is dropped; after a patch, a bar whose block and neighbouring blocks are unchanged is kept and only its line number moves.
@@ -234,11 +249,13 @@ the new content as a content patch that the page applies in place, instead of a 
 - Method: test/page/runtimeContentPatch.test.ts (What the key of a block holds, edit mode row): "P-07: edit mode keeps the insertion point of a block that did not change and moves its line".
 - Method: test/page/modules/contentMorph.test.ts (A block the page rewrote is rebuilt): "a block the page rewrote is rebuilt by the next patch, even when its host HTML is unchanged", "invalidating a node outside the recorded blocks changes nothing"; test/page/runtimeTableCellStale.test.ts: "a table whose cell was left with Tab is rebuilt by a patch that carries the first render again", "a table the page did not write into is kept by a patch with the same HTML".
 - Criteria: Equal shell keys and context keys give a patch and the page document is not reassigned; readPreviewConfiguration returns true for no value and false for false, and updatePreview patches only when the value is true; the page identifiers equal those of the last applied patch; the posted message carries the new documentId, revision and requestId; context.initialState.openDisclosures lists the open indexes before restoreState; window.scrollY after the patch equals the anchor target or the previous value; no element with data-sphinx-preview-pending-overlay and no link tooltip element remains; kept nodes are identical objects in the document.
+- Method (S17): test/page/editCostInChromium.test.ts (the five counters and the planned threads, in Chromium, at 250 and 1,000 blocks), test/page/modules/stateByPosition.test.ts (tabs and chips after a patch above them equal those after a whole patch), test/page/modules/commentThreadsUpdate.test.ts (the threads planned again), test/page/contentPatchDeltaInChromium.test.ts (the bars, the handles, the link hints and the open dropdowns after a delta) and both editEqualityInChromium tests.
 - Criteria (S15 and S16): the counters of `pageParseCounter.ts` (page parses, whole page texts built, full plans run) read 0 after one edit of a document rendered by chunks; the characters are those of the `previewContentPatch` message only (the source text posted after each render is not counted); after a comment the page keeps its document and the line of each block equals the line of the same block in a freshly loaded page.
 - Statement detail (scenario S5): the page reports ready after it applies a patch.
 
 ### Known issues
 
+- Known issue: an edit in a block that has an incoming-change mark may cost a query of the whole document, since the edit changes the ranges the host posts (SwRS-MDOKFSTUDIO-REVIEW-040). A line added or removed costs a read of the blocks below it: their line numbers are written, and the comment threads anchored below it are planned again. The blank-line blocks below the change keep their element and take their new line number; a blank-line block among the changed blocks, an open blank-line editor or a change next to a blank run places the blank lines again with a read of the whole content.
 - Known issue: where the chunks are cut follows the number of lines in a long stretch without headings, so lines added there (the thread block of a comment included) move the later cuts and the next edit posts much more of the content, all of it for a comment near the top of 1,000 blocks without a heading. A document with headings keeps its cuts.
 
 ### Related requirements

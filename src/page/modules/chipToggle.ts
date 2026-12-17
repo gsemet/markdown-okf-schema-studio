@@ -1,4 +1,5 @@
 import { readPreviewBootSettings } from "../../core/configuration/previewConfiguration";
+import { addsOrRemoves, type ContentChange } from "./contentChange";
 
 export interface ChipToggleContext {
   /** False hides the gray comment chips; true (the default) shows them. */
@@ -24,7 +25,7 @@ export function installChipToggle(
   context: ChipToggleContext,
   onLayoutChange: () => void,
 ): {
-  apply(): void;
+  apply(change?: ContentChange): void;
   expanded(): string[];
   setShowComments(show: boolean): void;
 } {
@@ -119,7 +120,10 @@ export function installChipToggle(
 
   return {
     // Re-applies the saved state to the current content (after a load or a content patch).
-    apply() {
+    apply(change) {
+      // A key is the line of the block that holds a comment and the rank of the comment in it. A patch
+      // that moved no line and made or took out no comment leaves every key and every chip as it was.
+      if (change && !change.whole && change.lineDelta === 0 && !addsOrRemoves(change, ".okf-comment")) return;
       const entries = keyedComments();
       const present = new Set(entries.map((entry) => entry.key));
       let pruned = false;

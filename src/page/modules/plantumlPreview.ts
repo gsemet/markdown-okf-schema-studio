@@ -18,6 +18,7 @@ import "@plantuml/core/themes.js";
 import "@plantuml/core/openiconic.js";
 
 import { createDiagramScheduler } from "./diagramQueue";
+import { replacedElements } from "./replacedRoots";
 import {
   createPlantUmlDiagramRenderer,
   installPlantUmlLoaders,
@@ -75,8 +76,8 @@ renderDiagrams(Array.from(document.querySelectorAll<HTMLElement>(diagramSelector
 
 // @implements_req SwRS-MDOKFSTUDIO-DIAG-009
 // A content patch replaces the diagrams: draw the new ones (unchanged sources come from the cache).
-document.addEventListener("studio:content-replaced", () => {
-  renderDiagrams(Array.from(document.querySelectorAll<HTMLElement>(diagramSelector))
+document.addEventListener("studio:content-replaced", (event) => {
+  renderDiagrams(replacedElements<HTMLElement>(document, event, diagramSelector)
     .filter((diagram) => !diagram.hasAttribute("data-render-state")));
 });
 

@@ -12,6 +12,7 @@
  * (`itemLine` for a list item, `containerLine` for any other container).
  */
 
+import { changedLines, type ContentChange } from "../modules/contentChange";
 import { createDeleteBlockButton } from "../modules/deleteBlockButton";
 import { type BlankLines, type PageRuntime } from "./pageRuntime";
 import { hasClass, locateRun, placeInHost, type Host, type RunLines } from "./blankRunHosts";
@@ -55,17 +56,25 @@ export function installBlankLines(rt: PageRuntime): BlankLines {
   const { document, state } = rt;
   const runs = new Map<HTMLElement, Run>();
   let selectedBlock: HTMLElement | undefined;
+  // The list the last refresh read, as the host wrote it: a patch that leaves it as it was, and changes
+  // nothing near a shown blank line, leaves the blocks where they are.
+  let lastRunsText = "";
 
-  // The list of the host: the last element of the content that the page did not make itself.
-  function readRuns(): RunLines[] {
+  // The list of the host: the last element of the content that the page did not make itself, found from
+  // the end (the content is not read as a whole).
+  function readRunsText(): string {
     const content = document.getElementById?.(CONTENT_ID);
-    const children = Array.from(content?.children ?? []) as HTMLElement[];
-    for (let index = children.length - 1; index >= 0; index -= 1) {
-      const child = children[index];
+    const children = content?.children;
+    for (let index = (children?.length ?? 0) - 1; children && index >= 0; index -= 1) {
+      const child = children[index] as HTMLElement;
       if (runs.has(child) || hasClass(child, INSERT_POINT_CLASS)) continue;
-      return parseRuns(child.getAttribute(RUNS_ATTRIBUTE));
+      return child.getAttribute(RUNS_ATTRIBUTE) ?? "";
     }
-    return [];
+    return "";
+  }
+
+  function readRuns(): RunLines[] {
+    return parseRuns(readRunsText());
   }
 
   function remove(block: HTMLElement): void {
@@ -158,23 +167,108 @@ export function installBlankLines(rt: PageRuntime): BlankLines {
   const skipOwn = (child: HTMLElement): boolean =>
     runs.has(child) || child === state.activeBlockEdit?.element || hasClass(child, INSERT_POINT_CLASS);
 
+  // A run shown inside a container is attached while the block is in the document: a content swap
+  // detaches the old container, and the block keeps its parent.
+  const attached = (block: HTMLElement, run: Run): boolean =>
+    run.inside ? inContent(block) : Boolean(block.parentNode);
+
+  // The change whose numbering the blocks carry (refresh runs up to three times for one patch): they took
+  // its line shift, or were placed again for it.
+  let numberedFor: ContentChange | undefined;
+
+  const lineOf = (element: Element | undefined, attribute: string): number | undefined => {
+    const line = Number(element?.getAttribute?.(attribute));
+    return Number.isSafeInteger(line) && line >= 1 ? line : undefined;
+  };
+
+  // The lines of the host's list, when they are exactly `lines` (every line once): the blocks then are
+  // the ones the list asks for.
+  function listHolds(text: string, lines: ReadonlySet<number>): boolean {
+    let count = 0;
+    for (const range of parseRuns(text)) count += range.endLine - range.line + 1;
+    if (count !== lines.size) return false;
+    return parseRuns(text).every((range) => {
+      for (let line = range.line; line <= range.endLine; line += 1) if (!lines.has(line)) return false;
+      return true;
+    });
+  }
+
+  // True when the patch left every shown blank line as it was: the host's list is the same, every block is
+  // still in the content and no run sits within a line of a changed block. When lines were added or removed,
+  // the runs from the first kept block after the change keep their block and take their new line number,
+  // as the insertion bars do (a write on the run, no layout read; also when the others are placed again,
+  // which then keeps those blocks); the host's list must then be the old one with those lines shifted. A
+  // run next to the change or among the changed blocks, a new or a gone run, or an open blank-line editor
+  // places the runs again with a read of the whole content: that is the known limit of the blank lines.
+  function untouchedBy(change: ContentChange | undefined, text: string): boolean {
+    if (!change || change.whole) return false;
+    const span = changedLines(change);
+    if (!span) return false;
+    const shifts = change.lineDelta !== 0;
+    if (!shifts && text !== lastRunsText) return false;
+    // The blocks already carry the numbering of this change when the refresh ran before for it.
+    const delta = change === numberedFor ? 0 : change.lineDelta;
+    // The runs that move: from the first line (old numbering) of the first block kept after the change.
+    let from = Number.POSITIVE_INFINITY;
+    if (shifts) {
+      if (state.activeBlockEdit?.replaceBlankRun) return false;
+      const start = change.after === undefined ? undefined : lineOf(change.after, "data-sphinx-source-line");
+      if (start !== undefined) from = start - delta;
+      else if (change.after !== undefined) return false;
+    }
+    let touched = false;
+    const moving: Run[] = [];
+    const lines = new Set<number>();
+    for (const [block, run] of runs) {
+      if (!attached(block, run) || (run.holder && !run.holder.isConnected)) {
+        touched = true;
+        continue;
+      }
+      const first = Math.min(run.line, run.itemLine ?? run.line, run.containerLine ?? run.line);
+      if (first >= from) {
+        moving.push(run);
+        lines.add(run.line + delta);
+        continue;
+      }
+      if (run.line >= span.from - 1 && (shifts || first <= span.to + 1)) touched = true;
+      lines.add(run.line);
+    }
+    for (const run of moving) {
+      run.line += delta;
+      run.endLine += delta;
+      run.first += delta;
+      if (run.itemLine !== undefined) run.itemLine += delta;
+      if (run.containerLine !== undefined) run.containerLine += delta;
+    }
+    if (shifts) numberedFor = change;
+    return !touched && (!shifts || listHolds(text, lines));
+  }
+
   // @implements_req SwRS-MDOKFSTUDIO-EDIT-049
-  function refresh(): void {
+  function refresh(change?: ContentChange): void {
     const editing = state.activeBlockEdit?.replaceBlankRun ? state.activeBlockEdit.target : undefined;
     if (!state.editMode) {
       Array.from(runs.keys()).filter((block) => block !== editing).forEach(remove);
       return;
     }
+    // No shown blank line, and none known: nothing to place, nothing to read the blocks for.
+    const text = readRunsText();
+    if (runs.size === 0 && parseRuns(text).length === 0) {
+      lastRunsText = text;
+      return;
+    }
+    if (untouchedBy(change, text)) {
+      lastRunsText = text;
+      return;
+    }
+    lastRunsText = text;
+    numberedFor = change;
     const blocks = rt.blocks.topLevelMappedBlocks();
     const kept = new Set<HTMLElement>();
     const put = (block: HTMLElement, spot: NonNullable<ReturnType<typeof locateRun>>, run: RunLines): void => {
       if ("host" in spot) placeInHost(rt, block, spot.host, run, skipOwn);
       else place(block, spot.above);
     };
-    // A run shown inside a container is attached while the block is in the document: a content swap
-    // detaches the old container, and the block keeps its parent.
-    const attached = (block: HTMLElement, run: Run): boolean =>
-      run.inside ? inContent(block) : Boolean(block.parentNode);
     const runOfHost = (found: Run, host: Host): Run => ({
       ...found,
       inside: true,

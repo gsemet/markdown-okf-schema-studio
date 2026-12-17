@@ -1,4 +1,6 @@
 // @implements_req SwRS-MDOKFSTUDIO-GFM-010
+import { inAdded, type ContentChange } from "./contentChange";
+
 /**
  * Copy button over the hovered or keyboard-focused code block. Each code block of the preview is a
  * tab stop; focusing it shows the button, Tab moves to the button and Enter or Space copies.
@@ -7,7 +9,7 @@ export function installCodeCopy(
   document: Document,
   window: Window & typeof globalThis,
   post: (text: string, done: (result: { ok?: boolean; reason?: string }) => void, userGesture: boolean) => void,
-): { hide(): void; refresh(): void } {
+): { hide(): void; refresh(change?: ContentChange): void } {
   const contentId = "sphinx-myst-preview-content";
   const size = 26;
   const inset = 6;
@@ -104,10 +106,11 @@ export function installCodeCopy(
   };
   // @implements_req SwRS-MDOKFSTUDIO-GFM-010
   // Makes every copyable block a tab stop; run again after the content is replaced.
-  const refresh = (): void => {
+  const refresh = (change?: ContentChange): void => {
     const content = document.getElementById(contentId);
     if (!content) return;
-    for (const pre of Array.from(content.querySelectorAll("pre"))) {
+    // A block a patch kept is a tab stop already: only the blocks it made are looked at.
+    for (const pre of change && !change.whole ? inAdded(change, "pre") : Array.from(content.querySelectorAll("pre"))) {
       if (blockOf(pre) && !pre.hasAttribute("tabindex")) pre.setAttribute("tabindex", "0");
     }
   };

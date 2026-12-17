@@ -8,6 +8,7 @@ import { test } from "node:test";
 
 import { registerHostHandlers } from "../../../src/page/features/hostHandlers";
 import { installCommentThreads } from "../../../src/page/modules/commentThreads";
+import type { ContentDelta } from "../../../src/page/modules/contentChange";
 import { FakeDocument, FakeElement, FakeText, provideGlobalElement, type FakeNode } from "./fakeDom";
 
 type Thread = Record<string, unknown> & { id: string };
@@ -25,7 +26,12 @@ class PageDocument extends FakeDocument {
 }
 
 /** Mapped blocks of every kind the page places a thread on. */
-function page(): { document: PageDocument; comments: ReturnType<typeof installCommentThreads> } {
+function page(): {
+  document: PageDocument;
+  comments: ReturnType<typeof installCommentThreads>;
+  /** The threads a plan visited, in order: told by the `planned` hook. */
+  visits: string[];
+} {
   const document = new PageDocument();
   const first = document.add("p", { "data-line": "1" }, document.content, "alpha beta gamma delta ");
   document.add("em", {}, first, "alpha beta");
@@ -46,10 +52,13 @@ function page(): { document: PageDocument; comments: ReturnType<typeof installCo
   document.add("code", {}, inner, "inner code");
   document.add("footer", {}, document.body, "after the content");
   provideGlobalElement(FakeElement);
-  const window = { innerWidth: 800, innerHeight: 600, setTimeout: () => 1, clearTimeout: () => undefined };
+  const visits: string[] = [];
+  const window = {
+    innerWidth: 800, innerHeight: 600, setTimeout: () => 1, clearTimeout: () => undefined,
+  };
   const comments = installCommentThreads(document as never, window as never,
-    { reply: () => undefined, resolve: () => undefined, remove: () => undefined });
-  return { document, comments };
+    { reply: () => undefined, resolve: () => undefined, remove: () => undefined, planned: (id) => { visits.push(id); } });
+  return { document, comments, visits };
 }
 
 const thread = (id: string, line: number, quote: string, overrides: Record<string, unknown> = {}): Thread => ({
@@ -392,3 +401,207 @@ for (const hidden of [false, true]) {
     assert.equal(measured([a, o, q]), 0, "the orphan box removed");
   });
 }
+
+/** The top-level blocks of the content, in order. */
+const tops = (document: PageDocument): FakeElement[] =>
+  document.content.childNodes.filter((node): node is FakeElement => node instanceof FakeElement);
+
+/**
+ * A patch of a delta, as the page makes it: the block at `line` is replaced by a block made again with
+ * `text`, and what the patch did is told as the page tells it. `lineDelta` is the lines the blocks below moved.
+ */
+function patchBlock(document: PageDocument, line: number, text: string, lineDelta = 0): ContentDelta {
+  const old = tops(document).find((block) => block.getAttribute("data-line") === String(line))!;
+  const fresh = document.createElement("p");
+  fresh.setAttribute("data-line", String(line));
+  fresh.appendChild(new FakeText(text));
+  document.content.replaceChild(fresh, old);
+  const all = tops(document);
+  const at = all.indexOf(fresh);
+  return {
+    whole: false, added: [fresh as never], removed: [old as never], moved: [], suffix: [], range: [fresh as never],
+    neighbours: all.slice(Math.max(at - 1, 0), at + 2) as never[], ...(all[at - 1] ? { before: all[at - 1] as never } : {}),
+    ...(all[at + 1] ? { after: all[at + 1] as never } : {}), lineDelta,
+  };
+}
+
+// Lines 1, 4, 6, 10, 14, 16 and 22: a block each, but 4 and 6 sit inside the block of line 3.
+const PLACED = pick("a", "g", "j", "l", "q", "t", "y");
+
+/** The threads the page plans again, in both passes: `apply(change)` of the patch, then `setThreads` of the host. */
+function planned(list: Thread[], change: (document: PageDocument) => ContentDelta, again = list): { first: string[]; second: string[] } {
+  const { document, comments, visits } = page();
+  comments.setThreads(list);
+  visits.length = 0;
+  comments.apply(change(document));
+  const first = visits.splice(0);
+  comments.setThreads(again);
+  return { first, second: visits.splice(0) };
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-044#S6
+test("a patch far from every thread plans no thread again, in both passes", () => {
+  const result = planned(PLACED, (document) => patchBlock(document, 20, "another sentence"));
+  assert.deepEqual(result, { first: [], second: [] });
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-044#S6
+test("a patch in the block of a thread plans that thread and those that share the block, only", () => {
+  const list = pick("a", "b", "g", "l");
+  assert.deepEqual(planned(list, (document) => patchBlock(document, 1, "alpha and nothing else")),
+    { first: ["a", "b"], second: [] });
+  assert.deepEqual(planned(list, (document) => patchBlock(document, 10, "a list rewritten")),
+    { first: ["l"], second: [] });
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-044#S6
+test("a patch that writes the quote of a thread plans that thread", () => {
+  const list = pick("a", "g", "l");
+  const result = planned(list, (document) => patchBlock(document, 20, "words, and more words"));
+  assert.deepEqual(result, { first: ["g"], second: [] }, "the thread whose quote the new text holds");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-044#S6
+test("a patch that moves the lines plans the threads from the first changed line, only", () => {
+  const result = planned(PLACED, (document) => patchBlock(document, 20, "a sentence and a new line below", 1));
+  assert.deepEqual(result, { first: ["y"], second: [] }, "q and t sit above line 20, y at line 22 below it");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-044#S6
+test("a thread posted new, changed or deleted plans itself and the threads that touch it", () => {
+  const { document, comments, visits } = page();
+  const list = pick("a", "b", "g", "l", "q");
+  comments.setThreads(list);
+  visits.length = 0;
+  comments.setThreads([...list, thread("new", 14, "alpha code")]);
+  assert.deepEqual(visits.splice(0), ["q", "new"], "the thread of the same block is placed with it");
+  const answered = list.map((one) => one.id === "g" ? replied(one) : one);
+  comments.setThreads(answered.concat(thread("new", 14, "alpha code")));
+  assert.deepEqual(visits.splice(0), ["g"], "a reply plans the thread that got it");
+  comments.setThreads(answered);
+  assert.deepEqual(visits.splice(0), ["q"], "a deleted thread plans those of its block");
+  assert.equal(document.querySelectorAll("[data-okf-comment-thread]").length > 0, true);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-044#S6
+test("a thread that looked at the whole content is planned again by every patch, with the threads it may share a text with", () => {
+  const list = pick("a", "u");
+  const result = planned(list, (document) => patchBlock(document, 20, "another sentence"));
+  assert.deepEqual(result.first, ["a", "u"], "a thread with no block of its own looks at every block: a known limit");
+  assert.deepEqual(planned(pick("u"), (document) => patchBlock(document, 20, "another sentence")).first, ["u"]);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-044#S6
+test("the same patch, with the threads posted before it, gives the page a fresh render gives", () => {
+  const list = pick("a", "b", "g", "l", "q", "t", "u", "y");
+  const { document, comments } = page();
+  comments.setThreads(list);
+  const delta = patchBlock(document, 20, "words, and more words");
+  comments.apply(delta);
+  comments.setThreads(list);
+  const fresh = page();
+  patchBlock(fresh.document, 20, "words, and more words");
+  fresh.comments.setThreads(list);
+  assert.deepEqual(dump(document), dump(fresh.document));
+});
+
+/**
+ * The threads planned by the second pass, when the host posts `after` once `before` is placed; then those
+ * a patch far from every thread plans (the first pass of the next edit): the list posted is then settled.
+ */
+function posted(before: Thread[], after: Thread[]): { second: string[]; later: string[] } {
+  const { document, comments, visits } = page();
+  comments.setThreads(before);
+  visits.length = 0;
+  comments.setThreads(after);
+  const second = visits.splice(0);
+  comments.apply(patchBlock(document, 20, "another sentence"));
+  return { second, later: visits.splice(0) };
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-044#S6
+test("a thread whose posted anchor differs is planned again, with the threads that share its block, only", () => {
+  const list = pick("a", "b", "g", "l");
+  const moved = list.map((one) => one.id === "a" ? { ...one, anchor: { ...(one.anchor as object), quote: "beta gamma" } } : one);
+  assert.deepEqual(posted(list, moved), { second: ["a", "b"], later: [] });
+  const elsewhere = list.map((one) => one.id === "g" ? { ...one, anchor: { line: 10, endLine: 10, quote: "item two", prefix: "", suffix: "" } } : one);
+  assert.deepEqual(posted(list, elsewhere), { second: ["g", "l"], later: [] }, "the thread and the one of the block it reaches");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-044#S6
+test("a thread whose posted target differs is planned again, and the same target is not", () => {
+  const list = pick("a", "q", "l");
+  const target = { kind: "code", block: 1, from: 0, to: 5 };
+  const aimed = list.map((one) => one.id === "q" ? { ...one, target } : one);
+  assert.deepEqual(posted(list, aimed), { second: ["q"], later: [] });
+  const other = aimed.map((one) => one.id === "q" ? { ...one, target: { ...target, to: 6 } } : one);
+  const { comments, visits } = page();
+  comments.setThreads(aimed);
+  visits.length = 0;
+  comments.setThreads(aimed.map((one) => ({ ...one })));
+  assert.deepEqual(visits.splice(0), [], "equal data in other objects");
+  comments.setThreads(other);
+  assert.deepEqual(visits.splice(0), ["q"], "the range of the target changed");
+  comments.setThreads(other.map((one) => one.id === "q" ? { ...one, targetNotFound: true } : one));
+  assert.deepEqual(visits.splice(0), ["q"], "the passage is no longer in its code block");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-044#S6
+test("a thread whose orphaned state differs is planned again, with the threads that share its block", () => {
+  const list = pick("a", "b", "g");
+  const orphaned = list.map((one) => one.id === "a" ? { ...one, orphaned: true } : one);
+  assert.deepEqual(posted(list, orphaned), { second: ["a", "b"], later: [] });
+  assert.deepEqual(posted(orphaned, list), { second: ["a", "b"], later: [] }, "and back");
+});
+
+/** The page with a thread of the document: its markers sit in the blocks of lines 1 and 20. */
+function documentPage(): ReturnType<typeof page> {
+  const opened = page();
+  const tops = opened.document.content.childNodes.filter((node): node is FakeElement => node instanceof FakeElement);
+  const first = tops.find((block) => block.getAttribute("data-line") === "1")!;
+  const last = tops.find((block) => block.getAttribute("data-line") === "20")!;
+  first.appendChild(opened.document.createElement("span")).setAttribute("data-okf-comment-start", "doc");
+  last.appendChild(opened.document.createElement("span")).setAttribute("data-okf-comment-end", "doc");
+  return opened;
+}
+const written = thread("doc", 1, "", { source: "document", anchor: { line: 1, endLine: 20, quote: "", prefix: "", suffix: "" } });
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-044#S6
+test("a thread of the document is planned again when a block between its markers changes, and only then", () => {
+  const patch = (list: Thread[], line: number): { first: string[]; second: string[] } => {
+    const { document, comments, visits } = documentPage();
+    comments.setThreads(list);
+    visits.length = 0;
+    comments.apply(patchBlock(document, line, "another sentence"));
+    const first = visits.splice(0);
+    comments.setThreads(list);
+    return { first, second: visits.splice(0) };
+  };
+  assert.deepEqual(patch([written], 10), { first: ["doc"], second: [] }, "a block between the markers");
+  assert.deepEqual(patch([written], 14), { first: ["doc"], second: [] }, "another block between the markers");
+  assert.deepEqual(patch([written], 22), { first: [], second: [] }, "a block below the end marker");
+  const list = [...pick("q", "y"), written];
+  assert.deepEqual(patch(list, 10), { first: ["q", "doc"], second: [] }, "a thread inside the markers shares their text");
+  assert.deepEqual(patch(list, 22), { first: ["y"], second: [] }, "a block below the end marker: its own thread only");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-044#S6
+test("a thread of the document posted again with another reply is planned again in the second pass", () => {
+  const { comments, visits } = documentPage();
+  comments.setThreads([...pick("g"), written]);
+  visits.length = 0;
+  comments.setThreads([...pick("g"), replied(written)]);
+  assert.deepEqual(visits.splice(0), ["g", "doc"], "and the thread whose text lies between its markers");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-044#S6
+test("a thread added, removed or planned again plans the threads that share its text, in the second pass", () => {
+  const list = pick("a", "b", "g");
+  assert.deepEqual(posted(list, [...list, ...pick("e")]), { second: ["a", "b", "e"], later: [] }, "added: the two threads of the block");
+  assert.deepEqual(posted([...list, ...pick("e")], list), { second: ["a", "b"], later: [] }, "removed: those it shared with");
+  assert.deepEqual(posted(list, list.map((one) => one.id === "a" ? replied(one) : one)), { second: ["a", "b"], later: [] },
+    "planned again by a reply: the sharer follows");
+  assert.deepEqual(posted(list, [list[1]!, list[0]!, list[2]!]), { second: ["b", "a"], later: [] },
+    "two threads of a block change places: the first takes the text first");
+  assert.deepEqual(posted(list, pick("g")), { second: [], later: [] }, "both removed: no thread is left to share with");
+});

@@ -27,13 +27,17 @@ scenarios:
   title: When the page is measured again
 - id: S5
   title: When the page is not measured again
+- id: S6
+  title: A content patch plans only the threads it concerns
 annotation_exemption: false
 exemption_reason:
 derived_by: []
 implemented_in_files:
 - src/page/features/hostHandlers.ts
 - src/page/modules/commentPlacements.ts
+- src/page/modules/commentPlanMemory.ts
 tested_in_files:
+- test/page/editCostInChromium.test.ts
 - test/page/modules/commentThreadsUpdate.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
@@ -77,16 +81,24 @@ positions again only when a block of the content can have moved.
 - WHEN the page receives a list that changes none of what S4 names: the same list, replies, resolved or reopened threads, a further badge or one badge fewer in a block that keeps one, badges inside a block that holds text only, or orphan entries
 - THEN the page does not measure its source positions again
 
+### Scenario S6 (nominal): A content patch plans only the threads it concerns
+
+- GIVEN a page that shows threads as highlights, badges and orphan entries, and a content patch that changes one block
+- WHEN the page applies the patch, and then receives the thread list the host posts after it
+- THEN the page plans again, in both passes, only the threads whose block changed, those that were not placed, those whose quote a changed block holds or held, those whose posted data differs, those that share a text with one of these, and those written in the document with a changed block between their two markers; the thread list posted after a patch that changes no block of any thread plans none; a patch that moves lines plans again the threads anchored below its first changed line; the page equals the page that planning every thread gives; and neither pass reads every block or every node of the content for a one-word edit
+
 ### Verification notes
 
 - Method: test/page/modules/commentThreadsUpdate.test.ts (the page module on a fake DOM: element identity and read count, a comparison of the whole page after seeded random lists with a fresh page, the popover, and the host message handler with the module to count the measures).
 - Criteria: The elements of the unchanged threads are identical objects with no write; every compared page is equal, text node boundaries included, where no highlight starts or ends between two text nodes that touch; the measure count is 1 for every list of S4 and 0 for every list of S5, comments shown and hidden.
+- Method (S6): test/page/modules/commentThreadsUpdate.test.ts, with a hook that counts the threads a plan visits (`window.__okfPlanVisit`): a far patch, a patch in the block of a thread, a patch that writes a quote, a patch that moves lines, a thread posted new, changed or deleted, and a thread with no block of its own, each in both passes, then the page equals the page of a fresh render; test/page/editCostInChromium.test.ts counts the threads planned, the elements queried and the nodes walked after a one-word edit in a document of 250 blocks and one of 1,000 blocks, in Chromium, and they are equal at the two sizes.
 - Detail: The result is the same as placing every thread from nothing, unless an earlier highlight started or ended where two text nodes of the content touch.
 
 ### Known issues
 
-- Known issue: Each update still searches the text of the blocks of every thread to find its place; only the changes to the page are limited to what differs.
-- Known issue: A content patch or a new render removes every comment element and places every thread again. A comment action whose change is thread-only (SwRS-MDOKFSTUDIO-REVIEW-076: a reply, a resolve, a reopen or a delete of an in-file thread) no longer does: it keeps the comment elements of the threads that did not change and places the threads through this update.
+- Known issue: A thread that has no block of its own (its line is in no block, or it is not placed) looks at every block each time it is planned, so every patch plans it again, with the threads it may share a text with.
+- Known issue: A patch that moves the lines (a line added or removed) plans again every thread anchored below its first changed line, and measures the blocks below it for their line numbers; its cost grows with the document below the change.
+- Known issue: A content patch or a new render of the whole content removes every comment element and places every thread again. A patch of blocks keeps the comment elements of the threads it did not plan again. A comment action whose change is thread-only (SwRS-MDOKFSTUDIO-REVIEW-076: a reply, a resolve, a reopen or a delete of an in-file thread) keeps the comment elements of the threads that did not change and places the threads through this update.
 - Known issue: The page does not compare the layout: it measures for every change that S4 names, also when no block moved. A new comment on selected words adds a highlight, so it measures.
 - Known issue: A highlight that starts or ends where two text nodes of the content touch (siblings side by side) joins them: the page reads them as one text while the highlight is there, and leaves one text node when it removes it. A later list, the same list or a reply included, and a content patch that keeps the block then highlight a quote that crosses that place, where a page that receives only that list shows a badge for it; a thread whose words this highlight takes gets a badge instead of its own highlight. No rendered page that was checked holds touching text nodes (headless Chromium 156: renders on load and after a content patch, one text of 200,000 characters, opening and closing an editor, find and view toggles), so no user action that meets this is known; a Chromium that splits one long text into several nodes was not checked.
 

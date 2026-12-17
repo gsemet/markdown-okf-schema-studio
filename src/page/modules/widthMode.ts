@@ -1,4 +1,5 @@
 import { MARKER_ELEMENTS } from "./commentPlan";
+import type { ContentChange } from "./contentChange";
 import { createWidthVerdicts } from "./widthVerdicts";
 
 export interface WidthModeContext {
@@ -32,7 +33,7 @@ export function installWidthMode(
   onChange: () => void,
   // Called at the end of every layout pass: a breakout or its removal moves the elements around.
   onLayout: () => void = () => undefined,
-): { mode(): string; update(): void } {
+): { mode(): string; update(change?: ContentChange): void } {
   const modes = ["margin", "auto", "full"];
   const labels: Record<string, string> = { margin: "Margin", auto: "Auto", full: "Full width" };
   const contentId = "sphinx-myst-preview-content";
@@ -292,6 +293,42 @@ export function installWidthMode(
     return { column, pane, reserved, shift, key: [column, pane, reserved, shift].join(" ") };
   };
 
+  const BREAKOUT_ELEMENTS = "table, figure, img, pre, .myst-mermaid-diagram, .myst-diagram";
+
+  // A paragraph holding only an image is a figure: its mark is put, or taken away, by the top-level
+  // paragraph alone.
+  const isFigureHolder = (child: Element): boolean => {
+    if (child.tagName !== "P") return false;
+    // The hidden elements of comment markers beside the image are not part of the paragraph.
+    const kids = child.children;
+    if (!kids || kids.length === 0) return false;
+    const shown = Array.from(kids).filter((element) => !element.matches?.(MARKER_ELEMENTS));
+    const only = shown.length === 1 ? shown[0] : undefined;
+    return only?.tagName === "IMG" && (child.textContent ?? "").trim() === "";
+  };
+
+  // A patch of a delta. What the width reads is the blocks that can break out (Auto) and the paragraphs
+  // that hold only an image: when none of the blocks it made or took out is one, the verdicts stand, and the
+  // marks of the others are not read again. Returns false when the whole content has to be measured.
+  const measureChange = (change: ContentChange): boolean => {
+    if (change.whole) return false;
+    const touched = [...change.added, ...change.removed];
+    const breaksOut = touched.some((root) => root.matches?.(BREAKOUT_ELEMENTS) || root.querySelector?.(BREAKOUT_ELEMENTS)
+      || root.querySelector?.("textarea"));
+    if (mode === "auto" && breaksOut) return false;
+    for (const root of change.removed) {
+      figures.delete(root);
+      marked.delete(root);
+      decided.delete(root);
+    }
+    for (const root of change.added) {
+      if (!isFigureHolder(root) || figures.has(root)) continue;
+      root.setAttribute(figureAttribute, "");
+      figures.add(root);
+    }
+    return true;
+  };
+
   // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-022
   // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-021
   const measureWide = (): void => {
@@ -323,15 +360,7 @@ export function installWidthMode(
     // document is cheap and causes no attribute churn.
     const holders = new Set<Element>();
     for (const child of Array.from(content.children)) {
-      if (child.tagName !== "P") continue;
-      // The hidden elements of comment markers beside the image are not part of the paragraph.
-      const kids = child.children;
-      if (!kids || kids.length === 0) continue;
-      const shown = Array.from(kids).filter((element) => !element.matches?.(MARKER_ELEMENTS));
-      const only = shown.length === 1 ? shown[0] : undefined;
-      if (only?.tagName === "IMG" && (child.textContent ?? "").trim() === "") {
-        holders.add(child);
-      }
+      if (isFigureHolder(child)) holders.add(child);
     }
     for (const holder of figures) {
       if (!holders.has(holder)) {
@@ -430,8 +459,9 @@ export function installWidthMode(
     verdicts.remember(wrappers.filter((wrapper) => !hasCellEditor(wrapper)));
   };
 
-  const update = (): void => {
-    measureWide();
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-015
+  const update = (change?: ContentChange): void => {
+    if (!change || !measureChange(change)) measureWide();
     onLayout();
   };
 

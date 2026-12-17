@@ -1,3 +1,5 @@
+import type { ContentChange } from "./contentChange";
+
 export interface IncomingChangeRange {
   start: number;
   end: number;
@@ -55,7 +57,15 @@ export function changedLinesLabel(ranges: IncomingChangeRange[], start: number, 
  */
 export function installIncomingChanges(document: Document, onActivate?: (target: ChangeTarget) => void): {
   setRanges(ranges: unknown, removed?: unknown): void;
-  apply(): void;
+  /**
+   * Marks the content again. After a patch of `change` (a delta that moved no line, with no removed-lines
+   * marker), only the blocks it made or moved are scanned and the marks of the blocks it removed are
+   * dropped; any other call searches the whole page. Three known limits cost a whole-page query: a line
+   * that moved, a page with a removed-lines marker, and an edit in a block that has a mark (the edit
+   * changes the lines changed since the last commit, so the host posts other ranges, which
+   * `setRanges` marks again from the whole page).
+   */
+  apply(change?: ContentChange): void;
   layout(): void;
   setEnabled(enabled: boolean): void;
   enabled(): boolean;
@@ -65,6 +75,8 @@ export function installIncomingChanges(document: Document, onActivate?: (target:
   const EXCLUDED_BLOCKS = "[data-sphinx-preview-block-editor], [data-sphinx-preview-editing], [data-sphinx-preview-included], [data-okf-sbs-card]";
   let ranges: IncomingChangeRange[] = [];
   let isEnabled = true;
+  // False until the marks were made once: the first message always marks.
+  let marksCurrent = false;
   // The elements marked so far, so clearing never searches the page (and works after a patch).
   let marked: Element[] = [];
   // The tooltip text of each marked element (same index): its changed source lines.
@@ -168,23 +180,17 @@ export function installIncomingChanges(document: Document, onActivate?: (target:
     for (let index = used; index < bars.length; index += 1) bars[index].hidden = true;
   };
 
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-034
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-036
-  const apply = (): void => {
-    marked.forEach((element) => element.removeAttribute(MARK));
-    marked = [];
-    labels = [];
-    anchors = removedLines.map((removed) => Array.from(document.querySelectorAll("[data-line]")).find((element) =>
-      Number(element.getAttribute("data-line")) >= removed.start && !element.closest(EXCLUDED_BLOCKS)));
-    if (ranges.length === 0) {
-      layout();
-      return;
-    }
+  /** Marks the innermost blocks of `roots` (the whole page when undefined) whose lines meet a range. */
+  const markIn = (roots: readonly Element[] | undefined): void => {
     const candidates: Element[] = [];
     const spans = new Map<Element, [number, number]>();
     // A properties table row carries the lines of its field (`data-okf-line`); the table itself is
     // the block of line 1, so a row is innermost and the table is marked only when no row is.
-    document.querySelectorAll("[data-line], [data-okf-line]").forEach((element) => {
+    const selector = "[data-line], [data-okf-line]";
+    const found = roots
+      ? roots.flatMap((root) => [...(root.matches?.(selector) ? [root] : []), ...Array.from(root.querySelectorAll(selector))])
+      : Array.from(document.querySelectorAll(selector));
+    found.forEach((element) => {
       const field = element.getAttribute("data-okf-line") !== null;
       const start = Number(element.getAttribute(field ? "data-okf-line" : "data-line"));
       if (!Number.isFinite(start)) return;
@@ -209,6 +215,34 @@ export function installIncomingChanges(document: Document, onActivate?: (target:
       const [start, end] = spans.get(element) as [number, number];
       labels.push(changedLinesLabel(ranges, start, end));
     }
+  };
+
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-034
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-036
+  const apply = (change?: ContentChange): void => {
+    marksCurrent = true;
+    if (change && !change.whole && change.lineDelta === 0 && removedLines.length === 0 && ranges.length > 0) {
+      // The marks of the blocks the patch took out went with them; the blocks it made or moved are scanned.
+      const rescanned = [...change.added, ...change.moved];
+      const keep = marked.map((element) => element.isConnected !== false && !rescanned.some((root) => root.contains(element)));
+      marked.filter((_element, index) => !keep[index] && marked[index]!.isConnected !== false)
+        .forEach((element) => element.removeAttribute(MARK));
+      labels = labels.filter((_label, index) => keep[index]);
+      marked = marked.filter((_element, index) => keep[index]);
+      markIn(rescanned);
+      layout();
+      return;
+    }
+    marked.forEach((element) => element.removeAttribute(MARK));
+    marked = [];
+    labels = [];
+    anchors = removedLines.map((removed) => Array.from(document.querySelectorAll("[data-line]")).find((element) =>
+      Number(element.getAttribute("data-line")) >= removed.start && !element.closest(EXCLUDED_BLOCKS)));
+    if (ranges.length === 0) {
+      layout();
+      return;
+    }
+    markIn(undefined);
     layout();
   };
 
@@ -217,6 +251,7 @@ export function installIncomingChanges(document: Document, onActivate?: (target:
 
   return {
     setRanges(next, nextRemoved) {
+      const before = JSON.stringify([ranges, removedLines]);
       ranges = Array.isArray(next)
         ? next.filter((range): range is IncomingChangeRange => !!range
           && Number.isSafeInteger(range.start) && Number.isSafeInteger(range.end)
@@ -227,6 +262,9 @@ export function installIncomingChanges(document: Document, onActivate?: (target:
           && [hunk.baseStart, hunk.baseEnd, hunk.start].every((value) => Number.isSafeInteger(value) && value >= 1)
           && hunk.baseEnd >= hunk.baseStart)
         : [];
+      // The same ranges leave the marks as they are: the patch that came before kept them true to the page.
+      if (JSON.stringify([ranges, removedLines]) === before && marksCurrent) return;
+      marksCurrent = true;
       apply();
     },
     apply,

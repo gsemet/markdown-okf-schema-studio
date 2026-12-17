@@ -1,4 +1,5 @@
 import { readPreviewBootSettings } from "../../core/configuration/previewConfiguration";
+import { addsOrRemoves, type ContentChange } from "./contentChange";
 
 /**
  * The list items the TOC never lists: the generated `[TOC]` list, the footnotes, the lists in a
@@ -61,7 +62,7 @@ export function installTocColumn(
   readingLine: () => number = () => 0,
 ): {
   open(): boolean;
-  refresh(): void;
+  refresh(change?: ContentChange): void;
   rebuild(): void;
   layout(): void;
   track(): void;
@@ -434,7 +435,13 @@ export function installTocColumn(
     track();
   };
 
-  const refresh = (): void => {
+  const refresh = (change?: ContentChange): void => {
+    // A patch that made or took out no heading (and no list item, when those are listed) leaves the
+    // entries as they are: the headings it kept are the same elements. Only their tops can have moved.
+    if (change && !change.whole && !dirty && !addsOrRemoves(change, listItems ? headingSelector + ", li" : headingSelector)) {
+      if (change.lineDelta !== 0 || change.heightBefore !== document.documentElement.scrollHeight) remeasure();
+      return;
+    }
     dirty = true;
     if (!open || scheduled) return;
     const run = (): void => {
