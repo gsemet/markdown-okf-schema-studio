@@ -900,7 +900,10 @@ test("raw HTML tables preserve complex cell spans without active content", async
   assert.ok(rowSpanCell, "the row span was not preserved");
   assert.ok(columnSpanCell, "the column span was not preserved");
   assert.match(textContent(table), /Projection\s*Area\s*Horizontal\s*Vertical\s*Web\s*7\s*10/u);
-  assert.doesNotMatch(result.html, /<script|unsafe\(\)/u);
+  // The tags of a script are shown as text now (GFM tagfilter): no script element and no unescaped tag.
+  assert.equal(findElements(html, isTag("script")).length, 0);
+  assert.doesNotMatch(result.html, /<script/u);
+  assert.match(textContent(table), /<script>unsafe\(\)<\/script>/u);
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-GFM-017#S1
@@ -1410,7 +1413,7 @@ test("tilde pairs render as struck-through text only in prose", async () => {
   fs.writeFileSync(includedPath, "Included ~~gone~~ text.\n");
   try {
     const document = inlineDocument(
-      "Para ~~gone~~ here and single ~x~ stays.\n\n"
+      "Para ~~gone~~ here and single ~x~ strikes.\n\n"
       + "- item ~~gone~~\n\n"
       + "| A |\n| - |\n| ~~gone~~ |\n\n"
       + "`~~code~~`\n\n```text\n~~fenced~~\n```\n\n"
@@ -1420,14 +1423,14 @@ test("tilde pairs render as struck-through text only in prose", async () => {
       documentIdentity: document.uri.fsPath, isWorkspaceTrusted: () => true });
     const root = parseHtml(result.html);
     const dels = findElements(root, isTag("del"));
-    assert.deepEqual(dels.map((del) => textContent(del)), ["gone", "gone", "gone", "gone"]);
+    assert.deepEqual(dels.map((del) => textContent(del)), ["gone", "x", "gone", "gone", "gone"]);
     const parents = dels.map((del) => findElement(root, (el) =>
       el.tagName !== "del" && findElements(el, (c) => c === del).length > 0
       && ["p", "li", "td"].includes(el.tagName)));
-    assert.deepEqual(parents.map((p) => p?.tagName), ["p", "li", "td", "p"]);
+    assert.deepEqual(parents.map((p) => p?.tagName), ["p", "p", "li", "td", "p"]);
     assert.ok(result.html.includes("~~code~~"), "inline code must stay literal");
     assert.ok(result.html.includes("~~fenced~~"), "fenced code must stay literal");
-    assert.ok(result.html.includes("~x~"), "single tilde must stay literal");
+    assert.ok(!result.html.includes("~x~"), "a single tilde pair strikes, as in GFM");
   } finally {
     fs.rmSync(includedPath, { force: true });
   }

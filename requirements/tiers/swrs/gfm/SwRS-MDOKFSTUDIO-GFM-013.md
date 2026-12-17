@@ -2,11 +2,12 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-GFM-013
 uuid: 08ce96d2-5a64-426d-a802-35be3f1faecb
-title: Bare URLs become safe links
-description: When prose holds a bare http, https or www URL, Markdown OKF Studio
-  SHALL render it as a link that follows the Markdown link policy, leaving
-  trailing sentence punctuation outside the link and any text with another
-  meaning or scheme unlinked.
+title: Bare web and mail addresses become safe links
+description: When prose holds a bare http, https or www URL, an e-mail address,
+  a mailto address or an xmpp address, Markdown OKF Studio SHALL render it as a
+  link that follows the Markdown link policy, leaving trailing sentence
+  punctuation outside the link and any text with another meaning or scheme
+  unlinked.
 project: markdown-okf-schema-studio
 scope: gfm
 req_lifecycle: proposed
@@ -31,29 +32,36 @@ scenarios:
   title: The block editor shows the raw URL
 - id: S7
   title: Pathological URLs render in linear time
+- id: S8
+  title: E-mail, mailto and xmpp addresses become links
+- id: S9
+  title: Comments never land inside an address
 annotation_exemption: false
 exemption_reason:
 derived_by: []
 implemented_in_files:
+- src/core/render/bareAddresses.ts
 - src/core/render/mystInlineTransforms.ts
 tested_in_files:
+- test/core/comments/inFileAddresses.test.ts
+- test/core/render/bareAddresses.test.ts
 - test/core/render/bareUrlAutolink.test.ts
 - test/core/render/gfmSpecExamples.test.ts
 default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
 
-## Bare URLs become safe links
+## Bare web and mail addresses become safe links
 
 ### Normative behavior
 
-When prose holds a bare http, https or www URL, Markdown OKF Studio SHALL render it as a link that follows the Markdown link policy, leaving trailing sentence punctuation outside the link and any text with another meaning or scheme unlinked.
+When prose holds a bare http, https or www URL, an e-mail address, a mailto address or an xmpp address, Markdown OKF Studio SHALL render it as a link that follows the Markdown link policy, leaving trailing sentence punctuation outside the link and any text with another meaning or scheme unlinked.
 
 ### Scenario S1 (nominal): Bare URLs in prose, lists and tables
 
 - GIVEN a paragraph, a list item and a table cell each containing https://example.com and www.example.com
 - WHEN the preview is rendered
-- THEN each URL is a link and the www. link targets https://www.example.com
+- THEN each URL is a link and the www. link targets http://www.example.com
 
 ### Scenario S2 (boundary): Trailing punctuation stays outside the link
 
@@ -68,12 +76,12 @@ When prose holds a bare http, https or www URL, Markdown OKF Studio SHALL render
 | Input | Outcome |
 | --- | --- |
 | inline code, a fenced block and a Markdown link each containing https://example.com | no additional link is created and the code text is unchanged |
-| https://example.com in math, raw HTML, an image, a reference or an e-mail address | no link is created |
+| https://example.com in math, raw HTML, an image or a reference | no link is created |
 | a directive option line containing https://example.com | the option text stays literal and no link is created |
 | `abchttps://example.com` (glued to a word character) | not a link |
-| `a@example.com` | not a link |
+| `abc@example.com` glued to a word character on its left, such as `é@example.com` | not a link |
 
-### Scenario S4 (refusal): Only http, https and www hosts are autolinked
+### Scenario S4 (refusal): Only web, mail and xmpp addresses are autolinked
 
 | Input | Outcome |
 | --- | --- |
@@ -81,6 +89,7 @@ When prose holds a bare http, https or www URL, Markdown OKF Studio SHALL render
 | `ftp://example.com` | stays plain text |
 | `data:` and `vbscript:` text | no link is created |
 | `www.` and `www.localhost` (no dotted host) | no link is created |
+| `lodash@4.17.21` (the last character is not a letter), `a@b.c-` and `a@b_` | no link is created |
 
 ### Scenario S5 (nominal): Autolinks follow the Markdown link policy
 
@@ -98,13 +107,30 @@ When prose holds a bare http, https or www URL, Markdown OKF Studio SHALL render
 
 | Input | Outcome |
 | --- | --- |
-| a 100 000-character URL | rendering completes in under 1 s |
+| a 100 000-character URL, or 100 000 characters of a, of @ or of a@ | rendering completes in under 1 s |
 | a URL followed by 50 000 closing parentheses | rendering completes in under 1 s and the link ends at the balanced position |
+
+### Scenario S8 (nominal): E-mail, mailto and xmpp addresses become links
+
+| Written | Link target | Shown text |
+| --- | --- | --- |
+| `ana@example.com` | `mailto:ana@example.com` | as written |
+| `mailto:ana@example.com` | as written | as written |
+| `xmpp:ana@example.com` and `xmpp:ana@example.com/room` | as written, with the one optional `/` part | as written |
+| `see ana@example.com.` | `mailto:ana@example.com`, the final dot outside the link | `ana@example.com` |
+| `https://user@example.com/a` | one link, as written | as written, no second link inside it |
+
+### Scenario S9 (boundary): Comments never land inside an address
+
+- GIVEN a comment on the words beside or around an e-mail, a mailto or an xmpp address
+- WHEN the comment marker is placed in the file
+- THEN the marker is outside the address and the link stays whole
 
 ### Verification notes
 
 - Method: test/core/render/bareUrlAutolink.test.ts (all scenarios: unit tests on the render pipeline output, the sanitized output and the block editor source; the pathological inputs with a timing bound of 1 s).
 - Method: test/core/render/gfmSpecExamples.test.ts (examples of the GFM spec 0.29-gfm autolinks section rendered and compared by structure: scenarios S1 to S4; the known deviations are listed in test/core/render/gfm-spec-examples/deviations.json).
+- Method: test/core/render/bareAddresses.test.ts (scenarios S8: each row, the refusals and the time limit of 100 000 characters of a, @ and a@) and test/core/comments/inFileAddresses.test.ts (scenario S9).
 - Criteria: Link elements exist for every bare URL in prose contexts and none in directive options, code, links, math, raw HTML, images, references, e-mail addresses or unsafe schemes; the link text equals the URL without trailing punctuation; autolink and Markdown link outputs are identical after sanitizing; the editor source text is byte-identical to the document source; both pathological inputs render in under 1 s.
 
 <!-- okf:links:start -->

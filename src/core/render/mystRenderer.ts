@@ -398,7 +398,7 @@ const TREE_PASSES: ReadonlyArray<RenderPass<RenderState>> = [
       }
     },
   },
-  { name: "bare URLs", run: (state) => { if (state.dependencies.size > 0 || state.source.includes("://") || /www\./iu.test(state.source)) autolinkBareUrls(state.ast); } },
+  { name: "bare URLs", run: (state) => { if (state.dependencies.size > 0 || /:\/\/|www\.|@|mailto:|xmpp:/iu.test(state.source)) autolinkBareUrls(state.ast); } },
   {
     name: "comment markers",
     run: (state) => convertCommentMarkers(

@@ -33,6 +33,6 @@ export interface Navigation {
    * not read.
    */
   showDocument(documentId: string, selection?: TextRange, options?: ShowDocumentOptions): PromiseLike<ShowDocumentOutcome | void>;
-  /** Opens an external URL (`https:`, `mailto:`) outside the host. */
+  /** Opens an external URL (`https:`, `mailto:`, `xmpp:`) outside the host. */
   openExternal(url: string): PromiseLike<boolean>;
 }

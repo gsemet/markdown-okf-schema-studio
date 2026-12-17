@@ -72,7 +72,7 @@ export interface ResourceRequest {
 }
 
 const SCHEME_PATTERN = /^[a-z][a-z\d+.-]*:/i;
-const EXTERNAL_SCHEMES = new Set(["http:", "https:", "mailto:"]);
+const EXTERNAL_SCHEMES = new Set(["http:", "https:", "mailto:", "xmpp:"]);
 const ANCHOR_PATTERN = /^#[a-z\d][a-z\d_.:-]*$/i;
 
 interface ParsedReference {

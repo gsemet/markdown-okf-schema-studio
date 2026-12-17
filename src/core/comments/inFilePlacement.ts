@@ -129,10 +129,12 @@ function textEnd(source: string, scan: RawScan, index: number): number {
   return slashes % 2 === 1 ? end - 1 : end;
 }
 
-/** Whether a text can hold a bare web address. */
-const WEB_ADDRESS = /https?:\/\/|www\./iu;
+/** Whether a text can hold a bare address: a web address, an e-mail, a `mailto:` or an `xmpp:` address. */
+const WEB_ADDRESS = /https?:\/\/|www\.|@|mailto:|xmpp:/iu;
 /** Where one can start as written; `_` before it can open emphasis, as in `_https://x_`. */
 const URL_START = /(?<![\p{L}\p{N}@/.-])(?<![\p{L}\p{N}]_+)(?:https?:\/\/|www\.)/giu;
+/** Where an e-mail, `mailto:` or `xmpp:` address can start as written: after a character that is not of a local part. */
+const MAIL_START = /(?<![A-Za-z0-9._+-])(?=[A-Za-z0-9._+\\-]|mailto:|xmpp:)/giu;
 
 /** The index just after the Markdown that writes `url` at `at` (escapes and entities included), or -1. */
 function writtenEnd(text: string, at: number, url: string): number {
@@ -164,6 +166,13 @@ function urlSpans(text: string, urls: ReadonlySet<string>): Map<number, number> 
   if (urls.size === 0) return spans;
   for (const { index } of text.matchAll(URL_START)) {
     const end = Math.max(-1, ...[...urls].map((url) => writtenEnd(text, index, url)));
+    if (end > index) spans.set(index, end);
+  }
+  const mails = [...urls].filter((url) => url.includes("@"));
+  if (mails.length === 0) return spans;
+  for (const { index } of text.matchAll(MAIL_START)) {
+    if (spans.has(index)) continue;
+    const end = Math.max(-1, ...mails.map((url) => writtenEnd(text, index, url)));
     if (end > index) spans.set(index, end);
   }
   return spans;

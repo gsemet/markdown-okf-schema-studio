@@ -315,7 +315,7 @@ function createVscodeWatcher(): Watcher {
 }
 
 /** The only schemes handed to the operating system. */
-const EXTERNAL_URI_SCHEMES: ReadonlySet<string> = new Set(["http", "https", "mailto"]);
+const EXTERNAL_URI_SCHEMES: ReadonlySet<string> = new Set(["http", "https", "mailto", "xmpp"]);
 
 function createVscodeNavigation(selections: StudioSelections, lines: StudioLines): Navigation {
   return {

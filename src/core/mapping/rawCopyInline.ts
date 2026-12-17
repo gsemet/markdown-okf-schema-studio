@@ -184,13 +184,14 @@ function matchEmphasis(delimiters: Delimiter[], spans: InlineSpan[]): void {
       while (openerIndex >= 0) {
         const candidate = delimiters[openerIndex]!;
         const fits = candidate.char === closer.char && candidate.canOpen && candidate.count > 0
-          && (closer.char !== "~" || (candidate.count >= 2 && closer.count >= 2));
+          // One or two tildes strike, and only a run of the same length closes them.
+          && (closer.char !== "~" || (candidate.count === closer.count && closer.count <= 2));
         if (fits) break;
         openerIndex -= 1;
       }
       if (openerIndex < 0) break;
       const opener = delimiters[openerIndex]!;
-      const use = closer.char === "~" || (opener.count >= 2 && closer.count >= 2) ? 2 : 1;
+      const use = closer.char === "~" ? closer.count : (opener.count >= 2 && closer.count >= 2) ? 2 : 1;
       spans.push({
         openStart: opener.position + opener.count - use,
         openEnd: opener.position + opener.count,

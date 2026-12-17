@@ -70,6 +70,6 @@ When prose holds a footnote reference with its definition, Markdown OKF Studio S
 - Derives from:
   - [StRS-MDOKFSTUDIO-GFM-003](../../strs/gfm/StRS-MDOKFSTUDIO-GFM-003.md): A reader reads GitHub Flavored Markdown as on GitHub, safely
 - Relates to:
-  - [SwRS-MDOKFSTUDIO-GFM-014](SwRS-MDOKFSTUDIO-GFM-014.md): Double tilde pairs render as struck-through text
+  - [SwRS-MDOKFSTUDIO-GFM-014](SwRS-MDOKFSTUDIO-GFM-014.md): One or two matching tildes render as struck-through text
   - [SwRS-MDOKFSTUDIO-GFM-020](SwRS-MDOKFSTUDIO-GFM-020.md): A pipe table aligns its columns as the delimiter row says
 <!-- okf:links:end -->

@@ -2,10 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-GFM-014
 uuid: fae00a2f-255b-46fc-b3da-95c9708eb762
-title: Double tilde pairs render as struck-through text
-description: When prose, a list item or a table cell holds text between double
-  tildes, Markdown OKF Studio SHALL render it struck through, and leave a single
-  tilde pair and tildes in code as literal text.
+title: One or two matching tildes render as struck-through text
+description: When prose, a list item or a table cell holds text between one or
+  two matching tildes, Markdown OKF Studio SHALL render it struck through, and
+  leave a run of three or more tildes and tildes in code as literal text.
 project: markdown-okf-schema-studio
 scope: gfm
 req_lifecycle: proposed
@@ -22,25 +22,33 @@ scenarios:
 - id: S1
   title: Struck text in prose and tables
 - id: S2
-  title: Single tildes and code
+  title: Three tildes and code
+- id: S3
+  title: One tilde pairs and mixed runs
 annotation_exemption: false
 exemption_reason:
 derived_by: []
 implemented_in_files:
+- scripts/myst-patches.mjs
 - src/core/render/mystEngine.ts
 - src/core/render/mystTables.ts
 tested_in_files:
+- test/build/mystStrikethroughPatch.test.ts
+- test/core/mapping/rawCopyTildes.test.ts
 - test/core/render/gfmSpecExamples.test.ts
 - test/core/render/mystFeatures.test.ts
+- test/core/render/strikethrough.test.ts
+- test/page/cellInlineMarkdown.test.ts
+- test/page/modules/toggleStrikethrough.test.ts
 default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
 
-## Double tilde pairs render as struck-through text
+## One or two matching tildes render as struck-through text
 
 ### Normative behavior
 
-When prose, a list item or a table cell holds text between double tildes, Markdown OKF Studio SHALL render it struck through, and leave a single tilde pair and tildes in code as literal text.
+When prose, a list item or a table cell holds text between one or two matching tildes, Markdown OKF Studio SHALL render it struck through, and leave a run of three or more tildes and tildes in code as literal text.
 
 ### Scenario S1 (nominal): Struck text in prose and tables
 
@@ -48,17 +56,27 @@ When prose, a list item or a table cell holds text between double tildes, Markdo
 - WHEN the preview is rendered
 - THEN each is rendered struck through
 
-### Scenario S2 (boundary): Single tildes and code
+### Scenario S2 (boundary): Three tildes and code
 
-- GIVEN '~x~' in prose and '~~x~~' in inline code
+- GIVEN '~~~x~~~' in prose and '~~x~~' in inline code
 - WHEN the preview is rendered
 - THEN both stay literal text
+
+### Scenario S3 (boundary): One tilde pairs and mixed runs
+
+| Input | Outcome |
+| --- | --- |
+| `~x~` | struck through |
+| `~~x~~` | struck through |
+| `~x~~` and `~~x~` | not a pair: the runs differ in length, the text stays literal |
+| `~~~` on a line of its own, followed by text and `~~~` | a code fence, unchanged |
 
 ### Verification notes
 
 - Method: test/core/render/mystFeatures.test.ts (both scenarios: unit tests on the render pipeline output).
 - Method: test/core/render/gfmSpecExamples.test.ts (examples of the GFM spec 0.29-gfm strikethrough section rendered and compared by structure: scenarios S1 and S2; the known deviations are listed in test/core/render/gfm-spec-examples/deviations.json).
-- Criteria: Strikethrough elements exist only for double-tilde prose pairs.
+- Method: test/core/render/strikethrough.test.ts (scenarios S1 to S3 on both parser paths, the one with and the one without a brace) and test/build/mystStrikethroughPatch.test.ts (the patch of the markdown-it rule).
+- Criteria: Strikethrough elements exist only for prose pairs of one or two tildes of the same length.
 
 ### Related requirements
 

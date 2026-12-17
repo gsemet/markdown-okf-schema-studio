@@ -5,6 +5,6 @@
 
 - [StRS-MDOKFSTUDIO-GFM-001 — A reader reads highlighted and diff code](StRS-MDOKFSTUDIO-GFM-001.md) — When a writer previews a document with a fenced code block or a diff block, Markdown OKF Studio SHALL show the code literally, with syntax highlighting for a supported language and distinct treatments for added and deleted lines of a diff.
 - [StRS-MDOKFSTUDIO-GFM-002 — A reader copies the exact code of a block](StRS-MDOKFSTUDIO-GFM-002.md) — When a reader points at or tabs to a code block in any preview, Markdown OKF Studio SHALL offer a one-click copy of the exact code and confirm the copy.
-- [StRS-MDOKFSTUDIO-GFM-003 — A reader reads GitHub Flavored Markdown as on GitHub, safely](StRS-MDOKFSTUDIO-GFM-003.md) — When a document uses bare http(s) or www URLs, strikethrough or pipe tables, Markdown OKF Studio SHALL show them as GitHub would, in both LF and CRLF files, and drop unsafe HTML and unsafe link schemes.
+- [StRS-MDOKFSTUDIO-GFM-003 — A reader reads GitHub Flavored Markdown as on GitHub, safely](StRS-MDOKFSTUDIO-GFM-003.md) — When a document uses bare http(s), www, e-mail or xmpp addresses, strikethrough or pipe tables, Markdown OKF Studio SHALL show them as GitHub would, in both LF and CRLF files, and show unsafe HTML as text or drop it, and drop unsafe link schemes.
 
 <!-- okfreq:index:end -->

@@ -8,7 +8,8 @@ import { matchFrontmatterBlock } from "../frontmatter/frontmatterParse";
 import { RAW_DIRECTIVES, scanSource } from "../mapping/rawCopyScan";
 import { detailsClose, rawDetailsBody } from "../render/mystBlockTransforms";
 import { loadEngine, MYST_PARSE_OPTIONS, type MystEngine } from "../render/mystEngine";
-import { bareUrls, prepareDollarAmounts } from "../render/mystInlineTransforms";
+import { bareAddresses } from "../render/bareAddresses";
+import { prepareDollarAmounts } from "../render/mystInlineTransforms";
 import type { MystNode } from "../render/mystNode";
 import { prepareRawSvg } from "../render/svgPictures";
 import { findCodeTarget } from "./codeTarget";
@@ -344,7 +345,7 @@ export async function shownUrls(source: string): Promise<Set<string>> {
   const engine = await loadEngine();
   const found = new Set<string>();
   const visit = (node: MystNode, depth: number): void => {
-    if (node.type === "text") for (const url of bareUrls(node.value ?? "")) found.add(url.text);
+    if (node.type === "text") for (const url of bareAddresses(node.value ?? "")) found.add(url.text);
     const raw = node.type === "mystDirective" && !node.children?.length && !RAW_DIRECTIVES.has(node.name ?? "");
     if (raw && node.value && depth < 8) visit(engine.mystParse(node.value, MYST_PARSE_OPTIONS), depth + 1);
     for (const child of node.children ?? []) visit(child, depth);

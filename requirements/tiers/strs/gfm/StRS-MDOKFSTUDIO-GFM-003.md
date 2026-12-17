@@ -3,9 +3,10 @@ type: StRS
 id: StRS-MDOKFSTUDIO-GFM-003
 uuid: d654f329-2a60-4bd7-b7dd-9206a014e8b8
 title: A reader reads GitHub Flavored Markdown as on GitHub, safely
-description: When a document uses bare http(s) or www URLs, strikethrough or
-  pipe tables, Markdown OKF Studio SHALL show them as GitHub would, in both LF
-  and CRLF files, and drop unsafe HTML and unsafe link schemes.
+description: When a document uses bare http(s), www, e-mail or xmpp addresses,
+  strikethrough or pipe tables, Markdown OKF Studio SHALL show them as GitHub
+  would, in both LF and CRLF files, and show unsafe HTML as text or drop it, and
+  drop unsafe link schemes.
 project: markdown-okf-schema-studio
 scope: gfm
 req_lifecycle: approved
@@ -43,7 +44,7 @@ supersedes: []
 
 ### Normative behavior
 
-When a document uses bare http(s) or www URLs, strikethrough or pipe tables, Markdown OKF Studio SHALL show them as GitHub would, in both LF and CRLF files, and drop unsafe HTML and unsafe link schemes.
+When a document uses bare http(s), www, e-mail or xmpp addresses, strikethrough or pipe tables, Markdown OKF Studio SHALL show them as GitHub would, in both LF and CRLF files, and show unsafe HTML as text or drop it, and drop unsafe link schemes.
 
 ### Preserved stakeholder intent
 
@@ -52,8 +53,8 @@ Writers expect a pasted address to be clickable as on GitHub, without code sampl
 ### Rationale and constraints
 
 - Applies to documents using LF or CRLF line endings.
-- Only http(s) and www addresses become links; code, existing links and unsafe schemes stay plain text, trailing sentence punctuation stays outside the link, and editing a paragraph still shows the raw URL text.
-- Scripts, styles, frames and other active content are removed.
+- Only http(s), www, e-mail and xmpp addresses become links; code, existing links and unsafe schemes stay plain text, trailing sentence punctuation stays outside the link, and editing a paragraph still shows the raw URL text.
+- Scripts, styles and frames are shown as text and never run; other active content is removed.
 
 ### Use case diagram
 
@@ -62,7 +63,7 @@ sequenceDiagram
     actor W as Writer
     participant P as Preview page
     W->>P: writes GitHub Flavored Markdown, in an LF or a CRLF file
-    alt a bare http(s) or www address in prose
+    alt a bare http(s), www, e-mail or xmpp address in prose
         P-->>W: a link, trailing punctuation kept outside
     else an address in code, in a link or with another scheme
         P-->>W: plain text
@@ -71,7 +72,7 @@ sequenceDiagram
         P-->>W: struck text and the table with its column alignment, as on GitHub
     end
     opt unsafe HTML or an unsafe link scheme
-        P-->>W: dropped, never rendered
+        P-->>W: shown as text or dropped, never run
     end
 ```
 
@@ -107,8 +108,8 @@ sequenceDiagram
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derived by:
-  - [SwRS-MDOKFSTUDIO-GFM-013](../../swrs/gfm/SwRS-MDOKFSTUDIO-GFM-013.md): Bare URLs become safe links
-  - [SwRS-MDOKFSTUDIO-GFM-014](../../swrs/gfm/SwRS-MDOKFSTUDIO-GFM-014.md): Double tilde pairs render as struck-through text
+  - [SwRS-MDOKFSTUDIO-GFM-013](../../swrs/gfm/SwRS-MDOKFSTUDIO-GFM-013.md): Bare web and mail addresses become safe links
+  - [SwRS-MDOKFSTUDIO-GFM-014](../../swrs/gfm/SwRS-MDOKFSTUDIO-GFM-014.md): One or two matching tildes render as struck-through text
   - [SwRS-MDOKFSTUDIO-GFM-015](../../swrs/gfm/SwRS-MDOKFSTUDIO-GFM-015.md): A GitHub alert ends where its block quote ends
   - [SwRS-MDOKFSTUDIO-GFM-016](../../swrs/gfm/SwRS-MDOKFSTUDIO-GFM-016.md): A task list item renders as a checkbox with its source position
   - [SwRS-MDOKFSTUDIO-GFM-017](../../swrs/gfm/SwRS-MDOKFSTUDIO-GFM-017.md): Raw HTML tables are rebuilt from an allow-list

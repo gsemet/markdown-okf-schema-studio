@@ -87,11 +87,14 @@ test("the scheme is read on the raw link: a percent sign before the first colon 
     "mailto%3Aa@b.c",
     "https%3A//example.test",
     "javascript%3Aalert(1)",
+    "xmpp%3Aa@b.c",
+    "xmpps:a@b.c",
+    "sms:123",
   ]) {
     const reference = classifyPreviewReference(request);
     assert.equal(reference.kind, "blocked", request);
   }
-  for (const request of ["https://example.test/a%3Ab", "HTTPS://example.test", "mailto:a@b.c"]) {
+  for (const request of ["https://example.test/a%3Ab", "HTTPS://example.test", "mailto:a@b.c", "xmpp:a@b.c/room", "XMPP:a@b.c"]) {
     assert.equal(classifyPreviewReference(request).kind, "external", request);
   }
 });

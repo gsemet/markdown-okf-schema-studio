@@ -51,7 +51,8 @@ is none of these.
 | --- | --- |
 | #section-2 | anchor with that value (a # followed by at least one character and no space, # or ?) |
 | https://example.test/docs | external |
-| MAILTO:a@b.c | external (http, https and mailto in any letter case) |
+| MAILTO:a@b.c | external (http, https, mailto and xmpp in any letter case) |
+| xmpp:a@b.c/room | external |
 | ../docs/target.md | relative, not blocked at this step |
 | tmp/secret.md | relative |
 | other.md?view=1 | relative, keeps its query |
@@ -86,9 +87,9 @@ A blocked request causes no file access.
 - Method: test/session/previewNavigator.test.ts (classifies anchors, external links, relative links without touching the filesystem and workspace-local files; blocks unsafe anchors, schemes and paths including the space anchor, /tmp/secret, //example.test, %00.md and %5Csecret); the # and #a#b anchors, the case-insensitive scheme, the wiki prefix, the percent cases are in previewNavigation.test.ts.
 - Method: test/core/navigation/previewNavigation.test.ts (blocked schemes and absolute paths; double-encoded path; unsafe characters); the exact scheme and absolute reason texts are not asserted; a link with a malformed escape (a%zz.md, a cut UTF-8 sequence) is blocked with the undecodable reason, like %5Csecret and %00.md.
 - Method: test/core/preview/toolbarReq.requirements.test.ts (a query-only link is blocked and a file with a query is relative).
-- Method: test/core/navigation/previewNavigation.test.ts, test/security/resource-policy.test.ts, test/host-vscode/openExternal.test.ts (the host refuses any parsed scheme but http, https and mailto) and test/integration/previewHistory.test.ts (a percent-encoded scheme never reaches openExternal).
-- Criteria: ANCHOR_PATTERN is ^#[^\s#?]+$; schemes are compared in lower case against http:, https:, mailto:; no file access for a blocked request; decoded paths starting with / are blocked; a request starting with ? and an empty path part is blocked; decodePath decodes once and returns undefined for a malformed escape, and a decoded NUL or backslash blocks the request.
-- Blocked links are an invalid anchor, a query-only target, an undecodable path, a scheme other than http, https or mailto, and an absolute path. The scheme is read on the raw link, and the host re-checks the parsed URI before opening it.
+- Method: test/core/navigation/previewNavigation.test.ts, test/security/resource-policy.test.ts, test/host-vscode/openExternal.test.ts (the host refuses any parsed scheme but http, https, mailto and xmpp) and test/integration/previewHistory.test.ts (a percent-encoded scheme never reaches openExternal).
+- Criteria: ANCHOR_PATTERN is ^#[^\s#?]+$; schemes are compared in lower case against http:, https:, mailto:, xmpp:; no file access for a blocked request; decoded paths starting with / are blocked; a request starting with ? and an empty path part is blocked; decodePath decodes once and returns undefined for a malformed escape, and a decoded NUL or backslash blocks the request.
+- Blocked links are an invalid anchor, a query-only target, an undecodable path, a scheme other than http, https, mailto or xmpp, and an absolute path. The scheme is read on the raw link, and the host re-checks the parsed URI before opening it.
 
 ### Related requirements
 

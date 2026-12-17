@@ -7,6 +7,7 @@
 import { parseFragment, serialize } from "parse5";
 
 import { sanitizeTableStyle } from "../security/html-sanitizer";
+import { neutraliseDisallowedHtml } from "./disallowedHtml";
 import {
   containsRawTable,
   markerLineProperties,
@@ -22,6 +23,8 @@ const SAFE_HTML_TABLE_TAGS = new Set([
   "b", "br", "caption", "code", "col", "colgroup", "div", "em", "i", "li", "ol", "p",
   "span", "strong", "sub", "sup", "table", "tbody", "td", "tfoot", "th", "thead", "tr", "ul",
 ]);
+// `iframe`, `script` and `style` are among the nine tags shown as text (see disallowedHtml.ts): they never
+// reach this list, because the value is neutralised before it is parsed.
 const BLOCKED_HTML_TABLE_TAGS = new Set([
   "embed", "form", "iframe", "object", "script", "style", "svg",
 ]);
@@ -120,10 +123,14 @@ export function normalizeRawHtmlTable(node: MystNode, line?: number): void {
   if (!/<table/iu.test(value)) {
     return;
   }
-  const fragment = parseFragment(value) as unknown as RawHtmlNode;
+  // The nine disallowed tags become text before the parse: parse5 reads some of them (`textarea`,
+  // `title`, `xmp`, `plaintext`) in a special way that would swallow the rest of the table.
+  const shown = neutraliseDisallowedHtml(value);
+  const fragment = parseFragment(shown) as unknown as RawHtmlNode;
   if (!containsRawTable(fragment)) {
     return;
   }
+  node.value = shown;
   setHast(node, "div", {
     class: "myst-raw-html-table",
     ...sourcePositionProperties(node, line),

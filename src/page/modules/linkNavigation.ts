@@ -117,7 +117,7 @@ export function installLinkNavigation(
   const discover = (link: Element): void => {
     const request = link.getAttribute("data-sphinx-preview-navigation");
     if (!request || request.startsWith("#") || request.startsWith("okf-link:")
-      || /^(?:https?:|mailto:)/iu.test(request)
+      || /^(?:https?:|mailto:|xmpp:)/iu.test(request)
       || discovered.has(request)) return;
     discovered.add(request);
     pending.add(request);

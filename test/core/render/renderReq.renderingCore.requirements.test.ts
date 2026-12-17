@@ -169,9 +169,10 @@ test("an include with :literal:, an empty argument or an other option stays a pl
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-012#S2
-test("raw HTML outside the supported subset is dropped and a kbd element is kept", async () => {
+test("an iframe is shown as text, other raw HTML outside the supported subset is dropped and a kbd element is kept", async () => {
   const dropped = await renderMyst('<iframe src="https://example.com/x"></iframe>\n\nAfter.\n');
-  assert.doesNotMatch(dropped.html, /iframe/u);
+  assert.equal(findElements(parseHtml(dropped.html), isTag("iframe")).length, 0);
+  assert.match(textContent(parseHtml(dropped.html)), /<iframe src="https:\/\/example\.com\/x"><\/iframe>/u);
   assert.match(dropped.html, /After\./u);
 
   const kept = await renderMyst("Press <kbd>Ctrl</kbd> and <marquee>moving</marquee> now.\n");

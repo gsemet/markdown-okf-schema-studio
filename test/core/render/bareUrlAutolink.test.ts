@@ -36,12 +36,12 @@ test("bare http(s) and www URLs render as links with GFM trailing-punctuation ru
   assert.deepEqual(summary(html), [
     "https://example.com/path?q=1#frag -> https://example.com/path?q=1#frag",
     "http://example.org/a -> http://example.org/a",
-    "www.example.com -> https://www.example.com",
+    "www.example.com -> http://www.example.com",
     "https://example.com -> https://example.com",
     "https://en.wikipedia.org/wiki/Foo_(bar) -> https://en.wikipedia.org/wiki/Foo_(bar)",
     "https://example.com/x_(y) -> https://example.com/x_(y)",
     "https://example.com/em -> https://example.com/em",
-    "www.example.com/strong -> https://www.example.com/strong",
+    "www.example.com/strong -> http://www.example.com/strong",
   ]);
 });
 
@@ -49,13 +49,13 @@ test("bare URLs in list items and table cells are links", async () => {
   const { html } = await renderMyst("- item https://example.com/list\n\n| a |\n|---|\n| www.example.com/cell |\n");
   assert.deepEqual(summary(html), [
     "https://example.com/list -> https://example.com/list",
-    "www.example.com/cell -> https://www.example.com/cell",
+    "www.example.com/cell -> http://www.example.com/cell",
   ]);
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-GFM-013#S3
 // @tests_req SwRS-MDOKFSTUDIO-GFM-013#S4
-test("code, links, autolinks, math, emails and non-URLs stay as they are", async () => {
+test("code, links, autolinks, math, package versions and non-URLs stay as they are", async () => {
   const source = [
     "Code `https://example.com/code` here.",
     "",
@@ -65,7 +65,7 @@ test("code, links, autolinks, math, emails and non-URLs stay as they are", async
     "",
     "[text https://example.com/label](https://example.com/target) and <https://example.com/auto>.",
     "",
-    "Math $https://example.com/math$ and mail user@example.com and user@www.example.com.",
+    "Math $https://example.com/math$ and the version lodash@4.17.21.",
     "",
     "Glued xhttps://example.com/glued and path/https://example.com/slash and www.com and https://.",
     "",
@@ -77,7 +77,7 @@ test("code, links, autolinks, math, emails and non-URLs stay as they are", async
   ]);
   assert.match(html, /<code>https:\/\/example\.com\/code<\/code>/u);
   assert.match(html, /https:\/\/example\.com\/fenced/u);
-  assert.match(html, /user@example\.com/u);
+  assert.match(html, /lodash@4\.17\.21/u);
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-GFM-013#S3
@@ -101,7 +101,7 @@ test("generated links pass through the same sanitizer and navigation routing as 
   const shape = (a: HtmlElement): string[] => a.attrs.map((attr) => attr.name).sort();
   assert.deepEqual(shape(links[0]), shape(links[2]));
   assert.equal(attribute(links[0], "data-sphinx-preview-navigation"), "https://example.com/a");
-  assert.equal(attribute(links[1], "data-sphinx-preview-navigation"), "https://www.example.com");
+  assert.equal(attribute(links[1], "data-sphinx-preview-navigation"), "http://www.example.com");
 });
 
 test("the source text sent to the editor keeps the raw URL", async () => {

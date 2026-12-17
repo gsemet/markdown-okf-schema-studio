@@ -6,14 +6,16 @@
  * across sibling nodes (so Markdown after a blank line inside `<div>` is rendered as Markdown) and
  * rebuilds every element from an allow-list of tags and, per tag, of attributes. Nothing that can
  * carry script survives: no event handler, no `style`, no `class`, no unknown tag, and the content
- * of `script`, `style`, `iframe` and the like is dropped with its tag. The preview sanitizer still
- * runs on the written HTML afterwards.
+ * of `object`, `embed` and the like is dropped with its tag. The nine tags GFM disallows (`script`,
+ * `style`, `iframe`...) are shown as text. The preview sanitizer still runs on the written HTML afterwards.
  */
 
 import { parseFragment } from "parse5";
 
 import { openingTagTitle } from "./blockTagTitle";
 import { isThreadMarker, markerParts } from "./commentMarkers";
+import { isDisallowedHtmlTag } from "./disallowedHtml";
+import { TagScanner } from "./htmlTagScan";
 import { type MystNode, type RawHtmlNode, sourcePositionProperties } from "./mystNode";
 
 const HEADINGS = ["h1", "h2", "h3", "h4", "h5", "h6"];
@@ -28,8 +30,7 @@ const PHRASING_TAGS = new Set([
 const VOID_TAGS = new Set(["br", "hr", "img", "source"]);
 /** Elements whose content goes with the tag: it is never text of the page. */
 const DROPPED_WITH_CONTENT = new Set([
-  "script", "style", "iframe", "object", "embed", "textarea", "noscript", "template", "svg", "math",
-  "title", "xmp", "frameset", "applet",
+  "object", "embed", "noscript", "template", "svg", "math", "frameset", "applet",
 ]);
 /** Parents whose children are inline: their raw HTML stays inline, never a block of its own. */
 const PHRASING_PARENTS = new Set([
@@ -40,7 +41,6 @@ const PHRASING_PARENTS = new Set([
 const UNTITLED_TAGS = new Set(["br", "hr", "source", "li", "summary", "dt", "dd"]);
 const ALIGN_TAGS = new Set(["div", "p", "center", "hr", ...HEADINGS]);
 
-const TAG = /<!--[\s\S]*?-->|<\/([A-Za-z][\w-]*)\s*>|<([A-Za-z][\w-]*)((?:"[^"]*"|'[^']*'|[^>"'])*)>/gu;
 const DIMENSION = /^\d{1,4}(?:px|%)?$/u;
 const ALIGNMENT = /^(?:left|center|right|justify)$/iu;
 const SAFE_MEDIA = /^[\w\s():,.\-/<>=]{1,200}$/u;
@@ -50,6 +50,8 @@ const COLOUR_SCHEME_MEDIA = /prefers-color-scheme\s*:\s*(dark|light)/iu;
 
 interface Token {
   kind: "open" | "close" | "text";
+  /** A text token that is a disallowed tag, shown as written: it is never decoded as HTML. */
+  literal?: boolean;
   name: string;
   attrs: Array<{ name: string; value: string }>;
   raw: string;
@@ -69,12 +71,13 @@ function isAllowedTag(name: string): boolean {
   return BLOCK_TAGS.has(name) || PHRASING_TAGS.has(name);
 }
 
-/** True when the raw value holds a tag this pass rebuilds (and no table, which has its own path). */
+/** True when the raw value holds a tag this pass rebuilds or shows as text (and no table, which has its own path). */
 function holdsElements(value: string | undefined): boolean {
   if (!value || /<table[\s>]/iu.test(value)) return false;
-  for (const match of value.matchAll(TAG)) {
-    const name = (match[1] ?? match[2])?.toLowerCase();
-    if (name && isAllowedTag(name)) return true;
+  const scanner = new TagScanner(value);
+  for (let tag = scanner.next(0); tag; tag = scanner.next(tag.index + tag.text.length)) {
+    const name = (tag.closing ?? tag.opening)?.toLowerCase();
+    if (name && (isAllowedTag(name) || isDisallowedHtmlTag(name))) return true;
   }
   return false;
 }
@@ -92,8 +95,23 @@ function openAttributes(raw: string): Array<{ name: string; value: string }> {
 /** The tokens of one raw HTML value: tags and text, with the source line of each. */
 function tokenize(value: string, firstLine: number | undefined): Token[] {
   const tokens: Token[] = [];
-  const lineAt = (offset: number): number | undefined =>
-    firstLine === undefined ? undefined : firstLine + (value.slice(0, offset).match(/\n/gu)?.length ?? 0);
+  // Offsets only grow, so the lines are counted from the last newline passed: linear in the value.
+  let counted = 0;
+  let nextBreak = value.indexOf("\n");
+  let previous = 0;
+  const lineAt = (offset: number): number | undefined => {
+    if (firstLine === undefined) return undefined;
+    if (offset < previous) {
+      counted = 0;
+      nextBreak = value.indexOf("\n");
+    }
+    previous = offset;
+    while (nextBreak >= 0 && nextBreak < offset) {
+      counted += 1;
+      nextBreak = value.indexOf("\n", nextBreak + 1);
+    }
+    return firstLine + counted;
+  };
   let offset = 0;
   const text = (end: number): void => {
     const raw = value.slice(offset, end);
@@ -101,27 +119,31 @@ function tokenize(value: string, firstLine: number | undefined): Token[] {
       tokens.push({ kind: "text", name: "", attrs: [], raw, line: lineAt(offset), endLine: lineAt(end) });
     }
   };
-  const scan = new RegExp(TAG.source, "gu");
-  for (let match = scan.exec(value); match; match = scan.exec(value)) {
+  const scanner = new TagScanner(value);
+  for (let match = scanner.next(0); match; match = scanner.next(offset)) {
     const index = match.index;
     text(index);
-    offset = index + match[0].length;
-    const close = match[1]?.toLowerCase();
-    const open = match[2]?.toLowerCase();
+    offset = index + match.text.length;
+    const close = match.closing?.toLowerCase();
+    const open = match.opening?.toLowerCase();
+    const disallowed = close ?? open;
+    if (disallowed && isDisallowedHtmlTag(disallowed)) {
+      tokens.push({ kind: "text", literal: true, name: "", attrs: [], raw: match.text, line: lineAt(index), endLine: lineAt(offset) });
+      continue;
+    }
     if (open && DROPPED_WITH_CONTENT.has(open)) {
       const end = new RegExp(`</${open}\\s*>`, "iu").exec(value.slice(offset));
       offset = end ? offset + end.index + end[0].length : value.length;
-      scan.lastIndex = offset;
       continue;
     }
     if (close) {
-      tokens.push({ kind: "close", name: close, attrs: [], raw: match[0], line: lineAt(index), endLine: lineAt(offset) });
+      tokens.push({ kind: "close", name: close, attrs: [], raw: match.text, line: lineAt(index), endLine: lineAt(offset) });
     } else if (open) {
       tokens.push({
         kind: "open",
         name: open,
-        attrs: openAttributes(match[0]),
-        raw: match[0],
+        attrs: openAttributes(match.text),
+        raw: match.text,
         line: lineAt(index),
         endLine: lineAt(offset),
       });
@@ -338,8 +360,8 @@ export function expandRawHtmlElements(node: MystNode): void {
     lastLine = child.position?.end?.line ?? lastLine;
     for (const token of tokenize(child.value ?? "", child.position?.start?.line)) {
       if (token.kind === "text") {
-        const decoded = decodeText(token.raw);
-        if (decoded.trim() === "" && decoded.includes("\n")) continue;
+        const decoded = token.literal ? token.raw : decodeText(token.raw);
+        if (!token.literal && decoded.trim() === "" && decoded.includes("\n")) continue;
         target().push({
           type: "text",
           value: decoded,

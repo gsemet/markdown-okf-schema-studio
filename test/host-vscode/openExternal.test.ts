@@ -1,5 +1,5 @@
 /**
- * The VS Code navigation (`src/host-vscode/vscodeHost.ts`): only http, https and mailto reach
+ * The VS Code navigation (`src/host-vscode/vscodeHost.ts`): only http, https, mailto and xmpp reach
  * `vscode.env.openExternal`, whatever string the caller passes.
  */
 
@@ -20,7 +20,7 @@ nodeModule._load = function load(request: string, ...rest: unknown[]): unknown {
 const { createVscodeHost } = require("../../src/host-vscode/vscodeHost") as typeof import("../../src/host-vscode/vscodeHost");
 
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-056#S2
-test("only http, https and mailto URIs reach openExternal", async () => {
+test("only http, https, mailto and xmpp URIs reach openExternal", async () => {
   const opened: string[] = [];
   const env = fake.vscode.env as unknown as { openExternal: (uri: { scheme: string; toString(): string }) => Promise<boolean> };
   env.openExternal = (uri) => { opened.push(`${uri.scheme}`); return Promise.resolve(true); };
@@ -31,13 +31,17 @@ test("only http, https and mailto URIs reach openExternal", async () => {
     "file:///System/Applications/Calculator.app",
     "javascript:alert(1)",
     "vscode://file/secret",
+    "xmpps:a@example.test",
+    "tel:+10000000",
+    "sms:+10000000",
+    "ftp://example.test/a",
     "",
   ]) {
     assert.equal(await navigation.openExternal(url), false, url);
   }
   assert.deepEqual(opened, [], "a refused link never reaches the system");
-  for (const url of ["https://example.test/a", "HTTP://example.test", "mailto:a@example.test"]) {
+  for (const url of ["https://example.test/a", "HTTP://example.test", "mailto:a@example.test", "xmpp:a@example.test/room", "XMPP:a@example.test"]) {
     assert.equal(await navigation.openExternal(url), true, url);
   }
-  assert.equal(opened.length, 3);
+  assert.deepEqual(opened, ["https", "HTTP", "mailto", "xmpp", "XMPP"]);
 });

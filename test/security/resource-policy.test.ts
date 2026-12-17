@@ -90,6 +90,11 @@ test("allows only explicit navigation schemes", async () => {
     kind: "external",
     value: "mailto:docs@example.test",
   });
+  assert.deepEqual(await policy.resolveNavigation("xmpp:docs@example.test/room", output), {
+    kind: "external",
+    value: "xmpp:docs@example.test/room",
+  });
+  assert.deepEqual(await policy.resolveNavigation("xmpps:docs@example.test", output), { kind: "blocked" });
   assert.deepEqual(await policy.resolveNavigation("image.png?v=1#preview", output), {
     kind: "local",
     path: fs.realpathSync(path.join(output, "image.png")),

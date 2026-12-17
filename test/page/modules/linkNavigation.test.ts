@@ -283,3 +283,17 @@ test("an auxclick with button 2 posts nothing and leaves the default action", ()
   assert.equal(prevented, 0);
   assert.equal(runtime.messages.length, 0);
 });
+
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-054#S3
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-053#S1
+test("an xmpp and a mailto link are never looked up, and a click sends the request to the host", () => {
+  const runtime = harness(["xmpp:ana@example.test/room", "mailto:ana@example.test", "https://example.test", "notes.md"]);
+  runtime.intersect(runtime.links.map((target) => ({ target, isIntersecting: true })));
+  runtime.flush();
+  assert.equal(JSON.stringify(runtime.messages[0].requests), JSON.stringify(["notes.md"]));
+  for (const link of runtime.links.slice(0, 2)) {
+    runtime.listeners.get("click")!({ target: link, preventDefault: () => undefined });
+  }
+  const sent = runtime.messages.filter((message) => message.type === "previewLink").map((message) => message.request);
+  assert.deepEqual(sent, ["xmpp:ana@example.test/room", "mailto:ana@example.test"]);
+});

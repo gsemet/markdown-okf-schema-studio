@@ -9,6 +9,7 @@ import {
   restoreCheckboxPlaceholders,
   splitCheckboxPlaceholders,
 } from "./checkboxMarkers";
+import { bareAddresses } from "./bareAddresses";
 import { LABEL_NAME } from "../mapping/labelRename";
 import { mergeProperties, type MystNode, setHast } from "./mystNode";
 
@@ -141,56 +142,17 @@ export function expandWikiLinks(node: MystNode): void {
   });
 }
 
-// Bare `http(s)://` and `www.` URLs in prose, GFM autolink-literal style. Everything that already
+// Bare addresses in prose (see bareAddresses.ts), GFM autolink-literal style. Everything that already
 // carries its own meaning stays literal: code, math, raw HTML, existing links, roles and references.
 // mystRole and mystTarget are kept as a guard: their content is literal markup, not prose.
 const AUTOLINK_SKIP_PARENTS = new Set([
   "link", "linkReference", "image", "imageReference", "crossReference", "cite", "footnoteReference",
   "code", "inlineCode", "math", "inlineMath", "html", "mystRole", "mystTarget",
 ]);
-const BARE_URL = /(?:https?:\/\/|www\.)[^\s<>\uE000-\uF8FF]+/giu;
-const BARE_URL_HOST = /^(?:https?:\/\/[\p{L}\p{N}]|www\.[\p{L}\p{N}_-]+(?:\.[\p{L}\p{N}_-]+)+)/iu;
-
-/** Drops trailing sentence punctuation and unbalanced closing parentheses from a URL candidate. */
-function trimBareUrl(url: string): string {
-  let opens = 0;
-  let closes = 0;
-  for (let index = 0; index < url.length; index += 1) {
-    if (url[index] === "(") opens += 1;
-    else if (url[index] === ")") closes += 1;
-  }
-  let end = url.length;
-  while (end > 0) {
-    const last = url[end - 1];
-    if (last === ")") {
-      if (closes <= opens) break;
-      closes -= 1;
-      end -= 1;
-    } else if ("?!.,:;*_~'\"".includes(last)) {
-      end -= 1;
-    } else {
-      break;
-    }
-  }
-  return url.slice(0, end);
-}
-
-/** The bare URLs of a text that {@link autolinkBareUrls} links, with their offsets. */
-export function bareUrls(value: string): Array<{ index: number; text: string }> {
-  const found: Array<{ index: number; text: string }> = [];
-  for (const match of value.matchAll(BARE_URL)) {
-    const before = match.index > 0 ? value[match.index - 1] : "";
-    if (before && /[\p{L}\p{N}_@/.-]/u.test(before)) continue;
-    const text = trimBareUrl(match[0]);
-    if (BARE_URL_HOST.test(text)) found.push({ index: match.index, text });
-  }
-  return found;
-}
-
 // @implements_req SwRS-MDOKFSTUDIO-GFM-013
 /**
- * Links bare `http(s)://` and `www.` URLs in text, except inside links, references, code, math,
- * HTML and roles.
+ * Links bare `http(s)://`, `www.`, e-mail, `mailto:` and `xmpp:` addresses in text, except inside links,
+ * references, code, math, HTML and roles. `www.` opens as `http://`.
  */
 export function autolinkBareUrls(node: MystNode): void {
   if (AUTOLINK_SKIP_PARENTS.has(node.type) || !node.children) return;
@@ -202,11 +164,11 @@ export function autolinkBareUrls(node: MystNode): void {
     const value = child.value;
     const fragments: MystNode[] = [];
     let offset = 0;
-    for (const { index, text } of bareUrls(value)) {
+    for (const { index, text, url } of bareAddresses(value)) {
       if (index > offset) fragments.push({ type: "text", value: value.slice(offset, index) });
       fragments.push({
         type: "link",
-        url: /^www\./iu.test(text) ? `https://${text}` : text,
+        url,
         children: [{ type: "text", value: text }],
       });
       offset = index + text.length;

@@ -4,9 +4,9 @@ id: SwRS-MDOKFSTUDIO-TRUST-010
 uuid: 141f2370-4247-4f1f-a75e-0fefc6d917d6
 title: The sanitizer keeps safe links and routes or removes the others
 description: When Markdown OKF Studio sanitizes a link, Markdown OKF Studio
-  SHALL keep an anchor or an http, https or mailto address, route a relative or
-  wiki request through the host, and remove the address of a blocked request and
-  any linked stylesheet.
+  SHALL keep an anchor or an http, https, mailto or xmpp address, route a
+  relative or wiki request through the host, and remove the address of a blocked
+  request and any linked stylesheet.
 project: markdown-okf-schema-studio
 scope: trust
 req_lifecycle: proposed
@@ -43,7 +43,7 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When Markdown OKF Studio sanitizes a link, Markdown OKF Studio SHALL keep an anchor or an http, https or mailto
+When Markdown OKF Studio sanitizes a link, Markdown OKF Studio SHALL keep an anchor or an http, https, mailto or xmpp
 address, route a relative or wiki request through the host, and remove the address of a blocked
 request and any linked stylesheet.
 
@@ -54,6 +54,7 @@ request and any linked stylesheet.
 | a link with href #section | the href is #section and data-sphinx-preview-navigation holds #section |
 | https://example.test/docs | the address is kept as the href, with the original request in data-sphinx-preview-navigation |
 | mailto:docs@example.test | the address is kept as the href, with the original request in data-sphinx-preview-navigation |
+| xmpp:docs@example.test | the address is kept as the href, with the original request in data-sphinx-preview-navigation |
 
 ### Scenario S2 (nominal): Relative and wiki links are routed by the host
 
