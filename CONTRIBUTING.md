@@ -631,6 +631,57 @@ run.
 
 The target compiles, runs the checker self-test (it stops there when the TypeScript 7 check cannot work), runs the core phase (`scripts/stryker.config.mjs`), then the others phase (`scripts/stryker.others.config.mjs`: only the holes of the core phase, against the tests of the other layers), then writes `out/reports/mutation/summary.md` and `summary.json` with `scripts/mutation-report.mjs`: score per sub-folder and per SwRS, tests that kill nothing, a greedy set of redundant tests, tests not judged, holes with a label, and test files left out. The Stryker plugins are in `scripts/mutation/`: a `node:test` runner (stable test IDs, per-test coverage), a TypeScript 7 checker through `typescript/unstable/sync` (the stock checker cannot run on TypeScript 7), and an ignorer for message strings. Stryker's sandbox is `.stryker-tmp/` (git-ignored).
 
+### Rules of a pruning campaign
+
+A pruning campaign removes the useless tests of `src/core` with no loss of safety. Whoever runs it
+follows these rules. The maintainer may change any of them; a gap found in them is reported, with a
+proposed improvement, before the campaign starts.
+
+**Which test is a candidate.** The report of `just mutation-core` decides:
+
+| The report says | Candidate for removal |
+| --- | --- |
+| The test kills nothing ("Tests that kill nothing") | yes |
+| The test is redundant ("Redundant tests"): other tests kill every mutant it kills | never: a focused test stays even when a broad test kills the same mutants |
+| The test is not judged ("Tests not judged"), for example because it only reaches code that runs when its file loads | never |
+
+A test is removed only if it kills no mutant. No redundant test is ever removed.
+
+A sample never decides a removal: run the whole sub-folder, for example
+`just mutation-core "src/core/find/**/*.ts"`. The report still calls that run a sample, because it
+leaves out the other sub-folders; for this rule it is a whole run.
+
+**Which test stays, even when it is a candidate.**
+
+- A regression test (a bug, a change request, a stability fix) and a boundary test (a cap, a limit, an
+  exact value, an edge).
+- A test that carries `@tests_req`, unless a test that stays carries the same SwRS in the same commit.
+  `just requirements-update` must then show no loss: no SwRS goes from tested to not tested.
+
+**Merging near-duplicates.** Merging stays allowed when it keeps every assertion: the merged test keeps
+the intent of each one, for example as a table with one row per input. A merge never removes an
+assertion, so it never counts as removing a redundant test.
+
+**How far the figures may fall.** Measure the mutation score (column "score" of "Score per sub-folder
+of src/core") and the coverage of each touched sub-folder before and after, with the same command:
+
+| Mutation score of the sub-folder before the campaign | Limit |
+| --- | --- |
+| Under 80 % | No fall at all, of the score or of the coverage. The campaign only adds tests there. |
+| 80 % or more | The score and the coverage each fall by at most 1 point, and never under 80 % without the maintainer's agreement. |
+
+No command measures the coverage of `src/core` today: the plan of the campaign says how it is
+measured, and the maintainer agrees to it before the first removal.
+
+**Commands.**
+
+| Command | Use |
+| --- | --- |
+| `just mutation-core [SAMPLE]` | The measure before and after. It can take hours: run it in the background. |
+| `just check-markers` | The requirement markers still follow their rules. |
+| `just requirements-update` | Refreshes the generated coverage of the requirements; read its diff for a loss. |
+| `just check` | The project's checks, after each group of removals. |
+
 ### Preview performance probe
 
 The probe measures the live preview on a large generated chapter (about 99 KB, 80 sections,
