@@ -39,6 +39,7 @@ implemented_in_files:
 tested_in_files:
 - test/core/render/checkboxMarkers.test.ts
 - test/core/render/checkboxRendering.test.ts
+- test/core/render/gfmSpecExamples.test.ts
 default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
@@ -90,6 +91,7 @@ When a list item starts with [ ], [x] or [X], Markdown OKF Studio SHALL render a
 
 - Method: test/core/render/checkboxRendering.test.ts (markers of list items, line and column counting, gutter classes, literal contexts: unit and integration tests on the render pipeline output and DOM classes; sanitizer scenario: unit test on the sanitizer output).
 - Method: test/core/render/checkboxMarkers.test.ts (literal contexts: unit tests on the render pipeline output).
+- Method: test/core/render/gfmSpecExamples.test.ts (examples of the GFM spec 0.29-gfm task list items section rendered and compared by structure: scenario S1; the known deviations are listed in test/core/render/gfm-spec-examples/deviations.json).
 - Criteria: Checkbox count and positions equal the source markers of the list items, in LF and CRLF; the bullet-gutter class names are present only for task lists; checkbox inputs keep their state and source attributes after sanitizing.
 
 <!-- okf:links:start -->

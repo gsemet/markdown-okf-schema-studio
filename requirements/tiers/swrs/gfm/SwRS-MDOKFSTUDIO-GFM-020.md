@@ -28,7 +28,8 @@ exemption_reason:
 derived_by: []
 implemented_in_files:
 - src/core/render/mystTables.ts
-tested_in_files: []
+tested_in_files:
+- test/core/render/gfmSpecExamples.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -54,6 +55,7 @@ When a pipe table has a delimiter row, Markdown OKF Studio SHALL align every cel
 
 - Method: test/core/render/mystFeatures.test.ts and test/core/render/mystPaletteRendering.test.ts (both scenarios: unit tests on the render pipeline output).
 - Internal (tables): a pipe table with plain '---' columns gets its data-line and data-end-line from the syntax tree, with no second parse of the HTML, and a paragraph 'a --> b' next to it reaches the page as written; only aligned columns, list-tables and raw HTML tables are completed on the written HTML: test/core/render/mystTablesTree.test.ts.
+- Method: test/core/render/gfmSpecExamples.test.ts (examples of the GFM spec 0.29-gfm tables section rendered and compared by structure: scenarios S1 and S2).
 - Criteria: Alignment appears on all cells of aligned columns only.
 
 ### Related requirements

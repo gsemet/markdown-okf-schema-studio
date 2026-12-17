@@ -30,6 +30,7 @@ implemented_in_files:
 - src/core/render/mystEngine.ts
 - src/core/render/mystTables.ts
 tested_in_files:
+- test/core/render/gfmSpecExamples.test.ts
 - test/core/render/mystFeatures.test.ts
 default_owner_email: gaetan@xeberon.net
 supersedes: []
@@ -56,6 +57,7 @@ When prose, a list item or a table cell holds text between double tildes, Markdo
 ### Verification notes
 
 - Method: test/core/render/mystFeatures.test.ts (both scenarios: unit tests on the render pipeline output).
+- Method: test/core/render/gfmSpecExamples.test.ts (examples of the GFM spec 0.29-gfm strikethrough section rendered and compared by structure: scenarios S1 and S2; the known deviations are listed in test/core/render/gfm-spec-examples/deviations.json).
 - Criteria: Strikethrough elements exist only for double-tilde prose pairs.
 
 ### Related requirements

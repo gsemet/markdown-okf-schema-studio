@@ -15,7 +15,7 @@ export interface ScopeInfo {
 }
 
 export const SCOPES: readonly ScopeInfo[] = [
-  { id: "gfm", title: "GitHub Flavored Markdown", holds: "CommonMark and the GFM 0.29 constructs as the preview renders them, the extras GitHub documents and fenced code blocks; the parser is presumed conformant, so only what the project adds or changes is specified." },
+  { id: "gfm", title: "GitHub Flavored Markdown", holds: "CommonMark and the GFM 0.29 constructs as the preview renders them, the extras GitHub documents and fenced code blocks; checked against representative examples of the GFM spec, known deviations listed." },
   { id: "markdown-extensions", title: "Markdown extensions", holds: "The Studio's own additions to Markdown: legacy bold alert markers, coloured spans, task markers outside list items and radio choices." },
   { id: "myst", title: "MyST syntax", holds: "MyST directives, roles and the code directive." },
   { id: "diagrams", title: "Diagrams", holds: "Mermaid, PlantUML, Excalidraw, draw.io and chart fences and files." },
