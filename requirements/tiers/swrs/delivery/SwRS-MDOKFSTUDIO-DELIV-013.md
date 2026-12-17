@@ -50,15 +50,15 @@ or theme switch, and every table the width of its column.
 
 ### Scenario S1 (nominal): A main page
 
-- GIVEN a page of the site written from Markdown (home, Contributing, How we ship, How we test), the Gallery, the Videos page, the Performance page or the Reports index
+- GIVEN a page of the site written from Markdown (home, Contributing, How we ship, How we test), the CFM specification at cfm/ and cfm/0.1/, the Gallery, the Videos page, the Performance page or the Reports index
 - WHEN the page is written
-- THEN it takes the cream tokens (background #f5f1e8, text #2b2a27, link #a14e32, border #d6cdbd), carries the site header with the logo and the eight links Home, Contributing, How we ship, How we test, Gallery, Videos, Performance and Requirements in that order, and has no dark palette, no prefers-color-scheme dark rule and no theme attribute
+- THEN it takes the cream tokens (background #f5f1e8, text #2b2a27, link #a14e32, border #d6cdbd), carries the site header with the logo and the nine links Home, Contributing, How we ship, How we test, CFM, Gallery, Videos, Performance and Requirements in that order, and has no dark palette, no prefers-color-scheme dark rule and no theme attribute
 
 ### Scenario S2 (nominal): A requirements page
 
 - GIVEN a page of the requirements viewer
 - WHEN the page is written
-- THEN its stylesheet starts with the same cream tokens as the main pages, its header holds the same logo and eight links followed by the breadcrumb, the History checkbox and the Search button, and it has no Theme button, no theme script and no stored theme choice
+- THEN its stylesheet starts with the same cream tokens as the main pages, its header holds the same logo and nine links followed by the breadcrumb, the History checkbox and the Search button, and it has no Theme button, no theme script and no stored theme choice
 
 ### Scenario S3 (nominal): A social card
 

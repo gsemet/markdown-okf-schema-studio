@@ -50,6 +50,7 @@ docs/*.md
 docs/performance/**
 docs/demo-video/**
 docs/releases-notes/**
+docs/cfm/**
 plugin.json
 .claude-plugin/**
 .agents/plugins/**

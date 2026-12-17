@@ -48,9 +48,9 @@ test("no page or stylesheet has a dark mode, a theme switch or a former palette"
   }
 });
 
-test("a main page and a viewer page carry the same brand and the eight links, only the viewer has a breadcrumb", () => {
+test("a main page and a viewer page carry the same brand and the nine links, only the viewer has a breadcrumb", () => {
   // @tests_req SwRS-MDOKFSTUDIO-DELIV-013#S1
-  const expected = ["Home", "Contributing", "How we ship", "How we test", "Gallery", "Videos", "Performance", "Requirements"];
+  const expected = ["Home", "Contributing", "How we ship", "How we test", "CFM", "Gallery", "Videos", "Performance", "Requirements"];
   const main = pageDocument("Studio", "index.html", "<h1>x</h1>");
   const viewer = viewerDocument(VIEWER_PAGE, FOOTER);
   assert.deepEqual(siteLinks(main), expected);

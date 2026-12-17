@@ -47,6 +47,17 @@ Reason: the scopes `workspace`, `embed` and `delivery` now read as the guideline
 - Sources: requirements/tiers/strs and requirements/tiers/swrs of `workspace`, `embed`, `delivery`, scripts/check_requirement_wording.py, requirements/guidelines/project.guidelines.md.
 - Tests: `test/build/test_check_requirement_wording.py` (recipe uses `--strict`, shipped bundle passes, no SHALL, 61 and 60 words, exception entry, malformed exception line); the markers of the test files followed the splits.
 
+### CR-634: the Collaborative Flavored Markdown (CFM) specification; 1 use case and 4 behaviours added
+
+Reason: tool authors and agents need one page that says how the Studio's Markdown is written, comment threads first, with examples that the tests prove.
+
+- Added: StRS-MDOKFSTUDIO-DELIV-004 (a tool author learns the Studio's Markdown from its specification; actor "tool author", only in `delivery`) and SwRS-MDOKFSTUDIO-DELIV-038 (every example gives its stated result), -039 (pages with Markdown twins), -040 (each example beside its rendering) and -041 (a social card), numbered after SwRS-MDOKFSTUDIO-DELIV-035 to -037 of CR-623 and CR-624 on main, all `proposed`.
+- Changed: SwRS-MDOKFSTUDIO-DELIV-013 now names nine site header links (CFM added between How we test and Gallery) and the CFM pages in its first scenario.
+- Markers: `@implements_req` on `test/site/cfmSource.ts`, `test/site/cfmCapture.ts`, `test/site/cfmSpec.ts`; `@tests_req` on `test/core/render/cfmSpecExamples.test.ts` (038 S1 to S3) and `test/site/cfmSpec.browser.test.ts` (039 S1, 040 S1, 041 S1, with `@accepts_req` StRS-MDOKFSTUDIO-DELIV-004#S1); StRS-MDOKFSTUDIO-DELIV-004 joins the StRS that `@accepts_req` may sit under `test/site` for.
+- Known issues: none added, none removed.
+- Tests: `test/core/render/cfmSpecExamples.test.ts`, `test/site/cfmSpec.browser.test.ts`, `test/site/siteTheme.test.ts`, `test/site/siteLinks.test.ts`.
+- Sources: docs/cfm/0.1/index.md.
+
 ### CR-631: a patched page keeps the identifiers of a radio group right; 1 scenario added
 
 Reason: in a long document an edit sends only the changed blocks, and the page renumbered the blocks it kept below them without the `aria-owns` of a radio group, and without the key it recorded for them. A radio group of a list that mixes checkboxes and radio options could name elements that no longer exist, or the wrong option, and so could a list of radio options or a tab set a later patch carried again.

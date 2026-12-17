@@ -276,7 +276,7 @@ the examples below follow every rule.
 ## Actors
 
 A StRS names one actor of the closed list in the [glossary](../../.agents/glossary/common.md):
-writer, reader, reviewer, agent, host application developer, and maintainer (only in `delivery`).
+writer, reader, reviewer, agent, host application developer, tool author (only in `delivery`), and maintainer (only in `delivery`).
 
 ## Statement
 
@@ -394,7 +394,7 @@ this project: okfreq counts markers by their verb and knows no bench.
 | `@accepts_req <StRS-ID>#S<n>` | end to end in real VS Code | `test/integration/` | on every push to `main` |
 
 - The only exceptions are the StRS whose product is not the editor. StRS-MDOKFSTUDIO-DELIV-002 (the
-  release), StRS-MDOKFSTUDIO-DELIV-003 (the site) and StRS-MDOKFSTUDIO-TRUST-006 (the built VSIX)
+  release), StRS-MDOKFSTUDIO-DELIV-003 (the site), StRS-MDOKFSTUDIO-DELIV-004 (the CFM specification pages) and StRS-MDOKFSTUDIO-TRUST-006 (the built VSIX)
   take `@accepts_req` on the test closest to that product, under `test/build`, `test/security`,
   `test/site` or `test/core`. StRS-MDOKFSTUDIO-EMBED-001 (the Studio embedded in a web application)
   takes `@accepts_req` on the Chromium tests of `test/host-web` and of `test/embed` (the packed package in the sample application): its product is the browser host, and
@@ -484,7 +484,7 @@ checks. `just check-markers` holds these rules (`fragment-undeclared`, `fragment
 - A `@tests_req` or `@accepts_req` marker on a requirement that declares `scenarios:` has a
   fragment, and the fragment names a declared id.
 - A StRS path walked end to end in real VS Code, under `test/integration/`, is
-  `@accepts_req <StRS-ID>#S<n>`. Only DELIV-002, DELIV-003 and TRUST-006 may sit under `test/build`,
+  `@accepts_req <StRS-ID>#S<n>`. Only DELIV-002, DELIV-003, DELIV-004 and TRUST-006 may sit under `test/build`,
   `test/security`, `test/site` or `test/core`, and EMBED-001 under `test/host-web` or `test/embed`. `@accepts_req`
   never targets a SwRS, and no `@tests_req StRS-...` sits under `test/integration/` (see "Benches").
 - `@implements_req <SwRS-ID>` has no fragment: the code implements the requirement as a whole.

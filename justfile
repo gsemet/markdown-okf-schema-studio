@@ -451,6 +451,8 @@ gallery: e2e
 # Build the site from end-to-end reports already under out/reports (for example downloaded CI artifacts).
 site-assemble: requirements-report
     {{ npm }} run compile
+    {{ npm }} run bundle
+    {{ npm }} run bundle:web-host
     {{ npm }} run site:gallery
     {{ npm }} run site
 
@@ -597,7 +599,7 @@ ci-visual PART="":
 ci-viewer-graph:
     #!/usr/bin/env bash
     set -uo pipefail
-    if {{ npm }} run compile && just requirements-report-json && STUDIO_REQUIRE_CHROMIUM=1 STUDIO_REQUIRE_REQUIREMENTS_REPORT=1 {{ npm }} run test:viewer-graph; then
+    if {{ npm }} run compile && {{ npm }} run bundle && {{ npm }} run bundle:web-host && just requirements-report-json && STUDIO_REQUIRE_CHROMIUM=1 STUDIO_REQUIRE_REQUIREMENTS_REPORT=1 {{ npm }} run test:viewer-graph; then
         echo "ci-viewer-graph: passed"
     else
         echo "ci-viewer-graph: FAILED" >&2
@@ -843,7 +845,7 @@ ci-report STAGES="all":
 ci-gallery:
     #!/usr/bin/env bash
     set -uo pipefail
-    if just requirements-report && {{ npm }} run site:gallery && {{ npm }} run site; then
+    if just requirements-report && {{ npm }} run bundle && {{ npm }} run bundle:web-host && {{ npm }} run site:gallery && {{ npm }} run site; then
         echo "ci-gallery: passed"
     else
         echo "ci-gallery: FAILED" >&2

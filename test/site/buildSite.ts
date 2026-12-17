@@ -6,6 +6,7 @@ import { defaultTreeAdapter, html as parse5Html, parseFragment, serialize } from
 
 import { renderMyst } from "../../src/core/render/mystRenderer";
 import { E2E_SCREENSHOT_ROOT, EXTENSION_ROOT, REPORTS_ROOT } from "../reportPaths";
+import { writeCfmPages } from "./cfmSpec";
 import { buildGallery, listCaptures } from "./galleryPage";
 import { clipVideos, copyClipMedia, isClipSource, isPerformanceReport } from "./siteClips";
 import { outputPathForMarkdown, rewriteLinkTarget } from "./siteLinks";
@@ -126,11 +127,17 @@ function walkMarkdown(directory: string): string[] {
   return files;
 }
 
-export function pageDocument(title: string, currentPage: string, body: string, card?: SocialCard): string {
+/** What a page may add to the common head and style: the CFM pages add the link to their Markdown twin and their layout. */
+export interface PageExtras {
+  readonly headTags?: readonly string[];
+  readonly css?: string;
+}
+
+export function pageDocument(title: string, currentPage: string, body: string, card?: SocialCard, extras: PageExtras = {}): string {
   return `<!doctype html>
 <html lang="en">
 <head>
-${headTags(`${title} | Markdown OKF-Schema Studio`, currentPage, card)}
+${headTags(`${title} | Markdown OKF-Schema Studio`, currentPage, card, extras.headTags)}
 <style>
 ${SITE_CSS}
 main { max-width: 920px; margin: 0 auto; padding: 3rem 1.25rem 5rem; }
@@ -193,6 +200,7 @@ a.capture-open:focus-visible { outline: 3px solid var(--focus); outline-offset: 
 .perf-table td.number { text-align: right; font-variant-numeric: tabular-nums; }
 .perf-table [data-met="false"] { color: var(--ref); }
 footer { max-width: 920px; margin: 0 auto; padding: 0 1.25rem 3rem; color: var(--soft); font-size: .85rem; }
+${extras.css ?? ""}
 </style>
 </head>
 <body>
@@ -271,6 +279,13 @@ function curatedMosaic(): string[] {
   return (curated.captures ?? []).slice(0, 3).map((capture) => pathToFileURL(path.join(EXTENSION_ROOT, capture.image)).toString());
 }
 
+/** Pages and a social card another builder wrote, listed in the manifest and drawn with the others. */
+interface ExtraCard {
+  pages: readonly string[];
+  card: SocialCard;
+  picture: CardPicture;
+}
+
 interface CardPicture {
   name: string;
   html: string;
@@ -304,11 +319,11 @@ function writeVideoGallery(extensionRoot: string, outputRoot: string): { card: S
  * performance run. Returns every social card picture to draw.
  * @implements_req SwRS-MDOKFSTUDIO-DELIV-025
  */
-export function writeLastPages(extensionRoot: string, outputRoot: string, reportsRoot: string, markdownPages: readonly string[], galleryPicture: CardPicture): CardPicture[] {
+export function writeLastPages(extensionRoot: string, outputRoot: string, reportsRoot: string, markdownPages: readonly string[], galleryPicture: CardPicture, extra?: ExtraCard): CardPicture[] {
   const report = readKpiReport(reportsRoot);
   const model = loadRequirementsModel(REQUIREMENTS_REPORT_PATH(extensionRoot));
   fs.writeFileSync(path.join(outputRoot, PERFORMANCE_PAGE), pageDocument("performance", PERFORMANCE_PAGE, perfPageBody(report, model)));
-  return writeVideosAndManifest(extensionRoot, outputRoot, markdownPages, galleryPicture, report !== undefined);
+  return writeVideosAndManifest(extensionRoot, outputRoot, markdownPages, galleryPicture, report !== undefined, extra);
 }
 
 /**
@@ -318,28 +333,29 @@ export function writeLastPages(extensionRoot: string, outputRoot: string, report
  * @implements_req SwRS-MDOKFSTUDIO-DELIV-023
  * @implements_req SwRS-MDOKFSTUDIO-DELIV-025
  */
-export function writeVideosAndManifest(extensionRoot: string, outputRoot: string, markdownPages: readonly string[], galleryPicture: CardPicture, performance: boolean): CardPicture[] {
+export function writeVideosAndManifest(extensionRoot: string, outputRoot: string, markdownPages: readonly string[], galleryPicture: CardPicture, performance: boolean, extra?: ExtraCard): CardPicture[] {
   const videoGallery = writeVideoGallery(extensionRoot, outputRoot);
   fs.writeFileSync(path.join(outputRoot, "site-manifest.json"), JSON.stringify({
     generatedAt: new Date().toISOString(),
-    pages: [...markdownPages, videoGallery.card.page, PERFORMANCE_PAGE],
+    pages: [...markdownPages, ...(extra?.pages ?? []), videoGallery.card.page, PERFORMANCE_PAGE],
     gallery: fs.existsSync(E2E_SCREENSHOT_ROOT),
     reports: fs.existsSync(REPORTS_ROOT),
     performance,
-    cards: ["og/gallery.png", videoGallery.card.image, ...Object.values(SIMPLE_CARDS).map((entry) => entry.card.image)],
+    cards: ["og/gallery.png", videoGallery.card.image, ...(extra ? [extra.card.image] : []), ...Object.values(SIMPLE_CARDS).map((entry) => entry.card.image)],
   }, null, 2) + "\n");
   return [
     galleryPicture,
     videoGallery.picture,
+    ...(extra ? [extra.picture] : []),
     ...Object.values(SIMPLE_CARDS).map((entry) => ({ name: path.posix.basename(entry.card.image, ".png"), html: cardDocument(simpleCard(entry.eyebrow, entry.headline, entry.line)) })),
   ];
 }
 
-/** The Markdown files the site renders: the README, Contributing and the docs pages, never a clip's own production files or a performance report. */
+/** The Markdown files the site renders: the README, Contributing and the docs pages, never a clip's own production files, a performance report or the CFM specification (its own pages are written by `writeCfmPages`). */
 export function renderedMarkdownFiles(): string[] {
   const docs = walkMarkdown(path.join(EXTENSION_ROOT, "docs")).filter((file) => {
     const repoPath = path.relative(EXTENSION_ROOT, file).split(path.sep).join("/");
-    return !isClipSource(repoPath) && !isPerformanceReport(repoPath);
+    return !isClipSource(repoPath) && !isPerformanceReport(repoPath) && !repoPath.startsWith("docs/cfm/");
   });
   return [path.join(EXTENSION_ROOT, "README.md"), path.join(EXTENSION_ROOT, "CONTRIBUTING.md"), ...docs];
 }
@@ -379,7 +395,9 @@ async function main(): Promise<void> {
   fs.writeFileSync(path.join(siteRoot, "gallery.html"), pageDocument("gallery", "gallery.html", buildGallery(), galleryPageCard));
   fs.writeFileSync(path.join(siteRoot, "reports", "index.html"), pageDocument("reports", "reports/index.html", "<h1>Reports</h1><p><a class=\"report-link\" href=\"e2e/REVIEW.md\">Open the E2E review index</a></p>"));
   const markdownPages = markdownFiles.map((sourcePath) => outputPathForMarkdown(path.relative(EXTENSION_ROOT, sourcePath).split(path.sep).join("/")));
-  await writeCardPictures(siteRoot, writeLastPages(EXTENSION_ROOT, siteRoot, REPORTS_ROOT, markdownPages, { name: "gallery", html: cardDocument(galleryCard(captureCount, mosaic)) }));
+  const cfm = await writeCfmPages({ renderBody: renderMarkdownBody, pageDocument: (title, page, body, card, extras) => pageDocument(title, page, body, card, extras) }, siteRoot);
+  const cfmCard: ExtraCard = { pages: cfm.pages, card: cfm.card, picture: { name: path.posix.basename(cfm.card.image, ".png"), html: cfm.cardHtml(cardDocument) } };
+  await writeCardPictures(siteRoot, writeLastPages(EXTENSION_ROOT, siteRoot, REPORTS_ROOT, markdownPages, { name: "gallery", html: cardDocument(galleryCard(captureCount, mosaic)) }, cfmCard));
   console.log(`Built static site at ${siteRoot}`);
 }
 
