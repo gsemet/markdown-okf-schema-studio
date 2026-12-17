@@ -3,9 +3,9 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-EMBED-024
 uuid: 32894da7-dc1d-4961-b905-86e9b39b5581
 title: "The host loads the page in a sandboxed frame with an image policy"
-description: "When the host loads the page, it SHALL load it as the srcdoc of an iframe
-  sandboxed with allow-scripts only, under a content policy that lists the origins
-  of the image and media addresses the application gave and no self origin."
+description: "When the page is loaded, the host SHALL load it as the srcdoc of an
+  iframe sandboxed with allow-scripts only, under a content policy that lists the
+  origins of the image and media addresses the application gave and no self origin."
 project: markdown-okf-schema-studio
 scope: embed
 req_lifecycle: proposed
@@ -39,7 +39,7 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the host loads the page, it SHALL load it as the srcdoc of an iframe sandboxed with
+When the page is loaded, the host SHALL load it as the srcdoc of an iframe sandboxed with
 allow-scripts only, under a content policy that lists the origins of the image and media addresses
 the application gave and no self origin.
 

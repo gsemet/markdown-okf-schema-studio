@@ -3,9 +3,9 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-EMBED-008
 uuid: 664e5abb-4134-4401-b864-3e6e95285639
 title: "The host reads no review thread and names the comment author"
-description: "When the host runs, it SHALL read no comment file and answer none from
-  the application, naming the author of a comment from the user name the application
-  gave, or Anonymous."
+description: "When the Studio runs, the host SHALL read no comment file and answer
+  none from the application, naming the author of a comment from the user name the
+  application gave, or Anonymous."
 project: markdown-okf-schema-studio
 scope: embed
 req_lifecycle: proposed
@@ -36,7 +36,7 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the host runs, it SHALL read no comment file and answer none from the application, naming the
+When the Studio runs, the host SHALL read no comment file and answer none from the application, naming the
 author of a comment from the user name the application gave, or Anonymous.
 
 ### Scenario S1 (refusal): The comment file is never read or listed

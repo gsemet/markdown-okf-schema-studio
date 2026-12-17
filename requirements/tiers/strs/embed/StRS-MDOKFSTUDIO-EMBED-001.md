@@ -23,10 +23,10 @@ scenarios:
   title: Change the mode at run time
 - id: S4
   title: Dispose, then create a new Studio
-user_need: "A web application developer needs to show and edit one Markdown file with
-  the Studio as with a text editor, with text in and changes out, so that the application
-  keeps its remote files, chooses whether the reader may read, tick, comment or edit,
-  and saves the text itself."
+user_need: "A host application developer needs to show and edit one Markdown file
+  with the Studio as with a text editor, with text in and changes out, so that the
+  application keeps its remote files, chooses whether the reader may read, tick, comment
+  or edit, and saves the text itself."
 default_owner_email: gaetan@xeberon.net
 derived_by:
 - SwRS-MDOKFSTUDIO-DELIV-027
@@ -68,7 +68,7 @@ application and take no text, mode or theme from elsewhere.
 
 ### Preserved stakeholder intent
 
-A web application developer needs to show and edit one Markdown file with the Studio as with a text
+A host application developer needs to show and edit one Markdown file with the Studio as with a text
 editor, with text in and changes out, so that the application keeps its remote files, chooses
 whether the reader may read, tick, comment or edit, and saves the text itself.
 

@@ -3,7 +3,7 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-EMBED-023
 uuid: 7bf83b56-a45a-48d6-94f5-ea3f95027d89
 title: "The host asks the application only for files under its root"
-description: "When the host reads, lists, finds or addresses a file, it SHALL ask
+description: "When a file is read, listed, found or addressed, the host SHALL ask
   the application only for a path under the project root and never for a comment file,
   and refuse every write, rename and delete."
 project: markdown-okf-schema-studio
@@ -43,7 +43,7 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the host reads, lists, finds or addresses a file, it SHALL ask the application only for a path
+When a file is read, listed, found or addressed, the host SHALL ask the application only for a path
 under the project root and never for a comment file, and refuse every write, rename and delete.
 
 ### Scenario S1 (refusal): No path outside the root is asked
