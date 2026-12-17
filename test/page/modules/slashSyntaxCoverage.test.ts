@@ -14,7 +14,7 @@ import { FakeDocument } from "./fakeDom";
  * Syntax coverage of the `/` menu: every syntax the extension renders (the writing skill's "What
  * renders" table, which a test renders in full) has a slash entry in the palette mode that offers
  * it, or a documented exception. The slash menu and the palette are built from one registry, so
- * the entry also stands for the toolbar button, except the two list entries that are menu-only.
+ * the entry also stands for the toolbar button.
  */
 
 /** The text box the palette acts on, with one paragraph: Thread is offered only around a block. */

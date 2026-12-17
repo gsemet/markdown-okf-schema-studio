@@ -47,6 +47,7 @@ tested_in_files:
 - test/core/render/bareAddresses.test.ts
 - test/core/render/bareUrlAutolink.test.ts
 - test/core/render/gfmSpecExamples.test.ts
+- test/visual/gfmClosedGapsScenarios.ts
 default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---

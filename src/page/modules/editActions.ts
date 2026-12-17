@@ -54,6 +54,7 @@ import {
   threadRange,
   toggleAsterisks,
   toggleComment,
+  toggleInlineCode,
   toggleKbd,
   toggleStrikethrough,
   toggleTodo,
@@ -225,6 +226,7 @@ export function createEditActions(
     bold: { apply: (ctx) => toggleAsterisks(ctx, 2) },
     italic: { apply: (ctx) => toggleAsterisks(ctx, 1) },
     strikethrough: { apply: toggleStrikethrough },
+    inlineCode: { apply: toggleInlineCode },
     color: {
       validateColor: (value) => colourOk(value.trim()),
       apply: applyColour,

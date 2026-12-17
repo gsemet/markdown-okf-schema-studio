@@ -38,9 +38,12 @@ network (SwRS-MDOKFSTUDIO-DIAG-023, `test/page/chartCsp.test.ts`).
   elements, refresh metadata, event attributes), and cuts content nested deeper than 256 levels
   with a visible marker (SwRS-MDOKFSTUDIO-TRUST-009, `test/security/trustReq.requirements.test.ts`,
   `test/security/trustReq.pageBuild.requirements.test.ts`, `test/security/html-policy.test.ts`).
-- A link keeps its address only as an anchor, `http`, `https` or `mailto`; a relative or wiki link is
+  A written `<script>`, `<style>`, `<title>`, `<textarea>`, `<xmp>`, `<iframe>`, `<noembed>`,
+  `<noframes>` or `<plaintext>` tag is shown as text, as GFM does, and never reaches the page as an
+  element (SwRS-MDOKFSTUDIO-GFM-017, SwRS-MDOKFSTUDIO-PREVIEW-012).
+- A link keeps its address only as an anchor, `http`, `https`, `mailto` or `xmpp`; a relative or wiki link is
   routed by the extension host, and every removal is recorded (SwRS-MDOKFSTUDIO-TRUST-010,
-  SwRS-MDOKFSTUDIO-TRUST-024, SwRS-MDOKFSTUDIO-PREVIEW-056). Only `http`, `https` and `mailto`
+  SwRS-MDOKFSTUDIO-TRUST-024, SwRS-MDOKFSTUDIO-PREVIEW-056). Only `http`, `https`, `mailto` and `xmpp`
   addresses are handed to the system (`test/host-vscode/openExternal.test.ts`).
 
 ## Which files a page reads

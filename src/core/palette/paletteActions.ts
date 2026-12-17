@@ -57,8 +57,6 @@ export interface EditActionSlash {
   variants?: Array<{ label: string; arg: string; aliases?: string[]; icon?: PaletteIcon }>;
   /** List only the variants, not the action itself. */
   variantsOnly?: boolean;
-  /** Listed by the `/` menu only: no palette button (and no shortcut). */
-  menuOnly?: boolean;
 }
 
 /**
@@ -179,13 +177,13 @@ const COLOUR_SWATCHES = [
 
 const HEADING_OPTIONS: EditActionOption[] = [
   { value: "0", label: "Paragraph" },
-  ...[1, 2, 3, 4, 5].map((level) => ({ value: String(level), label: "Heading " + level })),
+  ...[1, 2, 3, 4, 5, 6].map((level) => ({ value: String(level), label: "Heading " + level })),
 ];
 
 // @implements_req SwRS-MDOKFSTUDIO-EDIT-116
 // `/` menu variants: the options of the popovers that are worth a direct entry.
 const HEADING_SLASH = [
-  ...[1, 2, 3, 4, 5].map((level) => ({
+  ...[1, 2, 3, 4, 5, 6].map((level) => ({
     label: "Heading " + level,
     arg: String(level),
     aliases: level === 1 ? ["h1", "title", "heading1"] : ["h" + level, "heading" + level],
@@ -196,6 +194,7 @@ const ALERT_SLASH = ALERT_OPTIONS.map((option) => ({
   label: option.label + " alert",
   arg: option.value,
   aliases: [option.label.toLowerCase(), "callout", "github"],
+  icon: ADMONITION_ICONS[option.label.toLowerCase()],
 }));
 // @implements_req SwRS-MDOKFSTUDIO-EDIT-116
 const ADMONITION_SLASH = [
@@ -252,6 +251,17 @@ export const PALETTE_ACTIONS = {
     modes: ["strict"],
     scopes: ["block", "cell"],
   },
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-129
+  inlineCode: {
+    // No alias is the exact word "code": `/code` lists the Code block first.
+    slash: { aliases: ["backtick", "monospace", "mono", "tt", "snippet inline"] },
+    label: "Inline code",
+    icon: "inlineCode",
+    group: "inline",
+    modes: ["strict"],
+    scopes: ["block", "cell"],
+    shortcut: { codes: ["KeyE"], keys: ["e"] },
+  },
   color: {
     slash: { aliases: ["color", "highlight", "background"] },
     label: "Colour",
@@ -306,7 +316,7 @@ export const PALETTE_ACTIONS = {
   },
   // @implements_req SwRS-MDOKFSTUDIO-EDIT-130
   bulletList: {
-    slash: { menuOnly: true, aliases: ["bullet", "bullets", "ul", "unordered", "list", "-", "*"] },
+    slash: { aliases: ["bullet", "bullets", "ul", "unordered", "list", "-", "*"] },
     label: "Bulleted list",
     icon: "bulletList",
     group: "block",
@@ -315,7 +325,7 @@ export const PALETTE_ACTIONS = {
   },
   // @implements_req SwRS-MDOKFSTUDIO-EDIT-130
   numberedList: {
-    slash: { menuOnly: true, aliases: ["numbered", "ol", "ordered", "list", "1."] },
+    slash: { aliases: ["numbered", "ol", "ordered", "list", "1."] },
     label: "Numbered list",
     icon: "numberedList",
     group: "block",

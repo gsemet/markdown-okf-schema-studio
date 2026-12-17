@@ -22,6 +22,7 @@ export const PALETTE_ICONS = {
   bold: glyph("bold", "B"),
   italic: glyph("italic", "I"),
   strikethrough: glyph("strikethrough", "S"),
+  inlineCode: svg("M3 8h18v8H3zM8 12h2M14 12h2"),
   code: svg("M8 7l-5 5 5 5M16 7l5 5-5 5M14 5l-4 14") + caret,
   bulletList: svg("M9 6h11M9 12h11M9 18h11M4.5 6h.5M4.5 12h.5M4.5 18h.5"),
   numberedList: svg("M10 6h10M10 12h10M10 18h10M4 5l1.5-1v5M4 14h3l-3 4h3"),

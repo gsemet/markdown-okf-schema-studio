@@ -127,7 +127,7 @@ The list holds the elements and attributes the supported rendering needs: the HT
 
 ### Related requirements
 
-- SwRS-MDOKFSTUDIO-PREVIEW-012: raw HTML outside the subset is dropped
+- SwRS-MDOKFSTUDIO-PREVIEW-012: raw HTML outside the subset is dropped, except nine tags (title, textarea, style, xmp, iframe, noembed, noframes, script, plaintext) that are shown as text
 - SwRS-MDOKFSTUDIO-GFM-017: raw HTML tables are rebuilt from an allow-list and keep a sanitised subset of styles
 - SwRS-MDOKFSTUDIO-MDEXT-004: colour spans keep safe colours only, and a removed span style records a diagnostic
 - SwRS-MDOKFSTUDIO-PREVIEW-022: the auto width rules also rewrite attributes

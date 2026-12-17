@@ -30,6 +30,7 @@ import { ADMONITION_TYPE_PICKER_SCENARIOS } from "./admonitionTypePickerScenario
 import { CARD_GRID_FORM_SCENARIOS } from "./cardGridFormScenarios";
 import { OPTION_LIST_SCENARIOS } from "./optionListScenarios";
 import { SLASH_ADMONITION_SCENARIOS } from "./slashAdmonitionScenarios";
+import { GFM_CLOSED_GAPS_SCENARIOS } from "./gfmClosedGapsScenarios";
 import { RADIO_PLAN_SCENARIOS } from "./radioPlanScenarios";
 import { REVIEW_MARKS_HIDDEN_SCENARIOS } from "./reviewMarksHiddenScenarios";
 import { IMAGE_FRAME_SCENARIOS } from "./imageFrameScenarios";
@@ -481,6 +482,7 @@ export const SCENARIO_DEFINITIONS_1: ScenarioDefinition[] = [
   ...RADIO_PLAN_SCENARIOS,
   ...OPTION_LIST_SCENARIOS,
   ...SLASH_ADMONITION_SCENARIOS,
+  ...GFM_CLOSED_GAPS_SCENARIOS,
   ...ADMONITION_TYPE_PICKER_SCENARIOS,
   ...CARD_GRID_FORM_SCENARIOS,
   ...REVIEW_MARKS_HIDDEN_SCENARIOS,

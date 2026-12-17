@@ -97,7 +97,7 @@ removed before the canonical policy is inserted.
 
 Resource validation is centralized. Requests are repeatedly URL-decoded, restricted to relative
 paths, checked lexically and by real path, and rejected when they escape a staged root through a
-symlink. Navigation permits anchors and `http:`, `https:`, and `mailto:` links only, preserving
+symlink. Navigation permits anchors and `http:`, `https:`, `mailto:`, and `xmpp:` links only, preserving
 query and fragment suffixes. Local resources are rewritten to `webview.asWebviewUri(...)`.
 
 The focused hostile-resource tests cover:

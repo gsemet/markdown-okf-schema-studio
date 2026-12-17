@@ -226,16 +226,14 @@ test("P11: the menu lists exactly the actions of the palette for each mode", () 
     // Thread is offered only when the text box holds a block to surround.
     const h = setup(mode, "A paragraph.\n\n");
     const buttons = buttonIds(h.palette.element as unknown as FakeElement);
-    assert.equal(buttons.includes("bulletList") || buttons.includes("numberedList"), false, "the list entries have no button");
+    assert.equal(buttons.includes("bulletList") && buttons.includes("numberedList"), true, "the list entries have a button");
     // The caret-dependent buttons are listed only with the caret in what they act on.
     const fromPalette = buttons.filter((id) => !CARET_DEPENDENT.includes(id));
     const fromMenu = [...new Set(h.palette.menuEntries().map((entry) => entry.id))];
-    // The palette's actions in the same order, plus exactly the two menu-only list entries.
-    assert.deepEqual(fromMenu.filter((id) => id !== "bulletList" && id !== "numberedList"), fromPalette, mode + ": same actions, same order");
-    assert.deepEqual(fromMenu.filter((id) => id === "bulletList" || id === "numberedList"), ["bulletList", "numberedList"]);
+    assert.deepEqual(fromMenu, fromPalette, mode + ": same actions, same order");
     expected[mode] = fromMenu;
     h.type("/");
-    assert.deepEqual([...new Set(h.ids().map((key) => key.split(":")[0]))].sort(), [...fromPalette, "bulletList", "numberedList"].sort(), mode + ": the open menu");
+    assert.deepEqual([...new Set(h.ids().map((key) => key.split(":")[0]))].sort(), [...fromPalette].sort(), mode + ": the open menu");
   }
   assert.equal(expected.strict.includes("alert"), false);
   assert.equal(expected.gfm.includes("alert"), true);
@@ -258,11 +256,11 @@ test("P11: the table cell palette lists only the actions allowed in a cell", () 
   assert.equal(ids.includes("bold"), true);
 });
 
-test("P11: heading is offered as Heading 1 to 5 and Paragraph, alerts and admonitions as their types", () => {
+test("P11: heading is offered as Heading 1 to 6 and Paragraph, alerts and admonitions as their types", () => {
   const entries = setup("myst").palette.menuEntries();
   const keys = entries.map((entry) => entry.key);
   assert.equal(keys.includes("heading"), false, "the level popover itself is not listed");
-  assert.deepEqual(keys.filter((key) => key.startsWith("heading:")), ["heading:1", "heading:2", "heading:3", "heading:4", "heading:5", "heading:0"]);
+  assert.deepEqual(keys.filter((key) => key.startsWith("heading:")), ["heading:1", "heading:2", "heading:3", "heading:4", "heading:5", "heading:6", "heading:0"]);
   assert.equal(keys.includes("alert"), true);
   assert.equal(keys.includes("alert:WARNING"), true);
   assert.equal(keys.includes("admonition:note"), true);

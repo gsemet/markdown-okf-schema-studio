@@ -609,8 +609,7 @@ export function createEditPalette(document: Document, deps: EditPaletteDeps): Ed
     modeSelect.value = mode;
     root.setAttribute("data-palette-mode", mode);
     let previousGroup = "";
-    // Menu-only actions (the `/` menu's lists) have no button.
-    for (const action of visibleActions().filter((candidate) => !candidate.slash?.menuOnly)) {
+    for (const action of visibleActions()) {
       const button = document.createElement("button");
       button.setAttribute("type", "button");
       button.setAttribute("tabindex", "-1");

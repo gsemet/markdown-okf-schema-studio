@@ -443,8 +443,11 @@ export async function scenarioUndoStaysInEditor(
 }
 
 /**
- * RI-T20: Cmd/Ctrl+B and Ctrl+/ edit the text box, and one Cmd/Ctrl+Z undoes each of them.
+ * RI-T20: Cmd/Ctrl+B, Cmd/Ctrl+E (inline code) and Ctrl+/ edit the text box, and one Cmd/Ctrl+Z undoes
+ * each of them; Cmd/Ctrl+E opens neither the Quick Open nor the find of VS Code.
  * @tests_req SwRS-MDOKFSTUDIO-EDIT-015#S1
+ * @tests_req SwRS-MDOKFSTUDIO-EDIT-088#S1
+ * @tests_req SwRS-MDOKFSTUDIO-EDIT-129#S10
  */
 export async function scenarioShortcuts(page: Page, evidence: Evidence): Promise<void> {
   await withSmokeDocument("realinput-t20", async (source) => {
@@ -481,6 +484,19 @@ export async function scenarioShortcuts(page: Page, evidence: Evidence): Promise
     assert.equal((await readEditor()).tag, "TEXTAREA", "the shortcut keeps the focus in the editor");
     await press(page, MOD + "+z");
     await expectValue("one undo to restore the word", original);
+
+    // Cmd/Ctrl+E writes inline code (the Quick Open of VS Code is Ctrl+E, its find Cmd+E: the text box
+    // takes the key), and one undo removes it.
+    await press(page, "End");
+    await press(page, "ArrowLeft");
+    for (let index = 0; index < "paragraph".length; index += 1) await press(page, "Shift+ArrowLeft");
+    await press(page, MOD + "+e");
+    await expectValue("Cmd/Ctrl+E to wrap the selected word in backticks", "Second `paragraph`.");
+    assert.equal((await readEditor()).tag, "TEXTAREA", "the shortcut keeps the focus in the editor");
+    assert.equal(await page.locator(".quick-input-widget:visible").count(), 0, "Quick Open stayed closed");
+    assert.equal(await page.locator(".webview-find-widget:visible").count(), 0, "the find of VS Code stayed closed");
+    await press(page, MOD + "+z");
+    await expectValue("one undo to remove the backticks", original);
 
     await press(page, "Control+/");
     await expectValue("Ctrl+/ to wrap the line in a comment", "<!-- " + original + " -->");

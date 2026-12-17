@@ -34,7 +34,7 @@ VSCodium and Cursor install the same ID from [Open VSX](https://open-vsx.org/ext
 
 | Family | Syntax rendered |
 | --- | --- |
-| GFM | headings, tables with `:--` `--:` alignment, task lists `- [ ]`, footnotes `[^1]`, alerts `> [!NOTE]` (also TIP, IMPORTANT, WARNING, CAUTION), autolinks, `~~strike~~` |
+| GFM | headings, tables with `:--` `--:` alignment, task lists `- [ ]`, footnotes `[^1]`, alerts `> [!NOTE]` (also TIP, IMPORTANT, WARNING, CAUTION), autolinks (a web address, `www.example.com`, an e-mail address, `mailto:` and `xmpp:` addresses become links; `lodash@4.17.21` does not), `~~strike~~` or `~strike~` (three or more tildes never strike) |
 | Code | fenced code with a language (highlighted), `{code-block}` with `:caption:`, `:linenos:`, `:emphasize-lines:`, `:name:` |
 | Math | `$x^2$`, `$$ ... $$`, `{math}` |
 | Admonitions | `:::{note}` `tip` `warning` `important` `danger` ... with an optional title; fold with `:class: dropdown` or a dropdown directive; `{versionadded}` `{versionchanged}` `{deprecated}` |
@@ -167,7 +167,7 @@ list table, Mermaid, PlantUML, Vega-Lite, front matter, review comments, README 
 
 ## Limits
 
-- Dropped: `<svg>` inside a sentence, `<script>`, `<style>`, `<iframe>`, forms, event handlers.
+- Dropped: `<svg>` inside a sentence, forms, event handlers, and every other HTML element or attribute the preview does not support. Shown as text, never run: the nine tags `<title>`, `<textarea>`, `<style>`, `<xmp>`, `<iframe>`, `<noembed>`, `<noframes>`, `<script>` and `<plaintext>`.
 - No remote resources: no `https://` images, chart data, fonts or PlantUML `!include` URLs. Download the file next to the document; `data:` URIs work.
 - Diagrams: built-in PlantUML has no URL includes and no standard library (`!include <C4/...>`); Mermaid `sankey-beta` node names are ASCII only (no accents, even quoted); a colour you set in a chart or diagram stays fixed and does not follow the theme.
 - Excalidraw: CJK text uses a system font; an image link to a `.excalidraw` file inside a sentence is not drawn. draw.io: no background (the picture is transparent); no math (the LaTeX stays as text), no remote images, no web fonts; links and tooltips in a drawing are not clickable; a stencil outside the bundled set is a plain rectangle; a file set to `adaptiveColors="none"` shows on a `#ffffff` panel in a dark preview. An image link to a `.drawio` file inside a sentence is not drawn.

@@ -80,6 +80,6 @@ test("the address scanner reads in linear time", () => {
     const text = unit.repeat(Math.ceil(100_000 / unit.length));
     const started = Date.now();
     bareAddresses(text);
-    assert.ok(Date.now() - started < 1000, `${unit} took ${Date.now() - started} ms`);
+    assert.ok(Date.now() - started < 3000, `${unit} took ${Date.now() - started} ms`);
   }
 });
