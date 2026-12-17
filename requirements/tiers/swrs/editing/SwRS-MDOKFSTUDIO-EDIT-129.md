@@ -3,10 +3,10 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-129
 uuid: 0da689d6-3dba-4418-977a-a9e0211b84e0
 title: "Inline marker buttons toggle their markers around the selection"
-description: "When the writer presses Bold, Italic, Strikethrough, Subscript, Superscript,
-  Key or Key (MyST), Markdown OKF Studio SHALL wrap the selection, or the word at
-  a collapsed caret, in the markers of that button, or remove the markers when they
-  are already there."
+description: "When the writer presses Bold, Italic, Strikethrough, Inline code, Subscript,
+  Superscript, Key or Key (MyST), Markdown OKF Studio SHALL wrap the selection, or
+  the word at a collapsed caret, in the markers of that button, or remove the markers
+  when they are already there."
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -36,15 +36,21 @@ scenarios:
   title: A selection that cuts into a marker run, or that a role cannot hold
 - id: S9
   title: Edges, lines and other markers
+- id: S10
+  title: Inline code wraps and unwraps a backtick run
 annotation_exemption: false
 exemption_reason:
 derived_by: []
 supersedes: []
 implemented_in_files:
+- src/core/palette/paletteActions.ts
 - src/page/modules/inlineEditActions.ts
 tested_in_files:
+- test/integration/realInput/textEditing.ts
 - test/page/modules/editActions.test.ts
 - test/page/modules/editPalette.test.ts
+- test/page/modules/inlineCodeAction.test.ts
+- test/visual/gfmClosedGapsScenarios.ts
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -52,7 +58,7 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the writer presses Bold, Italic, Strikethrough, Subscript, Superscript, Key or Key (MyST), Markdown OKF Studio SHALL wrap the selection, or the word at a collapsed caret, in the markers of that button, or remove the markers when they are already there.
+When the writer presses Bold, Italic, Strikethrough, Inline code, Subscript, Superscript, Key or Key (MyST), Markdown OKF Studio SHALL wrap the selection, or the word at a collapsed caret, in the markers of that button, or remove the markers when they are already there.
 
 ### Scenario S1 (nominal): Bold and Italic wrap and unwrap
 
@@ -197,9 +203,28 @@ The Strikethrough button has no keyboard shortcut.
 
 A run holds bold when it has two or more asterisks and italic when its length is odd.
 
+### Scenario S10 (nominal): Inline code wraps and unwraps a backtick run
+
+- GIVEN the text say foo now with foo selected, in a block or a table cell
+- WHEN Inline code is pressed, or Ctrl+E (Cmd+E on macOS)
+- THEN the text is say `foo` now, and pressing it again gives back say foo now
+
+| Action | Input | Outcome |
+| --- | --- | --- |
+| Inline code | `fo\|o` (collapsed caret in a word) | `` `fo\|o` `` |
+| Inline code | `[a` newline `b]` or blanks at the selection edges | the backticks go around the trimmed content |
+| Inline code | `a \| b` (collapsed caret in blanks) | an empty pair ` `` ` with the caret between |
+| Inline code | an empty pair ` `` ` with the caret inside | the pair is removed |
+| Inline code | the selection `a`b` holds a backtick | the run is the shortest one not found in the text, padded by one space on each side when the text starts or ends with a backtick, so ``` `` a`b `` ``` |
+| Inline code | ``` `` a`b `` ``` selected, or surrounding the selection | the run and its padding are removed |
+| Inline code | a bare backtick next to the selection, with no padding | no edit, the backtick may belong to another span |
+
+Inline code has the shortcut Cmd or Ctrl with E (see SwRS-MDOKFSTUDIO-EDIT-088) and is also a button of the table cell menu. Limit: with the caret inside a longer code span, only the word at the caret is wrapped again, as Strikethrough does.
+
 ### Verification notes
 
 - Method: test/page/modules/editActions.test.ts (data-driven rows named editActions bold, editActions italic and editActions strikethrough for wrap, unwrap, empty pair, shared run and boundary; unit tests for sub and sup, roleKbd and kbd: wrap and refusal, sample, table cell)
+- Method: test/page/modules/inlineCodeAction.test.ts (wrap, unwrap, caret word, empty pair, runs longer than one, padding, a bare backtick refusal, table cell scope)
 - Method: test/page/modules/editPalette.test.ts (Details, Footnote, Mermaid and Key are one-click actions; sample and table cell)
 - Untested: the Bold press on a selection that includes a whole run (`[*foo*]`) and Key (MyST) on text that already has markup have no test row.
 - Criteria: The markers go around the trimmed content, markers inside or just outside the selection count as present, underscores are not recognised, a multi-line selection is wrapped as one span, a run holds bold when it has two or more asterisks and italic when its length is odd, the refusal applies when exactly one side has markers that the selection does not cover, the roles never accept a backtick, and Key (MyST) never removes existing markup.
@@ -209,6 +234,7 @@ A run holds bold when it has two or more asterisks and italic when its length is
 ### Related requirements
 
 - SwRS-MDOKFSTUDIO-PREVIEW-012: the rendering of a kbd element.
+- SwRS-MDOKFSTUDIO-EDIT-088: the Cmd or Ctrl with E shortcut of Inline code.
 
 <!-- okf:links:start -->
 ### Links

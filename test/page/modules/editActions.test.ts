@@ -148,12 +148,11 @@ test("the todo toggle is its own inverse", () => {
 });
 
 test("the registry lists the actions with metadata and indexes them by id", () => {
-  // P11: the `/` menu's own entries (Bulleted and Numbered list) are registered but have no button.
-  assert.deepEqual(registry.actions.filter((action) => action.slash?.menuOnly).map((action) => action.id), ["bulletList", "numberedList"]);
   assert.deepEqual(
-    registry.actions.filter((action) => !action.slash?.menuOnly).map((action) => action.id),
+    registry.actions.map((action) => action.id),
     [
-      "heading", "bold", "italic", "strikethrough", "color", "colorCode", "link", "image", "codeFence", "quote",
+      "heading", "bold", "italic", "strikethrough", "inlineCode", "color", "colorCode", "link", "image", "codeFence",
+      "bulletList", "numberedList", "quote",
       "rule", "toc", "table",
       "emoji", "todo", "comment", "thread", "alert", "checkbox", "option", "htmlTable", "details", "footnote", "mermaid", "columnAlign", "kbd",
       "admonition", "deflist", "math", "sub", "sup", "label",
@@ -171,7 +170,7 @@ test("the registry lists the actions with metadata and indexes them by id", () =
       "tableCaption", "listTable", "pipeTable", "figure", "card", "grid", "tabs", "roleKbd", "codeBlock"].includes(action.id);
     const full = ["vegaLite", "vega", "plantuml"].includes(action.id);
     assert.deepEqual(action.modes, full ? ["full"] : myst ? ["myst"] : github ? ["gfm"] : ["strict"], action.id);
-    if (action.slash?.menuOnly) assert.equal(action.shortcut, undefined, "no shortcut: " + action.id);
+    if (action.id === "bulletList" || action.id === "numberedList") assert.equal(action.shortcut, undefined, "no shortcut: " + action.id);
     assert.ok(action.scopes.includes("block"));
   }
   assert.equal(registry.byId.get("todo")!.scopes.includes("cell"), false);
@@ -362,6 +361,7 @@ test("the palette actions declare their popovers, options and tooltips", () => {
       ["3", "Heading 3"],
       ["4", "Heading 4"],
       ["5", "Heading 5"],
+      ["6", "Heading 6"],
     ],
   );
   const code = registry.byId.get("codeFence")!;
@@ -1162,16 +1162,16 @@ test("T31: figure keeps the touched lines as the caption and uses one more colon
 });
 
 
-// P11: Bulleted list and Numbered list (menu-only actions).
+// P11: Bulleted list and Numbered list.
 function listEdit(id: string, value: string, start: number, end = start) {
   const edit = registry.byId.get(id)!.apply({ value, selectionStart: start, selectionEnd: end, scope: "block" });
   return edit && { result: value.slice(0, edit.start) + edit.text + value.slice(edit.end), caret: [edit.selectionStart, edit.selectionEnd] };
 }
 
-test("P11: the list actions are menu-only, block-scope and in every mode", () => {
+test("P11: the list actions have a button, block scope and every mode, and no shortcut", () => {
   for (const id of ["bulletList", "numberedList"]) {
     const action = registry.byId.get(id)!;
-    assert.equal(action.slash?.menuOnly, true);
+    assert.equal(action.shortcut, undefined);
     assert.deepEqual(action.scopes, ["block"]);
     assert.deepEqual(action.modes, ["strict"]);
   }

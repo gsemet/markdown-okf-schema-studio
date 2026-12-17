@@ -19,7 +19,7 @@ const descriptors = PALETTE_ACTION_IDS.map((id) => [id, PALETTE_ACTIONS[id] as P
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-072#S3
 test("the registry lists every palette action once, in display order", () => {
   assert.deepEqual(PALETTE_ACTION_IDS, [
-    "heading", "bold", "italic", "strikethrough", "color", "colorCode", "link", "image", "codeFence",
+    "heading", "bold", "italic", "strikethrough", "inlineCode", "color", "colorCode", "link", "image", "codeFence",
     "bulletList", "numberedList", "quote", "rule", "toc", "table", "emoji", "todo", "comment", "thread",
     "alert", "checkbox", "option", "htmlTable", "details", "footnote", "mermaid", "columnAlign", "kbd",
     "admonition", "deflist", "math", "sub", "sup", "label", "ref", "doc", "cite", "dropdown",
@@ -51,7 +51,7 @@ test("a popover descriptor carries what its popover shows", () => {
     if (descriptor.popover === "emoji") assert.equal(descriptor.emoji, EMOJI_CATEGORIES, id);
     if (descriptor.popover === "color") assert.ok(descriptor.colors && descriptor.colors.length > 0, id);
     if (descriptor.popover === "choices") assert.ok(descriptor.hostList, id);
-    if (descriptor.slash?.menuOnly) assert.equal(descriptor.shortcut, undefined, id);
+    if (id === "bulletList" || id === "numberedList") assert.equal(descriptor.shortcut, undefined, id);
   }
   assert.deepEqual(PALETTE_ACTIONS.alert.options.map((option) => option.value), ALERT_TYPES);
   assert.deepEqual(PALETTE_ACTIONS.admonition.options.map((option) => option.value), [...ADMONITION_TYPES, "custom"]);

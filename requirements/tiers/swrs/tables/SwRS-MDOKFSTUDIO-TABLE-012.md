@@ -39,6 +39,7 @@ implemented_in_files:
 - src/page/features/textControls.ts
 tested_in_files:
 - test/integration/realInput/blockKeys.ts
+- test/page/modules/inlineCodeAction.test.ts
 - test/page/modules/slashMenu.test.ts
 - test/page/runtimePaletteActions.test.ts
 - test/visual/capture_edit_checks.py
@@ -54,7 +55,7 @@ When a cell editor is open in a pipe table or a plain list-table, Markdown OKF S
 ### Scenario S1 (nominal): Cell group
 | Input | Outcome |
 | --- | --- |
-| A cell editor open in GFM mode, the bar inspected | After the separator the group holds bold, italic, strikethrough, link, colour, colour code, emoji and key buttons and no block-only button such as heading, quote, table, image or code fence |
+| A cell editor open in GFM mode, the bar inspected | After the separator the group holds bold, italic, strikethrough, inline code, link, colour, colour code, emoji and key buttons and no block-only button such as heading, quote, table, image or code fence |
 | The same editor in MyST mode, the bar inspected | Sub, sup and the key role are offered |
 
 ### Scenario S2 (nominal): A button applies to the cell text
@@ -79,7 +80,7 @@ When a cell editor is open in a pipe table or a plain list-table, Markdown OKF S
 ### Scenario S5 (nominal): Slash menu of a cell
 | Input | Outcome |
 | --- | --- |
-| The writer types a slash in a cell editor in MyST mode | The menu lists Bold, Italic, Strikethrough, Colour, Link, Emoji, Key, Subscript, Superscript and Key (MyST), and no list entry, Table, Code block, Quote, Rule, Alert, Admonition, Figure or Image; the chosen command runs through the cell formatting group |
+| The writer types a slash in a cell editor in MyST mode | The menu lists Bold, Italic, Strikethrough, Inline code, Colour, Link, Emoji, Key, Subscript, Superscript and Key (MyST), and no list entry, Table, Code block, Quote, Rule, Alert, Admonition, Figure or Image; the chosen command runs through the cell formatting group |
 | A cell whose caret is inside a colour code | Colour code is listed too |
 
 ### Scenario S6 (boundary): Rebuilt bar keeps the group

@@ -20,7 +20,7 @@ import type { TextEdit } from "./textEditing";
 // @implements_req SwRS-MDOKFSTUDIO-EDIT-081
 /** Sets (or, with level 0, removes) the `#` prefix on each touched non-blank line. */
 export function setHeading(ctx: EditActionContext): TextEdit | undefined {
-  if (ctx.arg === undefined || !/^[0-5]$/u.test(ctx.arg)) return undefined;
+  if (ctx.arg === undefined || !/^[0-6]$/u.test(ctx.arg)) return undefined;
   const level = Number(ctx.arg);
   const prefix = level > 0 ? "#".repeat(level) + " " : "";
   return editLinePrefixes(ctx, (line, count) => {

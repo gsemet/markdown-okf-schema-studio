@@ -71,7 +71,7 @@ environments),
   The "+" bar and its arrows show on one block at a time: the one that moved last, by keyboard
   selection or mouse hover; moving the mouse hides the keyboard selection ring.
   Alt+Up/Down moves the focused block; Cmd/Ctrl+Alt+Up/Down does it from the block text box.
-  In a block text box, Cmd/Ctrl+B toggles bold, Cmd/Ctrl+I toggles italic, and Ctrl+/ (or Cmd+/)
+  In a block text box, Cmd/Ctrl+B toggles bold, Cmd/Ctrl+I toggles italic, Cmd/Ctrl+E toggles inline code, and Ctrl+/ (or Cmd+/)
   toggles a plain `<!-- … -->` comment on the current or selected lines; each is one undo step.
   A `<!-- TODO: … -->` line is left alone by Ctrl+/; the TODO button and `/todo` insert and remove
   TODO comments.
@@ -176,7 +176,8 @@ environments),
   Every palette button shows a tooltip with its name and shortcut when you hover or focus it, sliding
   in like the floating toolbar's. A horizontal rule is easy to hit: a click up to 12 px above or below
   its line opens its editor.
-  An edition palette above the text box adds headings, bold, italic, strikethrough, inline code,
+  An edition palette above the text box adds headings (levels 1 to 6), bold, italic, strikethrough, inline code (also Cmd/Ctrl+E),
+  bulleted and numbered list buttons,
   links (Cmd/Ctrl+K opens a link panel with text and target, pre-filled when the caret is in a
   link), tables from a size grid, emoji from a picker, text and background colours
   (a Colour picker with 16 swatches and a hex field; a swatch button appears when the caret is in a

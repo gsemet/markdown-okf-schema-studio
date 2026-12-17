@@ -27,7 +27,7 @@ Result: the words "in week 3" are highlighted, and the highlight opens an open t
 
 CFM is made of a base and five modules.
 
-- **The base** is [GitHub Flavored Markdown](https://github.github.com/gfm/) (GFM) plus raw HTML, with the few differences listed in "Where CFM 0.1 differs from GFM".
+- **The base** is [GitHub Flavored Markdown](https://github.github.com/gfm/) (GFM) plus raw HTML, with the two differences listed in "Where CFM 0.1 differs from GFM".
 - **Annotations** defines comments and threads. It is the heart of CFM.
 - **Extensions** defines radio lists, checkboxes outside lists, colour spans and context tags, and lists GitHub alerts, table of contents markers, wikilinks and SVG.
 - **MyST** lists the directives, roles and other [MyST Markdown](https://mystmd.org/guide) syntax that CFM supports.
@@ -125,22 +125,18 @@ Result: a picture of the settings page, 80 pixels wide, without the event handle
 
 | Written | GFM | CFM 0.1 |
 | --- | --- | --- |
-| A bare `ada@example.com` | A link | Text |
-| `mailto:ada@example.com` and `xmpp:ada@example.com` | A link | Text |
-| `~x~` | Struck through | Text, the tildes are shown |
-| `~~~x~~~` inside a sentence | Text, the tildes are shown | Struck through, with one tilde left on each side |
-| `www.example.com` | Opens `http://www.example.com` | Opens `https://www.example.com` |
-| HTML that GFM disallows, such as `<script>` | The tags are shown as text | Inside a sentence the tags are removed and their text stays; as a block of its own the tags and their text are removed |
+| `lodash@4.17.21` | A link to an e-mail address, by the wording of the GFM specification | Text: an address is a link only if its last character is a letter |
+| An unclosed `<strong>` or `<em>` | The formatting runs on into the next block | The formatting ends with its paragraph |
 
-The tags that GFM disallows are `title`, `textarea`, `style`, `xmp`, `iframe`, `noembed`, `noframes`, `script` and `plaintext`. A block of its own is the opening tag, the text and the closing tag, each on a line of its own, with no blank line between them. The same three parts on one line, such as `<xmp>T</xmp>`, are read as part of a sentence, so the text stays.
+Everything else that GFM defines for links, strikethrough and disallowed HTML is the same in CFM. The examples below state it. A bare e-mail address, `mailto:` and `xmpp:` addresses and `www.` addresses are links; one or two tildes strike, three or more do not; the tags that GFM disallows are `title`, `textarea`, `style`, `xmp`, `iframe`, `noembed`, `noframes`, `script` and `plaintext`, and CFM shows them as text, as GFM does.
 
 #### Example 9
 
 ````markdown
-Write to ada@example.com today.
+Write to ada@example.com today, but not to lodash@4.17.21.
 ````
 
-Result: the address "ada@example.com" is plain text, not a link.
+Result: the address "ada@example.com" is a link, and "lodash@4.17.21" is plain text.
 
 #### Example 10
 
@@ -148,7 +144,7 @@ Result: the address "ada@example.com" is plain text, not a link.
 Write to mailto:ada@example.com or xmpp:ada@example.com today.
 ````
 
-Result: both addresses are plain text, not links.
+Result: both addresses are links.
 
 #### Example 11
 
@@ -156,7 +152,7 @@ Result: both addresses are plain text, not links.
 This is ~x~ here.
 ````
 
-Result: the text shows "~x~", with its tildes and without a strike.
+Result: the letter "x" is struck through, and its tildes are not shown.
 
 #### Example 12
 
@@ -164,7 +160,7 @@ Result: the text shows "~x~", with its tildes and without a strike.
 This is ~~~x~~~ here.
 ````
 
-Result: the letter "x" is struck through, with one tilde shown on each side of it.
+Result: the text shows "~~~x~~~", with its tildes and without a strike.
 
 #### Example 13
 
@@ -172,15 +168,19 @@ Result: the letter "x" is struck through, with one tilde shown on each side of i
 Visit www.example.com now.
 ````
 
-Result: "www.example.com" is a link to https://www.example.com.
+Result: "www.example.com" is a link to http://www.example.com.
 
 #### Example 14
 
 ````markdown
 a <script>T</script> b
+
+<strong>Never closed
+
+Next paragraph.
 ````
 
-Result: the paragraph reads "a T b": the tags are removed and their text stays.
+Result: the first paragraph reads "a <script>T</script> b", with its tags shown as text; "Never closed" is bold and the second paragraph is not.
 
 #### Example 15
 
@@ -194,7 +194,7 @@ T
 After
 ````
 
-Result: the page shows "Before" and "After" and nothing between them: the tags and their text are removed.
+Result: the page shows "Before", then the three lines "<script>", "T" and "</script>" as text, then "After".
 
 ## Annotations
 

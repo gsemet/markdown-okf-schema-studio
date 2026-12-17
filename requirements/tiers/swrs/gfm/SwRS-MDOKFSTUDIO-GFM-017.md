@@ -42,6 +42,7 @@ tested_in_files:
 - test/core/render/disallowedHtml.test.ts
 - test/core/render/mystFeatures.test.ts
 - test/security/html-policy.test.ts
+- test/visual/gfmClosedGapsScenarios.ts
 default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---

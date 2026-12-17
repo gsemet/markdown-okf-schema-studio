@@ -29,6 +29,10 @@ scenarios:
   title: The Key commands in MyST mode
 - id: S6
   title: A query that matches nothing
+- id: S7
+  title: Alerts show the icon of their admonition
+- id: S8
+  title: Inline code and Heading 6 are commands
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -38,7 +42,9 @@ implemented_in_files:
 - src/page/modules/slashMenu.ts
 tested_in_files:
 - test/integration/realInput/textEditing.ts
+- test/page/modules/inlineCodeAction.test.ts
 - test/page/modules/slashMenu.test.ts
+- test/visual/gfmClosedGapsScenarios.ts
 - test/visual/slashAdmonitionScenarios.ts
 default_owner_email: gaetan@xeberon.net
 supersedes: []
@@ -53,11 +59,11 @@ When the slash menu opens, Markdown OKF Studio SHALL list the palette actions of
 ### Scenario S1 (nominal): The mode lists
 - GIVEN the strict, GFM and MyST modes
 - WHEN the menu opens in each
-- THEN it lists the same actions as the palette buttons of that mode and nothing of a higher mode, plus Bulleted list and Numbered list
+- THEN it lists the same actions as the palette buttons of that mode and nothing of a higher mode (Bulleted list and Numbered list are palette buttons too)
 
 | Case | Outcome |
 | --- | --- |
-| strict, GFM or MyST mode | the actions of the palette buttons of that mode, in the order of the buttons, with Bulleted list and Numbered list |
+| strict, GFM or MyST mode | the actions of the palette buttons of that mode, in the order of the buttons |
 | caret inside a colour code | the Colour code command is listed as well |
 | caret outside a colour code | the Colour code command is not listed |
 | caret inside a pipe table | List table is listed, Pipe table is not (see SwRS-MDOKFSTUDIO-TABLE-022) |
@@ -80,7 +86,7 @@ When the slash menu opens, Markdown OKF Studio SHALL list the palette actions of
 
 | Variants | Outcome |
 | --- | --- |
-| Heading 1 to Heading 5 and Paragraph | run Heading with the argument that choosing the same option in the Heading popover gives |
+| Heading 1 to Heading 6 and Paragraph | run Heading with the argument that choosing the same option in the Heading popover gives |
 | one Alert per type | run Alert with the argument of the same option in the Alert popover |
 | one admonition per type | run Admonition with the argument of the same option in the Admonition popover, plus the version admonitions (see the scenario of the admonition entries below) |
 | the pickers Alert, Admonition and Code block | stay listed |
@@ -120,6 +126,18 @@ When the slash menu opens, Markdown OKF Studio SHALL list the palette actions of
 | myst | Key and Key (MyST) are both listed; Key (MyST) ranks first for the queries kbd and key |
 | gfm | Key is listed, Key (MyST) is not |
 
+### Scenario S7 (nominal): Alerts show the icon of their admonition
+
+- GIVEN a block editor in the GFM mode
+- WHEN "alert" is typed in the slash menu
+- THEN the five entries Note, Tip, Important, Warning and Caution alert each show the icon of the admonition of the same name (information circle, light bulb, star, triangle, octagon), five different icons
+
+### Scenario S8 (nominal): Inline code and Heading 6 are commands
+
+- GIVEN a block editor in the strict mode
+- WHEN /backtick is typed, then /h6, and /code
+- THEN Inline code is listed for the first, Heading 6 for the second, and Code block ranks before Inline code for the third (no alias of Inline code is the word code)
+
 ### Scenario S6 (refusal): A query that matches nothing
 - GIVEN an open menu
 - WHEN the query zzzz is typed, then Backspace removes the query and the slash
@@ -131,12 +149,13 @@ When the slash menu opens, Markdown OKF Studio SHALL list the palette actions of
 | Backspace removes the query and the slash | the menu closes |
 
 ### Verification notes
-- Method: test/page/modules/slashMenu.test.ts, unit tests "P11: the menu lists exactly the actions of the palette for each mode" (mode lists), "P11: the colour-code button is listed only with the caret inside a colour code" (colour code), "P11: the empty query groups by category, a query lists best match first with the category" (grouping and ranked list), "P11: variants write what choosing the option in the palette popover writes" and "P11: heading is offered as Heading 1 to 5 and Paragraph, alerts and admonitions as their types" (variants), "P11 r2: in MyST the MyST entry ranks before its GFM equivalent; GFM and exact labels are unchanged" (the kbd rows), "P11: no command shows a No command row; Enter and Tab are left to the editor" (No command).
+- Method: test/page/modules/inlineCodeAction.test.ts (alert icons equal the admonition icons and are five distinct ones; /h6, /backtick and /code ranking; the list entries and buttons)
+- Method: test/page/modules/slashMenu.test.ts, unit tests "P11: the menu lists exactly the actions of the palette for each mode" (mode lists), "P11: the colour-code button is listed only with the caret inside a colour code" (colour code), "P11: the empty query groups by category, a query lists best match first with the category" (grouping and ranked list), "P11: variants write what choosing the option in the palette popover writes" and "P11: heading is offered as Heading 1 to 6 and Paragraph, alerts and admonitions as their types" (variants), "P11 r2: in MyST the MyST entry ranks before its GFM equivalent; GFM and exact labels are unchanged" (the kbd rows), "P11: no command shows a No command row; Enter and Tab are left to the editor" (No command).
 - Method: test/page/modules/slashMenu.test.ts, unit tests "P11: the MyST slash menu lists every admonition directive, each with its own icon" and "P11: /versionadded inserts a valid version admonition with the version selected"; visual scenarios palette-slash/v34-slash-myst-admonitions-light-900 and palette-slash/v35-slash-myst-admonitions-dark-900 (the menu scrolled to its last entries, with the icons). The block renders as an admonition titled with the version (see SwRS-MDOKFSTUDIO-MYST-003).
 - Method: test/page/modules/editPalette.test.ts, unit test "CR038: the slash menu offers the conversion only inside a table of the other form" (List table and Pipe table rows of the mode lists).
 - Method: test/integration/realInput/markers.ts and the real-window scenario scenarioSlashMenu in test/integration/realInput/textEditing.ts (palette-slash/r01-slash-no-command) (No command).
 - Method: visual scenarios palette-slash/v11-slash-strict-light-900, palette-slash/v12-slash-gfm-light-900, palette-slash/v13-slash-myst-light-900 (mode lists and grouping), palette-slash/v14-slash-myst-filtered-dark-900 (ranked list with categories), palette-slash/v12-slash-gfm-light-900 (the nomatch state), palette-slash/v09-mode-myst-light-900 (the kbd role button).
-- Criteria: The entries are those returned by the palette, so the menu rebuilds with the palette mode. The groups follow the first appearance of each palette group; the shortcut text is the one of the palette tooltip. The aliases are h1 title heading1, h2 heading2 and so on, text plain p for Paragraph, the type name callout github for alerts and the type name callout admonition for admonitions (see also for See also). The No command row has the role option, aria-disabled true and data-slash-none. SwRS-MDOKFSTUDIO-EDIT-072 states that both Key buttons are offered in MyST mode.
+- Criteria: The entries are those returned by the palette, so the menu rebuilds with the palette mode. The groups follow the first appearance of each palette group; the shortcut text is the one of the palette tooltip. The aliases are h1 title heading1, h2 heading2 and so on up to h6, backtick monospace mono tt and snippet inline for Inline code, text plain p for Paragraph, the type name callout github for alerts and the type name callout admonition for admonitions (see also for See also). The No command row has the role option, aria-disabled true and data-slash-none. SwRS-MDOKFSTUDIO-EDIT-072 states that both Key buttons are offered in MyST mode.
 - Details: the list follows the order of the palette buttons, leaves out the caret-dependent buttons that are hidden, adds the variants and the two list entries, and shows each entry with an icon and a shortcut while the query is empty; a query that matches nothing shows a disabled No command row (scenario A query that matches nothing).
 
 ### Related requirements

@@ -403,6 +403,100 @@ export function toggleStrikethrough(ctx: EditActionContext): TextEdit | undefine
   };
 }
 
+/** The number of backticks ending at `end` (going left). */
+function ticksBefore(value: string, end: number): number {
+  let count = 0;
+  while (end - count > 0 && value.charAt(end - count - 1) === "`") count += 1;
+  return count;
+}
+
+/** The number of backticks starting at `start` (going right). */
+function ticksAfter(value: string, start: number): number {
+  let count = 0;
+  while (start + count < value.length && value.charAt(start + count) === "`") count += 1;
+  return count;
+}
+
+/** The smallest backtick run length that no run of `text` has, so the span cannot end early. */
+function freeFenceLength(text: string): number {
+  const used = new Set<number>();
+  for (const run of text.match(/`+/gu) ?? []) used.add(run.length);
+  let length = 1;
+  while (used.has(length)) length += 1;
+  return length;
+}
+
+/** The code span text without the one space CommonMark strips on each side of a padded span. */
+function unpad(text: string): string {
+  return text.length >= 2 && text.startsWith(" ") && text.endsWith(" ") && text.trim() !== ""
+    ? text.slice(1, -1)
+    : text;
+}
+
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-129
+/**
+ * Toggles an inline code span around the selection or the word at the caret. The selection that
+ * holds a backtick gets a longer run of backticks, padded with one space on each side when the text
+ * starts or ends with a backtick, so the code text stays the same. With no word at the caret the two
+ * backticks are inserted and the caret goes between them.
+ */
+export function toggleInlineCode(ctx: EditActionContext): TextEdit | undefined {
+  const { value, selectionStart, selectionEnd } = ctx;
+  if (!validSelection(ctx)) return undefined;
+  const collapsed = selectionStart === selectionEnd;
+  let start = selectionStart;
+  let end = selectionEnd;
+  while (start < end && isSpace(value.charAt(start))) start += 1;
+  while (end > start && isSpace(value.charAt(end - 1))) end -= 1;
+  if (start === end) {
+    start = selectionStart;
+    end = selectionStart;
+  }
+  if (collapsed) {
+    while (start > 0 && isWordChar(value.charAt(start - 1))) start -= 1;
+    while (end < value.length && isWordChar(value.charAt(end))) end += 1;
+  }
+  const selected = value.slice(start, end);
+  const inside = ticksAfter(selected, 0);
+  const innerRuns = new Set((selected.slice(inside, selected.length - inside).match(/`+/gu) ?? []).map((run) => run.length));
+  if (inside > 0 && selected.length > 2 * inside && ticksBefore(selected, selected.length) === inside
+    && !innerRuns.has(inside)) {
+    // The span is inside the selection: take its backticks (and padding) off.
+    const content = unpad(selected.slice(inside, selected.length - inside));
+    return { start, end, text: content, selectionStart: start, selectionEnd: start + content.length };
+  }
+  // The span around the selection, its content optionally padded by one space on each side.
+  const padded = value.charAt(start - 1) === " " && value.charAt(end) === " " ? 1 : 0;
+  for (const pad of padded ? [1, 0] : [0]) {
+    const around = ticksBefore(value, start - pad);
+    // Without padding, a backtick at the edge of the selection would belong to the run.
+    const edgeTick = pad === 0 && (selected.startsWith("`") || selected.endsWith("`"));
+    if (around > 0 && ticksAfter(value, end + pad) === around && (start < end || collapsed) && !edgeTick) {
+      const from = start - pad - around;
+      const caret = collapsed ? Math.max(from, selectionStart - around - pad) : from;
+      return {
+        start: from,
+        end: end + pad + around,
+        text: selected,
+        selectionStart: caret,
+        selectionEnd: collapsed ? caret : from + selected.length,
+      };
+    }
+  }
+  if (start === end) {
+    return { start, end, text: "``", selectionStart: start + 1, selectionEnd: start + 1 };
+  }
+  const fence = "`".repeat(freeFenceLength(selected));
+  const pad = selected.startsWith("`") || selected.endsWith("`") ? " " : "";
+  return {
+    start,
+    end,
+    text: fence + pad + selected + pad + fence,
+    selectionStart: start + fence.length + pad.length,
+    selectionEnd: end + fence.length + pad.length,
+  };
+}
+
 // @implements_req SwRS-MDOKFSTUDIO-EDIT-129
 /** Wraps the selection in a MyST role (`{sub}` or `{sup}`); empty puts the caret between the quotes. */
 export function wrapRole(ctx: EditActionContext, role: string): TextEdit | undefined {

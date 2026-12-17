@@ -3,10 +3,10 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-130
 uuid: 1ca47ad3-0e9a-41dc-879d-2e3355217d88
 title: "Line-prefix buttons toggle their prefix on the touched lines"
-description: "When the writer presses Blockquote, Checkbox or Option, or runs Bulleted
-  list or Numbered list from the slash menu, Markdown OKF Studio SHALL put the prefix
-  of that action in front of the touched lines, or remove it when every touched non-blank
-  line already has it, in one undo step."
+description: "When the writer presses Blockquote, Bulleted list, Numbered list, Checkbox
+  or Option, or runs one of them from the slash menu, Markdown OKF Studio SHALL put
+  the prefix of that action in front of the touched lines, or remove it when every
+  touched non-blank line already has it, in one undo step."
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -20,9 +20,9 @@ scenarios:
 - id: S1
   title: Blockquote quotes a list and keeps blank lines
 - id: S2
-  title: Bulleted list and Numbered list from the slash menu
+  title: Bulleted list and Numbered list
 - id: S3
-  title: No palette button for the list actions
+  title: Buttons for the list actions, with no shortcut
 - id: S4
   title: Checkbox toggles a task list box
 - id: S5
@@ -36,9 +36,11 @@ implemented_in_files:
 - src/page/modules/blockEditActions.ts
 tested_in_files:
 - test/page/modules/editActions.test.ts
+- test/page/modules/inlineCodeAction.test.ts
 - test/page/modules/optionAction.test.ts
 - test/page/modules/slashMenu.test.ts
 - test/page/runtimeEditPalette.test.ts
+- test/visual/gfmClosedGapsScenarios.ts
 - test/visual/optionListScenarios.ts
 default_owner_email: gaetan@xeberon.net
 ---
@@ -47,7 +49,7 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the writer presses Blockquote, Checkbox or Option, or runs Bulleted list or Numbered list from the slash menu, Markdown OKF Studio SHALL put the prefix of that action in front of the touched lines, or remove it when every touched non-blank line already has it, in one undo step.
+When the writer presses Blockquote, Bulleted list, Numbered list, Checkbox or Option, or runs one of them from the slash menu, Markdown OKF Studio SHALL put the prefix of that action in front of the touched lines, or remove it when every touched non-blank line already has it, in one undo step.
 
 ### Scenario S1 (nominal): Blockquote quotes a list and keeps blank lines
 
@@ -73,10 +75,10 @@ When the writer presses Blockquote, Checkbox or Option, or runs Bulleted list or
 | `> \|` | `\|` |
 | `[a` newline `]b` (selection ending at a line start) | `[> a` newline `]b` (the line b is not touched) |
 
-### Scenario S2 (nominal): Bulleted list and Numbered list from the slash menu
+### Scenario S2 (nominal): Bulleted list and Numbered list
 
 - GIVEN the selection of a, b and c on three lines
-- WHEN Bulleted list runs
+- WHEN Bulleted list is pressed or runs from the slash menu
 - THEN each line starts with a dash and a space; when it runs again the markers are removed, and on an empty single line the marker is inserted with the caret after it
 
 - GIVEN the selection of a, a blank line and b
@@ -108,11 +110,11 @@ When the writer presses Blockquote, Checkbox or Option, or runs Bulleted list or
 | Numbered list: `word` with the caret at its end | `1. word` |
 | Numbered list: `/numbered` typed in the gfm mode, then Tab | the text gets the prefix `1. ` as one edit |
 
-### Scenario S3 (refusal): No palette button for the list actions
+### Scenario S3 (nominal): Buttons for the list actions, with no shortcut
 
-- GIVEN the same editor
+- GIVEN a block editor in the strict, gfm or myst mode
 - WHEN the buttons of the palette are listed
-- THEN neither Bulleted list nor Numbered list appears as a button, they have no shortcut, and a table cell menu does not list them
+- THEN Bulleted list and Numbered list are buttons of the block group, between Code block and Blockquote, with the icons of the two lists; they have no shortcut, and a table cell editor offers neither the buttons nor the slash entries
 
 ### Scenario S4 (nominal): Checkbox toggles a task list box
 
@@ -153,12 +155,13 @@ When the writer presses Blockquote, Checkbox or Option, or runs Bulleted list or
 
 ### Verification notes
 
-- Method: test/page/modules/editActions.test.ts (data-driven rows named editActions quote; the list actions are menu-only, block-scope and in every mode; Bulleted list and Numbered list on an empty line, a text line, several lines, toggled off; checkbox: add, remove, caret, several lines, empty line, own inverse)
+- Method: test/page/modules/editActions.test.ts (data-driven rows named editActions quote; the list actions have a button, block scope and every mode and no shortcut; Bulleted list and Numbered list on an empty line, a text line, several lines, toggled off; checkbox: add, remove, caret, several lines, empty line, own inverse)
+- Method: test/page/modules/inlineCodeAction.test.ts (the two list buttons are in the block group, with no shortcut, block scope only; the table cell palette has no list button)
 - Method: test/page/modules/slashMenu.test.ts (choosing the list entries writes the list prefix as one edit; the /numbered row)
 - Method: test/page/modules/optionAction.test.ts (option puts - ( ) on a plain line and ( ) after the marker of a list item; removes the markers; keeps the caret; one action for several lines; replaces a task box; empty line; own inverse; the registry lists Option after Checkbox in the GFM and MyST palettes only)
 - Method: test/page/runtimeEditPalette.test.ts (Checkbox edits the text box as one undo step; the GFM palette shows the Option button); visual scenario palette-slash/v30-option-list-enter-cream-900 (the toolbar button turns a paragraph into an option list in the real page)
-- Criteria: Pressing Blockquote twice on a quoted selection restores the text and a selection ending at a line start does not touch that line; both list actions carry the slash flag menuOnly, the scope block and the mode strict, a marker of the other kind is replaced, a marker written with * or + counts as present, and the recognised numbered markers are digits (one to nine) followed by a dot or a parenthesis; Checkbox and Option are each their own inverse on a list item.
-- Details: the prefixes are > for Blockquote, a task box [ ] for Checkbox, a choice marker ( ) for Option, and - or 1. 2. for the two lists; list items are kept and a blank line stays blank; Bulleted list and Numbered list exist only as slash menu entries, in every mode and block scope, with no palette button and no shortcut (scenario No palette button for the list actions).
+- Criteria: Pressing Blockquote twice on a quoted selection restores the text and a selection ending at a line start does not touch that line; both list actions have the scope block, the mode strict and no shortcut, a marker of the other kind is replaced, a marker written with * or + counts as present, and the recognised numbered markers are digits (one to nine) followed by a dot or a parenthesis; Checkbox and Option are each their own inverse on a list item.
+- Details: the prefixes are > for Blockquote, a task box [ ] for Checkbox, a choice marker ( ) for Option, and - or 1. 2. for the two lists; list items are kept and a blank line stays blank; Bulleted list and Numbered list are palette buttons and slash menu entries, in every mode and block scope, with no shortcut and no entry in a table cell (scenario Buttons for the list actions, with no shortcut).
 - Notation: in the tables of the scenarios, [ ] marks the selection and | marks the caret.
 
 ### Related requirements

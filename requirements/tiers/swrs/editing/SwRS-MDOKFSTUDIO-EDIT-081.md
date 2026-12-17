@@ -35,7 +35,9 @@ implemented_in_files:
 - src/page/modules/blockEditActions.ts
 tested_in_files:
 - test/page/modules/editActions.test.ts
+- test/page/modules/inlineCodeAction.test.ts
 - test/page/runtimeEditPalette.test.ts
+- test/visual/gfmClosedGapsScenarios.ts
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -57,7 +59,7 @@ level and removing the prefix for Paragraph.
 
 - GIVEN the palette
 - WHEN the writer hovers the Heading button and opens the menu
-- THEN the tooltip reads Heading level and the menu items carry the option values 0 to 5 with the labels Paragraph, Heading 1 to Heading 5
+- THEN the tooltip reads Heading level and the menu items carry the option values 0 to 6 with the labels Paragraph, Heading 1 to Heading 6
 
 ### Scenario S3 (nominal): Two lines
 
@@ -68,7 +70,7 @@ level and removing the prefix for Paragraph.
 ### Scenario S4 (boundary): What counts as a heading line
 
 - GIVEN a selection with the line of the table
-- WHEN a level from 0 to 5 is applied
+- WHEN a level from 0 to 6 is applied
 - THEN the outcome is the one of the table
 
 | Line | Outcome |
@@ -89,8 +91,9 @@ level and removing the prefix for Paragraph.
 
 ### Verification notes
 
+- Method: test/page/modules/inlineCodeAction.test.ts (the level list offers 0 to 6 and level 6 writes six number signs; level 6 on a level 6 line and level 7 make no edit)
 - Method: test/page/runtimeEditPalette.test.ts (choosing a level, menu entries and tooltip: the heading list opens as a menu and choosing a level replaces the prefix); test/page/modules/editActions.test.ts (the palette actions declare their popovers, options and tooltips; data-driven unit tests named editActions heading, rows for two lines and the line table; heading without a change or with an unknown level returns no edit), with its marker file test/page/modules/editActions.test.ts
-- Criteria: The menu items carry the option values 0 to 5 with the labels Paragraph, Heading 1 to Heading 5. A line of seven # signs, or a # followed by text without a space, is not a heading and gets the prefix, while a line holding only one to six number signs is a heading; a single blank line gets the prefix; other blank lines of a selection are left alone.
+- Criteria: The menu items carry the option values 0 to 6 with the labels Paragraph, Heading 1 to Heading 6, and level 6 writes six number signs. A line of seven # signs, or a # followed by text without a space, is not a heading and gets the prefix, while a line holding only one to six number signs is a heading; a single blank line gets the prefix; other blank lines of a selection are left alone.
 
 <!-- okf:links:start -->
 ### Links

@@ -107,7 +107,7 @@ When the writer types an alternative name after the slash, Markdown OKF Studio S
 | strict, caret outside a colour code | /color | Colour code is not listed |
 | strict | the menu is opened | Collapsible and the other GitHub commands are not listed |
 | caret outside a table of the form they convert | the menu is opened | List table and Pipe table are not listed; each appears only with the caret in a table of the form it converts |
-| table cell | the menu is opened | only Bold, Italic, Strikethrough, Colour, Link and Emoji are listed |
+| table cell | the menu is opened | only Bold, Italic, Strikethrough, Inline code, Colour, Link and Emoji are listed |
 
 ### Scenario S5 (nominal): A command found by an alias runs as its button
 - GIVEN the menu lists a command found by one of its aliases

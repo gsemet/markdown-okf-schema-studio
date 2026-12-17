@@ -10,7 +10,8 @@ Reason: the example of the site Requirements home showed a requirement whose mar
 - S3: an excerpt whose file cannot be read, or holds no marker of the requirement, is left out with its caption; no sentence stands in its place and the statement and the scenario stay. The intent of the old assertion "could not be read" changed accordingly.
 - S7: the diagram has three labelled rows (Requirements, Code, Tests), the boxes of a row sharing the same top, and no arrow crossing a box, a label or another arrow.
 - Tests and Verification notes of DELIV-001 updated; the browser test checks the band, the gutter and the colour of the excerpts at 1128 px and 600 px.
-### GFM gaps closed: addresses, strikethrough and disallowed HTML shown as text (CR-635, round 1)
+
+### GFM gaps closed: addresses, strikethrough, disallowed HTML shown as text, Heading 6, Inline code, list buttons and alert icons (CR-635)
 
 Reason: GitHub Flavored Markdown links e-mail and `xmpp:` addresses, strikes one or two matching tildes and shows nine disallowed HTML tags as text; the Studio did none of it, and `www.` opened as `https://`.
 
@@ -21,6 +22,8 @@ Reason: GitHub Flavored Markdown links e-mail and `xmpp:` addresses, strikes one
 - StRS-MDOKFSTUDIO-GFM-003 (approved, the owner agreed to the change): text, rationale and diagram follow the new meaning.
 - Deviations: 491, 493, 622 to 624, 630 and 633 closed; 657 stays, for another reason (an unclosed strong or em ends with its paragraph); the conformance note of the guidelines names the two left.
 - Markers: new `@implements_req` and `@tests_req` on the files named in the frontmatter of these requirements.
+- Palette, round 2: SwRS-MDOKFSTUDIO-EDIT-081 (Heading 6, options 0 to 6), SwRS-MDOKFSTUDIO-EDIT-129 (Inline code, new scenario S10), SwRS-MDOKFSTUDIO-EDIT-088 (Cmd or Ctrl with E, the title and the real-window note follow), SwRS-MDOKFSTUDIO-EDIT-130 (Bulleted list and Numbered list are buttons, with no shortcut; S3 reworded from "No palette button", the intent of the old assertion changed because the lists now have buttons), SwRS-MDOKFSTUDIO-EDIT-116 (scenarios S7 alert icons, S8 Inline code and Heading 6; Heading 1 to 6), SwRS-MDOKFSTUDIO-EDIT-072 (button lists and count 41), SwRS-MDOKFSTUDIO-EDIT-121 and SwRS-MDOKFSTUDIO-TABLE-012 (Inline code in the cell menu), SwRS-MDOKFSTUDIO-TRUST-009 (the nine tags shown as text).
+- Tests: assertions of paletteActions, editActions, slashMenu and runtimeEditPalette updated for the three new buttons and Heading 6; the new file `test/page/modules/inlineCodeAction.test.ts` carries the new scenarios.
 
 ### GFM spec examples as evidence for the gfm requirements; no SwRS added
 

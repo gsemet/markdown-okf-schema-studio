@@ -109,7 +109,7 @@ A formatting action is one undoable edit, or no edit with a reason.
   - [SwRS-MDOKFSTUDIO-EDIT-080](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-080.md): A palette action edits in one undo step or leaves the text as is
   - [SwRS-MDOKFSTUDIO-EDIT-081](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-081.md): The Heading list sets the heading level of the touched lines
   - [SwRS-MDOKFSTUDIO-EDIT-082](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-082.md): Horizontal rule puts three dashes between blank lines
-  - [SwRS-MDOKFSTUDIO-EDIT-088](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-088.md): Cmd or Ctrl with B, I or K runs Bold, Italic or Link
+  - [SwRS-MDOKFSTUDIO-EDIT-088](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-088.md): Cmd or Ctrl with B, I, K or E runs Bold, Italic, Link or Inline code
   - [SwRS-MDOKFSTUDIO-EDIT-123](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-123.md): Cmd or Ctrl with slash toggles an HTML comment on the touched lines
   - [SwRS-MDOKFSTUDIO-EDIT-129](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-129.md): Inline marker buttons toggle their markers around the selection
   - [SwRS-MDOKFSTUDIO-EDIT-130](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-130.md): Line-prefix buttons toggle their prefix on the touched lines

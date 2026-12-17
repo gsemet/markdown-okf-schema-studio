@@ -47,7 +47,8 @@ test("T21: the palette sits in a host above the block editor frame, not inside i
   assert.deepEqual(
     palette.childElements.slice(1).map((child) => child.getAttribute("data-edit-action")),
     [
-      "heading", "bold", "italic", "strikethrough", "color", "colorCode", "link", "image", "codeFence", "quote", "rule", "toc", "table",
+      "heading", "bold", "italic", "strikethrough", "inlineCode", "color", "colorCode", "link", "image", "codeFence",
+      "bulletList", "numberedList", "quote", "rule", "toc", "table",
       "emoji", "todo", "thread", "alert", "checkbox", "option", "htmlTable", "details", "footnote", "mermaid", "columnAlign", "kbd",
       "admonition", "deflist", "math", "sub", "sup", "label",
       "ref", "doc", "cite", "dropdown", "tableCaption", "listTable", "pipeTable", "figure", "card", "grid", "tabs", "roleKbd", "codeBlock",
@@ -115,7 +116,7 @@ test("T21: every palette control keeps the focus in the text box on mousedown", 
   openBlockEditorWithSource(harness);
   const controls = harness.createdElements.filter((element) =>
     element.getAttribute("data-edit-action") !== null);
-  assert.equal(controls.length, 44);
+  assert.equal(controls.length, 47);
   for (const control of controls) {
     let prevented = false;
     control.dispatch("mousedown", { preventDefault: () => { prevented = true; } });
@@ -160,7 +161,7 @@ test("T21: the heading list opens as a menu and choosing a level replaces the pr
   assert.equal(menu.parentElement, paletteOf(harness));
   assert.deepEqual(
     menu.childElements.map((item) => item.textContent),
-    ["Paragraph", "Heading 1", "Heading 2", "Heading 3", "Heading 4", "Heading 5"],
+    ["Paragraph", "Heading 1", "Heading 2", "Heading 3", "Heading 4", "Heading 5", "Heading 6"],
   );
   let prevented = false;
   menu.childElements[0].dispatch("mousedown", { preventDefault: () => { prevented = true; } });

@@ -52,6 +52,7 @@ tested_in_files:
 - test/core/configuration/editingConfiguration.test.ts
 - test/core/palette/paletteActions.test.ts
 - test/page/modules/editPalette.test.ts
+- test/page/modules/inlineCodeAction.test.ts
 - test/page/modules/paletteReq.requirements.test.ts
 - test/page/modules/slashSyntaxCoverage.test.ts
 - test/page/runtimeEditPalette.test.ts
@@ -82,7 +83,7 @@ registry order, marking the start of each group.
 
 | Mode | Buttons shown | Not in the palette |
 | --- | --- | --- |
-| strict | Heading, Bold, Italic, Strikethrough, Colour, Colour code, Link, Image, Code block, Blockquote, Horizontal rule, Table, Emoji, TODO and Thread; Colour code is hidden until the caret is in a colour code; the two list actions of the slash menu have no button | no GitHub or MyST button: Alert, Checkbox, HTML table, Admonition and Figure |
+| strict | Heading, Bold, Italic, Strikethrough, Inline code, Colour, Colour code, Link, Image, Code block, Bulleted list, Numbered list, Blockquote, Horizontal rule, Table, Emoji, TODO and Thread; Colour code is hidden until the caret is in a colour code | no GitHub or MyST button: Alert, Checkbox, HTML table, Admonition and Figure |
 | gfm | the strict buttons, followed by the eight GitHub buttons Alert, Checkbox, HTML table, Collapsible, Footnote, Mermaid, Column alignment and Key | Admonition, Math and Figure |
 | myst | the GitHub buttons, followed by the MyST buttons Admonition, Definition list, Math, Subscript, Superscript, Label, Reference, Document link, Citation, Dropdown, Table with caption, List table, Pipe table, Figure and Key (MyST); List table and Pipe table are hidden unless the caret is in a table of the matching form | none; both Key (the HTML kbd element) and Key (MyST) (the kbd role) are present, because the modes add up |
 | full | the MyST buttons, followed by the Full buttons Vega-Lite chart and Vega chart (see SwRS-MDOKFSTUDIO-EDIT-131) | nothing of the other modes is missing |
@@ -137,7 +138,7 @@ registry order, marking the start of each group.
 
 | Mode | Cell formatting group |
 | --- | --- |
-| gfm | Bold, Italic, Strikethrough, Colour, Colour code, Link, Emoji and Key, and no Subscript or Superscript |
+| gfm | Bold, Italic, Strikethrough, Inline code, Colour, Colour code, Link, Emoji and Key, and no Subscript or Superscript |
 | myst | also Subscript, Superscript and Key (MyST) |
 
 ### Scenario S9 (refusal): A mode that does not list an insertion command offers none
@@ -166,7 +167,7 @@ registry order, marking the start of each group.
 
 ### Verification notes
 
-- Method: test/page/modules/editPalette.test.ts (select in the palette, each mode adds its buttons, choosing another mode, order); test/page/runtimeEditPalette.test.ts (each mode adds its buttons, the editor opened from an insert point, a mode change does not save the block and the next editor opens in the new mode, order of all 38 buttons); test/page/runtimePaletteActions.test.ts (strict mode shows no GitHub buttons, the MyST buttons show in MyST mode only, the cell bar keeps the table operations and adds the inline group); test/page/modules/paletteReq.requirements.test.ts (a select value outside the three modes is put back); test/core/configuration/editingConfiguration.test.ts (the setting, an unknown or non-string value); test/core/palette/paletteActions.test.ts (the registry lists every palette action once, in display order); visual scenarios palette-slash/v05-mode-strict-light-900, palette-slash/v06-mode-strict-dark-900, palette-slash/v07-mode-gfm-light-900, palette-slash/v08-mode-gfm-dark-900, palette-slash/v09-mode-myst-light-900, palette-slash/v10-mode-myst-dark-900 (each mode, and the editor opened from an insert point)
+- Method: test/page/modules/editPalette.test.ts (select in the palette, each mode adds its buttons, choosing another mode, order); test/page/runtimeEditPalette.test.ts (each mode adds its buttons, the editor opened from an insert point, a mode change does not save the block and the next editor opens in the new mode, order of all 41 buttons); test/page/runtimePaletteActions.test.ts (strict mode shows no GitHub buttons, the MyST buttons show in MyST mode only, the cell bar keeps the table operations and adds the inline group); test/page/modules/paletteReq.requirements.test.ts (a select value outside the three modes is put back); test/core/configuration/editingConfiguration.test.ts (the setting, an unknown or non-string value); test/core/palette/paletteActions.test.ts (the registry lists every palette action once, in display order); visual scenarios palette-slash/v05-mode-strict-light-900, palette-slash/v06-mode-strict-dark-900, palette-slash/v07-mode-gfm-light-900, palette-slash/v08-mode-gfm-dark-900, palette-slash/v09-mode-myst-light-900, palette-slash/v10-mode-myst-dark-900 (each mode, and the editor opened from an insert point)
 - Method: the same-mode case is deduced from the code (the change handler returns when the value equals the mode), not tested; the mode follow-up of the cell group and the MyST additions are deduced from the code (cellPalette.setMode and the scopes of the registry), not asserted by a test; the absence of the select in a cell is covered by the cell group requirement of the table editing scope; the contributed setting in package.json lists the same three values and the default gfm
 - Method: test/core/palette/paletteActions.test.ts and test/page/modules/slashMenu.test.ts (the chart, tab-set and PlantUML commands are listed in their modes only: /vega finds the commands in Full, none in MyST); test/core/protocol/pageToHost.test.ts and test/core/configuration/editingConfiguration.test.ts (full is a valid mode, the message with mode full is accepted)
 - Criteria: The select has the aria-label Palette buttons, the four options in the order strict, gfm, myst, full with the four labels, and its value equals the mode of the palette. The visible buttons equal the actions registered for the mode and the modes before it with the block scope, in registry order, and the palette root carries the mode. The button ids of the paragraph editor and of the editor opened from an insert point are equal for each mode. After a mode change the palette root carries the new data-palette-mode, the text box value and focus are unchanged and no previewEditSave was posted. After a foreign value the select value equals the mode of the palette and no onModeChange call happened. The normalizer returns the value when it is a palette mode and gfm otherwise; the setting changes the buttons and the slash menu only, never the rendering of the preview (see SwRS-MDOKFSTUDIO-PREVIEW-001). The buttons of the cell group equal the registry actions with the cell scope and a mode rank at or below the current one; the palette of scope cell appends no select.
