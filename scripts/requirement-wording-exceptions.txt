@@ -1,0 +1,14 @@
+# Exceptions to the blocking wording rules of the requirements (scripts/check_requirement_wording.py).
+#
+# This file is for an approved StRS whose meaning a form-only rewording cannot keep under the rules
+# one-shall or description-length. Each entry is named in the pull request that adds it, for the
+# owner's review. The other three rules (implementation-detail, title-length, title-imperative) are
+# never exempted.
+#
+# One entry per line: <requirement id> <rule> <reason>
+# <rule> is one-shall or description-length; <reason> is free text. Blank lines and lines starting
+# with # are ignored. An entry for an id that is not in force, for another rule, or for a
+# requirement that passes the rule, makes the script fail, so that no stale entry lingers.
+#
+# Example (not an entry):
+# StRS-MDOKFSTUDIO-XXX-001 one-shall the owner approved two commitments in one sentence
